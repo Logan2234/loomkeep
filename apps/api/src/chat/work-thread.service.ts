@@ -325,7 +325,7 @@ export class WorkThreadService {
     const mediaSelect = {
       id: true,
       title: true,
-      posterUrl: true,
+      coverUrl: true,
       type: true,
       ...CANONICAL_EXTERNAL_ID_SELECT,
     } satisfies Prisma.MediaItemSelect;
@@ -395,7 +395,7 @@ export class WorkThreadService {
         kind: item.type as MessageWorkKind,
         seasonNumber: null,
         episodeNumber: null,
-        imageUrl: item.posterUrl,
+        imageUrl: item.coverUrl,
         href: mediaHref(item),
         libraryKey: key("MEDIA", item.id),
       });
@@ -408,7 +408,7 @@ export class WorkThreadService {
         kind: item.type as MessageWorkKind,
         seasonNumber: season.number,
         episodeNumber: null,
-        imageUrl: item.posterUrl,
+        imageUrl: item.coverUrl,
         href: mediaHref(item),
         libraryKey: key("MEDIA", item.id),
       });
@@ -422,7 +422,7 @@ export class WorkThreadService {
         kind: item.type as MessageWorkKind,
         seasonNumber: episode.season.number,
         episodeNumber: episode.number,
-        imageUrl: item.posterUrl,
+        imageUrl: item.coverUrl,
         href: page
           ? `${page}#s${episode.season.number}e${episode.number}`
           : null,

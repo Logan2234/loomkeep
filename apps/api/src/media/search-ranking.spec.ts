@@ -10,7 +10,7 @@ const media = (
   type: "SERIES",
   title,
   year: null,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   ...extra,
 });

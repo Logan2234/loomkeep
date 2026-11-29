@@ -30,7 +30,7 @@ export class MediaDetailSeasonResponseDto implements MediaDetailSeasonDto {
   number!: number;
   title!: string | null;
   overview!: string | null;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   airDate!: string | null;
   voteAverage!: number | null;
   reviewCount!: number | null;

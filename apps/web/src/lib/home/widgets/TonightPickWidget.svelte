@@ -74,7 +74,7 @@
         style:height={`${posterHeight}px`}
         style:width={`${(posterHeight * 2) / 3}px`}>
         <Poster
-          src={pick.mediaItem.posterUrl}
+          src={pick.mediaItem.coverUrl}
           title={pick.mediaItem.title}
           alt="" />
       </div>

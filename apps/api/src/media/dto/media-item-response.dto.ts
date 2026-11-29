@@ -6,7 +6,7 @@ export class MediaItemResponseDto implements MediaItemDto {
   id!: string;
   type!: MediaType;
   title!: string;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   canonicalSource!: CatalogSource;
   sourceId!: string;
 }

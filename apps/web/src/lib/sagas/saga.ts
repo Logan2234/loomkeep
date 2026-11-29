@@ -21,7 +21,7 @@ import type {
 export interface SagaMemberView {
   id: string;
   title: string;
-  posterUrl: string | null;
+  coverUrl: string | null;
   href: string;
   /** Year, format… or the release date of an announced work. */
   meta: string;
@@ -123,7 +123,7 @@ const sagaMemberMeta = (x: SagaMemberDto) =>
 export const mediaSagaMember = (x: SagaMemberDto): SagaMemberView => ({
   id: x.sourceId,
   title: x.title,
-  posterUrl: x.posterUrl,
+  coverUrl: x.coverUrl,
   href: sagaMemberHref(x),
   meta: sagaMemberMeta(x),
   position: null,
@@ -147,7 +147,7 @@ const BOOK_SEGMENT_COLORS: Record<BookStatus, string> = {
 export const bookSagaMember = (x: BookSagaMemberDto): SagaMemberView => ({
   id: x.sourceId,
   title: x.title,
-  posterUrl: x.coverUrl,
+  coverUrl: x.coverUrl,
   href: `/app/books/${x.sourceId}`,
   meta: x.year !== null ? String(x.year) : "",
   position: x.position,
@@ -170,7 +170,7 @@ const GAME_SEGMENT_COLORS: Record<GameStatus, string> = {
 export const gameSagaMember = (x: GameSagaMemberDto): SagaMemberView => ({
   id: x.sourceId,
   title: x.title,
-  posterUrl: x.coverUrl,
+  coverUrl: x.coverUrl,
   href: `/app/games/${x.sourceId}`,
   meta: x.upcoming
     ? (gameReleaseLabel(x.releaseDate, x.releaseDatePrecision) ??

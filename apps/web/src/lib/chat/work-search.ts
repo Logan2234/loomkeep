@@ -16,7 +16,7 @@ import { type MediaType } from "@loomkeep/shared/enums";
 export const mediaWork = (media: MediaSummaryDto): MessageWorkDto => ({
   kind: media.type,
   title: media.title,
-  imageUrl: media.posterUrl,
+  imageUrl: media.coverUrl,
   href: `/app/media/${media.type.toLowerCase()}/${media.sourceId}`,
   year: media.year,
   // Only cards in sent messages say whether the viewer tracks the work.

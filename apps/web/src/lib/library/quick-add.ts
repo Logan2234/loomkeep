@@ -72,7 +72,7 @@ export function quickAddTarget(href: string): QuickAddTarget | null {
 interface QuickAddView {
   upcoming?: boolean;
   title: string;
-  posterUrl: string | null;
+  coverUrl: string | null;
   /** Kind, year and creator, as far as the source knows them. */
   meta: string[];
   entryId: string | null;
@@ -135,7 +135,7 @@ function mediaDomain(type: MediaType, id: string): QuickAddDomain {
       const d = raw as MediaDetail;
       return {
         title: d.title,
-        posterUrl: d.posterUrl,
+        coverUrl: d.coverUrl,
         meta: presentParts(MEDIA_TYPE_LABEL[type], d.year),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.mediaItem.id ?? null,
@@ -178,7 +178,7 @@ function gameDomain(id: string): QuickAddDomain {
       const d = raw as GameDetail;
       return {
         title: d.title,
-        posterUrl: d.coverUrl,
+        coverUrl: d.coverUrl,
         meta: presentParts(m.common_game(), d.year, d.developers[0]),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.game.id ?? null,
@@ -220,7 +220,7 @@ function bookDomain(id: string): QuickAddDomain {
       const pages = d.entry?.referencePageCount ?? d.pageCount;
       return {
         title: d.title,
-        posterUrl: d.coverUrl,
+        coverUrl: d.coverUrl,
         meta: presentParts(m.common_book(), d.year, d.authors[0]),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.book.id ?? null,
@@ -266,7 +266,7 @@ function musicDomain(id: string): QuickAddDomain {
       const d = raw as MusicDetail;
       return {
         title: d.title,
-        posterUrl: d.coverUrl,
+        coverUrl: d.coverUrl,
         meta: presentParts(m.music_album(), d.year, d.artists[0]),
         entryId: d.entry?.id ?? null,
         itemId: d.entry?.album.id ?? null,

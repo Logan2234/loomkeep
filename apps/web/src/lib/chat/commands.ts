@@ -70,7 +70,6 @@ export interface SagaChoice {
 
 type AnySagas = LibrarySagasDto<{
   title: string;
-  posterUrl?: string | null;
   coverUrl?: string | null;
 }>;
 
@@ -96,8 +95,7 @@ export function sagaChoices(
           domain,
           key: saga.key,
           title: saga.title,
-          imageUrl:
-            saga.members[0]?.posterUrl ?? saga.members[0]?.coverUrl ?? null,
+          imageUrl: saga.members[0]?.coverUrl ?? null,
           seen: saga.seen,
           released: saga.released,
         })),

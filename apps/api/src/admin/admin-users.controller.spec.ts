@@ -551,7 +551,7 @@ describe("AdminUsersController.getUserLibrary", () => {
         createdAt,
         mediaItem: {
           title: "Dune",
-          posterUrl: "https://img/dune.jpg",
+          coverUrl: "https://img/dune.jpg",
           canonicalSource: "TMDB",
           externalIds: [{ source: "TMDB", externalId: "438631" }],
         },

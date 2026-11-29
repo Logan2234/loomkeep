@@ -16,7 +16,7 @@ export interface MediaSummaryDto {
    */
   originalTitle?: string | null;
   year: number | null;
-  posterUrl: string | null;
+  coverUrl: string | null;
   /** 18+ title (TMDB `adult` movies, AniList hentai). Restricted per-account. */
   isAdult: boolean;
 }
@@ -63,7 +63,7 @@ export interface PremiereDto {
   originCountries: string[];
   /** Null when TMDB has no synopsis in the requested language yet. */
   overview: string | null;
-  posterUrl: string;
+  coverUrl: string;
   backdropUrl: string | null;
   /** TMDB's popularity score, to pick a headliner. */
   popularity: number;
@@ -204,7 +204,7 @@ interface EpisodeSourceDetailsDto {
 /** What the catalogue source itself knows about one season (TMDB only). */
 interface SeasonSourceDetailsDto {
   overview: string | null;
-  posterUrl: string | null;
+  coverUrl: string | null;
   /** First broadcast ("2024-03-08T00:00:00.000Z"). */
   airDate: string | null;
   /** The source's own average score (TMDB, /10). */

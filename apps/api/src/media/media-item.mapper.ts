@@ -16,7 +16,7 @@ export function toMediaItemDto(
     id: media.id,
     type: media.type,
     title: translatedTitle ?? media.title,
-    posterUrl: media.posterUrl,
+    coverUrl: media.coverUrl,
     canonicalSource: media.canonicalSource,
     sourceId: canonicalExternalId(media, media.externalIds),
     ...((media.type === "MOVIE" &&

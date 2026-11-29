@@ -687,7 +687,7 @@ export class ReviewService {
         select: {
           id: true,
           title: true,
-          posterUrl: true,
+          coverUrl: true,
           type: true,
           ...CANONICAL_EXTERNAL_ID_SELECT,
         },
@@ -697,7 +697,7 @@ export class ReviewService {
         items.map((i) => ({
           id: i.id,
           title: i.title,
-          image: i.posterUrl,
+          image: i.coverUrl,
           href: this.detailHref(
             "media",
             canonicalExternalId(i, i.externalIds),

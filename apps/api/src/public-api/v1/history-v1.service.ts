@@ -55,7 +55,7 @@ const MEDIA_ITEM = {
     id: true,
     type: true,
     title: true,
-    posterUrl: true,
+    coverUrl: true,
     canonicalSource: true,
     runtimeMin: true,
     externalIds: EXTERNAL_IDS,
@@ -87,7 +87,7 @@ const MUSIC_ITEM = {
     artists: true,
     coverUrl: true,
     canonicalSource: true,
-    durationMin: true,
+    runtimeMin: true,
     externalIds: EXTERNAL_IDS,
   },
 } satisfies Prisma.MusicItemDefaultArgs;
@@ -553,7 +553,7 @@ export class HistoryV1Service {
             date: entry.finishedAt,
             entryId: entry.id,
             work: albumWork(withSourceId(entry.musicItem), this.webOrigin),
-            durationMinutes: entry.musicItem.durationMin,
+            durationMinutes: entry.musicItem.runtimeMin,
           }),
         );
       },

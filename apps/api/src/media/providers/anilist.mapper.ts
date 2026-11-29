@@ -113,7 +113,7 @@ export function toSummary(media: AnilistMedia): MediaSummaryDto {
     type: MediaType.ANIME,
     title: media.title.english ?? media.title.romaji ?? `AniList #${media.id}`,
     year: media.seasonYear ?? null,
-    posterUrl: media.coverImage?.extraLarge ?? media.coverImage?.large ?? null,
+    coverUrl: media.coverImage?.extraLarge ?? media.coverImage?.large ?? null,
     isAdult: media.isAdult ?? false,
   };
 }
@@ -161,7 +161,7 @@ export function toMediaDetails(
         // The entry's own synopsis and cover already show on the page; a
         // season-level copy would only repeat them.
         overview: null,
-        posterUrl: null,
+        coverUrl: null,
         airDate: toIsoDate(media.startDate),
         voteAverage: null,
         episodes: buildEpisodes(media),

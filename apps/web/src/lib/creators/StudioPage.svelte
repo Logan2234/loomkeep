@@ -124,7 +124,7 @@
             out:fade={{ duration: reduced ? 0 : 100 }}>
             <PosterCard
               href={workHref(work)}
-              src={work.posterUrl}
+              src={work.coverUrl}
               title={work.title}>
               {#snippet badge()}
                 {#if work.status}

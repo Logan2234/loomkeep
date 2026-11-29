@@ -16,7 +16,7 @@ const work = (
   type: "MOVIE",
   title: `Film ${sourceId}`,
   year: 2020,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   releaseDate: upcoming ? null : "2020-01-01",
   format: null,

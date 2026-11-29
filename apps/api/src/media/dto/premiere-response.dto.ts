@@ -9,7 +9,7 @@ export class PremiereResponseDto implements PremiereDto {
   networkName!: string;
   originCountries!: string[];
   overview!: string | null;
-  posterUrl!: string;
+  coverUrl!: string;
   backdropUrl!: string | null;
   popularity!: number;
 }

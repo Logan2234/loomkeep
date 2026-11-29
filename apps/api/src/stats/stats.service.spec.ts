@@ -20,7 +20,7 @@ const MUSIC_ENTRY = {
   musicItem: {
     artists: ["Air"],
     trackCount: 10,
-    durationMin: 40,
+    runtimeMin: 40,
     albumType: "Album",
   },
 };
@@ -116,7 +116,7 @@ describe("StatsService in-progress staleness", () => {
     mediaItem: {
       id: "m1",
       title: "Série",
-      posterUrl: null,
+      coverUrl: null,
       type: "SERIES",
       status: "Ended",
       episodeCount: 5,

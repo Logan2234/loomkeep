@@ -8,7 +8,7 @@ export const calendarTitle = (e: CalendarEntryDto) =>
   e.game?.title ?? e.mediaItem?.title ?? "";
 
 export const calendarPoster = (e: CalendarEntryDto) =>
-  e.game?.coverUrl ?? e.mediaItem?.posterUrl ?? null;
+  e.game?.coverUrl ?? e.mediaItem?.coverUrl ?? null;
 
 export const calendarItemId = (e: CalendarEntryDto) =>
   e.game?.id ?? e.mediaItem?.id ?? "";

@@ -202,7 +202,7 @@
           style:--spread={`${i * 0.3}rem`}
           style:--tilt={`${i * 2.5}deg`}>
           <Poster
-            src={member.posterUrl}
+            src={member.coverUrl}
             title={member.title}
             alt=""
             caption={false} />

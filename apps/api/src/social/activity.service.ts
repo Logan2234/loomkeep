@@ -541,7 +541,7 @@ export class ActivityService {
           where: { id: targetId },
           select: {
             title: true,
-            posterUrl: true,
+            coverUrl: true,
             type: true,
             ...CANONICAL_EXTERNAL_ID_SELECT,
           },
@@ -550,7 +550,7 @@ export class ActivityService {
         const src = canonicalExternalId(i, i.externalIds);
         return {
           title: i.title,
-          imageUrl: i.posterUrl,
+          imageUrl: i.coverUrl,
           href: src ? `/app/media/${i.type.toLowerCase()}/${src}` : null,
         };
       }

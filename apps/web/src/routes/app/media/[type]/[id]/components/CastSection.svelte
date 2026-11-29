@@ -206,7 +206,7 @@
               class="block w-20">
               <div
                 class="card hover:border-accent overflow-hidden transition-[border-color]">
-                <Poster src={k.posterUrl} title={k.title} alt="" />
+                <Poster src={k.coverUrl} title={k.title} alt="" />
               </div>
               <p class="text-micro mt-1 truncate font-semibold">
                 {k.title}

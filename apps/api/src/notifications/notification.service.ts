@@ -456,7 +456,7 @@ export class NotificationService {
       sagaKey: string;
       sourceId: string;
       sagaTitle: string;
-      posterUrl?: string | null;
+      coverUrl?: string | null;
     },
     recipients: {
       id: string;
@@ -476,7 +476,7 @@ export class NotificationService {
         userId: user.id,
         type: NotificationType.SAGA_SEQUEL_ANNOUNCED,
         title: work.title,
-        pushPoster: work.posterUrl,
+        pushPoster: work.coverUrl,
         body: notificationCopy(user.locale).sagaSequel(work.sagaTitle),
         url,
         dedupeKey: `saga-sequel:${work.sagaKey}:${work.sourceId}`,

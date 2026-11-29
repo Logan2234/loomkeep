@@ -35,7 +35,7 @@ const work = (
   title,
   year: 2021,
   releaseDate: "2021-09-15",
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   jobs: ["Director"],
   character: null,

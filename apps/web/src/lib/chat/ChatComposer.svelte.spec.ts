@@ -697,7 +697,7 @@ describe("ChatComposer", () => {
         {
           key,
           title,
-          members: [{ title, posterUrl: null, coverUrl: null }],
+          members: [{ title, coverUrl: null }],
           next: null,
           seen: 1,
           released: 3,

@@ -154,7 +154,7 @@ describe("MusicItemService.persistDetails", () => {
     const [[{ data }]] = (prisma.musicItem.update as Mock).mock.calls;
     expect(data).not.toHaveProperty("lastSyncedAt");
     expect(data).not.toHaveProperty("trackCount");
-    expect(data).not.toHaveProperty("durationMin");
+    expect(data).not.toHaveProperty("runtimeMin");
   });
 
   it("stores a partial first fetch as already stale", async () => {

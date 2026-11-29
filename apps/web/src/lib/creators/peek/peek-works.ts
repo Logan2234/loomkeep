@@ -9,7 +9,7 @@ export function peekWorks(person: PersonPageDto, count = 4): CreatorWorkDto[] {
   const group =
     person.groups.find((g) => g.key === person.knownFor) ?? person.groups[0];
   return (group?.works ?? [])
-    .filter((w) => w.kind === "WORK" && w.posterUrl && !w.upcoming)
+    .filter((w) => w.kind === "WORK" && w.coverUrl && !w.upcoming)
     .reverse()
     .slice(0, count);
 }

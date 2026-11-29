@@ -336,12 +336,12 @@ export class MusicLibraryService {
           { status: { in: [...MUSIC_PILE_STATUSES] } },
         ],
       },
-      select: { musicItem: { select: { durationMin: true } } },
+      select: { musicItem: { select: { runtimeMin: true } } },
     });
     return summarizePile(
       "MINUTES",
       entries.map((e) => ({
-        amount: e.musicItem.durationMin,
+        amount: e.musicItem.runtimeMin,
         estimated: false,
       })),
     );

@@ -24,7 +24,7 @@ const planned = (id: string, title: string, upcoming?: boolean) =>
       id: `m-${id}`,
       type: "MOVIE",
       title,
-      posterUrl: null,
+      coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: id,
       ...(upcoming ? { upcoming } : {}),

@@ -952,7 +952,7 @@ describe("ReviewService.listMine — target links", () => {
         findMany: vi.fn().mockResolvedValue([
           {
             ...item("m1", "550", "TMDB"),
-            posterUrl: null,
+            coverUrl: null,
             type: "MOVIE",
           },
         ]),
@@ -1043,7 +1043,7 @@ describe("ReviewService.listMine — target links", () => {
           {
             id: "m1",
             title: "Severance",
-            posterUrl: "https://img/severance.jpg",
+            coverUrl: "https://img/severance.jpg",
             type: "TV",
             canonicalSource: "TMDB",
             externalIds: [{ source: "TMDB", externalId: "95396" }],

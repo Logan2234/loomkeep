@@ -95,7 +95,7 @@ const TABLES: Record<
     externals: Prisma.raw(`"MediaExternalId"`),
     entries: Prisma.raw(`"MediaEntry"`),
     itemKey: Prisma.raw(`"mediaItemId"`),
-    image: Prisma.raw(`i."posterUrl"`),
+    image: Prisma.raw(`i."coverUrl"`),
     kind: Prisma.raw(`i.type::text`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -360,7 +360,7 @@ export class WorkSearchService {
             sourceId: media.sourceId,
             kind: media.type,
             title: media.title,
-            imageUrl: media.posterUrl,
+            imageUrl: media.coverUrl,
             year: media.year,
             isAdult: media.isAdult,
           }));

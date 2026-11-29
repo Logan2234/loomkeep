@@ -8,6 +8,6 @@ export class MediaSummaryResponseDto implements MediaSummaryDto {
   title!: string;
   originalTitle?: string | null;
   year!: number | null;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   isAdult!: boolean;
 }

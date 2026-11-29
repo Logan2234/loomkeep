@@ -21,7 +21,7 @@ function entry(
       id: "m1",
       type: "SERIES",
       title: "Lanterns",
-      posterUrl: null,
+      coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: "1",
     },

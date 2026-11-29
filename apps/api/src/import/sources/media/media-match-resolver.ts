@@ -96,7 +96,7 @@ export function toMatch(summary: MediaSummaryDto): ImportMatch {
     type: summary.type,
     title: summary.title,
     year: summary.year,
-    coverUrl: summary.posterUrl,
+    coverUrl: summary.coverUrl,
   };
 }
 

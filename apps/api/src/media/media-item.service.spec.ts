@@ -203,7 +203,7 @@ describe("MediaItemService refresh", () => {
 
     await expect(
       refresh("TMDB", "42", "media-1", "SERIES", {
-        summary: { title: "Severance", posterUrl: null, isAdult: false },
+        summary: { title: "Severance", coverUrl: null, isAdult: false },
         externalIds: [],
         seasons: [{ number: 1, episodes: [] }],
       }),
@@ -366,7 +366,7 @@ const PROVIDER_DETAILS = {
     sourceId: "42",
     type: "MOVIE",
     title: "Le Titre",
-    posterUrl: null,
+    coverUrl: null,
     isAdult: false,
   },
   overview: "Le résumé.",

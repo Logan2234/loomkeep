@@ -402,7 +402,7 @@ export class ChatCommandsService {
               title: saga.title,
               works: saga.members.map((m) => ({
                 title: m.title,
-                imageUrl: m.posterUrl,
+                imageUrl: m.coverUrl,
                 href: `/app/media/${m.type.toLowerCase()}/${m.sourceId}`,
                 upcoming: m.upcoming,
                 status: m.status,

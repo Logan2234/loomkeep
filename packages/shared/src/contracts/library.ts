@@ -34,7 +34,7 @@ export interface MediaItemDto {
   id: string;
   type: MediaType;
   title: string;
-  posterUrl: string | null;
+  coverUrl: string | null;
   canonicalSource: CatalogSource;
   /**
    * External ID in `canonicalSource`. With `type` it forms the catalogue

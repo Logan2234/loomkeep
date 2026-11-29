@@ -241,7 +241,7 @@ describe("ChatCommandsService", () => {
         sourceId: String(120 + i),
         type: "MOVIE",
         title: `Film ${i + 1}`,
-        posterUrl: null,
+        coverUrl: null,
         upcoming: false,
         status,
       })),

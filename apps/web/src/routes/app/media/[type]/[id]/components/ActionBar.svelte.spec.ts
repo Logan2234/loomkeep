@@ -12,7 +12,7 @@ const entry: LibraryEntryDto = {
     id: "m1",
     type: "MOVIE",
     title: "Future movie",
-    posterUrl: null,
+    coverUrl: null,
     canonicalSource: "TMDB",
     sourceId: "1",
   },

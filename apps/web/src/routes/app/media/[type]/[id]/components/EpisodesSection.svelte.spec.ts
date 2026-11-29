@@ -65,7 +65,7 @@ function season(
     number,
     title: null,
     overview: null,
-    posterUrl: null,
+    coverUrl: null,
     airDate: null,
     voteAverage: null,
     reviewCount: null,
@@ -430,7 +430,7 @@ describe("EpisodesSection", () => {
       ),
     );
     const s = season(1, [1]);
-    s.posterUrl = "https://image.tmdb.org/t/p/w500/main.jpg";
+    s.coverUrl = "https://image.tmdb.org/t/p/w500/main.jpg";
     const { user } = renderSection([s]);
 
     await user.click(

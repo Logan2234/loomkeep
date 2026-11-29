@@ -69,7 +69,7 @@
             id: e.id,
             href: `/app/media/${e.mediaItem.type.toLowerCase()}/${e.mediaItem.sourceId}`,
             title: e.mediaItem.title,
-            imageUrl: e.mediaItem.posterUrl,
+            imageUrl: e.mediaItem.coverUrl,
           })),
         );
       case "GAMES":

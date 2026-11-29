@@ -30,7 +30,7 @@ model MediaItem {
   type              MediaType
   canonicalSource   CatalogSource
   title             String
-  posterUrl         String?
+  coverUrl         String?
   backdropUrl       String?
   overview          String?
   releaseDate       DateTime?     @db.Date
@@ -112,7 +112,7 @@ model SagaMember {
   // Viewing order within the saga.
   position    Int
   title       String
-  posterUrl   String?
+  coverUrl   String?
   releaseDate String?
   format      String?
   episodes    Int?
@@ -180,7 +180,7 @@ model Season {
   // TMDB only: AniList entries are one season each, whose synopsis and cover
   // are the MediaItem's own.
   overview    String?
-  posterUrl   String?
+  coverUrl   String?
   airDate     DateTime?
   // The source's own average score (TMDB, /10).
   voteAverage Float?

@@ -208,7 +208,7 @@
     <div class="flex items-end gap-4">
       <div class="w-22 shrink-0">
         <Poster
-          src={view.posterUrl}
+          src={view.coverUrl}
           title={view.title}
           alt=""
           caption={false}

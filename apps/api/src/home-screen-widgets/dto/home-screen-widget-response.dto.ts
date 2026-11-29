@@ -18,7 +18,7 @@ export class HomeScreenWidgetTokenResponseDto implements HomeScreenWidgetTokenDt
 export class HomeScreenWidgetShowResponseDto implements HomeScreenWidgetShowDto {
   entryId!: string;
   title!: string;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   path!: string;
   next!: NextEpisodeResponseDto;
   watchedEpisodes!: number;
@@ -28,7 +28,7 @@ export class HomeScreenWidgetShowResponseDto implements HomeScreenWidgetShowDto 
 export class HomeScreenWidgetReleaseResponseDto implements HomeScreenWidgetReleaseDto {
   kind!: "EPISODE" | "MOVIE" | "GAME";
   title!: string;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   path!: string;
   seasonNumber!: number | null;
   episodeNumber!: number | null;
@@ -40,7 +40,7 @@ export class HomeScreenWidgetTimerResponseDto implements HomeScreenWidgetTimerDt
   domain!: SessionDomain;
   entryId!: string;
   title!: string;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   path!: string;
   elapsedSeconds!: number;
   paused!: boolean;
@@ -50,7 +50,7 @@ export class HomeScreenWidgetSessionResponseDto implements HomeScreenWidgetSessi
   domain!: SessionDomain;
   entryId!: string;
   title!: string;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   path!: string;
   durationMinutes!: number;
   occurredAt!: string;
@@ -70,7 +70,7 @@ export class HomeScreenWidgetProgressionResponseDto implements HomeScreenWidgetP
 export class HomeScreenWidgetAddedResponseDto implements HomeScreenWidgetAddedDto {
   kind!: "SERIES" | "MOVIE" | "ANIME" | "GAME" | "BOOK" | "ALBUM";
   title!: string;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   path!: string;
   addedAt!: string;
 }

@@ -179,7 +179,7 @@
             class="absolute inset-0 z-1"
             aria-label={media.title}></a>
           <Poster
-            src={media.posterUrl}
+            src={media.coverUrl}
             title={media.title}
             alt=""
             adult={media.isAdult} />

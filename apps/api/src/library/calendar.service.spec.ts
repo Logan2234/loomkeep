@@ -11,7 +11,7 @@ describe("local movie release calendar", () => {
       status: "Post Production",
       title: "Future movie",
       canonicalSource: "TMDB",
-      posterUrl: null,
+      coverUrl: null,
       externalIds: [{ source: "TMDB", externalId: "1" }],
       movieReleaseDates: [
         { country: "US", date: "2026-10-04", type: 3 },

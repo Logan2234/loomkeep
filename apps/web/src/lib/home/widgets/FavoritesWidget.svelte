@@ -46,7 +46,7 @@
           id: e.id,
           href: mediaHref(e.mediaItem),
           title: e.mediaItem.title,
-          imageUrl: e.mediaItem.posterUrl,
+          imageUrl: e.mediaItem.coverUrl,
           addedAt: e.createdAt,
         })),
       ),

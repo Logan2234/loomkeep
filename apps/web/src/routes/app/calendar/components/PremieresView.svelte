@@ -139,7 +139,7 @@
   <a href="/app/media/series/{p.sourceId}" class="block w-28 sm:w-32">
     <div
       class="card hover:border-accent relative overflow-hidden transition-[border-color]">
-      <Poster src={p.posterUrl} title={p.title} alt="" />
+      <Poster src={p.coverUrl} title={p.title} alt="" />
       <span class="absolute bottom-1.5 left-1.5">
         {@render networkBadge(p)}
       </span>

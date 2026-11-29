@@ -553,10 +553,10 @@ export class AdminUsersController {
       const rows = await this.prisma.mediaEntry.findMany({
         where: { userId, mediaItem: { type } },
         ...paging,
-        include: { mediaItem: { select: { ...item, posterUrl: true } } },
+        include: { mediaItem: { select: { ...item, coverUrl: true } } },
       });
       items = rows.map((r) =>
-        toDto(r, r.mediaItem, r.mediaItem.posterUrl, `/app/media/${route}`),
+        toDto(r, r.mediaItem, r.mediaItem.coverUrl, `/app/media/${route}`),
       );
     }
 

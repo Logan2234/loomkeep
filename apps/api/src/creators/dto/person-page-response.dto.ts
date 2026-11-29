@@ -34,7 +34,7 @@ export class CreatorWorkResponseDto implements CreatorWorkDto {
   title!: string;
   year!: number | null;
   releaseDate!: string | null;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   isAdult!: boolean;
   jobs!: string[];
   character!: string | null;

@@ -115,7 +115,7 @@
     info={(e) => ({
       href: mediaHref(e.mediaItem),
       title: e.mediaItem.title,
-      imageUrl: e.mediaItem.posterUrl,
+      imageUrl: e.mediaItem.coverUrl,
       subtitle: e.progress?.nextEpisode
         ? epCode(e.progress.nextEpisode)
         : undefined,

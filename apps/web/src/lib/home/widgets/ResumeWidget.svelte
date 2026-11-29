@@ -81,7 +81,7 @@
     info={(e) => ({
       href: mediaHref(e.mediaItem),
       title: e.mediaItem.title,
-      imageUrl: e.mediaItem.posterUrl,
+      imageUrl: e.mediaItem.coverUrl,
       subtitle: m.home_resume_paused_days({ days: pausedDays(e) }),
     })}
     {size}

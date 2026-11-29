@@ -29,12 +29,12 @@ describe("stripAdultImages", () => {
       id: "m1",
       title: "Adult",
       isAdult: true,
-      posterUrl: TMDB_POSTER,
+      coverUrl: TMDB_POSTER,
       backdropUrl: "https://image.tmdb.org/t/p/w1280/b.jpg",
       trailerVideoId: "yt1",
       screenshots: ["https://image.tmdb.org/t/p/w780/s.jpg"],
       seasons: [
-        { number: 1, posterUrl: "https://image.tmdb.org/t/p/w500/s1.jpg" },
+        { number: 1, coverUrl: "https://image.tmdb.org/t/p/w500/s1.jpg" },
       ],
     };
 
@@ -42,16 +42,16 @@ describe("stripAdultImages", () => {
       id: "m1",
       title: "Adult",
       isAdult: true,
-      posterUrl: null,
+      coverUrl: null,
       backdropUrl: null,
       trailerVideoId: null,
       screenshots: [],
-      seasons: [{ number: 1, posterUrl: null }],
+      seasons: [{ number: 1, coverUrl: null }],
     });
   });
 
   it("leaves a work that isn't 18+ untouched", () => {
-    const work = { isAdult: false, posterUrl: TMDB_POSTER };
+    const work = { isAdult: false, coverUrl: TMDB_POSTER };
 
     expect(stripAdultImages(work, none)).toEqual(work);
   });
@@ -83,10 +83,10 @@ describe("stripAdultImages", () => {
   });
 
   it("never changes the object it was given", () => {
-    const work = { isAdult: true, posterUrl: TMDB_POSTER };
+    const work = { isAdult: true, coverUrl: TMDB_POSTER };
 
     stripAdultImages(work, none);
 
-    expect(work.posterUrl).toBe(TMDB_POSTER);
+    expect(work.coverUrl).toBe(TMDB_POSTER);
   });
 });

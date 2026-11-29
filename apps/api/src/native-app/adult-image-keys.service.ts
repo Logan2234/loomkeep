@@ -29,13 +29,13 @@ export class AdultImageKeysService {
     const [media, games, sagaMedia, sagaGames] = await Promise.all([
       this.prisma.mediaItem.findMany({
         where,
-        select: { posterUrl: true, backdropUrl: true },
+        select: { coverUrl: true, backdropUrl: true },
       }),
       this.prisma.gameItem.findMany({
         where,
         select: { coverUrl: true, backdropUrl: true },
       }),
-      this.prisma.sagaMember.findMany({ where, select: { posterUrl: true } }),
+      this.prisma.sagaMember.findMany({ where, select: { coverUrl: true } }),
       this.prisma.gameSagaMember.findMany({
         where,
         select: { coverUrl: true },

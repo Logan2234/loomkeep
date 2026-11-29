@@ -36,7 +36,7 @@ function setup() {
         id: `media-${sourceId}`,
         type,
         title: sourceId === "1" ? "Interdit" : "Severance",
-        posterUrl: "https://image.tmdb.org/t/p/w342/poster.jpg",
+        coverUrl: "https://image.tmdb.org/t/p/w342/poster.jpg",
         releaseDate: new Date("2022-02-18"),
         isAdult: sourceId === "1",
       }),

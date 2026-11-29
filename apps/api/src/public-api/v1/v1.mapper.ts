@@ -30,7 +30,7 @@ export function webUrl(webOrigin: string, path: string): string {
 export function mediaWork(
   media: Pick<
     MediaItemDto,
-    "id" | "type" | "title" | "posterUrl" | "canonicalSource" | "sourceId"
+    "id" | "type" | "title" | "coverUrl" | "canonicalSource" | "sourceId"
   >,
   webOrigin: string,
 ): ApiV1WorkDto {
@@ -40,7 +40,7 @@ export function mediaWork(
     type: media.type,
     title: media.title,
     creators: [],
-    coverUrl: media.posterUrl,
+    coverUrl: media.coverUrl,
     source: media.canonicalSource,
     sourceId: media.sourceId,
     url: webUrl(

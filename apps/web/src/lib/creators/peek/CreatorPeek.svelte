@@ -183,7 +183,7 @@
               href={workHref(work)}
               aria-label={work.title}
               class="hover:border-accent block overflow-hidden rounded-md border border-transparent transition-colors">
-              <Poster src={work.posterUrl} title={work.title} alt="" />
+              <Poster src={work.coverUrl} title={work.title} alt="" />
             </a>
           </li>
         {/each}

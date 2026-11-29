@@ -236,7 +236,7 @@ export interface BookStatsDto {
 // the cross-domain overview (statuses/favorites/decades/possession/ratings
 // live there).
 export interface MusicStatsDto {
-  /** Sum of `durationMin` across LISTENED albums with a known duration. */
+  /** Sum of `runtimeMin` across LISTENED albums with a known duration. */
   listenDurationMin: number;
   /** Sum of `trackCount` across the whole library, any status. */
   totalTracks: number;

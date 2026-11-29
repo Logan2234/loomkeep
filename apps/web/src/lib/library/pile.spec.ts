@@ -96,7 +96,7 @@ describe("timeLeftToWatch", () => {
     number,
     title: null,
     overview: null,
-    posterUrl: null,
+    coverUrl: null,
     airDate: null,
     voteAverage: null,
     reviewCount: null,

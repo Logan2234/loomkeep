@@ -11,7 +11,7 @@ export class MediaDetailResponseDto implements MediaDetailDto {
   title!: string;
   originalTitle!: string | null;
   year!: number | null;
-  posterUrl!: string | null;
+  coverUrl!: string | null;
   isAdult!: boolean;
   overview!: string | null;
   backdropUrl!: string | null;

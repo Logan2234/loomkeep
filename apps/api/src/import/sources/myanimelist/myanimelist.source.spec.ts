@@ -87,7 +87,7 @@ function makeSource() {
       type: MediaType.ANIME,
       title: `AniList ${id}`,
       year: 2026,
-      posterUrl: null,
+      coverUrl: null,
     })),
   };
   const reviews = { setRating: vi.fn() };

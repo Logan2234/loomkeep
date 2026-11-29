@@ -11,7 +11,7 @@ const film = (sourceId: string, upcoming = false): SagaMemberDto => ({
   type: "MOVIE",
   title: `Film ${sourceId}`,
   year: upcoming ? null : 2021,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   releaseDate: upcoming ? null : "2021-09-15",
   format: null,

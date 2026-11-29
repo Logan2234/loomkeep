@@ -166,7 +166,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
               type: "SERIES",
               title: "My Show",
               year: 2024,
-              posterUrl: null,
+              coverUrl: null,
             }
           : null,
       ),
@@ -224,7 +224,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
                 type: "MOVIE",
                 title: "Seen Film",
                 year: 2020,
-                posterUrl: null,
+                coverUrl: null,
                 originalTitle: null,
               },
             ]
@@ -276,7 +276,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
               type: "SERIES",
               title: "My Show",
               year: 2024,
-              posterUrl: null,
+              coverUrl: null,
             }
           : null,
       ),
@@ -332,7 +332,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "My Show",
       year: 2024,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       {
@@ -421,7 +421,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "My Show",
       year: 2024,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 1, episodes: [{ id: "e1", number: 1 }] },
@@ -459,7 +459,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "My Show",
       year: 2024,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 1, episodes: [{ id: "e1", number: 1 }] },
@@ -538,7 +538,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "My Show",
       year: 2024,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 1, episodes: [{ id: "e1", number: 1 }] },
@@ -594,7 +594,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "My Show",
       year: 2024,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 1, episodes: [{ id: "e1", number: 1 }] },
@@ -651,7 +651,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "My Show",
       year: 2024,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 1, episodes: [{ id: "e1", number: 1 }] },

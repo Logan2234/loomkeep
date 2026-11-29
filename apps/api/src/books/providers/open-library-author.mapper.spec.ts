@@ -126,7 +126,7 @@ describe("toAuthorPage", () => {
       year: 1983,
       editionCount: 93,
       series: { key: "OL339711L", name: "Discworld", position: 1 },
-      posterUrl: "https://covers.openlibrary.org/b/id/6596441-L.jpg",
+      coverUrl: "https://covers.openlibrary.org/b/id/6596441-L.jpg",
     });
   });
 
