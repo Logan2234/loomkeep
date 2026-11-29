@@ -1,7 +1,4 @@
-import type {
-  AccountSecurityEventDto,
-  PagedResult,
-} from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
@@ -22,6 +19,7 @@ import {
 } from "../mail/mail.i18n";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AccountSecurityEventResponseDto } from "./dto/account-security-event-response.dto";
 import { rankFailedTargets } from "./login-failure.util";
 
 /** Default events per page on the admin "Sécurité" list. */
@@ -138,7 +136,7 @@ export class SecurityEventService {
   async listForAccount(
     userId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<AccountSecurityEventDto>> {
+  ): Promise<PagedResult<AccountSecurityEventResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.securityEvent.findMany({
       where: { userId, type: { not: "USER_DELETED" } },

@@ -1,7 +1,6 @@
-import type { ResendMfaEmailCodeRequestDto } from "@loomkeep/shared/contracts";
 import { IsString, MinLength } from "class-validator";
 
-export class ResendMfaEmailCodeDto implements ResendMfaEmailCodeRequestDto {
+export class ResendMfaEmailCodeDto {
   @IsString()
   @MinLength(1)
   challengeId!: string;

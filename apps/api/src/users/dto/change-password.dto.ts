@@ -1,4 +1,3 @@
-import type { ChangePasswordRequestDto } from "@loomkeep/shared/contracts";
 import {
   PASSWORD_DIGIT_RE,
   PASSWORD_MAX_LENGTH,
@@ -8,7 +7,7 @@ import {
 } from "@loomkeep/shared/rules";
 import { IsString, Matches, MaxLength, MinLength } from "class-validator";
 
-export class ChangePasswordDto implements ChangePasswordRequestDto {
+export class ChangePasswordDto {
   @IsString()
   @MinLength(1)
   currentPassword!: string;

@@ -1,15 +1,6 @@
 import type { Locale } from "@loomkeep/shared/catalog";
 import { ErrorCode, LEGAL_VERSION } from "@loomkeep/shared/catalog";
-import type {
-  AuthTokensDto,
-  ListenService,
-  LoginResponseDto,
-  MfaMethod,
-  SessionDto,
-  UserDto,
-  WebauthnLoginOptionsResponseDto,
-  WebauthnMfaOptionsResponseDto,
-} from "@loomkeep/shared/contracts";
+import type { ListenService, MfaMethod } from "@loomkeep/shared/contracts";
 import { OTP_CODE_LENGTH, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { NotificationType } from "@loomkeep/shared/enums";
 import { deviceLabel } from "@loomkeep/shared/rules";
@@ -44,14 +35,20 @@ import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { avatarUrl } from "../users/avatar.util";
+import type { UserResponseDto } from "../users/dto/user-response.dto";
 import { readHomeLayout, readHomePhoneLayout } from "../users/home-layout.util";
 import { preferencesOf } from "../users/preferences.util";
 import { assertNotSuspended, isSuspended } from "../users/suspension.util";
 import { randomUsernameSuffix, slugifyUsername } from "../users/username.util";
+import type { AuthTokens } from "./auth-tokens.types";
 import { PersonalInvitationAcceptedEvent } from "./auth.events";
 import type { JwtPayload } from "./decorators/current-user.decorator";
+import type { LoginResponseDto } from "./dto/login-response.dto";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
+import type { SessionResponseDto } from "./dto/session-response.dto";
+import type { WebauthnLoginOptionsResultDto } from "./dto/webauthn-login-options-response.dto";
+import type { WebauthnMfaOptionsResultDto } from "./dto/webauthn-mfa-options-response.dto";
 import { InvitationService } from "./invitation.service";
 import {
   ACCESS_TOKEN_TTL_SECONDS,
@@ -102,8 +99,8 @@ const MFA_ACCOUNT_LOCK_WINDOW_MS = 60 * 60_000;
 const MFA_ACCOUNT_LOCK_MS = 15 * 60_000;
 
 export interface AuthResult {
-  user: UserDto;
-  tokens: AuthTokensDto;
+  user: UserResponseDto;
+  tokens: AuthTokens;
 }
 
 type LoginResult =
@@ -674,7 +671,7 @@ export class AuthService {
   /** Options for the WebAuthn 2nd factor of a pending (password-verified) login challenge. */
   async startWebauthnMfaChallenge(
     challengeId: string,
-  ): Promise<WebauthnMfaOptionsResponseDto> {
+  ): Promise<WebauthnMfaOptionsResultDto> {
     const challenge = await this.prisma.mfaLoginChallenge.findUnique({
       where: { id: challengeId },
     });
@@ -723,7 +720,7 @@ export class AuthService {
    */
   passwordlessLoginOptions(
     identifier: string,
-  ): Promise<WebauthnLoginOptionsResponseDto> {
+  ): Promise<WebauthnLoginOptionsResultDto> {
     return this.webauthn.passwordlessOptions(identifier);
   }
 
@@ -776,7 +773,7 @@ export class AuthService {
    * session row is updated (new token/jti, bumped lastUsedAt) rather than
    * replaced, so the device keeps its identity and original createdAt.
    */
-  async refresh(refreshToken: string): Promise<AuthTokensDto> {
+  async refresh(refreshToken: string): Promise<AuthTokens> {
     try {
       await this.jwtService.verifyAsync(refreshToken, {
         secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
@@ -919,7 +916,7 @@ export class AuthService {
   async listSessions(
     userId: string,
     currentSessionId?: string,
-  ): Promise<SessionDto[]> {
+  ): Promise<SessionResponseDto[]> {
     await this.prisma.refreshToken.deleteMany({
       where: { userId, expiresAt: { lt: new Date() } },
     });
@@ -1240,7 +1237,7 @@ export class AuthService {
   private async startSession(
     user: User,
     userAgent?: string,
-  ): Promise<AuthTokensDto> {
+  ): Promise<AuthTokens> {
     const sessionId = randomUUID();
     const signed = await this.signTokens(user, sessionId);
     await this.prisma.refreshToken.create({
@@ -1301,7 +1298,7 @@ export type UserForDto = Prisma.UserGetPayload<{
   include: typeof USER_DTO_INCLUDE;
 }>;
 
-export function toUserDto(user: UserForDto): UserDto {
+export function toUserDto(user: UserForDto): UserResponseDto {
   const prefs = preferencesOf(user.preferences);
   return {
     id: user.id,
@@ -1310,8 +1307,8 @@ export function toUserDto(user: UserForDto): UserDto {
     displayName: user.displayName,
     birthDate: user.birthDate ? utcDateKey(user.birthDate) : null,
     allowAdultContent: prefs.allowAdultContent,
-    notifyEmail: prefs.notifyEmail as UserDto["notifyEmail"],
-    notifyPush: prefs.notifyPush as UserDto["notifyPush"],
+    notifyEmail: prefs.notifyEmail as UserResponseDto["notifyEmail"],
+    notifyPush: prefs.notifyPush as UserResponseDto["notifyPush"],
     notifyNewsletter: prefs.notifyNewsletter,
     alertPrefs: readAlertPrefs(prefs.alertPrefs),
     timezone: user.timezone,
@@ -1320,16 +1317,16 @@ export function toUserDto(user: UserForDto): UserDto {
     enabledDomains: user.enabledDomains,
     bio: user.bio,
     defaultReviewVisibility:
-      prefs.defaultReviewVisibility as UserDto["defaultReviewVisibility"],
+      prefs.defaultReviewVisibility as UserResponseDto["defaultReviewVisibility"],
     defaultListVisibility:
-      prefs.defaultListVisibility as UserDto["defaultListVisibility"],
-    profileAccess: user.profileAccess as UserDto["profileAccess"],
+      prefs.defaultListVisibility as UserResponseDto["defaultListVisibility"],
+    profileAccess: user.profileAccess as UserResponseDto["profileAccess"],
     locale: user.locale as Locale,
     createdAt: user.createdAt.toISOString(),
     avatarUrl: avatarUrl(user),
     onboardedAt: user.onboarding?.onboardedAt?.toISOString() ?? null,
     acquisitionSource: (user.onboarding?.acquisitionSource ??
-      null) as UserDto["acquisitionSource"],
+      null) as UserResponseDto["acquisitionSource"],
     acceptedTermsVersion: user.consent?.acceptedTermsVersion ?? null,
     mfaTotpEnabled: mfaFactorsOf(user.mfa).totp,
     mfaEmailEnabled: mfaFactorsOf(user.mfa).email,
@@ -1339,8 +1336,8 @@ export function toUserDto(user: UserForDto): UserDto {
     chatShareWatchProviders: prefs.chatShareWatchProviders,
     feedbackWidget: prefs.feedbackWidget,
     spoilerSensitivity:
-      prefs.spoilerSensitivity as UserDto["spoilerSensitivity"],
-    domainOrder: prefs.domainOrder as UserDto["domainOrder"],
+      prefs.spoilerSensitivity as UserResponseDto["spoilerSensitivity"],
+    domainOrder: prefs.domainOrder as UserResponseDto["domainOrder"],
     watchRegion: prefs.watchRegion,
     watchProviderIds: prefs.watchProviderIds,
     listenServices: prefs.listenServices as ListenService[],

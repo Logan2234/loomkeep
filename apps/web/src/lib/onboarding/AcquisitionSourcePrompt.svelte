@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SetAcquisitionSourceDto } from "#lib/api/generated/contracts.js";
   import { setAcquisitionSource } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import {
@@ -15,10 +16,7 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { AcquisitionSource } from "@loomkeep/shared/enums";
-  import {
-    ACQUISITION_SOURCE_OTHER_MAX_LENGTH,
-    type SetAcquisitionSourceRequestDto,
-  } from "@loomkeep/shared/contracts";
+  import { ACQUISITION_SOURCE_OTHER_MAX_LENGTH } from "@loomkeep/shared/contracts";
   import { fade, slide } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
 
@@ -36,8 +34,7 @@
   let other = $state("");
 
   const saveMut = createApiMutation(() => ({
-    mutate: (body: SetAcquisitionSourceRequestDto) =>
-      setAcquisitionSource(body),
+    mutate: (body: SetAcquisitionSourceDto) => setAcquisitionSource(body),
   }));
 
   // "Other" waits for its text: the answer can only be written once.

@@ -1,15 +1,15 @@
+import type { UpdateUserDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { UpdateUserRequestDto, UserDto } from "@loomkeep/shared/contracts";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import AlertGrid from "./AlertGrid.svelte";
 
-let patched: UpdateUserRequestDto | null;
+let patched: UpdateUserDto | null;
 
 beforeEach(() => {
   patched = null;
@@ -19,7 +19,7 @@ beforeEach(() => {
   } as unknown as UserDto;
   server.use(
     http.patch(apiUrl("/users/me"), async ({ request }) => {
-      patched = (await request.json()) as UpdateUserRequestDto;
+      patched = (await request.json()) as UpdateUserDto;
       return HttpResponse.json({
         ...auth.user,
         alertPrefs: patched.alertPrefs,

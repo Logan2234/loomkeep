@@ -1,13 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  RemoveWebauthnCredentialResponseDto,
-  RenameWebauthnCredentialResponseDto,
-  WebauthnCredentialDto,
-  WebauthnLoginOptionsResponseDto,
-  WebauthnMfaOptionsResponseDto,
-  WebauthnRegistrationOptionsDto,
-  WebauthnRegistrationVerifyRequestDto,
-} from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { User, WebauthnCredential } from "@prisma/client";
@@ -28,6 +19,13 @@ import { EventsGateway } from "../events/events.gateway";
 import { notificationCopy } from "../notifications/notification-copy";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
+import type { RemoveWebauthnCredentialResultDto } from "../users/dto/remove-webauthn-credential-response.dto";
+import type { RenameWebauthnCredentialResultDto } from "../users/dto/rename-webauthn-credential-response.dto";
+import type { WebauthnCredentialResponseDto } from "../users/dto/webauthn-credential-response.dto";
+import type { WebauthnRegistrationOptionsResponseDto } from "../users/dto/webauthn-registration-options-response.dto";
+import type { WebauthnRegistrationVerifyDto } from "../users/dto/webauthn-registration-verify.dto";
+import type { WebauthnLoginOptionsResultDto } from "./dto/webauthn-login-options-response.dto";
+import type { WebauthnMfaOptionsResultDto } from "./dto/webauthn-mfa-options-response.dto";
 import { MfaService } from "./mfa.service";
 import { SessionCacheService } from "./session-cache.service";
 import { otherSessions, revokeSessionsWith } from "./session-revocation.util";
@@ -121,7 +119,9 @@ export class WebauthnService {
     return count > 0;
   }
 
-  async listCredentials(userId: string): Promise<WebauthnCredentialDto[]> {
+  async listCredentials(
+    userId: string,
+  ): Promise<WebauthnCredentialResponseDto[]> {
     const rows = await this.prisma.webauthnCredential.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
@@ -130,7 +130,7 @@ export class WebauthnService {
   }
 
   async getStatus(userId: string): Promise<{
-    webauthnCredentials: WebauthnCredentialDto[];
+    webauthnCredentials: WebauthnCredentialResponseDto[];
     passwordlessEnabled: boolean;
   }> {
     const [webauthnCredentials, mfa] = await Promise.all([
@@ -150,7 +150,7 @@ export class WebauthnService {
     userId: string,
     email: string,
     displayName: string,
-  ): Promise<WebauthnRegistrationOptionsDto> {
+  ): Promise<WebauthnRegistrationOptionsResponseDto> {
     const existing = await this.prisma.webauthnCredential.findMany({
       where: { userId },
       select: { credentialId: true, transports: true },
@@ -186,8 +186,11 @@ export class WebauthnService {
 
   async verifyRegistration(
     userId: string,
-    dto: WebauthnRegistrationVerifyRequestDto,
-  ): Promise<{ credential: WebauthnCredentialDto; recoveryCodes?: string[] }> {
+    dto: WebauthnRegistrationVerifyDto,
+  ): Promise<{
+    credential: WebauthnCredentialResponseDto;
+    recoveryCodes?: string[];
+  }> {
     const challenge = await this.prisma.webauthnChallenge.findUnique({
       where: { id: dto.webauthnChallengeId },
     });
@@ -273,7 +276,7 @@ export class WebauthnService {
     userId: string,
     credentialId: string,
     currentSessionId?: string,
-  ): Promise<RemoveWebauthnCredentialResponseDto> {
+  ): Promise<RemoveWebauthnCredentialResultDto> {
     const row = await this.prisma.webauthnCredential.findUnique({
       where: { id: credentialId },
     });
@@ -330,7 +333,7 @@ export class WebauthnService {
     userId: string,
     credentialId: string,
     name: string,
-  ): Promise<RenameWebauthnCredentialResponseDto> {
+  ): Promise<RenameWebauthnCredentialResultDto> {
     const row = await this.prisma.webauthnCredential.findUnique({
       where: { id: credentialId },
     });
@@ -390,7 +393,7 @@ export class WebauthnService {
   async createMfaChallenge(
     userId: string,
     mfaLoginChallengeId: string,
-  ): Promise<WebauthnMfaOptionsResponseDto> {
+  ): Promise<WebauthnMfaOptionsResultDto> {
     const { webauthnChallengeId, options } = await this.createLoginChallenge(
       userId,
       mfaLoginChallengeId,
@@ -408,7 +411,7 @@ export class WebauthnService {
    */
   async passwordlessOptions(
     identifier: string,
-  ): Promise<WebauthnLoginOptionsResponseDto> {
+  ): Promise<WebauthnLoginOptionsResultDto> {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: identifier }, { username: identifier }] },
       select: { id: true, mfa: { select: { passwordlessEnabled: true } } },
@@ -545,9 +548,7 @@ export class WebauthnService {
   }
 
   /** An assertion challenge for a signed-in user confirming it's them. */
-  async reauthOptions(
-    userId: string,
-  ): Promise<WebauthnLoginOptionsResponseDto> {
+  async reauthOptions(userId: string): Promise<WebauthnLoginOptionsResultDto> {
     return this.createLoginChallenge(userId, null);
   }
 
@@ -587,7 +588,9 @@ function toWebAuthnCredential(row: WebauthnCredential) {
   };
 }
 
-function toCredentialDto(row: WebauthnCredential): WebauthnCredentialDto {
+function toCredentialDto(
+  row: WebauthnCredential,
+): WebauthnCredentialResponseDto {
   return {
     id: row.id,
     name: row.name,

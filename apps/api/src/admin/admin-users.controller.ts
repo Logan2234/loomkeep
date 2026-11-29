@@ -5,7 +5,6 @@ import {
   type AdminUserSort,
   type PagedResult,
   type ReportDto,
-  type SessionDto,
   type UserSummaryDto,
   ADMIN_USER_FILTERS,
   ADMIN_USER_LIBRARY_KINDS,
@@ -559,7 +558,9 @@ export class AdminUsersController {
   /** Signed-in devices for one account, most recently active first. */
   @Get("users/:userId/sessions")
   @ApiOkResponse({ type: SessionResponseDto, isArray: true })
-  listUserSessions(@Param("userId") userId: string): Promise<SessionDto[]> {
+  listUserSessions(
+    @Param("userId") userId: string,
+  ): Promise<SessionResponseDto[]> {
     return this.authService.listSessions(userId);
   }
 

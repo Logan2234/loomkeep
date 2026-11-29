@@ -1,4 +1,4 @@
-import type { ApiKeyScope, CreateApiKeyDto } from "@loomkeep/shared/contracts";
+import type { ApiKeyScope } from "@loomkeep/shared/contracts";
 import {
   API_KEY_NAME_MAX_LENGTH,
   API_KEY_SCOPES,
@@ -16,7 +16,7 @@ import {
   ValidateIf,
 } from "class-validator";
 
-export class CreateApiKeyRequestDto implements CreateApiKeyDto {
+export class CreateApiKeyRequestDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(API_KEY_NAME_MAX_LENGTH)
@@ -29,6 +29,7 @@ export class CreateApiKeyRequestDto implements CreateApiKeyDto {
   @IsIn(API_KEY_SCOPES, { each: true })
   scopes!: ApiKeyScope[];
 
+  /** ISO datetime in the future, or null for a key that never expires. */
   @ValidateIf((_, value) => value !== null)
   @IsDateString()
   expiresAt!: string | null;

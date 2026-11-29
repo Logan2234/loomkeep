@@ -1,9 +1,9 @@
 import { FeatureFlag } from "@loomkeep/shared/catalog";
-import { type ApiKeyQuotaDto } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { EntitlementService } from "../entitlements/entitlement.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { InstanceSettingsService } from "../instance-settings/instance-settings.service";
+import type { ApiKeyQuotaResponseDto } from "./dto/api-key-quota-response.dto";
 
 const WINDOW_MS = 60_000;
 const EXPORT_WINDOW_MS = 3_600_000;
@@ -50,7 +50,7 @@ export class ApiRateLimitService {
     return this.spend(`export:${userId}`, 1, EXPORT_WINDOW_MS);
   }
 
-  async quota(userId: string): Promise<ApiKeyQuotaDto> {
+  async quota(userId: string): Promise<ApiKeyQuotaResponseDto> {
     const perMinute = await this.limitFor(userId);
     const premiumLimit = this.settings.get("apiRateLimitPremium");
     const upgradable = this.premiumOffered() && perMinute < premiumLimit;

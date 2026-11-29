@@ -1,14 +1,3 @@
-import type {
-  ConfirmTotpResponseDto,
-  MfaStatusDto,
-  RegenerateRecoveryCodesResponseDto,
-  RemoveWebauthnCredentialResponseDto,
-  RenameWebauthnCredentialResponseDto,
-  SetEmailMfaResponseDto,
-  TotpSetupDto,
-  WebauthnRegistrationOptionsDto,
-  WebauthnRegistrationVerifyResponseDto,
-} from "@loomkeep/shared/contracts";
 import {
   Body,
   Controller,
@@ -52,7 +41,9 @@ export class MfaController {
 
   @Get()
   @ApiOkResponse({ type: MfaStatusResponseDto })
-  async getStatus(@CurrentUser() payload: JwtPayload): Promise<MfaStatusDto> {
+  async getStatus(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<MfaStatusResponseDto> {
     const [status, webauthn] = await Promise.all([
       this.mfaService.getMfaStatus(payload.sub),
       this.webauthnService.getStatus(payload.sub),
@@ -63,7 +54,7 @@ export class MfaController {
   @RequireRecentAuth()
   @Post("totp/setup")
   @ApiCreatedResponse({ type: TotpSetupResponseDto })
-  setupTotp(@CurrentUser() payload: JwtPayload): Promise<TotpSetupDto> {
+  setupTotp(@CurrentUser() payload: JwtPayload): Promise<TotpSetupResponseDto> {
     return this.mfaService.generateTotpSetup(payload.sub, payload.email);
   }
 
@@ -73,7 +64,7 @@ export class MfaController {
     @CurrentUser() payload: JwtPayload,
     @Body() dto: ConfirmTotpDto,
     @Headers("user-agent") userAgent?: string,
-  ): Promise<ConfirmTotpResponseDto> {
+  ): Promise<ConfirmTotpResultDto> {
     return this.mfaService.confirmTotp(
       payload.sub,
       dto.code,
@@ -98,7 +89,7 @@ export class MfaController {
     @CurrentUser() payload: JwtPayload,
     @Body() dto: SetEmailMfaDto,
     @Headers("user-agent") userAgent?: string,
-  ): Promise<SetEmailMfaResponseDto> {
+  ): Promise<SetEmailMfaResultDto> {
     return this.mfaService.setEmailMfaEnabled(
       payload.sub,
       dto.enabled,
@@ -115,7 +106,7 @@ export class MfaController {
   async regenerateRecoveryCodes(
     @CurrentUser() payload: JwtPayload,
     @Headers("user-agent") userAgent?: string,
-  ): Promise<RegenerateRecoveryCodesResponseDto> {
+  ): Promise<RegenerateRecoveryCodesResultDto> {
     return {
       codes: await this.mfaService.regenerateRecoveryCodes(
         payload.sub,
@@ -130,7 +121,7 @@ export class MfaController {
   @ApiCreatedResponse({ type: WebauthnRegistrationOptionsResponseDto })
   registerWebauthnOptions(
     @CurrentUser() payload: JwtPayload,
-  ): Promise<WebauthnRegistrationOptionsDto> {
+  ): Promise<WebauthnRegistrationOptionsResponseDto> {
     return this.webauthnService.registrationOptions(
       payload.sub,
       payload.email,
@@ -143,7 +134,7 @@ export class MfaController {
   registerWebauthnVerify(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: WebauthnRegistrationVerifyDto,
-  ): Promise<WebauthnRegistrationVerifyResponseDto> {
+  ): Promise<WebauthnRegistrationVerifyResultDto> {
     return this.webauthnService.verifyRegistration(payload.sub, dto);
   }
 
@@ -153,7 +144,7 @@ export class MfaController {
   removeWebauthnCredential(
     @CurrentUser() payload: JwtPayload,
     @Param("credentialId") credentialId: string,
-  ): Promise<RemoveWebauthnCredentialResponseDto> {
+  ): Promise<RemoveWebauthnCredentialResultDto> {
     return this.webauthnService.removeCredential(
       payload.sub,
       credentialId,
@@ -167,7 +158,7 @@ export class MfaController {
     @CurrentUser() payload: JwtPayload,
     @Param("credentialId") credentialId: string,
     @Body() dto: RenameWebauthnCredentialDto,
-  ): Promise<RenameWebauthnCredentialResponseDto> {
+  ): Promise<RenameWebauthnCredentialResultDto> {
     return this.webauthnService.renameCredential(
       payload.sub,
       credentialId,

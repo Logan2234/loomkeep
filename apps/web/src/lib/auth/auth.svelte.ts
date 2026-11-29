@@ -1,5 +1,5 @@
+import type { UserDto } from "#lib/api/generated/contracts.js";
 import { FeatureFlag } from "@loomkeep/shared/catalog";
-import { type UserDto } from "@loomkeep/shared/contracts";
 import { queryClient } from "../api/query-client";
 import { chat } from "../chat/chat.svelte";
 import { liveFlags } from "../shell/feature-flags-live.svelte";

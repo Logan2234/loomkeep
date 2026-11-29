@@ -1,3 +1,4 @@
+import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
 import { onboardingReplay } from "#lib/onboarding/onboarding-replay.svelte.js";
@@ -5,7 +6,6 @@ import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { type UserDto } from "@loomkeep/shared/contracts";
 import {
   AcquisitionSource,
   DigestCadence,

@@ -1,3 +1,4 @@
+import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
@@ -7,7 +8,6 @@ import {
   DEFAULT_INSTANCE_SETTINGS,
   type InstanceSettingsDto,
   type UpdateInstanceSettingsDto,
-  type UserDto,
 } from "@loomkeep/shared/contracts";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";

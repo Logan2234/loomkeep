@@ -1,13 +1,13 @@
+import type {
+  AccountDeletionSummaryDto,
+  ScheduleAccountDeletionDto,
+  UserDto,
+} from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { reauth } from "#lib/auth/reauth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type {
-  AccountDeletionSummaryDto,
-  ScheduleAccountDeletionRequestDto,
-  UserDto,
-} from "@loomkeep/shared/contracts";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -130,10 +130,10 @@ describe("Scheduling the deletion", () => {
   });
 
   it("sends the reason picked, then shows the date instead of the button", async () => {
-    let sent: ScheduleAccountDeletionRequestDto | null = null;
+    let sent: ScheduleAccountDeletionDto | null = null;
     server.use(
       http.post(apiUrl("/users/me/deletion"), async ({ request }) => {
-        sent = (await request.json()) as ScheduleAccountDeletionRequestDto;
+        sent = (await request.json()) as ScheduleAccountDeletionDto;
         return HttpResponse.json({ scheduledFor: "2026-11-04T05:15:00.000Z" });
       }),
     );
@@ -162,10 +162,10 @@ describe("Scheduling the deletion", () => {
   });
 
   it("asks for no reason when none is picked", async () => {
-    let sent: ScheduleAccountDeletionRequestDto | null = null;
+    let sent: ScheduleAccountDeletionDto | null = null;
     server.use(
       http.post(apiUrl("/users/me/deletion"), async ({ request }) => {
-        sent = (await request.json()) as ScheduleAccountDeletionRequestDto;
+        sent = (await request.json()) as ScheduleAccountDeletionDto;
         return HttpResponse.json({ scheduledFor: "2026-11-04T05:15:00.000Z" });
       }),
     );

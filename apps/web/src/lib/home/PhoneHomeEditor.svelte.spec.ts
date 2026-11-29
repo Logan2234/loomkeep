@@ -1,12 +1,10 @@
+import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { HOME_WIDGETS } from "#lib/home/widgets.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import {
-  type HomePhoneLayoutDto,
-  type UserDto,
-} from "@loomkeep/shared/contracts";
+import { type HomePhoneLayoutDto } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";

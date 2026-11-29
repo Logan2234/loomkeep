@@ -1,7 +1,6 @@
-import type { SetEmailMfaRequestDto } from "@loomkeep/shared/contracts";
 import { IsBoolean } from "class-validator";
 
-export class SetEmailMfaDto implements SetEmailMfaRequestDto {
+export class SetEmailMfaDto {
   @IsBoolean()
   enabled!: boolean;
 }

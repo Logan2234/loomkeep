@@ -1,8 +1,3 @@
-import type {
-  ApiKeyDto,
-  ApiKeyQuotaDto,
-  CreatedApiKeyDto,
-} from "@loomkeep/shared/contracts";
 import {
   Body,
   Controller,
@@ -37,13 +32,13 @@ export class ApiKeysController {
 
   @Get()
   @ApiOkResponse({ type: ApiKeyResponseDto, isArray: true })
-  list(@CurrentUser() user: JwtPayload): Promise<ApiKeyDto[]> {
+  list(@CurrentUser() user: JwtPayload): Promise<ApiKeyResponseDto[]> {
     return this.apiKeys.list(user.sub);
   }
 
   @Get("quota")
   @ApiOkResponse({ type: ApiKeyQuotaResponseDto })
-  quota(@CurrentUser() user: JwtPayload): Promise<ApiKeyQuotaDto> {
+  quota(@CurrentUser() user: JwtPayload): Promise<ApiKeyQuotaResponseDto> {
     return this.rateLimit.quota(user.sub);
   }
 
@@ -54,7 +49,7 @@ export class ApiKeysController {
   create(
     @CurrentUser() user: JwtPayload,
     @Body() dto: CreateApiKeyRequestDto,
-  ): Promise<CreatedApiKeyDto> {
+  ): Promise<CreatedApiKeyResponseDto> {
     return this.apiKeys.create(user.sub, dto);
   }
 

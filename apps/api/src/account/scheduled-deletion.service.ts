@@ -1,8 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  ACCOUNT_DELETION_GRACE_DAYS,
-  type AccountDeletionScheduleDto,
-} from "@loomkeep/shared/contracts";
+import { ACCOUNT_DELETION_GRACE_DAYS } from "@loomkeep/shared/contracts";
 import { type AccountDeletionReason } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
@@ -13,6 +10,7 @@ import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AccountDeletionScheduleResponseDto } from "../users/dto/account-deletion-schedule-response.dto";
 import { AccountDeletionService } from "./account-deletion.service";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -39,7 +37,7 @@ export class ScheduledDeletionService {
   async schedule(
     userId: string,
     reason?: AccountDeletionReason,
-  ): Promise<AccountDeletionScheduleDto> {
+  ): Promise<AccountDeletionScheduleResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { email: true, locale: true, deletionScheduledFor: true },

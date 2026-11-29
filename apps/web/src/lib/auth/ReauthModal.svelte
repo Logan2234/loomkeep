@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ReauthResultDto } from "#lib/api/generated/contracts.js";
   import { goto } from "$app/navigation";
   import {
     confirmReauth,
@@ -21,7 +22,6 @@
   import {
     OTP_CODE_LENGTH,
     type ReauthMethod,
-    type ReauthResultDto,
   } from "@loomkeep/shared/contracts";
   import { ErrorCode } from "@loomkeep/shared/catalog";
   import { platformAuthenticatorIsAvailable } from "@simplewebauthn/browser";

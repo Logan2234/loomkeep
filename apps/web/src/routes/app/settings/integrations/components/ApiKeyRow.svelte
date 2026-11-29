@@ -1,9 +1,9 @@
 <script lang="ts">
+  import type { ApiKeyDto } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { formatDate, formatRelative } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ApiKeyDto } from "@loomkeep/shared/contracts";
   import { expiryState } from "../api-key-form";
   import { slide } from "svelte/transition";
   import { scopeLabels } from "../resources";

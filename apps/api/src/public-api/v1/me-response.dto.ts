@@ -1,4 +1,4 @@
-import type { ApiKeyScope, ApiV1MeDto } from "@loomkeep/shared/contracts";
+import type { ApiKeyScope } from "@loomkeep/shared/contracts";
 import { API_KEY_SCOPES } from "@loomkeep/shared/contracts";
 import { ApiProperty } from "@nestjs/swagger";
 
@@ -51,7 +51,8 @@ class ApiV1RateLimitResponseDto {
   perMinute!: number;
 }
 
-export class ApiV1MeResponseDto implements ApiV1MeDto {
+/** `GET /api/v1/me` — lets a script check which account and key it runs as. */
+export class ApiV1MeResponseDto {
   /** The account the key belongs to. */
   user!: ApiV1MeUserResponseDto;
 

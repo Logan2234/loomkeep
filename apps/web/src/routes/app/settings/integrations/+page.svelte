@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ApiKeyDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import {
     getApiKeyQuota,
@@ -26,7 +27,6 @@
   import ActivityFeedSubscribeModal from "#lib/ee/social/ActivityFeedSubscribeModal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import type { ApiKeyDto } from "@loomkeep/shared/contracts";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import SettingsSection from "../components/SettingsSection.svelte";
   import { expiryState, RECIPES, type Recipe } from "./api-key-form";
