@@ -1,6 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
-  BookSummaryDto,
   ImportMatch,
   ImportPlan,
   ImportPlanGroup,
@@ -14,6 +13,7 @@ import { BookStatus, Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import assert from "node:assert/strict";
 import { BookEntryImportWriter } from "../../../books/book-entry-import.writer";
 import { BookItemService } from "../../../books/book-item.service";
+import type { BookSummaryResponseDto } from "../../../books/dto/book-summary-response.dto";
 import { AppException } from "../../../common/app.exception";
 import { mapWithConcurrency, refKey } from "../../../common/concurrency.util";
 import { PrismaService } from "../../../prisma/prisma.service";
@@ -60,7 +60,7 @@ export interface ParsedCsvBookRow {
 interface ResolvedRow<TRow> {
   key: string;
   row: TRow;
-  summary: BookSummaryDto | null;
+  summary: BookSummaryResponseDto | null;
   apiError: boolean;
 }
 
@@ -110,7 +110,7 @@ export abstract class BookCsvSource<
 
     const summaries = resolved
       .map((r) => r.summary)
-      .filter((s): s is BookSummaryDto => s !== null);
+      .filter((s): s is BookSummaryResponseDto => s !== null);
     const [inLibrary, allowAdult] = await Promise.all([
       this.trackedKeys(userId, summaries),
       this.ageGate.allowsAdultContent(userId),
@@ -413,7 +413,7 @@ export abstract class BookCsvSource<
    */
   private async resolveByQuery(
     row: TRow,
-  ): Promise<{ summary: BookSummaryDto | null; apiError: boolean }> {
+  ): Promise<{ summary: BookSummaryResponseDto | null; apiError: boolean }> {
     const query = [row.title, row.authors[0]].filter(Boolean).join(" ");
 
     try {
@@ -427,7 +427,7 @@ export abstract class BookCsvSource<
   /** `source|externalId` keys (of the given set) the user already tracks. */
   private async trackedKeys(
     userId: string,
-    summaries: BookSummaryDto[],
+    summaries: BookSummaryResponseDto[],
   ): Promise<Set<string>> {
     if (summaries.length === 0) return new Set();
 
@@ -453,7 +453,7 @@ export abstract class BookCsvSource<
   }
 }
 
-function toMatch(summary: BookSummaryDto): ImportMatch {
+function toMatch(summary: BookSummaryResponseDto): ImportMatch {
   return {
     source: summary.source,
     sourceId: summary.sourceId,

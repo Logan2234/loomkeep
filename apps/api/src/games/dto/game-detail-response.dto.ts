@@ -114,7 +114,7 @@ export class GameDetailResponseDto {
   entry!: GameEntryResponseDto | null;
 }
 
-/** A game page's first paint, from the stored row (see StoredBookDetailDto). */
+/** A game page's first paint, from the stored row (see StoredBookDetailResponseDto). */
 export class StoredGameDetailResponseDto {
   detail!: GameDetailResponseDto | null;
 }

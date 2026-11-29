@@ -1,7 +1,6 @@
 import {
   ENTRY_NOTES_MAX_LENGTH,
   MAX_REFERENCE_PAGE_COUNT,
-  UpsertBookEntryDto as UpsertBookEntryContract,
 } from "@loomkeep/shared/contracts";
 import { BookSource, BookStatus } from "@loomkeep/shared/enums";
 import {
@@ -17,7 +16,8 @@ import {
 } from "class-validator";
 import { IsRatingStep } from "../../common/rating-step.validator";
 
-export class UpsertBookEntryDto implements UpsertBookEntryContract {
+/** Body for creating/updating a library entry from a catalogue book. */
+export class UpsertBookEntryDto {
   @IsIn(Object.values(BookSource))
   source!: BookSource;
 

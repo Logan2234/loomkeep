@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BookEntryDto } from "#lib/api/generated/contracts.js";
   import { listBooks } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -8,7 +9,6 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
-    type BookEntryDto,
     type HomeWidgetDto,
     type HomeWidgetSort,
     type BookSortKey,

@@ -1,11 +1,11 @@
 <script lang="ts">
+  import type { ReadingGoalDto } from "#lib/api/generated/contracts.js";
   import { getReadingGoal } from "#lib/api/books.js";
   import ReadingGoalEditModal from "#lib/books/ReadingGoalEditModal.svelte";
   import ReadingGoalGauge from "#lib/books/ReadingGoalGauge.svelte";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ReadingGoalDto } from "@loomkeep/shared/contracts";
   import WidgetShell from "../WidgetShell.svelte";
 
   let { size }: { size: BoxSize } = $props();

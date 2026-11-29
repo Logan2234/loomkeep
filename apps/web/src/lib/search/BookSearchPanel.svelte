@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BookSummaryDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
     getSearchSelection,
@@ -23,7 +24,6 @@
   import PosterGrid from "#lib/work/PosterGrid.svelte";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { BookSummaryDto } from "@loomkeep/shared/contracts";
   import { SvelteMap } from "svelte/reactivity";
 
   // The search query is owned by the page and shared across domain panels.

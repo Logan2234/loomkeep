@@ -1,12 +1,9 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  BookSummaryDto,
-  ImportPlan,
-  ImportPlanItem,
-} from "@loomkeep/shared/contracts";
+import type { ImportPlan, ImportPlanItem } from "@loomkeep/shared/contracts";
 import { HttpStatus } from "@nestjs/common";
 import { vi, type Mock } from "vitest";
 import type { BookItemService } from "../../../books/book-item.service";
+import type { BookSummaryResponseDto } from "../../../books/dto/book-summary-response.dto";
 import { AppException } from "../../../common/app.exception";
 import type { PrismaService } from "../../../prisma/prisma.service";
 import type { AgeGateService } from "../../../users/age-gate.service";
@@ -16,7 +13,9 @@ import { StoryGraphImportSource } from "./storygraph.source";
 const HEADER =
   "Title,Authors,Contributors,ISBN/UID,Format,Read Status,Date Added,Last Date Read,Dates Read,Read Count,Moods,Pace,Character- or Plot-Driven?,Strong Character Development?,Loveable Characters?,Diverse Characters?,Flawed Characters?,Star Rating,Review,Content Warnings,Content Warning Description,Tags,Owned?";
 
-function summary(over: Partial<BookSummaryDto> = {}): BookSummaryDto {
+function summary(
+  over: Partial<BookSummaryResponseDto> = {},
+): BookSummaryResponseDto {
   return {
     source: "OPEN_LIBRARY",
     sourceId: "G1W",

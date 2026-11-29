@@ -1,9 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  BookSessionDto,
-  BookSessionMutationDto,
-  BookSessionSummaryDto,
-} from "@loomkeep/shared/contracts";
 import {
   ActivityType,
   BookStatus,
@@ -39,6 +34,11 @@ import {
 import { CycleCompletionChangedEvent } from "../work/entry.events";
 import { BookMilestonesService } from "./book-milestones.service";
 import { toReadingDto } from "./book-reading.mapper";
+import type {
+  BookSessionMutationResponseDto,
+  BookSessionResponseDto,
+  BookSessionSummaryResponseDto,
+} from "./dto/book-session-response.dto";
 import { CreateBookSessionDto } from "./dto/create-book-session.dto";
 import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
 
@@ -59,7 +59,7 @@ export class BookSessionService {
     userId: string,
     entryId: string,
     page = 1,
-  ): Promise<BookSessionSummaryDto> {
+  ): Promise<BookSessionSummaryResponseDto> {
     await this.ownedEntry(userId, entryId);
     return this.summary(entryId, Math.max(1, page));
   }
@@ -69,7 +69,7 @@ export class BookSessionService {
     entryId: string,
     dto: CreateBookSessionDto,
     source: SessionSource = SessionSource.MANUAL,
-  ): Promise<BookSessionMutationDto> {
+  ): Promise<BookSessionMutationResponseDto> {
     const occurredAt = sessionDate(dto.occurredAt);
     const entry = await this.ownedEntry(userId, entryId);
     this.assertEdition(entry);
@@ -153,7 +153,7 @@ export class BookSessionService {
     userId: string,
     sessionId: string,
     dto: UpdateBookSessionDto,
-  ): Promise<BookSessionMutationDto> {
+  ): Promise<BookSessionMutationResponseDto> {
     const before = await this.ownedSession(userId, sessionId);
     const occurredAt = dto.occurredAt
       ? sessionDate(dto.occurredAt)
@@ -415,7 +415,7 @@ export class BookSessionService {
   private async summary(
     entryId: string,
     page: number,
-  ): Promise<BookSessionSummaryDto> {
+  ): Promise<BookSessionSummaryResponseDto> {
     const now = new Date();
     const paceSince = new Date(now);
     paceSince.setUTCDate(paceSince.getUTCDate() - PACE_WINDOW_DAYS);
@@ -718,7 +718,7 @@ export class BookSessionService {
 function toDto(
   session: BookSession,
   readingNumber: number | null = null,
-): BookSessionDto {
+): BookSessionResponseDto {
   return {
     id: session.id,
     readingId: session.readingId,

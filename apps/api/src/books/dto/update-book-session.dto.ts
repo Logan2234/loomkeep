@@ -2,7 +2,6 @@ import {
   MAX_PAGE_NUMBER,
   MAX_SESSION_DURATION_MINUTES,
   SESSION_NOTES_MAX_LENGTH,
-  type UpdateBookSessionDto as Contract,
 } from "@loomkeep/shared/contracts";
 import {
   IsDateString,
@@ -14,7 +13,7 @@ import {
   Min,
 } from "class-validator";
 
-export class UpdateBookSessionDto implements Contract {
+export class UpdateBookSessionDto {
   @IsOptional()
   @IsInt()
   @Min(0)

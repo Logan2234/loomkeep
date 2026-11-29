@@ -1,14 +1,9 @@
-import type {
-  BookSessionDto,
-  BookSessionMutationDto,
-  BookSessionSummaryDto,
-} from "@loomkeep/shared/contracts";
 import type { SessionSource } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 import { SessionWeekDayResponseDto } from "../../common/dto/session-week-day-response.dto";
 import { BookReadingResponseDto } from "./book-entry-response.dto";
 
-export class BookSessionResponseDto implements BookSessionDto {
+export class BookSessionResponseDto {
   id!: string;
   readingId!: string | null;
   readingNumber!: number | null;
@@ -23,7 +18,7 @@ export class BookSessionResponseDto implements BookSessionDto {
   updatedAt!: string;
 }
 
-export class BookSessionSummaryResponseDto implements BookSessionSummaryDto {
+export class BookSessionSummaryResponseDto {
   @ApiProperty({ type: BookSessionResponseDto, isArray: true })
   items!: BookSessionResponseDto[];
 
@@ -46,7 +41,7 @@ export class BookSessionSummaryResponseDto implements BookSessionSummaryDto {
   activeReading!: BookReadingResponseDto | null;
 }
 
-export class BookSessionMutationResponseDto implements BookSessionMutationDto {
+export class BookSessionMutationResponseDto {
   @ApiProperty({ type: BookSessionResponseDto })
   session!: BookSessionResponseDto;
 

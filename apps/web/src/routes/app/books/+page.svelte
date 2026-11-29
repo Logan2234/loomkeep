@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { BookEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -50,7 +51,6 @@
   import { Domain } from "@loomkeep/shared/enums";
   import {
     isSessionPaused,
-    type BookEntryDto,
     type BookSortKey,
     type BookFilterStatus,
     SESSION_FILTER_PAUSED,

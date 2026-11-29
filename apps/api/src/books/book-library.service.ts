@@ -1,14 +1,10 @@
 import {
   BOOK_SORT_KEYS,
-  type BookDetailDto,
-  type BookEntryDto,
-  type BookItemDto,
   type BookSortKey,
   type BulkEntriesResultDto,
   type BulkEntriesTargetDto,
   type PagedResult,
   type PileSummaryDto,
-  type ReadingGoalDto,
   RealtimeEvent,
   SESSION_FILTER_PAUSED,
 } from "@loomkeep/shared/contracts";
@@ -80,7 +76,11 @@ import {
 import { BookItemService } from "./book-item.service";
 import { BookMilestonesService } from "./book-milestones.service";
 import { toReadingDto } from "./book-reading.mapper";
+import type { BookDetailResponseDto } from "./dto/book-detail-response.dto";
+import type { BookEntryResponseDto } from "./dto/book-entry-response.dto";
+import type { BookItemResponseDto } from "./dto/book-item-response.dto";
 import type { BulkUpdateBookEntriesBody } from "./dto/bulk-update-book-entries.dto";
+import type { ReadingGoalResponseDto } from "./dto/reading-goal-response.dto";
 import { UpdateBookEntryDto } from "./dto/update-book-entry.dto";
 import { UpsertBookEntryDto } from "./dto/upsert-book-entry.dto";
 import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
@@ -120,7 +120,7 @@ const BOOK_STATUS_SORT_ORDER = [
 
 /** What ranking a book entry reads — a light slice of its DTO. */
 type BookRow = Pick<
-  BookEntryDto,
+  BookEntryResponseDto,
   | "id"
   | "status"
   | "rating"
@@ -128,7 +128,7 @@ type BookRow = Pick<
   | "startedAt"
   | "finishedAt"
   | "createdAt"
-> & { book: Pick<BookItemDto, "title" | "authors" | "pageCount"> };
+> & { book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount"> };
 
 const BOOK_ROW_SELECT = {
   id: true,
@@ -282,7 +282,7 @@ export class BookLibraryService {
   async upsertEntry(
     userId: string,
     dto: UpsertBookEntryDto,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     const bookItem = await this.bookItemService.upsertFromSource(
       dto.source,
       dto.sourceId,
@@ -381,7 +381,7 @@ export class BookLibraryService {
   async listEntries(
     userId: string,
     filters: BookListFilters,
-  ): Promise<PagedResult<BookEntryDto>> {
+  ): Promise<PagedResult<BookEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (bookItemIds: string[]) =>
       this.reviews.getRatings(userId, WorkTargetType.BOOK, bookItemIds);
@@ -561,7 +561,10 @@ export class BookLibraryService {
     };
   }
 
-  async getEntry(userId: string, entryId: string): Promise<BookEntryDto> {
+  async getEntry(
+    userId: string,
+    entryId: string,
+  ): Promise<BookEntryResponseDto> {
     const entry = await assertEntryOwnership(userId, () =>
       this.prisma.bookEntry.findUnique({
         where: { id: entryId },
@@ -582,7 +585,7 @@ export class BookLibraryService {
     userId: string,
     entryId: string,
     dto: UpdateBookEntryDto,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     const before = await this.assertEntryOwnership(userId, entryId);
 
     const completedReading =
@@ -721,7 +724,7 @@ export class BookLibraryService {
     sourceId: string,
     lang?: string,
     editionKey?: string,
-  ): Promise<BookDetailDto> {
+  ): Promise<BookDetailResponseDto> {
     const details = await this.bookItemService.getLiveDetails(
       source,
       sourceId,
@@ -758,7 +761,7 @@ export class BookLibraryService {
     userId: string,
     source: BookSource,
     sourceId: string,
-  ): Promise<BookDetailDto | null> {
+  ): Promise<BookDetailResponseDto | null> {
     const ref = await this.prisma.bookExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },
       include: { bookItem: true },
@@ -806,7 +809,7 @@ export class BookLibraryService {
   private async entryFor(
     userId: string,
     bookItemId: string,
-  ): Promise<BookEntryDto | null> {
+  ): Promise<BookEntryResponseDto | null> {
     const entryRow = await this.prisma.bookEntry.findUnique({
       where: { userId_bookItemId: { userId, bookItemId } },
       include: ENTRY_INCLUDE,
@@ -946,7 +949,10 @@ export class BookLibraryService {
    * reread and put back to READING should stay counted). Every completed
    * BookReading counts once. `target` is 0 with no goal set.
    */
-  async getReadingGoal(userId: string, year: number): Promise<ReadingGoalDto> {
+  async getReadingGoal(
+    userId: string,
+    year: number,
+  ): Promise<ReadingGoalResponseDto> {
     const [goal, completed] = await Promise.all([
       this.prisma.readingGoal.findUnique({
         where: { userId_year: { userId, year } },
@@ -960,7 +966,7 @@ export class BookLibraryService {
   async upsertReadingGoal(
     userId: string,
     dto: UpsertReadingGoalDto,
-  ): Promise<ReadingGoalDto> {
+  ): Promise<ReadingGoalResponseDto> {
     await this.prisma.readingGoal.upsert({
       where: { userId_year: { userId, year: dto.year } },
       update: { target: dto.target },
@@ -977,7 +983,7 @@ export class BookLibraryService {
 
 function toBookItemDto(
   book: BookItem & { externalIds: BookExternalId[] },
-): BookItemDto {
+): BookItemResponseDto {
   return {
     id: book.id,
     title: book.title,
@@ -989,7 +995,10 @@ function toBookItemDto(
   };
 }
 
-function toEntryDto(entry: EntryWithBook, rating: number | null): BookEntryDto {
+function toEntryDto(
+  entry: EntryWithBook,
+  rating: number | null,
+): BookEntryResponseDto {
   return {
     id: entry.id,
     book: toBookItemDto(entry.bookItem),

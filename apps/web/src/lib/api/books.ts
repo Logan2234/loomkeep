@@ -1,16 +1,18 @@
+import type {
+  CreateBookSessionDto,
+  UpdateBookEntryDto,
+  UpdateBookSessionDto,
+  UpsertBookEntryDto,
+  UpsertReadingGoalDto,
+} from "#lib/api/generated/contracts.js";
 import {
   type BookFilterStatus,
   type BookSortKey,
   type BulkEntriesTargetDto,
   type BulkUpdateEntriesDto,
-  type CreateBookSessionDto,
   type LibrarySagaSort,
   type LoanFilter,
   type SortOrder,
-  type UpdateBookEntryDto,
-  type UpdateBookSessionDto,
-  type UpsertBookEntryDto,
-  type UpsertReadingGoalDto,
 } from "@loomkeep/shared/contracts";
 import {
   type BookOwnershipStatus,

@@ -1,9 +1,4 @@
-import type {
-  BookSagaDto,
-  BookSagaMemberDto,
-  LibraryBookSagasDto,
-  LibrarySagaSort,
-} from "@loomkeep/shared/contracts";
+import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
 import { type SortOrder } from "@loomkeep/shared/contracts";
 import type { BookStatus } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
@@ -17,13 +12,18 @@ import {
 } from "../media/saga-progress.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { BookItemService } from "./book-item.service";
+import type {
+  BookSagaMemberResponseDto,
+  BookSagaResponseDto,
+  LibraryBookSagasResponseDto,
+} from "./dto/book-saga-response.dto";
 import type { ProviderBookSeries } from "./providers/book-provider.types";
 
 // A published series rarely changes; an announced volume shows up within
 // this, read again in the background once a saved series is older.
 const SERIES_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const BOOK_SAGA_STATUS: SagaStatusReader<BookSagaMemberDto> = {
+const BOOK_SAGA_STATUS: SagaStatusReader<BookSagaMemberResponseDto> = {
   isSeen: (m) => m.status === "READ",
   isDropped: (m) => m.status === "DROPPED",
 };
@@ -56,7 +56,7 @@ export class BookSagaService {
     userId: string,
     seriesKey: string,
     lang?: string,
-  ): Promise<BookSagaDto | null> {
+  ): Promise<BookSagaResponseDto | null> {
     const series = await this.read(seriesKey, lang);
     if (!series) return null;
 
@@ -93,7 +93,7 @@ export class BookSagaService {
   async listSagas(
     userId: string,
     filters: LibraryBookSagaFilters = {},
-  ): Promise<LibraryBookSagasDto> {
+  ): Promise<LibraryBookSagasResponseDto> {
     const entries = await this.prisma.bookEntry.findMany({
       where: { userId, bookItem: { seriesKey: { not: null } } },
       select: {
@@ -122,7 +122,7 @@ export class BookSagaService {
       series.flatMap((s) => s.members.map((m) => m.sourceId)),
     );
     const q = filters.q?.trim().toLowerCase();
-    const result: LibraryBookSagasDto = {
+    const result: LibraryBookSagasResponseDto = {
       inProgress: [],
       waiting: [],
       finished: [],

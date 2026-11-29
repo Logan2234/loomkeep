@@ -1,8 +1,8 @@
-import type { BookItemDto } from "@loomkeep/shared/contracts";
 import { BookSource } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
-export class BookItemResponseDto implements BookItemDto {
+/** A persisted book referenced by at least one user (on-demand cache). */
+export class BookItemResponseDto {
   id!: string;
   title!: string;
   authors!: string[];
@@ -12,5 +12,6 @@ export class BookItemResponseDto implements BookItemDto {
   @ApiProperty({ enum: BookSource })
   canonicalSource!: BookSource;
 
+  /** External ID in `canonicalSource`, used to address the book detail page. */
   sourceId!: string;
 }
