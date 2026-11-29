@@ -1,6 +1,7 @@
 import { XpReason } from "@loomkeep/shared/enums";
-import { stubXp } from "../test-utils/stubs";
+import { stubAchievements, stubXp } from "../test-utils/stubs";
 import {
+  CycleCompletionChangedEvent,
   EntryAddedEvent,
   EntryCompletedEvent,
   EntryRemovedEvent,
@@ -10,7 +11,7 @@ import { EntryXpListener } from "./entry-xp.listener";
 describe("EntryXpListener", () => {
   it("awards WORK_ADDED, and DOMAIN_STARTED on the domain's first entry", async () => {
     const xp = stubXp();
-    const listener = new EntryXpListener(xp);
+    const listener = new EntryXpListener(xp, stubAchievements());
 
     await listener.onEntryAdded(new EntryAddedEvent("u1", "MUSIC", "e1", true));
     await listener.onEntryAdded(
@@ -29,7 +30,7 @@ describe("EntryXpListener", () => {
 
   it("awards a listened album, and nothing for a domain without a rule yet", async () => {
     const xp = stubXp();
-    const listener = new EntryXpListener(xp);
+    const listener = new EntryXpListener(xp, stubAchievements());
 
     await listener.onEntryCompleted(
       new EntryCompletedEvent("u1", "MUSIC", "e1"),
@@ -48,7 +49,7 @@ describe("EntryXpListener", () => {
   it("takes back the XP of the entry and of every row it took", async () => {
     const xp = stubXp();
 
-    await new EntryXpListener(xp).onEntryRemoved(
+    await new EntryXpListener(xp, stubAchievements()).onEntryRemoved(
       new EntryRemovedEvent("u1", "MUSIC", "e1", [
         { model: "MusicEntry", ids: ["e1"] },
         { model: "Review", ids: ["r1"] },
@@ -60,5 +61,50 @@ describe("EntryXpListener", () => {
       ["u1", "MusicEntry", ["e1"]],
       ["u1", "Review", ["r1"]],
     ]);
+  });
+
+  it("pays a finished reading by the book's length, a reread half, and takes it back when reopened", async () => {
+    const xp = stubXp();
+    const achievements = stubAchievements();
+    const listener = new EntryXpListener(xp, achievements);
+
+    await listener.onCycleCompletionChanged(
+      new CycleCompletionChangedEvent(
+        "u1",
+        "BOOKS",
+        { id: "r1", number: 1 },
+        true,
+        300,
+      ),
+    );
+    await listener.onCycleCompletionChanged(
+      new CycleCompletionChangedEvent(
+        "u1",
+        "BOOKS",
+        { id: "r2", number: 2 },
+        true,
+        300,
+      ),
+    );
+    await listener.onCycleCompletionChanged(
+      new CycleCompletionChangedEvent(
+        "u1",
+        "BOOKS",
+        { id: "r2", number: 2 },
+        false,
+        300,
+      ),
+    );
+
+    expect(vi.mocked(xp.award).mock.calls).toEqual([
+      ["u1", XpReason.BOOK_FINISHED, "r1", 150],
+      ["u1", XpReason.BOOK_REPLAYED, "r2", 75],
+    ]);
+    expect(achievements.evaluate).toHaveBeenCalledTimes(2);
+    expect(xp.revokeBySource).toHaveBeenCalledExactlyOnceWith(
+      "u1",
+      "BookReading",
+      ["r2"],
+    );
   });
 });

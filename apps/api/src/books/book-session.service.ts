@@ -11,9 +11,9 @@ import {
   SessionCycleAction,
   TrackingCycleStatus,
   WorkTargetType,
-  XpReason,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import {
   SessionSource,
   type BookReading,
@@ -29,16 +29,14 @@ import { bookSessionAggregate } from "../common/session-aggregate.util";
 import { sessionPeriodMinutes } from "../common/session-period.util";
 import { normalizeSessionNotes, sessionDate } from "../common/session.util";
 import { BOOK_STATUS_BY_CYCLE } from "../common/tracking-cycle-status.util";
-import { AchievementService } from "../gamification/achievements/achievement.service";
 import { SessionXpService } from "../gamification/session-xp.service";
-import { XpService } from "../gamification/xp.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ActivityService } from "../social/activity.service";
 import {
   assertEntryOwnership,
   assertSessionOwnership,
-  syncCycleCompletionXp,
 } from "../work/entry-lifecycle.util";
+import { CycleCompletionChangedEvent } from "../work/entry.events";
 import { toReadingDto } from "./book-reading.mapper";
 import { CreateBookSessionDto } from "./dto/create-book-session.dto";
 import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
@@ -52,8 +50,7 @@ export class BookSessionService {
     private readonly prisma: PrismaService,
     private readonly activity: ActivityService,
     private readonly sessionXp: SessionXpService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
   ) {}
 
   async list(
@@ -140,7 +137,7 @@ export class BookSessionService {
       sourceId: session.id,
       data: this.activityData(session),
     });
-    await this.awardCompletion(userId, reading, completed);
+    await this.publishCompletion(userId, reading, completed);
     const xpAwarded = await this.sessionXp.awardForToday(userId);
 
     return {
@@ -224,7 +221,7 @@ export class BookSessionService {
       session.id,
       this.activityData(session),
     );
-    await this.awardCompletion(userId, before.reading, completed);
+    await this.publishCompletion(userId, before.reading, completed);
     return {
       session: toDto(session, before.reading?.number ?? null),
       summary: await this.summary(before.bookEntryId, 1),
@@ -368,23 +365,33 @@ export class BookSessionService {
     return { completed };
   }
 
-  private async awardCompletion(
+  /**
+   * A session that finishes the reading publishes it, with the book's
+   * catalogued length, as marking the book read does.
+   */
+  private async publishCompletion(
     userId: string,
     reading: Pick<BookReading, "id" | "number"> | null | undefined,
     completed: boolean,
   ): Promise<void> {
     if (!completed || !reading) return;
 
-    await syncCycleCompletionXp(this.xp, this.achievements, {
-      userId,
-      previousStatus: null,
-      nextStatus: BookStatus.READ,
-      completedStatus: BookStatus.READ,
-      cycle: reading,
-      sourceType: "BookReading",
-      firstReason: XpReason.BOOK_FINISHED,
-      replayReason: XpReason.BOOK_REPLAYED,
+    const owner = await this.prisma.bookReading.findUnique({
+      where: { id: reading.id },
+      select: {
+        bookEntry: { select: { bookItem: { select: { pageCount: true } } } },
+      },
     });
+    await this.eventBus.emitAsync(
+      CycleCompletionChangedEvent.NAME,
+      new CycleCompletionChangedEvent(
+        userId,
+        Domain.BOOKS,
+        { id: reading.id, number: reading.number },
+        true,
+        owner?.bookEntry.bookItem.pageCount ?? null,
+      ),
+    );
   }
 
   private async summary(

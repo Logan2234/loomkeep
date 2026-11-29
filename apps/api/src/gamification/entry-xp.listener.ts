@@ -2,10 +2,14 @@ import { type Domain, XpReason } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import {
+  CycleCompletionChangedEvent,
   EntryAddedEvent,
   EntryCompletedEvent,
   EntryRemovedEvent,
 } from "../work/entry.events";
+import { AchievementService } from "./achievements/achievement.service";
+import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "./achievements/triggers";
+import { bookFinishedXp, replayXp } from "./xp-rules";
 import { XpService } from "./xp.service";
 
 /**
@@ -16,10 +20,37 @@ const COMPLETION_XP: Partial<Record<Domain, XpReason>> = {
   MUSIC: XpReason.ALBUM_LISTENED,
 };
 
+/**
+ * What finishing a cycle earns, per domain: the reason of a first finish and
+ * of a replay, the source the XP is filed under, and the first finish's
+ * amount from the work's length (a replay pays half of it).
+ */
+const CYCLE_XP: Partial<
+  Record<
+    Domain,
+    {
+      sourceType: string;
+      first: XpReason;
+      replay: XpReason;
+      firstXp: (length: number | null) => number;
+    }
+  >
+> = {
+  BOOKS: {
+    sourceType: "BookReading",
+    first: XpReason.BOOK_FINISHED,
+    replay: XpReason.BOOK_REPLAYED,
+    firstXp: bookFinishedXp,
+  },
+};
+
 /** The XP rules of library writes, for the domains that publish entry events. */
 @Injectable()
 export class EntryXpListener {
-  constructor(private readonly xp: XpService) {}
+  constructor(
+    private readonly xp: XpService,
+    private readonly achievements: AchievementService,
+  ) {}
 
   /** WORK_ADDED, and the one-off DOMAIN_STARTED on a domain's first entry. */
   @OnEvent(EntryAddedEvent.NAME)
@@ -35,6 +66,39 @@ export class EntryXpListener {
   async onEntryCompleted(event: EntryCompletedEvent): Promise<void> {
     const reason = COMPLETION_XP[event.domain];
     if (reason) await this.xp.award(event.userId, reason, event.entryId);
+  }
+
+  /**
+   * A finished cycle pays by the work's length, a replay half that; a cycle
+   * that leaves its finished status gives its XP back.
+   */
+  @OnEvent(CycleCompletionChangedEvent.NAME)
+  async onCycleCompletionChanged(
+    event: CycleCompletionChangedEvent,
+  ): Promise<void> {
+    const rule = CYCLE_XP[event.domain];
+    if (!rule) return;
+
+    if (!event.completed) {
+      await this.xp.revokeBySource(event.userId, rule.sourceType, [
+        event.cycle.id,
+      ]);
+      return;
+    }
+
+    const first = rule.firstXp(event.workLength);
+    const replay = event.cycle.number > 1;
+    const reason = replay ? rule.replay : rule.first;
+    await this.xp.award(
+      event.userId,
+      reason,
+      event.cycle.id,
+      replay ? replayXp(first) : first,
+    );
+    await this.achievements.evaluate(
+      event.userId,
+      ACHIEVEMENT_KEYS_BY_XP_REASON[reason],
+    );
   }
 
   /**
