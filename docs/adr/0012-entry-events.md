@@ -34,9 +34,10 @@ passe par `emitAsync()`, attendu.
 C'est une exception assumée à « on réserve l'événement aux remontées » : ici
 l'événement descend, pour que la règle soit écrite une fois au lieu de quatre.
 
-Les domaines y passent un par un. La musique, les livres et les jeux publient
-ces événements ; le media appelle encore `XpService` et `ActivityService`
-directement. Pour les livres et les jeux, les séances (XP du jour, posts de
+Les domaines y passent un par un. Les quatre publient ces événements pour le
+cycle de vie de leurs entrées ; le media appelle encore `XpService` et
+`ActivityService` directement pour ses épisodes, ses saisons et ses
+revisionnages de films. Pour les livres et les jeux, les séances (XP du jour, posts de
 progression), la saga terminée et l'objectif de lecture restent des appels
 directs pour l'instant.
 

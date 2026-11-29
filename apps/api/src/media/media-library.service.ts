@@ -26,15 +26,14 @@ import {
   isRuntimeKnown,
   runtimeFor,
 } from "@loomkeep/shared/rules";
-import { revokeEntryXp } from "../work/entry-lifecycle.util";
 
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
 import { EventsGateway } from "../events/events.gateway";
-import { AchievementService } from "../gamification/achievements/achievement.service";
 import {
   addToList,
   applyBulkUpdate,
@@ -42,12 +41,9 @@ import {
   assertBulkTarget,
   assertBulkUpdate,
 } from "../work/bulk-entries.util";
-import type { EntryStatusChange } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  awardNewEntryXp,
   deleteOwnedReplay,
-  emitEntryActivity,
   listEntryPage,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
@@ -57,7 +53,6 @@ import { MediaItemService } from "./media-item.service";
 import { assertMediaReleased } from "./movie-release.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
 import { XpService } from "../gamification/xp.service";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -70,6 +65,12 @@ import {
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import {
+  EntryAddedEvent,
+  EntryCompletedEvent,
+  EntryRemovedEvent,
+  EntryStatusChangedEvent,
+} from "../work/entry.events";
 import { AddMovieReplayDto } from "./dto/add-movie-replay.dto";
 import type { BulkUpdateEntriesBody } from "./dto/bulk-update-entries.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
@@ -100,7 +101,7 @@ export class MediaLibraryService {
     private readonly reviews: ReviewService,
     private readonly activity: ActivityService,
     private readonly xp: XpService,
-    private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
     private readonly progress: MediaProgressService,
@@ -164,32 +165,17 @@ export class MediaLibraryService {
       mediaItem.type,
     );
 
-    await this.emitEntryActivity(userId, mediaItem.id, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, mediaItem.id, before, entry);
 
     if (before === null) {
-      await awardNewEntryXp(this.xp, {
-        userId,
-        entryId: entry.id,
-        domain: Domain.MEDIA,
-        countEntries: () => this.prisma.mediaEntry.count({ where: { userId } }),
-      });
+      const count = await this.prisma.mediaEntry.count({ where: { userId } });
+      await this.eventBus.emitAsync(
+        EntryAddedEvent.NAME,
+        new EntryAddedEvent(userId, Domain.MEDIA, entry.id, count === 1),
+      );
     }
 
-    if (
-      mediaItem.type === "MOVIE" &&
-      before?.status !== "COMPLETED" &&
-      entry.status === "COMPLETED"
-    ) {
-      await this.xp.award(userId, XpReason.MOVIE_WATCHED, entry.id);
-      await this.achievements.evaluate(
-        userId,
-        ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.MOVIE_WATCHED],
-      );
+    if (await this.publishFilmWatched(userId, mediaItem.type, before, entry)) {
       await this.progress.awardSagaIfCompleted(userId, entry.mediaItemId);
     }
 
@@ -622,23 +608,11 @@ export class MediaLibraryService {
       );
     }
 
-    await this.emitEntryActivity(userId, entry.mediaItemId, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, entry.mediaItemId, before, entry);
 
     if (
-      entry.mediaItem.type === "MOVIE" &&
-      before?.status !== "COMPLETED" &&
-      entry.status === "COMPLETED"
+      await this.publishFilmWatched(userId, entry.mediaItem.type, before, entry)
     ) {
-      await this.xp.award(userId, XpReason.MOVIE_WATCHED, entry.id);
-      await this.achievements.evaluate(
-        userId,
-        ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.MOVIE_WATCHED],
-      );
       await this.progress.awardSagaIfCompleted(userId, entry.mediaItemId);
     }
 
@@ -730,40 +704,71 @@ export class MediaLibraryService {
       this.prisma.mediaEntry.delete({ where: { id: entryId } }),
     ]);
 
-    await this.xp.revokeBySource(
-      userId,
-      "EpisodeWatch",
-      watches.map((w) => w.id),
+    // The entry itself (`MediaEntry`) anchors MOVIE_WATCHED and
+    // SERIES_COMPLETED alike: deleting a whole entry takes back every reason
+    // filed under it, unlike unwatching a single season or episode.
+    await this.eventBus.emitAsync(
+      EntryRemovedEvent.NAME,
+      new EntryRemovedEvent(userId, Domain.MEDIA, entryId, [
+        { model: "EpisodeWatch", ids: watches.map((w) => w.id) },
+        { model: "MediaEntry", ids: [entryId] },
+        { model: "Season", ids: seasons.map((s) => s.id) },
+        { model: "MovieReplay", ids: replays.map((r) => r.id) },
+        { model: "Review", ids: reviews.map((r) => r.id) },
+      ]),
     );
-    // Cleans MOVIE_WATCHED and SERIES_COMPLETED (both sourceType
-    // "MediaEntry") in one call — intentional: deleting a whole entry
-    // must wipe every reason anchored to it, unlike unwatching a single
-    // season/episode, which only ever revokes its own reason.
-    await this.xp.revokeBySource(userId, "MediaEntry", [entryId]);
-    await revokeEntryXp(this.xp, userId, [
-      { sourceType: "Entry", ids: [entryId] },
-      { sourceType: "Season", ids: seasons.map((s) => s.id) },
-      { sourceType: "MovieReplay", ids: replays.map((r) => r.id) },
-      { sourceType: "Review", ids: reviews.map((r) => r.id) },
-    ]);
   }
 
-  /** Emits the status milestone + FAVORITED events for a media entry write. */
-  private emitEntryActivity(
+  /** Tells social what a write did to the entry's status and favourite. */
+  private async publishStatusChange(
     userId: string,
     mediaItemId: string,
-    change: EntryStatusChange,
+    before: { status: string; favorite: boolean } | null,
+    after: { status: string; favorite: boolean },
   ): Promise<void> {
-    return emitEntryActivity(
-      this.activity,
-      {
-        userId,
-        domain: Domain.MEDIA,
-        targetType: WorkTargetType.MEDIA,
-        targetId: mediaItemId,
-      },
-      change,
+    await this.eventBus.emitAsync(
+      EntryStatusChangedEvent.NAME,
+      new EntryStatusChangedEvent(
+        {
+          userId,
+          domain: Domain.MEDIA,
+          targetType: WorkTargetType.MEDIA,
+          targetId: mediaItemId,
+        },
+        {
+          prevStatus: before?.status ?? null,
+          nextStatus: after.status,
+          prevFavorite: before?.favorite ?? false,
+          nextFavorite: after.favorite,
+        },
+      ),
     );
+  }
+
+  /**
+   * Publishes a film newly marked seen (gamification pays MOVIE_WATCHED).
+   * A series completes through its episodes, never its status. Resolves
+   * whether it was one.
+   */
+  private async publishFilmWatched(
+    userId: string,
+    type: string,
+    before: { status: string } | null,
+    entry: { id: string; status: string },
+  ): Promise<boolean> {
+    if (
+      type !== "MOVIE" ||
+      before?.status === "COMPLETED" ||
+      entry.status !== "COMPLETED"
+    ) {
+      return false;
+    }
+
+    await this.eventBus.emitAsync(
+      EntryCompletedEvent.NAME,
+      new EntryCompletedEvent(userId, Domain.MEDIA, entry.id),
+    );
+    return true;
   }
 
   /**
