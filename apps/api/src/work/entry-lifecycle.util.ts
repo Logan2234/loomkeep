@@ -8,7 +8,6 @@ import {
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
-  XpReason,
   type Domain,
   type WorkTargetType,
 } from "@loomkeep/shared/enums";
@@ -21,7 +20,6 @@ import { safeLang } from "../common/locale.util";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { isRecordNotFound } from "../common/prisma-error.util";
 import { toQueryArray } from "../common/query-array.util";
-import type { XpService } from "../gamification/xp.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { classifyStatusTransition } from "../social/activity-transition.util";
 import type { ActivityService } from "../social/activity.service";
@@ -140,28 +138,6 @@ export async function emitEntryActivity(
       targetId: target.targetId,
       homeFeed: false,
     });
-  }
-}
-
-/**
- * XP owed by a true first insert, never an update: WORK_ADDED, plus the one-off
- * DOMAIN_STARTED when it is the user's very first entry in that domain (see the
- * [G1b] plan). `countEntries` stays with the caller because each domain counts
- * its own entry table.
- */
-export async function awardNewEntryXp(
-  xp: XpService,
-  args: {
-    userId: string;
-    entryId: string;
-    domain: Domain;
-    countEntries: () => Promise<number>;
-  },
-): Promise<void> {
-  await xp.award(args.userId, XpReason.WORK_ADDED, args.entryId);
-
-  if ((await args.countEntries()) === 1) {
-    await xp.award(args.userId, XpReason.DOMAIN_STARTED, args.domain);
   }
 }
 
@@ -305,17 +281,14 @@ export async function assertEntryOwnership<T extends { userId: string }>(
  * Deletes one replay (rewatch, replay or reread) after checking it belongs to
  * the caller, and revokes the XP it earned.
  */
-export async function deleteOwnedReplay(
-  xp: XpService,
-  args: {
-    userId: string;
-    replayId: string;
-    /** `XpEntry.sourceType` for this domain's replay, e.g. "MovieReplay". */
-    xpSource: string;
-    findOwnerId: () => Promise<string | null>;
-    remove: () => Promise<unknown>;
-  },
-): Promise<void> {
+export async function deleteOwnedReplay(args: {
+  userId: string;
+  replayId: string;
+  /** Takes back the replay's XP (publishes its removal). Idempotent. */
+  revoke: () => Promise<unknown>;
+  findOwnerId: () => Promise<string | null>;
+  remove: () => Promise<unknown>;
+}): Promise<void> {
   const ownerId = await args.findOwnerId();
 
   // Someone else's replay is a 404 too, as for entries.
@@ -329,7 +302,7 @@ export async function deleteOwnedReplay(
   // Revoke first: it is idempotent, so a delete that fails after it is
   // simply retried. The other order left the XP for good once the replay
   // was gone, since the retry 404s before reaching the revocation.
-  await xp.revokeBySource(args.userId, args.xpSource, [args.replayId]);
+  await args.revoke();
 
   try {
     await args.remove();
@@ -408,14 +381,4 @@ export async function assertSessionOwnership<T>(
       ErrorCode.LibrarySessionForbidden,
     );
   return session;
-}
-
-/** Revokes `userId`'s XP over every source an entry removal takes with it. */
-export async function revokeEntryXp(
-  xp: XpService,
-  userId: string,
-  sources: { sourceType: string; ids: string[] }[],
-): Promise<void> {
-  for (const source of sources)
-    await xp.revokeBySource(userId, source.sourceType, source.ids);
 }

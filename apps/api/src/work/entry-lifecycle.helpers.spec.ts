@@ -1,7 +1,6 @@
 import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
-import { stubXp } from "../test-utils/stubs";
-import { assertSessionOwnership, revokeEntryXp } from "./entry-lifecycle.util";
+import { assertSessionOwnership } from "./entry-lifecycle.util";
 
 describe("shared session ownership", () => {
   it("returns the single loaded row and preserves missing/foreign error statuses", async () => {
@@ -29,22 +28,5 @@ describe("shared session ownership", () => {
         () => "owner",
       ),
     ).rejects.toBeInstanceOf(AppException);
-  });
-});
-
-describe("entry XP", () => {
-  it("awaits revocations in the domain's specified order", async () => {
-    const xp = stubXp();
-    const order: string[] = [];
-    vi.mocked(xp.revokeBySource).mockImplementation(async (userId, source) => {
-      await Promise.resolve();
-      order.push(`${userId}:${source}`);
-    });
-    await revokeEntryXp(xp, "owner", [
-      { sourceType: "MusicEntry", ids: ["entry"] },
-      { sourceType: "Entry", ids: ["entry"] },
-      { sourceType: "Review", ids: ["review"] },
-    ]);
-    expect(order).toEqual(["owner:MusicEntry", "owner:Entry", "owner:Review"]);
   });
 });
