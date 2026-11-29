@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    MfaStatusDto,
+    WebauthnCredentialDto,
+  } from "#lib/api/generated/contracts.js";
   import RecoveryCodesModal from "./RecoveryCodesModal.svelte";
   import MfaTotpSetupModal from "./MfaTotpSetupModal.svelte";
 
@@ -31,10 +35,6 @@
 
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import type {
-    MfaStatusDto,
-    WebauthnCredentialDto,
-  } from "@loomkeep/shared/contracts";
   import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { RECOVERY_CODES_LOW_THRESHOLD } from "../nav";

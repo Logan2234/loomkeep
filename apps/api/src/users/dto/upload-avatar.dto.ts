@@ -1,7 +1,6 @@
 import {
   AVATAR_MIME_TYPES,
   type AvatarMimeType,
-  type UploadAvatarRequestDto,
 } from "@loomkeep/shared/contracts";
 import { IsIn, IsString, MaxLength } from "class-validator";
 
@@ -10,7 +9,7 @@ import { IsIn, IsString, MaxLength } from "class-validator";
 // bounded so a user can't stash arbitrary large blobs in the database.
 const MAX_AVATAR_BASE64_LENGTH = 3 * 1024 * 1024;
 
-export class UploadAvatarDto implements UploadAvatarRequestDto {
+export class UploadAvatarDto {
   @IsIn(AVATAR_MIME_TYPES)
   mimeType!: AvatarMimeType;
 

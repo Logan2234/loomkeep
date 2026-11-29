@@ -1,7 +1,7 @@
+import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
-import type { UserDto } from "@loomkeep/shared/contracts";
 import { render, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

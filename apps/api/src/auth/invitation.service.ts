@@ -1,9 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
   AdminInvitationStatus,
-  InvitationPreviewDto,
   PagedResult,
-  PersonalInvitationDto,
 } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -21,6 +19,8 @@ import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
+import type { InvitationPreviewResponseDto } from "./dto/invitation-preview-response.dto";
+import type { PersonalInvitationResponseDto } from "./dto/personal-invitation-response.dto";
 import { isRegistrationEnabled } from "./registration.config";
 
 /** How long an unused, dead (expired or revoked) invitation is kept for the admin list. */
@@ -223,7 +223,7 @@ export class InvitationService {
   }
 
   /** The member's own link, minted the first time it's asked for. */
-  async personalLink(userId: string): Promise<PersonalInvitationDto> {
+  async personalLink(userId: string): Promise<PersonalInvitationResponseDto> {
     this.assertRegistrationOpen();
 
     const existing = await this.prisma.invitation.findFirst({
@@ -245,7 +245,9 @@ export class InvitationService {
   }
 
   /** A fresh personal link: the one that was shared stops working. */
-  async renewPersonalLink(userId: string): Promise<PersonalInvitationDto> {
+  async renewPersonalLink(
+    userId: string,
+  ): Promise<PersonalInvitationResponseDto> {
     this.assertRegistrationOpen();
 
     const existing = await this.prisma.invitation.findFirst({
@@ -262,7 +264,7 @@ export class InvitationService {
   }
 
   /** The sign-up page's view of a link — throws when it can't be redeemed. */
-  async preview(token: string): Promise<InvitationPreviewDto> {
+  async preview(token: string): Promise<InvitationPreviewResponseDto> {
     const invitation = await this.findRedeemable(token);
 
     return {
@@ -449,7 +451,7 @@ export class InvitationService {
     return { token, tokenHash: sha256Hex(token) };
   }
 
-  private toPersonalDto(invitation: Invitation): PersonalInvitationDto {
+  private toPersonalDto(invitation: Invitation): PersonalInvitationResponseDto {
     return {
       url: `${this.webOrigin}/register?invite=${invitation.token}`,
       joinedCount: invitation.useCount,

@@ -1,5 +1,5 @@
+import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
-import type { UserDto } from "@loomkeep/shared/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import { SETTINGS_SECTIONS } from "./nav";
 import { isSectionVisible } from "./section-visibility";

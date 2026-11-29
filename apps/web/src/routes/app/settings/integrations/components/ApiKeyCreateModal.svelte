@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { CreatedApiKeyDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
@@ -18,7 +19,6 @@
     API_KEY_NAME_MAX_LENGTH,
     API_KEY_RESOURCES,
     type ApiKeyResource,
-    type CreatedApiKeyDto,
     readScope,
   } from "@loomkeep/shared/contracts";
   import { untrack } from "svelte";

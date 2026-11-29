@@ -1,7 +1,7 @@
-import type { WebauthnRegistrationOptionsDto } from "@loomkeep/shared/contracts";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/server";
 
-export class WebauthnRegistrationOptionsResponseDto implements WebauthnRegistrationOptionsDto {
+/** Step 1 of adding a passkey from settings: server-generated attestation challenge. */
+export class WebauthnRegistrationOptionsResponseDto {
   webauthnChallengeId!: string;
   options!: PublicKeyCredentialCreationOptionsJSON;
 }

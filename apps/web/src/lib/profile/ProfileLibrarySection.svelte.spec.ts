@@ -1,7 +1,9 @@
-import type { ProfileDomainStatDto } from "#lib/api/generated/contracts.js";
+import type {
+  ProfileDomainStatDto,
+  UserDto,
+} from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import type { UserDto } from "@loomkeep/shared/contracts";
 import { render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it } from "vitest";
 import ProfileLibrarySection from "./ProfileLibrarySection.svelte";

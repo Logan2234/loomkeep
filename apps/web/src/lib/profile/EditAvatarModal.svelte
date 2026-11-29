@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { UploadAvatarDto } from "#lib/api/generated/contracts.js";
   import {
     AVATAR_MAX_DIMENSION,
     AVATAR_MIME_TYPES,
@@ -6,7 +7,6 @@
 
   import { deleteAvatar, uploadAvatar } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import type { UploadAvatarRequestDto } from "@loomkeep/shared/contracts";
   import { m } from "#lib/paraglide/messages.js";
   import Avatar from "../ui/Avatar.svelte";
   import Icon from "../ui/Icon.svelte";
@@ -119,7 +119,7 @@
     saveMut.reset();
   }
 
-  function cropToPayload(): UploadAvatarRequestDto {
+  function cropToPayload(): UploadAvatarDto {
     const out = document.createElement("canvas");
     out.width = AVATAR_MAX_DIMENSION;
     out.height = AVATAR_MAX_DIMENSION;
@@ -139,7 +139,7 @@
     const dataUrl = out.toDataURL("image/webp", 0.85);
     const [header, data] = dataUrl.split(",");
     const mimeType = (header.match(/data:(.*);base64/)?.[1] ??
-      "image/webp") as UploadAvatarRequestDto["mimeType"];
+      "image/webp") as UploadAvatarDto["mimeType"];
     return { mimeType, data };
   }
 

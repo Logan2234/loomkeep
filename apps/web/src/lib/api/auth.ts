@@ -1,27 +1,31 @@
+import type {
+  AccountDeletionScheduleDto,
+  AccountDeletionSummaryDto,
+  ChangeEmailDto,
+  ChangePasswordDto,
+  ConfirmEmailChangeDto,
+  CreateApiKeyRequestDto,
+  LoginDto,
+  LoginMfaChallengeDto,
+  LoginSuccessDto,
+  MfaVerifyDto,
+  ReauthDto,
+  RegisterDto,
+  ScheduleAccountDeletionDto,
+  SetAcquisitionSourceDto,
+  UpdateUserDto,
+  UpdateUsernameDto,
+  UploadAvatarDto,
+  UserDto,
+} from "#lib/api/generated/contracts.js";
 import { goto } from "$app/navigation";
 import { disablePush } from "../notifications/push";
 
 import { LEGACY_STORAGE_KEYS } from "#lib/constants/storage-keys.js";
 import { browser } from "$app/env";
 import type {
-  AccountDeletionScheduleDto,
-  AccountDeletionSummaryDto,
-  ChangeEmailRequestDto,
-  ChangePasswordRequestDto,
-  ConfirmEmailChangeRequestDto,
-  CreateApiKeyDto,
   HomeLayoutDto,
   HomePhoneLayoutDto,
-  LoginRequestDto,
-  LoginResponseDto,
-  MfaVerifyRequestDto,
-  RegisterRequestDto,
-  ScheduleAccountDeletionRequestDto,
-  SetAcquisitionSourceRequestDto,
-  UpdateUsernameRequestDto,
-  UpdateUserRequestDto,
-  UploadAvatarRequestDto,
-  UserDto,
   WidgetTokenDto,
 } from "@loomkeep/shared/contracts";
 import type { Domain } from "@loomkeep/shared/enums";
@@ -33,7 +37,6 @@ import { auth } from "../auth/auth.svelte";
 import { getLocale, isLocale, setLocale } from "../paraglide/runtime.js";
 import { removeStorage } from "../ui/local-storage";
 import { ApiError, LONG_REQUEST_TIMEOUT_MS } from "./core";
-import type { ReauthDto } from "./generated/contracts";
 import { openJson, typedRequest } from "./generated/typed-request";
 import { pageParam } from "./query-params";
 
@@ -83,7 +86,7 @@ async function loadEntitlement(): Promise<void> {
   }
 }
 
-export async function register(body: RegisterRequestDto): Promise<void> {
+export async function register(body: RegisterDto): Promise<void> {
   const result = await typedRequest("/auth/register", {
     method: "POST",
     body: { ...body, locale: getLocale() },
@@ -137,7 +140,9 @@ export const unsubscribeNewsletter = (token: string): Promise<void> =>
     withAuth: false,
   });
 
-export async function login(body: LoginRequestDto): Promise<LoginResponseDto> {
+export async function login(
+  body: LoginDto,
+): Promise<LoginMfaChallengeDto | LoginSuccessDto> {
   const result = await typedRequest("/auth/login", {
     method: "POST",
     body,
@@ -152,7 +157,7 @@ export async function login(body: LoginRequestDto): Promise<LoginResponseDto> {
   return result;
 }
 
-export async function verifyMfaLogin(body: MfaVerifyRequestDto): Promise<void> {
+export async function verifyMfaLogin(body: MfaVerifyDto): Promise<void> {
   const result = await typedRequest("/auth/mfa/verify", {
     method: "POST",
     body,
@@ -208,7 +213,7 @@ export async function loginWithPasskey(identifier: string): Promise<void> {
   await loadEntitlement();
 }
 
-export async function updateMe(body: UpdateUserRequestDto): Promise<UserDto> {
+export async function updateMe(body: UpdateUserDto): Promise<UserDto> {
   const user = await typedRequest("/users/me", { method: "PATCH", body });
   auth.user = user;
   return user;
@@ -223,7 +228,7 @@ export async function completeOnboarding(): Promise<UserDto> {
 }
 
 export async function setAcquisitionSource(
-  body: SetAcquisitionSourceRequestDto,
+  body: SetAcquisitionSourceDto,
 ): Promise<UserDto> {
   const user = await typedRequest("/users/me/acquisition-source", {
     method: "POST",
@@ -241,9 +246,7 @@ export async function acceptTerms(): Promise<UserDto> {
   return user;
 }
 
-export async function uploadAvatar(
-  body: UploadAvatarRequestDto,
-): Promise<UserDto> {
+export async function uploadAvatar(body: UploadAvatarDto): Promise<UserDto> {
   const user = await typedRequest("/users/me/avatar", {
     method: "PATCH",
     body,
@@ -298,11 +301,11 @@ export async function resetHomePhoneLayout(): Promise<UserDto> {
   return user;
 }
 
-export const changeEmail = (body: ChangeEmailRequestDto): Promise<void> =>
+export const changeEmail = (body: ChangeEmailDto): Promise<void> =>
   typedRequest("/users/me/email", { method: "PATCH", body });
 
 export async function confirmEmailChange(
-  body: ConfirmEmailChangeRequestDto,
+  body: ConfirmEmailChangeDto,
 ): Promise<UserDto> {
   const user = await typedRequest("/users/me/email/confirm", {
     method: "PATCH",
@@ -312,14 +315,14 @@ export async function confirmEmailChange(
   return user;
 }
 
-export const changePassword = (body: ChangePasswordRequestDto): Promise<void> =>
+export const changePassword = (body: ChangePasswordDto): Promise<void> =>
   typedRequest("/users/me/password", { method: "PATCH", body });
 
 export const checkUsernameAvailable = (value: string) =>
   typedRequest("/users/me/username-availability", { query: { value } });
 
 export async function updateUsername(
-  body: UpdateUsernameRequestDto,
+  body: UpdateUsernameDto,
 ): Promise<UserDto> {
   const user = await typedRequest("/users/me/username", {
     method: "PATCH",
@@ -359,7 +362,7 @@ export const getAccountDeletionSummary =
     typedRequest("/users/me/deletion-summary");
 
 export const scheduleAccountDeletion = (
-  body: ScheduleAccountDeletionRequestDto,
+  body: ScheduleAccountDeletionDto,
 ): Promise<AccountDeletionScheduleDto> =>
   typedRequest("/users/me/deletion", { method: "POST", body });
 
@@ -409,7 +412,7 @@ export const getApiKeys = () => typedRequest("/api-keys");
 
 export const getApiKeyQuota = () => typedRequest("/api-keys/quota");
 
-export const createApiKey = (body: CreateApiKeyDto) =>
+export const createApiKey = (body: CreateApiKeyRequestDto) =>
   typedRequest("/api-keys", { method: "POST", body });
 
 export const revokeAllApiKeys = (): Promise<void> =>

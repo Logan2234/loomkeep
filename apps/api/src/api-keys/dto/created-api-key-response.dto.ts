@@ -1,7 +1,7 @@
-import type { CreatedApiKeyDto } from "@loomkeep/shared/contracts";
 import { ApiKeyResponseDto } from "./api-key-response.dto";
 
-export class CreatedApiKeyResponseDto implements CreatedApiKeyDto {
+/** The only response that ever carries the secret. */
+export class CreatedApiKeyResponseDto {
   apiKey!: ApiKeyResponseDto;
   secret!: string;
 }

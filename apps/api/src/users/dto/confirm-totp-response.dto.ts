@@ -1,5 +1,4 @@
-import type { ConfirmTotpResponseDto } from "@loomkeep/shared/contracts";
-
-export class ConfirmTotpResultDto implements ConfirmTotpResponseDto {
+/** `recoveryCodes` is only present when this call generated the account's first-ever batch. */
+export class ConfirmTotpResultDto {
   recoveryCodes?: string[];
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SessionDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import {
     getSessions,
@@ -15,7 +16,6 @@
   import Modal from "#lib/ui/Modal.svelte";
   import RelativeTime from "#lib/ui/RelativeTime.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { type SessionDto } from "@loomkeep/shared/contracts";
   import { deviceLabel } from "@loomkeep/shared/rules";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import SettingsSection from "../../components/SettingsSection.svelte";

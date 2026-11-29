@@ -1,6 +1,6 @@
+import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import type { UserDto } from "@loomkeep/shared/contracts";
 import { describe, expect, it } from "vitest";
 import { SETTINGS_SECTIONS } from "./nav";
 import { fold, groupSearchHits, hitHref, searchSettings } from "./search";

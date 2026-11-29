@@ -3,9 +3,6 @@ import {
   HOME_GRID_COLUMNS,
   OTP_CODE_LENGTH,
   RealtimeEvent,
-  UserDto,
-  UsernameAvailabilityDto,
-  type AccountDeletionSummaryDto,
   type WidgetTokenDto,
 } from "@loomkeep/shared/contracts";
 import { AcquisitionSource, Domain, XpReason } from "@loomkeep/shared/enums";
@@ -52,6 +49,7 @@ import {
   reencodeAvatar,
   STORED_AVATAR_MIME_TYPE,
 } from "./avatar.util";
+import type { AccountDeletionSummaryResponseDto } from "./dto/account-deletion-summary-response.dto";
 import type { ChangeEmailDto } from "./dto/change-email.dto";
 import type { ChangePasswordDto } from "./dto/change-password.dto";
 import type { ConfirmEmailChangeDto } from "./dto/confirm-email-change.dto";
@@ -63,6 +61,8 @@ import type { SetAcquisitionSourceDto } from "./dto/set-acquisition-source.dto";
 import type { UpdateUserDto } from "./dto/update-user.dto";
 import type { UpdateUsernameDto } from "./dto/update-username.dto";
 import type { UploadAvatarDto } from "./dto/upload-avatar.dto";
+import type { UserResponseDto } from "./dto/user-response.dto";
+import type { UsernameAvailabilityResponseDto } from "./dto/username-availability-response.dto";
 import { toHomeLayoutJson } from "./home-layout.util";
 import { preferencesOf, upsertPreferences } from "./preferences.util";
 import { signWidgetToken } from "./widget-token.util";
@@ -107,7 +107,7 @@ export class UsersService {
     };
   }
 
-  async getMe(userId: string): Promise<UserDto> {
+  async getMe(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: USER_DTO_INCLUDE,
@@ -194,7 +194,10 @@ export class UsersService {
     };
   }
 
-  async uploadAvatar(userId: string, dto: UploadAvatarDto): Promise<UserDto> {
+  async uploadAvatar(
+    userId: string,
+    dto: UploadAvatarDto,
+  ): Promise<UserResponseDto> {
     const buffer = Buffer.from(dto.data, "base64");
 
     if (buffer.length === 0 || buffer.length > MAX_AVATAR_BYTES) {
@@ -247,7 +250,7 @@ export class UsersService {
     return toUserDto(user);
   }
 
-  async deleteAvatar(userId: string): Promise<UserDto> {
+  async deleteAvatar(userId: string): Promise<UserResponseDto> {
     const [, user] = await this.prisma.$transaction([
       this.prisma.userAvatar.deleteMany({ where: { userId } }),
       this.prisma.user.update({
@@ -316,7 +319,7 @@ export class UsersService {
   async setAcquisitionSource(
     userId: string,
     { source, other }: SetAcquisitionSourceDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     if (!instanceSetting(this.config, "askAcquisitionSource")) {
       throw new AppException(
         HttpStatus.FORBIDDEN,
@@ -359,7 +362,7 @@ export class UsersService {
     return this.getMe(userId);
   }
 
-  async completeOnboarding(userId: string): Promise<UserDto> {
+  async completeOnboarding(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.update({
       where: { id: userId },
       include: USER_DTO_INCLUDE,
@@ -380,7 +383,7 @@ export class UsersService {
    * app/+layout.svelte prompt shown when acceptedTermsVersion no longer
    * matches LEGAL_VERSION.
    */
-  async acceptTerms(userId: string): Promise<UserDto> {
+  async acceptTerms(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.update({
       where: { id: userId },
       include: USER_DTO_INCLUDE,
@@ -407,7 +410,10 @@ export class UsersService {
    * overflowing the right edge slides left, and a repeated id keeps its first
    * widget. Overlaps are left alone — the web compacts on every render.
    */
-  async setHomeLayout(userId: string, body: HomeLayoutBody): Promise<UserDto> {
+  async setHomeLayout(
+    userId: string,
+    body: HomeLayoutBody,
+  ): Promise<UserResponseDto> {
     const seen = new Set<string>();
     const widgets = body.widgets
       .filter((widget) => {
@@ -435,7 +441,7 @@ export class UsersService {
   async setHomePhoneLayout(
     userId: string,
     body: HomePhoneLayoutBody,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     const seen = new Set<string>();
     const widgets = body.widgets.filter((widget) => {
       if (seen.has(widget.id)) return false;
@@ -455,7 +461,7 @@ export class UsersService {
   }
 
   /** Back to the phone default, built on the web from the enabled domains. */
-  async resetHomePhoneLayout(userId: string): Promise<UserDto> {
+  async resetHomePhoneLayout(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.update({
       where: { id: userId },
       include: USER_DTO_INCLUDE,
@@ -467,7 +473,7 @@ export class UsersService {
   }
 
   /** Back to the default grid, which follows the enabled domains again. */
-  async resetHomeLayout(userId: string): Promise<UserDto> {
+  async resetHomeLayout(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.update({
       where: { id: userId },
       include: USER_DTO_INCLUDE,
@@ -476,7 +482,7 @@ export class UsersService {
     return toUserDto(user);
   }
 
-  async updateMe(userId: string, dto: UpdateUserDto): Promise<UserDto> {
+  async updateMe(userId: string, dto: UpdateUserDto): Promise<UserResponseDto> {
     if (dto.birthDate && new Date(dto.birthDate) > new Date()) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
@@ -685,7 +691,7 @@ export class UsersService {
     userId: string,
     dto: ConfirmEmailChangeDto,
     userAgent?: string,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     const current = await this.prisma.user.findUnique({
       where: { id: userId },
     });
@@ -817,7 +823,9 @@ export class UsersService {
    * see (reviews, comments, items added to their lists) is detached
    * (SetNull) instead; lists with editors change hands.
    */
-  async deletionSummary(userId: string): Promise<AccountDeletionSummaryDto> {
+  async deletionSummary(
+    userId: string,
+  ): Promise<AccountDeletionSummaryResponseDto> {
     const own = { userId };
     const [
       sessions,
@@ -1016,7 +1024,7 @@ export class UsersService {
   async checkUsernameAvailability(
     userId: string,
     value?: string,
-  ): Promise<UsernameAvailabilityDto> {
+  ): Promise<UsernameAvailabilityResponseDto> {
     if (!value) {
       return { available: false };
     }
@@ -1032,7 +1040,7 @@ export class UsersService {
   async updateUsername(
     userId: string,
     dto: UpdateUsernameDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     const existing = await this.prisma.user.findUnique({
       where: { username: dto.username },
       select: { id: true },

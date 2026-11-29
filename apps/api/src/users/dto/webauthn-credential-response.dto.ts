@@ -1,6 +1,4 @@
-import type { WebauthnCredentialDto } from "@loomkeep/shared/contracts";
-
-export class WebauthnCredentialResponseDto implements WebauthnCredentialDto {
+export class WebauthnCredentialResponseDto {
   id!: string;
   name!: string;
   deviceType!: "singleDevice" | "multiDevice";

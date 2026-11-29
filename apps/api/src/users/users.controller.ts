@@ -1,9 +1,5 @@
 import type {
-  AccountDeletionScheduleDto,
-  AccountDeletionSummaryDto,
   MigrationExportDto,
-  UserDto,
-  UsernameAvailabilityDto,
   WidgetTokenDto,
 } from "@loomkeep/shared/contracts";
 import {
@@ -77,7 +73,7 @@ export class UsersController {
 
   @Get("me")
   @ApiOkResponse({ type: UserResponseDto })
-  getMe(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  getMe(@CurrentUser() payload: JwtPayload): Promise<UserResponseDto> {
     return this.users.getMe(payload.sub);
   }
 
@@ -140,14 +136,14 @@ export class UsersController {
   uploadAvatar(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: UploadAvatarDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.uploadAvatar(payload.sub, dto);
   }
 
   /** Clears the profile picture — the client falls back to the identicon. */
   @Delete("me/avatar")
   @ApiOkResponse({ type: UserResponseDto })
-  deleteAvatar(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  deleteAvatar(@CurrentUser() payload: JwtPayload): Promise<UserResponseDto> {
     return this.users.deleteAvatar(payload.sub);
   }
 
@@ -239,7 +235,9 @@ export class UsersController {
   /** Marks the mandatory first-run onboarding wizard as done. Idempotent. */
   @Post("me/complete-onboarding")
   @ApiCreatedResponse({ type: UserResponseDto })
-  completeOnboarding(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  completeOnboarding(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<UserResponseDto> {
     return this.users.completeOnboarding(payload.sub);
   }
 
@@ -249,7 +247,7 @@ export class UsersController {
   setAcquisitionSource(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: SetAcquisitionSourceDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.setAcquisitionSource(payload.sub, dto);
   }
 
@@ -260,7 +258,7 @@ export class UsersController {
    */
   @Post("me/accept-terms")
   @ApiCreatedResponse({ type: UserResponseDto })
-  acceptTerms(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  acceptTerms(@CurrentUser() payload: JwtPayload): Promise<UserResponseDto> {
     return this.users.acceptTerms(payload.sub);
   }
 
@@ -269,7 +267,7 @@ export class UsersController {
   updateMe(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: UpdateUserDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.updateMe(payload.sub, dto);
   }
 
@@ -278,13 +276,15 @@ export class UsersController {
   setHomeLayout(
     @CurrentUser() payload: JwtPayload,
     @Body() body: HomeLayoutBody,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.setHomeLayout(payload.sub, body);
   }
 
   @Delete("me/home-layout")
   @ApiOkResponse({ type: UserResponseDto })
-  resetHomeLayout(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  resetHomeLayout(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<UserResponseDto> {
     return this.users.resetHomeLayout(payload.sub);
   }
 
@@ -293,13 +293,15 @@ export class UsersController {
   setHomePhoneLayout(
     @CurrentUser() payload: JwtPayload,
     @Body() body: HomePhoneLayoutBody,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.setHomePhoneLayout(payload.sub, body);
   }
 
   @Delete("me/home-layout/phone")
   @ApiOkResponse({ type: UserResponseDto })
-  resetHomePhoneLayout(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  resetHomePhoneLayout(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<UserResponseDto> {
     return this.users.resetHomePhoneLayout(payload.sub);
   }
 
@@ -328,7 +330,7 @@ export class UsersController {
     @CurrentUser() payload: JwtPayload,
     @Body() dto: ConfirmEmailChangeDto,
     @Headers("user-agent") userAgent?: string,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.confirmEmailChange(payload.sub, dto, userAgent);
   }
 
@@ -355,7 +357,7 @@ export class UsersController {
   @ApiOkResponse({ type: AccountDeletionSummaryResponseDto })
   deletionSummary(
     @CurrentUser() payload: JwtPayload,
-  ): Promise<AccountDeletionSummaryDto> {
+  ): Promise<AccountDeletionSummaryResponseDto> {
     return this.users.deletionSummary(payload.sub);
   }
 
@@ -373,7 +375,7 @@ export class UsersController {
   scheduleDeletion(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: ScheduleAccountDeletionDto,
-  ): Promise<AccountDeletionScheduleDto> {
+  ): Promise<AccountDeletionScheduleResponseDto> {
     return this.scheduledDeletions.schedule(payload.sub, dto.reason);
   }
 
@@ -400,7 +402,7 @@ export class UsersController {
   checkUsernameAvailability(
     @CurrentUser() payload: JwtPayload,
     @Query("value") value?: string,
-  ): Promise<UsernameAvailabilityDto> {
+  ): Promise<UsernameAvailabilityResponseDto> {
     return this.users.checkUsernameAvailability(payload.sub, value);
   }
 
@@ -410,7 +412,7 @@ export class UsersController {
   updateUsername(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: UpdateUsernameDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.updateUsername(payload.sub, dto);
   }
 }

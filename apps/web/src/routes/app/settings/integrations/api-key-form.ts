@@ -1,9 +1,6 @@
+import type { ApiKeyDto } from "#lib/api/generated/contracts.js";
 import { localDateInput } from "#lib/ui/date.js";
-import type {
-  ApiKeyDto,
-  ApiKeyResource,
-  ApiKeyScope,
-} from "@loomkeep/shared/contracts";
+import type { ApiKeyResource, ApiKeyScope } from "@loomkeep/shared/contracts";
 import { API_KEY_EXPIRY_WARNING_DAYS } from "@loomkeep/shared/contracts";
 
 export type ExpirationChoice = "30" | "90" | "365" | "custom" | "never";

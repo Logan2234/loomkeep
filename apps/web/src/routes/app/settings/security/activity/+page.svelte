@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AccountSecurityEventDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { getAccountSecurityEvents } from "#lib/api/client.js";
@@ -12,10 +13,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { type SecurityEventType } from "@loomkeep/shared/enums";
-  import {
-    type AccountSecurityEventDto,
-    type PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import { type PagedResult } from "@loomkeep/shared/contracts";
   import { deviceLabel } from "@loomkeep/shared/rules";
   import SettingsSection from "../../components/SettingsSection.svelte";
 

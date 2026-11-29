@@ -1,7 +1,8 @@
-import type { ApiKeyScope, ApiV1MeDto } from "@loomkeep/shared/contracts";
+import type { ApiKeyScope } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ApiRateLimitService } from "../../api-keys/api-rate-limit.service";
 import { PrismaService } from "../../prisma/prisma.service";
+import type { ApiV1MeResponseDto } from "./me-response.dto";
 
 @Injectable()
 export class MeV1Service {
@@ -10,7 +11,10 @@ export class MeV1Service {
     private readonly rateLimit: ApiRateLimitService,
   ) {}
 
-  async get(userId: string, apiKeyId: string | undefined): Promise<ApiV1MeDto> {
+  async get(
+    userId: string,
+    apiKeyId: string | undefined,
+  ): Promise<ApiV1MeResponseDto> {
     const [user, apiKey, perMinute] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },

@@ -1,5 +1,5 @@
 import type { AlertPrefs, Locale } from "@loomkeep/shared/catalog";
-import type { ListenService, UserDto } from "@loomkeep/shared/contracts";
+import type { ListenService } from "@loomkeep/shared/contracts";
 import { LISTEN_SERVICES } from "@loomkeep/shared/contracts";
 import type {
   AcquisitionSource,
@@ -14,7 +14,7 @@ import type {
 import { ApiProperty } from "@nestjs/swagger";
 import { HomeLayoutBody, HomePhoneLayoutBody } from "./home-layout.dto";
 
-export class UserResponseDto implements UserDto {
+export class UserResponseDto {
   /**
    * The account's id.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

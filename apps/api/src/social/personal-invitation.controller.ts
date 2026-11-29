@@ -1,4 +1,3 @@
-import type { PersonalInvitationDto } from "@loomkeep/shared/contracts";
 import { Controller, Get, Post, UseGuards } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
@@ -19,14 +18,18 @@ export class PersonalInvitationController {
 
   @Get()
   @ApiOkResponse({ type: PersonalInvitationResponseDto })
-  get(@CurrentUser() payload: JwtPayload): Promise<PersonalInvitationDto> {
+  get(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<PersonalInvitationResponseDto> {
     return this.invitations.personalLink(payload.sub);
   }
 
   /** Replaces the link: the one already shared stops working. */
   @Post("renew")
   @ApiCreatedResponse({ type: PersonalInvitationResponseDto })
-  renew(@CurrentUser() payload: JwtPayload): Promise<PersonalInvitationDto> {
+  renew(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<PersonalInvitationResponseDto> {
     return this.invitations.renewPersonalLink(payload.sub);
   }
 }

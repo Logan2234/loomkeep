@@ -1,9 +1,6 @@
 import type { AlertPrefs, Locale } from "@loomkeep/shared/catalog";
 import { Locale as LocaleValues } from "@loomkeep/shared/catalog";
-import type {
-  ListenService,
-  UpdateUserRequestDto,
-} from "@loomkeep/shared/contracts";
+import type { ListenService } from "@loomkeep/shared/contracts";
 import { LISTEN_SERVICES, USER_LIMITS } from "@loomkeep/shared/contracts";
 import type {
   DigestCadence,
@@ -37,13 +34,14 @@ import {
   MinLength,
 } from "class-validator";
 
-export class UpdateUserDto implements UpdateUserRequestDto {
+export class UpdateUserDto {
   @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(USER_LIMITS.displayName)
   displayName?: string;
 
+  /** ISO date (YYYY-MM-DD); pass null to clear it. */
   @IsOptional()
   @IsDateString()
   birthDate?: string | null;
@@ -86,43 +84,53 @@ export class UpdateUserDto implements UpdateUserRequestDto {
   @IsIn(Object.values(DomainValues), { each: true })
   enabledDomains?: Domain[];
 
+  /** Profile bio (social); pass null or "" to clear it. */
   @IsOptional()
   @IsString()
   @MaxLength(USER_LIMITS.bio)
   bio?: string | null;
 
+  /** Default audience for new reviews (social). */
   @IsOptional()
   @IsIn(Object.values(ReviewVisibilityValues))
   defaultReviewVisibility?: ReviewVisibility;
 
+  /** Default audience for new lists (social). */
   @IsOptional()
   @IsIn(Object.values(ListVisibilityValues))
   defaultListVisibility?: ListVisibility;
 
+  /** UI language (Paraglide locale code). */
   @IsOptional()
   @IsIn([...LocaleValues])
   locale?: Locale;
 
+  /** See `UserDto.hideProgression`. */
   @IsOptional()
   @IsBoolean()
   hideProgression?: boolean;
 
+  /** See `UserDto.chatShowPresence`. */
   @IsOptional()
   @IsBoolean()
   chatShowPresence?: boolean;
 
+  /** See `UserDto.chatShowReadReceipts`. */
   @IsOptional()
   @IsBoolean()
   chatShowReadReceipts?: boolean;
 
+  /** See `UserDto.chatShareWatchProviders`. */
   @IsOptional()
   @IsBoolean()
   chatShareWatchProviders?: boolean;
 
+  /** See `UserDto.feedbackWidget`. */
   @IsOptional()
   @IsBoolean()
   feedbackWidget?: boolean;
 
+  /** See `UserDto.spoilerSensitivity`. */
   @IsOptional()
   @IsIn(Object.values(SpoilerSensitivityValues))
   spoilerSensitivity?: SpoilerSensitivity;
@@ -148,6 +156,7 @@ export class UpdateUserDto implements UpdateUserRequestDto {
   @Min(1, { each: true })
   watchProviderIds?: number[];
 
+  /** See `UserDto.listenServices`. */
   @IsOptional()
   @ArrayUnique()
   @IsIn(LISTEN_SERVICES, { each: true })

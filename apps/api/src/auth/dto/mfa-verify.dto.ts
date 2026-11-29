@@ -1,7 +1,6 @@
-import type { MfaVerifyRequestDto } from "@loomkeep/shared/contracts";
 import { IsString, MinLength } from "class-validator";
 
-export class MfaVerifyDto implements MfaVerifyRequestDto {
+export class MfaVerifyDto {
   @IsString()
   @MinLength(1)
   challengeId!: string;

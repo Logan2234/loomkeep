@@ -1,5 +1,4 @@
 import type { SavedViewDto } from "@loomkeep/shared/contracts";
-import { UserDto } from "@loomkeep/shared/contracts";
 import type {
   Domain,
   Emote,
@@ -28,6 +27,7 @@ import type {
   DataExportWatch,
 } from "../media/media-export.types";
 import type { DataExportMusicEntry } from "../music/music-export.types";
+import type { UserResponseDto } from "../users/dto/user-response.dto";
 
 export interface DataExportNotification {
   type: string;
@@ -315,7 +315,7 @@ export interface DataExportImportRun {
 export interface UserDataExportDto {
   /** ISO datetime the export was produced. */
   exportedAt: string;
-  account: UserDto;
+  account: UserResponseDto;
   accountRecord: DataExportAccountRecord;
   library: DataExportEntry[];
   episodeWatches: DataExportWatch[];

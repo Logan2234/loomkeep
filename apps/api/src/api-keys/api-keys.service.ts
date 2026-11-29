@@ -1,10 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  ApiKeyDto,
-  ApiKeyScope,
-  CreateApiKeyDto,
-  CreatedApiKeyDto,
-} from "@loomkeep/shared/contracts";
+import type { ApiKeyScope } from "@loomkeep/shared/contracts";
 import {
   API_KEY_SCOPES,
   MAX_API_KEYS_PER_USER,
@@ -21,6 +16,9 @@ import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { ApiKeyAuthService, hashApiKey } from "./api-key-auth.service";
 import { generateApiKeySecret } from "./api-key-format";
+import type { ApiKeyResponseDto } from "./dto/api-key-response.dto";
+import type { CreateApiKeyRequestDto } from "./dto/create-api-key.dto";
+import type { CreatedApiKeyResponseDto } from "./dto/created-api-key-response.dto";
 
 const SUFFIX_LENGTH = 4;
 
@@ -35,7 +33,7 @@ export class ApiKeysService {
     private readonly settings: InstanceSettingsService,
   ) {}
 
-  async list(userId: string): Promise<ApiKeyDto[]> {
+  async list(userId: string): Promise<ApiKeyResponseDto[]> {
     const keys = await this.prisma.apiKey.findMany({
       where: { userId },
       orderBy: { createdAt: "desc" },
@@ -45,8 +43,8 @@ export class ApiKeysService {
 
   async create(
     userId: string,
-    dto: CreateApiKeyDto,
-  ): Promise<CreatedApiKeyDto> {
+    dto: CreateApiKeyRequestDto,
+  ): Promise<CreatedApiKeyResponseDto> {
     if (!this.settings.get("publicApiEnabled")) {
       throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.ApiDisabled);
     }
@@ -195,7 +193,7 @@ function activeKeysWhere(userId: string, now = new Date()) {
   };
 }
 
-function toApiKeyDto(key: ApiKey): ApiKeyDto {
+function toApiKeyDto(key: ApiKey): ApiKeyResponseDto {
   return {
     id: key.id,
     name: key.name,

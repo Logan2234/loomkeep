@@ -1,17 +1,16 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  REAUTH_METHODS,
-  REAUTH_WINDOW_MS,
-  type ReauthRequestDto,
-  type ReauthResultDto,
-  type ReauthStatusDto,
-} from "@loomkeep/shared/contracts";
+import { REAUTH_METHODS, REAUTH_WINDOW_MS } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import * as bcrypt from "bcryptjs";
 import { AppException } from "../common/app.exception";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { AuthService } from "./auth.service";
+import type {
+  ReauthResultResponseDto,
+  ReauthStatusResponseDto,
+} from "./dto/reauth-response.dto";
+import type { ReauthDto } from "./dto/reauth.dto";
 import { MfaService } from "./mfa.service";
 import { WebauthnService } from "./webauthn.service";
 
@@ -34,7 +33,10 @@ export class ReauthService {
     private readonly security: SecurityEventService,
   ) {}
 
-  async status(userId: string, sessionId?: string): Promise<ReauthStatusDto> {
+  async status(
+    userId: string,
+    sessionId?: string,
+  ): Promise<ReauthStatusResponseDto> {
     const [mfa, hasKeys, session] = await Promise.all([
       this.prisma.userMfa.findUnique({
         where: { userId },
@@ -68,8 +70,8 @@ export class ReauthService {
   async confirm(
     userId: string,
     sessionId: string | undefined,
-    dto: ReauthRequestDto,
-  ): Promise<ReauthResultDto> {
+    dto: ReauthDto,
+  ): Promise<ReauthResultResponseDto> {
     // Only a browser session can be confirmed: an API key never gets this far.
     if (!sessionId) {
       throw new AppException(
@@ -95,7 +97,7 @@ export class ReauthService {
 
   // A wrong proof answers 400, not 401: the web client reads a 401 as an
   // expired access token and would replay the attempt after a refresh.
-  private async verify(userId: string, dto: ReauthRequestDto): Promise<void> {
+  private async verify(userId: string, dto: ReauthDto): Promise<void> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
