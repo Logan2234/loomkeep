@@ -1,4 +1,3 @@
-import type { SavedViewDto } from "@loomkeep/shared/contracts";
 import type {
   Domain,
   Emote,
@@ -27,6 +26,7 @@ import type {
   DataExportWatch,
 } from "../media/media-export.types";
 import type { DataExportMusicEntry } from "../music/music-export.types";
+import type { SavedViewResponseDto } from "../saved-views/dto/saved-view.dto";
 import type { UserResponseDto } from "../users/dto/user-response.dto";
 
 export interface DataExportNotification {
@@ -353,7 +353,7 @@ export interface UserDataExportDto {
   readingGoals: DataExportReadingGoal[];
   importRuns: DataExportImportRun[];
   /** With their ids: a home widget of `account.homeLayout` refers to one by it. */
-  savedViews: SavedViewDto[];
+  savedViews: SavedViewResponseDto[];
   activity: DataExportActivity[];
   progression: DataExportProgression;
   apiKeys: DataExportApiKey[];

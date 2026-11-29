@@ -1,4 +1,3 @@
-import type { OnboardingChecklistDto } from "@loomkeep/shared/contracts";
 import { Controller, Get, Param, Post } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import {
@@ -21,7 +20,7 @@ export class OnboardingController {
   @ApiOkResponse({ type: OnboardingChecklistResponseDto })
   getChecklist(
     @CurrentUser() user: JwtPayload,
-  ): Promise<OnboardingChecklistDto> {
+  ): Promise<OnboardingChecklistResponseDto> {
     return this.onboarding.getChecklist(user.sub);
   }
 
@@ -30,7 +29,7 @@ export class OnboardingController {
   skip(
     @CurrentUser() user: JwtPayload,
     @Param("key") key: string,
-  ): Promise<OnboardingChecklistDto> {
+  ): Promise<OnboardingChecklistResponseDto> {
     return this.onboarding.skip(user.sub, key);
   }
 }

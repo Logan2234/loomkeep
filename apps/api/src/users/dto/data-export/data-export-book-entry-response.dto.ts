@@ -7,7 +7,7 @@ import type {
 } from "@loomkeep/shared/enums";
 import type { DataExportBookEntry } from "../../../books/book-export.types";
 
-class DataExportBookExternalIdResponseDto {
+export class DataExportBookExternalIdResponseDto {
   /**
    * The catalogue or service the id belongs to.
    * @example "OPEN_LIBRARY"
@@ -21,7 +21,7 @@ class DataExportBookExternalIdResponseDto {
   externalId!: string;
 }
 
-class DataExportBookEntryBookResponseDto {
+export class DataExportBookEntryBookResponseDto {
   /**
    * The book's title.
    * @example "Dune"
@@ -50,7 +50,7 @@ class DataExportBookEntryBookResponseDto {
   externalIds!: DataExportBookExternalIdResponseDto[];
 }
 
-class DataExportBookSessionResponseDto {
+export class DataExportBookSessionResponseDto {
   /**
    * The reading it belongs to, 1 for the first; null outside one.
    * @example 1
@@ -106,7 +106,7 @@ class DataExportBookSessionResponseDto {
   createdAt!: string;
 }
 
-class DataExportReadingResponseDto {
+export class DataExportReadingResponseDto {
   /**
    * Its rank among the book's readings.
    * @example 1

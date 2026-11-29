@@ -95,12 +95,6 @@ describe("request DTO classes stay linked to their shared contract", () => {
           .map((node) => node.name.text);
       }),
     );
-    const aliases: Record<string, string> = {
-      BulkUpdateEntriesBaseBody: "BulkUpdateEntriesDto",
-      BulkUpdateBookEntriesBody: "BulkUpdateEntriesDto",
-      BulkUpdateGameEntriesBody: "BulkUpdateEntriesDto",
-      BulkUpdateMusicEntriesBody: "BulkUpdateEntriesDto",
-    };
     const counterparts: string[] = [];
     const offenders: string[] = [];
 
@@ -124,11 +118,9 @@ describe("request DTO classes stay linked to their shared contract", () => {
         )
           continue;
         const base = name.slice(0, -4);
-        const contract = [
-          aliases[name],
-          base + "Dto",
-          base + "RequestDto",
-        ].find((candidate) => candidate && sharedInterfaces.has(candidate));
+        const contract = [base + "Dto", base + "RequestDto"].find((candidate) =>
+          sharedInterfaces.has(candidate),
+        );
         if (!contract) continue;
         counterparts.push(name);
         const implemented =

@@ -1,11 +1,4 @@
-import type {
-  ImportAvailabilityDto,
-  ImportHistoryRunDto,
-  ImportJobDto,
-  ImportLastRunDto,
-  ImportSource,
-  PagedResult,
-} from "@loomkeep/shared/contracts";
+import type { ImportSource, PagedResult } from "@loomkeep/shared/contracts";
 import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
@@ -37,14 +30,14 @@ export class ImportController {
    */
   @Get("availability")
   @ApiOkResponse({ type: ImportAvailabilityResponseDto })
-  availability(): ImportAvailabilityDto {
+  availability(): ImportAvailabilityResponseDto {
     return this.jobs.getAvailability();
   }
 
   /** The user's last import, whatever its outcome — `{ run: null }` if none. */
   @Get("last-run")
   @ApiOkResponse({ type: ImportLastRunResponseDto })
-  lastRun(@CurrentUser() user: JwtPayload): Promise<ImportLastRunDto> {
+  lastRun(@CurrentUser() user: JwtPayload): Promise<ImportLastRunResponseDto> {
     return this.jobs.getLastRun(user.sub);
   }
 
@@ -55,7 +48,7 @@ export class ImportController {
     @CurrentUser() user: JwtPayload,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<ImportHistoryRunDto>> {
+  ): Promise<PagedResult<ImportHistoryRunResponseDto>> {
     const parsed = parsePageQuery(page, limit, DEFAULT_PAGE_SIZE);
     return this.jobs.getHistory(user.sub, parsed);
   }
@@ -67,7 +60,7 @@ export class ImportController {
     @CurrentUser() user: JwtPayload,
     @Param("source") source: ImportSource,
     @Body() dto: AnalyzeImportDto,
-  ): Promise<ImportJobDto> {
+  ): Promise<ImportJobResponseDto> {
     return this.jobs.startAnalyze(user.sub, source, dto);
   }
 
@@ -79,7 +72,7 @@ export class ImportController {
     @Param("source") source: ImportSource,
     @Param("jobId") jobId: string,
     @Body() dto: CommitImportDto,
-  ): ImportJobDto {
+  ): ImportJobResponseDto {
     return this.jobs.commit(user.sub, source, jobId, dto);
   }
 
@@ -89,7 +82,7 @@ export class ImportController {
   status(
     @CurrentUser() user: JwtPayload,
     @Param("jobId") jobId: string,
-  ): Promise<ImportJobDto> {
+  ): Promise<ImportJobResponseDto> {
     return this.jobs.pollJob(user.sub, jobId);
   }
 }

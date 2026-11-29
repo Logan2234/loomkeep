@@ -2,7 +2,7 @@ import type { ApiKeyScope } from "@loomkeep/shared/contracts";
 import { API_KEY_SCOPES } from "@loomkeep/shared/contracts";
 import { ApiProperty } from "@nestjs/swagger";
 
-class ApiV1MeUserResponseDto {
+export class ApiV1MeUserResponseDto {
   /**
    * The account's id.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"
@@ -22,7 +22,7 @@ class ApiV1MeUserResponseDto {
   displayName!: string;
 }
 
-class ApiV1MeKeyResponseDto {
+export class ApiV1MeKeyResponseDto {
   /**
    * The name given to the key when it was created.
    * @example "Homepage"
@@ -43,7 +43,7 @@ class ApiV1MeKeyResponseDto {
   expiresAt!: string | null;
 }
 
-class ApiV1RateLimitResponseDto {
+export class ApiV1RateLimitResponseDto {
   /**
    * Requests allowed per minute, shared by all the account's keys.
    * @example 60

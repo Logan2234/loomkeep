@@ -1,6 +1,6 @@
-import type { ImportMatch } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { AnilistProvider } from "../../../media/providers/anilist.provider";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportMovie, ImportShow } from "../../media-import-model";
 import {
   type MediaImportMatchResolver,
@@ -12,7 +12,7 @@ import {
 export class AnilistMatchResolver implements MediaImportMatchResolver {
   constructor(private readonly anilist: AnilistProvider) {}
 
-  async resolveShow(show: ImportShow): Promise<ImportMatch | null> {
+  async resolveShow(show: ImportShow): Promise<ImportMatchResponseDto | null> {
     const malId = show.externalIds.anilist;
     if (!malId) return null;
 
@@ -24,7 +24,9 @@ export class AnilistMatchResolver implements MediaImportMatchResolver {
     }
   }
 
-  async resolveMovie(_movie: ImportMovie): Promise<ImportMatch | null> {
+  async resolveMovie(
+    _movie: ImportMovie,
+  ): Promise<ImportMatchResponseDto | null> {
     return null;
   }
 }

@@ -1,6 +1,6 @@
-import type { CreatorRefDto } from "@loomkeep/shared/contracts";
 import type { GameSource, ReleaseDatePrecision } from "@loomkeep/shared/enums";
 import type { ProviderExternalId } from "../../common/provider-external-id";
+import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import type {
   GameLanguageResponseDto,
@@ -28,15 +28,15 @@ export interface ProviderGameDetails {
   similarGames: GameSummaryResponseDto[];
   developers: string[];
   publishers: string[];
-  developerRefs: CreatorRefDto[];
-  publisherRefs: CreatorRefDto[];
+  developerRefs: CreatorRefResponseDto[];
+  publisherRefs: CreatorRefResponseDto[];
   gameModes: string[];
   playerPerspectives: string[];
   /** Other games from the same franchise(s), excluding this one. */
   franchiseGames: GameSummaryResponseDto[];
   /** Name of the first franchise this game belongs to, when known. */
   franchiseName: string | null;
-  franchiseRefs: CreatorRefDto[];
+  franchiseRefs: CreatorRefResponseDto[];
   /** IGDB's own user rating + critic aggregate, when known. */
   ratings: RatingResponseDto[];
   externalIds: ProviderExternalId<GameSource>[];

@@ -1,10 +1,10 @@
-import type { MigrationExportFileDto } from "@loomkeep/shared/contracts";
 import { WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import type { BookStatus } from "@prisma/client";
 import { toCsv } from "../common/csv.util";
 import { utcDateKey } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
+import type { MigrationExportFileResponseDto } from "../users/dto/migration-export-response.dto";
 
 type CsvRow = (string | number | null)[];
 
@@ -71,7 +71,7 @@ export class MigrationExportService {
   async buildLetterboxd(
     userId: string,
     withReviews: boolean,
-  ): Promise<MigrationExportFileDto[]> {
+  ): Promise<MigrationExportFileResponseDto[]> {
     const entries = await this.prisma.mediaEntry.findMany({
       where: {
         userId,
@@ -157,7 +157,7 @@ export class MigrationExportService {
   async buildGoodreads(
     userId: string,
     withReviews: boolean,
-  ): Promise<MigrationExportFileDto[]> {
+  ): Promise<MigrationExportFileResponseDto[]> {
     const entries = await this.prisma.bookEntry.findMany({
       where: { userId },
       include: {

@@ -5,6 +5,8 @@ import type {
   ChangePasswordDto,
   ConfirmEmailChangeDto,
   CreateApiKeyRequestDto,
+  HomeLayoutBody,
+  HomePhoneLayoutBody,
   LoginDto,
   LoginMfaChallengeDto,
   LoginSuccessDto,
@@ -17,17 +19,13 @@ import type {
   UpdateUsernameDto,
   UploadAvatarDto,
   UserDto,
+  WidgetTokenDto,
 } from "#lib/api/generated/contracts.js";
 import { goto } from "$app/navigation";
 import { disablePush } from "../notifications/push";
 
 import { LEGACY_STORAGE_KEYS } from "#lib/constants/storage-keys.js";
 import { browser } from "$app/env";
-import type {
-  HomeLayoutDto,
-  HomePhoneLayoutDto,
-  WidgetTokenDto,
-} from "@loomkeep/shared/contracts";
 import type { Domain } from "@loomkeep/shared/enums";
 import {
   startAuthentication,
@@ -263,7 +261,7 @@ export async function deleteAvatar(): Promise<UserDto> {
   return user;
 }
 
-export async function saveHomeLayout(body: HomeLayoutDto): Promise<UserDto> {
+export async function saveHomeLayout(body: HomeLayoutBody): Promise<UserDto> {
   const user = await typedRequest("/users/me/home-layout", {
     method: "PUT",
     body,
@@ -282,7 +280,7 @@ export async function resetHomeLayout(): Promise<UserDto> {
 }
 
 export async function saveHomePhoneLayout(
-  body: HomePhoneLayoutDto,
+  body: HomePhoneLayoutBody,
 ): Promise<UserDto> {
   const user = await typedRequest("/users/me/home-layout/phone", {
     method: "PUT",

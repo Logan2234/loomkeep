@@ -68,9 +68,6 @@ export const DOMAIN_SETTING = {
 export type InstanceDomain = keyof typeof DOMAIN_SETTING;
 export type DomainSettingKey = (typeof DOMAIN_SETTING)[InstanceDomain];
 
-/** How many accounts keep each domain enabled: who turning it off touches. */
-export type InstanceDomainAccountsDto = Record<InstanceDomain, number>;
-
 /** What a fresh instance starts with — the same as the env defaults used to be. */
 export const DEFAULT_INSTANCE_SETTINGS: InstanceSettingsValues = {
   socialEnabled: false,
@@ -90,17 +87,3 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettingsValues = {
 };
 
 export const API_RATE_LIMIT_BOUNDS = { min: 1, max: 10_000 } as const;
-
-export interface InstanceSettingsDto {
-  values: InstanceSettingsValues;
-  /** Settings pinned by an env var, with that var's name. */
-  lockedBy: Partial<Record<InstanceSettingKey, string>>;
-  /**
-   * Settings that can't take effect for want of env vars, with those vars'
-   * names: a domain without its catalogue key stays off whatever its toggle
-   * says.
-   */
-  missingEnv: Partial<Record<InstanceSettingKey, string[]>>;
-}
-
-export type UpdateInstanceSettingsDto = Partial<InstanceSettingsValues>;

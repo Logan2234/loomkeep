@@ -1,12 +1,11 @@
+import type {
+  ImportJobDto,
+  ImportPlanItemDto,
+  ImportReportTileDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale, overwriteGetLocale } from "#lib/paraglide/runtime.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type ImportItemContext,
-  type ImportJobDto,
-  type ImportPlanItem,
-  type ImportReportTile,
-} from "@loomkeep/shared/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   importGroupLabel,
@@ -23,8 +22,8 @@ const previousLocale = getLocale;
 afterEach(() => overwriteGetLocale(previousLocale));
 
 function item(
-  context: ImportItemContext = { kind: "book", rating: null },
-): ImportPlanItem {
+  context: ImportPlanItemDto["context"] = { kind: "book", rating: null },
+): ImportPlanItemDto {
   return {
     key: "1",
     title: "Dune",
@@ -49,7 +48,7 @@ describe("import presentation", () => {
       expect(importGroupLabel("READING")).toBe(m.book_status_reading());
       expect(importGroupLabel("PLAYING")).toBe(m.game_status_playing());
       expect(importGroupLabel("futureGroup")).toBe(m.common_other());
-      const tile: ImportReportTile = {
+      const tile: ImportReportTileDto = {
         id: "series",
         value: 4,
         watchlistCount: 2,
@@ -248,7 +247,7 @@ describe("import presentation", () => {
       label: "Libellé hérité",
       value: 1,
       sub: "Détail hérité",
-    } as unknown as ImportReportTile;
+    } as unknown as ImportReportTileDto;
     expect(importReportLabel(tile)).toBe(m.common_results());
     expect(importReportSubtitle(tile)).toBeNull();
     expect(

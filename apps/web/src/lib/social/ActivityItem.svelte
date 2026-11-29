@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import { formatRating } from "#lib/ui/format.js";
   import Poster from "#lib/work/Poster.svelte";
   import {
@@ -7,7 +8,6 @@
   } from "#lib/social/activity-phrase.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import RelativeTime from "#lib/ui/RelativeTime.svelte";
-  import type { ActivityEventDto } from "@loomkeep/shared/contracts";
 
   let { event }: { event: ActivityEventDto } = $props();
 

@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { SessionWeekDayDto } from "#lib/api/generated/contracts.js";
   import { formatDate } from "#lib/ui/format.js";
   import { formatSessionMinutes } from "#lib/sessions/session-presentation.js";
-  import type { SessionWeekDayDto } from "@loomkeep/shared/contracts";
 
   let { days }: { days: SessionWeekDayDto[] } = $props();
 

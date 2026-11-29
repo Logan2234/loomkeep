@@ -8,7 +8,7 @@ import type {
   DataExportListItem,
 } from "../../../account/data-export.types";
 
-class DataExportListItemResponseDto implements DataExportListItem {
+export class DataExportListItemResponseDto implements DataExportListItem {
   /**
    * A work, a SEASON or an EPISODE.
    * @example "BOOK"

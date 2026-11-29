@@ -1,5 +1,4 @@
 import {
-  type ActivityEventDto,
   type ListItemTargetType,
   type PagedResult,
   type UserSummaryDto,
@@ -70,7 +69,7 @@ export class SocialController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("domain") domain?: string,
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const parsed = parsePageQuery(page, limit, FEED_PAGE_SIZE);
     return this.activity.homeFeed(
       user.sub,
@@ -89,7 +88,7 @@ export class SocialController {
     @Param("username") username: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const target = await this.profiles.resolveTimelineTarget(
       user.sub,
       username,

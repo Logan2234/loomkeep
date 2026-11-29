@@ -1,12 +1,4 @@
-import type { ErrorCode } from "../catalog/error-codes";
-import type {
-  BookStatus,
-  Domain,
-  EntryStatus,
-  GameStatus,
-  MediaType,
-} from "../enums";
-import type { ImportJobStatus } from "./realtime";
+import type { BookStatus, GameStatus, MediaType } from "../enums";
 
 // Every import source runs through one async job framework: `analyze`
 // parses the export and resolves it against the catalogue into a reviewable
@@ -56,113 +48,6 @@ export const IMPORT_SOURCE_NAMES: Record<ImportSource, string> = {
   boardgamegeek: "BoardGameGeek",
 };
 
-/** A catalogue title a source item resolved to (auto or via manual search). */
-export interface ImportMatch {
-  /** Catalogue source enum value (TMDB / ANILIST / OPEN_LIBRARY / IGDB). */
-  source: string;
-  sourceId: string;
-  /** Media only (MOVIE/SERIES/ANIME): TMDB namespaces ids by type. */
-  type?: MediaType;
-  title: string;
-  year: number | null;
-  coverUrl: string | null;
-}
-
-/** Locale-independent preview data. The client formats numbers and messages. */
-export type ImportItemContext =
-  | { kind: "book"; rating: number | null }
-  | {
-      kind: "game";
-      playtimeMinutes: number;
-      recentlyPlayed: boolean;
-      unknownTitle?: boolean;
-    }
-  | {
-      kind: "series";
-      episodesWatched: number;
-      /**
-       * The status the source states outright, when it says nothing about
-       * episodes (a rated IMDb series is being watched). Null otherwise.
-       */
-      status?: EntryStatus | null;
-      rating: number | null;
-      favorite: boolean;
-      /** Seasons the source rates on their own. Absent from an older API. */
-      ratedSeasons?: number;
-      /** Episodes the source rates on their own, watched or not. Absent from an older API. */
-      ratedEpisodes?: number;
-    }
-  | {
-      kind: "movie";
-      year: number | null;
-      rewatches: number;
-      rating: number | null;
-      favorite: boolean;
-      /** The status the source states outright (a film dropped midway). Null otherwise. */
-      status?: EntryStatus | null;
-    };
-
-export interface ImportPlanItem {
-  /** Stable id carrying the user's decision from analyze → commit. */
-  key: string;
-  /** Catalogue title once matched; falls back to the source title. */
-  title: string;
-  /** Raw title from the export, shown when the match looks uncertain. */
-  sourceTitle: string;
-  /** What the client formats as the item's preview line, in its own locale. */
-  context: ImportItemContext;
-  coverUrl: string | null;
-  /** Auto-resolved match, or null when it needs a manual search. */
-  match: ImportMatch | null;
-  /** Default inclusion — true when confidently resolved and not already tracked. */
-  include: boolean;
-  /** Already in the user's library (the UI flags/skips it). */
-  alreadyInLibrary: boolean;
-  /**
-   * Status pre-selected for the per-item control (the domain's own enum value,
-   * e.g. "READ", "BACKLOG"). null when the source has no per-item status choice
-   * (TV Time derives status from watch progress at commit).
-   */
-  defaultStatus: string | null;
-  /** Resolution failed on an API error (rate limit/outage), not a real miss. */
-  apiError?: boolean;
-}
-
-/** A named group the review renders as one (optionally collapsible) section. */
-export interface ImportPlanGroup {
-  /** Stable id the client translates (e.g. "READ", "seriesTracked"). */
-  id: string;
-  items: ImportPlanItem[];
-}
-
-/** The analysis result: everything the user reviews before writing. */
-export interface ImportPlan {
-  groups: ImportPlanGroup[];
-  counts: {
-    total: number;
-    matched: number;
-    /** Items with no automatic match (need a manual search). */
-    unresolved: number;
-    /** Items whose resolution failed on an API error (retry later). */
-    apiErrors: number;
-  };
-  /** Which catalogue the manual-match search hits. */
-  searchDomain: Domain;
-  /** Optional media-type restriction for a source tied to one catalogue. */
-  searchMediaType?: MediaType;
-  /**
-   * Custom lists the commit will create, absent when the source exports none.
-   * A list whose title the user already has is left out: the commit skips it.
-   */
-  lists?: ImportPlanList[];
-}
-
-export interface ImportPlanList {
-  name: string;
-  /** Titles the export puts in it; unmatched or excluded ones are dropped at commit. */
-  itemCount: number;
-}
-
 export type ImportReportTileId =
   | BookStatus
   | GameStatus
@@ -180,110 +65,11 @@ export type ImportReportTileId =
   /** Selected, but writing it failed: the rest of the import went on. */
   | "failed";
 
-/** One figure of a committed import, which the client labels from its id. */
-export interface ImportReportTile {
-  id: ImportReportTileId;
-  value: number;
-  /** Media tiles only: titles imported without watch history. */
-  watchlistCount?: number;
-}
-
-/** Outcome of a committed import. */
-export interface ImportReport {
-  /** True when the run first wiped the user's library (destructive replace). */
-  overwrite: boolean;
-  tiles: ImportReportTile[];
-}
-
-/** An async import job (analyze or commit), polled by the client. */
-export interface ImportJobDto {
-  id: string;
-  status: ImportJobStatus;
-  /** Items processed so far / total to process. */
-  progress: { done: number; total: number };
-  /** Populated once an analysis job completes (the plan to review). */
-  plan: ImportPlan | null;
-  /** Populated once a commit job completes. */
-  report: ImportReport | null;
-  /**
-   * Stable error code, including failures of background work. The raw
-   * failure text stays server-side (logs, import history): it can name
-   * tables, columns or internal URLs.
-   */
-  errorCode?: ErrorCode | null;
-}
-
-/**
- * `GET /import/availability` response — whether each source that depends on
- * its own optional server config (a provider API key/OAuth app, distinct
- * from the app's core catalogue keys) is actually usable on this deployment.
- * A source absent from the map needs no config of its own and is always
- * available; `false` means the admin hasn't set the required env var(s) yet.
- */
-export type ImportAvailabilityDto = Partial<Record<ImportSource, boolean>>;
-
-/** The user's most recent import attempt, whatever its outcome. */
-export interface ImportRunDto {
-  sourceId: ImportSource;
-  /** Null on rows written before the column existed — see ImportRun. */
-  domain: Domain | null;
-  /** "SUCCESS" or "FAILURE", mirroring ImportRun.status. */
-  status: string;
-  /** Items actually written (the user's kept selection). */
-  itemCount: number;
-  /** The committed report's figures; null on failure and on old runs. */
-  tiles: ImportReportTile[] | null;
-  /** Old runs only: their figures as text, from before tiles were kept. */
-  summary: string | null;
-  /** ISO-8601 instant. */
-  finishedAt: string;
-}
-
-/** An import attempt retained in the account's personal audit history. */
-export interface ImportHistoryRunDto extends ImportRunDto {
-  /** Stable identifier for rendering and pagination. */
-  id: string;
-  /** Whether this run replaced the existing library for its domain first. */
-  overwrite: boolean;
-  startedAt: string;
-}
-
-/**
- * Response of `GET /import/last-run`. Wrapped rather than nullable at the top
- * level so the endpoint always answers with an object — "never imported" is a
- * state the UI renders, not an empty body it has to guess at.
- */
-export interface ImportLastRunDto {
-  run: ImportRunDto | null;
-}
-
-/** Body of `POST /import/:source/analyze`. */
-export interface ImportAnalyzeRequest {
-  /**
-   * The source payload, as a string interpreted per the source's declared
-   * {@link ImportInputType}: CSV text, a Steam identifier, or a base64-encoded
-   * ZIP. base64 keeps the JSON transport (no multipart, no new dependency).
-   */
-  input: string;
-}
-
 /** A catalogue target chosen manually for an unresolved item, at commit time. */
 export interface ImportCommitOverride {
   source: string;
   sourceId: string;
   type?: MediaType;
-}
-
-/** Body of `POST /import/:source/:jobId/commit` — the user's decisions. */
-export interface ImportCommitRequest {
-  /** Plan keys the user chose to import. */
-  include: string[];
-  /** Per-key status choice (domain enum value); for sources with a status control. */
-  statuses?: Record<string, string>;
-  /** Manual matches for items the analysis left unresolved, keyed by plan key. */
-  overrides?: Record<string, ImportCommitOverride>;
-  /** Wipe the domain's library before writing (destructive replace). */
-  overwrite?: boolean;
 }
 
 // TV Time export parse structure (source-specific; consumed only by the TV Time

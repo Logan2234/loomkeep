@@ -5,7 +5,7 @@ import type {
 } from "@loomkeep/shared/enums";
 import type { DataExportMusicEntry } from "../../../music/music-export.types";
 
-class DataExportMusicExternalIdResponseDto {
+export class DataExportMusicExternalIdResponseDto {
   /**
    * The catalogue or service the id belongs to.
    * @example "MUSICBRAINZ"
@@ -19,7 +19,7 @@ class DataExportMusicExternalIdResponseDto {
   externalId!: string;
 }
 
-class DataExportMusicEntryAlbumResponseDto {
+export class DataExportMusicEntryAlbumResponseDto {
   /**
    * The album's title.
    * @example "OK Computer"

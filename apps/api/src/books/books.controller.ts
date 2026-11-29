@@ -1,8 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  BulkEntriesResultDto,
-  PagedResult,
-} from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
 import { BookSource, Domain } from "@loomkeep/shared/enums";
 import {
@@ -263,7 +260,7 @@ export class BooksController {
   async bulkUpdate(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkUpdateBookEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.bookLibraryService.bulkUpdate(user.sub, dto);
   }
 
@@ -273,7 +270,7 @@ export class BooksController {
   async bulkDelete(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkEntriesTargetBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.bookLibraryService.bulkDelete(user.sub, dto);
   }
 

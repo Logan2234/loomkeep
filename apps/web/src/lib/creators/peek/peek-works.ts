@@ -1,4 +1,7 @@
-import type { CreatorWorkDto, PersonPageDto } from "@loomkeep/shared/contracts";
+import type {
+  CreatorWorkDto,
+  PersonPageDto,
+} from "#lib/api/generated/contracts.js";
 
 /**
  * The few works a peek shows: from the group the person is best known for,

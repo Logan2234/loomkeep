@@ -1,7 +1,7 @@
 import type { ReviewVisibility, WorkTargetType } from "@loomkeep/shared/enums";
 import type { DataExportReview } from "../../../account/data-export.types";
 
-class DataExportReviewRevisionResponseDto {
+export class DataExportReviewRevisionResponseDto {
   /**
    * The rating at that point.
    * @example 8

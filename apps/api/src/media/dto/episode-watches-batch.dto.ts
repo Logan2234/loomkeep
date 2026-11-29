@@ -43,7 +43,7 @@ export class UndoEpisodeWatchesDto {
   restore?: EpisodeWatchRestoreBodyDto[];
 }
 
-class CreatedEpisodeWatchResponseDto {
+export class CreatedEpisodeWatchResponseDto {
   id!: string;
   episodeId!: string;
 }

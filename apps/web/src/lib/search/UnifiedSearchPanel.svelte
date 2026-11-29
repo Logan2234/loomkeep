@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { WorkSearchHitDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
     getSearchSelection,
@@ -21,7 +22,6 @@
   import { shelves, statusLabel } from "#lib/search/unified-search.js";
   import { createWorkSearch } from "#lib/search/work-search.svelte.js";
   import type { Domain } from "@loomkeep/shared/enums";
-  import type { WorkSearchHitDto } from "@loomkeep/shared/contracts";
   import { fade, fly } from "svelte/transition";
 
   // The "Tout" tab: one shelf per domain, a few works each, in the user's

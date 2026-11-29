@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ReportDto } from "#lib/api/generated/contracts.js";
   import ModerationStatementFields from "#lib/admin/ModerationStatementFields.svelte";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
@@ -61,7 +62,7 @@
     ModerationLegalBasis,
     ReportStatus,
   } from "@loomkeep/shared/enums";
-  import type { PagedResult, ReportDto } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";

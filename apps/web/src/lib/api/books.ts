@@ -1,4 +1,6 @@
 import type {
+  BulkEntriesTargetBody,
+  BulkUpdateBookEntriesBody,
   CreateBookSessionDto,
   UpdateBookEntryDto,
   UpdateBookSessionDto,
@@ -8,16 +10,10 @@ import type {
 import {
   type BookFilterStatus,
   type BookSortKey,
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
   type LibrarySagaSort,
   type LoanFilter,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import {
-  type BookOwnershipStatus,
-  type BookStatus,
-} from "@loomkeep/shared/enums";
 import { pageParam } from "./query-params";
 
 import { getLocale } from "../paraglide/runtime.js";
@@ -151,11 +147,10 @@ export const getReadingGoal = (year: number) =>
 export const upsertReadingGoal = (body: UpsertReadingGoalDto) =>
   typedRequest("/books/reading-goal", { method: "PUT", body });
 
-export const bulkUpdateBookEntries = (
-  body: BulkUpdateEntriesDto<BookStatus, BookOwnershipStatus>,
-) => typedRequest("/books/entries/bulk", { method: "POST", body });
+export const bulkUpdateBookEntries = (body: BulkUpdateBookEntriesBody) =>
+  typedRequest("/books/entries/bulk", { method: "POST", body });
 
-export const bulkDeleteBookEntries = (body: BulkEntriesTargetDto) =>
+export const bulkDeleteBookEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/books/entries/bulk-delete", { method: "POST", body });
 
 /** A series' numbered volumes, each with the reader's status. */

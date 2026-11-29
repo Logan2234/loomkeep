@@ -2,6 +2,11 @@
   // The chips above a library's filters: one per saved view of that library,
   // applied on click. The view in use stays marked while the filters match
   // it, and offers to update it — or save a new one — once they don't.
+  import type {
+    SavedViewDto,
+    SavedViewFiltersDto,
+    UpdateSavedViewBody,
+  } from "#lib/api/generated/contracts.js";
   import {
     createSavedView,
     deleteSavedView,
@@ -22,9 +27,6 @@
   import {
     SAVED_VIEW_LIMITS,
     type SavedViewDomain,
-    type SavedViewDto,
-    type SavedViewFiltersDto,
-    type UpdateSavedViewDto,
   } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
 
@@ -91,7 +93,7 @@
   }));
 
   const updateMut = createApiMutation(() => ({
-    mutate: (args: { id: string; body: UpdateSavedViewDto }) =>
+    mutate: (args: { id: string; body: UpdateSavedViewBody }) =>
       updateSavedView(args.id, args.body),
     invalidates: invalidate.savedViews(),
     successToast: m.saved_view_updated(),

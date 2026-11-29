@@ -1,10 +1,12 @@
-import type { UserDto } from "#lib/api/generated/contracts.js";
+import type {
+  HomePhoneLayoutBody,
+  UserDto,
+} from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { HOME_WIDGETS } from "#lib/home/widgets.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { type HomePhoneLayoutDto } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
@@ -14,9 +16,9 @@ import PhoneHomeEditor from "./PhoneHomeEditor.svelte";
 const NOTE = HOME_WIDGETS.note.title();
 const MEMORY = HOME_WIDGETS.onThisDay.title();
 
-let saved: HomePhoneLayoutDto[];
+let saved: HomePhoneLayoutBody[];
 
-function signIn(homePhoneLayout: HomePhoneLayoutDto | null) {
+function signIn(homePhoneLayout: HomePhoneLayoutBody | null) {
   auth.user = {
     id: "u1",
     username: "alice",
@@ -30,7 +32,7 @@ beforeEach(() => {
   saved = [];
   server.use(
     http.put(apiUrl("/users/me/home-layout/phone"), async ({ request }) => {
-      const body = (await request.json()) as HomePhoneLayoutDto;
+      const body = (await request.json()) as HomePhoneLayoutBody;
       saved.push(body);
       return HttpResponse.json({ ...auth.user, homePhoneLayout: body });
     }),

@@ -1,12 +1,10 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  ImportAnalyzeRequest,
-  ImportCommitRequest,
-  ImportPlan,
-  ImportPlanItem,
-} from "@loomkeep/shared/contracts";
 import { vi } from "vitest";
 import { makeZip } from "../../../../test/make-zip";
+import type { AnalyzeImportDto } from "../../dto/analyze-import.dto";
+import type { CommitImportDto } from "../../dto/commit-import.dto";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { TvTimeImportSource } from "./tvtime.source";
@@ -53,9 +51,7 @@ function zipBase64(files: {
   return makeZip(entries).toString("base64");
 }
 
-function analyzeDto(
-  files: Parameters<typeof zipBase64>[0],
-): ImportAnalyzeRequest {
+function analyzeDto(files: Parameters<typeof zipBase64>[0]): AnalyzeImportDto {
   return { input: zipBase64(files) };
 }
 
@@ -149,7 +145,10 @@ async function runToEnd(
 }
 
 /** All plan items flattened, plus a group lookup by id. */
-function group(plan: ImportPlan, id: string): ImportPlanItem[] {
+function group(
+  plan: ImportPlanResponseDto,
+  id: string,
+): ImportPlanItemResponseDto[] {
   return plan.groups.find((g) => g.id === id)?.items ?? [];
 }
 
@@ -303,7 +302,7 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
 
     // Keep only the resolved tracked show; the unresolved watchlist one (200)
     // is left out, so nothing is written for it.
-    const commitDto: ImportCommitRequest = { include: ["tvdb:100"] };
+    const commitDto: CommitImportDto = { include: ["tvdb:100"] };
     const commit = service.commit("u1", "tvtime", analyze.id, commitDto);
     const job = await runToEnd(service, "u1", commit.id);
 

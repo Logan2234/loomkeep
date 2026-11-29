@@ -4,7 +4,6 @@ import {
   type AdminUserLibraryKind,
   type AdminUserSort,
   type PagedResult,
-  type ReportDto,
   type UserSummaryDto,
   ADMIN_USER_FILTERS,
   ADMIN_USER_LIBRARY_KINDS,
@@ -406,7 +405,9 @@ export class AdminUsersController {
   /** Reports filed against this account, directly or against a comment they authored. */
   @Get("users/:userId/reports-against")
   @ApiOkResponse({ type: ReportResponseDto, isArray: true })
-  getUserReportsAgainst(@Param("userId") userId: string): Promise<ReportDto[]> {
+  getUserReportsAgainst(
+    @Param("userId") userId: string,
+  ): Promise<ReportResponseDto[]> {
     return this.reports.listAgainstUser(userId);
   }
 

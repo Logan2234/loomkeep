@@ -1,6 +1,7 @@
 <script lang="ts">
   // One bell or history entry. Desktop: a "…" menu on hover. Compact shell:
   // swipe right to mark it read (or unread again), left to delete it.
+  import type { NotificationDto } from "#lib/api/generated/contracts.js";
   import {
     isDomainEnabled,
     pathDomain,
@@ -13,7 +14,6 @@
     CASCADE_STEP_MS,
   } from "#lib/notifications/actions.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { NotificationDto } from "@loomkeep/shared/contracts";
   import Avatar from "../ui/Avatar.svelte";
   import DomainOffMark from "../work/DomainOffMark.svelte";
   import Dropdown from "../ui/Dropdown.svelte";

@@ -1,12 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  ImportMatch,
-  ImportPlan,
-  ImportPlanGroup,
-  ImportPlanItem,
-  ImportReport,
-  ImportReportTile,
-} from "@loomkeep/shared/contracts";
 import { Domain, GameSource, GameStatus } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -18,6 +10,12 @@ import { IgdbProvider } from "../../../games/providers/igdb.provider";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { QuotaTrackerService } from "../../../quota/quota-tracker.service";
 import { AgeGateService } from "../../../users/age-gate.service";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
+import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
+import type { ImportReportTileResponseDto } from "../../dto/import-report-tile-response.dto";
 import {
   type CommitDecisions,
   type ImportReq,
@@ -85,7 +83,7 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
     userId: string,
     parsed: SteamParsed,
     progress: ProgressReporter,
-  ): Promise<ImportPlan> {
+  ): Promise<ImportPlanResponseDto> {
     const steamId = await this.resolveSteamId(parsed.rawInput);
     const owned = await this.fetchOwnedGames(steamId);
     progress.setTotal(owned.length);
@@ -111,8 +109,8 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
 
     // One item per matched IGDB game (highest playtime wins when several owned
     // appids resolve to the same game), plus one per game IGDB had no entry for.
-    const matchedByIgdb = new Map<string, ImportPlanItem>();
-    const unmatchedByApp = new Map<string, ImportPlanItem>();
+    const matchedByIgdb = new Map<string, ImportPlanItemResponseDto>();
+    const unmatchedByApp = new Map<string, ImportPlanItemResponseDto>();
 
     for (const game of owned) {
       const igdbId = appToIgdb.get(String(game.appid));
@@ -174,7 +172,7 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
     }
 
     const all = [...matchedByIgdb.values(), ...unmatchedByApp.values()];
-    const byStatus = new Map<GameStatus, ImportPlanItem[]>();
+    const byStatus = new Map<GameStatus, ImportPlanItemResponseDto[]>();
 
     for (const item of all) {
       const s = item.defaultStatus as GameStatus;
@@ -192,10 +190,12 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
       );
     }
 
-    const groups: ImportPlanGroup[] = STATUS_GROUPS.flatMap((status) => {
-      const items = byStatus.get(status);
-      return items?.length ? [{ id: status, items }] : [];
-    });
+    const groups: ImportPlanGroupResponseDto[] = STATUS_GROUPS.flatMap(
+      (status) => {
+        const items = byStatus.get(status);
+        return items?.length ? [{ id: status, items }] : [];
+      },
+    );
 
     const matched = matchedByIgdb.size;
     const unresolved = unmatchedByApp.size;
@@ -214,10 +214,10 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
   async commit(
     userId: string,
     parsed: SteamParsed,
-    plan: ImportPlan,
+    plan: ImportPlanResponseDto,
     decisions: CommitDecisions,
     progress: ProgressReporter,
-  ): Promise<ImportReport> {
+  ): Promise<ImportReportResponseDto> {
     const matchByKey = indexPlanMatches(plan);
     const proposed = indexPlanStatuses(plan);
 
@@ -276,10 +276,12 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
       progress.tick();
     }
 
-    const tiles: ImportReportTile[] = STATUS_GROUPS.flatMap((status) => {
-      const value = tally.get(status);
-      return value !== undefined && value > 0 ? [{ id: status, value }] : [];
-    });
+    const tiles: ImportReportTileResponseDto[] = STATUS_GROUPS.flatMap(
+      (status) => {
+        const value = tally.get(status);
+        return value !== undefined && value > 0 ? [{ id: status, value }] : [];
+      },
+    );
     if (tiles.length === 0) tiles.push({ id: "games", value: 0 });
     if (notFound > 0) tiles.push({ id: "notFound", value: notFound });
     tiles.push({ id: "playtime", value: Math.round(totalMinutes / 60) });
@@ -419,7 +421,7 @@ function toMatch(
   igdbId: string,
   title: string,
   coverUrl: string | null,
-): ImportMatch {
+): ImportMatchResponseDto {
   return {
     source: GameSource.IGDB,
     sourceId: igdbId,

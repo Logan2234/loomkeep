@@ -1,11 +1,11 @@
 import type {
   ImportCommitOverride,
-  ImportMatch,
-  ImportPlan,
-  ImportReport,
   ImportSource,
 } from "@loomkeep/shared/contracts";
 import type { Domain } from "@loomkeep/shared/enums";
+import type { ImportMatchResponseDto } from "./dto/import-match-response.dto";
+import type { ImportPlanResponseDto } from "./dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "./dto/import-report-response.dto";
 
 /**
  * DI token collecting every {@link ImportReq} provider into an array, so the
@@ -71,7 +71,7 @@ export interface ImportReq<TParsed = unknown> {
     userId: string,
     parsed: TParsed,
     progress: ProgressReporter,
-  ): Promise<ImportPlan>;
+  ): Promise<ImportPlanResponseDto>;
 
   /**
    * Write the user's kept items (applying manual matches/overrides) and return
@@ -80,14 +80,16 @@ export interface ImportReq<TParsed = unknown> {
   commit(
     userId: string,
     parsed: TParsed,
-    plan: ImportPlan,
+    plan: ImportPlanResponseDto,
     decisions: CommitDecisions,
     progress: ProgressReporter,
-  ): Promise<ImportReport>;
+  ): Promise<ImportReportResponseDto>;
 }
 
 /** The status each plan item proposed (`defaultStatus`), by key. */
-export function indexPlanStatuses(plan: ImportPlan): Map<string, string> {
+export function indexPlanStatuses(
+  plan: ImportPlanResponseDto,
+): Map<string, string> {
   const byKey = new Map<string, string>();
 
   for (const group of plan.groups) {
@@ -114,8 +116,10 @@ export function pickStatus<S extends string>(
   return (valid as S | undefined) ?? fallback;
 }
 
-export function indexPlanMatches(plan: ImportPlan): Map<string, ImportMatch> {
-  const byKey = new Map<string, ImportMatch>();
+export function indexPlanMatches(
+  plan: ImportPlanResponseDto,
+): Map<string, ImportMatchResponseDto> {
+  const byKey = new Map<string, ImportMatchResponseDto>();
 
   for (const group of plan.groups) {
     for (const item of group.items) {

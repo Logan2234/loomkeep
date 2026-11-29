@@ -1,4 +1,3 @@
-import type { PublicConfigDto } from "@loomkeep/shared/contracts";
 import { Controller, Get } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ApiOkResponse } from "@nestjs/swagger";
@@ -28,7 +27,7 @@ export class PublicConfigController {
 
   @Get()
   @ApiOkResponse({ type: PublicConfigResponseDto })
-  async get(): Promise<PublicConfigDto> {
+  async get(): Promise<PublicConfigResponseDto> {
     const raw = await readFile(join(__dirname, "../../package.json"), "utf-8");
     const { version } = JSON.parse(raw) as { version: string };
 

@@ -1,4 +1,4 @@
-import { type PublicConfigDto } from "@loomkeep/shared/contracts";
+import type { PublicConfigDto } from "#lib/api/generated/contracts.js";
 import { Domain } from "@loomkeep/shared/enums";
 
 /**

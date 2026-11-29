@@ -6,16 +6,6 @@ import { join } from "node:path";
 // `…Dto` types still declared in packages/shared/src/contracts predate that decision: each migration PR
 // deletes some and takes them off this list, which only shrinks.
 const NOT_MIGRATED_YET: Record<string, string[]> = {
-  "activity.ts": [
-    "ActivityActorDto",
-    "ActivityEventDto",
-    "ActivityFeedTokenDto",
-  ],
-  "bulk-entries.ts": [
-    "BulkEntriesResultDto",
-    "BulkEntriesTargetDto",
-    "BulkUpdateEntriesDto",
-  ],
   "catalog.ts": ["WatchProviderDto"],
   "chat.ts": [
     "ChatUnreadDto",
@@ -51,74 +41,18 @@ const NOT_MIGRATED_YET: Record<string, string[]> = {
     "WorkThreadDto",
   ],
   "comment.ts": ["CommentReactionSummaryDto"],
-  "config.ts": ["PublicConfigDto"],
-  "creator.ts": [
-    "CreatorGroupDto",
-    "CreatorRefDto",
-    "CreatorSeriesRefDto",
-    "CreatorWorkDto",
-    "PersonPageDto",
-    "StudioPageDto",
-  ],
   "home-layout.ts": [
-    "HomeLayoutDto",
-    "HomePhoneLayoutDto",
     "HomePhoneWidgetDto",
     "HomeQuickLinkDto",
     "HomeWidgetConfigDto",
     "HomeWidgetDto",
   ],
-  "import.ts": [
-    "ImportAvailabilityDto",
-    "ImportHistoryRunDto",
-    "ImportJobDto",
-    "ImportLastRunDto",
-    "ImportRunDto",
-    "TvTimeImportFilesDto",
-  ],
-  "instance-settings.ts": [
-    "InstanceDomainAccountsDto",
-    "InstanceSettingsDto",
-    "UpdateInstanceSettingsDto",
-  ],
+  "import.ts": ["TvTimeImportFilesDto"],
   "list.ts": ["ListMembershipDto"],
-  "migration-export.ts": ["MigrationExportDto", "MigrationExportFileDto"],
-  "newsletter.ts": ["NewsletterSendDto", "UnsubscribeNewsletterRequestDto"],
-  "notification.ts": ["NotificationCountsDto", "NotificationDto"],
-  "onboarding.ts": ["OnboardingChecklistDto", "OnboardingStepDto"],
-  "push.ts": [
-    "NativePushSubscriptionRequestDto",
-    "PushDeviceCountDto",
-    "PushPublicKeyDto",
-    "PushSubscriptionRequestDto",
-  ],
-  "report.ts": [
-    "ModerationReasonRequestDto",
-    "ModerationTransparencyDto",
-    "ReportContextMessageDto",
-    "ReportDto",
-    "ReportPendingCountDto",
-    "ReportTargetOwnerDto",
-    "ReportTargetSummaryDto",
-  ],
   "review.ts": ["ReviewTargetSummaryDto"],
   "saga.ts": ["LibrarySagaDto", "LibrarySagasDto"],
-  "saved-view.ts": [
-    "CreateSavedViewDto",
-    "SavedViewDto",
-    "SavedViewFiltersDto",
-    "UpdateSavedViewDto",
-  ],
-  "search.ts": ["WorkSearchHitDto", "WorkSearchResultDto"],
-  "session.ts": [
-    "FinishSessionTimerDto",
-    "SessionTimerDto",
-    "SessionWeekDayDto",
-    "StartSessionTimerDto",
-  ],
   "social.ts": ["UserSummaryDto"],
   "stats.ts": ["PossessionBreakdownDto", "RatingVsCommunityDto"],
-  "widget.ts": ["WidgetTokenDto"],
 };
 
 function declaredDtos(): Record<string, string[]> {

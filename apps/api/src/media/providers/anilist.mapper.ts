@@ -1,8 +1,8 @@
-import type { CreatorRefDto } from "@loomkeep/shared/contracts";
 import { CreatorSource } from "@loomkeep/shared/contracts";
 import { CatalogSource, MediaSource, MediaType } from "@loomkeep/shared/enums";
 import { stripTags } from "../../common/text.util";
 import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
+import type { CreatorRefResponseDto } from "../dto/creator-ref-response.dto";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
 import type { SagaMemberResponseDto } from "../dto/media-saga-response.dto";
 import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
@@ -406,7 +406,9 @@ function webUrl(url: string | null | undefined): string | null {
 }
 
 /** Staff credited with the exact role "Director" (case-insensitive). */
-function anilistDirectors(staff: AnilistExtras["staff"]): CreatorRefDto[] {
+function anilistDirectors(
+  staff: AnilistExtras["staff"],
+): CreatorRefResponseDto[] {
   const seen = new Set<number>();
   return (staff?.edges ?? []).flatMap((e) => {
     const name = e.node.name.full;
@@ -422,13 +424,15 @@ function anilistTrailer(trailer: AnilistExtras["trailer"]): string | null {
   return trailer?.site === "youtube" ? trailer.id : null;
 }
 
-function anilistStudios(studios: AnilistExtras["studios"]): CreatorRefDto[] {
+function anilistStudios(
+  studios: AnilistExtras["studios"],
+): CreatorRefResponseDto[] {
   return (studios?.edges ?? [])
     .filter((e) => e.isMain)
     .map((e) => anilistRef(e.node.id, e.node.name));
 }
 
-function anilistRef(id: number, name: string): CreatorRefDto {
+function anilistRef(id: number, name: string): CreatorRefResponseDto {
   return { source: CreatorSource.ANILIST, id: String(id), name };
 }
 

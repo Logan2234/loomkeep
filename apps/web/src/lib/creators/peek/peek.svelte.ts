@@ -1,4 +1,5 @@
-import type { CreatorRefDto, StudioKind } from "@loomkeep/shared/contracts";
+import type { CreatorRefDto } from "#lib/api/generated/contracts.js";
+import type { StudioKind } from "@loomkeep/shared/contracts";
 import { PeekTimer } from "./peek-timer";
 
 export interface PeekTarget {

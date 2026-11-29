@@ -2,11 +2,7 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   MEDIA_FILTER_STATUSES,
   SAVED_VIEW_LIMITS,
-  type CreateSavedViewDto,
   type SavedViewDomain,
-  type SavedViewDto,
-  type SavedViewFiltersDto,
-  type UpdateSavedViewDto,
 } from "@loomkeep/shared/contracts";
 import { BookStatus, GameStatus, MusicStatus } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -15,6 +11,12 @@ import { AppException } from "../common/app.exception";
 import { toJsonInput } from "../common/json.util";
 import { EntitlementService } from "../entitlements/entitlement.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type {
+  CreateSavedViewBody,
+  SavedViewFiltersResponseDto,
+  SavedViewResponseDto,
+  UpdateSavedViewBody,
+} from "./dto/saved-view.dto";
 
 /** The statuses each library filters on — media adds its derived DORMANT and GHOST. */
 const STATUSES: Record<SavedViewDomain, readonly string[]> = {
@@ -30,9 +32,9 @@ const STATUSES: Record<SavedViewDomain, readonly string[]> = {
  */
 function understoodFilters(
   domain: SavedViewDomain,
-  filters: SavedViewFiltersDto,
+  filters: SavedViewFiltersResponseDto,
 ): Prisma.InputJsonValue {
-  const understood: SavedViewFiltersDto = {
+  const understood: SavedViewFiltersResponseDto = {
     ...filters,
     statuses: filters.statuses?.filter((s) => STATUSES[domain].includes(s)),
     types: domain === "MEDIA" ? filters.types : undefined,
@@ -42,12 +44,12 @@ function understoodFilters(
   return toJsonInput(understood);
 }
 
-function toDto(row: SavedView): SavedViewDto {
+function toDto(row: SavedView): SavedViewResponseDto {
   return {
     id: row.id,
     name: row.name,
     domain: row.domain as SavedViewDomain,
-    filters: row.filters as SavedViewFiltersDto,
+    filters: row.filters as SavedViewFiltersResponseDto,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -60,7 +62,7 @@ export class SavedViewService {
     private readonly entitlements: EntitlementService,
   ) {}
 
-  async list(userId: string): Promise<SavedViewDto[]> {
+  async list(userId: string): Promise<SavedViewResponseDto[]> {
     const rows = await this.prisma.savedView.findMany({
       where: { userId },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -70,8 +72,8 @@ export class SavedViewService {
 
   async create(
     userId: string,
-    body: CreateSavedViewDto,
-  ): Promise<SavedViewDto> {
+    body: CreateSavedViewBody,
+  ): Promise<SavedViewResponseDto> {
     // Counted and written under a per-account lock: two creations at the
     // threshold would otherwise both count below it.
     const row = await this.prisma.$transaction(async (tx) => {
@@ -92,8 +94,8 @@ export class SavedViewService {
   async update(
     userId: string,
     id: string,
-    body: UpdateSavedViewDto,
-  ): Promise<SavedViewDto> {
+    body: UpdateSavedViewBody,
+  ): Promise<SavedViewResponseDto> {
     const view = await this.findOwn(userId, id);
     const row = await this.prisma.savedView.update({
       where: { id: view.id },

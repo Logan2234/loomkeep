@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SessionTimerDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import {
     cancelSessionTimer,
@@ -13,10 +14,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import {
-    type SessionTimerDto,
-    type SessionDomain,
-  } from "@loomkeep/shared/contracts";
+  import { type SessionDomain } from "@loomkeep/shared/contracts";
   import { untrack } from "svelte";
   import { slide } from "svelte/transition";
   import ConfirmationModal from "../ui/ConfirmationModal.svelte";

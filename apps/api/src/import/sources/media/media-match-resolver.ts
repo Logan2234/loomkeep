@@ -1,13 +1,13 @@
-import type { ImportMatch } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import type { MediaSummaryResponseDto } from "../../../media/dto/media-summary-response.dto";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportMovie, ImportShow } from "../../media-import-model";
 
 /** Catalogue resolution contract shared by media import sources. */
 export interface MediaImportMatchResolver {
-  resolveShow(show: ImportShow): Promise<ImportMatch | null>;
-  resolveMovie(movie: ImportMovie): Promise<ImportMatch | null>;
+  resolveShow(show: ImportShow): Promise<ImportMatchResponseDto | null>;
+  resolveMovie(movie: ImportMovie): Promise<ImportMatchResponseDto | null>;
 }
 
 /**
@@ -24,7 +24,7 @@ export class MediaMatchResolver implements MediaImportMatchResolver {
    * Resolve a show to a catalogue match: a TMDB id (when the source has one)
    * settles it in a single call; otherwise fall back to TVDB, then IMDb.
    */
-  async resolveShow(show: ImportShow): Promise<ImportMatch | null> {
+  async resolveShow(show: ImportShow): Promise<ImportMatchResponseDto | null> {
     const { tmdb, tvdb, imdb } = show.externalIds;
 
     if (tmdb) {
@@ -60,7 +60,9 @@ export class MediaMatchResolver implements MediaImportMatchResolver {
    * Resolve a movie to a catalogue match: TMDB id, then IMDb id, then a
    * confident title/year search as a last resort (TV Time carries neither id).
    */
-  async resolveMovie(movie: ImportMovie): Promise<ImportMatch | null> {
+  async resolveMovie(
+    movie: ImportMovie,
+  ): Promise<ImportMatchResponseDto | null> {
     const { tmdb, imdb } = movie.externalIds;
 
     if (tmdb) {
@@ -90,7 +92,9 @@ export class MediaMatchResolver implements MediaImportMatchResolver {
   }
 }
 
-export function toMatch(summary: MediaSummaryResponseDto): ImportMatch {
+export function toMatch(
+  summary: MediaSummaryResponseDto,
+): ImportMatchResponseDto {
   return {
     source: summary.source,
     sourceId: summary.sourceId,

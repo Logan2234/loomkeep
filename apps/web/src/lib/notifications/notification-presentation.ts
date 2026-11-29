@@ -1,10 +1,10 @@
+import type { NotificationDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { formatNumber } from "#lib/ui/format.js";
 import {
   IMPORT_SOURCE_NAMES,
   type ImportSource,
-  type NotificationDto,
 } from "@loomkeep/shared/contracts";
 import { ModerationMeasure, NotificationType } from "@loomkeep/shared/enums";
 

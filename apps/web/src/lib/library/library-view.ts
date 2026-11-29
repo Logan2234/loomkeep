@@ -1,14 +1,14 @@
+import type {
+  BulkEntriesResultDto,
+  BulkEntriesTargetBody,
+  BulkUpdateGameEntriesBody,
+} from "#lib/api/generated/contracts.js";
 import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
 import { type SelectOption } from "#lib/types/select-option.js";
 
 import { ownershipSourceLabel } from "#lib/constants/ownership-sources.js";
 import { m } from "#lib/paraglide/messages.js";
-import type {
-  BulkEntriesResultDto,
-  BulkEntriesTargetDto,
-  BulkUpdateEntriesDto,
-  SavedViewDomain,
-} from "@loomkeep/shared/contracts";
+import type { SavedViewDomain } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { joinMeta } from "../ui/format";
 import { readStorage, removeStorage, writeStorage } from "../ui/local-storage";
@@ -160,14 +160,23 @@ export interface LibrarySelection<T> {
   toggleLoaded: () => void;
 }
 
+/**
+ * A bulk edit on a library's entries, whatever its domain: each domain's
+ * endpoint narrows `status` and `ownershipStatus` (BulkUpdateGameEntriesBody…).
+ */
+export type BulkUpdateEntries = Omit<
+  BulkUpdateGameEntriesBody,
+  "status" | "ownershipStatus"
+> & { status?: string; ownershipStatus?: string };
+
 /** A library's bulk actions, wired to its domain's endpoints. */
 export interface LibraryBulkActions {
   statusOptions: SelectOption[];
   ownershipOptions: SelectOption[];
   /** Presets offered in a submenu of their ownership status. */
   ownershipSources: Record<string, string[]>;
-  update: (dto: BulkUpdateEntriesDto) => Promise<BulkEntriesResultDto>;
-  remove: (target: BulkEntriesTargetDto) => Promise<BulkEntriesResultDto>;
+  update: (dto: BulkUpdateEntries) => Promise<BulkEntriesResultDto>;
+  remove: (target: BulkEntriesTargetBody) => Promise<BulkEntriesResultDto>;
 }
 
 /** In-place editing of a table row (desktop only, outside selection mode). */

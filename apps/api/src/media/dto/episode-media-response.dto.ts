@@ -1,4 +1,4 @@
-class EpisodeVideoResponseDto {
+export class EpisodeVideoResponseDto {
   key!: string;
   type!: string;
 }

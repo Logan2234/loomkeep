@@ -1,10 +1,10 @@
-import type { StudioPageDto } from "@loomkeep/shared/contracts";
 import { CreatorSource, StudioKind } from "@loomkeep/shared/contracts";
 import { ApiProperty } from "@nestjs/swagger";
 import { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import { CreatorWorkResponseDto } from "./person-page-response.dto";
 
-export class StudioPageResponseDto implements StudioPageDto {
+/** A studio's page: who it is. Its catalogue comes page by page, apart. */
+export class StudioPageResponseDto {
   @ApiProperty({ enum: CreatorSource })
   source!: CreatorSource;
 
@@ -15,14 +15,22 @@ export class StudioPageResponseDto implements StudioPageDto {
   name!: string;
   logoUrl!: string | null;
   description!: string | null;
+
+  /** "New York City, New York". */
   headquarters!: string | null;
+
+  /** ISO 3166-1 code ("US"). */
   country!: string | null;
   homepage!: string | null;
 
+  /** The company that owns it, with a page of its own. */
   @ApiProperty({ type: CreatorRefResponseDto, nullable: true })
   parent!: CreatorRefResponseDto | null;
 
+  /** Films credited to it (0 for a network). */
   movieCount!: number;
   seriesCount!: number;
+
+  /** Its most voted titles, for a peek. */
   knownFor!: CreatorWorkResponseDto[];
 }

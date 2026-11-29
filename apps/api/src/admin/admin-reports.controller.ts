@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type PagedResult,
-  type ReportDto,
-  type ReportPendingCountDto,
-} from "@loomkeep/shared/contracts";
+import { type PagedResult } from "@loomkeep/shared/contracts";
 import {
   ModerationMeasure,
   ReportStatus,
@@ -88,7 +84,7 @@ export class AdminReportsController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("reporterId") reporterId?: string,
-  ): Promise<PagedResult<ReportDto>> {
+  ): Promise<PagedResult<ReportResponseDto>> {
     const parsed = parsePageQuery(page, limit, DEFAULT_PAGE_SIZE);
     return this.reports.list(
       STATUSES.includes(status as ReportStatus)
@@ -155,7 +151,7 @@ export class AdminReportsController {
 
   @Get("pending-count")
   @ApiOkResponse({ type: ReportPendingCountResponseDto })
-  async pendingCount(): Promise<ReportPendingCountDto> {
+  async pendingCount(): Promise<ReportPendingCountResponseDto> {
     return { count: await this.reports.pendingCount() };
   }
 

@@ -8,7 +8,7 @@
   import type { LibraryBulkActions } from "#lib/library/library-view.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { BulkUpdateEntriesDto } from "@loomkeep/shared/contracts";
+  import type { BulkUpdateEntries } from "#lib/library/library-view.js";
   import type { Snippet } from "svelte";
   import { fly } from "svelte/transition";
   import Dropdown from "../ui/Dropdown.svelte";
@@ -27,7 +27,7 @@
     count: number;
     bulk: LibraryBulkActions;
     busy: boolean;
-    onUpdate: (action: Omit<BulkUpdateEntriesDto, "ids" | "filters">) => void;
+    onUpdate: (action: Omit<BulkUpdateEntries, "ids" | "filters">) => void;
     onRemove: () => void;
     onExit: () => void;
   } = $props();

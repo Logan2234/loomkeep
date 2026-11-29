@@ -1,13 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  ImportMatch,
-  ImportPlan,
-  ImportPlanGroup,
-  ImportPlanItem,
-  ImportReport,
-  ImportReportTile,
-  ImportSource,
-} from "@loomkeep/shared/contracts";
+import type { ImportSource } from "@loomkeep/shared/contracts";
 import type { BookOwnershipStatus, BookSource } from "@loomkeep/shared/enums";
 import { BookStatus, Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import assert from "node:assert/strict";
@@ -19,6 +11,12 @@ import { mapWithConcurrency, refKey } from "../../../common/concurrency.util";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import { AgeGateService } from "../../../users/age-gate.service";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
+import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
+import type { ImportReportTileResponseDto } from "../../dto/import-report-tile-response.dto";
 import {
   type CommitDecisions,
   type ImportReq,
@@ -104,7 +102,7 @@ export abstract class BookCsvSource<
     userId: string,
     rows: TRow[],
     progress: ProgressReporter,
-  ): Promise<ImportPlan> {
+  ): Promise<ImportPlanResponseDto> {
     progress.setTotal(rows.length);
     const resolved = await this.resolveRows(rows, progress);
 
@@ -117,7 +115,7 @@ export abstract class BookCsvSource<
     ]);
 
     // One bucket per status, keyed by the CSV's own status for the row.
-    const byStatus = new Map<BookStatus, ImportPlanItem[]>();
+    const byStatus = new Map<BookStatus, ImportPlanItemResponseDto[]>();
     let matched = 0;
     let unresolved = 0;
     let apiErrors = 0;
@@ -134,7 +132,7 @@ export abstract class BookCsvSource<
       else unresolved++;
       if (apiError) apiErrors++;
 
-      const item: ImportPlanItem = {
+      const item: ImportPlanItemResponseDto = {
         key,
         title: summary?.title ?? row.title,
         sourceTitle: row.title,
@@ -151,10 +149,12 @@ export abstract class BookCsvSource<
       byStatus.set(row.status, bucket);
     }
 
-    const groups: ImportPlanGroup[] = STATUS_GROUPS.flatMap((status) => {
-      const items = byStatus.get(status);
-      return items?.length ? [{ id: status, items }] : [];
-    });
+    const groups: ImportPlanGroupResponseDto[] = STATUS_GROUPS.flatMap(
+      (status) => {
+        const items = byStatus.get(status);
+        return items?.length ? [{ id: status, items }] : [];
+      },
+    );
 
     return {
       groups,
@@ -166,10 +166,10 @@ export abstract class BookCsvSource<
   async commit(
     userId: string,
     rows: TRow[],
-    plan: ImportPlan,
+    plan: ImportPlanResponseDto,
     decisions: CommitDecisions,
     progress: ProgressReporter,
-  ): Promise<ImportReport> {
+  ): Promise<ImportReportResponseDto> {
     const matchByKey = indexPlanMatches(plan);
     const allowAdult = await this.ageGate.allowsAdultContent(userId);
 
@@ -221,10 +221,12 @@ export abstract class BookCsvSource<
       await this.entryWriter.removeAllExcept(userId, [...written]);
     }
 
-    const tiles: ImportReportTile[] = STATUS_GROUPS.flatMap((status) => {
-      const value = tally.get(status);
-      return value !== undefined && value > 0 ? [{ id: status, value }] : [];
-    });
+    const tiles: ImportReportTileResponseDto[] = STATUS_GROUPS.flatMap(
+      (status) => {
+        const value = tally.get(status);
+        return value !== undefined && value > 0 ? [{ id: status, value }] : [];
+      },
+    );
 
     if (tiles.length === 0) tiles.push({ id: "books", value: 0 });
     if (notFound > 0) tiles.push({ id: "notFound", value: notFound });
@@ -453,7 +455,7 @@ export abstract class BookCsvSource<
   }
 }
 
-function toMatch(summary: BookSummaryResponseDto): ImportMatch {
+function toMatch(summary: BookSummaryResponseDto): ImportMatchResponseDto {
   return {
     source: summary.source,
     sourceId: summary.sourceId,

@@ -1,12 +1,12 @@
+import type {
+  CommitImportDto,
+  ImportJobDto,
+  ImportPlanDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type ImportCommitRequest,
-  type ImportJobDto,
-  type ImportPlan,
-} from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -22,7 +22,7 @@ vi.mock("#lib/realtime/socket.js", () => ({
   onRealtimeEvent: vi.fn(() => () => {}),
 }));
 
-const PLAN: ImportPlan = {
+const PLAN: ImportPlanDto = {
   groups: [
     {
       id: "READ",
@@ -74,7 +74,7 @@ const job = (id: string, extra: Partial<ImportJobDto>): ImportJobDto => ({
 const running = (id: string) =>
   job(id, { status: "running", progress: { done: 0, total: 2 } });
 
-let commitBody: ImportCommitRequest | null;
+let commitBody: CommitImportDto | null;
 
 /** The API side of a successful analyze → commit round trip. */
 function serveImport(analysis: ImportJobDto = job("analysis", { plan: PLAN })) {
@@ -88,7 +88,7 @@ function serveImport(analysis: ImportJobDto = job("analysis", { plan: PLAN })) {
     http.post(
       apiUrl(`/import/goodreads/${analysis.id}/commit`),
       async ({ request }) => {
-        commitBody = (await request.json()) as ImportCommitRequest;
+        commitBody = (await request.json()) as CommitImportDto;
         return HttpResponse.json(running("commit"));
       },
     ),

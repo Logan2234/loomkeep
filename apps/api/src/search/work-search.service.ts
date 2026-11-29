@@ -1,7 +1,4 @@
-import {
-  type MessageWorkKind,
-  type WorkSearchResultDto,
-} from "@loomkeep/shared/contracts";
+import { type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { CatalogSource, Domain, type MediaType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -15,6 +12,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { DomainGateService } from "../users/domain-gate.service";
+import type { WorkSearchResultResponseDto } from "./dto/work-search-response.dto";
 import {
   FOLD_FROM,
   FOLD_TO,
@@ -171,7 +169,7 @@ export class WorkSearchService {
     userId: string,
     raw: string,
     options: { catalogs: boolean; lang?: string },
-  ): Promise<WorkSearchResultDto> {
+  ): Promise<WorkSearchResultResponseDto> {
     const query = parseWorkQuery(raw);
     const [enabled, allowAdult] = await Promise.all([
       this.domainGate.getEnabledDomains(userId),

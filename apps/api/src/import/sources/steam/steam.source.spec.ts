@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { ImportPlan, ImportPlanItem } from "@loomkeep/shared/contracts";
 import { GameSource } from "@loomkeep/shared/enums";
 import { ConfigService } from "@nestjs/config";
 import { vi, type Mock } from "vitest";
@@ -10,6 +9,8 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import type { QuotaTrackerService } from "../../../quota/quota-tracker.service";
 import { mockFetchByUrl } from "../../../test-utils/mock-fetch";
 import { AgeGateService } from "../../../users/age-gate.service";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
 import { SteamImportSource } from "./steam.source";
 
@@ -139,11 +140,14 @@ async function runToEnd(
   return service.getJob(userId, jobId);
 }
 
-function items(plan: ImportPlan): ImportPlanItem[] {
+function items(plan: ImportPlanResponseDto): ImportPlanItemResponseDto[] {
   return plan.groups.flatMap((g) => g.items);
 }
 
-function byKey(plan: ImportPlan, key: string): ImportPlanItem | undefined {
+function byKey(
+  plan: ImportPlanResponseDto,
+  key: string,
+): ImportPlanItemResponseDto | undefined {
   return items(plan).find((it) => it.key === key);
 }
 

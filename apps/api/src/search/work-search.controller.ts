@@ -1,4 +1,3 @@
-import type { WorkSearchResultDto } from "@loomkeep/shared/contracts";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
@@ -23,7 +22,7 @@ export class WorkSearchController {
   search(
     @CurrentUser() user: JwtPayload,
     @Query() query: WorkSearchQueryDto,
-  ): Promise<WorkSearchResultDto> {
+  ): Promise<WorkSearchResultResponseDto> {
     return this.works.search(user.sub, query.q, {
       catalogs: query.scope !== "local",
       lang: safeLang(query.lang),

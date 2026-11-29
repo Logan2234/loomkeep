@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { CreatorRefDto } from "@loomkeep/shared/contracts";
 import { CreatorSource } from "@loomkeep/shared/contracts";
 import { GameSource, ReleaseDatePrecision } from "@loomkeep/shared/enums";
 import { isGameUpcoming } from "@loomkeep/shared/rules";
@@ -8,6 +7,7 @@ import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
 import { fetchJson } from "../../common/http.util";
+import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
   type ProviderHttpClient,
@@ -823,14 +823,16 @@ function multiplayerModeLabels(
 function uniqueCompanies(
   companies: IgdbInvolvedCompany[] | undefined,
   role: "developer" | "publisher",
-): CreatorRefDto[] {
+): CreatorRefResponseDto[] {
   return uniqueRefs(
     (companies ?? []).flatMap((c) => (c[role] && c.company ? [c.company] : [])),
   );
 }
 
 /** One ref per IGDB id, first occurrence kept. */
-function uniqueRefs(entities: { id: number; name: string }[]): CreatorRefDto[] {
+function uniqueRefs(
+  entities: { id: number; name: string }[],
+): CreatorRefResponseDto[] {
   const seen = new Set<number>();
   return entities
     .filter((e) => (seen.has(e.id) ? false : seen.add(e.id)))

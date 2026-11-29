@@ -2,6 +2,10 @@
   import type {
     BookSummaryDto,
     GameSummaryDto,
+    ImportJobDto,
+    ImportMatchDto,
+    ImportPlanDto,
+    ImportPlanItemDto,
     MediaSummaryDto,
   } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
@@ -38,13 +42,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { onRealtimeEvent, socket } from "#lib/realtime/socket.js";
   import { Domain } from "@loomkeep/shared/enums";
-  import {
-    type ImportJobDto,
-    type ImportMatch,
-    type ImportPlan,
-    type ImportPlanItem,
-    type ImportProgressEvent,
-  } from "@loomkeep/shared/contracts";
+  import { type ImportProgressEvent } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { Snippet } from "svelte";
   import { SvelteMap, SvelteSet } from "svelte/reactivity";
@@ -97,7 +95,7 @@
 
   let analyzeJobId = $state<string | null>(null);
   let job = $state<ImportJobDto | null>(null);
-  let plan = $state<ImportPlan | null>(null);
+  let plan = $state<ImportPlanDto | null>(null);
 
   // The job currently being polled, and which phase its completion leads
   // to — analyzeImport's job leads to "review", commitImport's to "done".
@@ -168,7 +166,7 @@
 
   const included = new SvelteSet<string>();
   const statuses = new SvelteMap<string, string>();
-  const picked = new SvelteMap<string, ImportMatch>();
+  const picked = new SvelteMap<string, ImportMatchDto>();
   let overwrite = $state(false);
 
   let searchKey = $state<string | null>(null);
@@ -216,7 +214,7 @@
   const plural = (n: number): string =>
     n === 1 ? descriptor.noun.one : descriptor.noun.many;
 
-  const matchOf = (item: ImportPlanItem): ImportMatch | null =>
+  const matchOf = (item: ImportPlanItemDto): ImportMatchDto | null =>
     picked.get(item.key) ?? item.match;
 
   function readBase64(file: File): Promise<string> {
@@ -311,7 +309,7 @@
   }
 
   /** Pre-select the confidently-resolved items and their default status. */
-  function initDecisions(p: ImportPlan) {
+  function initDecisions(p: ImportPlanDto) {
     included.clear();
     statuses.clear();
     picked.clear();
@@ -331,7 +329,7 @@
     else included.add(key);
   }
 
-  function setAll(items: ImportPlanItem[], on: boolean) {
+  function setAll(items: ImportPlanItemDto[], on: boolean) {
     for (const it of items) {
       // Only auto-include items that have a match (auto or manual).
       if (on && matchOf(it)) included.add(it.key);
@@ -339,7 +337,7 @@
     }
   }
 
-  function openSearch(item: ImportPlanItem) {
+  function openSearch(item: ImportPlanItemDto) {
     searchKey = searchKey === item.key ? null : item.key;
     searchQuery =
       matchOf(item)?.title ??
@@ -349,7 +347,7 @@
     submittedQuery = "";
   }
 
-  const mediaToMatch = (m: MediaSummaryDto): ImportMatch => ({
+  const mediaToMatch = (m: MediaSummaryDto): ImportMatchDto => ({
     source: m.source,
     sourceId: m.sourceId,
     type: m.type,
@@ -358,7 +356,7 @@
     coverUrl: m.coverUrl,
   });
 
-  const bookToMatch = (b: BookSummaryDto): ImportMatch => ({
+  const bookToMatch = (b: BookSummaryDto): ImportMatchDto => ({
     source: b.source,
     sourceId: b.sourceId,
     title: b.title,
@@ -366,7 +364,7 @@
     coverUrl: b.coverUrl,
   });
 
-  const gameToMatch = (g: GameSummaryDto): ImportMatch => ({
+  const gameToMatch = (g: GameSummaryDto): ImportMatchDto => ({
     source: g.source,
     sourceId: g.sourceId,
     title: g.title,
@@ -380,7 +378,7 @@
     const mediaType = plan?.searchMediaType;
     return {
       key: keys.import.matchSearch(domain, mediaType ?? null, q),
-      fetch: async (): Promise<ImportMatch[]> => {
+      fetch: async (): Promise<ImportMatchDto[]> => {
         if (domain === Domain.BOOKS) {
           return (await searchBooks(q)).results.map(bookToMatch);
         }
@@ -403,7 +401,7 @@
     submittedQuery = searchQuery;
   }
 
-  function chooseMatch(key: string, match: ImportMatch) {
+  function chooseMatch(key: string, match: ImportMatchDto) {
     picked.set(key, match);
     included.add(key);
     searchKey = null;
@@ -428,7 +426,7 @@
 
     const statusesObj: Record<string, string> = {};
     for (const [k, v] of statuses) if (included.has(k)) statusesObj[k] = v;
-    const overrides: Record<string, ImportMatch> = {};
+    const overrides: Record<string, ImportMatchDto> = {};
     for (const [k, m] of picked) if (included.has(k)) overrides[k] = m;
 
     commitMut.mutate({
@@ -750,7 +748,7 @@
     onCancel={() => (showOverwriteConfirm = false)} />
 {/if}
 
-{#snippet groupBody(items: ImportPlanItem[])}
+{#snippet groupBody(items: ImportPlanItemDto[])}
   <ul class="divide-border mt-3 flex flex-col divide-y">
     {#each items as item, i (i)}
       {@const match = matchOf(item)}

@@ -1,6 +1,7 @@
-import type { PushPublicKeyDto } from "@loomkeep/shared/contracts";
-
-export class PushPublicKeyResponseDto implements PushPublicKeyDto {
+export class PushPublicKeyResponseDto {
+  /** VAPID public key; empty when Web Push is off on this instance. */
   publicKey!: string;
+
+  /** Whether this instance can push to the Android app (FCM configured). */
   nativeEnabled!: boolean;
 }

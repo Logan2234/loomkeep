@@ -1,4 +1,3 @@
-import type { PushSubscriptionRequestDto } from "@loomkeep/shared/contracts";
 import { Type } from "class-transformer";
 import { IsString, MaxLength, ValidateNested } from "class-validator";
 import { IsPushEndpoint } from "../push-endpoint.validator";
@@ -11,7 +10,8 @@ class PushKeysDto {
   auth!: string;
 }
 
-export class PushSubscriptionDto implements PushSubscriptionRequestDto {
+/** Web Push subscription payload, as returned by PushManager.subscribe(). */
+export class PushSubscriptionDto {
   // Restricted to known browser push service hosts (see IsPushEndpoint) —
   // otherwise this string reaches webpush.sendNotification() as-is
   // (PushService.sendToUserDetailed), letting an authenticated user make the

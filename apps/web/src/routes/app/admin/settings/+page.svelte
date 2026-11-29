@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { UpdateInstanceSettingsRequestDto } from "#lib/api/generated/contracts.js";
   import {
     getAdminDomainAccounts,
     getAdminInstanceSettings,
@@ -31,7 +32,6 @@
     DOMAIN_SETTING,
     type InstanceDomain,
     type InstanceSettingKey,
-    type UpdateInstanceSettingsDto,
   } from "@loomkeep/shared/contracts";
 
   type ToggleKey = Extract<
@@ -64,7 +64,7 @@
   }));
 
   const saveMut = createApiMutation(() => ({
-    mutate: (patch: UpdateInstanceSettingsDto) =>
+    mutate: (patch: UpdateInstanceSettingsRequestDto) =>
       updateAdminInstanceSettings(patch),
     invalidates: invalidate.adminInstanceSettings(),
     onSuccess: () => {

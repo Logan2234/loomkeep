@@ -1,13 +1,13 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type BulkEntriesResultDto,
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
-  type ListItemTargetType,
-} from "@loomkeep/shared/contracts";
+import { type ListItemTargetType } from "@loomkeep/shared/contracts";
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import type { ListService } from "../lists/list.service";
+import type { BulkUpdateEntries } from "./bulk-entries.types";
+import type {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "./dto/bulk-entries.dto";
 
 /** An entry as a bulk update needs it, whatever its domain. */
 export interface BulkEntryRow {
@@ -29,7 +29,7 @@ export interface BulkEntryPatch {
 }
 
 /** Rejects a bulk request that doesn't name exactly one target. */
-export function assertBulkTarget(dto: BulkEntriesTargetDto): void {
+export function assertBulkTarget(dto: BulkEntriesTargetBody): void {
   if ((dto.ids === undefined) === (dto.filters === undefined)) {
     throw new AppException(
       HttpStatus.BAD_REQUEST,
@@ -39,7 +39,7 @@ export function assertBulkTarget(dto: BulkEntriesTargetDto): void {
 }
 
 /** Rejects a bulk update that doesn't name exactly one target and one action. */
-export function assertBulkUpdate(dto: BulkUpdateEntriesDto): void {
+export function assertBulkUpdate(dto: BulkUpdateEntries): void {
   assertBulkTarget(dto);
   const actions = [dto.status, dto.ownershipStatus, dto.favorite, dto.listId];
   const strayOwnershipSource =
@@ -64,7 +64,7 @@ export function assertBulkUpdate(dto: BulkUpdateEntriesDto): void {
 export async function applyToEntries<T>(
   entries: T[],
   apply: (entry: T) => Promise<boolean>,
-): Promise<BulkEntriesResultDto> {
+): Promise<BulkEntriesResultResponseDto> {
   let updated = 0;
 
   for (const entry of entries) {
@@ -81,14 +81,14 @@ export async function applyToEntries<T>(
  */
 export function applyBulkUpdate(
   entries: BulkEntryRow[],
-  dto: BulkUpdateEntriesDto,
+  dto: BulkUpdateEntries,
   ops: {
     update: (id: string, patch: BulkEntryPatch) => Promise<unknown>;
     addToList: (itemId: string, listId: string) => Promise<boolean>;
     /** Replaces the plain status write (media derives its status from viewings). */
     setStatus?: (entry: BulkEntryRow, status: string) => Promise<boolean>;
   },
-): Promise<BulkEntriesResultDto> {
+): Promise<BulkEntriesResultResponseDto> {
   return applyToEntries(entries, async (entry) => {
     if (dto.listId !== undefined)
       return ops.addToList(entry.itemId, dto.listId);

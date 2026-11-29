@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { type ImportMatch } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { AppException } from "../../../common/app.exception";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
@@ -8,6 +7,7 @@ import { MediaItemService } from "../../../media/media-item.service";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ProgressReporter } from "../../import-source";
 import type {
   ImportMovie,
@@ -223,7 +223,9 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
     return newSeries;
   }
 
-  private async seriesMatch(tmdbId: string): Promise<ImportMatch | null> {
+  private async seriesMatch(
+    tmdbId: string,
+  ): Promise<ImportMatchResponseDto | null> {
     try {
       return toMatch(await this.tmdb.getSeriesSummaryByTmdbId(tmdbId));
     } catch {

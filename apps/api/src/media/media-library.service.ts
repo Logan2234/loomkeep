@@ -1,7 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type BulkEntriesResultDto,
-  type BulkEntriesTargetDto,
   isDormant,
   isGhost,
   MEDIA_SORT_KEYS,
@@ -74,6 +72,10 @@ import { UpsertEntryDto } from "./dto/upsert-entry.dto";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 
 import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
+import type {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";
 import {
@@ -340,7 +342,7 @@ export class MediaLibraryService {
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const entries = await this.prisma.mediaEntry.findMany({
       where: { userId, id: { in: await this.bulkTargetIds(userId, dto) } },
@@ -399,8 +401,8 @@ export class MediaLibraryService {
   /** Removes every targeted entry, each through deleteEntry. */
   async bulkDelete(
     userId: string,
-    target: BulkEntriesTargetDto,
-  ): Promise<BulkEntriesResultDto> {
+    target: BulkEntriesTargetBody,
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
     return applyToEntries(
       await this.bulkTargetIds(userId, target),
@@ -414,7 +416,7 @@ export class MediaLibraryService {
   /** The user's own picks, or every entry the list shows under the filters. */
   private async bulkTargetIds(
     userId: string,
-    target: BulkEntriesTargetDto,
+    target: BulkEntriesTargetBody,
   ): Promise<string[]> {
     if (!target.filters) {
       const owned = await this.prisma.mediaEntry.findMany({

@@ -1,8 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  BulkEntriesResultDto,
-  PagedResult,
-} from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import { Domain, MusicSource } from "@loomkeep/shared/enums";
 import {
   Body,
@@ -150,7 +147,7 @@ export class MusicController {
   async bulkUpdate(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkUpdateMusicEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.musicLibraryService.bulkUpdate(user.sub, dto);
   }
 
@@ -160,7 +157,7 @@ export class MusicController {
   async bulkDelete(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkEntriesTargetBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.musicLibraryService.bulkDelete(user.sub, dto);
   }
 

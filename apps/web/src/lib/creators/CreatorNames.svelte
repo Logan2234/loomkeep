@@ -1,9 +1,10 @@
 <script lang="ts">
   // Credited people or studios as a comma list, each linked to their page
   // when their source has one, with a peek on hover.
+  import type { CreatorRefDto } from "#lib/api/generated/contracts.js";
   import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
   import { creatorHref, studioHref } from "#lib/creators/creator-href.js";
-  import type { CreatorRefDto, StudioKind } from "@loomkeep/shared/contracts";
+  import type { StudioKind } from "@loomkeep/shared/contracts";
   import NewBadge from "../premium/NewBadge.svelte";
 
   let {

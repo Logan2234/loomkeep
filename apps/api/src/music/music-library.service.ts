@@ -1,6 +1,4 @@
 import {
-  type BulkEntriesResultDto,
-  type BulkEntriesTargetDto,
   MUSIC_SORT_KEYS,
   type MusicSortKey,
   type PagedResult,
@@ -39,6 +37,10 @@ import {
   assertBulkTarget,
   assertBulkUpdate,
 } from "../work/bulk-entries.util";
+import type {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
@@ -354,7 +356,7 @@ export class MusicLibraryService {
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateMusicEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const entries = await this.prisma.musicEntry.findMany({
       where: this.bulkWhere(userId, dto),
@@ -383,8 +385,8 @@ export class MusicLibraryService {
   /** Removes every targeted entry, each through deleteEntry. */
   async bulkDelete(
     userId: string,
-    target: BulkEntriesTargetDto,
-  ): Promise<BulkEntriesResultDto> {
+    target: BulkEntriesTargetBody,
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
     const entries = await this.prisma.musicEntry.findMany({
       where: this.bulkWhere(userId, target),
@@ -398,7 +400,7 @@ export class MusicLibraryService {
 
   private bulkWhere(
     userId: string,
-    target: BulkEntriesTargetDto,
+    target: BulkEntriesTargetBody,
   ): Prisma.MusicEntryWhereInput {
     return target.filters
       ? this.entryWhere(userId, target.filters)

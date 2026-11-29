@@ -1,12 +1,9 @@
-import type { BulkUpdateEntriesDto } from "@loomkeep/shared/contracts";
 import { GameOwnershipStatus, GameStatus } from "@loomkeep/shared/enums";
 import { IsIn, IsOptional } from "class-validator";
 import { BulkUpdateEntriesBaseBody } from "../../work/dto/bulk-entries.dto";
 
-export class BulkUpdateGameEntriesBody
-  extends BulkUpdateEntriesBaseBody
-  implements BulkUpdateEntriesDto
-{
+/** A bulk change: the target, plus exactly one of the actions. */
+export class BulkUpdateGameEntriesBody extends BulkUpdateEntriesBaseBody {
   @IsOptional()
   @IsIn(Object.values(GameStatus))
   status?: GameStatus;

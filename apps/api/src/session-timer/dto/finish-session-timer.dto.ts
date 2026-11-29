@@ -1,7 +1,6 @@
 import {
   MAX_PAGE_NUMBER,
   SESSION_NOTES_MAX_LENGTH,
-  type FinishSessionTimerDto as Contract,
 } from "@loomkeep/shared/contracts";
 import { SessionCycleAction } from "@loomkeep/shared/enums";
 import {
@@ -14,7 +13,7 @@ import {
   Min,
 } from "class-validator";
 
-export class FinishSessionTimerDto implements Contract {
+export class FinishSessionTimerDto {
   @IsOptional()
   @IsIn(Object.values(SessionCycleAction))
   cycleAction?: SessionCycleAction;

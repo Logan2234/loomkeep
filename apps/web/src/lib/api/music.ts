@@ -1,19 +1,16 @@
 import type {
+  BulkEntriesTargetBody,
+  BulkUpdateMusicEntriesBody,
   UpdateMusicEntryDto,
   UpsertMusicEntryDto,
 } from "#lib/api/generated/contracts.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import {
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
   type LoanFilter,
   type MusicSortKey,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import {
-  type MusicOwnershipStatus,
-  type MusicStatus,
-} from "@loomkeep/shared/enums";
+import { type MusicStatus } from "@loomkeep/shared/enums";
 import { pageParam } from "./query-params";
 
 import { typedRequest } from "./generated/typed-request";
@@ -87,9 +84,8 @@ export const deleteMusicEntry = (entryId: string): Promise<void> =>
     params: { id: entryId },
   });
 
-export const bulkUpdateMusicEntries = (
-  body: BulkUpdateEntriesDto<MusicStatus, MusicOwnershipStatus>,
-) => typedRequest("/music/entries/bulk", { method: "POST", body });
+export const bulkUpdateMusicEntries = (body: BulkUpdateMusicEntriesBody) =>
+  typedRequest("/music/entries/bulk", { method: "POST", body });
 
-export const bulkDeleteMusicEntries = (body: BulkEntriesTargetDto) =>
+export const bulkDeleteMusicEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/music/entries/bulk-delete", { method: "POST", body });

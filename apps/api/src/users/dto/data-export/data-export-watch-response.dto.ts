@@ -1,7 +1,7 @@
 import type { MediaType } from "@loomkeep/shared/enums";
 import type { DataExportWatch } from "../../../media/media-export.types";
 
-class DataExportWatchMediaResponseDto {
+export class DataExportWatchMediaResponseDto {
   /**
    * SERIES or ANIME.
    * @example "SERIES"

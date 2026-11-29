@@ -17,7 +17,7 @@ const API_V1_ERROR_CODES = [
   ErrorCode.InternalError,
 ];
 
-class ApiV1ValidationDetailResponseDto {
+export class ApiV1ValidationDetailResponseDto {
   /**
    * The parameter at fault.
    * @example "lang"

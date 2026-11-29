@@ -1,7 +1,7 @@
-import type { ModerationTransparencyDto } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { utcYearRange } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
+import type { ModerationTransparencyResponseDto } from "./dto/moderation-transparency-response.dto";
 import {
   summarizeMeasures,
   summarizeReports,
@@ -16,7 +16,7 @@ export class TransparencyService {
   async forYear(
     requested: number | undefined,
     now = new Date(),
-  ): Promise<ModerationTransparencyDto> {
+  ): Promise<ModerationTransparencyResponseDto> {
     const currentYear = now.getUTCFullYear();
     const years = transparencyYears(currentYear, await this.firstYear());
     const year =

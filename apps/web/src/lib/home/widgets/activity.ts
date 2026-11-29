@@ -1,5 +1,5 @@
 import { getFeed } from "#lib/api/client.js";
-import type { ActivityEventDto } from "@loomkeep/shared/contracts";
+import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
 import type { Domain } from "@loomkeep/shared/enums";
 
 /**

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { WorkSearchHitDto } from "#lib/api/generated/contracts.js";
   import { addWorkToList } from "#lib/api/lists.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -14,7 +15,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { shelves } from "#lib/search/unified-search.js";
   import { createWorkSearch } from "#lib/search/work-search.svelte.js";
-  import type { WorkSearchHitDto } from "@loomkeep/shared/contracts";
   import { onMount } from "svelte";
 
   // "Ajouter" on a list: the unified search, compact, by domain. A pick joins

@@ -1,4 +1,3 @@
-import type { ModerationTransparencyDto } from "@loomkeep/shared/contracts";
 import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { Public } from "../auth/decorators/public.decorator";
@@ -21,7 +20,7 @@ export class TransparencyController {
   @ApiOkResponse({ type: ModerationTransparencyResponseDto })
   get(
     @Query() query: TransparencyQueryDto,
-  ): Promise<ModerationTransparencyDto> {
+  ): Promise<ModerationTransparencyResponseDto> {
     return this.transparency.forYear(query.year);
   }
 }

@@ -1,10 +1,8 @@
+import type { OnboardingStepDto } from "#lib/api/generated/contracts.js";
 // Shared by the desktop widget and mobile banner, which use separate shells.
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
-import type {
-  OnboardingStepDto,
-  OnboardingStepKey,
-} from "@loomkeep/shared/contracts";
+import type { OnboardingStepKey } from "@loomkeep/shared/contracts";
 
 interface StepConfig {
   icon: IconName;
