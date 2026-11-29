@@ -1,9 +1,4 @@
-import type {
-  AdminSocialActivityTrendDto,
-  AdminSocialSectionDto,
-  AdminSocialStatsDto,
-  TrendPeriod,
-} from "@loomkeep/shared/contracts";
+import type { TrendPeriod } from "@loomkeep/shared/contracts";
 import type { ReportCategory } from "@loomkeep/shared/enums";
 import {
   FollowStatus,
@@ -28,6 +23,9 @@ import {
   type ContributionCounts,
 } from "./admin-social-stats.util";
 import { bucketize, trendBucketStarts } from "./admin-stats.util";
+import type { AdminSocialActivityTrendResponseDto } from "./dto/admin-social-activity-trend-response.dto";
+import type { AdminSocialSectionDto } from "./dto/admin-social-section-response.dto";
+import type { AdminSocialStatsResponseDto } from "./dto/admin-social-stats-response.dto";
 
 /** Default bucket size of the "Activité sociale" card before the user picks one. */
 const DEFAULT_PERIOD: TrendPeriod = "week";
@@ -52,7 +50,7 @@ export class AdminSocialStatsService {
     return { enabled: true, ...(await this.getStats()) };
   }
 
-  private async getStats(): Promise<AdminSocialStatsDto> {
+  private async getStats(): Promise<AdminSocialStatsResponseDto> {
     const now = new Date();
     const [totals, activity, reports, ratings, contribution] =
       await Promise.all([
@@ -77,7 +75,7 @@ export class AdminSocialStatsService {
   async getActivityTrend(
     period: TrendPeriod,
     now = new Date(),
-  ): Promise<AdminSocialActivityTrendDto> {
+  ): Promise<AdminSocialActivityTrendResponseDto> {
     const starts = trendBucketStarts(period, now);
     const since = { gte: starts[0] };
 
@@ -106,7 +104,7 @@ export class AdminSocialStatsService {
     };
   }
 
-  private async totals(): Promise<AdminSocialStatsDto["totals"]> {
+  private async totals(): Promise<AdminSocialStatsResponseDto["totals"]> {
     const [
       reviews,
       comments,
@@ -139,7 +137,7 @@ export class AdminSocialStatsService {
     };
   }
 
-  private async reports(): Promise<AdminSocialStatsDto["reports"]> {
+  private async reports(): Promise<AdminSocialStatsResponseDto["reports"]> {
     const [pending, resolved, dismissed, closed, byCategory] =
       await Promise.all([
         this.prisma.report.count({ where: { status: ReportStatus.PENDING } }),
@@ -182,7 +180,7 @@ export class AdminSocialStatsService {
   }
 
   /** Every review on the instance, all accounts — the instance's own taste curve. */
-  private async ratings(): Promise<AdminSocialStatsDto["ratings"]> {
+  private async ratings(): Promise<AdminSocialStatsResponseDto["ratings"]> {
     const rows = await this.prisma.review.findMany({
       select: { rating: true },
     });
@@ -202,7 +200,10 @@ export class AdminSocialStatsService {
    * surface), so a narrower split would be an invented one.
    */
   private async contribution(): Promise<
-    Pick<AdminSocialStatsDto, "topContributors" | "contributors" | "readers">
+    Pick<
+      AdminSocialStatsResponseDto,
+      "topContributors" | "contributors" | "readers"
+    >
   > {
     const [accounts, reviewRows, commentRows] = await Promise.all([
       this.prisma.user.count(),

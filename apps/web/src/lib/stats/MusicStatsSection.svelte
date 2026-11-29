@@ -1,9 +1,9 @@
 <script lang="ts">
+  import type { DomainStatusBreakdownDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getMusicStats } from "#lib/api/stats.js";
-  import type { DomainStatusBreakdownDto } from "@loomkeep/shared/contracts";
   import PremiumTeaser from "../premium/PremiumTeaser.svelte";
   import RankBars from "./RankBars.svelte";
   import StackedBar from "./StackedBar.svelte";

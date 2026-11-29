@@ -1,4 +1,4 @@
-import type { OnThisDayEntryDto } from "@loomkeep/shared/contracts";
+import type { OnThisDayEntryResponseDto } from "./dto/on-this-day-entry-response.dto";
 import { anniversaryWindow, rankByAnniversary } from "./on-this-day.util";
 
 describe("anniversaryWindow", () => {
@@ -18,7 +18,7 @@ describe("anniversaryWindow", () => {
 });
 
 describe("rankByAnniversary", () => {
-  const entry = (title: string, date: string): OnThisDayEntryDto => ({
+  const entry = (title: string, date: string): OnThisDayEntryResponseDto => ({
     domain: "MEDIA",
     title,
     imageUrl: null,

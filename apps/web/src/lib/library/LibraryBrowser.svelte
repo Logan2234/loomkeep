@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import type { PileSummaryDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import { inView } from "#lib/actions/inView.js";
 
@@ -105,7 +106,6 @@
     BulkEntriesTargetDto,
     BulkUpdateEntriesDto,
     PagedResult,
-    PileSummaryDto,
     SavedViewDomain,
     SavedViewFiltersDto,
   } from "@loomkeep/shared/contracts";

@@ -1,8 +1,4 @@
-import type {
-  MyProgressionDto,
-  PagedResult,
-  XpHistoryDayDto,
-} from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import {
@@ -32,7 +28,7 @@ export class GamificationController {
   /** Your own XP total — null when gamification is off. The level is derived client-side. */
   @Get("me")
   @ApiOkResponse({ type: MyProgressionResponseDto })
-  async me(@CurrentUser() user: JwtPayload): Promise<MyProgressionDto> {
+  async me(@CurrentUser() user: JwtPayload): Promise<MyProgressionResponseDto> {
     return { xp: await this.xp.myXp(user.sub) };
   }
 
@@ -43,7 +39,7 @@ export class GamificationController {
     @CurrentUser() user: JwtPayload,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<XpHistoryDayDto>> {
+  ): Promise<PagedResult<XpHistoryDayResponseDto>> {
     return this.xpHistory.history(
       user.sub,
       parsePageQuery(page, limit, XP_HISTORY_PAGE_DAYS),

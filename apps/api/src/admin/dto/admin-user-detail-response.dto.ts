@@ -20,7 +20,7 @@ import type {
 } from "@loomkeep/shared/enums";
 import { AdminUserResponseDto } from "./admin-user-response.dto";
 
-class AdminUserJourneyResponseDto {
+export class AdminUserJourneyResponseDto {
   onboardedAt!: string | null;
   acquisitionSource!: AcquisitionSource | null;
   acquisitionSourceOther!: string | null;
@@ -29,7 +29,7 @@ class AdminUserJourneyResponseDto {
   ageBracket!: string | null;
 }
 
-class AdminUserApiKeyResponseDto implements AdminUserApiKeyDto {
+export class AdminUserApiKeyResponseDto implements AdminUserApiKeyDto {
   id!: string;
   name!: string;
   suffix!: string;
@@ -37,26 +37,26 @@ class AdminUserApiKeyResponseDto implements AdminUserApiKeyDto {
   expiresAt!: string | null;
 }
 
-class AdminUserDeviceResponseDto implements AdminUserDeviceDto {
+export class AdminUserDeviceResponseDto implements AdminUserDeviceDto {
   id!: string;
   userAgent!: string | null;
   lastSeenAt!: string;
 }
 
-class AdminUserPushSubscriptionResponseDto implements AdminUserPushSubscriptionDto {
+export class AdminUserPushSubscriptionResponseDto implements AdminUserPushSubscriptionDto {
   id!: string;
   platform!: PushPlatform;
   userAgent!: string | null;
   createdAt!: string;
 }
 
-class AdminUserSecurityEventResponseDto implements AdminUserSecurityEventDto {
+export class AdminUserSecurityEventResponseDto implements AdminUserSecurityEventDto {
   id!: string;
   type!: SecurityEventType;
   createdAt!: string;
 }
 
-class AdminUserSecurityResponseDto {
+export class AdminUserSecurityResponseDto {
   passkeys!: number;
   passwordless!: boolean;
   recoveryCodesLeft!: number;
@@ -66,7 +66,7 @@ class AdminUserSecurityResponseDto {
   events!: AdminUserSecurityEventResponseDto[];
 }
 
-class AdminUserPreferencesResponseDto {
+export class AdminUserPreferencesResponseDto {
   locale!: string;
   timezone!: string;
   watchRegion!: string | null;
@@ -80,7 +80,7 @@ class AdminUserPreferencesResponseDto {
   allowAdultContent!: boolean;
 }
 
-class AdminUserImportResponseDto implements AdminUserImportDto {
+export class AdminUserImportResponseDto implements AdminUserImportDto {
   id!: string;
   sourceId!: string;
   status!: string;
@@ -88,7 +88,7 @@ class AdminUserImportResponseDto implements AdminUserImportDto {
   finishedAt!: string;
 }
 
-class AdminUserRecentAdditionResponseDto implements AdminUserRecentAdditionDto {
+export class AdminUserRecentAdditionResponseDto implements AdminUserRecentAdditionDto {
   id!: string;
   title!: string;
   domain!: Domain;
@@ -96,13 +96,13 @@ class AdminUserRecentAdditionResponseDto implements AdminUserRecentAdditionDto {
   addedAt!: string;
 }
 
-class AdminUserEngagementResponseDto {
+export class AdminUserEngagementResponseDto {
   achievements!: number;
   sharedListMemberships!: number;
   savedViews!: number;
 }
 
-class AdminUserModerationDecisionResponseDto implements AdminUserModerationDecisionDto {
+export class AdminUserModerationDecisionResponseDto implements AdminUserModerationDecisionDto {
   id!: string;
   measure!: ModerationMeasure;
   tosClause!: string;
@@ -110,7 +110,7 @@ class AdminUserModerationDecisionResponseDto implements AdminUserModerationDecis
   decidedByName!: string | null;
 }
 
-class AdminUserModerationResponseDto {
+export class AdminUserModerationResponseDto {
   decisions!: AdminUserModerationDecisionResponseDto[];
   reportsFiled!: number;
   blocking!: number;

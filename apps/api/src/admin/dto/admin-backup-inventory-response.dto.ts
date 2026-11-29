@@ -4,7 +4,7 @@ import type {
 } from "@loomkeep/shared/contracts";
 import { AdminBackupFileResponseDto } from "./admin-backup-file-response.dto";
 
-class AdminOrphanBackupFileResponseDto implements AdminOrphanBackupFileDto {
+export class AdminOrphanBackupFileResponseDto implements AdminOrphanBackupFileDto {
   filename!: string;
   sizeBytes!: number;
   createdAt!: string;

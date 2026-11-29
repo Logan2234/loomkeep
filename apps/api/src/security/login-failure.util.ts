@@ -1,4 +1,4 @@
-import type { AdminFailedLoginTargetDto } from "@loomkeep/shared/contracts";
+import type { AdminFailedLoginTargetResponseDto } from "../admin/dto/admin-security-summary-response.dto";
 
 /** How many identifiers the "most targeted" ranking carries. */
 const TOP_TARGETS_LIMIT = 5;
@@ -10,7 +10,7 @@ const TOP_TARGETS_LIMIT = 5;
 export function rankFailedTargets(
   rows: { identifier: string; failures: number }[],
   limit = TOP_TARGETS_LIMIT,
-): AdminFailedLoginTargetDto[] {
+): AdminFailedLoginTargetResponseDto[] {
   return [...rows]
     .sort(
       (a, b) =>

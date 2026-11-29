@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AchievementDto } from "#lib/api/generated/contracts.js";
   import {
     equipAchievement,
     unequipAchievement,
@@ -11,7 +12,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import {
     MAX_EQUIPPED_BADGES,
-    type AchievementDto,
     type AchievementTier,
   } from "@loomkeep/shared/contracts";
   import type { AchievementGroup } from "../achievements";

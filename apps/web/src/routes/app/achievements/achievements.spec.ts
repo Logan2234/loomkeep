@@ -1,4 +1,4 @@
-import type { AchievementDto } from "@loomkeep/shared/contracts";
+import type { AchievementDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import { groupAchievements, sectionsByFamily, summarize } from "./achievements";
 

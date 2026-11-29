@@ -4,7 +4,6 @@ import {
   MUSIC_SORT_KEYS,
   type MusicSortKey,
   type PagedResult,
-  type PileSummaryDto,
   RealtimeEvent,
 } from "@loomkeep/shared/contracts";
 import {
@@ -31,6 +30,7 @@ import { EventsGateway } from "../events/events.gateway";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
+import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { MUSIC_PILE_STATUSES, summarizePile } from "../stats/pile.util";
 import {
   addToList,
@@ -328,7 +328,7 @@ export class MusicLibraryService {
   async getPile(
     userId: string,
     filters: ListEntriesFilters,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     const entries = await this.prisma.musicEntry.findMany({
       where: {
         AND: [

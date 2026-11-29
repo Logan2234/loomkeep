@@ -2,8 +2,6 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   IMPORT_SOURCE_NAMES,
   RealtimeEvent,
-  type AdminImportDetails,
-  type AdminImportRunDto,
   type ImportAnalyzeRequest,
   type ImportAvailabilityDto,
   type ImportCommitRequest,
@@ -29,6 +27,10 @@ import { toPagedResult, type ParsedPage } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 
+import type {
+  AdminImportRunResponseDto,
+  ImportDetailsResponseDto,
+} from "../admin/dto/admin-import-run-response.dto";
 import { ACHIEVEMENT_KEYS_ON_IMPORT_COMPLETED } from "../gamification/achievements/triggers";
 import { XpService } from "../gamification/xp.service";
 import { notificationCopy } from "../notifications/notification-copy";
@@ -70,7 +72,7 @@ interface JobRecord {
   parsed: unknown;
   overwrite?: boolean;
   recorded?: boolean;
-  details?: AdminImportDetails;
+  details?: ImportDetailsResponseDto;
 }
 
 /**
@@ -371,7 +373,7 @@ export class ImportJobService {
       .map((job) => job.id);
   }
 
-  listRunningImports(): AdminImportRunDto[] {
+  listRunningImports(): AdminImportRunResponseDto[] {
     return [...this.jobs.values()]
       .filter((job) =>
         job.kind === "analyze" ? job.status === "running" : !job.recorded,
@@ -395,7 +397,7 @@ export class ImportJobService {
       }));
   }
 
-  runningImportDetails(id: string): AdminImportDetails | null {
+  runningImportDetails(id: string): ImportDetailsResponseDto | null {
     const job = this.jobs.get(id);
     return job?.kind === "commit" && !job.recorded
       ? (job.details ?? null)

@@ -1,10 +1,4 @@
-import {
-  type FiguresDto,
-  type MyYearDto,
-  type OnThisDayEntryDto,
-  type ProfileFiguresDto,
-  type StatsDomain,
-} from "@loomkeep/shared/contracts";
+import { type StatsDomain } from "@loomkeep/shared/contracts";
 import { Domain, TrackingCycleStatus } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import {
@@ -13,6 +7,12 @@ import {
 } from "../common/external-id.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
+import type {
+  FiguresResponseDto,
+  MyYearResponseDto,
+} from "./dto/my-year-response.dto";
+import type { OnThisDayEntryResponseDto } from "./dto/on-this-day-entry-response.dto";
+import type { ProfileFiguresResponseDto } from "./dto/profile-figures-response.dto";
 import { anniversaryWindow, rankByAnniversary } from "./on-this-day.util";
 
 /**
@@ -31,7 +31,7 @@ export class HomeStatsService {
    * one block per enabled domain. Game minutes and book pages come from
    * logged sessions only: Steam's playtime has no date to place it in a year.
    */
-  async myYear(userId: string, year: number): Promise<MyYearDto> {
+  async myYear(userId: string, year: number): Promise<MyYearResponseDto> {
     return {
       year,
       ...(await this.summarize(userId, {
@@ -48,7 +48,7 @@ export class HomeStatsService {
   async profileFigures(
     userId: string,
     year: number,
-  ): Promise<ProfileFiguresDto> {
+  ): Promise<ProfileFiguresResponseDto> {
     const [thisYear, allTime] = await Promise.all([
       this.myYear(userId, year),
       this.summarize(userId, null),
@@ -63,11 +63,11 @@ export class HomeStatsService {
   private async summarize(
     userId: string,
     within: { gte: Date; lt: Date } | null,
-  ): Promise<FiguresDto> {
+  ): Promise<FiguresResponseDto> {
     const enabled = await this.domainGate.getEnabledDomains(userId);
     const finished = within ?? { not: null };
     const dated = within ?? undefined;
-    const summary: FiguresDto = {};
+    const summary: FiguresResponseDto = {};
     const tasks: Promise<void>[] = [];
 
     if (enabled.includes(Domain.MEDIA)) {
@@ -181,15 +181,18 @@ export class HomeStatsService {
     return summary;
   }
 
-  async onThisDay(userId: string, date: string): Promise<OnThisDayEntryDto[]> {
+  async onThisDay(
+    userId: string,
+    date: string,
+  ): Promise<OnThisDayEntryResponseDto[]> {
     const enabled = await this.domainGate.getEnabledDomains(userId);
     const { center, from, to } = anniversaryWindow(date);
     const within = { gte: from, lt: to };
-    const entries: OnThisDayEntryDto[] = [];
+    const entries: OnThisDayEntryResponseDto[] = [];
     const push = (
       domain: StatsDomain,
       work: { title: string; imageUrl: string | null; href: string | null },
-      kind: OnThisDayEntryDto["kind"],
+      kind: OnThisDayEntryResponseDto["kind"],
       at: Date,
       count = 1,
     ) => entries.push({ domain, ...work, kind, date: at.toISOString(), count });
@@ -472,7 +475,7 @@ function pushTimeline(
   push: (
     domain: StatsDomain,
     work: { title: string; imageUrl: string | null; href: string | null },
-    kind: OnThisDayEntryDto["kind"],
+    kind: OnThisDayEntryResponseDto["kind"],
     at: Date,
   ) => void,
   domain: StatsDomain,

@@ -1,6 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type AdminReportsSummaryDto,
   type PagedResult,
   type ReportDto,
   type ReportPendingCountDto,
@@ -107,7 +106,7 @@ export class AdminReportsController {
    */
   @Get("summary")
   @ApiOkResponse({ type: AdminReportsSummaryResponseDto })
-  async summary(): Promise<AdminReportsSummaryDto> {
+  async summary(): Promise<AdminReportsSummaryResponseDto> {
     const [pending, resolved, dismissed, closed, byReporter] =
       await Promise.all([
         this.prisma.report.count({ where: { status: "PENDING" } }),

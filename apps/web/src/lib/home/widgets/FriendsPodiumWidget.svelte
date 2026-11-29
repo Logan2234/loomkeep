@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { LeaderboardEntryDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { getLeaderboard } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -9,7 +10,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import type {
     HomeWidgetDto,
-    LeaderboardEntryDto,
     LeaderboardPeriod,
   } from "@loomkeep/shared/contracts";
   import WidgetShell from "../WidgetShell.svelte";

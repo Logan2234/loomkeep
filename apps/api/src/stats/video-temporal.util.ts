@@ -1,13 +1,13 @@
-import type {
-  HeatmapDayDto,
-  HourCountDto,
-  MonthCountDto,
-  MonthMinutesDto,
-  StatsWindow,
-  WeekdayCountDto,
-  YearMinutesDto,
-} from "@loomkeep/shared/contracts";
+import type { StatsWindow } from "@loomkeep/shared/contracts";
 import { utcDateKey } from "../common/date.util";
+import type { MonthCountResponseDto } from "./dto/social-stats-response.dto";
+import type {
+  HeatmapDayResponseDto,
+  HourCountResponseDto,
+  MonthMinutesResponseDto,
+  WeekdayCountResponseDto,
+  YearMinutesResponseDto,
+} from "./dto/video-temporal-response.dto";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -45,7 +45,7 @@ export function computeHeatmap(
   watchedAt: Date[],
   days = 365,
   now: Date = new Date(),
-): HeatmapDayDto[] {
+): HeatmapDayResponseDto[] {
   const counts = new Map<string, number>();
   const start = new Date(now.getTime() - (days - 1) * DAY_MS);
   // Compare calendar dates, not exact timestamps — a watch later in the same
@@ -59,7 +59,7 @@ export function computeHeatmap(
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
 
-  const result: HeatmapDayDto[] = [];
+  const result: HeatmapDayResponseDto[] = [];
 
   for (let i = 0; i < days; i++) {
     const date = utcDateKey(new Date(start.getTime() + i * DAY_MS));
@@ -70,14 +70,16 @@ export function computeHeatmap(
 }
 
 /** 7 zero-filled buckets, Sunday=0 (UTC). */
-export function computeWeekdayCounts(watchedAt: Date[]): WeekdayCountDto[] {
+export function computeWeekdayCounts(
+  watchedAt: Date[],
+): WeekdayCountResponseDto[] {
   const counts = new Array<number>(7).fill(0);
   for (const d of watchedAt) counts[d.getUTCDay()]++;
   return counts.map((count, weekday) => ({ weekday, count }));
 }
 
 /** 24 zero-filled buckets (UTC hour). */
-export function computeHourCounts(watchedAt: Date[]): HourCountDto[] {
+export function computeHourCounts(watchedAt: Date[]): HourCountResponseDto[] {
   const counts = new Array<number>(24).fill(0);
   for (const d of watchedAt) counts[d.getUTCHours()]++;
   return counts.map((count, hour) => ({ hour, count }));
@@ -93,7 +95,7 @@ export function computeMonthlyMinutes(
   rows: DatedMinutes[],
   months = 12,
   now: Date = new Date(),
-): MonthMinutesDto[] {
+): MonthMinutesResponseDto[] {
   const byMonth = new Map<string, number>();
 
   for (const r of rows) {
@@ -115,7 +117,7 @@ export function computeMonthlyCounts(
   dates: Date[],
   months = 12,
   now: Date = new Date(),
-): MonthCountDto[] {
+): MonthCountResponseDto[] {
   const byMonth = new Map<string, number>();
 
   for (const d of dates) {
@@ -130,7 +132,9 @@ export function computeMonthlyCounts(
 }
 
 /** Every calendar year with activity, ascending. */
-export function computeYearlyMinutes(rows: DatedMinutes[]): YearMinutesDto[] {
+export function computeYearlyMinutes(
+  rows: DatedMinutes[],
+): YearMinutesResponseDto[] {
   const byYear = new Map<number, number>();
 
   for (const r of rows) {
@@ -144,7 +148,9 @@ export function computeYearlyMinutes(rows: DatedMinutes[]): YearMinutesDto[] {
 }
 
 /** The year with the most minutes, or null when there's no activity. */
-export function mostActiveYear(yearly: YearMinutesDto[]): number | null {
+export function mostActiveYear(
+  yearly: YearMinutesResponseDto[],
+): number | null {
   if (yearly.length === 0) return null;
   return yearly.reduce((best, y) => (y.minutes > best.minutes ? y : best)).year;
 }

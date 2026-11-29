@@ -14,7 +14,7 @@ type InsufficientPossessionBreakdown = Extract<
   { sufficientData: false }
 >;
 
-class PossessionStatusCountResponseDto {
+export class PossessionStatusCountResponseDto {
   status!: string;
   count!: number;
 }

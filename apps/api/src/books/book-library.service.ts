@@ -4,7 +4,6 @@ import {
   type BulkEntriesResultDto,
   type BulkEntriesTargetDto,
   type PagedResult,
-  type PileSummaryDto,
   RealtimeEvent,
   SESSION_FILTER_PAUSED,
 } from "@loomkeep/shared/contracts";
@@ -52,6 +51,7 @@ import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import { ActivityService } from "../social/activity.service";
+import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import {
   BOOK_PILE_STATUSES,
   bookPileItem,
@@ -450,7 +450,7 @@ export class BookLibraryService {
   async getPile(
     userId: string,
     filters: BookListFilters,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     const entries = await this.prisma.bookEntry.findMany({
       where: {
         AND: [

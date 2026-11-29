@@ -1,16 +1,7 @@
 import {
-  type BookStatsDto,
-  type DomainStatusBreakdownDto,
-  type GameStatsDto,
   isSessionPaused,
-  type MusicStatsDto,
-  type SocialStatsDto,
   type StatsDomain,
-  type StatsOverviewDto,
   type StatsWindow,
-  type StatsWorkDto,
-  type VideoStatsDto,
-  type VideoTemporalDto,
   type WatchStaleness,
 } from "@loomkeep/shared/contracts";
 import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
@@ -38,6 +29,15 @@ import {
 } from "./advanced-stats.source";
 import { sumStatusBreakdowns } from "./cross-domain-totals.util";
 import { decadeOf } from "./decade.util";
+import type { BookStatsResponseDto } from "./dto/book-stats-response.dto";
+import type { DomainStatusBreakdownResponseDto } from "./dto/domain-status-breakdown-response.dto";
+import type { GameStatsResponseDto } from "./dto/game-stats-response.dto";
+import type { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
+import type { SocialStatsResponseDto } from "./dto/social-stats-response.dto";
+import type { StatsOverviewResponseDto } from "./dto/stats-overview-response.dto";
+import type { StatsWorkResponseDto } from "./dto/stats-work-response.dto";
+import type { VideoStatsResponseDto } from "./dto/video-stats-response.dto";
+import type { VideoTemporalResponseDto } from "./dto/video-temporal-response.dto";
 import { filterEnabledDomains } from "./enabled-domains.util";
 import { computeAverageRating } from "./rating-distribution.util";
 import { countByBucket } from "./status-bucket.util";
@@ -89,19 +89,21 @@ export class StatsService {
     userId: string,
     requested: StatsDomain | "ALL",
     premium: boolean,
-  ): Promise<StatsOverviewDto> {
+  ): Promise<StatsOverviewResponseDto> {
     const domains = await this.resolveDomains(userId, requested);
     const rows = await this.fetchRows(userId, domains);
 
-    const breakdowns: DomainStatusBreakdownDto[] = domains.map((domain) => {
-      const domainRows = rows.get(domain) ?? [];
-      return {
-        domain,
-        total: domainRows.length,
-        favorites: domainRows.filter((r) => r.favorite).length,
-        byStatus: countByBucket(domainRows.map((r) => r.bucket)),
-      };
-    });
+    const breakdowns: DomainStatusBreakdownResponseDto[] = domains.map(
+      (domain) => {
+        const domainRows = rows.get(domain) ?? [];
+        return {
+          domain,
+          total: domainRows.length,
+          favorites: domainRows.filter((r) => r.favorite).length,
+          byStatus: countByBucket(domainRows.map((r) => r.bucket)),
+        };
+      },
+    );
 
     const { total, favorites, byStatus } = sumStatusBreakdowns(breakdowns);
     const doneCount = byStatus.find((b) => b.bucket === "DONE")?.count ?? 0;
@@ -132,11 +134,11 @@ export class StatsService {
     userId: string,
     requested: StatsDomain | "ALL",
     filter: { rating?: number; decade?: number },
-  ): Promise<StatsWorkDto[]> {
+  ): Promise<StatsWorkResponseDto[]> {
     const domains = await this.resolveDomains(userId, requested);
     const rows = await this.fetchRows(userId, domains);
 
-    const results: StatsWorkDto[] = [];
+    const results: StatsWorkResponseDto[] = [];
 
     for (const domain of domains) {
       const domainRows = rows.get(domain) ?? [];
@@ -217,7 +219,7 @@ export class StatsService {
   async getVideoStats(
     userId: string,
     premium: boolean,
-  ): Promise<VideoStatsDto> {
+  ): Promise<VideoStatsResponseDto> {
     const [entries, watches] = await Promise.all([
       this.prisma.mediaEntry.findMany({
         where: { userId },
@@ -378,7 +380,7 @@ export class StatsService {
   async getVideoSeries(
     userId: string,
     kind: WatchStaleness,
-  ): Promise<StatsWorkDto[]> {
+  ): Promise<StatsWorkResponseDto[]> {
     const staleness = await this.fetchInProgressStaleness(userId);
     const matching = staleness.filter((s) => s.staleness === kind);
     const ratingMap = await this.reviewService.getRatings(
@@ -503,7 +505,10 @@ export class StatsService {
     return result;
   }
 
-  async getGameStats(userId: string, premium: boolean): Promise<GameStatsDto> {
+  async getGameStats(
+    userId: string,
+    premium: boolean,
+  ): Promise<GameStatsResponseDto> {
     const [entries, replaysCount] = await Promise.all([
       this.prisma.gameEntry.findMany({
         where: { userId },
@@ -580,7 +585,10 @@ export class StatsService {
     };
   }
 
-  async getBookStats(userId: string, premium: boolean): Promise<BookStatsDto> {
+  async getBookStats(
+    userId: string,
+    premium: boolean,
+  ): Promise<BookStatsResponseDto> {
     const [entries, rereadsCount] = await Promise.all([
       this.prisma.bookEntry.findMany({
         where: { userId },
@@ -666,7 +674,7 @@ export class StatsService {
   async getMusicStats(
     userId: string,
     premium: boolean,
-  ): Promise<MusicStatsDto> {
+  ): Promise<MusicStatsResponseDto> {
     const entries = await this.prisma.musicEntry.findMany({
       where: { userId },
       select: {
@@ -714,7 +722,7 @@ export class StatsService {
     userId: string,
     period: StatsWindow,
     premium: boolean,
-  ): Promise<VideoTemporalDto> {
+  ): Promise<VideoTemporalResponseDto> {
     const advanced = premium
       ? await this.advanced?.videoTemporal(userId, period)
       : null;
@@ -728,7 +736,7 @@ export class StatsService {
   async getSocialStats(
     userId: string,
     premium: boolean,
-  ): Promise<SocialStatsDto> {
+  ): Promise<SocialStatsResponseDto> {
     const advanced = premium ? await this.advanced?.social(userId) : null;
     return advanced ?? EMPTY_SOCIAL_STATS;
   }

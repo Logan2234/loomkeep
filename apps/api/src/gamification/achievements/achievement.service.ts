@@ -1,11 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  MAX_EQUIPPED_BADGES,
-  RealtimeEvent,
-  type AchievementDto,
-  type AchievementRarityDto,
-  type PendingAchievementDto,
-} from "@loomkeep/shared/contracts";
+import { MAX_EQUIPPED_BADGES, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { XpReason } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -22,6 +16,11 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { isSocialEnabled } from "../../social/social.config";
 import { isGamificationEnabled } from "../gamification.config";
 import { XpService } from "../xp.service";
+import type {
+  AchievementRarityResponseDto,
+  AchievementResponseDto,
+} from "./dto/achievement-response.dto";
+import type { PendingAchievementResponseDto } from "./dto/pending-achievement-response.dto";
 import { RARITY_ACTIVE_WINDOW_DAYS, toRarity } from "./rarity.util";
 import {
   ACHIEVEMENT_LIST,
@@ -166,10 +165,10 @@ export class AchievementService {
    * `appConfig.gamificationEnabled`, so no extra guard here — same shape as
    * `pending()`).
    *
-   * A locked secret is returned masked (see `AchievementDto`): its `check()`
+   * A locked secret is returned masked (see `AchievementResponseDto`): its `check()`
    * is never even run, since nothing about it may reach the client.
    */
-  async list(userId: string): Promise<AchievementDto[]> {
+  async list(userId: string): Promise<AchievementResponseDto[]> {
     if (!isGamificationEnabled(this.config)) return [];
 
     const socialEnabled = isSocialEnabled(this.config);
@@ -214,8 +213,8 @@ export class AchievementService {
     definition: AchievementDefinition,
     unlockedAt: Date | undefined,
     equipped: boolean,
-    rarity: AchievementRarityDto | null,
-  ): Promise<AchievementDto> {
+    rarity: AchievementRarityResponseDto | null,
+  ): Promise<AchievementResponseDto> {
     const unlocked = unlockedAt !== undefined;
 
     if (definition.secret && !unlocked) {
@@ -337,7 +336,7 @@ export class AchievementService {
    * first (the order the bubble sequence should play them in). Empty list
    * rather than an error when gamification is off.
    */
-  async pending(userId: string): Promise<PendingAchievementDto[]> {
+  async pending(userId: string): Promise<PendingAchievementResponseDto[]> {
     if (!isGamificationEnabled(this.config)) return [];
 
     const rows = await this.prisma.userAchievement.findMany({

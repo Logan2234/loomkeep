@@ -1,10 +1,10 @@
+import type {
+  XpHistoryDayDto,
+  XpHistoryItemDto,
+} from "#lib/api/generated/contracts.js";
 import { achievementNameByKey } from "#lib/gamification/achievement-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
-import {
-  type XpHistoryDayDto,
-  type XpHistoryItemDto,
-} from "@loomkeep/shared/contracts";
 import { type XpReason } from "@loomkeep/shared/enums";
 import { levelForXp } from "@loomkeep/shared/rules";
 

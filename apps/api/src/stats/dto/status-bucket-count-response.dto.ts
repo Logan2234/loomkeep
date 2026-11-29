@@ -1,9 +1,6 @@
-import type {
-  StatsStatusBucket,
-  StatusBucketCountDto,
-} from "@loomkeep/shared/contracts";
+import type { StatsStatusBucket } from "@loomkeep/shared/contracts";
 
-export class StatusBucketCountResponseDto implements StatusBucketCountDto {
+export class StatusBucketCountResponseDto {
   bucket!: StatsStatusBucket;
   count!: number;
 }

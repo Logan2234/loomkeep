@@ -1,6 +1,5 @@
-import type { GhostSwitchImpactDto } from "@loomkeep/shared/contracts";
-
-export class GhostSwitchImpactResponseDto implements GhostSwitchImpactDto {
+/** Live counts of what a switch to Figurant mode would immediately affect. */
+export class GhostSwitchImpactResponseDto {
   followersToRemove!: number;
   outgoingFollowsToCancel!: number;
   listsToDowngrade!: number;

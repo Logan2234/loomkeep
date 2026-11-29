@@ -1,10 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
-  AdminImportDetailDto,
-  AdminImportDetails,
-  AdminImportRunDto,
   AdminImportStatus,
-  AdminImportSummaryDto,
   ImportReportTile,
   PagedResult,
 } from "@loomkeep/shared/contracts";
@@ -25,6 +21,7 @@ import { AdminOnly } from "./admin-only.decorator";
 import {
   AdminImportDetailResponseDto,
   AdminImportRunResponseDto,
+  type ImportDetailsResponseDto,
 } from "./dto/admin-import-run-response.dto";
 import { AdminImportSummaryResponseDto } from "./dto/admin-import-summary-response.dto";
 
@@ -45,7 +42,7 @@ const IMPORT_SELECT = {
 } satisfies Prisma.ImportRunSelect;
 type ImportRow = Prisma.ImportRunGetPayload<{ select: typeof IMPORT_SELECT }>;
 
-function toRunDto(row: ImportRow): AdminImportRunDto {
+function toRunDto(row: ImportRow): AdminImportRunResponseDto {
   return {
     id: row.id,
     userId: row.userId,
@@ -96,7 +93,7 @@ export class AdminImportsController {
    */
   @Get("imports/summary")
   @ApiOkResponse({ type: AdminImportSummaryResponseDto })
-  async getImportSummary(): Promise<AdminImportSummaryDto> {
+  async getImportSummary(): Promise<AdminImportSummaryResponseDto> {
     const [success, failure, bySource] = await Promise.all([
       this.prisma.importRun.count({ where: { status: "SUCCESS" } }),
       this.prisma.importRun.count({ where: { status: "FAILURE" } }),
@@ -129,7 +126,7 @@ export class AdminImportsController {
     @Query("limit") limit?: string,
     @Query("from") from?: string,
     @Query("to") to?: string,
-  ): Promise<PagedResult<AdminImportRunDto>> {
+  ): Promise<PagedResult<AdminImportRunResponseDto>> {
     const {
       skip,
       take,
@@ -193,7 +190,9 @@ export class AdminImportsController {
 
   @Get("imports/:id")
   @ApiOkResponse({ type: AdminImportDetailResponseDto })
-  async importDetail(@Param("id") id: string): Promise<AdminImportDetailDto> {
+  async importDetail(
+    @Param("id") id: string,
+  ): Promise<AdminImportDetailResponseDto> {
     const running = this.imports
       .listRunningImports()
       .find((run) => run.id === id);
@@ -220,7 +219,7 @@ export class AdminImportsController {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ImportJobNotFound);
     return {
       ...toRunDto(row),
-      details: row.details as unknown as AdminImportDetails | null,
+      details: row.details as unknown as ImportDetailsResponseDto | null,
     };
   }
 }

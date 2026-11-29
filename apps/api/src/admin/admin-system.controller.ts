@@ -1,7 +1,6 @@
 import type {
   AdminBackupFileContentDto,
   AdminBackupInventoryDto,
-  AdminOverviewDto,
   AdminUpdateStatusDto,
   AdminUpgradeNotesDto,
   SchemaGraphResponseDto,
@@ -132,7 +131,7 @@ export class AdminSystemController {
    */
   @Get("overview")
   @ApiOkResponse({ type: AdminOverviewResponseDto })
-  getOverview(): Promise<AdminOverviewDto> {
+  getOverview(): Promise<AdminOverviewResponseDto> {
     return this.overview.getOverview();
   }
 }

@@ -1,10 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type ConnectionDto,
-  type FollowRequestDto,
   type PagedResult,
   RealtimeEvent,
-  type RelationshipDto,
   type UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import { NotificationType, ProfileAccess } from "@loomkeep/shared/enums";
@@ -26,6 +23,9 @@ import { toUserSummaryDto } from "../users/avatar.util";
 import { isSuspended } from "../users/suspension.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { BlockService } from "./block.service";
+import type { ConnectionResponseDto } from "./dto/connection-response.dto";
+import type { FollowRequestResponseDto } from "./dto/follow-request-response.dto";
+import type { RelationshipResponseDto } from "./dto/relationship-response.dto";
 import { VisibilityService } from "./visibility.service";
 import { computeIsFriend } from "./visibility.util";
 
@@ -67,7 +67,10 @@ export class FollowService {
   }
 
   /** Follows a user: immediate on a PUBLIC profile, a request on a PRIVATE one. */
-  async follow(viewerId: string, username: string): Promise<RelationshipDto> {
+  async follow(
+    viewerId: string,
+    username: string,
+  ): Promise<RelationshipResponseDto> {
     const target = await this.resolveTarget(viewerId, username);
 
     if (target.id === viewerId) {
@@ -209,7 +212,10 @@ export class FollowService {
   }
 
   /** Unfollows (or cancels a pending request). Idempotent. */
-  async unfollow(viewerId: string, username: string): Promise<RelationshipDto> {
+  async unfollow(
+    viewerId: string,
+    username: string,
+  ): Promise<RelationshipResponseDto> {
     const target = await this.resolveTarget(viewerId, username);
     const existing = await this.prisma.follow.findUnique({
       where: {
@@ -337,7 +343,10 @@ export class FollowService {
    * Also ends any editing of each other's lists — only friends can edit a
    * list, and a block ends the friendship.
    */
-  async block(viewerId: string, username: string): Promise<RelationshipDto> {
+  async block(
+    viewerId: string,
+    username: string,
+  ): Promise<RelationshipResponseDto> {
     const target = await this.prisma.user.findUnique({
       where: { username: username.toLowerCase() },
       select: { id: true },
@@ -401,7 +410,10 @@ export class FollowService {
     return this.relationship(viewerId, username);
   }
 
-  async unblock(viewerId: string, username: string): Promise<RelationshipDto> {
+  async unblock(
+    viewerId: string,
+    username: string,
+  ): Promise<RelationshipResponseDto> {
     const target = await this.prisma.user.findUnique({
       where: { username: username.toLowerCase() },
       select: { id: true },
@@ -417,7 +429,7 @@ export class FollowService {
   async relationship(
     viewerId: string,
     username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     const target = await this.prisma.user.findUnique({
       where: { username: username.toLowerCase() },
       select: { id: true, profileAccess: true },
@@ -428,7 +440,7 @@ export class FollowService {
     return this.visibility.toRelationshipDto(relation);
   }
 
-  async listRequests(userId: string): Promise<FollowRequestDto[]> {
+  async listRequests(userId: string): Promise<FollowRequestResponseDto[]> {
     const rows = await this.prisma.follow.findMany({
       where: { followeeId: userId, status: "PENDING" },
       orderBy: { createdAt: "desc" },
@@ -473,7 +485,7 @@ export class FollowService {
   async removeFollower(
     viewerId: string,
     username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     const follower = await this.prisma.user.findUnique({
       where: { username: username.toLowerCase() },
       select: { id: true },
@@ -507,7 +519,7 @@ export class FollowService {
   async withViewerRelation(
     viewerId: string,
     users: UserSummaryDto[],
-  ): Promise<ConnectionDto[]> {
+  ): Promise<ConnectionResponseDto[]> {
     const [outgoing, friendIds] = await Promise.all([
       this.prisma.follow.findMany({
         where: {

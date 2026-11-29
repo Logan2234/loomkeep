@@ -4,14 +4,14 @@ import type {
   MailTemplateListResponseDto,
 } from "@loomkeep/shared/contracts";
 
-class MailTemplateFieldResponseDto implements MailTemplateFieldDto {
+export class MailTemplateFieldResponseDto implements MailTemplateFieldDto {
   key!: string;
   label!: string;
   default!: string;
   multiline?: boolean;
 }
 
-class MailTemplateInfoResponseDto implements MailTemplateInfoDto {
+export class MailTemplateInfoResponseDto implements MailTemplateInfoDto {
   key!: string;
   label!: string;
   fields!: MailTemplateFieldResponseDto[];

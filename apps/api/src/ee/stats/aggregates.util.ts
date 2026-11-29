@@ -1,8 +1,6 @@
-import type {
-  DecadeBucketDto,
-  LabelCountDto,
-} from "@loomkeep/shared/contracts";
+import type { LabelCountResponseDto } from "../../common/dto/label-count-response.dto";
 import { decadeOf } from "../../stats/decade.util";
+import type { DecadeBucketResponseDto } from "../../stats/dto/decade-bucket-response.dto";
 
 /**
  * Buckets release dates into decades (e.g. 1990 for 1990-1999). Dates without
@@ -11,7 +9,7 @@ import { decadeOf } from "../../stats/decade.util";
  */
 export function computeDecadeHistogram(
   releaseDates: (Date | null)[],
-): DecadeBucketDto[] {
+): DecadeBucketResponseDto[] {
   const counts = new Map<number, number>();
 
   for (const date of releaseDates) {
@@ -41,7 +39,9 @@ export function computeLongestBinge(watchedAt: Date[]): number {
 }
 
 /** Tallied labels as a ranked list, most frequent first. */
-export function toRankedList(counts: Map<string, number>): LabelCountDto[] {
+export function toRankedList(
+  counts: Map<string, number>,
+): LabelCountResponseDto[] {
   return [...counts.entries()]
     .map(([label, count]) => ({ label, count }))
     .sort((a, b) => b.count - a.count);

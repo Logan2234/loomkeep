@@ -1,8 +1,4 @@
-import {
-  type PagedResult,
-  type XpHistoryDayDto,
-  type XpHistoryItemDto,
-} from "@loomkeep/shared/contracts";
+import { type PagedResult } from "@loomkeep/shared/contracts";
 import { XpReason } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -11,6 +7,10 @@ import { addDays } from "../common/date.util";
 import { localDay, localDayOrUtc } from "../common/local-day.util";
 import { toPagedResult, type ParsedPage } from "../common/pagination.util";
 import { PrismaService } from "../prisma/prisma.service";
+import type {
+  XpHistoryDayResponseDto,
+  XpHistoryItemResponseDto,
+} from "./dto/xp-history-response.dto";
 import { isGamificationEnabled } from "./gamification.config";
 import type { XpSubjectData } from "./xp-subject.util";
 
@@ -33,7 +33,7 @@ interface LedgerRow {
 
 interface HistoryEvent {
   day: string;
-  item: XpHistoryItemDto;
+  item: XpHistoryItemResponseDto;
 }
 
 /**
@@ -53,7 +53,7 @@ export class XpHistoryService {
   async history(
     userId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<XpHistoryDayDto>> {
+  ): Promise<PagedResult<XpHistoryDayResponseDto>> {
     if (!isGamificationEnabled(this.config)) {
       return { items: [], hasMore: false };
     }
@@ -174,7 +174,7 @@ function toItem(
     revokedAt: Date | null;
     earnedAt: Date | null;
   },
-): XpHistoryItemDto {
+): XpHistoryItemResponseDto {
   const data = (row.data ?? {}) as XpSubjectData;
   // A revoked LIST_CREATED means the list itself was deleted: its link leads
   // nowhere. Other subjects are the work, which outlives the entry or review.
@@ -214,7 +214,7 @@ function pageHref(reason: string, data: XpSubjectData): string | null {
   return null;
 }
 
-function toDay(day: string, events: HistoryEvent[]): XpHistoryDayDto {
+function toDay(day: string, events: HistoryEvent[]): XpHistoryDayResponseDto {
   const items = events
     .map((event) => event.item)
     .sort((a, b) => b.at.localeCompare(a.at));

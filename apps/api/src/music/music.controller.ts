@@ -2,7 +2,6 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
   BulkEntriesResultDto,
   PagedResult,
-  PileSummaryDto,
 } from "@loomkeep/shared/contracts";
 import { Domain, MusicSource } from "@loomkeep/shared/enums";
 import {
@@ -110,7 +109,7 @@ export class MusicController {
     @Query("status") status?: string | string[],
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     return this.musicLibraryService.getPile(user.sub, {
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
     });

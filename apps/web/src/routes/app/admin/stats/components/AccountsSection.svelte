@@ -2,6 +2,7 @@
   // "Comptes & engagement": who is on the instance and how alive they are.
   // Everything activity-related comes from refresh-token usage (see the API
   // service) — ActivityEvent only exists since P4 and would bury old accounts.
+  import type { AdminAccountsSectionDto } from "#lib/api/generated/contracts.js";
   import { getAdminNewAccountsTrend } from "#lib/api/client.js";
   import HistogramBars from "#lib/stats/HistogramBars.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
@@ -17,7 +18,6 @@
   import { ProfileAccess } from "@loomkeep/shared/enums";
   import {
     DORMANT_AFTER_DAYS,
-    type AdminAccountsSectionDto,
     type TrendPeriod,
   } from "@loomkeep/shared/contracts";
   import CohortTable from "./CohortTable.svelte";

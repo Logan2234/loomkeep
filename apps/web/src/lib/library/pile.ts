@@ -1,10 +1,10 @@
-import type { MediaDetailSeasonDto } from "#lib/api/generated/contracts.js";
+import type {
+  MediaDetailSeasonDto,
+  PileSummaryDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatHours, formatNumber, hoursParts } from "#lib/ui/format.js";
-import {
-  type PileSummaryDto,
-  type StatsDomain,
-} from "@loomkeep/shared/contracts";
+import { type StatsDomain } from "@loomkeep/shared/contracts";
 import { Domain, type MediaType } from "@loomkeep/shared/enums";
 import { episodesTimeLeft } from "@loomkeep/shared/rules";
 

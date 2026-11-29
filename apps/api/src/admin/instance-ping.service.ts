@@ -1,10 +1,10 @@
-import type { AdminSelfHostedInstancesDto } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { sinceDaysAgo } from "../common/date.util";
 import { isHostedOrigin } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AdminSelfHostedInstancesResponseDto } from "./dto/admin-system-section-response.dto";
 import type { InstancePingRequestDto } from "./dto/instance-ping-request.dto";
 import { isNewerVersion, UpdateCheckService } from "./update-check.service";
 
@@ -53,7 +53,7 @@ export class InstancePingService {
     return this.latestVersion();
   }
 
-  async summary(): Promise<AdminSelfHostedInstancesDto | null> {
+  async summary(): Promise<AdminSelfHostedInstancesResponseDto | null> {
     if (!this.isReceiver()) return null;
 
     const rows = await this.prisma.instancePing.groupBy({

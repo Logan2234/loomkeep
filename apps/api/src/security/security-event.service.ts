@@ -1,12 +1,12 @@
 import type {
   AccountSecurityEventDto,
-  AdminSecuritySummaryDto,
   PagedResult,
   SecurityEventDto,
 } from "@loomkeep/shared/contracts";
 import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import type { AdminSecuritySummaryResponseDto } from "../admin/dto/admin-security-summary-response.dto";
 import { sinceDaysAgo } from "../common/date.util";
 import {
   parsePageQuery,
@@ -236,7 +236,7 @@ export class SecurityEventService {
    * counts actionable — a hundred failures spread over every account is noise,
    * a hundred against one identifier is an attack.
    */
-  async summary(now = new Date()): Promise<AdminSecuritySummaryDto> {
+  async summary(now = new Date()): Promise<AdminSecuritySummaryResponseDto> {
     const type: SecurityEventType = "LOGIN_FAILED";
     const [total, last24h, last7d, last30d, byIdentifier] = await Promise.all([
       this.prisma.securityEvent.count({ where: { type } }),

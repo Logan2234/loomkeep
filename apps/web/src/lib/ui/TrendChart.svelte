@@ -1,11 +1,12 @@
 <script lang="ts">
+  import type { TrendPointDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     MONTH_YEAR_OPTIONS,
     formatDate,
     formatNumber,
   } from "#lib/ui/format.js";
-  import type { TrendPeriod, TrendPointDto } from "@loomkeep/shared/contracts";
+  import type { TrendPeriod } from "@loomkeep/shared/contracts";
 
   let { points, period }: { points: TrendPointDto[]; period: TrendPeriod } =
     $props();

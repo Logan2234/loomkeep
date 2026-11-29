@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AdminImportRunDto } from "#lib/api/generated/contracts.js";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
@@ -33,7 +34,6 @@
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type {
-    AdminImportRunDto,
     AdminImportStatus,
     PagedResult,
   } from "@loomkeep/shared/contracts";

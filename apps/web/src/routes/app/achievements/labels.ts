@@ -1,3 +1,4 @@
+import type { AchievementRarityDto } from "#lib/api/generated/contracts.js";
 // Display text and glyph for one achievement, resolved from its registry
 // key. The entry-level pieces (name/description/icon) live in
 // #lib/gamification/achievement-labels.ts, shared with anywhere else an AchievementDto
@@ -9,7 +10,6 @@ import type { IconName } from "#lib/types/icon-name.js";
 import { formatDate, formatNumber, formatPercent } from "#lib/ui/format.js";
 import type {
   AchievementFamily,
-  AchievementRarityDto,
   AchievementTier,
 } from "@loomkeep/shared/contracts";
 import type { AchievementGroup } from "./achievements";

@@ -8,7 +8,6 @@ import {
   MEDIA_SYNTHETIC_STATUS,
   type MediaSortKey,
   type PagedResult,
-  type PileSummaryDto,
   RealtimeEvent,
 } from "@loomkeep/shared/contracts";
 import {
@@ -74,6 +73,7 @@ import { UpdateEntryDto } from "./dto/update-entry.dto";
 import { UpsertEntryDto } from "./dto/upsert-entry.dto";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 
+import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";
 import {
@@ -267,7 +267,7 @@ export class MediaLibraryService {
   async getPile(
     userId: string,
     filters: ListEntriesFilters,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     const { rows, keep } = this.filteredRows(userId, filters);
     const pileIds = (await rows("recent"))
       .filter(

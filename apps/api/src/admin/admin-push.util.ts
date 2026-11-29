@@ -1,4 +1,4 @@
-import type { AdminPushUserAgentStatDto } from "@loomkeep/shared/contracts";
+import type { AdminPushUserAgentStatResponseDto } from "./dto/admin-push-summary-response.dto";
 
 /** Label used when the browser has no stored user-agent, or none we recognise. */
 const UNKNOWN_LABEL = "Inconnu";
@@ -32,7 +32,7 @@ export function userAgentFamily(userAgent: string | null): string {
  */
 export function groupByUserAgentFamily(
   rows: { userAgent: string | null; count: number }[],
-): AdminPushUserAgentStatDto[] {
+): AdminPushUserAgentStatResponseDto[] {
   const counts = new Map<string, number>();
 
   for (const { userAgent, count } of rows) {

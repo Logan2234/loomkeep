@@ -1,7 +1,7 @@
 import type { JobDto, JobListResponseDto } from "@loomkeep/shared/contracts";
 import { JobRunResponseDto } from "./job-run-response.dto";
 
-class JobResponseDto implements JobDto {
+export class JobResponseDto implements JobDto {
   key!: string;
   runningSince!: string | null;
   timeZone!: string | null;

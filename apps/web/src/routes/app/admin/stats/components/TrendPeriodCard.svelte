@@ -1,6 +1,7 @@
 <script
   lang="ts"
   generics="T extends { period: TrendPeriod; points: TrendPointDto[] }">
+  import type { TrendPointDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
   // A curve card owning its own bucket-size picker: /admin/stats has no global
@@ -11,7 +12,7 @@
   import TrendChart from "#lib/ui/TrendChart.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type { TrendPeriod, TrendPointDto } from "@loomkeep/shared/contracts";
+  import type { TrendPeriod } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
 
   let {

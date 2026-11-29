@@ -1,9 +1,4 @@
-import type {
-  AdminCacheDomainRowDto,
-  AdminCatalogueSectionDto,
-  AdminPopularWorkDto,
-  StatsDomain,
-} from "@loomkeep/shared/contracts";
+import type { StatsDomain } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { CATALOG_SYNC_TTL_MS } from "../common/catalog-sync.util";
@@ -16,6 +11,11 @@ import {
   type DomainReferenceCounts,
 } from "./admin-catalogue-stats.util";
 import { cumulativeBucketize, trendBucketStarts } from "./admin-stats.util";
+import type {
+  AdminCacheDomainRowResponseDto,
+  AdminCatalogueSectionResponseDto,
+  AdminPopularWorkResponseDto,
+} from "./dto/admin-catalogue-section-response.dto";
 
 // Only media staleness is currently exposed in the catalogue summary.
 
@@ -46,7 +46,7 @@ interface CachedItemDelegate {
 export class AdminCatalogueStatsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getStats(): Promise<AdminCatalogueSectionDto> {
+  async getStats(): Promise<AdminCatalogueSectionResponseDto> {
     const now = new Date();
     const starts = trendBucketStarts(GROWTH_PERIOD, now);
 
@@ -79,7 +79,7 @@ export class AdminCatalogueStatsService {
     domain: StatsDomain,
     model: CachedItemDelegate,
     starts: Date[],
-  ): Promise<AdminCacheDomainRowDto> {
+  ): Promise<AdminCacheDomainRowResponseDto> {
     const [items, created, before] = await Promise.all([
       model.count(),
       model.findMany({
@@ -102,7 +102,9 @@ export class AdminCatalogueStatsService {
   }
 
   /** MEDIA's row, plus the staleness share only it can report. */
-  private async mediaRow(starts: Date[]): Promise<AdminCacheDomainRowDto> {
+  private async mediaRow(
+    starts: Date[],
+  ): Promise<AdminCacheDomainRowResponseDto> {
     const [row, stale] = await Promise.all([
       this.domainRow(Domain.MEDIA, this.prisma.mediaItem, starts),
       this.prisma.mediaItem.count({
@@ -187,7 +189,7 @@ export class AdminCatalogueStatsService {
   /** Resolves the per-domain leaders into titled rows for the mixed ranking. */
   private async popularWorks(
     refs: Record<StatsDomain, DomainReferences>,
-  ): Promise<AdminPopularWorkDto[]> {
+  ): Promise<AdminPopularWorkResponseDto[]> {
     const ids = (domain: StatsDomain) => refs[domain].top.map((t) => t.id);
     const entriesOf = (domain: StatsDomain, id: string) =>
       refs[domain].top.find((t) => t.id === id)?.entries ?? 0;

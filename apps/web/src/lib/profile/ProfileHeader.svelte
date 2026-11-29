@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    RelationshipDto,
+    SocialProfileDto,
+  } from "#lib/api/generated/contracts.js";
   import { goto } from "$app/navigation";
   import { openConversation } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
@@ -12,10 +16,6 @@
   import StreakBadge from "#lib/gamification/StreakBadge.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    RelationshipDto,
-    SocialProfileDto,
-  } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
 
   let {

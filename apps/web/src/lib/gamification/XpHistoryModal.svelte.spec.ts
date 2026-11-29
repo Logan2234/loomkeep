@@ -1,12 +1,12 @@
+import type {
+  XpHistoryDayDto,
+  XpHistoryItemDto,
+} from "#lib/api/generated/contracts.js";
 import { localDayKey } from "#lib/gamification/xp-history.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import {
-  type PagedResult,
-  type XpHistoryDayDto,
-  type XpHistoryItemDto,
-} from "@loomkeep/shared/contracts";
+import { type PagedResult } from "@loomkeep/shared/contracts";
 import { xpForLevel } from "@loomkeep/shared/rules";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";

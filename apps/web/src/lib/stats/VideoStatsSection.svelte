@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { DomainStatusBreakdownDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_PLURAL_LABEL } from "#lib/constants/media-types.js";
 
   import { m } from "#lib/paraglide/messages.js";
@@ -10,10 +11,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getVideoSeries, getVideoStats } from "#lib/api/stats.js";
   import { type MediaType } from "@loomkeep/shared/enums";
-  import {
-    type DomainStatusBreakdownDto,
-    type WatchStaleness,
-  } from "@loomkeep/shared/contracts";
+  import { type WatchStaleness } from "@loomkeep/shared/contracts";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
   import PremiumTeaser from "../premium/PremiumTeaser.svelte";

@@ -1,12 +1,12 @@
 <script lang="ts">
   // An empty showcase deliberately occupies no space.
+  import type { AchievementDto } from "#lib/api/generated/contracts.js";
   import {
     achievementDescription,
     achievementName,
     entryIcon,
   } from "#lib/gamification/achievement-labels.js";
   import { tilt } from "#lib/actions/tilt.js";
-  import type { AchievementDto } from "@loomkeep/shared/contracts";
   import AchievementMedallion from "./AchievementMedallion.svelte";
   import Tooltip from "../ui/Tooltip.svelte";
 
