@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { GameLanguageDto } from "#lib/api/generated/contracts.js";
   import { formatLanguage } from "#lib/ui/format.js";
   import {
     gameLanguageLevel,
@@ -6,7 +7,6 @@
   } from "#lib/games/game-languages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { GameLanguageDto } from "@loomkeep/shared/contracts";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";

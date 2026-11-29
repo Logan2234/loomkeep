@@ -26,7 +26,7 @@
     "dev": "vite dev",
     "build": "vite build",
     "generate:paraglide": "paraglide-js compile --project ./project.inlang --output-structure locale-modules",
-    "generate:api-types": "openapi-typescript ../api/openapi.json -o src/lib/api/generated/schema.d.ts",
+    "generate:api-types": "openapi-typescript ../api/openapi.json -o src/lib/api/generated/schema.d.ts && node scripts/generate-contracts.mjs",
     "lint": "eslint",
     "lint:fix": "eslint --fix",
     "preview": "vite preview",

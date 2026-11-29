@@ -19,6 +19,7 @@ import {
   ReviewVisibility as ReviewVisibilityValues,
   SpoilerSensitivity as SpoilerSensitivityValues,
 } from "@loomkeep/shared/enums";
+import { ApiProperty } from "@nestjs/swagger";
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -64,6 +65,8 @@ export class UpdateUserDto implements UpdateUserRequestDto {
   notifyNewsletter?: boolean;
 
   // Checked against ALERTS by UsersService (mergeAlertPrefs), not here.
+  // An open JSON object: Swagger would otherwise describe it as an empty one.
+  @ApiProperty({ type: "object", additionalProperties: true })
   @IsOptional()
   @IsObject()
   alertPrefs?: AlertPrefs;

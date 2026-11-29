@@ -18,3 +18,4 @@ réécrit pas.
 | [0010](0010-module-layers.md)                | Des couches de modules, et des événements pour remonter                |
 | [0011](0011-domain-adapter.md)               | Un adaptateur par domaine pour les modules qui les lisent tous         |
 | [0012](0012-entry-events.md)                 | Les effets de bord des bibliothèques passent par des événements        |
+| [0013](0013-nest-classes-as-contract.md)     | Les classes Nest font foi pour les contrats d'API                      |

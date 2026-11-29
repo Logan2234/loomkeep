@@ -1,7 +1,6 @@
 import {
   MAX_SESSION_DURATION_MINUTES,
   SESSION_NOTES_MAX_LENGTH,
-  type CreateGameSessionDto as Contract,
 } from "@loomkeep/shared/contracts";
 import { SessionCycleAction } from "@loomkeep/shared/enums";
 import {
@@ -15,7 +14,7 @@ import {
   Min,
 } from "class-validator";
 
-export class CreateGameSessionDto implements Contract {
+export class CreateGameSessionDto {
   @IsInt()
   @Min(1)
   @Max(MAX_SESSION_DURATION_MINUTES)

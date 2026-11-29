@@ -1,6 +1,5 @@
 <script lang="ts">
   import { PUSH_LIMITS } from "@loomkeep/shared/contracts";
-  import { type AlertKey } from "@loomkeep/shared/catalog";
   import { fly } from "svelte/transition";
 
   import { page } from "$app/state";
@@ -25,7 +24,7 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { pushSampleOptions } from "./push-samples";
+  import { type PushSampleKey, pushSampleOptions } from "./push-samples";
 
   const reduced = prefersReducedMotion();
 
@@ -33,13 +32,16 @@
   let pushTitle = $state("");
   let pushBody = $state("");
   // An alert's sample, or the custom title and message below.
-  let pushType = $state<AlertKey | null>(null);
+  let pushType = $state<PushSampleKey | null>(null);
   let failingActions = $state(false);
-  const typeOptions: { value: AlertKey | ""; label: string; group?: string }[] =
-    [
-      { value: "", label: m.admin_communications_push_custom() },
-      ...pushSampleOptions(),
-    ];
+  const typeOptions: {
+    value: PushSampleKey | "";
+    label: string;
+    group?: string;
+  }[] = [
+    { value: "", label: m.admin_communications_push_custom() },
+    ...pushSampleOptions(),
+  ];
 
   const devicesQuery = createApiQuery(() => ({
     key: keys.admin.pushDevices(email),

@@ -1,34 +1,35 @@
-import type {
-  GameSagaDto,
-  GameSagaMemberDto,
-  GameSagaResponseDto as GameSagaResponse,
-  LibraryGameSagasDto,
-  LibrarySagaDto,
-} from "@loomkeep/shared/contracts";
+import type { LibrarySagaDto } from "@loomkeep/shared/contracts";
 import type { GameStatus, ReleaseDatePrecision } from "@loomkeep/shared/enums";
 import { GameSummaryResponseDto } from "./game-summary-response.dto";
 
-export class GameSagaMemberResponseDto
-  extends GameSummaryResponseDto
-  implements GameSagaMemberDto
-{
+/** One main game of an IGDB series, in release order. */
+export class GameSagaMemberResponseDto extends GameSummaryResponseDto {
+  /** The first day of its release period; null when undated. */
   releaseDate!: string | null;
   releaseDatePrecision!: ReleaseDatePrecision | null;
+
+  /** Announced but not out yet: shown, never counted in the progress. */
   upcoming!: boolean;
+
+  /** The player's library status, null when not tracked. */
   status!: GameStatus | null;
 }
 
-export class GameSagaBodyResponseDto implements GameSagaDto {
+/** An IGDB series, kept to its main games (no spin-off, DLC or remaster). */
+export class GameSagaResponseDto {
+  /** Stable id of the saga, e.g. `IGDB:18`. */
   key!: string;
   title!: string;
   members!: GameSagaMemberResponseDto[];
 }
 
-export class GameSagaResponseDto implements GameSagaResponse {
-  saga!: GameSagaBodyResponseDto | null;
+/** `GET /games/:source/:sourceId/saga`. */
+export class GameSagaLookupResponseDto {
+  /** Null when the game is a main game of no series of two or more. */
+  saga!: GameSagaResponseDto | null;
 }
 
-export class LibraryGameSagaResponseDto implements LibrarySagaDto<GameSagaMemberDto> {
+export class LibraryGameSagaResponseDto implements LibrarySagaDto<GameSagaMemberResponseDto> {
   key!: string;
   title!: string;
   members!: GameSagaMemberResponseDto[];
@@ -39,7 +40,7 @@ export class LibraryGameSagaResponseDto implements LibrarySagaDto<GameSagaMember
   finishedAt!: string | null;
 }
 
-export class LibraryGameSagasResponseDto implements LibraryGameSagasDto {
+export class LibraryGameSagasResponseDto {
   inProgress!: LibraryGameSagaResponseDto[];
   waiting!: LibraryGameSagaResponseDto[];
   finished!: LibraryGameSagaResponseDto[];

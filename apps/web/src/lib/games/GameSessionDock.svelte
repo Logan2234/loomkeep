@@ -1,14 +1,14 @@
 <script lang="ts">
   // A game's session dock: SessionDock, plus the time against the average
   // playthrough, the completion estimate and the Steam playtime.
-  import {
-    type CreateGameSessionDto,
-    type GameEntryDto,
-    type GamePlaythroughDto,
-    type GameSessionDto,
-    type GameSessionSummaryDto,
-    type UpdateGameSessionDto,
-  } from "@loomkeep/shared/contracts";
+  import type {
+    CreateGameSessionDto,
+    GameEntryDto,
+    GamePlaythroughDto,
+    GameSessionDto,
+    GameSessionSummaryDto,
+    UpdateGameSessionDto,
+  } from "#lib/api/generated/contracts.js";
   import type { QueryKey } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 

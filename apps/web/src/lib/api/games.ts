@@ -1,16 +1,18 @@
+import type {
+  CreateGameSessionDto,
+  UpdateGameEntryDto,
+  UpdateGameSessionDto,
+  UpsertGameEntryDto,
+} from "#lib/api/generated/contracts.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import {
   type BulkEntriesTargetDto,
   type BulkUpdateEntriesDto,
-  type CreateGameSessionDto,
   type GameFilterStatus,
   type GameSortKey,
   type LibrarySagaSort,
   type LoanFilter,
   type SortOrder,
-  type UpdateGameEntryDto,
-  type UpdateGameSessionDto,
-  type UpsertGameEntryDto,
 } from "@loomkeep/shared/contracts";
 import {
   type GameOwnershipStatus,

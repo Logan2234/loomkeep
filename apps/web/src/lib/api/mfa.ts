@@ -12,7 +12,7 @@ import {
 } from "@simplewebauthn/browser";
 import { auth } from "../auth/auth.svelte";
 import { request } from "./core";
-import { typedRequest } from "./generated/typed-request";
+import { openJson, typedRequest } from "./generated/typed-request";
 
 export const getMfaStatus = () => typedRequest("/users/me/mfa");
 
@@ -59,7 +59,7 @@ export async function registerWebauthnCredential(
   });
   return typedRequest("/users/me/mfa/webauthn/register-verify", {
     method: "POST",
-    body: { webauthnChallengeId, response, name },
+    body: { webauthnChallengeId, response: openJson(response), name },
   });
 }
 

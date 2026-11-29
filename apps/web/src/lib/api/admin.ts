@@ -8,11 +8,9 @@ import type {
   AdminUserLibraryKind,
   AdminUserOptionDto,
   AdminUserSort,
-  CreateAdminInvitationRequestDto,
   MailTemplatePreviewDto,
   PagedResult,
   SendAdminBroadcastPushRequestDto,
-  SendAdminTestPushRequestDto,
   SendTestEmailRequestDto,
   TrendPeriod,
   UpdateInstanceSettingsDto,
@@ -28,6 +26,10 @@ import type {
   SecurityEventType,
 } from "@loomkeep/shared/enums";
 import { LONG_REQUEST_TIMEOUT_MS, request } from "./core";
+import type {
+  CreateAdminInvitationDto,
+  SendAdminTestPushDto,
+} from "./generated/contracts";
 import { typedRequest } from "./generated/typed-request";
 import { limitParam, pageParam } from "./query-params";
 
@@ -68,7 +70,7 @@ export const sendAdminTestEmail = (
     body,
   });
 
-export const sendAdminTestPush = (body: SendAdminTestPushRequestDto) =>
+export const sendAdminTestPush = (body: SendAdminTestPushDto) =>
   typedRequest("/admin/push/test", { method: "POST", body });
 
 export function getAdminPushDevices(email: string) {
@@ -172,7 +174,7 @@ export function getAdminInvitations(
   });
 }
 
-export const createAdminInvitation = (body: CreateAdminInvitationRequestDto) =>
+export const createAdminInvitation = (body: CreateAdminInvitationDto) =>
   typedRequest("/admin/invitations", { method: "POST", body });
 
 export const renewAdminInvitation = (id: string) =>

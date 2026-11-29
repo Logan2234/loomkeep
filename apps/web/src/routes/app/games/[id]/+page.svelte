@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { GameEntryDto } from "#lib/api/generated/contracts.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
   import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
@@ -73,7 +74,6 @@
     statusCorrectionLabel,
     cycleAwareStatusCorrections,
   } from "#lib/library/status-corrections.js";
-  import { type GameEntryDto } from "@loomkeep/shared/contracts";
   import { isVagueGameRelease } from "@loomkeep/shared/rules";
   import { slide } from "svelte/transition";
   import GameSagaSection from "./components/GameSagaSection.svelte";

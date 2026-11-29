@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { GameSummaryDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
 
@@ -35,7 +36,6 @@
   import { Domain } from "@loomkeep/shared/enums";
   import {
     type BookSummaryDto,
-    type GameSummaryDto,
     type ImportJobDto,
     type ImportMatch,
     type ImportPlan,

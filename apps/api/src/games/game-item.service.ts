@@ -1,4 +1,3 @@
-import type { GameDetailsDto } from "@loomkeep/shared/contracts";
 import type { GameSource } from "@loomkeep/shared/enums";
 import { Domain } from "@loomkeep/shared/enums";
 import { isGameUpcoming } from "@loomkeep/shared/rules";
@@ -25,6 +24,7 @@ import {
   type JobSkipped,
 } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { GameDetails } from "./dto/game-detail-response.dto";
 import { GameSagaService } from "./game-saga.service";
 import type {
   GameCatalogProvider,
@@ -171,7 +171,7 @@ export class GameItemService {
   async getLiveDetails(
     source: GameSource,
     sourceId: string,
-  ): Promise<GameDetailsDto> {
+  ): Promise<GameDetails> {
     const details = await this.providerFor().getDetails(sourceId);
     return {
       ...details.summary,

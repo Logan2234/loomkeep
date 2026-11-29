@@ -1,10 +1,10 @@
-import { m } from "#lib/paraglide/messages.js";
-import { apiUrl, server } from "#lib/test/msw.js";
-import { renderWithQuery } from "#lib/test/render.js";
 import type {
   GameSagaMemberDto,
   LibraryGameSagasDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
+import { m } from "#lib/paraglide/messages.js";
+import { apiUrl, server } from "#lib/test/msw.js";
+import { renderWithQuery } from "#lib/test/render.js";
 import type { GameStatus } from "@loomkeep/shared/enums";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";

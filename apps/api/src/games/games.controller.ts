@@ -1,20 +1,10 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
   BulkEntriesResultDto,
-  GameSagaResponseDto as GameSagaResponse,
-  LibraryGameSagasDto,
   PagedResult,
   PileSummaryDto,
 } from "@loomkeep/shared/contracts";
-import {
-  GameDetailDto,
-  GameEntryDto,
-  GameSearchResponseDto,
-  GameSessionMutationDto,
-  GameSessionSummaryDto,
-  LIBRARY_SAGA_SORTS,
-  StoredGameDetailDto,
-} from "@loomkeep/shared/contracts";
+import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
 import { Domain, GameSource } from "@loomkeep/shared/enums";
 import {
   Body,
@@ -54,10 +44,10 @@ import {
 } from "./dto/game-detail-response.dto";
 import { GameEntryResponseDto } from "./dto/game-entry-response.dto";
 import {
-  GameSagaResponseDto,
+  GameSagaLookupResponseDto,
   LibraryGameSagasResponseDto,
 } from "./dto/game-saga-response.dto";
-import { GameSearchResultResponseDto } from "./dto/game-search-response.dto";
+import { GameSearchResponseDto } from "./dto/game-search-response.dto";
 import {
   GameSessionMutationResponseDto,
   GameSessionSummaryResponseDto,
@@ -86,7 +76,7 @@ export class GamesController {
    * unless the account opted in and is confirmed 18+.
    */
   @Get("search")
-  @ApiOkResponse({ type: GameSearchResultResponseDto })
+  @ApiOkResponse({ type: GameSearchResponseDto })
   async search(
     @CurrentUser() user: JwtPayload,
     @Query("q") q?: string,
@@ -113,7 +103,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Query("page") page?: string,
-  ): Promise<GameSessionSummaryDto> {
+  ): Promise<GameSessionSummaryResponseDto> {
     return this.gameSessionService.list(
       user.sub,
       entryId,
@@ -127,7 +117,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: CreateGameSessionDto,
-  ): Promise<GameSessionMutationDto> {
+  ): Promise<GameSessionMutationResponseDto> {
     return this.gameSessionService.create(user.sub, entryId, dto);
   }
 
@@ -137,7 +127,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") sessionId: string,
     @Body() dto: UpdateGameSessionDto,
-  ): Promise<GameSessionMutationDto> {
+  ): Promise<GameSessionMutationResponseDto> {
     return this.gameSessionService.update(user.sub, sessionId, dto);
   }
 
@@ -164,7 +154,7 @@ export class GamesController {
     @Query("lang") lang?: string,
     @Query("platform") platform?: string | string[],
     @Query("loan") loan?: string,
-  ): Promise<PagedResult<GameEntryDto>> {
+  ): Promise<PagedResult<GameEntryResponseDto>> {
     return this.gameLibraryService.listEntries(user.sub, {
       platforms: toQueryArray(platform),
       ...parseListEntriesQuery({
@@ -189,7 +179,7 @@ export class GamesController {
     @Query("q") q?: string,
     @Query("sort") sort?: string,
     @Query("order") order?: string,
-  ): Promise<LibraryGameSagasDto> {
+  ): Promise<LibraryGameSagasResponseDto> {
     return this.gameSagaService.listSagas(user.sub, {
       q,
       sort: LIBRARY_SAGA_SORTS.find((s) => s === sort),
@@ -227,7 +217,7 @@ export class GamesController {
   upsertEntry(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertGameEntryDto,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     return this.gameLibraryService.upsertEntry(user.sub, dto);
   }
 
@@ -236,7 +226,7 @@ export class GamesController {
   getEntry(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     return this.gameLibraryService.getEntry(user.sub, entryId);
   }
 
@@ -246,7 +236,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: UpdateGameEntryDto,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     return this.gameLibraryService.updateEntry(user.sub, entryId, dto);
   }
 
@@ -282,12 +272,12 @@ export class GamesController {
 
   /** The series a game is a main game of, each game with the player's status. */
   @Get(":source/:sourceId/saga")
-  @ApiOkResponse({ type: GameSagaResponseDto })
+  @ApiOkResponse({ type: GameSagaLookupResponseDto })
   async getGameSaga(
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<GameSagaResponse> {
+  ): Promise<GameSagaLookupResponseDto> {
     parseGameSource(sourceParam);
     return { saga: await this.gameSagaService.getSaga(user.sub, sourceId) };
   }
@@ -299,7 +289,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<StoredGameDetailDto> {
+  ): Promise<StoredGameDetailResponseDto> {
     return {
       detail: await this.gameLibraryService.getStoredGameDetail(
         user.sub,
@@ -316,7 +306,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<GameDetailDto> {
+  ): Promise<GameDetailResponseDto> {
     return this.gameLibraryService.getGameDetail(
       user.sub,
       parseGameSource(sourceParam),

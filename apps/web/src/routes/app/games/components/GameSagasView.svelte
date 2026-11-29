@@ -1,10 +1,10 @@
 <script lang="ts">
+  import type { GameSagaMemberDto } from "#lib/api/generated/contracts.js";
   import { listGameSagas, upsertGameEntry } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import SagasView, { type SagaListFilters } from "#lib/sagas/SagasView.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { gameSagaMember, librarySagasView } from "#lib/sagas/saga.js";
-  import type { GameSagaMemberDto } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
 
   let { modeSwitch }: { modeSwitch: Snippet } = $props();

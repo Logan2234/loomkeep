@@ -73,6 +73,7 @@ export class UserResponseDto implements UserDto {
    * Per-alert channel choices that differ from the defaults.
    * @example { "COMMENT_REPLY": { "push": true } }
    */
+  @ApiProperty({ type: "object", additionalProperties: true })
   alertPrefs!: AlertPrefs;
 
   /**

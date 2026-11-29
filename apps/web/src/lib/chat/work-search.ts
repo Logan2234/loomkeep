@@ -1,12 +1,12 @@
 import { getBookDetail } from "#lib/api/books.js";
 import { getMediaDetail } from "#lib/api/catalog.js";
 import { getGameDetail } from "#lib/api/games.js";
+import type { GameSummaryDto } from "#lib/api/generated/contracts.js";
 import { resolveLink } from "#lib/api/links.js";
 import { getMusicDetail } from "#lib/api/music.js";
 import { searchWorks } from "#lib/api/search.js";
 import {
   type BookSummaryDto,
-  type GameSummaryDto,
   type MediaSummaryDto,
   type MessageWorkDto,
   type MusicSummaryDto,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { GameEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -53,7 +54,6 @@
   import { Domain } from "@loomkeep/shared/enums";
   import {
     isSessionPaused,
-    type GameEntryDto,
     type GameSortKey,
     type GameFilterStatus,
     SESSION_FILTER_PAUSED,

@@ -1,11 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  CreatorRefDto,
-  GameLanguageDto,
-  GameTimeToBeatDto,
-  RatingDto,
-} from "@loomkeep/shared/contracts";
-import { CreatorSource, GameSummaryDto } from "@loomkeep/shared/contracts";
+import type { CreatorRefDto, RatingDto } from "@loomkeep/shared/contracts";
+import { CreatorSource } from "@loomkeep/shared/contracts";
 import { GameSource, ReleaseDatePrecision } from "@loomkeep/shared/enums";
 import { isGameUpcoming } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -17,6 +12,9 @@ import {
   type ProviderHttpClient,
   ProviderHttpService,
 } from "../../quota/provider-http.service";
+import type { GameLanguageResponseDto } from "../dto/game-detail-response.dto";
+import type { GameSummaryResponseDto } from "../dto/game-summary-response.dto";
+import type { GameTimeToBeatResponseDto } from "../dto/game-time-to-beat-response.dto";
 import type {
   GameCatalogProvider,
   ProviderGameDetails,
@@ -219,7 +217,7 @@ export class IgdbProvider implements GameCatalogProvider {
   private static readonly SUMMARY_FIELDS =
     "name, cover.image_id, first_release_date, themes";
 
-  async search(query: string): Promise<GameSummaryDto[]> {
+  async search(query: string): Promise<GameSummaryResponseDto[]> {
     const studio = IgdbProvider.STUDIO_PREFIX.exec(query)?.[1];
 
     if (studio) {
@@ -272,7 +270,7 @@ export class IgdbProvider implements GameCatalogProvider {
     entityPath: string,
     name: string,
     gameWhereField: string,
-  ): Promise<GameSummaryDto[]> {
+  ): Promise<GameSummaryResponseDto[]> {
     const safeName = name.replace(/"/g, "");
     const matches = await this.query<{ id: number }[]>(
       entityPath,
@@ -407,12 +405,12 @@ export class IgdbProvider implements GameCatalogProvider {
   /** Times to beat by IGDB game id; a game under the threshold is absent. */
   private async timesToBeat(
     ids: number[],
-  ): Promise<Map<number, GameTimeToBeatDto>> {
+  ): Promise<Map<number, GameTimeToBeatResponseDto>> {
     const rows = await this.query<IgdbTimeToBeat[]>(
       "/game_time_to_beats",
       `fields game_id, hastily, normally, completely, count; where game_id = (${ids.join(",")}); limit 500;`,
     );
-    const byGame = new Map<number, GameTimeToBeatDto>();
+    const byGame = new Map<number, GameTimeToBeatResponseDto>();
 
     for (const row of rows) {
       const timeToBeat = toTimeToBeat(row);
@@ -424,7 +422,7 @@ export class IgdbProvider implements GameCatalogProvider {
 
   private toDetails(
     game: IgdbGame,
-    timeToBeat: GameTimeToBeatDto | null,
+    timeToBeat: GameTimeToBeatResponseDto | null,
   ): ProviderGameDetails {
     const developerRefs = uniqueCompanies(game.involved_companies, "developer");
     const publisherRefs = uniqueCompanies(game.involved_companies, "publisher");
@@ -479,9 +477,9 @@ export class IgdbProvider implements GameCatalogProvider {
    * one franchise's list). Uncapped — franchise rosters are small enough
    * (tens of entries at most) that showing all of them is cheap.
    */
-  private franchiseGames(game: IgdbGame): GameSummaryDto[] {
+  private franchiseGames(game: IgdbGame): GameSummaryResponseDto[] {
     const seen = new Set<number>([game.id]);
-    const games: GameSummaryDto[] = [];
+    const games: GameSummaryResponseDto[] = [];
 
     for (const franchise of game.franchises ?? []) {
       for (const mate of franchise.games ?? []) {
@@ -494,7 +492,7 @@ export class IgdbProvider implements GameCatalogProvider {
     return games;
   }
 
-  private toSummary(game: IgdbGame): GameSummaryDto {
+  private toSummary(game: IgdbGame): GameSummaryResponseDto {
     return {
       source: GameSource.IGDB,
       sourceId: String(game.id),
@@ -641,7 +639,7 @@ function secondsToMinutes(seconds: number | undefined): number | null {
   return seconds && seconds > 0 ? Math.round(seconds / 60) : null;
 }
 
-function toTimeToBeat(row: IgdbTimeToBeat): GameTimeToBeatDto | null {
+function toTimeToBeat(row: IgdbTimeToBeat): GameTimeToBeatResponseDto | null {
   const submissions = row.count ?? 0;
   if (submissions < MIN_TIME_TO_BEAT_SUBMISSIONS) return null;
 
@@ -848,8 +846,8 @@ function isIgdbId(id: string): boolean {
 }
 
 /** IGDB's language rows folded to one per locale, in IGDB's order. */
-function gameLanguages(rows: IgdbLanguageSupport[]): GameLanguageDto[] {
-  const byLocale = new Map<string, GameLanguageDto>();
+function gameLanguages(rows: IgdbLanguageSupport[]): GameLanguageResponseDto[] {
+  const byLocale = new Map<string, GameLanguageResponseDto>();
 
   for (const row of rows) {
     const locale = row.language?.locale;

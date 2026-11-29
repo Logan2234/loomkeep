@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    GameSagaDto,
+    GameSagaMemberDto,
+  } from "#lib/api/generated/contracts.js";
   import { upsertGameEntry } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -6,10 +10,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { gameSagaMember } from "#lib/sagas/saga.js";
   import type { GameStatus } from "@loomkeep/shared/enums";
-  import type {
-    GameSagaDto,
-    GameSagaMemberDto,
-  } from "@loomkeep/shared/contracts";
 
   let {
     saga,

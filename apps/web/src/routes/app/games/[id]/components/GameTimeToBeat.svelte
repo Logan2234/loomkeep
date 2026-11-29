@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { GameTimeToBeatDto } from "#lib/api/generated/contracts.js";
   import { formatHours } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { GameTimeToBeatDto } from "@loomkeep/shared/contracts";
 
   // Its own card under "Détails". Deliberately never compared
   // with the player's own playtime: someone taking their time is not "at 40 %

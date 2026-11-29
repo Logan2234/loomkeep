@@ -1,8 +1,3 @@
-import type {
-  GameSessionDto,
-  GameSessionMutationDto,
-  GameSessionSummaryDto,
-} from "@loomkeep/shared/contracts";
 import {
   ActivityType,
   Domain,
@@ -31,6 +26,11 @@ import {
   assertSessionOwnership,
 } from "../work/entry-lifecycle.util";
 import { CreateGameSessionDto } from "./dto/create-game-session.dto";
+import type {
+  GameSessionMutationResponseDto,
+  GameSessionResponseDto,
+  GameSessionSummaryResponseDto,
+} from "./dto/game-session-response.dto";
 import { UpdateGameSessionDto } from "./dto/update-game-session.dto";
 import { toPlaythroughDto } from "./game-playthrough.mapper";
 import { assertGameReleased } from "./game-release.util";
@@ -49,7 +49,7 @@ export class GameSessionService {
     userId: string,
     entryId: string,
     page = 1,
-  ): Promise<GameSessionSummaryDto> {
+  ): Promise<GameSessionSummaryResponseDto> {
     const entry = await this.ownedEntry(userId, entryId);
     return this.summary(entry, Math.max(1, page));
   }
@@ -59,7 +59,7 @@ export class GameSessionService {
     entryId: string,
     dto: CreateGameSessionDto,
     source: SessionSource = SessionSource.MANUAL,
-  ): Promise<GameSessionMutationDto> {
+  ): Promise<GameSessionMutationResponseDto> {
     const occurredAt = sessionDate(dto.occurredAt);
     const entry = await this.ownedEntry(userId, entryId);
 
@@ -144,7 +144,7 @@ export class GameSessionService {
     userId: string,
     sessionId: string,
     dto: UpdateGameSessionDto,
-  ): Promise<GameSessionMutationDto> {
+  ): Promise<GameSessionMutationResponseDto> {
     const before = await this.ownedSession(userId, sessionId);
     const occurredAt = dto.occurredAt
       ? sessionDate(dto.occurredAt)
@@ -259,7 +259,7 @@ export class GameSessionService {
   private async summary(
     entry: { id: string; trackedPlaytimeMinutes: number },
     page: number,
-  ): Promise<GameSessionSummaryDto> {
+  ): Promise<GameSessionSummaryResponseDto> {
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - 40);
     const [rows, user, totalSessions, recent] = await Promise.all([
@@ -445,7 +445,7 @@ export class GameSessionService {
 function toDto(
   session: GameSession,
   playthroughNumber: number | null = null,
-): GameSessionDto {
+): GameSessionResponseDto {
   return {
     id: session.id,
     playthroughId: session.playthroughId,
