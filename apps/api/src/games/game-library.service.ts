@@ -17,8 +17,8 @@ import {
   GameOwnershipStatus,
   type GameSource,
   GameStatus,
-  ReviewTargetType,
   TrackingCycleStatus,
+  WorkTargetType,
   XpReason,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -283,7 +283,7 @@ export class GameLibraryService {
         {
           userId,
           domain: Domain.GAMES,
-          targetType: ReviewTargetType.GAME,
+          targetType: WorkTargetType.GAME,
           targetId: gameItemId,
         },
         {
@@ -374,7 +374,7 @@ export class GameLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         gameItem.id,
         dto.rating,
       );
@@ -388,7 +388,7 @@ export class GameLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(userId, ReviewTargetType.GAME, gameItem.id),
+      await this.reviews.getRating(userId, WorkTargetType.GAME, gameItem.id),
     );
   }
 
@@ -398,7 +398,7 @@ export class GameLibraryService {
   ): Promise<PagedResult<GameEntryDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (gameItemIds: string[]) =>
-      this.reviews.getRatings(userId, ReviewTargetType.GAME, gameItemIds);
+      this.reviews.getRatings(userId, WorkTargetType.GAME, gameItemIds);
 
     return listEntryPage(filters, {
       sortKeys: GAME_SORT_KEYS,
@@ -629,7 +629,7 @@ export class GameLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         entry.gameItemId,
       ),
     );
@@ -712,7 +712,7 @@ export class GameLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         entry.gameItemId,
         dto.rating,
       );
@@ -724,7 +724,7 @@ export class GameLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         entry.gameItemId,
       ),
     );
@@ -756,7 +756,7 @@ export class GameLibraryService {
       ...polymorphicTargetCleanup(
         this.prisma,
         userId,
-        [ReviewTargetType.GAME],
+        [WorkTargetType.GAME],
         [entry.gameItemId],
       ),
       this.prisma.gameEntry.delete({ where: { id: entryId } }),
@@ -900,7 +900,7 @@ export class GameLibraryService {
 
     return toEntryDto(
       entryRow,
-      await this.reviews.getRating(userId, ReviewTargetType.GAME, gameItemId),
+      await this.reviews.getRating(userId, WorkTargetType.GAME, gameItemId),
     );
   }
 

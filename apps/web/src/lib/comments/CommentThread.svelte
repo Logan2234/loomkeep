@@ -30,7 +30,7 @@
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import {
     type Emote,
-    type CommentTargetType,
+    type WorkTargetType,
     type ReportCategory,
     type ReportMotif,
   } from "@loomkeep/shared/enums";
@@ -68,7 +68,7 @@
     onmarkunread,
     share = null,
   }: {
-    targetType: CommentTargetType;
+    targetType: WorkTargetType;
     targetId: string;
     /** Reading is public; writing, replying and reacting require tracking. */
     canParticipate?: boolean;

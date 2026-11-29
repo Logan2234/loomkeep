@@ -4,10 +4,7 @@ import {
   type CommentDto,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
-import {
-  CommentTargetType,
-  type CommentTargetType as CommentTargetTypeT,
-} from "@loomkeep/shared/enums";
+import { WorkTargetType } from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -40,8 +37,8 @@ import { CreateCommentBody } from "./dto/create-comment.dto";
 import { ReactCommentBody } from "./dto/react-comment.dto";
 import { UpdateCommentBody } from "./dto/update-comment.dto";
 
-export function parseTarget(type: string): CommentTargetTypeT {
-  return parseEnumParam(type, Object.values(CommentTargetType), "target type", {
+export function parseTarget(type: string): WorkTargetType {
+  return parseEnumParam(type, Object.values(WorkTargetType), "target type", {
     caseSensitive: true,
     errorCode: ErrorCode.CommentUnknownTargetType,
     includeDetails: false,

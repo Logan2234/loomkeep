@@ -17,8 +17,8 @@ import {
   type BookSource,
   BookStatus,
   Domain,
-  ReviewTargetType,
   TrackingCycleStatus,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -265,7 +265,7 @@ export class BookLibraryService {
         {
           userId,
           domain: Domain.BOOKS,
-          targetType: ReviewTargetType.BOOK,
+          targetType: WorkTargetType.BOOK,
           targetId: bookItemId,
         },
         {
@@ -360,7 +360,7 @@ export class BookLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         bookItem.id,
         dto.rating,
       );
@@ -374,7 +374,7 @@ export class BookLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(userId, ReviewTargetType.BOOK, bookItem.id),
+      await this.reviews.getRating(userId, WorkTargetType.BOOK, bookItem.id),
     );
   }
 
@@ -384,7 +384,7 @@ export class BookLibraryService {
   ): Promise<PagedResult<BookEntryDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (bookItemIds: string[]) =>
-      this.reviews.getRatings(userId, ReviewTargetType.BOOK, bookItemIds);
+      this.reviews.getRatings(userId, WorkTargetType.BOOK, bookItemIds);
 
     return listEntryPage(filters, {
       sortKeys: BOOK_SORT_KEYS,
@@ -572,7 +572,7 @@ export class BookLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         entry.bookItemId,
       ),
     );
@@ -641,7 +641,7 @@ export class BookLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         entry.bookItemId,
         dto.rating,
       );
@@ -653,7 +653,7 @@ export class BookLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         entry.bookItemId,
       ),
     );
@@ -685,7 +685,7 @@ export class BookLibraryService {
       ...polymorphicTargetCleanup(
         this.prisma,
         userId,
-        [ReviewTargetType.BOOK],
+        [WorkTargetType.BOOK],
         [entry.bookItemId],
       ),
       this.prisma.bookEntry.delete({ where: { id: entryId } }),
@@ -815,7 +815,7 @@ export class BookLibraryService {
 
     return toEntryDto(
       entryRow,
-      await this.reviews.getRating(userId, ReviewTargetType.BOOK, bookItemId),
+      await this.reviews.getRating(userId, WorkTargetType.BOOK, bookItemId),
     );
   }
 

@@ -6,8 +6,8 @@ import type {
   ListKind,
   ListVisibility,
   MediaType,
-  ReviewTargetType,
   ReviewVisibility,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 
 // The public API's own shapes (`/api/v1`). They are a contract with scripts
@@ -72,7 +72,7 @@ export interface ApiV1LibraryEntryDto {
 
 /** A list item, or a review's target: any work, season or episode. */
 export interface ApiV1TargetDto {
-  type: ReviewTargetType;
+  type: WorkTargetType;
   id: string;
   title: string | null;
   imageUrl: string | null;

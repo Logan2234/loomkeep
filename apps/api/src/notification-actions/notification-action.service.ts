@@ -5,10 +5,10 @@ import {
 } from "@loomkeep/shared/contracts";
 import {
   type CatalogSource,
-  type CommentTargetType,
   GameSource,
   GameStatus,
   type MediaType,
+  type WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ChatService } from "../chat/chat.service";
@@ -95,7 +95,7 @@ export class NotificationActionService {
         return;
       case NotificationAction.COMMENT_REPLY:
         await this.comments.create(userId, {
-          targetType: target.targetType as CommentTargetType,
+          targetType: target.targetType as WorkTargetType,
           targetId: target.targetId!,
           parentId: target.parentId,
           text: requireText(text, COMMENT_TEXT_MAX_LENGTH),

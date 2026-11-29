@@ -1,4 +1,4 @@
-import type { ListKind, ListVisibility, ReviewTargetType } from "../enums";
+import type { ListKind, ListVisibility, WorkTargetType } from "../enums";
 import type { ReviewTargetSummaryDto } from "./review";
 import type { UserSummaryDto } from "./social";
 
@@ -12,7 +12,7 @@ export const LIST_LIMITS = {
 
 /** Work-level target types a list item may reference — no SEASON/EPISODE. */
 export type ListItemTargetType = Extract<
-  ReviewTargetType,
+  WorkTargetType,
   "MEDIA" | "GAME" | "BOOK" | "MUSIC"
 >;
 

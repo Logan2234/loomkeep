@@ -1,6 +1,6 @@
 import {
   type MusicOwnershipStatus,
-  ReviewTargetType,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { toCsv } from "../common/csv.util";
@@ -21,7 +21,7 @@ import type { DataExportMusicEntry } from "./music-export.types";
 @Injectable()
 export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
   readonly domain = "MUSIC";
-  readonly reviewTargetType = ReviewTargetType.MUSIC;
+  readonly reviewTargetType = WorkTargetType.MUSIC;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -85,7 +85,7 @@ export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
     });
     const ratings = await this.reviews.getRatings(
       userId,
-      ReviewTargetType.MUSIC,
+      WorkTargetType.MUSIC,
       entries.map((e) => e.musicItemId),
     );
 
@@ -123,7 +123,7 @@ export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
     });
     const ratings = await this.reviews.getRatings(
       userId,
-      ReviewTargetType.MUSIC,
+      WorkTargetType.MUSIC,
       entries.map((e) => e.musicItemId),
     );
 

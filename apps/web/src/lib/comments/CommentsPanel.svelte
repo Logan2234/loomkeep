@@ -8,7 +8,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { joinRealtimeRoom, onRealtimeEvent } from "#lib/realtime/socket.js";
   import { revealSpoilersOnOpen } from "#lib/work/spoiler-default.js";
-  import { type CommentTargetType } from "@loomkeep/shared/enums";
+  import { type WorkTargetType } from "@loomkeep/shared/enums";
   import {
     type CommentPresenceEvent,
     RealtimeCommand,
@@ -31,7 +31,7 @@
     onMovedToMessages,
     revealSpoilersByDefault = false,
   }: {
-    targetType: CommentTargetType;
+    targetType: WorkTargetType;
     targetId: string;
     title: string;
     canParticipate?: boolean;

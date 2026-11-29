@@ -14,8 +14,8 @@ import {
   NotificationType,
   ProfileAccess,
   XpReason,
-  type CommentTargetType,
   type Emote,
+  type WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -140,7 +140,7 @@ export class CommentService {
    */
   async list(
     viewerId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
   ): Promise<PagedResult<CommentDto>> {
@@ -210,7 +210,7 @@ export class CommentService {
    */
   async search(
     viewerId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     query: string,
   ): Promise<CommentDto[]> {
@@ -312,10 +312,7 @@ export class CommentService {
   }
 
   /** Total comment count (top-level + replies, deleted excluded) for a target. */
-  async count(
-    targetType: CommentTargetType,
-    targetId: string,
-  ): Promise<number> {
+  async count(targetType: WorkTargetType, targetId: string): Promise<number> {
     return this.prisma.comment.count({
       where: { targetType, targetId, deletedAt: null },
     });
@@ -328,7 +325,7 @@ export class CommentService {
    */
   async participants(
     viewerId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     query?: string,
   ) {
@@ -405,7 +402,7 @@ export class CommentService {
     let parent: {
       id: string;
       authorId: string | null;
-      targetType: CommentTargetType;
+      targetType: WorkTargetType;
       targetId: string;
     } | null = null;
 
@@ -551,7 +548,7 @@ export class CommentService {
       existing.targetType === "MUSIC" ? false : !!body.spoilerTag;
     const mentions = await this.resolveMentions(
       authorId,
-      existing.targetType as CommentTargetType,
+      existing.targetType as WorkTargetType,
       existing.targetId,
       body.text,
       body.mentions,
@@ -687,7 +684,7 @@ export class CommentService {
 
     await this.ensureParticipationAllowed(
       userId,
-      comment.targetType as CommentTargetType,
+      comment.targetType as WorkTargetType,
       comment.targetId,
     );
 
@@ -745,7 +742,7 @@ export class CommentService {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.CommentNotFound);
     await this.ensureParticipationAllowed(
       userId,
-      comment.targetType as CommentTargetType,
+      comment.targetType as WorkTargetType,
       comment.targetId,
     );
 
@@ -776,7 +773,7 @@ export class CommentService {
   /** A discussion is readable to everyone, but only a tracker can join it. */
   private async ensureParticipationAllowed(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
     let entry: unknown = null;
@@ -924,11 +921,11 @@ export class CommentService {
   ): Promise<CommentDto> {
     const masked = row.deletedAt
       ? false
-      : this.isMasked(row.targetType as CommentTargetType, row.spoilerTag);
+      : this.isMasked(row.targetType as WorkTargetType, row.spoilerTag);
 
     return {
       id: row.id,
-      targetType: row.targetType as CommentTargetType,
+      targetType: row.targetType as WorkTargetType,
       targetId: row.targetId,
       parentId: row.parentId,
       text: row.deletedAt ? null : row.text,
@@ -978,10 +975,7 @@ export class CommentService {
    * trusted to have tagged it correctly). MUSIC is never masked (no
    * narrative to spoil), even if a row somehow carries the tag.
    */
-  private isMasked(
-    targetType: CommentTargetType,
-    spoilerTag: boolean,
-  ): boolean {
+  private isMasked(targetType: WorkTargetType, spoilerTag: boolean): boolean {
     return targetType !== "MUSIC" && spoilerTag;
   }
 
@@ -992,7 +986,7 @@ export class CommentService {
    */
   private async followThread(
     authorId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
     if (!isChatEnabled(this.config)) return;
@@ -1064,7 +1058,7 @@ export class CommentService {
    */
   private async resolveMentions(
     authorId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     text: string,
     requestedMentions?: CommentMentionInputDto[],

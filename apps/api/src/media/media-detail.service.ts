@@ -2,7 +2,7 @@ import { type MediaDetailDto } from "@loomkeep/shared/contracts";
 import {
   type CatalogSource,
   MediaType,
-  ReviewTargetType,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared/rules";
 
@@ -187,12 +187,12 @@ export class MediaDetailService {
     const [seasonRatings, episodeRatings, episodeComments] = await Promise.all([
       this.reviews.communityRatings(
         userId,
-        ReviewTargetType.SEASON,
+        WorkTargetType.SEASON,
         seasons.map((s) => s.id),
       ),
       this.reviews.communityRatings(
         userId,
-        ReviewTargetType.EPISODE,
+        WorkTargetType.EPISODE,
         seasons.flatMap((s) => s.episodes.map((e) => e.id)),
       ),
       this.prisma.comment.groupBy({
@@ -224,11 +224,7 @@ export class MediaDetailService {
             entryRow.rewatchStartedAt,
           ),
           await this.progress.lastWatchedAt(userId, media.id),
-          await this.reviews.getRating(
-            userId,
-            ReviewTargetType.MEDIA,
-            media.id,
-          ),
+          await this.reviews.getRating(userId, WorkTargetType.MEDIA, media.id),
         )
       : null;
 

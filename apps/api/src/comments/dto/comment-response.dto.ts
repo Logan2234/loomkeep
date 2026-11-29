@@ -1,12 +1,12 @@
 import type { CommentDto } from "@loomkeep/shared/contracts";
-import type { CommentTargetType, Emote } from "@loomkeep/shared/enums";
+import type { Emote, WorkTargetType } from "@loomkeep/shared/enums";
 import { UserSummaryResponseDto } from "../../common/dto/user-summary-response.dto";
 import { CommentMentionResponseDto } from "./comment-mention-response.dto";
 import { CommentReactionSummaryResponseDto } from "./comment-reaction-summary-response.dto";
 
 export class CommentResponseDto implements CommentDto {
   id!: string;
-  targetType!: CommentTargetType;
+  targetType!: WorkTargetType;
   targetId!: string;
   parentId!: string | null;
   text!: string | null;

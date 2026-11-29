@@ -1,5 +1,5 @@
 import type { StatsStatusBucket } from "@loomkeep/shared/contracts";
-import type { Domain, ReviewTargetType } from "@loomkeep/shared/enums";
+import type { Domain, WorkTargetType } from "@loomkeep/shared/enums";
 
 /** The domains with their own tables; PODCASTS and BOARDGAMES have none yet. */
 export type TrackedDomain = Extract<
@@ -29,7 +29,7 @@ export interface LibraryRow {
 export interface DomainAdapter<D extends TrackedDomain = TrackedDomain> {
   readonly domain: D;
   /** How reviews, comments and reports name this domain's works. */
-  readonly reviewTargetType: ReviewTargetType;
+  readonly reviewTargetType: WorkTargetType;
 
   /** Entries the user tracks, hidden domain or not. */
   countEntries(userId: string): Promise<number>;

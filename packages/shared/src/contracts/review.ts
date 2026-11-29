@@ -1,7 +1,7 @@
 import type {
-  ReviewTargetType,
   ReviewVisibility,
   ReviewVoteValue,
+  WorkTargetType,
 } from "../enums";
 import type { UserSummaryDto } from "./social";
 import type { StatsDomain } from "./stats";
@@ -9,7 +9,7 @@ import type { StatsDomain } from "./stats";
 /** A review: a mandatory /10 rating + optional text on a target. */
 export interface ReviewDto {
   id: string;
-  targetType: ReviewTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   rating: number;
   text: string | null;
@@ -80,7 +80,7 @@ export interface ReviewUnvoteResultDto {
   score: number;
 }
 
-export const REVIEW_TARGET_DOMAIN: Record<ReviewTargetType, StatsDomain> = {
+export const REVIEW_TARGET_DOMAIN: Record<WorkTargetType, StatsDomain> = {
   MEDIA: "MEDIA",
   SEASON: "MEDIA",
   EPISODE: "MEDIA",

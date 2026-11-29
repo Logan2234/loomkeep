@@ -25,10 +25,10 @@ import type {
   WorkThreadDto,
 } from "@loomkeep/shared/contracts";
 import type {
-  CommentTargetType,
   Emote,
   ListKind,
   ListVisibility,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { CommentReactionSummaryResponseDto } from "../../comments/dto/comment-reaction-summary-response.dto";
 import { UserSummaryResponseDto } from "../../common/dto/user-summary-response.dto";
@@ -204,7 +204,7 @@ class WorkThreadLastCommentResponseDto {
 }
 
 export class WorkThreadResponseDto implements WorkThreadDto {
-  targetType!: CommentTargetType;
+  targetType!: WorkTargetType;
   targetId!: string;
   title!: string;
   kind!: MessageWorkKind | null;

@@ -15,7 +15,7 @@ import {
   type MusicOwnershipStatus,
   type MusicSource,
   MusicStatus,
-  ReviewTargetType,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 
 import { Injectable } from "@nestjs/common";
@@ -174,7 +174,7 @@ export class MusicLibraryService {
         {
           userId,
           domain: Domain.MUSIC,
-          targetType: ReviewTargetType.MUSIC,
+          targetType: WorkTargetType.MUSIC,
           targetId: entry.musicItemId,
         },
         {
@@ -244,7 +244,7 @@ export class MusicLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         musicItem.id,
         dto.rating,
       );
@@ -258,11 +258,7 @@ export class MusicLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
-        userId,
-        ReviewTargetType.MUSIC,
-        musicItem.id,
-      ),
+      await this.reviews.getRating(userId, WorkTargetType.MUSIC, musicItem.id),
     );
   }
 
@@ -272,7 +268,7 @@ export class MusicLibraryService {
   ): Promise<PagedResult<MusicEntryDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (musicItemIds: string[]) =>
-      this.reviews.getRatings(userId, ReviewTargetType.MUSIC, musicItemIds);
+      this.reviews.getRatings(userId, WorkTargetType.MUSIC, musicItemIds);
 
     return listEntryPage(filters, {
       sortKeys: MUSIC_SORT_KEYS,
@@ -437,7 +433,7 @@ export class MusicLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         entry.musicItemId,
       ),
     );
@@ -476,7 +472,7 @@ export class MusicLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         entry.musicItemId,
         dto.rating,
       );
@@ -488,7 +484,7 @@ export class MusicLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         entry.musicItemId,
       ),
     );
@@ -516,7 +512,7 @@ export class MusicLibraryService {
       ...polymorphicTargetCleanup(
         this.prisma,
         userId,
-        [ReviewTargetType.MUSIC],
+        [WorkTargetType.MUSIC],
         [entry.musicItemId],
       ),
       this.prisma.musicEntry.delete({ where: { id: entryId } }),
@@ -615,7 +611,7 @@ export class MusicLibraryService {
 
     return toEntryDto(
       entryRow,
-      await this.reviews.getRating(userId, ReviewTargetType.MUSIC, musicItemId),
+      await this.reviews.getRating(userId, WorkTargetType.MUSIC, musicItemId),
     );
   }
 

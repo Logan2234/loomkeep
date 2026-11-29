@@ -9,7 +9,7 @@ import type {
   MusicItemDto,
   ReviewTargetSummaryDto,
 } from "@loomkeep/shared/contracts";
-import type { ReviewTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 import {
   bucketizeBookStatus,
   bucketizeEntryStatus,
@@ -112,7 +112,7 @@ export function albumWork(
 
 /** A list item's or a review's target, from the summary the web app gets. */
 export function toTarget(
-  type: ReviewTargetType,
+  type: WorkTargetType,
   id: string,
   summary: ReviewTargetSummaryDto | null,
   webOrigin: string,

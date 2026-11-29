@@ -1,6 +1,6 @@
 import {
   type GameOwnershipStatus,
-  ReviewTargetType,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { toCsv } from "../common/csv.util";
@@ -21,7 +21,7 @@ import type { DataExportGameEntry } from "./game-export.types";
 @Injectable()
 export class GamesDomainAdapter implements DomainAdapter<"GAMES"> {
   readonly domain = "GAMES";
-  readonly reviewTargetType = ReviewTargetType.GAME;
+  readonly reviewTargetType = WorkTargetType.GAME;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -90,7 +90,7 @@ export class GamesDomainAdapter implements DomainAdapter<"GAMES"> {
     });
     const ratings = await this.reviews.getRatings(
       userId,
-      ReviewTargetType.GAME,
+      WorkTargetType.GAME,
       entries.map((e) => e.gameItemId),
     );
 
@@ -150,7 +150,7 @@ export class GamesDomainAdapter implements DomainAdapter<"GAMES"> {
     });
     const ratings = await this.reviews.getRatings(
       userId,
-      ReviewTargetType.GAME,
+      WorkTargetType.GAME,
       entries.map((e) => e.gameItemId),
     );
 

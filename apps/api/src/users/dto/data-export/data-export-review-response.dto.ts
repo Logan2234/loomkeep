@@ -1,7 +1,4 @@
-import type {
-  ReviewTargetType,
-  ReviewVisibility,
-} from "@loomkeep/shared/enums";
+import type { ReviewVisibility, WorkTargetType } from "@loomkeep/shared/enums";
 import type { DataExportReview } from "../../../account/data-export.types";
 
 class DataExportReviewRevisionResponseDto {
@@ -29,7 +26,7 @@ export class DataExportReviewResponseDto implements DataExportReview {
    * What is reviewed: a work, a SEASON or an EPISODE.
    * @example "MEDIA"
    */
-  targetType!: ReviewTargetType;
+  targetType!: WorkTargetType;
 
   /**
    * Its Loomkeep id.

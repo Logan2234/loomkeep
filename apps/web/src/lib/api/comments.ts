@@ -6,24 +6,21 @@ import type {
   UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import type {
-  CommentTargetType,
   Emote,
   ReportCategory,
   ReportMotif,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { request } from "./core";
 import { typedRequest } from "./generated/typed-request";
 
-export const getCommentCount = (
-  targetType: CommentTargetType,
-  targetId: string,
-) =>
+export const getCommentCount = (targetType: WorkTargetType, targetId: string) =>
   typedRequest("/comments/{type}/{id}/count", {
     params: { type: targetType, id: targetId },
   });
 
 export const getComments = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   page = 1,
 ) =>
@@ -41,7 +38,7 @@ export const getCommentReplies = (id: string, page = 1) =>
   );
 
 export const getCommentParticipants = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   query = "",
 ) =>
@@ -85,7 +82,7 @@ export const reportComment = (
 
 /** A discussion's comments and replies containing `query`, newest first. */
 export const searchComments = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   query: string,
 ) =>

@@ -32,7 +32,7 @@
   import { listenTabSwipe } from "#lib/ui/tab-swipe.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { useQueryClient } from "@tanstack/svelte-query";
-  import type { MediaType, ReviewTargetType } from "@loomkeep/shared/enums";
+  import type { MediaType, WorkTargetType } from "@loomkeep/shared/enums";
   import type {
     EpisodeWatchBatchAction,
     EpisodeWatchRestoreDto,
@@ -434,7 +434,7 @@
 
   // A season's or episode's own review opens in a modal, never inline.
   let reviewTarget = $state<{
-    type: ReviewTargetType;
+    type: WorkTargetType;
     id: string;
     label: string;
   } | null>(null);

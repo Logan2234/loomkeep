@@ -14,9 +14,9 @@ import {
 import {
   ActivityType,
   NotificationType,
-  ReviewTargetType,
   type ReviewVisibility,
   ReviewVoteValue,
+  WorkTargetType,
   XpReason,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -124,7 +124,7 @@ export class ReviewService {
   ): ReviewDto {
     return {
       id: row.id,
-      targetType: row.targetType as ReviewTargetType,
+      targetType: row.targetType as WorkTargetType,
       targetId: row.targetId,
       rating: row.rating,
       text: row.text,
@@ -315,7 +315,7 @@ export class ReviewService {
   /** The current user's own review for a target, or null. Always available. */
   async getMine(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<ReviewDto | null> {
     const row = await this.prisma.review.findUnique({
@@ -337,21 +337,21 @@ export class ReviewService {
   // A switch rather than a lookup keyed by the type: targetType comes from
   // the request, and an unexpected one must answer 0, not call something.
   private countTarget(
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     where: { where: { id: string } },
   ): Promise<number> {
     switch (targetType) {
-      case ReviewTargetType.MEDIA:
+      case WorkTargetType.MEDIA:
         return this.prisma.mediaItem.count(where);
-      case ReviewTargetType.SEASON:
+      case WorkTargetType.SEASON:
         return this.prisma.season.count(where);
-      case ReviewTargetType.EPISODE:
+      case WorkTargetType.EPISODE:
         return this.prisma.episode.count(where);
-      case ReviewTargetType.GAME:
+      case WorkTargetType.GAME:
         return this.prisma.gameItem.count(where);
-      case ReviewTargetType.BOOK:
+      case WorkTargetType.BOOK:
         return this.prisma.bookItem.count(where);
-      case ReviewTargetType.MUSIC:
+      case WorkTargetType.MUSIC:
         return this.prisma.musicItem.count(where);
       default:
         return Promise.resolve(0);
@@ -359,7 +359,7 @@ export class ReviewService {
   }
 
   private async assertTargetExists(
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
     const where = { where: { id: targetId } };
@@ -379,14 +379,14 @@ export class ReviewService {
    */
   async upsert(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     dto: UpsertReviewDto,
   ): Promise<ReviewDto> {
     await this.assertTargetExists(targetType, targetId);
-    if (targetType === ReviewTargetType.MEDIA)
+    if (targetType === WorkTargetType.MEDIA)
       await assertMediaReleased(this.prisma, targetId);
-    if (targetType === ReviewTargetType.GAME)
+    if (targetType === WorkTargetType.GAME)
       await assertGameReleased(this.prisma, targetId);
     const user = preferencesOf(
       await this.prisma.userPreferences.findUnique({
@@ -502,7 +502,7 @@ export class ReviewService {
 
   async remove(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
     // Looked up before the delete so revokeBySource still has the id to
@@ -555,7 +555,7 @@ export class ReviewService {
 
   async revisions(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<ReviewRevisionDto[]> {
     const review = await this.prisma.review.findUnique({
@@ -654,8 +654,8 @@ export class ReviewService {
       }
     };
 
-    const seasonIds = idsByType.get(ReviewTargetType.SEASON);
-    const episodeIds = idsByType.get(ReviewTargetType.EPISODE);
+    const seasonIds = idsByType.get(WorkTargetType.SEASON);
+    const episodeIds = idsByType.get(WorkTargetType.EPISODE);
     const [seasons, episodes] = await Promise.all([
       seasonIds?.length
         ? this.prisma.season.findMany({
@@ -676,7 +676,7 @@ export class ReviewService {
     ]);
 
     const mediaIds = [
-      ...(idsByType.get(ReviewTargetType.MEDIA) ?? []),
+      ...(idsByType.get(WorkTargetType.MEDIA) ?? []),
       ...seasons.map((s) => s.mediaItemId),
       ...episodes.map((e) => e.season.mediaItemId),
     ];
@@ -693,7 +693,7 @@ export class ReviewService {
         },
       });
       add(
-        ReviewTargetType.MEDIA,
+        WorkTargetType.MEDIA,
         items.map((i) => ({
           id: i.id,
           title: i.title,
@@ -707,10 +707,10 @@ export class ReviewService {
       );
 
       for (const s of seasons) {
-        const series = map.get(`${ReviewTargetType.MEDIA}:${s.mediaItemId}`);
+        const series = map.get(`${WorkTargetType.MEDIA}:${s.mediaItemId}`);
 
         if (series) {
-          map.set(`${ReviewTargetType.SEASON}:${s.id}`, {
+          map.set(`${WorkTargetType.SEASON}:${s.id}`, {
             ...series,
             seasonNumber: s.number,
           });
@@ -719,11 +719,11 @@ export class ReviewService {
 
       for (const e of episodes) {
         const series = map.get(
-          `${ReviewTargetType.MEDIA}:${e.season.mediaItemId}`,
+          `${WorkTargetType.MEDIA}:${e.season.mediaItemId}`,
         );
 
         if (series) {
-          map.set(`${ReviewTargetType.EPISODE}:${e.id}`, {
+          map.set(`${WorkTargetType.EPISODE}:${e.id}`, {
             ...series,
             seasonNumber: e.season.number,
             episodeNumber: e.number,
@@ -732,7 +732,7 @@ export class ReviewService {
       }
     }
 
-    const gameIds = idsByType.get(ReviewTargetType.GAME);
+    const gameIds = idsByType.get(WorkTargetType.GAME);
 
     if (gameIds?.length) {
       const items = await this.prisma.gameItem.findMany({
@@ -745,7 +745,7 @@ export class ReviewService {
         },
       });
       add(
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         items.map((i) => ({
           id: i.id,
           title: i.title,
@@ -755,7 +755,7 @@ export class ReviewService {
       );
     }
 
-    const bookIds = idsByType.get(ReviewTargetType.BOOK);
+    const bookIds = idsByType.get(WorkTargetType.BOOK);
 
     if (bookIds?.length) {
       const items = await this.prisma.bookItem.findMany({
@@ -768,7 +768,7 @@ export class ReviewService {
         },
       });
       add(
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         items.map((i) => ({
           id: i.id,
           title: i.title,
@@ -778,7 +778,7 @@ export class ReviewService {
       );
     }
 
-    const musicIds = idsByType.get(ReviewTargetType.MUSIC);
+    const musicIds = idsByType.get(WorkTargetType.MUSIC);
 
     if (musicIds?.length) {
       const items = await this.prisma.musicItem.findMany({
@@ -791,7 +791,7 @@ export class ReviewService {
         },
       });
       add(
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         items.map((i) => ({
           id: i.id,
           title: i.title,
@@ -865,7 +865,7 @@ export class ReviewService {
 
   async listForTarget(
     viewerId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<ReviewDto[]> {
     const rows = await this.prisma.review.findMany({
@@ -950,7 +950,7 @@ export class ReviewService {
    */
   async communityRatings(
     viewerId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetIds: string[],
   ): Promise<Map<string, CommunityRatingDto>> {
     const result = new Map<string, CommunityRatingDto>();
@@ -1026,7 +1026,7 @@ export class ReviewService {
 
   async getRatings(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetIds: string[],
   ): Promise<Map<string, number>> {
     if (targetIds.length === 0) return new Map();
@@ -1039,7 +1039,7 @@ export class ReviewService {
 
   async getRating(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<number | null> {
     const row = await this.prisma.review.findUnique({
@@ -1056,14 +1056,14 @@ export class ReviewService {
    */
   async setRating(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     rawRating: number | null,
   ): Promise<void> {
     const rating = rawRating === null ? null : toRatingStep(rawRating);
-    if (rating !== null && targetType === ReviewTargetType.MEDIA)
+    if (rating !== null && targetType === WorkTargetType.MEDIA)
       await assertMediaReleased(this.prisma, targetId);
-    if (rating !== null && targetType === ReviewTargetType.GAME)
+    if (rating !== null && targetType === WorkTargetType.GAME)
       await assertGameReleased(this.prisma, targetId);
 
     if (rating === null) {
@@ -1161,7 +1161,7 @@ export class ReviewService {
   private async emitReviewed(
     userId: string,
     reviewId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     rating: number,
   ): Promise<void> {
@@ -1187,7 +1187,7 @@ export class ReviewService {
 
   /** The catalogue work a review's activity event points at. */
   private async reviewedWork(
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<{
     targetType: string;
@@ -1195,21 +1195,21 @@ export class ReviewService {
     level: "WORK" | "SEASON" | "EPISODE";
     data: Record<string, number>;
   } | null> {
-    if (targetType === ReviewTargetType.SEASON) {
+    if (targetType === WorkTargetType.SEASON) {
       const season = await this.prisma.season.findUnique({
         where: { id: targetId },
         select: { number: true, mediaItemId: true },
       });
       if (!season) return null;
       return {
-        targetType: ReviewTargetType.MEDIA,
+        targetType: WorkTargetType.MEDIA,
         targetId: season.mediaItemId,
         level: "SEASON",
         data: { seasonNumber: season.number },
       };
     }
 
-    if (targetType === ReviewTargetType.EPISODE) {
+    if (targetType === WorkTargetType.EPISODE) {
       const episode = await this.prisma.episode.findUnique({
         where: { id: targetId },
         select: {
@@ -1219,7 +1219,7 @@ export class ReviewService {
       });
       if (!episode) return null;
       return {
-        targetType: ReviewTargetType.MEDIA,
+        targetType: WorkTargetType.MEDIA,
         targetId: episode.season.mediaItemId,
         level: "EPISODE",
         data: {
