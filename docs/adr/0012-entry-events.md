@@ -34,12 +34,14 @@ passe par `emitAsync()`, attendu.
 C'est une exception assumée à « on réserve l'événement aux remontées » : ici
 l'événement descend, pour que la règle soit écrite une fois au lieu de quatre.
 
-Les domaines y passent un par un. Les quatre publient ces événements pour le
-cycle de vie de leurs entrées ; le media appelle encore `XpService` et
-`ActivityService` directement pour ses épisodes, ses saisons et ses
-revisionnages de films. Pour les livres et les jeux, les séances (XP du jour, posts de
-progression), la saga terminée et l'objectif de lecture restent des appels
-directs pour l'instant.
+Les quatre domaines publient ces événements pour le cycle de vie de leurs
+entrées. Le media publie en plus les siens (`media/media.events.ts` : épisodes
+vus ou retirés, saison et série terminées, revisionnage d'un film), dont
+gamification tient les règles d'XP (`gamification/media-xp.listener.ts`).
+
+Restent des appels directs : les séances de lecture et de jeu (XP du jour),
+les sagas terminées, l'objectif de lecture, et les posts d'activité autres que
+les jalons de statut (progression, saison finie, revisionnage).
 
 ## Conséquences
 

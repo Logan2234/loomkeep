@@ -4,12 +4,10 @@ import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import { DEFAULT_PAGE_SIZE } from "../common/pagination.util";
-import type { XpService } from "../gamification/xp.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { ActivityService } from "../social/activity.service";
 import {
   assertEntryOwnership,
-  awardNewEntryXp,
   deleteOwnedReplay,
   emitEntryActivity,
   listEntryPage,
@@ -269,65 +267,25 @@ describe("emitEntryActivity", () => {
   });
 });
 
-describe("awardNewEntryXp", () => {
-  function stubXp() {
-    return { award: vi.fn() } as unknown as XpService;
-  }
-
-  it("adds DOMAIN_STARTED to WORK_ADDED on the domain's very first entry", async () => {
-    const xp = stubXp();
-
-    await awardNewEntryXp(xp, {
-      userId: "user-1",
-      entryId: "entry-1",
-      domain: Domain.BOOKS,
-      countEntries: () => Promise.resolve(1),
-    });
-
-    expect(xp.award).toHaveBeenCalledTimes(2);
-    expect(xp.award).toHaveBeenLastCalledWith(
-      "user-1",
-      "DOMAIN_STARTED",
-      Domain.BOOKS,
-    );
-  });
-
-  it("awards WORK_ADDED alone from the second entry on", async () => {
-    const xp = stubXp();
-
-    await awardNewEntryXp(xp, {
-      userId: "user-1",
-      entryId: "entry-2",
-      domain: Domain.BOOKS,
-      countEntries: () => Promise.resolve(2),
-    });
-
-    expect(xp.award).toHaveBeenCalledTimes(1);
-    expect(xp.award).toHaveBeenCalledWith("user-1", "WORK_ADDED", "entry-2");
-  });
-});
-
 describe("deleteOwnedReplay", () => {
   function stubXp() {
-    return { revokeBySource: vi.fn() } as unknown as XpService;
+    return { revoke: vi.fn().mockResolvedValue(undefined) };
   }
 
   it("removes the replay and revokes its XP", async () => {
     const xp = stubXp();
     const remove = vi.fn().mockResolvedValue(undefined);
 
-    await deleteOwnedReplay(xp, {
+    await deleteOwnedReplay({
       userId: "user-1",
       replayId: "replay-1",
-      xpSource: "BookReplay",
+      revoke: xp.revoke,
       findOwnerId: () => Promise.resolve("user-1"),
       remove,
     });
 
     expect(remove).toHaveBeenCalled();
-    expect(xp.revokeBySource).toHaveBeenCalledWith("user-1", "BookReplay", [
-      "replay-1",
-    ]);
+    expect(xp.revoke).toHaveBeenCalledOnce();
   });
 
   // Revoking after the delete left the XP for good when it failed in
@@ -337,23 +295,23 @@ describe("deleteOwnedReplay", () => {
     const remove = vi.fn().mockRejectedValue(new Error("connection lost"));
 
     await expect(
-      deleteOwnedReplay(xp, {
+      deleteOwnedReplay({
         userId: "user-1",
         replayId: "replay-1",
-        xpSource: "BookReplay",
+        revoke: xp.revoke,
         findOwnerId: () => Promise.resolve("user-1"),
         remove,
       }),
     ).rejects.toThrow("connection lost");
-    expect(xp.revokeBySource).toHaveBeenCalled();
+    expect(xp.revoke).toHaveBeenCalled();
   });
 
   it("404s when a concurrent delete removed it first", async () => {
     await expect(
-      deleteOwnedReplay(stubXp(), {
+      deleteOwnedReplay({
         userId: "user-1",
         replayId: "replay-1",
-        xpSource: "BookReplay",
+        revoke: stubXp().revoke,
         findOwnerId: () => Promise.resolve("user-1"),
         remove: vi.fn().mockRejectedValue(
           new Prisma.PrismaClientKnownRequestError("Record not found", {
@@ -370,10 +328,10 @@ describe("deleteOwnedReplay", () => {
     const remove = vi.fn();
 
     await expect(
-      deleteOwnedReplay(xp, {
+      deleteOwnedReplay({
         userId: "user-1",
         replayId: "replay-1",
-        xpSource: "BookReplay",
+        revoke: xp.revoke,
         findOwnerId: () => Promise.resolve("user-2"),
         remove,
       }),
@@ -382,15 +340,15 @@ describe("deleteOwnedReplay", () => {
       code: ErrorCode.LibraryReplayNotFound,
     });
     expect(remove).not.toHaveBeenCalled();
-    expect(xp.revokeBySource).not.toHaveBeenCalled();
+    expect(xp.revoke).not.toHaveBeenCalled();
   });
 
   it("404s a replay that is gone", async () => {
     await expect(
-      deleteOwnedReplay(stubXp(), {
+      deleteOwnedReplay({
         userId: "user-1",
         replayId: "replay-1",
-        xpSource: "BookReplay",
+        revoke: stubXp().revoke,
         findOwnerId: () => Promise.resolve(null),
         remove: vi.fn(),
       }),

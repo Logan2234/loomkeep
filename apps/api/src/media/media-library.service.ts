@@ -19,7 +19,6 @@ import {
   EntryStatus,
   MediaType,
   WorkTargetType,
-  XpReason,
 } from "@loomkeep/shared/enums";
 import {
   episodesTimeLeft,
@@ -50,10 +49,10 @@ import {
   searchTerm,
 } from "../work/entry-lifecycle.util";
 import { MediaItemService } from "./media-item.service";
+import { FilmReplayLoggedEvent, FilmReplayRemovedEvent } from "./media.events";
 import { assertMediaReleased } from "./movie-release.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { XpService } from "../gamification/xp.service";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
@@ -100,7 +99,6 @@ export class MediaLibraryService {
     private readonly ageGate: AgeGateService,
     private readonly reviews: ReviewService,
     private readonly activity: ActivityService,
-    private readonly xp: XpService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
@@ -846,7 +844,10 @@ export class MediaLibraryService {
         finishedAt: dto.finishedAt ? new Date(dto.finishedAt) : undefined,
       },
     });
-    await this.xp.award(userId, XpReason.MOVIE_REPLAYED, replay.id);
+    await this.eventBus.emitAsync(
+      FilmReplayLoggedEvent.NAME,
+      new FilmReplayLoggedEvent(userId, replay.id),
+    );
 
     if (entry.rewatchStartedAt) {
       await this.prisma.mediaEntry.update({
@@ -868,10 +869,14 @@ export class MediaLibraryService {
   }
 
   async deleteReplay(userId: string, replayId: string): Promise<void> {
-    await deleteOwnedReplay(this.xp, {
+    await deleteOwnedReplay({
       userId,
       replayId,
-      xpSource: "MovieReplay",
+      revoke: () =>
+        this.eventBus.emitAsync(
+          FilmReplayRemovedEvent.NAME,
+          new FilmReplayRemovedEvent(userId, replayId),
+        ),
       findOwnerId: async () =>
         (
           await this.prisma.movieReplay.findUnique({
