@@ -1,7 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
-  AdminInvitationDto,
-  AdminInvitationLinkDto,
   AdminInvitationStatus,
   InvitationPreviewDto,
   PagedResult,
@@ -11,6 +9,8 @@ import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron } from "@nestjs/schedule";
 import type { Invitation, Prisma } from "@prisma/client";
+import type { AdminInvitationLinkResponseDto } from "../admin/dto/admin-invitation-link-response.dto";
+import type { AdminInvitationResponseDto } from "../admin/dto/admin-invitation-response.dto";
 import { AppException } from "../common/app.exception";
 import { randomToken, sha256Hex } from "../common/crypto.util";
 import { addDays, sinceDaysAgo } from "../common/date.util";
@@ -95,7 +95,7 @@ export class InvitationService {
   async list(
     page: ParsedPage,
     filters: { query?: string; status?: AdminInvitationStatus } = {},
-  ): Promise<PagedResult<AdminInvitationDto>> {
+  ): Promise<PagedResult<AdminInvitationResponseDto>> {
     const now = new Date();
     const available = { lt: this.prisma.invitation.fields.maxUses };
     const states: Record<AdminInvitationStatus, Prisma.InvitationWhereInput> = {
@@ -143,7 +143,7 @@ export class InvitationService {
   async create(
     creatorId: string,
     input: CreateInvitationInput,
-  ): Promise<AdminInvitationLinkDto> {
+  ): Promise<AdminInvitationLinkResponseDto> {
     const email = input.email || null;
 
     if (email) {
@@ -177,7 +177,7 @@ export class InvitationService {
   async renew(
     creatorId: string,
     invitationId: string,
-  ): Promise<AdminInvitationLinkDto> {
+  ): Promise<AdminInvitationLinkResponseDto> {
     const existing = await this.findOrThrow(invitationId);
     const status = invitationStatus(existing);
 
@@ -209,7 +209,7 @@ export class InvitationService {
     return this.deliver(creatorId, invitation, token);
   }
 
-  async revoke(invitationId: string): Promise<AdminInvitationDto> {
+  async revoke(invitationId: string): Promise<AdminInvitationResponseDto> {
     const existing = await this.findOrThrow(invitationId);
 
     if (existing.revokedAt) return this.toDto(existing);
@@ -461,7 +461,7 @@ export class InvitationService {
     creatorId: string,
     invitation: InvitationWithRelations,
     token: string,
-  ): Promise<AdminInvitationLinkDto> {
+  ): Promise<AdminInvitationLinkResponseDto> {
     const url = `${this.webOrigin}/register?invite=${token}`;
     let emailed = false;
 
@@ -495,7 +495,7 @@ export class InvitationService {
   private toDto(
     invitation: InvitationWithRelations,
     now = new Date(),
-  ): AdminInvitationDto {
+  ): AdminInvitationResponseDto {
     return {
       id: invitation.id,
       email: invitation.email,

@@ -1,16 +1,12 @@
-import type {
-  AdminBackupInventoryDto,
-  AdminOrphanBackupFileDto,
-} from "@loomkeep/shared/contracts";
 import { AdminBackupFileResponseDto } from "./admin-backup-file-response.dto";
 
-export class AdminOrphanBackupFileResponseDto implements AdminOrphanBackupFileDto {
+export class AdminOrphanBackupFileResponseDto {
   filename!: string;
   sizeBytes!: number;
   createdAt!: string;
 }
 
-export class AdminBackupInventoryResponseDto implements AdminBackupInventoryDto {
+export class AdminBackupInventoryResponseDto {
   files!: AdminBackupFileResponseDto[];
   orphans!: AdminOrphanBackupFileResponseDto[];
 }

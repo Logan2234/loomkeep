@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
   import * as env from "$app/env/public";
   import { adminAttentionData } from "#lib/admin/admin-attention.js";
   import {
@@ -20,7 +21,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
-  import type { ServiceStatusDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import StatsSectionError from "./stats/components/StatsSectionError.svelte";
   import AttentionLink from "./AttentionLink.svelte";
@@ -63,7 +63,7 @@
   const usersOnline = $derived(overview?.connectedNow ?? null);
 
   /** A service counts as degraded once it's live/required and either unconfigured or unreachable. */
-  function isDegraded(s: ServiceStatusDto): boolean {
+  function isDegraded(s: ServiceStatusItemDto): boolean {
     if (s.comingSoon) return false;
     if (!s.configured) return s.required;
     return s.reachable === false;

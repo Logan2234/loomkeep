@@ -1,17 +1,19 @@
 import { normalizeAdminBackupInventory } from "#lib/admin/admin-backup-inventory.js";
+import type {
+  AdminUserOptionDto,
+  MailTemplatePreviewDto,
+  RestoreBackupDto,
+  SendAdminBroadcastPushDto,
+  SendTestEmailDto,
+} from "#lib/api/generated/contracts.js";
 import type { Locale } from "@loomkeep/shared/catalog";
 import type {
-  AdminBackupRestoreRequestDto,
   AdminCacheSort,
   AdminImportStatus,
   AdminUserFilter,
   AdminUserLibraryKind,
-  AdminUserOptionDto,
   AdminUserSort,
-  MailTemplatePreviewDto,
   PagedResult,
-  SendAdminBroadcastPushRequestDto,
-  SendTestEmailRequestDto,
   TrendPeriod,
   UpdateInstanceSettingsDto,
 } from "@loomkeep/shared/contracts";
@@ -62,7 +64,7 @@ export function getAdminEmailPreview(
 
 export const sendAdminTestEmail = (
   key: string,
-  body: SendTestEmailRequestDto,
+  body: SendTestEmailDto,
 ): Promise<void> =>
   typedRequest("/admin/emails/{key}/test", {
     method: "POST",
@@ -79,9 +81,8 @@ export function getAdminPushDevices(email: string) {
 
 export const getAdminPushSummary = () => typedRequest("/admin/push/summary");
 
-export const sendAdminBroadcastPush = (
-  body: SendAdminBroadcastPushRequestDto,
-) => typedRequest("/admin/push/broadcast", { method: "POST", body });
+export const sendAdminBroadcastPush = (body: SendAdminBroadcastPushDto) =>
+  typedRequest("/admin/push/broadcast", { method: "POST", body });
 
 export const getAdminSchema = () => typedRequest("/admin/schema");
 
@@ -365,9 +366,7 @@ export const deleteAdminOrphanBackupFile = (filename: string): Promise<void> =>
   });
 
 /** Irreversible. */
-export const restoreAdminBackup = (
-  body: AdminBackupRestoreRequestDto,
-): Promise<void> =>
+export const restoreAdminBackup = (body: RestoreBackupDto): Promise<void> =>
   typedRequest("/admin/backup/restore", {
     method: "POST",
     body,

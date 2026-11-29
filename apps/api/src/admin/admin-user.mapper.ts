@@ -1,12 +1,12 @@
-import type {
-  AdminUserDto,
-  AdminUserLibraryCountsDto,
-  AdminUserSecondFactor,
-} from "@loomkeep/shared/contracts";
+import type { AdminUserSecondFactor } from "@loomkeep/shared/contracts";
 import type { Domain, Plan } from "@loomkeep/shared/enums";
 import type { Prisma } from "@prisma/client";
 import { avatarUrl } from "../users/avatar.util";
 import { isSuspended } from "../users/suspension.util";
+import type {
+  AdminUserLibraryCountsResponseDto,
+  AdminUserResponseDto,
+} from "./dto/admin-user-response.dto";
 
 /** What `toAdminUserDto` reads from a `User` row. */
 export const ADMIN_USER_INCLUDE = {
@@ -31,7 +31,7 @@ export type AdminUserRow = Prisma.UserGetPayload<{
   include: typeof ADMIN_USER_INCLUDE;
 }>;
 
-export const EMPTY_LIBRARY_COUNTS: AdminUserLibraryCountsDto = {
+export const EMPTY_LIBRARY_COUNTS: AdminUserLibraryCountsResponseDto = {
   media: 0,
   games: 0,
   books: 0,
@@ -44,10 +44,10 @@ export function toAdminUserDto(
   extras: {
     plan: Plan;
     planExpiresAt: string | null;
-    libraryCounts: AdminUserLibraryCountsDto;
+    libraryCounts: AdminUserLibraryCountsResponseDto;
     online: boolean;
   },
-): AdminUserDto {
+): AdminUserResponseDto {
   const secondFactors: AdminUserSecondFactor[] = [];
   if (u.mfa?.totpEnabled) secondFactors.push("TOTP");
   if (u.mfa?.emailEnabled) secondFactors.push("EMAIL");

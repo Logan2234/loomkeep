@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    AdminCacheItemDto,
+    AdminCacheListResultDto,
+  } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { typedEntries } from "#lib/ui/object.js";
@@ -37,11 +41,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import type { Domain } from "@loomkeep/shared/enums";
-  import type {
-    AdminCacheItemDto,
-    AdminCacheListResponseDto,
-    AdminCacheSort,
-  } from "@loomkeep/shared/contracts";
+  import type { AdminCacheSort } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
   import { onDestroy } from "svelte";
@@ -85,7 +85,7 @@
   );
 
   const cacheQuery = createApiInfiniteQuery<
-    AdminCacheListResponseDto,
+    AdminCacheListResultDto,
     number,
     AdminCacheItemDto
   >(() => ({

@@ -1,7 +1,7 @@
 import type {
   AdminBackupFileDto,
   AdminBackupInventoryDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
 
 type LegacyBackupFileDto = Omit<AdminBackupFileDto, "status">;
 

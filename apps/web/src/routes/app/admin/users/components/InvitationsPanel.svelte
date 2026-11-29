@@ -1,4 +1,9 @@
 <script lang="ts">
+  import type {
+    AdminInvitationDto,
+    AdminInvitationLinkDto,
+    AdminInvitationRedeemerDto,
+  } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { goto } from "$app/navigation";
@@ -24,9 +29,6 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type {
-    AdminInvitationDto,
-    AdminInvitationLinkDto,
-    AdminInvitationRedeemerDto,
     AdminInvitationStatus,
     PagedResult,
   } from "@loomkeep/shared/contracts";

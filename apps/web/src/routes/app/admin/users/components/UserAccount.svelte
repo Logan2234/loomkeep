@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
   import { typedEntries } from "#lib/ui/object.js";
 
   import { type ActivityKind } from "./activity-kind";
@@ -55,7 +56,6 @@
   import { type ModerationLegalBasis } from "@loomkeep/shared/enums";
   import {
     IMPORT_SOURCE_NAMES,
-    type AdminUserDetailDto,
     type AdminUserLibraryKind,
     type ImportSource,
   } from "@loomkeep/shared/contracts";

@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    AdminBackupFileDto,
+    AdminOrphanBackupFileDto,
+  } from "#lib/api/generated/contracts.js";
   import {
     deleteAdminBackupFile,
     deleteAdminOrphanBackupFile,
@@ -26,10 +30,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import type {
-    AdminBackupFileDto,
-    AdminOrphanBackupFileDto,
-  } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
 

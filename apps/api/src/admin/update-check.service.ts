@@ -1,9 +1,3 @@
-import type {
-  AdminUpdateStatusDto,
-  AdminUpgradeNotesDto,
-  InstancePingDto,
-  InstancePingResultDto,
-} from "@loomkeep/shared/contracts";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron } from "@nestjs/schedule";
@@ -19,6 +13,10 @@ import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import { AdminAlertService } from "../notifications/admin-alert.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AdminUpdateStatusResponseDto } from "./dto/admin-update-status-response.dto";
+import type { AdminUpgradeNotesResponseDto } from "./dto/admin-upgrade-notes-response.dto";
+import type { InstancePingRequestDto } from "./dto/instance-ping-request.dto";
+import type { InstancePingResponseDto } from "./dto/instance-ping-response.dto";
 import { upgradeNotesBetween } from "./upgrade-notes.util";
 
 // The six package.json versions move in lockstep, and the images published
@@ -63,8 +61,10 @@ export class UpdateCheckService {
   private readonly logger = new Logger(UpdateCheckService.name);
   private currentVersion: string | null = null;
   // Keyed by "current→latest": the CHANGELOG is fetched once per pair.
-  private notesCache: { key: string; notes: AdminUpgradeNotesDto } | null =
-    null;
+  private notesCache: {
+    key: string;
+    notes: AdminUpgradeNotesResponseDto;
+  } | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -75,7 +75,7 @@ export class UpdateCheckService {
   ) {}
 
   @Cron("30 5 * * *", { name: JOB_KEYS.UPDATE_CHECK })
-  async runScheduled(): Promise<AdminUpdateStatusDto | JobSkipped> {
+  async runScheduled(): Promise<AdminUpdateStatusResponseDto | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.UPDATE_CHECK,
       () => this.check(),
@@ -90,7 +90,7 @@ export class UpdateCheckService {
     );
   }
 
-  async status(): Promise<AdminUpdateStatusDto> {
+  async status(): Promise<AdminUpdateStatusResponseDto> {
     const [currentVersion, row] = await Promise.all([
       this.readCurrentVersion(),
       this.prisma.updateCheck.findUnique({ where: { id: 1 } }),
@@ -107,7 +107,7 @@ export class UpdateCheckService {
     };
   }
 
-  async check(): Promise<AdminUpdateStatusDto> {
+  async check(): Promise<AdminUpdateStatusResponseDto> {
     if (!instanceSetting(this.config, "updateCheckEnabled")) {
       return this.status();
     }
@@ -189,7 +189,7 @@ export class UpdateCheckService {
    * to date, when checks are off (no outbound call then), or when the
    * CHANGELOG can't be fetched (the card keeps its link to the full notes).
    */
-  async upgradeNotes(): Promise<AdminUpgradeNotesDto> {
+  async upgradeNotes(): Promise<AdminUpgradeNotesResponseDto> {
     const { enabled, currentVersion, latestVersion, updateAvailable } =
       await this.status();
     if (!enabled || !updateAvailable || latestVersion === null)
@@ -228,12 +228,12 @@ export class UpdateCheckService {
         body: JSON.stringify({
           instanceId: await this.instanceId(),
           version: await this.readCurrentVersion(),
-        } satisfies InstancePingDto),
+        } satisfies InstancePingRequestDto),
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { latestVersion } = (await response.json()) as Partial<
-        Record<keyof InstancePingResultDto, unknown>
+        Record<keyof InstancePingResponseDto, unknown>
       >;
 
       if (typeof latestVersion !== "string" || !VERSION.test(latestVersion)) {

@@ -1,8 +1,8 @@
 import type {
   AdminBackupInventoryDto,
   JobDto,
-  ServiceStatusDto,
-} from "@loomkeep/shared/contracts";
+  ServiceStatusItemDto,
+} from "#lib/api/generated/contracts.js";
 import { expect, it } from "vitest";
 import { adminAttentionData } from "./admin-attention";
 
@@ -22,7 +22,7 @@ it("counts only latest job failures and picks a physically available backup", ()
     { key: "optional", configured: false, required: false },
     { key: "required", configured: false, required: true },
     { key: "future", comingSoon: true, configured: false, required: true },
-  ] as ServiceStatusDto[];
+  ] as ServiceStatusItemDto[];
   const result = adminAttentionData(services, jobs, backups);
   expect(result.failed.map((job) => job.key)).toEqual(["failed"]);
   expect(result.degraded.map((service) => service.key)).toEqual(["required"]);

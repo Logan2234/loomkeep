@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AdminUserLibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { getAdminUserLibrary } from "#lib/api/client.js";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
@@ -14,7 +15,6 @@
   import { formatDate } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type {
-    AdminUserLibraryEntryDto,
     AdminUserLibraryKind,
     PagedResult,
   } from "@loomkeep/shared/contracts";

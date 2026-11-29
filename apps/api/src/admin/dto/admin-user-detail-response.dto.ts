@@ -1,14 +1,4 @@
 import type {
-  AdminUserApiKeyDto,
-  AdminUserDetailDto,
-  AdminUserDeviceDto,
-  AdminUserImportDto,
-  AdminUserModerationDecisionDto,
-  AdminUserPushSubscriptionDto,
-  AdminUserRecentAdditionDto,
-  AdminUserSecurityEventDto,
-} from "@loomkeep/shared/contracts";
-import type {
   AcquisitionSource,
   DigestCadence,
   Domain,
@@ -29,28 +19,30 @@ export class AdminUserJourneyResponseDto {
   ageBracket!: string | null;
 }
 
-export class AdminUserApiKeyResponseDto implements AdminUserApiKeyDto {
+export class AdminUserApiKeyResponseDto {
   id!: string;
   name!: string;
+
+  /** The key's last characters, as shown to its owner. */
   suffix!: string;
   lastUsedAt!: string | null;
   expiresAt!: string | null;
 }
 
-export class AdminUserDeviceResponseDto implements AdminUserDeviceDto {
+export class AdminUserDeviceResponseDto {
   id!: string;
   userAgent!: string | null;
   lastSeenAt!: string;
 }
 
-export class AdminUserPushSubscriptionResponseDto implements AdminUserPushSubscriptionDto {
+export class AdminUserPushSubscriptionResponseDto {
   id!: string;
   platform!: PushPlatform;
   userAgent!: string | null;
   createdAt!: string;
 }
 
-export class AdminUserSecurityEventResponseDto implements AdminUserSecurityEventDto {
+export class AdminUserSecurityEventResponseDto {
   id!: string;
   type!: SecurityEventType;
   createdAt!: string;
@@ -80,18 +72,22 @@ export class AdminUserPreferencesResponseDto {
   allowAdultContent!: boolean;
 }
 
-export class AdminUserImportResponseDto implements AdminUserImportDto {
+export class AdminUserImportResponseDto {
   id!: string;
   sourceId!: string;
+
+  /** "SUCCESS" or "FAILURE", as `ImportRun.status` stores it. */
   status!: string;
   itemCount!: number;
   finishedAt!: string;
 }
 
-export class AdminUserRecentAdditionResponseDto implements AdminUserRecentAdditionDto {
+export class AdminUserRecentAdditionResponseDto {
   id!: string;
   title!: string;
   domain!: Domain;
+
+  /** Client route to the work's page, null when the catalog id is unknown. */
   href!: string | null;
   addedAt!: string;
 }
@@ -102,11 +98,13 @@ export class AdminUserEngagementResponseDto {
   savedViews!: number;
 }
 
-export class AdminUserModerationDecisionResponseDto implements AdminUserModerationDecisionDto {
+export class AdminUserModerationDecisionResponseDto {
   id!: string;
   measure!: ModerationMeasure;
   tosClause!: string;
   decidedAt!: string;
+
+  /** Null once the deciding admin's account is gone, or for an automated decision. */
   decidedByName!: string | null;
 }
 
@@ -117,12 +115,17 @@ export class AdminUserModerationResponseDto {
   blockedBy!: number;
 }
 
-export class AdminUserDetailResponseDto implements AdminUserDetailDto {
+/** Everything the admin account page shows beyond the table row. */
+export class AdminUserDetailResponseDto {
   user!: AdminUserResponseDto;
   journey!: AdminUserJourneyResponseDto;
   security!: AdminUserSecurityResponseDto;
   preferences!: AdminUserPreferencesResponseDto;
+
+  /** The latest imports, newest first. */
   imports!: AdminUserImportResponseDto[];
+
+  /** The latest works saved, every domain together, newest first. */
   recentAdditions!: AdminUserRecentAdditionResponseDto[];
   engagement!: AdminUserEngagementResponseDto;
   moderation!: AdminUserModerationResponseDto;

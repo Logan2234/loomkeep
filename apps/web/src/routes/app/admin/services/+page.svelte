@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
   import { getAdminServices } from "#lib/api/client.js";
@@ -25,7 +26,6 @@
     percentParts,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ServiceStatusDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
 
   const queryClient = useQueryClient();
@@ -89,7 +89,7 @@
   ]);
 
   /** Calls counted against the window the provider's own quota resets on. */
-  const quotaUsage = (s: ServiceStatusDto): number =>
+  const quotaUsage = (s: ServiceStatusItemDto): number =>
     (s.limit?.window === "month" ? s.thisMonth : s.today) ?? 0;
 
   const meteredBars = $derived(
@@ -121,7 +121,7 @@
   type Health = { label: string; cls: string };
 
   /** Overall health badge for one service, combining config + probe. */
-  function health(s: ServiceStatusDto): Health {
+  function health(s: ServiceStatusItemDto): Health {
     if (s.comingSoon) {
       return {
         label: m.common_coming_soon(),

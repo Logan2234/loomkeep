@@ -1,12 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type AdminCacheDeleteOrphansResultDto,
-  type AdminCacheItemDetailDto,
-  type AdminCacheItemDto,
-  type AdminCacheListResponseDto,
-  type AdminCacheResyncStaleResultDto,
-  type AdminCacheSort,
-} from "@loomkeep/shared/contracts";
+import { type AdminCacheSort } from "@loomkeep/shared/contracts";
 import { type WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
@@ -21,6 +14,11 @@ import { GameItemService } from "../games/game-item.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MusicItemService } from "../music/music-item.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AdminCacheDeleteOrphansResultResponseDto } from "./dto/admin-cache-delete-orphans-result-response.dto";
+import type { AdminCacheItemDetailResponseDto } from "./dto/admin-cache-item-detail-response.dto";
+import type { AdminCacheItemResponseDto } from "./dto/admin-cache-item-response.dto";
+import type { AdminCacheListResultResponseDto } from "./dto/admin-cache-list-response.dto";
+import type { AdminCacheResyncStaleResultResponseDto } from "./dto/admin-cache-resync-stale-result-response.dto";
 
 export const CACHE_DOMAINS = ["MEDIA", "GAMES", "BOOKS", "MUSIC"] as const;
 export type CacheDomain = (typeof CACHE_DOMAINS)[number];
@@ -158,7 +156,7 @@ export class AdminCacheService {
       skip: number;
       take: number;
     },
-  ): Promise<AdminCacheListResponseDto> {
+  ): Promise<AdminCacheListResultResponseDto> {
     const { skip, take } = options;
     const model = this.domainModel(domain);
     const where = {
@@ -198,7 +196,7 @@ export class AdminCacheService {
   async detail(
     domain: CacheDomain,
     id: string,
-  ): Promise<AdminCacheItemDetailDto> {
+  ): Promise<AdminCacheItemDetailResponseDto> {
     const item = await this.domainModel(domain).findUnique({
       where: { id },
       include: {
@@ -262,7 +260,7 @@ export class AdminCacheService {
   /** Re-syncs every stale (>24h) item in a domain in one pass. */
   async resyncStale(
     domain: CacheDomain,
-  ): Promise<AdminCacheResyncStaleResultDto> {
+  ): Promise<AdminCacheResyncStaleResultResponseDto> {
     const rows = await this.domainModel(domain).findMany({
       where: { lastSyncedAt: { lt: this.staleBefore() } },
       select: { id: true },
@@ -291,7 +289,7 @@ export class AdminCacheService {
    */
   removeOrphans(
     domain: CacheDomain,
-  ): Promise<AdminCacheDeleteOrphansResultDto> {
+  ): Promise<AdminCacheDeleteOrphansResultResponseDto> {
     return this.inPurgeScope(domain, async (db) => {
       const model = this.domainModel(domain, db);
       const orphanIds = (
@@ -482,7 +480,7 @@ export class AdminCacheService {
     domain: CacheDomain,
     item: CacheRow,
     cachedLocales: string[] = [],
-  ): AdminCacheItemDto {
+  ): AdminCacheItemResponseDto {
     return {
       id: item.id,
       domain,

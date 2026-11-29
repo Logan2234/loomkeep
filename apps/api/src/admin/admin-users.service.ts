@@ -1,11 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type AdminUserDetailDto,
-  type AdminUserDto,
-  type AdminUserLibraryCountsDto,
-  type AdminUserRecentAdditionDto,
-  type AdminUserSort,
-} from "@loomkeep/shared/contracts";
+import { type AdminUserSort } from "@loomkeep/shared/contracts";
 import { type Domain } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type Plan, Prisma } from "@prisma/client";
@@ -25,6 +19,14 @@ import {
   EMPTY_LIBRARY_COUNTS,
   toAdminUserDto,
 } from "./admin-user.mapper";
+import type {
+  AdminUserDetailResponseDto,
+  AdminUserRecentAdditionResponseDto,
+} from "./dto/admin-user-detail-response.dto";
+import type {
+  AdminUserLibraryCountsResponseDto,
+  AdminUserResponseDto,
+} from "./dto/admin-user-response.dto";
 
 const RECENT_COUNT = 5;
 const SECURITY_EVENT_COUNT = 10;
@@ -94,7 +96,7 @@ export class AdminUsersService {
   }
 
   /** The table rows for `users`, with what a `User` row alone doesn't hold. */
-  async toRows(users: AdminUserRow[]): Promise<AdminUserDto[]> {
+  async toRows(users: AdminUserRow[]): Promise<AdminUserResponseDto[]> {
     const userIds = users.map((u) => u.id);
     // Most accounts have no entitlement row yet (FREE, see EntitlementService).
     const [entitlements, counts, online] = await Promise.all([
@@ -116,7 +118,10 @@ export class AdminUsersService {
     );
   }
 
-  async detail(userId: string, now = new Date()): Promise<AdminUserDetailDto> {
+  async detail(
+    userId: string,
+    now = new Date(),
+  ): Promise<AdminUserDetailResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: ADMIN_USER_INCLUDE,
@@ -277,7 +282,7 @@ export class AdminUsersService {
 
   private async libraryCounts(
     userIds: string[],
-  ): Promise<Map<string, AdminUserLibraryCountsDto>> {
+  ): Promise<Map<string, AdminUserLibraryCountsResponseDto>> {
     const where = { userId: { in: userIds } };
     const [media, games, books, music] = await Promise.all([
       this.prisma.mediaEntry.groupBy({ by: ["userId"], where, _count: true }),
@@ -285,11 +290,11 @@ export class AdminUsersService {
       this.prisma.bookEntry.groupBy({ by: ["userId"], where, _count: true }),
       this.prisma.musicEntry.groupBy({ by: ["userId"], where, _count: true }),
     ]);
-    const counts = new Map<string, AdminUserLibraryCountsDto>();
+    const counts = new Map<string, AdminUserLibraryCountsResponseDto>();
 
     const add = (
       rows: { userId: string; _count: number }[],
-      key: keyof AdminUserLibraryCountsDto,
+      key: keyof AdminUserLibraryCountsResponseDto,
     ) => {
       for (const r of rows) {
         const current = counts.get(r.userId) ?? { ...EMPTY_LIBRARY_COUNTS };
@@ -314,7 +319,7 @@ export class AdminUsersService {
 
   private async recentAdditions(
     userId: string,
-  ): Promise<AdminUserRecentAdditionDto[]> {
+  ): Promise<AdminUserRecentAdditionResponseDto[]> {
     const recent = {
       where: { userId },
       orderBy: [
@@ -354,7 +359,7 @@ export class AdminUsersService {
       },
       domain: Domain,
       base: string,
-    ): AdminUserRecentAdditionDto => {
+    ): AdminUserRecentAdditionResponseDto => {
       const sourceId = canonicalExternalId(work, work.externalIds);
       return {
         id: row.id,
