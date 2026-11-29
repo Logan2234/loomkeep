@@ -1,4 +1,4 @@
-import type { MyListDto } from "@loomkeep/shared/contracts";
+import type { MyListDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import { listComparator } from "./list-sort";
 const older = {

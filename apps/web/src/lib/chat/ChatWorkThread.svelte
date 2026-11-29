@@ -1,6 +1,7 @@
 <script lang="ts">
   // A work's discussion in the "Œuvres" tab: its comments, as on its page,
   // under a header naming the work. Read as long as it's on screen.
+  import type { CommentDto } from "#lib/api/generated/contracts.js";
   import {
     getWorkThread,
     markWorkThreadRead,
@@ -23,7 +24,6 @@
   import {
     RealtimeEvent,
     type ChatWorkActivityEvent,
-    type CommentDto,
     type CommentPresenceEvent,
     type WorkThreadDto,
     RealtimeCommand,

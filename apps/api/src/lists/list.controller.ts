@@ -1,12 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type ListDetailDto,
-  type ListDto,
-  type ListItemDto,
   type ListItemTargetType,
-  type ListMemberDto,
   type ListMembershipDto,
-  type MyListDto,
   REVIEW_TARGET_DOMAIN,
   type UserSummaryDto,
 } from "@loomkeep/shared/contracts";
@@ -63,7 +58,7 @@ export class ListController {
   // editor can add to a shared list, not just their own.
   @Get("editable")
   @ApiOkResponse({ type: MyListResponseDto, isArray: true })
-  listEditable(@CurrentUser() user: JwtPayload): Promise<MyListDto[]> {
+  listEditable(@CurrentUser() user: JwtPayload): Promise<MyListResponseDto[]> {
     return this.lists.listEditable(user.sub);
   }
 
@@ -72,7 +67,7 @@ export class ListController {
   create(
     @CurrentUser() user: JwtPayload,
     @Body() body: CreateListBody,
-  ): Promise<ListDto> {
+  ): Promise<ListResponseDto> {
     return this.lists.create(user.sub, body);
   }
 
@@ -110,7 +105,7 @@ export class ListController {
   getMine(
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
-  ): Promise<ListDetailDto> {
+  ): Promise<ListDetailResponseDto> {
     return this.lists.getEditable(user.sub, id);
   }
 
@@ -120,7 +115,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: UpdateListBody,
-  ): Promise<ListDto> {
+  ): Promise<ListResponseDto> {
     return this.lists.update(user.sub, id, body);
   }
 
@@ -138,7 +133,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: AddListItemBody,
-  ): Promise<ListItemDto> {
+  ): Promise<ListItemResponseDto> {
     await this.domainGate.assertEnabled(
       user.sub,
       REVIEW_TARGET_DOMAIN[body.targetType],
@@ -153,7 +148,7 @@ export class ListController {
     @Param("id") id: string,
     @Param("itemId") itemId: string,
     @Body() body: UpdateListItemBody,
-  ): Promise<ListItemDto> {
+  ): Promise<ListItemResponseDto> {
     return this.lists.setItemNote(user.sub, id, itemId, body.note ?? null);
   }
 
@@ -190,7 +185,7 @@ export class ListController {
   listMembers(
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
-  ): Promise<ListMemberDto[]> {
+  ): Promise<ListMemberResponseDto[]> {
     return this.lists.listMembers(user.sub, id);
   }
 
@@ -212,7 +207,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: AddListMemberBody,
-  ): Promise<ListMemberDto> {
+  ): Promise<ListMemberResponseDto> {
     return this.lists.addMember(user.sub, id, body.username);
   }
 
@@ -255,7 +250,7 @@ export class ListController {
   listForUser(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<MyListDto[]> {
+  ): Promise<MyListResponseDto[]> {
     return this.lists.listForUser(user.sub, username);
   }
 
@@ -265,7 +260,7 @@ export class ListController {
   async getForViewer(
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
-  ): Promise<ListDetailDto> {
+  ): Promise<ListDetailResponseDto> {
     const list = await this.lists.getForViewer(user.sub, id);
     if (!list)
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ListNotFound);

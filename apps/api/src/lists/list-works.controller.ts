@@ -1,8 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type ListItemDto,
-  REVIEW_TARGET_DOMAIN,
-} from "@loomkeep/shared/contracts";
+import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
 import { Body, Controller, HttpStatus, Param, Post } from "@nestjs/common";
 import { ApiCreatedResponse } from "@nestjs/swagger";
 import {
@@ -35,7 +32,7 @@ export class ListWorksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: AddListWorkBody,
-  ): Promise<ListItemDto> {
+  ): Promise<ListItemResponseDto> {
     const work = await this.pages.cache(body.work).catch(() => null);
 
     // An 18+ work answers like a missing one for an account that can't see

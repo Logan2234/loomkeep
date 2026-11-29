@@ -1,9 +1,8 @@
-import type { MyReviewDto } from "#lib/api/generated/contracts.js";
+import type { MyListDto, MyReviewDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatNumber } from "#lib/ui/format.js";
 import {
   episodeCode,
-  type MyListDto,
   type ReviewTargetSummaryDto,
 } from "@loomkeep/shared/contracts";
 

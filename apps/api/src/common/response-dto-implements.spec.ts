@@ -10,26 +10,27 @@ import ts from "typescript";
 // the class can silently drift from packages/shared with nothing to catch
 // it, which is exactly the "two declarations, no link" problem this
 // pattern exists to avoid, just moved from routes to response shapes.
-// Modules whose shared interfaces are gone (docs/adr/0013): their classes are
-// the contract, so there is nothing left to implement. Each migration PR adds
-// its modules; this spec goes once the last one is in.
-const MIGRATED_MODULES = [
-  "books",
-  "games",
-  "library",
-  "media",
-  "music",
-  "reviews",
-  "showcase",
-  "calendar",
-  "arr",
-].map((module) => `${sep}${module}${sep}`);
-
+// Once a contract's shared interface is gone (docs/adr/0013), its class is
+// the contract and has nothing left to implement: the clause is required only
+// while packages/shared still declares the interface the class mirrors
+// (`XResponseDto` mirrors `XDto`). This spec goes with the last one.
 describe("response DTO classes stay linked to their shared interface", () => {
-  it("every exported class in a *-response.dto.ts file has an `implements` clause", () => {
-    const files = findResponseDtoFiles(join(__dirname, "..")).filter(
-      (file) => !MIGRATED_MODULES.some((module) => file.includes(module)),
+  it("a class whose shared interface still exists implements it", () => {
+    const root = join(__dirname, "../../../..");
+    const sharedInterfaces = new Set(
+      findTypeScriptFiles(join(root, "packages/shared/src")).flatMap((file) =>
+        ts
+          .createSourceFile(
+            file,
+            readFileSync(file, "utf8"),
+            ts.ScriptTarget.Latest,
+            true,
+          )
+          .statements.filter(ts.isInterfaceDeclaration)
+          .map((node) => node.name.text),
+      ),
     );
+    const files = findResponseDtoFiles(join(__dirname, ".."));
     expect(files.length).toBeGreaterThan(0);
 
     const offenders = files.flatMap((file) => {
@@ -43,13 +44,20 @@ describe("response DTO classes stay linked to their shared interface", () => {
       return source.statements
         .filter(ts.isClassDeclaration)
         .filter((cls) => {
+          const name = cls.name?.text ?? "";
           const isExported = cls.modifiers?.some(
             (m) => m.kind === ts.SyntaxKind.ExportKeyword,
           );
           const implementsSomething = cls.heritageClauses?.some(
             (h) => h.token === ts.SyntaxKind.ImplementsKeyword,
           );
-          return isExported && !implementsSomething;
+          const mirrored = name.replace(/ResponseDto$/, "Dto");
+          return (
+            isExported &&
+            !implementsSomething &&
+            name.endsWith("ResponseDto") &&
+            sharedInterfaces.has(mirrored)
+          );
         })
         .map((cls) => `${cls.name?.text ?? "<anonymous>"} in ${file}`);
     });
@@ -88,7 +96,6 @@ describe("request DTO classes stay linked to their shared contract", () => {
       }),
     );
     const aliases: Record<string, string> = {
-      CommentMentionBody: "CommentMentionInputDto",
       BulkUpdateEntriesBaseBody: "BulkUpdateEntriesDto",
       BulkUpdateBookEntriesBody: "BulkUpdateEntriesDto",
       BulkUpdateGameEntriesBody: "BulkUpdateEntriesDto",
@@ -117,11 +124,11 @@ describe("request DTO classes stay linked to their shared contract", () => {
         )
           continue;
         const base = name.slice(0, -4);
-        const contract =
-          aliases[name] ??
-          [base + "Dto", base + "RequestDto"].find((candidate) =>
-            sharedInterfaces.has(candidate),
-          );
+        const contract = [
+          aliases[name],
+          base + "Dto",
+          base + "RequestDto",
+        ].find((candidate) => candidate && sharedInterfaces.has(candidate));
         if (!contract) continue;
         counterparts.push(name);
         const implemented =

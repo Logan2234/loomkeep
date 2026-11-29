@@ -1,10 +1,9 @@
 import type {
   CommentDto,
-  CreateCommentDto,
-  PagedResult,
-  UpdateCommentDto,
-  UserSummaryDto,
-} from "@loomkeep/shared/contracts";
+  CreateCommentBody,
+  UpdateCommentBody,
+} from "#lib/api/generated/contracts.js";
+import type { PagedResult, UserSummaryDto } from "@loomkeep/shared/contracts";
 import type {
   Emote,
   ReportCategory,
@@ -46,10 +45,10 @@ export const getCommentParticipants = (
     `/comments/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}/participants?q=${encodeURIComponent(query)}`,
   );
 
-export const createComment = (body: CreateCommentDto) =>
+export const createComment = (body: CreateCommentBody) =>
   request<CommentDto>("/comments", { method: "POST", body });
 
-export const updateComment = (id: string, body: UpdateCommentDto) =>
+export const updateComment = (id: string, body: UpdateCommentBody) =>
   request<CommentDto>(`/comments/${encodeURIComponent(id)}`, {
     method: "PUT",
     body,

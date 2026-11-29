@@ -1,6 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type AdminUserCommentDto,
   type AdminUserDetailDto,
   type AdminUserDto,
   type AdminUserFilter,
@@ -12,7 +11,6 @@ import {
   type AdminUserRoleDto,
   type AdminUserSort,
   type AdminUserXpDto,
-  type MyListDto,
   type PagedResult,
   type ReportDto,
   type SessionDto,
@@ -394,7 +392,7 @@ export class AdminUsersController {
   @ApiOkResponse({ type: AdminUserCommentResponseDto, isArray: true })
   getUserComments(
     @Param("userId") userId: string,
-  ): Promise<AdminUserCommentDto[]> {
+  ): Promise<AdminUserCommentResponseDto[]> {
     return this.comments.listByAuthor(userId);
   }
 
@@ -426,7 +424,7 @@ export class AdminUsersController {
    */
   @Get("users/:userId/lists")
   @ApiOkResponse({ type: MyListResponseDto, isArray: true })
-  getUserLists(@Param("userId") userId: string): Promise<MyListDto[]> {
+  getUserLists(@Param("userId") userId: string): Promise<MyListResponseDto[]> {
     return this.lists.listEditable(userId);
   }
 

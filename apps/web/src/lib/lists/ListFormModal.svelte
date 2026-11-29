@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ListDto } from "#lib/api/generated/contracts.js";
   import {
     LIST_KIND_LABEL,
     LIST_VISIBILITY_LABEL,
@@ -13,7 +14,6 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { ListKind, ListVisibility } from "@loomkeep/shared/enums";
-  import type { ListDto } from "@loomkeep/shared/contracts";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { fade } from "svelte/transition";
   import Modal from "../ui/Modal.svelte";

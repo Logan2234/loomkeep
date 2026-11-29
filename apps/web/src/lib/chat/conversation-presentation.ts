@@ -1,10 +1,10 @@
+import type { CommentDto } from "#lib/api/generated/contracts.js";
 import { chatPreview } from "#lib/chat/chat-markdown.js";
 import { localDayKey } from "#lib/gamification/xp-history.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatDate, formatTime } from "#lib/ui/format.js";
 import {
   episodeCode,
-  type CommentDto,
   type ConversationDto,
   type MessageDto,
   type MessageWorkKind,

@@ -59,8 +59,9 @@ le web importe depuis les alias générés. Deux specs suivent l'avancement :
 - `apps/api/src/common/shared-dto-ratchet.spec.ts` liste les types `…Dto`
   encore déclarés dans shared. La liste ne peut que raccourcir : un nouveau DTO
   la fait échouer, un DTO supprimé doit en sortir.
-- `response-dto-implements.spec.ts` exige encore l'`implements` hors des
-  modules migrés (`MIGRATED_MODULES`). Il disparaît avec le dernier domaine.
+- `response-dto-implements.spec.ts` exige l'`implements` tant que shared
+  déclare encore l'interface que la classe reflète (`XResponseDto` reflète
+  `XDto`). Il disparaît avec le dernier lot.
 
 ## Conséquences
 

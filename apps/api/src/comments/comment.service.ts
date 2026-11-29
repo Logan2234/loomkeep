@@ -3,10 +3,6 @@ import {
   CHAT_SEARCH_MIN_LENGTH,
   COMMENT_REACTION_NOTIFY_THRESHOLD,
   RealtimeEvent,
-  type AdminUserCommentDto,
-  type CommentDto,
-  type CommentMentionDto,
-  type CommentMentionInputDto,
   type CommentReactionSummaryDto,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
@@ -36,6 +32,7 @@ import {
   workTargetExists,
 } from "../work/work-href.util";
 
+import type { AdminUserCommentResponseDto } from "../admin/dto/admin-user-comment-response.dto";
 import { ACHIEVEMENT_KEYS_ON_COMMENT_POSTED } from "../gamification/achievements/triggers";
 import { isGamificationEnabled } from "../gamification/gamification.config";
 import { fetchXpByUser, withXp } from "../gamification/xp-lookup.util";
@@ -48,6 +45,9 @@ import { anonymizeAuthor } from "../social/pseudonym.util";
 import { VisibilityService } from "../social/visibility.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import type { CommentMentionResponseDto } from "./dto/comment-mention-response.dto";
+import type { CommentMentionBody } from "./dto/comment-mention.dto";
+import type { CommentResponseDto } from "./dto/comment-response.dto";
 import type { CreateCommentBody } from "./dto/create-comment.dto";
 import type { UpdateCommentBody } from "./dto/update-comment.dto";
 
@@ -143,7 +143,7 @@ export class CommentService {
     targetType: WorkTargetType,
     targetId: string,
     page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
-  ): Promise<PagedResult<CommentDto>> {
+  ): Promise<PagedResult<CommentResponseDto>> {
     const { skip, take, limit } = page;
     const rows = (await this.prisma.comment.findMany({
       where: { targetType, targetId, parentId: null },
@@ -213,7 +213,7 @@ export class CommentService {
     targetType: WorkTargetType,
     targetId: string,
     query: string,
-  ): Promise<CommentDto[]> {
+  ): Promise<CommentResponseDto[]> {
     const needle = query.trim();
     if (needle.length < CHAT_SEARCH_MIN_LENGTH) return [];
 
@@ -246,7 +246,7 @@ export class CommentService {
     viewerId: string,
     parentId: string,
     page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
-  ): Promise<PagedResult<CommentDto>> {
+  ): Promise<PagedResult<CommentResponseDto>> {
     const { skip, take, limit } = page;
     const rows = (await this.prisma.comment.findMany({
       where: { parentId, deletedAt: null },
@@ -274,7 +274,7 @@ export class CommentService {
   private async dtoMapper(
     viewerId: string,
     rows: CommentRow[],
-  ): Promise<(row: CommentRow) => Promise<CommentDto>> {
+  ): Promise<(row: CommentRow) => Promise<CommentResponseDto>> {
     const authorIds = rows
       .map((c) => c.author?.id)
       .filter((id): id is string => !!id);
@@ -374,7 +374,7 @@ export class CommentService {
   }
 
   /** Comments authored by a user, for the admin user drawer's "Commentaires" shortcut. */
-  async listByAuthor(authorId: string): Promise<AdminUserCommentDto[]> {
+  async listByAuthor(authorId: string): Promise<AdminUserCommentResponseDto[]> {
     const rows = await this.prisma.comment.findMany({
       where: { authorId, deletedAt: null },
       orderBy: { createdAt: "desc" },
@@ -398,7 +398,10 @@ export class CommentService {
     );
   }
 
-  async create(authorId: string, body: CreateCommentBody): Promise<CommentDto> {
+  async create(
+    authorId: string,
+    body: CreateCommentBody,
+  ): Promise<CommentResponseDto> {
     let parent: {
       id: string;
       authorId: string | null;
@@ -537,7 +540,7 @@ export class CommentService {
     authorId: string,
     id: string,
     body: UpdateCommentBody,
-  ): Promise<CommentDto> {
+  ): Promise<CommentResponseDto> {
     const existing = await this.prisma.comment.findUnique({ where: { id } });
     if (!existing || existing.deletedAt)
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.CommentNotFound);
@@ -918,7 +921,7 @@ export class CommentService {
     viewerId: string,
     xpMap: Map<string, number>,
     hideProgressionByUser: Map<string, boolean>,
-  ): Promise<CommentDto> {
+  ): Promise<CommentResponseDto> {
     const masked = row.deletedAt
       ? false
       : this.isMasked(row.targetType as WorkTargetType, row.spoilerTag);
@@ -950,16 +953,17 @@ export class CommentService {
             hideProgressionByUser,
           )
         : null,
-      mentions: (row.mentions ?? []).flatMap((mention): CommentMentionDto[] =>
-        mention.user
-          ? [
-              {
-                id: mention.user.id,
-                username: mention.user.username,
-                start: mention.start,
-              },
-            ]
-          : [],
+      mentions: (row.mentions ?? []).flatMap(
+        (mention): CommentMentionResponseDto[] =>
+          mention.user
+            ? [
+                {
+                  id: mention.user.id,
+                  username: mention.user.username,
+                  start: mention.start,
+                },
+              ]
+            : [],
       ),
       reactions: reactionMap.get(row.id) ?? [],
       myReaction: myReactionMap.get(row.id) ?? null,
@@ -1061,8 +1065,8 @@ export class CommentService {
     targetType: WorkTargetType,
     targetId: string,
     text: string,
-    requestedMentions?: CommentMentionInputDto[],
-  ): Promise<CommentMentionInputDto[]> {
+    requestedMentions?: CommentMentionBody[],
+  ): Promise<CommentMentionBody[]> {
     const requested = (requestedMentions ?? [])
       .slice(0, 5)
       .filter(
@@ -1096,7 +1100,7 @@ export class CommentService {
         )
         .map((candidate) => [candidate.authorId, candidate.author]),
     );
-    const resolved: CommentMentionInputDto[] = [];
+    const resolved: CommentMentionBody[] = [];
 
     for (const mention of requested) {
       const user = byId.get(mention.userId);

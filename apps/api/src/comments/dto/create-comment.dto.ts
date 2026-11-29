@@ -1,4 +1,3 @@
-import type { CreateCommentDto } from "@loomkeep/shared/contracts";
 import { COMMENT_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import { WorkTargetType } from "@loomkeep/shared/enums";
 import { Type } from "class-transformer";
@@ -17,7 +16,7 @@ import {
 } from "class-validator";
 import { CommentMentionBody } from "./comment-mention.dto";
 
-export class CreateCommentBody implements CreateCommentDto {
+export class CreateCommentBody {
   @IsIn(Object.values(WorkTargetType))
   targetType!: WorkTargetType;
 

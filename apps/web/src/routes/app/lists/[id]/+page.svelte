@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ListDto, ListItemDto } from "#lib/api/generated/contracts.js";
   import {
     LIST_KIND_LABEL,
     LIST_VISIBILITY_LABEL,
@@ -41,11 +42,7 @@
   } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
   import { joinRealtimeRoom, onRealtimeEvent } from "#lib/realtime/socket.js";
-  import {
-    type ListDto,
-    type ListItemDto,
-    RealtimeCommand,
-  } from "@loomkeep/shared/contracts";
+  import { RealtimeCommand } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import ListItemNoteModal from "./components/ListItemNoteModal.svelte";
   import NewBadge from "#lib/premium/NewBadge.svelte";

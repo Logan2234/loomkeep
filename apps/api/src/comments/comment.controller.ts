@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type CommentCountDto,
-  type CommentDto,
-  type PagedResult,
-} from "@loomkeep/shared/contracts";
+import { type PagedResult } from "@loomkeep/shared/contracts";
 import { WorkTargetType } from "@loomkeep/shared/enums";
 import {
   Body,
@@ -62,7 +58,7 @@ export class CommentController {
   count(
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<CommentCountDto> {
+  ): Promise<CommentCountResponseDto> {
     return this.comments
       .count(parseTarget(type), id)
       .then((count) => ({ count }));
@@ -87,7 +83,7 @@ export class CommentController {
     @Param("type") type: string,
     @Param("id") id: string,
     @Query("q") query = "",
-  ): Promise<CommentDto[]> {
+  ): Promise<CommentResponseDto[]> {
     return this.comments.search(user.sub, parseTarget(type), id, query);
   }
 
@@ -99,7 +95,7 @@ export class CommentController {
     @Param("id") id: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<CommentDto>> {
+  ): Promise<PagedResult<CommentResponseDto>> {
     const parsed = parsePageQuery(page, limit, COMMENT_PAGE_SIZE);
     return this.comments.list(user.sub, parseTarget(type), id, parsed);
   }
@@ -121,7 +117,7 @@ export class CommentController {
     @Param("id") id: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<CommentDto>> {
+  ): Promise<PagedResult<CommentResponseDto>> {
     const parsed = parsePageQuery(page, limit, COMMENT_PAGE_SIZE);
     return this.comments.listReplies(user.sub, id, parsed);
   }
@@ -135,7 +131,7 @@ export class CommentController {
   create(
     @CurrentUser() user: JwtPayload,
     @Body() body: CreateCommentBody,
-  ): Promise<CommentDto> {
+  ): Promise<CommentResponseDto> {
     return this.comments.create(user.sub, body);
   }
 
@@ -145,7 +141,7 @@ export class CommentController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: UpdateCommentBody,
-  ): Promise<CommentDto> {
+  ): Promise<CommentResponseDto> {
     return this.comments.update(user.sub, id, body);
   }
 
