@@ -5,7 +5,7 @@ import type {
 } from "@loomkeep/shared/contracts";
 import { ApiProperty } from "@nestjs/swagger";
 
-class AdminInvitationRedeemerResponseDto implements AdminInvitationRedeemerDto {
+export class AdminInvitationRedeemerResponseDto implements AdminInvitationRedeemerDto {
   id!: string;
   username!: string;
   displayName!: string;

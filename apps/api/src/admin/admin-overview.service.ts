@@ -1,7 +1,7 @@
-import type { AdminOverviewDto } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { EventsGateway } from "../events/events.gateway";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AdminOverviewResponseDto } from "./dto/admin-overview-response.dto";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const NEW_ACCOUNTS_WINDOW_DAYS = 7;
@@ -18,7 +18,7 @@ export class AdminOverviewService {
     private readonly events: EventsGateway,
   ) {}
 
-  async getOverview(now = new Date()): Promise<AdminOverviewDto> {
+  async getOverview(now = new Date()): Promise<AdminOverviewResponseDto> {
     // A rolling window: the weekly bucket of the /admin/stats curves starts at
     // today's midnight, which would only count today's signups.
     const since = new Date(now.getTime() - NEW_ACCOUNTS_WINDOW_DAYS * DAY_MS);

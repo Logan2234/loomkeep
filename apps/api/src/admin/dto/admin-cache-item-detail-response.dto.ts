@@ -4,12 +4,12 @@ import type {
 } from "@loomkeep/shared/contracts";
 import type { Domain } from "@loomkeep/shared/enums";
 
-class AdminCacheExternalIdResponseDto implements AdminCacheExternalIdDto {
+export class AdminCacheExternalIdResponseDto implements AdminCacheExternalIdDto {
   source!: string;
   externalId!: string;
 }
 
-class AdminCacheSeasonResponseDto {
+export class AdminCacheSeasonResponseDto {
   number!: number;
   title!: string | null;
   episodeCount!: number;

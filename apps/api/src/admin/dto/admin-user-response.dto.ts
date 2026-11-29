@@ -11,12 +11,12 @@ import type {
   Role,
 } from "@loomkeep/shared/enums";
 
-class AdminUserInvitationResponseDto implements AdminUserInvitationDto {
+export class AdminUserInvitationResponseDto implements AdminUserInvitationDto {
   label!: string | null;
   createdByName!: string | null;
 }
 
-class AdminUserLibraryCountsResponseDto implements AdminUserLibraryCountsDto {
+export class AdminUserLibraryCountsResponseDto implements AdminUserLibraryCountsDto {
   media!: number;
   games!: number;
   books!: number;

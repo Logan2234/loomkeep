@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AdminImportDetailDto } from "#lib/api/generated/contracts.js";
   import { getAdminImportDetail } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -13,7 +14,6 @@
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
   import { formatDateTime, formatDurationMs } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { AdminImportDetailDto } from "@loomkeep/shared/contracts";
   let { id, onclose }: { id: string; onclose: () => void } = $props();
   const query = createApiQuery<AdminImportDetailDto>(() => ({
     key: keys.admin.importDetail(id),

@@ -2,8 +2,8 @@
   // Chart-less trend hint for a table cell: a bare polyline, no axis, no
   // labels, no tooltip. Distinct from LineChart/TrendChart on purpose — inside
   // a row there is no space for anything but the shape.
+  import type { TrendPointDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { TrendPointDto } from "@loomkeep/shared/contracts";
 
   let {
     points,

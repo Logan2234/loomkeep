@@ -1,8 +1,8 @@
 import type {
-  AdminAgeBucketDto,
-  AdminCohortRowDto,
-  AdminEnabledDomainsBucketDto,
-} from "@loomkeep/shared/contracts";
+  AdminAgeBucketResponseDto,
+  AdminCohortRowResponseDto,
+  AdminEnabledDomainsBucketResponseDto,
+} from "./dto/admin-accounts-section-response.dto";
 
 /**
  * How many signup-month cohorts the retention table shows. More than six
@@ -40,7 +40,7 @@ export interface CohortUser {
 export function cohortRetention(
   users: CohortUser[],
   monthStarts: Date[],
-): AdminCohortRowDto[] {
+): AdminCohortRowResponseDto[] {
   return monthStarts.map((start, row) => {
     const end =
       row + 1 < monthStarts.length
@@ -70,7 +70,7 @@ export function cohortRetention(
  */
 export function enabledDomainCountBuckets(
   users: { enabledDomains: string[] }[],
-): AdminEnabledDomainsBucketDto[] {
+): AdminEnabledDomainsBucketResponseDto[] {
   const counts = new Map<number, number>();
 
   for (const u of users) {
@@ -122,7 +122,7 @@ export function ageBracket(birthDate: Date, now: Date): string | null {
 export function ageDistributionBuckets(
   birthDates: Date[],
   now: Date,
-): AdminAgeBucketDto[] {
+): AdminAgeBucketResponseDto[] {
   const counts = new Map(AGE_BUCKETS.map((b) => [b.label, 0]));
 
   for (const birthDate of birthDates) {

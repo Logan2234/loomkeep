@@ -1,4 +1,4 @@
-import type { AdminPopularWorkDto } from "@loomkeep/shared/contracts";
+import type { AdminPopularWorkResponseDto } from "./dto/admin-catalogue-section-response.dto";
 
 /** How many works the mixed "most popular" ranking carries. */
 export const POPULAR_WORKS_LIMIT = 20;
@@ -47,9 +47,9 @@ export function summariseReferences(domains: DomainReferenceCounts[]): {
  * order stays stable between two refreshes.
  */
 export function rankPopularWorks(
-  candidates: AdminPopularWorkDto[],
+  candidates: AdminPopularWorkResponseDto[],
   limit = POPULAR_WORKS_LIMIT,
-): AdminPopularWorkDto[] {
+): AdminPopularWorkResponseDto[] {
   return [...candidates]
     .sort((a, b) => b.entries - a.entries || a.title.localeCompare(b.title))
     .slice(0, limit);

@@ -3,7 +3,7 @@ import type {
   AdminPushSendResponseDto,
 } from "@loomkeep/shared/contracts";
 
-class AdminPushSendOutcomeResponseDto implements AdminPushSendOutcomeDto {
+export class AdminPushSendOutcomeResponseDto implements AdminPushSendOutcomeDto {
   userAgent!: string | null;
   ok!: boolean;
   error?: string;

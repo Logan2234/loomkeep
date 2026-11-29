@@ -1,4 +1,4 @@
-import type { RatingBucketDto } from "@loomkeep/shared/contracts";
+import type { RatingBucketResponseDto } from "./dto/rating-bucket-response.dto";
 
 /**
  * Buckets ratings into the 10 integer stars, always returning all 10 buckets
@@ -7,7 +7,7 @@ import type { RatingBucketDto } from "@loomkeep/shared/contracts";
  */
 export function computeRatingDistribution(
   ratings: number[],
-): RatingBucketDto[] {
+): RatingBucketResponseDto[] {
   const counts = new Array<number>(10).fill(0);
 
   for (const rating of ratings) {

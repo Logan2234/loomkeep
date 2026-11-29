@@ -6,12 +6,12 @@ import type {
   ServiceStatusResponseDto,
 } from "@loomkeep/shared/contracts";
 
-class ServiceStatusLimitResponseDto {
+export class ServiceStatusLimitResponseDto {
   max!: number;
   window!: QuotaWindow;
 }
 
-class ServiceStatusItemResponseDto implements ServiceStatusDto {
+export class ServiceStatusItemResponseDto implements ServiceStatusDto {
   key!: string;
   label!: string;
   area!: ServiceArea;

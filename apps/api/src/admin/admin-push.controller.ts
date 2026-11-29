@@ -3,7 +3,6 @@ import {
   type AdminPushBroadcastResponseDto,
   type AdminPushDeviceDto,
   type AdminPushSendResponseDto,
-  type AdminPushSummaryDto,
 } from "@loomkeep/shared/contracts";
 import {
   Body,
@@ -57,7 +56,7 @@ export class AdminPushController {
    */
   @Get("push/summary")
   @ApiOkResponse({ type: AdminPushSummaryResponseDto })
-  async getPushSummary(): Promise<AdminPushSummaryDto> {
+  async getPushSummary(): Promise<AdminPushSummaryResponseDto> {
     const [byUserAgent, accounts] = await Promise.all([
       this.prisma.pushSubscription.groupBy({
         by: ["userAgent"],

@@ -1,6 +1,5 @@
-import type { RatingBucketDto } from "@loomkeep/shared/contracts";
-
-export class RatingBucketResponseDto implements RatingBucketDto {
+export class RatingBucketResponseDto {
+  /** 1..10, integer. */
   rating!: number;
   count!: number;
 }

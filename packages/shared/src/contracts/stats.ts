@@ -47,12 +47,6 @@ export type PossessionBreakdownDto =
 export const STATS_WINDOWS = ["ALL", "YEAR", "MONTH", "WEEK"] as const;
 export type StatsWindow = (typeof STATS_WINDOWS)[number];
 
-export interface RatingBucketDto {
-  /** 1..10, integer. */
-  rating: number;
-  count: number;
-}
-
 /** Staleness bucket for a WATCHING series/anime — mutually exclusive. */
 export const WATCH_STALENESS = ["PAUSED", "GHOST"] as const;
 export type WatchStaleness = (typeof WATCH_STALENESS)[number];

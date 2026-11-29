@@ -1,6 +1,7 @@
 <script lang="ts">
   // "Social": what the P4 surface actually produced, instance-wide. Only
   // mounted when the API reports the section enabled (SOCIAL_ENABLED).
+  import type { EnabledSocialSectionDto } from "#lib/api/generated/contracts.js";
   import { getAdminSocialActivityTrend } from "#lib/api/client.js";
   import HistogramBars from "#lib/stats/HistogramBars.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
@@ -8,10 +9,9 @@
   import { REPORT_CATEGORY_LABELS } from "#lib/constants/report-labels.js";
   import { formatNumber, formatPercent } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { AdminSocialStatsDto } from "@loomkeep/shared/contracts";
   import TrendPeriodCard from "./TrendPeriodCard.svelte";
 
-  let { stats }: { stats: AdminSocialStatsDto } = $props();
+  let { stats }: { stats: EnabledSocialSectionDto } = $props();
 
   const totals = $derived([
     {
