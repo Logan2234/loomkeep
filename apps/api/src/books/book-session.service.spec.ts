@@ -57,6 +57,7 @@ describe("BookSessionService", () => {
   };
   const xp = { award: vi.fn() };
   const achievements = { evaluate: vi.fn() };
+  const milestones = { awardFinish: vi.fn() };
   let service: BookSessionService;
 
   beforeEach(() => {
@@ -145,6 +146,7 @@ describe("BookSessionService", () => {
         xp: xp as never,
         achievements: achievements as never,
       }),
+      milestones as never,
     );
   });
 
@@ -159,7 +161,8 @@ describe("BookSessionService", () => {
       referencePageCount: 100,
     });
     prisma.bookReading.findUnique.mockResolvedValue({
-      bookEntry: { bookItem: { pageCount: 330 } },
+      finishedAt: occurredAt,
+      bookEntry: { bookItemId: "book-1", bookItem: { pageCount: 330 } },
     });
 
     await service.create("user-1", "entry-1", {
@@ -205,6 +208,12 @@ describe("BookSessionService", () => {
       160,
     );
     expect(achievements.evaluate).toHaveBeenCalledOnce();
+    // The series and the year's goal it may complete, as marking it read does.
+    expect(milestones.awardFinish).toHaveBeenCalledExactlyOnceWith(
+      "user-1",
+      "book-1",
+      occurredAt,
+    );
   });
 
   it("retries when a concurrent first session started the reading first", async () => {

@@ -19,7 +19,6 @@ import {
   Domain,
   ReviewTargetType,
   TrackingCycleStatus,
-  XpReason,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -29,17 +28,10 @@ import type {
   BookStatus as DbBookStatus,
   Prisma,
 } from "@prisma/client";
-import { sinceDaysAgo, toDateOrNull, utcDateKey } from "../common/date.util";
+import { toDateOrNull, utcDateKey } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
-import { localYear, localYearRange } from "../common/local-day.util";
 import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
-import { AchievementService } from "../gamification/achievements/achievement.service";
-import {
-  MIN_REWARDED_READING_GOAL,
-  readingGoalXp,
-  sagaCompletionXp,
-} from "../gamification/xp-rules";
 import {
   addToList,
   applyBulkUpdate,
@@ -59,9 +51,7 @@ import {
 } from "../work/entry-lifecycle.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
 import { SessionXpService } from "../gamification/session-xp.service";
-import { XpService } from "../gamification/xp.service";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
@@ -88,8 +78,8 @@ import {
   EntryStatusChangedEvent,
 } from "../work/entry.events";
 import { BookItemService } from "./book-item.service";
+import { BookMilestonesService } from "./book-milestones.service";
 import { toReadingDto } from "./book-reading.mapper";
-import { BookSagaService } from "./book-saga.service";
 import type { BulkUpdateBookEntriesBody } from "./dto/bulk-update-book-entries.dto";
 import { UpdateBookEntryDto } from "./dto/update-book-entry.dto";
 import { UpsertBookEntryDto } from "./dto/upsert-book-entry.dto";
@@ -97,8 +87,6 @@ import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
 
 // Entries always need the book + its external IDs (canonical sourceId), plus
 // its reading history, most recent first.
-// How long a reading goal must stand unchanged before meeting it pays XP.
-const GOAL_SETTLED_DAYS = 30;
 
 const ENTRY_INCLUDE = {
   bookItem: { include: { externalIds: true } },
@@ -224,13 +212,11 @@ export class BookLibraryService {
     private readonly ageGate: AgeGateService,
     private readonly reviews: ReviewService,
     private readonly activity: ActivityService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
     private readonly sessionXp: SessionXpService,
-    private readonly sagas: BookSagaService,
+    private readonly milestones: BookMilestonesService,
   ) {}
 
   /**
@@ -264,78 +250,6 @@ export class BookLibraryService {
       ),
     );
     return isRead;
-  }
-
-  /**
-   * What finishing a book can complete beyond the book itself: its series
-   * (SAGA_COMPLETED, once per series) and the reading goal of the year it was
-   * finished (READING_GOAL_REACHED, once per goal).
-   */
-  private async awardFinishMilestones(
-    userId: string,
-    bookItemId: string,
-    finishedAt: Date | null,
-  ): Promise<void> {
-    // The year the reader is in when they finish, as for their session days:
-    // a book closed on New Year's Eve evening in Paris counts for the new one.
-    await this.awardReadingGoal(
-      userId,
-      localYear(await this.timezoneOf(userId), finishedAt ?? new Date()),
-    );
-
-    const item = await this.prisma.bookItem.findUnique({
-      where: { id: bookItemId },
-      select: { seriesKey: true },
-    });
-    if (!item?.seriesKey) return;
-    const saga = await this.sagas.completed(userId, item.seriesKey);
-    if (!saga) return;
-
-    await this.xp.award(
-      userId,
-      XpReason.SAGA_COMPLETED,
-      item.seriesKey,
-      sagaCompletionXp(saga.works),
-      { title: saga.title, href: "/app/books?vue=sagas", data: {} },
-    );
-    await this.achievements.evaluate(
-      userId,
-      ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.SAGA_COMPLETED],
-    );
-  }
-
-  /**
-   * READING_GOAL_REACHED, sized by the goal — so lowering it to what's
-   * already read pays little. A goal must also have stood a month unchanged
-   * when it is met: set the day it's reached, it would be a formality.
-   */
-  private async awardReadingGoal(userId: string, year: number): Promise<void> {
-    const goal = await this.prisma.readingGoal.findUnique({
-      where: { userId_year: { userId, year } },
-    });
-
-    if (
-      !goal ||
-      goal.target < MIN_REWARDED_READING_GOAL ||
-      goal.updatedAt > sinceDaysAgo(new Date(), GOAL_SETTLED_DAYS)
-    ) {
-      return;
-    }
-
-    const completed = await this.countBooksFinishedInYear(userId, year);
-    if (completed < goal.target) return;
-
-    await this.xp.award(
-      userId,
-      XpReason.READING_GOAL_REACHED,
-      goal.id,
-      readingGoalXp(goal.target),
-      {
-        title: null,
-        href: "/app/books",
-        data: { goalTarget: goal.target, goalYear: year },
-      },
-    );
   }
 
   /** Tells social what a write did to the entry's status and favourite. */
@@ -436,7 +350,7 @@ export class BookLibraryService {
         statusReading,
       ))
     ) {
-      await this.awardFinishMilestones(
+      await this.milestones.awardFinish(
         userId,
         entry.bookItemId,
         statusReading.finishedAt,
@@ -717,7 +631,7 @@ export class BookLibraryService {
         completedReading,
       ))
     ) {
-      await this.awardFinishMilestones(
+      await this.milestones.awardFinish(
         userId,
         entry.bookItemId,
         completedReading.finishedAt,
@@ -1037,7 +951,7 @@ export class BookLibraryService {
       this.prisma.readingGoal.findUnique({
         where: { userId_year: { userId, year } },
       }),
-      this.countBooksFinishedInYear(userId, year),
+      this.milestones.countFinishedInYear(userId, year),
     ]);
 
     return { year, target: goal?.target ?? 0, completed };
@@ -1053,31 +967,11 @@ export class BookLibraryService {
       create: { userId, year: dto.year, target: dto.target },
     });
 
-    const completed = await this.countBooksFinishedInYear(userId, dto.year);
+    const completed = await this.milestones.countFinishedInYear(
+      userId,
+      dto.year,
+    );
     return { year: dto.year, target: dto.target, completed };
-  }
-
-  private async timezoneOf(userId: string): Promise<string> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { timezone: true },
-    });
-    return user?.timezone ?? "UTC";
-  }
-
-  private async countBooksFinishedInYear(
-    userId: string,
-    year: number,
-  ): Promise<number> {
-    const range = localYearRange(await this.timezoneOf(userId), year);
-
-    return this.prisma.bookReading.count({
-      where: {
-        finishedAt: range,
-        status: TrackingCycleStatus.COMPLETED,
-        bookEntry: { userId },
-      },
-    });
   }
 }
 
