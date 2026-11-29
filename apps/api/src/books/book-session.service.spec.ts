@@ -1,6 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
+import { entryEventBus } from "../test-utils/entry-event-bus";
 import { BookSessionService } from "./book-session.service";
 
 describe("BookSessionService", () => {
@@ -38,6 +39,7 @@ describe("BookSessionService", () => {
   };
   const prisma = {
     bookEntry: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn() },
+    bookReading: { findUnique: vi.fn() },
     bookSession: {
       aggregate: vi.fn(),
       findMany: vi.fn(),
@@ -139,8 +141,10 @@ describe("BookSessionService", () => {
       prisma as never,
       activity as never,
       sessionXp as never,
-      xp as never,
-      achievements as never,
+      entryEventBus({
+        xp: xp as never,
+        achievements: achievements as never,
+      }),
     );
   });
 
@@ -153,6 +157,9 @@ describe("BookSessionService", () => {
       startedAt: null,
       editionKey: "edition-1",
       referencePageCount: 100,
+    });
+    prisma.bookReading.findUnique.mockResolvedValue({
+      bookEntry: { bookItem: { pageCount: 330 } },
     });
 
     await service.create("user-1", "entry-1", {
@@ -190,10 +197,12 @@ describe("BookSessionService", () => {
         finishedAt: occurredAt,
       }),
     });
+    // Paid by the book's catalogued length, as marking it read is: 50 + 330/3.
     expect(xp.award).toHaveBeenCalledWith(
       "user-1",
       "BOOK_FINISHED",
       "reading-1",
+      160,
     );
     expect(achievements.evaluate).toHaveBeenCalledOnce();
   });

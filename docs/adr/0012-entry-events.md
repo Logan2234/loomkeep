@@ -17,23 +17,28 @@ n'était rattrapé que par `domain-parity.spec.ts` (audit d'architecture du
 **Une écriture de bibliothèque publie ce qui s'est passé**, avec les
 événements communs aux quatre domaines de `apps/api/src/work/entry.events.ts` :
 
-| Événement                 | Publié quand                                       | Qui réagit                                      |
-| ------------------------- | -------------------------------------------------- | ----------------------------------------------- |
-| `EntryAddedEvent`         | une œuvre entre dans la bibliothèque (vrai ajout)  | gamification : WORK_ADDED, DOMAIN_STARTED       |
-| `EntryStatusChangedEvent` | à chaque écriture d'une entrée                     | social : jalon de statut, FAVORITED             |
-| `EntryCompletedEvent`     | l'entrée atteint le statut « fini » de son domaine | gamification : l'XP de complétion du domaine    |
-| `EntryRemovedEvent`       | l'entrée est supprimée, avec les lignes emportées  | gamification : révocation de l'XP de ces lignes |
+| Événement                     | Publié quand                                              | Qui réagit                                                              |
+| ----------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `EntryAddedEvent`             | une œuvre entre dans la bibliothèque (vrai ajout)         | gamification : WORK_ADDED, DOMAIN_STARTED                               |
+| `EntryStatusChangedEvent`     | à chaque écriture d'une entrée                            | social : jalon de statut, FAVORITED                                     |
+| `EntryCompletedEvent`         | l'entrée atteint le statut « fini » de son domaine        | gamification : l'XP de complétion du domaine                            |
+| `EntryRemovedEvent`           | l'entrée est supprimée, avec les lignes emportées         | gamification : révocation de l'XP de ces lignes                         |
+| `CycleCompletionChangedEvent` | un cycle (lecture, partie) devient fini, ou ne l'est plus | gamification : XP de fin selon la longueur de l'œuvre, ou sa révocation |
 
 Les règles vivent chez qui les applique : `gamification/entry-xp.listener.ts`
-(dont la table `COMPLETION_XP`, domaine → raison d'XP) et
+(dont les tables `COMPLETION_XP`, domaine → raison d'XP, et `CYCLE_XP`, ce que
+paie la fin d'une lecture ou d'une partie selon la longueur de l'œuvre) et
 `social/entry-activity.listener.ts`. Comme pour l'ADR 0010, la publication
 passe par `emitAsync()`, attendu.
 
 C'est une exception assumée à « on réserve l'événement aux remontées » : ici
 l'événement descend, pour que la règle soit écrite une fois au lieu de quatre.
 
-Les domaines y passent un par un. La musique publie ces événements ; media,
-jeux et livres appellent encore `XpService` et `ActivityService` directement.
+Les domaines y passent un par un. La musique et les livres publient ces
+événements ; media et jeux appellent encore `XpService` et `ActivityService`
+directement. Pour les livres, les séances (XP du jour, posts de progression),
+la saga terminée et l'objectif de lecture restent des appels directs pour
+l'instant.
 
 ## Conséquences
 

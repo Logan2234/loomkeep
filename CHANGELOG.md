@@ -115,6 +115,8 @@ history from before it was started.
 
 ### Fixed
 
+- A book finished from a reading session now earns XP sized by its length,
+  as one marked read already did, instead of a flat amount.
 - After an action made of several steps fails half-way (creating a list and
   adding to it, saving from a shared link), the screen now shows what was
   saved instead of the old state, and trying again creates no duplicate.
