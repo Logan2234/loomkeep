@@ -285,8 +285,9 @@ export class AdminCacheService {
   /**
    * Purges every orphaned (unreferenced) item in a domain — except ones that
    * still carry a review/list item/comment/activity row, which are skipped
-   * rather than stranding that content (see `idsWithContent`). Reviews and
-   * list items would fail the delete anyway (their WorkTarget foreign key).
+   * rather than stranding that content (see `idsWithContent`). Reviews,
+   * list items and comments would fail the delete anyway (their WorkTarget
+   * foreign key).
    */
   removeOrphans(
     domain: CacheDomain,
@@ -314,10 +315,10 @@ export class AdminCacheService {
    * Deletes an orphaned cached item (no account references it). Referenced
    * items 409 — a delete would strand another user's library/watch history.
    * Same 409 when a review/list item/comment/activity row still targets it:
-   * those can exist independently of a library entry. Reviews and list
-   * items are also held by their WorkTarget foreign key; comments and
-   * activity, until they get theirs (docs/adr/0014-work-target-hub.md),
-   * only by this check.
+   * those can exist independently of a library entry. Reviews, list items
+   * and comments are also held by their WorkTarget foreign key; activity,
+   * until it gets its own (docs/adr/0014-work-target-hub.md), only by this
+   * check.
    */
   remove(domain: CacheDomain, id: string): Promise<void> {
     return this.inPurgeScope(domain, async (db) => {

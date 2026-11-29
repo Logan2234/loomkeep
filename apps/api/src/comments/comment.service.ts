@@ -441,10 +441,8 @@ export class CommentService {
     const targetId = parent?.targetId ?? body.targetId;
 
     // Only for a root comment: a reply inherits its parent's target, which was
-    // checked when that parent was created. Comments carry no foreign key to
-    // the work (the pair is polymorphic), so nothing else stops a made-up
-    // targetId from producing a comment attached to nothing — invisible in the
-    // UI, but real in the table and in every moderation view.
+    // checked when that parent was created. The WorkTarget foreign key would
+    // refuse a made-up targetId too, but as a 500; this answers 404.
     if (
       !parent &&
       !(await workTargetExists(this.prisma, targetType, targetId))

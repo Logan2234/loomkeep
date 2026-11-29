@@ -24,6 +24,17 @@ export function isUniqueViolation(err: unknown, field?: string): boolean {
 }
 
 /**
+ * Whether an error is Prisma's foreign-key violation (P2003): on a table that
+ * targets a work, a target that does not exist (the WorkTarget row its
+ * trigger adds fails on its catalog column, docs/adr/0014-work-target-hub.md).
+ */
+export function isForeignKeyViolation(err: unknown): boolean {
+  return (
+    err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2003"
+  );
+}
+
+/**
  * Whether an error is Prisma's "record to update/delete not found" (P2025) —
  * also what a conditional `update` throws when its extra filter no longer
  * matches, i.e. someone else changed the row first.

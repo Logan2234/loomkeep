@@ -8,6 +8,7 @@ import {
   CANONICAL_EXTERNAL_ID_SELECT,
   canonicalExternalId,
 } from "../common/external-id.util";
+import { isForeignKeyViolation } from "../common/prisma-error.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import type { WorkThreadResponseDto } from "./dto/chat-response.dto";
@@ -122,11 +123,7 @@ export class WorkThreadService {
     muted: boolean,
   ): Promise<void> {
     const mutedAt = muted ? new Date() : null;
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: { mutedAt },
-      create: { userId, targetType, targetId, mutedAt },
-    });
+    await this.writeRead(userId, targetType, targetId, { mutedAt });
   }
 
   async setPinned(
@@ -136,11 +133,7 @@ export class WorkThreadService {
     pinned: boolean,
   ): Promise<void> {
     const pinnedAt = pinned ? new Date() : null;
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: { pinnedAt },
-      create: { userId, targetType, targetId, pinnedAt },
-    });
+    await this.writeRead(userId, targetType, targetId, { pinnedAt });
   }
 
   /**
@@ -154,11 +147,10 @@ export class WorkThreadService {
     targetId: string,
   ): Promise<void> {
     const now = new Date();
-    const data = { unfollowedAt: now, lastReadAt: now, pinnedAt: null };
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: data,
-      create: { userId, targetType, targetId, ...data },
+    await this.writeRead(userId, targetType, targetId, {
+      unfollowedAt: now,
+      lastReadAt: now,
+      pinnedAt: null,
     });
   }
 
@@ -167,12 +159,39 @@ export class WorkThreadService {
     targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
-    const lastReadAt = new Date();
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: { lastReadAt },
-      create: { userId, targetType, targetId, lastReadAt },
+    await this.writeRead(userId, targetType, targetId, {
+      lastReadAt: new Date(),
     });
+  }
+
+  /**
+   * Creates or updates the member's marker on a work's discussion. A target
+   * that does not exist fails on the WorkTarget foreign key
+   * (docs/adr/0014-work-target-hub.md): a 404, not a 500.
+   */
+  private async writeRead(
+    userId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+    data: {
+      lastReadAt?: Date;
+      mutedAt?: Date | null;
+      pinnedAt?: Date | null;
+      unfollowedAt?: Date | null;
+    },
+  ): Promise<void> {
+    try {
+      await this.prisma.commentThreadRead.upsert({
+        where: {
+          userId_targetType_targetId: { userId, targetType, targetId },
+        },
+        update: data,
+        create: { userId, targetType, targetId, ...data },
+      });
+    } catch (err) {
+      if (!isForeignKeyViolation(err)) throw err;
+      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ChatWorkNotFound);
+    }
   }
 
   // A mention counts from just before it, so the comment holding it is

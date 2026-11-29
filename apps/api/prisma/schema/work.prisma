@@ -41,9 +41,9 @@ model Loan {
   @@index([musicEntryId])
 }
 
-// What a review or a list item targets, as one row per work, season or
-// episode that something points at (docs/adr/0014-work-target-hub.md). Its
-// key is the (targetType, targetId) pair those tables already carry, so they
+// What a review, a list item or a comment targets, as one row per work,
+// season or episode that something points at
+// (docs/adr/0014-work-target-hub.md). Its key is the (targetType, targetId) pair those tables already carry, so they
 // reference it with a composite foreign key and keep their columns.
 //
 // The six catalog columns repeat targetId in the one its type names
@@ -71,8 +71,10 @@ model WorkTarget {
   bookItem  BookItem?  @relation(fields: [bookItemId], references: [id], onDelete: Cascade)
   musicItem MusicItem? @relation(fields: [musicItemId], references: [id], onDelete: Cascade)
 
-  reviews   Review[]
-  listItems ListItem[]
+  reviews     Review[]
+  listItems   ListItem[]
+  comments    Comment[]
+  threadReads CommentThreadRead[]
 
   @@id([type, targetId])
 }

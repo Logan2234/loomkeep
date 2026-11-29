@@ -35,8 +35,8 @@ history from before it was started.
   at one request per second instead of three (its own rule for anonymous
   callers), which slows book searches and imports, and the API warns at
   startup.
-- **Self-hosting: the update deletes reviews and list items whose work no
-  longer exists.** They showed nowhere; the database now refuses them. The
+- **Self-hosting: the update deletes reviews, list items and comments whose
+  work no longer exists.** They showed nowhere; the database now refuses them. The
   migration logs how many it removed.
 
 ### Added
