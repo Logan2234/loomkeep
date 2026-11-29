@@ -1,5 +1,6 @@
 import { ApiError } from "#lib/api/core.js";
 import { resolveApiError } from "#lib/api/errors.js";
+import type { PileSummaryDto } from "#lib/api/generated/contracts.js";
 import type {
   LibraryBulkActions,
   LibraryColumn,
@@ -13,7 +14,6 @@ import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { PileSummaryDto } from "@loomkeep/shared/contracts";
 import { type PagedResult } from "@loomkeep/shared/contracts";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";

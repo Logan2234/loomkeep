@@ -1,4 +1,4 @@
-import type { OnThisDayEntryDto } from "@loomkeep/shared/contracts";
+import type { OnThisDayEntryResponseDto } from "./dto/on-this-day-entry-response.dto";
 
 const DAY_MS = 86_400_000;
 /** Days either side of the anniversary still counted as "that day". */
@@ -29,10 +29,10 @@ export function anniversaryWindow(date: string): {
 
 /** Closest to the anniversary first, capped. */
 export function rankByAnniversary(
-  entries: OnThisDayEntryDto[],
+  entries: OnThisDayEntryResponseDto[],
   center: Date,
-): OnThisDayEntryDto[] {
-  const distance = (entry: OnThisDayEntryDto) =>
+): OnThisDayEntryResponseDto[] {
+  const distance = (entry: OnThisDayEntryResponseDto) =>
     Math.abs(new Date(entry.date).getTime() - center.getTime());
   return [...entries]
     .sort((a, b) => distance(a) - distance(b))

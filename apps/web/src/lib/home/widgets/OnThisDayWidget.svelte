@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { OnThisDayEntryDto } from "#lib/api/generated/contracts.js";
   import { localDateInput } from "#lib/ui/date.js";
   import { getOnThisDay } from "#lib/api/stats.js";
   import { keys } from "#lib/api/keys.js";
@@ -8,7 +9,6 @@
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { OnThisDayEntryDto } from "@loomkeep/shared/contracts";
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
 

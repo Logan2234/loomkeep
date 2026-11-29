@@ -1,6 +1,6 @@
-import type { StatsDomain, StatsWorkDto } from "@loomkeep/shared/contracts";
+import type { StatsDomain } from "@loomkeep/shared/contracts";
 
-export class StatsWorkResponseDto implements StatsWorkDto {
+export class StatsWorkResponseDto {
   domain!: StatsDomain;
   title!: string;
   imageUrl!: string | null;

@@ -1,10 +1,10 @@
 <script lang="ts">
+  import type { DomainStatusBreakdownDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getBookStats } from "#lib/api/stats.js";
   import { formatNumber } from "#lib/ui/format.js";
-  import type { DomainStatusBreakdownDto } from "@loomkeep/shared/contracts";
   import PremiumTeaser from "../premium/PremiumTeaser.svelte";
   import RankBars from "./RankBars.svelte";
   import StatTile from "./StatTile.svelte";

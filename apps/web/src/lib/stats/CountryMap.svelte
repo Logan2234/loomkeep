@@ -1,8 +1,8 @@
 <script lang="ts">
+  import type { VideoCountryDto } from "#lib/api/generated/contracts.js";
   import SegmentedStatusControl from "#lib/library/SegmentedStatusControl.svelte";
   import { formatHours, formatRegion } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { VideoCountryDto } from "@loomkeep/shared/contracts";
   import { onMount } from "svelte";
   import RankBars from "./RankBars.svelte";
   import { countryShade } from "./country-map.js";

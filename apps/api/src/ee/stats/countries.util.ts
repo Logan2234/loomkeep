@@ -1,6 +1,6 @@
-import { type VideoCountryDto } from "@loomkeep/shared/contracts";
 import { runtimeFor } from "@loomkeep/shared/rules";
 import type { VideoInput } from "../../stats/advanced-stats.source";
+import type { VideoCountryResponseDto } from "../../stats/dto/video-stats-response.dto";
 
 /**
  * Titles and watch time per country of origin: a series counts once however
@@ -10,7 +10,7 @@ import type { VideoInput } from "../../stats/advanced-stats.source";
 export function computeCountries(
   episodeWatches: VideoInput["episodeWatches"],
   completedMovies: VideoInput["completedMovies"],
-): VideoCountryDto[] {
+): VideoCountryResponseDto[] {
   const byCountry = new Map<string, { items: Set<string>; minutes: number }>();
 
   const add = (country: string, mediaItemId: string, minutes: number): void => {

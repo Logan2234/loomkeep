@@ -1,9 +1,9 @@
 <script lang="ts">
+  import type { StatsWorkDto } from "#lib/api/generated/contracts.js";
   import { formatRating } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import Modal from "#lib/ui/Modal.svelte";
   import Poster from "#lib/work/Poster.svelte";
-  import type { StatsWorkDto } from "@loomkeep/shared/contracts";
   import { STATS_DOMAIN_LABEL } from "./stats-domain";
 
   let {

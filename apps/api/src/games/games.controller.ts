@@ -2,7 +2,6 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
   BulkEntriesResultDto,
   PagedResult,
-  PileSummaryDto,
 } from "@loomkeep/shared/contracts";
 import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
 import { Domain, GameSource } from "@loomkeep/shared/enums";
@@ -198,7 +197,7 @@ export class GamesController {
     @Query("lang") lang?: string,
     @Query("platform") platform?: string | string[],
     @Query("loan") loan?: string,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     return this.gameLibraryService.getPile(user.sub, {
       platforms: toQueryArray(platform),
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),

@@ -1,12 +1,10 @@
-import type {
-  StatsStatusBucket,
-  StatusBucketCountDto,
-} from "@loomkeep/shared/contracts";
+import type { StatsStatusBucket } from "@loomkeep/shared/contracts";
+import type { StatusBucketCountResponseDto } from "./dto/status-bucket-count-response.dto";
 
 /** Counts already-bucketed statuses, omitting buckets with zero entries. */
 export function countByBucket(
   buckets: StatsStatusBucket[],
-): StatusBucketCountDto[] {
+): StatusBucketCountResponseDto[] {
   const counts = new Map<StatsStatusBucket, number>();
 
   for (const bucket of buckets) {

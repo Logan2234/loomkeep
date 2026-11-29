@@ -2,7 +2,6 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
   BulkEntriesResultDto,
   PagedResult,
-  PileSummaryDto,
 } from "@loomkeep/shared/contracts";
 import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
 import { BookSource, Domain } from "@loomkeep/shared/enums";
@@ -222,7 +221,7 @@ export class BooksController {
     @Query("lang") lang?: string,
     @Query("free") free?: string,
     @Query("loan") loan?: string,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     return this.bookLibraryService.getPile(user.sub, {
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
       freeToRead: free === "true",

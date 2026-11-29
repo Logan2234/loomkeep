@@ -2,7 +2,6 @@ import { Locale } from "@loomkeep/shared/catalog";
 import type {
   BulkEntriesResultDto,
   PagedResult,
-  PileSummaryDto,
 } from "@loomkeep/shared/contracts";
 import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
@@ -103,7 +102,7 @@ export class MediaLibraryController {
     @Query("type") type?: string | string[],
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     return this.libraryService.getPile(user.sub, {
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
       types: toQueryArray(type) as MediaType[],

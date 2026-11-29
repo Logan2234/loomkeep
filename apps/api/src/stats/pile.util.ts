@@ -1,4 +1,4 @@
-import type { PileSummaryDto } from "@loomkeep/shared/contracts";
+import type { PileSummaryResponseDto } from "./dto/pile-summary-response.dto";
 
 /** One entry's share of a pile; `amount` null means no data to count it with. */
 export interface PileItem {
@@ -16,9 +16,9 @@ export const BOOK_PILE_STATUSES = ["TO_READ", "READING"] as const;
 export const MUSIC_PILE_STATUSES = ["TO_LISTEN"] as const;
 
 export function summarizePile(
-  unit: PileSummaryDto["unit"],
+  unit: PileSummaryResponseDto["unit"],
   items: PileItem[],
-): PileSummaryDto {
+): PileSummaryResponseDto {
   const counted = items.filter(
     (item): item is { amount: number; estimated: boolean } =>
       item.amount !== null,

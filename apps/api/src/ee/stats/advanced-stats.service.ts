@@ -1,8 +1,4 @@
-import type {
-  SocialStatsDto,
-  StatsWindow,
-  VideoTemporalDto,
-} from "@loomkeep/shared/contracts";
+import type { StatsWindow } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { episodeRuntimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
@@ -21,6 +17,8 @@ import type {
   VideoAdvanced,
   VideoInput,
 } from "../../stats/advanced-stats.source";
+import type { SocialStatsResponseDto } from "../../stats/dto/social-stats-response.dto";
+import type { VideoTemporalResponseDto } from "../../stats/dto/video-temporal-response.dto";
 import { computeRatingDistribution } from "../../stats/rating-distribution.util";
 import { StatsService } from "../../stats/stats.service";
 import {
@@ -266,7 +264,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
   async videoTemporal(
     userId: string,
     period: StatsWindow,
-  ): Promise<VideoTemporalDto | null> {
+  ): Promise<VideoTemporalResponseDto | null> {
     if (!this.license.isActive()) return null;
 
     const watches = await this.prisma.episodeWatch.findMany({
@@ -328,7 +326,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
     };
   }
 
-  async social(userId: string): Promise<SocialStatsDto | null> {
+  async social(userId: string): Promise<SocialStatsResponseDto | null> {
     if (!this.license.isActive()) return null;
 
     const now = new Date();

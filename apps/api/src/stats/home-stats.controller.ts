@@ -1,10 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  FiguresDto,
-  MyYearDto,
-  OnThisDayEntryDto,
-  ProfileFiguresDto,
-} from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { Controller, Get, HttpStatus, Param, Query } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -14,7 +8,10 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
 import { ProfileService } from "../social/profile.service";
 import { isSocialEnabled } from "../social/social.config";
-import { MyYearResponseDto } from "./dto/my-year-response.dto";
+import {
+  type FiguresResponseDto,
+  MyYearResponseDto,
+} from "./dto/my-year-response.dto";
 import { OnThisDayEntryResponseDto } from "./dto/on-this-day-entry-response.dto";
 import { ProfileFiguresResponseDto } from "./dto/profile-figures-response.dto";
 import { HomeStatsService } from "./home-stats.service";
@@ -36,7 +33,7 @@ export class HomeStatsController {
   onThisDay(
     @CurrentUser() user: JwtPayload,
     @Query("date") date = "",
-  ): Promise<OnThisDayEntryDto[]> {
+  ): Promise<OnThisDayEntryResponseDto[]> {
     if (!LOCAL_DAY.test(date) || Number.isNaN(Date.parse(date)))
       throw invalid("date", date);
     return this.homeStats.onThisDay(user.sub, date);
@@ -48,7 +45,7 @@ export class HomeStatsController {
   myYear(
     @CurrentUser() user: JwtPayload,
     @Query("year") yearParam = "",
-  ): Promise<MyYearDto> {
+  ): Promise<MyYearResponseDto> {
     return this.homeStats.myYear(user.sub, parseYear(yearParam));
   }
 
@@ -62,7 +59,7 @@ export class HomeStatsController {
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
     @Query("year") yearParam = "",
-  ): Promise<ProfileFiguresDto> {
+  ): Promise<ProfileFiguresResponseDto> {
     const year = parseYear(yearParam);
     const { userId, isSelf, domains } = await this.profiles.libraryVisibility(
       user.sub,
@@ -85,13 +82,15 @@ const FIGURE_DOMAINS = {
   games: Domain.GAMES,
   books: Domain.BOOKS,
   music: Domain.MUSIC,
-} as const satisfies Record<keyof FiguresDto, Domain>;
+} as const satisfies Record<keyof FiguresResponseDto, Domain>;
 
 /** Drops the blocks of domains hidden from the viewer (`null`: none are). */
-function onlyVisible(figures: FiguresDto, shown: Set<Domain> | null) {
-  const visible: FiguresDto = {};
+function onlyVisible(figures: FiguresResponseDto, shown: Set<Domain> | null) {
+  const visible: FiguresResponseDto = {};
 
-  for (const key of Object.keys(FIGURE_DOMAINS) as (keyof FiguresDto)[]) {
+  for (const key of Object.keys(
+    FIGURE_DOMAINS,
+  ) as (keyof FiguresResponseDto)[]) {
     if (figures[key] && (!shown || shown.has(FIGURE_DOMAINS[key])))
       Object.assign(visible, { [key]: figures[key] });
   }
