@@ -17,8 +17,9 @@
     $props();
 
   const domain = $derived(workDomain(work.kind));
-  // A domain the viewer turned off has no page to open.
-  const available = $derived(isDomainEnabled(domain));
+  // A domain the viewer turned off has no page to open, nor a work deleted
+  // from the instance since it was shared.
+  const available = $derived(!work.removed && isDomainEnabled(domain));
 
   let added = $state(false);
   const tracked = $derived(work.inLibrary || added);
@@ -65,7 +66,11 @@
     })}
   </span>
 
-  {#if !available}
+  {#if work.removed}
+    <span class="text-dim text-micro shrink-0 font-mono">
+      {m.chat_work_removed()}
+    </span>
+  {:else if !available}
     <DomainOffMark {domain} />
   {:else if tracked}
     <span

@@ -29,6 +29,13 @@ export class MessageWorkResponseDto {
 
   /** The viewer already tracks the work: the card offers no "Add". */
   inLibrary!: boolean;
+
+  /**
+   * The work was deleted from the instance since the card was sent: it keeps
+   * its title and poster, with no link and no "Add". Absent on a card being
+   * composed.
+   */
+  removed?: boolean;
 }
 
 /** A work shared in a conversation, for its gallery: the latest card of it. */

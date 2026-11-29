@@ -443,7 +443,9 @@ describe("ChatService", () => {
           }),
         }),
       );
-      expect(message.works).toEqual([{ ...SEVERANCE_SEEN, inLibrary: false }]);
+      expect(message.works).toEqual([
+        { ...SEVERANCE_SEEN, inLibrary: false, removed: false },
+      ]);
     });
 
     it("recommends to each friend in their own conversation", async () => {
@@ -856,11 +858,38 @@ describe("ChatService", () => {
         {
           ...SEVERANCE_SEEN,
           inLibrary: false,
+          removed: false,
           messageId: "m2",
           sharedAt: "2026-10-08T10:00:00.000Z",
           mine: false,
         },
       ]);
+    });
+
+    // SetNull on its WorkTarget (docs/adr/0014-work-target-hub.md).
+    it("keeps a card whose work was deleted, marked removed", async () => {
+      const { service, prisma } = setup();
+      (prisma.messageEmbed as unknown as { findMany: Mock }).findMany = vi
+        .fn()
+        .mockResolvedValue([
+          {
+            ...SEVERANCE,
+            targetType: null,
+            targetId: null,
+            id: "e-m1",
+            messageId: "m1",
+            position: 0,
+            message: { authorId: LEA, createdAt: new Date("2026-10-07") },
+          },
+        ]);
+
+      const [work] = await service.works(ME, "cv1");
+
+      expect(work).toMatchObject({
+        title: SEVERANCE.title,
+        inLibrary: false,
+        removed: true,
+      });
     });
 
     it("forwards nothing when one recipient isn't a friend", async () => {

@@ -13,8 +13,9 @@
   let { work }: { work: MessageWorkDto } = $props();
 
   const domain = $derived(workDomain(work.kind));
-  // A domain the viewer turned off has no page to open.
-  const available = $derived(isDomainEnabled(domain));
+  // A domain the viewer turned off has no page to open, nor a work deleted
+  // from the instance since the card was sent.
+  const available = $derived(!work.removed && isDomainEnabled(domain));
 
   // The card is a snapshot: once added here, it says so without a refetch.
   let added = $state(false);
@@ -48,6 +49,10 @@
         class="text-accent mt-auto flex items-center gap-1 pt-1 text-xs font-semibold">
         {m.chat_work_open()}
         <Icon name="arrow-right" class="h-3.5 w-3.5" />
+      </span>
+    {:else if work.removed}
+      <span class="text-dim mt-auto pt-1 text-xs">
+        {m.chat_work_removed()}
       </span>
     {/if}
   </span>
@@ -87,6 +92,8 @@
   <div
     class="border-border bg-surface text-fg relative flex w-64 max-w-full items-stretch gap-3 rounded-xl border p-2 opacity-80">
     {@render ticket()}
-    <DomainOffMark {domain} class="absolute top-1 right-1" />
+    {#if !work.removed}
+      <DomainOffMark {domain} class="absolute top-1 right-1" />
+    {/if}
   </div>
 {/if}

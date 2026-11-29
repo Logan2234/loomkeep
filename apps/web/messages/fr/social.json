@@ -446,6 +446,7 @@
   "chat_list_gone": "Cette liste a été supprimée, ou tu ne peux plus la voir.",
   "chat_list_preview": "Liste : {title}",
   "chat_work_open": "Voir la fiche",
+  "chat_work_removed": "Plus sur cette instance",
   "chat_unread_from_here": "Non lus à partir d'ici",
   "chat_search_messages": "Rechercher dans la conversation",
   "chat_work_go_to": "Aller à l'œuvre",
