@@ -7,7 +7,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { AdminCacheService } from "./admin-cache.service";
 
 type TargetType = "MEDIA" | "SEASON" | "EPISODE";
-type ContentKind = "review" | "comment" | "activityEvent";
+type ContentKind = "review" | "listItem" | "comment" | "activityEvent";
 type TargetRow = { targetType: TargetType; targetId: string };
 type TargetWhere = {
   OR?: TargetWhere[];
@@ -56,6 +56,7 @@ function makeService(kind: ContentKind, targetType: TargetType) {
       ]),
     },
     review: content("review"),
+    listItem: content("listItem"),
     comment: content("comment"),
     activityEvent: content("activityEvent"),
     $transaction: vi.fn(),
@@ -76,7 +77,12 @@ function makeService(kind: ContentKind, targetType: TargetType) {
 }
 
 describe("AdminCacheService media purge", () => {
-  for (const kind of ["review", "comment", "activityEvent"] as const) {
+  for (const kind of [
+    "review",
+    "listItem",
+    "comment",
+    "activityEvent",
+  ] as const) {
     for (const targetType of ["SEASON", "EPISODE"] as const) {
       it(`skips a media item with a ${targetType} ${kind} during bulk purge`, async () => {
         const { service, prisma } = makeService(kind, targetType);

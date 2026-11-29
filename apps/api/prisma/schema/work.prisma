@@ -1,5 +1,6 @@
-// Tables the four domains share rather than own: written through
-// apps/api/src/work/ (entry-loan.util.ts) for every domain's entries.
+// Tables the four domains share rather than own: Loan is written through
+// apps/api/src/work/ (entry-loan.util.ts) for every domain's entries,
+// WorkTarget by a database trigger only.
 
 // Which way a Loan goes: the user's copy LENT to someone, or a copy the user
 // BORROWED from someone (the entry's ownershipStatus is then BORROWED).
@@ -38,4 +39,40 @@ model Loan {
   @@index([gameEntryId])
   @@index([bookEntryId])
   @@index([musicEntryId])
+}
+
+// What a review or a list item targets, as one row per work, season or
+// episode that something points at (docs/adr/0014-work-target-hub.md). Its
+// key is the (targetType, targetId) pair those tables already carry, so they
+// reference it with a composite foreign key and keep their columns.
+//
+// The six catalog columns repeat targetId in the one its type names
+// (WorkTarget_columns_check, in SQL): exactly one is set, and its foreign key
+// makes Postgres refuse a target that does not exist. Never write this
+// table: a BEFORE INSERT trigger on each referencing table
+// (work_target_ensure) adds the row on first use. A row nothing points at
+// any more stays; it costs nothing.
+model WorkTarget {
+  type        WorkTargetType
+  targetId    String
+  mediaItemId String?        @unique
+  seasonId    String?        @unique
+  episodeId   String?        @unique
+  gameItemId  String?        @unique
+  bookItemId  String?        @unique
+  musicItemId String?        @unique
+
+  // Deleting a work deletes its row here; the Restrict of the tables below
+  // still blocks it while they point at it.
+  mediaItem MediaItem? @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+  season    Season?    @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+  episode   Episode?   @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  gameItem  GameItem?  @relation(fields: [gameItemId], references: [id], onDelete: Cascade)
+  bookItem  BookItem?  @relation(fields: [bookItemId], references: [id], onDelete: Cascade)
+  musicItem MusicItem? @relation(fields: [musicItemId], references: [id], onDelete: Cascade)
+
+  reviews   Review[]
+  listItems ListItem[]
+
+  @@id([type, targetId])
 }

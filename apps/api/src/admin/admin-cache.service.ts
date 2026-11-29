@@ -284,8 +284,9 @@ export class AdminCacheService {
 
   /**
    * Purges every orphaned (unreferenced) item in a domain — except ones that
-   * still carry a review/comment/activity row, which are skipped rather than
-   * silently stranding that content (see `idsWithContent`).
+   * still carry a review/list item/comment/activity row, which are skipped
+   * rather than stranding that content (see `idsWithContent`). Reviews and
+   * list items would fail the delete anyway (their WorkTarget foreign key).
    */
   removeOrphans(
     domain: CacheDomain,
@@ -312,10 +313,11 @@ export class AdminCacheService {
   /**
    * Deletes an orphaned cached item (no account references it). Referenced
    * items 409 — a delete would strand another user's library/watch history.
-   * Same 409 when a review/comment/activity row still targets it: those
-   * can still exist independently of a library entry, so an orphaned cached
-   * item can carry content the delete would otherwise orphan
-   * forever (no FK, nothing else would ever clean it up).
+   * Same 409 when a review/list item/comment/activity row still targets it:
+   * those can exist independently of a library entry. Reviews and list
+   * items are also held by their WorkTarget foreign key; comments and
+   * activity, until they get theirs (docs/adr/0014-work-target-hub.md),
+   * only by this check.
    */
   remove(domain: CacheDomain, id: string): Promise<void> {
     return this.inPurgeScope(domain, async (db) => {
@@ -337,7 +339,7 @@ export class AdminCacheService {
           HttpStatus.CONFLICT,
           ErrorCode.AdminCacheItemHasContent,
           undefined,
-          "Reviews, comments or activity still reference this item — cannot delete",
+          "Reviews, list items, comments or activity still reference this item — cannot delete",
         );
       }
 
@@ -421,23 +423,23 @@ export class AdminCacheService {
         targetId: { in: targetIds },
       })),
     };
-    const [reviews, comments, activity] = await Promise.all([
+    const workWhere = {
+      OR: where.OR.map((target) => ({
+        ...target,
+        targetType: target.targetType as WorkTargetType,
+      })),
+    };
+    const [reviews, listItems, comments, activity] = await Promise.all([
       db.review.findMany({
-        where: {
-          OR: where.OR.map((target) => ({
-            ...target,
-            targetType: target.targetType as WorkTargetType,
-          })),
-        },
+        where: workWhere,
+        select: { targetType: true, targetId: true },
+      }),
+      db.listItem.findMany({
+        where: workWhere,
         select: { targetType: true, targetId: true },
       }),
       db.comment.findMany({
-        where: {
-          OR: where.OR.map((target) => ({
-            ...target,
-            targetType: target.targetType as WorkTargetType,
-          })),
-        },
+        where: workWhere,
         select: { targetType: true, targetId: true },
       }),
       db.activityEvent.findMany({
@@ -446,7 +448,7 @@ export class AdminCacheService {
       }),
     ]);
     return new Set(
-      [...reviews, ...comments, ...activity]
+      [...reviews, ...listItems, ...comments, ...activity]
         .map((row) => parentByTarget.get(`${row.targetType}:${row.targetId}`))
         .filter((id): id is string => id !== undefined),
     );
