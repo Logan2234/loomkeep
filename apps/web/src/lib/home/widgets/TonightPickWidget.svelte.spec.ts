@@ -1,8 +1,9 @@
+import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { LibraryEntryDto, UserDto } from "@loomkeep/shared/contracts";
+import type { UserDto } from "@loomkeep/shared/contracts";
 import { screen } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, expect, it } from "vitest";

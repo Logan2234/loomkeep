@@ -1,4 +1,10 @@
 <script lang="ts">
+  import type {
+    EpisodeWatchRestoreBodyDto,
+    LibraryEntryDto,
+    MediaDetailEpisodeDto,
+    MediaDetailSeasonDto,
+  } from "#lib/api/generated/contracts.js";
   import { episodeCode } from "@loomkeep/shared/contracts";
 
   import {
@@ -33,13 +39,7 @@
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { MediaType, WorkTargetType } from "@loomkeep/shared/enums";
-  import type {
-    EpisodeWatchBatchAction,
-    EpisodeWatchRestoreDto,
-    LibraryEntryDto,
-    MediaDetailEpisodeDto,
-    MediaDetailSeasonDto,
-  } from "@loomkeep/shared/contracts";
+  import type { EpisodeWatchBatchAction } from "@loomkeep/shared/contracts";
   import { tick, untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { upcomingLabel } from "./episode-format";
@@ -175,7 +175,7 @@
   const undoMut = createApiMutation(() => ({
     mutate: (body: {
       deleteWatchIds?: string[];
-      restore?: EpisodeWatchRestoreDto[];
+      restore?: EpisodeWatchRestoreBodyDto[];
     }) => undoEpisodeWatches(body),
     onSuccess: async () => {
       await reload();
@@ -201,7 +201,7 @@
     message: string,
     body: {
       deleteWatchIds?: string[];
-      restore?: EpisodeWatchRestoreDto[];
+      restore?: EpisodeWatchRestoreBodyDto[];
     },
   ) {
     toast.action(

@@ -1,13 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  CastDetailDto,
-  EpisodeMediaDto,
-  MediaExtrasDto,
-  PremiereDto,
-  SearchResponseDto,
-  SeasonImagesDto,
-  WatchProviderCatalogDto,
-} from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import { CatalogSource, Domain, MediaType } from "@loomkeep/shared/enums";
 import {
   Controller,
@@ -63,7 +55,7 @@ export class MediaCatalogController {
   async getWatchProviders(
     @Query("region") region?: string,
     @Headers("accept-language") acceptLanguage?: string,
-  ): Promise<WatchProviderCatalogDto> {
+  ): Promise<WatchProviderCatalogResponseDto> {
     const resolved = resolveWatchRegion(region, acceptLanguage);
     const [regions, providers] = await Promise.all([
       this.tmdb.listWatchRegions(),
@@ -82,7 +74,7 @@ export class MediaCatalogController {
   async getPremieres(
     @CurrentUser() user: JwtPayload,
     @Query("lang") lang?: string,
-  ): Promise<PremiereDto[]> {
+  ): Promise<PremiereResponseDto[]> {
     return this.tmdb.listPremieres(safeLang(lang));
   }
 
@@ -96,7 +88,7 @@ export class MediaCatalogController {
   async search(
     @CurrentUser() user: JwtPayload,
     @Query() query: SearchQueryDto,
-  ): Promise<SearchResponseDto> {
+  ): Promise<PagedResult<MediaSummaryResponseDto>> {
     const wantTmdb = query.type === undefined || query.type !== MediaType.ANIME;
     const wantAnilist =
       query.type === undefined || query.type === MediaType.ANIME;
@@ -147,7 +139,7 @@ export class MediaCatalogController {
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("id") id: string,
-  ): Promise<CastDetailDto> {
+  ): Promise<CastDetailResponseDto> {
     const source = parseSource(sourceParam);
     const provider = this.mediaItemService.providerFor(source);
 
@@ -181,7 +173,7 @@ export class MediaCatalogController {
     @Param("season", ParseIntPipe) season: number,
     @Param("episode", ParseIntPipe) episode: number,
     @Query("lang") lang?: string,
-  ): Promise<EpisodeMediaDto> {
+  ): Promise<EpisodeMediaResponseDto> {
     return this.tmdb.getEpisodeMedia(
       String(id),
       season,
@@ -197,7 +189,7 @@ export class MediaCatalogController {
     @Param("id", ParseIntPipe) id: number,
     @Param("season", ParseIntPipe) season: number,
     @Query("lang") lang?: string,
-  ): Promise<SeasonImagesDto> {
+  ): Promise<SeasonImagesResponseDto> {
     return this.tmdb.getSeasonImages(String(id), season, safeLang(lang));
   }
 
@@ -212,7 +204,7 @@ export class MediaCatalogController {
     @Query("lang") lang?: string,
     @Query("region") region?: string,
     @Headers("accept-language") acceptLanguage?: string,
-  ): Promise<MediaExtrasDto> {
+  ): Promise<MediaExtrasResponseDto> {
     const source = parseSource(sourceParam);
     const resolvedType = resolveType(source, type);
     const extras = await this.mediaItemService

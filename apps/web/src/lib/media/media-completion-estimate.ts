@@ -1,4 +1,4 @@
-import { type MediaDetailDto } from "@loomkeep/shared/contracts";
+import type { MediaDetailDto } from "#lib/api/generated/contracts.js";
 import {
   episodeRuntimeFor,
   estimateCompletionDate,

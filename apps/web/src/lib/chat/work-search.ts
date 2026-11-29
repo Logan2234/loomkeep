@@ -4,15 +4,13 @@ import { getGameDetail } from "#lib/api/games.js";
 import type {
   BookSummaryDto,
   GameSummaryDto,
+  MediaSummaryDto,
   MusicSummaryDto,
 } from "#lib/api/generated/contracts.js";
 import { resolveLink } from "#lib/api/links.js";
 import { getMusicDetail } from "#lib/api/music.js";
 import { searchWorks } from "#lib/api/search.js";
-import {
-  type MediaSummaryDto,
-  type MessageWorkDto,
-} from "@loomkeep/shared/contracts";
+import { type MessageWorkDto } from "@loomkeep/shared/contracts";
 import { type MediaType } from "@loomkeep/shared/enums";
 
 export const mediaWork = (media: MediaSummaryDto): MessageWorkDto => ({

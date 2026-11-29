@@ -1,4 +1,3 @@
-import type { ShowcaseDto } from "@loomkeep/shared/contracts";
 import { Controller, Get } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { Public } from "../auth/decorators/public.decorator";
@@ -13,7 +12,7 @@ export class ShowcaseController {
   @Public()
   @Get()
   @ApiOkResponse({ type: ShowcaseResponseDto })
-  get(): Promise<ShowcaseDto> {
+  get(): Promise<ShowcaseResponseDto> {
     return this.showcase.get();
   }
 }

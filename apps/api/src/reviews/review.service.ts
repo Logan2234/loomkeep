@@ -1,6 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type CommunityRatingDto,
   type MessageReviewDto,
   REVIEW_TARGET_DOMAIN,
   REVIEW_VOTE_NOTIFY_THRESHOLD,
@@ -52,6 +51,13 @@ import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
 import type { ReviewResponseDto } from "./dto/review-response.dto";
 import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
 import type { UpsertReviewBody } from "./dto/upsert-review.dto";
+
+/** The Loomkeep community's ratings of an episode or season. */
+interface CommunityRating {
+  reviewCount: number | null;
+  reviewAverage: number | null;
+  myRating: number | null;
+}
 
 // How far past the threshold a burst of concurrent upvotes may land.
 const VOTE_NOTIFY_WINDOW = 5;
@@ -952,8 +958,8 @@ export class ReviewService {
     viewerId: string,
     targetType: WorkTargetType,
     targetIds: string[],
-  ): Promise<Map<string, CommunityRatingDto>> {
-    const result = new Map<string, CommunityRatingDto>();
+  ): Promise<Map<string, CommunityRating>> {
+    const result = new Map<string, CommunityRating>();
     if (targetIds.length === 0) return result;
 
     const social = isSocialEnabled(this.config);

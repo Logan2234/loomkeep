@@ -1,6 +1,7 @@
-import type { CreatorRefDto, RatingDto } from "@loomkeep/shared/contracts";
+import type { CreatorRefDto } from "@loomkeep/shared/contracts";
 import type { GameSource, ReleaseDatePrecision } from "@loomkeep/shared/enums";
 import type { ProviderExternalId } from "../../common/provider-external-id";
+import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import type {
   GameLanguageResponseDto,
   GameStoreLinkResponseDto,
@@ -37,7 +38,7 @@ export interface ProviderGameDetails {
   franchiseName: string | null;
   franchiseRefs: CreatorRefDto[];
   /** IGDB's own user rating + critic aggregate, when known. */
-  ratings: RatingDto[];
+  ratings: RatingResponseDto[];
   externalIds: ProviderExternalId<GameSource>[];
   /** Deeper narrative summary, distinct from `overview`, when IGDB has one. */
   storyline: string | null;

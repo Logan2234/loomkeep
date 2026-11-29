@@ -1,4 +1,4 @@
-import type { CalendarEntryDto } from "@loomkeep/shared/contracts";
+import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import {
   type CalendarFilter,

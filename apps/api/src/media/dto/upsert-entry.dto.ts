@@ -1,7 +1,4 @@
-import {
-  ENTRY_NOTES_MAX_LENGTH,
-  UpsertLibraryEntryDto,
-} from "@loomkeep/shared/contracts";
+import { ENTRY_NOTES_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import { CatalogSource, EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import {
   IsBoolean,
@@ -15,13 +12,15 @@ import {
 } from "class-validator";
 import { IsRatingStep } from "../../common/rating-step.validator";
 
-export class UpsertEntryDto implements UpsertLibraryEntryDto {
+/** Body for creating/updating a library entry from a catalogue media. */
+export class UpsertEntryDto {
   @IsIn(Object.values(CatalogSource))
   source!: CatalogSource;
 
   @IsString()
   sourceId!: string;
 
+  /** Required because TMDB movie and TV IDs live in separate namespaces. */
   @IsIn(Object.values(MediaType))
   type!: MediaType;
 

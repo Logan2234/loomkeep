@@ -1,4 +1,4 @@
-import type { PremiereDto } from "@loomkeep/shared/contracts";
+import type { PremiereDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import { groupPremieres, pickHeadliner } from "./premiere-groups";
 

@@ -1,9 +1,7 @@
-import {
-  episodeCode,
-  type CalendarEntryDto,
-  type PremiereDto,
-} from "@loomkeep/shared/contracts";
+import { episodeCode } from "@loomkeep/shared/contracts";
 import { utcDateKey } from "../../common/date.util";
+import type { CalendarEntryResponseDto } from "../../library/dto/calendar-entry-response.dto";
+import type { PremiereResponseDto } from "../../media/dto/premiere-response.dto";
 
 const CRLF = "\r\n";
 // RFC 5545 §3.1: content lines must be folded at 75 octets, continuation
@@ -46,14 +44,14 @@ function formatTimestampUtc(date: Date): string {
     .replace(/\.\d{3}Z$/, "Z");
 }
 
-function eventSummary(entry: CalendarEntryDto): string {
+function eventSummary(entry: CalendarEntryResponseDto): string {
   if (entry.game) return entry.game.title;
   const title = entry.mediaItem?.title ?? "";
   if (entry.mediaItem?.type === "MOVIE") return title;
   return `${title} ${episodeCode(entry.seasonNumber, entry.episodeNumber)}`;
 }
 
-function eventUid(entry: CalendarEntryDto): string {
+function eventUid(entry: CalendarEntryResponseDto): string {
   if (entry.game) return `${entry.game.id}-game@loomkeep.app`;
   const id = entry.mediaItem?.id ?? "";
   return entry.mediaItem?.type === "MOVIE"
@@ -83,7 +81,7 @@ function closeCalendar(lines: string[]): string {
  * first episode, linking to the series page.
  */
 export function buildPremieresIcs(
-  premieres: PremiereDto[],
+  premieres: PremiereResponseDto[],
   options: { name: string; webOrigin: string },
 ): string {
   const now = formatTimestampUtc(new Date());
@@ -111,7 +109,7 @@ export function buildPremieresIcs(
 }
 
 /** Renders a user's upcoming-release calendar as an RFC 5545 .ics feed. */
-export function buildCalendarIcs(entries: CalendarEntryDto[]): string {
+export function buildCalendarIcs(entries: CalendarEntryResponseDto[]): string {
   const now = formatTimestampUtc(new Date());
   const lines = calendarHeader("Loomkeep");
 

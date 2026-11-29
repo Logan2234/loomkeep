@@ -1,6 +1,4 @@
-import type { EpisodeWatchDto } from "@loomkeep/shared/contracts";
-
-export class EpisodeWatchResponseDto implements EpisodeWatchDto {
+export class EpisodeWatchResponseDto {
   id!: string;
   episodeId!: string;
   watchedAt!: string | null;

@@ -1,14 +1,8 @@
 import { Locale } from "@loomkeep/shared/catalog";
 import type {
   BulkEntriesResultDto,
-  EntryEpisodesResponseDto,
-  EpisodeWatchBatchResultDto,
-  EpisodeWatchDto,
-  LibraryEntryDto,
-  LibrarySagasDto,
   PagedResult,
   PileSummaryDto,
-  TrackedMediaDto,
 } from "@loomkeep/shared/contracts";
 import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
@@ -81,7 +75,7 @@ export class MediaLibraryController {
     @Query("limit") limit?: string,
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
-  ): Promise<PagedResult<LibraryEntryDto>> {
+  ): Promise<PagedResult<LibraryEntryResponseDto>> {
     return this.libraryService.listEntries(user.sub, {
       ...parseListEntriesQuery({
         q,
@@ -126,7 +120,7 @@ export class MediaLibraryController {
     @Query("sort") sort?: string,
     @Query("order") order?: string,
     @Query("lang") lang?: string,
-  ): Promise<LibrarySagasDto> {
+  ): Promise<LibrarySagasResponseDto> {
     return this.sagas.listSagas(user.sub, {
       q,
       types: (toQueryArray(type) as MediaType[]).filter(
@@ -143,7 +137,7 @@ export class MediaLibraryController {
   upsertEntry(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertEntryDto,
-  ): Promise<LibraryEntryDto> {
+  ): Promise<LibraryEntryResponseDto> {
     return this.libraryService.upsertEntry(user.sub, dto);
   }
 
@@ -156,7 +150,7 @@ export class MediaLibraryController {
   @ApiOkResponse({ type: TrackedMediaResponseDto, isArray: true })
   async listTracked(
     @CurrentUser() user: JwtPayload,
-  ): Promise<TrackedMediaDto[]> {
+  ): Promise<TrackedMediaResponseDto[]> {
     return this.libraryService.trackedStatuses(user.sub);
   }
 
@@ -165,7 +159,7 @@ export class MediaLibraryController {
   getEntry(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
-  ): Promise<LibraryEntryDto> {
+  ): Promise<LibraryEntryResponseDto> {
     return this.libraryService.getEntry(user.sub, entryId);
   }
 
@@ -176,7 +170,7 @@ export class MediaLibraryController {
     @Param("id") entryId: string,
     @Body() dto: UpdateEntryDto,
     @Headers("accept-language") acceptLanguage?: string,
-  ): Promise<LibraryEntryDto> {
+  ): Promise<LibraryEntryResponseDto> {
     return this.libraryService.updateEntry(
       user.sub,
       entryId,
@@ -222,7 +216,7 @@ export class MediaLibraryController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: AddMovieReplayDto,
-  ): Promise<LibraryEntryDto> {
+  ): Promise<LibraryEntryResponseDto> {
     return this.libraryService.addReplay(user.sub, entryId, dto);
   }
 
@@ -240,7 +234,7 @@ export class MediaLibraryController {
   getEntryEpisodes(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
-  ): Promise<EntryEpisodesResponseDto> {
+  ): Promise<EntryEpisodesResponseResponseDto> {
     return this.episodes.getEntryEpisodes(user.sub, entryId);
   }
 
@@ -250,7 +244,7 @@ export class MediaLibraryController {
   batchEpisodeWatches(
     @CurrentUser() user: JwtPayload,
     @Body() dto: EpisodeWatchesBatchDto,
-  ): Promise<EpisodeWatchBatchResultDto> {
+  ): Promise<EpisodeWatchBatchResponseDto> {
     return this.episodes.batchEpisodeWatches(
       user.sub,
       dto.action,
@@ -273,7 +267,7 @@ export class MediaLibraryController {
     @CurrentUser() user: JwtPayload,
     @Param("episodeId") episodeId: string,
     @Body() dto: WatchEpisodeDto,
-  ): Promise<EpisodeWatchDto> {
+  ): Promise<EpisodeWatchResponseDto> {
     return this.episodes.watchEpisode(user.sub, episodeId, dto);
   }
 

@@ -1,7 +1,7 @@
+import type { CastDetailDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { CastDetailDto } from "@loomkeep/shared/contracts";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";

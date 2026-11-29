@@ -1,3 +1,4 @@
+import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
@@ -5,7 +6,6 @@ import { renderWithQuery } from "#lib/test/render.js";
 import type {
   LibrarySagaDto,
   LibrarySagasDto,
-  SagaMemberDto,
 } from "@loomkeep/shared/contracts";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -38,7 +38,7 @@ const saga = (
   title: string,
   members: SagaMemberDto[],
   next: SagaMemberDto | null,
-): LibrarySagaDto => ({
+): LibrarySagaDto<SagaMemberDto> => ({
   key: `TMDB:${title}`,
   title,
   members,
@@ -54,7 +54,7 @@ const spiderVerse3 = work("911916", "Beyond the Spider-Verse", {
   upcoming: true,
   releaseDate: null,
 });
-const SAGAS: LibrarySagasDto = {
+const SAGAS: LibrarySagasDto<SagaMemberDto> = {
   inProgress: [
     saga(
       "Dune",
@@ -86,7 +86,7 @@ const SAGAS: LibrarySagasDto = {
 
 const modeSwitch = createRawSnippet(() => ({ render: () => "<span></span>" }));
 
-function serve(sagas: LibrarySagasDto = SAGAS) {
+function serve(sagas: LibrarySagasDto<SagaMemberDto> = SAGAS) {
   const requests: URL[] = [];
   server.use(
     http.get(apiUrl("/media/sagas"), ({ request }) => {

@@ -1,8 +1,8 @@
-import type { ShowcaseDto } from "@loomkeep/shared/contracts";
 import { Injectable, Logger } from "@nestjs/common";
 import { IgdbProvider } from "../games/providers/igdb.provider";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { PrismaService } from "../prisma/prisma.service";
+import type { ShowcaseResponseDto } from "./showcase-response.dto";
 
 const TTL_MS = 24 * 60 * 60 * 1000;
 /**
@@ -26,8 +26,10 @@ const PER_SOURCE = [40, 20, 12, 12];
 @Injectable()
 export class ShowcaseService {
   private readonly logger = new Logger(ShowcaseService.name);
-  private cached: { expiresAt: number; result: Promise<ShowcaseDto> } | null =
-    null;
+  private cached: {
+    expiresAt: number;
+    result: Promise<ShowcaseResponseDto>;
+  } | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -35,7 +37,7 @@ export class ShowcaseService {
     private readonly igdb: IgdbProvider,
   ) {}
 
-  get(): Promise<ShowcaseDto> {
+  get(): Promise<ShowcaseResponseDto> {
     if (!this.cached || Date.now() > this.cached.expiresAt) {
       const entry = { expiresAt: Date.now() + TTL_MS };
       this.cached = Object.assign(entry, {
@@ -48,7 +50,9 @@ export class ShowcaseService {
     return this.cached.result;
   }
 
-  private async collect(onSourceFailed: () => void): Promise<ShowcaseDto> {
+  private async collect(
+    onSourceFailed: () => void,
+  ): Promise<ShowcaseResponseDto> {
     const sources = await Promise.allSettled([
       this.tmdb.trendingPosters(),
       this.igdb.popularCovers(),

@@ -1,8 +1,8 @@
 <script lang="ts">
+  import type { EpisodeWatchDto } from "#lib/api/generated/contracts.js";
   import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { EpisodeWatchDto } from "@loomkeep/shared/contracts";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
@@ -15,10 +16,7 @@
   import { tapFeedback } from "#lib/native/haptics.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    HomeWidgetDto,
-    LibraryEntryDto,
-  } from "@loomkeep/shared/contracts";
+  import type { HomeWidgetDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { tick } from "svelte";
   import PosterRail from "../PosterRail.svelte";

@@ -5,23 +5,13 @@ import {
   regionalLocale,
 } from "@loomkeep/shared/catalog";
 import type {
-  CastDetailDto,
   CreatorWorkDto,
-  EpisodeMediaDto,
-  MediaExtrasDto,
-  MediaSagaDto,
   PagedResult,
   PersonPageDto,
-  PremiereDto,
-  SeasonImagesDto,
   StudioPageDto,
   WatchProviderDto,
 } from "@loomkeep/shared/contracts";
-import {
-  MediaSummaryDto,
-  StudioKind,
-  StudioWorkOrder,
-} from "@loomkeep/shared/contracts";
+import { StudioKind, StudioWorkOrder } from "@loomkeep/shared/contracts";
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -32,6 +22,13 @@ import {
   ProviderHttpService,
   type ProviderHttpClient,
 } from "../../quota/provider-http.service";
+import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
+import type { EpisodeMediaResponseDto } from "../dto/episode-media-response.dto";
+import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
+import type { MediaSagaResponseDto } from "../dto/media-saga-response.dto";
+import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
+import type { PremiereResponseDto } from "../dto/premiere-response.dto";
+import type { SeasonImagesResponseDto } from "../dto/season-images-response.dto";
 import { OmdbService } from "../omdb.service";
 import type {
   CatalogProvider,
@@ -118,7 +115,10 @@ export class TmdbProvider implements CatalogProvider {
   // be reopened while browsing a season.
   private readonly galleries = new Map<
     string,
-    { fetchedAt: number; media: EpisodeMediaDto | SeasonImagesDto }
+    {
+      fetchedAt: number;
+      media: EpisodeMediaResponseDto | SeasonImagesResponseDto;
+    }
   >();
 
   private readonly watchProviderLists = new Map<
@@ -129,7 +129,7 @@ export class TmdbProvider implements CatalogProvider {
   private watchRegions: { fetchedAt: number; codes: string[] } | null = null;
   private readonly premieres = new Map<
     string,
-    { fetchedAt: number; items: PremiereDto[] }
+    { fetchedAt: number; items: PremiereResponseDto[] }
   >();
 
   constructor(
@@ -205,7 +205,7 @@ export class TmdbProvider implements CatalogProvider {
     type?: MediaType,
     page = 1,
     lang?: string,
-  ): Promise<MediaSummaryDto[]> {
+  ): Promise<MediaSummaryResponseDto[]> {
     const wantMovies = type === undefined || type === MediaType.MOVIE;
     const wantSeries = type === undefined || type === MediaType.SERIES;
     // Adult movies are fetched too (flagged via `adult`) — the caller
@@ -252,7 +252,7 @@ export class TmdbProvider implements CatalogProvider {
    */
   async findSeriesSummaryByTvdbId(
     tvdbId: string,
-  ): Promise<MediaSummaryDto | null> {
+  ): Promise<MediaSummaryResponseDto | null> {
     // From an uploaded export, like the IMDb ids below.
     if (!/^\d+$/.test(tvdbId)) return null;
     const found = await this.get<TmdbFindResult>(`/find/${tvdbId}`, {
@@ -268,13 +268,17 @@ export class TmdbProvider implements CatalogProvider {
    * carry a TMDB id (Trakt) instead of TV Time's TVDB-only reconciliation.
    * Throws {@link NotFoundException} (via `get`) when TMDB has no such id.
    */
-  async getMovieSummaryByTmdbId(tmdbId: string): Promise<MediaSummaryDto> {
+  async getMovieSummaryByTmdbId(
+    tmdbId: string,
+  ): Promise<MediaSummaryResponseDto> {
     const movie = await this.get<TmdbMovieResult>(`/movie/${tmdbId}`, {});
     return toMovieSummary(movie);
   }
 
   /** Series counterpart of {@link getMovieSummaryByTmdbId}. */
-  async getSeriesSummaryByTmdbId(tmdbId: string): Promise<MediaSummaryDto> {
+  async getSeriesSummaryByTmdbId(
+    tmdbId: string,
+  ): Promise<MediaSummaryResponseDto> {
     const tv = await this.get<TmdbTvResult>(`/tv/${tmdbId}`, {});
     return toTvSummary(tv);
   }
@@ -282,14 +286,14 @@ export class TmdbProvider implements CatalogProvider {
   /** IMDb counterpart of {@link findSeriesSummaryByTvdbId}, for movies. */
   async findMovieSummaryByImdbId(
     imdbId: string,
-  ): Promise<MediaSummaryDto | null> {
+  ): Promise<MediaSummaryResponseDto | null> {
     return (await this.findByImdbId(imdbId)).movie;
   }
 
   /** IMDb counterpart of {@link findSeriesSummaryByTvdbId}. */
   async findSeriesSummaryByImdbId(
     imdbId: string,
-  ): Promise<MediaSummaryDto | null> {
+  ): Promise<MediaSummaryResponseDto | null> {
     return (await this.findByImdbId(imdbId)).series;
   }
 
@@ -300,8 +304,8 @@ export class TmdbProvider implements CatalogProvider {
    * episode there), so the caller routes on what actually came back.
    */
   async findByImdbId(imdbId: string): Promise<{
-    movie: MediaSummaryDto | null;
-    series: MediaSummaryDto | null;
+    movie: MediaSummaryResponseDto | null;
+    series: MediaSummaryResponseDto | null;
     episode: { seriesTmdbId: string; season: number; episode: number } | null;
   }> {
     // The id comes from an uploaded file: anything else could reach another
@@ -331,7 +335,10 @@ export class TmdbProvider implements CatalogProvider {
   }
 
   /** The collection a film belongs to, in release order. Null when none. */
-  async getSaga(sourceId: string, lang?: string): Promise<MediaSagaDto | null> {
+  async getSaga(
+    sourceId: string,
+    lang?: string,
+  ): Promise<MediaSagaResponseDto | null> {
     // The id comes straight from the page's URL: anything but digits could
     // reach another TMDB endpoint with our token.
     if (!/^\d+$/.test(sourceId)) return null;
@@ -349,7 +356,7 @@ export class TmdbProvider implements CatalogProvider {
   async getCollection(
     collectionId: string,
     lang?: string,
-  ): Promise<MediaSagaDto | null> {
+  ): Promise<MediaSagaResponseDto | null> {
     if (!/^\d+$/.test(collectionId)) return null;
     const collection = await this.get<TmdbCollection>(
       `/collection/${collectionId}`,
@@ -431,7 +438,7 @@ export class TmdbProvider implements CatalogProvider {
     seasonNumber: number,
     episodeNumber: number,
     lang?: string,
-  ): Promise<EpisodeMediaDto> {
+  ): Promise<EpisodeMediaResponseDto> {
     return this.cachedGallery(
       `episode:${sourceId}:${seasonNumber}:${episodeNumber}:${lang ?? ""}`,
       async () =>
@@ -457,7 +464,7 @@ export class TmdbProvider implements CatalogProvider {
     sourceId: string,
     seasonNumber: number,
     lang?: string,
-  ): Promise<SeasonImagesDto> {
+  ): Promise<SeasonImagesResponseDto> {
     return this.cachedGallery(
       `season:${sourceId}:${seasonNumber}:${lang ?? ""}`,
       async () =>
@@ -470,10 +477,9 @@ export class TmdbProvider implements CatalogProvider {
     );
   }
 
-  private async cachedGallery<T extends EpisodeMediaDto | SeasonImagesDto>(
-    key: string,
-    fetch: () => Promise<T>,
-  ): Promise<T> {
+  private async cachedGallery<
+    T extends EpisodeMediaResponseDto | SeasonImagesResponseDto,
+  >(key: string, fetch: () => Promise<T>): Promise<T> {
     const cached = this.galleries.get(key);
 
     if (cached && Date.now() - cached.fetchedAt < GALLERY_TTL_MS) {
@@ -498,7 +504,7 @@ export class TmdbProvider implements CatalogProvider {
     type: MediaType,
     lang: string | undefined,
     watchRegion: string,
-  ): Promise<MediaExtrasDto> {
+  ): Promise<MediaExtrasResponseDto> {
     assertTmdbId(sourceId, ErrorCode.CatalogItemNotFound);
     const path = type === MediaType.MOVIE ? "movie" : "tv";
     // Movie and TV certifications live under different append keys.
@@ -521,7 +527,7 @@ export class TmdbProvider implements CatalogProvider {
   }
 
   /** Live detail of a TMDB person for the cast modal. */
-  async getPerson(id: string): Promise<CastDetailDto> {
+  async getPerson(id: string): Promise<CastDetailResponseDto> {
     assertTmdbId(id, ErrorCode.CatalogPersonNotFound);
     const p = await this.get<TmdbPersonDetails>(`/person/${id}`, {
       append_to_response: "combined_credits,external_ids",
@@ -687,7 +693,10 @@ export class TmdbProvider implements CatalogProvider {
    * still be UTC's previous one) to eight weeks out, soonest first. The list
    * is the same for everyone reading a language, so it is shared and cached.
    */
-  async listPremieres(lang?: string, now = new Date()): Promise<PremiereDto[]> {
+  async listPremieres(
+    lang?: string,
+    now = new Date(),
+  ): Promise<PremiereResponseDto[]> {
     const language = regionalLocale(lang);
     const from = utcDateKey(new Date(now.getTime() - DAY_MS));
     const key = `${language}|${from}`;
@@ -732,8 +741,8 @@ export class TmdbProvider implements CatalogProvider {
     from: string,
     to: string,
     language: string,
-  ): Promise<PremiereDto[]> {
-    const premieres: PremiereDto[] = [];
+  ): Promise<PremiereResponseDto[]> {
+    const premieres: PremiereResponseDto[] = [];
 
     for (let page = 1; page <= PREMIERE_MAX_PAGES; page++) {
       const data = await this.get<TmdbDiscoverPage<TmdbPremiereResult>>(

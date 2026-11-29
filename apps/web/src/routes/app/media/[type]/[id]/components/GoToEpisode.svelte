@@ -1,8 +1,8 @@
 <script lang="ts">
+  import type { MediaDetailEpisodeDto } from "#lib/api/generated/contracts.js";
   import Modal from "#lib/ui/Modal.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailEpisodeDto } from "@loomkeep/shared/contracts";
   import { isAired, type EpisodeTab } from "./episodes";
 
   let {

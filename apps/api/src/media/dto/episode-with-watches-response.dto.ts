@@ -1,6 +1,5 @@
-import type { EpisodeWithWatchesDto } from "@loomkeep/shared/contracts";
-
-export class EpisodeWithWatchesResponseDto implements EpisodeWithWatchesDto {
+/** Persisted episode enriched with the current user's watch count. */
+export class EpisodeWithWatchesResponseDto {
   id!: string;
   number!: number;
   title!: string | null;

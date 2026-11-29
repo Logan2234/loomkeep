@@ -13,9 +13,17 @@ import ts from "typescript";
 // Modules whose shared interfaces are gone (docs/adr/0013): their classes are
 // the contract, so there is nothing left to implement. Each migration PR adds
 // its modules; this spec goes once the last one is in.
-const MIGRATED_MODULES = ["books", "games", "music", "reviews"].map(
-  (module) => `${sep}${module}${sep}`,
-);
+const MIGRATED_MODULES = [
+  "books",
+  "games",
+  "library",
+  "media",
+  "music",
+  "reviews",
+  "showcase",
+  "calendar",
+  "arr",
+].map((module) => `${sep}${module}${sep}`);
 
 describe("response DTO classes stay linked to their shared interface", () => {
   it("every exported class in a *-response.dto.ts file has an `implements` clause", () => {

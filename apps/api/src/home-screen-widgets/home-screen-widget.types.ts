@@ -1,4 +1,5 @@
-import type { NextEpisodeDto, SessionDomain } from "@loomkeep/shared/contracts";
+import type { SessionDomain } from "@loomkeep/shared/contracts";
+import type { NextEpisodeResponseDto } from "../media/dto/next-episode-response.dto";
 
 /**
  * Lets the Android app's home-screen widgets (MOB-20) read and act without
@@ -16,7 +17,7 @@ export interface HomeScreenWidgetShowDto {
   coverUrl: string | null;
   /** The app page the widget opens, e.g. `/app/media/tv/95396`. */
   path: string;
-  next: NextEpisodeDto;
+  next: NextEpisodeResponseDto;
   watchedEpisodes: number;
   totalEpisodes: number;
 }

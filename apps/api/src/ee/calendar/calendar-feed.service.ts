@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { CalendarTokenDto } from "@loomkeep/shared/contracts";
 import { episodeCode } from "@loomkeep/shared/contracts";
 import {
   gameReleaseAlertDay,
@@ -24,6 +23,7 @@ import { resolveWatchRegion } from "../../media/watch-region.util";
 import { notificationCopy } from "../../notifications/notification-copy";
 import { PrismaService } from "../../prisma/prisma.service";
 import { saveUserUrlToken } from "../../users/user-url-token.writer";
+import type { CalendarTokenResponseDto } from "./dto/calendar-token-response.dto";
 import type { ReleaseFeed, ReleaseFeedEntry } from "./feed.util";
 import { buildCalendarIcs, buildPremieresIcs } from "./ics.util";
 
@@ -283,7 +283,7 @@ export class CalendarFeedService {
    * The subscription token, generated on first call and stable afterwards —
    * `regenerateToken` revokes a previously shared link.
    */
-  async getToken(userId: string): Promise<CalendarTokenDto> {
+  async getToken(userId: string): Promise<CalendarTokenResponseDto> {
     await this.requirePremium(userId);
 
     const row = await this.prisma.userUrlToken.findUnique({
@@ -298,12 +298,12 @@ export class CalendarFeedService {
     return this.issueToken(userId);
   }
 
-  async regenerateToken(userId: string): Promise<CalendarTokenDto> {
+  async regenerateToken(userId: string): Promise<CalendarTokenResponseDto> {
     await this.requirePremium(userId);
     return this.issueToken(userId);
   }
 
-  private async issueToken(userId: string): Promise<CalendarTokenDto> {
+  private async issueToken(userId: string): Promise<CalendarTokenResponseDto> {
     const token = randomToken(24, "base64url");
     await saveUserUrlToken(this.prisma, userId, "calendarToken", token);
     return { token };

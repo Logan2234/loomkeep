@@ -1,14 +1,11 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  CreatorRefDto,
-  PersonPageDto,
-  RatingDto,
-} from "@loomkeep/shared/contracts";
+import type { CreatorRefDto, PersonPageDto } from "@loomkeep/shared/contracts";
 import { CreatorSource } from "@loomkeep/shared/contracts";
 import { BookSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
+import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
   type ProviderHttpClient,
   ProviderHttpService,
@@ -903,7 +900,10 @@ function displaySubjects(subjects: string[]): string[] {
 }
 
 /** Open Library's own average rating (1–5), when the work has one. */
-function toRatings(doc: OpenLibraryDoc | undefined, url: string): RatingDto[] {
+function toRatings(
+  doc: OpenLibraryDoc | undefined,
+  url: string,
+): RatingResponseDto[] {
   if (!doc?.ratings_average) return [];
 
   const count = doc.ratings_count ? ` (${doc.ratings_count})` : "";

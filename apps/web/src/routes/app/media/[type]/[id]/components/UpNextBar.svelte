@@ -1,8 +1,8 @@
 <script lang="ts">
+  import type { MediaDetailEpisodeDto } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailEpisodeDto } from "@loomkeep/shared/contracts";
   import { fly } from "svelte/transition";
 
   const reduced = prefersReducedMotion();

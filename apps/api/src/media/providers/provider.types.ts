@@ -1,14 +1,12 @@
 import type {
-  CastDetailDto,
-  MediaExtrasDto,
-  MediaSummaryDto,
-} from "@loomkeep/shared/contracts";
-import type {
   CatalogSource,
   MediaSource,
   MediaType,
 } from "@loomkeep/shared/enums";
 import type { ProviderExternalId as GenericProviderExternalId } from "../../common/provider-external-id";
+import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
+import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
+import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
 
 export type ProviderExternalId = GenericProviderExternalId<MediaSource>;
 
@@ -47,7 +45,7 @@ export interface ProviderSeason {
 
 /** Everything a provider knows about one media, in canonical form. */
 export interface ProviderMediaDetails {
-  summary: MediaSummaryDto;
+  summary: MediaSummaryResponseDto;
   overview: string | null;
   backdropUrl: string | null;
   genres: string[];
@@ -72,7 +70,7 @@ export interface CatalogProvider {
     type?: MediaType,
     page?: number,
     lang?: string,
-  ): Promise<MediaSummaryDto[]>;
+  ): Promise<MediaSummaryResponseDto[]>;
   /** `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known. */
   getDetails(
     sourceId: string,
@@ -89,11 +87,11 @@ export interface CatalogProvider {
     type: MediaType,
     lang: string | undefined,
     watchRegion: string,
-  ): Promise<MediaExtrasDto>;
+  ): Promise<MediaExtrasResponseDto>;
   /**
    * Live detail of a cast entity (a TMDB person, or an AniList staff/voice
    * actor). Optional: cast entries with no linkable entity (e.g. an AniList
    * character with no credited voice actor) have a null id instead.
    */
-  getPerson?(id: string): Promise<CastDetailDto>;
+  getPerson?(id: string): Promise<CastDetailResponseDto>;
 }

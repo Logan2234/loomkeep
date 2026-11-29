@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import AddToListButton from "#lib/lists/AddToListButton.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -12,7 +13,6 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { releaseDigestOff } from "#lib/work/release-alerts.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { LibraryEntryDto } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
   import { scale } from "svelte/transition";
 

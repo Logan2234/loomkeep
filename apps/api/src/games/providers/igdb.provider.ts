@@ -1,5 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { CreatorRefDto, RatingDto } from "@loomkeep/shared/contracts";
+import type { CreatorRefDto } from "@loomkeep/shared/contracts";
 import { CreatorSource } from "@loomkeep/shared/contracts";
 import { GameSource, ReleaseDatePrecision } from "@loomkeep/shared/enums";
 import { isGameUpcoming } from "@loomkeep/shared/rules";
@@ -8,6 +8,7 @@ import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
 import { fetchJson } from "../../common/http.util";
+import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
   type ProviderHttpClient,
   ProviderHttpService,
@@ -657,8 +658,8 @@ function toTimeToBeat(row: IgdbTimeToBeat): GameTimeToBeatResponseDto | null {
 }
 
 /** IGDB's own user rating + critic aggregate (both 0–100), when present. */
-function toRatings(game: IgdbGame): RatingDto[] {
-  const ratings: RatingDto[] = [];
+function toRatings(game: IgdbGame): RatingResponseDto[] {
+  const ratings: RatingResponseDto[] = [];
   const url = game.slug ? `https://www.igdb.com/games/${game.slug}` : undefined;
 
   if (game.rating !== null && game.rating !== undefined) {

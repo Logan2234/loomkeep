@@ -1,4 +1,3 @@
-import { type MediaDetailDto } from "@loomkeep/shared/contracts";
 import {
   type CatalogSource,
   MediaType,
@@ -19,6 +18,7 @@ import { ReviewService } from "../reviews/review.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { normalizeAiringFinished } from "./status.util";
 
+import type { MediaDetailResponseDto } from "./dto/media-detail-response.dto";
 import {
   ENTRY_INCLUDE,
   NO_COMMUNITY_RATING,
@@ -51,7 +51,7 @@ export class MediaDetailService {
     sourceId: string,
     lang?: string,
     acceptLanguage?: string,
-  ): Promise<MediaDetailDto> {
+  ): Promise<MediaDetailResponseDto> {
     const source: CatalogSource = type === "ANIME" ? "ANILIST" : "TMDB";
 
     const ref = await this.prisma.mediaExternalId.findUnique({
@@ -150,7 +150,7 @@ export class MediaDetailService {
     type: MediaType,
     lang: string | undefined,
     acceptLanguage?: string,
-  ): Promise<MediaDetailDto> {
+  ): Promise<MediaDetailResponseDto> {
     // Only fetched/created when `lang` isn't the base row's own (English)
     // language — see the note on MediaItemService.translationFor.
     const translation = lang

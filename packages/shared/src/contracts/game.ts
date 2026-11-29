@@ -1,4 +1,4 @@
-import type { GameSource, GameStatus } from "../enums";
+import type { GameStatus } from "../enums";
 import type { SESSION_FILTER_PAUSED } from "./session";
 
 /** IGDB platform names run to "Super Nintendo Entertainment System" and beyond. */
@@ -17,18 +17,6 @@ export const GAME_STORES = [
   "GOOGLE_PLAY",
 ] as const;
 export type GameStore = (typeof GAME_STORES)[number];
-
-/** A persisted game referenced by at least one user (on-demand cache). */
-export interface GameItemDto {
-  id: string;
-  title: string;
-  coverUrl: string | null;
-  canonicalSource: GameSource;
-  /** External ID in `canonicalSource`, used to address the game detail page. */
-  sourceId: string;
-  /** Not out yet; absent once released. */
-  upcoming?: boolean;
-}
 
 export const GAME_SORT_KEYS = [
   "added",

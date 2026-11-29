@@ -1,7 +1,7 @@
-import type { ProgressDto } from "@loomkeep/shared/contracts";
 import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import type { PrismaService } from "../prisma/prisma.service";
 import { isAiringFinished } from "./airing-status.util";
+import type { ProgressResponseDto } from "./dto/progress-response.dto";
 
 // Re-exported under this module's original name — the logic itself now
 // lives in catalog/airing-status.util.ts (see there for the rationale),
@@ -23,7 +23,7 @@ export { isAiringFinished as normalizeAiringFinished };
  */
 export function deriveStatus(
   type: MediaType,
-  progress: ProgressDto | null,
+  progress: ProgressResponseDto | null,
   airingFinished: boolean,
   storedStatus: EntryStatus,
   rewatching = false,

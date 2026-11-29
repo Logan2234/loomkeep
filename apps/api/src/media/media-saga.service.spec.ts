@@ -1,15 +1,18 @@
-import type { MediaSagaDto, SagaMemberDto } from "@loomkeep/shared/contracts";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { AgeGateService } from "../users/age-gate.service";
+import type {
+  MediaSagaResponseDto,
+  SagaMemberResponseDto,
+} from "./dto/media-saga-response.dto";
 import type { MediaProgressService } from "./media-progress.service";
 import { MediaSagaService } from "./media-saga.service";
 import type { SagaSyncService } from "./saga-sync.service";
 
 const member = (
   sourceId: string,
-  extra: Partial<SagaMemberDto> = {},
-): SagaMemberDto => ({
+  extra: Partial<SagaMemberResponseDto> = {},
+): SagaMemberResponseDto => ({
   source: "ANILIST",
   sourceId,
   type: "ANIME",
@@ -25,7 +28,7 @@ const member = (
   ...extra,
 });
 
-const franchise: MediaSagaDto = {
+const franchise: MediaSagaResponseDto = {
   key: "ANILIST:1",
   title: "Work 1",
   members: [member("1"), member("2"), member("3", { isAdult: true })],

@@ -1,10 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  CastDetailDto,
-  MediaExtrasDto,
-  MediaSagaDto,
-} from "@loomkeep/shared/contracts";
-import { MediaSummaryDto } from "@loomkeep/shared/contracts";
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
@@ -13,6 +7,10 @@ import {
   ProviderHttpService,
   type ProviderHttpClient,
 } from "../../quota/provider-http.service";
+import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
+import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
+import type { MediaSagaResponseDto } from "../dto/media-saga-response.dto";
+import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
 import {
   MAIN_LINE_RELATIONS,
   toCastDetail,
@@ -331,7 +329,7 @@ export class AnilistProvider implements CatalogProvider {
     query: string,
     _type?: MediaType,
     page = 1,
-  ): Promise<MediaSummaryDto[]> {
+  ): Promise<MediaSummaryResponseDto[]> {
     const data = await this.query<{ Page: { media: AnilistMedia[] } }>(
       SEARCH_QUERY,
       {
@@ -379,7 +377,9 @@ export class AnilistProvider implements CatalogProvider {
   }
 
   /** Resolves a MyAnimeList anime id to its canonical AniList catalogue item. */
-  async getSummaryByMalId(malId: string): Promise<MediaSummaryDto | null> {
+  async getSummaryByMalId(
+    malId: string,
+  ): Promise<MediaSummaryResponseDto | null> {
     const idMal = Number(malId);
     if (!Number.isSafeInteger(idMal) || idMal <= 0) return null;
 
@@ -540,7 +540,7 @@ export class AnilistProvider implements CatalogProvider {
     _type: MediaType,
     _lang: string | undefined,
     watchRegion: string,
-  ): Promise<MediaExtrasDto> {
+  ): Promise<MediaExtrasResponseDto> {
     const data = await this.query<{ Media: AnilistExtras | null }>(
       EXTRAS_QUERY,
       { id: Number(sourceId) },
@@ -552,7 +552,7 @@ export class AnilistProvider implements CatalogProvider {
    * The main line an anime belongs to: every work reachable through
    * prequel/sequel links, oldest first. Null when it stands alone.
    */
-  async getSaga(sourceId: string): Promise<MediaSagaDto | null> {
+  async getSaga(sourceId: string): Promise<MediaSagaResponseDto | null> {
     const found = new Map<number, AnilistMedia>();
     let frontier = [Number(sourceId)];
 
@@ -599,7 +599,7 @@ export class AnilistProvider implements CatalogProvider {
   }
 
   /** Live detail of an AniList staff member (voice actor) for the cast modal. */
-  async getPerson(id: string): Promise<CastDetailDto> {
+  async getPerson(id: string): Promise<CastDetailResponseDto> {
     const data = await this.query<{ Staff: AnilistStaff | null }>(STAFF_QUERY, {
       id: Number(id),
     });

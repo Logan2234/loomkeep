@@ -1,4 +1,4 @@
-import type { MediaSummaryDto } from "@loomkeep/shared/contracts";
+import type { MediaSummaryResponseDto } from "./dto/media-summary-response.dto";
 
 /** Lowercase, strip diacritics and surrounding space for loose title matching. */
 function normalize(value: string): string {
@@ -35,7 +35,10 @@ export function titleRelevance(
 }
 
 /** {@link titleRelevance} of a media's localized and original titles. */
-export function relevanceScore(media: MediaSummaryDto, query: string): number {
+export function relevanceScore(
+  media: MediaSummaryResponseDto,
+  query: string,
+): number {
   return titleRelevance([media.title, media.originalTitle], query);
 }
 
@@ -44,9 +47,9 @@ export function relevanceScore(media: MediaSummaryDto, query: string): number {
  * which already reflects each source's own popularity ordering.
  */
 export function rankBySearchRelevance(
-  results: MediaSummaryDto[],
+  results: MediaSummaryResponseDto[],
   query: string,
-): MediaSummaryDto[] {
+): MediaSummaryResponseDto[] {
   return results
     .map((media, index) => ({
       media,

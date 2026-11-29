@@ -1,8 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  MediaDetailDto,
-  MediaSagaResponseDto,
-} from "@loomkeep/shared/contracts";
 import { Domain, MediaType } from "@loomkeep/shared/enums";
 import {
   Controller,
@@ -19,7 +15,7 @@ import { AppException } from "../common/app.exception";
 import { safeLang } from "../common/locale.util";
 import { DomainGated } from "../users/domain-gate.guard";
 import { MediaDetailResponseDto } from "./dto/media-detail-response.dto";
-import { MediaSagaResponseDto as MediaSagaResponse } from "./dto/media-saga-response.dto";
+import { MediaSagaLookupResponseDto } from "./dto/media-saga-response.dto";
 import { MediaDetailService } from "./media-detail.service";
 import { MediaSagaService } from "./media-saga.service";
 
@@ -45,7 +41,7 @@ export class MediaController {
     @Param("id") id: string,
     @Query("lang") lang?: string,
     @Headers("accept-language") acceptLanguage?: string,
-  ): Promise<MediaDetailDto> {
+  ): Promise<MediaDetailResponseDto> {
     return this.detail.getMediaDetail(
       user.sub,
       parseType(typeParam),
@@ -57,13 +53,13 @@ export class MediaController {
 
   /** The saga the work belongs to, with the viewer's status on each work. */
   @Get(":type/:id/saga")
-  @ApiOkResponse({ type: MediaSagaResponse })
+  @ApiOkResponse({ type: MediaSagaLookupResponseDto })
   async getMediaSaga(
     @CurrentUser() user: JwtPayload,
     @Param("type") typeParam: string,
     @Param("id") id: string,
     @Query("lang") lang?: string,
-  ): Promise<MediaSagaResponseDto> {
+  ): Promise<MediaSagaLookupResponseDto> {
     const saga = await this.sagas.getSaga(
       user.sub,
       parseType(typeParam),

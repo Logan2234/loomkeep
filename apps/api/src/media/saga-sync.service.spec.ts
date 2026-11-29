@@ -1,11 +1,14 @@
-import type { MediaSagaDto, SagaMemberDto } from "@loomkeep/shared/contracts";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
+import type {
+  MediaSagaResponseDto,
+  SagaMemberResponseDto,
+} from "./dto/media-saga-response.dto";
 import type { AnilistProvider } from "./providers/anilist.provider";
 import type { TmdbProvider } from "./providers/tmdb.provider";
 import { SagaSyncService } from "./saga-sync.service";
 
-const film = (sourceId: string, upcoming = false): SagaMemberDto => ({
+const film = (sourceId: string, upcoming = false): SagaMemberResponseDto => ({
   source: "TMDB",
   sourceId,
   type: "MOVIE",
@@ -20,7 +23,7 @@ const film = (sourceId: string, upcoming = false): SagaMemberDto => ({
   status: null,
 });
 
-const dune = (...members: SagaMemberDto[]): MediaSagaDto => ({
+const dune = (...members: SagaMemberResponseDto[]): MediaSagaResponseDto => ({
   key: "TMDB:726871",
   title: "Dune - Saga",
   members,

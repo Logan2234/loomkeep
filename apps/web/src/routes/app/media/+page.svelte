@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
   import { recordFrom } from "#lib/ui/object.js";
@@ -51,7 +52,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { type MediaType, Domain } from "@loomkeep/shared/enums";
   import {
-    type LibraryEntryDto,
     isDormant,
     isGhost,
     MEDIA_BULK_STATUSES,

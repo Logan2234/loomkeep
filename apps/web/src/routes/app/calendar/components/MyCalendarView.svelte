@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -28,7 +29,6 @@
   import { formatDate } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { CalendarEntryDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { SvelteSet } from "svelte/reactivity";
   import {

@@ -1,12 +1,8 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type EntryEpisodesResponseDto,
   EPISODE_WATCH_BATCH_MAX,
   EPISODE_WATCH_UNDO_MAX,
   type EpisodeWatchBatchAction,
-  type EpisodeWatchBatchResultDto,
-  type EpisodeWatchDto,
-  type EpisodeWatchRestoreDto,
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
@@ -26,6 +22,12 @@ import { PrismaService } from "../prisma/prisma.service";
 import { ActivityService } from "../social/activity.service";
 import { WatchEpisodeDto } from "./dto/watch-episode.dto";
 
+import type { EntryEpisodesResponseResponseDto } from "./dto/entry-episodes-response.dto";
+import type { EpisodeWatchResponseDto } from "./dto/episode-watch-response.dto";
+import type {
+  EpisodeWatchBatchResponseDto,
+  EpisodeWatchRestoreBodyDto,
+} from "./dto/episode-watches-batch.dto";
 import {
   assertWatchDateNotFuture,
   inViewing,
@@ -177,7 +179,7 @@ export class MediaEpisodesService {
   async getEntryEpisodes(
     userId: string,
     entryId: string,
-  ): Promise<EntryEpisodesResponseDto> {
+  ): Promise<EntryEpisodesResponseResponseDto> {
     const entry = await this.progress.assertEntryOwnership(userId, entryId);
 
     const seasons = await this.prisma.season.findMany({
@@ -211,7 +213,7 @@ export class MediaEpisodesService {
     userId: string,
     episodeId: string,
     dto: WatchEpisodeDto,
-  ): Promise<EpisodeWatchDto> {
+  ): Promise<EpisodeWatchResponseDto> {
     const episode = await this.prisma.episode.findUnique({
       where: { id: episodeId },
       include: {
@@ -638,7 +640,7 @@ export class MediaEpisodesService {
     userId: string,
     action: EpisodeWatchBatchAction,
     episodeIds: string[],
-  ): Promise<EpisodeWatchBatchResultDto> {
+  ): Promise<EpisodeWatchBatchResponseDto> {
     const ids = [...new Set(episodeIds)];
 
     if (ids.length > EPISODE_WATCH_BATCH_MAX) {
@@ -756,7 +758,7 @@ export class MediaEpisodesService {
       restore = [],
     }: {
       deleteWatchIds?: string[];
-      restore?: EpisodeWatchRestoreDto[];
+      restore?: EpisodeWatchRestoreBodyDto[];
     },
   ): Promise<void> {
     if (deleteWatchIds.length + restore.length > EPISODE_WATCH_UNDO_MAX) {

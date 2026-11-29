@@ -1,4 +1,3 @@
-import { type MediaSummaryDto } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -6,6 +5,7 @@ import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { AppException } from "../common/app.exception";
 import { webOrigins } from "../common/web-origin.util";
 import { IgdbProvider } from "../games/providers/igdb.provider";
+import type { MediaSummaryResponseDto } from "../media/dto/media-summary-response.dto";
 import { AnilistProvider } from "../media/providers/anilist.provider";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { MusicBrainzProvider } from "../music/providers/musicbrainz.provider";
@@ -22,7 +22,7 @@ const DOMAIN_BY_SECTION: Record<string, Domain> = {
   music: Domain.MUSIC,
 };
 
-const mediaHref = (media: MediaSummaryDto): ResolvedLinkDto => ({
+const mediaHref = (media: MediaSummaryResponseDto): ResolvedLinkDto => ({
   domain: Domain.MEDIA,
   href: `/app/media/${media.type.toLowerCase()}/${media.sourceId}`,
 });

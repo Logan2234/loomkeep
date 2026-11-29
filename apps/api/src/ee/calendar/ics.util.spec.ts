@@ -1,7 +1,10 @@
-import type { CalendarEntryDto, PremiereDto } from "@loomkeep/shared/contracts";
+import type { CalendarEntryResponseDto } from "../../library/dto/calendar-entry-response.dto";
+import type { PremiereResponseDto } from "../../media/dto/premiere-response.dto";
 import { buildCalendarIcs, buildPremieresIcs } from "./ics.util";
 
-function entry(overrides: Partial<CalendarEntryDto> = {}): CalendarEntryDto {
+function entry(
+  overrides: Partial<CalendarEntryResponseDto> = {},
+): CalendarEntryResponseDto {
   return {
     mediaItem: {
       id: "media-1",
@@ -104,7 +107,7 @@ describe("buildCalendarIcs", () => {
 });
 
 describe("buildPremieresIcs", () => {
-  const premiere: PremiereDto = {
+  const premiere: PremiereResponseDto = {
     sourceId: "171802",
     title: "Blade Runner 2099",
     originalTitle: null,
