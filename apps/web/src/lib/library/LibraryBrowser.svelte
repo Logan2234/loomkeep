@@ -1,5 +1,10 @@
 <script module lang="ts">
-  import type { PileSummaryDto } from "#lib/api/generated/contracts.js";
+  import type {
+    BulkEntriesResultDto,
+    BulkEntriesTargetBody,
+    PileSummaryDto,
+    SavedViewFiltersDto,
+  } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import { inView } from "#lib/actions/inView.js";
 
@@ -86,6 +91,7 @@
     writeLibraryColumns,
     writeLibraryPosterSize,
     writeLibraryViewMode,
+    type BulkUpdateEntries,
     type LibraryBulkActions,
     type LibraryColumn,
     type LibraryInlineEdit,
@@ -102,12 +108,8 @@
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import type { MediaType } from "@loomkeep/shared/enums";
   import type {
-    BulkEntriesResultDto,
-    BulkEntriesTargetDto,
-    BulkUpdateEntriesDto,
     PagedResult,
     SavedViewDomain,
-    SavedViewFiltersDto,
   } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
   import { useQueryClient, type InfiniteData } from "@tanstack/svelte-query";
@@ -503,7 +505,7 @@
     untrack(clearSelection);
   });
 
-  function bulkTarget(): BulkEntriesTargetDto {
+  function bulkTarget(): BulkEntriesTargetBody {
     return allMatching
       ? { filters: { ...current, statuses: shownStatuses } }
       : { ids: [...selected] };
@@ -631,7 +633,7 @@
   };
 
   const bulkMut = createApiMutation(() => ({
-    mutate: (dto: BulkUpdateEntriesDto) => bulk!.update(dto),
+    mutate: (dto: BulkUpdateEntries) => bulk!.update(dto),
     invalidates: invalidate.library(),
     successToast: resultMessage,
     errorToast: true,

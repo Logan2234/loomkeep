@@ -1,10 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
-  InstanceDomainAccountsDto,
   InstanceSettingKey,
-  InstanceSettingsDto,
   InstanceSettingsValues,
-  UpdateInstanceSettingsDto,
 } from "@loomkeep/shared/contracts";
 import {
   DEFAULT_INSTANCE_SETTINGS,
@@ -17,6 +14,11 @@ import { ConfigService } from "@nestjs/config";
 import type { InstanceSettings } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { PrismaService } from "../prisma/prisma.service";
+import type {
+  InstanceDomainAccountsResponseDto,
+  InstanceSettingsResponseDto,
+} from "./dto/instance-settings-response.dto";
+import type { UpdateInstanceSettingsRequestDto } from "./dto/update-instance-settings.dto";
 import {
   INSTANCE_DOMAINS,
   instanceDomains,
@@ -58,9 +60,9 @@ export class InstanceSettingsService implements OnModuleInit {
     return instanceSetting(this.config, key);
   }
 
-  toDto(): InstanceSettingsDto {
-    const lockedBy: InstanceSettingsDto["lockedBy"] = {};
-    const missingEnv: InstanceSettingsDto["missingEnv"] = {};
+  toDto(): InstanceSettingsResponseDto {
+    const lockedBy: InstanceSettingsResponseDto["lockedBy"] = {};
+    const missingEnv: InstanceSettingsResponseDto["missingEnv"] = {};
 
     for (const key of KEYS) {
       if (envOverride(this.config, key) !== null) {
@@ -83,7 +85,7 @@ export class InstanceSettingsService implements OnModuleInit {
     };
   }
 
-  async domainAccounts(): Promise<InstanceDomainAccountsDto> {
+  async domainAccounts(): Promise<InstanceDomainAccountsResponseDto> {
     const counts = await Promise.all(
       INSTANCE_DOMAINS.map((domain) =>
         this.prisma.user.count({ where: { enabledDomains: { has: domain } } }),
@@ -91,10 +93,12 @@ export class InstanceSettingsService implements OnModuleInit {
     );
     return Object.fromEntries(
       INSTANCE_DOMAINS.map((domain, i) => [domain, counts[i]]),
-    ) as InstanceDomainAccountsDto;
+    ) as Record<(typeof INSTANCE_DOMAINS)[number], number>;
   }
 
-  async update(patch: UpdateInstanceSettingsDto): Promise<InstanceSettingsDto> {
+  async update(
+    patch: UpdateInstanceSettingsRequestDto,
+  ): Promise<InstanceSettingsResponseDto> {
     const locked = (Object.keys(patch) as InstanceSettingKey[]).find(
       (key) => envOverride(this.config, key) !== null,
     );

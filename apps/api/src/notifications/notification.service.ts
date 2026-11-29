@@ -6,8 +6,6 @@ import {
 } from "@loomkeep/shared/catalog";
 import {
   episodeCode,
-  type NotificationCountsDto,
-  type NotificationDto,
   type PagedResult,
   RealtimeEvent,
 } from "@loomkeep/shared/contracts";
@@ -44,6 +42,8 @@ import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
 import { readAlertPrefs } from "./alert-prefs.util";
+import type { NotificationCountsResponseDto } from "./dto/notification-counts-response.dto";
+import type { NotificationResponseDto } from "./dto/notification-response.dto";
 import { NotificationAction, type PushAction } from "./notification-action";
 import { type NotificationCopy, notificationCopy } from "./notification-copy";
 import {
@@ -986,7 +986,7 @@ export class NotificationService {
     userId: string,
     { skip, take, limit }: ParsedPage,
     unreadOnly: boolean,
-  ): Promise<PagedResult<NotificationDto>> {
+  ): Promise<PagedResult<NotificationResponseDto>> {
     const rows = await this.prisma.notification.findMany({
       where: { ...bellWhere(userId), ...(unreadOnly ? { readAt: null } : {}) },
       orderBy: { createdAt: "desc" },
@@ -998,7 +998,7 @@ export class NotificationService {
   }
 
   /** Unseen: arrived since the bell or the notifications page was last opened. */
-  async counts(userId: string): Promise<NotificationCountsDto> {
+  async counts(userId: string): Promise<NotificationCountsResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { notificationsSeenAt: true },
@@ -1161,7 +1161,7 @@ function pushTitle(
   }
 }
 
-function toDto(n: Notification): NotificationDto {
+function toDto(n: Notification): NotificationResponseDto {
   const data = jsonObject(n.data);
   // NEW_EPISODE stores the real air date to show instead of the scan time.
   const airDate = typeof data.airDate === "string" ? data.airDate : null;

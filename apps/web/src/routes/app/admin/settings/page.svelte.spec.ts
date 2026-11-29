@@ -1,21 +1,21 @@
-import type { UserDto } from "#lib/api/generated/contracts.js";
+import type {
+  InstanceSettingsDto,
+  UpdateInstanceSettingsRequestDto,
+  UserDto,
+} from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import {
-  DEFAULT_INSTANCE_SETTINGS,
-  type InstanceSettingsDto,
-  type UpdateInstanceSettingsDto,
-} from "@loomkeep/shared/contracts";
+import { DEFAULT_INSTANCE_SETTINGS } from "@loomkeep/shared/contracts";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import Page from "./+page.svelte";
 
-let patched: UpdateInstanceSettingsDto | null;
+let patched: UpdateInstanceSettingsRequestDto | null;
 
 beforeEach(() => {
   patched = null;
@@ -33,7 +33,7 @@ beforeEach(() => {
       HttpResponse.json({ MEDIA: 12, GAMES: 1, BOOKS: 0, MUSIC: 3 }),
     ),
     http.patch(apiUrl("/admin/instance-settings"), async ({ request }) => {
-      patched = (await request.json()) as UpdateInstanceSettingsDto;
+      patched = (await request.json()) as UpdateInstanceSettingsRequestDto;
       return HttpResponse.json({
         ...dto,
         values: { ...dto.values, ...patched },

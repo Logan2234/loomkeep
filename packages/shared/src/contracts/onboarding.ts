@@ -27,18 +27,3 @@ export const ONBOARDING_SOCIAL_STEPS: OnboardingStepKey[] = [
   "create_list",
   "comment",
 ];
-
-export interface OnboardingStepDto {
-  key: OnboardingStepKey;
-  /** True once the underlying action has genuinely happened — re-derived live, never cached as an event. */
-  done: boolean;
-  /** True once the user explicitly chose to move past this step. One-way: there is no "unskip". */
-  skipped: boolean;
-}
-
-export interface OnboardingChecklistDto {
-  /** In display order — see `ONBOARDING_STEP_KEYS`. Empty when gamification is off. */
-  steps: OnboardingStepDto[];
-  /** True once every step is done or skipped. Drives the panel's own disappearance — there is no manual dismiss. */
-  allDone: boolean;
-}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SavedViewDto } from "#lib/api/generated/contracts.js";
   import {
     getSavedViews,
     listBooks,
@@ -15,7 +16,6 @@
   import { type MusicStatus } from "@loomkeep/shared/enums";
   import {
     type HomeWidgetDto,
-    type SavedViewDto,
     type MediaSortKey,
     type BookSortKey,
     type GameSortKey,

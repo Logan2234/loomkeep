@@ -4,13 +4,7 @@ import {
   PREMIERE_NETWORKS,
   regionalLocale,
 } from "@loomkeep/shared/catalog";
-import type {
-  CreatorWorkDto,
-  PagedResult,
-  PersonPageDto,
-  StudioPageDto,
-  WatchProviderDto,
-} from "@loomkeep/shared/contracts";
+import type { PagedResult, WatchProviderDto } from "@loomkeep/shared/contracts";
 import { StudioKind, StudioWorkOrder } from "@loomkeep/shared/contracts";
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
@@ -18,6 +12,11 @@ import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { mapWithConcurrency } from "../../common/concurrency.util";
 import { utcDateKey } from "../../common/date.util";
+import type {
+  CreatorWorkResponseDto,
+  PersonPageResponseDto,
+} from "../../creators/dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
 import {
   ProviderHttpService,
   type ProviderHttpClient,
@@ -541,7 +540,10 @@ export class TmdbProvider implements CatalogProvider {
    * biography in `lang`. TMDB doesn't fall back to English for a missing
    * translated biography, so a second, lighter call fetches it then.
    */
-  async getPersonPage(id: string, lang?: string): Promise<PersonPageDto> {
+  async getPersonPage(
+    id: string,
+    lang?: string,
+  ): Promise<PersonPageResponseDto> {
     // The id comes straight from the page's URL: anything but digits could
     // reach another TMDB endpoint with our token.
     if (!/^\d+$/.test(id)) {
@@ -603,7 +605,7 @@ export class TmdbProvider implements CatalogProvider {
     kind: StudioKind,
     id: string,
     lang?: string,
-  ): Promise<StudioPageDto> {
+  ): Promise<StudioPageResponseDto> {
     assertTmdbId(id);
     const language = regionalLocale(lang);
     const [studio, movies, series] = await Promise.all([
@@ -643,7 +645,7 @@ export class TmdbProvider implements CatalogProvider {
     order: StudioWorkOrder,
     page: number,
     lang?: string,
-  ): Promise<PagedResult<CreatorWorkDto>> {
+  ): Promise<PagedResult<CreatorWorkResponseDto>> {
     assertTmdbId(id);
 
     // A network airs series only.

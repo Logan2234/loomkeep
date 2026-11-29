@@ -3,7 +3,6 @@ import {
   HOME_GRID_COLUMNS,
   OTP_CODE_LENGTH,
   RealtimeEvent,
-  type WidgetTokenDto,
 } from "@loomkeep/shared/contracts";
 import { AcquisitionSource, Domain, XpReason } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -63,6 +62,7 @@ import type { UpdateUsernameDto } from "./dto/update-username.dto";
 import type { UploadAvatarDto } from "./dto/upload-avatar.dto";
 import type { UserResponseDto } from "./dto/user-response.dto";
 import type { UsernameAvailabilityResponseDto } from "./dto/username-availability-response.dto";
+import type { WidgetTokenResponseDto } from "./dto/widget-token-response.dto";
 import { toHomeLayoutJson } from "./home-layout.util";
 import { preferencesOf, upsertPreferences } from "./preferences.util";
 import { signWidgetToken } from "./widget-token.util";
@@ -154,7 +154,10 @@ export class UsersService {
    * instead of asking the visitor to type in their own email. Re-signed on
    * every call rather than cached, since it always expires quickly anyway.
    */
-  async getWidgetToken(userId: string, email: string): Promise<WidgetTokenDto> {
+  async getWidgetToken(
+    userId: string,
+    email: string,
+  ): Promise<WidgetTokenResponseDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { displayName: true },

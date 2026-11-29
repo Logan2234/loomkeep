@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import { getPersonPage } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -32,7 +33,6 @@
     CreatorCreditKind,
     CreatorGroupKey,
     CreatorSource,
-    CreatorWorkDto,
   } from "@loomkeep/shared/contracts";
   import { workHref } from "#lib/creators/creator-href.js";
   import { lifeYears } from "#lib/creators/life-years.js";

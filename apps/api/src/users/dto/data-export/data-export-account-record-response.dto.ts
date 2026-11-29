@@ -1,6 +1,6 @@
 import type { DataExportAccountRecord } from "../../../account/data-export.types";
 
-class DataExportAvatarResponseDto {
+export class DataExportAvatarResponseDto {
   /**
    * The image's format.
    * @example "image/webp"
@@ -14,7 +14,7 @@ class DataExportAvatarResponseDto {
   base64!: string;
 }
 
-class DataExportPendingEmailChangeResponseDto {
+export class DataExportPendingEmailChangeResponseDto {
   /**
    * The address asked for.
    * @example "alice@new.example"
@@ -28,7 +28,7 @@ class DataExportPendingEmailChangeResponseDto {
   expiresAt!: string;
 }
 
-class DataExportInvitationResponseDto {
+export class DataExportInvitationResponseDto {
   /**
    * The label the inviter gave it.
    * @example "Club ciné"

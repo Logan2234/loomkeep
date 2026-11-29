@@ -1,15 +1,15 @@
 import { ApiError } from "#lib/api/core.js";
 import { resolveApiError } from "#lib/api/errors.js";
+import type {
+  ImportJobDto,
+  ImportPlanItemDto,
+  ImportPlanListDto,
+  ImportReportTileDto,
+  ImportRunDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { formatNumber } from "#lib/ui/format.js";
-import type {
-  ImportJobDto,
-  ImportPlanItem,
-  ImportPlanList,
-  ImportReportTile,
-  ImportRunDto,
-} from "@loomkeep/shared/contracts";
 import type { EntryStatus } from "@loomkeep/shared/enums";
 
 // Functions read the current locale even when a plan was loaded in another one.
@@ -37,7 +37,7 @@ const LABELS = {
   moviesWatchlist: () => m.import_group_movies_watchlist(),
   listFilms: () => m.import_group_list_films(),
 } satisfies Record<
-  | NonNullable<ImportReportTile["id"]>
+  | NonNullable<ImportReportTileDto["id"]>
   | "seriesTracked"
   | "seriesWatchlist"
   | "moviesWatched"
@@ -68,11 +68,11 @@ export function importGroupLabel(id: string): string {
   return label(id) ?? m.common_other();
 }
 
-export function importReportLabel(tile: ImportReportTile): string {
+export function importReportLabel(tile: ImportReportTileDto): string {
   return label(tile.id) ?? m.common_results();
 }
 
-export function importReportSubtitle(tile: ImportReportTile): string | null {
+export function importReportSubtitle(tile: ImportReportTileDto): string | null {
   switch (tile.id) {
     case "series":
     case "movies":
@@ -102,13 +102,13 @@ export function importRunFigures(
     .join(" · ");
 }
 
-export function importItemTitle(item: ImportPlanItem): string {
+export function importItemTitle(item: ImportPlanItemDto): string {
   return item.context?.kind === "game" && item.context.unknownTitle
     ? m.common_unknown()
     : item.sourceTitle;
 }
 
-export function importItemSubtitle(item: ImportPlanItem): string | null {
+export function importItemSubtitle(item: ImportPlanItemDto): string | null {
   const context = item.context;
   // Older APIs only provide French prose: omit it instead of guessing its meaning.
   if (!context) return null;
@@ -177,7 +177,7 @@ export function importItemSubtitle(item: ImportPlanItem): string | null {
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 
-export function importListSubtitle(list: ImportPlanList): string {
+export function importListSubtitle(list: ImportPlanListDto): string {
   const count = number(list.itemCount);
   return list.itemCount === 1
     ? m.import_list_title({ count })

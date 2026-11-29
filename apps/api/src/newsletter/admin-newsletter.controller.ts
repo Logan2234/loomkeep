@@ -1,4 +1,3 @@
-import type { NewsletterSendDto } from "@loomkeep/shared/contracts";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { AdminOnly } from "../admin/admin-only.decorator";
@@ -14,7 +13,7 @@ export class AdminNewsletterController {
 
   @Get()
   @ApiOkResponse({ type: NewsletterSendResponseDto, isArray: true })
-  list(): Promise<NewsletterSendDto[]> {
+  list(): Promise<NewsletterSendResponseDto[]> {
     return this.newsletter.list();
   }
 

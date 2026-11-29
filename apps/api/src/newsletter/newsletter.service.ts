@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { type NewsletterSendDto } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { NewsletterSend } from "@prisma/client";
 import type { MailTemplatePreviewResponseDto } from "../admin/dto/mail-template-preview-response.dto";
@@ -12,6 +11,7 @@ import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";
 import { saveUserUrlToken } from "../users/user-url-token.writer";
+import type { NewsletterSendResponseDto } from "./dto/newsletter-send-response.dto";
 
 const QUACKBACK_CHANGELOG_API_URL = `${QUACKBACK_ORIGIN}/api/v1/changelog`;
 
@@ -25,7 +25,7 @@ export class NewsletterService {
   ) {}
 
   /** Send history for the admin page, newest first. */
-  async list(): Promise<NewsletterSendDto[]> {
+  async list(): Promise<NewsletterSendResponseDto[]> {
     const sends = await this.prisma.newsletterSend.findMany({
       orderBy: { sentAt: "desc" },
     });
@@ -266,7 +266,7 @@ export class NewsletterService {
   }
 }
 
-function toDto(entry: NewsletterSend): NewsletterSendDto {
+function toDto(entry: NewsletterSend): NewsletterSendResponseDto {
   return {
     id: entry.id,
     quackbackChangelogId: entry.quackbackChangelogId,

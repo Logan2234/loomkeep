@@ -1,10 +1,9 @@
 import type {
-  ImportAnalyzeRequest,
-  ImportCommitRequest,
+  AnalyzeImportDto,
+  CommitImportDto,
   ImportHistoryRunDto,
-  ImportSource,
-  PagedResult,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
+import type { ImportSource, PagedResult } from "@loomkeep/shared/contracts";
 import { LONG_REQUEST_TIMEOUT_MS, request } from "./core";
 import { typedRequest } from "./generated/typed-request";
 
@@ -15,10 +14,7 @@ export const getLastImportRun = () => typedRequest("/import/last-run");
 export const getImportHistory = (page: number) =>
   request<PagedResult<ImportHistoryRunDto>>(`/import/history?page=${page}`);
 
-export const analyzeImport = (
-  source: ImportSource,
-  body: ImportAnalyzeRequest,
-) =>
+export const analyzeImport = (source: ImportSource, body: AnalyzeImportDto) =>
   typedRequest("/import/{source}/analyze", {
     method: "POST",
     params: { source },
@@ -29,7 +25,7 @@ export const analyzeImport = (
 export const commitImport = (
   source: ImportSource,
   jobId: string,
-  body: ImportCommitRequest,
+  body: CommitImportDto,
 ) =>
   typedRequest("/import/{source}/{jobId}/commit", {
     method: "POST",

@@ -1,8 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  SavedViewDomain,
-  SavedViewFiltersDto,
-} from "@loomkeep/shared/contracts";
+import type { SavedViewDomain } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { toUserDto, USER_DTO_INCLUDE } from "../auth/auth.service";
@@ -10,6 +7,7 @@ import { AppException } from "../common/app.exception";
 import { jsonObject } from "../common/json.util";
 import { DomainRegistry } from "../library/domain-registry";
 import { PrismaService } from "../prisma/prisma.service";
+import type { SavedViewFiltersResponseDto } from "../saved-views/dto/saved-view.dto";
 import type { UserDataExportDto } from "./data-export.types";
 
 /**
@@ -531,7 +529,7 @@ export class DataExportService {
         id: v.id,
         name: v.name,
         domain: v.domain as SavedViewDomain,
-        filters: v.filters as SavedViewFiltersDto,
+        filters: v.filters as SavedViewFiltersResponseDto,
         createdAt: v.createdAt.toISOString(),
         updatedAt: v.updatedAt.toISOString(),
       })),

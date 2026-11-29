@@ -1,5 +1,4 @@
-import type { ReportPendingCountDto } from "@loomkeep/shared/contracts";
-
-export class ReportPendingCountResponseDto implements ReportPendingCountDto {
+/** `GET /admin/reports/pending-count` response. */
+export class ReportPendingCountResponseDto {
   count!: number;
 }

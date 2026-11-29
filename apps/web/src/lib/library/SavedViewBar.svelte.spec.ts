@@ -1,13 +1,13 @@
 import { ApiError } from "#lib/api/core.js";
 import { resolveApiError } from "#lib/api/errors.js";
+import type {
+  SavedViewDto,
+  SavedViewFiltersDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type SavedViewDto,
-  type SavedViewFiltersDto,
-} from "@loomkeep/shared/contracts";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";

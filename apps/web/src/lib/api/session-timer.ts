@@ -1,7 +1,7 @@
 import type {
   FinishSessionTimerDto,
   StartSessionTimerDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
 import { typedRequest } from "./generated/typed-request";
 
 export const getSessionTimer = () => typedRequest("/session-timer", {});

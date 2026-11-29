@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ImportAvailabilityDto } from "#lib/api/generated/contracts.js";
   import { getImportAvailability, getLastImportRun } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -24,10 +25,7 @@
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import type { ImportSourceDescriptor } from "#lib/types/import-descriptor.js";
   import { Domain } from "@loomkeep/shared/enums";
-  import {
-    type ImportAvailabilityDto,
-    type ImportSource,
-  } from "@loomkeep/shared/contracts";
+  import { type ImportSource } from "@loomkeep/shared/contracts";
 
   const groups = Object.entries(IMPORTS_DEFINITION).reduce(
     (prev, [importType, descriptor]) => {

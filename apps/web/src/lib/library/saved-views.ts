@@ -1,8 +1,8 @@
-import { DOMAINS } from "#lib/constants/domains.js";
 import type {
   SavedViewDto,
   SavedViewFiltersDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
+import { DOMAINS } from "#lib/constants/domains.js";
 
 /** Each domain's library page. */
 

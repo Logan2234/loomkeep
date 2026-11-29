@@ -1,4 +1,6 @@
 import type {
+  BulkEntriesTargetBody,
+  BulkUpdateGameEntriesBody,
   CreateGameSessionDto,
   UpdateGameEntryDto,
   UpdateGameSessionDto,
@@ -6,18 +8,12 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import {
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
   type GameFilterStatus,
   type GameSortKey,
   type LibrarySagaSort,
   type LoanFilter,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import {
-  type GameOwnershipStatus,
-  type GameStatus,
-} from "@loomkeep/shared/enums";
 import { pageParam } from "./query-params";
 
 import { typedRequest } from "./generated/typed-request";
@@ -130,11 +126,10 @@ export const deleteGameSession = (sessionId: string): Promise<void> =>
     params: { id: sessionId },
   });
 
-export const bulkUpdateGameEntries = (
-  body: BulkUpdateEntriesDto<GameStatus, GameOwnershipStatus>,
-) => typedRequest("/games/entries/bulk", { method: "POST", body });
+export const bulkUpdateGameEntries = (body: BulkUpdateGameEntriesBody) =>
+  typedRequest("/games/entries/bulk", { method: "POST", body });
 
-export const bulkDeleteGameEntries = (body: BulkEntriesTargetDto) =>
+export const bulkDeleteGameEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/games/entries/bulk-delete", { method: "POST", body });
 
 /** The series a game is a main game of, each game with the player's status. */

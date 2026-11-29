@@ -1,6 +1,6 @@
-import type { CreatorRefDto } from "@loomkeep/shared/contracts";
 import type { BookSource } from "@loomkeep/shared/enums";
 import type { ProviderExternalId } from "../../common/provider-external-id";
+import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import type { BookEditionResponseDto } from "../dto/book-edition-response.dto";
 import type { BookSummaryResponseDto } from "../dto/book-summary-response.dto";
@@ -9,7 +9,7 @@ import type { BookSummaryResponseDto } from "../dto/book-summary-response.dto";
 export interface ProviderBookDetails {
   summary: BookSummaryResponseDto;
   /** The same people as `summary.authors`, linkable to their page. */
-  authorRefs: CreatorRefDto[];
+  authorRefs: CreatorRefResponseDto[];
   overview: string | null;
   subtitle: string | null;
   publisher: string | null;

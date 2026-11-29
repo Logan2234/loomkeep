@@ -1,4 +1,7 @@
-import type { CreatorWorkDto, PersonPageDto } from "@loomkeep/shared/contracts";
+import type {
+  CreatorWorkDto,
+  PersonPageDto,
+} from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import { peekWorks } from "./peek-works";
 

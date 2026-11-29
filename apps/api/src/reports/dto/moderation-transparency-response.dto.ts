@@ -1,26 +1,25 @@
-import type { ModerationTransparencyDto } from "@loomkeep/shared/contracts";
 import type {
   ModerationLegalBasis,
   ModerationMeasure,
   ReportCategory,
 } from "@loomkeep/shared/enums";
 
-class TransparencyCategoryCountResponseDto {
+export class TransparencyCategoryCountResponseDto {
   category!: ReportCategory;
   count!: number;
 }
 
-class TransparencyMeasureCountResponseDto {
+export class TransparencyMeasureCountResponseDto {
   measure!: ModerationMeasure;
   count!: number;
 }
 
-class TransparencyLegalBasisCountResponseDto {
+export class TransparencyLegalBasisCountResponseDto {
   legalBasis!: ModerationLegalBasis;
   count!: number;
 }
 
-class TransparencyReportsResponseDto {
+export class TransparencyReportsResponseDto {
   total!: number;
   withMeasure!: number;
   closedWithoutMeasure!: number;
@@ -29,15 +28,18 @@ class TransparencyReportsResponseDto {
   medianHandlingHours!: number | null;
 }
 
-class TransparencyMeasuresResponseDto {
+export class TransparencyMeasuresResponseDto {
   total!: number;
   withoutReport!: number;
   byMeasure!: TransparencyMeasureCountResponseDto[];
   byLegalBasis!: TransparencyLegalBasisCountResponseDto[];
 }
 
-export class ModerationTransparencyResponseDto implements ModerationTransparencyDto {
+/** `GET /transparency` response: one calendar year of moderation, aggregated for the public page. */
+export class ModerationTransparencyResponseDto {
   year!: number;
+
+  /** Every year since the first report or measure, newest first. */
   years!: number[];
   reports!: TransparencyReportsResponseDto;
   measures!: TransparencyMeasuresResponseDto;

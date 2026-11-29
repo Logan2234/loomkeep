@@ -1,10 +1,4 @@
-import type {
-  CreatorRefDto,
-  CreatorWorkDto,
-  PersonPageDto,
-  StudioPageDto,
-  WatchProviderDto,
-} from "@loomkeep/shared/contracts";
+import type { WatchProviderDto } from "@loomkeep/shared/contracts";
 import {
   CreatorCreditKind,
   CreatorGroupKey,
@@ -17,7 +11,13 @@ import {
   MediaSource,
   MediaType,
 } from "@loomkeep/shared/enums";
+import type {
+  CreatorWorkResponseDto,
+  PersonPageResponseDto,
+} from "../../creators/dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
 import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
+import type { CreatorRefResponseDto } from "../dto/creator-ref-response.dto";
 import type { EpisodeMediaResponseDto } from "../dto/episode-media-response.dto";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
 import type { SagaMemberResponseDto } from "../dto/media-saga-response.dto";
@@ -621,11 +621,14 @@ export function toPersonPage(
   p: TmdbPersonDetails,
   today: string,
   shortFilmIds: ReadonlySet<string>,
-): PersonPageDto {
-  const groups = new Map<CreatorGroupKey, Map<string, CreatorWorkDto>>();
+): PersonPageResponseDto {
+  const groups = new Map<
+    CreatorGroupKey,
+    Map<string, CreatorWorkResponseDto>
+  >();
 
   const workIn = (key: CreatorGroupKey, credit: TmdbCreditItem) => {
-    const works = groups.get(key) ?? new Map<string, CreatorWorkDto>();
+    const works = groups.get(key) ?? new Map<string, CreatorWorkResponseDto>();
     groups.set(key, works);
     const id = `${credit.media_type}:${credit.id}`;
     const existing = works.get(id);
@@ -696,7 +699,10 @@ export function toPersonPage(
   };
 }
 
-function toCreatorWork(credit: TmdbCreditItem, today: string): CreatorWorkDto {
+function toCreatorWork(
+  credit: TmdbCreditItem,
+  today: string,
+): CreatorWorkResponseDto {
   const summary =
     credit.media_type === "movie"
       ? toMovieSummary(credit as TmdbMovieResult)
@@ -733,7 +739,7 @@ const TMDB_DOCUMENTARY = 99;
 
 function creditKind(
   group: CreatorGroupKey,
-  work: CreatorWorkDto,
+  work: CreatorWorkResponseDto,
   shortFilmIds: ReadonlySet<string>,
 ): CreatorCreditKind {
   const documentary = work.genreIds.includes(TMDB_DOCUMENTARY);
@@ -761,7 +767,7 @@ function creditKind(
 }
 
 /** The works a group counts, appearances and mentions left out. */
-function countWorks(works: CreatorWorkDto[]): number {
+function countWorks(works: CreatorWorkResponseDto[]): number {
   return works.filter(
     (w) =>
       w.kind === CreatorCreditKind.WORK || w.kind === CreatorCreditKind.SHORT,
@@ -777,7 +783,10 @@ function maxCount(
 }
 
 /** Oldest first; an undated work is an announcement and goes last. */
-function byReleaseDate(a: CreatorWorkDto, b: CreatorWorkDto): number {
+function byReleaseDate(
+  a: CreatorWorkResponseDto,
+  b: CreatorWorkResponseDto,
+): number {
   if (a.releaseDate === b.releaseDate) return a.title.localeCompare(b.title);
   if (!a.releaseDate) return 1;
   if (!b.releaseDate) return -1;
@@ -801,7 +810,10 @@ function personSubtitle(p: TmdbPersonDetails): string | null {
  * append has no reliable per-series director, so the show's own creator(s)
  * (`created_by`, a base field) stand in instead.
  */
-function tmdbDirectors(type: MediaType, data: TmdbExtras): CreatorRefDto[] {
+function tmdbDirectors(
+  type: MediaType,
+  data: TmdbExtras,
+): CreatorRefResponseDto[] {
   return toTmdbRefs(
     type === MediaType.MOVIE
       ? (data.credits?.crew ?? []).filter((c) => c.job === "Director")
@@ -812,7 +824,7 @@ function tmdbDirectors(type: MediaType, data: TmdbExtras): CreatorRefDto[] {
 /** One ref per TMDB id, first occurrence kept. */
 function toTmdbRefs(
   entities: { id: number; name: string }[] | undefined,
-): CreatorRefDto[] {
+): CreatorRefResponseDto[] {
   const seen = new Set<number>();
   return (entities ?? [])
     .filter((e) => (seen.has(e.id) ? false : seen.add(e.id)))
@@ -902,7 +914,7 @@ export function toStudioWork(
   result: TmdbMovieResult | TmdbTvResult,
   type: MediaType,
   today: string,
-): CreatorWorkDto {
+): CreatorWorkResponseDto {
   return toCreatorWork(
     {
       ...result,
@@ -916,8 +928,8 @@ export function toStudioPage(
   kind: StudioKind,
   studio: TmdbStudio,
   counts: { movies: number; series: number },
-  knownFor: CreatorWorkDto[],
-): StudioPageDto {
+  knownFor: CreatorWorkResponseDto[],
+): StudioPageResponseDto {
   return {
     source: CreatorSource.TMDB,
     kind,

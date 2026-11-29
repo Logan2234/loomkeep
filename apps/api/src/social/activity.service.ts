@@ -1,7 +1,5 @@
 import {
-  type ActivityActorDto,
   type ActivityDomain,
-  type ActivityEventDto,
   type ActivityLevel,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
@@ -29,6 +27,8 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
 import { DomainGateService } from "../users/domain-gate.service";
+import type { ActivityActorResponseDto } from "./dto/activity-actor-response.dto";
+import type { ActivityEventResponseDto } from "./dto/activity-event-response.dto";
 import { VisibilityService } from "./visibility.service";
 import {
   resolveFacet,
@@ -170,7 +170,7 @@ export class ActivityService {
     viewerId: string,
     page: ParsedPage = parsePageQuery(undefined, undefined, FEED_PAGE_SIZE),
     domain?: Domain,
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { skip, take, limit } = page;
     const enabled = await this.domainGate.getEnabledDomains(viewerId);
 
@@ -211,7 +211,7 @@ export class ActivityService {
     viewerId: string,
     target: { id: string; profileAccess: string },
     page: ParsedPage = parsePageQuery(undefined, undefined, FEED_PAGE_SIZE),
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { skip, take, limit } = page;
     const enabled = await this.domainGate.getEnabledDomains(viewerId);
     const rows = await this.prisma.activityEvent.findMany({
@@ -249,14 +249,14 @@ export class ActivityService {
     viewerId: string,
     rows: EventRow[],
     limit: number,
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { items: pageRows, hasMore } = toPagedResult(rows, limit);
     const page = await this.filterVisible(viewerId, pageRows);
 
     const actors = await this.actors(page.map((e) => e.userId));
     const aggregated = aggregate(page);
 
-    const items: ActivityEventDto[] = aggregated.map((e) => ({
+    const items: ActivityEventResponseDto[] = aggregated.map((e) => ({
       id: e.id,
       type: e.type as ActivityType,
       domain: e.domain as ActivityDomain,
@@ -503,7 +503,9 @@ export class ActivityService {
     return result;
   }
 
-  private async actors(ids: string[]): Promise<Map<string, ActivityActorDto>> {
+  private async actors(
+    ids: string[],
+  ): Promise<Map<string, ActivityActorResponseDto>> {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return new Map();
     const users = await this.prisma.user.findMany({

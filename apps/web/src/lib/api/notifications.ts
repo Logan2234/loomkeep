@@ -1,4 +1,4 @@
-import type { PushSubscriptionRequestDto } from "@loomkeep/shared/contracts";
+import type { PushSubscriptionDto } from "#lib/api/generated/contracts.js";
 import { typedRequest } from "./generated/typed-request";
 
 /** Looks for new releases now: they go out by push and email, not the bell. */
@@ -48,9 +48,7 @@ export const getPushPublicKey = () =>
 export const getPushDeviceCount = () =>
   typedRequest("/notifications/push/devices/count");
 
-export const subscribePush = (
-  body: PushSubscriptionRequestDto,
-): Promise<void> =>
+export const subscribePush = (body: PushSubscriptionDto): Promise<void> =>
   typedRequest("/notifications/push/subscribe", { method: "POST", body });
 
 export const unsubscribePush = (endpoint: string): Promise<void> =>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { NotificationDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -26,10 +27,7 @@
   import { type DaySection, groupByDay } from "#lib/notifications/cache.js";
   import { rowIn, rowOut } from "#lib/notifications/transitions.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    NotificationDto,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 

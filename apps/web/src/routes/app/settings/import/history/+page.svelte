@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ImportHistoryRunDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { getImportHistory } from "#lib/api/client.js";
@@ -15,10 +16,7 @@
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { Domain } from "@loomkeep/shared/enums";
-  import type {
-    ImportHistoryRunDto,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
 
   const historyQuery = createApiInfiniteQuery<
     PagedResult<ImportHistoryRunDto>,

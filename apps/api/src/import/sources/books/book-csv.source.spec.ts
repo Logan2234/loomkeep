@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { ImportPlan, ImportPlanItem } from "@loomkeep/shared/contracts";
 import { HttpStatus } from "@nestjs/common";
 import { vi, type Mock } from "vitest";
 import type { BookItemService } from "../../../books/book-item.service";
@@ -7,6 +6,8 @@ import type { BookSummaryResponseDto } from "../../../books/dto/book-summary-res
 import { AppException } from "../../../common/app.exception";
 import type { PrismaService } from "../../../prisma/prisma.service";
 import type { AgeGateService } from "../../../users/age-gate.service";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
 import { StoryGraphImportSource } from "./storygraph.source";
 
@@ -115,11 +116,14 @@ async function runToEnd(
   return service.getJob(userId, jobId);
 }
 
-function items(plan: ImportPlan): ImportPlanItem[] {
+function items(plan: ImportPlanResponseDto): ImportPlanItemResponseDto[] {
   return plan.groups.flatMap((g) => g.items);
 }
 
-function byKey(plan: ImportPlan, key: string): ImportPlanItem | undefined {
+function byKey(
+  plan: ImportPlanResponseDto,
+  key: string,
+): ImportPlanItemResponseDto | undefined {
   return items(plan).find((it) => it.key === key);
 }
 

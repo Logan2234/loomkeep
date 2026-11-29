@@ -7,7 +7,7 @@ import type {
 } from "@loomkeep/shared/enums";
 import type { DataExportGameEntry } from "../../../games/game-export.types";
 
-class DataExportGameExternalIdResponseDto {
+export class DataExportGameExternalIdResponseDto {
   /**
    * The catalogue or service the id belongs to.
    * @example "IGDB"
@@ -21,7 +21,7 @@ class DataExportGameExternalIdResponseDto {
   externalId!: string;
 }
 
-class DataExportGameEntryGameResponseDto {
+export class DataExportGameEntryGameResponseDto {
   /**
    * The game's title.
    * @example "Hades"
@@ -44,7 +44,7 @@ class DataExportGameEntryGameResponseDto {
   externalIds!: DataExportGameExternalIdResponseDto[];
 }
 
-class DataExportGameSessionResponseDto {
+export class DataExportGameSessionResponseDto {
   /**
    * The playthrough it belongs to, 1 for the first; null outside one.
    * @example 1
@@ -82,7 +82,7 @@ class DataExportGameSessionResponseDto {
   createdAt!: string;
 }
 
-class DataExportPlaythroughResponseDto {
+export class DataExportPlaythroughResponseDto {
   /**
    * Its rank among the game's playthroughs.
    * @example 1

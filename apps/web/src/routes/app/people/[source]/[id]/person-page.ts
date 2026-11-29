@@ -1,8 +1,8 @@
 import type {
-  CreatorCreditKind,
   CreatorGroupDto,
   CreatorWorkDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
+import type { CreatorCreditKind } from "@loomkeep/shared/contracts";
 
 export type WorkTypeFilter = "ALL" | "MOVIE" | "SERIES";
 /** "known": most published first, for books, whose dates Open Library often gets wrong. */

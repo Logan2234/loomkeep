@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -22,10 +23,7 @@
   } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { Domain } from "@loomkeep/shared/enums";
-  import type {
-    ActivityEventDto,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
 
   type Tab = "ALL" | Domain;
 

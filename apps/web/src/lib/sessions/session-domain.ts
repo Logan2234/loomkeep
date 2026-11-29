@@ -1,7 +1,7 @@
 import type {
   FinishSessionTimerDto,
   SessionWeekDayDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
 import type {
   SessionCycleAction,
   TrackingCycleStatus,

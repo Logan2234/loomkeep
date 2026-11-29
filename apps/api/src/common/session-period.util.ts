@@ -1,5 +1,5 @@
-import type { SessionWeekDayDto } from "@loomkeep/shared/contracts";
 import { utcDateKey } from "./date.util";
+import type { SessionWeekDayResponseDto } from "./dto/session-week-day-response.dto";
 import { localDayOrUtc } from "./local-day.util";
 
 interface DatedDuration {
@@ -14,7 +14,7 @@ export function sessionPeriodMinutes(
 ): {
   weekMinutes: number;
   weekSessions: number;
-  weekDays: SessionWeekDayDto[];
+  weekDays: SessionWeekDayResponseDto[];
   monthMinutes: number;
 } {
   const today = localDayOrUtc(timezone, now);

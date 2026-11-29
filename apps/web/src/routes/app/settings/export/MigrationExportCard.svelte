@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MigrationExportDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import { exportForGoodreads, exportForLetterboxd } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -8,7 +9,6 @@
   import { downloadBlob, datedFilename } from "#lib/ui/download.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import type { MigrationExportDto } from "@loomkeep/shared/contracts";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import type { ProviderBrandKey } from "#lib/work/provider-brands.js";
 

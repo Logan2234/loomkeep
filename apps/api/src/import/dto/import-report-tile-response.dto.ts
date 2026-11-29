@@ -1,10 +1,10 @@
-import type {
-  ImportReportTile,
-  ImportReportTileId,
-} from "@loomkeep/shared/contracts";
+import type { ImportReportTileId } from "@loomkeep/shared/contracts";
 
-export class ImportReportTileResponseDto implements ImportReportTile {
+/** One figure of a committed import, which the client labels from its id. */
+export class ImportReportTileResponseDto {
   id!: ImportReportTileId;
   value!: number;
+
+  /** Media tiles only: titles imported without watch history. */
   watchlistCount?: number;
 }

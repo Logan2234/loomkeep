@@ -1,10 +1,11 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { CreatorRefDto, PersonPageDto } from "@loomkeep/shared/contracts";
 import { CreatorSource } from "@loomkeep/shared/contracts";
 import { BookSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
+import type { PersonPageResponseDto } from "../../creators/dto/person-page-response.dto";
+import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
   type ProviderHttpClient,
@@ -621,7 +622,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
   async getAuthorPage(
     id: string,
     lang: string = DEFAULT_LANG,
-  ): Promise<PersonPageDto> {
+  ): Promise<PersonPageResponseDto> {
     // From the page's URL, then interpolated into a path and a Solr query.
     if (!AUTHOR_KEY.test(id)) {
       throw new AppException(
@@ -720,7 +721,7 @@ const WHOLE_NUMBER = /^\d+$/;
  * Each author with their key. Solr returns `author_name` and `author_key`
  * index for index; a name without a key can't be linked and is left out.
  */
-function authorRefs(doc: OpenLibraryDoc): CreatorRefDto[] {
+function authorRefs(doc: OpenLibraryDoc): CreatorRefResponseDto[] {
   return (doc.author_name ?? []).flatMap((name, i) => {
     const id = doc.author_key?.[i];
     return id ? [{ source: CreatorSource.OPEN_LIBRARY, id, name }] : [];

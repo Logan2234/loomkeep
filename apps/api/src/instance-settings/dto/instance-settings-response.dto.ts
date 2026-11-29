@@ -1,11 +1,9 @@
 import type {
-  InstanceDomainAccountsDto,
   InstanceSettingKey,
-  InstanceSettingsDto,
   InstanceSettingsValues,
 } from "@loomkeep/shared/contracts";
 
-class InstanceSettingsValuesResponseDto implements InstanceSettingsValues {
+export class InstanceSettingsValuesResponseDto implements InstanceSettingsValues {
   socialEnabled!: boolean;
   chatEnabled!: boolean;
   gamificationEnabled!: boolean;
@@ -22,7 +20,7 @@ class InstanceSettingsValuesResponseDto implements InstanceSettingsValues {
   musicDomainEnabled!: boolean;
 }
 
-class InstanceSettingsLocksResponseDto implements Partial<
+export class InstanceSettingsLocksResponseDto implements Partial<
   Record<InstanceSettingKey, string>
 > {
   socialEnabled?: string;
@@ -41,7 +39,7 @@ class InstanceSettingsLocksResponseDto implements Partial<
   musicDomainEnabled?: string;
 }
 
-class InstanceSettingsMissingEnvResponseDto implements Partial<
+export class InstanceSettingsMissingEnvResponseDto implements Partial<
   Record<InstanceSettingKey, string[]>
 > {
   mediaDomainEnabled?: string[];
@@ -50,15 +48,23 @@ class InstanceSettingsMissingEnvResponseDto implements Partial<
   musicDomainEnabled?: string[];
 }
 
-export class InstanceDomainAccountsResponseDto implements InstanceDomainAccountsDto {
+export class InstanceDomainAccountsResponseDto {
   MEDIA!: number;
   GAMES!: number;
   BOOKS!: number;
   MUSIC!: number;
 }
 
-export class InstanceSettingsResponseDto implements InstanceSettingsDto {
+export class InstanceSettingsResponseDto {
   values!: InstanceSettingsValuesResponseDto;
+
+  /** Settings pinned by an env var, with that var's name. */
   lockedBy!: InstanceSettingsLocksResponseDto;
+
+  /**
+   * Settings that can't take effect for want of env vars, with those vars'
+   * names: a domain without its catalogue key stays off whatever its toggle
+   * says.
+   */
   missingEnv!: InstanceSettingsMissingEnvResponseDto;
 }

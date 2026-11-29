@@ -115,21 +115,9 @@ export interface HomeWidgetDto {
   config?: HomeWidgetConfigDto;
 }
 
-export interface HomeLayoutDto {
-  widgets: HomeWidgetDto[];
-}
-
 /** A widget on the phone home, which is one column: its place is its index. */
 export interface HomePhoneWidgetDto {
   id: string;
   type: HomeWidgetType;
   config?: HomeWidgetConfigDto;
-}
-
-/**
- * The phone's own home page, kept apart from the desktop grid: a phone stacks
- * one column, so a list in reading order is all it needs.
- */
-export interface HomePhoneLayoutDto {
-  widgets: HomePhoneWidgetDto[];
 }

@@ -1,5 +1,5 @@
+import type { HomePhoneLayoutBody } from "#lib/api/generated/contracts.js";
 import type {
-  HomePhoneLayoutDto,
   HomePhoneWidgetDto,
   HomeWidgetType,
 } from "@loomkeep/shared/contracts";
@@ -49,7 +49,7 @@ export function defaultPhoneLayout(gate: HomeGate): HomePhoneWidgetDto[] {
  * left with nothing to show falls back to the default — never an empty home.
  */
 export function resolvePhoneLayout(
-  stored: HomePhoneLayoutDto | null | undefined,
+  stored: HomePhoneLayoutBody | null | undefined,
   gate: HomeGate,
 ): HomePhoneWidgetDto[] {
   const shown = (stored?.widgets ?? []).filter(

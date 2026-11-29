@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import { formatRating } from "#lib/ui/format.js";
   import Poster from "#lib/work/Poster.svelte";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
@@ -19,10 +20,7 @@
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import ActivityFeedSubscribeModal from "#lib/ee/social/ActivityFeedSubscribeModal.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    ActivityEventDto,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
 
   let {
     username,

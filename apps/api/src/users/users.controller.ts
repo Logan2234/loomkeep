@@ -1,7 +1,3 @@
-import type {
-  MigrationExportDto,
-  WidgetTokenDto,
-} from "@loomkeep/shared/contracts";
 import {
   Body,
   Controller,
@@ -100,7 +96,9 @@ export class UsersController {
    */
   @Get("me/widget-token")
   @ApiOkResponse({ type: WidgetTokenResponseDto })
-  getWidgetToken(@CurrentUser() payload: JwtPayload): Promise<WidgetTokenDto> {
+  getWidgetToken(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<WidgetTokenResponseDto> {
     return this.users.getWidgetToken(payload.sub, payload.email);
   }
 
@@ -194,7 +192,7 @@ export class UsersController {
   async exportLetterboxd(
     @CurrentUser() payload: JwtPayload,
     @Query("reviews") reviews?: string,
-  ): Promise<MigrationExportDto> {
+  ): Promise<MigrationExportResponseDto> {
     return {
       files: await this.migrationExport.buildLetterboxd(
         payload.sub,
@@ -210,7 +208,7 @@ export class UsersController {
   async exportGoodreads(
     @CurrentUser() payload: JwtPayload,
     @Query("reviews") reviews?: string,
-  ): Promise<MigrationExportDto> {
+  ): Promise<MigrationExportResponseDto> {
     return {
       files: await this.migrationExport.buildGoodreads(
         payload.sub,

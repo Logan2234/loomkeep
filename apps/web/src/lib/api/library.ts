@@ -1,24 +1,20 @@
 import type {
+  BulkEntriesTargetBody,
+  BulkUpdateEntriesBody,
   EpisodeWatchBatchDto,
   EpisodeWatchRestoreBodyDto,
   LibraryEntryDto,
   UpsertEntryDto,
 } from "#lib/api/generated/contracts.js";
 import {
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
   type EpisodeWatchBatchAction,
   type LibrarySagaSort,
   type LoanFilter,
-  type MEDIA_BULK_STATUSES,
   type MediaFilterStatus,
   type MediaSortKey,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import {
-  type MediaOwnershipStatus,
-  type MediaType,
-} from "@loomkeep/shared/enums";
+import { type MediaType } from "@loomkeep/shared/enums";
 import { pageParam } from "./query-params";
 
 import { getLocale } from "../paraglide/runtime.js";
@@ -196,12 +192,8 @@ export const unwatchSeason = (seasonId: string): Promise<void> =>
 
 export const getCalendar = () => typedRequest("/library/calendar");
 
-export const bulkUpdateLibraryEntries = (
-  body: BulkUpdateEntriesDto<
-    (typeof MEDIA_BULK_STATUSES)[number],
-    MediaOwnershipStatus
-  >,
-) => typedRequest("/media/entries/bulk", { method: "POST", body });
+export const bulkUpdateLibraryEntries = (body: BulkUpdateEntriesBody) =>
+  typedRequest("/media/entries/bulk", { method: "POST", body });
 
-export const bulkDeleteLibraryEntries = (body: BulkEntriesTargetDto) =>
+export const bulkDeleteLibraryEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/media/entries/bulk-delete", { method: "POST", body });

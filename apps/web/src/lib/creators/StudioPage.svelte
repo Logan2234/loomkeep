@@ -3,6 +3,7 @@
   // and series 20 at a time, each with the viewer's status. No "in my
   // library" filter: the catalogue comes from TMDB a page at a time, and the
   // library stores no studio to filter on.
+  import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import { getStudioPage, getStudioWorks } from "#lib/api/client.js";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
@@ -30,7 +31,6 @@
   import type { EntryStatus } from "@loomkeep/shared/enums";
   import type {
     CreatorSource,
-    CreatorWorkDto,
     PagedResult,
     StudioKind,
     StudioWorkOrder,

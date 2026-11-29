@@ -2,9 +2,11 @@ import { normalizeAdminBackupInventory } from "#lib/admin/admin-backup-inventory
 import type {
   AdminUserOptionDto,
   MailTemplatePreviewDto,
+  ModerationReasonBody,
   RestoreBackupDto,
   SendAdminBroadcastPushDto,
   SendTestEmailDto,
+  UpdateInstanceSettingsRequestDto,
 } from "#lib/api/generated/contracts.js";
 import type { Locale } from "@loomkeep/shared/catalog";
 import type {
@@ -15,12 +17,8 @@ import type {
   AdminUserSort,
   PagedResult,
   TrendPeriod,
-  UpdateInstanceSettingsDto,
 } from "@loomkeep/shared/contracts";
-import {
-  type ModerationReasonRequestDto,
-  type ReportResolution,
-} from "@loomkeep/shared/contracts";
+import { type ReportResolution } from "@loomkeep/shared/contracts";
 import type {
   Domain,
   Plan,
@@ -34,8 +32,6 @@ import type {
 } from "./generated/contracts";
 import { typedRequest } from "./generated/typed-request";
 import { limitParam, pageParam } from "./query-params";
-
-export type ModerationReasonBody = ModerationReasonRequestDto;
 
 export const getAdminServices = () => typedRequest("/admin/services");
 
@@ -112,8 +108,9 @@ export const getAdminDomainAccounts = () =>
 export const getAdminInstanceSettings = () =>
   typedRequest("/admin/instance-settings");
 
-export const updateAdminInstanceSettings = (body: UpdateInstanceSettingsDto) =>
-  typedRequest("/admin/instance-settings", { method: "PATCH", body });
+export const updateAdminInstanceSettings = (
+  body: UpdateInstanceSettingsRequestDto,
+) => typedRequest("/admin/instance-settings", { method: "PATCH", body });
 
 /** Safe to retry: admin jobs are idempotent. */
 export const runAdminJob = (key: string): Promise<void> =>

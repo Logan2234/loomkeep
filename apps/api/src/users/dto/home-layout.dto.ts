@@ -7,8 +7,6 @@ import {
   HOME_WIDGET_TYPES,
   LEADERBOARD_PERIODS,
   LEADERBOARD_SCOPES,
-  type HomeLayoutDto,
-  type HomePhoneLayoutDto,
   type HomeQuickLinkKind,
   type HomeWidgetDisplay,
   type HomeWidgetSort,
@@ -237,7 +235,7 @@ class HomeWidgetBody {
 // Each kind's size bounds live on the web, which clamps at render time; the
 // API only keeps a layout inside the grid.
 // An empty page isn't a layout: going back to the default is DELETE.
-export class HomeLayoutBody implements HomeLayoutDto {
+export class HomeLayoutBody {
   /** The widgets, each with its place on the grid. */
   @IsArray()
   @ArrayMinSize(1)
@@ -271,7 +269,11 @@ class HomePhoneWidgetBody {
 
 // A phone stacks one column: the order is the layout. An empty page isn't a
 // layout either: going back to the phone default is DELETE.
-export class HomePhoneLayoutBody implements HomePhoneLayoutDto {
+/**
+ * The phone's own home page, kept apart from the desktop grid: a phone stacks
+ * one column, so a list in reading order is all it needs.
+ */
+export class HomePhoneLayoutBody {
   /** The widgets, in the order the phone shows them. */
   @IsArray()
   @ArrayMinSize(1)

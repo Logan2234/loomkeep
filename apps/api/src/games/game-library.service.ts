@@ -1,7 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type BulkEntriesResultDto,
-  type BulkEntriesTargetDto,
   GAME_SORT_KEYS,
   type GameSortKey,
   type PagedResult,
@@ -66,6 +64,10 @@ import {
 } from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
+import type {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
 import {
   isLoanActive,
   LOAN_INCLUDE,
@@ -493,7 +495,7 @@ export class GameLibraryService {
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateGameEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const entries = await this.prisma.gameEntry.findMany({
       where: this.bulkWhere(userId, dto),
@@ -537,8 +539,8 @@ export class GameLibraryService {
   /** Removes every targeted entry, each through deleteEntry. */
   async bulkDelete(
     userId: string,
-    target: BulkEntriesTargetDto,
-  ): Promise<BulkEntriesResultDto> {
+    target: BulkEntriesTargetBody,
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
     const entries = await this.prisma.gameEntry.findMany({
       where: this.bulkWhere(userId, target),
@@ -552,7 +554,7 @@ export class GameLibraryService {
 
   private bulkWhere(
     userId: string,
-    target: BulkEntriesTargetDto,
+    target: BulkEntriesTargetBody,
   ): Prisma.GameEntryWhereInput {
     return target.filters
       ? this.entryWhere(userId, target.filters)

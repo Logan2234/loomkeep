@@ -1,9 +1,8 @@
 import type {
   CreatorRefDto,
-  CreatorSource,
   CreatorWorkDto,
-  StudioKind,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
+import type { CreatorSource, StudioKind } from "@loomkeep/shared/contracts";
 
 // The sources whose people have a page so far: AniList staff stay plain
 // names until theirs ship.

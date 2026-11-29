@@ -1,4 +1,4 @@
-import type { CreatorWorkDto } from "@loomkeep/shared/contracts";
+import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import {
   bySeries,

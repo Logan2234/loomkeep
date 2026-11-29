@@ -1,7 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
   AdminImportStatus,
-  ImportReportTile,
   PagedResult,
 } from "@loomkeep/shared/contracts";
 import { Controller, Get, HttpStatus, Param, Query } from "@nestjs/common";
@@ -14,6 +13,7 @@ import {
   parsePageQuery,
   toPagedResult,
 } from "../common/pagination.util";
+import type { ImportReportTileResponseDto } from "../import/dto/import-report-tile-response.dto";
 import { ImportJobService } from "../import/import-job.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { buildImportSummary } from "./admin-imports.util";
@@ -51,7 +51,7 @@ function toRunDto(row: ImportRow): AdminImportRunResponseDto {
     status: row.status as AdminImportStatus,
     itemCount: row.itemCount,
     overwrite: row.overwrite,
-    tiles: row.reportTiles as ImportReportTile[] | null,
+    tiles: row.reportTiles as ImportReportTileResponseDto[] | null,
     summary: row.summary,
     error: row.error,
     startedAt: row.startedAt.toISOString(),

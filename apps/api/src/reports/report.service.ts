@@ -7,10 +7,7 @@ import {
 } from "@loomkeep/shared/catalog";
 import {
   type PagedResult,
-  type ReportContextMessageDto,
-  type ReportDto,
   type ReportResolution,
-  type ReportTargetSummaryDto,
 } from "@loomkeep/shared/contracts";
 import {
   NotificationType,
@@ -41,6 +38,11 @@ import { PrismaService } from "../prisma/prisma.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { resolveWorkHref } from "../work/work-href.util";
+import type { ReportResponseDto } from "./dto/report-response.dto";
+import type {
+  ReportContextMessageResponseDto,
+  ReportTargetSummaryResponseDto,
+} from "./dto/report-target-summary-response.dto";
 
 const EXCERPT_LENGTH = 120;
 
@@ -300,7 +302,7 @@ export class ReportService {
     status: ReportStatus | undefined,
     page: ParsedPage,
     reporterId?: string,
-  ): Promise<PagedResult<ReportDto>> {
+  ): Promise<PagedResult<ReportResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.report.findMany({
       where: {
@@ -393,7 +395,7 @@ export class ReportService {
    * comment, review or list of theirs. Not paginated: an admin-drawer
    * shortcut, not the moderation queue itself.
    */
-  async listAgainstUser(userId: string): Promise<ReportDto[]> {
+  async listAgainstUser(userId: string): Promise<ReportResponseDto[]> {
     const rows = await this.prisma.report.findMany({
       where: {
         OR: [
@@ -415,7 +417,7 @@ export class ReportService {
     return this.toDtos(rows);
   }
 
-  private async toDtos(rows: ReportRow[]): Promise<ReportDto[]> {
+  private async toDtos(rows: ReportRow[]): Promise<ReportResponseDto[]> {
     const reviews = await this.reviewTargets(
       rows.filter((r) => r.targetType === "REVIEW").map((r) => r.targetId),
     );
@@ -437,7 +439,7 @@ export class ReportService {
     );
 
     return Promise.all(
-      rows.map(async (r): Promise<ReportDto> => ({
+      rows.map(async (r): Promise<ReportResponseDto> => ({
         id: r.id,
         targetType: r.targetType as ReportTargetType,
         targetId: r.targetId,
@@ -445,7 +447,7 @@ export class ReportService {
         motif: r.motif as ReportMotif | null,
         profilePart: r.profilePart as ReportProfilePart | null,
         reason: r.reason,
-        status: r.status as ReportDto["status"],
+        status: r.status as ReportResponseDto["status"],
         createdAt: r.createdAt.toISOString(),
         resolvedAt: r.resolvedAt?.toISOString() ?? null,
         reporter: r.reporter ? toUserSummaryDto(r.reporter) : null,
@@ -469,7 +471,7 @@ export class ReportService {
   /** The reported message with a few before and after it, oldest first. */
   private async messageContext(
     messageId: string,
-  ): Promise<ReportContextMessageDto[]> {
+  ): Promise<ReportContextMessageResponseDto[]> {
     const target = await this.prisma.message.findUnique({
       where: { id: messageId },
       select: { conversationId: true, createdAt: true },
@@ -559,7 +561,7 @@ export class ReportService {
     targetId: string,
     reportedAt: Date,
     reviews: Map<string, ReviewTarget>,
-  ): Promise<ReportTargetSummaryDto | null> {
+  ): Promise<ReportTargetSummaryResponseDto | null> {
     // The moderator may not be reading what was reported. Flagged rather
     // than snapshotted at report time: a snapshot would keep what its
     // author chose to remove.

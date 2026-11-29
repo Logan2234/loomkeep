@@ -2,7 +2,6 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   ONBOARDING_SOCIAL_STEPS,
   ONBOARDING_STEP_KEYS,
-  type OnboardingChecklistDto,
   type OnboardingStepKey,
 } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -12,6 +11,7 @@ import { PrismaService } from "../../prisma/prisma.service";
 import { isSocialEnabled } from "../../social/social.config";
 import { AchievementService } from "../achievements/achievement.service";
 import { isGamificationEnabled } from "../gamification.config";
+import type { OnboardingChecklistResponseDto } from "./dto/onboarding-checklist-response.dto";
 import { computeOnboardingDoneMap } from "./onboarding.util";
 
 const COMPLETION_ACHIEVEMENT_KEY = "premiere_seance";
@@ -31,7 +31,7 @@ export class OnboardingService {
     private readonly achievements: AchievementService,
   ) {}
 
-  async getChecklist(userId: string): Promise<OnboardingChecklistDto> {
+  async getChecklist(userId: string): Promise<OnboardingChecklistResponseDto> {
     if (!isGamificationEnabled(this.config)) {
       return { steps: [], allDone: true };
     }
@@ -92,7 +92,10 @@ export class OnboardingService {
   }
 
   /** One-way: skipping is a deliberate move-past, there is no "unskip". */
-  async skip(userId: string, key: string): Promise<OnboardingChecklistDto> {
+  async skip(
+    userId: string,
+    key: string,
+  ): Promise<OnboardingChecklistResponseDto> {
     if (!ONBOARDING_STEP_KEYS.includes(key as OnboardingStepKey)) {
       throw new AppException(HttpStatus.BAD_REQUEST, ErrorCode.InvalidParam);
     }

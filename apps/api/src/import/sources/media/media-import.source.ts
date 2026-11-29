@@ -1,14 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  ImportPlan,
-  ImportPlanGroup,
-  ImportPlanItem,
-  ImportPlanList,
-  ImportReport,
-  ImportSource,
-} from "@loomkeep/shared/contracts";
+import type { ImportSource } from "@loomkeep/shared/contracts";
 import {
-  type ImportMatch,
   LIST_LIMITS,
   REVIEW_TEXT_MAX_LENGTH,
 } from "@loomkeep/shared/contracts";
@@ -28,6 +20,14 @@ import { MediaItemService } from "../../../media/media-item.service";
 import { assertMediaReleased } from "../../../media/movie-release.util";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
+import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type {
+  ImportPlanListResponseDto,
+  ImportPlanResponseDto,
+} from "../../dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
 import {
   entryStatusFromProgress,
   furthestStatus,
@@ -137,7 +137,7 @@ export abstract class MediaImportSource<
     userId: string,
     parsed: TParsed,
     progress: ProgressReporter,
-  ): Promise<ImportPlan> {
+  ): Promise<ImportPlanResponseDto> {
     // The source's own lookups tick first; the total then grows by what is
     // left to resolve here, so the bar never starts over.
     let loaded = 0;
@@ -158,10 +158,10 @@ export abstract class MediaImportSource<
     ].filter((item) => item.match === undefined).length;
     progress.setTotal(loaded + pending);
 
-    const seriesTracked: ImportPlanItem[] = [];
-    const seriesWatchlist: ImportPlanItem[] = [];
-    const moviesWatched: ImportPlanItem[] = [];
-    const moviesWatchlist: ImportPlanItem[] = [];
+    const seriesTracked: ImportPlanItemResponseDto[] = [];
+    const seriesWatchlist: ImportPlanItemResponseDto[] = [];
+    const moviesWatched: ImportPlanItemResponseDto[] = [];
+    const moviesWatchlist: ImportPlanItemResponseDto[] = [];
     let unresolved = 0;
 
     const showMatches = await mapWithConcurrency(
@@ -178,7 +178,7 @@ export abstract class MediaImportSource<
       // A source can state a status without any episode (a rated IMDb
       // series): that is followed, not a watchlist entry.
       const onWatchlist = n === 0 && (show.status ?? "PLANNED") === "PLANNED";
-      const item: ImportPlanItem = {
+      const item: ImportPlanItemResponseDto = {
         key: showKey(show),
         title: match?.title ?? show.title,
         sourceTitle: show.title,
@@ -213,7 +213,7 @@ export abstract class MediaImportSource<
     parsed.movies.forEach((movie, i) => {
       const match = movieMatches[i];
       if (!match) unresolved++;
-      const item: ImportPlanItem = {
+      const item: ImportPlanItemResponseDto = {
         key: movieKey(movie),
         title: match?.title ?? movie.title,
         sourceTitle: movie.title,
@@ -236,7 +236,7 @@ export abstract class MediaImportSource<
       );
     });
 
-    const listFilms: ImportPlanItem[] = [];
+    const listFilms: ImportPlanItemResponseDto[] = [];
     const listMatches = await mapWithConcurrency(
       listOnlyFilms,
       RESOLVE_CONCURRENCY,
@@ -270,7 +270,7 @@ export abstract class MediaImportSource<
       });
     });
 
-    const groups: ImportPlanGroup[] = [
+    const groups: ImportPlanGroupResponseDto[] = [
       { id: "seriesTracked", items: seriesTracked },
       { id: "seriesWatchlist", items: seriesWatchlist },
       { id: "moviesWatched", items: moviesWatched },
@@ -301,7 +301,7 @@ export abstract class MediaImportSource<
   private async plannedLists(
     userId: string,
     lists: ImportList[],
-  ): Promise<ImportPlanList[]> {
+  ): Promise<ImportPlanListResponseDto[]> {
     if (!this.lists) return [];
     const titled = lists
       .map((list) => ({ list, title: listTitle(list) }))
@@ -325,10 +325,10 @@ export abstract class MediaImportSource<
   async commit(
     userId: string,
     parsed: TParsed,
-    plan: ImportPlan,
+    plan: ImportPlanResponseDto,
     decisions: CommitDecisions,
     progress: ProgressReporter,
-  ): Promise<ImportReport> {
+  ): Promise<ImportReportResponseDto> {
     const matchByKey = indexPlanMatches(plan);
     const includedShows = parsed.shows.filter((s) =>
       decisions.include.has(showKey(s)),
@@ -899,10 +899,10 @@ export abstract class MediaImportSource<
  * then counted as progress — see `buildPlan`).
  */
 async function settle(
-  item: { match?: ImportMatch | null },
+  item: { match?: ImportMatchResponseDto | null },
   progress: ProgressReporter,
-  resolve: () => Promise<ImportMatch | null>,
-): Promise<ImportMatch | null> {
+  resolve: () => Promise<ImportMatchResponseDto | null>,
+): Promise<ImportMatchResponseDto | null> {
   if (item.match !== undefined) return item.match;
   const match = await resolve();
   progress.tick();
@@ -985,7 +985,9 @@ function asShow(film: ImportListFilm): ImportShow {
 }
 
 /** Flatten a plan's auto-resolved matches into a key → write-target lookup. */
-function indexPlanMatches(plan: ImportPlan): Map<string, ResolvedMatch> {
+function indexPlanMatches(
+  plan: ImportPlanResponseDto,
+): Map<string, ResolvedMatch> {
   const byKey = new Map<string, ResolvedMatch>();
 
   for (const group of plan.groups) {

@@ -1,3 +1,7 @@
+import type {
+  WorkSearchHitDto,
+  WorkSearchResultDto,
+} from "#lib/api/generated/contracts.js";
 import { workDomain } from "#lib/chat/work-library.js";
 import {
   BOOK_STATUS_LABELS,
@@ -5,10 +9,6 @@ import {
   MEDIA_STATUS_META,
   MUSIC_STATUS_LABELS,
 } from "#lib/constants/status-labels.js";
-import {
-  type WorkSearchHitDto,
-  type WorkSearchResultDto,
-} from "@loomkeep/shared/contracts";
 import {
   Domain,
   type BookStatus,

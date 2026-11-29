@@ -1,8 +1,5 @@
-import type {
-  HomeLayoutDto,
-  HomeWidgetDto,
-  HomeWidgetType,
-} from "@loomkeep/shared/contracts";
+import type { HomeLayoutBody } from "#lib/api/generated/contracts.js";
+import type { HomeWidgetDto, HomeWidgetType } from "@loomkeep/shared/contracts";
 import { HOME_GRID_COLUMNS } from "@loomkeep/shared/contracts";
 import { compact } from "./grid";
 import { DEFAULT_QUICK_LINKS } from "./quick-links";
@@ -127,7 +124,7 @@ const shownOn = (widgets: HomeWidgetDto[], gate: HomeGate) =>
  * empty.
  */
 export function resolveHomeLayout(
-  stored: HomeLayoutDto | null | undefined,
+  stored: HomeLayoutBody | null | undefined,
   gate: HomeGate,
 ): HomeWidgetDto[] {
   const widgets = shownOn(stored?.widgets ?? [], gate);
@@ -143,7 +140,7 @@ export function resolveHomeLayout(
  * left out: the API would refuse the whole layout over it.
  */
 export function hiddenWidgets(
-  stored: HomeLayoutDto | null | undefined,
+  stored: HomeLayoutBody | null | undefined,
   gate: HomeGate,
 ): HomeWidgetDto[] {
   return (stored?.widgets ?? []).filter(

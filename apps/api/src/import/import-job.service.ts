@@ -2,17 +2,8 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   IMPORT_SOURCE_NAMES,
   RealtimeEvent,
-  type ImportAnalyzeRequest,
-  type ImportAvailabilityDto,
-  type ImportCommitRequest,
-  type ImportHistoryRunDto,
-  type ImportJobDto,
   type ImportJobStatus,
-  type ImportLastRunDto,
-  type ImportPlan,
   type ImportProgressEvent,
-  type ImportReport,
-  type ImportReportTile,
   type ImportSource,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
@@ -36,6 +27,15 @@ import { XpService } from "../gamification/xp.service";
 import { notificationCopy } from "../notifications/notification-copy";
 import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AnalyzeImportDto } from "./dto/analyze-import.dto";
+import type { CommitImportDto } from "./dto/commit-import.dto";
+import type { ImportAvailabilityResponseDto } from "./dto/import-availability-response.dto";
+import type { ImportHistoryRunResponseDto } from "./dto/import-history-run-response.dto";
+import type { ImportJobResponseDto } from "./dto/import-job-response.dto";
+import type { ImportLastRunResponseDto } from "./dto/import-last-run-response.dto";
+import type { ImportPlanResponseDto } from "./dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "./dto/import-report-response.dto";
+import type { ImportReportTileResponseDto } from "./dto/import-report-tile-response.dto";
 import { ImportAlertService } from "./import-alert.service";
 import {
   IMPORT_SOURCES,
@@ -62,8 +62,8 @@ interface JobRecord {
   kind: "analyze" | "commit";
   status: ImportJobStatus;
   progress: { done: number; total: number };
-  plan: ImportPlan | null;
-  report: ImportReport | null;
+  plan: ImportPlanResponseDto | null;
+  report: ImportReportResponseDto | null;
   error: string | null;
   errorCode: ErrorCode | null;
   startedAt: number;
@@ -116,8 +116,8 @@ export class ImportJobService {
    * available). Cheap enough to compute on every call; nothing here changes
    * without a server restart.
    */
-  getAvailability(): ImportAvailabilityDto {
-    const availability: ImportAvailabilityDto = {};
+  getAvailability(): ImportAvailabilityResponseDto {
+    const availability: ImportAvailabilityResponseDto = {};
 
     for (const source of this.sources.values()) {
       if (!source.requiredEnvKeys) continue;
@@ -134,7 +134,7 @@ export class ImportJobService {
    * the import screen so coming back answers "did it work?" without opening
    * anything. `null` until they have run one.
    */
-  async getLastRun(userId: string): Promise<ImportLastRunDto> {
+  async getLastRun(userId: string): Promise<ImportLastRunResponseDto> {
     const run = await this.prisma.importRun.findFirst({
       where: { userId, id: { notIn: this.unrecordedCommitIds() } },
       orderBy: { finishedAt: "desc" },
@@ -157,7 +157,7 @@ export class ImportJobService {
         domain: run.domain as Domain | null,
         status: run.status,
         itemCount: run.itemCount,
-        tiles: run.reportTiles as ImportReportTile[] | null,
+        tiles: run.reportTiles as ImportReportTileResponseDto[] | null,
         summary: run.summary,
         finishedAt: run.finishedAt.toISOString(),
       },
@@ -167,7 +167,7 @@ export class ImportJobService {
   async getHistory(
     userId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<ImportHistoryRunDto>> {
+  ): Promise<PagedResult<ImportHistoryRunResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.importRun.findMany({
       where: { userId, id: { notIn: this.unrecordedCommitIds() } },
@@ -198,7 +198,7 @@ export class ImportJobService {
         status: run.status,
         itemCount: run.itemCount,
         overwrite: run.overwrite,
-        tiles: run.reportTiles as ImportReportTile[] | null,
+        tiles: run.reportTiles as ImportReportTileResponseDto[] | null,
         summary: run.summary,
         startedAt: run.startedAt.toISOString(),
         finishedAt: run.finishedAt.toISOString(),
@@ -208,13 +208,13 @@ export class ImportJobService {
 
   /**
    * Parse the export and, in the background, resolve it into a review
-   * {@link ImportPlan} — writing nothing. Returns a pending job to poll.
+   * {@link ImportPlanResponseDto} — writing nothing. Returns a pending job to poll.
    */
   async startAnalyze(
     userId: string,
     sourceId: ImportSource,
-    dto: ImportAnalyzeRequest,
-  ): Promise<ImportJobDto> {
+    dto: AnalyzeImportDto,
+  ): Promise<ImportJobResponseDto> {
     this.pruneOldJobs();
     this.assertNoRunningJob(userId);
     this.pruneExcessJobs(userId);
@@ -265,8 +265,8 @@ export class ImportJobService {
     userId: string,
     sourceId: ImportSource,
     jobId: string,
-    dto: ImportCommitRequest,
-  ): ImportJobDto {
+    dto: CommitImportDto,
+  ): ImportJobResponseDto {
     this.pruneOldJobs();
     this.assertNoRunningJob(userId);
     this.pruneExcessJobs(userId);
@@ -408,7 +408,7 @@ export class ImportJobService {
    * `getJob`, and once the job is gone from memory (a restart), what its
    * record says: an interrupted commit answers as failed, not as unknown.
    */
-  async pollJob(userId: string, jobId: string): Promise<ImportJobDto> {
+  async pollJob(userId: string, jobId: string): Promise<ImportJobResponseDto> {
     if (this.jobs.has(jobId)) return this.getJob(userId, jobId);
 
     const run = await this.prisma.importRun.findFirst({
@@ -426,8 +426,8 @@ export class ImportJobService {
       plan: null,
       // The wizard shows the report of a finished commit: kept in the record.
       report: succeeded
-        ? ((run.details as { report?: ImportReport | null } | null)?.report ??
-          null)
+        ? ((run.details as { report?: ImportReportResponseDto | null } | null)
+            ?.report ?? null)
         : null,
       errorCode: succeeded
         ? null
@@ -437,7 +437,7 @@ export class ImportJobService {
     };
   }
 
-  getJob(userId: string, jobId: string): ImportJobDto {
+  getJob(userId: string, jobId: string): ImportJobResponseDto {
     const job = this.jobs.get(jobId);
     if (!job)
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ImportJobNotFound);
@@ -734,7 +734,7 @@ export class ImportJobService {
   }
 }
 
-function toDto(job: JobRecord): ImportJobDto {
+function toDto(job: JobRecord): ImportJobResponseDto {
   return {
     id: job.id,
     status: job.status,

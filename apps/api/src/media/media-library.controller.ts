@@ -1,8 +1,5 @@
 import { Locale } from "@loomkeep/shared/catalog";
-import type {
-  BulkEntriesResultDto,
-  PagedResult,
-} from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
 import { Domain } from "@loomkeep/shared/enums";
@@ -185,7 +182,7 @@ export class MediaLibraryController {
   async bulkUpdate(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkUpdateEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.libraryService.bulkUpdate(user.sub, dto);
   }
 
@@ -195,7 +192,7 @@ export class MediaLibraryController {
   async bulkDelete(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkEntriesTargetBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.libraryService.bulkDelete(user.sub, dto);
   }
 

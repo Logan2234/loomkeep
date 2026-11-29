@@ -1,8 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  ActivityEventDto,
-  ActivityFeedTokenDto,
-} from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
@@ -15,8 +11,10 @@ import { primaryWebOrigin } from "../../common/web-origin.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ActivityService } from "../../social/activity.service";
+import type { ActivityEventResponseDto } from "../../social/dto/activity-event-response.dto";
 import { saveUserUrlToken } from "../../users/user-url-token.writer";
 import { type ReleaseFeed } from "../calendar/feed.util";
+import type { ActivityFeedTokenResponseDto } from "./dto/activity-feed-token-response.dto";
 
 /** A feed reader keeps what it already fetched: this only caps one fetch. */
 const ACTIVITY_FEED_MAX_ENTRIES = 50;
@@ -92,7 +90,10 @@ const FEED_COPY = {
 } satisfies Record<CopyLocale, ActivityFeedCopy>;
 
 /** A short, localized entry title, e.g. "Terminé · Breaking Bad". */
-function entryTitle(event: ActivityEventDto, copy: ActivityFeedCopy): string {
+function entryTitle(
+  event: ActivityEventResponseDto,
+  copy: ActivityFeedCopy,
+): string {
   if (
     event.type === "SEASON_FINISHED" &&
     typeof event.data.seasonNumber === "number"
@@ -199,7 +200,7 @@ export class ActivityFeedService {
    * The subscription token, generated on first call and stable afterwards —
    * `regenerateToken` revokes a previously shared link.
    */
-  async getToken(userId: string): Promise<ActivityFeedTokenDto> {
+  async getToken(userId: string): Promise<ActivityFeedTokenResponseDto> {
     await this.requirePremium(userId);
 
     const row = await this.prisma.userUrlToken.findUnique({
@@ -214,12 +215,14 @@ export class ActivityFeedService {
     return this.issueToken(userId);
   }
 
-  async regenerateToken(userId: string): Promise<ActivityFeedTokenDto> {
+  async regenerateToken(userId: string): Promise<ActivityFeedTokenResponseDto> {
     await this.requirePremium(userId);
     return this.issueToken(userId);
   }
 
-  private async issueToken(userId: string): Promise<ActivityFeedTokenDto> {
+  private async issueToken(
+    userId: string,
+  ): Promise<ActivityFeedTokenResponseDto> {
     const token = randomToken(24, "base64url");
     await saveUserUrlToken(this.prisma, userId, "activityFeedToken", token);
     return { token };

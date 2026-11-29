@@ -1,8 +1,6 @@
 import {
   BOOK_SORT_KEYS,
   type BookSortKey,
-  type BulkEntriesResultDto,
-  type BulkEntriesTargetDto,
   type PagedResult,
   RealtimeEvent,
   SESSION_FILTER_PAUSED,
@@ -59,6 +57,10 @@ import {
 } from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
+import type {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
 import {
   isLoanActive,
   LOAN_INCLUDE,
@@ -476,7 +478,7 @@ export class BookLibraryService {
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateBookEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const entries = await this.prisma.bookEntry.findMany({
       where: this.bulkWhere(userId, dto),
@@ -505,8 +507,8 @@ export class BookLibraryService {
   /** Removes every targeted entry, each through deleteEntry. */
   async bulkDelete(
     userId: string,
-    target: BulkEntriesTargetDto,
-  ): Promise<BulkEntriesResultDto> {
+    target: BulkEntriesTargetBody,
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
     const entries = await this.prisma.bookEntry.findMany({
       where: this.bulkWhere(userId, target),
@@ -520,7 +522,7 @@ export class BookLibraryService {
 
   private bulkWhere(
     userId: string,
-    target: BulkEntriesTargetDto,
+    target: BulkEntriesTargetBody,
   ): Prisma.BookEntryWhereInput {
     return target.filters
       ? this.entryWhere(userId, target.filters)

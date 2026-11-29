@@ -3,12 +3,8 @@ import {
   SAVED_VIEW_DOMAINS,
   SAVED_VIEW_LIMITS,
   SORT_ORDERS,
-  type CreateSavedViewDto,
   type SavedViewDomain,
-  type SavedViewDto,
-  type SavedViewFiltersDto,
   type SortOrder,
-  type UpdateSavedViewDto,
 } from "@loomkeep/shared/contracts";
 import { MediaType } from "@loomkeep/shared/enums";
 import { Type } from "class-transformer";
@@ -31,7 +27,8 @@ const KEY_LENGTH = 32;
 const MAX_STATUSES = 10;
 const MAX_PLATFORMS = 20;
 
-export class SavedViewFiltersBody implements SavedViewFiltersDto {
+/** A library page's filters and order, as its address carries them. */
+export class SavedViewFiltersBody {
   @IsOptional()
   @IsString()
   @MaxLength(SAVED_VIEW_LIMITS.queryLength)
@@ -48,12 +45,14 @@ export class SavedViewFiltersBody implements SavedViewFiltersDto {
   @IsBoolean()
   favorite?: boolean;
 
+  /** MEDIA only. */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(Object.values(MediaType).length)
   @IsIn(Object.values(MediaType), { each: true })
   types?: MediaType[];
 
+  /** GAMES only: the platforms played on. */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(MAX_PLATFORMS)
@@ -61,6 +60,7 @@ export class SavedViewFiltersBody implements SavedViewFiltersDto {
   @MaxLength(GAME_PLATFORM_MAX_LENGTH, { each: true })
   platforms?: string[];
 
+  /** BOOKS only: books an edition of which anyone can read online for free. */
   @IsOptional()
   @IsBoolean()
   freeToRead?: boolean;
@@ -75,7 +75,7 @@ export class SavedViewFiltersBody implements SavedViewFiltersDto {
   order?: SortOrder;
 }
 
-export class CreateSavedViewBody implements CreateSavedViewDto {
+export class CreateSavedViewBody {
   @IsString()
   @MinLength(1)
   @MaxLength(SAVED_VIEW_LIMITS.nameLength)
@@ -90,7 +90,7 @@ export class CreateSavedViewBody implements CreateSavedViewDto {
   filters!: SavedViewFiltersBody;
 }
 
-export class UpdateSavedViewBody implements UpdateSavedViewDto {
+export class UpdateSavedViewBody {
   @IsOptional()
   @IsString()
   @MinLength(1)
@@ -104,7 +104,8 @@ export class UpdateSavedViewBody implements UpdateSavedViewDto {
   filters?: SavedViewFiltersBody;
 }
 
-export class SavedViewFiltersResponseDto implements SavedViewFiltersDto {
+/** A library page's filters and order, as its address carries them. */
+export class SavedViewFiltersResponseDto {
   /**
    * Text search.
    * @example "dune"
@@ -154,7 +155,7 @@ export class SavedViewFiltersResponseDto implements SavedViewFiltersDto {
   order?: SortOrder;
 }
 
-export class SavedViewResponseDto implements SavedViewDto {
+export class SavedViewResponseDto {
   /**
    * The view's id.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

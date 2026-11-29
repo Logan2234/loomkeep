@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { NewsletterSendDto } from "#lib/api/generated/contracts.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { adminFilterHref } from "#lib/shell/url-params.js";
@@ -21,7 +22,6 @@
   import AdminQueryError from "../AdminQueryError.svelte";
   import { filterNewsletterSends } from "./newsletter-filters";
   import NewsletterPreviewModal from "./NewsletterPreviewModal.svelte";
-  import type { NewsletterSendDto } from "@loomkeep/shared/contracts";
 
   let previewed = $state<NewsletterSendDto | null>(null);
 
