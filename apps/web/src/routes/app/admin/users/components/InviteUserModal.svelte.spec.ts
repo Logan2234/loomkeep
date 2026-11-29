@@ -1,11 +1,9 @@
+import type { CreateAdminInvitationDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type AdminInvitationLinkDto,
-  type CreateAdminInvitationRequestDto,
-} from "@loomkeep/shared/contracts";
+import type { AdminInvitationLinkDto } from "@loomkeep/shared/contracts";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -14,10 +12,10 @@ import InviteUserModal from "./InviteUserModal.svelte";
 
 const URL_WITH_TOKEN = "https://app.example.com/register?invite=raw-token";
 
-let sent: CreateAdminInvitationRequestDto | null;
+let sent: CreateAdminInvitationDto | null;
 
 function linkFor(
-  body: CreateAdminInvitationRequestDto,
+  body: CreateAdminInvitationDto,
   emailed: boolean,
 ): AdminInvitationLinkDto {
   return {
@@ -43,7 +41,7 @@ function linkFor(
 function answerWith(emailed: boolean) {
   server.use(
     http.post(apiUrl("/admin/invitations"), async ({ request }) => {
-      sent = (await request.json()) as CreateAdminInvitationRequestDto;
+      sent = (await request.json()) as CreateAdminInvitationDto;
       return HttpResponse.json(linkFor(sent, emailed), { status: 201 });
     }),
   );

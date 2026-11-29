@@ -1,8 +1,5 @@
-import {
-  GAME_STORES,
-  type GameStore,
-  type GameStoreLinkDto,
-} from "@loomkeep/shared/contracts";
+import { GAME_STORES, type GameStore } from "@loomkeep/shared/contracts";
+import type { GameStoreLinkResponseDto } from "../dto/game-detail-response.dto";
 
 // Matched on the link rather than IGDB's website type, which IGDB is
 // renumbering (`category` → `type`). Some hosts also serve the brand's own
@@ -28,7 +25,7 @@ const STORE_MATCHERS: Record<GameStore, (url: URL) => boolean> = {
 };
 
 /** The stores among a game's links, one link each, in display order. */
-export function gameStoreLinks(urls: string[]): GameStoreLinkDto[] {
+export function gameStoreLinks(urls: string[]): GameStoreLinkResponseDto[] {
   const found = new Map<GameStore, string>();
 
   for (const raw of urls) {

@@ -1,5 +1,5 @@
-import type { GamePlaythroughDto } from "@loomkeep/shared/contracts";
 import type { Prisma } from "@prisma/client";
+import type { GamePlaythroughResponseDto } from "./dto/game-entry-response.dto";
 
 export function toPlaythroughDto(
   playthrough: Prisma.GamePlaythroughGetPayload<{
@@ -14,7 +14,7 @@ export function toPlaythroughDto(
       _count: { select: { sessions: true } };
     };
   }>,
-): GamePlaythroughDto {
+): GamePlaythroughResponseDto {
   return {
     id: playthrough.id,
     number: playthrough.number,

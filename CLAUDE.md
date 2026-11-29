@@ -15,7 +15,8 @@ music), open-core under AGPL-3.0. pnpm monorepo:
 - `apps/mobile` — Capacitor Android shell that loads the instance's `/app`
   rather than bundling the web ([ADR 0009](docs/adr/0009-capacitor-remote-shell.md)).
 - `packages/shared` — what both apps use, behind four entry points by nature:
-  `@loomkeep/shared/contracts` (request/response DTOs, socket events),
+  `@loomkeep/shared/contracts` (validation limits, sort/filter keys, socket
+  events, and the request/response DTOs not migrated yet: see below),
   `/enums` (mirrors of Prisma's), `/rules` (logic both sides run: levels,
   release dates, password strength…) and `/catalog` (fixed lists: `ALERTS`,
   error codes, flags, locales…); there is no root import. The web and the
@@ -164,6 +165,13 @@ wording change or a rename.
   it, so a new screen showing an entity is added there once. It refetches
   once the mutation settles, failure included. `invalidate.shown()` is for
   the screen's own queries only.
+- A request or response shape is its Nest class in `apps/api/src/<module>/dto/`,
+  documented by JSDoc ([ADR 0013](docs/adr/0013-nest-classes-as-contract.md)):
+  the web imports it from `#lib/api/generated/contracts.js`, aliases generated
+  from the OpenAPI document (`GameEntryResponseDto` → `GameEntryDto`), and
+  `typedRequest` types the body from it too. No new `…Dto` in
+  `packages/shared` (`dto-ratchet.spec.ts`); migrating a domain deletes its
+  interfaces there.
 - Paginated `GET` lists share one contract: `page`/`limit` params
   (`parsePageQuery`), `PagedResult<T>` response. The reading/play
   sessions of an entry (`GET /books|games/entries/:id/sessions`) are the

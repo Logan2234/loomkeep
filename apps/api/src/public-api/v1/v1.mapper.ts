@@ -1,8 +1,6 @@
 import type {
   BookEntryDto,
   BookItemDto,
-  GameEntryDto,
-  GameItemDto,
   LibraryEntryDto,
   MediaItemDto,
   MusicEntryDto,
@@ -10,6 +8,8 @@ import type {
   ReviewTargetSummaryDto,
 } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
+import type { GameEntryResponseDto } from "../../games/dto/game-entry-response.dto";
+import type { GameItemResponseDto } from "../../games/dto/game-item-response.dto";
 import {
   bucketizeBookStatus,
   bucketizeEntryStatus,
@@ -52,7 +52,7 @@ export function mediaWork(
 
 export function gameWork(
   game: Pick<
-    GameItemDto,
+    GameItemResponseDto,
     "id" | "title" | "coverUrl" | "canonicalSource" | "sourceId"
   >,
   webOrigin: string,
@@ -145,7 +145,7 @@ export function fromMediaEntry(
 }
 
 export function fromGameEntry(
-  entry: GameEntryDto,
+  entry: GameEntryResponseDto,
   webOrigin: string,
 ): ApiV1LibraryEntryDto {
   return {

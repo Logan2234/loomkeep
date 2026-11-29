@@ -3,6 +3,7 @@ import {
   type ReauthMethod,
   type ReauthRequestDto,
 } from "@loomkeep/shared/contracts";
+import { ApiProperty } from "@nestjs/swagger";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { IsIn, IsObject, IsOptional, IsString } from "class-validator";
 
@@ -22,6 +23,8 @@ export class ReauthDto implements ReauthRequestDto {
   @IsString()
   webauthnChallengeId?: string;
 
+  // An open JSON object: Swagger would otherwise describe it as an empty one.
+  @ApiProperty({ type: "object", additionalProperties: true })
   @IsOptional()
   @IsObject()
   response?: AuthenticationResponseJSON;

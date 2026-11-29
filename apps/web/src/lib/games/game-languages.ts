@@ -1,4 +1,4 @@
-import type { GameLanguageDto } from "@loomkeep/shared/contracts";
+import type { GameLanguageDto } from "#lib/api/generated/contracts.js";
 
 export type GameLanguageLevel = "full" | "text" | "none";
 

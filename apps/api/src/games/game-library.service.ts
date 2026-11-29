@@ -3,9 +3,6 @@ import {
   type BulkEntriesResultDto,
   type BulkEntriesTargetDto,
   GAME_SORT_KEYS,
-  type GameDetailDto,
-  type GameEntryDto,
-  type GameItemDto,
   type GameSortKey,
   type PagedResult,
   type PileSummaryDto,
@@ -78,6 +75,9 @@ import {
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
 import type { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
+import type { GameDetailResponseDto } from "./dto/game-detail-response.dto";
+import type { GameEntryResponseDto } from "./dto/game-entry-response.dto";
+import type { GameItemResponseDto } from "./dto/game-item-response.dto";
 import { UpdateGameEntryDto } from "./dto/update-game-entry.dto";
 import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
 import { toGameItemDto } from "./game-item.mapper";
@@ -120,7 +120,7 @@ const GAME_STATUS_SORT_ORDER = [
 
 /** What ranking a game entry reads — a light slice of its DTO. */
 type GameRow = Pick<
-  GameEntryDto,
+  GameEntryResponseDto,
   | "id"
   | "status"
   | "rating"
@@ -128,7 +128,7 @@ type GameRow = Pick<
   | "startedAt"
   | "finishedAt"
   | "createdAt"
-> & { game: Pick<GameItemDto, "title"> };
+> & { game: Pick<GameItemResponseDto, "title"> };
 
 const GAME_ROW_SELECT = {
   id: true,
@@ -300,7 +300,7 @@ export class GameLibraryService {
   async upsertEntry(
     userId: string,
     dto: UpsertGameEntryDto,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     const gameItem = await this.gameItemService.upsertFromSource(
       dto.source,
       dto.sourceId,
@@ -395,7 +395,7 @@ export class GameLibraryService {
   async listEntries(
     userId: string,
     filters: GameListFilters,
-  ): Promise<PagedResult<GameEntryDto>> {
+  ): Promise<PagedResult<GameEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (gameItemIds: string[]) =>
       this.reviews.getRatings(userId, WorkTargetType.GAME, gameItemIds);
@@ -618,7 +618,10 @@ export class GameLibraryService {
       );
   }
 
-  async getEntry(userId: string, entryId: string): Promise<GameEntryDto> {
+  async getEntry(
+    userId: string,
+    entryId: string,
+  ): Promise<GameEntryResponseDto> {
     const entry = await assertEntryOwnership(userId, () =>
       this.prisma.gameEntry.findUnique({
         where: { id: entryId },
@@ -639,7 +642,7 @@ export class GameLibraryService {
     userId: string,
     entryId: string,
     dto: UpdateGameEntryDto,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     const owned = await this.assertEntryOwnership(userId, entryId);
 
     if (
@@ -793,7 +796,7 @@ export class GameLibraryService {
     userId: string,
     source: GameSource,
     sourceId: string,
-  ): Promise<GameDetailDto> {
+  ): Promise<GameDetailResponseDto> {
     const details = await this.gameItemService.getLiveDetails(source, sourceId);
     const allowAdult = await this.ageGate.allowsAdultContent(userId);
     this.ageGate.assertAdultAllowed(details.isAdult, allowAdult);
@@ -824,7 +827,7 @@ export class GameLibraryService {
     userId: string,
     source: GameSource,
     sourceId: string,
-  ): Promise<GameDetailDto | null> {
+  ): Promise<GameDetailResponseDto | null> {
     const ref = await this.prisma.gameExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },
       include: { gameItem: true },
@@ -891,7 +894,7 @@ export class GameLibraryService {
   private async entryFor(
     userId: string,
     gameItemId: string,
-  ): Promise<GameEntryDto | null> {
+  ): Promise<GameEntryResponseDto | null> {
     const entryRow = await this.prisma.gameEntry.findUnique({
       where: { userId_gameItemId: { userId, gameItemId } },
       include: ENTRY_INCLUDE,
@@ -978,7 +981,10 @@ export class GameLibraryService {
   }
 }
 
-function toEntryDto(entry: EntryWithGame, rating: number | null): GameEntryDto {
+function toEntryDto(
+  entry: EntryWithGame,
+  rating: number | null,
+): GameEntryResponseDto {
   return {
     id: entry.id,
     game: toGameItemDto(entry.gameItem),

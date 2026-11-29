@@ -1,9 +1,4 @@
-import type {
-  GameSagaDto,
-  GameSagaMemberDto,
-  LibraryGameSagasDto,
-  LibrarySagaSort,
-} from "@loomkeep/shared/contracts";
+import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
 import { type SortOrder } from "@loomkeep/shared/contracts";
 import type { GameStatus } from "@loomkeep/shared/enums";
 import { isGameUpcoming } from "@loomkeep/shared/rules";
@@ -17,6 +12,11 @@ import {
 } from "../media/saga-progress.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
+import type {
+  GameSagaMemberResponseDto,
+  GameSagaResponseDto,
+  LibraryGameSagasResponseDto,
+} from "./dto/game-saga-response.dto";
 import type { ProviderGameSaga } from "./providers/game-provider.types";
 import { IgdbProvider } from "./providers/igdb.provider";
 
@@ -24,7 +24,7 @@ import { IgdbProvider } from "./providers/igdb.provider";
 const SAGA_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHED_GAMES = 5000;
 
-const GAME_SAGA_STATUS: SagaStatusReader<GameSagaMemberDto> = {
+const GAME_SAGA_STATUS: SagaStatusReader<GameSagaMemberResponseDto> = {
   isSeen: (m) => m.status === "COMPLETED",
   isDropped: (m) => m.status === "DROPPED",
   isUpcoming: (m) => m.upcoming,
@@ -58,7 +58,10 @@ export class GameSagaService {
     private readonly ageGate: AgeGateService,
   ) {}
 
-  async getSaga(userId: string, sourceId: string): Promise<GameSagaDto | null> {
+  async getSaga(
+    userId: string,
+    sourceId: string,
+  ): Promise<GameSagaResponseDto | null> {
     const saga = await this.read(sourceId);
     if (!saga) return null;
 
@@ -96,7 +99,7 @@ export class GameSagaService {
   async listSagas(
     userId: string,
     filters: LibraryGameSagaFilters = {},
-  ): Promise<LibraryGameSagasDto> {
+  ): Promise<LibraryGameSagasResponseDto> {
     const entries = await this.prisma.gameEntry.findMany({
       where: { userId, gameItem: { sagaKey: { not: null } } },
       select: {
@@ -129,7 +132,7 @@ export class GameSagaService {
       sagas.flatMap((saga) => saga.members.map((m) => m.sourceId)),
     );
     const q = filters.q?.trim().toLowerCase();
-    const result: LibraryGameSagasDto = {
+    const result: LibraryGameSagasResponseDto = {
       inProgress: [],
       waiting: [],
       finished: [],
@@ -342,7 +345,7 @@ export class GameSagaService {
 function toMemberDto(
   m: GameSagaMember,
   status: GameStatus | undefined,
-): GameSagaMemberDto {
+): GameSagaMemberResponseDto {
   return {
     source: "IGDB",
     sourceId: m.sourceId,

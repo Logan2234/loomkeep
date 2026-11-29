@@ -34,3 +34,4 @@ project.inlang/cache
 # directory, not repo root, so a root-relative pattern read from there
 # never matches from inside apps/web/eslint.config.mjs).
 src/lib/api/generated/schema.d.ts
+src/lib/api/generated/contracts.ts

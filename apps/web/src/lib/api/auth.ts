@@ -15,7 +15,6 @@ import type {
   LoginRequestDto,
   LoginResponseDto,
   MfaVerifyRequestDto,
-  ReauthRequestDto,
   RegisterRequestDto,
   ScheduleAccountDeletionRequestDto,
   SetAcquisitionSourceRequestDto,
@@ -34,7 +33,8 @@ import { auth } from "../auth/auth.svelte";
 import { getLocale, isLocale, setLocale } from "../paraglide/runtime.js";
 import { removeStorage } from "../ui/local-storage";
 import { ApiError, LONG_REQUEST_TIMEOUT_MS } from "./core";
-import { typedRequest } from "./generated/typed-request";
+import type { ReauthDto } from "./generated/contracts";
+import { openJson, typedRequest } from "./generated/typed-request";
 import { pageParam } from "./query-params";
 
 /**
@@ -184,7 +184,7 @@ export async function verifyWebauthnMfaLogin(
   });
   const result = await typedRequest("/auth/mfa/webauthn/verify", {
     method: "POST",
-    body: { webauthnChallengeId, response },
+    body: { webauthnChallengeId, response: openJson(response) },
     withAuth: false,
   });
   auth.user = result.user;
@@ -201,7 +201,7 @@ export async function loginWithPasskey(identifier: string): Promise<void> {
   });
   const result = await typedRequest("/auth/webauthn/login-verify", {
     method: "POST",
-    body: { webauthnChallengeId, response },
+    body: { webauthnChallengeId, response: openJson(response) },
     withAuth: false,
   });
   auth.user = result.user;
@@ -377,7 +377,7 @@ export const cancelAccountDeletionWithToken = (token: string): Promise<void> =>
 /** The methods to confirm it's you with, and this session's confirmation. */
 export const getReauthStatus = () => typedRequest("/auth/reauth");
 
-export const confirmReauth = (body: ReauthRequestDto) =>
+export const confirmReauth = (body: ReauthDto) =>
   typedRequest("/auth/reauth", { method: "POST", body });
 
 /** Confirming with a passkey: a challenge, the browser's signature, the check. */
@@ -390,7 +390,11 @@ export async function confirmReauthWithPasskey() {
     // Same opaque-JSON cast as verifyWebauthnMfaLogin above.
     optionsJSON: options as unknown as PublicKeyCredentialRequestOptionsJSON,
   });
-  return confirmReauth({ method: "webauthn", webauthnChallengeId, response });
+  return confirmReauth({
+    method: "webauthn",
+    webauthnChallengeId,
+    response: openJson(response),
+  });
 }
 
 export const getSessions = () => typedRequest("/auth/sessions");

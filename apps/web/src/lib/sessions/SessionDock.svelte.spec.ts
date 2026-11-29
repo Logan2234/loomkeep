@@ -1,3 +1,4 @@
+import type { GameEntryDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -5,7 +6,6 @@ import { formatDate } from "#lib/ui/format.js";
 import {
   MAX_SESSION_DURATION_MINUTES,
   type BookEntryDto,
-  type GameEntryDto,
 } from "@loomkeep/shared/contracts";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";

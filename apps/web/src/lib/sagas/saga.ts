@@ -1,9 +1,9 @@
+import type { GameSagaMemberDto } from "#lib/api/generated/contracts.js";
 import { gameReleaseLabel } from "#lib/games/game-release.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatDate, joinMeta } from "#lib/ui/format.js";
 import type {
   BookSagaMemberDto,
-  GameSagaMemberDto,
   LibrarySagaDto,
   LibrarySagasDto,
   SagaMemberDto,
