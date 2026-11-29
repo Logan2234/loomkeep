@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AdminUpdateStatusDto } from "#lib/api/generated/contracts.js";
   import {
     checkAdminUpdate,
     getAdminBackupFiles,
@@ -19,7 +20,6 @@
   import { inlineSegments } from "#lib/ui/markdown-inline.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { AdminUpdateStatusDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 

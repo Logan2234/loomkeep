@@ -1,4 +1,4 @@
-import type { AdminUpgradeNoteDto } from "@loomkeep/shared/contracts";
+import type { AdminUpgradeNoteResponseDto } from "./dto/admin-upgrade-notes-response.dto";
 import { isNewerVersion } from "./update-check.service";
 
 const VERSION_HEADING = /^## (\d+\.\d+\.\d+)\b/;
@@ -14,8 +14,8 @@ export function upgradeNotesBetween(
   changelog: string,
   current: string,
   latest: string,
-): AdminUpgradeNoteDto[] {
-  const notes: AdminUpgradeNoteDto[] = [];
+): AdminUpgradeNoteResponseDto[] {
+  const notes: AdminUpgradeNoteResponseDto[] = [];
   let version: string | null = null;
   let inAction = false;
   let items: string[] = [];

@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type MailTemplateListResponseDto,
-  type MailTemplatePreviewDto,
-} from "@loomkeep/shared/contracts";
-import {
   Body,
   Controller,
   Get,
@@ -30,7 +26,7 @@ export class AdminEmailsController {
   /** Every template available in the email gallery. */
   @Get("emails")
   @ApiOkResponse({ type: MailTemplateListResponseResponseDto })
-  listEmailTemplates(): MailTemplateListResponseDto {
+  listEmailTemplates(): MailTemplateListResponseResponseDto {
     return {
       templates: this.mail.listTemplates(),
       smtpConfigured: this.mail.isConfigured(),
@@ -47,7 +43,7 @@ export class AdminEmailsController {
   previewEmailTemplate(
     @Param("key") key: string,
     @Query() query: Record<string, string>,
-  ): MailTemplatePreviewDto {
+  ): MailTemplatePreviewResponseDto {
     const { locale = "fr", ...overrides } = query;
     const preview = this.mail.renderTemplatePreview(key, locale, overrides);
     if (!preview)

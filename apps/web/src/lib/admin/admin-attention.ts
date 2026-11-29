@@ -1,11 +1,11 @@
 import type {
   AdminBackupInventoryDto,
   JobDto,
-  ServiceStatusDto,
-} from "@loomkeep/shared/contracts";
+  ServiceStatusItemDto,
+} from "#lib/api/generated/contracts.js";
 
 export function adminAttentionData(
-  services: ServiceStatusDto[] | null,
+  services: ServiceStatusItemDto[] | null,
   jobs: JobDto[] | null,
   backups: AdminBackupInventoryDto | null,
 ) {

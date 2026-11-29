@@ -1,16 +1,8 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type AdminUserDetailDto,
-  type AdminUserDto,
   type AdminUserFilter,
-  type AdminUserLibraryEntryDto,
   type AdminUserLibraryKind,
-  type AdminUserLibraryStatsDto,
-  type AdminUserOptionDto,
-  type AdminUserPlanDto,
-  type AdminUserRoleDto,
   type AdminUserSort,
-  type AdminUserXpDto,
   type PagedResult,
   type ReportDto,
   type SessionDto,
@@ -148,7 +140,7 @@ export class AdminUsersController {
     @Query("domain") domain?: string,
     @Query("sort") sort?: string,
     @Query("dir") dir?: string,
-  ): Promise<PagedResult<AdminUserDto>> {
+  ): Promise<PagedResult<AdminUserResponseDto>> {
     const {
       skip,
       take,
@@ -261,7 +253,9 @@ export class AdminUsersController {
   /** Everything the account page shows beyond the table row. */
   @Get("users/:userId")
   @ApiOkResponse({ type: AdminUserDetailResponseDto })
-  getUser(@Param("userId") userId: string): Promise<AdminUserDetailDto> {
+  getUser(
+    @Param("userId") userId: string,
+  ): Promise<AdminUserDetailResponseDto> {
     return this.adminUsers.detail(userId);
   }
 
@@ -272,7 +266,7 @@ export class AdminUsersController {
     @Query("search") search?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<AdminUserOptionDto>> {
+  ): Promise<PagedResult<AdminUserOptionResponseDto>> {
     const parsed = parsePageQuery(page, limit, 20);
     const query = search?.trim();
     const rows = await this.prisma.user.findMany({
@@ -307,7 +301,7 @@ export class AdminUsersController {
     @Param("userId") userId: string,
     @Body() dto: UpdateAdminUserRoleDto,
     @CurrentUser() admin: JwtPayload,
-  ): Promise<AdminUserRoleDto> {
+  ): Promise<AdminUserRoleResponseDto> {
     if (userId === admin.sub && dto.role !== "ADMIN") {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
@@ -334,7 +328,7 @@ export class AdminUsersController {
   async updateUserPlan(
     @Param("userId") userId: string,
     @Body() dto: UpdateAdminUserPlanDto,
-  ): Promise<AdminUserPlanDto> {
+  ): Promise<AdminUserPlanResponseDto> {
     const entitlement = await this.entitlements.setPlan(
       userId,
       dto.plan,
@@ -358,7 +352,7 @@ export class AdminUsersController {
   async adjustUserXp(
     @Param("userId") userId: string,
     @Body() dto: AdjustAdminUserXpDto,
-  ): Promise<AdminUserXpDto> {
+  ): Promise<AdminUserXpResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true },
@@ -433,7 +427,7 @@ export class AdminUsersController {
   @ApiOkResponse({ type: AdminUserLibraryStatsResponseDto })
   async getUserLibraryStats(
     @Param("userId") userId: string,
-  ): Promise<AdminUserLibraryStatsDto> {
+  ): Promise<AdminUserLibraryStatsResponseDto> {
     const [movies, series, anime, games, books, music] = await Promise.all([
       this.prisma.mediaEntry.count({
         where: { userId, mediaItem: { type: "MOVIE" } },
@@ -474,7 +468,7 @@ export class AdminUsersController {
     kind: AdminUserLibraryKind,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<AdminUserLibraryEntryDto>> {
+  ): Promise<PagedResult<AdminUserLibraryEntryResponseDto>> {
     const { skip, take, limit: pageLimit } = parsePageQuery(page, limit, 50);
     const paging = {
       skip,
@@ -500,7 +494,7 @@ export class AdminUsersController {
       },
       imageUrl: string | null,
       base: string,
-    ): AdminUserLibraryEntryDto => {
+    ): AdminUserLibraryEntryResponseDto => {
       const sourceId = canonicalExternalId(work, work.externalIds);
       return {
         id: row.id,
@@ -513,7 +507,7 @@ export class AdminUsersController {
       };
     };
 
-    let items: AdminUserLibraryEntryDto[];
+    let items: AdminUserLibraryEntryResponseDto[];
 
     if (kind === "games") {
       const rows = await this.prisma.gameEntry.findMany({

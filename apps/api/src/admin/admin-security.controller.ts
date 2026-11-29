@@ -1,4 +1,4 @@
-import type { PagedResult, SecurityEventDto } from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
@@ -59,7 +59,7 @@ export class AdminSecurityController {
     @Query("identifier") identifier?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<SecurityEventDto>> {
+  ): Promise<PagedResult<SecurityEventResponseDto>> {
     const parsed = parsePageQuery(page, limit, SECURITY_EVENT_PAGE_SIZE);
     return this.securityEvents.list({
       type: SECURITY_EVENT_TYPES.includes(type as SecurityEventType)

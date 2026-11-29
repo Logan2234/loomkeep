@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { type JobListResponseDto } from "@loomkeep/shared/contracts";
 import {
   Controller,
   Get,
@@ -63,7 +62,7 @@ export class AdminJobsController {
   /** Every known scheduled job, with its recent run history. */
   @Get("jobs")
   @ApiOkResponse({ type: JobListResponseResponseDto })
-  async listJobs(): Promise<JobListResponseDto> {
+  async listJobs(): Promise<JobListResponseResponseDto> {
     return { jobs: await this.jobRuns.listJobs() };
   }
 

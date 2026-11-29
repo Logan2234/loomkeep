@@ -1,7 +1,7 @@
-import type { LicenseStatusDto } from "@loomkeep/shared/contracts";
 import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
 import type { EntitlementService } from "../entitlements/entitlement.service";
+import type { LicenseStatus } from "../entitlements/license-status.types";
 import { JOB_KEYS } from "../jobs/job-keys";
 import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -11,7 +11,7 @@ function makeService(
   env: Record<string, string>,
   smtpReachable = true,
   callRows: { provider: string; day: Date; count: number }[] = [],
-  licenseStatus: LicenseStatusDto | null = null,
+  licenseStatus: LicenseStatus | null = null,
 ) {
   const config = {
     get: vi.fn((key: string) => env[key]),

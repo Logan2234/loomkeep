@@ -1,10 +1,8 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type MailTemplatePreviewDto,
-  type NewsletterSendDto,
-} from "@loomkeep/shared/contracts";
+import { type NewsletterSendDto } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { NewsletterSend } from "@prisma/client";
+import type { MailTemplatePreviewResponseDto } from "../admin/dto/mail-template-preview-response.dto";
 import { AppException } from "../common/app.exception";
 import { randomToken } from "../common/crypto.util";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
@@ -137,7 +135,10 @@ export class NewsletterService {
    * per-recipient unsubscribe token. A send older than the stored content
    * is fetched back from Quackback (needs QUACKBACK_API_KEY).
    */
-  async preview(id: string, locale: string): Promise<MailTemplatePreviewDto> {
+  async preview(
+    id: string,
+    locale: string,
+  ): Promise<MailTemplatePreviewResponseDto> {
     const send = await this.prisma.newsletterSend.findUnique({
       where: { id },
     });

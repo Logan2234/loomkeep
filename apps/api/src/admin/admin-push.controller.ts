@@ -1,10 +1,5 @@
 import { AlertGroup, ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type AdminPushBroadcastResponseDto,
-  type AdminPushDeviceDto,
-  type AdminPushSendResponseDto,
-} from "@loomkeep/shared/contracts";
-import {
   Body,
   Controller,
   Get,
@@ -82,7 +77,7 @@ export class AdminPushController {
   @ApiOkResponse({ type: AdminPushDeviceResponseDto, isArray: true })
   async listPushDevices(
     @Query("email") email: string,
-  ): Promise<AdminPushDeviceDto[]> {
+  ): Promise<AdminPushDeviceResponseDto[]> {
     const user = await this.findUserByEmail(email);
     const devices = await this.push.listSubscriptions(user.id);
     return devices.map((d) => ({
@@ -100,7 +95,7 @@ export class AdminPushController {
   @ApiCreatedResponse({ type: AdminPushSendResultResponseDto })
   async sendAdminTestPush(
     @Body() dto: SendAdminTestPushDto,
-  ): Promise<AdminPushSendResponseDto> {
+  ): Promise<AdminPushSendResultResponseDto> {
     const user = await this.findUserByEmail(dto.email);
     const devices = await this.push.listSubscriptions(user.id);
     const copy = notificationCopy(user.locale);
@@ -126,7 +121,7 @@ export class AdminPushController {
   @ApiCreatedResponse({ type: AdminPushBroadcastResultResponseDto })
   async broadcastAdminPush(
     @Body() dto: SendAdminBroadcastPushDto,
-  ): Promise<AdminPushBroadcastResponseDto> {
+  ): Promise<AdminPushBroadcastResultResponseDto> {
     const subscribed = await this.prisma.pushSubscription.findMany({
       distinct: ["userId"],
       select: { userId: true, user: { select: { locale: true } } },

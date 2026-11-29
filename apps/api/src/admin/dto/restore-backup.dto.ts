@@ -1,7 +1,7 @@
-import type { AdminBackupRestoreRequestDto } from "@loomkeep/shared/contracts";
 import { IsString, MinLength } from "class-validator";
 
-export class RestoreBackupDto implements AdminBackupRestoreRequestDto {
+/** Replaces the entire instance database with a previously downloaded dump. */
+export class RestoreBackupDto {
   @IsString()
   @MinLength(1)
   sql!: string;

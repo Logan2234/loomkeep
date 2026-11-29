@@ -1,9 +1,9 @@
 import { FeatureFlag } from "@loomkeep/shared/catalog";
-import { type LicenseStatusDto } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import type { Plan, UserEntitlement } from "@prisma/client";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { LicenseStatus } from "./license-status.types";
 
 /**
  * Reads/writes `UserEntitlement` (docs/adr/0001-open-core-agpl.md). No row
@@ -18,7 +18,7 @@ import { PrismaService } from "../prisma/prisma.service";
 @Injectable()
 export class EntitlementService {
   private instancePremium: () => boolean = () => false;
-  private licenseStatus: () => LicenseStatusDto | null = () => null;
+  private licenseStatus: () => LicenseStatus | null = () => null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -40,11 +40,11 @@ export class EntitlementService {
    * admin services page reads it through {@link getLicenseStatus} without
    * the core importing ee/. Null without ee/, or without a valid key.
    */
-  setLicenseStatusSource(source: () => LicenseStatusDto | null): void {
+  setLicenseStatusSource(source: () => LicenseStatus | null): void {
     this.licenseStatus = source;
   }
 
-  getLicenseStatus(): LicenseStatusDto | null {
+  getLicenseStatus(): LicenseStatus | null {
     return this.licenseStatus();
   }
 

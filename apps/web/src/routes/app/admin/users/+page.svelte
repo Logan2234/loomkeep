@@ -1,4 +1,9 @@
 <script lang="ts">
+  import type {
+    AdminInvitationLinkDto,
+    AdminInvitationRedeemerDto,
+    AdminUserDto,
+  } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -33,9 +38,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { Domain } from "@loomkeep/shared/enums";
   import {
-    type AdminInvitationLinkDto,
-    type AdminInvitationRedeemerDto,
-    type AdminUserDto,
     type AdminUserFilter,
     type AdminUserSort,
     type PagedResult,

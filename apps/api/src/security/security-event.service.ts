@@ -1,12 +1,12 @@
 import type {
   AccountSecurityEventDto,
   PagedResult,
-  SecurityEventDto,
 } from "@loomkeep/shared/contracts";
 import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { AdminSecuritySummaryResponseDto } from "../admin/dto/admin-security-summary-response.dto";
+import type { SecurityEventResponseDto } from "../admin/dto/security-event-response.dto";
 import { sinceDaysAgo } from "../common/date.util";
 import {
   parsePageQuery,
@@ -282,7 +282,7 @@ export class SecurityEventService {
 
   async list(
     params: ListSecurityEventsParams,
-  ): Promise<PagedResult<SecurityEventDto>> {
+  ): Promise<PagedResult<SecurityEventResponseDto>> {
     const { skip, take, limit } =
       params.page ??
       parsePageQuery(undefined, undefined, SECURITY_EVENT_PAGE_SIZE);

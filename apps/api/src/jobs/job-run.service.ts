@@ -1,8 +1,9 @@
-import type { JobDto, JobRunDto } from "@loomkeep/shared/contracts";
 import { Injectable, Logger } from "@nestjs/common";
 import { SchedulerRegistry } from "@nestjs/schedule";
 import type { JobRun } from "@prisma/client";
 import { randomUUID } from "node:crypto";
+import type { JobResponseDto } from "../admin/dto/job-list-response.dto";
+import type { JobRunResponseDto } from "../admin/dto/job-run-response.dto";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { JobAlertService } from "./job-alert.service";
@@ -119,7 +120,7 @@ export class JobRunService {
     }
   }
 
-  async listJobs(): Promise<JobDto[]> {
+  async listJobs(): Promise<JobResponseDto[]> {
     const keys = Object.values(JOB_KEYS);
     const runsByKey = await Promise.all(
       keys.map((key) =>
@@ -218,13 +219,13 @@ export class JobRunService {
   }
 }
 
-function toRunDto(r: JobRun): JobRunDto {
+function toRunDto(r: JobRun): JobRunResponseDto {
   return {
     id: r.id,
     jobKey: r.jobKey,
     startedAt: r.startedAt.toISOString(),
     finishedAt: r.finishedAt.toISOString(),
-    status: r.status as JobRunDto["status"],
+    status: r.status as JobRunResponseDto["status"],
     summary: r.summary,
     error: r.error,
   };

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SecurityEventDto } from "#lib/api/generated/contracts.js";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
@@ -31,10 +32,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { securityEventLabels } from "#lib/constants/security-events.js";
   import type { SecurityEventType } from "@loomkeep/shared/enums";
-  import type {
-    PagedResult,
-    SecurityEventDto,
-  } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
   import { onDestroy } from "svelte";

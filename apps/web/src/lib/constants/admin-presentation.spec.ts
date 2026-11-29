@@ -1,6 +1,7 @@
+import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale, overwriteGetLocale } from "#lib/paraglide/runtime.js";
-import type { ServiceArea, ServiceStatusDto } from "@loomkeep/shared/contracts";
+import type { ServiceArea } from "@loomkeep/shared/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   adminJobButtonState,
@@ -16,7 +17,7 @@ import {
 
 const previousLocale = getLocale;
 afterEach(() => overwriteGetLocale(previousLocale));
-const service = (area: ServiceArea): ServiceStatusDto => ({
+const service = (area: ServiceArea): ServiceStatusItemDto => ({
   key: "omdb",
   area,
   label: "OMDb (notes)",

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { AdminInvitationLinkDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
@@ -21,7 +22,6 @@
   import {
     INVITATION_MAX_USES,
     INVITATION_VALIDITY_DAYS,
-    type AdminInvitationLinkDto,
     INVITATION_LABEL_MAX_LENGTH,
   } from "@loomkeep/shared/contracts";
   import { untrack } from "svelte";

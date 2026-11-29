@@ -1,7 +1,4 @@
-import type {
-  MailTemplatePreviewDto,
-  NewsletterSendDto,
-} from "@loomkeep/shared/contracts";
+import type { NewsletterSendDto } from "@loomkeep/shared/contracts";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { AdminOnly } from "../admin/admin-only.decorator";
@@ -27,7 +24,7 @@ export class AdminNewsletterController {
   preview(
     @Param("id") id: string,
     @Query("locale") locale = "fr",
-  ): Promise<MailTemplatePreviewDto> {
+  ): Promise<MailTemplatePreviewResponseDto> {
     return this.newsletter.preview(id, locale);
   }
 }
