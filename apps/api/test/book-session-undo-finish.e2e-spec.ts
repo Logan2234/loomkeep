@@ -103,6 +103,20 @@ describe("Deleting the session that finished a book (e2e)", () => {
     expect(await bookFinished()).toBe(0);
   });
 
+  it("puts the book back to read when the one session that finished it goes", async () => {
+    const entryId = await seedReading();
+    const only = await read(entryId, 100);
+
+    await del(`/api/books/sessions/${only.body.session.id}`).expect(204);
+
+    const entry = await prisma.bookEntry.findUniqueOrThrow({
+      where: { id: entryId },
+      include: { readings: true },
+    });
+    expect(entry).toMatchObject({ status: "TO_READ", finishedAt: null });
+    expect(entry.readings).toEqual([]);
+  });
+
   it("keeps a book finished by hand read when one of its sessions goes", async () => {
     const entryId = await seedReading();
     const session = await read(entryId, 40);

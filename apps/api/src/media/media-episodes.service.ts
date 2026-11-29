@@ -264,8 +264,6 @@ export class MediaEpisodesService {
       episodeId,
       dto.watchedAt ? new Date(dto.watchedAt) : new Date(),
     );
-    if (replayed) return toWatchDto(watch);
-
     await this.eventBus.emitAsync(
       EpisodesWatchedEvent.NAME,
       new EpisodesWatchedEvent(userId, [watch.id]),
@@ -281,6 +279,11 @@ export class MediaEpisodesService {
     await this.progress.endFinishedRewatches(userId, [
       episode.season.mediaItemId,
     ]);
+
+    // A replay redoes the syncs above, which are idempotent: a retry after
+    // the first request failed past its insert completes what it left. The
+    // feed entries below would be posted twice, so it stops here.
+    if (replayed) return toWatchDto(watch);
 
     await this.emitSeasonFinishedMilestones(
       userId,

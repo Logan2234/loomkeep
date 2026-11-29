@@ -251,28 +251,7 @@ export class BookSessionService {
         remaining === 0 &&
         session.reading?.status === TrackingCycleStatus.ACTIVE
       ) {
-        await tx.bookReading.delete({ where: { id: session.readingId } });
-        const previous = await tx.bookReading.findFirst({
-          where: { bookEntryId: session.bookEntryId },
-          orderBy: { number: "desc" },
-        });
-        await tx.bookEntry.update({
-          where: { id: session.bookEntryId },
-          data: previous
-            ? {
-                status: BOOK_STATUS_BY_CYCLE[previous.status],
-                currentPage: previous.currentPage,
-                editionKey: previous.editionKey,
-                referencePageCount: previous.referencePageCount,
-                readingBaselinePage: previous.baselinePage,
-              }
-            : {
-                status: BookStatus.TO_READ,
-                currentPage: 0,
-                readingBaselinePage: 0,
-                startedAt: null,
-              },
-        });
+        await this.dropEmptyReading(tx, session);
         return false;
       }
 
@@ -289,9 +268,15 @@ export class BookSessionService {
         return false;
       }
 
-      return session.reading?.status === TrackingCycleStatus.COMPLETED
-        ? this.reopenIfItFinished(tx, session)
-        : false;
+      if (session.reading?.status !== TrackingCycleStatus.COMPLETED) {
+        return false;
+      }
+
+      const reopened = await this.reopenIfItFinished(tx, session);
+      // Its only session gone, the reopened reading is empty: dropped as an
+      // active one would be.
+      if (reopened && remaining === 0) await this.dropEmptyReading(tx, session);
+      return reopened;
     });
 
     if (reopened && session.reading) {
@@ -309,6 +294,35 @@ export class BookSessionService {
 
     await this.activity.deleteLinked("BookSession", sessionId);
     await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+  }
+
+  /** The entry goes back to its previous reading, or to "to read" without one. */
+  private async dropEmptyReading(
+    tx: Prisma.TransactionClient,
+    session: Awaited<ReturnType<BookSessionService["ownedSession"]>>,
+  ): Promise<void> {
+    await tx.bookReading.delete({ where: { id: session.readingId! } });
+    const previous = await tx.bookReading.findFirst({
+      where: { bookEntryId: session.bookEntryId },
+      orderBy: { number: "desc" },
+    });
+    await tx.bookEntry.update({
+      where: { id: session.bookEntryId },
+      data: previous
+        ? {
+            status: BOOK_STATUS_BY_CYCLE[previous.status],
+            currentPage: previous.currentPage,
+            editionKey: previous.editionKey,
+            referencePageCount: previous.referencePageCount,
+            readingBaselinePage: previous.baselinePage,
+          }
+        : {
+            status: BookStatus.TO_READ,
+            currentPage: 0,
+            readingBaselinePage: 0,
+            startedAt: null,
+          },
+    });
   }
 
   /**

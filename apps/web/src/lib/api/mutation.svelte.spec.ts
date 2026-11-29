@@ -44,12 +44,20 @@ describe("createApiMutation", () => {
     const run = vi.fn(
       (_args?: string) => new Promise((resolve) => setTimeout(resolve, 50)),
     );
-    renderWithQuery(MutationProbe, { run, calls: ["status", "rating"] });
+    const { client } = renderWithQuery(MutationProbe, {
+      run,
+      calls: ["status", "rating"],
+      invalidates: invalidate.lists(),
+    });
+    const spy = vi.spyOn(client, "invalidateQueries");
 
     await userEvent.click(screen.getByRole("button", { name: "status" }));
     await userEvent.click(screen.getByRole("button", { name: "rating" }));
 
     expect(run.mock.calls.map(([args]) => args)).toEqual(["status", "rating"]);
+    // The first call, no longer the one the mutation follows, still
+    // refreshes what it touched.
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
   });
 
   it("drops the same call made again while it is pending", async () => {
