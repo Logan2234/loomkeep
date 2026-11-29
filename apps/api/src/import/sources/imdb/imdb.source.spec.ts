@@ -127,7 +127,7 @@ describe("ImdbImportSource — rated episodes", () => {
   });
 
   it("keeps each episode's own rating on the episode", async () => {
-    // The rating belongs to the episode, not the series — ReviewTargetType
+    // The rating belongs to the episode, not the series — WorkTargetType
     // has an EPISODE member for exactly this.
     const { load } = makeSource();
     const parsed = await load(ratings(OZYMANDIAS));

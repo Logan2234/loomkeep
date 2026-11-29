@@ -7,10 +7,7 @@ import {
   type AdminCacheResyncStaleResultDto,
   type AdminCacheSort,
 } from "@loomkeep/shared/contracts";
-import {
-  type CommentTargetType,
-  type ReviewTargetType,
-} from "@loomkeep/shared/enums";
+import { type WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { BookItemService } from "../books/book-item.service";
@@ -439,7 +436,7 @@ export class AdminCacheService {
         where: {
           OR: where.OR.map((target) => ({
             ...target,
-            targetType: target.targetType as ReviewTargetType,
+            targetType: target.targetType as WorkTargetType,
           })),
         },
         select: { targetType: true, targetId: true },
@@ -448,7 +445,7 @@ export class AdminCacheService {
         where: {
           OR: where.OR.map((target) => ({
             ...target,
-            targetType: target.targetType as CommentTargetType,
+            targetType: target.targetType as WorkTargetType,
           })),
         },
         select: { targetType: true, targetId: true },

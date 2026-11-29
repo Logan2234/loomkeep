@@ -10,7 +10,7 @@ import {
   ActivityType,
   XpReason,
   type Domain,
-  type ReviewTargetType,
+  type WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
@@ -102,7 +102,7 @@ export interface EntryStatusChange {
 export interface EntryActivityTarget {
   userId: string;
   domain: Domain;
-  targetType: ReviewTargetType;
+  targetType: WorkTargetType;
   targetId: string;
 }
 
@@ -363,7 +363,7 @@ export async function deleteOwnedReplay(
 export function polymorphicTargetCleanup(
   prisma: PrismaService,
   userId: string,
-  targetTypes: ReviewTargetType[],
+  targetTypes: WorkTargetType[],
   targetIds: string[],
 ): Prisma.PrismaPromise<unknown>[] {
   const target = {

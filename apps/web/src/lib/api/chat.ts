@@ -19,10 +19,10 @@ import type {
   WorkThreadDto,
 } from "@loomkeep/shared/contracts";
 import type {
-  CommentTargetType,
   Emote,
   ReportCategory,
   ReportMotif,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { getLocale } from "../paraglide/runtime.js";
 import { request } from "./core";
@@ -180,13 +180,11 @@ export const reportMessage = (
 /** The works' discussions of the "Œuvres" tab, latest of the viewer's own first. */
 export const getWorkThreads = () => request<WorkThreadDto[]>("/chat/works");
 
-export const getWorkThread = (
-  targetType: CommentTargetType,
-  targetId: string,
-) => request<WorkThreadDto>(`/chat/works/${targetType}/${id(targetId)}`);
+export const getWorkThread = (targetType: WorkTargetType, targetId: string) =>
+  request<WorkThreadDto>(`/chat/works/${targetType}/${id(targetId)}`);
 
 export const muteWorkThread = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   muted: boolean,
 ) =>
@@ -196,7 +194,7 @@ export const muteWorkThread = (
   });
 
 export const pinWorkThread = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   pinned: boolean,
 ) =>
@@ -207,7 +205,7 @@ export const pinWorkThread = (
 
 /** Off the "Œuvres" tab until the viewer writes in it or is mentioned. */
 export const unfollowWorkThread = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
 ) =>
   request<void>(`/chat/works/${targetType}/${id(targetId)}/unfollow`, {
@@ -216,7 +214,7 @@ export const unfollowWorkThread = (
 
 /** Unread again from this comment on, in the "Œuvres" tab. */
 export const markWorkThreadUnread = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   commentId: string,
 ) =>
@@ -226,7 +224,7 @@ export const markWorkThreadUnread = (
   });
 
 export const markWorkThreadRead = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
 ) =>
   request<void>(`/chat/works/${targetType}/${id(targetId)}/read`, {

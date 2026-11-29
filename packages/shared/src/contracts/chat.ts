@@ -1,10 +1,10 @@
 import type {
-  CommentTargetType,
   Domain,
   Emote,
   ListKind,
   ListVisibility,
   MediaType,
+  WorkTargetType,
 } from "../enums";
 import type { WatchProviderDto } from "./catalog";
 import type { CommentReactionSummaryDto } from "./comment";
@@ -208,7 +208,7 @@ export interface ChatUnreadDto {
  * was mentioned in. The comments themselves keep their own API.
  */
 export interface WorkThreadDto {
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   /** The work's title; a season or an episode adds its numbers. */
   title: string;

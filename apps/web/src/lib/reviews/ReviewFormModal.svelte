@@ -21,7 +21,7 @@
     writeReviewDraft,
   } from "#lib/reviews/review-draft.js";
   import {
-    type ReviewTargetType,
+    type WorkTargetType,
     type ReviewVisibility,
   } from "@loomkeep/shared/enums";
   import {
@@ -56,7 +56,7 @@
     meta?: string;
     /** Poster/cover thumbnail; omitted = no thumbnail. */
     imageUrl?: string | null;
-    targetType: ReviewTargetType;
+    targetType: WorkTargetType;
     targetId: string;
     /** The existing review to edit, or null/undefined to create one. */
     review?: {

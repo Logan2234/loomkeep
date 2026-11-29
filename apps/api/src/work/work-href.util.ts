@@ -5,8 +5,8 @@ import {
 import type { PrismaService } from "../prisma/prisma.service";
 
 /**
- * Client route to a work's detail page from a ReviewTargetType/
- * CommentTargetType-shaped `{ targetType, targetId }` pair. Null for
+ * Client route to a work's detail page from a WorkTargetType/
+ * WorkTargetType-shaped `{ targetType, targetId }` pair. Null for
  * SEASON/EPISODE (no browsable page yet) or when the item can't be found.
  * Shared between review/comment/report resolution — same lookup, three
  * call sites.

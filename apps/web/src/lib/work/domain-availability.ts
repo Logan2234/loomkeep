@@ -2,7 +2,7 @@ import { DOMAIN_IDS } from "#lib/constants/domains.js";
 import {
   Domain,
   PREMIUM_DOMAINS,
-  type ReviewTargetType,
+  type WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { auth } from "../auth/auth.svelte";
 import { appConfig } from "../shell/config.svelte";
@@ -82,7 +82,7 @@ export function toggleDomainSelection(current: Domain[], id: Domain): Domain[] {
   return DOMAIN_IDS.filter((d) => (d === id ? !has : current.includes(d)));
 }
 
-const DOMAIN_OF_TARGET: Record<ReviewTargetType, Domain> = {
+const DOMAIN_OF_TARGET: Record<WorkTargetType, Domain> = {
   MEDIA: Domain.MEDIA,
   SEASON: Domain.MEDIA,
   EPISODE: Domain.MEDIA,
@@ -92,7 +92,7 @@ const DOMAIN_OF_TARGET: Record<ReviewTargetType, Domain> = {
 };
 
 /** The domain a review or list item's target belongs to. */
-export function targetDomain(type: ReviewTargetType): Domain {
+export function targetDomain(type: WorkTargetType): Domain {
   return DOMAIN_OF_TARGET[type];
 }
 

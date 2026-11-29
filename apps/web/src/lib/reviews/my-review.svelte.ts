@@ -2,14 +2,14 @@ import { getMyReview } from "#lib/api/client.js";
 import { keys } from "#lib/api/keys.js";
 import { createApiQuery } from "#lib/api/query.svelte.js";
 import type { ReviewDto } from "@loomkeep/shared/contracts";
-import type { ReviewTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { useQueryClient } from "@tanstack/svelte-query";
 
 // The viewer's own review for a target, shared by every surface that shows
 // or edits it (hero badge, reviews section) — one cache entry, so a save from
 // either is reflected in both.
 export function createMyReview(
-  target: () => { targetType: ReviewTargetType; targetId: string },
+  target: () => { targetType: WorkTargetType; targetId: string },
 ) {
   const queryClient = useQueryClient();
   const key = () => keys.reviews.mine(target().targetType, target().targetId);

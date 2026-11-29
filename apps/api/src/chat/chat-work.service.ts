@@ -1,6 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type MessageWorkKind } from "@loomkeep/shared/contracts";
-import { type ReviewTargetType } from "@loomkeep/shared/enums";
+import { type WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import { LinkResolverService } from "../links/link-resolver.service";
@@ -9,7 +9,7 @@ import { ChatService } from "./chat.service";
 
 /** What a message keeps of a work: enough to draw its card without a lookup. */
 export interface WorkCard {
-  targetType: ReviewTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   kind: MessageWorkKind;
   title: string;

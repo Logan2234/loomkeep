@@ -2,7 +2,7 @@ import {
   LEGACY_STORAGE_KEYS,
   STORAGE_KEYS,
 } from "#lib/constants/storage-keys.js";
-import type { ReviewTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { readStorage, removeStorage, writeStorage } from "../ui/local-storage";
 
 // An unsaved review survives an accidental close (backdrop tap, swipe,
@@ -16,11 +16,8 @@ export interface ReviewDraft {
 
 // Scoped per account: a shared browser must never restore someone else's
 // unsent text into the next person's form.
-const keyOf = (
-  userId: string,
-  targetType: ReviewTargetType,
-  targetId: string,
-) => `${STORAGE_KEYS.reviewDraftPrefix}${userId}.${targetType}:${targetId}`;
+const keyOf = (userId: string, targetType: WorkTargetType, targetId: string) =>
+  `${STORAGE_KEYS.reviewDraftPrefix}${userId}.${targetType}:${targetId}`;
 
 function isDraft(value: unknown): value is ReviewDraft {
   const d = value as ReviewDraft | null;
@@ -36,7 +33,7 @@ function isDraft(value: unknown): value is ReviewDraft {
 
 export function readReviewDraft(
   userId: string,
-  targetType: ReviewTargetType,
+  targetType: WorkTargetType,
   targetId: string,
 ): ReviewDraft | null {
   const raw = readStorage(
@@ -55,7 +52,7 @@ export function readReviewDraft(
 
 export function writeReviewDraft(
   userId: string,
-  targetType: ReviewTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   draft: ReviewDraft,
 ): void {
@@ -64,7 +61,7 @@ export function writeReviewDraft(
 
 export function clearReviewDraft(
   userId: string,
-  targetType: ReviewTargetType,
+  targetType: WorkTargetType,
   targetId: string,
 ): void {
   removeStorage(keyOf(userId, targetType, targetId));

@@ -39,7 +39,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { seasonEpisodeLabel } from "#lib/reviews/review-target-label.js";
   import {
-    type ReviewTargetType,
+    type WorkTargetType,
     type ReviewVisibility,
     type Domain,
   } from "@loomkeep/shared/enums";
@@ -55,7 +55,7 @@
   type Sort = "recent" | "best";
 
   // Seasons and episodes sit with the films and series they belong to.
-  const groupOf = (target: ReviewTargetType) =>
+  const groupOf = (target: WorkTargetType) =>
     REVIEW_TARGET_DOMAIN[target].toLowerCase();
 
   const reduced = prefersReducedMotion();

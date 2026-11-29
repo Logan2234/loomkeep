@@ -1,4 +1,4 @@
-import { ReviewTargetType } from "@loomkeep/shared/enums";
+import { WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { toCsv } from "../common/csv.util";
 import {
@@ -17,7 +17,7 @@ import type { DataExportEntry, DataExportWatch } from "./media-export.types";
 @Injectable()
 export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
   readonly domain = "MEDIA";
-  readonly reviewTargetType = ReviewTargetType.MEDIA;
+  readonly reviewTargetType = WorkTargetType.MEDIA;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -100,7 +100,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
     // Ratings live in Review; project them back into the export.
     const ratings = await this.reviews.getRatings(
       userId,
-      ReviewTargetType.MEDIA,
+      WorkTargetType.MEDIA,
       entries.map((e) => e.mediaItemId),
     );
 
@@ -150,7 +150,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
     });
     const ratings = await this.reviews.getRatings(
       userId,
-      ReviewTargetType.MEDIA,
+      WorkTargetType.MEDIA,
       entries.map((e) => e.mediaItemId),
     );
 

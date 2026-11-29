@@ -17,7 +17,7 @@ import type {
   EntryStatus,
   MediaType,
 } from "@loomkeep/shared/enums";
-import { Domain, ListKind, ReviewTargetType } from "@loomkeep/shared/enums";
+import { Domain, ListKind, WorkTargetType } from "@loomkeep/shared/enums";
 import { Logger } from "@nestjs/common";
 import type { ExternalSource as DbExternalSource } from "@prisma/client";
 import { AppException } from "../../../common/app.exception";
@@ -530,10 +530,10 @@ export abstract class MediaImportSource<
         ep.watchedAt,
       );
       // A rated episode keeps its own rating, apart from the show's
-      // (ReviewTargetType.EPISODE).
+      // (WorkTargetType.EPISODE).
       await this.writeRating(
         userId,
-        ReviewTargetType.EPISODE,
+        WorkTargetType.EPISODE,
         episodeId,
         ep.rating,
       );
@@ -590,12 +590,7 @@ export abstract class MediaImportSource<
     for (const { season, rating } of show.seasonRatings ?? []) {
       const target = seasons.find((s) => s.number === season);
       if (!target) continue;
-      await this.writeRating(
-        userId,
-        ReviewTargetType.SEASON,
-        target.id,
-        rating,
-      );
+      await this.writeRating(userId, WorkTargetType.SEASON, target.id, rating);
     }
 
     for (const { season, episode, rating } of show.episodeRatings ?? []) {
@@ -603,12 +598,7 @@ export abstract class MediaImportSource<
         .find((s) => s.number === season)
         ?.episodes.find((e) => e.number === episode);
       if (!target) continue;
-      await this.writeRating(
-        userId,
-        ReviewTargetType.EPISODE,
-        target.id,
-        rating,
-      );
+      await this.writeRating(userId, WorkTargetType.EPISODE, target.id, rating);
     }
   }
 
@@ -657,7 +647,7 @@ export abstract class MediaImportSource<
     // (Trakt). An upcoming film refuses it, and writeRating skips it then.
     await this.writeRating(
       userId,
-      ReviewTargetType.MEDIA,
+      WorkTargetType.MEDIA,
       media.id,
       movie.rating,
       movie.review,
@@ -681,7 +671,7 @@ export abstract class MediaImportSource<
    */
   private async writeRating(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     rating: number | null | undefined,
     review?: string | null,
@@ -708,7 +698,7 @@ export abstract class MediaImportSource<
   /** A review row always carries a rating (`Review.rating` is mandatory). */
   private async hasRating(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<boolean> {
     const existing = await this.prisma.review.findUnique({
@@ -794,7 +784,7 @@ export abstract class MediaImportSource<
       tally.listItemsOverLimit += await this.lists.addImportedItems(
         userId,
         created.id,
-        items.map((item) => ({ ...item, targetType: ReviewTargetType.MEDIA })),
+        items.map((item) => ({ ...item, targetType: WorkTargetType.MEDIA })),
       );
       tally.listsCreated++;
     }
@@ -896,7 +886,7 @@ export abstract class MediaImportSource<
 
     await this.writeRating(
       userId,
-      ReviewTargetType.MEDIA,
+      WorkTargetType.MEDIA,
       ref.mediaItemId,
       show.rating,
     );

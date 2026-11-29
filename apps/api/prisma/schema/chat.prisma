@@ -108,7 +108,7 @@ model MessageReaction {
 model MessageEmbed {
   id         String           @id @default(cuid())
   messageId  String
-  targetType ReviewTargetType
+  targetType WorkTargetType
   targetId   String
   // MediaType for MEDIA, otherwise the target type itself.
   kind       String

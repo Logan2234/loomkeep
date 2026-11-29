@@ -22,7 +22,7 @@
   import type {
     ReportCategory,
     ReportMotif,
-    ReviewTargetType,
+    WorkTargetType,
     ReviewVoteValue,
   } from "@loomkeep/shared/enums";
   import type { ReviewDto } from "@loomkeep/shared/contracts";
@@ -49,7 +49,7 @@
     compact = false,
     actions,
   }: {
-    targetType: ReviewTargetType;
+    targetType: WorkTargetType;
     targetId: string;
     workTitle: string;
     /** Forwarded to the review modal's timecode line. */

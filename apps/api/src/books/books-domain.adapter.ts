@@ -1,6 +1,6 @@
 import {
   type BookOwnershipStatus,
-  ReviewTargetType,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { toCsv } from "../common/csv.util";
@@ -21,7 +21,7 @@ import type { DataExportBookEntry } from "./book-export.types";
 @Injectable()
 export class BooksDomainAdapter implements DomainAdapter<"BOOKS"> {
   readonly domain = "BOOKS";
-  readonly reviewTargetType = ReviewTargetType.BOOK;
+  readonly reviewTargetType = WorkTargetType.BOOK;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -90,7 +90,7 @@ export class BooksDomainAdapter implements DomainAdapter<"BOOKS"> {
     });
     const ratings = await this.reviews.getRatings(
       userId,
-      ReviewTargetType.BOOK,
+      WorkTargetType.BOOK,
       entries.map((e) => e.bookItemId),
     );
 
@@ -158,7 +158,7 @@ export class BooksDomainAdapter implements DomainAdapter<"BOOKS"> {
     });
     const ratings = await this.reviews.getRatings(
       userId,
-      ReviewTargetType.BOOK,
+      WorkTargetType.BOOK,
       entries.map((e) => e.bookItemId),
     );
 

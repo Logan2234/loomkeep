@@ -50,7 +50,7 @@ model ListMember {
 }
 
 // One work in a list, work-level only (no season/episode — narrower than
-// ReviewTargetType/CommentTargetType, whose enum is reused as-is; SEASON/
+// WorkTargetType/WorkTargetType, whose enum is reused as-is; SEASON/
 // EPISODE values are rejected at the DTO layer). `position` is a dense
 // 0..n-1 index rewritten wholesale on reorder. Concurrent editors are
 // possible now (ListMember): reorder/update take an optimistic lock on
@@ -58,7 +58,7 @@ model ListMember {
 model ListItem {
   id         String           @id @default(cuid())
   listId     String
-  targetType ReviewTargetType
+  targetType WorkTargetType
   targetId   String
   position   Int
   addedAt    DateTime         @default(now())

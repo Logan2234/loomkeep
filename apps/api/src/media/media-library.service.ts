@@ -18,7 +18,7 @@ import {
   Domain,
   EntryStatus,
   MediaType,
-  ReviewTargetType,
+  WorkTargetType,
   XpReason,
 } from "@loomkeep/shared/enums";
 import {
@@ -197,7 +197,7 @@ export class MediaLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.MEDIA,
+        WorkTargetType.MEDIA,
         mediaItem.id,
         dto.rating,
       );
@@ -217,11 +217,7 @@ export class MediaLibraryService {
         entry.rewatchStartedAt,
       ),
       await this.progress.lastWatchedAt(userId, mediaItem.id),
-      await this.reviews.getRating(
-        userId,
-        ReviewTargetType.MEDIA,
-        mediaItem.id,
-      ),
+      await this.reviews.getRating(userId, WorkTargetType.MEDIA, mediaItem.id),
     );
   }
 
@@ -251,7 +247,7 @@ export class MediaLibraryService {
         });
         const mediaItemIds = entries.map((e) => e.mediaItemId);
         const [ratings, progressByMedia, titles] = await Promise.all([
-          this.reviews.getRatings(userId, ReviewTargetType.MEDIA, mediaItemIds),
+          this.reviews.getRatings(userId, WorkTargetType.MEDIA, mediaItemIds),
           this.progress.computeProgressBatch(
             userId,
             mediaItemIds,
@@ -477,7 +473,7 @@ export class MediaLibraryService {
       const ids = entries.map((e) => e.mediaItemId);
       const [ratings, titles] = await Promise.all([
         sort === "rating"
-          ? this.reviews.getRatings(userId, ReviewTargetType.MEDIA, ids)
+          ? this.reviews.getRatings(userId, WorkTargetType.MEDIA, ids)
           : new Map<string, number>(),
         q || sort === "title"
           ? this.titlesIn(ids, filters.lang)
@@ -550,7 +546,7 @@ export class MediaLibraryService {
       await this.progress.lastWatchedAt(userId, entry.mediaItemId),
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.MEDIA,
+        WorkTargetType.MEDIA,
         entry.mediaItemId,
       ),
     );
@@ -649,7 +645,7 @@ export class MediaLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.MEDIA,
+        WorkTargetType.MEDIA,
         entry.mediaItemId,
         dto.rating,
       );
@@ -667,7 +663,7 @@ export class MediaLibraryService {
       await this.progress.lastWatchedAt(userId, entry.mediaItemId),
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.MEDIA,
+        WorkTargetType.MEDIA,
         entry.mediaItemId,
       ),
     );
@@ -728,11 +724,7 @@ export class MediaLibraryService {
       ...polymorphicTargetCleanup(
         this.prisma,
         userId,
-        [
-          ReviewTargetType.MEDIA,
-          ReviewTargetType.SEASON,
-          ReviewTargetType.EPISODE,
-        ],
+        [WorkTargetType.MEDIA, WorkTargetType.SEASON, WorkTargetType.EPISODE],
         targetIds,
       ),
       this.prisma.mediaEntry.delete({ where: { id: entryId } }),
@@ -767,7 +759,7 @@ export class MediaLibraryService {
       {
         userId,
         domain: Domain.MEDIA,
-        targetType: ReviewTargetType.MEDIA,
+        targetType: WorkTargetType.MEDIA,
         targetId: mediaItemId,
       },
       change,
@@ -862,7 +854,7 @@ export class MediaLibraryService {
       userId,
       type: ActivityType.REWATCHED,
       domain: "MEDIA",
-      targetType: ReviewTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: entry.mediaItemId,
       homeFeed: true,
     });

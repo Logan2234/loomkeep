@@ -1,4 +1,4 @@
-import type { CommentTargetType } from "../enums";
+import type { WorkTargetType } from "../enums";
 import type { MessageDto } from "./chat";
 
 // WebSocket event names, shared between the API's EventsGateway (emitter)
@@ -78,7 +78,7 @@ export interface ChatTypingEvent {
 
 /** A work's discussion moved: the "Œuvres" tab counts it again. */
 export interface ChatWorkActivityEvent {
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
 }
 

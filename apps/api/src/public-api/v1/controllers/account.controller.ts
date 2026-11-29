@@ -1,5 +1,5 @@
 import type { StatsDomain } from "@loomkeep/shared/contracts";
-import type { ReviewTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ApiOperation, ApiParam } from "@nestjs/swagger";
@@ -47,7 +47,7 @@ import { WorkTitlesService } from "../work-titles.service";
 
 const NOTIFICATIONS_LIMIT = 50;
 
-const REVIEW_TARGETS: Record<StatsDomain, ReviewTargetType[]> = {
+const REVIEW_TARGETS: Record<StatsDomain, WorkTargetType[]> = {
   MEDIA: ["MEDIA", "SEASON", "EPISODE"],
   GAMES: ["GAME"],
   BOOKS: ["BOOK"],

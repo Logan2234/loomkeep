@@ -3,7 +3,7 @@ import {
   type MessageWorkKind,
   type WorkThreadDto,
 } from "@loomkeep/shared/contracts";
-import { type CommentTargetType, type Domain } from "@loomkeep/shared/enums";
+import { type Domain, type WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
@@ -18,7 +18,7 @@ import { DomainGateService } from "../users/domain-gate.service";
 const WORK_THREADS_MAX = 50;
 
 type ThreadRow = {
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   mineAt: Date;
   lastAt: Date | null;
@@ -29,7 +29,7 @@ type ThreadRow = {
 };
 
 /** The discussions each domain holds: a series' seasons and episodes too. */
-const TARGETS_OF: Partial<Record<Domain, CommentTargetType[]>> = {
+const TARGETS_OF: Partial<Record<Domain, WorkTargetType[]>> = {
   MEDIA: ["MEDIA", "SEASON", "EPISODE"],
   GAMES: ["GAME"],
   BOOKS: ["BOOK"],
@@ -65,7 +65,7 @@ export class WorkThreadService {
   /** One discussion, followed or not yet: opening it from a work's page. */
   async get(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<WorkThreadDto | null> {
     const followed = (
@@ -96,7 +96,7 @@ export class WorkThreadService {
   /** Unread again from one of its comments on, as a conversation can be. */
   async markUnreadFrom(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     commentId: string,
   ): Promise<void> {
@@ -119,7 +119,7 @@ export class WorkThreadService {
 
   async setMuted(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     muted: boolean,
   ): Promise<void> {
@@ -133,7 +133,7 @@ export class WorkThreadService {
 
   async setPinned(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     pinned: boolean,
   ): Promise<void> {
@@ -152,7 +152,7 @@ export class WorkThreadService {
    */
   async unfollow(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
     const now = new Date();
@@ -166,7 +166,7 @@ export class WorkThreadService {
 
   async markRead(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
     const lastReadAt = new Date();
@@ -184,7 +184,7 @@ export class WorkThreadService {
   // again — unless it's the one asked for (`only`), opened from its page.
   private async threads(
     userId: string,
-    only?: { targetType: CommentTargetType; targetId: string },
+    only?: { targetType: WorkTargetType; targetId: string },
   ): Promise<ThreadRow[]> {
     const types = (await this.domains.getEnabledDomains(userId)).flatMap(
       (domain) => TARGETS_OF[domain] ?? [],
@@ -241,7 +241,7 @@ export class WorkThreadService {
         AND r."targetId" = t."targetId"
       WHERE ${
         only
-          ? Prisma.sql`t."targetType" = ${only.targetType}::"CommentTargetType" AND t."targetId" = ${only.targetId}`
+          ? Prisma.sql`t."targetType" = ${only.targetType}::"WorkTargetType" AND t."targetId" = ${only.targetId}`
           : Prisma.sql`(r."unfollowedAt" IS NULL OR t."mineAt" > r."unfollowedAt")`
       }
       ORDER BY r."pinnedAt" DESC NULLS LAST, t."mineAt" DESC
@@ -309,7 +309,7 @@ export class WorkThreadService {
         AND (c."targetType", c."targetId") IN (${Prisma.join(
           rows.map(
             (row) =>
-              Prisma.sql`(${row.targetType}::"CommentTargetType", ${row.targetId})`,
+              Prisma.sql`(${row.targetType}::"WorkTargetType", ${row.targetId})`,
           ),
         )})
       ORDER BY c."targetType", c."targetId", c."createdAt" DESC
@@ -319,7 +319,7 @@ export class WorkThreadService {
 
   /** Title, poster and page of each target, batched per kind. */
   private async describe(rows: ThreadRow[]): Promise<Map<string, Described>> {
-    const idsOf = (type: CommentTargetType) =>
+    const idsOf = (type: WorkTargetType) =>
       rows.filter((r) => r.targetType === type).map((r) => r.targetId);
     const out = new Map<string, Described>();
     const mediaSelect = {
