@@ -133,16 +133,16 @@ export class WebauthnService {
     webauthnCredentials: WebauthnCredentialDto[];
     passwordlessEnabled: boolean;
   }> {
-    const [webauthnCredentials, user] = await Promise.all([
+    const [webauthnCredentials, mfa] = await Promise.all([
       this.listCredentials(userId),
-      this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
+      this.prisma.userMfa.findUnique({
+        where: { userId },
         select: { passwordlessEnabled: true },
       }),
     ]);
     return {
       webauthnCredentials,
-      passwordlessEnabled: user.passwordlessEnabled,
+      passwordlessEnabled: mfa?.passwordlessEnabled ?? false,
     };
   }
 
@@ -298,16 +298,12 @@ export class WebauthnService {
     let passwordlessDisabled = false;
 
     if (remaining === 0) {
-      const user = await this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { passwordlessEnabled: true },
+      const { count } = await this.prisma.userMfa.updateMany({
+        where: { userId, passwordlessEnabled: true },
+        data: { passwordlessEnabled: false },
       });
 
-      if (user.passwordlessEnabled) {
-        await this.prisma.user.update({
-          where: { id: userId },
-          data: { passwordlessEnabled: false },
-        });
+      if (count > 0) {
         await this.security.record({
           type: "MFA_PASSWORDLESS_DISABLED",
           userId,
@@ -377,9 +373,10 @@ export class WebauthnService {
       this.sessionDeps,
       otherSessions(userId, currentSessionId),
       [
-        this.prisma.user.update({
-          where: { id: userId },
-          data: { passwordlessEnabled: enabled },
+        this.prisma.userMfa.upsert({
+          where: { userId },
+          create: { userId, passwordlessEnabled: enabled },
+          update: { passwordlessEnabled: enabled },
         }),
       ],
     );
@@ -414,10 +411,13 @@ export class WebauthnService {
   ): Promise<WebauthnLoginOptionsResponseDto> {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: identifier }, { username: identifier }] },
-      select: { id: true, passwordlessEnabled: true },
+      select: { id: true, mfa: { select: { passwordlessEnabled: true } } },
     });
 
-    if (user?.passwordlessEnabled && (await this.hasCredentials(user.id))) {
+    if (
+      user?.mfa?.passwordlessEnabled &&
+      (await this.hasCredentials(user.id))
+    ) {
       return this.createLoginChallenge(user.id, null);
     }
 

@@ -829,10 +829,10 @@ describe("UsersService — deletionSummary", () => {
       importRun: { count: vi.fn().mockResolvedValue(0) },
       securityEvent: { count: vi.fn().mockResolvedValue(0) },
       moderationDecision: { count: vi.fn().mockResolvedValue(0) },
-      user: {
+      userMfa: {
         findUnique: vi
           .fn()
-          .mockResolvedValue({ mfaTotpEnabled: false, mfaEmailEnabled: false }),
+          .mockResolvedValue({ totpEnabled: false, emailEnabled: false }),
       },
       list: {
         count: vi.fn().mockResolvedValue(0),
@@ -921,9 +921,9 @@ describe("UsersService — deletionSummary", () => {
   });
 
   it("counts each second factor and each recovery code", async () => {
-    (prisma.user.findUnique as Mock).mockResolvedValueOnce({
-      mfaTotpEnabled: true,
-      mfaEmailEnabled: false,
+    (prisma.userMfa.findUnique as Mock).mockResolvedValueOnce({
+      totpEnabled: true,
+      emailEnabled: false,
     });
     (prisma.mfaRecoveryCode.count as Mock).mockResolvedValueOnce(8);
 

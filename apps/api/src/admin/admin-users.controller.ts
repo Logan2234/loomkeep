@@ -210,20 +210,20 @@ export class AdminUsersController {
       }
     }
 
+    const codeFactor = {
+      mfa: { is: { OR: [{ totpEnabled: true }, { emailEnabled: true }] } },
+    } satisfies Prisma.UserWhereInput;
+
     if (mfa === "yes") {
       where.AND = [
         ...(Array.isArray(where.AND) ? where.AND : []),
-        {
-          OR: [
-            { mfaTotpEnabled: true },
-            { mfaEmailEnabled: true },
-            { webauthnCredentials: { some: {} } },
-          ],
-        },
+        { OR: [codeFactor, { webauthnCredentials: { some: {} } }] },
       ];
     } else if (mfa === "no") {
-      where.mfaTotpEnabled = false;
-      where.mfaEmailEnabled = false;
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : []),
+        { NOT: codeFactor },
+      ];
       where.webauthnCredentials = { none: {} };
     }
 

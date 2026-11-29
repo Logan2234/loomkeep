@@ -7,11 +7,11 @@ export async function checkLockedDown(
   prisma: PrismaService,
   userId: string,
 ): Promise<AchievementCheckResult> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { mfaTotpEnabled: true },
+  const mfa = await prisma.userMfa.findUnique({
+    where: { userId },
+    select: { totpEnabled: true },
   });
-  return { unlocked: user?.mfaTotpEnabled === true };
+  return { unlocked: mfa?.totpEnabled === true };
 }
 
 /** "member_since" tiers: account age in days (1 month / 1 year / 5 years). */

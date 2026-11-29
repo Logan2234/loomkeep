@@ -66,7 +66,7 @@ export class MfaService {
 
   /**
    * Generates a fresh TOTP secret and persists it encrypted right away, with
-   * `mfaTotpEnabled` left false until `confirmTotp` validates a live code —
+   * `totpEnabled` left false until `confirmTotp` validates a live code —
    * so a user who closes the setup modal without confirming just leaves an
    * inert secret that the next setup attempt overwrites. Refused while TOTP
    * is on: the secret it would overwrite is then the active one.
@@ -85,12 +85,19 @@ export class MfaService {
       secret,
     });
 
+    // Every account gets its row at registration; this only covers one
+    // created otherwise, so the conditional write below has a row to match.
+    await this.prisma.userMfa.upsert({
+      where: { userId },
+      create: { userId },
+      update: {},
+    });
     // One conditional write, so a confirmation landing in between can't
     // have its fresh secret replaced either.
-    const { count } = await this.prisma.user.updateMany({
-      where: { id: userId, mfaTotpEnabled: false },
+    const { count } = await this.prisma.userMfa.updateMany({
+      where: { userId, totpEnabled: false },
       data: {
-        mfaTotpSecretEnc: encryptTotpSecret(
+        totpSecretEnc: encryptTotpSecret(
           secret.base32,
           this.getEncryptionKey(),
         ),
@@ -113,18 +120,19 @@ export class MfaService {
     currentSessionId?: string,
     userAgent?: string,
   ): Promise<{ recoveryCodes?: string[] }> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
+    const mfa = await this.prisma.userMfa.findUnique({
+      where: { userId },
+      select: { totpSecretEnc: true },
     });
 
-    if (!user.mfaTotpSecretEnc) {
+    if (!mfa?.totpSecretEnc) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.AuthMfaTotpNotInProgress,
       );
     }
 
-    if (!this.validateTotpCode(user.mfaTotpSecretEnc, code)) {
+    if (!this.validateTotpCode(mfa.totpSecretEnc, code)) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.AuthMfaInvalidCode,
@@ -135,9 +143,9 @@ export class MfaService {
       this.sessionDeps,
       otherSessions(userId, currentSessionId),
       [
-        this.prisma.user.update({
-          where: { id: userId },
-          data: { mfaTotpEnabled: true },
+        this.prisma.userMfa.update({
+          where: { userId },
+          data: { totpEnabled: true },
         }),
       ],
     );
@@ -164,12 +172,12 @@ export class MfaService {
       this.sessionDeps,
       otherSessions(userId, currentSessionId),
       [
-        this.prisma.user.update({
-          where: { id: userId },
+        this.prisma.userMfa.update({
+          where: { userId },
           data: {
-            mfaTotpEnabled: false,
-            mfaTotpSecretEnc: null,
-            mfaTotpLastStep: null,
+            totpEnabled: false,
+            totpSecretEnc: null,
+            totpLastStep: null,
           },
         }),
       ],
@@ -191,9 +199,10 @@ export class MfaService {
       this.sessionDeps,
       otherSessions(userId, currentSessionId),
       [
-        this.prisma.user.update({
-          where: { id: userId },
-          data: { mfaEmailEnabled: enabled },
+        this.prisma.userMfa.upsert({
+          where: { userId },
+          create: { userId, emailEnabled: enabled },
+          update: { emailEnabled: enabled },
         }),
       ],
     );
@@ -214,16 +223,16 @@ export class MfaService {
     emailEnabled: boolean;
     recoveryCodesRemaining: number;
   }> {
-    const [user, recoveryCodesRemaining] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { mfaTotpEnabled: true, mfaEmailEnabled: true },
+    const [mfa, recoveryCodesRemaining] = await Promise.all([
+      this.prisma.userMfa.findUnique({
+        where: { userId },
+        select: { totpEnabled: true, emailEnabled: true },
       }),
       this.prisma.mfaRecoveryCode.count({ where: { userId } }),
     ]);
     return {
-      totpEnabled: user.mfaTotpEnabled,
-      emailEnabled: user.mfaEmailEnabled,
+      totpEnabled: mfa?.totpEnabled ?? false,
+      emailEnabled: mfa?.emailEnabled ?? false,
       recoveryCodesRemaining,
     };
   }
@@ -331,8 +340,8 @@ export class MfaService {
   }
 
   /** Decrypts the stored secret and validates a live 6-digit TOTP code, +-1 step of drift. */
-  validateTotpCode(mfaTotpSecretEnc: string, code: string): boolean {
-    return this.totpStep(mfaTotpSecretEnc, code) !== null;
+  validateTotpCode(totpSecretEnc: string, code: string): boolean {
+    return this.totpStep(totpSecretEnc, code) !== null;
   }
 
   /**
@@ -341,26 +350,26 @@ export class MfaService {
    */
   async acceptTotpCode(
     userId: string,
-    mfaTotpSecretEnc: string,
+    totpSecretEnc: string,
     code: string,
   ): Promise<"accepted" | "invalid" | "reused"> {
-    const step = this.totpStep(mfaTotpSecretEnc, code);
+    const step = this.totpStep(totpSecretEnc, code);
     if (step === null) return "invalid";
 
-    const { count } = await this.prisma.user.updateMany({
+    const { count } = await this.prisma.userMfa.updateMany({
       where: {
-        id: userId,
-        OR: [{ mfaTotpLastStep: null }, { mfaTotpLastStep: { lt: step } }],
+        userId,
+        OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }],
       },
-      data: { mfaTotpLastStep: step },
+      data: { totpLastStep: step },
     });
     return count === 1 ? "accepted" : "reused";
   }
 
   /** The 30-second step a live code was generated for, or null. */
-  private totpStep(mfaTotpSecretEnc: string, code: string): number | null {
+  private totpStep(totpSecretEnc: string, code: string): number | null {
     if (!/^\d{6}$/.test(code)) return null;
-    const secret = decryptTotpSecret(mfaTotpSecretEnc, this.getEncryptionKey());
+    const secret = decryptTotpSecret(totpSecretEnc, this.getEncryptionKey());
     const totp = new TOTP({
       issuer: TOTP_ISSUER,
       algorithm: "SHA1",

@@ -617,9 +617,9 @@ describe("checkFollowersTier / checkHasFriends / checkOneSided", () => {
 });
 
 describe("checkLockedDown", () => {
-  it("reflects User.mfaTotpEnabled", async () => {
+  it("reflects UserMfa.totpEnabled", async () => {
     const prisma = {
-      user: { findUnique: vi.fn().mockResolvedValue({ mfaTotpEnabled: true }) },
+      userMfa: { findUnique: vi.fn().mockResolvedValue({ totpEnabled: true }) },
     } as unknown as PrismaService;
     await expect(checkLockedDown(prisma, "user-1")).resolves.toEqual({
       unlocked: true,

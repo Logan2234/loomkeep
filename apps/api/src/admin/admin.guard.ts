@@ -48,8 +48,7 @@ export class AdminGuard implements CanActivate {
       where: { id: userId },
       select: {
         role: true,
-        mfaTotpEnabled: true,
-        mfaEmailEnabled: true,
+        mfa: { select: { totpEnabled: true, emailEnabled: true } },
         // A security key or passkey is a second factor too (it's offered at
         // sign-in as one) — an admin protected by that alone is protected.
         _count: { select: { webauthnCredentials: true } },
@@ -64,8 +63,8 @@ export class AdminGuard implements CanActivate {
 
     if (
       mfaEnforced &&
-      !user.mfaTotpEnabled &&
-      !user.mfaEmailEnabled &&
+      !user.mfa?.totpEnabled &&
+      !user.mfa?.emailEnabled &&
       user._count.webauthnCredentials === 0
     ) {
       throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.AuthMfaRequired);

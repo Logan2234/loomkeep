@@ -27,13 +27,16 @@ vi.mock("@simplewebauthn/server", () => ({
   verifyAuthenticationResponse: vi.fn(),
 }));
 
-function makeUser(overrides: Partial<User> = {}): User {
+/** A User row, with its UserMfa row's passwordless flag beside it. */
+type TestUser = User & { passwordlessEnabled: boolean };
+
+function makeUser(overrides: Partial<TestUser> = {}): TestUser {
   return {
     id: "user-1",
     passwordHash: CURRENT_PASSWORD_HASH,
     passwordlessEnabled: false,
     ...overrides,
-  } as User;
+  } as TestUser;
 }
 
 function makeCredential(
@@ -58,7 +61,11 @@ function makeCredential(
 function makeService() {
   const credentials = new Map<string, WebauthnCredential>();
   const challenges = new Map<string, WebauthnChallenge>();
-  const users = new Map<string, User>([["user-1", makeUser()]]);
+  const users = new Map<string, TestUser>([["user-1", makeUser()]]);
+
+  const setPasswordless = (userId: string, enabled: boolean) => {
+    users.get(userId)!.passwordlessEnabled = enabled;
+  };
 
   const prisma = {
     user: {
@@ -76,6 +83,41 @@ function makeService() {
           const user = users.get(where.id)!;
           Object.assign(user, data);
           return Promise.resolve(user);
+        },
+      ),
+    },
+    userMfa: {
+      findUnique: vi.fn(({ where }: { where: { userId: string } }) =>
+        Promise.resolve(users.get(where.userId) ?? null),
+      ),
+      updateMany: vi.fn(
+        ({
+          where,
+          data,
+        }: {
+          where: { userId: string; passwordlessEnabled: boolean };
+          data: { passwordlessEnabled: boolean };
+        }) => {
+          const user = users.get(where.userId);
+
+          if (user?.passwordlessEnabled !== where.passwordlessEnabled) {
+            return Promise.resolve({ count: 0 });
+          }
+
+          setPasswordless(where.userId, data.passwordlessEnabled);
+          return Promise.resolve({ count: 1 });
+        },
+      ),
+      upsert: vi.fn(
+        ({
+          where,
+          update,
+        }: {
+          where: { userId: string };
+          update: { passwordlessEnabled: boolean };
+        }) => {
+          setPasswordless(where.userId, update.passwordlessEnabled);
+          return Promise.resolve(users.get(where.userId));
         },
       ),
     },
@@ -428,7 +470,9 @@ describe("WebauthnService — revoking the other sessions", () => {
 });
 
 describe("WebauthnService.passwordlessOptions", () => {
-  function withLookup(user: Partial<User> | null) {
+  function withLookup(
+    user: { id: string; mfa: { passwordlessEnabled: boolean } } | null,
+  ) {
     const ctx = makeService();
     (ctx.prisma.user as unknown as { findFirst: unknown }).findFirst = vi
       .fn()
@@ -451,7 +495,7 @@ describe("WebauthnService.passwordlessOptions", () => {
   it("lists the account's own keys when it signs in without a password", async () => {
     const { service, credentials, challenges } = withLookup({
       id: "user-1",
-      passwordlessEnabled: true,
+      mfa: { passwordlessEnabled: true },
     });
     credentials.set("cred-1", makeCredential());
 
@@ -465,7 +509,7 @@ describe("WebauthnService.passwordlessOptions", () => {
     ["an unknown identifier", null],
     [
       "an account without passwordless",
-      { id: "user-1", passwordlessEnabled: false },
+      { id: "user-1", mfa: { passwordlessEnabled: false } },
     ],
   ])("answers %s with stable decoys bound to no account", async (_, user) => {
     const { service, challenges } = withLookup(user);

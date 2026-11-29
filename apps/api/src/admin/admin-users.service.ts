@@ -220,7 +220,7 @@ export class AdminUsersService {
       },
       security: {
         passkeys: user._count.webauthnCredentials,
-        passwordless: user.passwordlessEnabled,
+        passwordless: user.mfa?.passwordlessEnabled ?? false,
         recoveryCodesLeft,
         apiKeys: apiKeys.map((k) => ({
           ...k,

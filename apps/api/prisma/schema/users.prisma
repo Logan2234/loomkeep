@@ -139,23 +139,6 @@ model User {
   // than a second FK. SetNull: purging an invitation never touches accounts.
   invitationId            String?
 
-  // MFA
-  // Two independently-toggleable methods; admin accounts with neither active
-  // are blocked from /admin by AdminGuard. mfaTotpSecretEnc is cleared (not
-  // just flagged off) when TOTP is disabled, so re-enabling always starts
-  // from a fresh QR scan rather than silently reviving a stale secret.
-  mfaTotpEnabled      Boolean @default(false)
-  mfaTotpSecretEnc    String?
-  // The last 30-second TOTP step a code was accepted for: a code is refused
-  // once its step, or a later one, has served (sign-in or confirmation).
-  mfaTotpLastStep     Int?
-  mfaEmailEnabled     Boolean @default(false)
-  // True only lets login skip the password step outright — enforced in
-  // WebauthnService, not by this column alone: it must never be true while
-  // the user has zero WebauthnCredential rows (checked whenever a credential
-  // is removed).
-  passwordlessEnabled Boolean @default(false)
-
   entries                    MediaEntry[]
   episodeWatches             EpisodeWatch[]
   refreshTokens              RefreshToken[]
@@ -209,6 +192,7 @@ model User {
   sessionTimer               SessionTimer?
   // Read once in an account's life, kept off the User row: see each model.
   preferences                UserPreferences?
+  mfa                        UserMfa?
   consent                    UserConsent?
   onboarding                 UserOnboarding?
   urlTokens                  UserUrlToken?
