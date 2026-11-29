@@ -1,7 +1,4 @@
-import {
-  ENTRY_NOTES_MAX_LENGTH,
-  UpsertMusicEntryDto as UpsertMusicEntryContract,
-} from "@loomkeep/shared/contracts";
+import { ENTRY_NOTES_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import { MusicSource, MusicStatus } from "@loomkeep/shared/enums";
 import {
   IsBoolean,
@@ -15,7 +12,8 @@ import {
 } from "class-validator";
 import { IsRatingStep } from "../../common/rating-step.validator";
 
-export class UpsertMusicEntryDto implements UpsertMusicEntryContract {
+/** Body for creating/updating a library entry from a catalogue album. */
+export class UpsertMusicEntryDto {
   @IsIn(Object.values(MusicSource))
   source!: MusicSource;
 

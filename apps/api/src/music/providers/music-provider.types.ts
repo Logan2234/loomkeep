@@ -1,30 +1,28 @@
-import type {
-  ListenLinkDto,
-  MusicExternalLinkDto,
-  MusicSummaryDto,
-  MusicTrackDto,
-} from "@loomkeep/shared/contracts";
 import type { MusicSource } from "@loomkeep/shared/enums";
 import type { ProviderExternalId } from "../../common/provider-external-id";
+import type { ListenLinkResponseDto } from "../dto/music-detail-response.dto";
+import type { MusicExternalLinkResponseDto } from "../dto/music-external-link-response.dto";
+import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
+import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
 
 /** Everything a provider knows about one album, in canonical form. */
 export interface ProviderMusicDetails {
-  summary: MusicSummaryDto;
+  summary: MusicSummaryResponseDto;
   genres: string[];
   albumType: string | null;
   trackCount: number | null;
   releaseDate: string | null;
   releaseDatePrecision: "day" | "month" | "year" | null;
   /** Other albums by the primary artist, standing in for "similar titles". */
-  sameArtistAlbums: MusicSummaryDto[];
+  sameArtistAlbums: MusicSummaryResponseDto[];
   externalIds: ProviderExternalId<MusicSource>[];
   tags: string[];
   disambiguation: string | null;
-  externalLinks: MusicExternalLinkDto[];
-  listenLinks: ListenLinkDto[];
+  externalLinks: MusicExternalLinkResponseDto[];
+  listenLinks: ListenLinkResponseDto[];
   label: string | null;
   catalogNumber: string | null;
-  tracks: MusicTrackDto[];
+  tracks: MusicTrackResponseDto[];
   totalDurationMs: number | null;
   extraCoverImages: { url: string; type: string }[];
   /**
@@ -36,6 +34,6 @@ export interface ProviderMusicDetails {
 
 export interface MusicCatalogProvider {
   readonly source: MusicSource;
-  search(query: string): Promise<MusicSummaryDto[]>;
+  search(query: string): Promise<MusicSummaryResponseDto[]>;
   getDetails(sourceId: string): Promise<ProviderMusicDetails>;
 }

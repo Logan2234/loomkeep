@@ -1,8 +1,6 @@
 import {
   LISTEN_SERVICES,
-  type ListenLinkDto,
   type ListenService,
-  MusicSummaryDto,
 } from "@loomkeep/shared/contracts";
 import { MusicSource } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
@@ -11,6 +9,8 @@ import {
   type ProviderHttpClient,
   ProviderHttpService,
 } from "../../quota/provider-http.service";
+import type { ListenLinkResponseDto } from "../dto/music-detail-response.dto";
+import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
 import type {
   MusicCatalogProvider,
   ProviderMusicDetails,
@@ -121,7 +121,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
     });
   }
 
-  async search(query: string): Promise<MusicSummaryDto[]> {
+  async search(query: string): Promise<MusicSummaryResponseDto[]> {
     const params = new URLSearchParams({ query, fmt: "json", limit: "20" });
     const data = await this.get<MusicBrainzReleaseGroupSearch>(
       `/release-group/?${params}`,
@@ -259,7 +259,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
   private async sameArtistAlbums(
     excludeId: string,
     artistId: string | undefined,
-  ): Promise<MusicSummaryDto[]> {
+  ): Promise<MusicSummaryResponseDto[]> {
     if (!artistId) return [];
 
     const params = new URLSearchParams({
@@ -280,7 +280,9 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       .slice(0, MAX_SAME_ARTIST_ALBUMS);
   }
 
-  private toSummary(releaseGroup: MusicBrainzReleaseGroup): MusicSummaryDto {
+  private toSummary(
+    releaseGroup: MusicBrainzReleaseGroup,
+  ): MusicSummaryResponseDto {
     return {
       source: MusicSource.MUSICBRAINZ,
       sourceId: releaseGroup.id,
@@ -359,7 +361,9 @@ const LISTEN_HOSTS: Record<ListenService, RegExp> = {
 };
 
 /** One link per listening service, in `LISTEN_SERVICES` order. */
-function listenLinksFrom(relations: MusicBrainzRelation[]): ListenLinkDto[] {
+function listenLinksFrom(
+  relations: MusicBrainzRelation[],
+): ListenLinkResponseDto[] {
   const found = new Map<ListenService, string>();
 
   for (const relation of relations) {

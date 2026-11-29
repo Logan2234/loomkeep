@@ -1,8 +1,8 @@
-import type { MusicSummaryDto } from "@loomkeep/shared/contracts";
 import { MusicSource } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
-export class MusicSummaryResponseDto implements MusicSummaryDto {
+/** An album as returned by a live catalogue search (not persisted). */
+export class MusicSummaryResponseDto {
   // MusicSource has a single member today — see games' equivalent DTO for
   // why this needs an explicit hint rather than relying on the swagger plugin.
   @ApiProperty({ enum: MusicSource })
@@ -10,7 +10,11 @@ export class MusicSummaryResponseDto implements MusicSummaryDto {
 
   sourceId!: string;
   title!: string;
+
+  /** Credited artist names, when known. */
   artists!: string[];
+
+  /** First release year, when known. */
   year!: number | null;
   coverUrl!: string | null;
 }

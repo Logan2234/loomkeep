@@ -2,7 +2,6 @@ import {
   ENTRY_NOTES_MAX_LENGTH,
   LOAN_PERSON_MAX_LENGTH,
   OWNERSHIP_SOURCE_MAX_LENGTH,
-  UpdateMusicEntryDto as UpdateMusicEntryContract,
 } from "@loomkeep/shared/contracts";
 import { MusicOwnershipStatus, MusicStatus } from "@loomkeep/shared/enums";
 import {
@@ -18,7 +17,8 @@ import {
 } from "class-validator";
 import { IsRatingStep } from "../../common/rating-step.validator";
 
-export class UpdateMusicEntryDto implements UpdateMusicEntryContract {
+/** Body for patching an existing music library entry. */
+export class UpdateMusicEntryDto {
   @IsOptional()
   @IsIn(Object.values(MusicStatus))
   status?: MusicStatus;
@@ -56,6 +56,7 @@ export class UpdateMusicEntryDto implements UpdateMusicEntryContract {
   @MaxLength(OWNERSHIP_SOURCE_MAX_LENGTH)
   ownershipSource?: string | null;
 
+  /** See the entry's `lentOut`; only kept while the copy is PHYSICAL. */
   @IsOptional()
   @IsBoolean()
   lentOut?: boolean;
@@ -70,6 +71,7 @@ export class UpdateMusicEntryDto implements UpdateMusicEntryContract {
   @MaxLength(LOAN_PERSON_MAX_LENGTH)
   loanPerson?: string | null;
 
+  /** YYYY-MM-DD, not in the future. */
   @IsOptional()
   @IsDateString({ strict: true })
   loanSince?: string | null;

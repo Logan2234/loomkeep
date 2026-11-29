@@ -1,15 +1,15 @@
 import { ApiError } from "#lib/api/core.js";
 import { resolveApiError } from "#lib/api/errors.js";
+import type {
+  ReviewDto,
+  UpsertReviewBody,
+} from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type ReviewDto,
-  type UpsertReviewDto,
-  type UserDto,
-} from "@loomkeep/shared/contracts";
+import { type UserDto } from "@loomkeep/shared/contracts";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -18,7 +18,7 @@ import ReviewFormModal from "./ReviewFormModal.svelte";
 
 const REVIEW_PATH = "/reviews/me/MEDIA/m1";
 
-let saved: UpsertReviewDto | null;
+let saved: UpsertReviewBody | null;
 let deleted: boolean;
 
 beforeEach(() => {
@@ -28,7 +28,7 @@ beforeEach(() => {
   auth.user = { id: "u1" } as UserDto;
   server.use(
     http.put(apiUrl(REVIEW_PATH), async ({ request }) => {
-      saved = (await request.json()) as UpsertReviewDto;
+      saved = (await request.json()) as UpsertReviewBody;
       return HttpResponse.json({ id: "r1", ...saved } as Partial<ReviewDto>);
     }),
     http.delete(apiUrl(REVIEW_PATH), () => {

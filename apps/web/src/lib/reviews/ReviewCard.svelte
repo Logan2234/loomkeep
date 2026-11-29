@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ReviewDto } from "#lib/api/generated/contracts.js";
   import { formatRating } from "#lib/ui/format.js";
   import { page } from "$app/state";
   import { auth } from "#lib/auth/auth.svelte.js";
@@ -11,7 +12,6 @@
     SpoilerSensitivity,
     type ReviewVoteValue,
   } from "@loomkeep/shared/enums";
-  import { type ReviewDto } from "@loomkeep/shared/contracts";
   import { levelProgress } from "@loomkeep/shared/rules";
   import { tick, untrack } from "svelte";
   import Avatar from "../ui/Avatar.svelte";

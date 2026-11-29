@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ReviewDto } from "#lib/api/generated/contracts.js";
   import {
     deleteReview,
     getReviewRevisions,
@@ -24,10 +25,7 @@
     type WorkTargetType,
     type ReviewVisibility,
   } from "@loomkeep/shared/enums";
-  import {
-    REVIEW_TEXT_MAX_LENGTH,
-    type ReviewDto,
-  } from "@loomkeep/shared/contracts";
+  import { REVIEW_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
   import { onDestroy, untrack } from "svelte";
   import Modal from "../ui/Modal.svelte";
   import Poster from "../work/Poster.svelte";

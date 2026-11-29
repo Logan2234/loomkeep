@@ -1,7 +1,7 @@
 import { getMyReview } from "#lib/api/client.js";
+import type { ReviewDto } from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import { createApiQuery } from "#lib/api/query.svelte.js";
-import type { ReviewDto } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { useQueryClient } from "@tanstack/svelte-query";
 

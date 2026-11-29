@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MyReviewDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getMyReviews } from "#lib/api/reviews.js";
@@ -9,7 +10,6 @@
   } from "#lib/chat/attachments.js";
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MyReviewDto } from "@loomkeep/shared/contracts";
   import ChatPicker from "./ChatPicker.svelte";
 
   let {

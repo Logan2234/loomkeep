@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MyReviewDto } from "#lib/api/generated/contracts.js";
   import { drawPick, editMessage, sendMessage } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -66,7 +67,6 @@
     type MessageDto,
     type MessageWorkDto,
     type MyListDto,
-    type MyReviewDto,
     type PickDomain,
     type PickReelWorkDto,
     type ReviewTargetSummaryDto,

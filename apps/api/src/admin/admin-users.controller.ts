@@ -13,7 +13,6 @@ import {
   type AdminUserSort,
   type AdminUserXpDto,
   type MyListDto,
-  type MyReviewDto,
   type PagedResult,
   type ReportDto,
   type SessionDto,
@@ -384,7 +383,9 @@ export class AdminUsersController {
   /** Reviews the account has written, with resolved targets. */
   @Get("users/:userId/reviews")
   @ApiOkResponse({ type: MyReviewResponseDto, isArray: true })
-  getUserReviews(@Param("userId") userId: string): Promise<MyReviewDto[]> {
+  getUserReviews(
+    @Param("userId") userId: string,
+  ): Promise<MyReviewResponseDto[]> {
     return this.reviews.listMine(userId);
   }
 

@@ -1,7 +1,7 @@
-import type { ReviewVoteResultDto } from "@loomkeep/shared/contracts";
 import type { ReviewVoteValue } from "@loomkeep/shared/enums";
 
-export class ReviewVoteResultResponseDto implements ReviewVoteResultDto {
+/** Result of casting (or replacing) a vote on someone else's review. */
+export class ReviewVoteResultResponseDto {
   score!: number;
   myVote!: ReviewVoteValue;
 }
