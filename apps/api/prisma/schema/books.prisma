@@ -58,6 +58,7 @@ model BookItem {
 
   externalIds BookExternalId[]
   entries     BookEntry[]
+  workTarget  WorkTarget?
 
   // refreshStale filters and sorts on it, as MediaItem's does.
   @@index([lastSyncedAt])

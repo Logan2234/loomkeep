@@ -69,10 +69,13 @@ model ListItem {
   // gift is for. Up to LIST_LIMITS.itemNote characters.
   note       String?
 
-  list    List  @relation(fields: [listId], references: [id], onDelete: Cascade)
-  addedBy User? @relation(fields: [addedById], references: [id], onDelete: SetNull)
+  list    List       @relation(fields: [listId], references: [id], onDelete: Cascade)
+  addedBy User?      @relation(fields: [addedById], references: [id], onDelete: SetNull)
+  // Keeps its work from being deleted (docs/adr/0014-work-target-hub.md).
+  target  WorkTarget @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: Restrict)
 
   @@unique([listId, targetType, targetId])
+  @@index([targetType, targetId])
   @@index([listId, position])
   @@index([addedById])
 }

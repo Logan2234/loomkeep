@@ -78,6 +78,11 @@ wording change or a rename.
   share sit in `schema.prisma`. Only that module writes it
   (`src/table-ownership.spec.ts`): another one calls the owner or publishes
   an event, never a new entry in the spec's list of known crossings.
+- A table that targets a work, season or episode (`targetType`/`targetId`)
+  references `WorkTarget` with a composite foreign key, and gets the
+  `work_target_ensure` trigger that adds its row
+  ([ADR 0014](docs/adr/0014-work-target-hub.md)); a new domain adds its
+  column to `WorkTarget`.
 - TMDB movie/TV ids are separate namespaces: every call carries a
   `MediaType`. TVDB ids are captured from TMDB because the TV Time import
   reconciles through them.

@@ -34,6 +34,7 @@ model MusicItem {
 
   externalIds MusicExternalId[]
   entries     MusicEntry[]
+  workTarget  WorkTarget?
 
   @@index([lastSyncedAt])
 }

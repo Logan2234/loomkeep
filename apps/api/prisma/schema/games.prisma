@@ -93,6 +93,7 @@ model GameItem {
 
   externalIds GameExternalId[]
   entries     GameEntry[]
+  workTarget  WorkTarget?
 
   // refreshStale filters and sorts on it, as MediaItem's does.
   @@index([lastSyncedAt])

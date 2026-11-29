@@ -54,6 +54,7 @@ model MediaItem {
   seasons      Season[]
   entries      MediaEntry[]
   translations MediaItemTranslation[]
+  workTarget   WorkTarget?
 
   @@index([lastSyncedAt])
   @@index([sagaKey])
@@ -172,6 +173,7 @@ model Season {
 
   mediaItem    MediaItem           @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
   episodes     Episode[]
+  workTarget   WorkTarget?
   translations SeasonTranslation[]
 
   @@unique([mediaItemId, number])
@@ -219,6 +221,7 @@ model Episode {
   season       Season               @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   watches      EpisodeWatch[]
   translations EpisodeTranslation[]
+  workTarget   WorkTarget?
 
   @@unique([seasonId, number])
   // The hourly notification scan picks episodes by air date across every
