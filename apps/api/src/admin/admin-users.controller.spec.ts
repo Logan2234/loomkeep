@@ -37,8 +37,7 @@ function userRow(overrides: Record<string, unknown>) {
     inactivityWarningSentAt: null,
     enabledDomains: ["MEDIA"],
     onboarding: { onboardedAt: new Date("2026-01-01T00:00:00.000Z") },
-    mfaTotpEnabled: false,
-    mfaEmailEnabled: false,
+    mfa: { totpEnabled: false, emailEnabled: false },
     _count: { webauthnCredentials: 0 },
     ...overrides,
   };
@@ -271,8 +270,11 @@ describe("AdminUsersController.listUsers", () => {
           AND: [
             {
               OR: [
-                { mfaTotpEnabled: true },
-                { mfaEmailEnabled: true },
+                {
+                  mfa: {
+                    is: { OR: [{ totpEnabled: true }, { emailEnabled: true }] },
+                  },
+                },
                 { webauthnCredentials: { some: {} } },
               ],
             },
@@ -312,8 +314,15 @@ describe("AdminUsersController.listUsers", () => {
     expect(prisma.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          mfaTotpEnabled: false,
-          mfaEmailEnabled: false,
+          AND: [
+            {
+              NOT: {
+                mfa: {
+                  is: { OR: [{ totpEnabled: true }, { emailEnabled: true }] },
+                },
+              },
+            },
+          ],
           webauthnCredentials: { none: {} },
           preferences: { notifyNewsletter: false },
           pushSubscriptions: { none: {} },
@@ -358,7 +367,7 @@ describe("AdminUsersController.listUsers columns, filters and sorting", () => {
       userRow({
         id: "user-1",
         enabledDomains: ["MEDIA", "BOOKS"],
-        mfaTotpEnabled: true,
+        mfa: { totpEnabled: true, emailEnabled: false },
         _count: { webauthnCredentials: 2 },
         onboarding: null,
       }),

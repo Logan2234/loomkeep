@@ -35,10 +35,10 @@ export class ReauthService {
   ) {}
 
   async status(userId: string, sessionId?: string): Promise<ReauthStatusDto> {
-    const [user, hasKeys, session] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { mfaTotpEnabled: true },
+    const [mfa, hasKeys, session] = await Promise.all([
+      this.prisma.userMfa.findUnique({
+        where: { userId },
+        select: { totpEnabled: true },
       }),
       this.webauthn.hasCredentials(userId),
       sessionId
@@ -54,7 +54,7 @@ export class ReauthService {
         method === "webauthn"
           ? hasKeys
           : method === "totp"
-            ? user.mfaTotpEnabled
+            ? (mfa?.totpEnabled ?? false)
             : true,
       ),
       confirmedUntil: confirmedUntil(session?.reauthenticatedAt ?? null),
@@ -100,8 +100,7 @@ export class ReauthService {
       where: { id: userId },
       select: {
         passwordHash: true,
-        mfaTotpEnabled: true,
-        mfaTotpSecretEnc: true,
+        mfa: { select: { totpEnabled: true, totpSecretEnc: true } },
       },
     });
 
@@ -118,10 +117,10 @@ export class ReauthService {
 
       case "totp": {
         const accepted =
-          user.mfaTotpEnabled && user.mfaTotpSecretEnc && dto.code
+          user.mfa?.totpEnabled && user.mfa.totpSecretEnc && dto.code
             ? await this.mfa.acceptTotpCode(
                 userId,
-                user.mfaTotpSecretEnc,
+                user.mfa.totpSecretEnc,
                 dto.code,
               )
             : "invalid";

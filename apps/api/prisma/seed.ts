@@ -140,6 +140,7 @@ async function main() {
       username: "logan-perso",
       birthDate: new Date("1998-03-12"),
       preferences: { create: { notifyEmail: DigestCadence.DAILY } },
+      mfa: { create: {} },
       emailVerified: true,
       bio: "Compte secondaire.",
       profileAccess: ProfileAccess.PRIVATE,
@@ -186,6 +187,7 @@ async function main() {
       enabledDomains: [Domain.MEDIA, Domain.GAMES],
       locale: "fr",
       preferences: { create: {} },
+      mfa: { create: {} },
       ...onboardedOn(new Date("2026-03-10")),
     },
   });
@@ -202,6 +204,7 @@ async function main() {
       enabledDomains: [Domain.MEDIA, Domain.MUSIC],
       locale: "fr",
       preferences: { create: {} },
+      mfa: { create: {} },
       ...onboardedOn(new Date("2026-04-02")),
     },
   });

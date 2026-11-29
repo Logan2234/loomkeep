@@ -46,7 +46,20 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function makeUser(overrides: Partial<User> = {}): User {
+/** The UserMfa row's columns, set flat for brevity. */
+type MfaOverrides = {
+  mfaTotpEnabled?: boolean;
+  mfaTotpSecretEnc?: string | null;
+  mfaEmailEnabled?: boolean;
+};
+
+function makeUser(overrides: Partial<User> & MfaOverrides = {}): User {
+  const {
+    mfaTotpEnabled = false,
+    mfaTotpSecretEnc = null,
+    mfaEmailEnabled = false,
+    ...rest
+  } = overrides;
   return {
     id: "user-1",
     email: "alice@example.com",
@@ -58,14 +71,18 @@ function makeUser(overrides: Partial<User> = {}): User {
     notifyEmail: true,
     notifyPush: true,
     role: "USER",
-    mfaTotpEnabled: false,
-    mfaTotpSecretEnc: null,
-    mfaEmailEnabled: false,
+    mfa: {
+      totpEnabled: mfaTotpEnabled,
+      totpSecretEnc: mfaTotpSecretEnc,
+      totpLastStep: null,
+      emailEnabled: mfaEmailEnabled,
+      passwordlessEnabled: false,
+    },
     locale: "fr",
     enabledDomains: ["MOVIE", "SERIES", "ANIME", "GAME", "BOOK"],
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-    ...overrides,
+    ...rest,
   } as User;
 }
 
@@ -1659,7 +1676,7 @@ describe("AuthService.login — MFA challenge", () => {
     );
   });
 
-  // Regression: the eager-send guard originally only checked mfaTotpEnabled,
+  // Regression: the eager-send guard originally only checked the TOTP flag,
   // so an account with email + a security key (no TOTP) still got an
   // unwanted email code on every login even when the user meant to use
   // their key instead.

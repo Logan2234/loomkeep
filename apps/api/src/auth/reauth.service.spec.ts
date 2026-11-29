@@ -15,9 +15,11 @@ function setup({ failures = 0, totp = false, keys = false } = {}) {
     user: {
       findUniqueOrThrow: vi.fn().mockResolvedValue({
         passwordHash: bcrypt.hashSync(PASSWORD, 4),
-        mfaTotpEnabled: totp,
-        mfaTotpSecretEnc: totp ? "enc" : null,
+        mfa: { totpEnabled: totp, totpSecretEnc: totp ? "enc" : null },
       }),
+    },
+    userMfa: {
+      findUnique: vi.fn().mockResolvedValue({ totpEnabled: totp }),
     },
     refreshToken: {
       findUnique: vi.fn().mockResolvedValue({ reauthenticatedAt: null }),

@@ -28,8 +28,10 @@ function makeGuard(
     user: {
       findUnique: vi.fn().mockResolvedValue({
         role,
-        mfaTotpEnabled: mfa.mfaTotpEnabled ?? false,
-        mfaEmailEnabled: mfa.mfaEmailEnabled ?? false,
+        mfa: {
+          totpEnabled: mfa.mfaTotpEnabled ?? false,
+          emailEnabled: mfa.mfaEmailEnabled ?? false,
+        },
         _count: { webauthnCredentials: mfa.webauthnCredentials ?? 0 },
       }),
     },

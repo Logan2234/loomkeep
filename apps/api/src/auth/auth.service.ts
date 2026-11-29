@@ -62,6 +62,11 @@ import {
   REFRESH_REUSE_GRACE_MS,
   REFRESH_TOKEN_TTL_DAYS,
 } from "./jwt.constants";
+import {
+  MFA_FACTORS_SELECT,
+  mfaFactorsOf,
+  type MfaFactors,
+} from "./mfa-factors.util";
 import { MfaService } from "./mfa.service";
 import { isRegistrationEnabled } from "./registration.config";
 import { SessionCacheService } from "./session-cache.service";
@@ -194,6 +199,7 @@ export class AuthService {
       },
       // Every account has its preferences row, at the schema defaults.
       preferences: { create: {} },
+      mfa: { create: {} },
       lastActiveAt: new Date(),
       emailVerified,
       invitationId: invitation?.id,
@@ -378,6 +384,7 @@ export class AuthService {
   ): Promise<LoginResult> {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: dto.identifier }, { username: dto.identifier }] },
+      include: { mfa: { select: MFA_FACTORS_SELECT } },
     });
 
     const passwordOk = await bcrypt.compare(
@@ -402,8 +409,10 @@ export class AuthService {
 
     const webauthnAllowed = await this.webauthn.hasCredentials(user.id);
 
-    if (user.mfaTotpEnabled || user.mfaEmailEnabled || webauthnAllowed) {
-      return this.startMfaChallenge(user, webauthnAllowed);
+    const factors = mfaFactorsOf(user.mfa);
+
+    if (factors.totp || factors.email || webauthnAllowed) {
+      return this.startMfaChallenge(user, factors, webauthnAllowed);
     }
 
     const result = await this.completeLogin(user, userAgent, ip);
@@ -422,12 +431,13 @@ export class AuthService {
    */
   private async startMfaChallenge(
     user: User,
+    factors: MfaFactors,
     webauthnAllowed: boolean,
   ): Promise<Extract<LoginResponseDto, { mfaRequired: true }>> {
     let emailCodeHash: string | undefined;
     let emailCodeExpiresAt: Date | undefined;
 
-    if (user.mfaEmailEnabled && !user.mfaTotpEnabled && !webauthnAllowed) {
+    if (factors.email && !factors.totp && !webauthnAllowed) {
       const code = randomNumericCode(OTP_CODE_LENGTH);
       emailCodeHash = sha256Hex(code);
       emailCodeExpiresAt = new Date(
@@ -442,8 +452,8 @@ export class AuthService {
     const challenge = await this.prisma.mfaLoginChallenge.create({
       data: {
         userId: user.id,
-        totpAllowed: user.mfaTotpEnabled,
-        emailAllowed: user.mfaEmailEnabled,
+        totpAllowed: factors.totp,
+        emailAllowed: factors.email,
         emailCodeHash,
         emailCodeExpiresAt,
         expiresAt: new Date(Date.now() + MFA_CHALLENGE_TTL_MINUTES * 60_000),
@@ -451,8 +461,8 @@ export class AuthService {
     });
 
     const availableMethods: MfaMethod[] = [
-      ...(user.mfaTotpEnabled ? (["totp"] as const) : []),
-      ...(user.mfaEmailEnabled ? (["email"] as const) : []),
+      ...(factors.totp ? (["totp"] as const) : []),
+      ...(factors.email ? (["email"] as const) : []),
       ...(webauthnAllowed ? (["webauthn"] as const) : []),
       "recovery",
     ];
@@ -512,7 +522,9 @@ export class AuthService {
   ): Promise<AuthResult> {
     const challenge = await this.prisma.mfaLoginChallenge.findUnique({
       where: { id: challengeId },
-      include: { user: true },
+      include: {
+        user: { include: { mfa: { select: { totpSecretEnc: true } } } },
+      },
     });
 
     if (!challenge || challenge.expiresAt < new Date()) {
@@ -539,10 +551,10 @@ export class AuthService {
     const totpVerified =
       challenge.totpAllowed &&
       /^\d{6}$/.test(rawCode) &&
-      challenge.user.mfaTotpSecretEnc !== null &&
+      !!challenge.user.mfa?.totpSecretEnc &&
       (await this.mfa.acceptTotpCode(
         challenge.userId,
-        challenge.user.mfaTotpSecretEnc,
+        challenge.user.mfa.totpSecretEnc,
         rawCode,
       )) === "accepted";
     const emailVerified =
@@ -1072,7 +1084,12 @@ export class AuthService {
   private async withDtoParts(user: User): Promise<UserForDto> {
     const parts = await this.prisma.user.findUniqueOrThrow({
       where: { id: user.id },
-      select: { consent: true, onboarding: true, preferences: true },
+      select: {
+        consent: true,
+        onboarding: true,
+        preferences: true,
+        mfa: { select: MFA_FACTORS_SELECT },
+      },
     });
     return { ...user, ...parts };
   }
@@ -1277,6 +1294,7 @@ export const USER_DTO_INCLUDE = {
   consent: true,
   onboarding: true,
   preferences: true,
+  mfa: { select: MFA_FACTORS_SELECT },
 } satisfies Prisma.UserInclude;
 
 export type UserForDto = Prisma.UserGetPayload<{
@@ -1313,8 +1331,8 @@ export function toUserDto(user: UserForDto): UserDto {
     acquisitionSource: (user.onboarding?.acquisitionSource ??
       null) as UserDto["acquisitionSource"],
     acceptedTermsVersion: user.consent?.acceptedTermsVersion ?? null,
-    mfaTotpEnabled: user.mfaTotpEnabled,
-    mfaEmailEnabled: user.mfaEmailEnabled,
+    mfaTotpEnabled: mfaFactorsOf(user.mfa).totp,
+    mfaEmailEnabled: mfaFactorsOf(user.mfa).email,
     hideProgression: prefs.hideProgression,
     chatShowPresence: prefs.chatShowPresence,
     chatShowReadReceipts: prefs.chatShowReadReceipts,

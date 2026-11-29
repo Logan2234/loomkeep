@@ -867,9 +867,9 @@ export class UsersService {
       sharedLists,
     ] = await Promise.all([
       this.prisma.refreshToken.count({ where: own }),
-      this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { mfaTotpEnabled: true, mfaEmailEnabled: true },
+      this.prisma.userMfa.findUnique({
+        where: { userId },
+        select: { totpEnabled: true, emailEnabled: true },
       }),
       this.prisma.mediaEntry.count({ where: own }),
       this.prisma.episodeWatch.count({ where: own }),
@@ -944,8 +944,8 @@ export class UsersService {
     ]);
 
     const twoFactor =
-      Number(user?.mfaTotpEnabled ?? false) +
-      Number(user?.mfaEmailEnabled ?? false) +
+      Number(user?.totpEnabled ?? false) +
+      Number(user?.emailEnabled ?? false) +
       recoveryCodes;
 
     return {

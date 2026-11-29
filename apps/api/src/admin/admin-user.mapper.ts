@@ -14,6 +14,13 @@ export const ADMIN_USER_INCLUDE = {
   invitation: {
     select: { label: true, createdBy: { select: { displayName: true } } },
   },
+  mfa: {
+    select: {
+      totpEnabled: true,
+      emailEnabled: true,
+      passwordlessEnabled: true,
+    },
+  },
   _count: { select: { webauthnCredentials: true } },
   consent: true,
   onboarding: true,
@@ -42,8 +49,8 @@ export function toAdminUserDto(
   },
 ): AdminUserDto {
   const secondFactors: AdminUserSecondFactor[] = [];
-  if (u.mfaTotpEnabled) secondFactors.push("TOTP");
-  if (u.mfaEmailEnabled) secondFactors.push("EMAIL");
+  if (u.mfa?.totpEnabled) secondFactors.push("TOTP");
+  if (u.mfa?.emailEnabled) secondFactors.push("EMAIL");
   if (u._count.webauthnCredentials > 0) secondFactors.push("WEBAUTHN");
 
   return {
