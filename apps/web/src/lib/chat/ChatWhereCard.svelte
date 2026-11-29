@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { getMessageWhere } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -7,10 +8,7 @@
   import Modal from "#lib/ui/Modal.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    MessageWorkDto,
-    WatchOfferKind,
-  } from "@loomkeep/shared/contracts";
+  import type { WatchOfferKind } from "@loomkeep/shared/contracts";
   import { workKindLabel } from "./conversation-presentation";
 
   let { messageId, work }: { messageId: string; work: MessageWorkDto } =

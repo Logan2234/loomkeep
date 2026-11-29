@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { addWorkToLibrary, workDomain } from "#lib/chat/work-library.js";
@@ -7,7 +8,6 @@
   import Poster from "#lib/work/Poster.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MessageWorkDto } from "@loomkeep/shared/contracts";
   import { workKindLabel } from "./conversation-presentation";
 
   let { work }: { work: MessageWorkDto } = $props();

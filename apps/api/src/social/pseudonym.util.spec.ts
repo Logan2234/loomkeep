@@ -1,8 +1,10 @@
-import { type UserSummaryDto } from "@loomkeep/shared/contracts";
 import { ProfileAccess } from "@loomkeep/shared/enums";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { anonymizeAuthor, derivePseudonym } from "./pseudonym.util";
 
-function author(over: Partial<UserSummaryDto> = {}): UserSummaryDto {
+function author(
+  over: Partial<UserSummaryResponseDto> = {},
+): UserSummaryResponseDto {
   return {
     id: "ghost-1",
     username: "ghosty",

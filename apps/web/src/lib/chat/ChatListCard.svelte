@@ -1,13 +1,11 @@
 <script lang="ts">
+  import type { MessageListDto } from "#lib/api/generated/contracts.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { LIST_VISIBILITY_LABEL } from "#lib/constants/list-labels.js";
   import Poster from "#lib/work/Poster.svelte";
   import { formatDate } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import {
-    MESSAGE_LIST_WORKS,
-    type MessageListDto,
-  } from "@loomkeep/shared/contracts";
+  import { MESSAGE_LIST_WORKS } from "@loomkeep/shared/contracts";
 
   let { list }: { list: MessageListDto } = $props();
 

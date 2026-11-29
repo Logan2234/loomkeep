@@ -3,7 +3,6 @@ import {
   type ListItemTargetType,
   type ListMembershipDto,
   REVIEW_TARGET_DOMAIN,
-  type UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import {
   Body,
@@ -196,7 +195,7 @@ export class ListController {
   memberCandidates(
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
-  ): Promise<UserSummaryDto[]> {
+  ): Promise<UserSummaryResponseDto[]> {
     return this.lists.memberCandidates(user.sub, id);
   }
 

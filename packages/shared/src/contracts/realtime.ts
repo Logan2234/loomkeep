@@ -1,5 +1,4 @@
 import type { WorkTargetType } from "../enums";
-import type { MessageDto } from "./chat";
 
 // WebSocket event names, shared between the API's EventsGateway (emitter)
 // and the web client's realtime socket (listener). Payloads are kept minimal
@@ -56,11 +55,12 @@ export interface CommentPresenceEvent {
  * (`mine` and `myReaction` differ per member, so each gets its own copy).
  * Carried whole, like import progress: a conversation is read while it
  * changes, and a refetch per message would make every keystroke on the
- * other side cost a request.
+ * other side cost a request. `Message` is the message contract: the API's
+ * MessageResponseDto, the web's generated MessageDto.
  */
-export interface ChatMessageEvent {
+export interface ChatMessageEvent<Message> {
   conversationId: string;
-  message: MessageDto;
+  message: Message;
 }
 
 /** A member read the conversation up to `lastReadAt`. */

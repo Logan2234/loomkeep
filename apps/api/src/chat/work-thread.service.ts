@@ -1,8 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type MessageWorkKind,
-  type WorkThreadDto,
-} from "@loomkeep/shared/contracts";
+import { type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { type Domain, type WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -13,6 +10,7 @@ import {
 } from "../common/external-id.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
+import type { WorkThreadResponseDto } from "./dto/chat-response.dto";
 
 /** Discussions the "Œuvres" tab lists, at most. */
 const WORK_THREADS_MAX = 50;
@@ -37,7 +35,7 @@ const TARGETS_OF: Partial<Record<Domain, WorkTargetType[]>> = {
 };
 
 type Described = Pick<
-  WorkThreadDto,
+  WorkThreadResponseDto,
   "title" | "kind" | "seasonNumber" | "episodeNumber" | "imageUrl" | "href"
 > & { libraryKey: string | null };
 
@@ -57,7 +55,7 @@ export class WorkThreadService {
     private readonly domains: DomainGateService,
   ) {}
 
-  async list(userId: string): Promise<WorkThreadDto[]> {
+  async list(userId: string): Promise<WorkThreadResponseDto[]> {
     const rows = await this.threads(userId);
     return this.toDtos(userId, rows);
   }
@@ -67,7 +65,7 @@ export class WorkThreadService {
     userId: string,
     targetType: WorkTargetType,
     targetId: string,
-  ): Promise<WorkThreadDto | null> {
+  ): Promise<WorkThreadResponseDto | null> {
     const followed = (
       await this.threads(userId, { targetType, targetId })
     ).find((row) => row.targetType === targetType && row.targetId === targetId);
@@ -252,7 +250,7 @@ export class WorkThreadService {
   private async toDtos(
     userId: string,
     rows: ThreadRow[],
-  ): Promise<WorkThreadDto[]> {
+  ): Promise<WorkThreadResponseDto[]> {
     if (rows.length === 0) return [];
     const [described, lastComments] = await Promise.all([
       this.describe(rows),

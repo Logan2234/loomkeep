@@ -9,6 +9,7 @@ export const VALIDATION_CONSTRAINT_NAMES = [
   "isString",
   "isNotEmpty",
   "isEmail",
+  "isUrl",
   "isBoolean",
   "isNumber",
   "isInt",

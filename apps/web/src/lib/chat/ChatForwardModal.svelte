@@ -1,6 +1,10 @@
 <script lang="ts">
   // "Transférer": a copy of the message to each friend picked, in their own
   // conversation, marked forwarded.
+  import type {
+    ConversationDto,
+    MessageDto,
+  } from "#lib/api/generated/contracts.js";
   import { forwardMessage } from "#lib/api/chat.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
@@ -10,7 +14,6 @@
   import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import type { ConversationDto, MessageDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import ChatFriendPicker from "./ChatFriendPicker.svelte";
 

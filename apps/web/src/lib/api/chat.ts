@@ -2,22 +2,22 @@ import type {
   ChatUnreadDto,
   ConversationDto,
   ConversationWorkDto,
-  EditMessageRequestDto,
-  ForwardMessageRequestDto,
-  MarkWorkUnreadRequestDto,
+  EditMessageBody,
+  ForwardMessageBody,
+  MarkWorkUnreadBody,
   MessageDto,
   MessageSagaDto,
   MessageWhereDto,
-  PagedResult,
-  PickRequestDto,
+  PickBody,
   PickResultDto,
-  PinConversationRequestDto,
-  RecommendWorkRequestDto,
+  PinConversationBody,
+  RecommendWorkBody,
   RecommendWorkResultDto,
-  SendMessageRequestDto,
+  SendMessageBody,
   UserSummaryDto,
   WorkThreadDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import type {
   Emote,
   ReportCategory,
@@ -48,17 +48,14 @@ export const getMessages = (conversationId: string, page = 1) =>
     `/chat/conversations/${id(conversationId)}/messages?page=${page}`,
   );
 
-export const sendMessage = (
-  conversationId: string,
-  body: SendMessageRequestDto,
-) =>
+export const sendMessage = (conversationId: string, body: SendMessageBody) =>
   request<MessageDto>(`/chat/conversations/${id(conversationId)}/messages`, {
     method: "POST",
     body,
   });
 
 /** `/pick`: a work drawn from the pile, before it's sent. */
-export const drawPick = (conversationId: string, body: PickRequestDto) =>
+export const drawPick = (conversationId: string, body: PickBody) =>
   request<PickResultDto>(`/chat/conversations/${id(conversationId)}/pick`, {
     method: "POST",
     body,
@@ -79,14 +76,14 @@ export const getMessageSaga = (messageId: string) =>
 export const getMessageWhere = (messageId: string) =>
   request<MessageWhereDto>(`/chat/messages/${id(messageId)}/where`);
 
-export const editMessage = (messageId: string, body: EditMessageRequestDto) =>
+export const editMessage = (messageId: string, body: EditMessageBody) =>
   request<MessageDto>(`/chat/messages/${id(messageId)}`, {
     method: "PUT",
     body,
   });
 
 /** Sends the work to each friend, in their own conversation. */
-export const recommendWork = (body: RecommendWorkRequestDto) =>
+export const recommendWork = (body: RecommendWorkBody) =>
   request<RecommendWorkResultDto>("/chat/recommendations", {
     method: "POST",
     body,
@@ -115,10 +112,7 @@ export const getPinnedMessages = (conversationId: string) =>
 export const markUnreadFrom = (messageId: string) =>
   request<void>(`/chat/messages/${id(messageId)}/unread`, { method: "POST" });
 
-export const forwardMessage = (
-  messageId: string,
-  body: ForwardMessageRequestDto,
-) =>
+export const forwardMessage = (messageId: string, body: ForwardMessageBody) =>
   request<RecommendWorkResultDto>(`/chat/messages/${id(messageId)}/forward`, {
     method: "POST",
     body,
@@ -152,7 +146,7 @@ export const muteConversation = (conversationId: string, muted: boolean) =>
 export const pinConversation = (conversationId: string, pinned: boolean) =>
   request<void>(`/chat/conversations/${id(conversationId)}/pin`, {
     method: "PUT",
-    body: { pinned } satisfies PinConversationRequestDto,
+    body: { pinned } satisfies PinConversationBody,
   });
 
 /** Off the viewer's list, history kept: the next message brings it back. */
@@ -200,7 +194,7 @@ export const pinWorkThread = (
 ) =>
   request<void>(`/chat/works/${targetType}/${id(targetId)}/pin`, {
     method: "PUT",
-    body: { pinned } satisfies PinConversationRequestDto,
+    body: { pinned } satisfies PinConversationBody,
   });
 
 /** Off the "Œuvres" tab until the viewer writes in it or is mentioned. */
@@ -220,7 +214,7 @@ export const markWorkThreadUnread = (
 ) =>
   request<void>(`/chat/works/${targetType}/${id(targetId)}/unread`, {
     method: "POST",
-    body: { commentId } satisfies MarkWorkUnreadRequestDto,
+    body: { commentId } satisfies MarkWorkUnreadBody,
   });
 
 export const markWorkThreadRead = (

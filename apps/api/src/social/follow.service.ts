@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type PagedResult,
-  RealtimeEvent,
-  type UserSummaryDto,
-} from "@loomkeep/shared/contracts";
+import { type PagedResult, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { NotificationType, ProfileAccess } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
@@ -11,6 +7,7 @@ import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { ACHIEVEMENT_KEYS_ON_FOLLOW_ACCEPTED } from "../gamification/achievements/triggers";
 import {
   NotificationAction,
@@ -461,7 +458,7 @@ export class FollowService {
   async listBlocked(
     userId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<UserSummaryDto>> {
+  ): Promise<PagedResult<UserSummaryResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.block.findMany({
       where: { blockerId: userId },
@@ -518,7 +515,7 @@ export class FollowService {
   /** Tags listed accounts with where the viewer stands with each of them. */
   async withViewerRelation(
     viewerId: string,
-    users: UserSummaryDto[],
+    users: UserSummaryResponseDto[],
   ): Promise<ConnectionResponseDto[]> {
     const [outgoing, friendIds] = await Promise.all([
       this.prisma.follow.findMany({
@@ -541,7 +538,7 @@ export class FollowService {
     }));
   }
 
-  async listFollowers(userId: string): Promise<UserSummaryDto[]> {
+  async listFollowers(userId: string): Promise<UserSummaryResponseDto[]> {
     const rows = await this.prisma.follow.findMany({
       where: { followeeId: userId, status: "ACCEPTED" },
       orderBy: { createdAt: "desc" },
@@ -550,7 +547,7 @@ export class FollowService {
     return rows.map((r) => toUserSummaryDto(r.follower));
   }
 
-  async listFollowing(userId: string): Promise<UserSummaryDto[]> {
+  async listFollowing(userId: string): Promise<UserSummaryResponseDto[]> {
     const rows = await this.prisma.follow.findMany({
       where: { followerId: userId, status: "ACCEPTED" },
       orderBy: { createdAt: "desc" },

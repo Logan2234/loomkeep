@@ -3,7 +3,6 @@ import {
   CHAT_SEARCH_MIN_LENGTH,
   COMMENT_REACTION_NOTIFY_THRESHOLD,
   RealtimeEvent,
-  type CommentReactionSummaryDto,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
 import {
@@ -47,6 +46,7 @@ import { toUserSummaryDto } from "../users/avatar.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { CommentMentionResponseDto } from "./dto/comment-mention-response.dto";
 import type { CommentMentionBody } from "./dto/comment-mention.dto";
+import type { CommentReactionSummaryResponseDto } from "./dto/comment-reaction-summary-response.dto";
 import type { CommentResponseDto } from "./dto/comment-response.dto";
 import type { CreateCommentBody } from "./dto/create-comment.dto";
 import type { UpdateCommentBody } from "./dto/update-comment.dto";
@@ -884,7 +884,9 @@ export class CommentService {
   private async loadReactions(
     viewerId: string,
     commentIds: string[],
-  ): Promise<[Map<string, CommentReactionSummaryDto[]>, Map<string, Emote>]> {
+  ): Promise<
+    [Map<string, CommentReactionSummaryResponseDto[]>, Map<string, Emote>]
+  > {
     if (commentIds.length === 0) return [new Map(), new Map()];
 
     const rows = await this.prisma.commentReaction.findMany({
@@ -902,7 +904,7 @@ export class CommentService {
       counts.set(r.commentId, byEmote);
     }
 
-    const summaries = new Map<string, CommentReactionSummaryDto[]>();
+    const summaries = new Map<string, CommentReactionSummaryResponseDto[]>();
 
     for (const [commentId, byEmote] of counts) {
       summaries.set(
@@ -916,7 +918,7 @@ export class CommentService {
 
   private async toDto(
     row: CommentRow,
-    reactionMap: Map<string, CommentReactionSummaryDto[]>,
+    reactionMap: Map<string, CommentReactionSummaryResponseDto[]>,
     myReactionMap: Map<string, Emote>,
     viewerId: string,
     xpMap: Map<string, number>,

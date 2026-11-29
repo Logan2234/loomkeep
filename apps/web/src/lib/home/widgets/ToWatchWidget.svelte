@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
+  import type {
+    HomeWidgetBody,
+    LibraryEntryDto,
+  } from "#lib/api/generated/contracts.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
@@ -16,14 +19,13 @@
   import { tapFeedback } from "#lib/native/haptics.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { HomeWidgetDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { tick } from "svelte";
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
   import { entryPct, epCode, mediaHref } from "./media";
 
-  let { widget, size }: { widget: HomeWidgetDto; size: BoxSize } = $props();
+  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
   const def = HOME_WIDGETS.toWatch;
   const queryClient = useQueryClient();

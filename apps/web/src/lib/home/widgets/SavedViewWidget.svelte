@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { SavedViewDto } from "#lib/api/generated/contracts.js";
+  import type {
+    HomeWidgetBody,
+    SavedViewDto,
+  } from "#lib/api/generated/contracts.js";
   import {
     getSavedViews,
     listBooks,
@@ -15,7 +18,6 @@
   import { savedViewHref } from "#lib/library/saved-views.js";
   import { type MusicStatus } from "@loomkeep/shared/enums";
   import {
-    type HomeWidgetDto,
     type MediaSortKey,
     type BookSortKey,
     type GameSortKey,
@@ -27,7 +29,7 @@
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
 
-  let { widget, size }: { widget: HomeWidgetDto; size: BoxSize } = $props();
+  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
   const def = HOME_WIDGETS.savedView;
   const viewId = $derived(widget.config?.viewId);

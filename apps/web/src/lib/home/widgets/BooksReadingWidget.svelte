@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { BookEntryDto } from "#lib/api/generated/contracts.js";
+  import type {
+    BookEntryDto,
+    HomeWidgetBody,
+  } from "#lib/api/generated/contracts.js";
   import { listBooks } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -9,7 +12,6 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
-    type HomeWidgetDto,
     type HomeWidgetSort,
     type BookSortKey,
   } from "@loomkeep/shared/contracts";
@@ -17,7 +19,7 @@
   import WidgetShell from "../WidgetShell.svelte";
   import { ENTRY_SORTS } from "./sorts";
 
-  let { widget, size }: { widget: HomeWidgetDto; size: BoxSize } = $props();
+  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
   const def = HOME_WIDGETS.booksReading;
   const SORTS: Partial<Record<HomeWidgetSort, BookSortKey>> = {

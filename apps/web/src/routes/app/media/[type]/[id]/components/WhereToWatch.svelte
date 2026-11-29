@@ -1,11 +1,13 @@
 <script lang="ts">
-  import type { WatchProvidersDto } from "#lib/api/generated/contracts.js";
+  import type {
+    WatchProviderDto,
+    WatchProvidersDto,
+  } from "#lib/api/generated/contracts.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { createWatchProviderToggle } from "#lib/media/watch-provider-toggle.svelte.js";
-  import type { WatchProviderDto } from "@loomkeep/shared/contracts";
 
   let { offers }: { offers: WatchProvidersDto } = $props();
 

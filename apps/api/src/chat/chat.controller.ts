@@ -1,17 +1,5 @@
 import { ErrorCode, Locale } from "@loomkeep/shared/catalog";
-import {
-  type ChatUnreadDto,
-  type ConversationDto,
-  type ConversationWorkDto,
-  type MessageDto,
-  type MessageSagaDto,
-  type MessageWhereDto,
-  type PagedResult,
-  type PickResultDto,
-  type RecommendWorkResultDto,
-  type UserSummaryDto,
-  type WorkThreadDto,
-} from "@loomkeep/shared/contracts";
+import { type PagedResult } from "@loomkeep/shared/contracts";
 import {
   Body,
   Controller,
@@ -93,7 +81,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<ConversationDto>> {
+  ): Promise<PagedResult<ConversationResponseDto>> {
     return this.chat.list(
       user.sub,
       parsePageQuery(page, limit, CONVERSATION_PAGE_SIZE),
@@ -106,7 +94,7 @@ export class ChatController {
   open(
     @CurrentUser() user: JwtPayload,
     @Body() body: OpenConversationBody,
-  ): Promise<ConversationDto> {
+  ): Promise<ConversationResponseDto> {
     return this.chat.open(user.sub, body.username);
   }
 
@@ -115,7 +103,7 @@ export class ChatController {
   get(
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
-  ): Promise<ConversationDto> {
+  ): Promise<ConversationResponseDto> {
     return this.chat.get(user.sub, id);
   }
 
@@ -127,7 +115,7 @@ export class ChatController {
     @Param("id") id: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<MessageDto>> {
+  ): Promise<PagedResult<MessageResponseDto>> {
     return this.chat.messages(
       user.sub,
       id,
@@ -142,7 +130,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: SendMessageBody,
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     const picked = body.pick
       ? await this.commands.pickedWork(
           user.sub,
@@ -202,7 +190,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: PickBody,
-  ): Promise<PickResultDto> {
+  ): Promise<PickResultResponseDto> {
     return this.commands.draw(user.sub, id, body.domain, body.shared);
   }
 
@@ -213,7 +201,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: VotePollBody,
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     return this.chat.vote(user.sub, id, body.option);
   }
 
@@ -224,7 +212,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Query("lang") lang?: string,
-  ): Promise<MessageSagaDto> {
+  ): Promise<MessageSagaResponseDto> {
     return this.commands.saga(
       user.sub,
       id,
@@ -239,7 +227,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Headers("accept-language") acceptLanguage?: string,
-  ): Promise<MessageWhereDto> {
+  ): Promise<MessageWhereResponseDto> {
     return this.commands.where(user.sub, id, acceptLanguage);
   }
 
@@ -250,7 +238,7 @@ export class ChatController {
   async recommend(
     @CurrentUser() user: JwtPayload,
     @Body() body: RecommendWorkBody,
-  ): Promise<RecommendWorkResultDto> {
+  ): Promise<RecommendWorkResultResponseDto> {
     const work = await this.works.required(body.work);
     const text = body.text?.trim() ? body.text : null;
     return {
@@ -299,13 +287,15 @@ export class ChatController {
   friends(
     @CurrentUser() user: JwtPayload,
     @Query("q") query?: string,
-  ): Promise<UserSummaryDto[]> {
+  ): Promise<UserSummaryResponseDto[]> {
     return this.chat.friends(user.sub, query);
   }
 
   @Get("unread")
   @ApiOkResponse({ type: ChatUnreadResponseDto })
-  async unread(@CurrentUser() user: JwtPayload): Promise<ChatUnreadDto> {
+  async unread(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ChatUnreadResponseDto> {
     const [count, works] = await Promise.all([
       this.chat.unreadTotal(user.sub),
       this.threads.unreadTotal(user.sub),
@@ -316,7 +306,9 @@ export class ChatController {
   /** The works' discussions of the "Œuvres" tab. */
   @Get("works")
   @ApiOkResponse({ type: WorkThreadResponseDto, isArray: true })
-  workThreads(@CurrentUser() user: JwtPayload): Promise<WorkThreadDto[]> {
+  workThreads(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<WorkThreadResponseDto[]> {
     return this.threads.list(user.sub);
   }
 
@@ -327,7 +319,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<WorkThreadDto> {
+  ): Promise<WorkThreadResponseDto> {
     const thread = await this.threads.get(user.sub, parseTarget(type), id);
 
     if (!thread) {
@@ -397,7 +389,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: EditMessageBody,
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     const message = await this.chat.edit(user.sub, id, body.text, body.spoiler);
     this.works.refreshLinkedWorks(message.id, body.text, body.skipLinks);
     return message;
@@ -421,7 +413,7 @@ export class ChatController {
   sharedWorks(
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
-  ): Promise<ConversationWorkDto[]> {
+  ): Promise<ConversationWorkResponseDto[]> {
     return this.chat.works(user.sub, id);
   }
 
@@ -431,7 +423,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Query("q") query = "",
-  ): Promise<MessageDto[]> {
+  ): Promise<MessageResponseDto[]> {
     return this.chat.search(user.sub, id, query);
   }
 
@@ -440,7 +432,7 @@ export class ChatController {
   pins(
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
-  ): Promise<MessageDto[]> {
+  ): Promise<MessageResponseDto[]> {
     return this.chat.pins(user.sub, id);
   }
 
@@ -461,7 +453,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: ForwardMessageBody,
-  ): Promise<RecommendWorkResultDto> {
+  ): Promise<RecommendWorkResultResponseDto> {
     return { sent: await this.chat.forward(user.sub, id, body.usernames) };
   }
 

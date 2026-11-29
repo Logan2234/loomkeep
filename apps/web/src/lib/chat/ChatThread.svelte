@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    ConversationDto,
+    MessageDto,
+  } from "#lib/api/generated/contracts.js";
   import {
     getPinnedMessages,
     pinMessage,
@@ -26,11 +30,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { localDayKey } from "#lib/gamification/xp-history.js";
-  import type {
-    ConversationDto,
-    MessageDto,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { tick } from "svelte";
   import { fade, fly } from "svelte/transition";

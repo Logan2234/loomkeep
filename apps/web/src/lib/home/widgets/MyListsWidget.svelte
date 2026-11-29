@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import { listComparator } from "#lib/lists/list-sort.js";
 
   import { getEditableLists } from "#lib/api/client.js";
@@ -9,11 +10,10 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
 
-  import type { HomeWidgetDto } from "@loomkeep/shared/contracts";
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
 
-  let { widget, size }: { widget: HomeWidgetDto; size: BoxSize } = $props();
+  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
   const def = HOME_WIDGETS.myLists;
 

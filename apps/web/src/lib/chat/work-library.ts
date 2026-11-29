@@ -4,9 +4,9 @@ import {
   upsertLibraryEntry,
   upsertMusicEntry,
 } from "#lib/api/client.js";
+import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
 import {
   type ListItemTargetType,
-  type MessageWorkDto,
   type MessageWorkKind,
 } from "@loomkeep/shared/contracts";
 import { Domain, type MediaType } from "@loomkeep/shared/enums";

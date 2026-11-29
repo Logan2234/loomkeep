@@ -4,10 +4,7 @@ import {
   type ListItemTargetType,
   type ListViewerRole,
   MESSAGE_LIST_WORKS,
-  type MessageListDto,
   RealtimeEvent,
-  type ReviewTargetSummaryDto,
-  type UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
@@ -28,11 +25,14 @@ import { isUniqueViolation } from "../common/prisma-error.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 
+import type { MessageListResponseDto } from "../chat/dto/chat-response.dto";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { ACHIEVEMENT_KEYS_ON_LIST_CREATED } from "../gamification/achievements/triggers";
 import { XpService } from "../gamification/xp.service";
 import { notificationCopy } from "../notifications/notification-copy";
 import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { ReviewTargetSummaryResponseDto } from "../reviews/dto/review-target-summary-response.dto";
 import { ActivityService } from "../social/activity.service";
 import { FollowService } from "../social/follow.service";
 import { isSocialEnabled } from "../social/social.config";
@@ -87,7 +87,7 @@ export class ListService {
     private readonly follow: FollowService,
   ) {}
 
-  private toDto(row: ListRow, author: UserSummaryDto): ListResponseDto {
+  private toDto(row: ListRow, author: UserSummaryResponseDto): ListResponseDto {
     return {
       id: row.id,
       title: row.title,
@@ -100,7 +100,7 @@ export class ListService {
     };
   }
 
-  private async author(userId: string): Promise<UserSummaryDto> {
+  private async author(userId: string): Promise<UserSummaryResponseDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: USER_SUMMARY_SELECT,
@@ -462,7 +462,7 @@ export class ListService {
   async messageCards(
     viewerId: string,
     ids: string[],
-  ): Promise<Map<string, MessageListDto>> {
+  ): Promise<Map<string, MessageListResponseDto>> {
     if (ids.length === 0) return new Map();
     const rows = await this.prisma.list.findMany({
       where: { id: { in: ids } },
@@ -497,7 +497,7 @@ export class ListService {
         {
           id: r.id,
           title: r.title,
-          kind: r.kind as MessageListDto["kind"],
+          kind: r.kind as MessageListResponseDto["kind"],
           visibility: r.visibility as ListVisibility,
           itemCount: r._count.items,
           works: r.items.map((i) => {
@@ -864,7 +864,7 @@ export class ListService {
   async memberCandidates(
     userId: string,
     id: string,
-  ): Promise<UserSummaryDto[]> {
+  ): Promise<UserSummaryResponseDto[]> {
     await this.ownList(userId, id);
     const [friendIds, members] = await Promise.all([
       this.follow.listFriendIds(userId),
@@ -1175,7 +1175,7 @@ export class ListService {
 
   private toItemDto(
     row: ListItemRow,
-    targets: Map<string, ReviewTargetSummaryDto>,
+    targets: Map<string, ReviewTargetSummaryResponseDto>,
   ): ListItemResponseDto {
     return {
       id: row.id,
@@ -1216,7 +1216,7 @@ export class ListService {
    */
   private async resolveTargets(
     rows: { targetType: string; targetId: string }[],
-  ): Promise<Map<string, ReviewTargetSummaryDto>> {
+  ): Promise<Map<string, ReviewTargetSummaryResponseDto>> {
     const idsByType = new Map<string, string[]>();
 
     for (const r of rows) {
@@ -1225,7 +1225,7 @@ export class ListService {
       idsByType.set(r.targetType, arr);
     }
 
-    const map = new Map<string, ReviewTargetSummaryDto>();
+    const map = new Map<string, ReviewTargetSummaryResponseDto>();
 
     const add = (
       type: string,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { UserSummaryDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { getBlockedUsers, unblockUser } from "#lib/api/client.js";
@@ -11,7 +12,7 @@
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type { PagedResult, UserSummaryDto } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
   import SettingsSection from "../components/SettingsSection.svelte";
 
   const blockedQuery = createApiInfiniteQuery<

@@ -1,8 +1,8 @@
-import type { HomePhoneLayoutBody } from "#lib/api/generated/contracts.js";
 import type {
-  HomePhoneWidgetDto,
-  HomeWidgetType,
-} from "@loomkeep/shared/contracts";
+  HomePhoneLayoutBody,
+  HomePhoneWidgetBody,
+} from "#lib/api/generated/contracts.js";
+import type { HomeWidgetType } from "@loomkeep/shared/contracts";
 import type { BoxSize } from "./sizing";
 import {
   HOME_WIDGETS,
@@ -38,7 +38,7 @@ export const PHONE_DISPLAY_TYPES: readonly HomeWidgetType[] = [
   "favorites",
 ];
 
-export function defaultPhoneLayout(gate: HomeGate): HomePhoneWidgetDto[] {
+export function defaultPhoneLayout(gate: HomeGate): HomePhoneWidgetBody[] {
   return PHONE_DEFAULT.filter((type) => isWidgetShown(type, gate)).map(
     (type) => ({ id: type, type }),
   );
@@ -51,7 +51,7 @@ export function defaultPhoneLayout(gate: HomeGate): HomePhoneWidgetDto[] {
 export function resolvePhoneLayout(
   stored: HomePhoneLayoutBody | null | undefined,
   gate: HomeGate,
-): HomePhoneWidgetDto[] {
+): HomePhoneWidgetBody[] {
   const shown = (stored?.widgets ?? []).filter(
     (widget) =>
       PHONE_WIDGET_TYPES.includes(widget.type) &&
@@ -68,7 +68,7 @@ const ROWS_HEIGHT = 238;
 
 /** The room a widget gets on the phone home, which it lays itself out in. */
 export function phoneWidgetSize(
-  widget: HomePhoneWidgetDto,
+  widget: HomePhoneWidgetBody,
   width: number,
 ): BoxSize {
   if (PHONE_DISPLAY_TYPES.includes(widget.type)) {
@@ -88,7 +88,7 @@ const SHELF_DROPPED_PADDING = 36;
 
 /** The height of a widget's box in the phone column. */
 export function phoneBoxHeight(
-  widget: HomePhoneWidgetDto,
+  widget: HomePhoneWidgetBody,
   width: number,
 ): number {
   const { height } = phoneWidgetSize(widget, width);

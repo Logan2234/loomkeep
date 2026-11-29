@@ -4,7 +4,6 @@ import {
   type AdminUserLibraryKind,
   type AdminUserSort,
   type PagedResult,
-  type UserSummaryDto,
   ADMIN_USER_FILTERS,
   ADMIN_USER_LIBRARY_KINDS,
   ADMIN_USER_SORTS,
@@ -391,14 +390,18 @@ export class AdminUsersController {
   /** Accepted followers of the account. Bypasses visibility — admin-only view. */
   @Get("users/:userId/followers")
   @ApiOkResponse({ type: UserSummaryResponseDto, isArray: true })
-  getUserFollowers(@Param("userId") userId: string): Promise<UserSummaryDto[]> {
+  getUserFollowers(
+    @Param("userId") userId: string,
+  ): Promise<UserSummaryResponseDto[]> {
     return this.follows.listFollowers(userId);
   }
 
   /** Accounts this user follows (accepted). Bypasses visibility — admin-only view. */
   @Get("users/:userId/following")
   @ApiOkResponse({ type: UserSummaryResponseDto, isArray: true })
-  getUserFollowing(@Param("userId") userId: string): Promise<UserSummaryDto[]> {
+  getUserFollowing(
+    @Param("userId") userId: string,
+  ): Promise<UserSummaryResponseDto[]> {
     return this.follows.listFollowing(userId);
   }
 

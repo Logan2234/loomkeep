@@ -1,6 +1,7 @@
 <script lang="ts">
   // One line of "Œuvres partagées": the work, who shared it and when, and
   // whether the viewer tracks it.
+  import type { ConversationWorkDto } from "#lib/api/generated/contracts.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { addWorkToLibrary, workDomain } from "#lib/chat/work-library.js";
@@ -10,7 +11,6 @@
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { formatDate } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ConversationWorkDto } from "@loomkeep/shared/contracts";
   import { workKindLabel } from "./conversation-presentation";
 
   let { work, peerName }: { work: ConversationWorkDto; peerName: string } =

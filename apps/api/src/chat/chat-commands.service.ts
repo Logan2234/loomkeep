@@ -1,12 +1,8 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type MessageSagaDto,
-  type MessageWhereDto,
   type PickDomain,
-  type PickResultDto,
   type SagaDomain,
   type SagaStep,
-  type UserSummaryDto,
   type WatchOfferKind,
 } from "@loomkeep/shared/contracts";
 import {
@@ -19,6 +15,7 @@ import {
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
 import { AppException } from "../common/app.exception";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { GameSagaService } from "../games/game-saga.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MediaSagaService } from "../media/media-saga.service";
@@ -32,6 +29,11 @@ import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { resolveWorkHref } from "../work/work-href.util";
 import { ChatWorkService, type WorkCard } from "./chat-work.service";
 import { ChatService, type CommandMessage } from "./chat.service";
+import type {
+  MessageSagaResponseDto,
+  MessageWhereResponseDto,
+  PickResultResponseDto,
+} from "./dto/chat-response.dto";
 
 // What a member's status in a saga's work reads as on the card.
 const STEP: Record<SagaDomain, Partial<Record<string, SagaStep>>> = {
@@ -101,7 +103,7 @@ export class ChatCommandsService {
     conversationId: string,
     domain: PickDomain,
     shared: boolean,
-  ): Promise<PickResultDto> {
+  ): Promise<PickResultResponseDto> {
     const pools = await this.pools(viewerId, conversationId, domain);
     const pool = shared ? pools.shared : pools.mine;
     const card = await this.drawCard(domain, [...pool]);
@@ -174,7 +176,7 @@ export class ChatCommandsService {
     viewerId: string,
     messageId: string,
     lang?: string,
-  ): Promise<MessageSagaDto> {
+  ): Promise<MessageSagaResponseDto> {
     const message = await this.chat.commandMessage(viewerId, messageId);
     const domain = message.sagaDomain as SagaDomain | null;
     if (!domain || !message.sagaKey) throw notFound();
@@ -210,7 +212,7 @@ export class ChatCommandsService {
     viewerId: string,
     messageId: string,
     acceptLanguage: string | undefined,
-  ): Promise<MessageWhereDto> {
+  ): Promise<MessageWhereResponseDto> {
     const message = await this.chat.commandMessage(viewerId, messageId);
     const path = message.whereWork
       ? MEDIA_PATH.exec(message.work?.href ?? "")
@@ -458,7 +460,7 @@ export class ChatCommandsService {
   private async sharingPlatforms(
     viewerId: string,
     message: CommandMessage,
-  ): Promise<{ user: UserSummaryDto; providerIds: number[] }[]> {
+  ): Promise<{ user: UserSummaryResponseDto; providerIds: number[] }[]> {
     const users = await this.prisma.user.findMany({
       where: {
         id: { in: message.memberIds },

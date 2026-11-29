@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { HomePhoneWidgetBody } from "#lib/api/generated/contracts.js";
   import {
     resetHomePhoneLayout,
     saveHomePhoneLayout,
@@ -15,10 +16,7 @@
   } from "#lib/home/phone-layout.js";
   import { HOME_WIDGETS, isWidgetShown } from "#lib/home/widgets.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    HomePhoneWidgetDto,
-    HomeWidgetType,
-  } from "@loomkeep/shared/contracts";
+  import type { HomeWidgetType } from "@loomkeep/shared/contracts";
   import { tick } from "svelte";
   import { flip } from "svelte/animate";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -29,7 +27,7 @@
   // "save" bar, and a reorder is cheap to undo by dragging back.
   const gate = $derived(currentHomeGate());
   const reduced = prefersReducedMotion();
-  let draft = $state<HomePhoneWidgetDto[]>(
+  let draft = $state<HomePhoneWidgetBody[]>(
     $state.snapshot(resolvePhoneLayout(auth.user?.homePhoneLayout, gate)),
   );
   let announcement = $state("");
@@ -37,7 +35,8 @@
   let confirmingReset = $state(false);
 
   const saveMut = createApiMutation(() => ({
-    mutate: (widgets: HomePhoneWidgetDto[]) => saveHomePhoneLayout({ widgets }),
+    mutate: (widgets: HomePhoneWidgetBody[]) =>
+      saveHomePhoneLayout({ widgets }),
     errorToast: true,
   }));
   const resetMut = createApiMutation(() => ({
@@ -50,7 +49,7 @@
     errorToast: true,
   }));
 
-  function commit(next: HomePhoneWidgetDto[]) {
+  function commit(next: HomePhoneWidgetBody[]) {
     draft = next;
     saveMut.mutate($state.snapshot(next));
   }
@@ -71,7 +70,7 @@
     if (HOME_WIDGETS[type].configurable) configuring = id;
   }
 
-  function remove(widget: HomePhoneWidgetDto) {
+  function remove(widget: HomePhoneWidgetBody) {
     commit(draft.filter((w) => w.id !== widget.id));
     announcement = m.home_editor_removed({ name: title(widget.type) });
   }
@@ -103,7 +102,7 @@
   let dropping = $state(false);
   let list = $state<HTMLElement>();
 
-  function startDrag(event: PointerEvent, widget: HomePhoneWidgetDto) {
+  function startDrag(event: PointerEvent, widget: HomePhoneWidgetBody) {
     if (event.button !== 0 || !list) return;
     event.preventDefault();
     const handle = event.currentTarget as HTMLElement;

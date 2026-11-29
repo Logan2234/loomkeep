@@ -1,5 +1,13 @@
 <script lang="ts">
-  import type { MyListDto, MyReviewDto } from "#lib/api/generated/contracts.js";
+  import type {
+    MessageDto,
+    MessageWorkDto,
+    MyListDto,
+    MyReviewDto,
+    PickReelWorkDto,
+    ReviewTargetSummaryDto,
+    SendMessageBody,
+  } from "#lib/api/generated/contracts.js";
   import { drawPick, editMessage, sendMessage } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -64,12 +72,7 @@
   import type { IconName } from "#lib/types/icon-name.js";
   import {
     MESSAGE_TEXT_MAX_LENGTH,
-    type MessageDto,
-    type MessageWorkDto,
     type PickDomain,
-    type PickReelWorkDto,
-    type ReviewTargetSummaryDto,
-    type SendMessageRequestDto,
   } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { tick } from "svelte";
@@ -348,7 +351,7 @@
   );
 
   const sendMut = createApiMutation(() => ({
-    mutate: (body: SendMessageRequestDto) =>
+    mutate: (body: SendMessageBody) =>
       editing
         ? editMessage(editing.id, {
             text: body.text ?? "",

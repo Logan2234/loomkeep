@@ -1,10 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type MessageReviewDto,
   REVIEW_TARGET_DOMAIN,
   REVIEW_VOTE_NOTIFY_THRESHOLD,
-  type ReviewTargetSummaryDto,
-  type UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
@@ -29,6 +26,8 @@ import { AchievementService } from "../gamification/achievements/achievement.ser
 import { assertMediaReleased } from "../media/movie-release.util";
 import { resolveWorkLink } from "../work/work-href.util";
 
+import type { MessageReviewResponseDto } from "../chat/dto/chat-response.dto";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import {
   ACHIEVEMENT_KEYS_ON_REVIEW_VOTE_UP,
   ACHIEVEMENT_KEYS_ON_REVIEW_WRITTEN,
@@ -50,6 +49,7 @@ import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
 import type { ReviewResponseDto } from "./dto/review-response.dto";
 import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
+import type { ReviewTargetSummaryResponseDto } from "./dto/review-target-summary-response.dto";
 import type { UpsertReviewBody } from "./dto/upsert-review.dto";
 
 /** The Loomkeep community's ratings of an episode or season. */
@@ -124,7 +124,7 @@ export class ReviewService {
 
   private toDto(
     row: ReviewRow,
-    author: UserSummaryDto | null,
+    author: UserSummaryResponseDto | null,
     votes: { score: number; myVote: ReviewVoteValue | null },
     byFriend = false,
   ): ReviewResponseDto {
@@ -604,7 +604,9 @@ export class ReviewService {
    * review sent in a conversation was shared on purpose by its author, so its
    * own audience doesn't apply.
    */
-  async messageCards(ids: string[]): Promise<Map<string, MessageReviewDto>> {
+  async messageCards(
+    ids: string[],
+  ): Promise<Map<string, MessageReviewResponseDto>> {
     if (ids.length === 0) return new Map();
     const rows = await this.prisma.review.findMany({
       where: { id: { in: ids } },
@@ -631,7 +633,7 @@ export class ReviewService {
    */
   private async resolveTargets(
     rows: { targetType: string; targetId: string }[],
-  ): Promise<Map<string, ReviewTargetSummaryDto>> {
+  ): Promise<Map<string, ReviewTargetSummaryResponseDto>> {
     const idsByType = new Map<string, string[]>();
 
     for (const r of rows) {
@@ -640,7 +642,7 @@ export class ReviewService {
       idsByType.set(r.targetType, arr);
     }
 
-    const map = new Map<string, ReviewTargetSummaryDto>();
+    const map = new Map<string, ReviewTargetSummaryResponseDto>();
 
     const add = (
       type: string,
@@ -904,7 +906,9 @@ export class ReviewService {
     );
     const votesFor = (id: string) =>
       voteMap.get(id) ?? { score: 0, myVote: null };
-    const withBadges = (author: UserSummaryDto): UserSummaryDto =>
+    const withBadges = (
+      author: UserSummaryResponseDto,
+    ): UserSummaryResponseDto =>
       withXp(
         author,
         viewerId,
@@ -1238,7 +1242,7 @@ export class ReviewService {
     return { targetType, targetId, level: "WORK", data: {} };
   }
 
-  private async author(userId: string): Promise<UserSummaryDto> {
+  private async author(userId: string): Promise<UserSummaryResponseDto> {
     const [user, xpMap] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },

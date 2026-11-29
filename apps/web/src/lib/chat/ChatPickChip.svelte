@@ -1,14 +1,14 @@
 <script lang="ts">
+  import type {
+    MessageWorkDto,
+    PickReelWorkDto,
+  } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    MessageWorkDto,
-    PickDomain,
-    PickReelWorkDto,
-  } from "@loomkeep/shared/contracts";
+  import type { PickDomain } from "@loomkeep/shared/contracts";
   import { fly, scale } from "svelte/transition";
 
   let {

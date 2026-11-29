@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    MessageDto,
+    MessagePollDto,
+  } from "#lib/api/generated/contracts.js";
   import { votePoll } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -6,7 +10,6 @@
   import Avatar from "#lib/ui/Avatar.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MessageDto, MessagePollDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
 
   let {

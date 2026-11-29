@@ -4,6 +4,7 @@
   // narrow one, each keeping its height — except the quick links, which grow
   // to show every link: a block made wide and short for a desktop would
   // otherwise hide most of them on a phone.
+  import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import { stackOrder } from "#lib/home/grid.js";
   import {
     columnsToPixels,
@@ -13,14 +14,11 @@
     rowsToPixels,
   } from "#lib/home/widgets.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import {
-    HOME_GRID_COLUMNS,
-    type HomeWidgetDto,
-  } from "@loomkeep/shared/contracts";
+  import { HOME_GRID_COLUMNS } from "@loomkeep/shared/contracts";
   import { fly } from "svelte/transition";
   import HomeWidget from "./HomeWidget.svelte";
 
-  let { widgets }: { widgets: HomeWidgetDto[] } = $props();
+  let { widgets }: { widgets: HomeWidgetBody[] } = $props();
 
   let width = $state(0);
   const placed = $derived(width >= HOME_GRID_MIN_WIDTH);

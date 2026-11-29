@@ -1,7 +1,6 @@
 import {
   type ListItemTargetType,
   type PagedResult,
-  type UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import {
@@ -129,7 +128,7 @@ export class SocialController {
     @CurrentUser() user: JwtPayload,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<UserSummaryDto>> {
+  ): Promise<PagedResult<UserSummaryResponseDto>> {
     const parsed = parsePageQuery(page, limit, DEFAULT_PAGE_SIZE);
     return this.follow.listBlocked(user.sub, parsed);
   }

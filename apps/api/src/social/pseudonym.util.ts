@@ -1,5 +1,5 @@
-import { type UserSummaryDto } from "@loomkeep/shared/contracts";
 import { ProfileAccess } from "@loomkeep/shared/enums";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 
 /**
  * Derives a stable-but-uncorrelatable display pseudonym for a Figurant
@@ -30,11 +30,11 @@ export function derivePseudonym(
  * viewing their own content (they always see themselves as-is).
  */
 export function anonymizeAuthor(
-  author: UserSummaryDto,
+  author: UserSummaryResponseDto,
   viewerId: string,
   targetType: string,
   targetId: string,
-): UserSummaryDto {
+): UserSummaryResponseDto {
   if (author.profileAccess !== ProfileAccess.GHOST || author.id === viewerId) {
     return author;
   }

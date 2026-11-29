@@ -1,4 +1,7 @@
-import type { ConversationDto, MessageDto } from "@loomkeep/shared/contracts";
+import type {
+  ConversationDto,
+  MessageDto,
+} from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import {
   applyToConversations,

@@ -1,10 +1,11 @@
-import type { MyListDto, MyReviewDto } from "#lib/api/generated/contracts.js";
+import type {
+  MyListDto,
+  MyReviewDto,
+  ReviewTargetSummaryDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatNumber } from "#lib/ui/format.js";
-import {
-  episodeCode,
-  type ReviewTargetSummaryDto,
-} from "@loomkeep/shared/contracts";
+import { episodeCode } from "@loomkeep/shared/contracts";
 
 const fold = (text: string) =>
   text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

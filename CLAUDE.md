@@ -16,7 +16,8 @@ music), open-core under AGPL-3.0. pnpm monorepo:
   rather than bundling the web ([ADR 0009](docs/adr/0009-capacitor-remote-shell.md)).
 - `packages/shared` — what both apps use, behind four entry points by nature:
   `@loomkeep/shared/contracts` (validation limits, sort/filter keys, socket
-  events, and the request/response DTOs not migrated yet: see below),
+  events and the few shapes OpenAPI can't carry; no request/response DTO, see
+  below),
   `/enums` (mirrors of Prisma's), `/rules` (logic both sides run: levels,
   release dates, password strength…) and `/catalog` (fixed lists: `ALERTS`,
   error codes, flags, locales…); there is no root import. The web and the
@@ -169,9 +170,8 @@ wording change or a rename.
   documented by JSDoc ([ADR 0013](docs/adr/0013-nest-classes-as-contract.md)):
   the web imports it from `#lib/api/generated/contracts.js`, aliases generated
   from the OpenAPI document (`GameEntryResponseDto` → `GameEntryDto`), and
-  `typedRequest` types the body from it too. No new `…Dto` in
-  `packages/shared` (`shared-dto-ratchet.spec.ts`); migrating a domain deletes its
-  interfaces there.
+  `typedRequest` types the body from it too. No `…Dto` in
+  `packages/shared` (`shared-contracts.spec.ts`).
 - Paginated `GET` lists share one contract: `page`/`limit` params
   (`parsePageQuery`), `PagedResult<T>` response. The reading/play
   sessions of an entry (`GET /books|games/entries/:id/sessions`) are the

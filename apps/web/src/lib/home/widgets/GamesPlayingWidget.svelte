@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import { listGames } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -7,7 +8,6 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
-    type HomeWidgetDto,
     type HomeWidgetSort,
     type GameSortKey,
   } from "@loomkeep/shared/contracts";
@@ -15,7 +15,7 @@
   import WidgetShell from "../WidgetShell.svelte";
   import { ENTRY_SORTS } from "./sorts";
 
-  let { widget, size }: { widget: HomeWidgetDto; size: BoxSize } = $props();
+  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
   const def = HOME_WIDGETS.gamesPlaying;
   // A game's progress is how long it's been played.

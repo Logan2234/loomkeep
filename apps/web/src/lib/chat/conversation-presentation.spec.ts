@@ -1,8 +1,8 @@
-import { m } from "#lib/paraglide/messages.js";
 import type {
   ConversationDto,
   WorkThreadDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
+import { m } from "#lib/paraglide/messages.js";
 import { describe, expect, it } from "vitest";
 import {
   neighbourConversation,

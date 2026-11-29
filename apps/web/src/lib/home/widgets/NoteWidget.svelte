@@ -1,10 +1,10 @@
 <script lang="ts">
+  import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { HomeWidgetDto } from "@loomkeep/shared/contracts";
   import WidgetShell from "../WidgetShell.svelte";
 
-  let { widget }: { widget: HomeWidgetDto } = $props();
+  let { widget }: { widget: HomeWidgetBody } = $props();
 
   const def = HOME_WIDGETS.note;
   const text = $derived(widget.config?.text?.trim() ?? "");

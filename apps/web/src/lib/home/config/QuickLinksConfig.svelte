@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { HomeQuickLinkBody } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { currentHomeGate } from "#lib/home/gate.js";
   import {
@@ -8,15 +9,12 @@
   } from "#lib/home/quick-links.js";
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import {
-    HOME_LAYOUT_LIMITS,
-    type HomeQuickLinkDto,
-  } from "@loomkeep/shared/contracts";
+  import { HOME_LAYOUT_LIMITS } from "@loomkeep/shared/contracts";
   import { untrack } from "svelte";
   import { dndzone } from "svelte-dnd-action";
   import { fade } from "svelte/transition";
 
-  let { links = $bindable() }: { links: HomeQuickLinkDto[] } = $props();
+  let { links = $bindable() }: { links: HomeQuickLinkBody[] } = $props();
 
   const MAX = HOME_LAYOUT_LIMITS.quickLinks;
   // The scheme a web address starts with — not a phrase to translate.
@@ -26,9 +24,9 @@
   // svelte-dnd-action wants its own `id` on every row (a link's `id` is the
   // screen it points to) and reassigns the rows mid-drag; the row ids only
   // live for this dialog.
-  type Row = { id: number; link: HomeQuickLinkDto };
+  type Row = { id: number; link: HomeQuickLinkBody };
   let nextId = 0;
-  const toRow = (link: HomeQuickLinkDto): Row => ({ id: nextId++, link });
+  const toRow = (link: HomeQuickLinkBody): Row => ({ id: nextId++, link });
   let rows = $state<Row[]>(untrack(() => links.map(toRow)));
 
   function commit(next: Row[]) {

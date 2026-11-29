@@ -115,6 +115,8 @@ history from before it was started.
 
 ### Fixed
 
+- Home: a quick link with an invalid web address now says so, instead of a
+  generic error.
 - Marking a whole season or series watched now unlocks episode achievements
   right away, as a single episode does, instead of at the nightly check.
 - A book finished from a reading session now earns what marking it read

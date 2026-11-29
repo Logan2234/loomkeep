@@ -1,8 +1,8 @@
 import type {
   ConversationDto,
   MessageDto,
-  PagedResult,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import type { InfiniteData } from "@tanstack/svelte-query";
 
 /** A conversation's messages as cached: pages newest first, each newest first. */

@@ -1,13 +1,13 @@
 <script lang="ts">
+  import type {
+    MessagePickDto,
+    MessageWorkDto,
+  } from "#lib/api/generated/contracts.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    MessagePickDto,
-    MessageWorkDto,
-  } from "@loomkeep/shared/contracts";
 
   let { pick, work }: { pick: MessagePickDto; work: MessageWorkDto } = $props();
 

@@ -3,6 +3,10 @@
   // the conversation caches in step with the socket, whichever surface
   // (panel, sheet, full-screen page) is showing them, and opens Messages
   // on a `?messages=<conversation>` link — the one a push leads to.
+  import type {
+    ConversationDto,
+    MessageDto,
+  } from "#lib/api/generated/contracts.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { keys } from "#lib/api/keys.js";
@@ -21,8 +25,6 @@
     type ChatReadEvent,
     type ChatTypingEvent,
     type ChatWorkActivityEvent,
-    type ConversationDto,
-    type MessageDto,
     type PagedResult,
   } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
@@ -30,7 +32,10 @@
 
   const queryClient = useQueryClient();
 
-  function onMessage({ conversationId, message }: ChatMessageEvent) {
+  function onMessage({
+    conversationId,
+    message,
+  }: ChatMessageEvent<MessageDto>) {
     if (!message.mine) chat.stopTyping(conversationId);
 
     queryClient.setQueryData<MessagePages>(
@@ -117,7 +122,10 @@
 
   $effect(() => {
     const offs = [
-      onRealtimeEvent<ChatMessageEvent>(RealtimeEvent.CHAT_MESSAGE, onMessage),
+      onRealtimeEvent<ChatMessageEvent<MessageDto>>(
+        RealtimeEvent.CHAT_MESSAGE,
+        onMessage,
+      ),
       onRealtimeEvent<ChatReadEvent>(RealtimeEvent.CHAT_READ, onRead),
       onRealtimeEvent<ChatTypingEvent>(RealtimeEvent.CHAT_TYPING, onTyping),
       onRealtimeEvent<ChatWorkActivityEvent>(
