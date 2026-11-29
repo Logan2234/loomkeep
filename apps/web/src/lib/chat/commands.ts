@@ -1,9 +1,9 @@
+import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
 import { DOMAINS } from "#lib/constants/domains.js";
 import { m } from "#lib/paraglide/messages.js";
 import {
   POLL_OPTIONS_MIN,
   type LibrarySagasDto,
-  type MessageWorkDto,
   type PickDomain,
   type SagaDomain,
 } from "@loomkeep/shared/contracts";

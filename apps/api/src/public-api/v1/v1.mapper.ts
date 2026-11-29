@@ -1,4 +1,3 @@
-import type { ReviewTargetSummaryDto } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import type { BookEntryResponseDto } from "../../books/dto/book-entry-response.dto";
 import type { BookItemResponseDto } from "../../books/dto/book-item-response.dto";
@@ -8,6 +7,7 @@ import type { LibraryEntryResponseDto } from "../../media/dto/library-entry-resp
 import type { MediaItemResponseDto } from "../../media/dto/media-item-response.dto";
 import type { MusicEntryResponseDto } from "../../music/dto/music-entry-response.dto";
 import type { MusicItemResponseDto } from "../../music/dto/music-item-response.dto";
+import type { ReviewTargetSummaryResponseDto } from "../../reviews/dto/review-target-summary-response.dto";
 import {
   bucketizeBookStatus,
   bucketizeEntryStatus,
@@ -121,7 +121,7 @@ export function albumWork(
 export function toTarget(
   type: WorkTargetType,
   id: string,
-  summary: ReviewTargetSummaryDto | null,
+  summary: ReviewTargetSummaryResponseDto | null,
   webOrigin: string,
 ): ApiV1TargetDto {
   return {

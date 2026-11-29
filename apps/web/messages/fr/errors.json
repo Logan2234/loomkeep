@@ -182,6 +182,7 @@
   "valerr_is_string": "Doit être du texte.",
   "valerr_is_not_empty": "Ce champ est obligatoire.",
   "valerr_is_email": "Doit être une adresse email valide.",
+  "valerr_is_url": "Doit être une adresse web valide.",
   "valerr_is_boolean": "Doit être vrai ou faux.",
   "valerr_is_number": "Doit être un nombre.",
   "valerr_is_int": "Doit être un nombre entier.",

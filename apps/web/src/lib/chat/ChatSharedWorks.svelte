@@ -1,13 +1,13 @@
 <script lang="ts">
   // "Œuvres partagées": every work a conversation passed around, once each,
   // last shared first — straight from the cards its messages keep.
+  import type { ConversationWorkDto } from "#lib/api/generated/contracts.js";
   import { getConversationWorks } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Modal from "#lib/ui/Modal.svelte";
   import { formatDate } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ConversationWorkDto } from "@loomkeep/shared/contracts";
   import ChatSharedWorkRow from "./ChatSharedWorkRow.svelte";
 
   let {

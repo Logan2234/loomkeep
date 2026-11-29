@@ -1,8 +1,10 @@
-import type { UpdateVisibilitySettingsBody } from "#lib/api/generated/contracts.js";
+import type {
+  UpdateVisibilitySettingsBody,
+  UserSummaryDto,
+} from "#lib/api/generated/contracts.js";
 import type {
   ListItemTargetType,
   PagedResult,
-  UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import type {
   ReportCategory,

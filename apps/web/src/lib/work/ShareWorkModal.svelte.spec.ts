@@ -1,8 +1,8 @@
+import type { RecommendWorkBody } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { RecommendWorkRequestDto } from "@loomkeep/shared/contracts";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -32,7 +32,7 @@ const friend = (id: string, username: string, displayName: string) => ({
   avatarUrl: null,
 });
 
-let sent: RecommendWorkRequestDto[] = [];
+let sent: RecommendWorkBody[] = [];
 
 beforeEach(() => {
   sent = [];
@@ -51,7 +51,7 @@ beforeEach(() => {
       }),
     ),
     http.post(apiUrl("/chat/recommendations"), async ({ request }) => {
-      sent.push((await request.json()) as RecommendWorkRequestDto);
+      sent.push((await request.json()) as RecommendWorkBody);
       return HttpResponse.json({ sent: 2 });
     }),
   );

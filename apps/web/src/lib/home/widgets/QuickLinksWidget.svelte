@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { currentHomeGate } from "#lib/home/gate.js";
   import {
@@ -7,9 +8,8 @@
   } from "#lib/home/quick-links.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { HomeWidgetDto } from "@loomkeep/shared/contracts";
 
-  let { widget, size }: { widget: HomeWidgetDto; size: BoxSize } = $props();
+  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
   const links = $derived(
     resolveQuickLinks(

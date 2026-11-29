@@ -2,6 +2,7 @@
   // "Partager" on a work page, laid out like a phone's share sheet: friends
   // first (sent into their conversation), then the system share sheet, the
   // link and the QR code.
+  import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { recommendWork } from "#lib/api/chat.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -16,10 +17,7 @@
     workUrl,
   } from "#lib/share/share-work.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import {
-    MESSAGE_TEXT_MAX_LENGTH,
-    type MessageWorkDto,
-  } from "@loomkeep/shared/contracts";
+  import { MESSAGE_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
   import { fade, slide } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";

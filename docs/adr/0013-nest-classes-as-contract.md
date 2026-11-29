@@ -51,17 +51,21 @@ et le web le passe par `openJson()`.
 
 ## Migration
 
-Elle se fait par domaine, comme celle de l'ADR 0012 : les jeux d'abord, puis
-les autres. Pour un domaine, on reporte la JSDoc des interfaces sur les
-classes, on retire les `implements`, on supprime les interfaces de shared, et
-le web importe depuis les alias générés. Deux specs suivent l'avancement :
+Elle s'est faite par domaine, comme celle de l'ADR 0012 : les jeux d'abord,
+puis les autres, en dix PR, de Logan2234/loomkeep#720 à celle du chat. Pour chaque lot, on a reporté la JSDoc des interfaces sur les
+classes, retiré les `implements`, supprimé les interfaces de shared, et fait
+importer le web depuis les alias générés. Typer l'API et le web par les classes
+a fait apparaître des champs que les classes ne déclaraient pas
+(`ServiceStatusItemResponseDto.license`, `ReviewTargetSummaryResponseDto.seasonNumber`…),
+et donc absents de l'OpenAPI : `implements` ne vérifie pas un champ optionnel.
 
-- `apps/api/src/common/shared-dto-ratchet.spec.ts` liste les types `…Dto`
-  encore déclarés dans shared. La liste ne peut que raccourcir : un nouveau DTO
-  la fait échouer, un DTO supprimé doit en sortir.
-- `response-dto-implements.spec.ts` exige l'`implements` tant que shared
-  déclare encore l'interface que la classe reflète (`XResponseDto` reflète
-  `XDto`). Il disparaît avec le dernier lot.
+`apps/api/src/common/shared-contracts.spec.ts` garde le résultat : shared ne
+déclare plus de type `…Dto`, sauf les formes qu'OpenAPI ne porte pas, listées
+avec leur raison (un dictionnaire, deux génériques, deux unions
+discriminées). Une union de réponse que l'API décrit par plusieurs classes
+(`LoginResponseDto`, `ImportItemContext`) est un type de l'API, construit à
+partir de ces classes. Un événement socket qui transporte un contrat le prend
+en paramètre de type (`ChatMessageEvent<Message>`).
 
 ## Conséquences
 
@@ -70,6 +74,5 @@ le web importe depuis les alias générés. Deux specs suivent l'avancement :
 - Le web dépend du document OpenAPI pour se typer : après un changement de
   classe, on lance `pnpm generate` (ou `generate:openapi` puis
   `generate:api-types`), comme la CI le fait déjà.
-- Une interface de shared qui en référence une autre bloque sa suppression
-  (`list.ts` et `chat.ts` citent `ReviewTargetSummaryDto`) : elle reste dans la
-  liste du cliquet jusqu'à la migration de son propre fichier.
+- Un nouveau contrat ne va jamais dans shared : `shared-contracts.spec.ts`
+  échoue sur un type `…Dto` qu'il ne connaît pas.

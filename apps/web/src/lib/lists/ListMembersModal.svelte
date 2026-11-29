@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { UserSummaryDto } from "#lib/api/generated/contracts.js";
   import {
     addListMember,
     getListMemberCandidates,
@@ -16,7 +17,6 @@
   } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { UserSummaryDto } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fly, scale, slide } from "svelte/transition";
   import Avatar from "../ui/Avatar.svelte";

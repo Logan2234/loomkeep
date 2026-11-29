@@ -1,6 +1,7 @@
 <script lang="ts">
   // The works a comment links to, as cards under it: what Messages makes of
   // a link, read here when the comment shows (comments keep no cards).
+  import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import {
@@ -9,7 +10,6 @@
     previewLinkedWork,
     typedLinks,
   } from "#lib/chat/work-search.js";
-  import type { MessageWorkDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import ChatWorkCard from "../chat/ChatWorkCard.svelte";
 

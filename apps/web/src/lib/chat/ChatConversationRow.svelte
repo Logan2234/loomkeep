@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ConversationDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
     hideConversation,
@@ -15,7 +16,6 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ConversationDto } from "@loomkeep/shared/contracts";
   import { fade } from "svelte/transition";
   import {
     conversationName,

@@ -1,4 +1,3 @@
-import type { WatchProviderDto } from "@loomkeep/shared/contracts";
 import {
   CreatorCreditKind,
   CreatorGroupKey,
@@ -25,6 +24,7 @@ import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto"
 import type { PremiereResponseDto } from "../dto/premiere-response.dto";
 import type { RatingResponseDto } from "../dto/rating-response.dto";
 import type { SeasonImagesResponseDto } from "../dto/season-images-response.dto";
+import type { WatchProviderResponseDto } from "../dto/watch-provider-response.dto";
 import type {
   ProviderExternalId,
   ProviderMediaDetails,
@@ -874,7 +874,7 @@ const AD_TIER_SUFFIX = /\s+(?:Standard\s+)?with Ads$/i;
  */
 export function toWatchProviders(
   list?: TmdbWatchProvider[],
-): WatchProviderDto[] {
+): WatchProviderResponseDto[] {
   const names = new Set((list ?? []).map((p) => p.provider_name.trim()));
 
   return (list ?? [])

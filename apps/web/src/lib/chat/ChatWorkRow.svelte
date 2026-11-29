@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { WorkThreadDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
     markWorkThreadRead,
@@ -15,7 +16,6 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import type { WorkThreadDto } from "@loomkeep/shared/contracts";
   import {
     badgeTone,
     workThreadContext,

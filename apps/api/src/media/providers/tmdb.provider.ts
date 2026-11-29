@@ -4,7 +4,7 @@ import {
   PREMIERE_NETWORKS,
   regionalLocale,
 } from "@loomkeep/shared/catalog";
-import type { PagedResult, WatchProviderDto } from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import { StudioKind, StudioWorkOrder } from "@loomkeep/shared/contracts";
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
@@ -28,6 +28,7 @@ import type { MediaSagaResponseDto } from "../dto/media-saga-response.dto";
 import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
 import type { PremiereResponseDto } from "../dto/premiere-response.dto";
 import type { SeasonImagesResponseDto } from "../dto/season-images-response.dto";
+import type { WatchProviderResponseDto } from "../dto/watch-provider-response.dto";
 import { OmdbService } from "../omdb.service";
 import type {
   CatalogProvider,
@@ -122,7 +123,7 @@ export class TmdbProvider implements CatalogProvider {
 
   private readonly watchProviderLists = new Map<
     string,
-    { fetchedAt: number; providers: WatchProviderDto[] }
+    { fetchedAt: number; providers: WatchProviderResponseDto[] }
   >();
 
   private watchRegions: { fetchedAt: number; codes: string[] } | null = null;
@@ -146,7 +147,9 @@ export class TmdbProvider implements CatalogProvider {
   private readonly client: ProviderHttpClient;
 
   /** Every provider JustWatch lists in a region, the most used there first. */
-  async listWatchProviders(region: string): Promise<WatchProviderDto[]> {
+  async listWatchProviders(
+    region: string,
+  ): Promise<WatchProviderResponseDto[]> {
     const cached = this.watchProviderLists.get(region);
 
     if (cached && Date.now() - cached.fetchedAt < WATCH_LIST_TTL_MS) {

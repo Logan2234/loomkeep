@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MessageDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
   import {
@@ -19,7 +20,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { type Emote } from "@loomkeep/shared/enums";
-  import { type MessageDto } from "@loomkeep/shared/contracts";
   import { fade, scale } from "svelte/transition";
   import ChatForwardModal from "./ChatForwardModal.svelte";
   import ChatMessageText from "./ChatMessageText.svelte";

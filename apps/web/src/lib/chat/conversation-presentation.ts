@@ -1,15 +1,14 @@
-import type { CommentDto } from "#lib/api/generated/contracts.js";
+import type {
+  CommentDto,
+  ConversationDto,
+  MessageDto,
+  WorkThreadDto,
+} from "#lib/api/generated/contracts.js";
 import { chatPreview } from "#lib/chat/chat-markdown.js";
 import { localDayKey } from "#lib/gamification/xp-history.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatDate, formatTime } from "#lib/ui/format.js";
-import {
-  episodeCode,
-  type ConversationDto,
-  type MessageDto,
-  type MessageWorkKind,
-  type WorkThreadDto,
-} from "@loomkeep/shared/contracts";
+import { episodeCode, type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { typingInField } from "./MarkdownField.svelte";
 
 export function conversationName(conversation: ConversationDto): string {

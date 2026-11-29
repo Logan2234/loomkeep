@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -6,12 +7,11 @@
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { HomeWidgetDto } from "@loomkeep/shared/contracts";
   import WidgetShell from "../WidgetShell.svelte";
   import { loadActivity } from "./activity";
   import { widgetDomains } from "./domains";
 
-  let { widget, size }: { widget: HomeWidgetDto; size: BoxSize } = $props();
+  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
   const def = HOME_WIDGETS.activity;
 

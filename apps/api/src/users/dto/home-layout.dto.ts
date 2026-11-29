@@ -40,7 +40,7 @@ import {
   ValidateNested,
 } from "class-validator";
 
-class HomeQuickLinkBody {
+export class HomeQuickLinkBody {
   /**
    * An app screen (`app`, with `id`) or any web address (`url`, with `url`
    * and `label`).
@@ -77,7 +77,8 @@ class HomeQuickLinkBody {
   label?: string;
 }
 
-class HomeWidgetConfigBody {
+/** Per-kind settings; a kind reads only the fields it defines. */
+export class HomeWidgetConfigBody {
   /** Quick links, for the quick links widget. */
   @IsOptional()
   @IsArray()
@@ -174,7 +175,8 @@ class HomeWidgetConfigBody {
   display?: HomeWidgetDisplay;
 }
 
-class HomeWidgetBody {
+/** A widget on the grid, in grid cells: column `x`, row `y`, `w` × `h`. */
+export class HomeWidgetBody {
   /**
    * The widget's id within the layout.
    * @example "w-3"
@@ -245,7 +247,8 @@ export class HomeLayoutBody {
   widgets!: HomeWidgetBody[];
 }
 
-class HomePhoneWidgetBody {
+/** A widget on the phone home, which is one column: its place is its index. */
+export class HomePhoneWidgetBody {
   /**
    * The widget's id within the layout.
    * @example "w-3"

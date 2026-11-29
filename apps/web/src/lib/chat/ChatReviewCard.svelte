@@ -1,11 +1,11 @@
 <script lang="ts">
+  import type { MessageReviewDto } from "#lib/api/generated/contracts.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { ratingLabel, reviewedTitle } from "#lib/chat/attachments.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MessageReviewDto } from "@loomkeep/shared/contracts";
   import { fade } from "svelte/transition";
 
   let { review, mine }: { review: MessageReviewDto; mine: boolean } = $props();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import {
     listBooks,
     listGames,
@@ -13,13 +14,12 @@
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
   import { Domain } from "@loomkeep/shared/enums";
-  import { type HomeWidgetDto } from "@loomkeep/shared/contracts";
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
   import { widgetDomains } from "./domains";
   import { mediaHref } from "./media";
 
-  let { widget, size }: { widget: HomeWidgetDto; size: BoxSize } = $props();
+  let { widget, size }: { widget: HomeWidgetBody; size: BoxSize } = $props();
 
   const picked = $derived(widgetDomains(widget));
   const shows = (domain: Domain) =>

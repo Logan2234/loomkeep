@@ -1,6 +1,6 @@
 import type { ListItemTargetType } from "@loomkeep/shared/contracts";
 import { UserSummaryResponseDto } from "../../common/dto/user-summary-response.dto";
-import { ReviewTargetSummaryResponseDto } from "./review-target-summary-response.dto";
+import { ReviewTargetSummaryResponseDto } from "../../reviews/dto/review-target-summary-response.dto";
 
 export class ListItemResponseDto {
   id!: string;

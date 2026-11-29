@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { LeaderboardEntryDto } from "#lib/api/generated/contracts.js";
+  import type {
+    HomeWidgetBody,
+    LeaderboardEntryDto,
+  } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { getLeaderboard } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -8,13 +11,10 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    HomeWidgetDto,
-    LeaderboardPeriod,
-  } from "@loomkeep/shared/contracts";
+  import type { LeaderboardPeriod } from "@loomkeep/shared/contracts";
   import WidgetShell from "../WidgetShell.svelte";
 
-  let { widget }: { widget: HomeWidgetDto } = $props();
+  let { widget }: { widget: HomeWidgetBody } = $props();
 
   const def = HOME_WIDGETS.friendsPodium;
 

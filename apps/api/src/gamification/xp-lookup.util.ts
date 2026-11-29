@@ -1,4 +1,4 @@
-import type { UserSummaryDto } from "@loomkeep/shared/contracts";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import type { PrismaService } from "../prisma/prisma.service";
 
 /**
@@ -41,12 +41,12 @@ export async function fetchXpByUser(
  * otherwise-avoidable extra Prisma query.
  */
 export function withXp(
-  author: UserSummaryDto,
+  author: UserSummaryResponseDto,
   viewerId: string,
   xpByUser: Map<string, number>,
   gEnabled: boolean,
   hideProgressionByUser: Map<string, boolean>,
-): UserSummaryDto {
+): UserSummaryResponseDto {
   if (!gEnabled || author.anonymized) return author;
 
   if (author.id !== viewerId && hideProgressionByUser.get(author.id)) {

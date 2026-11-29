@@ -7,21 +7,11 @@ import {
   CHAT_SEARCH_MIN_LENGTH,
   type ChatMessageEvent,
   type ChatReadEvent,
-  type CommentReactionSummaryDto,
-  type ConversationDto,
   type ConversationReadOnlyReason,
-  type ConversationWorkDto,
-  type MessageDto,
-  type MessageListDto,
-  type MessagePickDto,
-  type MessagePollDto,
-  type MessageReviewDto,
-  type MessageSagaRefDto,
   type MessageWorkKind,
   type PagedResult,
   PINNED_MESSAGES_MAX,
   RealtimeEvent,
-  type UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import {
   type Domain,
@@ -31,7 +21,9 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import type { CommentReactionSummaryResponseDto } from "../comments/dto/comment-reaction-summary-response.dto";
 import { AppException } from "../common/app.exception";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { ListService } from "../lists/list.service";
@@ -48,6 +40,16 @@ import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { WorkCard } from "./chat-work.service";
+import type {
+  ConversationResponseDto,
+  ConversationWorkResponseDto,
+  MessageListResponseDto,
+  MessagePickResponseDto,
+  MessagePollResponseDto,
+  MessageResponseDto,
+  MessageReviewResponseDto,
+  MessageSagaRefResponseDto,
+} from "./dto/chat-response.dto";
 
 export const CONVERSATION_PAGE_SIZE = 50;
 export const MESSAGE_PAGE_SIZE = 40;
@@ -129,9 +131,9 @@ function hasCommand(
 type MessageCards = {
   /** The works among their cards the viewer already tracks. */
   owned: ReadonlySet<string>;
-  reviews: ReadonlyMap<string, MessageReviewDto>;
+  reviews: ReadonlyMap<string, MessageReviewResponseDto>;
   /** Only the lists the viewer may see. */
-  lists: ReadonlyMap<string, MessageListDto>;
+  lists: ReadonlyMap<string, MessageListResponseDto>;
 };
 
 /** What a message carries besides its text. */
@@ -231,7 +233,7 @@ export class ChatService {
   async list(
     viewerId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<ConversationDto>> {
+  ): Promise<PagedResult<ConversationResponseDto>> {
     const viewer = await this.viewer(viewerId);
     const rows = (await this.prisma.conversationMember.findMany({
       where: {
@@ -259,7 +261,7 @@ export class ChatService {
   async get(
     viewerId: string,
     conversationId: string,
-  ): Promise<ConversationDto> {
+  ): Promise<ConversationResponseDto> {
     const viewer = await this.viewer(viewerId);
     const membership = await this.membership(viewerId, conversationId);
     const [dto] = await this.toConversationDtos(viewer, [membership]);
@@ -267,7 +269,10 @@ export class ChatService {
   }
 
   /** Finds, or starts, the conversation with a friend. */
-  async open(viewerId: string, username: string): Promise<ConversationDto> {
+  async open(
+    viewerId: string,
+    username: string,
+  ): Promise<ConversationResponseDto> {
     const peer = await this.prisma.user.findUnique({
       where: { username },
       select: { id: true },
@@ -296,7 +301,10 @@ export class ChatService {
   }
 
   /** Friends the viewer can start a conversation with, for "Nouveau message". */
-  async friends(viewerId: string, query?: string): Promise<UserSummaryDto[]> {
+  async friends(
+    viewerId: string,
+    query?: string,
+  ): Promise<UserSummaryResponseDto[]> {
     const viewer = await this.prisma.user.findUniqueOrThrow({
       where: { id: viewerId },
       select: { profileAccess: true },
@@ -333,7 +341,7 @@ export class ChatService {
     viewerId: string,
     conversationId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<MessageDto>> {
+  ): Promise<PagedResult<MessageResponseDto>> {
     await this.membership(viewerId, conversationId);
     const rows = await this.prisma.message.findMany({
       where: { conversationId },
@@ -365,7 +373,7 @@ export class ChatService {
       pick,
       where = false,
     }: MessageAttachment = {},
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     const membership = await this.membership(authorId, conversationId);
     if (reviewId) await this.ensureOwnReview(authorId, reviewId);
 
@@ -468,7 +476,7 @@ export class ChatService {
     messageId: string,
     text: string,
     spoiler = false,
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     const { message, membership } = await this.ownMessage(authorId, messageId);
     await this.ensureWritable(authorId, peerOf(membership, authorId));
 
@@ -499,7 +507,7 @@ export class ChatService {
     text: string | null,
     work: WorkCard,
   ): Promise<number> {
-    const conversations: ConversationDto[] = [];
+    const conversations: ConversationResponseDto[] = [];
 
     for (const username of usernames) {
       conversations.push(await this.open(authorId, username));
@@ -579,7 +587,7 @@ export class ChatService {
     userId: string,
     messageId: string,
     optionId: string,
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     const { message, membership } = await this.memberMessage(userId, messageId);
     await this.ensureWritable(userId, peerOf(membership, userId));
     const poll = await this.prisma.messagePoll.findUnique({
@@ -657,7 +665,10 @@ export class ChatService {
   }
 
   /** The conversation's pinned messages, last pinned first. */
-  async pins(viewerId: string, conversationId: string): Promise<MessageDto[]> {
+  async pins(
+    viewerId: string,
+    conversationId: string,
+  ): Promise<MessageResponseDto[]> {
     await this.membership(viewerId, conversationId);
     const rows = await this.prisma.message.findMany({
       where: { conversationId, pinnedAt: { not: null }, deletedAt: null },
@@ -674,7 +685,7 @@ export class ChatService {
     viewerId: string,
     conversationId: string,
     query: string,
-  ): Promise<MessageDto[]> {
+  ): Promise<MessageResponseDto[]> {
     await this.membership(viewerId, conversationId);
     const needle = query.trim();
     if (needle.length < CHAT_SEARCH_MIN_LENGTH) return [];
@@ -697,7 +708,7 @@ export class ChatService {
   async works(
     viewerId: string,
     conversationId: string,
-  ): Promise<ConversationWorkDto[]> {
+  ): Promise<ConversationWorkResponseDto[]> {
     await this.membership(viewerId, conversationId);
     const embeds = await this.prisma.messageEmbed.findMany({
       where: { message: { conversationId, deletedAt: null } },
@@ -1001,7 +1012,10 @@ export class ChatService {
     });
   }
 
-  private async dtoFor(row: MessageRow, viewerId: string): Promise<MessageDto> {
+  private async dtoFor(
+    row: MessageRow,
+    viewerId: string,
+  ): Promise<MessageResponseDto> {
     return toMessageDto(row, viewerId, await this.cardsFor(viewerId, [row]));
   }
 
@@ -1265,7 +1279,7 @@ export class ChatService {
   private async toConversationDtos(
     viewer: Viewer,
     memberships: Membership[],
-  ): Promise<ConversationDto[]> {
+  ): Promise<ConversationResponseDto[]> {
     if (memberships.length === 0) return [];
     const ids = memberships.map((m) => m.conversationId);
     // DISTINCT ON in SQL: Prisma's `distinct` would read every message of
@@ -1289,7 +1303,7 @@ export class ChatService {
     const cards = await this.cardsFor(viewer.id, lastMessages);
 
     return Promise.all(
-      memberships.map(async (m): Promise<ConversationDto> => {
+      memberships.map(async (m): Promise<ConversationResponseDto> => {
         const peer = peerOf(m, viewer.id);
         const last = lastByConversation.get(m.conversationId);
         const presenceShared =
@@ -1386,7 +1400,7 @@ export class ChatService {
   }
 
   private async emitMessage(userId: string, row: MessageRow): Promise<void> {
-    const event: ChatMessageEvent = {
+    const event: ChatMessageEvent<MessageResponseDto> = {
       conversationId: row.conversationId,
       message: await this.dtoFor(row, userId),
     };
@@ -1491,7 +1505,7 @@ function toMessageDto(
   row: MessageRow,
   viewerId: string,
   cards: MessageCards,
-): MessageDto {
+): MessageResponseDto {
   const counts = new Map<Emote, number>();
   let myReaction: Emote | null = null;
 
@@ -1500,7 +1514,7 @@ function toMessageDto(
     if (reaction.userId === viewerId) myReaction = reaction.emote;
   }
 
-  const reactions: CommentReactionSummaryDto[] = [...counts].map(
+  const reactions: CommentReactionSummaryResponseDto[] = [...counts].map(
     ([emote, count]) => ({ emote, count }),
   );
   const command = row.deletedAt ? null : row.command;
@@ -1535,13 +1549,13 @@ function toMessageDto(
     saga:
       command?.sagaDomain && command.sagaKey
         ? {
-            domain: command.sagaDomain as MessageSagaRefDto["domain"],
+            domain: command.sagaDomain as MessageSagaRefResponseDto["domain"],
             key: command.sagaKey,
           }
         : null,
     pick: command?.pickDomain
       ? {
-          domain: command.pickDomain as MessagePickDto["domain"],
+          domain: command.pickDomain as MessagePickResponseDto["domain"],
           shared: command.pickShared ?? false,
           count: command.pickCount ?? 0,
         }
@@ -1557,7 +1571,7 @@ function toMessageDto(
 function toPollDto(
   poll: MessageRow["poll"],
   viewerId: string,
-): MessagePollDto | null {
+): MessagePollResponseDto | null {
   if (!poll) return null;
   return {
     question: poll.question,

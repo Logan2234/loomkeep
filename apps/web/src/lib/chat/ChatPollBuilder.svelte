@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import type { PollOptionDraft } from "#lib/chat/commands.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
@@ -7,7 +8,6 @@
   import {
     POLL_OPTION_MAX_LENGTH,
     POLL_OPTIONS_MAX,
-    type MessageWorkDto,
   } from "@loomkeep/shared/contracts";
   import { tick } from "svelte";
   import { scale } from "svelte/transition";

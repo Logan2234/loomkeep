@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    ConversationDto,
+    WorkThreadDto,
+  } from "#lib/api/generated/contracts.js";
   import { chat, type ChatTab } from "#lib/chat/chat.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -7,10 +11,6 @@
   import ChatSearchField from "./ChatSearchField.svelte";
   import type { IconName } from "#lib/types/icon-name.js";
   import Poster from "#lib/work/Poster.svelte";
-  import type {
-    ConversationDto,
-    WorkThreadDto,
-  } from "@loomkeep/shared/contracts";
   import { fade, scale } from "svelte/transition";
   import {
     conversationName,

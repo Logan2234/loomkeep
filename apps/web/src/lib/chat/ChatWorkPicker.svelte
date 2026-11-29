@@ -1,13 +1,11 @@
 <script lang="ts">
+  import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { findWorks } from "#lib/chat/work-search.js";
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    MessageWorkDto,
-    MessageWorkKind,
-  } from "@loomkeep/shared/contracts";
+  import type { MessageWorkKind } from "@loomkeep/shared/contracts";
   import ChatPicker from "./ChatPicker.svelte";
   import { workKindLabel } from "./conversation-presentation";
 

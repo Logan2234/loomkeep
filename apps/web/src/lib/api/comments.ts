@@ -2,8 +2,9 @@ import type {
   CommentDto,
   CreateCommentBody,
   UpdateCommentBody,
+  UserSummaryDto,
 } from "#lib/api/generated/contracts.js";
-import type { PagedResult, UserSummaryDto } from "@loomkeep/shared/contracts";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import type {
   Emote,
   ReportCategory,

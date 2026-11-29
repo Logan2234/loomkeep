@@ -1,8 +1,6 @@
-import {
-  AVATAR_MAX_DIMENSION,
-  type UserSummaryDto,
-} from "@loomkeep/shared/contracts";
+import { AVATAR_MAX_DIMENSION } from "@loomkeep/shared/contracts";
 import sharp from "sharp";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 
 const MAGIC_BYTES: Record<string, (buf: Buffer) => boolean> = {
   "image/png": (buf) =>
@@ -92,14 +90,14 @@ export function avatarUrl(user: AvatarSource): string | null {
 }
 
 /**
- * Builds a `UserSummaryDto` from a Prisma row selected with
+ * Builds a `UserSummaryResponseDto` from a Prisma row selected with
  * `{ id, username, displayName, profileAccess, avatarUpdatedAt }` — the
  * shared shape behind comment/review authors, follower lists, etc.
  */
 export function toUserSummaryDto(
   user: AvatarSource &
-    Pick<UserSummaryDto, "username" | "displayName" | "profileAccess">,
-): UserSummaryDto {
+    Pick<UserSummaryResponseDto, "username" | "displayName" | "profileAccess">,
+): UserSummaryResponseDto {
   return {
     id: user.id,
     username: user.username,

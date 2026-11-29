@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { WatchProviderDto } from "#lib/api/generated/contracts.js";
   import SettingsSection from "../components/SettingsSection.svelte";
 
   import { page } from "$app/state";
@@ -21,10 +22,7 @@
   import { SERVICE_BRANDS } from "#lib/work/service-brands.js";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { Domain } from "@loomkeep/shared/enums";
-  import {
-    LISTEN_SERVICES,
-    type WatchProviderDto,
-  } from "@loomkeep/shared/contracts";
+  import { LISTEN_SERVICES } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { backOut } from "svelte/easing";
   import { scale, slide } from "svelte/transition";

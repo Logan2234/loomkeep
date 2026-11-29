@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    HomeWidgetBody,
+    HomeWidgetConfigBody,
+  } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_OPTIONS } from "#lib/constants/media-types.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -17,9 +21,7 @@
   import { type MediaType } from "@loomkeep/shared/enums";
   import {
     HOME_LAYOUT_LIMITS,
-    type HomeWidgetConfigDto,
     type HomeWidgetDisplay,
-    type HomeWidgetDto,
     type HomeWidgetSort,
     type HomeWidgetType,
     type LeaderboardPeriod,
@@ -37,10 +39,10 @@
     onapply,
     onclose,
   }: {
-    widget: HomeWidgetDto;
+    widget: HomeWidgetBody;
     /** From the phone's editor: works widgets also choose posters or rows. */
     phone?: boolean;
-    onapply: (config: HomeWidgetConfigDto) => void;
+    onapply: (config: HomeWidgetConfigBody) => void;
     onclose: () => void;
   } = $props();
 
@@ -64,7 +66,7 @@
   );
 
   // What each kind keeps of the form: only the fields it reads.
-  const CONFIG_OF: Partial<Record<HomeWidgetType, () => HomeWidgetConfigDto>> =
+  const CONFIG_OF: Partial<Record<HomeWidgetType, () => HomeWidgetConfigBody>> =
     {
       quickLinks: () => ({ links }),
       note: () => ({ text }),

@@ -7,6 +7,10 @@
   // On a screen too narrow for the page's own grid, the widgets become plain
   // tiles on a scaled-down plan of it: the page stacks them there anyway, so
   // their real content at that width would say nothing about the desktop.
+  import type {
+    HomeWidgetBody,
+    HomeWidgetConfigBody,
+  } from "#lib/api/generated/contracts.js";
   import { beforeNavigate, goto } from "$app/navigation";
   import { resetHomeLayout, saveHomeLayout } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -29,8 +33,6 @@
   import {
     HOME_GRID_COLUMNS as COLUMNS,
     HOME_LAYOUT_LIMITS,
-    type HomeWidgetConfigDto,
-    type HomeWidgetDto,
     type HomeWidgetType,
   } from "@loomkeep/shared/contracts";
   import { tick, untrack } from "svelte";
@@ -42,13 +44,13 @@
   const reduced = prefersReducedMotion();
   const gate = $derived(currentHomeGate());
 
-  const clone = (widgets: HomeWidgetDto[]): HomeWidgetDto[] =>
+  const clone = (widgets: HomeWidgetBody[]): HomeWidgetBody[] =>
     JSON.parse(JSON.stringify(widgets));
   const current = () => resolveHomeLayout(auth.user?.homeLayout, gate);
 
   // What the page shows now, and the edited copy of it.
-  let saved = $state<HomeWidgetDto[]>(untrack(current));
-  let draft = $state<HomeWidgetDto[]>(untrack(() => clone(saved)));
+  let saved = $state<HomeWidgetBody[]>(untrack(current));
+  let draft = $state<HomeWidgetBody[]>(untrack(() => clone(saved)));
   const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
   const usingDefault = $derived(!auth.user?.homeLayout && !dirty);
   const full = $derived(draft.length >= HOME_LAYOUT_LIMITS.widgets);
@@ -76,7 +78,7 @@
   interface Interaction {
     kind: "move" | "resize";
     id: string;
-    start: HomeWidgetDto[];
+    start: HomeWidgetBody[];
     grabX: number;
     grabY: number;
     fromX: number;
@@ -98,13 +100,13 @@
     return { x: clientX - rect.left, y: clientY - rect.top };
   }
 
-  function setDraft(next: HomeWidgetDto[]) {
+  function setDraft(next: HomeWidgetBody[]) {
     if (JSON.stringify(next) !== JSON.stringify(draft)) draft = next;
   }
 
   function begin(
     kind: Interaction["kind"],
-    widget: HomeWidgetDto,
+    widget: HomeWidgetBody,
     event: PointerEvent,
   ) {
     if (event.button !== 0 || !canvas) return;
@@ -207,7 +209,7 @@
 
   function onHandleKey(
     event: KeyboardEvent,
-    widget: HomeWidgetDto,
+    widget: HomeWidgetBody,
     { resize = event.shiftKey } = {},
   ) {
     const arrow = ARROWS[event.key];
@@ -268,7 +270,7 @@
     const id = draft.some((w) => w.id === type)
       ? `${type}-${crypto.randomUUID().slice(0, 8)}`
       : type;
-    const widget: HomeWidgetDto = {
+    const widget: HomeWidgetBody = {
       id,
       type,
       x: 0,
@@ -293,7 +295,7 @@
     }
   }
 
-  function remove(widget: HomeWidgetDto) {
+  function remove(widget: HomeWidgetBody) {
     draft = compact(draft.filter((w) => w.id !== widget.id));
     announcement = m.home_editor_removed({
       name: HOME_WIDGETS[widget.type].title(),
@@ -305,12 +307,12 @@
     announcement = m.home_editor_removed_all();
   }
 
-  function applyConfig(id: string, config: HomeWidgetConfigDto) {
+  function applyConfig(id: string, config: HomeWidgetConfigBody) {
     draft = draft.map((w) => (w.id === id ? { ...w, config } : w));
   }
 
   const saveMut = createApiMutation(() => ({
-    mutate: (widgets: HomeWidgetDto[]) => saveHomeLayout({ widgets }),
+    mutate: (widgets: HomeWidgetBody[]) => saveHomeLayout({ widgets }),
     onSuccess: () => (saved = clone(draft)),
     successToast: m.home_editor_saved(),
     errorToast: true,
@@ -359,7 +361,7 @@
     else location.href = target.href;
   }
 
-  const cellStyle = (widget: HomeWidgetDto) => {
+  const cellStyle = (widget: HomeWidgetBody) => {
     const moving = active?.kind === "move" && active.id === widget.id;
     const x = moving
       ? clamp(pointer.x - active!.grabX, 0, width - spanX(widget.w))
@@ -372,7 +374,7 @@
   );
 </script>
 
-{#snippet resizeHandle(widget: HomeWidgetDto, cls: string)}
+{#snippet resizeHandle(widget: HomeWidgetBody, cls: string)}
   {@const name = HOME_WIDGETS[widget.type].title()}
   <button
     type="button"

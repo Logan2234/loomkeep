@@ -2,6 +2,8 @@
   import type {
     CommentMentionBody,
     CommentMentionDto,
+    MessageWorkDto,
+    UserSummaryDto,
   } from "#lib/api/generated/contracts.js";
 
   export interface CommentDraft {
@@ -41,11 +43,7 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { type WorkTargetType } from "@loomkeep/shared/enums";
-  import {
-    COMMENT_TEXT_MAX_LENGTH,
-    type MessageWorkDto,
-    type UserSummaryDto,
-  } from "@loomkeep/shared/contracts";
+  import { COMMENT_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
   import { tick } from "svelte";
   import { scale } from "svelte/transition";
   import Avatar from "../ui/Avatar.svelte";
