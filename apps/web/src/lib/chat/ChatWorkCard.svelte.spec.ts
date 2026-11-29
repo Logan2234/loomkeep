@@ -87,4 +87,21 @@ describe("ChatWorkCard", () => {
       }),
     ).toBeTruthy();
   });
+
+  // Deleted from the instance since it was sent: the snapshot stays.
+  it("shows a removed work without a link or an Add", () => {
+    auth.user = { enabledDomains: ["GAMES"] } as unknown as UserDto;
+    renderWithQuery(ChatWorkCard, {
+      work: { ...OUTER_WILDS, removed: true },
+    });
+
+    expect(screen.getByText("Outer Wilds")).toBeTruthy();
+    expect(screen.getByText(m.chat_work_removed())).toBeTruthy();
+    expect(screen.queryByRole("link")).toBe(null);
+    expect(
+      screen.queryByRole("button", {
+        name: m.chat_work_add({ title: "Outer Wilds" }),
+      }),
+    ).toBe(null);
+  });
 });

@@ -35,8 +35,8 @@ history from before it was started.
   at one request per second instead of three (its own rule for anonymous
   callers), which slows book searches and imports, and the API warns at
   startup.
-- **Self-hosting: the update deletes reviews, list items and comments whose
-  work no longer exists.** They showed nowhere; the database now refuses them. The
+- **Self-hosting: the update deletes reviews, list items, comments and
+  activity whose work (or list) no longer exists.** They showed nowhere; the database now refuses them. The
   migration logs how many it removed.
 
 ### Added
@@ -120,6 +120,9 @@ history from before it was started.
 
 - Admin › Cache: purging unused items no longer deletes a work that sits in
   a list.
+- Feeds and profiles no longer keep the activity of a deleted list.
+- Messages: a shared work later removed from the instance keeps its card,
+  marked as no longer available, instead of linking to an empty page.
 - Home: a quick link with an invalid web address now says so, instead of a
   generic error.
 - Marking a whole season or series watched now unlocks episode achievements

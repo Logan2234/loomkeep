@@ -408,7 +408,13 @@ export class ChatService {
       text: string | null;
       spoiler: boolean;
       forwarded?: boolean;
-      embeds: (WorkCard & { position: number })[];
+      // A forwarded card whose work was deleted keeps its snapshot, with no
+      // target (docs/adr/0014-work-target-hub.md).
+      embeds: (Omit<WorkCard, "targetType" | "targetId"> & {
+        targetType: WorkCard["targetType"] | null;
+        targetId: string | null;
+        position: number;
+      })[];
       poll?: PollDraft;
       command?: CommandData | null;
     },
@@ -648,12 +654,21 @@ export class ChatService {
         },
       },
     });
+    const first = row.embeds[0];
     return {
       id: row.id,
       sagaDomain: (row.command?.sagaDomain ?? null) as Domain | null,
       sagaKey: row.command?.sagaKey ?? null,
       whereWork: row.command?.whereWork ?? false,
-      work: row.embeds[0] ?? null,
+      // A card whose work was deleted has nothing left to look up.
+      work:
+        first?.targetType && first.targetId
+          ? {
+              targetType: first.targetType,
+              targetId: first.targetId,
+              href: first.href,
+            }
+          : null,
       memberIds: membership.conversation.members.map((m) => m.userId),
     };
   }
@@ -732,6 +747,7 @@ export class ChatService {
       href: embed.href,
       year: embed.year,
       inLibrary: owned.has(`${embed.targetType}:${embed.targetId}`),
+      removed: embed.targetId === null,
       messageId: embed.messageId,
       sharedAt: embed.message.createdAt.toISOString(),
       mine: embed.message.authorId === viewerId,
@@ -1082,13 +1098,15 @@ export class ChatService {
   /** The works among these cards the viewer already tracks. */
   private async ownedWorks(
     userId: string,
-    embeds: { targetType: string; targetId: string }[],
+    embeds: { targetType: string | null; targetId: string | null }[],
   ): Promise<Set<string>> {
     const idsOf = (type: string) => [
       ...new Set(
         embeds
           .filter((embed) => embed.targetType === type)
-          .map((embed) => embed.targetId),
+          .flatMap((embed) =>
+            embed.targetId === null ? [] : [embed.targetId],
+          ),
       ),
     ];
     const media = idsOf("MEDIA");
@@ -1541,6 +1559,7 @@ function toMessageDto(
           ...embed,
           kind: embed.kind as MessageWorkKind,
           inLibrary: cards.owned.has(`${targetType}:${targetId}`),
+          removed: targetId === null,
         })),
     review,
     list,

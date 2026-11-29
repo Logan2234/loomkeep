@@ -27,6 +27,7 @@ model List {
   items             ListItem[]
   members           ListMember[]
   notificationMutes ListNotificationMute[]
+  activity          ActivityEvent[]
 
   @@index([userId])
 }

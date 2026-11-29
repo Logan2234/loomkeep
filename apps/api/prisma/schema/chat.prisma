@@ -113,12 +113,14 @@ model MessageReaction {
 
 // A work, season or episode attached to a message (a recommendation card).
 // The card is a snapshot of the work as it was sent: the message reads the
-// same later, and showing it costs no catalogue lookup.
+// same later, and showing it costs no catalogue lookup. Once the work is
+// deleted, targetType/targetId turn null (SetNull): the card stays, without
+// a link (docs/adr/0014-work-target-hub.md).
 model MessageEmbed {
-  id         String         @id @default(cuid())
+  id         String          @id @default(cuid())
   messageId  String
-  targetType WorkTargetType
-  targetId   String
+  targetType WorkTargetType?
+  targetId   String?
   // MediaType for MEDIA, otherwise the target type itself.
   kind       String
   title      String
@@ -129,9 +131,11 @@ model MessageEmbed {
   // in the text, recomputed when the text is edited.
   position   Int            @default(0)
 
-  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  message Message     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  target  WorkTarget? @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: SetNull)
 
   @@index([messageId])
+  @@index([targetType, targetId])
 }
 
 // /poll: a question and its options, the question standing in for the

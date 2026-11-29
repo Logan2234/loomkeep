@@ -36,19 +36,27 @@ visent une œuvre gardent `targetType`/`targetId`, qui deviennent une clé
   ne peut l'oublier, et une cible qui n'existe pas échoue sur la clé
   étrangère de sa colonne. Une ligne que plus rien ne vise reste, sans gêne.
   Le code n'écrit jamais `WorkTarget`.
-- **Le code et le contrat d'API ne changent pas** : les colonnes, les index
-  et les requêtes restent les mêmes ; seule la purge du cache compte aussi
-  les éléments de liste.
+- **Le code et le contrat d'API changent peu** : les colonnes, les index et
+  les requêtes restent les mêmes. La purge du cache saute les œuvres qui ont
+  des critiques, des éléments de liste ou des commentaires, plus celles qui
+  n'ont que de l'activité ; une carte de message dont l'œuvre a disparu dit
+  `removed` ; lire ou mettre en sourdine la discussion d'une œuvre inconnue
+  répond 404.
+- **`ActivityEvent` vise une œuvre ou une liste** dans un `targetType` texte
+  (`"LIST"` n'est pas un `WorkTargetType`). Le trigger
+  `activity_event_targets` remplit `workType` (le type, quand c'en est un
+  d'œuvre) ou `listId`, deux colonnes que l'app n'écrit pas
+  (`trigger-columns.spec.ts`), et chacune a sa clé étrangère.
 - **Les colonnes de `WorkTarget` ne sont pas générées** (`GENERATED ALWAYS`) :
   Prisma lit l'expression comme une valeur par défaut et voudrait la retirer à
   chaque `migrate dev`. Le `CHECK` donne la même garantie.
 
-| Table                           | Vers sa cible               | À la suppression de l'œuvre                                                                                        |
-| ------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `Review`, `ListItem`, `Comment` | obligatoire                 | `Restrict` : du contenu écrit ou rangé par les membres se repointe, il ne se perd pas en silence                   |
-| `CommentThreadRead`             | obligatoire                 | `Cascade` : un marqueur de lecture n'a pas de sens sans sa discussion                                              |
-| `ActivityEvent`                 | nullable (une liste, sinon) | `Cascade` : une activité n'a plus de sens sans sa cible ; une liste supprimée emporte aussi la sienne              |
-| `MessageEmbed`                  | nullable                    | `SetNull` : la carte garde son instantané (titre, image) et n'est plus cliquable ; un message envoyé ne change pas |
+| Table                           | Vers sa cible                  | À la suppression de l'œuvre                                                                                        |
+| ------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `Review`, `ListItem`, `Comment` | obligatoire                    | `Restrict` : du contenu écrit ou rangé par les membres se repointe, il ne se perd pas en silence                   |
+| `CommentThreadRead`             | obligatoire                    | `Cascade` : un marqueur de lecture n'a pas de sens sans sa discussion                                              |
+| `ActivityEvent`                 | `workType`/`listId`, nullables | `Cascade` : une activité n'a plus de sens sans sa cible ; une liste supprimée emporte aussi la sienne              |
+| `MessageEmbed`                  | nullable                       | `SetNull` : la carte garde son instantané (titre, image) et n'est plus cliquable ; un message envoyé ne change pas |
 
 `WorkTarget` suit sa table de catalogue en `Cascade` : supprimer une œuvre
 supprime sa ligne pivot, et le `Restrict` des critiques bloque quand même la
@@ -63,7 +71,8 @@ pas des œuvres.
 Par lots de tables, une migration chacun : `Review` et `ListItem`, puis
 `Comment` et `CommentThreadRead`, puis `MessageEmbed` et `ActivityEvent`.
 Chaque migration supprime les lignes dont la cible n'existe plus (une ligne
-orpheline empêcherait de créer la clé étrangère, et ne s'affiche nulle part),
+orpheline empêcherait de créer la clé étrangère, et ne s'affiche nulle part ;
+une carte de message perd seulement sa cible),
 crée les lignes `WorkTarget` des cibles visées, puis pose le trigger et la clé
 étrangère. Sur l'instance hébergée, le comptage préalable n'a trouvé aucune
 œuvre manquante ; les seuls orphelins étaient 22 activités de listes

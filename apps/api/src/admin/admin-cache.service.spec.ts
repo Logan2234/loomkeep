@@ -77,12 +77,7 @@ function makeService(kind: ContentKind, targetType: TargetType) {
 }
 
 describe("AdminCacheService media purge", () => {
-  for (const kind of [
-    "review",
-    "listItem",
-    "comment",
-    "activityEvent",
-  ] as const) {
+  for (const kind of ["review", "listItem", "comment"] as const) {
     for (const targetType of ["SEASON", "EPISODE"] as const) {
       it(`skips a media item with a ${targetType} ${kind} during bulk purge`, async () => {
         const { service, prisma } = makeService(kind, targetType);
@@ -124,6 +119,22 @@ describe("AdminCacheService media purge", () => {
     });
     expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith({
       where: { id: { in: ["empty-media"] }, entries: { none: {} } },
+    });
+  });
+
+  // Activity goes with its work (docs/adr/0014-work-target-hub.md).
+  it("purges a media item that only activity points at", async () => {
+    const { service, prisma } = makeService("activityEvent", "MEDIA");
+
+    await expect(service.removeOrphans("MEDIA")).resolves.toEqual({
+      deleted: 1,
+      skipped: 0,
+    });
+    expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith({
+      where: {
+        id: { in: ["protected-media", "empty-media"] },
+        entries: { none: {} },
+      },
     });
   });
 });

@@ -102,10 +102,16 @@ model ActivityEvent {
   // FAVORITED, REVIEWED. A string so new kinds need no migration.
   type       String
   domain     ActivityDomain
-  // Polymorphic work: WorkTargetType-style ("MEDIA"/"GAME"/"BOOK"/"MUSIC")
-  // + the internal item id.
+  // What it is about: a work ("MEDIA"/"GAME"/"BOOK"/"MUSIC", WorkTargetType
+  // values) or a list ("LIST"), and its id.
   targetType String
   targetId   String
+  // targetType again when it names a work, the list's id when it is a list:
+  // set by the activity_event_targets trigger, never by the app, so each
+  // target has a foreign key and the event goes with it
+  // (docs/adr/0014-work-target-hub.md).
+  workType   WorkTargetType?
+  listId     String?
   level      ActivityLevel  @default(WORK)
   // Whether this event surfaces on followers' home feed (matrix milestone).
   homeFeed   Boolean        @default(false)
@@ -122,7 +128,9 @@ model ActivityEvent {
   sourceId   String?
   createdAt  DateTime       @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  work WorkTarget? @relation(fields: [workType, targetId], references: [type, targetId], onDelete: Cascade)
+  list List?       @relation(fields: [listId], references: [id], onDelete: Cascade)
 
   // Profile timeline: one user's events, newest first. The home feed (followed
   // users' homeFeed events, newest first) has its own partial index on
@@ -130,4 +138,6 @@ model ActivityEvent {
   // (20261124170000_indexes_and_closed_values) — Prisma can't declare it.
   @@index([userId, createdAt])
   @@index([sourceType, sourceId])
+  @@index([workType, targetId])
+  @@index([listId])
 }
