@@ -26,11 +26,16 @@ model MusicItem {
   runtimeMin      Int?
   metadata        Json           @default("{}")
   lastSyncedAt    DateTime       @default(now())
+  // Last failed background refresh: keeps the item out of the refresh
+  // job for one cycle (see notFailedSince), cleared by the next sync.
+  syncFailedAt    DateTime?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
   externalIds MusicExternalId[]
   entries     MusicEntry[]
+
+  @@index([lastSyncedAt])
 }
 
 model MusicExternalId {

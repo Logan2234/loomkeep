@@ -1,8 +1,24 @@
 import type { MusicSource } from "@loomkeep/shared/enums";
+import { Domain } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { Cron, CronExpression } from "@nestjs/schedule";
 import type { MusicItem } from "@prisma/client";
-import { isCatalogFresh } from "../common/catalog-sync.util";
+import {
+  assertSomeRefreshed,
+  isCatalogFresh,
+  notFailedSince,
+  type RefreshOutcome,
+  summarizeRefresh,
+} from "../common/catalog-sync.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { isDomainOffered } from "../instance-settings/instance-domains";
+import { JOB_KEYS } from "../jobs/job-keys";
+import {
+  JOB_SKIPPED,
+  JobRunService,
+  type JobSkipped,
+} from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { MusicDetails } from "./dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
@@ -14,6 +30,13 @@ import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
 
 // A cached album referenced by users is refreshed at most once a day.
 
+// As lazy as the books' refresh: an album's metadata barely moves, and
+// MusicBrainz takes one request a second from the whole instance, shared with
+// every search and import. One album at a time, 100 a run: under two minutes
+// of the provider's time every 6 hours.
+const BACKGROUND_SYNC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_REFRESHED_PER_RUN = 100;
+
 @Injectable()
 export class MusicItemService {
   private readonly logger = new Logger(MusicItemService.name);
@@ -21,7 +44,61 @@ export class MusicItemService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly musicBrainzProvider: MusicBrainzProvider,
+    private readonly jobRuns: JobRunService,
+    private readonly config: ConfigService,
   ) {}
+
+  /**
+   * Every 6h, like the other domains' refreshes: re-sync tracked albums whose
+   * cache is older than a week.
+   */
+  @Cron(CronExpression.EVERY_6_HOURS, { name: JOB_KEYS.MUSIC_REFRESH_STALE })
+  async refreshStale(): Promise<number | JobSkipped> {
+    if (!isDomainOffered(this.config, Domain.MUSIC)) return 0;
+    const run = await this.jobRuns.record(
+      JOB_KEYS.MUSIC_REFRESH_STALE,
+      async () => assertSomeRefreshed(await this.runRefreshStale(), "album"),
+      summarizeRefresh("music item"),
+    );
+    return run === JOB_SKIPPED ? run : run.refreshed;
+  }
+
+  private async runRefreshStale(): Promise<RefreshOutcome> {
+    const staleBefore = new Date(Date.now() - BACKGROUND_SYNC_TTL_MS);
+    const items = await this.prisma.musicItem.findMany({
+      where: {
+        lastSyncedAt: { lt: staleBefore },
+        entries: { some: {} },
+        ...notFailedSince(staleBefore),
+      },
+      orderBy: { lastSyncedAt: "asc" },
+      take: MAX_REFRESHED_PER_RUN,
+      select: { id: true },
+    });
+
+    const failedIds: string[] = [];
+
+    for (const item of items) {
+      try {
+        const refreshed = await this.forceRefresh(item.id);
+        // A partial fetch (MusicBrainz cut it short) leaves the copy stale:
+        // set aside like a failure, or it would head every run's queue.
+        if (refreshed.lastSyncedAt < staleBefore) failedIds.push(item.id);
+      } catch (err) {
+        this.logger.error(`Refresh failed for album ${item.id}`, err);
+        failedIds.push(item.id);
+      }
+    }
+
+    await this.prisma.musicItem.updateMany({
+      where: { id: { in: failedIds } },
+      data: { syncFailedAt: new Date() },
+    });
+    return {
+      refreshed: items.length - failedIds.length,
+      failed: failedIds.length,
+    };
+  }
 
   /** MusicBrainz is the only source today. */
   providerFor(): MusicCatalogProvider {
@@ -215,6 +292,7 @@ export class MusicItemService {
               ? Math.round(details.totalDurationMs / 60_000)
               : null,
             lastSyncedAt: new Date(),
+            syncFailedAt: null,
           }),
     };
   }

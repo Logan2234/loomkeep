@@ -169,6 +169,7 @@ describe("admin presentation", () => {
         "media.refreshStale",
         "games.refreshStale",
         "books.refreshStale",
+        "music.refreshStale",
         "reports.digest",
         "backup.run",
         "users.inactiveAccountsScan",

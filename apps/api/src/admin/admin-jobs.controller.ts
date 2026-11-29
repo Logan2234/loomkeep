@@ -20,6 +20,7 @@ import { XpService } from "../gamification/xp.service";
 import { JOB_KEYS, type JobKey } from "../jobs/job-keys";
 import { JOB_SKIPPED, JobRunService } from "../jobs/job-run.service";
 import { MediaItemService } from "../media/media-item.service";
+import { MusicItemService } from "../music/music-item.service";
 import { NotificationDigestService } from "../notifications/notification-digest.service";
 import { NotificationService } from "../notifications/notification.service";
 import { PausedReminderService } from "../notifications/paused-reminder.service";
@@ -46,6 +47,7 @@ export class AdminJobsController {
     private readonly mediaItems: MediaItemService,
     private readonly gameItems: GameItemService,
     private readonly bookItems: BookItemService,
+    private readonly musicItems: MusicItemService,
     private readonly reports: ReportService,
     private readonly backup: BackupService,
     private readonly inactiveAccount: InactiveAccountService,
@@ -84,6 +86,7 @@ export class AdminJobsController {
       [JOB_KEYS.MEDIA_REFRESH_STALE]: () => this.mediaItems.refreshStale(),
       [JOB_KEYS.GAMES_REFRESH_STALE]: () => this.gameItems.refreshStale(),
       [JOB_KEYS.BOOKS_REFRESH_STALE]: () => this.bookItems.refreshStale(),
+      [JOB_KEYS.MUSIC_REFRESH_STALE]: () => this.musicItems.refreshStale(),
       [JOB_KEYS.REPORTS_DIGEST]: () => this.reports.sendDailyDigest(),
       [JOB_KEYS.BACKUP]: () => this.backup.runScheduled(),
       [JOB_KEYS.INACTIVE_ACCOUNTS_SCAN]: () => this.inactiveAccount.scan(),
