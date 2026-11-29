@@ -1,15 +1,10 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   LIST_LIMITS,
-  type ListDetailDto,
-  type ListDto,
-  type ListItemDto,
   type ListItemTargetType,
-  type ListMemberDto,
   type ListViewerRole,
   MESSAGE_LIST_WORKS,
   type MessageListDto,
-  type MyListDto,
   RealtimeEvent,
   type ReviewTargetSummaryDto,
   type UserSummaryDto,
@@ -48,6 +43,11 @@ import { preferencesOf } from "../users/preferences.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { AddListItemBody } from "./dto/add-list-item.dto";
 import type { CreateListBody } from "./dto/create-list.dto";
+import type { ListDetailResponseDto } from "./dto/list-detail-response.dto";
+import type { ListItemResponseDto } from "./dto/list-item-response.dto";
+import type { ListMemberResponseDto } from "./dto/list-member-response.dto";
+import type { ListResponseDto } from "./dto/list-response.dto";
+import type { MyListResponseDto } from "./dto/my-list-response.dto";
 import type { UpdateListBody } from "./dto/update-list.dto";
 
 /** How many items feed the collage preview (1 = full cover, 2-4 = quadrants). */
@@ -87,12 +87,12 @@ export class ListService {
     private readonly follow: FollowService,
   ) {}
 
-  private toDto(row: ListRow, author: UserSummaryDto): ListDto {
+  private toDto(row: ListRow, author: UserSummaryDto): ListResponseDto {
     return {
       id: row.id,
       title: row.title,
       description: row.description,
-      kind: row.kind as ListDto["kind"],
+      kind: row.kind as ListResponseDto["kind"],
       visibility: row.visibility as ListVisibility,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -109,7 +109,7 @@ export class ListService {
   }
 
   /** Creates a list. Not social-gated — managing your own lists always works. */
-  async create(userId: string, dto: CreateListBody): Promise<ListDto> {
+  async create(userId: string, dto: CreateListBody): Promise<ListResponseDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
@@ -163,7 +163,7 @@ export class ListService {
     userId: string,
     id: string,
     dto: UpdateListBody,
-  ): Promise<ListDto> {
+  ): Promise<ListResponseDto> {
     const { row: existing, role } = await this.canEdit(userId, id);
     // Moderation takes items off a reported list (and adminRemove deletes
     // it); it never renames it or changes who can see it.
@@ -277,7 +277,7 @@ export class ListService {
    * updated first, with a preview. Feeds "Ajouter à une liste": an editor
    * needs to see the lists they can add items to, not just their own.
    */
-  async listEditable(userId: string): Promise<MyListDto[]> {
+  async listEditable(userId: string): Promise<MyListResponseDto[]> {
     const rows = await this.prisma.list.findMany({
       where: this.editableBy(userId),
       orderBy: { updatedAt: "desc" },
@@ -309,7 +309,10 @@ export class ListService {
    * Editors bypass `visibility` entirely: the membership grant is itself the
    * access decision, independent of the read-audience setting.
    */
-  async getEditable(userId: string, id: string): Promise<ListDetailDto> {
+  async getEditable(
+    userId: string,
+    id: string,
+  ): Promise<ListDetailResponseDto> {
     const { role } = await this.canEdit(userId, id);
     return this.detail(id, userId, role);
   }
@@ -323,7 +326,7 @@ export class ListService {
   async getForViewer(
     viewerId: string,
     id: string,
-  ): Promise<ListDetailDto | null> {
+  ): Promise<ListDetailResponseDto | null> {
     const row = await this.prisma.list.findUnique({
       where: { id },
       include: { user: { select: { id: true, profileAccess: true } } },
@@ -355,7 +358,10 @@ export class ListService {
    * viewed — being an editor never leaks a PRIVATE/FRIENDS list of someone
    * else's to a stranger just because they're browsing the editor's profile.
    */
-  async listForUser(viewerId: string, username: string): Promise<MyListDto[]> {
+  async listForUser(
+    viewerId: string,
+    username: string,
+  ): Promise<MyListResponseDto[]> {
     const user = await this.prisma.user.findUnique({
       where: { username },
       select: { id: true, profileAccess: true },
@@ -530,7 +536,7 @@ export class ListService {
     userId: string,
     listId: string,
     dto: AddListItemBody,
-  ): Promise<ListItemDto> {
+  ): Promise<ListItemResponseDto> {
     const { row: list, role } = await this.canEdit(userId, listId);
     // Moderation removes what a list shouldn't hold; it never adds to it.
     if (role === "MODERATOR")
@@ -654,7 +660,7 @@ export class ListService {
   private async notifyItemAdded(
     list: ListRow,
     actorId: string,
-    item: ListItemDto,
+    item: ListItemResponseDto,
   ): Promise<void> {
     if (!isSocialEnabled(this.config)) return;
 
@@ -715,7 +721,7 @@ export class ListService {
     listId: string,
     itemId: string,
     note: string | null,
-  ): Promise<ListItemDto> {
+  ): Promise<ListItemResponseDto> {
     const { role } = await this.canEdit(userId, listId);
     // Moderation removes; it doesn't write in someone else's list.
     if (role === "MODERATOR" && note?.trim())
@@ -835,7 +841,10 @@ export class ListService {
   }
 
   /** Everyone with edit access to `id`, besides the owner — owner only. */
-  async listMembers(userId: string, id: string): Promise<ListMemberDto[]> {
+  async listMembers(
+    userId: string,
+    id: string,
+  ): Promise<ListMemberResponseDto[]> {
     await this.ownList(userId, id);
     const rows = await this.prisma.listMember.findMany({
       where: { listId: id },
@@ -882,7 +891,7 @@ export class ListService {
     userId: string,
     id: string,
     username: string,
-  ): Promise<ListMemberDto> {
+  ): Promise<ListMemberResponseDto> {
     const list = await this.ownList(userId, id);
 
     const target = await this.prisma.user.findUnique({
@@ -1120,7 +1129,7 @@ export class ListService {
     id: string,
     viewerId: string,
     viewerRole: ListViewerRole,
-  ): Promise<ListDetailDto> {
+  ): Promise<ListDetailResponseDto> {
     const row = await this.prisma.list.findUniqueOrThrow({
       where: { id },
       include: {
@@ -1167,7 +1176,7 @@ export class ListService {
   private toItemDto(
     row: ListItemRow,
     targets: Map<string, ReviewTargetSummaryDto>,
-  ): ListItemDto {
+  ): ListItemResponseDto {
     return {
       id: row.id,
       targetType: row.targetType as ListItemTargetType,

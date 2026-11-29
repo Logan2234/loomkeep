@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { LIST_LIMITS, type ListItemDto } from "@loomkeep/shared/contracts";
+  import type { ListItemDto } from "#lib/api/generated/contracts.js";
+  import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 
   import { setListItemNote } from "#lib/api/lists.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";

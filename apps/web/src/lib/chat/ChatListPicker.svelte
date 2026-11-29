@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MyListDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { getEditableLists } from "#lib/api/lists.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -10,7 +11,6 @@
   import Icon from "#lib/ui/Icon.svelte";
   import ListCoverGrid from "#lib/lists/ListCoverGrid.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MyListDto } from "@loomkeep/shared/contracts";
   import ChatPicker from "./ChatPicker.svelte";
 
   let {

@@ -1,11 +1,11 @@
-import type { MyReviewDto } from "#lib/api/generated/contracts.js";
+import type { MyListDto, MyReviewDto } from "#lib/api/generated/contracts.js";
 import { chatDrafts } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
 import { fieldText, focusField, selectInField } from "#lib/test/field.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { MessageDto, MyListDto } from "@loomkeep/shared/contracts";
+import type { MessageDto } from "@loomkeep/shared/contracts";
 import type { ListVisibility } from "@loomkeep/shared/enums";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";

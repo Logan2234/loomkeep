@@ -1,10 +1,13 @@
 <script lang="ts" module>
-  import type { CommentMentionInputDto } from "@loomkeep/shared/contracts";
+  import type {
+    CommentMentionBody,
+    CommentMentionDto,
+  } from "#lib/api/generated/contracts.js";
 
   export interface CommentDraft {
     text: string;
     spoilerTag: boolean;
-    mentions: CommentMentionInputDto[];
+    mentions: CommentMentionBody[];
   }
 </script>
 
@@ -40,7 +43,6 @@
   import { type WorkTargetType } from "@loomkeep/shared/enums";
   import {
     COMMENT_TEXT_MAX_LENGTH,
-    type CommentMentionDto,
     type MessageWorkDto,
     type UserSummaryDto,
   } from "@loomkeep/shared/contracts";

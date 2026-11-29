@@ -2,6 +2,7 @@
   // "Partager à un ami": a work's comment, quoted in a private message to
   // each friend picked, with the work's card and a link back to the comment
   // in its discussion — a comment's "Transférer".
+  import type { CommentDto } from "#lib/api/generated/contracts.js";
   import { recommendWork } from "#lib/api/chat.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -11,7 +12,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import type { WorkTargetType } from "@loomkeep/shared/enums";
-  import type { CommentDto } from "@loomkeep/shared/contracts";
   import ChatFriendPicker from "./ChatFriendPicker.svelte";
 
   let {

@@ -1,5 +1,4 @@
-import type { CommentCountDto } from "@loomkeep/shared/contracts";
-
-export class CommentCountResponseDto implements CommentCountDto {
+/** Total comment count (top-level + replies) for a target, for a collapsed toggle badge. */
+export class CommentCountResponseDto {
   count!: number;
 }

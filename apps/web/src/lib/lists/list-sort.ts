@@ -1,5 +1,5 @@
+import type { MyListDto } from "#lib/api/generated/contracts.js";
 import { compareText } from "#lib/ui/format.js";
-import type { MyListDto } from "@loomkeep/shared/contracts";
 const comparators = {
   recent: (a: MyListDto, b: MyListDto) =>
     b.updatedAt.localeCompare(a.updatedAt),

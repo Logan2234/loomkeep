@@ -1,9 +1,9 @@
 import type { Locale } from "@loomkeep/shared/catalog";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { ListDto } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
+import type { ListResponseDto } from "../../lists/dto/list-response.dto";
 import { ListService } from "../../lists/list.service";
 import { isSocialEnabled } from "../../social/social.config";
 import type { ApiV1ListDetailDto, ApiV1ListDto } from "./api-v1.types";
@@ -71,7 +71,7 @@ export class ListsV1Service {
 }
 
 function toList(
-  list: ListDto,
+  list: ListResponseDto,
   role: "OWNER" | "EDITOR",
   itemCount: number,
 ): ApiV1ListDto {

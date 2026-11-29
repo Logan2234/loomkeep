@@ -1,9 +1,9 @@
 import type {
-  AddListMemberDto,
-  CreateListDto,
-  ListItemTargetType,
-  UpdateListDto,
-} from "@loomkeep/shared/contracts";
+  AddListMemberBody,
+  CreateListBody,
+  UpdateListBody,
+} from "#lib/api/generated/contracts.js";
+import type { ListItemTargetType } from "@loomkeep/shared/contracts";
 import type { ReportCategory, ReportMotif } from "@loomkeep/shared/enums";
 import { typedRequest } from "./generated/typed-request";
 
@@ -21,10 +21,10 @@ export const getListMembership = (
     query: { targetType, targetId },
   });
 
-export const createList = (body: CreateListDto) =>
+export const createList = (body: CreateListBody) =>
   typedRequest("/lists", { method: "POST", body });
 
-export const updateList = (id: string, body: UpdateListDto) =>
+export const updateList = (id: string, body: UpdateListBody) =>
   typedRequest("/lists/{id}", { method: "PUT", params: { id }, body });
 
 export const deleteList = (id: string): Promise<void> =>
@@ -85,7 +85,7 @@ export const getListMembers = (listId: string) =>
 export const getListMemberCandidates = (listId: string) =>
   typedRequest("/lists/{id}/members/candidates", { params: { id: listId } });
 
-export const addListMember = (listId: string, body: AddListMemberDto) =>
+export const addListMember = (listId: string, body: AddListMemberBody) =>
   typedRequest("/lists/{id}/members", {
     method: "POST",
     params: { id: listId },

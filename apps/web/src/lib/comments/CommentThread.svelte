@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { CommentDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
   import { inView } from "#lib/actions/inView.js";
@@ -34,10 +35,7 @@
     type ReportCategory,
     type ReportMotif,
   } from "@loomkeep/shared/enums";
-  import {
-    type CommentDto,
-    type PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import { type PagedResult } from "@loomkeep/shared/contracts";
   import {
     createInfiniteQuery,
     createMutation,

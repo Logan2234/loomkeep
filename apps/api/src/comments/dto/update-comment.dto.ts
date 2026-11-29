@@ -1,4 +1,3 @@
-import type { UpdateCommentDto } from "@loomkeep/shared/contracts";
 import { COMMENT_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import { Type } from "class-transformer";
 import {
@@ -15,7 +14,7 @@ import {
 } from "class-validator";
 import { CommentMentionBody } from "./comment-mention.dto";
 
-export class UpdateCommentBody implements UpdateCommentDto {
+export class UpdateCommentBody {
   @IsString()
   @MinLength(1)
   @MaxLength(COMMENT_TEXT_MAX_LENGTH)

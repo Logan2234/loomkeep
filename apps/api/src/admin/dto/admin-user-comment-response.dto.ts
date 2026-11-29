@@ -1,6 +1,4 @@
-import type { AdminUserCommentDto } from "@loomkeep/shared/contracts";
-
-export class AdminUserCommentResponseDto implements AdminUserCommentDto {
+export class AdminUserCommentResponseDto {
   id!: string;
   excerpt!: string;
   href!: string | null;

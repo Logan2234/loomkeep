@@ -1,4 +1,3 @@
-import type { CreateListDto } from "@loomkeep/shared/contracts";
 import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 import {
   ListKind,
@@ -14,7 +13,7 @@ import {
   MinLength,
 } from "class-validator";
 
-export class CreateListBody implements CreateListDto {
+export class CreateListBody {
   @IsString()
   @MinLength(1)
   @MaxLength(LIST_LIMITS.title)
