@@ -591,7 +591,7 @@ function toCredentialDto(row: WebauthnCredential): WebauthnCredentialDto {
   return {
     id: row.id,
     name: row.name,
-    deviceType: row.deviceType as WebauthnCredentialDto["deviceType"],
+    deviceType: row.deviceType,
     createdAt: row.createdAt.toISOString(),
     lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
   };

@@ -172,6 +172,14 @@ model MfaLoginChallenge {
   @@index([expiresAt])
 }
 
+// SimpleWebAuthn's CredentialDeviceType, values verbatim: "singleDevice" is a
+// roaming key (e.g. YubiKey), "multiDevice" a synced passkey (iCloud
+// Keychain, Google Password Manager).
+enum WebauthnDeviceType {
+  singleDevice
+  multiDevice
+}
+
 // A registered passkey/security key. Unlike the TOTP secret, publicKey needs
 // no encryption at rest — it only ever verifies a signature, never produces
 // one, so its disclosure alone can't authenticate anyone.
@@ -187,11 +195,8 @@ model WebauthnCredential {
   // increase on every use — a stagnant or lower value on a later login
   // signals a cloned authenticator (standard WebAuthn clone detection).
   counter      BigInt    @default(0)
-  // "singleDevice" (roaming key, e.g. YubiKey) vs "multiDevice" (synced
-  // passkey, e.g. iCloud Keychain/Google Password Manager) — informational,
-  // shown in the settings list.
-  // SimpleWebAuthn's CredentialDeviceType (WebauthnCredential_deviceType_check).
-  deviceType   String
+  // Informational, shown in the settings list.
+  deviceType   WebauthnDeviceType
   backedUp     Boolean   @default(false)
   transports   String[]
   // User-supplied label so the settings list stays identifiable ("YubiKey bureau").
