@@ -76,8 +76,7 @@ function messageRow(over: Record<string, unknown> = {}) {
     embeds: [],
     pinnedAt: null,
     forwarded: false,
-    reviewId: null,
-    listId: null,
+    command: null,
     ...over,
   };
 }
@@ -179,6 +178,7 @@ function setup(
     },
     messagePollVote: { upsert: vi.fn(), delete: vi.fn() },
     messageReaction: { deleteMany: vi.fn() },
+    messageCommand: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
     messageEmbed: {
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       createMany: vi.fn(),
@@ -542,7 +542,7 @@ describe("ChatService", () => {
     it("shows the review as it is now", async () => {
       const { service, prisma, reviews } = setup();
       (prisma.message.create as Mock).mockResolvedValue(
-        messageRow({ text: null, reviewId: "r1" }),
+        messageRow({ text: null, command: { reviewId: "r1" } }),
       );
       (reviews.messageCards as Mock).mockResolvedValue(
         new Map([["r1", REVIEW]]),
@@ -554,11 +554,25 @@ describe("ChatService", () => {
 
       expect(prisma.message.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ reviewId: "r1" }),
+          data: expect.objectContaining({
+            command: { create: expect.objectContaining({ reviewId: "r1" }) },
+          }),
         }),
       );
       expect(message.review).toEqual(REVIEW);
       expect(message.gone).toBeNull();
+    });
+
+    it("stores no command row for a plain message", async () => {
+      const { service, prisma } = setup();
+
+      await service.send(ME, "cv1", "Salut");
+
+      expect(prisma.message.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ command: undefined }),
+        }),
+      );
     });
 
     // A FRIENDS list shows to Léa, a PRIVATE one wouldn't: it'd be a dead card.
@@ -578,8 +592,8 @@ describe("ChatService", () => {
     it("says what a message carried once its list is out of sight", async () => {
       const { service, prisma } = setup();
       (prisma.message.findMany as Mock).mockResolvedValue([
-        messageRow({ text: null, listId: "l1" }),
-        messageRow({ id: "m2", text: null, reviewId: "r1" }),
+        messageRow({ text: null, command: { listId: "l1" } }),
+        messageRow({ id: "m2", text: null, command: { reviewId: "r1" } }),
       ]);
 
       const page = await service.messages(
