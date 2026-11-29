@@ -634,7 +634,7 @@ function toMusicItemDto(
     artists: album.artists,
     coverUrl: album.coverUrl,
     albumType: album.albumType,
-    canonicalSource: album.canonicalSource,
+    canonicalSource: album.canonicalSource as MusicSource,
     sourceId: canonicalExternalId(album, album.externalIds),
   };
 }

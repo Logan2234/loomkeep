@@ -1,4 +1,5 @@
 import { type MediaItemDto } from "@loomkeep/shared/contracts";
+import type { CatalogSource } from "@loomkeep/shared/enums";
 import {
   isAnimeUnaired,
   movieReleaseDates,
@@ -17,7 +18,7 @@ export function toMediaItemDto(
     type: media.type,
     title: translatedTitle ?? media.title,
     coverUrl: media.coverUrl,
-    canonicalSource: media.canonicalSource,
+    canonicalSource: media.canonicalSource as CatalogSource,
     sourceId: canonicalExternalId(media, media.externalIds),
     ...((media.type === "MOVIE" &&
       movieReleaseInfo(

@@ -200,9 +200,12 @@ export const MediaType = {
 export type MediaType = (typeof MediaType)[keyof typeof MediaType];
 
 /**
- * External catalogue a media or an ID comes from.
- * TMDB and ANILIST are canonical (we fetch from them); TVDB and IMDB are
- * secondary identifiers kept for reconciliation (e.g. TV Time import).
+ * External catalogue a media or an ID comes from — media's subset of the
+ * Prisma `ExternalSource`, which holds every domain's catalogues (GameSource,
+ * BookSource and MusicSource are the others), each column limited to its
+ * domain's by a CHECK. TMDB and ANILIST are canonical (we fetch from them);
+ * TVDB and IMDB are secondary identifiers kept for reconciliation (e.g. TV
+ * Time import).
  */
 export const MediaSource = {
   TMDB: "TMDB",
