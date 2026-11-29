@@ -376,7 +376,7 @@ export class MediaItemService {
         number: season.number,
         title: season.title,
         overview: season.overview,
-        posterUrl: season.posterUrl,
+        coverUrl: season.coverUrl,
         airDate: season.airDate,
         voteAverage: season.voteAverage,
         episodes: season.episodes.map((episode) => ({
@@ -673,7 +673,7 @@ export class MediaItemService {
   private baseFields(details: ProviderMediaDetails) {
     return {
       title: details.summary.title,
-      posterUrl: details.summary.posterUrl,
+      coverUrl: details.summary.coverUrl,
       backdropUrl: details.backdropUrl,
       overview: details.overview,
       releaseDate: details.releaseDate ? new Date(details.releaseDate) : null,
@@ -704,7 +704,7 @@ function seasonFields(season: ProviderSeason) {
   return {
     title: season.title,
     overview: season.overview,
-    posterUrl: season.posterUrl,
+    coverUrl: season.coverUrl,
     airDate: season.airDate ? new Date(season.airDate) : null,
     voteAverage: season.voteAverage,
   };

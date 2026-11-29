@@ -24,7 +24,7 @@ function summary(type: MediaType, sourceId: string, title: string) {
     type,
     title,
     year: 2000,
-    posterUrl: null,
+    coverUrl: null,
     isAdult: false,
   };
 }
@@ -61,7 +61,7 @@ function details(
               number: 1,
               title: null,
               overview: null,
-              posterUrl: null,
+              coverUrl: null,
               airDate: null,
               voteAverage: null,
               episodes: Array.from({ length: episodes }, (_, i) => ({

@@ -37,7 +37,7 @@ describe("anime quick-add metadata", () => {
       expect(
         quickAddDomain({ domain: "MEDIA", type: "ANIME", id: "20" }).view({
           title: "Naruto",
-          posterUrl: null,
+          coverUrl: null,
           year: 2002,
           entry: null,
         }).meta[0],

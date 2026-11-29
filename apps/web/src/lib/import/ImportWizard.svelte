@@ -353,7 +353,7 @@
     type: m.type,
     title: m.title,
     year: m.year,
-    coverUrl: m.posterUrl,
+    coverUrl: m.coverUrl,
   });
 
   const bookToMatch = (b: BookSummaryDto): ImportMatch => ({

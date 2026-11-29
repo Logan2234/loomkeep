@@ -31,7 +31,7 @@ export const ANIME_SUMMARY = {
   type: MediaType.ANIME,
   title: "Test Anime",
   year: 2024,
-  posterUrl: "https://example.com/poster.jpg",
+  coverUrl: "https://example.com/poster.jpg",
   isAdult: false,
 };
 
@@ -56,7 +56,7 @@ const ANIME_DETAILS: ProviderMediaDetails = {
       number: 1,
       title: null,
       overview: null,
-      posterUrl: null,
+      coverUrl: null,
       airDate: null,
       voteAverage: null,
       episodes: [
@@ -142,7 +142,7 @@ function providerStubs() {
               id: Number(ANIME_SUMMARY.sourceId),
               title: { english: ANIME_SUMMARY.title, romaji: null },
               seasonYear: ANIME_SUMMARY.year,
-              coverImage: { large: ANIME_SUMMARY.posterUrl },
+              coverImage: { large: ANIME_SUMMARY.coverUrl },
               isAdult: false,
               format: "TV",
             },

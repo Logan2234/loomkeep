@@ -48,7 +48,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const mediaPath = (item: { type: string; sourceId: string }) =>
   `/app/media/${item.type.toLowerCase()}/${item.sourceId}`;
 
-type Work = { title: string; posterUrl: string | null; path: string };
+type Work = { title: string; coverUrl: string | null; path: string };
 type ItemWithIds = {
   title: string;
   canonicalSource: string;
@@ -57,13 +57,13 @@ type ItemWithIds = {
 
 const gameWork = (item: ItemWithIds & { coverUrl: string | null }): Work => ({
   title: item.title,
-  posterUrl: item.coverUrl,
+  coverUrl: item.coverUrl,
   path: `/app/games/${canonicalExternalId(item, item.externalIds)}`,
 });
 
 const bookWork = (item: ItemWithIds & { coverUrl: string | null }): Work => ({
   title: item.title,
-  posterUrl: item.coverUrl,
+  coverUrl: item.coverUrl,
   path: `/app/books/${canonicalExternalId(item, item.externalIds)}`,
 });
 
@@ -201,7 +201,7 @@ export class HomeScreenWidgetsService {
       .map((entry) => ({
         entryId: entry.id,
         title: entry.mediaItem.title,
-        posterUrl: entry.mediaItem.posterUrl,
+        coverUrl: entry.mediaItem.coverUrl,
         path: mediaPath(entry.mediaItem),
         next: entry.progress!.nextEpisode!,
         watchedEpisodes: entry.progress!.watchedEpisodes,
@@ -396,7 +396,7 @@ export class HomeScreenWidgetsService {
       ...media.map((entry) => ({
         kind: entry.mediaItem.type,
         title: entry.mediaItem.title,
-        posterUrl: entry.mediaItem.posterUrl,
+        coverUrl: entry.mediaItem.coverUrl,
         path: mediaPath({
           type: entry.mediaItem.type,
           sourceId: canonicalExternalId(
@@ -419,7 +419,7 @@ export class HomeScreenWidgetsService {
       ...albums.map((entry) => ({
         kind: "ALBUM" as const,
         title: entry.musicItem.title,
-        posterUrl: entry.musicItem.coverUrl,
+        coverUrl: entry.musicItem.coverUrl,
         path: `/app/music/${canonicalExternalId(entry.musicItem, entry.musicItem.externalIds)}`,
         addedAt: entry.createdAt.toISOString(),
       })),
@@ -445,7 +445,7 @@ function toRelease(entry: CalendarEntryDto): HomeScreenWidgetReleaseDto {
       ...common,
       kind: "GAME",
       title: entry.game.title,
-      posterUrl: entry.game.coverUrl,
+      coverUrl: entry.game.coverUrl,
       path: `/app/games/${entry.game.sourceId}`,
     };
   }
@@ -455,7 +455,7 @@ function toRelease(entry: CalendarEntryDto): HomeScreenWidgetReleaseDto {
     ...common,
     kind: item.type === "MOVIE" ? "MOVIE" : "EPISODE",
     title: item.title,
-    posterUrl: item.posterUrl,
+    coverUrl: item.coverUrl,
     path: mediaPath(item),
   };
 }

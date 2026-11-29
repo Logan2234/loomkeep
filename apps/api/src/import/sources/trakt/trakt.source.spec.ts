@@ -120,7 +120,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Record of Ragnarok",
       year: 2021,
-      posterUrl: null,
+      coverUrl: null,
     });
     tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
       source: "TMDB",
@@ -128,7 +128,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Backrooms",
       year: 2026,
-      posterUrl: null,
+      coverUrl: null,
     });
 
     const input = zipBase64([
@@ -161,7 +161,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Backrooms",
       year: 2026,
-      posterUrl: null,
+      coverUrl: null,
     });
 
     const movieOnly = JSON.stringify([JSON.parse(HISTORY)[1]]);
@@ -195,7 +195,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Record of Ragnarok",
       year: 2021,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 2, episodes: [{ id: "ep-1", number: 1 }] },
@@ -242,7 +242,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Record of Ragnarok",
       year: 2021,
-      posterUrl: null,
+      coverUrl: null,
     });
     tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
       source: "TMDB",
@@ -250,7 +250,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Nope",
       year: 2022,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       {
@@ -348,7 +348,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Backrooms",
       year: 2026,
-      posterUrl: null,
+      coverUrl: null,
     });
     const corrected = new Date("2026-06-20T21:00:00.000Z");
     prisma.mediaEntry.findUnique.mockResolvedValue({
@@ -399,7 +399,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Record of Ragnarok",
       year: 2021,
-      posterUrl: null,
+      coverUrl: null,
     });
     tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
       source: "TMDB",
@@ -407,7 +407,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Backrooms",
       year: 2026,
-      posterUrl: null,
+      coverUrl: null,
     });
     mediaItemService.upsertFromSource.mockImplementation(
       async (_source: string, _id: string, type: string) => {
@@ -443,7 +443,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Backrooms",
       year: 2026,
-      posterUrl: null,
+      coverUrl: null,
     });
     mediaItemService.upsertFromSource.mockRejectedValue(new Error("db down"));
 

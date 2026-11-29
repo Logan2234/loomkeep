@@ -7,7 +7,7 @@ function entry(overrides: Partial<CalendarEntryDto> = {}): CalendarEntryDto {
       id: "media-1",
       type: "SERIES",
       title: "Severance",
-      posterUrl: null,
+      coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: "12345",
     },
@@ -113,7 +113,7 @@ describe("buildPremieresIcs", () => {
     networkName: "Prime Video",
     originCountries: ["US"],
     overview: "Los Angeles, 2099.",
-    posterUrl: "https://image.tmdb.org/t/p/w500/p.jpg",
+    coverUrl: "https://image.tmdb.org/t/p/w500/p.jpg",
     backdropUrl: null,
     popularity: 10,
   };

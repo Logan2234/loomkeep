@@ -96,18 +96,18 @@ class TimerAction : ActionCallback {
 /** The running timer, or a game or book it can start on. */
 private sealed interface ChronoItem {
     val title: String
-    val posterUrl: String?
+    val coverUrl: String?
     val path: String
 
     data class Live(val timer: WidgetTimer) : ChronoItem {
         override val title get() = timer.title
-        override val posterUrl get() = timer.posterUrl
+        override val coverUrl get() = timer.coverUrl
         override val path get() = timer.path
     }
 
     data class Past(val session: WidgetSession, val canStart: Boolean) : ChronoItem {
         override val title get() = session.title
-        override val posterUrl get() = session.posterUrl
+        override val coverUrl get() = session.coverUrl
         override val path get() = session.path
     }
 }
@@ -159,7 +159,7 @@ private fun WidgetSession.dayLabel(context: Context): String {
     }
 }
 
-private fun Map<String, Poster>.of(item: ChronoItem) = item.posterUrl?.let { this[it] }
+private fun Map<String, Poster>.of(item: ChronoItem) = item.coverUrl?.let { this[it] }
 
 @Composable
 private fun ChronoBand(item: ChronoItem, posters: Map<String, Poster>, modifier: GlanceModifier, big: Boolean) {

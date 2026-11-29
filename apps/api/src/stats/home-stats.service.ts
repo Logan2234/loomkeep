@@ -213,7 +213,7 @@ export class HomeStatsService {
                         select: {
                           id: true,
                           title: true,
-                          posterUrl: true,
+                          coverUrl: true,
                           type: true,
                           ...CANONICAL_EXTERNAL_ID_SELECT,
                         },
@@ -266,7 +266,7 @@ export class HomeStatsService {
               mediaItem: {
                 select: {
                   title: true,
-                  posterUrl: true,
+                  coverUrl: true,
                   type: true,
                   ...CANONICAL_EXTERNAL_ID_SELECT,
                 },
@@ -456,12 +456,12 @@ function workHref(
 }
 
 function mediaWork(
-  item: WorkRef & { title: string; posterUrl: string | null; type: string },
+  item: WorkRef & { title: string; coverUrl: string | null; type: string },
 ) {
   const id = canonicalExternalId(item, item.externalIds);
   return {
     title: item.title,
-    imageUrl: item.posterUrl,
+    imageUrl: item.coverUrl,
     href: id ? `/app/media/${item.type.toLowerCase()}/${id}` : null,
   };
 }

@@ -28,7 +28,7 @@ model MusicItem {
   trackCount      Int?
   // Sum of known track durations, in minutes — null until enough tracks carry
   // a duration (see MusicBrainzProvider's totalDurationMs).
-  durationMin     Int?
+  runtimeMin     Int?
   metadata        Json        @default("{}")
   lastSyncedAt    DateTime    @default(now())
   createdAt       DateTime    @default(now())

@@ -36,7 +36,7 @@ function summary(
     type,
     title,
     year: null,
-    posterUrl: null,
+    coverUrl: null,
   } as MediaSummaryDto;
 }
 

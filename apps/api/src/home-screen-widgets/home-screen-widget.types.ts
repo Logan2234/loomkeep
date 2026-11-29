@@ -13,7 +13,7 @@ export interface HomeScreenWidgetTokenDto {
 export interface HomeScreenWidgetShowDto {
   entryId: string;
   title: string;
-  posterUrl: string | null;
+  coverUrl: string | null;
   /** The app page the widget opens, e.g. `/app/media/tv/95396`. */
   path: string;
   next: NextEpisodeDto;
@@ -25,7 +25,7 @@ export interface HomeScreenWidgetShowDto {
 export interface HomeScreenWidgetReleaseDto {
   kind: "EPISODE" | "MOVIE" | "GAME";
   title: string;
-  posterUrl: string | null;
+  coverUrl: string | null;
   path: string;
   seasonNumber: number | null;
   episodeNumber: number | null;
@@ -40,7 +40,7 @@ export interface HomeScreenWidgetTimerDto {
   domain: SessionDomain;
   entryId: string;
   title: string;
-  posterUrl: string | null;
+  coverUrl: string | null;
   path: string;
   /** Counted when the feed was built. */
   elapsedSeconds: number;
@@ -52,7 +52,7 @@ export interface HomeScreenWidgetSessionDto {
   domain: SessionDomain;
   entryId: string;
   title: string;
-  posterUrl: string | null;
+  coverUrl: string | null;
   path: string;
   durationMinutes: number;
   /** ISO. */
@@ -78,7 +78,7 @@ export interface HomeScreenWidgetProgressionDto {
 export interface HomeScreenWidgetAddedDto {
   kind: "SERIES" | "MOVIE" | "ANIME" | "GAME" | "BOOK" | "ALBUM";
   title: string;
-  posterUrl: string | null;
+  coverUrl: string | null;
   path: string;
   /** ISO. */
   addedAt: string;

@@ -173,7 +173,7 @@ function toWork(
     title: translated ?? doc.title ?? doc.key,
     year,
     releaseDate: null,
-    posterUrl: coverUrl(doc.cover_i),
+    coverUrl: coverUrl(doc.cover_i),
     isAdult: false,
     jobs: [],
     character: null,

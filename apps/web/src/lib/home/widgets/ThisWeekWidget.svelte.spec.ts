@@ -22,7 +22,7 @@ it("shows local movie releases alongside episode codes in the home calendar", as
       id: "m1",
       type: "MOVIE",
       title: "Upcoming film",
-      posterUrl: null,
+      coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: "1",
     },

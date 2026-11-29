@@ -173,12 +173,12 @@ export class AdminPushController {
     avatarUpdatedAt: Date | null;
   }): Promise<SampleContext | undefined> {
     const item = await this.prisma.mediaItem.findFirst({
-      where: { posterUrl: { not: null } },
+      where: { coverUrl: { not: null } },
       orderBy: { lastSyncedAt: "desc" },
       select: {
         title: true,
         type: true,
-        posterUrl: true,
+        coverUrl: true,
         ...CANONICAL_EXTERNAL_ID_SELECT,
       },
     });
@@ -191,7 +191,7 @@ export class AdminPushController {
         ? {
             title: item.title,
             url: `/app/media/${item.type.toLowerCase()}/${canonicalExternalId(item, item.externalIds)}`,
-            poster: item.posterUrl,
+            poster: item.coverUrl,
           }
         : {
             title: "Severance",

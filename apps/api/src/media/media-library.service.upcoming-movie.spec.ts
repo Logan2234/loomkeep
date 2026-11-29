@@ -11,7 +11,7 @@ function makeService(overrides: Record<string, unknown> = {}) {
     movieReleaseDates: [{ country: "US", date: "2099-12-18", type: 3 }],
     canonicalSource: "TMDB",
     externalIds: [{ source: "TMDB", externalId: "1" }],
-    posterUrl: null,
+    coverUrl: null,
     ...overrides,
   };
   const row = {

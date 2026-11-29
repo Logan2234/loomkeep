@@ -170,7 +170,7 @@ export class SagaSyncService {
           type,
           position,
           title: member.title,
-          posterUrl: member.posterUrl,
+          coverUrl: member.coverUrl,
           releaseDate: member.releaseDate,
           format: member.format,
           episodes: member.episodes,

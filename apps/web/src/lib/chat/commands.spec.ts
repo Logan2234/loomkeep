@@ -23,7 +23,7 @@ describe("/saga", () => {
   const saga = (key: string, title: string, member: string) => ({
     key,
     title,
-    members: [{ title: member, posterUrl: `${key}.jpg` }],
+    members: [{ title: member, coverUrl: `${key}.jpg` }],
     next: null,
     seen: 1,
     released: 3,

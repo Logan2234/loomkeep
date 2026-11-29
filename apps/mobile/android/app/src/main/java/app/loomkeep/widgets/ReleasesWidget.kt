@@ -124,7 +124,7 @@ private fun WidgetRelease.what(context: Context): String = when (kind) {
     else -> "S%02dE%02d".format(Locale.ROOT, seasonNumber ?: 0, episodeNumber ?: 0)
 }
 
-private fun Map<String, Poster>.of(release: WidgetRelease) = release.posterUrl?.let { this[it] }
+private fun Map<String, Poster>.of(release: WidgetRelease) = release.coverUrl?.let { this[it] }
 
 /** « Sorties du jour » with today's count, else « Prochaines sorties ». */
 @Composable

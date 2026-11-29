@@ -24,7 +24,7 @@ const work = (
   type: "MOVIE",
   title,
   year: 2021,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   releaseDate: "2021-09-15",
   format: null,

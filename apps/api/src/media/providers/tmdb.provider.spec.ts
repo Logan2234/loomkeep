@@ -83,7 +83,7 @@ describe("TmdbProvider", () => {
         title: "Inception",
         originalTitle: "Inception",
         year: 2010,
-        posterUrl:
+        coverUrl:
           "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
         isAdult: false,
       },
@@ -304,7 +304,7 @@ describe("TmdbProvider", () => {
       title: "Season 1",
       overview:
         "High school chemistry teacher Walter White's life is suddenly transformed.",
-      posterUrl: "https://image.tmdb.org/t/p/w500/season1.jpg",
+      coverUrl: "https://image.tmdb.org/t/p/w500/season1.jpg",
       airDate: "2008-01-20",
       voteAverage: 8.3,
     });

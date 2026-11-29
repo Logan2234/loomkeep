@@ -342,7 +342,7 @@ function toMemberDto(
     type: m.type as MediaType,
     title: m.title,
     year: m.releaseDate ? Number(m.releaseDate.slice(0, 4)) : null,
-    posterUrl: m.posterUrl,
+    coverUrl: m.coverUrl,
     isAdult: m.isAdult,
     releaseDate: m.releaseDate,
     format: m.format,

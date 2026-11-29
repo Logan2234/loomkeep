@@ -21,7 +21,7 @@ const DUNE: MediaSummaryDto = {
   type: "MOVIE",
   title: "Dune",
   year: 2021,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
 };
 

@@ -19,7 +19,7 @@ function mediaDetail(type: "MOVIE" | "SERIES", entry: object | null = null) {
     type,
     title: "Severance",
     year: 2022,
-    posterUrl: null,
+    coverUrl: null,
     entry,
   };
 }

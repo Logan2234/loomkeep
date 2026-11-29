@@ -106,7 +106,7 @@ private fun WidgetAdded.kindLabel(context: Context) = context.getString(
     },
 )
 
-private fun Map<String, Poster>.of(added: WidgetAdded) = added.posterUrl?.let { this[it] }
+private fun Map<String, Poster>.of(added: WidgetAdded) = added.coverUrl?.let { this[it] }
 
 /** The categories, two by two until the widget is wide enough for all four on a line. */
 @Composable

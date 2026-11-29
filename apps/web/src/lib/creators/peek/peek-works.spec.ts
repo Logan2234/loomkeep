@@ -12,7 +12,7 @@ const work = (
   title: sourceId,
   year: null,
   releaseDate: null,
-  posterUrl: "poster.jpg",
+  coverUrl: "poster.jpg",
   isAdult: false,
   jobs: [],
   character: null,
@@ -38,7 +38,7 @@ describe("peekWorks", () => {
           key: "DIRECTING",
           works: [
             work("polytechnique"),
-            work("no-poster", { posterUrl: null }),
+            work("no-poster", { coverUrl: null }),
             work("next-floor", { kind: "SHORT" }),
             work("dune"),
             work("dune-3", { upcoming: true }),

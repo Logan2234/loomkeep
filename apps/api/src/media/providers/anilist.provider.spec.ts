@@ -60,7 +60,7 @@ describe("AnilistProvider", () => {
       title: "Frieren: Beyond Journey's End",
       year: 2023,
     });
-    expect(frieren?.posterUrl).toMatch(/^https:\/\//);
+    expect(frieren?.coverUrl).toMatch(/^https:\/\//);
   });
 
   it("resolves a MyAnimeList id through AniList's idMal field", async () => {

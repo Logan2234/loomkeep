@@ -97,7 +97,7 @@ private fun WidgetShow.left(context: Context): String {
     return if (left <= 1) context.getString(R.string.widget_last_episode) else context.getString(R.string.widget_episodes_left, left)
 }
 
-private fun Map<String, Poster>.of(show: WidgetShow) = show.posterUrl?.let { this[it] }
+private fun Map<String, Poster>.of(show: WidgetShow) = show.coverUrl?.let { this[it] }
 
 @Composable
 private fun ShowBands(shows: List<WidgetShow>, posters: Map<String, Poster>, checking: String?, cells: Cells) {

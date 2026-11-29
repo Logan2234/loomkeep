@@ -62,20 +62,20 @@
     </span>
   </h3>
 
-  {#if season.posterUrl && canOpenPosters}
+  {#if season.coverUrl && canOpenPosters}
     <button
       type="button"
       class="group row-span-2 self-start overflow-hidden rounded-lg sm:col-start-1 sm:row-span-4 sm:row-start-1"
       aria-label={m.media_season_images()}
       onclick={onPosters}>
       <img
-        src={season.posterUrl}
+        src={season.coverUrl}
         alt=""
         class="w-full object-cover transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none" />
     </button>
-  {:else if season.posterUrl}
+  {:else if season.coverUrl}
     <img
-      src={season.posterUrl}
+      src={season.coverUrl}
       alt=""
       class="row-span-2 w-full self-start rounded-lg object-cover sm:col-start-1 sm:row-span-4 sm:row-start-1" />
   {:else}

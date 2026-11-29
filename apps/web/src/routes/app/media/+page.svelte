@@ -92,7 +92,7 @@
     href: mediaHref(entry),
     title: entry.mediaItem.title,
     subtitle: MEDIA_TYPE_LABEL[entry.mediaItem.type],
-    imageUrl: entry.mediaItem.posterUrl,
+    imageUrl: entry.mediaItem.coverUrl,
     status: {
       value: entry.status,
       ...MEDIA_STATUS_META[entry.status],
@@ -254,7 +254,7 @@
     )}
       <PosterCard
         href={mediaHref(entry)}
-        src={entry.mediaItem.posterUrl}
+        src={entry.mediaItem.coverUrl}
         title={entry.mediaItem.title}
         favorite={entry.favorite}
         progress={entry.progress && {

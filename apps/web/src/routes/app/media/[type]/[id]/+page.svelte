@@ -119,7 +119,7 @@
   const galleryImages = $derived.by(() =>
     detail
       ? buildGallery(detail.title, [
-          { src: detail.posterUrl || null },
+          { src: detail.coverUrl || null },
           { src: detail.backdropUrl || null },
           ...(extras?.images ?? []).map((src) => ({ src })),
         ])
@@ -357,11 +357,11 @@
   <WorkHero
     title={detail.title}
     backdropUrl={detail.backdropUrl || null}
-    coverUrl={detail.posterUrl || null}
+    coverUrl={detail.coverUrl || null}
     backHref="/app/media"
     backLabel={m.common_Media()}
     onTrailer={extras?.trailerVideoId ? openTrailer : undefined}
-    onEnlargeCover={() => openLightbox(detail?.posterUrl ?? null)}
+    onEnlargeCover={() => openLightbox(detail?.coverUrl ?? null)}
     onCompactChange={(value) => (compact = value)}>
     {#snippet pills()}
       <span
@@ -441,7 +441,7 @@
             targetId={entry.mediaItem.id}
             workTitle={detail.title}
             workMeta={reviewMeta}
-            workImageUrl={detail.posterUrl}
+            workImageUrl={detail.coverUrl}
             overlay />
         {/if}
         <ExternalRatingChips ratings={extras?.ratings ?? []} overlay />
@@ -772,7 +772,7 @@
           targetId={entry.mediaItem.id}
           workTitle={detail.title}
           workMeta={reviewMeta}
-          workImageUrl={detail.posterUrl} />
+          workImageUrl={detail.coverUrl} />
       {/if}
     {/snippet}
 
@@ -787,7 +787,7 @@
           items={extras.relations.map((s) => ({
             key: `${s.source}:${s.sourceId}`,
             href: `/app/media/${s.type.toLowerCase()}/${s.sourceId}`,
-            cover: s.posterUrl,
+            cover: s.coverUrl,
             title: s.title,
           }))} />
       {/if}
@@ -798,7 +798,7 @@
           items={extras.similar.map((s) => ({
             key: `${s.source}:${s.sourceId}`,
             href: `/app/media/${s.type.toLowerCase()}/${s.sourceId}`,
-            cover: s.posterUrl,
+            cover: s.coverUrl,
             title: s.title,
           }))} />
       {/if}

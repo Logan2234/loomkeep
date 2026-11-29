@@ -21,7 +21,7 @@ const work = (
   title,
   year: 2021,
   releaseDate: "2021-09-15",
-  posterUrl: `https://image.tmdb.org/t/p/w342/${sourceId}.jpg`,
+  coverUrl: `https://image.tmdb.org/t/p/w342/${sourceId}.jpg`,
   isAdult: false,
   jobs: ["Director"],
   character: null,

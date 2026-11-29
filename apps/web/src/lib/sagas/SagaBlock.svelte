@@ -112,7 +112,7 @@
     </span>
     <div class={member.upcoming ? "opacity-50" : ""}>
       <Poster
-        src={member.posterUrl}
+        src={member.coverUrl}
         title={member.title}
         alt=""
         caption={false} />

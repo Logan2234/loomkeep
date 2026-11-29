@@ -44,7 +44,7 @@ function makeService(
         networkName: "Prime Video",
         originCountries: ["US"],
         overview: null,
-        posterUrl: "https://image.tmdb.org/t/p/w500/p.jpg",
+        coverUrl: "https://image.tmdb.org/t/p/w500/p.jpg",
         backdropUrl: null,
         popularity: 10,
       },

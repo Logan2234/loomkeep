@@ -21,7 +21,7 @@ const work = (
   title,
   year: 2016,
   releaseDate: "2016-10-21",
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   jobs: [],
   character: null,

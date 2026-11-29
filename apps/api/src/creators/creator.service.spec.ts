@@ -18,7 +18,7 @@ function work(overrides: Partial<CreatorWorkDto>): CreatorWorkDto {
     title: "Work",
     year: 2020,
     releaseDate: "2020-01-01",
-    posterUrl: null,
+    coverUrl: null,
     isAdult: false,
     jobs: [],
     character: null,

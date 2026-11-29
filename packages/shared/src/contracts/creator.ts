@@ -82,7 +82,7 @@ export interface CreatorWorkDto {
   year: number | null;
   /** Release or first air date ("2021-09-15"), when known. */
   releaseDate: string | null;
-  posterUrl: string | null;
+  coverUrl: string | null;
   isAdult: boolean;
   /** Crew jobs held on the work ("Director", "Screenplay"); empty for acting. */
   jobs: string[];

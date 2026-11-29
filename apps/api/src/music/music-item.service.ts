@@ -213,7 +213,7 @@ export class MusicItemService {
         ? {}
         : {
             trackCount: details.trackCount,
-            durationMin: details.totalDurationMs
+            runtimeMin: details.totalDurationMs
               ? Math.round(details.totalDurationMs / 60_000)
               : null,
             lastSyncedAt: new Date(),

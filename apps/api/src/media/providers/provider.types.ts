@@ -37,7 +37,7 @@ export interface ProviderSeason {
   number: number;
   title: string | null;
   overview: string | null;
-  posterUrl: string | null;
+  coverUrl: string | null;
   /** First broadcast of the season ("2024-03-08"). */
   airDate: string | null;
   /** The source's own average score (TMDB, /10). */

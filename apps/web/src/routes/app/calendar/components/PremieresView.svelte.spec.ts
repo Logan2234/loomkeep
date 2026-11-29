@@ -27,7 +27,7 @@ const premiere = (
   networkName: "Netflix",
   originCountries: ["US"],
   overview: null,
-  posterUrl: `https://image.tmdb.org/t/p/w500/${sourceId}.jpg`,
+  coverUrl: `https://image.tmdb.org/t/p/w500/${sourceId}.jpg`,
   backdropUrl: null,
   popularity: 1,
   ...extra,

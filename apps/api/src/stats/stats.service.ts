@@ -390,7 +390,7 @@ export class StatsService {
     return matching.map((s) => ({
       domain: "MEDIA",
       title: s.mediaItem.title,
-      imageUrl: s.mediaItem.posterUrl,
+      imageUrl: s.mediaItem.coverUrl,
       rating: ratingMap.get(s.mediaItem.id) ?? null,
       href: this.mediaHref(s.mediaItem),
     }));
@@ -405,7 +405,7 @@ export class StatsService {
       mediaItem: {
         id: string;
         title: string;
-        posterUrl: string | null;
+        coverUrl: string | null;
         type: string;
         canonicalSource: string;
         externalIds: { source: string; externalId: string }[];
@@ -430,7 +430,7 @@ export class StatsService {
             select: {
               id: true,
               title: true,
-              posterUrl: true,
+              coverUrl: true,
               type: true,
               status: true,
               episodeCount: true,
@@ -675,7 +675,7 @@ export class StatsService {
           select: {
             artists: true,
             trackCount: true,
-            durationMin: true,
+            runtimeMin: true,
             albumType: true,
           },
         },
@@ -684,7 +684,7 @@ export class StatsService {
 
     const listened = entries.filter((e) => e.status === "LISTENED");
     const listenDurationMin = listened.reduce(
-      (sum, e) => sum + (e.musicItem.durationMin ?? 0),
+      (sum, e) => sum + (e.musicItem.runtimeMin ?? 0),
       0,
     );
     const totalTracks = entries.reduce(

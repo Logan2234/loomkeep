@@ -269,7 +269,7 @@ async function main() {
       type: MediaType.MOVIE,
       canonicalSource: CatalogSource.TMDB,
       title: "Inception",
-      posterUrl:
+      coverUrl:
         "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
       overview:
         "Dom Cobb vole les secrets enfouis dans le subconscient durant le rêve.",
@@ -294,7 +294,7 @@ async function main() {
       type: MediaType.MOVIE,
       canonicalSource: CatalogSource.TMDB,
       title: "Interstellar",
-      posterUrl:
+      coverUrl:
         "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
       overview:
         "Un groupe d'explorateurs franchit un trou de ver pour sauver l'humanité.",
@@ -319,7 +319,7 @@ async function main() {
       type: MediaType.SERIES,
       canonicalSource: CatalogSource.TMDB,
       title: "Breaking Bad",
-      posterUrl:
+      coverUrl:
         "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
       overview:
         "Un prof de chimie se lance dans la fabrication de méthamphétamine.",
@@ -371,7 +371,7 @@ async function main() {
       type: MediaType.ANIME,
       canonicalSource: CatalogSource.ANILIST,
       title: "L'Attaque des Titans",
-      posterUrl: "https://cdn.myanimelist.net/images/anime/10/47347.jpg",
+      coverUrl: "https://cdn.myanimelist.net/images/anime/10/47347.jpg",
       overview:
         "L'humanité survit retranchée derrière des murs face aux Titans.",
       releaseDate: new Date("2013-04-07"),
@@ -484,7 +484,7 @@ async function main() {
       genres: ["Electro", "Disco"],
       albumType: "Album",
       trackCount: 13,
-      durationMin: 74,
+      runtimeMin: 74,
       externalIds: {
         create: [
           {
@@ -505,7 +505,7 @@ async function main() {
       genres: ["Rock alternatif"],
       albumType: "Album",
       trackCount: 10,
-      durationMin: 42,
+      runtimeMin: 42,
       externalIds: {
         create: [
           {
@@ -1028,7 +1028,7 @@ async function main() {
         level: "WORK",
         homeFeed: true,
         title: inception.title,
-        imageUrl: inception.posterUrl,
+        imageUrl: inception.coverUrl,
         href: "/app/media/movie/" + inception.id,
         data: {},
       },
@@ -1041,7 +1041,7 @@ async function main() {
         level: "WORK",
         homeFeed: true,
         title: inception.title,
-        imageUrl: inception.posterUrl,
+        imageUrl: inception.coverUrl,
         href: "/app/media/movie/" + inception.id,
         data: { rating: 9.5 },
       },
@@ -1054,7 +1054,7 @@ async function main() {
         level: "WORK",
         homeFeed: true,
         title: attackOnTitan.title,
-        imageUrl: attackOnTitan.posterUrl,
+        imageUrl: attackOnTitan.coverUrl,
         href: "/app/media/anime/" + attackOnTitan.id,
         data: {},
       },

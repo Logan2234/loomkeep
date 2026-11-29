@@ -53,7 +53,7 @@ export class WorkPageService {
         targetId: item.id,
         kind: type,
         title: item.title,
-        imageUrl: item.posterUrl,
+        imageUrl: item.coverUrl,
         href,
         year: item.releaseDate?.getUTCFullYear() ?? null,
         isAdult: item.isAdult,

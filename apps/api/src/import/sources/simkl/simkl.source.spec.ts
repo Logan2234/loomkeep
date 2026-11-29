@@ -110,7 +110,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Breaking Bad",
       year: 2008,
-      posterUrl: null,
+      coverUrl: null,
     });
     tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
       source: "TMDB",
@@ -118,7 +118,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "The Godfather",
       year: 1972,
-      posterUrl: null,
+      coverUrl: null,
     });
 
     mockFetchByUrl({
@@ -218,7 +218,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Breaking Bad",
       year: 2008,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 1, episodes: [{ id: "ep-1", number: 1 }] },

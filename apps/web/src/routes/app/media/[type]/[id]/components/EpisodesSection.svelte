@@ -346,9 +346,9 @@
   }));
   const posterImages = $derived.by(() => {
     const season = seasons.find((s) => s.number === posterLightbox);
-    if (!season?.posterUrl) return [];
+    if (!season?.coverUrl) return [];
     const fileOf = (url: string) => url.slice(url.lastIndexOf("/"));
-    const main = largeTmdbImage(season.posterUrl);
+    const main = largeTmdbImage(season.coverUrl);
     const rest = (seasonImagesQuery.data?.images ?? []).filter(
       (url) => fileOf(url) !== fileOf(main),
     );

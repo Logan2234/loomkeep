@@ -17,7 +17,7 @@ const work = (
   title: sourceId,
   year: null,
   releaseDate: null,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   jobs: [],
   character: null,

@@ -39,7 +39,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
           select: {
             id: true,
             title: true,
-            posterUrl: true,
+            coverUrl: true,
             releaseDate: true,
             type: true,
             ...CANONICAL_EXTERNAL_ID_SELECT,
@@ -55,7 +55,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       releaseDate: e.mediaItem.releaseDate,
       itemId: e.mediaItem.id,
       title: e.mediaItem.title,
-      imageUrl: e.mediaItem.posterUrl,
+      imageUrl: e.mediaItem.coverUrl,
       // The one domain whose route carries the item's type as well.
       href: itemHref(`media/${e.mediaItem.type.toLowerCase()}`, e.mediaItem),
     }));

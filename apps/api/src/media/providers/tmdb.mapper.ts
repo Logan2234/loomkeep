@@ -271,7 +271,7 @@ export function toMovieSummary(movie: TmdbMovieResult): MediaSummaryDto {
     title: movie.title,
     originalTitle: movie.original_title ?? null,
     year: movie.release_date ? Number(movie.release_date.slice(0, 4)) : null,
-    posterUrl: movie.poster_path
+    coverUrl: movie.poster_path
       ? tmdbImage(movie.poster_path, IMAGE_SIZE.poster)
       : null,
     isAdult: movie.adult ?? false,
@@ -302,7 +302,7 @@ export function toTvSummary(tv: TmdbTvResult): MediaSummaryDto {
     title: tv.name,
     originalTitle: tv.original_name ?? null,
     year: tv.first_air_date ? Number(tv.first_air_date.slice(0, 4)) : null,
-    posterUrl: tv.poster_path
+    coverUrl: tv.poster_path
       ? tmdbImage(tv.poster_path, IMAGE_SIZE.poster)
       : null,
     // TMDB's TV catalogue carries no `adult` flag (its pornographic
@@ -435,7 +435,7 @@ export function toTvSeason(
     number: season.season_number,
     title: detail.name ?? season.name ?? null,
     overview: detail.overview?.trim() || null,
-    posterUrl: detail.poster_path
+    coverUrl: detail.poster_path
       ? tmdbImage(detail.poster_path, IMAGE_SIZE.poster)
       : null,
     airDate: detail.air_date || null,
@@ -705,7 +705,7 @@ function toCreatorWork(credit: TmdbCreditItem, today: string): CreatorWorkDto {
     title: summary.title,
     year: summary.year,
     releaseDate,
-    posterUrl: summary.posterUrl,
+    coverUrl: summary.coverUrl,
     isAdult: summary.isAdult,
     jobs: [],
     character: null,
@@ -976,7 +976,7 @@ export function toPremiere(
     networkName: network.name,
     originCountries: countries,
     overview: result.overview?.trim() || null,
-    posterUrl: tmdbPosterUrl(result.poster_path),
+    coverUrl: tmdbPosterUrl(result.poster_path),
     backdropUrl: result.backdrop_path
       ? tmdbImage(result.backdrop_path, IMAGE_SIZE.backdrop)
       : null,

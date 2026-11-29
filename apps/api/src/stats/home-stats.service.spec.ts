@@ -16,7 +16,7 @@ describe("HomeStatsService.onThisDay", () => {
   const show = (id: string, title: string) => ({
     id,
     title,
-    posterUrl: null,
+    coverUrl: null,
     type: "SERIES",
     canonicalSource: "TMDB",
     externalIds: [{ source: "TMDB", externalId: id }],

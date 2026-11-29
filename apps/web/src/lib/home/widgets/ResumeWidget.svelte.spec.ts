@@ -16,7 +16,7 @@ const pausedFor = (title: string, days: number) =>
     id: title,
     status: "WATCHING",
     lastWatchedAt: new Date(Date.now() - days * DAY_MS).toISOString(),
-    mediaItem: { title, type: "SERIES", sourceId: title, posterUrl: null },
+    mediaItem: { title, type: "SERIES", sourceId: title, coverUrl: null },
     progress: null,
   }) as unknown as LibraryEntryDto;
 

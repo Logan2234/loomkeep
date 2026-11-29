@@ -27,7 +27,7 @@ it("leaves out the films still to come", async () => {
       id: "m1",
       type: "MOVIE",
       title: "Avengers: Doomsday",
-      posterUrl: null,
+      coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: "1",
       upcoming: true,

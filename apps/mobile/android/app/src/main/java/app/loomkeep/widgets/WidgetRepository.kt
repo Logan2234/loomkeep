@@ -99,11 +99,11 @@ object WidgetRepository {
             val feed = data.feed
             WidgetPosters.load(
                 context,
-                feed.toWatch.map(WidgetShow::posterUrl) +
-                    feed.releases.map(WidgetRelease::posterUrl) +
-                    feed.timer?.posterUrl +
-                    feed.sessions.map(WidgetSession::posterUrl) +
-                    feed.added.map(WidgetAdded::posterUrl),
+                feed.toWatch.map(WidgetShow::coverUrl) +
+                    feed.releases.map(WidgetRelease::coverUrl) +
+                    feed.timer?.coverUrl +
+                    feed.sessions.map(WidgetSession::coverUrl) +
+                    feed.added.map(WidgetAdded::coverUrl),
             )
         } else {
             emptyMap()

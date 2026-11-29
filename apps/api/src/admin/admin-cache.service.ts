@@ -37,10 +37,7 @@ interface CacheRow {
   lastSyncedAt: Date;
   createdAt: Date;
   updatedAt: Date;
-  /** MEDIA's cover. */
-  posterUrl?: string | null;
-  /** GAMES/BOOKS/MUSIC's cover. */
-  coverUrl?: string | null;
+  coverUrl: string | null;
   /** MEDIA's MediaType, part of its in-app path. */
   type?: string;
   _count: { entries: number };
@@ -75,7 +72,6 @@ interface CacheDomainDelegate {
    * to be checked by hand rather than folded into the entries-based ORPHAN_WHERE.
    */
   targetType: string;
-  cover(row: CacheRow): string | null;
   detailPath(row: CacheRow, sourceId: string): string;
   forceRefresh(id: string): Promise<unknown>;
   /**
@@ -119,7 +115,6 @@ export class AdminCacheService {
       MEDIA: {
         model: (db) => db.mediaItem,
         targetType: "MEDIA",
-        cover: (row) => row.posterUrl ?? null,
         detailPath: (row, sourceId) =>
           `/app/media/${row.type?.toLowerCase()}/${sourceId}`,
         forceRefresh: (id) => mediaItems.forceRefresh(id),
@@ -128,7 +123,6 @@ export class AdminCacheService {
       GAMES: {
         model: (db) => db.gameItem,
         targetType: "GAME",
-        cover: (row) => row.coverUrl ?? null,
         detailPath: (_row, sourceId) => `/app/games/${sourceId}`,
         forceRefresh: (id) => gameItems.forceRefresh(id),
         serializable: false,
@@ -136,7 +130,6 @@ export class AdminCacheService {
       BOOKS: {
         model: (db) => db.bookItem,
         targetType: "BOOK",
-        cover: (row) => row.coverUrl ?? null,
         detailPath: (_row, sourceId) => `/app/books/${sourceId}`,
         forceRefresh: (id) => bookItems.forceRefresh(id),
         serializable: false,
@@ -144,7 +137,6 @@ export class AdminCacheService {
       MUSIC: {
         model: (db) => db.musicItem,
         targetType: "MUSIC",
-        cover: (row) => row.coverUrl ?? null,
         detailPath: (_row, sourceId) => `/app/music/${sourceId}`,
         forceRefresh: (id) => musicItems.forceRefresh(id),
         serializable: false,
@@ -495,7 +487,7 @@ export class AdminCacheService {
       id: item.id,
       domain,
       title: item.title,
-      coverUrl: this.domains[domain].cover(item),
+      coverUrl: item.coverUrl,
       canonicalSource: item.canonicalSource,
       lastSyncedAt: item.lastSyncedAt.toISOString(),
       createdAt: item.createdAt.toISOString(),

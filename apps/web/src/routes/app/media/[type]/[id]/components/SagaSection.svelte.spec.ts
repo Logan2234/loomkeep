@@ -24,7 +24,7 @@ const work = (
   type: "ANIME",
   title,
   year: 2013,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   releaseDate: "2013-04-07",
   format: "TV",
