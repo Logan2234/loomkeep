@@ -9,7 +9,7 @@ import {
 } from "../work/entry.events";
 import { AchievementService } from "./achievements/achievement.service";
 import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "./achievements/triggers";
-import { bookFinishedXp, replayXp } from "./xp-rules";
+import { bookFinishedXp, gameFinishedXp, replayXp } from "./xp-rules";
 import { XpService } from "./xp.service";
 
 /**
@@ -41,6 +41,12 @@ const CYCLE_XP: Partial<
     first: XpReason.BOOK_FINISHED,
     replay: XpReason.BOOK_REPLAYED,
     firstXp: bookFinishedXp,
+  },
+  GAMES: {
+    sourceType: "GamePlaythrough",
+    first: XpReason.GAME_FINISHED,
+    replay: XpReason.GAME_REPLAYED,
+    firstXp: gameFinishedXp,
   },
 };
 

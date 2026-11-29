@@ -7,6 +7,7 @@ import {
   EntryRemovedEvent,
 } from "../work/entry.events";
 import { EntryXpListener } from "./entry-xp.listener";
+import { gameFinishedXp, replayXp } from "./xp-rules";
 
 describe("EntryXpListener", () => {
   it("awards WORK_ADDED, and DOMAIN_STARTED on the domain's first entry", async () => {
@@ -105,6 +106,51 @@ describe("EntryXpListener", () => {
       "u1",
       "BookReading",
       ["r2"],
+    );
+  });
+
+  it("pays a finished game by IGDB's time to beat, a replay half", async () => {
+    const xp = stubXp();
+    const listener = new EntryXpListener(xp, stubAchievements());
+
+    await listener.onCycleCompletionChanged(
+      new CycleCompletionChangedEvent(
+        "u1",
+        "GAMES",
+        { id: "p1", number: 1 },
+        true,
+        600,
+      ),
+    );
+    await listener.onCycleCompletionChanged(
+      new CycleCompletionChangedEvent(
+        "u1",
+        "GAMES",
+        { id: "p2", number: 2 },
+        true,
+        null,
+      ),
+    );
+    await listener.onCycleCompletionChanged(
+      new CycleCompletionChangedEvent(
+        "u1",
+        "GAMES",
+        { id: "p1", number: 1 },
+        false,
+        600,
+      ),
+    );
+
+    expect(vi.mocked(xp.award).mock.calls).toEqual([
+      // 100 + 8 per hour over 10 hours.
+      ["u1", XpReason.GAME_FINISHED, "p1", 180],
+      // Unknown length: half the rule's flat amount.
+      ["u1", XpReason.GAME_REPLAYED, "p2", replayXp(gameFinishedXp(null))],
+    ]);
+    expect(xp.revokeBySource).toHaveBeenCalledExactlyOnceWith(
+      "u1",
+      "GamePlaythrough",
+      ["p1"],
     );
   });
 });

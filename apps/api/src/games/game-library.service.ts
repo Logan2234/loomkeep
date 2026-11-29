@@ -22,17 +22,14 @@ import {
   XpReason,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { GameStatus as DbGameStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
 import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
-import {
-  gameFinishedXp,
-  replayXp,
-  sagaCompletionXp,
-} from "../gamification/xp-rules";
+import { sagaCompletionXp } from "../gamification/xp-rules";
 import {
   addToList,
   applyBulkUpdate,
@@ -40,23 +37,22 @@ import {
   assertBulkTarget,
   assertBulkUpdate,
 } from "../work/bulk-entries.util";
-import type {
-  EntryStatusChange,
-  ListEntriesFilters,
-} from "../work/entry-lifecycle.util";
+import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  awardNewEntryXp,
-  emitEntryActivity,
   listEntryPage,
   pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
-  revokeEntryXp,
   searchTerm,
-  syncCycleCompletionXp,
   titleContains,
 } from "../work/entry-lifecycle.util";
+import {
+  CycleCompletionChangedEvent,
+  EntryAddedEvent,
+  EntryRemovedEvent,
+  EntryStatusChangedEvent,
+} from "../work/entry.events";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
@@ -205,6 +201,7 @@ export class GameLibraryService {
     private readonly activity: ActivityService,
     private readonly xp: XpService,
     private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
     private readonly sessionXp: SessionXpService,
@@ -212,19 +209,36 @@ export class GameLibraryService {
   ) {}
 
   /**
-   * A finish paid by the game's length (IGDB's average time to beat), a
-   * replay half that.
+   * Publishes a playthrough reaching COMPLETED, or leaving it, with the
+   * game's length (IGDB's average time to beat, which gamification pays a
+   * finish by). Resolves whether it was a finish.
    */
-  private async finishXp(
+  private async publishCycleCompletion(
+    userId: string,
     gameItemId: string,
-    reason: XpReason,
-  ): Promise<number> {
+    previousStatus: string | null | undefined,
+    nextStatus: string,
+    playthrough: { id: string; number: number },
+  ): Promise<boolean> {
+    const wasDone = previousStatus === GameStatus.COMPLETED;
+    const isDone = nextStatus === GameStatus.COMPLETED;
+    if (wasDone === isDone) return false;
+
     const item = await this.prisma.gameItem.findUnique({
       where: { id: gameItemId },
       select: { timeToBeatNormallyMin: true },
     });
-    const first = gameFinishedXp(item?.timeToBeatNormallyMin ?? null);
-    return reason === XpReason.GAME_REPLAYED ? replayXp(first) : first;
+    await this.eventBus.emitAsync(
+      CycleCompletionChangedEvent.NAME,
+      new CycleCompletionChangedEvent(
+        userId,
+        Domain.GAMES,
+        playthrough,
+        isDone,
+        item?.timeToBeatNormallyMin ?? null,
+      ),
+    );
+    return isDone;
   }
 
   /**
@@ -256,21 +270,29 @@ export class GameLibraryService {
     );
   }
 
-  /** Emits the status milestone + FAVORITED events for a game entry write. */
-  private emitEntryActivity(
+  /** Tells social what a write did to the entry's status and favourite. */
+  private async publishStatusChange(
     userId: string,
     gameItemId: string,
-    change: EntryStatusChange,
+    before: { status: string; favorite: boolean } | null,
+    after: { status: string; favorite: boolean },
   ): Promise<void> {
-    return emitEntryActivity(
-      this.activity,
-      {
-        userId,
-        domain: Domain.GAMES,
-        targetType: ReviewTargetType.GAME,
-        targetId: gameItemId,
-      },
-      change,
+    await this.eventBus.emitAsync(
+      EntryStatusChangedEvent.NAME,
+      new EntryStatusChangedEvent(
+        {
+          userId,
+          domain: Domain.GAMES,
+          targetType: ReviewTargetType.GAME,
+          targetId: gameItemId,
+        },
+        {
+          prevStatus: before?.status ?? null,
+          nextStatus: after.status,
+          prevFavorite: before?.favorite ?? false,
+          nextFavorite: after.favorite,
+        },
+      ),
     );
   }
 
@@ -326,35 +348,25 @@ export class GameLibraryService {
       });
     }
 
-    await this.emitEntryActivity(userId, gameItem.id, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, gameItem.id, before, entry);
 
     if (before === null) {
-      await awardNewEntryXp(this.xp, {
-        userId,
-        entryId: entry.id,
-        domain: Domain.GAMES,
-        countEntries: () => this.prisma.gameEntry.count({ where: { userId } }),
-      });
+      const count = await this.prisma.gameEntry.count({ where: { userId } });
+      await this.eventBus.emitAsync(
+        EntryAddedEvent.NAME,
+        new EntryAddedEvent(userId, Domain.GAMES, entry.id, count === 1),
+      );
     }
 
     if (
       statusPlaythrough &&
-      (await syncCycleCompletionXp(this.xp, this.achievements, {
+      (await this.publishCycleCompletion(
         userId,
-        previousStatus: before?.status,
-        nextStatus: entry.status,
-        completedStatus: GameStatus.COMPLETED,
-        cycle: statusPlaythrough,
-        sourceType: "GamePlaythrough",
-        firstReason: XpReason.GAME_FINISHED,
-        replayReason: XpReason.GAME_REPLAYED,
-        amount: (reason) => this.finishXp(entry.gameItemId, reason),
-      }))
+        entry.gameItemId,
+        before?.status,
+        entry.status,
+        statusPlaythrough,
+      ))
     ) {
       await this.awardSagaIfCompleted(userId, entry.gameItemId);
     }
@@ -682,26 +694,17 @@ export class GameLibraryService {
       include: ENTRY_INCLUDE,
     });
 
-    await this.emitEntryActivity(userId, entry.gameItemId, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, entry.gameItemId, before, entry);
 
     if (
       completedPlaythrough &&
-      (await syncCycleCompletionXp(this.xp, this.achievements, {
+      (await this.publishCycleCompletion(
         userId,
-        previousStatus: before?.status,
-        nextStatus: entry.status,
-        completedStatus: GameStatus.COMPLETED,
-        cycle: completedPlaythrough,
-        sourceType: "GamePlaythrough",
-        firstReason: XpReason.GAME_FINISHED,
-        replayReason: XpReason.GAME_REPLAYED,
-        amount: (reason) => this.finishXp(entry.gameItemId, reason),
-      }))
+        entry.gameItemId,
+        before?.status,
+        entry.status,
+        completedPlaythrough,
+      ))
     ) {
       await this.awardSagaIfCompleted(userId, entry.gameItemId);
     }
@@ -759,14 +762,16 @@ export class GameLibraryService {
       this.prisma.gameEntry.delete({ where: { id: entryId } }),
     ]);
 
-    await revokeEntryXp(this.xp, userId, [
-      { sourceType: "Entry", ids: [entryId] },
-      {
-        sourceType: "GamePlaythrough",
-        ids: playthroughs.map((playthrough) => playthrough.id),
-      },
-      { sourceType: "Review", ids: reviews.map((r) => r.id) },
-    ]);
+    await this.eventBus.emitAsync(
+      EntryRemovedEvent.NAME,
+      new EntryRemovedEvent(userId, Domain.GAMES, entryId, [
+        {
+          model: "GamePlaythrough",
+          ids: playthroughs.map((playthrough) => playthrough.id),
+        },
+        { model: "Review", ids: reviews.map((r) => r.id) },
+      ]),
+    );
     await Promise.all(
       sessions.map((session) =>
         this.activity.deleteLinked("GameSession", session.id),

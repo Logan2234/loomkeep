@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
+import { entryEventBus } from "../test-utils/entry-event-bus";
 import {
   stubAchievements,
   stubEvents,
@@ -89,6 +90,7 @@ describe("GameLibraryService.deleteEntry", () => {
       } as unknown as import("../social/activity.service").ActivityService,
       xp,
       stubAchievements(),
+      entryEventBus({ xp }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       { refreshAfterDelete } as never,
@@ -176,6 +178,7 @@ describe("GameLibraryService — XP wiring", () => {
       activity,
       xp,
       stubAchievements(),
+      entryEventBus({ xp, activity }),
       events,
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
@@ -230,6 +233,7 @@ describe("GameLibraryService — XP wiring", () => {
       activity,
       xp,
       stubAchievements(),
+      entryEventBus({ xp, activity }),
       events,
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
@@ -291,6 +295,7 @@ describe("GameLibraryService — unreleased games", () => {
       } as unknown as import("../social/activity.service").ActivityService,
       stubXp(),
       stubAchievements(),
+      entryEventBus(),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
@@ -365,6 +370,7 @@ describe("GameLibraryService.getPile", () => {
       {} as import("../social/activity.service").ActivityService,
       stubXp(),
       stubAchievements(),
+      entryEventBus(),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
@@ -397,6 +403,7 @@ describe("GameLibraryService.getPile", () => {
       {} as import("../social/activity.service").ActivityService,
       stubXp(),
       stubAchievements(),
+      entryEventBus(),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
@@ -451,6 +458,7 @@ describe("GameLibraryService — the platform played on", () => {
       } as unknown as import("../social/activity.service").ActivityService,
       stubXp(),
       stubAchievements(),
+      entryEventBus(),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
