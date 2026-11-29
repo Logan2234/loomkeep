@@ -110,3 +110,18 @@ enum TrackingCycleStatus {
   COMPLETED
   DROPPED
 }
+
+// Every catalogue a work or one of its ids comes from, across the four
+// domains. Each column takes only its own domain's subset, enforced in SQL
+// (like OwnershipStatus): TMDB/ANILIST (TVDB/IMDB as secondary ids kept for
+// reconciliation, e.g. the TV Time import) for media, IGDB for games,
+// OPEN_LIBRARY for books, MUSICBRAINZ for music.
+enum ExternalSource {
+  TMDB
+  ANILIST
+  TVDB
+  IMDB
+  IGDB
+  OPEN_LIBRARY
+  MUSICBRAINZ
+}

@@ -8,32 +8,17 @@ enum MediaType {
   ANIME
 }
 
-// Sources we actually fetch from (canonical).
-enum CatalogSource {
-  TMDB
-  ANILIST
-}
-
-// All sources an external ID can come from. TVDB/IMDB are secondary
-// identifiers kept for reconciliation (e.g. TV Time import) and deduplication.
-enum ExternalSource {
-  TMDB
-  ANILIST
-  TVDB
-  IMDB
-}
-
 // On-demand cache: a media exists here only once at least one user references it.
 // Search results are served live from TMDB/AniList and never persisted.
 model MediaItem {
-  id                String        @id @default(cuid())
+  id                String         @id @default(cuid())
   type              MediaType
-  canonicalSource   CatalogSource
+  canonicalSource   ExternalSource
   title             String
-  coverUrl         String?
+  coverUrl          String?
   backdropUrl       String?
   overview          String?
-  releaseDate       DateTime?     @db.Date
+  releaseDate       DateTime?      @db.Date
   // Null identifies cached movies whose regional release dates have not been fetched yet.
   movieReleaseDates Json?
   // Airing status as reported by the source (free-form: "Returning Series", "FINISHED"…).
@@ -45,25 +30,25 @@ model MediaItem {
   // ISO 3166-1 alpha-2 countries of origin (TMDB `origin_country`), for the
   // stats map and the "tour du monde" achievement. Empty until the next sync
   // of an item cached before it existed.
-  originCountries   String[]      @default([])
+  originCountries   String[]       @default([])
   // Average minutes per episode (series/anime) or the film's runtime; null until
   // captured from the source. Used by the stats aggregation for watch time.
   runtimeMin        Int?
   /// Maintained by a trigger on Episode, never written by the app: regular
   /// episodes (season > 0) cached so far. See MediaEntry.watchedEpisodes.
-  episodeCount      Int           @default(0)
+  episodeCount      Int            @default(0)
   // 18+ title (TMDB `adult` movies, AniList hentai). Restricted per-account.
-  isAdult           Boolean       @default(false)
+  isAdult           Boolean        @default(false)
   // The saga it belongs to (TMDB collection or AniList main line, e.g.
   // "TMDB:10194"), set when its saga is first read (see SagaService).
   sagaKey           String?
-  metadata          Json          @default("{}")
-  lastSyncedAt      DateTime      @default(now())
+  metadata          Json           @default("{}")
+  lastSyncedAt      DateTime       @default(now())
   // Last failed background refresh: keeps the item out of the refresh
   // job for one cycle (see notFailedSince), cleared by the next sync.
   syncFailedAt      DateTime?
-  createdAt         DateTime      @default(now())
-  updatedAt         DateTime      @updatedAt
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
 
   externalIds  MediaExternalId[]
   seasons      Season[]
@@ -112,7 +97,7 @@ model SagaMember {
   // Viewing order within the saga.
   position    Int
   title       String
-  coverUrl   String?
+  coverUrl    String?
   releaseDate String?
   format      String?
   episodes    Int?
@@ -180,7 +165,7 @@ model Season {
   // TMDB only: AniList entries are one season each, whose synopsis and cover
   // are the MediaItem's own.
   overview    String?
-  coverUrl   String?
+  coverUrl    String?
   airDate     DateTime?
   // The source's own average score (TMDB, /10).
   voteAverage Float?

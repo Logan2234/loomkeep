@@ -1,8 +1,3 @@
-// Source a game's catalogue data comes from. IGDB is the only one today.
-enum GameSource {
-  IGDB
-}
-
 // A game's library status. Unlike EntryStatus it is entirely user-set: games
 // have no per-episode progress to derive "playing"/"completed" from.
 enum GameStatus {
@@ -63,7 +58,7 @@ model GameSagaMember {
 // no progress model — the library entry's status is user-set.
 model GameItem {
   id                      String                @id @default(cuid())
-  canonicalSource         GameSource
+  canonicalSource         ExternalSource
   title                   String
   coverUrl                String?
   backdropUrl             String?
@@ -106,7 +101,7 @@ model GameItem {
 
 model GameExternalId {
   gameItemId String
-  source     GameSource
+  source     ExternalSource
   externalId String
 
   gameItem GameItem @relation(fields: [gameItemId], references: [id], onDelete: Cascade)

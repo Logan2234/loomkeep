@@ -20,22 +20,18 @@ import {
 } from "@loomkeep/shared/enums";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
-  BookSource,
   BookStatus,
-  CatalogSource,
   Domain,
   Emote,
   EntryStatus,
   ExternalSource,
   FollowStatus,
-  GameSource,
   GameStatus,
   ListKind,
   ListVisibility,
   MediaType,
   ModerationLegalBasis,
   ModerationMeasure,
-  MusicSource,
   MusicStatus,
   OwnershipStatus,
   PrismaClient,
@@ -270,7 +266,7 @@ async function main() {
   const inception = await prisma.mediaItem.create({
     data: {
       type: MediaType.MOVIE,
-      canonicalSource: CatalogSource.TMDB,
+      canonicalSource: ExternalSource.TMDB,
       title: "Inception",
       coverUrl:
         "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
@@ -295,7 +291,7 @@ async function main() {
   const interstellar = await prisma.mediaItem.create({
     data: {
       type: MediaType.MOVIE,
-      canonicalSource: CatalogSource.TMDB,
+      canonicalSource: ExternalSource.TMDB,
       title: "Interstellar",
       coverUrl:
         "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
@@ -320,7 +316,7 @@ async function main() {
   const breakingBad = await prisma.mediaItem.create({
     data: {
       type: MediaType.SERIES,
-      canonicalSource: CatalogSource.TMDB,
+      canonicalSource: ExternalSource.TMDB,
       title: "Breaking Bad",
       coverUrl:
         "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
@@ -372,7 +368,7 @@ async function main() {
   const attackOnTitan = await prisma.mediaItem.create({
     data: {
       type: MediaType.ANIME,
-      canonicalSource: CatalogSource.ANILIST,
+      canonicalSource: ExternalSource.ANILIST,
       title: "L'Attaque des Titans",
       coverUrl: "https://cdn.myanimelist.net/images/anime/10/47347.jpg",
       overview:
@@ -411,7 +407,7 @@ async function main() {
   // Catalogue cache: games / books / music
   const eldenRing = await prisma.gameItem.create({
     data: {
-      canonicalSource: GameSource.IGDB,
+      canonicalSource: ExternalSource.IGDB,
       title: "Elden Ring",
       coverUrl:
         "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg",
@@ -421,14 +417,14 @@ async function main() {
       genres: ["RPG", "Action"],
       platforms: ["PC", "PS5", "Xbox Series X"],
       externalIds: {
-        create: [{ source: GameSource.IGDB, externalId: "119133" }],
+        create: [{ source: ExternalSource.IGDB, externalId: "119133" }],
       },
     },
   });
 
   const hades = await prisma.gameItem.create({
     data: {
-      canonicalSource: GameSource.IGDB,
+      canonicalSource: ExternalSource.IGDB,
       title: "Hades",
       coverUrl:
         "https://images.igdb.com/igdb/image/upload/t_cover_big/co39hs.jpg",
@@ -438,14 +434,14 @@ async function main() {
       genres: ["Rogue-like", "Action"],
       platforms: ["PC", "Switch", "PS5"],
       externalIds: {
-        create: [{ source: GameSource.IGDB, externalId: "113112" }],
+        create: [{ source: ExternalSource.IGDB, externalId: "113112" }],
       },
     },
   });
 
   const dune = await prisma.bookItem.create({
     data: {
-      canonicalSource: BookSource.OPEN_LIBRARY,
+      canonicalSource: ExternalSource.OPEN_LIBRARY,
       title: "Dune",
       authors: ["Frank Herbert"],
       coverUrl: "https://covers.openlibrary.org/b/id/11481354-L.jpg",
@@ -454,14 +450,16 @@ async function main() {
       genres: ["Science-Fiction"],
       pageCount: 688,
       externalIds: {
-        create: [{ source: BookSource.OPEN_LIBRARY, externalId: "OL893414W" }],
+        create: [
+          { source: ExternalSource.OPEN_LIBRARY, externalId: "OL893414W" },
+        ],
       },
     },
   });
 
   const projectHailMary = await prisma.bookItem.create({
     data: {
-      canonicalSource: BookSource.OPEN_LIBRARY,
+      canonicalSource: ExternalSource.OPEN_LIBRARY,
       title: "Projet Hail Mary",
       authors: ["Andy Weir"],
       overview:
@@ -471,7 +469,7 @@ async function main() {
       pageCount: 496,
       externalIds: {
         create: [
-          { source: BookSource.OPEN_LIBRARY, externalId: "OL21745884W" },
+          { source: ExternalSource.OPEN_LIBRARY, externalId: "OL21745884W" },
         ],
       },
     },
@@ -479,7 +477,7 @@ async function main() {
 
   const randomAccessMemories = await prisma.musicItem.create({
     data: {
-      canonicalSource: MusicSource.MUSICBRAINZ,
+      canonicalSource: ExternalSource.MUSICBRAINZ,
       title: "Random Access Memories",
       artists: ["Daft Punk"],
       coverUrl: "https://coverartarchive.org/release/daft-punk-ram/front.jpg",
@@ -491,7 +489,7 @@ async function main() {
       externalIds: {
         create: [
           {
-            source: MusicSource.MUSICBRAINZ,
+            source: ExternalSource.MUSICBRAINZ,
             externalId: "b7c1e650-bb84-4d05-8c1d-0f8f3f5f6b7a",
           },
         ],
@@ -501,7 +499,7 @@ async function main() {
 
   const inRainbows = await prisma.musicItem.create({
     data: {
-      canonicalSource: MusicSource.MUSICBRAINZ,
+      canonicalSource: ExternalSource.MUSICBRAINZ,
       title: "In Rainbows",
       artists: ["Radiohead"],
       releaseDate: new Date("2007-10-10"),
@@ -512,7 +510,7 @@ async function main() {
       externalIds: {
         create: [
           {
-            source: MusicSource.MUSICBRAINZ,
+            source: ExternalSource.MUSICBRAINZ,
             externalId: "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
           },
         ],

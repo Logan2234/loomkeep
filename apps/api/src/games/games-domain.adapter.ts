@@ -1,6 +1,7 @@
 import {
-  type GameOwnershipStatus,
   WorkTargetType,
+  type GameOwnershipStatus,
+  type GameSource,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { toCsv } from "../common/csv.util";
@@ -98,7 +99,7 @@ export class GamesDomainAdapter implements DomainAdapter<"GAMES"> {
       games: entries.map((entry) => ({
         game: {
           title: entry.gameItem.title,
-          canonicalSource: entry.gameItem.canonicalSource,
+          canonicalSource: entry.gameItem.canonicalSource as GameSource,
           sourceId: canonicalExternalId(
             entry.gameItem,
             entry.gameItem.externalIds,

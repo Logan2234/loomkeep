@@ -30,8 +30,11 @@ export function webUrl(webOrigin: string, path: string): string {
 export function mediaWork(
   media: Pick<
     MediaItemDto,
-    "id" | "type" | "title" | "coverUrl" | "canonicalSource" | "sourceId"
-  >,
+    "id" | "type" | "title" | "coverUrl" | "sourceId"
+  > & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
   webOrigin: string,
 ): ApiV1WorkDto {
   return {
@@ -51,10 +54,10 @@ export function mediaWork(
 }
 
 export function gameWork(
-  game: Pick<
-    GameItemResponseDto,
-    "id" | "title" | "coverUrl" | "canonicalSource" | "sourceId"
-  >,
+  game: Pick<GameItemResponseDto, "id" | "title" | "coverUrl" | "sourceId"> & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
   webOrigin: string,
 ): ApiV1WorkDto {
   return {
@@ -73,8 +76,11 @@ export function gameWork(
 export function bookWork(
   book: Pick<
     BookItemDto,
-    "id" | "title" | "authors" | "coverUrl" | "canonicalSource" | "sourceId"
-  >,
+    "id" | "title" | "authors" | "coverUrl" | "sourceId"
+  > & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
   webOrigin: string,
 ): ApiV1WorkDto {
   return {
@@ -93,8 +99,11 @@ export function bookWork(
 export function albumWork(
   album: Pick<
     MusicItemDto,
-    "id" | "title" | "artists" | "coverUrl" | "canonicalSource" | "sourceId"
-  >,
+    "id" | "title" | "artists" | "coverUrl" | "sourceId"
+  > & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
   webOrigin: string,
 ): ApiV1WorkDto {
   return {
