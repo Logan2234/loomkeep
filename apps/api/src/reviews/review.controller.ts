@@ -1,13 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type MyReviewDto,
-  REVIEW_TARGET_DOMAIN,
-  type ReviewBatchResultDto,
-  type ReviewDto,
-  type ReviewRevisionDto,
-  type ReviewUnvoteResultDto,
-  type ReviewVoteResultDto,
-} from "@loomkeep/shared/contracts";
+import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
 import { WorkTargetType } from "@loomkeep/shared/enums";
 import {
   Body,
@@ -66,7 +58,7 @@ export class ReviewController {
 
   @Get("me")
   @ApiOkResponse({ type: MyReviewResponseDto, isArray: true })
-  listMine(@CurrentUser() user: JwtPayload): Promise<MyReviewDto[]> {
+  listMine(@CurrentUser() user: JwtPayload): Promise<MyReviewResponseDto[]> {
     return this.reviews.listMine(user.sub);
   }
 
@@ -75,7 +67,7 @@ export class ReviewController {
   async removeMany(
     @CurrentUser() user: JwtPayload,
     @Body() body: BatchDeleteReviewsBody,
-  ): Promise<ReviewBatchResultDto> {
+  ): Promise<ReviewBatchResultResponseDto> {
     return { count: await this.reviews.removeMany(user.sub, body.ids) };
   }
 
@@ -84,7 +76,7 @@ export class ReviewController {
   async setVisibilityMany(
     @CurrentUser() user: JwtPayload,
     @Body() body: BatchVisibilityBody,
-  ): Promise<ReviewBatchResultDto> {
+  ): Promise<ReviewBatchResultResponseDto> {
     return {
       count: await this.reviews.setVisibilityMany(
         user.sub,
@@ -100,7 +92,7 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<ReviewDto | null> {
+  ): Promise<ReviewResponseDto | null> {
     return this.reviews.getMine(user.sub, parseTarget(type), id);
   }
 
@@ -111,7 +103,7 @@ export class ReviewController {
     @Param("type") type: string,
     @Param("id") id: string,
     @Body() body: UpsertReviewBody,
-  ): Promise<ReviewDto> {
+  ): Promise<ReviewResponseDto> {
     const target = parseTarget(type);
     await this.domainGate.assertEnabled(user.sub, REVIEW_TARGET_DOMAIN[target]);
     return this.reviews.upsert(user.sub, target, id, body);
@@ -132,7 +124,7 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<ReviewRevisionDto[]> {
+  ): Promise<ReviewRevisionResponseDto[]> {
     return this.reviews.revisions(user.sub, parseTarget(type), id);
   }
 
@@ -145,7 +137,7 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<ReviewDto[]> {
+  ): Promise<ReviewResponseDto[]> {
     return this.reviews.listForTarget(user.sub, parseTarget(type), id);
   }
 
@@ -158,7 +150,7 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("reviewId") reviewId: string,
     @Body() body: VoteReviewBody,
-  ): Promise<ReviewVoteResultDto> {
+  ): Promise<ReviewVoteResultResponseDto> {
     return this.reviews.vote(user.sub, reviewId, body.value);
   }
 
@@ -168,7 +160,7 @@ export class ReviewController {
   unvote(
     @CurrentUser() user: JwtPayload,
     @Param("reviewId") reviewId: string,
-  ): Promise<ReviewUnvoteResultDto> {
+  ): Promise<ReviewUnvoteResultResponseDto> {
     return this.reviews.unvote(user.sub, reviewId);
   }
 

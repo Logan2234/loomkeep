@@ -2,13 +2,9 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   type CommunityRatingDto,
   type MessageReviewDto,
-  type MyReviewDto,
   REVIEW_TARGET_DOMAIN,
   REVIEW_VOTE_NOTIFY_THRESHOLD,
-  type ReviewDto,
-  type ReviewRevisionDto,
   type ReviewTargetSummaryDto,
-  type UpsertReviewDto,
   type UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import {
@@ -52,6 +48,10 @@ import { resolveReviewVisibility } from "../social/visibility.util";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { preferencesOf } from "../users/preferences.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
+import type { ReviewResponseDto } from "./dto/review-response.dto";
+import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
+import type { UpsertReviewBody } from "./dto/upsert-review.dto";
 
 // How far past the threshold a burst of concurrent upvotes may land.
 const VOTE_NOTIFY_WINDOW = 5;
@@ -121,7 +121,7 @@ export class ReviewService {
     author: UserSummaryDto | null,
     votes: { score: number; myVote: ReviewVoteValue | null },
     byFriend = false,
-  ): ReviewDto {
+  ): ReviewResponseDto {
     return {
       id: row.id,
       targetType: row.targetType as WorkTargetType,
@@ -317,7 +317,7 @@ export class ReviewService {
     userId: string,
     targetType: WorkTargetType,
     targetId: string,
-  ): Promise<ReviewDto | null> {
+  ): Promise<ReviewResponseDto | null> {
     const row = await this.prisma.review.findUnique({
       where: { userId_targetType_targetId: { userId, targetType, targetId } },
     });
@@ -381,8 +381,8 @@ export class ReviewService {
     userId: string,
     targetType: WorkTargetType,
     targetId: string,
-    dto: UpsertReviewDto,
-  ): Promise<ReviewDto> {
+    dto: UpsertReviewBody,
+  ): Promise<ReviewResponseDto> {
     await this.assertTargetExists(targetType, targetId);
     if (targetType === WorkTargetType.MEDIA)
       await assertMediaReleased(this.prisma, targetId);
@@ -557,7 +557,7 @@ export class ReviewService {
     userId: string,
     targetType: WorkTargetType,
     targetId: string,
-  ): Promise<ReviewRevisionDto[]> {
+  ): Promise<ReviewRevisionResponseDto[]> {
     const review = await this.prisma.review.findUnique({
       where: { userId_targetType_targetId: { userId, targetType, targetId } },
       select: { id: true },
@@ -574,7 +574,7 @@ export class ReviewService {
     }));
   }
 
-  async listMine(userId: string): Promise<MyReviewDto[]> {
+  async listMine(userId: string): Promise<MyReviewResponseDto[]> {
     const rows = await this.prisma.review.findMany({
       where: { userId },
       orderBy: { updatedAt: "desc" },
@@ -867,7 +867,7 @@ export class ReviewService {
     viewerId: string,
     targetType: WorkTargetType,
     targetId: string,
-  ): Promise<ReviewDto[]> {
+  ): Promise<ReviewResponseDto[]> {
     const rows = await this.prisma.review.findMany({
       where: { targetType, targetId },
       orderBy: { updatedAt: "desc" },
@@ -907,7 +907,7 @@ export class ReviewService {
         hideProgressionByUser,
       );
 
-    const visible: ReviewDto[] = [];
+    const visible: ReviewResponseDto[] = [];
 
     for (const row of rows) {
       if (!row.user) {

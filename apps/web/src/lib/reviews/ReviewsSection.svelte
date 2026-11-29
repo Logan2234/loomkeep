@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ReviewDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import {
     getReviewsForTarget,
@@ -25,7 +26,6 @@
     WorkTargetType,
     ReviewVoteValue,
   } from "@loomkeep/shared/enums";
-  import type { ReviewDto } from "@loomkeep/shared/contracts";
   import Icon from "../ui/Icon.svelte";
   import ReportModal from "../reports/ReportModal.svelte";
   import ReviewCard from "./ReviewCard.svelte";

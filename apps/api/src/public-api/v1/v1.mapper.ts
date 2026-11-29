@@ -1,8 +1,6 @@
 import type {
   LibraryEntryDto,
   MediaItemDto,
-  MusicEntryDto,
-  MusicItemDto,
   ReviewTargetSummaryDto,
 } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
@@ -10,6 +8,8 @@ import type { BookEntryResponseDto } from "../../books/dto/book-entry-response.d
 import type { BookItemResponseDto } from "../../books/dto/book-item-response.dto";
 import type { GameEntryResponseDto } from "../../games/dto/game-entry-response.dto";
 import type { GameItemResponseDto } from "../../games/dto/game-item-response.dto";
+import type { MusicEntryResponseDto } from "../../music/dto/music-entry-response.dto";
+import type { MusicItemResponseDto } from "../../music/dto/music-item-response.dto";
 import {
   bucketizeBookStatus,
   bucketizeEntryStatus,
@@ -98,7 +98,7 @@ export function bookWork(
 
 export function albumWork(
   album: Pick<
-    MusicItemDto,
+    MusicItemResponseDto,
     "id" | "title" | "artists" | "coverUrl" | "sourceId"
   > & {
     /** Any catalogue: the v1 work's `source` is a plain string. */
@@ -190,7 +190,7 @@ export function fromBookEntry(
 }
 
 export function fromMusicEntry(
-  entry: MusicEntryDto,
+  entry: MusicEntryResponseDto,
   webOrigin: string,
 ): ApiV1LibraryEntryDto {
   return {

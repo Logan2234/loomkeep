@@ -1,4 +1,4 @@
-import type { ReviewDto } from "@loomkeep/shared/contracts";
+import type { ReviewDto } from "#lib/api/generated/contracts.js";
 
 type Rated = Pick<ReviewDto, "rating" | "byFriend">;
 type Arrangeable = Pick<ReviewDto, "voteScore" | "byFriend" | "updatedAt">;

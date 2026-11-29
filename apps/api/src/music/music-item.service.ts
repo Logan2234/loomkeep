@@ -1,13 +1,11 @@
-import type {
-  MusicDetailsDto,
-  MusicSummaryDto,
-} from "@loomkeep/shared/contracts";
 import type { MusicSource } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import type { MusicItem } from "@prisma/client";
 import { isCatalogFresh } from "../common/catalog-sync.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { PrismaService } from "../prisma/prisma.service";
+import type { MusicDetails } from "./dto/music-detail-response.dto";
+import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import type {
   MusicCatalogProvider,
   ProviderMusicDetails,
@@ -30,7 +28,7 @@ export class MusicItemService {
     return this.musicBrainzProvider;
   }
 
-  async search(query: string): Promise<MusicSummaryDto[]> {
+  async search(query: string): Promise<MusicSummaryResponseDto[]> {
     return this.musicBrainzProvider.search(query).catch((err) => {
       this.logger.warn("MusicBrainz search failed", err);
       return [];
@@ -41,7 +39,7 @@ export class MusicItemService {
   async getLiveDetails(
     source: MusicSource,
     sourceId: string,
-  ): Promise<MusicDetailsDto> {
+  ): Promise<MusicDetails> {
     const details = await this.providerFor().getDetails(sourceId);
     return {
       ...details.summary,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MusicEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -43,10 +44,7 @@
   } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
   import { Domain, type MusicStatus } from "@loomkeep/shared/enums";
-  import {
-    type MusicEntryDto,
-    type MusicSortKey,
-  } from "@loomkeep/shared/contracts";
+  import { type MusicSortKey } from "@loomkeep/shared/contracts";
 
   const STATUS_OPTIONS = labeledOptions(
     MUSIC_STATUS_LABELS,

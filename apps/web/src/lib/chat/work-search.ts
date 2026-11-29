@@ -4,6 +4,7 @@ import { getGameDetail } from "#lib/api/games.js";
 import type {
   BookSummaryDto,
   GameSummaryDto,
+  MusicSummaryDto,
 } from "#lib/api/generated/contracts.js";
 import { resolveLink } from "#lib/api/links.js";
 import { getMusicDetail } from "#lib/api/music.js";
@@ -11,7 +12,6 @@ import { searchWorks } from "#lib/api/search.js";
 import {
   type MediaSummaryDto,
   type MessageWorkDto,
-  type MusicSummaryDto,
 } from "@loomkeep/shared/contracts";
 import { type MediaType } from "@loomkeep/shared/enums";
 

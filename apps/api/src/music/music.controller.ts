@@ -4,12 +4,6 @@ import type {
   PagedResult,
   PileSummaryDto,
 } from "@loomkeep/shared/contracts";
-import {
-  MusicDetailDto,
-  MusicEntryDto,
-  MusicSearchResponseDto,
-  StoredMusicDetailDto,
-} from "@loomkeep/shared/contracts";
 import { Domain, MusicSource } from "@loomkeep/shared/enums";
 import {
   Body,
@@ -43,7 +37,7 @@ import {
   StoredMusicDetailResponseDto,
 } from "./dto/music-detail-response.dto";
 import { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
-import { MusicSearchResultResponseDto } from "./dto/music-search-response.dto";
+import { MusicSearchResponseDto } from "./dto/music-search-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicItemService } from "./music-item.service";
@@ -59,7 +53,7 @@ export class MusicController {
 
   /** Live catalogue search (MusicBrainz). */
   @Get("search")
-  @ApiOkResponse({ type: MusicSearchResultResponseDto })
+  @ApiOkResponse({ type: MusicSearchResponseDto })
   async search(
     @CurrentUser() user: JwtPayload,
     @Query("q") q?: string,
@@ -90,7 +84,7 @@ export class MusicController {
     @Query("limit") limit?: string,
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
-  ): Promise<PagedResult<MusicEntryDto>> {
+  ): Promise<PagedResult<MusicEntryResponseDto>> {
     return this.musicLibraryService.listEntries(user.sub, {
       ...parseListEntriesQuery({
         q,
@@ -127,7 +121,7 @@ export class MusicController {
   async upsertEntry(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertMusicEntryDto,
-  ): Promise<MusicEntryDto> {
+  ): Promise<MusicEntryResponseDto> {
     return this.musicLibraryService.upsertEntry(user.sub, dto);
   }
 
@@ -136,7 +130,7 @@ export class MusicController {
   async getEntry(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
-  ): Promise<MusicEntryDto> {
+  ): Promise<MusicEntryResponseDto> {
     return this.musicLibraryService.getEntry(user.sub, entryId);
   }
 
@@ -146,7 +140,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: UpdateMusicEntryDto,
-  ): Promise<MusicEntryDto> {
+  ): Promise<MusicEntryResponseDto> {
     return this.musicLibraryService.updateEntry(user.sub, entryId, dto);
   }
 
@@ -187,7 +181,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<StoredMusicDetailDto> {
+  ): Promise<StoredMusicDetailResponseDto> {
     return {
       detail: await this.musicLibraryService.getStoredMusicDetail(
         user.sub,
@@ -204,7 +198,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<MusicDetailDto> {
+  ): Promise<MusicDetailResponseDto> {
     return this.musicLibraryService.getMusicDetail(
       user.sub,
       parseMusicSource(sourceParam),

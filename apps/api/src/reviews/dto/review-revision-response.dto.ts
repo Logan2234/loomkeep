@@ -1,6 +1,4 @@
-import type { ReviewRevisionDto } from "@loomkeep/shared/contracts";
-
-export class ReviewRevisionResponseDto implements ReviewRevisionDto {
+export class ReviewRevisionResponseDto {
   rating!: number;
   text!: string | null;
   createdAt!: string;

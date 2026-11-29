@@ -1,3 +1,7 @@
+import type {
+  UpdateMusicEntryDto,
+  UpsertMusicEntryDto,
+} from "#lib/api/generated/contracts.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import {
   type BulkEntriesTargetDto,
@@ -5,8 +9,6 @@ import {
   type LoanFilter,
   type MusicSortKey,
   type SortOrder,
-  type UpdateMusicEntryDto,
-  type UpsertMusicEntryDto,
 } from "@loomkeep/shared/contracts";
 import {
   type MusicOwnershipStatus,

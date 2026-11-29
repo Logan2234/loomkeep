@@ -2,9 +2,6 @@ import {
   type BulkEntriesResultDto,
   type BulkEntriesTargetDto,
   MUSIC_SORT_KEYS,
-  type MusicDetailDto,
-  type MusicEntryDto,
-  type MusicItemDto,
   type MusicSortKey,
   type PagedResult,
   type PileSummaryDto,
@@ -66,6 +63,9 @@ import {
   EntryStatusChangedEvent,
 } from "../work/entry.events";
 import type { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
+import type { MusicDetailResponseDto } from "./dto/music-detail-response.dto";
+import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
+import type { MusicItemResponseDto } from "./dto/music-item-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicItemService } from "./music-item.service";
@@ -84,9 +84,9 @@ const MUSIC_STATUS_SORT_ORDER = ["TO_LISTEN", "LISTENED"] as const;
 
 /** What ranking an album entry reads — a light slice of its DTO. */
 type MusicRow = Pick<
-  MusicEntryDto,
+  MusicEntryResponseDto,
   "id" | "status" | "rating" | "finishedAt" | "createdAt"
-> & { album: Pick<MusicItemDto, "title" | "artists"> };
+> & { album: Pick<MusicItemResponseDto, "title" | "artists"> };
 
 const MUSIC_ROW_SELECT = {
   id: true,
@@ -201,7 +201,7 @@ export class MusicLibraryService {
   async upsertEntry(
     userId: string,
     dto: UpsertMusicEntryDto,
-  ): Promise<MusicEntryDto> {
+  ): Promise<MusicEntryResponseDto> {
     const musicItem = await this.musicItemService.upsertFromSource(
       dto.source,
       dto.sourceId,
@@ -265,7 +265,7 @@ export class MusicLibraryService {
   async listEntries(
     userId: string,
     filters: ListEntriesFilters,
-  ): Promise<PagedResult<MusicEntryDto>> {
+  ): Promise<PagedResult<MusicEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (musicItemIds: string[]) =>
       this.reviews.getRatings(userId, WorkTargetType.MUSIC, musicItemIds);
@@ -422,7 +422,10 @@ export class MusicLibraryService {
     };
   }
 
-  async getEntry(userId: string, entryId: string): Promise<MusicEntryDto> {
+  async getEntry(
+    userId: string,
+    entryId: string,
+  ): Promise<MusicEntryResponseDto> {
     const entry = await assertEntryOwnership(userId, () =>
       this.prisma.musicEntry.findUnique({
         where: { id: entryId },
@@ -443,7 +446,7 @@ export class MusicLibraryService {
     userId: string,
     entryId: string,
     dto: UpdateMusicEntryDto,
-  ): Promise<MusicEntryDto> {
+  ): Promise<MusicEntryResponseDto> {
     const before = await this.assertEntryOwnership(userId, entryId);
 
     const entry = await this.prisma.musicEntry.update({
@@ -537,7 +540,7 @@ export class MusicLibraryService {
     userId: string,
     source: MusicSource,
     sourceId: string,
-  ): Promise<MusicDetailDto> {
+  ): Promise<MusicDetailResponseDto> {
     const details = await this.musicItemService.getLiveDetails(
       source,
       sourceId,
@@ -564,7 +567,7 @@ export class MusicLibraryService {
     userId: string,
     source: MusicSource,
     sourceId: string,
-  ): Promise<MusicDetailDto | null> {
+  ): Promise<MusicDetailResponseDto | null> {
     const ref = await this.prisma.musicExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },
       include: { musicItem: true },
@@ -602,7 +605,7 @@ export class MusicLibraryService {
   private async entryFor(
     userId: string,
     musicItemId: string,
-  ): Promise<MusicEntryDto | null> {
+  ): Promise<MusicEntryResponseDto | null> {
     const entryRow = await this.prisma.musicEntry.findUnique({
       where: { userId_musicItemId: { userId, musicItemId } },
       include: ENTRY_INCLUDE,
@@ -627,7 +630,7 @@ export class MusicLibraryService {
 
 function toMusicItemDto(
   album: MusicItem & { externalIds: MusicExternalId[] },
-): MusicItemDto {
+): MusicItemResponseDto {
   return {
     id: album.id,
     title: album.title,
@@ -642,7 +645,7 @@ function toMusicItemDto(
 function toEntryDto(
   entry: EntryWithAlbum,
   rating: number | null,
-): MusicEntryDto {
+): MusicEntryResponseDto {
   return {
     id: entry.id,
     album: toMusicItemDto(entry.musicItem),

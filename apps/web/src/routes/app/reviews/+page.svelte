@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MyReviewDto } from "#lib/api/generated/contracts.js";
   import Poster from "#lib/work/Poster.svelte";
   import { REVIEW_TARGET_LABEL } from "#lib/constants/review-targets.js";
 
@@ -43,10 +44,7 @@
     type ReviewVisibility,
     type Domain,
   } from "@loomkeep/shared/enums";
-  import {
-    type MyReviewDto,
-    REVIEW_TARGET_DOMAIN,
-  } from "@loomkeep/shared/contracts";
+  import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flip } from "svelte/animate";
   import { fade, fly, slide } from "svelte/transition";

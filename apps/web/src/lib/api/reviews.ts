@@ -1,4 +1,4 @@
-import type { UpsertReviewDto } from "@loomkeep/shared/contracts";
+import type { UpsertReviewBody } from "#lib/api/generated/contracts.js";
 import type {
   ReportCategory,
   ReportMotif,
@@ -31,7 +31,7 @@ export const getReviewsForTarget = (
 export const upsertReview = (
   targetType: WorkTargetType,
   targetId: string,
-  body: UpsertReviewDto,
+  body: UpsertReviewBody,
 ) =>
   typedRequest("/reviews/me/{type}/{id}", {
     method: "PUT",
