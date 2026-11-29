@@ -14,7 +14,6 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
-import type { AchievementService } from "../gamification/achievements/achievement.service";
 
 import { AppException } from "../common/app.exception";
 import { sinceDaysAgo } from "../common/date.util";
@@ -22,7 +21,6 @@ import { safeLang } from "../common/locale.util";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { isRecordNotFound } from "../common/prisma-error.util";
 import { toQueryArray } from "../common/query-array.util";
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
 import type { XpService } from "../gamification/xp.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { classifyStatusTransition } from "../social/activity-transition.util";
@@ -410,51 +408,6 @@ export async function assertSessionOwnership<T>(
       ErrorCode.LibrarySessionForbidden,
     );
   return session;
-}
-
-export async function syncCycleCompletionXp(
-  xp: XpService,
-  achievements: AchievementService,
-  args: {
-    userId: string;
-    previousStatus: string | null | undefined;
-    nextStatus: string;
-    completedStatus: string;
-    cycle: { id: string; number: number } | null | undefined;
-    sourceType: "GamePlaythrough" | "BookReading";
-    firstReason: XpReason;
-    replayReason: XpReason;
-    amount?: (reason: XpReason) => Promise<number>;
-  },
-): Promise<boolean> {
-  if (!args.cycle) return false;
-
-  if (
-    args.previousStatus === args.completedStatus &&
-    args.nextStatus !== args.completedStatus
-  ) {
-    await xp.revokeBySource(args.userId, args.sourceType, [args.cycle.id]);
-  }
-
-  if (
-    args.previousStatus === args.completedStatus ||
-    args.nextStatus !== args.completedStatus
-  )
-    return false;
-  const reason = args.cycle.number === 1 ? args.firstReason : args.replayReason;
-  if (args.amount)
-    await xp.award(
-      args.userId,
-      reason,
-      args.cycle.id,
-      await args.amount(reason),
-    );
-  else await xp.award(args.userId, reason, args.cycle.id);
-  await achievements.evaluate(
-    args.userId,
-    ACHIEVEMENT_KEYS_BY_XP_REASON[reason],
-  );
-  return true;
 }
 
 /** Revokes `userId`'s XP over every source an entry removal takes with it. */

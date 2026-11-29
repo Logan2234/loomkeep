@@ -37,6 +37,7 @@ import {
   assertSessionOwnership,
 } from "../work/entry-lifecycle.util";
 import { CycleCompletionChangedEvent } from "../work/entry.events";
+import { BookMilestonesService } from "./book-milestones.service";
 import { toReadingDto } from "./book-reading.mapper";
 import { CreateBookSessionDto } from "./dto/create-book-session.dto";
 import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
@@ -51,6 +52,7 @@ export class BookSessionService {
     private readonly activity: ActivityService,
     private readonly sessionXp: SessionXpService,
     private readonly eventBus: EventEmitter2,
+    private readonly milestones: BookMilestonesService,
   ) {}
 
   async list(
@@ -367,7 +369,8 @@ export class BookSessionService {
 
   /**
    * A session that finishes the reading publishes it, with the book's
-   * catalogued length, as marking the book read does.
+   * catalogued length, and awards what the finish completes (series, reading
+   * goal), as marking the book read does.
    */
   private async publishCompletion(
     userId: string,
@@ -379,7 +382,13 @@ export class BookSessionService {
     const owner = await this.prisma.bookReading.findUnique({
       where: { id: reading.id },
       select: {
-        bookEntry: { select: { bookItem: { select: { pageCount: true } } } },
+        finishedAt: true,
+        bookEntry: {
+          select: {
+            bookItemId: true,
+            bookItem: { select: { pageCount: true } },
+          },
+        },
       },
     });
     await this.eventBus.emitAsync(
@@ -392,6 +401,15 @@ export class BookSessionService {
         owner?.bookEntry.bookItem.pageCount ?? null,
       ),
     );
+
+    // The series and the reading goal it may complete, as marking it read does.
+    if (owner) {
+      await this.milestones.awardFinish(
+        userId,
+        owner.bookEntry.bookItemId,
+        owner.finishedAt,
+      );
+    }
   }
 
   private async summary(

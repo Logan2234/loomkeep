@@ -9,6 +9,7 @@ import {
 } from "../admin/admin-cache.service";
 import { BookItemService } from "../books/book-item.service";
 import { BookLibraryService } from "../books/book-library.service";
+import { BookMilestonesService } from "../books/book-milestones.service";
 import { BooksController } from "../books/books.controller";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { GameItemService } from "../games/game-item.service";
@@ -392,6 +393,7 @@ const DELETE_ENTRY: Record<
       activity,
       xp,
       unused,
+      entryEventBus({ xp, activity }),
       unused,
       unused,
       sessionXp,
@@ -404,13 +406,16 @@ const DELETE_ENTRY: Record<
       unused,
       unused,
       activity,
-      xp,
-      unused,
       entryEventBus({ xp, activity }),
       unused,
       unused,
       sessionXp,
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        xp as never,
+        unused as never,
+        stubSagas() as never,
+      ),
     ),
   MUSIC: (prisma, { xp, activity }) =>
     new MusicLibraryService(
@@ -750,6 +755,7 @@ const UPSERT_ENTRY: Record<
         anything(),
         anything(),
         anything(),
+        entryEventBus(),
         anything(),
         anything(),
         anything(),
@@ -767,13 +773,16 @@ const UPSERT_ENTRY: Record<
         anything(),
         anything(),
         anything(),
-        anything(),
-        anything(),
         entryEventBus(),
         anything(),
         anything(),
         anything(),
-        stubSagas(),
+        new BookMilestonesService(
+          prisma as never,
+          anything() as never,
+          anything() as never,
+          stubSagas() as never,
+        ),
       ).upsertEntry(USER, { source: "OPEN_LIBRARY", sourceId: "42" } as never),
   },
   MUSIC: {

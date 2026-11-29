@@ -7,6 +7,7 @@ import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
+import { BookMilestonesService } from "./book-milestones.service";
 import { BookSagaService } from "./book-saga.service";
 import { BookSessionService } from "./book-session.service";
 import { BooksDomainAdapter } from "./books-domain.adapter";
@@ -29,6 +30,7 @@ import { OpenLibraryProvider } from "./providers/open-library.provider";
     BooksDomainAdapter,
     BookItemService,
     BookLibraryService,
+    BookMilestonesService,
     BookSagaService,
     BookSessionService,
     OpenLibraryProvider,

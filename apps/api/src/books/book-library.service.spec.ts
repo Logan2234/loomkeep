@@ -12,6 +12,7 @@ import {
 import type { AgeGateService } from "../users/age-gate.service";
 import type { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
+import { BookMilestonesService } from "./book-milestones.service";
 
 function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
   const id = (overrides.id as string) ?? "entry-1";
@@ -89,13 +90,16 @@ describe("BookLibraryService.deleteEntry", () => {
         emit: vi.fn(),
         deleteLinked,
       } as unknown as import("../social/activity.service").ActivityService,
-      xp,
-      stubAchievements(),
       entryEventBus({ xp }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       { refreshAfterDelete } as never,
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        xp as never,
+        stubAchievements() as never,
+        stubSagas() as never,
+      ),
     );
 
     await service.deleteEntry("user-1", "entry-1");
@@ -134,13 +138,16 @@ describe("BookLibraryService.getPile", () => {
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
       {} as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
       entryEventBus(),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        { bookEntry: { findMany } } as unknown as PrismaService as never,
+        stubXp() as never,
+        stubAchievements() as never,
+        stubSagas() as never,
+      ),
     );
 
     await service.getPile("user-1", { statuses: ["PAUSED"] });
@@ -167,13 +174,16 @@ describe("BookLibraryService free-to-read filter", () => {
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
       {} as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
       entryEventBus(),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        { bookEntry: { findMany } } as unknown as PrismaService as never,
+        stubXp() as never,
+        stubAchievements() as never,
+        stubSagas() as never,
+      ),
     );
 
     await service.getPile("user-1", { freeToRead: true });
@@ -245,13 +255,16 @@ describe("BookLibraryService — finishedAt sync", () => {
       {} as AgeGateService,
       reviews,
       activity,
-      stubXp(),
-      stubAchievements(),
       entryEventBus({ activity }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        stubXp() as never,
+        stubAchievements() as never,
+        stubSagas() as never,
+      ),
     );
 
     const result = await service.updateEntry("user-1", "e1", {
@@ -317,13 +330,16 @@ describe("BookLibraryService — finishedAt sync", () => {
       {} as AgeGateService,
       reviews,
       activity,
-      stubXp(),
-      stubAchievements(),
       entryEventBus({ activity }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        stubXp() as never,
+        stubAchievements() as never,
+        stubSagas() as never,
+      ),
     );
 
     const result = await service.updateEntry("user-1", "e1", {
@@ -373,13 +389,16 @@ describe("BookLibraryService reading goal", () => {
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
       {} as unknown as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
       entryEventBus(),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        stubXp() as never,
+        stubAchievements() as never,
+        stubSagas() as never,
+      ),
     );
   }
 
@@ -495,13 +514,16 @@ describe("BookLibraryService — XP wiring", () => {
       {} as AgeGateService,
       reviews,
       activity,
-      xp,
-      stubAchievements(),
       entryEventBus({ xp, activity }),
       events,
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        xp as never,
+        stubAchievements() as never,
+        stubSagas() as never,
+      ),
     );
 
     await service.upsertEntry("user-1", {
@@ -538,13 +560,16 @@ describe("BookLibraryService — XP wiring", () => {
       {} as AgeGateService,
       reviews,
       activity,
-      xp,
-      stubAchievements(),
       entryEventBus({ xp, activity }),
       events,
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        xp as never,
+        stubAchievements() as never,
+        stubSagas() as never,
+      ),
     );
 
     await service.upsertEntry("user-1", {
@@ -667,13 +692,16 @@ describe("BookLibraryService — XP wiring", () => {
       {} as AgeGateService,
       reviews,
       activity,
-      xp,
-      stubAchievements(),
       entryEventBus({ xp, activity }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSessionXp(),
-      sagas,
+      new BookMilestonesService(
+        prisma as never,
+        xp as never,
+        stubAchievements() as never,
+        sagas as never,
+      ),
     );
 
     await service.upsertEntry("user-1", {
