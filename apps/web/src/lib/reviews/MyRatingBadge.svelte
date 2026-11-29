@@ -3,7 +3,7 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import { createMyReview } from "#lib/reviews/my-review.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ReviewTargetType } from "@loomkeep/shared/enums";
+  import type { WorkTargetType } from "@loomkeep/shared/enums";
   import Icon from "../ui/Icon.svelte";
   import ReviewFormModal from "./ReviewFormModal.svelte";
 
@@ -17,7 +17,7 @@
     workImageUrl,
     overlay = false,
   }: {
-    targetType: ReviewTargetType;
+    targetType: WorkTargetType;
     targetId: string;
     workTitle: string;
     workMeta?: string;

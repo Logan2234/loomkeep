@@ -23,7 +23,6 @@ import {
   BookSource,
   BookStatus,
   CatalogSource,
-  CommentTargetType,
   Domain,
   Emote,
   EntryStatus,
@@ -45,7 +44,6 @@ import {
   ReportMotif,
   ReportStatus,
   ReportTargetType,
-  ReviewTargetType,
   ReviewVisibility,
   ReviewVoteValue,
   Role,
@@ -54,6 +52,7 @@ import {
   UserTokenType,
   VisibilityAudience,
   VisibilityFacet,
+  WorkTargetType,
 } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -782,7 +781,7 @@ async function main() {
   const inceptionReview = await prisma.review.create({
     data: {
       userId: logan.id,
-      targetType: ReviewTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: inception.id,
       rating: 9.5,
       text: "Un classique, à revoir tous les ans.",
@@ -810,7 +809,7 @@ async function main() {
   await prisma.review.create({
     data: {
       userId: alice.id,
-      targetType: ReviewTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: attackOnTitan.id,
       rating: 10,
       text: "La meilleure conclusion d'animé que j'ai jamais vue.",
@@ -821,7 +820,7 @@ async function main() {
   await prisma.review.create({
     data: {
       userId: bob.id,
-      targetType: ReviewTargetType.GAME,
+      targetType: WorkTargetType.GAME,
       targetId: eldenRing.id,
       rating: 6,
       text: "Trop punitif pour moi, mais objectivement bien fait.",
@@ -832,7 +831,7 @@ async function main() {
   // Comments & reactions
   const breakingBadComment = await prisma.comment.create({
     data: {
-      targetType: CommentTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: breakingBad.id,
       authorId: logan.id,
       text: "La saison 2 monte encore d'un cran, j'adore.",
@@ -840,7 +839,7 @@ async function main() {
   });
   const breakingBadReply = await prisma.comment.create({
     data: {
-      targetType: CommentTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: breakingBad.id,
       authorId: alice.id,
       parentId: breakingBadComment.id,
@@ -870,7 +869,7 @@ async function main() {
   // A comment later taken down by admin action (see ModerationDecision below).
   const removedComment = await prisma.comment.create({
     data: {
-      targetType: CommentTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: inception.id,
       authorId: bob.id,
       text: "[supprimé]",
@@ -942,12 +941,12 @@ async function main() {
       items: {
         create: [
           {
-            targetType: ReviewTargetType.MEDIA,
+            targetType: WorkTargetType.MEDIA,
             targetId: inception.id,
             position: 0,
           },
           {
-            targetType: ReviewTargetType.MEDIA,
+            targetType: WorkTargetType.MEDIA,
             targetId: interstellar.id,
             position: 1,
           },
@@ -965,7 +964,7 @@ async function main() {
       items: {
         create: [
           {
-            targetType: ReviewTargetType.GAME,
+            targetType: WorkTargetType.GAME,
             targetId: hades.id,
             position: 0,
           },

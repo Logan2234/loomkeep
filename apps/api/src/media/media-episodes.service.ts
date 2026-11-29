@@ -12,7 +12,7 @@ import {
   ActivityType,
   Domain,
   MediaType,
-  ReviewTargetType,
+  WorkTargetType,
   XpReason,
 } from "@loomkeep/shared/enums";
 import { seasonCompletedXp, seriesCompletedXp } from "../gamification/xp-rules";
@@ -154,7 +154,7 @@ export class MediaEpisodesService {
         userId,
         type: ActivityType.SEASON_FINISHED,
         domain: Domain.MEDIA,
-        targetType: ReviewTargetType.MEDIA,
+        targetType: WorkTargetType.MEDIA,
         targetId: mediaItemId,
         level: "SEASON",
         data: { seasonNumber: season.number },
@@ -272,7 +272,7 @@ export class MediaEpisodesService {
       userId,
       type: ActivityType.PROGRESS,
       domain: "MEDIA",
-      targetType: ReviewTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: episode.season.mediaItemId,
       level: "EPISODE",
       homeFeed: true,

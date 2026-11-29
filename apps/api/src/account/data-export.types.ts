@@ -1,7 +1,6 @@
 import type { SavedViewDto } from "@loomkeep/shared/contracts";
 import { UserDto } from "@loomkeep/shared/contracts";
 import type {
-  CommentTargetType,
   Domain,
   Emote,
   FollowStatus,
@@ -14,12 +13,12 @@ import type {
   ReportMotif,
   ReportStatus,
   ReportTargetType,
-  ReviewTargetType,
   ReviewVisibility,
   ReviewVoteValue,
   SecurityEventType,
   VisibilityAudience,
   VisibilityFacet,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 
 import type { DataExportBookEntry } from "../books/book-export.types";
@@ -42,7 +41,7 @@ export interface DataExportNotification {
 }
 
 export interface DataExportReview {
-  targetType: ReviewTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   /** Best-effort title of the reviewed work; null when it can't be resolved. */
   targetTitle: string | null;
@@ -55,14 +54,14 @@ export interface DataExportReview {
 }
 
 export interface DataExportReviewVote {
-  targetType: ReviewTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   value: ReviewVoteValue;
   createdAt: string;
 }
 
 export interface DataExportComment {
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   parentId: string | null;
   text: string | null;
@@ -104,7 +103,7 @@ export interface DataExportConversation {
 }
 
 export interface DataExportListItem {
-  targetType: ReviewTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   position: number;
   addedAt: string;
@@ -191,7 +190,7 @@ export interface DataExportAccountRecord {
 export interface DataExportListItemAdded {
   listTitle: string;
   listOwnerUsername: string;
-  targetType: ReviewTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   addedAt: string;
 }

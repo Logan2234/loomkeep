@@ -10,7 +10,7 @@ import type {
   ImportSource,
 } from "@loomkeep/shared/contracts";
 import type { BookOwnershipStatus, BookSource } from "@loomkeep/shared/enums";
-import { BookStatus, Domain, ReviewTargetType } from "@loomkeep/shared/enums";
+import { BookStatus, Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import assert from "node:assert/strict";
 import { BookEntryImportWriter } from "../../../books/book-entry-import.writer";
 import { BookItemService } from "../../../books/book-item.service";
@@ -240,7 +240,7 @@ export abstract class BookCsvSource<
       where: {
         userId_targetType_targetId: {
           userId,
-          targetType: ReviewTargetType.BOOK,
+          targetType: WorkTargetType.BOOK,
           targetId: bookItemId,
         },
       },
@@ -318,7 +318,7 @@ export abstract class BookCsvSource<
     if (row.rating !== null && !(await this.hasRating(userId, bookItem.id))) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         bookItem.id,
         row.rating,
       );

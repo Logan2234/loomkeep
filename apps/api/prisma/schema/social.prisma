@@ -102,7 +102,7 @@ model ActivityEvent {
   // FAVORITED, REVIEWED. A string so new kinds need no migration.
   type       String
   domain     ActivityDomain
-  // Polymorphic work: ReviewTargetType-style ("MEDIA"/"GAME"/"BOOK"/"MUSIC")
+  // Polymorphic work: WorkTargetType-style ("MEDIA"/"GAME"/"BOOK"/"MUSIC")
   // + the internal item id.
   targetType String
   targetId   String

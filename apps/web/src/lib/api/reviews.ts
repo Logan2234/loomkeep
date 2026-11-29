@@ -2,16 +2,16 @@ import type { UpsertReviewDto } from "@loomkeep/shared/contracts";
 import type {
   ReportCategory,
   ReportMotif,
-  ReviewTargetType,
   ReviewVisibility,
   ReviewVoteValue,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { typedRequest } from "./generated/typed-request";
 
 export const getMyReviews = () => typedRequest("/reviews/me");
 
 /** Not gated by the social feature or audience rules. */
-export const getMyReview = (targetType: ReviewTargetType, targetId: string) =>
+export const getMyReview = (targetType: WorkTargetType, targetId: string) =>
   typedRequest("/reviews/me/{type}/{id}", {
     params: { type: targetType, id: targetId },
   });
@@ -21,7 +21,7 @@ export const getMyReview = (targetType: ReviewTargetType, targetId: string) =>
  * fails when SOCIAL_ENABLED is off, so only call it when social is enabled).
  */
 export const getReviewsForTarget = (
-  targetType: ReviewTargetType,
+  targetType: WorkTargetType,
   targetId: string,
 ) =>
   typedRequest("/reviews/{type}/{id}", {
@@ -29,7 +29,7 @@ export const getReviewsForTarget = (
   });
 
 export const upsertReview = (
-  targetType: ReviewTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   body: UpsertReviewDto,
 ) =>
@@ -40,7 +40,7 @@ export const upsertReview = (
   });
 
 export const deleteReview = (
-  targetType: ReviewTargetType,
+  targetType: WorkTargetType,
   targetId: string,
 ): Promise<void> =>
   typedRequest("/reviews/me/{type}/{id}", {
@@ -49,7 +49,7 @@ export const deleteReview = (
   });
 
 export const getReviewRevisions = (
-  targetType: ReviewTargetType,
+  targetType: WorkTargetType,
   targetId: string,
 ) =>
   typedRequest("/reviews/me/{type}/{id}/revisions", {

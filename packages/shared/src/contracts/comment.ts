@@ -1,4 +1,4 @@
-import type { CommentTargetType, Emote } from "../enums";
+import type { Emote, WorkTargetType } from "../enums";
 import type { UserSummaryDto } from "./social";
 
 /** Reaction counts on a comment, one entry per emote actually used. */
@@ -24,7 +24,7 @@ export interface CommentMentionInputDto {
 /** A comment or one of its (single-level) replies. */
 export interface CommentDto {
   id: string;
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   /** Null for a top-level comment, the parent's id for a reply. */
   parentId: string | null;
@@ -70,7 +70,7 @@ export interface CommentCountDto {
 }
 
 export interface CreateCommentDto {
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   parentId?: string;
   text: string;

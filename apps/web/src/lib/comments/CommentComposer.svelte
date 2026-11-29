@@ -37,7 +37,7 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { type CommentTargetType } from "@loomkeep/shared/enums";
+  import { type WorkTargetType } from "@loomkeep/shared/enums";
   import {
     COMMENT_TEXT_MAX_LENGTH,
     type CommentMentionDto,
@@ -74,7 +74,7 @@
     oneditlast,
   }: {
     id: string;
-    targetType: CommentTargetType;
+    targetType: WorkTargetType;
     targetId: string;
     label: string;
     placeholder?: string;

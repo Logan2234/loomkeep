@@ -6,9 +6,9 @@ import type {
 import {
   ActivityType,
   Domain,
-  ReviewTargetType,
   SessionCycleAction,
   TrackingCycleStatus,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { estimateCompletionDate } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
@@ -117,7 +117,7 @@ export class GameSessionService {
       userId,
       type: ActivityType.PROGRESS,
       domain: Domain.GAMES,
-      targetType: ReviewTargetType.GAME,
+      targetType: WorkTargetType.GAME,
       targetId: entry.gameItemId,
       homeFeed: true,
       sourceType: "GameSession",

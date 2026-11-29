@@ -1,5 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { ActivityType, Domain, ReviewTargetType } from "@loomkeep/shared/enums";
+import { ActivityType, Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
@@ -203,7 +203,7 @@ describe("emitEntryActivity", () => {
   const target = {
     userId: "user-1",
     domain: Domain.GAMES,
-    targetType: ReviewTargetType.GAME,
+    targetType: WorkTargetType.GAME,
     targetId: "game-1",
   };
 

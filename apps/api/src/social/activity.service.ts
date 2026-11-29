@@ -11,8 +11,8 @@ import {
   type Domain,
   type ListVisibility,
   type ProfileAccess,
-  type ReviewTargetType,
   type ReviewVisibility,
+  type WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -466,7 +466,7 @@ export class ActivityService {
             where: {
               OR: legacy.map((r) => ({
                 userId: r.userId,
-                targetType: r.targetType as ReviewTargetType,
+                targetType: r.targetType as WorkTargetType,
                 targetId: r.targetId,
               })),
             },

@@ -545,10 +545,10 @@ export const FollowStatus = {
 export type FollowStatus = (typeof FollowStatus)[keyof typeof FollowStatus];
 
 /**
- * What a review targets. A review carries a mandatory /10 rating + optional
- * text. Works span the four domains; SEASON/EPISODE add finer media levels.
+ * What a review, a comment thread, a list item or a chat card targets: a work
+ * of one of the four domains, or (media only) one of its seasons/episodes.
  */
-export const ReviewTargetType = {
+export const WorkTargetType = {
   MEDIA: "MEDIA",
   SEASON: "SEASON",
   EPISODE: "EPISODE",
@@ -557,8 +557,8 @@ export const ReviewTargetType = {
   MUSIC: "MUSIC",
 } as const;
 
-export type ReviewTargetType =
-  (typeof ReviewTargetType)[keyof typeof ReviewTargetType];
+export type WorkTargetType =
+  (typeof WorkTargetType)[keyof typeof WorkTargetType];
 
 /**
  * A review's own audience, chosen at publication (there is no PRIVATE — a
@@ -602,22 +602,6 @@ export const ReviewVoteValue = {
 
 export type ReviewVoteValue =
   (typeof ReviewVoteValue)[keyof typeof ReviewVoteValue];
-
-/**
- * What a comment thread targets. Same shape as ReviewTargetType — a comment
- * lives under a work or one of its seasons/episodes, each a distinct thread.
- */
-export const CommentTargetType = {
-  MEDIA: "MEDIA",
-  SEASON: "SEASON",
-  EPISODE: "EPISODE",
-  GAME: "GAME",
-  BOOK: "BOOK",
-  MUSIC: "MUSIC",
-} as const;
-
-export type CommentTargetType =
-  (typeof CommentTargetType)[keyof typeof CommentTargetType];
 
 /** Fixed reaction set accepted by the API and client. */
 export const Emote = {

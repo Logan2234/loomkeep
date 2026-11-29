@@ -3,7 +3,7 @@ import type {
   SavedViewDomain,
   SavedViewFiltersDto,
 } from "@loomkeep/shared/contracts";
-import type { ReviewTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { toUserDto, USER_DTO_INCLUDE } from "../auth/auth.service";
 import { AppException } from "../common/app.exception";
@@ -366,7 +366,7 @@ export class DataExportService {
         readAt: n.readAt?.toISOString() ?? null,
       })),
       reviews: reviewRows.map((r) => ({
-        targetType: r.targetType as ReviewTargetType,
+        targetType: r.targetType as WorkTargetType,
         targetId: r.targetId,
         targetTitle:
           reviewTargetTitles.get(`${r.targetType}:${r.targetId}`) ?? null,
@@ -382,7 +382,7 @@ export class DataExportService {
         })),
       })),
       reviewVotes: reviewVoteRows.map((v) => ({
-        targetType: v.review.targetType as ReviewTargetType,
+        targetType: v.review.targetType as WorkTargetType,
         targetId: v.review.targetId,
         value: v.value,
         createdAt: v.createdAt.toISOString(),
@@ -427,7 +427,7 @@ export class DataExportService {
         createdAt: l.createdAt.toISOString(),
         updatedAt: l.updatedAt.toISOString(),
         items: l.items.map((i) => ({
-          targetType: i.targetType as ReviewTargetType,
+          targetType: i.targetType as WorkTargetType,
           targetId: i.targetId,
           position: i.position,
           addedAt: i.addedAt.toISOString(),
@@ -576,7 +576,7 @@ export class DataExportService {
       listItemsAdded: listItemAddedRows.map((item) => ({
         listTitle: item.list.title,
         listOwnerUsername: item.list.user.username,
-        targetType: item.targetType as ReviewTargetType,
+        targetType: item.targetType as WorkTargetType,
         targetId: item.targetId,
         addedAt: item.addedAt.toISOString(),
       })),

@@ -1,7 +1,7 @@
 import type {
   ListKind,
   ListVisibility,
-  ReviewTargetType,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import type {
   DataExportList,
@@ -13,7 +13,7 @@ class DataExportListItemResponseDto implements DataExportListItem {
    * A work, a SEASON or an EPISODE.
    * @example "BOOK"
    */
-  targetType!: ReviewTargetType;
+  targetType!: WorkTargetType;
 
   /**
    * Its Loomkeep id.

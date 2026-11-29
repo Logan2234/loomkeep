@@ -8,7 +8,7 @@ import {
   type ReviewUnvoteResultDto,
   type ReviewVoteResultDto,
 } from "@loomkeep/shared/contracts";
-import { ReviewTargetType } from "@loomkeep/shared/enums";
+import { WorkTargetType } from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -45,8 +45,8 @@ import { UpsertReviewBody } from "./dto/upsert-review.dto";
 import { VoteReviewBody } from "./dto/vote-review.dto";
 import { ReviewService } from "./review.service";
 
-function parseTarget(type: string): ReviewTargetType {
-  return parseEnumParam(type, Object.values(ReviewTargetType), "target type", {
+function parseTarget(type: string): WorkTargetType {
+  return parseEnumParam(type, Object.values(WorkTargetType), "target type", {
     caseSensitive: true,
     errorCode: ErrorCode.ReviewUnknownTargetType,
     includeDetails: false,

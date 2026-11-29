@@ -3,7 +3,7 @@ import type {
   StatsWindow,
   VideoTemporalDto,
 } from "@loomkeep/shared/contracts";
-import type { ReviewTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { episodeRuntimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -475,7 +475,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
       [...idsByType.entries()].map(async ([targetType, targetIds]) => {
         const rows = await this.prisma.review.findMany({
           where: {
-            targetType: targetType as ReviewTargetType,
+            targetType: targetType as WorkTargetType,
             targetId: { in: targetIds },
             userId: { not: userId },
           },

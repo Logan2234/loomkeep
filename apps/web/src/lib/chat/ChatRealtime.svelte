@@ -13,7 +13,7 @@
   } from "#lib/chat/chat-cache.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { onRealtimeEvent, socket } from "#lib/realtime/socket.js";
-  import { type CommentTargetType } from "@loomkeep/shared/enums";
+  import { type WorkTargetType } from "@loomkeep/shared/enums";
   import {
     RealtimeEvent,
     type ChatMessageEvent,
@@ -158,7 +158,7 @@
     if (!targetType || !targetId) return;
 
     chat.showWork({
-      targetType: targetType as CommentTargetType,
+      targetType: targetType as WorkTargetType,
       targetId,
       focusCommentId: page.url.searchParams.get("comment"),
     });

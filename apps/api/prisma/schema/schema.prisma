@@ -41,8 +41,9 @@ enum RunStatus {
   FAILURE
 }
 
-// What a review targets. Works (MEDIA/GAME/BOOK/MUSIC) plus finer media levels.
-enum ReviewTargetType {
+// What a review, a comment thread, a list item or a chat card targets: a work
+// (MEDIA/GAME/BOOK/MUSIC), or a finer media level.
+enum WorkTargetType {
   MEDIA
   SEASON
   EPISODE

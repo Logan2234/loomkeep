@@ -1,5 +1,5 @@
 import type { MigrationExportFileDto } from "@loomkeep/shared/contracts";
-import { ReviewTargetType } from "@loomkeep/shared/enums";
+import { WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import type { BookStatus } from "@prisma/client";
 import { toCsv } from "../common/csv.util";
@@ -88,7 +88,7 @@ export class MigrationExportService {
     });
     const reviews = await this.reviewsFor(
       userId,
-      ReviewTargetType.MEDIA,
+      WorkTargetType.MEDIA,
       entries.map((e) => e.mediaItemId),
     );
     const animeViewings = await this.animeFilmViewings(
@@ -173,7 +173,7 @@ export class MigrationExportService {
 
     const reviews = await this.reviewsFor(
       userId,
-      ReviewTargetType.BOOK,
+      WorkTargetType.BOOK,
       entries.map((e) => e.bookItemId),
     );
 
@@ -214,7 +214,7 @@ export class MigrationExportService {
 
   private async reviewsFor(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetIds: string[],
   ): Promise<Map<string, ReviewFields>> {
     if (targetIds.length === 0) return new Map();

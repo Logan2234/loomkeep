@@ -1,11 +1,11 @@
 import { layout } from "#lib/shell/layout.svelte.js";
-import type { CommentTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 
 export type ChatTab = "friends" | "works";
 
 /** A work's discussion to open in the "Œuvres" tab. */
 export interface WorkThreadRef {
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   /** The comment a notification or a link points at. */
   focusCommentId?: string | null;

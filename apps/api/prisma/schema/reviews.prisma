@@ -18,7 +18,7 @@ model Review {
   // deleting the review — other users' votes/replies stay meaningful, the
   // front renders a "Utilisateur supprimé" placeholder.
   userId     String?
-  targetType ReviewTargetType
+  targetType WorkTargetType
   targetId   String
   // 0–10 in half points (RATING_STEP), enforced by Review_rating_check —
   // exact in a float, hence no Decimal.

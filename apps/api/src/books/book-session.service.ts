@@ -8,9 +8,9 @@ import {
   ActivityType,
   BookStatus,
   Domain,
-  ReviewTargetType,
   SessionCycleAction,
   TrackingCycleStatus,
+  WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -130,7 +130,7 @@ export class BookSessionService {
       userId,
       type: ActivityType.PROGRESS,
       domain: Domain.BOOKS,
-      targetType: ReviewTargetType.BOOK,
+      targetType: WorkTargetType.BOOK,
       targetId: entry.bookItemId,
       homeFeed: true,
       sourceType: "BookSession",

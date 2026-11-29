@@ -31,8 +31,8 @@ Content stays split into three registers, never conflated:
   and are now projected from `Review` via `ReviewService.getRatings`)
 - `Comment` (threaded discussion, flat + one reply level, soft-deleted with
   a tombstone so replies stay attached — targets a work or, for TV/anime,
-  one of its seasons/episodes via `CommentTargetType`, the same shape as
-  `ReviewTargetType`)
+  one of its seasons/episodes via `WorkTargetType`, the same shape as
+  `WorkTargetType`)
 
 `ActivityEvent` is a materialised, append-only feed log — two read surfaces,
 the home feed (followed users' milestones only) and a user's full profile

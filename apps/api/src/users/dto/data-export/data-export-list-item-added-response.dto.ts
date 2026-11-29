@@ -1,4 +1,4 @@
-import type { ReviewTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 import type { DataExportListItemAdded } from "../../../account/data-export.types";
 
 export class DataExportListItemAddedResponseDto implements DataExportListItemAdded {
@@ -18,7 +18,7 @@ export class DataExportListItemAddedResponseDto implements DataExportListItemAdd
    * What kind of work it is.
    * @example "MEDIA"
    */
-  targetType!: ReviewTargetType;
+  targetType!: WorkTargetType;
 
   /**
    * The work's id in Loomkeep.

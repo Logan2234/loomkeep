@@ -9,7 +9,7 @@ import type {
   BulkUpdateEntriesDto,
   SavedViewDomain,
 } from "@loomkeep/shared/contracts";
-import type { ReviewTargetType } from "@loomkeep/shared/enums";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { joinMeta } from "../ui/format";
 import { readStorage, removeStorage, writeStorage } from "../ui/local-storage";
 
@@ -103,7 +103,7 @@ export interface LibraryItemView {
   ownership: string;
   ownershipSource: string | null;
   /** Where the entry's review lives: the rating is edited through it. */
-  reviewTarget: { type: ReviewTargetType; id: string };
+  reviewTarget: { type: WorkTargetType; id: string };
   rating: number | null;
   favorite: boolean;
   progress: {

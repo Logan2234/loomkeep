@@ -12,7 +12,7 @@ message. Une clé étrangère SQL ne pointe que vers une seule table.
 ## Décision
 
 Ces tables portent leur cible en deux colonnes, `targetType` (un enum :
-`ReviewTargetType`, `CommentTargetType`, `ReportTargetType`…) et `targetId`, sans
+`WorkTargetType` pour une œuvre, `ReportTargetType` pour un signalement…) et `targetId`, sans
 clé étrangère. C'est le cas de `Review`, `Comment`, `CommentThreadRead`,
 `MessageEmbed`, `Report`, `ModerationDecision`, `ListItem` et `ActivityEvent`.
 
