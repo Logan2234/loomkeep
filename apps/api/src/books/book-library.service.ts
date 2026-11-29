@@ -22,6 +22,7 @@ import {
   XpReason,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type {
   BookExternalId,
   BookItem,
@@ -35,10 +36,8 @@ import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 import {
-  bookFinishedXp,
   MIN_REWARDED_READING_GOAL,
   readingGoalXp,
-  replayXp,
   sagaCompletionXp,
 } from "../gamification/xp-rules";
 import {
@@ -48,21 +47,14 @@ import {
   assertBulkTarget,
   assertBulkUpdate,
 } from "../work/bulk-entries.util";
-import type {
-  EntryStatusChange,
-  ListEntriesFilters,
-} from "../work/entry-lifecycle.util";
+import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  awardNewEntryXp,
-  emitEntryActivity,
   listEntryPage,
   pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
-  revokeEntryXp,
   searchTerm,
-  syncCycleCompletionXp,
   titleContains,
 } from "../work/entry-lifecycle.util";
 
@@ -89,6 +81,12 @@ import {
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import {
+  CycleCompletionChangedEvent,
+  EntryAddedEvent,
+  EntryRemovedEvent,
+  EntryStatusChangedEvent,
+} from "../work/entry.events";
 import { BookItemService } from "./book-item.service";
 import { toReadingDto } from "./book-reading.mapper";
 import { BookSagaService } from "./book-saga.service";
@@ -228,6 +226,7 @@ export class BookLibraryService {
     private readonly activity: ActivityService,
     private readonly xp: XpService,
     private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
     private readonly sessionXp: SessionXpService,
@@ -235,20 +234,36 @@ export class BookLibraryService {
   ) {}
 
   /**
-   * A finish paid by the work's catalogued length, a reread half that. Not by
-   * the edition's page count: the reader types that one, as games are paid
-   * by IGDB's time to beat and never by the hours logged.
+   * Publishes a reading reaching READ, or leaving it, with the book's
+   * catalogued length (gamification pays a finish by it, never by the
+   * edition's page count the reader types). Resolves whether it was a finish.
    */
-  private async finishXp(
+  private async publishCycleCompletion(
+    userId: string,
     bookItemId: string,
-    reason: XpReason,
-  ): Promise<number> {
+    previousStatus: string | null | undefined,
+    nextStatus: string,
+    reading: { id: string; number: number },
+  ): Promise<boolean> {
+    const wasRead = previousStatus === BookStatus.READ;
+    const isRead = nextStatus === BookStatus.READ;
+    if (wasRead === isRead) return false;
+
     const item = await this.prisma.bookItem.findUnique({
       where: { id: bookItemId },
       select: { pageCount: true },
     });
-    const first = bookFinishedXp(item?.pageCount ?? null);
-    return reason === XpReason.BOOK_REPLAYED ? replayXp(first) : first;
+    await this.eventBus.emitAsync(
+      CycleCompletionChangedEvent.NAME,
+      new CycleCompletionChangedEvent(
+        userId,
+        Domain.BOOKS,
+        reading,
+        isRead,
+        item?.pageCount ?? null,
+      ),
+    );
+    return isRead;
   }
 
   /**
@@ -323,21 +338,29 @@ export class BookLibraryService {
     );
   }
 
-  /** Emits the status milestone + FAVORITED events for a book entry write. */
-  private emitEntryActivity(
+  /** Tells social what a write did to the entry's status and favourite. */
+  private async publishStatusChange(
     userId: string,
     bookItemId: string,
-    change: EntryStatusChange,
+    before: { status: string; favorite: boolean } | null,
+    after: { status: string; favorite: boolean },
   ): Promise<void> {
-    return emitEntryActivity(
-      this.activity,
-      {
-        userId,
-        domain: Domain.BOOKS,
-        targetType: ReviewTargetType.BOOK,
-        targetId: bookItemId,
-      },
-      change,
+    await this.eventBus.emitAsync(
+      EntryStatusChangedEvent.NAME,
+      new EntryStatusChangedEvent(
+        {
+          userId,
+          domain: Domain.BOOKS,
+          targetType: ReviewTargetType.BOOK,
+          targetId: bookItemId,
+        },
+        {
+          prevStatus: before?.status ?? null,
+          nextStatus: after.status,
+          prevFavorite: before?.favorite ?? false,
+          nextFavorite: after.favorite,
+        },
+      ),
     );
   }
 
@@ -393,35 +416,25 @@ export class BookLibraryService {
       });
     }
 
-    await this.emitEntryActivity(userId, bookItem.id, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, bookItem.id, before, entry);
 
     if (before === null) {
-      await awardNewEntryXp(this.xp, {
-        userId,
-        entryId: entry.id,
-        domain: Domain.BOOKS,
-        countEntries: () => this.prisma.bookEntry.count({ where: { userId } }),
-      });
+      const count = await this.prisma.bookEntry.count({ where: { userId } });
+      await this.eventBus.emitAsync(
+        EntryAddedEvent.NAME,
+        new EntryAddedEvent(userId, Domain.BOOKS, entry.id, count === 1),
+      );
     }
 
     if (
       statusReading &&
-      (await syncCycleCompletionXp(this.xp, this.achievements, {
+      (await this.publishCycleCompletion(
         userId,
-        previousStatus: before?.status,
-        nextStatus: entry.status,
-        completedStatus: BookStatus.READ,
-        cycle: statusReading,
-        sourceType: "BookReading",
-        firstReason: XpReason.BOOK_FINISHED,
-        replayReason: XpReason.BOOK_REPLAYED,
-        amount: (reason) => this.finishXp(entry.bookItemId, reason),
-      }))
+        entry.bookItemId,
+        before?.status,
+        entry.status,
+        statusReading,
+      ))
     ) {
       await this.awardFinishMilestones(
         userId,
@@ -692,26 +705,17 @@ export class BookLibraryService {
       include: ENTRY_INCLUDE,
     });
 
-    await this.emitEntryActivity(userId, entry.bookItemId, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, entry.bookItemId, before, entry);
 
     if (
       completedReading &&
-      (await syncCycleCompletionXp(this.xp, this.achievements, {
+      (await this.publishCycleCompletion(
         userId,
-        previousStatus: before?.status,
-        nextStatus: entry.status,
-        completedStatus: BookStatus.READ,
-        cycle: completedReading,
-        sourceType: "BookReading",
-        firstReason: XpReason.BOOK_FINISHED,
-        replayReason: XpReason.BOOK_REPLAYED,
-        amount: (reason) => this.finishXp(entry.bookItemId, reason),
-      }))
+        entry.bookItemId,
+        before?.status,
+        entry.status,
+        completedReading,
+      ))
     ) {
       await this.awardFinishMilestones(
         userId,
@@ -773,11 +777,13 @@ export class BookLibraryService {
       this.prisma.bookEntry.delete({ where: { id: entryId } }),
     ]);
 
-    await revokeEntryXp(this.xp, userId, [
-      { sourceType: "Entry", ids: [entryId] },
-      { sourceType: "BookReading", ids: readings.map((reading) => reading.id) },
-      { sourceType: "Review", ids: reviews.map((r) => r.id) },
-    ]);
+    await this.eventBus.emitAsync(
+      EntryRemovedEvent.NAME,
+      new EntryRemovedEvent(userId, Domain.BOOKS, entryId, [
+        { model: "BookReading", ids: readings.map((reading) => reading.id) },
+        { model: "Review", ids: reviews.map((r) => r.id) },
+      ]),
+    );
     await Promise.all(
       sessions.map((session) =>
         this.activity.deleteLinked("BookSession", session.id),

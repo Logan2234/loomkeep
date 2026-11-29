@@ -6,7 +6,7 @@
 // before the request answers, and their error reaches the caller.
 //
 // The four domains share these events. They move to them one at a time
-// (architecture audit, API-08): music publishes them; media, games and books
+// (architecture audit, API-08): music and books publish them; media and games
 // still call XpService and ActivityService directly.
 import type { Domain } from "@loomkeep/shared/enums";
 import type {
@@ -64,5 +64,25 @@ export class EntryRemovedEvent {
      * (`MusicEntry`), its cycles, the user's review of the work (`Review`).
      */
     readonly removed: { model: string; ids: string[] }[],
+  ) {}
+}
+
+/**
+ * A cycle (a reading, a playthrough) reached its domain's finished status, or
+ * left it: a reading marked read, then back to reading.
+ */
+export class CycleCompletionChangedEvent {
+  static readonly NAME = "entry.cycle-completion-changed";
+
+  constructor(
+    readonly userId: string,
+    readonly domain: Domain,
+    readonly cycle: { id: string; number: number },
+    readonly completed: boolean,
+    /**
+     * The work's catalogued length in its domain's unit (a book's pages),
+     * null when the catalogue doesn't know it.
+     */
+    readonly workLength: number | null,
   ) {}
 }
