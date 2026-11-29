@@ -11,7 +11,8 @@ enum ReviewVoteValue {
 // Editing your own review always works (even with social off — it's your
 // rating); reading others' and the FRIENDS/PUBLIC audience are social-gated.
 // One review per (user, target); edits are historised in ReviewRevision.
-// targetId is not a FK (polymorphic across item/season/episode tables).
+// The target is a WorkTarget (composite FK on targetType/targetId): a
+// review keeps its work from being deleted (docs/adr/0014-work-target-hub.md).
 model Review {
   id         String           @id @default(cuid())
   // Nullable: account deletion detaches the author (SetNull) instead of
@@ -31,6 +32,7 @@ model Review {
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
   user       User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
+  target     WorkTarget       @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: Restrict)
   revisions  ReviewRevision[]
   votes      ReviewVote[]
 

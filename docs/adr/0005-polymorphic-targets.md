@@ -1,6 +1,6 @@
 # ADR 0005 — Cibles polymorphes sans clé étrangère
 
-**Statut :** Acceptée — écrite le 26/11/2026, décision antérieure.
+**Statut :** Remplacée par [ADR 0014](0014-work-target-hub.md) pour les cibles d'œuvre — écrite le 26/11/2026, décision antérieure. Les signalements la suivent toujours.
 
 ## Contexte
 

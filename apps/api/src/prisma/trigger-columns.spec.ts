@@ -35,4 +35,14 @@ describe("columns maintained by triggers", () => {
 
     expect(offenders).toEqual([]);
   });
+
+  // work_target_ensure adds a WorkTarget row on each insert that needs it,
+  // with its catalog column (docs/adr/0014-work-target-hub.md).
+  it("leave WorkTarget to its trigger", () => {
+    expect(
+      prismaWrites()
+        .filter(({ model }) => model === "workTarget")
+        .map(({ file, line, op }) => `${file}:${line} workTarget.${op}`),
+    ).toEqual([]);
+  });
 });
