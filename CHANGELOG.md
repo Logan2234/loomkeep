@@ -115,6 +115,8 @@ history from before it was started.
 
 ### Fixed
 
+- Marking a whole season or series watched now unlocks episode achievements
+  right away, as a single episode does, instead of at the nightly check.
 - A book finished from a reading session now earns what marking it read
   does: XP sized by its length instead of a flat amount, and the series and
   reading goal rewards it completes.

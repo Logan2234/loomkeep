@@ -13,21 +13,15 @@ import {
   Domain,
   MediaType,
   WorkTargetType,
-  XpReason,
 } from "@loomkeep/shared/enums";
-import { seasonCompletedXp, seriesCompletedXp } from "../gamification/xp-rules";
-
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import { AchievementService } from "../gamification/achievements/achievement.service";
-
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
 import {
   isSeasonComplete,
   isSeriesComplete,
 } from "../gamification/xp-verifiers";
-import { XpService } from "../gamification/xp.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ActivityService } from "../social/activity.service";
 import { WatchEpisodeDto } from "./dto/watch-episode.dto";
@@ -38,6 +32,12 @@ import {
   seenInViewing,
 } from "./media-entries.util";
 import { MediaProgressService } from "./media-progress.service";
+import {
+  EpisodesWatchedEvent,
+  EpisodeWatchesRemovedEvent,
+  SeasonCompletionSyncedEvent,
+  SeriesCompletionSyncedEvent,
+} from "./media.events";
 
 /**
  * Episode watches of a series or anime: one, a season, up to an episode, in
@@ -48,10 +48,20 @@ export class MediaEpisodesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly activity: ActivityService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
     private readonly progress: MediaProgressService,
   ) {}
+
+  /** Tells gamification these watches are gone: their XP goes with them. */
+  private async publishWatchesRemoved(
+    userId: string,
+    watchIds: string[],
+  ): Promise<void> {
+    await this.eventBus.emitAsync(
+      EpisodeWatchesRemovedEvent.NAME,
+      new EpisodeWatchesRemovedEvent(userId, watchIds),
+    );
+  }
 
   /**
    * Every aired episode of every regular season watched (specials never count,
@@ -244,10 +254,9 @@ export class MediaEpisodesService {
       },
     });
 
-    await this.xp.award(userId, XpReason.EPISODE_WATCHED, watch.id);
-    await this.achievements.evaluate(
-      userId,
-      ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.EPISODE_WATCHED],
+    await this.eventBus.emitAsync(
+      EpisodesWatchedEvent.NAME,
+      new EpisodesWatchedEvent(userId, [watch.id]),
     );
     await this.syncSeasonAndSeriesXp(userId, [episode.seasonId]);
 
@@ -380,9 +389,8 @@ export class MediaEpisodesService {
     });
 
     await this.prisma.episodeWatch.deleteMany({ where });
-    await this.xp.revokeBySource(
+    await this.publishWatchesRemoved(
       userId,
-      "EpisodeWatch",
       watches.map((w) => w.id),
     );
     await this.syncSeasonAndSeriesXp(userId, [seasonId]);
@@ -500,10 +508,12 @@ export class MediaEpisodesService {
         data: toCreate,
         select: { id: true },
       });
-      await this.xp.awardMany(
-        userId,
-        XpReason.EPISODE_WATCHED,
-        created.map((w) => w.id),
+      await this.eventBus.emitAsync(
+        EpisodesWatchedEvent.NAME,
+        new EpisodesWatchedEvent(
+          userId,
+          created.map((w) => w.id),
+        ),
       );
 
       // Grouped by season, not per-episode, so a whole-season/whole-series
@@ -544,19 +554,13 @@ export class MediaEpisodesService {
     for (const season of seasons) {
       const complete = await isSeasonComplete(this.prisma, userId, season.id);
 
-      if (complete) {
-        const episodes = await this.prisma.episode.count({
-          where: { seasonId: season.id },
-        });
-        await this.xp.award(
-          userId,
-          XpReason.SEASON_COMPLETED,
-          season.id,
-          seasonCompletedXp(episodes),
-        );
-      } else {
-        await this.xp.revokeBySource(userId, "Season", [season.id]);
-      }
+      const episodes = complete
+        ? await this.prisma.episode.count({ where: { seasonId: season.id } })
+        : 0;
+      await this.eventBus.emitAsync(
+        SeasonCompletionSyncedEvent.NAME,
+        new SeasonCompletionSyncedEvent(userId, season.id, complete, episodes),
+      );
     }
 
     const mediaItemIds = [...new Set(seasons.map((s) => s.mediaItemId))];
@@ -568,23 +572,18 @@ export class MediaEpisodesService {
     for (const entry of entries) {
       const complete = await isSeriesComplete(this.prisma, userId, entry.id);
 
+      const seasons = complete
+        ? await this.prisma.season.count({
+            where: { mediaItemId: entry.mediaItemId, number: { gt: 0 } },
+          })
+        : 0;
+      await this.eventBus.emitAsync(
+        SeriesCompletionSyncedEvent.NAME,
+        new SeriesCompletionSyncedEvent(userId, entry.id, complete, seasons),
+      );
+
       if (complete) {
-        const seasons = await this.prisma.season.count({
-          where: { mediaItemId: entry.mediaItemId, number: { gt: 0 } },
-        });
-        await this.xp.award(
-          userId,
-          XpReason.SERIES_COMPLETED,
-          entry.id,
-          seriesCompletedXp(seasons),
-        );
-        await this.achievements.evaluate(
-          userId,
-          ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.SERIES_COMPLETED],
-        );
         await this.progress.awardSagaIfCompleted(userId, entry.mediaItemId);
-      } else {
-        await this.xp.revokeBySource(userId, "MediaEntry", [entry.id]);
       }
     }
   }
@@ -619,7 +618,7 @@ export class MediaEpisodesService {
     );
 
     await this.prisma.episodeWatch.delete({ where: { id: latest.id } });
-    await this.xp.revokeBySource(userId, "EpisodeWatch", [latest.id]);
+    await this.publishWatchesRemoved(userId, [latest.id]);
     await this.syncSeasonAndSeriesXp(userId, [latest.episode.seasonId]);
     await this.progress.syncFinishedAt(
       userId,
@@ -683,9 +682,8 @@ export class MediaEpisodesService {
       await this.prisma.episodeWatch.deleteMany({
         where: { id: { in: watches.map((watch) => watch.id) } },
       });
-      await this.xp.revokeBySource(
+      await this.publishWatchesRemoved(
         userId,
-        "EpisodeWatch",
         watches.map((watch) => watch.id),
       );
       await this.syncAfterWatchChange(userId, episodes);
@@ -718,18 +716,13 @@ export class MediaEpisodesService {
       data: targets.map((episode) => ({ userId, episodeId: episode.id })),
       select: { id: true, episodeId: true },
     });
-    await this.xp.awardMany(
-      userId,
-      XpReason.EPISODE_WATCHED,
-      created.map((watch) => watch.id),
-    );
-
-    if (created.length > 0) {
-      await this.achievements.evaluate(
+    await this.eventBus.emitAsync(
+      EpisodesWatchedEvent.NAME,
+      new EpisodesWatchedEvent(
         userId,
-        ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.EPISODE_WATCHED],
-      );
-    }
+        created.map((watch) => watch.id),
+      ),
+    );
 
     await this.syncAfterWatchChange(userId, targets);
 
@@ -828,15 +821,16 @@ export class MediaEpisodesService {
       }),
     ]);
 
-    await this.xp.revokeBySource(
+    await this.publishWatchesRemoved(
       userId,
-      "EpisodeWatch",
       toDelete.map((watch) => watch.id),
     );
-    await this.xp.awardMany(
-      userId,
-      XpReason.EPISODE_WATCHED,
-      created.map((watch) => watch.id),
+    await this.eventBus.emitAsync(
+      EpisodesWatchedEvent.NAME,
+      new EpisodesWatchedEvent(
+        userId,
+        created.map((watch) => watch.id),
+      ),
     );
     await this.syncAfterWatchChange(userId, episodes);
   }
