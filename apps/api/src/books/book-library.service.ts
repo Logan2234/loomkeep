@@ -984,7 +984,7 @@ function toBookItemDto(
     authors: book.authors,
     coverUrl: book.coverUrl,
     pageCount: book.pageCount,
-    canonicalSource: book.canonicalSource,
+    canonicalSource: book.canonicalSource as BookSource,
     sourceId: canonicalExternalId(book, book.externalIds),
   };
 }

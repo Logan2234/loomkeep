@@ -1,6 +1,7 @@
 import {
-  type MusicOwnershipStatus,
   WorkTargetType,
+  type MusicOwnershipStatus,
+  type MusicSource,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { toCsv } from "../common/csv.util";
@@ -94,7 +95,7 @@ export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
         album: {
           title: entry.musicItem.title,
           artists: entry.musicItem.artists,
-          canonicalSource: entry.musicItem.canonicalSource,
+          canonicalSource: entry.musicItem.canonicalSource as MusicSource,
           sourceId: canonicalExternalId(
             entry.musicItem,
             entry.musicItem.externalIds,

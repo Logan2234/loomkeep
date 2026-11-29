@@ -1,9 +1,3 @@
-// Source a book's catalogue data comes from. Open Library only — keyless and
-// unmetered, unlike the Google Books API it replaced.
-enum BookSource {
-  OPEN_LIBRARY
-}
-
 // A book's library status. Like GameStatus it is entirely user-set; page
 // progress is tracked separately on the entry. TO_READ doubles as the wishlist.
 enum BookStatus {
@@ -31,13 +25,13 @@ model BookSeries {
 // at least one user references it. Books have no chapter model — the library
 // entry's status is user-set and page progress lives on the entry.
 model BookItem {
-  id              String     @id @default(cuid())
-  canonicalSource BookSource
+  id              String         @id @default(cuid())
+  canonicalSource ExternalSource
   title           String
   authors         String[]
   coverUrl        String?
   overview        String?
-  releaseDate     DateTime?  @db.Date
+  releaseDate     DateTime?      @db.Date
   genres          String[]
   // Number of pages, when the source knows it.
   pageCount       Int?
@@ -47,20 +41,20 @@ model BookItem {
   // 18+ title, restricted per-account like MediaItem/GameItem. Open Library
   // exposes no maturity rating, so this stays false for now — kept so the
   // per-account restriction still has a hook the day a source provides one.
-  isAdult         Boolean    @default(false)
+  isAdult         Boolean        @default(false)
   // Open Library series the work belongs to as a numbered volume ("OL326110L"):
   // the saga the library's sagas view groups it under.
   seriesKey       String?
   // An Internet Archive scan anyone can read for free, for the edition the
   // refresh picks: the library's "free to read" filter reads it.
   readOnlineUrl   String?
-  metadata        Json       @default("{}")
-  lastSyncedAt    DateTime   @default(now())
+  metadata        Json           @default("{}")
+  lastSyncedAt    DateTime       @default(now())
   // Last failed background refresh: keeps the item out of the refresh
   // job for one cycle (see notFailedSince), cleared by the next sync.
   syncFailedAt    DateTime?
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
 
   externalIds BookExternalId[]
   entries     BookEntry[]
@@ -72,7 +66,7 @@ model BookItem {
 
 model BookExternalId {
   bookItemId String
-  source     BookSource
+  source     ExternalSource
   externalId String
 
   bookItem BookItem @relation(fields: [bookItemId], references: [id], onDelete: Cascade)

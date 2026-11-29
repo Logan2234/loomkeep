@@ -1,4 +1,4 @@
-import { WorkTargetType } from "@loomkeep/shared/enums";
+import { WorkTargetType, type CatalogSource } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { toCsv } from "../common/csv.util";
 import {
@@ -109,7 +109,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
         media: {
           type: entry.mediaItem.type,
           title: entry.mediaItem.title,
-          canonicalSource: entry.mediaItem.canonicalSource,
+          canonicalSource: entry.mediaItem.canonicalSource as CatalogSource,
           sourceId: canonicalExternalId(
             entry.mediaItem,
             entry.mediaItem.externalIds,

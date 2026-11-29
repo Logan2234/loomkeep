@@ -1,6 +1,7 @@
 import {
-  type BookOwnershipStatus,
   WorkTargetType,
+  type BookOwnershipStatus,
+  type BookSource,
 } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { toCsv } from "../common/csv.util";
@@ -99,7 +100,7 @@ export class BooksDomainAdapter implements DomainAdapter<"BOOKS"> {
         book: {
           title: entry.bookItem.title,
           authors: entry.bookItem.authors,
-          canonicalSource: entry.bookItem.canonicalSource,
+          canonicalSource: entry.bookItem.canonicalSource as BookSource,
           sourceId: canonicalExternalId(
             entry.bookItem,
             entry.bookItem.externalIds,
