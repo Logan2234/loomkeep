@@ -92,11 +92,38 @@ const MESSAGE_INCLUDE = {
       },
     },
   },
-} satisfies Prisma.MessageInclude satisfies Prisma.MessageInclude;
+  command: {
+    select: {
+      reviewId: true,
+      listId: true,
+      sagaDomain: true,
+      sagaKey: true,
+      pickDomain: true,
+      pickShared: true,
+      pickCount: true,
+      whereWork: true,
+    },
+  },
+} satisfies Prisma.MessageInclude;
 
 type MessageRow = Prisma.MessageGetPayload<{
   include: typeof MESSAGE_INCLUDE;
 }>;
+
+/** A message's chat-command data, as `MessageCommand` stores it. */
+type CommandData = Omit<Prisma.MessageCommandUncheckedCreateInput, "messageId">;
+
+/** A plain message gets no `MessageCommand` row. */
+function hasCommand(
+  command: CommandData | null | undefined,
+): command is CommandData {
+  if (!command) return false;
+  const { whereWork, ...rest } = command;
+  return (
+    whereWork === true ||
+    Object.values(rest).some((v) => v !== null && v !== undefined)
+  );
+}
 
 /** What drawing messages for one viewer needs beyond their rows. */
 type MessageCards = {
@@ -351,15 +378,17 @@ export class ChatService {
       text,
       spoiler,
       embeds: work ? [{ ...work, position: 0 }] : [],
-      reviewId,
-      listId,
       poll,
-      sagaDomain: saga?.domain,
-      sagaKey: saga?.key,
-      pickDomain: pick?.domain,
-      pickShared: pick?.shared,
-      pickCount: pick?.count,
-      whereWork: where,
+      command: {
+        reviewId,
+        listId,
+        sagaDomain: saga?.domain,
+        sagaKey: saga?.key,
+        pickDomain: pick?.domain,
+        pickShared: pick?.shared,
+        pickCount: pick?.count,
+        whereWork: where,
+      },
     });
     return this.dtoFor(row, authorId);
   }
@@ -372,15 +401,8 @@ export class ChatService {
       spoiler: boolean;
       forwarded?: boolean;
       embeds: (WorkCard & { position: number })[];
-      reviewId?: string | null;
-      listId?: string | null;
       poll?: PollDraft;
-      sagaDomain?: Domain | null;
-      sagaKey?: string | null;
-      pickDomain?: Domain | null;
-      pickShared?: boolean | null;
-      pickCount?: number | null;
-      whereWork?: boolean;
+      command?: CommandData | null;
     },
   ): Promise<MessageRow> {
     const { conversationId } = membership;
@@ -396,14 +418,9 @@ export class ChatService {
           text: message.text,
           spoiler: message.spoiler,
           forwarded: message.forwarded ?? false,
-          reviewId: message.reviewId,
-          listId: message.listId,
-          sagaDomain: message.sagaDomain,
-          sagaKey: message.sagaKey,
-          pickDomain: message.pickDomain,
-          pickShared: message.pickShared,
-          pickCount: message.pickCount,
-          whereWork: message.whereWork ?? false,
+          command: hasCommand(message.command)
+            ? { create: message.command }
+            : undefined,
           poll: message.poll
             ? {
                 create: {
@@ -614,9 +631,9 @@ export class ChatService {
       where: { id: message.id },
       select: {
         id: true,
-        sagaDomain: true,
-        sagaKey: true,
-        whereWork: true,
+        command: {
+          select: { sagaDomain: true, sagaKey: true, whereWork: true },
+        },
         embeds: {
           where: { position: 0 },
           select: { targetType: true, targetId: true, href: true },
@@ -625,9 +642,9 @@ export class ChatService {
     });
     return {
       id: row.id,
-      sagaDomain: row.sagaDomain as Domain | null,
-      sagaKey: row.sagaKey,
-      whereWork: row.whereWork,
+      sagaDomain: (row.command?.sagaDomain ?? null) as Domain | null,
+      sagaKey: row.command?.sagaKey ?? null,
+      whereWork: row.command?.whereWork ?? false,
       work: row.embeds[0] ?? null,
       memberIds: membership.conversation.members.map((m) => m.userId),
     };
@@ -740,6 +757,7 @@ export class ChatService {
       include: {
         embeds: { orderBy: { position: "asc" } },
         poll: { select: { question: true } },
+        command: true,
       },
     });
 
@@ -764,14 +782,16 @@ export class ChatService {
         text: original.text ?? original.poll?.question ?? null,
         spoiler: original.spoiler,
         forwarded: true,
-        reviewId: original.reviewId,
-        listId: original.listId,
-        sagaDomain: original.sagaDomain,
-        sagaKey: original.sagaKey,
-        pickDomain: original.pickDomain,
-        pickShared: original.pickShared,
-        pickCount: original.pickCount,
-        whereWork: original.whereWork,
+        command: original.command && {
+          reviewId: original.command.reviewId,
+          listId: original.command.listId,
+          sagaDomain: original.command.sagaDomain,
+          sagaKey: original.command.sagaKey,
+          pickDomain: original.command.pickDomain,
+          pickShared: original.command.pickShared,
+          pickCount: original.command.pickCount,
+          whereWork: original.command.whereWork,
+        },
         embeds: original.embeds.map((embed) => ({
           targetType: embed.targetType,
           targetId: embed.targetId,
@@ -963,18 +983,13 @@ export class ChatService {
     await this.prisma.messagePoll.deleteMany({
       where: { message: { authorId: userId } },
     });
+    await this.prisma.messageCommand.deleteMany({
+      where: { message: { authorId: userId } },
+    });
     await this.prisma.message.updateMany({
       where: { authorId: userId, deletedAt: null },
       data: {
         text: null,
-        reviewId: null,
-        listId: null,
-        sagaDomain: null,
-        sagaKey: null,
-        pickDomain: null,
-        pickShared: null,
-        pickCount: null,
-        whereWork: false,
         deletedAt: new Date(),
       },
     });
@@ -1003,8 +1018,13 @@ export class ChatService {
         viewerId,
         live.flatMap((row) => row.embeds),
       ),
-      this.reviews.messageCards(idsOf(live.map((row) => row.reviewId))),
-      this.lists.messageCards(viewerId, idsOf(live.map((row) => row.listId))),
+      this.reviews.messageCards(
+        idsOf(live.map((row) => row.command?.reviewId ?? null)),
+      ),
+      this.lists.messageCards(
+        viewerId,
+        idsOf(live.map((row) => row.command?.listId ?? null)),
+      ),
     ]);
     return { owned, reviews, lists };
   }
@@ -1328,6 +1348,7 @@ export class ChatService {
     await db.messageReaction.deleteMany({ where: { messageId } });
     await db.messageEmbed.deleteMany({ where: { messageId } });
     await db.messagePoll.deleteMany({ where: { messageId } });
+    await db.messageCommand.deleteMany({ where: { messageId } });
     return db.message.update({
       where: { id: messageId },
       data: {
@@ -1335,14 +1356,6 @@ export class ChatService {
         deletedAt: new Date(),
         deletedByAdmin: byAdmin,
         pinnedAt: null,
-        reviewId: null,
-        listId: null,
-        sagaDomain: null,
-        sagaKey: null,
-        pickDomain: null,
-        pickShared: null,
-        pickCount: null,
-        whereWork: false,
       },
       include: MESSAGE_INCLUDE,
     });
@@ -1490,10 +1503,11 @@ function toMessageDto(
   const reactions: CommentReactionSummaryDto[] = [...counts].map(
     ([emote, count]) => ({ emote, count }),
   );
-  const review = row.reviewId
-    ? (cards.reviews.get(row.reviewId) ?? null)
-    : null;
-  const list = row.listId ? (cards.lists.get(row.listId) ?? null) : null;
+  const command = row.deletedAt ? null : row.command;
+  const reviewId = command?.reviewId;
+  const listId = command?.listId;
+  const review = reviewId ? (cards.reviews.get(reviewId) ?? null) : null;
+  const list = listId ? (cards.lists.get(listId) ?? null) : null;
 
   return {
     id: row.id,
@@ -1516,25 +1530,23 @@ function toMessageDto(
         })),
     review,
     list,
-    gone:
-      row.reviewId && !review ? "review" : row.listId && !list ? "list" : null,
+    gone: reviewId && !review ? "review" : listId && !list ? "list" : null,
     poll: row.deletedAt ? null : toPollDto(row.poll, viewerId),
     saga:
-      !row.deletedAt && row.sagaDomain && row.sagaKey
+      command?.sagaDomain && command.sagaKey
         ? {
-            domain: row.sagaDomain as MessageSagaRefDto["domain"],
-            key: row.sagaKey,
+            domain: command.sagaDomain as MessageSagaRefDto["domain"],
+            key: command.sagaKey,
           }
         : null,
-    pick:
-      !row.deletedAt && row.pickDomain
-        ? {
-            domain: row.pickDomain as MessagePickDto["domain"],
-            shared: row.pickShared ?? false,
-            count: row.pickCount ?? 0,
-          }
-        : null,
-    where: !row.deletedAt && row.whereWork,
+    pick: command?.pickDomain
+      ? {
+          domain: command.pickDomain as MessagePickDto["domain"],
+          shared: command.pickShared ?? false,
+          count: command.pickCount ?? 0,
+        }
+      : null,
+    where: command?.whereWork ?? false,
     pinned: row.pinnedAt !== null,
     forwarded: row.forwarded,
     createdAt: row.createdAt.toISOString(),
