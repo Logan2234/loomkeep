@@ -200,9 +200,10 @@ export async function createE2eApp(): Promise<E2eApp> {
 
   const prisma = app.get(PrismaService);
   // Start from a clean e2e schema (cascades cover the child tables). A
-  // deleted author leaves their reviews (SetNull), and a review holds its
-  // work (Restrict): they go first.
+  // deleted author leaves their reviews and comments (SetNull), and those
+  // hold their work (Restrict): they go first.
   await prisma.review.deleteMany();
+  await prisma.comment.deleteMany();
   await prisma.user.deleteMany();
   await prisma.mediaItem.deleteMany();
 

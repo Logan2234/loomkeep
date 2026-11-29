@@ -27,6 +27,9 @@ model Comment {
   updatedAt      DateTime          @updatedAt
 
   author    User?             @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  // Keeps its work from being deleted, tombstones included
+  // (docs/adr/0014-work-target-hub.md).
+  target    WorkTarget        @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: Restrict)
   parent    Comment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   Comment[]         @relation("CommentReplies")
   reactions CommentReaction[]
@@ -73,9 +76,12 @@ model CommentThreadRead {
   // mentioned in it again.
   unfollowedAt DateTime?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user   User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Gone with its work: a read marker means nothing without the discussion.
+  target WorkTarget @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: Cascade)
 
   @@id([userId, targetType, targetId])
+  @@index([targetType, targetId])
 }
 
 // An explicit recipient selected from the discussion's mention picker. A raw
