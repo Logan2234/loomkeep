@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { GameSummaryDto } from "#lib/api/generated/contracts.js";
+  import type {
+    BookSummaryDto,
+    GameSummaryDto,
+  } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
 
@@ -35,7 +38,6 @@
   import { onRealtimeEvent, socket } from "#lib/realtime/socket.js";
   import { Domain } from "@loomkeep/shared/enums";
   import {
-    type BookSummaryDto,
     type ImportJobDto,
     type ImportMatch,
     type ImportPlan,

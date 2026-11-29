@@ -1,5 +1,4 @@
-import type { BookStatus, EntryStatus } from "../enums";
-import type { BookSummaryDto } from "./book";
+import type { EntryStatus } from "../enums";
 import type { MediaSummaryDto } from "./catalog";
 
 /** One work of a saga, in viewing order. */
@@ -58,30 +57,6 @@ export interface LibrarySagasDto<M = SagaMemberDto> {
   /** Everything seen or dropped, nothing announced. */
   finished: LibrarySagaDto<M>[];
 }
-
-/** One volume of a book series, in reading order. */
-export interface BookSagaMemberDto extends BookSummaryDto {
-  /** Its number in the series: whole volumes only, no novella or omnibus. */
-  position: number;
-  /** The reader's library status, null when not tracked. */
-  status: BookStatus | null;
-}
-
-/** An Open Library series, kept to its numbered volumes. */
-export interface BookSagaDto {
-  /** Open Library's series id, e.g. `OL326110L`. */
-  key: string;
-  title: string;
-  members: BookSagaMemberDto[];
-}
-
-export interface BookSagaResponseDto {
-  /** Null when the series has fewer than two numbered volumes. */
-  saga: BookSagaDto | null;
-}
-
-/** The reader's book series. Open Library catalogues a book once out, so none waits on a sequel. */
-export type LibraryBookSagasDto = LibrarySagasDto<BookSagaMemberDto>;
 
 export const LIBRARY_SAGA_SORTS = ["recent", "title", "progress"] as const;
 export type LibrarySagaSort = (typeof LIBRARY_SAGA_SORTS)[number];

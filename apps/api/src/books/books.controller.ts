@@ -1,22 +1,10 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
-  BookSagaResponseDto as BookSagaResponse,
   BulkEntriesResultDto,
-  LibraryBookSagasDto,
   PagedResult,
   PileSummaryDto,
 } from "@loomkeep/shared/contracts";
-import {
-  BookDetailDto,
-  BookEditionDto,
-  BookEntryDto,
-  BookSearchResponseDto,
-  BookSessionMutationDto,
-  BookSessionSummaryDto,
-  LIBRARY_SAGA_SORTS,
-  ReadingGoalDto,
-  StoredBookDetailDto,
-} from "@loomkeep/shared/contracts";
+import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
 import { BookSource, Domain } from "@loomkeep/shared/enums";
 import {
   Body,
@@ -59,10 +47,10 @@ import {
 import { BookEditionResponseDto } from "./dto/book-edition-response.dto";
 import { BookEntryResponseDto } from "./dto/book-entry-response.dto";
 import {
-  BookSagaResponseDto,
+  BookSagaLookupResponseDto,
   LibraryBookSagasResponseDto,
 } from "./dto/book-saga-response.dto";
-import { BookSearchResultResponseDto } from "./dto/book-search-response.dto";
+import { BookSearchResponseDto } from "./dto/book-search-response.dto";
 import {
   BookSessionMutationResponseDto,
   BookSessionSummaryResponseDto,
@@ -92,7 +80,7 @@ export class BooksController {
    * back in that language when Open Library has an edition for it.
    */
   @Get("search")
-  @ApiOkResponse({ type: BookSearchResultResponseDto })
+  @ApiOkResponse({ type: BookSearchResponseDto })
   async search(
     @CurrentUser() user: JwtPayload,
     @Query("q") q?: string,
@@ -120,7 +108,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Query("page") page?: string,
-  ): Promise<BookSessionSummaryDto> {
+  ): Promise<BookSessionSummaryResponseDto> {
     return this.bookSessionService.list(
       user.sub,
       entryId,
@@ -134,7 +122,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: CreateBookSessionDto,
-  ): Promise<BookSessionMutationDto> {
+  ): Promise<BookSessionMutationResponseDto> {
     return this.bookSessionService.create(user.sub, entryId, dto);
   }
 
@@ -144,7 +132,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") sessionId: string,
     @Body() dto: UpdateBookSessionDto,
-  ): Promise<BookSessionMutationDto> {
+  ): Promise<BookSessionMutationResponseDto> {
     return this.bookSessionService.update(user.sub, sessionId, dto);
   }
 
@@ -171,7 +159,7 @@ export class BooksController {
     @Query("lang") lang?: string,
     @Query("free") free?: string,
     @Query("loan") loan?: string,
-  ): Promise<PagedResult<BookEntryDto>> {
+  ): Promise<PagedResult<BookEntryResponseDto>> {
     return this.bookLibraryService.listEntries(user.sub, {
       ...parseListEntriesQuery({
         q,
@@ -198,7 +186,7 @@ export class BooksController {
     @Query("sort") sort?: string,
     @Query("order") order?: string,
     @Query("lang") lang?: string,
-  ): Promise<LibraryBookSagasDto> {
+  ): Promise<LibraryBookSagasResponseDto> {
     return this.bookSagaService.listSagas(user.sub, {
       q,
       sort: LIBRARY_SAGA_SORTS.find((s) => s === sort),
@@ -209,12 +197,12 @@ export class BooksController {
 
   /** A series' numbered volumes, each with the reader's status. */
   @Get("series/:seriesKey")
-  @ApiOkResponse({ type: BookSagaResponseDto })
+  @ApiOkResponse({ type: BookSagaLookupResponseDto })
   async getSeries(
     @CurrentUser() user: JwtPayload,
     @Param("seriesKey") seriesKey: string,
     @Query("lang") lang?: string,
-  ): Promise<BookSagaResponse> {
+  ): Promise<BookSagaLookupResponseDto> {
     return {
       saga: await this.bookSagaService.getSaga(
         user.sub,
@@ -246,7 +234,7 @@ export class BooksController {
   upsertEntry(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertBookEntryDto,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     return this.bookLibraryService.upsertEntry(user.sub, dto);
   }
 
@@ -255,7 +243,7 @@ export class BooksController {
   getEntry(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     return this.bookLibraryService.getEntry(user.sub, entryId);
   }
 
@@ -265,7 +253,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: UpdateBookEntryDto,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     return this.bookLibraryService.updateEntry(user.sub, entryId, dto);
   }
 
@@ -305,7 +293,7 @@ export class BooksController {
   getReadingGoal(
     @CurrentUser() user: JwtPayload,
     @Query("year") year?: string,
-  ): Promise<ReadingGoalDto> {
+  ): Promise<ReadingGoalResponseDto> {
     return this.bookLibraryService.getReadingGoal(
       user.sub,
       year ? Number(year) : new Date().getFullYear(),
@@ -317,7 +305,7 @@ export class BooksController {
   upsertReadingGoal(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertReadingGoalDto,
-  ): Promise<ReadingGoalDto> {
+  ): Promise<ReadingGoalResponseDto> {
     return this.bookLibraryService.upsertReadingGoal(user.sub, dto);
   }
 
@@ -333,7 +321,7 @@ export class BooksController {
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
     @Query("lang") lang?: string,
-  ): Promise<BookEditionDto[]> {
+  ): Promise<BookEditionResponseDto[]> {
     return this.bookItemService.getEditions(
       parseBookSource(sourceParam),
       sourceId,
@@ -348,7 +336,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<StoredBookDetailDto> {
+  ): Promise<StoredBookDetailResponseDto> {
     return {
       detail: await this.bookLibraryService.getStoredBookDetail(
         user.sub,
@@ -371,7 +359,7 @@ export class BooksController {
     @Param("sourceId") sourceId: string,
     @Query("lang") lang?: string,
     @Query("edition") edition?: string,
-  ): Promise<BookDetailDto> {
+  ): Promise<BookDetailResponseDto> {
     return this.bookLibraryService.getBookDetail(
       user.sub,
       parseBookSource(sourceParam),

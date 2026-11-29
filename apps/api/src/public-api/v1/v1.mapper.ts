@@ -1,6 +1,4 @@
 import type {
-  BookEntryDto,
-  BookItemDto,
   LibraryEntryDto,
   MediaItemDto,
   MusicEntryDto,
@@ -8,6 +6,8 @@ import type {
   ReviewTargetSummaryDto,
 } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
+import type { BookEntryResponseDto } from "../../books/dto/book-entry-response.dto";
+import type { BookItemResponseDto } from "../../books/dto/book-item-response.dto";
 import type { GameEntryResponseDto } from "../../games/dto/game-entry-response.dto";
 import type { GameItemResponseDto } from "../../games/dto/game-item-response.dto";
 import {
@@ -75,7 +75,7 @@ export function gameWork(
 
 export function bookWork(
   book: Pick<
-    BookItemDto,
+    BookItemResponseDto,
     "id" | "title" | "authors" | "coverUrl" | "sourceId"
   > & {
     /** Any catalogue: the v1 work's `source` is a plain string. */
@@ -171,7 +171,7 @@ export function fromGameEntry(
 }
 
 export function fromBookEntry(
-  entry: BookEntryDto,
+  entry: BookEntryResponseDto,
   webOrigin: string,
 ): ApiV1LibraryEntryDto {
   const book = entry.book;

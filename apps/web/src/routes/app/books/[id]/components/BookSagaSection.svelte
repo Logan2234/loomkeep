@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    BookSagaDto,
+    BookSagaMemberDto,
+  } from "#lib/api/generated/contracts.js";
   import { upsertBookEntry } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -6,10 +10,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { bookSagaMember } from "#lib/sagas/saga.js";
   import type { BookStatus } from "@loomkeep/shared/enums";
-  import type {
-    BookSagaDto,
-    BookSagaMemberDto,
-  } from "@loomkeep/shared/contracts";
 
   let {
     saga,

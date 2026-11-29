@@ -1,5 +1,5 @@
-import type { BookReadingDto } from "@loomkeep/shared/contracts";
 import type { Prisma } from "@prisma/client";
+import type { BookReadingResponseDto } from "./dto/book-entry-response.dto";
 
 export function toReadingDto(
   reading: Prisma.BookReadingGetPayload<{
@@ -18,7 +18,7 @@ export function toReadingDto(
       _count: { select: { sessions: true } };
     };
   }>,
-): BookReadingDto {
+): BookReadingResponseDto {
   return {
     id: reading.id,
     number: reading.number,

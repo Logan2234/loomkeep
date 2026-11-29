@@ -1,14 +1,14 @@
 <script lang="ts">
   // A book's session dock: SessionDock, plus the pages read (a count or a
   // range), the progress through the edition and the reading pace.
-  import {
-    type BookEntryDto,
-    type BookReadingDto,
-    type BookSessionDto,
-    type BookSessionSummaryDto,
-    type CreateBookSessionDto,
-    type UpdateBookSessionDto,
-  } from "@loomkeep/shared/contracts";
+  import type {
+    BookEntryDto,
+    BookReadingDto,
+    BookSessionDto,
+    BookSessionSummaryDto,
+    CreateBookSessionDto,
+    UpdateBookSessionDto,
+  } from "#lib/api/generated/contracts.js";
   import type { QueryKey } from "@tanstack/svelte-query";
 
   import {
