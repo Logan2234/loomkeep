@@ -1,6 +1,8 @@
 import type {
   AchievementDto,
   LeaderboardDto,
+} from "#lib/api/generated/contracts.js";
+import type {
   LeaderboardPeriod,
   LeaderboardScope,
   OnboardingChecklistDto,

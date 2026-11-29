@@ -1,7 +1,7 @@
+import type { UpdateVisibilitySettingsBody } from "#lib/api/generated/contracts.js";
 import type {
   ListItemTargetType,
   PagedResult,
-  UpdateVisibilitySettingsDto,
   UserSummaryDto,
 } from "@loomkeep/shared/contracts";
 import type {
@@ -107,7 +107,7 @@ export const getUserFollowing = (username: string) =>
 
 export const getPrivacySettings = () => typedRequest("/social/me/privacy");
 
-export const updatePrivacySettings = (body: UpdateVisibilitySettingsDto) =>
+export const updatePrivacySettings = (body: UpdateVisibilitySettingsBody) =>
   typedRequest("/social/me/privacy", { method: "PATCH", body });
 
 export const getGhostSwitchImpact = () =>

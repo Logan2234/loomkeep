@@ -1,8 +1,4 @@
-import {
-  type ListItemTargetType,
-  type WorkFriendsDto,
-  type WorkProgressDto,
-} from "@loomkeep/shared/contracts";
+import { type ListItemTargetType } from "@loomkeep/shared/contracts";
 import {
   Domain,
   VisibilityFacet,
@@ -17,6 +13,10 @@ import { PrismaService } from "../prisma/prisma.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { isSuspended } from "../users/suspension.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import type {
+  WorkFriendsResponseDto,
+  WorkProgressResponseDto,
+} from "./dto/work-friends-response.dto";
 import { FollowService } from "./follow.service";
 import {
   DEFAULT_FACET_AUDIENCE,
@@ -45,7 +45,9 @@ const FRIEND: ViewerRelation = {
 
 const EPISODE_KEY = 10_000;
 
-type Progress = Omit<WorkProgressDto, "updatedAt"> & { updatedAt: Date };
+type Progress = Omit<WorkProgressResponseDto, "updatedAt"> & {
+  updatedAt: Date;
+};
 
 const blank = (status: string, updatedAt: Date): Progress => ({
   status,
@@ -73,7 +75,7 @@ export class WorkFriendsService {
     viewerId: string,
     type: ListItemTargetType,
     itemId: string,
-  ): Promise<WorkFriendsDto> {
+  ): Promise<WorkFriendsResponseDto> {
     const friends = await this.sharingLibrary(
       await this.follow.listFriendIds(viewerId),
       DOMAIN_OF[type],
@@ -345,7 +347,7 @@ export class WorkFriendsService {
   }
 }
 
-const iso = (p: Progress): WorkProgressDto => ({
+const iso = (p: Progress): WorkProgressResponseDto => ({
   ...p,
   updatedAt: p.updatedAt.toISOString(),
 });

@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    ConnectionDto,
+    RelationshipDto,
+  } from "#lib/api/generated/contracts.js";
   import {
     followUser,
     getUserFollowers,
@@ -17,10 +21,6 @@
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    ConnectionDto,
-    RelationshipDto,
-  } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flip } from "svelte/animate";
   import { fly, slide } from "svelte/transition";

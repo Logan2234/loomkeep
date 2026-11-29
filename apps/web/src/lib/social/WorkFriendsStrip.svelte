@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    WorkFriendDto,
+    WorkProgressDto,
+  } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getWorkFriends } from "#lib/api/social.js";
@@ -19,11 +23,7 @@
     toneCounts,
     type WorkDomain,
   } from "#lib/social/work-friends.js";
-  import type {
-    ListItemTargetType,
-    WorkFriendDto,
-    WorkProgressDto,
-  } from "@loomkeep/shared/contracts";
+  import type { ListItemTargetType } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fade, slide } from "svelte/transition";
 

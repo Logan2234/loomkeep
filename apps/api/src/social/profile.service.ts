@@ -1,12 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type AchievementDto,
-  type ConnectionDto,
-  type ProfileActivityStatsDto,
-  type ProfileDomainStatDto,
-  type SocialProfileDto,
-} from "@loomkeep/shared/contracts";
-import {
   Domain,
   type ListVisibility,
   ProfileAccess,
@@ -16,6 +9,7 @@ import {
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../common/app.exception";
+import type { AchievementResponseDto } from "../gamification/achievements/dto/achievement-response.dto";
 import { ACHIEVEMENTS } from "../gamification/achievements/registry";
 import { isGamificationEnabled } from "../gamification/gamification.config";
 import { PrismaService } from "../prisma/prisma.service";
@@ -27,6 +21,10 @@ import {
 import { avatarUrl } from "../users/avatar.util";
 import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
+import type { ConnectionResponseDto } from "./dto/connection-response.dto";
+import type { ProfileActivityStatsResponseDto } from "./dto/profile-activity-stats-response.dto";
+import type { ProfileDomainStatResponseDto } from "./dto/profile-domain-stat-response.dto";
+import type { SocialProfileResponseDto } from "./dto/social-profile-response.dto";
 import { FollowService } from "./follow.service";
 import { SOCIAL_DOMAINS } from "./social.constants";
 import { VisibilityService } from "./visibility.service";
@@ -37,7 +35,7 @@ import {
   type ViewerRelation,
 } from "./visibility.util";
 
-const EMPTY_ACTIVITY_STATS: ProfileActivityStatsDto = {
+const EMPTY_ACTIVITY_STATS: ProfileActivityStatsResponseDto = {
   visible: false,
   streakDays: 0,
   streakSecuredToday: false,
@@ -56,7 +54,7 @@ export class ProfileService {
   async getProfile(
     viewerId: string,
     username: string,
-  ): Promise<SocialProfileDto> {
+  ): Promise<SocialProfileResponseDto> {
     const target = await this.prisma.user.findUnique({
       where: { username: username.toLowerCase() },
       select: {
@@ -118,7 +116,7 @@ export class ProfileService {
       this.visibility.getSettingsMap(target.id),
     ]);
 
-    const domains: ProfileDomainStatDto[] = [];
+    const domains: ProfileDomainStatResponseDto[] = [];
 
     for (const domain of SOCIAL_DOMAINS) {
       const audience = this.visibility.audienceFor(
@@ -212,7 +210,7 @@ export class ProfileService {
   }
 
   /**
-   * Projects the target's equipped keys into full `AchievementDto`s for
+   * Projects the target's equipped keys into full `AchievementResponseDto`s for
    * the profile showcase. A key with no matching `UserAchievement` row (the
    * unlock was somehow reversed, or the registry entry no longer exists) is
    * dropped rather than shown half-populated — equipping already guarantees
@@ -222,7 +220,7 @@ export class ProfileService {
   private async fetchEquippedBadges(
     userId: string,
     keys: string[],
-  ): Promise<AchievementDto[]> {
+  ): Promise<AchievementResponseDto[]> {
     if (keys.length === 0) return [];
 
     const rows = await this.prisma.userAchievement.findMany({
@@ -231,7 +229,7 @@ export class ProfileService {
     });
     const unlockedAtByKey = new Map(rows.map((r) => [r.key, r.unlockedAt]));
 
-    return keys.flatMap((key): AchievementDto[] => {
+    return keys.flatMap((key): AchievementResponseDto[] => {
       const definition = ACHIEVEMENTS[key];
       const unlockedAt = unlockedAtByKey.get(key);
       if (!definition || !unlockedAt) return [];
@@ -341,7 +339,7 @@ export class ProfileService {
   async listFollowers(
     viewerId: string,
     username: string,
-  ): Promise<ConnectionDto[]> {
+  ): Promise<ConnectionResponseDto[]> {
     const targetId = await this.resolveConnectionsTarget(viewerId, username);
     if (!targetId) return [];
     const followers = await this.follow.listFollowers(targetId);
@@ -352,7 +350,7 @@ export class ProfileService {
   async listFollowing(
     viewerId: string,
     username: string,
-  ): Promise<ConnectionDto[]> {
+  ): Promise<ConnectionResponseDto[]> {
     const targetId = await this.resolveConnectionsTarget(viewerId, username);
     if (!targetId) return [];
     const following = await this.follow.listFollowing(targetId);
@@ -432,7 +430,7 @@ export class ProfileService {
    */
   private async computeActivityStats(
     userId: string,
-  ): Promise<ProfileActivityStatsDto> {
+  ): Promise<ProfileActivityStatsResponseDto> {
     const now = new Date();
     const dates = await activityDates(this.prisma, userId);
 

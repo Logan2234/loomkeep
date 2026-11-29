@@ -1,7 +1,3 @@
-import type {
-  GhostSwitchImpactDto,
-  VisibilitySettingsDto,
-} from "@loomkeep/shared/contracts";
 import { Body, Controller, Get, Patch, UseGuards } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import {
@@ -22,7 +18,7 @@ export class PrivacyController {
 
   @Get()
   @ApiOkResponse({ type: VisibilitySettingsResponseDto })
-  get(@CurrentUser() user: JwtPayload): Promise<VisibilitySettingsDto> {
+  get(@CurrentUser() user: JwtPayload): Promise<VisibilitySettingsResponseDto> {
     return this.privacy.getSettings(user.sub);
   }
 
@@ -31,13 +27,15 @@ export class PrivacyController {
   update(
     @CurrentUser() user: JwtPayload,
     @Body() body: UpdateVisibilitySettingsBody,
-  ): Promise<VisibilitySettingsDto> {
+  ): Promise<VisibilitySettingsResponseDto> {
     return this.privacy.updateSettings(user.sub, body);
   }
 
   @Get("ghost-impact")
   @ApiOkResponse({ type: GhostSwitchImpactResponseDto })
-  ghostImpact(@CurrentUser() user: JwtPayload): Promise<GhostSwitchImpactDto> {
+  ghostImpact(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<GhostSwitchImpactResponseDto> {
     return this.privacy.previewGhostSwitch(user.sub);
   }
 }

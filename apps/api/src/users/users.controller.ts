@@ -2,7 +2,6 @@ import type {
   AccountDeletionScheduleDto,
   AccountDeletionSummaryDto,
   MigrationExportDto,
-  SocialProfileDto,
   UserDto,
   UsernameAvailabilityDto,
   WidgetTokenDto,
@@ -91,7 +90,9 @@ export class UsersController {
    */
   @Get("me/profile")
   @ApiOkResponse({ type: SocialProfileResponseDto })
-  getMyProfile(@CurrentUser() payload: JwtPayload): Promise<SocialProfileDto> {
+  getMyProfile(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<SocialProfileResponseDto> {
     return this.users.getMyProfile(payload.sub);
   }
 

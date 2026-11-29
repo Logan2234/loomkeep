@@ -1,7 +1,3 @@
-import type {
-  AchievementDto,
-  PendingAchievementDto,
-} from "@loomkeep/shared/contracts";
 import {
   Controller,
   Delete,
@@ -28,13 +24,15 @@ export class AchievementsController {
   /** The whole catalogue projected for the current user. */
   @Get()
   @ApiOkResponse({ type: AchievementResponseDto, isArray: true })
-  list(@CurrentUser() user: JwtPayload): Promise<AchievementDto[]> {
+  list(@CurrentUser() user: JwtPayload): Promise<AchievementResponseDto[]> {
     return this.achievements.list(user.sub);
   }
 
   @Get("pending")
   @ApiOkResponse({ type: PendingAchievementResponseDto, isArray: true })
-  pending(@CurrentUser() user: JwtPayload): Promise<PendingAchievementDto[]> {
+  pending(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<PendingAchievementResponseDto[]> {
     return this.achievements.pending(user.sub);
   }
 

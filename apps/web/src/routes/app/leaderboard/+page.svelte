@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { LeaderboardEntryDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
   // The API caps the unpaginated list at 100 and
@@ -18,7 +19,6 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
-    type LeaderboardEntryDto,
     type LeaderboardPeriod,
     type LeaderboardScope,
   } from "@loomkeep/shared/contracts";

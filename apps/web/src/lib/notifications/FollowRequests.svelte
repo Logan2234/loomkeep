@@ -1,13 +1,13 @@
 <script lang="ts">
   // Pending follow requests, answered in place: on the bell and on top of
   // the notifications page. An accepted one says so for a moment, then goes.
+  import type { FollowRequestDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { acceptFollowRequest, rejectFollowRequest } from "#lib/api/social.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { rowIn, rowOut } from "#lib/notifications/transitions.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { FollowRequestDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fly } from "svelte/transition";
   import Avatar from "../ui/Avatar.svelte";

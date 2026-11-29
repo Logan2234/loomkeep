@@ -1,6 +1,4 @@
 import {
-  type LeaderboardDto,
-  type LeaderboardEntryDto,
   type LeaderboardPeriod,
   type LeaderboardScope,
 } from "@loomkeep/shared/contracts";
@@ -11,6 +9,8 @@ import { utcMonthRange, utcYearRange } from "../../common/date.util";
 import { PrismaService } from "../../prisma/prisma.service";
 import { avatarUrl } from "../../users/avatar.util";
 import { FollowService } from "../follow.service";
+import type { LeaderboardEntryResponseDto } from "./dto/leaderboard-entry-response.dto";
+import type { LeaderboardResponseDto } from "./dto/leaderboard-response.dto";
 
 // The unpaginated list is capped here, but a whole tied group at the boundary
 // is kept together by the `rank <= TOP_CUTOFF` filter, so it can render
@@ -57,7 +57,7 @@ export class LeaderboardService {
     viewerId: string,
     scope: LeaderboardScope,
     period: LeaderboardPeriod,
-  ): Promise<LeaderboardDto> {
+  ): Promise<LeaderboardResponseDto> {
     const candidateIds =
       scope === "friends"
         ? [viewerId, ...(await this.follow.listFriendIds(viewerId))]
@@ -89,7 +89,7 @@ export class LeaderboardService {
       })
       // Older account wins a tie — arbitrary but deterministic, and it's
       // what decides which of two tied rows shows the shared rank number
-      // versus a dash (see LeaderboardEntryDto.rank).
+      // versus a dash (see LeaderboardEntryResponseDto.rank).
       .sort(
         (a, b) =>
           b.xp - a.xp ||
@@ -184,7 +184,7 @@ export class LeaderboardService {
     row: RankedRow,
     viewerId: string,
     revealedPrivateIds: Set<string>,
-  ): LeaderboardEntryDto {
+  ): LeaderboardEntryResponseDto {
     const isViewer = row.id === viewerId;
     const showRealAvatar =
       isViewer ||

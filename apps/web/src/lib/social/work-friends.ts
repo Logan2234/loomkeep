@@ -1,3 +1,7 @@
+import type {
+  WorkFriendsDto,
+  WorkProgressDto,
+} from "#lib/api/generated/contracts.js";
 import {
   BOOK_STATUS_META,
   GAME_STATUS_META,
@@ -7,10 +11,6 @@ import {
 import { STATUS_LOOKS, type StatusTone } from "#lib/constants/status-looks.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatHours } from "#lib/ui/format.js";
-import type {
-  WorkFriendsDto,
-  WorkProgressDto,
-} from "@loomkeep/shared/contracts";
 
 export type WorkDomain = "MEDIA" | "BOOKS" | "GAMES" | "MUSIC";
 

@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    XpHistoryDayDto,
+    XpHistoryItemDto,
+  } from "#lib/api/generated/contracts.js";
   import { getXpHistory } from "#lib/api/client.js";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
@@ -18,11 +22,7 @@
     runLabel,
     type XpRun,
   } from "#lib/gamification/xp-history.js";
-  import {
-    type PagedResult,
-    type XpHistoryDayDto,
-    type XpHistoryItemDto,
-  } from "@loomkeep/shared/contracts";
+  import { type PagedResult } from "@loomkeep/shared/contracts";
   import { levelProgress } from "@loomkeep/shared/rules";
   import { SvelteSet } from "svelte/reactivity";
   import { slide } from "svelte/transition";

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ProfileDomainStatDto } from "#lib/api/generated/contracts.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import ProfileSectionHeading from "#lib/profile/ProfileSectionHeading.svelte";
@@ -9,7 +10,6 @@
   } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { Domain } from "@loomkeep/shared/enums";
-  import type { ProfileDomainStatDto } from "@loomkeep/shared/contracts";
 
   let {
     domains,

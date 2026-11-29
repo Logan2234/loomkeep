@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    RelationshipDto,
+    SocialProfileDto,
+  } from "#lib/api/generated/contracts.js";
   import { type ListTile } from "#lib/profile/list-tile.js";
 
   import {
@@ -44,10 +48,6 @@
   import { profileUsernameFromQr } from "#lib/share/scan-codes.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { goto } from "$app/navigation";
-  import type {
-    RelationshipDto,
-    SocialProfileDto,
-  } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import LevelCard from "../gamification/LevelCard.svelte";
   import XpHistoryModal from "../gamification/XpHistoryModal.svelte";

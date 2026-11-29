@@ -1,9 +1,7 @@
 <script lang="ts">
+  import type { AchievementDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    AchievementDto,
-    AchievementTier,
-  } from "@loomkeep/shared/contracts";
+  import type { AchievementTier } from "@loomkeep/shared/contracts";
 
   let { entries }: { entries: AchievementDto[] } = $props();
 

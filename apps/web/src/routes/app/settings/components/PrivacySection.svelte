@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { VisibilitySettingsDto } from "#lib/api/generated/contracts.js";
   import { orderedDomains } from "#lib/work/domain-availability.js";
 
   import { page } from "$app/state";
@@ -37,7 +38,6 @@
     VisibilityAudience,
     VisibilityFacet,
   } from "@loomkeep/shared/enums";
-  import { type VisibilitySettingsDto } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import SettingRow from "./SettingRow.svelte";

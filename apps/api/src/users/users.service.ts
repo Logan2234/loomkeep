@@ -6,7 +6,6 @@ import {
   UserDto,
   UsernameAvailabilityDto,
   type AccountDeletionSummaryDto,
-  type SocialProfileDto,
   type WidgetTokenDto,
 } from "@loomkeep/shared/contracts";
 import { AcquisitionSource, Domain, XpReason } from "@loomkeep/shared/enums";
@@ -45,6 +44,7 @@ import {
 } from "../notifications/alert-prefs.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
+import type { SocialProfileResponseDto } from "../social/dto/social-profile-response.dto";
 import { ProfileService } from "../social/profile.service";
 import { isAdult } from "./age.util";
 import {
@@ -132,7 +132,7 @@ export class UsersService {
    * page — level, XP, streak, per-domain counts, none of them social — had
    * no endpoint at all and rendered as "not found".
    */
-  async getMyProfile(userId: string): Promise<SocialProfileDto> {
+  async getMyProfile(userId: string): Promise<SocialProfileResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { username: true },

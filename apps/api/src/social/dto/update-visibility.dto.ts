@@ -1,4 +1,3 @@
-import type { UpdateVisibilitySettingsDto } from "@loomkeep/shared/contracts";
 import {
   type Domain,
   Domain as DomainEnum,
@@ -23,7 +22,8 @@ class VisibilitySettingItem {
   audience!: VisibilityAudience;
 }
 
-export class UpdateVisibilitySettingsBody implements UpdateVisibilitySettingsDto {
+/** Partial update of the privacy configuration. */
+export class UpdateVisibilitySettingsBody {
   @IsOptional()
   @IsIn(Object.values(ProfileAccessEnum))
   profileAccess?: ProfileAccess;

@@ -1,8 +1,8 @@
+import type {
+  XpHistoryDayDto,
+  XpHistoryItemDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import {
-  type XpHistoryDayDto,
-  type XpHistoryItemDto,
-} from "@loomkeep/shared/contracts";
 import { xpForLevel } from "@loomkeep/shared/rules";
 import { describe, expect, it } from "vitest";
 import {
