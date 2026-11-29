@@ -170,7 +170,7 @@ wording change or a rename.
   the web imports it from `#lib/api/generated/contracts.js`, aliases generated
   from the OpenAPI document (`GameEntryResponseDto` → `GameEntryDto`), and
   `typedRequest` types the body from it too. No new `…Dto` in
-  `packages/shared` (`dto-ratchet.spec.ts`); migrating a domain deletes its
+  `packages/shared` (`shared-dto-ratchet.spec.ts`); migrating a domain deletes its
   interfaces there.
 - Paginated `GET` lists share one contract: `page`/`limit` params
   (`parsePageQuery`), `PagedResult<T>` response. The reading/play

@@ -1,10 +1,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
 
 // A request or response shape is a Nest class in apps/api, and the web reads
 // it from the OpenAPI document generated from that class (docs/adr/0013). The
-// `…Dto` types still declared here predate that decision: each migration PR
+// `…Dto` types still declared in packages/shared/src/contracts predate that decision: each migration PR
 // deletes some and takes them off this list, which only shrinks.
 const NOT_MIGRATED_YET: Record<string, string[]> = {
   "account-deletion.ts": [
@@ -463,7 +462,7 @@ const NOT_MIGRATED_YET: Record<string, string[]> = {
 };
 
 function declaredDtos(): Record<string, string[]> {
-  const dir = join(__dirname);
+  const dir = join(__dirname, "../../../../packages/shared/src/contracts");
   return Object.fromEntries(
     readdirSync(dir)
       .filter((file) => file.endsWith(".ts") && !file.endsWith(".spec.ts"))

@@ -56,7 +56,7 @@ les autres. Pour un domaine, on reporte la JSDoc des interfaces sur les
 classes, on retire les `implements`, on supprime les interfaces de shared, et
 le web importe depuis les alias générés. Deux specs suivent l'avancement :
 
-- `packages/shared/src/contracts/dto-ratchet.spec.ts` liste les types `…Dto`
+- `apps/api/src/common/shared-dto-ratchet.spec.ts` liste les types `…Dto`
   encore déclarés dans shared. La liste ne peut que raccourcir : un nouveau DTO
   la fait échouer, un DTO supprimé doit en sortir.
 - `response-dto-implements.spec.ts` exige encore l'`implements` hors des
