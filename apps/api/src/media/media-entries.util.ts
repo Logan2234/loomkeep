@@ -1,12 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type LibraryEntryDto,
-  type MediaItemDto,
-  type MediaSortKey,
-  type MovieReplayDto,
-  type ProgressDto,
-  progressPercent,
-} from "@loomkeep/shared/contracts";
+import { type MediaSortKey, progressPercent } from "@loomkeep/shared/contracts";
 import { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import { nextInRewatch } from "./rewatch.util";
 
@@ -17,6 +10,10 @@ import { compareTitles, timeMs } from "../common/sort.util";
 import type { ListEntriesFilters as SharedListEntriesFilters } from "../work/entry-lifecycle.util";
 
 import { LOAN_INCLUDE } from "../work/entry-loan.util";
+import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
+import type { MediaItemResponseDto } from "./dto/media-item-response.dto";
+import type { MovieReplayResponseDto } from "./dto/movie-replay-response.dto";
+import type { ProgressResponseDto } from "./dto/progress-response.dto";
 
 // Reused include: entries always need the media + its external IDs (sourceId),
 // plus their replay history (movies only in practice), most recent first.
@@ -52,7 +49,7 @@ export interface ListEntriesFilters extends SharedListEntriesFilters {
 
 /** What ranking and filtering a media entry read — a light slice of its DTO. */
 export type MediaRow = Pick<
-  LibraryEntryDto,
+  LibraryEntryResponseDto,
   | "id"
   | "status"
   | "rating"
@@ -61,8 +58,11 @@ export type MediaRow = Pick<
   | "createdAt"
   | "lastWatchedAt"
 > & {
-  mediaItem: Pick<MediaItemDto, "title">;
-  progress: Pick<ProgressDto, "watchedEpisodes" | "totalEpisodes"> | null;
+  mediaItem: Pick<MediaItemResponseDto, "title">;
+  progress: Pick<
+    ProgressResponseDto,
+    "watchedEpisodes" | "totalEpisodes"
+  > | null;
 };
 
 export const MEDIA_ROW_SELECT = {
@@ -88,7 +88,7 @@ export const MEDIA_ROW_SELECT = {
 export function materializedProgress(entry: {
   watchedEpisodes: number;
   mediaItem: { episodeCount: number };
-}): ProgressDto | null {
+}): ProgressResponseDto | null {
   return entry.mediaItem.episodeCount > 0
     ? {
         watchedEpisodes: entry.watchedEpisodes,
@@ -204,6 +204,6 @@ export const NO_COMMUNITY_RATING = {
   myRating: null,
 } as const;
 
-export function toReplayDto(replay: MovieReplay): MovieReplayDto {
+export function toReplayDto(replay: MovieReplay): MovieReplayResponseDto {
   return { id: replay.id, finishedAt: replay.finishedAt.toISOString() };
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { CastMemberDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getCastDetail } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -8,7 +9,6 @@
   import Poster from "#lib/work/Poster.svelte";
   import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
   import { creatorHref } from "#lib/creators/creator-href.js";
-  import type { CastMemberDto } from "@loomkeep/shared/contracts";
 
   let { cast, source }: { cast: CastMemberDto[]; source: "anilist" | "tmdb" } =
     $props();

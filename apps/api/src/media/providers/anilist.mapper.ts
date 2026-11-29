@@ -1,12 +1,11 @@
-import type {
-  CastDetailDto,
-  CreatorRefDto,
-  MediaExtrasDto,
-  SagaMemberDto,
-} from "@loomkeep/shared/contracts";
-import { CreatorSource, MediaSummaryDto } from "@loomkeep/shared/contracts";
+import type { CreatorRefDto } from "@loomkeep/shared/contracts";
+import { CreatorSource } from "@loomkeep/shared/contracts";
 import { CatalogSource, MediaSource, MediaType } from "@loomkeep/shared/enums";
 import { stripTags } from "../../common/text.util";
+import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
+import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
+import type { SagaMemberResponseDto } from "../dto/media-saga-response.dto";
+import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
 import type { ProviderEpisode, ProviderMediaDetails } from "./provider.types";
 
 export interface AnilistMedia {
@@ -106,7 +105,7 @@ export interface AnilistStaff {
   characterMedia?: { nodes?: AnilistMedia[] };
 }
 
-export function toSummary(media: AnilistMedia): MediaSummaryDto {
+export function toSummary(media: AnilistMedia): MediaSummaryResponseDto {
   return {
     source: CatalogSource.ANILIST,
     sourceId: String(media.id),
@@ -118,7 +117,7 @@ export function toSummary(media: AnilistMedia): MediaSummaryDto {
   };
 }
 
-export function toSagaMember(media: AnilistMedia): SagaMemberDto {
+export function toSagaMember(media: AnilistMedia): SagaMemberResponseDto {
   return {
     ...toSummary(media),
     releaseDate: toIsoDate(media.startDate),
@@ -174,7 +173,7 @@ export function toExtras(
   media: AnilistExtras | null,
   sourceId: string,
   watchRegion: string,
-): MediaExtrasDto {
+): MediaExtrasResponseDto {
   const directorRefs = anilistDirectors(media?.staff);
   const studioRefs = anilistStudios(media?.studios);
 
@@ -261,7 +260,7 @@ export function toExtras(
   };
 }
 
-export function toCastDetail(staff: AnilistStaff): CastDetailDto {
+export function toCastDetail(staff: AnilistStaff): CastDetailResponseDto {
   return {
     name: staff.name.full ?? "?",
     photoUrl: staff.image?.large ?? null,

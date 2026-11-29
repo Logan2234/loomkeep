@@ -1,8 +1,8 @@
-import type { MediaSagaDto } from "@loomkeep/shared/contracts";
 import type { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import type { ExternalSource as DbExternalSource } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
+import type { MediaSagaResponseDto } from "./dto/media-saga-response.dto";
 import { AnilistProvider } from "./providers/anilist.provider";
 import { TmdbProvider } from "./providers/tmdb.provider";
 
@@ -21,7 +21,7 @@ const MAX_CACHED_WORKS = 5000;
 export class SagaSyncService {
   private readonly cache = new Map<
     string,
-    { fetchedAt: number; saga: MediaSagaDto | null }
+    { fetchedAt: number; saga: MediaSagaResponseDto | null }
   >();
 
   constructor(
@@ -35,7 +35,7 @@ export class SagaSyncService {
     type: MediaType,
     sourceId: string,
     lang?: string,
-  ): Promise<MediaSagaDto | null> {
+  ): Promise<MediaSagaResponseDto | null> {
     if (type === "SERIES") return null;
 
     // AniList titles don't depend on the language asked for.
@@ -70,7 +70,7 @@ export class SagaSyncService {
     sagaKey: string,
     memberIds: string[],
     lang: string,
-  ): Promise<MediaSagaDto | null> {
+  ): Promise<MediaSagaResponseDto | null> {
     const keyOf = (id: string) => `MOVIE:${id}:${lang}`;
     const cached = memberIds
       .map((id) => this.cache.get(keyOf(id)))
@@ -92,7 +92,7 @@ export class SagaSyncService {
   private remember(
     ids: string[],
     keyOf: (id: string) => string,
-    saga: MediaSagaDto | null,
+    saga: MediaSagaResponseDto | null,
   ): void {
     const entry = { fetchedAt: Date.now(), saga };
 
@@ -140,7 +140,10 @@ export class SagaSyncService {
     return count;
   }
 
-  private async save(type: MediaType, saga: MediaSagaDto): Promise<void> {
+  private async save(
+    type: MediaType,
+    saga: MediaSagaResponseDto,
+  ): Promise<void> {
     const ids = saga.members.map((m) => m.sourceId);
     const tracked = await this.prisma.mediaItem.count({
       where: {

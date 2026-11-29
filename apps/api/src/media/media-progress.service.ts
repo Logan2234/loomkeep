@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type LibraryEntryDto,
-  type ProgressDto,
-} from "@loomkeep/shared/contracts";
-import {
   type CatalogSource,
   EntryStatus,
   type MediaOwnershipStatus,
@@ -35,6 +31,8 @@ import { toMediaItemDto } from "./media-item.mapper";
 import { completedSagaWorks, MEDIA_SAGA_STATUS } from "./saga-progress.util";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 
+import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
+import type { ProgressResponseDto } from "./dto/progress-response.dto";
 import {
   EntryWithMedia,
   inViewing,
@@ -379,11 +377,14 @@ export class MediaProgressService {
     mediaItemIds: string[],
     rewatchStartedAt: Map<string, Date> = new Map(),
   ): Promise<
-    Map<string, { progress: ProgressDto | null; lastWatchedAt: Date | null }>
+    Map<
+      string,
+      { progress: ProgressResponseDto | null; lastWatchedAt: Date | null }
+    >
   > {
     const result = new Map<
       string,
-      { progress: ProgressDto | null; lastWatchedAt: Date | null }
+      { progress: ProgressResponseDto | null; lastWatchedAt: Date | null }
     >();
     if (mediaItemIds.length === 0) return result;
 
@@ -494,7 +495,7 @@ export class MediaProgressService {
     userId: string,
     mediaItemId: string,
     rewatchStartedAt: Date | null = null,
-  ): Promise<ProgressDto | null> {
+  ): Promise<ProgressResponseDto | null> {
     const regularEpisodes: Prisma.EpisodeWhereInput = {
       season: { mediaItemId, number: { gt: 0 } },
     };
@@ -554,11 +555,11 @@ export class MediaProgressService {
 
   toEntryDto(
     entry: EntryWithMedia,
-    progress: ProgressDto | null,
+    progress: ProgressResponseDto | null,
     watchedAt: Date | null,
     rating: number | null,
     translatedTitle?: string,
-  ): LibraryEntryDto {
+  ): LibraryEntryResponseDto {
     const media = entry.mediaItem;
     const status = deriveStatus(
       media.type,

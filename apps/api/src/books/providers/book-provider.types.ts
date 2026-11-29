@@ -1,6 +1,7 @@
-import type { CreatorRefDto, RatingDto } from "@loomkeep/shared/contracts";
+import type { CreatorRefDto } from "@loomkeep/shared/contracts";
 import type { BookSource } from "@loomkeep/shared/enums";
 import type { ProviderExternalId } from "../../common/provider-external-id";
+import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import type { BookEditionResponseDto } from "../dto/book-edition-response.dto";
 import type { BookSummaryResponseDto } from "../dto/book-summary-response.dto";
 
@@ -21,7 +22,7 @@ export interface ProviderBookDetails {
   /** Other books by the primary author, standing in for "similar titles". */
   sameAuthorBooks: BookSummaryResponseDto[];
   /** The source's own average rating, when known. */
-  ratings: RatingDto[];
+  ratings: RatingResponseDto[];
   externalIds: ProviderExternalId<BookSource>[];
   /** Number of editions Open Library has catalogued for the work. */
   editionCount: number | null;

@@ -1,5 +1,10 @@
 import { ApiError } from "#lib/api/core.js";
 import { resolveApiError } from "#lib/api/errors.js";
+import type {
+  LibraryEntryDto,
+  MediaDetailEpisodeDto,
+  MediaDetailSeasonDto,
+} from "#lib/api/generated/contracts.js";
 import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
@@ -8,11 +13,6 @@ import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type LibraryEntryDto,
-  type MediaDetailEpisodeDto,
-  type MediaDetailSeasonDto,
-} from "@loomkeep/shared/contracts";
 import { type MediaType } from "@loomkeep/shared/enums";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";

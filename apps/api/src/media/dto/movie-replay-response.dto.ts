@@ -1,6 +1,6 @@
-import type { MovieReplayDto } from "@loomkeep/shared/contracts";
-
-export class MovieReplayResponseDto implements MovieReplayDto {
+export class MovieReplayResponseDto {
   id!: string;
+
+  /** ISO date the rewatch was completed. */
   finishedAt!: string;
 }

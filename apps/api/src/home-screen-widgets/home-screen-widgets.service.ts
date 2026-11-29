@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  type CalendarEntryDto,
-  type LibraryEntryDto,
-  type SessionDomain,
-} from "@loomkeep/shared/contracts";
+import { type SessionDomain } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { levelProgress } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -12,6 +8,8 @@ import { canonicalExternalId } from "../common/external-id.util";
 import { localDay, localDayOrUtc } from "../common/local-day.util";
 import { XpService } from "../gamification/xp.service";
 import { CalendarService } from "../library/calendar.service";
+import type { CalendarEntryResponseDto } from "../library/dto/calendar-entry-response.dto";
+import type { LibraryEntryResponseDto } from "../media/dto/library-entry-response.dto";
 import { MediaEpisodesService } from "../media/media-episodes.service";
 import { MediaLibraryService } from "../media/media-library.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -429,10 +427,12 @@ export class HomeScreenWidgetsService {
   }
 }
 
-const lastActivity = (entry: LibraryEntryDto) =>
+const lastActivity = (entry: LibraryEntryResponseDto) =>
   new Date(entry.lastWatchedAt ?? entry.updatedAt).getTime();
 
-function toRelease(entry: CalendarEntryDto): HomeScreenWidgetReleaseDto {
+function toRelease(
+  entry: CalendarEntryResponseDto,
+): HomeScreenWidgetReleaseDto {
   const common = {
     seasonNumber: entry.seasonNumber,
     episodeNumber: entry.episodeNumber,

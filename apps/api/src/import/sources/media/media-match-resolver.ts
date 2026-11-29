@@ -1,5 +1,6 @@
-import type { ImportMatch, MediaSummaryDto } from "@loomkeep/shared/contracts";
+import type { ImportMatch } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
+import type { MediaSummaryResponseDto } from "../../../media/dto/media-summary-response.dto";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import type { ImportMovie, ImportShow } from "../../media-import-model";
 
@@ -89,7 +90,7 @@ export class MediaMatchResolver implements MediaImportMatchResolver {
   }
 }
 
-export function toMatch(summary: MediaSummaryDto): ImportMatch {
+export function toMatch(summary: MediaSummaryResponseDto): ImportMatch {
   return {
     source: summary.source,
     sourceId: summary.sourceId,
@@ -107,10 +108,10 @@ export function toMatch(summary: MediaSummaryDto): ImportMatch {
  * fuzzier is left for manual validation.
  */
 function pickMovie(
-  summaries: MediaSummaryDto[],
+  summaries: MediaSummaryResponseDto[],
   title: string,
   year: number | null,
-): MediaSummaryDto | null {
+): MediaSummaryResponseDto | null {
   const norm = (s: string) => s.toLowerCase().trim();
   const query = norm(title);
   const exact = summaries.filter(

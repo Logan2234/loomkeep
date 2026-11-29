@@ -1,5 +1,5 @@
-import type { SagaMemberDto } from "@loomkeep/shared/contracts";
 import type { EntryStatus } from "@loomkeep/shared/enums";
+import type { SagaMemberResponseDto } from "./dto/media-saga-response.dto";
 import {
   completedSagaWorks,
   MEDIA_SAGA_STATUS,
@@ -10,7 +10,7 @@ const work = (
   sourceId: string,
   status: EntryStatus | null,
   upcoming = false,
-): SagaMemberDto => ({
+): SagaMemberResponseDto => ({
   source: "TMDB",
   sourceId,
   type: "MOVIE",
@@ -25,7 +25,7 @@ const work = (
   status,
 });
 
-const progress = (members: SagaMemberDto[]) =>
+const progress = (members: SagaMemberResponseDto[]) =>
   sagaProgress(members, MEDIA_SAGA_STATUS);
 
 describe("sagaProgress", () => {

@@ -1,10 +1,10 @@
-import type { MediaSummaryDto } from "@loomkeep/shared/contracts";
+import type { MediaSummaryResponseDto } from "./dto/media-summary-response.dto";
 import { rankBySearchRelevance, relevanceScore } from "./search-ranking";
 
 const media = (
   title: string,
-  extra: Partial<MediaSummaryDto> = {},
-): MediaSummaryDto => ({
+  extra: Partial<MediaSummaryResponseDto> = {},
+): MediaSummaryResponseDto => ({
   source: "TMDB",
   sourceId: title,
   type: "SERIES",

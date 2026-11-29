@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { RatingDto } from "@loomkeep/shared/contracts";
+  import type { RatingDto } from "#lib/api/generated/contracts.js";
   import {
     RATING_SOURCE_BRANDS,
     RATING_SOURCE_STYLES,

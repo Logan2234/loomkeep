@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
   import { listLibrarySagas, upsertLibraryEntry } from "#lib/api/client.js";
@@ -7,7 +8,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { librarySagasView, mediaSagaMember } from "#lib/sagas/saga.js";
   import type { MediaType } from "@loomkeep/shared/enums";
-  import type { SagaMemberDto } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
 
   let { modeSwitch }: { modeSwitch: Snippet } = $props();

@@ -1,8 +1,4 @@
-import type {
-  EpisodeWatchBatchAction,
-  EpisodeWatchBatchResultDto,
-  EpisodeWatchRestoreDto,
-} from "@loomkeep/shared/contracts";
+import type { EpisodeWatchBatchAction } from "@loomkeep/shared/contracts";
 import { Type } from "class-transformer";
 import {
   ArrayNotEmpty,
@@ -24,7 +20,7 @@ export class EpisodeWatchesBatchDto {
   episodeIds!: string[];
 }
 
-export class EpisodeWatchRestoreBodyDto implements EpisodeWatchRestoreDto {
+export class EpisodeWatchRestoreBodyDto {
   @IsString()
   episodeId!: string;
 
@@ -52,7 +48,8 @@ class CreatedEpisodeWatchResponseDto {
   episodeId!: string;
 }
 
-export class EpisodeWatchBatchResponseDto implements EpisodeWatchBatchResultDto {
+/** What a bulk watch action changed: exactly what undoing it needs. */
+export class EpisodeWatchBatchResponseDto {
   created!: CreatedEpisodeWatchResponseDto[];
   removed!: EpisodeWatchRestoreBodyDto[];
 }

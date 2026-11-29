@@ -4,14 +4,12 @@ import {
   type BulkEntriesTargetDto,
   isDormant,
   isGhost,
-  type LibraryEntryDto,
   MEDIA_SORT_KEYS,
   MEDIA_SYNTHETIC_STATUS,
   type MediaSortKey,
   type PagedResult,
   type PileSummaryDto,
   RealtimeEvent,
-  type TrackedMediaDto,
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
@@ -76,6 +74,8 @@ import { UpdateEntryDto } from "./dto/update-entry.dto";
 import { UpsertEntryDto } from "./dto/upsert-entry.dto";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 
+import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
+import type { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";
 import {
   compareMediaEntries,
   ENTRY_INCLUDE,
@@ -110,7 +110,7 @@ export class MediaLibraryService {
   async upsertEntry(
     userId: string,
     dto: UpsertEntryDto,
-  ): Promise<LibraryEntryDto> {
+  ): Promise<LibraryEntryResponseDto> {
     // AniList holds the anime, TMDB everything else: any other pair would
     // store an item under a type its source never gave it.
     if ((dto.source === "ANILIST") !== (dto.type === "ANIME")) {
@@ -215,7 +215,7 @@ export class MediaLibraryService {
   async listEntries(
     userId: string,
     filters: ListEntriesFilters,
-  ): Promise<PagedResult<LibraryEntryDto>> {
+  ): Promise<PagedResult<LibraryEntryResponseDto>> {
     const { rows, keep } = this.filteredRows(userId, filters);
 
     return listEntryPage(filters, {
@@ -513,7 +513,10 @@ export class MediaLibraryService {
       : Promise.resolve(new Map<string, string>());
   }
 
-  async getEntry(userId: string, entryId: string): Promise<LibraryEntryDto> {
+  async getEntry(
+    userId: string,
+    entryId: string,
+  ): Promise<LibraryEntryResponseDto> {
     const entry = await assertEntryOwnership(userId, () =>
       this.prisma.mediaEntry.findUnique({
         where: { id: entryId },
@@ -541,7 +544,7 @@ export class MediaLibraryService {
     entryId: string,
     dto: UpdateEntryDto,
     acceptLanguage?: string,
-  ): Promise<LibraryEntryDto> {
+  ): Promise<LibraryEntryResponseDto> {
     const owned = await this.progress.assertEntryOwnership(userId, entryId);
 
     if (
@@ -774,7 +777,7 @@ export class MediaLibraryService {
    * derivation as the library list, from the materialized progress of each
    * entry. See MediaLibraryController.listTracked.
    */
-  async trackedStatuses(userId: string): Promise<TrackedMediaDto[]> {
+  async trackedStatuses(userId: string): Promise<TrackedMediaResponseDto[]> {
     const entries = await this.prisma.mediaEntry.findMany({
       where: { userId },
       select: {
@@ -822,7 +825,7 @@ export class MediaLibraryService {
     userId: string,
     entryId: string,
     dto: AddMovieReplayDto,
-  ): Promise<LibraryEntryDto> {
+  ): Promise<LibraryEntryResponseDto> {
     const entry = await this.progress.assertEntryOwnership(userId, entryId);
     const media = await this.prisma.mediaItem.findUniqueOrThrow({
       where: { id: entry.mediaItemId },

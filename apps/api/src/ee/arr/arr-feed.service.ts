@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { ArrTokenDto } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
 import { randomToken } from "../../common/crypto.util";
@@ -7,6 +6,7 @@ import { EntitlementService } from "../../entitlements/entitlement.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { saveUserUrlToken } from "../../users/user-url-token.writer";
 import type { ArrFeedItem } from "./arr-feed.util";
+import type { ArrTokenResponseDto } from "./dto/arr-token-response.dto";
 
 const ITEM_SELECT = {
   title: true,
@@ -75,7 +75,7 @@ export class ArrFeedService {
    * The token, generated on first call and stable afterwards —
    * `regenerateToken` revokes every link handed to Radarr or Sonarr.
    */
-  async getToken(userId: string): Promise<ArrTokenDto> {
+  async getToken(userId: string): Promise<ArrTokenResponseDto> {
     await this.requirePremium(userId);
 
     const row = await this.prisma.userUrlToken.findUnique({
@@ -90,7 +90,7 @@ export class ArrFeedService {
     return this.issueToken(userId);
   }
 
-  async regenerateToken(userId: string): Promise<ArrTokenDto> {
+  async regenerateToken(userId: string): Promise<ArrTokenResponseDto> {
     await this.requirePremium(userId);
     return this.issueToken(userId);
   }
@@ -114,7 +114,7 @@ export class ArrFeedService {
     return { id: row.userId };
   }
 
-  private async issueToken(userId: string): Promise<ArrTokenDto> {
+  private async issueToken(userId: string): Promise<ArrTokenResponseDto> {
     const token = randomToken(24, "base64url");
     await saveUserUrlToken(this.prisma, userId, "arrToken", token);
     return { token };

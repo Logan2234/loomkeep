@@ -1,4 +1,3 @@
-import type { MediaDetailsDto } from "@loomkeep/shared/contracts";
 import type { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { Domain } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
@@ -23,6 +22,7 @@ import {
   type JobSkipped,
 } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { MediaDetails } from "./media-details.types";
 import { AnilistProvider } from "./providers/anilist.provider";
 import type {
   CatalogProvider,
@@ -356,7 +356,7 @@ export class MediaItemService {
     sourceId: string,
     type: MediaType,
     lang?: string,
-  ): Promise<MediaDetailsDto> {
+  ): Promise<MediaDetails> {
     const details = await this.providerFor(source).getDetails(
       sourceId,
       type,

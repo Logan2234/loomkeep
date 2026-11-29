@@ -26,10 +26,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { fetchTrackedMedia, trackKey } from "#lib/work/tracked-media.js";
   import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
-  import type {
-    MediaSummaryDto,
-    SearchResponseDto,
-  } from "@loomkeep/shared/contracts";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
+  import type { MediaSummaryDto } from "#lib/api/generated/contracts.js";
   import { onMount } from "svelte";
   import { fly } from "svelte/transition";
 
@@ -75,7 +73,7 @@
   });
 
   const searchQuery = createApiInfiniteQuery<
-    SearchResponseDto,
+    PagedResult<MediaSummaryDto>,
     number,
     MediaSummaryDto
   >(() => ({

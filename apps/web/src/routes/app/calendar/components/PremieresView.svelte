@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { PremiereDto } from "#lib/api/generated/contracts.js";
   import { getPremieres, upsertLibraryEntry } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
@@ -13,7 +14,6 @@
   import { formatDate, formatRegion } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fetchTrackedMedia, trackKey } from "#lib/work/tracked-media.js";
-  import { type PremiereDto } from "@loomkeep/shared/contracts";
   import {
     PREMIERE_NETWORKS,
     premiereNetworksFor,

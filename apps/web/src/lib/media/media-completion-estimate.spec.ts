@@ -1,7 +1,7 @@
 import type {
   MediaDetailEpisodeDto,
   MediaDetailSeasonDto,
-} from "@loomkeep/shared/contracts";
+} from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import { mediaCompletionEstimate } from "./media-completion-estimate";
 

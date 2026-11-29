@@ -1,6 +1,6 @@
+import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { calendarDayIso } from "#lib/media/calendar-entry.js";
 import { localDateInput } from "#lib/ui/date.js";
-import type { CalendarEntryDto } from "@loomkeep/shared/contracts";
 
 export type CalendarFilter = "series" | "anime" | "movie" | "game" | "muted";
 

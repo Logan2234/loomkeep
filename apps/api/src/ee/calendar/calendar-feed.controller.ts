@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { CalendarTokenDto } from "@loomkeep/shared/contracts";
 import {
   Controller,
   Get,
@@ -119,7 +118,9 @@ export class CalendarFeedController {
 
   @Get("users/me/calendar-token")
   @ApiOkResponse({ type: CalendarTokenResponseDto })
-  getToken(@CurrentUser() payload: JwtPayload): Promise<CalendarTokenDto> {
+  getToken(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<CalendarTokenResponseDto> {
     return this.calendarFeed.getToken(payload.sub);
   }
 
@@ -128,7 +129,7 @@ export class CalendarFeedController {
   @ApiCreatedResponse({ type: CalendarTokenResponseDto })
   regenerateToken(
     @CurrentUser() payload: JwtPayload,
-  ): Promise<CalendarTokenDto> {
+  ): Promise<CalendarTokenResponseDto> {
     return this.calendarFeed.regenerateToken(payload.sub);
   }
 }

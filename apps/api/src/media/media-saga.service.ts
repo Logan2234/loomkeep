@@ -1,9 +1,4 @@
-import type {
-  LibrarySagaSort,
-  LibrarySagasDto,
-  MediaSagaDto,
-  SagaMemberDto,
-} from "@loomkeep/shared/contracts";
+import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
 import { type SortOrder } from "@loomkeep/shared/contracts";
 import type {
   CatalogSource,
@@ -15,6 +10,11 @@ import type { SagaMember } from "@prisma/client";
 import { forEachIsolated } from "../jobs/for-each-isolated";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
+import type {
+  LibrarySagasResponseDto,
+  MediaSagaResponseDto,
+  SagaMemberResponseDto,
+} from "./dto/media-saga-response.dto";
 import { MediaProgressService } from "./media-progress.service";
 import {
   MEDIA_SAGA_STATUS,
@@ -56,7 +56,7 @@ export class MediaSagaService {
     type: MediaType,
     sourceId: string,
     lang?: string,
-  ): Promise<MediaSagaDto | null> {
+  ): Promise<MediaSagaResponseDto | null> {
     if (type === "SERIES") return null;
 
     const saga = await this.sagas.read(type, sourceId, lang);
@@ -99,7 +99,7 @@ export class MediaSagaService {
   async listSagas(
     userId: string,
     filters: LibrarySagaFilters = {},
-  ): Promise<LibrarySagasDto> {
+  ): Promise<LibrarySagasResponseDto> {
     const entries = await this.prisma.mediaEntry.findMany({
       where: {
         userId,
@@ -138,7 +138,7 @@ export class MediaSagaService {
       filters.lang,
     );
 
-    const result: LibrarySagasDto = {
+    const result: LibrarySagasResponseDto = {
       inProgress: [],
       waiting: [],
       finished: [],
@@ -185,7 +185,7 @@ export class MediaSagaService {
     userId: string,
     key: string,
     lang?: string,
-  ): Promise<MediaSagaDto | null> {
+  ): Promise<MediaSagaResponseDto | null> {
     const saga = await this.prisma.saga.findUnique({
       where: { key },
       include: { members: { orderBy: { position: "asc" } } },
@@ -200,7 +200,7 @@ export class MediaSagaService {
     userId: string,
     sagas: { key: string; title: string; members: SagaMember[] }[],
     lang: string | undefined,
-  ): Promise<MediaSagaDto[]> {
+  ): Promise<MediaSagaResponseDto[]> {
     const [allowAdult, statuses, translated] = await Promise.all([
       this.ageGate.allowsAdultContent(userId),
       this.statusesOf(
@@ -335,7 +335,7 @@ export class MediaSagaService {
 function toMemberDto(
   m: SagaMember,
   status: EntryStatus | undefined,
-): SagaMemberDto {
+): SagaMemberResponseDto {
   return {
     source: m.source as CatalogSource,
     sourceId: m.sourceId,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MediaDetailEpisodeDto } from "#lib/api/generated/contracts.js";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -9,7 +10,6 @@
   } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailEpisodeDto } from "@loomkeep/shared/contracts";
   import { airDateLabel, scoreLabel, upcomingLabel } from "./episode-format";
   import { isAired } from "./episodes";
 

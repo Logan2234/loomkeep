@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { MediaDetailSeasonDto } from "#lib/api/generated/contracts.js";
   import { formatNumber } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailSeasonDto } from "@loomkeep/shared/contracts";
   import { ratingBand, RATING_BANDS } from "./episode-ratings";
 
   let {

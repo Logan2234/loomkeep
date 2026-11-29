@@ -2,6 +2,7 @@
   import type {
     BookSummaryDto,
     GameSummaryDto,
+    MediaSummaryDto,
   } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
@@ -43,7 +44,6 @@
     type ImportPlan,
     type ImportPlanItem,
     type ImportProgressEvent,
-    type MediaSummaryDto,
   } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { Snippet } from "svelte";

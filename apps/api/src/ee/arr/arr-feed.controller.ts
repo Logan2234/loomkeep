@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type { ArrTokenDto } from "@loomkeep/shared/contracts";
 import {
   Controller,
   Get,
@@ -75,14 +74,16 @@ export class ArrFeedController {
 
   @Get("users/me/arr-token")
   @ApiOkResponse({ type: ArrTokenResponseDto })
-  getToken(@CurrentUser() payload: JwtPayload): Promise<ArrTokenDto> {
+  getToken(@CurrentUser() payload: JwtPayload): Promise<ArrTokenResponseDto> {
     return this.feeds.getToken(payload.sub);
   }
 
   /** Issues a new token, invalidating every link given to Radarr or Sonarr. */
   @Post("users/me/arr-token/regenerate")
   @ApiCreatedResponse({ type: ArrTokenResponseDto })
-  regenerateToken(@CurrentUser() payload: JwtPayload): Promise<ArrTokenDto> {
+  regenerateToken(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<ArrTokenResponseDto> {
     return this.feeds.regenerateToken(payload.sub);
   }
 }

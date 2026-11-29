@@ -1,4 +1,3 @@
-import type { CalendarEntryDto } from "@loomkeep/shared/contracts";
 import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { addDays } from "../common/date.util";
@@ -7,6 +6,7 @@ import { toGameItemDto } from "../games/game-item.mapper";
 import { toMediaItemDto } from "../media/media-item.mapper";
 import { resolveWatchRegion } from "../media/watch-region.util";
 import { PrismaService } from "../prisma/prisma.service";
+import type { CalendarEntryResponseDto } from "./dto/calendar-entry-response.dto";
 
 /** How far ahead the calendar lists episodes: about six months. */
 const EPISODE_WINDOW_DAYS = 183;
@@ -37,7 +37,7 @@ export class CalendarService {
   async getCalendar(
     userId: string,
     acceptLanguage?: string,
-  ): Promise<CalendarEntryDto[]> {
+  ): Promise<CalendarEntryResponseDto[]> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: {
@@ -96,23 +96,25 @@ export class CalendarService {
       startOfToday,
     );
 
-    const episodeEntries: CalendarEntryDto[] = episodes.map((episode) => ({
-      mediaItem: toMediaItemDto(episode.season.mediaItem),
-      game: null,
-      entryId: episode.season.mediaItem.entries[0].id,
-      episodeAlertsMuted:
-        episode.season.mediaItem.entries[0].episodeAlertsMuted,
-      episodesBehind: behind.get(episode.season.mediaItemId) ?? 0,
-      seasonNumber: episode.season.number,
-      episodeNumber: episode.number,
-      episodeTitle: episode.title,
-      ...(episode.episodeType === "finale" ? { seasonFinale: true } : {}),
-      // airDate is guaranteed non-null by the `gte` filter above.
-      airDate: episode.airDate!.toISOString(),
-    }));
+    const episodeEntries: CalendarEntryResponseDto[] = episodes.map(
+      (episode) => ({
+        mediaItem: toMediaItemDto(episode.season.mediaItem),
+        game: null,
+        entryId: episode.season.mediaItem.entries[0].id,
+        episodeAlertsMuted:
+          episode.season.mediaItem.entries[0].episodeAlertsMuted,
+        episodesBehind: behind.get(episode.season.mediaItemId) ?? 0,
+        seasonNumber: episode.season.number,
+        episodeNumber: episode.number,
+        episodeTitle: episode.title,
+        ...(episode.episodeType === "finale" ? { seasonFinale: true } : {}),
+        // airDate is guaranteed non-null by the `gte` filter above.
+        airDate: episode.airDate!.toISOString(),
+      }),
+    );
     const movies = await this.moviesStillToRelease(userId, today);
     const gameEntries = await this.calendarGames(userId, today);
-    const movieEntries: CalendarEntryDto[] = movies.flatMap((entry) => {
+    const movieEntries: CalendarEntryResponseDto[] = movies.flatMap((entry) => {
       const region = resolveWatchRegion(
         watchRegion ?? entry.movieReleaseRegion ?? undefined,
         acceptLanguage,
@@ -183,7 +185,7 @@ export class CalendarService {
   private async calendarGames(
     userId: string,
     today: string,
-  ): Promise<CalendarEntryDto[]> {
+  ): Promise<CalendarEntryResponseDto[]> {
     const entries = await this.prisma.gameEntry.findMany({
       where: {
         userId,

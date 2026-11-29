@@ -1,17 +1,19 @@
+import type {
+  EpisodeWatchBatchDto,
+  EpisodeWatchRestoreBodyDto,
+  LibraryEntryDto,
+  UpsertEntryDto,
+} from "#lib/api/generated/contracts.js";
 import {
   type BulkEntriesTargetDto,
   type BulkUpdateEntriesDto,
   type EpisodeWatchBatchAction,
-  type EpisodeWatchBatchResultDto,
-  type EpisodeWatchRestoreDto,
-  type LibraryEntryDto,
   type LibrarySagaSort,
   type LoanFilter,
   type MEDIA_BULK_STATUSES,
   type MediaFilterStatus,
   type MediaSortKey,
   type SortOrder,
-  type UpsertLibraryEntryDto,
 } from "@loomkeep/shared/contracts";
 import {
   type MediaOwnershipStatus,
@@ -91,7 +93,7 @@ export function getLibraryPile(filters: ListLibraryFilters = {}) {
   });
 }
 
-export const upsertLibraryEntry = (body: UpsertLibraryEntryDto) =>
+export const upsertLibraryEntry = (body: UpsertEntryDto) =>
   typedRequest("/media", { method: "PUT", body });
 
 export const updateLibraryEntry = (
@@ -172,7 +174,7 @@ export const unwatchEpisode = (episodeId: string): Promise<void> =>
 export const batchEpisodeWatches = (
   action: EpisodeWatchBatchAction,
   episodeIds: string[],
-): Promise<EpisodeWatchBatchResultDto> =>
+): Promise<EpisodeWatchBatchDto> =>
   typedRequest("/media/episodes/watches/batch", {
     method: "POST",
     body: { action, episodeIds },
@@ -181,7 +183,7 @@ export const batchEpisodeWatches = (
 /** Takes a bulk action back: created viewings go, removed ones return as they were. */
 export const undoEpisodeWatches = (body: {
   deleteWatchIds?: string[];
-  restore?: EpisodeWatchRestoreDto[];
+  restore?: EpisodeWatchRestoreBodyDto[];
 }): Promise<void> =>
   typedRequest("/media/episodes/watches/undo", { method: "POST", body });
 

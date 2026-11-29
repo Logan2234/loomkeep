@@ -1,15 +1,7 @@
 import type {
-  CastDetailDto,
   CreatorRefDto,
   CreatorWorkDto,
-  EpisodeMediaDto,
-  MediaExtrasDto,
-  MediaSummaryDto,
   PersonPageDto,
-  PremiereDto,
-  RatingDto,
-  SagaMemberDto,
-  SeasonImagesDto,
   StudioPageDto,
   WatchProviderDto,
 } from "@loomkeep/shared/contracts";
@@ -25,6 +17,14 @@ import {
   MediaSource,
   MediaType,
 } from "@loomkeep/shared/enums";
+import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
+import type { EpisodeMediaResponseDto } from "../dto/episode-media-response.dto";
+import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
+import type { SagaMemberResponseDto } from "../dto/media-saga-response.dto";
+import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
+import type { PremiereResponseDto } from "../dto/premiere-response.dto";
+import type { RatingResponseDto } from "../dto/rating-response.dto";
+import type { SeasonImagesResponseDto } from "../dto/season-images-response.dto";
 import type {
   ProviderExternalId,
   ProviderMediaDetails,
@@ -263,7 +263,9 @@ export interface TmdbFindResult {
   }[];
 }
 
-export function toMovieSummary(movie: TmdbMovieResult): MediaSummaryDto {
+export function toMovieSummary(
+  movie: TmdbMovieResult,
+): MediaSummaryResponseDto {
   return {
     source: CatalogSource.TMDB,
     sourceId: String(movie.id),
@@ -282,7 +284,7 @@ export function toMovieSummary(movie: TmdbMovieResult): MediaSummaryDto {
 export function toMovieSagaMember(
   movie: TmdbMovieResult,
   today: string,
-): SagaMemberDto {
+): SagaMemberResponseDto {
   const releaseDate = movie.release_date || null;
   return {
     ...toMovieSummary(movie),
@@ -294,7 +296,7 @@ export function toMovieSagaMember(
   };
 }
 
-export function toTvSummary(tv: TmdbTvResult): MediaSummaryDto {
+export function toTvSummary(tv: TmdbTvResult): MediaSummaryResponseDto {
   return {
     source: CatalogSource.TMDB,
     sourceId: String(tv.id),
@@ -459,7 +461,9 @@ export function toTvSeason(
 }
 
 /** A season's posters, in TMDB's order (best rated first). */
-export function toSeasonImages(data: TmdbSeasonImages): SeasonImagesDto {
+export function toSeasonImages(
+  data: TmdbSeasonImages,
+): SeasonImagesResponseDto {
   return {
     images: [...new Set((data.posters ?? []).map((p) => p.file_path))].map(
       (path) => tmdbImage(path, IMAGE_SIZE.posterLarge),
@@ -472,7 +476,9 @@ export function toSeasonImages(data: TmdbSeasonImages): SeasonImagesDto {
  * opens (one TMDB call per episode — never at sync time). Videos are kept to
  * YouTube, the only site the trailer lightbox embeds.
  */
-export function toEpisodeMedia(data: TmdbEpisodeMedia): EpisodeMediaDto {
+export function toEpisodeMedia(
+  data: TmdbEpisodeMedia,
+): EpisodeMediaResponseDto {
   const paths = [
     ...(data.still_path ? [data.still_path] : []),
     ...(data.images?.stills ?? []).map((s) => s.file_path),
@@ -491,9 +497,9 @@ export function toExtras(
   type: MediaType,
   sourceId: string,
   data: TmdbExtras,
-  omdbRatings: RatingDto[],
+  omdbRatings: RatingResponseDto[],
   watchRegion: string,
-): MediaExtrasDto {
+): MediaExtrasResponseDto {
   const path = type === MediaType.MOVIE ? "movie" : "tv";
   const tmdbRating =
     data.vote_average && data.vote_count
@@ -508,7 +514,9 @@ export function toExtras(
 
   const region = data["watch/providers"]?.results?.[watchRegion];
   const directorRefs = tmdbDirectors(type, data);
-  const summarize = (r: TmdbMovieResult & TmdbTvResult): MediaSummaryDto =>
+  const summarize = (
+    r: TmdbMovieResult & TmdbTvResult,
+  ): MediaSummaryResponseDto =>
     type === MediaType.MOVIE ? toMovieSummary(r) : toTvSummary(r);
 
   return {
@@ -557,10 +565,10 @@ export function toExtras(
   };
 }
 
-export function toCastDetail(p: TmdbPersonDetails): CastDetailDto {
+export function toCastDetail(p: TmdbPersonDetails): CastDetailResponseDto {
   // Most-popular, poster-bearing roles first; dedupe repeat titles.
   const seen = new Set<number>();
-  const knownFor: MediaSummaryDto[] = (p.combined_credits?.cast ?? [])
+  const knownFor: MediaSummaryResponseDto[] = (p.combined_credits?.cast ?? [])
     .filter((c) => c.poster_path)
     .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
     .filter((c) => (seen.has(c.id) ? false : seen.add(c.id)))
@@ -953,7 +961,7 @@ const TMDB_ANIMATION_GENRE = 16;
 export function toPremiere(
   result: TmdbPremiereResult,
   network: { id: number; name: string },
-): PremiereDto | null {
+): PremiereResponseDto | null {
   const countries = result.origin_country ?? [];
   if (!result.poster_path || !result.first_air_date) return null;
 

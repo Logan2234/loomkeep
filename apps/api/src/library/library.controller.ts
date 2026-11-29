@@ -1,7 +1,3 @@
-import type {
-  CalendarEntryDto,
-  LibraryDomainCountsDto,
-} from "@loomkeep/shared/contracts";
 import { Controller, Get, Headers } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
@@ -24,7 +20,7 @@ export class LibraryController {
   @ApiOkResponse({ type: LibraryDomainCountsResponseDto })
   getDomainCounts(
     @CurrentUser() user: JwtPayload,
-  ): Promise<LibraryDomainCountsDto> {
+  ): Promise<LibraryDomainCountsResponseDto> {
     return this.library.getDomainCounts(user.sub);
   }
 
@@ -33,7 +29,7 @@ export class LibraryController {
   getCalendar(
     @CurrentUser() user: JwtPayload,
     @Headers("accept-language") acceptLanguage?: string,
-  ): Promise<CalendarEntryDto[]> {
+  ): Promise<CalendarEntryResponseDto[]> {
     return this.calendar.getCalendar(user.sub, acceptLanguage);
   }
 }

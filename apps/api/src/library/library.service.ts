@@ -1,7 +1,7 @@
-import type { LibraryDomainCountsDto } from "@loomkeep/shared/contracts";
 import type { Domain } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { DomainRegistry } from "./domain-registry";
+import type { LibraryDomainCountsResponseDto } from "./dto/library-domain-counts-response.dto";
 
 /**
  * The library across domains: what reads every domain's entries at once.
@@ -18,7 +18,9 @@ export class LibraryService {
    * domain *off* would hide. PODCASTS/BOARDGAMES have no table yet, so they
    * are absent rather than zero.
    */
-  async getDomainCounts(userId: string): Promise<LibraryDomainCountsDto> {
+  async getDomainCounts(
+    userId: string,
+  ): Promise<LibraryDomainCountsResponseDto> {
     const counts = await Promise.all(
       this.registry
         .all()

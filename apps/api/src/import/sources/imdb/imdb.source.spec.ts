@@ -1,6 +1,6 @@
-import type { MediaSummaryDto } from "@loomkeep/shared/contracts";
 import { vi } from "vitest";
 import type { ListService } from "../../../lists/list.service";
+import type { MediaSummaryResponseDto } from "../../../media/dto/media-summary-response.dto";
 import type { MediaItemService } from "../../../media/media-item.service";
 import type { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import type { PrismaService } from "../../../prisma/prisma.service";
@@ -29,7 +29,7 @@ function summary(
   type: "MOVIE" | "SERIES",
   sourceId: string,
   title: string,
-): MediaSummaryDto {
+): MediaSummaryResponseDto {
   return {
     source: "TMDB",
     sourceId,
@@ -37,7 +37,7 @@ function summary(
     title,
     year: null,
     coverUrl: null,
-  } as MediaSummaryDto;
+  } as MediaSummaryResponseDto;
 }
 
 type Found = Awaited<ReturnType<TmdbProvider["findByImdbId"]>>;

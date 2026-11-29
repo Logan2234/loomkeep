@@ -1,8 +1,8 @@
-import type { RatingDto } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
 import { QuotaTrackerService } from "../quota/quota-tracker.service";
+import type { RatingResponseDto } from "./dto/rating-response.dto";
 
 export const OMDB_URL = "https://www.omdbapi.com/";
 
@@ -30,7 +30,7 @@ export class OmdbService {
     private readonly quota: QuotaTrackerService,
   ) {}
 
-  async getRatings(imdbId: string | null): Promise<RatingDto[]> {
+  async getRatings(imdbId: string | null): Promise<RatingResponseDto[]> {
     const apiKey = this.config.get<string>("OMDB_API_KEY");
     if (!apiKey || !imdbId) return [];
 

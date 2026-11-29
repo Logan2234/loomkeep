@@ -1,4 +1,4 @@
-import type { MediaDetailSeasonDto } from "@loomkeep/shared/contracts";
+import type { MediaDetailSeasonDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import {
   arrivalTabKey,

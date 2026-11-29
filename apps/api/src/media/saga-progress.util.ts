@@ -1,7 +1,5 @@
-import type {
-  LibrarySagaSort,
-  SagaMemberDto,
-} from "@loomkeep/shared/contracts";
+import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
+import type { SagaMemberResponseDto } from "./dto/media-saga-response.dto";
 
 type SagaProgress<M> =
   | {
@@ -23,7 +21,7 @@ export interface SagaStatusReader<M> {
 
 /** A film or an anime: one caught up on, still airing, counts as seen. */
 export const MEDIA_SAGA_STATUS: SagaStatusReader<
-  Pick<SagaMemberDto, "status" | "upcoming">
+  Pick<SagaMemberResponseDto, "status" | "upcoming">
 > = {
   isSeen: (m) => m.status === "COMPLETED" || m.status === "UP_TO_DATE",
   isDropped: (m) => m.status === "DROPPED",

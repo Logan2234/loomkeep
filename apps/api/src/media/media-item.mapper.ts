@@ -1,4 +1,3 @@
-import { type MediaItemDto } from "@loomkeep/shared/contracts";
 import type { CatalogSource } from "@loomkeep/shared/enums";
 import {
   isAnimeUnaired,
@@ -7,12 +6,13 @@ import {
 } from "@loomkeep/shared/rules";
 import type { MediaExternalId, MediaItem } from "@prisma/client";
 import { canonicalExternalId } from "../common/external-id.util";
+import type { MediaItemResponseDto } from "./dto/media-item-response.dto";
 
 /** A media item as lists, cards and the calendar show it. */
 export function toMediaItemDto(
   media: MediaItem & { externalIds: MediaExternalId[] },
   translatedTitle?: string,
-): MediaItemDto {
+): MediaItemResponseDto {
   return {
     id: media.id,
     type: media.type,

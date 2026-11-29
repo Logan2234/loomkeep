@@ -70,5 +70,5 @@ le web importe depuis les alias générés. Deux specs suivent l'avancement :
   classe, on lance `pnpm generate` (ou `generate:openapi` puis
   `generate:api-types`), comme la CI le fait déjà.
 - Une interface de shared qui en référence une autre bloque sa suppression
-  (le calendrier de `library.ts` cite `GameItemDto`) : elle reste dans la
+  (`list.ts` et `chat.ts` citent `ReviewTargetSummaryDto`) : elle reste dans la
   liste du cliquet jusqu'à la migration de son propre fichier.

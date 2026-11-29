@@ -1,6 +1,5 @@
-import type { NextEpisodeDto } from "@loomkeep/shared/contracts";
-
-export class NextEpisodeResponseDto implements NextEpisodeDto {
+/** The next episode to watch (first released, unwatched regular episode). */
+export class NextEpisodeResponseDto {
   episodeId!: string;
   seasonNumber!: number;
   episodeNumber!: number;

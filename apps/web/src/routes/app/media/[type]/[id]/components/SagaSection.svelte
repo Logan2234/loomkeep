@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
   import { getMediaSaga, upsertLibraryEntry } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
@@ -8,7 +9,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { mediaSagaMember } from "#lib/sagas/saga.js";
   import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
-  import type { SagaMemberDto } from "@loomkeep/shared/contracts";
 
   let {
     type,

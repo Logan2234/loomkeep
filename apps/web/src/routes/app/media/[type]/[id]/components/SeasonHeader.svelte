@@ -1,11 +1,11 @@
 <script lang="ts">
+  import type { MediaDetailSeasonDto } from "#lib/api/generated/contracts.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailSeasonDto } from "@loomkeep/shared/contracts";
   import { fly } from "svelte/transition";
   import { airDateLabel, scoreLabel } from "./episode-format";
 
