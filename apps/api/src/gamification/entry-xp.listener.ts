@@ -18,6 +18,8 @@ import { XpService } from "./xp.service";
  */
 const COMPLETION_XP: Partial<Record<Domain, XpReason>> = {
   MUSIC: XpReason.ALBUM_LISTENED,
+  // A film; a series completes through its episodes, not its status.
+  MEDIA: XpReason.MOVIE_WATCHED,
 };
 
 /**
@@ -71,7 +73,12 @@ export class EntryXpListener {
   @OnEvent(EntryCompletedEvent.NAME)
   async onEntryCompleted(event: EntryCompletedEvent): Promise<void> {
     const reason = COMPLETION_XP[event.domain];
-    if (reason) await this.xp.award(event.userId, reason, event.entryId);
+    if (!reason) return;
+
+    await this.xp.award(event.userId, reason, event.entryId);
+    const achievements = ACHIEVEMENT_KEYS_BY_XP_REASON[reason];
+    if (achievements)
+      await this.achievements.evaluate(event.userId, achievements);
   }
 
   /**

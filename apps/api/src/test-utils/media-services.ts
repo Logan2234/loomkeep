@@ -11,6 +11,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import type { ReviewService } from "../reviews/review.service";
 import type { ActivityService } from "../social/activity.service";
 import type { AgeGateService } from "../users/age-gate.service";
+import { entryEventBus } from "./entry-event-bus";
 
 /** The media services wired together from the same dependencies, as in MediaModule. */
 export function mediaServices(
@@ -46,7 +47,7 @@ export function mediaServices(
     reviews,
     activity,
     xp,
-    achievements,
+    entryEventBus({ xp, activity, achievements }),
     events,
     lists,
     progress,

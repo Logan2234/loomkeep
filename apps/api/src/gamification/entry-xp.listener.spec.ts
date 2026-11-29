@@ -6,6 +6,7 @@ import {
   EntryCompletedEvent,
   EntryRemovedEvent,
 } from "../work/entry.events";
+import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "./achievements/triggers";
 import { EntryXpListener } from "./entry-xp.listener";
 import { gameFinishedXp, replayXp } from "./xp-rules";
 
@@ -151,6 +152,28 @@ describe("EntryXpListener", () => {
       "u1",
       "GamePlaythrough",
       ["p1"],
+    );
+  });
+
+  it("pays a watched film and evaluates its achievements; a listened album has none to evaluate", async () => {
+    const xp = stubXp();
+    const achievements = stubAchievements();
+    const listener = new EntryXpListener(xp, achievements);
+
+    await listener.onEntryCompleted(
+      new EntryCompletedEvent("u1", "MEDIA", "e1"),
+    );
+    await listener.onEntryCompleted(
+      new EntryCompletedEvent("u1", "MUSIC", "e2"),
+    );
+
+    expect(vi.mocked(xp.award).mock.calls).toEqual([
+      ["u1", XpReason.MOVIE_WATCHED, "e1"],
+      ["u1", XpReason.ALBUM_LISTENED, "e2"],
+    ]);
+    expect(achievements.evaluate).toHaveBeenCalledExactlyOnceWith(
+      "u1",
+      ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.MOVIE_WATCHED],
     );
   });
 });

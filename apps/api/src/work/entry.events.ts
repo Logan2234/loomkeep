@@ -6,8 +6,9 @@
 // before the request answers, and their error reaches the caller.
 //
 // The four domains share these events. They move to them one at a time
-// (architecture audit, API-08): music, books and games publish them; media
-// still calls XpService and ActivityService directly.
+// (architecture audit, API-08): all four publish them for their entries;
+// media's episodes, seasons and film replays still call XpService and
+// ActivityService directly.
 import type { Domain } from "@loomkeep/shared/enums";
 import type {
   EntryActivityTarget,

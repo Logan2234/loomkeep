@@ -113,8 +113,9 @@ wording change or a rename.
   `*.listener.ts` of the module that reacts (`auth.events.ts`).
   A library write publishes the shared entry events (`work/entry.events.ts`:
   added, status changed, completed, removed); the XP and activity rules live
-  in their listeners ([ADR 0012](docs/adr/0012-entry-events.md)). Music,
-  books and games have moved to them; media still calls `XpService` directly.
+  in their listeners ([ADR 0012](docs/adr/0012-entry-events.md)). All four
+  domains publish them for their entries; media's episodes, seasons and film
+  replays still call `XpService` directly.
 - Errors are typed codes (`packages/shared/src/catalog/error-codes.ts`) thrown via
   `AppException`. The web maps each code to an i18n message in
   `apps/web/src/lib/api/errors.ts` — never display API-supplied text; a new
