@@ -77,16 +77,14 @@ Les séances de lecture et de jeu publient les leurs
 (`src/work/session.events.ts` : enregistrée, modifiée, supprimée), dont
 gamification tire l'XP du jour et social le post de progression. Le media
 publie aussi les siens (`media/media.events.ts` : épisodes, saisons, séries,
-revisionnages), et les livres l'objectif de lecture atteint
+revisionnages), dont gamification tire l'XP et social les posts de
+progression, et les livres l'objectif de lecture atteint
 (`books/book.events.ts`). Le domaine publie le fait (la saga est complète,
 l'objectif est atteint) ; gamification décide de ce qu'il paie (la taille de
 la saga, un objectif assez grand et posé depuis un mois). Les règles vivent
 dans les `*.listener.ts` de gamification et de social. C'est une exception
 assumée au point 2 : l'événement descend, pour que la règle s'écrive une
 fois au lieu de quatre.
-
-Restent des appels directs : les posts d'activité du media (saison finie,
-épisode vu, revisionnage).
 
 ## Contexte
 

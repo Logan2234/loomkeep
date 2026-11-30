@@ -27,7 +27,7 @@ export function mediaServices(
 ) {
   const bus = entryEventBus({ xp, activity, achievements });
   const progress = new MediaProgressService(prisma, bus);
-  const episodes = new MediaEpisodesService(prisma, activity, bus, progress);
+  const episodes = new MediaEpisodesService(prisma, bus, progress);
   const detail = new MediaDetailService(
     prisma,
     mediaItems,
@@ -40,7 +40,6 @@ export function mediaServices(
     mediaItems,
     ageGate,
     reviews,
-    activity,
     bus,
     events,
     lists,

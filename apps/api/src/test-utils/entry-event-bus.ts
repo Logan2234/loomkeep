@@ -8,15 +8,18 @@ import { SessionXpListener } from "../gamification/session-xp.listener";
 import type { SessionXpService } from "../gamification/session-xp.service";
 import type { XpService } from "../gamification/xp.service";
 import {
+  EpisodeLoggedEvent,
   EpisodesWatchedEvent,
   EpisodeWatchesRemovedEvent,
   FilmReplayLoggedEvent,
   FilmReplayRemovedEvent,
   SeasonCompletionSyncedEvent,
+  SeasonFinishedEvent,
   SeriesCompletionSyncedEvent,
 } from "../media/media.events";
 import type { ActivityService } from "../social/activity.service";
 import { EntryActivityListener } from "../social/entry-activity.listener";
+import { MediaActivityListener } from "../social/media-activity.listener";
 import { SessionActivityListener } from "../social/session-activity.listener";
 import {
   CycleCompletionChangedEvent,
@@ -63,6 +66,7 @@ export function entryEventBus(
   const milestones = new MilestoneXpListener(xpService, achievements);
   const sessionXp = new SessionXpListener(deps.sessionXp ?? stubSessionXp());
   const sessionActivity = new SessionActivityListener(activityService);
+  const mediaActivity = new MediaActivityListener(activityService);
 
   // emitAsync awaits what a listener returns, as Nest's @OnEvent does; the
   // emitter's own type only declares void-returning listeners.
@@ -92,8 +96,15 @@ export function entryEventBus(
   on(SeriesCompletionSyncedEvent.NAME, (e: SeriesCompletionSyncedEvent) =>
     media.onSeriesCompletionSynced(e),
   );
-  on(FilmReplayLoggedEvent.NAME, (e: FilmReplayLoggedEvent) =>
-    media.onFilmReplayLogged(e),
+  on(FilmReplayLoggedEvent.NAME, async (e: FilmReplayLoggedEvent) => {
+    await media.onFilmReplayLogged(e);
+    await mediaActivity.onFilmReplayLogged(e);
+  });
+  on(SeasonFinishedEvent.NAME, (e: SeasonFinishedEvent) =>
+    mediaActivity.onSeasonFinished(e),
+  );
+  on(EpisodeLoggedEvent.NAME, (e: EpisodeLoggedEvent) =>
+    mediaActivity.onEpisodeLogged(e),
   );
   on(FilmReplayRemovedEvent.NAME, (e: FilmReplayRemovedEvent) =>
     media.onFilmReplayRemoved(e),
