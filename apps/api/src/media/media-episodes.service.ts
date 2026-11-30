@@ -626,7 +626,7 @@ export class MediaEpisodesService {
       );
 
       if (complete) {
-        await this.progress.awardSagaIfCompleted(userId, entry.mediaItemId);
+        await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
       }
     }
   }

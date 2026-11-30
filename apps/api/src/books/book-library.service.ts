@@ -44,11 +44,9 @@ import {
 } from "../work/entry-lifecycle.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { SessionXpService } from "../gamification/session-xp.service";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import { ActivityService } from "../social/activity.service";
 import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import {
   BOOK_PILE_STATUSES,
@@ -75,6 +73,7 @@ import {
   EntryRemovedEvent,
   EntryStatusChangedEvent,
 } from "../work/entry.events";
+import { SessionRemovedEvent } from "../work/session.events";
 import { BookItemService } from "./book-item.service";
 import { BookMilestonesService } from "./book-milestones.service";
 import { toReadingDto } from "./book-reading.mapper";
@@ -213,11 +212,9 @@ export class BookLibraryService {
     private readonly bookItemService: BookItemService,
     private readonly ageGate: AgeGateService,
     private readonly reviews: ReviewService,
-    private readonly activity: ActivityService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
-    private readonly sessionXp: SessionXpService,
     private readonly milestones: BookMilestonesService,
   ) {}
 
@@ -352,7 +349,7 @@ export class BookLibraryService {
         statusReading,
       ))
     ) {
-      await this.milestones.awardFinish(
+      await this.milestones.publishFinish(
         userId,
         entry.bookItemId,
         statusReading.finishedAt,
@@ -636,7 +633,7 @@ export class BookLibraryService {
         completedReading,
       ))
     ) {
-      await this.milestones.awardFinish(
+      await this.milestones.publishFinish(
         userId,
         entry.bookItemId,
         completedReading.finishedAt,
@@ -703,14 +700,16 @@ export class BookLibraryService {
         { model: "Review", ids: reviews.map((r) => r.id) },
       ]),
     );
-    await Promise.all(
-      sessions.map((session) =>
-        this.activity.deleteLinked("BookSession", session.id),
-      ),
-    );
 
     for (const session of sessions) {
-      await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+      await this.eventBus.emitAsync(
+        SessionRemovedEvent.NAME,
+        new SessionRemovedEvent(
+          userId,
+          { model: "BookSession", id: session.id },
+          session.createdAt,
+        ),
+      );
     }
   }
 

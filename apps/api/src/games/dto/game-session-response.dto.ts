@@ -46,6 +46,4 @@ export class GameSessionMutationResponseDto {
 
   @ApiProperty({ type: GameSessionSummaryResponseDto })
   summary!: GameSessionSummaryResponseDto;
-
-  xpAwarded!: boolean;
 }

@@ -3,7 +3,6 @@ import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import {
-  stubAchievements,
   stubEvents,
   stubSagas,
   stubSessionXp,
@@ -84,16 +83,16 @@ describe("GameLibraryService.deleteEntry", () => {
       {} as GameItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {
-        emit: vi.fn(),
-        deleteLinked,
-      } as unknown as import("../social/activity.service").ActivityService,
-      xp,
-      stubAchievements(),
-      entryEventBus({ xp }),
+      entryEventBus({
+        xp,
+        activity: {
+          emit: vi.fn(),
+          deleteLinked,
+        } as unknown as import("../social/activity.service").ActivityService,
+        sessionXp: { refreshAfterDelete } as never,
+      }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      { refreshAfterDelete } as never,
       stubSagas(),
     );
 
@@ -175,13 +174,9 @@ describe("GameLibraryService — XP wiring", () => {
       } as unknown as GameItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      xp,
-      stubAchievements(),
-      entryEventBus({ xp, activity }),
+      entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       stubSagas(),
     );
 
@@ -230,13 +225,9 @@ describe("GameLibraryService — XP wiring", () => {
       } as unknown as GameItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      xp,
-      stubAchievements(),
-      entryEventBus({ xp, activity }),
+      entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       stubSagas(),
     );
 
@@ -290,15 +281,14 @@ describe("GameLibraryService — unreleased games", () => {
       {
         getRating: vi.fn().mockResolvedValue(null),
       } as unknown as import("../reviews/review.service").ReviewService,
-      {
-        emit: vi.fn(),
-      } as unknown as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
-      entryEventBus(),
+      entryEventBus({
+        activity: {
+          emit: vi.fn(),
+        } as unknown as import("../social/activity.service").ActivityService,
+        sessionXp: stubSessionXp(),
+      }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       stubSagas(),
     );
     return { service, update };
@@ -367,13 +357,9 @@ describe("GameLibraryService.getPile", () => {
       {} as GameItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {} as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
-      entryEventBus(),
+      entryEventBus({ sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       stubSagas(),
     );
 
@@ -400,13 +386,9 @@ describe("GameLibraryService.getPile", () => {
       {} as GameItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {} as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
-      entryEventBus(),
+      entryEventBus({ sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       stubSagas(),
     );
 
@@ -453,15 +435,14 @@ describe("GameLibraryService — the platform played on", () => {
         getRating: vi.fn().mockResolvedValue(null),
         getRatings: vi.fn().mockResolvedValue(new Map()),
       } as unknown as import("../reviews/review.service").ReviewService,
-      {
-        emit: vi.fn(),
-      } as unknown as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
-      entryEventBus(),
+      entryEventBus({
+        activity: {
+          emit: vi.fn(),
+        } as unknown as import("../social/activity.service").ActivityService,
+        sessionXp: stubSessionXp(),
+      }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       stubSagas(),
     );
     return { service, update, findMany };

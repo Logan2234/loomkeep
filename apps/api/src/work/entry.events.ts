@@ -5,9 +5,9 @@
 // (docs/adr/0004-api-structure.md). emitAsync awaits every listener: they run
 // before the request answers, and their error reaches the caller.
 //
-// The four domains share these events. They move to them one at a time
-// (architecture audit, API-08): all four publish them; media adds its own
-// for episodes, seasons and film replays (media/media.events.ts).
+// The four domains share these events. Media adds its own for episodes,
+// seasons and film replays (media/media.events.ts), books its reading goal
+// (books/book.events.ts), and sessions theirs (work/session.events.ts).
 import type { Domain } from "@loomkeep/shared/enums";
 import type {
   EntryActivityTarget,
@@ -84,5 +84,22 @@ export class CycleCompletionChangedEvent {
      * null when the catalogue doesn't know it.
      */
     readonly workLength: number | null,
+  ) {}
+}
+
+/**
+ * Finishing a work completed its saga (a book series, a game or film
+ * franchise): every released work finished, nothing announced. Published on
+ * each finish that leaves the saga complete; gamification pays it once.
+ */
+export class SagaCompletedEvent {
+  static readonly NAME = "entry.saga-completed";
+
+  constructor(
+    readonly userId: string,
+    readonly domain: Domain,
+    readonly saga: { key: string; title: string },
+    /** How many works the saga holds. */
+    readonly works: number,
   ) {}
 }

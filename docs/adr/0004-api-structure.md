@@ -71,16 +71,22 @@ Une écriture de bibliothèque publie ce qui s'est passé
 | `EntryCompletedEvent`         | l'entrée atteint le statut « fini » de son domaine | gamification : XP de complétion                           |
 | `EntryRemovedEvent`           | l'entrée est supprimée, avec les lignes emportées  | gamification : révocation de l'XP de ces lignes           |
 | `CycleCompletionChangedEvent` | une lecture ou une partie devient finie, ou plus   | gamification : XP de fin selon la longueur, ou révocation |
+| `SagaCompletedEvent`          | une fin complète la saga de l'œuvre                | gamification : SAGA_COMPLETED et ses succès               |
 
-Le media publie en plus les siens (`media/media.events.ts` : épisodes,
-saisons, séries, revisionnages). Les règles vivent dans
-`gamification/entry-xp.listener.ts`, `gamification/media-xp.listener.ts` et
-`social/entry-activity.listener.ts`. C'est une exception assumée au point 2 :
-l'événement descend, pour que la règle s'écrive une fois au lieu de quatre.
+Les séances de lecture et de jeu publient les leurs
+(`src/work/session.events.ts` : enregistrée, modifiée, supprimée), dont
+gamification tire l'XP du jour et social le post de progression. Le media
+publie aussi les siens (`media/media.events.ts` : épisodes, saisons, séries,
+revisionnages), et les livres l'objectif de lecture atteint
+(`books/book.events.ts`). Le domaine publie le fait (la saga est complète,
+l'objectif est atteint) ; gamification décide de ce qu'il paie (la taille de
+la saga, un objectif assez grand et posé depuis un mois). Les règles vivent
+dans les `*.listener.ts` de gamification et de social. C'est une exception
+assumée au point 2 : l'événement descend, pour que la règle s'écrive une
+fois au lieu de quatre.
 
-Restent des appels directs : l'XP du jour des séances de lecture et de jeu,
-les sagas terminées, l'objectif de lecture, et les posts d'activité autres
-que les jalons de statut.
+Restent des appels directs : les posts d'activité du media (saison finie,
+épisode vu, revisionnage).
 
 ## Contexte
 
@@ -107,5 +113,4 @@ recopiée dans chaque service.
 ## À revoir si
 
 - on veut encadrer aussi les lectures (`User` est lu par 19 modules) : les
-  requêtes nommées en seraient le point d'appui ;
-- les appels directs restants (séances, sagas, objectif) se multiplient.
+  requêtes nommées en seraient le point d'appui.

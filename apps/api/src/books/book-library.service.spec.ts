@@ -86,18 +86,22 @@ describe("BookLibraryService.deleteEntry", () => {
       {} as BookItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {
-        emit: vi.fn(),
-        deleteLinked,
-      } as unknown as import("../social/activity.service").ActivityService,
-      entryEventBus({ xp }),
+      entryEventBus({
+        xp,
+        activity: {
+          emit: vi.fn(),
+          deleteLinked,
+        } as unknown as import("../social/activity.service").ActivityService,
+        sessionXp: { refreshAfterDelete } as never,
+      }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      { refreshAfterDelete } as never,
       new BookMilestonesService(
         prisma as never,
-        xp as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: xp as never,
+          achievements: stubAchievements() as never,
+        }),
         stubSagas() as never,
       ),
     );
@@ -137,15 +141,15 @@ describe("BookLibraryService.getPile", () => {
       {} as BookItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {} as import("../social/activity.service").ActivityService,
-      entryEventBus(),
+      entryEventBus({ sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       new BookMilestonesService(
         { bookEntry: { findMany } } as unknown as PrismaService as never,
-        stubXp() as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
         stubSagas() as never,
       ),
     );
@@ -173,15 +177,15 @@ describe("BookLibraryService free-to-read filter", () => {
       {} as BookItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {} as import("../social/activity.service").ActivityService,
-      entryEventBus(),
+      entryEventBus({ sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       new BookMilestonesService(
         { bookEntry: { findMany } } as unknown as PrismaService as never,
-        stubXp() as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
         stubSagas() as never,
       ),
     );
@@ -254,15 +258,15 @@ describe("BookLibraryService — finishedAt sync", () => {
       {} as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      entryEventBus({ activity }),
+      entryEventBus({ activity, sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       new BookMilestonesService(
         prisma as never,
-        stubXp() as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
         stubSagas() as never,
       ),
     );
@@ -329,15 +333,15 @@ describe("BookLibraryService — finishedAt sync", () => {
       {} as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      entryEventBus({ activity }),
+      entryEventBus({ activity, sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       new BookMilestonesService(
         prisma as never,
-        stubXp() as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
         stubSagas() as never,
       ),
     );
@@ -388,15 +392,15 @@ describe("BookLibraryService reading goal", () => {
       {} as BookItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {} as unknown as import("../social/activity.service").ActivityService,
-      entryEventBus(),
+      entryEventBus({ sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       new BookMilestonesService(
         prisma as never,
-        stubXp() as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
         stubSagas() as never,
       ),
     );
@@ -513,15 +517,15 @@ describe("BookLibraryService — XP wiring", () => {
       } as unknown as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      entryEventBus({ xp, activity }),
+      entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       new BookMilestonesService(
         prisma as never,
-        xp as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: xp as never,
+          achievements: stubAchievements() as never,
+        }),
         stubSagas() as never,
       ),
     );
@@ -559,15 +563,15 @@ describe("BookLibraryService — XP wiring", () => {
       } as unknown as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      entryEventBus({ xp, activity }),
+      entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       new BookMilestonesService(
         prisma as never,
-        xp as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: xp as never,
+          achievements: stubAchievements() as never,
+        }),
         stubSagas() as never,
       ),
     );
@@ -691,15 +695,15 @@ describe("BookLibraryService — XP wiring", () => {
       } as unknown as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      entryEventBus({ xp, activity }),
+      entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
       new BookMilestonesService(
         prisma as never,
-        xp as never,
-        stubAchievements() as never,
+        entryEventBus({
+          xp: xp as never,
+          achievements: stubAchievements() as never,
+        }),
         sagas as never,
       ),
     );

@@ -1,6 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  ActivityType,
   BookStatus,
   Domain,
   SessionCycleAction,
@@ -24,14 +23,17 @@ import { bookSessionAggregate } from "../common/session-aggregate.util";
 import { sessionPeriodMinutes } from "../common/session-period.util";
 import { normalizeSessionNotes, sessionDate } from "../common/session.util";
 import { BOOK_STATUS_BY_CYCLE } from "../common/tracking-cycle-status.util";
-import { SessionXpService } from "../gamification/session-xp.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ActivityService } from "../social/activity.service";
 import {
   assertEntryOwnership,
   assertSessionOwnership,
 } from "../work/entry-lifecycle.util";
 import { CycleCompletionChangedEvent } from "../work/entry.events";
+import {
+  SessionLoggedEvent,
+  SessionRemovedEvent,
+  SessionUpdatedEvent,
+} from "../work/session.events";
 import { BookMilestonesService } from "./book-milestones.service";
 import { toReadingDto } from "./book-reading.mapper";
 import type {
@@ -49,8 +51,6 @@ const PACE_WINDOW_DAYS = 30;
 export class BookSessionService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly activity: ActivityService,
-    private readonly sessionXp: SessionXpService,
     private readonly eventBus: EventEmitter2,
     private readonly milestones: BookMilestonesService,
   ) {}
@@ -128,24 +128,21 @@ export class BookSessionService {
       }),
     );
 
-    await this.activity.emit({
-      userId,
-      type: ActivityType.PROGRESS,
-      domain: Domain.BOOKS,
-      targetType: WorkTargetType.BOOK,
-      targetId: entry.bookItemId,
-      homeFeed: true,
-      sourceType: "BookSession",
-      sourceId: session.id,
-      data: this.activityData(session),
-    });
+    await this.eventBus.emitAsync(
+      SessionLoggedEvent.NAME,
+      new SessionLoggedEvent(
+        userId,
+        Domain.BOOKS,
+        { model: "BookSession", id: session.id },
+        { type: WorkTargetType.BOOK, id: entry.bookItemId },
+        this.activityData(session),
+      ),
+    );
     await this.publishCompletion(userId, reading, completed);
-    const xpAwarded = await this.sessionXp.awardForToday(userId);
 
     return {
       session: toDto(session, reading?.number ?? null),
       summary: await this.summary(entry.id, 1),
-      xpAwarded,
     };
   }
 
@@ -218,16 +215,17 @@ export class BookSessionService {
       },
     );
 
-    await this.activity.updateLinked(
-      "BookSession",
-      session.id,
-      this.activityData(session),
+    await this.eventBus.emitAsync(
+      SessionUpdatedEvent.NAME,
+      new SessionUpdatedEvent(
+        { model: "BookSession", id: session.id },
+        this.activityData(session),
+      ),
     );
     await this.publishCompletion(userId, before.reading, completed);
     return {
       session: toDto(session, before.reading?.number ?? null),
       summary: await this.summary(before.bookEntryId, 1),
-      xpAwarded: false,
     };
   }
 
@@ -292,8 +290,14 @@ export class BookSessionService {
       );
     }
 
-    await this.activity.deleteLinked("BookSession", sessionId);
-    await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+    await this.eventBus.emitAsync(
+      SessionRemovedEvent.NAME,
+      new SessionRemovedEvent(
+        userId,
+        { model: "BookSession", id: sessionId },
+        session.createdAt,
+      ),
+    );
   }
 
   /** The entry goes back to its previous reading, or to "to read" without one. */
@@ -525,7 +529,7 @@ export class BookSessionService {
 
     // The series and the reading goal it may complete, as marking it read does.
     if (owner) {
-      await this.milestones.awardFinish(
+      await this.milestones.publishFinish(
         userId,
         owner.bookEntry.bookItemId,
         owner.finishedAt,

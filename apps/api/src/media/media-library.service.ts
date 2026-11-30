@@ -176,7 +176,7 @@ export class MediaLibraryService {
     }
 
     if (await this.publishFilmWatched(userId, mediaItem.type, before, entry)) {
-      await this.progress.awardSagaIfCompleted(userId, entry.mediaItemId);
+      await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
     }
 
     // The /10 rating lives in Review (the single source of truth).
@@ -616,7 +616,7 @@ export class MediaLibraryService {
     if (
       await this.publishFilmWatched(userId, entry.mediaItem.type, before, entry)
     ) {
-      await this.progress.awardSagaIfCompleted(userId, entry.mediaItemId);
+      await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
     }
 
     if (dto.rating !== undefined) {
