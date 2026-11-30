@@ -12,16 +12,3 @@ dit dans sa date, l'historique reste dans git.
 | [0004](0004-api-structure.md)        | La structure de l'API : Prisma direct, couches, adaptateurs, événements d'entrée      |
 | [0005](0005-shared-and-contracts.md) | `packages/shared` et les contrats d'API (classes Nest)                                |
 | [0006](0006-mobile-remote-shell.md)  | L'app Android est une coque qui charge l'instance                                     |
-
-## Anciens numéros
-
-Les quatorze ADR d'origine ont été regroupés le 30/11/2026. Un ancien numéro
-cité dans un commit, une PR ou une migration se lit ainsi :
-
-| Ancien                 | Sujet                                        | Aujourd'hui |
-| ---------------------- | -------------------------------------------- | ----------- |
-| 0003, 0004, 0006       | Cache, tables par domaine, triggers          | 0003        |
-| 0005, 0014             | Cibles polymorphes, `WorkTarget`             | 0003        |
-| 0008, 0010, 0011, 0012 | Repository, couches, adaptateurs, événements | 0004        |
-| 0007, 0013             | shared, classes Nest                         | 0005        |
-| 0009                   | Coque Capacitor                              | 0006        |

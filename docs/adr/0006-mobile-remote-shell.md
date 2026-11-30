@@ -1,7 +1,7 @@
 # ADR 0006 — L'app Android est une coque qui charge l'instance
 
 - **Statut :** Acceptée
-- **Date :** décision antérieure, écrite le 26/11/2026 (ancien ADR 0009)
+- **Date :** décision antérieure, écrite le 26/11/2026
 - **Décideurs :** @Logan2234
 
 ## Décision

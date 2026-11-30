@@ -1,8 +1,7 @@
 # ADR 0005 — `packages/shared` et les contrats d'API
 
 - **Statut :** Acceptée
-- **Date :** 30/11/2026, regroupe des décisions du 26 au 29/11/2026 (anciens
-  ADR 0007 et 0013)
+- **Date :** décisions du 26 au 29/11/2026
 - **Décideurs :** @Logan2234
 
 ## Décision

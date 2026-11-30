@@ -1,8 +1,7 @@
 # ADR 0003 — Le modèle de données
 
 - **Statut :** Acceptée
-- **Date :** 30/11/2026, regroupe des décisions prises entre l'origine du
-  projet et le 29/11/2026 (anciens ADR 0003, 0004, 0005, 0006 et 0014)
+- **Date :** décisions prises entre l'origine du projet et le 29/11/2026
 - **Décideurs :** @Logan2234
 
 ## Décision

@@ -53,7 +53,6 @@ pnpm dev:docs                                  # docs :4321 (needs generate:open
 
 ## Pull requests
 
-- The title starts with ✨, 🐛, ♻️, 📝, ⚡ or 🔖 and a space (CI `emoji`).
 - Fill `.github/PULL_REQUEST_TEMPLATE.md`.
 - A change someone outside the code would notice adds a one- or two-line
   bullet under `## [Unreleased]` in `CHANGELOG.md`. A breaking change for

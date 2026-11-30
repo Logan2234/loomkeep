@@ -1,8 +1,7 @@
 # ADR 0004 — La structure de l'API
 
 - **Statut :** Acceptée
-- **Date :** 30/11/2026, regroupe des décisions du 26 au 28/11/2026 (anciens
-  ADR 0008, 0010, 0011 et 0012)
+- **Date :** décisions du 26 au 28/11/2026
 - **Décideurs :** @Logan2234
 
 ## Décision
