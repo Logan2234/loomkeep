@@ -87,7 +87,7 @@ describe("MediaXpListener", () => {
     await media.onEpisodeWatchesRemoved(
       new EpisodeWatchesRemovedEvent("u1", ["w1"]),
     );
-    await media.onFilmReplayLogged(new FilmReplayLoggedEvent("u1", "r1"));
+    await media.onFilmReplayLogged(new FilmReplayLoggedEvent("u1", "r1", "m1"));
     await media.onFilmReplayRemoved(new FilmReplayRemovedEvent("u1", "r1"));
 
     expect(xp.award).toHaveBeenCalledExactlyOnceWith(

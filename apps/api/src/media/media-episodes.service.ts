@@ -4,12 +4,7 @@ import {
   EPISODE_WATCH_UNDO_MAX,
   type EpisodeWatchBatchAction,
 } from "@loomkeep/shared/contracts";
-import {
-  ActivityType,
-  Domain,
-  MediaType,
-  WorkTargetType,
-} from "@loomkeep/shared/enums";
+import { MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { EpisodeWatch, Prisma } from "@prisma/client";
@@ -19,7 +14,6 @@ import {
   isSeriesComplete,
 } from "../gamification/xp-verifiers";
 import { PrismaService } from "../prisma/prisma.service";
-import { ActivityService } from "../social/activity.service";
 import { WatchEpisodeDto } from "./dto/watch-episode.dto";
 
 import type { EntryEpisodesResponseResponseDto } from "./dto/entry-episodes-response.dto";
@@ -35,9 +29,11 @@ import {
 } from "./media-entries.util";
 import { MediaProgressService } from "./media-progress.service";
 import {
-  EpisodesWatchedEvent,
+  EpisodeLoggedEvent,
   EpisodeWatchesRemovedEvent,
+  EpisodesWatchedEvent,
   SeasonCompletionSyncedEvent,
+  SeasonFinishedEvent,
   SeriesCompletionSyncedEvent,
 } from "./media.events";
 
@@ -60,7 +56,6 @@ function toWatchDto(watch: EpisodeWatch): EpisodeWatchResponseDto {
 export class MediaEpisodesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly activity: ActivityService,
     private readonly eventBus: EventEmitter2,
     private readonly progress: MediaProgressService,
   ) {}
@@ -111,7 +106,7 @@ export class MediaEpisodesService {
     );
     await this.progress.syncFinishedAt(userId, mediaItemId, type);
     await this.progress.endFinishedRewatches(userId, [mediaItemId]);
-    await this.emitSeasonFinishedMilestones(
+    await this.publishFinishedSeasons(
       userId,
       mediaItemId,
       episodeIds,
@@ -121,9 +116,9 @@ export class MediaEpisodesService {
   }
 
   /**
-   * Emits the SEASON_FINISHED milestone for every season, among the ones
-   * touched by `affectedEpisodeIds`, that has just become fully watched and
-   * wasn't before this action — distinct from the work-level FINISHED
+   * Publishes every season, among the ones touched by `affectedEpisodeIds`,
+   * that has just become fully watched and wasn't before this action (the
+   * feed's SEASON_FINISHED post) — distinct from the work-level FINISHED
    * (`syncFinishedAt`), so a feed can tell "finished season 3" from
    * "finished the whole show". Season 0 (TMDB specials) is excluded,
    * matching `computeProgress`'s own exclusion.
@@ -133,7 +128,7 @@ export class MediaEpisodesService {
    * partial set would under-count an already-complete season as "newly"
    * finished.
    */
-  private async emitSeasonFinishedMilestones(
+  private async publishFinishedSeasons(
     userId: string,
     mediaItemId: string,
     affectedEpisodeIds: string[],
@@ -173,16 +168,10 @@ export class MediaEpisodesService {
       const isComplete = season.episodes.every((e) => nowWatchedIds.has(e.id));
       if (!isComplete) continue;
 
-      await this.activity.emit({
-        userId,
-        type: ActivityType.SEASON_FINISHED,
-        domain: Domain.MEDIA,
-        targetType: WorkTargetType.MEDIA,
-        targetId: mediaItemId,
-        level: "SEASON",
-        data: { seasonNumber: season.number },
-        homeFeed: true,
-      });
+      await this.eventBus.emitAsync(
+        SeasonFinishedEvent.NAME,
+        new SeasonFinishedEvent(userId, mediaItemId, season.number),
+      );
     }
   }
 
@@ -285,22 +274,17 @@ export class MediaEpisodesService {
     // feed entries below would be posted twice, so it stops here.
     if (replayed) return toWatchDto(watch);
 
-    await this.emitSeasonFinishedMilestones(
+    await this.publishFinishedSeasons(
       userId,
       episode.season.mediaItemId,
       [episodeId],
       previouslyWatchedIds,
     );
 
-    await this.activity.emit({
-      userId,
-      type: ActivityType.PROGRESS,
-      domain: "MEDIA",
-      targetType: WorkTargetType.MEDIA,
-      targetId: episode.season.mediaItemId,
-      level: "EPISODE",
-      homeFeed: true,
-    });
+    await this.eventBus.emitAsync(
+      EpisodeLoggedEvent.NAME,
+      new EpisodeLoggedEvent(userId, episode.season.mediaItemId),
+    );
 
     return toWatchDto(watch);
   }
@@ -381,7 +365,7 @@ export class MediaEpisodesService {
       season.mediaItem.type,
     );
     await this.progress.endFinishedRewatches(userId, [season.mediaItemId]);
-    await this.emitSeasonFinishedMilestones(
+    await this.publishFinishedSeasons(
       userId,
       season.mediaItemId,
       episodes.map((e) => e.id),
@@ -515,7 +499,7 @@ export class MediaEpisodesService {
       );
 
       await this.markWatchedIfNew(userId, throughIds, rewatchStartedAt);
-      await this.emitSeasonFinishedMilestones(
+      await this.publishFinishedSeasons(
         userId,
         target.season.mediaItemId,
         throughIds,
@@ -773,7 +757,7 @@ export class MediaEpisodesService {
       for (const mediaItemId of new Set(
         targets.map((episode) => episode.season.mediaItemId),
       )) {
-        await this.emitSeasonFinishedMilestones(
+        await this.publishFinishedSeasons(
           userId,
           mediaItemId,
           targets
