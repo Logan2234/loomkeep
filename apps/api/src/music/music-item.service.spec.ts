@@ -1,7 +1,9 @@
 import { Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { vi, type Mock } from "vitest";
+import type { JobRunService } from "../jobs/job-run.service";
 import type { PrismaService } from "../prisma/prisma.service";
+import { makeConfig } from "../test-utils/stubs";
 import { MusicItemService } from "./music-item.service";
 import type { ProviderMusicDetails } from "./providers/music-provider.types";
 import type { MusicBrainzProvider } from "./providers/musicbrainz.provider";
@@ -33,9 +35,14 @@ const details: ProviderMusicDetails = {
   externalIds: [{ source: "MUSICBRAINZ", externalId: "mbid-42" }],
 } as unknown as ProviderMusicDetails;
 
+const jobRunsStub = {
+  record: vi.fn((_key: string, fn: () => Promise<unknown>) => fn()),
+} as unknown as JobRunService;
+
 function makeService(overrides: {
   musicExternalId?: unknown;
   getDetails?: Mock;
+  staleItems?: { id: string }[];
 }) {
   const prisma = {
     musicExternalId: {
@@ -45,12 +52,28 @@ function makeService(overrides: {
     musicItem: {
       create: vi.fn().mockResolvedValue({ id: "created" }),
       update: vi.fn().mockResolvedValue({ id: "updated" }),
+      findMany: vi.fn().mockResolvedValue(overrides.staleItems ?? []),
+      findUniqueOrThrow: vi.fn(({ where }: { where: { id: string } }) =>
+        Promise.resolve({
+          id: where.id,
+          canonicalSource: "MUSICBRAINZ",
+          externalIds: [
+            { source: "MUSICBRAINZ", externalId: `mbid-${where.id}` },
+          ],
+        }),
+      ),
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
   } as unknown as PrismaService;
   const musicBrainzProvider = {
     getDetails: overrides.getDetails ?? vi.fn().mockResolvedValue(details),
   } as unknown as MusicBrainzProvider;
-  const service = new MusicItemService(prisma, musicBrainzProvider);
+  const service = new MusicItemService(
+    prisma,
+    musicBrainzProvider,
+    jobRunsStub,
+    makeConfig({}),
+  );
   return { service, prisma, musicBrainzProvider };
 }
 
@@ -191,5 +214,51 @@ describe("MusicItemService.persistDetails", () => {
     ).rejects.toThrow(
       "Provider details for MUSICBRAINZ carry no MUSICBRAINZ id",
     );
+  });
+});
+
+// A MusicBrainz correction never reached an album already tracked: music had
+// no scheduled refresh (audit 2026-11-17, BUG-22).
+describe("MusicItemService.refreshStale", () => {
+  it("refetches every tracked album older than a week", async () => {
+    const { service, prisma, musicBrainzProvider } = makeService({
+      musicExternalId: { musicItemId: "a1" },
+      staleItems: [{ id: "a1" }, { id: "a2" }],
+    });
+    (prisma.musicItem.update as Mock).mockResolvedValue({
+      id: "a1",
+      lastSyncedAt: new Date(),
+    });
+
+    expect(await service.refreshStale()).toBe(2);
+
+    const [[query]] = (prisma.musicItem.findMany as Mock).mock.calls;
+    expect(query.where.entries).toEqual({ some: {} });
+    expect(query.where.lastSyncedAt.lt.getTime()).toBeLessThan(
+      Date.now() - 6 * 24 * 60 * 60 * 1000,
+    );
+    expect(musicBrainzProvider.getDetails).toHaveBeenCalledWith("mbid-a1");
+    expect(musicBrainzProvider.getDetails).toHaveBeenCalledWith("mbid-a2");
+  });
+
+  it("sets aside for a cycle an album that failed, or came back without its tracks", async () => {
+    const { service, prisma } = makeService({
+      musicExternalId: { musicItemId: "a1" },
+      staleItems: [{ id: "a1" }, { id: "a2" }, { id: "a3" }],
+      getDetails: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("rate limited"))
+        .mockResolvedValueOnce({ ...details, partial: true })
+        .mockResolvedValueOnce(details),
+    });
+    (prisma.musicItem.update as Mock)
+      .mockResolvedValueOnce({ id: "a2", lastSyncedAt: new Date(0) })
+      .mockResolvedValueOnce({ id: "a3", lastSyncedAt: new Date() });
+
+    expect(await service.refreshStale()).toBe(1);
+    expect(prisma.musicItem.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["a1", "a2"] } },
+      data: { syncFailedAt: expect.any(Date) },
+    });
   });
 });

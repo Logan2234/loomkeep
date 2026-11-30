@@ -27,6 +27,8 @@ const ACCOUNT = { id: "user-1", suspendedUntil: null as Date | null };
 function make(subscription: unknown = { user: ACCOUNT }) {
   const prisma = {
     pushSubscription: { findUnique: vi.fn().mockResolvedValue(subscription) },
+    mediaEntry: { findFirst: vi.fn().mockResolvedValue(null) },
+    gameEntry: { findFirst: vi.fn().mockResolvedValue(null) },
   };
   const chat = { send: vi.fn(), markRead: vi.fn() };
   const follows = {
@@ -37,7 +39,10 @@ function make(subscription: unknown = { user: ACCOUNT }) {
   const comments = { create: vi.fn() };
   const library = { upsertEntry: vi.fn() };
   const games = { upsertEntry: vi.fn() };
-  const notifications = { markRead: vi.fn().mockResolvedValue(undefined) };
+  const notifications = {
+    claimUnread: vi.fn().mockResolvedValue(true),
+    markUnread: vi.fn().mockResolvedValue(undefined),
+  };
   const service = new NotificationActionService(
     prisma as unknown as PrismaService,
     chat as unknown as ChatService,
@@ -116,7 +121,7 @@ describe("NotificationActionService.perform — who it acts for", () => {
     expect(follows.acceptRequest).not.toHaveBeenCalled();
   });
 
-  it("acts for the subscription's owner, then marks the notification read", async () => {
+  it("acts for the subscription's owner, marking the notification read", async () => {
     const { service, prisma, follows, notifications } = make();
 
     await service.perform(token());
@@ -125,22 +130,66 @@ describe("NotificationActionService.perform — who it acts for", () => {
       expect.objectContaining({ where: { id: "sub-1" } }),
     );
     expect(follows.acceptRequest).toHaveBeenCalledWith("user-1", "follow-1");
-    expect(notifications.markRead).toHaveBeenCalledWith("user-1", "notif-1");
+    expect(notifications.claimUnread).toHaveBeenCalledWith("user-1", "notif-1");
   });
 
-  it("leaves the notification alone when the action fails", async () => {
+  it("gives the notification back, unread, when the action fails", async () => {
     const { service, follows, notifications } = make();
     follows.acceptRequest.mockRejectedValue(new Error("gone"));
 
     await expect(service.perform(token())).rejects.toThrow("gone");
-    expect(notifications.markRead).not.toHaveBeenCalled();
+    expect(notifications.markUnread).toHaveBeenCalledWith("user-1", "notif-1");
+  });
+});
+
+describe("NotificationActionService.perform — replays", () => {
+  it("refuses a token whose notification was already read or deleted", async () => {
+    const { service, follows, notifications } = make();
+    notifications.claimUnread.mockResolvedValue(false);
+
+    await rejectsWith(
+      service.perform(token()),
+      ErrorCode.NotificationActionInvalid,
+    );
+    expect(follows.acceptRequest).not.toHaveBeenCalled();
+    expect(notifications.markUnread).not.toHaveBeenCalled();
   });
 
-  it("still succeeds when the notification was already deleted", async () => {
-    const { service, notifications } = make();
-    notifications.markRead.mockRejectedValue(new Error("not found"));
+  it("refuses the same token pressed a second time", async () => {
+    const { service, follows, notifications } = make();
+    notifications.claimUnread
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+    const once = token();
 
-    await expect(service.perform(token())).resolves.toBeUndefined();
+    await service.perform(once);
+    await rejectsWith(
+      service.perform(once),
+      ErrorCode.NotificationActionInvalid,
+    );
+    expect(follows.acceptRequest).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a work already tracked as it is when it is planned again", async () => {
+    const { service, prisma, games, library } = make();
+    prisma.gameEntry.findFirst.mockResolvedValue({ id: "game-entry-1" });
+    prisma.mediaEntry.findFirst.mockResolvedValue({ id: "media-entry-1" });
+
+    await service.perform(
+      token({
+        action: NotificationAction.PLAN_WORK,
+        target: { domain: "game", sourceId: "1942" },
+      }),
+    );
+    await service.perform(
+      token({
+        action: NotificationAction.PLAN_WORK,
+        target: { source: "TMDB", sourceId: "95396", type: "SERIES" },
+      }),
+    );
+
+    expect(games.upsertEntry).not.toHaveBeenCalled();
+    expect(library.upsertEntry).not.toHaveBeenCalled();
   });
 });
 
@@ -266,7 +315,8 @@ describe("NotificationActionService.perform — every other action", () => {
     await service.perform(token({ action: NotificationAction.MARK_READ }));
     await service.perform(token({ action: NotificationAction.TEST }));
 
-    expect(notifications.markRead).toHaveBeenCalledTimes(2);
+    expect(notifications.claimUnread).toHaveBeenCalledTimes(2);
+    expect(notifications.markUnread).not.toHaveBeenCalled();
   });
 
   it("refuses TEST_FAILURE, as the sample of a failed action", async () => {
@@ -276,6 +326,6 @@ describe("NotificationActionService.perform — every other action", () => {
       service.perform(token({ action: NotificationAction.TEST_FAILURE })),
       ErrorCode.NotificationActionInvalid,
     );
-    expect(notifications.markRead).not.toHaveBeenCalled();
+    expect(notifications.markUnread).toHaveBeenCalledWith("user-1", "notif-1");
   });
 });

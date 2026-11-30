@@ -13,6 +13,7 @@ function makeController() {
     { refreshStale: vi.fn() } as never,
     { refreshStale: vi.fn() } as never,
     { refreshStale: vi.fn() } as never,
+    { refreshStale: vi.fn() } as never,
     { sendDailyDigest: vi.fn() } as never,
     { runScheduled: vi.fn() } as never,
     { scan: vi.fn() } as never,

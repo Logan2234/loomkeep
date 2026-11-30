@@ -443,6 +443,32 @@ describe("XpService.runReconcileJob — subject snapshots", () => {
       },
     });
   });
+
+  // A subject that can't be found was looked up again every night, for good
+  // (audit 2026-11-17, PRF-11).
+  it("marks an entry whose subject is gone, so the next nights skip it", async () => {
+    const { service, prisma } = makeService();
+    (prisma.xpEntry.findMany as Mock).mockImplementation(
+      ({ where, skip }: { where: { sourceType?: string }; skip?: number }) =>
+        Promise.resolve(
+          !skip && where.sourceType === "EpisodeWatch"
+            ? [{ id: "xp-gone", sourceId: "watch-gone" }]
+            : [],
+        ),
+    );
+
+    await service.runReconcileJob();
+
+    expect(prisma.xpEntry.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ data: { equals: {} } }),
+      }),
+    );
+    expect(prisma.xpEntry.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ["xp-gone"] } },
+      data: { data: { unresolved: true } },
+    });
+  });
 });
 
 describe("XpService.adjust", () => {

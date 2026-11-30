@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { EventsModule } from "../events/events.module";
+import { JobsModule } from "../jobs/jobs.module";
 import { ListsModule } from "../lists/lists.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
@@ -10,7 +11,13 @@ import { MusicController } from "./music.controller";
 import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
 
 @Module({
-  imports: [UserGatesModule, ReviewsModule, ListsModule, EventsModule],
+  imports: [
+    UserGatesModule,
+    ReviewsModule,
+    ListsModule,
+    EventsModule,
+    JobsModule,
+  ],
   controllers: [MusicController],
   providers: [
     MusicDomainAdapter,

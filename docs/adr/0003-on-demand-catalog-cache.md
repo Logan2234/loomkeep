@@ -15,8 +15,9 @@ suit.
 ligne `MediaItem`/`GameItem`/`BookItem`/`MusicItem` n'est créée que quand un
 utilisateur commence à suivre l'œuvre, par le `upsertFromSource()` du domaine.
 Elle est rafraîchie ensuite : TTL de 24 h (7 jours pour une série terminée), et
-un job `refreshStale` toutes les 6 h pour le media, les jeux et les livres. La
-musique n'en a pas : un album se rafraîchit quand quelqu'un le suit à nouveau.
+un job `refreshStale` toutes les 6 h dans chacun des quatre domaines. La musique
+n'en a eu un qu'en novembre 2026 : sans lui, une correction de MusicBrainz
+n'atteignait jamais un album déjà suivi.
 
 ## Conséquences
 

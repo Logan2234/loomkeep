@@ -233,7 +233,7 @@ export class BookSessionService {
 
   async delete(userId: string, sessionId: string): Promise<void> {
     const session = await this.ownedSession(userId, sessionId);
-    await this.prisma.$transaction(async (tx) => {
+    const reopened = await this.prisma.$transaction(async (tx) => {
       await tx.bookSession.delete({ where: { id: sessionId } });
       await tx.bookEntry.update({
         where: { id: session.bookEntryId },
@@ -241,7 +241,7 @@ export class BookSessionService {
           trackedReadingMinutes: { decrement: session.durationMinutes },
         },
       });
-      if (!session.readingId) return;
+      if (!session.readingId) return false;
 
       const remaining = await tx.bookSession.count({
         where: { readingId: session.readingId },
@@ -251,29 +251,8 @@ export class BookSessionService {
         remaining === 0 &&
         session.reading?.status === TrackingCycleStatus.ACTIVE
       ) {
-        await tx.bookReading.delete({ where: { id: session.readingId } });
-        const previous = await tx.bookReading.findFirst({
-          where: { bookEntryId: session.bookEntryId },
-          orderBy: { number: "desc" },
-        });
-        await tx.bookEntry.update({
-          where: { id: session.bookEntryId },
-          data: previous
-            ? {
-                status: BOOK_STATUS_BY_CYCLE[previous.status],
-                currentPage: previous.currentPage,
-                editionKey: previous.editionKey,
-                referencePageCount: previous.referencePageCount,
-                readingBaselinePage: previous.baselinePage,
-              }
-            : {
-                status: BookStatus.TO_READ,
-                currentPage: 0,
-                readingBaselinePage: 0,
-                startedAt: null,
-              },
-        });
-        return;
+        await this.dropEmptyReading(tx, session);
+        return false;
       }
 
       await tx.bookReading.update({
@@ -286,10 +265,152 @@ export class BookSessionService {
 
       if (session.reading?.status === TrackingCycleStatus.ACTIVE) {
         await this.recomputeReading(tx, session.readingId, session.bookEntryId);
+        return false;
       }
+
+      if (session.reading?.status !== TrackingCycleStatus.COMPLETED) {
+        return false;
+      }
+
+      const reopened = await this.reopenIfItFinished(tx, session);
+      // Its only session gone, the reopened reading is empty: dropped as an
+      // active one would be.
+      if (reopened && remaining === 0) await this.dropEmptyReading(tx, session);
+      return reopened;
     });
+
+    if (reopened && session.reading) {
+      await this.eventBus.emitAsync(
+        CycleCompletionChangedEvent.NAME,
+        new CycleCompletionChangedEvent(
+          userId,
+          Domain.BOOKS,
+          { id: session.reading.id, number: session.reading.number },
+          false,
+          null,
+        ),
+      );
+    }
+
     await this.activity.deleteLinked("BookSession", sessionId);
     await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+  }
+
+  /** The entry goes back to its previous reading, or to "to read" without one. */
+  private async dropEmptyReading(
+    tx: Prisma.TransactionClient,
+    session: Awaited<ReturnType<BookSessionService["ownedSession"]>>,
+  ): Promise<void> {
+    await tx.bookReading.delete({ where: { id: session.readingId! } });
+    const previous = await tx.bookReading.findFirst({
+      where: { bookEntryId: session.bookEntryId },
+      orderBy: { number: "desc" },
+    });
+    await tx.bookEntry.update({
+      where: { id: session.bookEntryId },
+      data: previous
+        ? {
+            status: BOOK_STATUS_BY_CYCLE[previous.status],
+            currentPage: previous.currentPage,
+            editionKey: previous.editionKey,
+            referencePageCount: previous.referencePageCount,
+            readingBaselinePage: previous.baselinePage,
+          }
+        : {
+            status: BookStatus.TO_READ,
+            currentPage: 0,
+            readingBaselinePage: 0,
+            startedAt: null,
+          },
+    });
+  }
+
+  /**
+   * A deleted session that carried the reading past its last page (the same
+   * session sent twice, most often) takes the finish with it: the reading is
+   * active again. A reading finished by hand, which its sessions never took
+   * to the end, stays finished, as does an older reading than the latest.
+   */
+  private async reopenIfItFinished(
+    tx: Prisma.TransactionClient,
+    deleted: Awaited<ReturnType<BookSessionService["ownedSession"]>>,
+  ): Promise<boolean> {
+    const readingId = deleted.readingId!;
+    const [reading, latest, entry, remaining] = await Promise.all([
+      tx.bookReading.findUniqueOrThrow({
+        where: { id: readingId },
+        select: {
+          number: true,
+          baselinePage: true,
+          referencePageCount: true,
+          finishedAt: true,
+        },
+      }),
+      tx.bookReading.aggregate({
+        where: { bookEntryId: deleted.bookEntryId },
+        _max: { number: true },
+      }),
+      tx.bookEntry.findUniqueOrThrow({
+        where: { id: deleted.bookEntryId },
+        select: { status: true, finishedAt: true },
+      }),
+      tx.bookSession.findMany({
+        where: { readingId },
+        orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
+        select: {
+          durationMinutes: true,
+          pagesRead: true,
+          startPage: true,
+          endPage: true,
+          occurredAt: true,
+        },
+      }),
+    ]);
+
+    if (
+      reading.number !== latest._max.number ||
+      entry.status !== BookStatus.READ
+    ) {
+      return false;
+    }
+
+    const aggregate = (sessions: typeof remaining) =>
+      bookSessionAggregate(
+        reading.baselinePage,
+        reading.referencePageCount,
+        [...sessions].sort(
+          (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
+        ),
+      );
+    const without = aggregate(remaining);
+
+    if (
+      without.completionSuggested ||
+      !aggregate([...remaining, deleted]).completionSuggested
+    ) {
+      return false;
+    }
+
+    await tx.bookReading.update({
+      where: { id: readingId },
+      data: {
+        status: TrackingCycleStatus.ACTIVE,
+        finishedAt: null,
+        currentPage: without.currentPage,
+      },
+    });
+    await tx.bookEntry.update({
+      where: { id: deleted.bookEntryId },
+      data: {
+        status: BookStatus.READING,
+        currentPage: without.currentPage,
+        // Only the date this reading set: a reread keeps the first finish.
+        ...(entry.finishedAt?.getTime() === reading.finishedAt?.getTime()
+          ? { finishedAt: null }
+          : {}),
+      },
+    });
+    return true;
   }
 
   private async recomputeReading(

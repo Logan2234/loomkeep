@@ -26,10 +26,17 @@ interface ApiMutationOptions<TArgs, TData> {
   // Fields already shown via fieldError() under an input — suppresses the
   // duplicate banner message and is also the source for `fieldErrors`.
   coveredFields?: string[];
-  /** Extra side effect on failure; the error is resolved either way. */
-  onError?: (err: unknown) => void;
+  /**
+   * Extra side effect on failure (`args` as for onSuccess); the error is
+   * resolved either way.
+   */
+  onError?: (err: unknown, args: TArgs) => void;
   /** Surface the error as a toast in addition to `error`. Default `false`. */
   errorToast?: boolean;
+}
+
+function sameArgs(a: unknown, b: unknown): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
 export function createApiMutation<TArgs = void, TData = unknown>(
@@ -55,8 +62,8 @@ export function createApiMutation<TArgs = void, TData = unknown>(
           void queryClient.invalidateQueries({ queryKey: key });
         }
       },
-      onError: (err: unknown) => {
-        opts.onError?.(err);
+      onError: (err: unknown, args: TArgs) => {
+        opts.onError?.(err, args);
 
         if (opts.errorToast) {
           const message = bannerMessage(err, opts.coveredFields ?? []);
@@ -67,9 +74,11 @@ export function createApiMutation<TArgs = void, TData = unknown>(
   });
 
   return {
-    // Ignore concurrent calls to prevent double submission.
+    // The same call made again while it is pending is a double submission
+    // and is dropped; a different one (another field of the same entry) is
+    // sent alongside it. `loading`, `error` and `variables` follow the latest.
     mutate(args: TArgs) {
-      if (mutation.isPending) return;
+      if (mutation.isPending && sameArgs(mutation.variables, args)) return;
       if (optionsFn().resetErrorOnRun ?? true) mutation.reset();
       mutation.mutate(args);
     },

@@ -159,9 +159,9 @@ wording change or a rename.
 - API calls go through `createApiQuery`/`createApiMutation`/
   `createApiInfiniteQuery` (TanStack, `src/lib/api/`), which take a getter
   and return a translated `error` — never a hand-rolled `try/catch` +
-  `loading` state. Deliberate exceptions: `CommentThread.svelte`; in
-  `LibraryBrowser.svelte`, the favourite toggle (rows toggled one after
-  another, which `createApiMutation` would drop while one is pending) and
+  `loading` state. `mutate()` drops only a call identical to one still
+  pending (a double submission); a different one is sent alongside it.
+  Deliberate exceptions: `CommentThread.svelte`; in `LibraryBrowser.svelte`,
   the bulk delete held back for its undo; the notification actions, as
   optimistic; the list page's `getMyList` → `getList` fallback.
 - Query keys come from `src/lib/api/keys.ts` (ESLint flags a literal key).

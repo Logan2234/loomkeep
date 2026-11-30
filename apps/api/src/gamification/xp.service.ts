@@ -422,9 +422,16 @@ export class XpService {
           ...new Set(batch.map((entry) => entry.sourceId)),
         ]);
 
+        const unresolvedIds: string[] = [];
+
         for (const entry of batch) {
           const subject = subjects.get(entry.sourceId);
-          if (!subject) continue;
+
+          if (!subject) {
+            unresolvedIds.push(entry.id);
+            continue;
+          }
+
           await this.prisma.xpEntry.update({
             where: { id: entry.id },
             data: {
@@ -432,6 +439,15 @@ export class XpService {
               href: subject.href,
               data: toJsonInput(subject.data),
             },
+          });
+        }
+
+        // Its source is gone for good: marked, it leaves this query's filter
+        // instead of being looked up again every night.
+        if (unresolvedIds.length > 0) {
+          await this.prisma.xpEntry.updateMany({
+            where: { id: { in: unresolvedIds } },
+            data: { data: { unresolved: true } },
           });
         }
 
