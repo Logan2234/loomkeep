@@ -12,7 +12,7 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { Prisma } from "@prisma/client";
+import type { EpisodeWatch, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import {
   isSeasonComplete,
@@ -40,6 +40,17 @@ import {
   SeasonCompletionSyncedEvent,
   SeriesCompletionSyncedEvent,
 } from "./media.events";
+
+/** How far apart two viewings of one episode are still the same tap sent twice. */
+const REPLAY_WINDOW_MS = 10_000;
+
+function toWatchDto(watch: EpisodeWatch): EpisodeWatchResponseDto {
+  return {
+    id: watch.id,
+    episodeId: watch.episodeId,
+    watchedAt: watch.watchedAt?.toISOString() ?? null,
+  };
+}
 
 /**
  * Episode watches of a series or anime: one, a season, up to an episode, in
@@ -248,14 +259,11 @@ export class MediaEpisodesService {
       episode: { seasonId: episode.seasonId },
     });
 
-    const watch = await this.prisma.episodeWatch.create({
-      data: {
-        userId,
-        episodeId,
-        watchedAt: dto.watchedAt ? new Date(dto.watchedAt) : undefined,
-      },
-    });
-
+    const { watch, replayed } = await this.createWatchUnlessReplayed(
+      userId,
+      episodeId,
+      dto.watchedAt ? new Date(dto.watchedAt) : new Date(),
+    );
     await this.eventBus.emitAsync(
       EpisodesWatchedEvent.NAME,
       new EpisodesWatchedEvent(userId, [watch.id]),
@@ -271,6 +279,11 @@ export class MediaEpisodesService {
     await this.progress.endFinishedRewatches(userId, [
       episode.season.mediaItemId,
     ]);
+
+    // A replay redoes the syncs above, which are idempotent: a retry after
+    // the first request failed past its insert completes what it left. The
+    // feed entries below would be posted twice, so it stops here.
+    if (replayed) return toWatchDto(watch);
 
     await this.emitSeasonFinishedMilestones(
       userId,
@@ -289,11 +302,39 @@ export class MediaEpisodesService {
       homeFeed: true,
     });
 
-    return {
-      id: watch.id,
-      episodeId: watch.episodeId,
-      watchedAt: watch.watchedAt?.toISOString() ?? null,
-    };
+    return toWatchDto(watch);
+  }
+
+  /**
+   * A viewing of the same episode dated within a few seconds of this one is
+   * the same tap sent twice (a double tap, a retry after a lost response),
+   * not a rewatch: it is answered with the viewing already logged. The lock
+   * covers two copies arriving together.
+   */
+  private async createWatchUnlessReplayed(
+    userId: string,
+    episodeId: string,
+    watchedAt: Date,
+  ): Promise<{ watch: EpisodeWatch; replayed: boolean }> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext(${episodeId}::text))`;
+      const replayed = await tx.episodeWatch.findFirst({
+        where: {
+          userId,
+          episodeId,
+          watchedAt: {
+            gte: new Date(watchedAt.getTime() - REPLAY_WINDOW_MS),
+            lte: new Date(watchedAt.getTime() + REPLAY_WINDOW_MS),
+          },
+        },
+      });
+      if (replayed) return { watch: replayed, replayed: true };
+
+      const watch = await tx.episodeWatch.create({
+        data: { userId, episodeId, watchedAt },
+      });
+      return { watch, replayed: false };
+    });
   }
 
   /**

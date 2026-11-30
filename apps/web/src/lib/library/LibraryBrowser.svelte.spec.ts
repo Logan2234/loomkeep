@@ -226,6 +226,55 @@ describe("LibraryBrowser", () => {
     );
   });
 
+  it("saves two rows favorited one right after the other", async () => {
+    const user = userEvent.setup();
+    const setFavorite = vi.fn(
+      (_entry: Entry, _next: boolean) =>
+        new Promise((resolve) => setTimeout(resolve, 50)),
+    );
+    localStorage.setItem("lk-library-view-books", "table");
+    renderBrowser(
+      vi.fn(async () => pageOf([DUNE, HYPERION])),
+      undefined,
+      undefined,
+      setFavorite,
+    );
+    await screen.findByRole("table");
+
+    const [first, second] = screen.getAllByRole("button", {
+      name: m.common_favorite_add(),
+    });
+    await user.click(first!);
+    await user.click(second!);
+
+    expect(setFavorite.mock.calls.map(([entry]) => entry.id)).toEqual([
+      "1",
+      "2",
+    ]);
+  });
+
+  it("puts a favorite back when saving it fails", async () => {
+    const user = userEvent.setup();
+    localStorage.setItem("lk-library-view-books", "table");
+    renderBrowser(
+      vi.fn(async () => pageOf([{ ...DUNE, favorite: false }])),
+      undefined,
+      undefined,
+      vi.fn(async () => {
+        throw new Error("offline");
+      }),
+    );
+    await screen.findByRole("table");
+
+    await user.click(
+      screen.getByRole("button", { name: m.common_favorite_add() }),
+    );
+
+    expect(
+      await screen.findByRole("button", { name: m.common_favorite_add() }),
+    ).toBeTruthy();
+  });
+
   it("applies a bulk action to exactly the picked entries", async () => {
     const user = userEvent.setup();
     const bulk = bulkActions();

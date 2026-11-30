@@ -189,6 +189,8 @@ const FIRST_TRACK: Record<
       new MusicItemService(
         prisma,
         provider("MUSICBRAINZ") as never,
+        jobRuns,
+        allDomainsConfig(),
       ).persistDetails("MUSICBRAINZ", providerDetails("MUSICBRAINZ") as never),
   },
 };
@@ -267,9 +269,12 @@ const STALE_TRACK: Record<
     externalIdModel: "musicExternalId",
     itemKey: "musicItem",
     track: (prisma, outage) =>
-      new MusicItemService(prisma, {
-        getDetails: vi.fn().mockRejectedValue(outage),
-      } as never).upsertFromSource("MUSICBRAINZ", "42"),
+      new MusicItemService(
+        prisma,
+        { getDetails: vi.fn().mockRejectedValue(outage) } as never,
+        jobRuns,
+        allDomainsConfig(),
+      ).upsertFromSource("MUSICBRAINZ", "42"),
   },
 };
 
@@ -645,15 +650,11 @@ describe.each(Object.keys(STORED_DETAIL) as Exclude<CacheDomain, "MEDIA">[])(
 );
 
 /**
- * Each cached domain re-syncs stale works on a schedule. Music has no job by
- * design (an album only refreshes when someone tracks it again, see
- * docs/adr/0003-data-model.md): that is the one declared
- * exception, not an oversight to copy.
+ * Each cached domain re-syncs stale works on a schedule: music had none, so a
+ * MusicBrainz correction never reached an album already tracked (audit
+ * 2026-11-17, BUG-22).
  */
-const REFRESH_CRON: Record<
-  CacheDomain,
-  { proto: object; jobKey: string } | null
-> = {
+const REFRESH_CRON: Record<CacheDomain, { proto: object; jobKey: string }> = {
   MEDIA: {
     proto: MediaItemService.prototype,
     jobKey: JOB_KEYS.MEDIA_REFRESH_STALE,
@@ -666,31 +667,33 @@ const REFRESH_CRON: Record<
     proto: BookItemService.prototype,
     jobKey: JOB_KEYS.BOOKS_REFRESH_STALE,
   },
-  MUSIC: null,
+  MUSIC: {
+    proto: MusicItemService.prototype,
+    jobKey: JOB_KEYS.MUSIC_REFRESH_STALE,
+  },
 };
 
 // @nestjs/schedule's key for @Cron options (not exported from its index).
 const CRON_METADATA = "SCHEDULE_CRON_OPTIONS";
 
-describe.each(
-  (Object.keys(REFRESH_CRON) as CacheDomain[]).filter((d) => REFRESH_CRON[d]),
-)("%s stale refresh", (domain) => {
-  it("is scheduled under its own job key", () => {
-    const { proto, jobKey } = REFRESH_CRON[domain]!;
-    const refreshStale = (proto as { refreshStale?: () => unknown })
-      .refreshStale;
+describe.each(Object.keys(REFRESH_CRON) as CacheDomain[])(
+  "%s stale refresh",
+  (domain) => {
+    it("is scheduled under its own job key", () => {
+      const { proto, jobKey } = REFRESH_CRON[domain];
+      const refreshStale = (proto as { refreshStale?: () => unknown })
+        .refreshStale;
 
-    expect(refreshStale).toBeTypeOf("function");
-    expect(Reflect.getMetadata(CRON_METADATA, refreshStale!)).toMatchObject({
-      name: jobKey,
+      expect(refreshStale).toBeTypeOf("function");
+      expect(Reflect.getMetadata(CRON_METADATA, refreshStale!)).toMatchObject({
+        name: jobKey,
+      });
     });
-  });
-});
+  },
+);
 
 it("gives every *_REFRESH_STALE job key to a domain's refresh", () => {
-  const declared = Object.values(REFRESH_CRON)
-    .filter((cron) => cron !== null)
-    .map((cron) => cron.jobKey);
+  const declared = Object.values(REFRESH_CRON).map((cron) => cron.jobKey);
   const refreshJobs = Object.entries(JOB_KEYS)
     .filter(([name]) => name.endsWith("_REFRESH_STALE"))
     .map(([, key]) => key);

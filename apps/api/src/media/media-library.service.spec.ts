@@ -168,7 +168,11 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
           { id: "ep2", number: 2, airDate: null, season: { number: 1 } },
         ]),
       },
+      // watchEpisode's replay check runs in a transaction: nothing logged yet.
+      $transaction: vi.fn((write: (tx: unknown) => unknown) => write(prisma)),
+      $executeRaw: vi.fn(),
       episodeWatch: {
+        findFirst: vi.fn().mockResolvedValue(null),
         create: vi.fn().mockResolvedValue({
           id: "w1",
           episodeId: "ep2",
@@ -803,7 +807,11 @@ describe("MediaLibraryService — XP wiring", () => {
         ]),
         count: vi.fn().mockResolvedValue(2),
       },
+      // watchEpisode's replay check runs in a transaction: nothing logged yet.
+      $transaction: vi.fn((write: (tx: unknown) => unknown) => write(prisma)),
+      $executeRaw: vi.fn(),
       episodeWatch: {
+        findFirst: vi.fn().mockResolvedValue(null),
         create: vi.fn().mockResolvedValue({
           id: "w1",
           episodeId: "ep2",

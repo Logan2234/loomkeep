@@ -1039,6 +1039,19 @@ export class NotificationService {
     return this.setRead(userId, id, true);
   }
 
+  /**
+   * Marks an unread notification read, and says whether this call is the one
+   * that did: a push button acts once, while its notification is unread.
+   */
+  async claimUnread(userId: string, id: string): Promise<boolean> {
+    const { count } = await this.prisma.notification.updateMany({
+      where: { id, userId, readAt: null },
+      data: { readAt: new Date() },
+    });
+    if (count > 0) this.publishChanged(userId);
+    return count > 0;
+  }
+
   markUnread(userId: string, id: string): Promise<void> {
     return this.setRead(userId, id, false);
   }

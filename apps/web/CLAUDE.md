@@ -19,10 +19,10 @@ identity and motion: [DESIGN.md](DESIGN.md).
   `pnpm generate` after an API change). `typedRequest` types the body too.
 - Calls go through `createApiQuery`, `createApiMutation` or
   `createApiInfiniteQuery`, never a hand-rolled `try`/`catch` with a
-  `loading` state. Deliberate exceptions: `CommentThread.svelte`, the
-  favourite toggle and held bulk delete of `LibraryBrowser.svelte`, the
-  optimistic notification actions, the list page's `getMyList` → `getList`
-  fallback.
+  `loading` state. `mutate()` drops only a call identical to one still
+  pending. Deliberate exceptions: `CommentThread.svelte`, the held bulk
+  delete of `LibraryBrowser.svelte`, the optimistic notification actions,
+  the list page's `getMyList` → `getList` fallback.
 - Query keys come from `src/lib/api/keys.ts`. A mutation's `invalidates`
   takes only what `invalidate` (`src/lib/api/invalidations.ts`) builds, one
   entry per thing touched; a new screen showing an entity is added there.

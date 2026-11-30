@@ -20,8 +20,9 @@ l'anime), IGDB, Open Library, MusicBrainz. Une ligne
 `MediaItem`/`GameItem`/`BookItem`/`MusicItem` n'est créée que quand un
 utilisateur suit l'œuvre, par le `upsertFromSource()` du domaine. Elle se
 rafraîchit ensuite : TTL de 24 h (7 jours pour une série terminée), et un job
-`refreshStale` toutes les 6 h pour le media, les jeux et les livres. La
-musique n'en a pas : un album se rafraîchit quand quelqu'un le suit à nouveau.
+`refreshStale` toutes les 6 h dans chacun des quatre domaines (la musique
+depuis novembre 2026 : sans lui, une correction de MusicBrainz n'atteignait
+jamais un album déjà suivi).
 
 - Une instance reste petite et respecte les conditions des fournisseurs (pas
   de copie intégrale). Une œuvre suivie reste affichable quand le fournisseur

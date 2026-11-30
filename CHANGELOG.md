@@ -92,6 +92,9 @@ history from before it was started.
   checklist.
 - Release notes end with the API and web images pinned by digest, for
   self-hosters who want the exact signed image rather than a tag.
+- Albums you track are refreshed from MusicBrainz in the background, like
+  films, games and books: corrections to titles, covers and track lists now
+  reach them.
 
 ### Changed
 
@@ -218,6 +221,17 @@ history from before it was started.
   nearest half point.
 - Deleting a game session no longer takes your total play time below zero
   when you had lowered it by hand.
+- An episode tapped twice, or sent again after a lost connection, is logged
+  once, not as a rewatch with its experience points counted twice.
+- Deleting the reading session that finished a book (a session sent twice,
+  for instance) reopens the reading instead of leaving the book read.
+- Two episodes ticked at the same moment no longer leave a finished series
+  one episode short and still "watching".
+- A notification's button acts once: pressing it again, or after reading the
+  notification, does nothing. "Plan" no longer moves a work you have tracked
+  since back to "planned".
+- Changing two things on an entry within a second (its status, then its
+  rating) saves both instead of dropping the second.
 
 ## 1.15.0 — Admin overhaul, premieres calendar and instance hardening
 

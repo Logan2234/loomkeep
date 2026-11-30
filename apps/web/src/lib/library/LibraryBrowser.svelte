@@ -542,15 +542,16 @@
     );
   }
 
-  async function toggleFavorite(entry: T, next: boolean) {
-    const key = keyOf(entry);
-    patchFavorite(key, next);
-    try {
-      await setFavorite(entry, next);
-    } catch (err) {
-      patchFavorite(key, !next);
-      toast.error(resolveApiError(err));
-    }
+  const favoriteMut = createApiMutation(() => ({
+    mutate: ({ entry, next }: { entry: T; next: boolean }) =>
+      setFavorite(entry, next),
+    onError: (_err, { entry, next }) => patchFavorite(keyOf(entry), !next),
+    errorToast: true,
+  }));
+
+  function toggleFavorite(entry: T, next: boolean) {
+    patchFavorite(keyOf(entry), next);
+    favoriteMut.mutate({ entry, next });
   }
 
   // ── Table columns and in-place editing

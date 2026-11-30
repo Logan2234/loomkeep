@@ -27,11 +27,15 @@ jobs:
       # Only minor/patch bumps — majors always need a human look. This lines
       # up with the `update-types: ["minor", "patch"]` grouping in
       # dependabot.yml, so a grouped PR here is guaranteed to be all-minor
-      # or all-patch, never mixed with a major.
+      # or all-patch, never mixed with a major. GitHub Actions always wait
+      # for a human: the deploy's SSH action holds the VPS key, the image
+      # actions push production images, and a merge to main runs them.
       - name: Enable auto-merge for minor/patch updates
         if: |
-          steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
-          steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          steps.metadata.outputs.package-ecosystem != 'github_actions' && (
+            steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+            steps.metadata.outputs.update-type == 'version-update:semver-minor'
+          )
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}

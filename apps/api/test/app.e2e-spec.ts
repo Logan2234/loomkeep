@@ -231,10 +231,13 @@ describe("Loomkeep API (e2e)", () => {
   });
 
   it("supports rewatches: same episode again bumps the count, not the progress", async () => {
+    // Dated apart from the first viewing, logged seconds ago: the same
+    // episode sent again within 10 seconds is a double tap, not a rewatch.
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
     await request(http)
       .post(`/api/media/episodes/${firstEpisodeId}/watches`)
       .set("Cookie", sessionCookies)
-      .send({ rating: 9 })
+      .send({ watchedAt: yesterday.toISOString() })
       .expect(201);
 
     const episodes = await request(http)

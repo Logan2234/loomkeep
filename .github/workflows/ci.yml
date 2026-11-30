@@ -554,9 +554,11 @@ jobs:
       release-apk: ${{ steps.release-apk.outcome }}
     env:
       DEBUG_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
-      RELEASE_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
-      LOOMKEEP_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
       GOOGLE_SERVICES: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON_BASE64 }}
+      # The release key never reaches a pull request's run, whose Gradle
+      # scripts the PR itself can change: only the signing steps of a push to
+      # main see it. This flag holds whether to sign, never the key.
+      SIGN_RELEASE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.ANDROID_RELEASE_KEYSTORE_BASE64 != '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # gradle-wrapper.jar is the one binary in the repository, and the build
@@ -601,21 +603,26 @@ jobs:
           name: loomkeep-android-debug
           path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
-      # The build GitHub releases publish (MOB-23), made on every run that
-      # has the key so a PR proves it still builds and signs.
+      # The build GitHub releases publish (MOB-23). A pull request builds it
+      # unsigned, which proves it still builds; main signs it.
       - name: Restore the release signing key
-        if: env.RELEASE_KEYSTORE != ''
+        if: env.SIGN_RELEASE == 'true'
+        env:
+          RELEASE_KEYSTORE: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
         run: |
           echo "$RELEASE_KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
           echo "LOOMKEEP_RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
       # The bundle is what Google Play takes (MOB-10), signed with the same
       # key so the Play and GitHub builds can update each other.
       - name: Build the release APK and Play bundle
-        if: env.RELEASE_KEYSTORE != ''
         working-directory: apps/mobile/android
+        env:
+          LOOMKEEP_RELEASE_KEYSTORE_PASSWORD: ${{ env.SIGN_RELEASE == 'true' && secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD || '' }}
         run: ./gradlew assembleRelease bundleRelease --no-daemon
       - name: Check the release builds carry the release key
-        if: env.RELEASE_KEYSTORE != ''
+        if: env.SIGN_RELEASE == 'true'
+        env:
+          LOOMKEEP_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
         run: |
           for build in apk/release/app-release.apk bundle/release/app-release.aab; do
             bash apps/mobile/scripts/check-signature.sh \
@@ -623,7 +630,7 @@ jobs:
               "$LOOMKEEP_RELEASE_KEYSTORE" "$LOOMKEEP_RELEASE_KEYSTORE_PASSWORD" loomkeep
           done
       - id: release-apk
-        if: env.RELEASE_KEYSTORE != ''
+        if: env.SIGN_RELEASE == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: loomkeep-android-release
@@ -631,6 +638,10 @@ jobs:
             apps/mobile/android/app/build/outputs/apk/release/app-release.apk
             apps/mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 14
+      # Before the emulator's third-party action runs on the same runner.
+      - name: Remove the release signing key
+        if: always() && env.SIGN_RELEASE == 'true'
+        run: rm -f "$RUNNER_TEMP/release.keystore"
       # GitHub's Linux runners have KVM, but the runner user can't open it
       # until this rule lets it: without it the emulator would crawl.
       - name: Enable KVM for the emulator
