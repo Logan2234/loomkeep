@@ -7,8 +7,10 @@ import { TotpAchievementListener } from "./achievements/totp-achievement.listene
 import { EntryXpListener } from "./entry-xp.listener";
 import { GamificationController } from "./gamification.controller";
 import { MediaXpListener } from "./media-xp.listener";
+import { MilestoneXpListener } from "./milestone-xp.listener";
 import { OnboardingController } from "./onboarding/onboarding.controller";
 import { OnboardingService } from "./onboarding/onboarding.service";
+import { SessionXpListener } from "./session-xp.listener";
 import { SessionXpService } from "./session-xp.service";
 import { XpHistoryService } from "./xp-history.service";
 import { XpService } from "./xp.service";
@@ -35,6 +37,8 @@ import { XpService } from "./xp.service";
     TotpAchievementListener,
     EntryXpListener,
     MediaXpListener,
+    MilestoneXpListener,
+    SessionXpListener,
   ],
   exports: [XpService, SessionXpService, AchievementService],
 })

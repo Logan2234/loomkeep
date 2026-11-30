@@ -16,6 +16,7 @@ import { PersonalInvitationController } from "./personal-invitation.controller";
 import { PrivacyController } from "./privacy.controller";
 import { PrivacyService } from "./privacy.service";
 import { ProfileService } from "./profile.service";
+import { SessionActivityListener } from "./session-activity.listener";
 import { SocialController } from "./social.controller";
 import { VisibilityService } from "./visibility.service";
 import { WorkFriendsService } from "./work-friends.service";
@@ -51,6 +52,7 @@ import { WorkFriendsService } from "./work-friends.service";
     WorkFriendsService,
     InvitationFollowListener,
     EntryActivityListener,
+    SessionActivityListener,
   ],
   exports: [
     BlockService,

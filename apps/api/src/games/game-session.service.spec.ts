@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
+import { entryEventBus } from "../test-utils/entry-event-bus";
 import { GameSessionService } from "./game-session.service";
 
 describe("GameSessionService", () => {
@@ -94,8 +95,10 @@ describe("GameSessionService", () => {
     sessionXp.refreshAfterDelete.mockResolvedValue(undefined);
     service = new GameSessionService(
       prisma as never,
-      activity as never,
-      sessionXp as never,
+      entryEventBus({
+        activity: activity as never,
+        sessionXp: sessionXp as never,
+      }),
     );
   });
 
@@ -242,7 +245,7 @@ describe("GameSessionService", () => {
       },
     });
     expect(result.summary.totalTrackedMinutes).toBe(60);
-    expect(result.xpAwarded).toBe(true);
+    expect(sessionXp.awardForToday).toHaveBeenCalledWith("user-1");
   });
 
   it("refuses a session on a game that isn't out, but not one Steam reports", async () => {
