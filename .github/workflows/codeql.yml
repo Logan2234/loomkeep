@@ -54,7 +54,7 @@ jobs:
         run: echo "$GOOGLE_SERVICES" | base64 -d > apps/mobile/android/app/google-services.json
       - if: matrix.language == 'java-kotlin'
         run: pnpm --filter @loomkeep/mobile exec cap sync android
-      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
@@ -65,7 +65,7 @@ jobs:
         if: matrix.language == 'java-kotlin'
         working-directory: apps/mobile/android
         run: ./gradlew :app:compileDebugSources --no-daemon -Pkotlin.compiler.execution.strategy=in-process
-      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: "/language:${{ matrix.language }}"
           upload: ${{ matrix.language == 'java-kotlin' && 'never' || 'always' }}
@@ -83,7 +83,7 @@ jobs:
               and ($uri | endswith(".kt")) | not)
           ))' sarif/java.sarif > java-filtered.sarif
       - if: matrix.language == 'java-kotlin'
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           sarif_file: java-filtered.sarif
           category: "/language:${{ matrix.language }}"
