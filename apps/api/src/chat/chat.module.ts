@@ -9,7 +9,7 @@ import { ChatService } from "./chat.service";
 // Private messages between friends: the service alone, which account deletion
 // and moderation (AccountModule, AdminModule) call too. The routes live in
 // ChatApiModule, whose work cards need the catalogue modules: kept apart, this
-// module stays in the community layer (docs/adr/0010-module-layers.md) while
+// module stays in the community layer (docs/adr/0004-api-structure.md) while
 // ChatApiModule sits at the top. Reviews and lists draw the cards `/review`
 // and `/list` attach.
 @Module({

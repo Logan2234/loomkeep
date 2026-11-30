@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 // Each NestJS module sits in one layer and imports only modules of its own
-// layer or below (docs/adr/0010-module-layers.md). A module that has to tell
+// layer or below (docs/adr/0004-api-structure.md). A module that has to tell
 // a higher layer something publishes an event (@nestjs/event-emitter)
 // instead of importing it.
 const LAYERS = [

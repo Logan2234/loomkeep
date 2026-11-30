@@ -647,7 +647,8 @@ describe.each(Object.keys(STORED_DETAIL) as Exclude<CacheDomain, "MEDIA">[])(
 /**
  * Each cached domain re-syncs stale works on a schedule. Music has no job by
  * design (an album only refreshes when someone tracks it again, see
- * CLAUDE.md): that is the one declared exception, not an oversight to copy.
+ * docs/adr/0003-data-model.md): that is the one declared
+ * exception, not an oversight to copy.
  */
 const REFRESH_CRON: Record<
   CacheDomain,

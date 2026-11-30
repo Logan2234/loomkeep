@@ -409,7 +409,7 @@ export class ChatService {
       spoiler: boolean;
       forwarded?: boolean;
       // A forwarded card whose work was deleted keeps its snapshot, with no
-      // target (docs/adr/0014-work-target-hub.md).
+      // target (docs/adr/0003-data-model.md).
       embeds: (Omit<WorkCard, "targetType" | "targetId"> & {
         targetType: WorkCard["targetType"] | null;
         targetId: string | null;

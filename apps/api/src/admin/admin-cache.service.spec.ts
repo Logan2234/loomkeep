@@ -122,7 +122,7 @@ describe("AdminCacheService media purge", () => {
     });
   });
 
-  // Activity goes with its work (docs/adr/0014-work-target-hub.md).
+  // Activity goes with its work (docs/adr/0003-data-model.md).
   it("purges a media item that only activity points at", async () => {
     const { service, prisma } = makeService("activityEvent", "MEDIA");
 

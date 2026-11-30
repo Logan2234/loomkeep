@@ -26,7 +26,7 @@ export function isUniqueViolation(err: unknown, field?: string): boolean {
 /**
  * Whether an error is Prisma's foreign-key violation (P2003): on a table that
  * targets a work, a target that does not exist (the WorkTarget row its
- * trigger adds fails on its catalog column, docs/adr/0014-work-target-hub.md).
+ * trigger adds fails on its catalog column, docs/adr/0003-data-model.md).
  */
 export function isForeignKeyViolation(err: unknown): boolean {
   return (

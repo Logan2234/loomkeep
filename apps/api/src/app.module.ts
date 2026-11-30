@@ -74,7 +74,7 @@ import { UsersModule } from "./users/users.module";
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 60 }]),
     PrismaModule,
     CommonModule,
-    // Domain events between modules (docs/adr/0010-module-layers.md).
+    // Domain events between modules (docs/adr/0004-api-structure.md).
     EventEmitterModule.forRoot(),
     QuotaModule,
     FeatureFlagsModule,

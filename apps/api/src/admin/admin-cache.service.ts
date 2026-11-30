@@ -288,7 +288,7 @@ export class AdminCacheService {
    * than failing the whole delete on their WorkTarget foreign key (see
    * `idsWithContent`). Activity and chat cards don't hold a work: the first
    * goes with it, the second loses its link
-   * (docs/adr/0014-work-target-hub.md).
+   * (docs/adr/0003-data-model.md).
    */
   removeOrphans(
     domain: CacheDomain,
@@ -317,7 +317,7 @@ export class AdminCacheService {
    * items 409 — a delete would strand another user's library/watch history.
    * Same 409 when a review, list item or comment still targets it:
    * those can exist independently of a library entry, and their WorkTarget
-   * foreign key would refuse the delete (docs/adr/0014-work-target-hub.md).
+   * foreign key would refuse the delete (docs/adr/0003-data-model.md).
    */
   remove(domain: CacheDomain, id: string): Promise<void> {
     return this.inPurgeScope(domain, async (db) => {

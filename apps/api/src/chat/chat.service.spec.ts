@@ -866,7 +866,7 @@ describe("ChatService", () => {
       ]);
     });
 
-    // SetNull on its WorkTarget (docs/adr/0014-work-target-hub.md).
+    // SetNull on its WorkTarget (docs/adr/0003-data-model.md).
     it("keeps a card whose work was deleted, marked removed", async () => {
       const { service, prisma } = setup();
       (prisma.messageEmbed as unknown as { findMany: Mock }).findMany = vi

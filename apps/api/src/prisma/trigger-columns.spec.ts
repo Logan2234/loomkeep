@@ -3,12 +3,12 @@ import { join, relative } from "node:path";
 import { prismaWrites, sourceFiles } from "../test-utils/prisma-writes";
 
 // Postgres triggers keep these columns equal to what the rows they count say
-// (docs/adr/0006-progress-counters-by-trigger.md), or to what their own row
+// (docs/adr/0003-data-model.md), or to what their own row
 // says. A write from the app would race the trigger and leave a wrong
 // value, without an error.
 const TRIGGER_COLUMNS: Record<string, string[]> = {
   // activity_event_targets derives them from targetType/targetId
-  // (docs/adr/0014-work-target-hub.md).
+  // (docs/adr/0003-data-model.md).
   activityEvent: ["workType", "listId"],
   mediaEntry: ["watchedEpisodes", "lastWatchedAt"],
   mediaItem: ["episodeCount"],
@@ -47,7 +47,7 @@ describe("columns maintained by triggers", () => {
   });
 
   // work_target_ensure adds a WorkTarget row on each insert that needs it,
-  // with its catalog column (docs/adr/0014-work-target-hub.md).
+  // with its catalog column (docs/adr/0003-data-model.md).
   it("leave WorkTarget to its trigger", () => {
     expect(
       prismaWrites()

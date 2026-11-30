@@ -109,7 +109,7 @@ model ActivityEvent {
   // targetType again when it names a work, the list's id when it is a list:
   // set by the activity_event_targets trigger, never by the app, so each
   // target has a foreign key and the event goes with it
-  // (docs/adr/0014-work-target-hub.md).
+  // (docs/adr/0003-data-model.md).
   workType   WorkTargetType?
   listId     String?
   level      ActivityLevel  @default(WORK)

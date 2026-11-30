@@ -17,7 +17,7 @@ import { ScheduledDeletionService } from "./scheduled-deletion.service";
 // An account's whole lifecycle across every module: deleting it (now, on a
 // schedule, or after years of inactivity) and exporting it. It reads and
 // removes rows all over the schema, so it sits at the top of the module graph
-// (docs/adr/0010-module-layers.md): only users/, admin/ and public-api/ import it.
+// (docs/adr/0004-api-structure.md): only users/, admin/ and public-api/ import it.
 @Module({
   imports: [
     AuthModule,

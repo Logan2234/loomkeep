@@ -1,7 +1,7 @@
 // What the auth module tells the layers above it. It publishes these with
 // EventEmitter2.emitAsync() rather than importing the modules that react:
 // auth sits in the platform layer, below social and gamification
-// (docs/adr/0010-module-layers.md). emitAsync awaits every listener, so a
+// (docs/adr/0004-api-structure.md). emitAsync awaits every listener, so a
 // listener runs before the request answers, and its error reaches the caller.
 
 /** Someone signed up through a member's personal invitation link. */

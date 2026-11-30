@@ -281,10 +281,10 @@ model MediaEntry {
   // A scheduled reminder has no browser language to resolve an automatic country from.
   movieReleaseRegion     String?
   /// Maintained by a trigger on EpisodeWatch (and on insert here), never
-  /// written by the app: regular episodes (season > 0) watched. See ADR 0006.
+  /// written by the app: regular episodes (season > 0) watched. See ADR 0003.
   watchedEpisodes        Int             @default(0)
   /// Maintained by a trigger on EpisodeWatch, never written by the app: the
-  /// last viewing of any episode. See ADR 0006.
+  /// last viewing of any episode. See ADR 0003.
   lastWatchedAt          DateTime?
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt

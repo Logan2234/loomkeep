@@ -20,7 +20,7 @@ For day-to-day dev conventions shared with the API, see the root
   rather than letting SvelteKit do it.
 - **`@tanstack/svelte-query`** for every API call, through the
   `createApiQuery`/`createApiMutation`/`createApiInfiniteQuery` helpers in
-  `src/lib/api/` (see the root CLAUDE.md).
+  `src/lib/api/` (see apps/web/CLAUDE.md).
 - **`@loomkeep/shared`** (workspace package) for DTOs/enums shared with the
   API — consumed from its built `dist/`, so `pnpm build:package` at the repo
   root after editing it.
