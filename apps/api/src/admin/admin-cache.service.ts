@@ -22,10 +22,49 @@ import type { AdminCacheResyncStaleResultResponseDto } from "./dto/admin-cache-r
 
 export const CACHE_DOMAINS = ["MEDIA", "GAMES", "BOOKS", "MUSIC"] as const;
 export type CacheDomain = (typeof CACHE_DOMAINS)[number];
-type CachePrisma = PrismaService | Prisma.TransactionClient;
 
 /** An item with no library/game/book/music entry pointing at it, across every account. */
 const ORPHAN_WHERE = { entries: { none: {} } } as const;
+
+/** A work, season or episode that a review, list item or comment targets. */
+const HAS_CONTENT = {
+  OR: [
+    { reviews: { some: {} } },
+    { listItems: { some: {} } },
+    { comments: { some: {} } },
+  ],
+} satisfies Prisma.WorkTargetWhereInput;
+
+/**
+ * What a purge deletes, re-checked by the DELETE itself: an item tracked,
+ * watched or given content since the scan stays rather than failing the whole
+ * statement on a Restrict foreign key (docs/adr/0003-data-model.md).
+ */
+const PURGEABLE_WHERE = {
+  ...ORPHAN_WHERE,
+  NOT: { workTarget: HAS_CONTENT },
+} satisfies Prisma.GameItemWhereInput &
+  Prisma.BookItemWhereInput &
+  Prisma.MusicItemWhereInput;
+
+/** MEDIA's seasons and episodes go with it, so their content and viewings count too. */
+const MEDIA_PURGEABLE_WHERE = {
+  ...PURGEABLE_WHERE,
+  seasons: {
+    none: {
+      OR: [
+        { workTarget: HAS_CONTENT },
+        {
+          episodes: {
+            some: {
+              OR: [{ workTarget: HAS_CONTENT }, { watches: { some: {} } }],
+            },
+          },
+        },
+      ],
+    },
+  },
+} satisfies Prisma.MediaItemWhereInput;
 
 /** A cached item row as this service reads it — the fields all four models share, plus MEDIA's own. */
 interface CacheRow {
@@ -62,21 +101,13 @@ interface CacheItemModel {
 }
 
 interface CacheDomainDelegate {
-  model(db: CachePrisma): unknown;
-  /**
-   * Review/Comment/ActivityEvent target an item by a polymorphic
-   * (targetType, targetId) pair, not a real FK — Prisma can't join them to
-   * MediaItem/GameItem/etc, so "does this item still have content on it" has
-   * to be checked by hand rather than folded into the entries-based ORPHAN_WHERE.
-   */
-  targetType: string;
+  model(db: PrismaService): unknown;
+  /** The item's WorkTargetType, to find the content that targets it. */
+  targetType: WorkTargetType;
+  /** The purge's DELETE condition, {@link PURGEABLE_WHERE} or MEDIA's own. */
+  purgeableWhere: object;
   detailPath(row: CacheRow, sourceId: string): string;
   forceRefresh(id: string): Promise<unknown>;
-  /**
-   * Purges run in a Serializable transaction. MEDIA only: its seasons and
-   * episodes cascade with it, so the content check spans several tables.
-   */
-  serializable: boolean;
 }
 
 /** Ordering shared by every domain — the field names all exist on each model. */
@@ -113,31 +144,31 @@ export class AdminCacheService {
       MEDIA: {
         model: (db) => db.mediaItem,
         targetType: "MEDIA",
+        purgeableWhere: MEDIA_PURGEABLE_WHERE,
         detailPath: (row, sourceId) =>
           `/app/media/${row.type?.toLowerCase()}/${sourceId}`,
         forceRefresh: (id) => mediaItems.forceRefresh(id),
-        serializable: true,
       },
       GAMES: {
         model: (db) => db.gameItem,
         targetType: "GAME",
+        purgeableWhere: PURGEABLE_WHERE,
         detailPath: (_row, sourceId) => `/app/games/${sourceId}`,
         forceRefresh: (id) => gameItems.forceRefresh(id),
-        serializable: false,
       },
       BOOKS: {
         model: (db) => db.bookItem,
         targetType: "BOOK",
+        purgeableWhere: PURGEABLE_WHERE,
         detailPath: (_row, sourceId) => `/app/books/${sourceId}`,
         forceRefresh: (id) => bookItems.forceRefresh(id),
-        serializable: false,
       },
       MUSIC: {
         model: (db) => db.musicItem,
         targetType: "MUSIC",
+        purgeableWhere: PURGEABLE_WHERE,
         detailPath: (_row, sourceId) => `/app/music/${sourceId}`,
         forceRefresh: (id) => musicItems.forceRefresh(id),
-        serializable: false,
       },
     };
   }
@@ -284,118 +315,97 @@ export class AdminCacheService {
 
   /**
    * Purges every orphaned (unreferenced) item in a domain — except ones that
-   * still carry a review, list item or comment, which are skipped rather
-   * than failing the whole delete on their WorkTarget foreign key (see
-   * `idsWithContent`). Activity and chat cards don't hold a work: the first
-   * goes with it, the second loses its link
-   * (docs/adr/0003-data-model.md).
+   * still carry a review, list item, comment or (MEDIA) viewing, which their
+   * Restrict foreign key protects: they are skipped (see `idsWithContent`).
+   * Activity and chat cards don't hold a work: the first goes with it, the
+   * second loses its link (docs/adr/0003-data-model.md).
    */
-  removeOrphans(
+  async removeOrphans(
     domain: CacheDomain,
   ): Promise<AdminCacheDeleteOrphansResultResponseDto> {
-    return this.inPurgeScope(domain, async (db) => {
-      const model = this.domainModel(domain, db);
-      const orphanIds = (
-        await model.findMany({ where: ORPHAN_WHERE, select: { id: true } })
-      ).map((o) => o.id);
+    const model = this.domainModel(domain);
+    const orphanIds = (
+      await model.findMany({ where: ORPHAN_WHERE, select: { id: true } })
+    ).map((o) => o.id);
 
-      const withContent = await this.idsWithContent(domain, orphanIds, db);
-      const deletable = orphanIds.filter((id) => !withContent.has(id));
-      // Re-checked by the delete itself: someone may have started tracking
-      // one of these since the scan above, and its entry would cascade away
-      // with the item.
-      const { count } = await model.deleteMany({
-        where: { id: { in: deletable }, ...ORPHAN_WHERE },
-      });
-
-      return { deleted: count, skipped: withContent.size };
+    const withContent = await this.idsWithContent(domain, orphanIds);
+    const deletable = orphanIds.filter((id) => !withContent.has(id));
+    const { count } = await model.deleteMany({
+      where: { id: { in: deletable }, ...this.domains[domain].purgeableWhere },
     });
+
+    return { deleted: count, skipped: withContent.size };
   }
 
   /**
    * Deletes an orphaned cached item (no account references it). Referenced
-   * items 409 — a delete would strand another user's library/watch history.
-   * Same 409 when a review, list item or comment still targets it:
-   * those can exist independently of a library entry, and their WorkTarget
-   * foreign key would refuse the delete (docs/adr/0003-data-model.md).
+   * items 409, and so does an item a review, list item, comment or (MEDIA)
+   * viewing still targets: their Restrict foreign key would refuse the delete
+   * (docs/adr/0003-data-model.md).
    */
-  remove(domain: CacheDomain, id: string): Promise<void> {
-    return this.inPurgeScope(domain, async (db) => {
-      const model = this.domainModel(domain, db);
-      const item = await model.findUnique({
-        where: { id },
-        include: { _count: { select: { entries: true } } },
-      });
-      if (!item)
-        throw new AppException(
-          HttpStatus.NOT_FOUND,
-          ErrorCode.AdminCacheItemNotFound,
-        );
-
-      if (item._count.entries > 0) throw referencedError();
-
-      if ((await this.idsWithContent(domain, [id], db)).size > 0) {
-        throw new AppException(
-          HttpStatus.CONFLICT,
-          ErrorCode.AdminCacheItemHasContent,
-          undefined,
-          "Reviews, list items or comments still reference this item — cannot delete",
-        );
-      }
-
-      // Conditional on still being unreferenced, for the same reason as
-      // removeOrphans: a track since the count above would otherwise
-      // cascade away with the item.
-      const { count } = await model.deleteMany({
-        where: { id, ...ORPHAN_WHERE },
-      });
-      if (count === 0) throw referencedError();
+  async remove(domain: CacheDomain, id: string): Promise<void> {
+    const model = this.domainModel(domain);
+    const item = await model.findUnique({
+      where: { id },
+      include: { _count: { select: { entries: true } } },
     });
+    if (!item)
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.AdminCacheItemNotFound,
+      );
+
+    if (item._count.entries > 0) throw referencedError();
+
+    if ((await this.idsWithContent(domain, [id])).size > 0) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.AdminCacheItemHasContent,
+        undefined,
+        "Reviews, list items, comments or viewings still reference this item — cannot delete",
+      );
+    }
+
+    const { count } = await model.deleteMany({
+      where: { id, ...this.domains[domain].purgeableWhere },
+    });
+    if (count === 0) throw referencedError();
   }
 
-  private inPurgeScope<T>(
-    domain: CacheDomain,
-    purge: (db: CachePrisma) => Promise<T>,
-  ): Promise<T> {
-    return this.domains[domain].serializable
-      ? this.prisma.$transaction(purge, {
-          isolationLevel: "Serializable",
-          timeout: 60_000,
-        })
-      : purge(this.prisma);
+  private domainModel(domain: CacheDomain): CacheItemModel {
+    return this.domains[domain].model(this.prisma) as CacheItemModel;
   }
 
-  private domainModel(
-    domain: CacheDomain,
-    db: CachePrisma = this.prisma,
-  ): CacheItemModel {
-    return this.domains[domain].model(db) as CacheItemModel;
-  }
-
-  /** Subset of `ids` with content on the work or, for MEDIA, a child. */
+  /**
+   * Subset of `ids` with content on the work or, for MEDIA, on a season or
+   * an episode, or a viewing of an episode.
+   */
   private async idsWithContent(
     domain: CacheDomain,
     ids: string[],
-    db: CachePrisma,
   ): Promise<Set<string>> {
     if (ids.length === 0) return new Set();
     const { targetType } = this.domains[domain];
     const parentByTarget = new Map(
       ids.map((id) => [`${targetType}:${id}`, id]),
     );
-    const targetGroups: { type: string; ids: string[] }[] = [
+    const targetGroups: { type: WorkTargetType; ids: string[] }[] = [
       { type: targetType, ids },
     ];
 
-    // MEDIA also checks content targeting its seasons and episodes, because
-    // those child rows cascade when the cached media item is removed.
+    const withViewings = new Set<string>();
+
+    // MEDIA also checks content targeting its seasons and episodes, and their
+    // viewings, because those child rows cascade with the cached media item.
     if (domain === "MEDIA") {
-      const seasons = await db.season.findMany({
+      const seasons = await this.prisma.season.findMany({
         where: { mediaItemId: { in: ids } },
         select: {
           id: true,
           mediaItemId: true,
-          episodes: { select: { id: true } },
+          episodes: {
+            select: { id: true, _count: { select: { watches: true } } },
+          },
         },
       });
       const seasonIds: string[] = [];
@@ -407,6 +417,7 @@ export class AdminCacheService {
 
         for (const episode of season.episodes) {
           episodeIds.push(episode.id);
+          if (episode._count.watches > 0) withViewings.add(season.mediaItemId);
           parentByTarget.set(`EPISODE:${episode.id}`, season.mediaItemId);
         }
       }
@@ -423,31 +434,26 @@ export class AdminCacheService {
         targetId: { in: targetIds },
       })),
     };
-    const workWhere = {
-      OR: where.OR.map((target) => ({
-        ...target,
-        targetType: target.targetType as WorkTargetType,
-      })),
-    };
     const [reviews, listItems, comments] = await Promise.all([
-      db.review.findMany({
-        where: workWhere,
+      this.prisma.review.findMany({
+        where,
         select: { targetType: true, targetId: true },
       }),
-      db.listItem.findMany({
-        where: workWhere,
+      this.prisma.listItem.findMany({
+        where,
         select: { targetType: true, targetId: true },
       }),
-      db.comment.findMany({
-        where: workWhere,
+      this.prisma.comment.findMany({
+        where,
         select: { targetType: true, targetId: true },
       }),
     ]);
-    return new Set(
-      [...reviews, ...listItems, ...comments]
+    return new Set([
+      ...withViewings,
+      ...[...reviews, ...listItems, ...comments]
         .map((row) => parentByTarget.get(`${row.targetType}:${row.targetId}`))
         .filter((id): id is string => id !== undefined),
-    );
+    ]);
   }
 
   /**

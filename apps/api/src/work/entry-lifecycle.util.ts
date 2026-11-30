@@ -322,8 +322,8 @@ export async function deleteOwnedReplay(args: {
 /**
  * The Review/Comment cleanup an entry removal owes, returned as operations the
  * caller splices into its own `$transaction` next to the entry delete and any
- * domain extras. Both tables are polymorphic (`targetType`/`targetId`, no FK),
- * so nothing cascades for them at the DB level.
+ * domain extras. Both tables point at the work through `WorkTarget`, not at
+ * the entry, so nothing cascades to them when the entry goes.
  *
  * `targetIds` is every id the entry covers: the work itself for books, games
  * and music, plus its seasons and episodes for media. `targetTypes` names

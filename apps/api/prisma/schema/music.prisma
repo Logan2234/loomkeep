@@ -66,7 +66,9 @@ model MusicEntry {
   updatedAt       DateTime        @updatedAt
 
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  musicItem MusicItem @relation(fields: [musicItemId], references: [id], onDelete: Cascade)
+  // Keeps its work from being deleted: a cache purge never takes a library
+  // with it (docs/adr/0003-data-model.md).
+  musicItem MusicItem @relation(fields: [musicItemId], references: [id], onDelete: Restrict)
   loans     Loan[]
 
   @@unique([userId, musicItemId])

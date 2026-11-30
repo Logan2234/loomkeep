@@ -78,9 +78,9 @@ function link(
  *
  * `resolveWorkHref` can't answer this: it returns null both for a missing item
  * and for SEASON/EPISODE, which exist but have no browsable page. Callers that
- * write polymorphic rows (comments, reviews, reports carry no foreign key)
- * need the distinction, or a typo'd id silently creates content attached to
- * nothing.
+ * write rows that target a work need the distinction: a report carries no
+ * foreign key, so a typo'd id would attach it to nothing, and a comment or
+ * review would fail on its WorkTarget foreign key instead of a typed 404.
  */
 export async function workTargetExists(
   prisma: PrismaService,

@@ -30,7 +30,9 @@ model Comment {
   // Keeps its work from being deleted, tombstones included
   // (docs/adr/0003-data-model.md).
   target    WorkTarget        @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: Restrict)
-  parent    Comment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  // Restrict: replies are other members' words, and a comment is only ever
+  // tombstoned, never deleted.
+  parent    Comment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Restrict)
   replies   Comment[]         @relation("CommentReplies")
   reactions CommentReaction[]
   mentions  CommentMention[]

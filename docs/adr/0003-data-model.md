@@ -1,7 +1,7 @@
 # ADR 0003 — Le modèle de données
 
 - **Statut :** Acceptée
-- **Date :** décisions prises entre l'origine du projet et le 29/11/2026
+- **Date :** décisions prises entre l'origine du projet et le 30/11/2026
 - **Décideurs :** @Logan2234
 
 ## Décision
@@ -11,6 +11,8 @@
 3. **Les compteurs de progression sont tenus par des triggers Postgres.**
 4. **Ce qui vise une œuvre passe par la table pivot `WorkTarget`**, avec une
    vraie clé étrangère.
+5. **Une suppression n'emporte que ce qui appartient à la ligne supprimée** :
+   le travail d'un membre retient l'œuvre qu'il vise.
 
 ### 1. Cache à la demande
 
@@ -84,21 +86,48 @@ qu'elle répète `targetId`.
 - Un nouveau domaine ajoute une colonne et sa clé étrangère à `WorkTarget` et
   une ligne au `CHECK`, rien dans les tables qui visent une œuvre.
 
-| Table                           | À la suppression de l'œuvre                                                     |
-| ------------------------------- | ------------------------------------------------------------------------------- |
-| `Review`, `ListItem`, `Comment` | `Restrict` : le contenu des membres se repointe, il ne se perd pas en silence   |
-| `CommentThreadRead`             | `Cascade` : un marqueur de lecture n'a pas de sens sans sa discussion           |
-| `ActivityEvent`                 | `Cascade`, comme à la suppression de sa liste                                   |
-| `MessageEmbed`                  | `SetNull` : la carte garde son instantané, sans lien ; un message ne change pas |
+| Table                           | À la suppression de l'œuvre                                                       |
+| ------------------------------- | --------------------------------------------------------------------------------- |
+| `Review`, `ListItem`, `Comment` | `Restrict` : le contenu des membres retient l'œuvre, il ne se perd pas en silence |
+| `CommentThreadRead`             | `Cascade` : un marqueur de lecture n'a pas de sens sans sa discussion             |
+| `ActivityEvent`                 | `Cascade`, comme à la suppression de sa liste                                     |
+| `MessageEmbed`                  | `SetNull` : la carte garde son instantané, sans lien ; un message ne change pas   |
 
 `WorkTarget` suit son catalogue en `Cascade`, et le `Restrict` des critiques
-bloque quand même la suppression. La purge du cache (Admin › Cache) saute les
-œuvres qui ont des critiques, des éléments de liste ou des commentaires.
+bloque quand même la suppression (voir 5 pour la purge du cache).
 
 `Report` et `ModerationDecision` gardent `targetType`/`targetId` **sans** clé
 étrangère : leurs cibles sont des commentaires, des critiques, des profils.
 Postgres ne garantit donc pas qu'elles existent ; supprimer ce qu'ils visent
 doit les traiter.
+
+### 5. Ce qu'une suppression emporte
+
+Chaque relation choisit son `onDelete` d'après ce que la ligne fille
+représente (audit des règles de suppression du 30/11/2026) :
+
+| La ligne fille est…                                 | Règle                     | Exemples                                                                                              |
+| --------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
+| une donnée du compte                                | `Cascade` depuis `User`   | entrées, visionnages, XP, notifications, sessions de connexion                                        |
+| écrite par un membre, lue ou complétée par d'autres | `SetNull` sur l'auteur    | `Review.userId`, `Comment.authorId`, `Message.authorId`, `ListItem.addedById`                         |
+| le travail d'un membre sur une œuvre                | `Restrict` vers l'œuvre   | `MediaEntry`, `GameEntry`, `BookEntry`, `MusicEntry`, `EpisodeWatch`, `Review`, `ListItem`, `Comment` |
+| une réponse                                         | `Restrict` vers le parent | `Comment.parentId` : un commentaire est vidé, jamais supprimé                                         |
+| un détail de sa ligne mère                          | `Cascade`                 | saisons et épisodes, traductions, sessions d'une entrée, votes d'une critique, pièces d'un message    |
+| une trace qui survit sans son lien                  | `SetNull`                 | `SecurityEvent`, `ImportRun`, `Report`, `ModerationDecision`, `MessageEmbed`                          |
+
+- Seule la purge du cache (Admin › Cache) supprime une œuvre. Elle saute
+  celles qu'une entrée, un contenu (sur l'œuvre, une saison ou un épisode) ou
+  un visionnage retient, et son `DELETE` répète la condition : une œuvre
+  suivie ou commentée pendant la purge reste, au lieu de faire échouer le lot.
+- Une suppression à la main échoue tant qu'un membre tient à l'œuvre, au lieu
+  d'emporter les bibliothèques de tous (`Cascade` jusqu'au 30/11/2026).
+- Un compte ne supprime jamais une œuvre : ses entrées partent avec lui, le
+  catalogue reste.
+- Sans clé étrangère, volontairement : `Report` et `ModerationDecision`
+  (ci-dessus), `XpEntry` et `ActivityEvent.sourceType`/`sourceId`
+  (réconciliés par leurs services), `MessageCommand.reviewId`/`listId` (le
+  message dit ce qu'il portait une fois la cible partie), `MediaItem.sagaKey`
+  et `GameItem.sagaKey` (écrites avant que la saga soit synchronisée).
 
 ## Contexte
 
@@ -114,5 +143,5 @@ colonne dans chacune par nouveau domaine.
 
 - les signalements doivent survivre à leur cible ou y être liés : ils
   justifieraient leur propre table pivot ;
-- l'audit des règles de suppression change le sort des entrées de
-  bibliothèque, qui suivent leur œuvre en `Cascade` à l'inverse des critiques.
+- une œuvre doit pouvoir disparaître alors que des membres la suivent (retrait
+  chez le fournisseur) : il faudra un repointage, pas un retour au `Cascade`.
