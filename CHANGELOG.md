@@ -5,7 +5,7 @@ version. The roadmap lives on
 [feedback.loomkeep.app/roadmap](https://feedback.loomkeep.app/roadmap). The
 `version` field in `package.json` (root + every `apps/*`/`packages/*`, kept
 in lockstep) is the record of where the app stands; the only tagged releases
-are the Android app's (`android-v<version>`). See `CLAUDE.md` → Conventions
+are the Android app's (`android-v<version>`). See `CLAUDE.md` → Pull requests
 for the versioning rule.
 
 This file is updated on each version bump; it does not reconstruct the

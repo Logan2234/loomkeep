@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// src/lib is sorted by domain (CLAUDE.md, Web): a file goes in its domain's
+// src/lib is sorted by domain (apps/web/CLAUDE.md): a file goes in its domain's
 // folder (books/, lists/…), ui/ when it is generic, shell/ for the app's
 // frame. Only the specs that cover the whole of lib/ sit at its root.
 const ROOT_SPECS = [

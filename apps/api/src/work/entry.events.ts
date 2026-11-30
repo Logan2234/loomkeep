@@ -2,7 +2,7 @@
 // (XP, achievements) and social (the activity feed). A domain publishes these
 // with EventEmitter2.emitAsync() instead of calling them, so the rules (which
 // XP a completed album earns) live with the module that applies them
-// (docs/adr/0010-module-layers.md). emitAsync awaits every listener: they run
+// (docs/adr/0004-api-structure.md). emitAsync awaits every listener: they run
 // before the request answers, and their error reaches the caller.
 //
 // The four domains share these events. They move to them one at a time

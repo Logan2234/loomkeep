@@ -2,7 +2,7 @@
 // replays, beyond the entry events every domain shares (work/entry.events.ts).
 // Published with EventEmitter2.emitAsync(), awaited: the XP rules (what a
 // season or a series pays) live in gamification's MediaXpListener
-// (docs/adr/0012-entry-events.md).
+// (docs/adr/0004-api-structure.md).
 
 /** New episode watches were logged, one or many at once. */
 export class EpisodesWatchedEvent {

@@ -43,7 +43,7 @@ model Loan {
 
 // What a review, a list item, a comment, a chat card or an activity event
 // targets, as one row per work, season or episode that something points at
-// (docs/adr/0014-work-target-hub.md). Its key is the (targetType, targetId) pair those tables already carry, so they
+// (docs/adr/0003-data-model.md). Its key is the (targetType, targetId) pair those tables already carry, so they
 // reference it with a composite foreign key and keep their columns.
 //
 // The six catalog columns repeat targetId in the one its type names

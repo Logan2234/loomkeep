@@ -28,7 +28,7 @@ model Comment {
 
   author    User?             @relation(fields: [authorId], references: [id], onDelete: SetNull)
   // Keeps its work from being deleted, tombstones included
-  // (docs/adr/0014-work-target-hub.md).
+  // (docs/adr/0003-data-model.md).
   target    WorkTarget        @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: Restrict)
   parent    Comment?          @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
   replies   Comment[]         @relation("CommentReplies")

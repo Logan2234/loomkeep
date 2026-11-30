@@ -115,7 +115,7 @@ model MessageReaction {
 // The card is a snapshot of the work as it was sent: the message reads the
 // same later, and showing it costs no catalogue lookup. Once the work is
 // deleted, targetType/targetId turn null (SetNull): the card stays, without
-// a link (docs/adr/0014-work-target-hub.md).
+// a link (docs/adr/0003-data-model.md).
 model MessageEmbed {
   id         String          @id @default(cuid())
   messageId  String

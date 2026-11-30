@@ -72,7 +72,7 @@ model ListItem {
 
   list    List       @relation(fields: [listId], references: [id], onDelete: Cascade)
   addedBy User?      @relation(fields: [addedById], references: [id], onDelete: SetNull)
-  // Keeps its work from being deleted (docs/adr/0014-work-target-hub.md).
+  // Keeps its work from being deleted (docs/adr/0003-data-model.md).
   target  WorkTarget @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: Restrict)
 
   @@unique([listId, targetType, targetId])

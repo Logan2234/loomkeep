@@ -167,7 +167,7 @@ export class WorkThreadService {
   /**
    * Creates or updates the member's marker on a work's discussion. A target
    * that does not exist fails on the WorkTarget foreign key
-   * (docs/adr/0014-work-target-hub.md): a 404, not a 500.
+   * (docs/adr/0003-data-model.md): a 404, not a 500.
    */
   private async writeRead(
     userId: string,

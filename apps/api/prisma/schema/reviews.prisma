@@ -12,7 +12,7 @@ enum ReviewVoteValue {
 // rating); reading others' and the FRIENDS/PUBLIC audience are social-gated.
 // One review per (user, target); edits are historised in ReviewRevision.
 // The target is a WorkTarget (composite FK on targetType/targetId): a
-// review keeps its work from being deleted (docs/adr/0014-work-target-hub.md).
+// review keeps its work from being deleted (docs/adr/0003-data-model.md).
 model Review {
   id         String           @id @default(cuid())
   // Nullable: account deletion detaches the author (SetNull) instead of

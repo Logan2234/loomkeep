@@ -14,7 +14,7 @@ function makeService(upsert: ReturnType<typeof vi.fn>) {
 
 describe("WorkThreadService read markers", () => {
   it("answers 404 for a work that does not exist", async () => {
-    // What the WorkTarget foreign key raises (docs/adr/0014-work-target-hub.md).
+    // What the WorkTarget foreign key raises (docs/adr/0003-data-model.md).
     const missing = new Prisma.PrismaClientKnownRequestError("fk", {
       code: "P2003",
       clientVersion: "test",

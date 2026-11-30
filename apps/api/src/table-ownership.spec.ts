@@ -6,7 +6,7 @@ import { prismaWrites, schemaModels } from "./test-utils/prisma-writes";
 // like the prisma/schema/<module>.prisma file that declares it. Another
 // module that needs to change it calls the owner (a writer such as
 // users/user-url-token.writer.ts, a service) or publishes an event the
-// owner listens to (docs/adr/0008-no-repository-layer.md). Reads are free.
+// owner listens to (docs/adr/0004-api-structure.md). Reads are free.
 
 /** Tables two modules genuinely share, beyond their owner. */
 const CO_OWNERS: Record<string, string[]> = {

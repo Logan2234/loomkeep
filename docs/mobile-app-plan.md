@@ -6,7 +6,7 @@ dans les PR citées et dans l'historique de ce fichier.
 ## Choix d'architecture
 
 - **Coque distante, et APK installés anciens** : voir
-  [ADR 0009](adr/0009-capacitor-remote-shell.md).
+  [ADR 0006](adr/0006-mobile-remote-shell.md).
 - **Instance choisie à l'exécution** (MOB-15) : `server.url` est fixé à la
   création du pont, donc `MainActivity` le prend dans les préférences avant
   `super.onCreate`, et changer d'instance recrée l'activité.
