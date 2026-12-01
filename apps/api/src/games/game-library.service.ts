@@ -37,6 +37,7 @@ import {
   RECENTLY_UPDATED_FIRST,
   searchTerm,
   titleContains,
+  typedFinishOf,
 } from "../work/entry-lifecycle.util";
 import {
   CycleCompletionChangedEvent,
@@ -654,7 +655,7 @@ export class GameLibraryService {
 
     const before = owned;
 
-    const typedFinish = dto.finishedAt ? new Date(dto.finishedAt) : undefined;
+    const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedPlaythrough =
       dto.status && before?.status !== dto.status
         ? await this.syncPlaythroughStatus(entryId, dto.status, typedFinish)

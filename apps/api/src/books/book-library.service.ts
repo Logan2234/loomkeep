@@ -44,6 +44,7 @@ import {
   RECENTLY_UPDATED_FIRST,
   searchTerm,
   titleContains,
+  typedFinishOf,
 } from "../work/entry-lifecycle.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
@@ -591,8 +592,11 @@ export class BookLibraryService {
     const before = await this.assertEntryOwnership(userId, entryId);
     const pageCount = dto.referencePageCount ?? before.referencePageCount;
 
+    // Only a page that changed: a client echoing back an entry already past
+    // its count (nothing capped it before) can still edit the rest.
     if (
       dto.currentPage !== undefined &&
+      dto.currentPage !== before.currentPage &&
       pageCount !== null &&
       dto.currentPage > pageCount
     ) {
@@ -602,7 +606,7 @@ export class BookLibraryService {
       );
     }
 
-    const typedFinish = dto.finishedAt ? new Date(dto.finishedAt) : undefined;
+    const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedReading =
       dto.status && before?.status !== dto.status
         ? await this.syncReadingStatus(entryId, dto.status, typedFinish)

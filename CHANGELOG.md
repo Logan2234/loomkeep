@@ -133,8 +133,9 @@ history from before it was started.
 - Editing down the reading session that finished a book reopens the reading.
 - Admin › Backup: a restore now runs in one go (a broken file leaves the
   database as it was) after saving the current database, which stays listed
-  until the next restore; large backups download and restore without
-  running out of memory.
+  until the next restore; a file cut short is refused, and large backups
+  download and restore without running out of memory. Restoring from the
+  admin now needs `BACKUP_ENCRYPTION_PUBLIC_KEY`, like the nightly backups.
 - The reply and mark-read buttons of a message notification work once, not
   again after you've read the conversation.
 - The data export now includes the discussions you follow, where you were

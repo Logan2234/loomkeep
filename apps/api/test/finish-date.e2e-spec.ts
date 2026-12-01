@@ -94,6 +94,30 @@ describe("Finish date typed by hand (e2e)", () => {
     expect(reading.finishedAt).toEqual(new Date(lastDecember));
   });
 
+  // On a reread the entry keeps its first finish: a client sending it back
+  // must not date the new reading with it.
+  it("dates a reread today when the entry's first finish comes back with it", async () => {
+    const entry = await bookEntry();
+    await patch(`/api/books/entries/${entry.id}`)
+      .send({ status: "READ", finishedAt: lastDecember })
+      .expect(200);
+    await patch(`/api/books/entries/${entry.id}`)
+      .send({ status: "READING" })
+      .expect(200);
+
+    await patch(`/api/books/entries/${entry.id}`)
+      .send({ status: "READ", finishedAt: lastDecember })
+      .expect(200);
+
+    const readings = await prisma.bookReading.findMany({
+      where: { bookEntryId: entry.id },
+      orderBy: { number: "desc" },
+    });
+    expect(readings[0].finishedAt!.getTime()).toBeGreaterThan(
+      Date.now() - 60_000,
+    );
+  });
+
   it("dates the playthrough with the finish typed when completing a game", async () => {
     const entry = await gameEntry();
 
