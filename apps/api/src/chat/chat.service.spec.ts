@@ -97,9 +97,19 @@ const SEVERANCE: WorkCard = {
 };
 
 function setup(
-  opts: { friends?: boolean; blockedByPeer?: boolean; online?: boolean } = {},
+  opts: {
+    friends?: boolean;
+    blockedByPeer?: boolean;
+    online?: boolean;
+    admin?: boolean;
+  } = {},
 ) {
-  const { friends = true, blockedByPeer = false, online = false } = opts;
+  const {
+    friends = true,
+    blockedByPeer = false,
+    online = false,
+    admin = false,
+  } = opts;
   const prisma = {
     user: {
       findUnique: vi
@@ -128,8 +138,10 @@ function setup(
         id: ME,
         preferences: { chatShowPresence: true, chatShowReadReceipts: true },
         profileAccess: "PUBLIC",
+        role: admin ? "ADMIN" : "USER",
       }),
       findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(admin ? 1 : 0),
     },
     follow: {
       count: vi
@@ -261,6 +273,85 @@ describe("ChatService", () => {
 
       await expectCode(service.open(ME, LEA), ErrorCode.ChatNotFriends);
       expect(prisma.conversation.upsert).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("an admin on either side", () => {
+    it("opens a conversation with someone who isn't a friend", async () => {
+      const { service, prisma } = setup({ friends: false, admin: true });
+
+      await service.open(ME, LEA);
+
+      expect(prisma.conversation.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { pairKey: "lea:me" } }),
+      );
+    });
+
+    it("opens it even when the other user blocked them", async () => {
+      const { service, prisma } = setup({
+        friends: false,
+        blockedByPeer: true,
+        admin: true,
+      });
+
+      await service.open(ME, LEA);
+
+      expect(prisma.conversation.upsert).toHaveBeenCalled();
+    });
+
+    it("keeps the conversation writable although they aren't friends", async () => {
+      const { service, prisma } = setup({ friends: false, admin: true });
+
+      await service.send(ME, "cv1", "Bonjour");
+
+      expect(prisma.message.create).toHaveBeenCalled();
+    });
+
+    it("lets the conversation be read through a block", async () => {
+      const { service } = setup({ blockedByPeer: true, admin: true });
+
+      const conversation = await service.get(ME, "cv1");
+
+      expect(conversation.id).toBe("cv1");
+    });
+
+    it("searches every account, not just friends", async () => {
+      const { service, prisma } = setup({ friends: false, admin: true });
+
+      await service.friends(ME, "lea");
+
+      const { where } = (prisma.user.findMany as Mock).mock.calls[0][0];
+      expect(where).not.toHaveProperty("followers");
+      expect(where).toMatchObject({ id: { not: ME } });
+    });
+
+    it("still lists friends only when nothing is searched", async () => {
+      const { service, prisma } = setup({ admin: true });
+
+      await service.friends(ME);
+
+      const { where } = (prisma.user.findMany as Mock).mock.calls[0][0];
+      expect(where).toHaveProperty("followers");
+    });
+  });
+
+  describe("a regular user", () => {
+    it("searches friends only", async () => {
+      const { service, prisma } = setup();
+
+      await service.friends(ME, "lea");
+
+      const { where } = (prisma.user.findMany as Mock).mock.calls[0][0];
+      expect(where).toHaveProperty("followers");
+    });
+
+    it("can't write once the other user stopped being a friend", async () => {
+      const { service } = setup({ friends: false });
+
+      await expectCode(
+        service.send(ME, "cv1", "Bonjour"),
+        ErrorCode.ChatReadOnly,
+      );
     });
   });
 

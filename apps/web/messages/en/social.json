@@ -338,6 +338,7 @@
   "chat_new_conversation": "New conversation",
   "chat_search_friends": "Search for a friend",
   "chat_friends_only": "Only your friends, those you follow who follow you back, can get a message.",
+  "chat_friends_only_admin": "Your friends are listed. As an admin, a search finds anyone.",
   "chat_no_friends": "No friends yet: follow each other to write to one another.",
   "chat_no_conversation": "No conversations yet.",
   "chat_invite": "Invite",

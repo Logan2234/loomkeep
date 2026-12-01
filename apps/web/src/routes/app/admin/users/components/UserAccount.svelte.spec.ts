@@ -3,7 +3,9 @@ import type {
   UserDto,
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
+import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
@@ -175,6 +177,25 @@ describe("Admin account page", () => {
       screen.getByText(m.admin_user_imports_failed({ count: 1 })),
     ).toBeTruthy();
     await screen.findByText(m.media_movies());
+  });
+
+  it("opens a conversation with the account, friend or not", async () => {
+    appConfig.chatEnabled = true;
+    let opened: unknown = null;
+    server.use(
+      http.post(apiUrl("/chat/conversations"), async ({ request }) => {
+        opened = await request.json();
+        return HttpResponse.json({ id: "cv1" });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    await user.click(screen.getByRole("button", { name: m.profile_message() }));
+
+    await waitFor(() => expect(chat.activeId).toBe("cv1"));
+    expect(opened).toEqual({ username: "camille" });
+    appConfig.chatEnabled = false;
   });
 
   it("changes the plan from the page", async () => {

@@ -3,6 +3,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -76,7 +77,9 @@
 
 <div class="px-4 pt-3 pb-1">
   <ChatSearchField bind:value={search} height="h-10" {oninput} />
-  <p class="text-dim mt-2 text-xs">{m.chat_friends_only()}</p>
+  <p class="text-dim mt-2 text-xs">
+    {auth.isAdmin ? m.chat_friends_only_admin() : m.chat_friends_only()}
+  </p>
 </div>
 
 <ul class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
