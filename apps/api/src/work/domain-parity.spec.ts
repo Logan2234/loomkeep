@@ -395,13 +395,9 @@ const DELETE_ENTRY: Record<
       unused,
       unused,
       unused,
-      activity,
-      xp,
-      unused,
-      entryEventBus({ xp, activity }),
+      entryEventBus({ xp, activity, sessionXp }),
       unused,
       unused,
-      sessionXp,
       stubSagas(),
     ),
   BOOKS: (prisma, { xp, activity, sessionXp }) =>
@@ -410,15 +406,12 @@ const DELETE_ENTRY: Record<
       unused,
       unused,
       unused,
-      activity,
-      entryEventBus({ xp, activity }),
+      entryEventBus({ xp, activity, sessionXp }),
       unused,
       unused,
-      sessionXp,
       new BookMilestonesService(
         prisma as never,
-        xp as never,
-        unused as never,
+        entryEventBus({ xp: xp as never, achievements: unused as never }),
         stubSagas() as never,
       ),
     ),
@@ -525,13 +518,17 @@ describe.each(Object.keys(CACHE_MODEL) as CacheDomain[])(
       return { service, prisma };
     }
 
-    it("only deletes orphans that are still untracked at delete time", async () => {
+    it("only deletes orphans still untracked and without content at delete time", async () => {
       const { service, prisma } = cacheService(1);
 
       await service.removeOrphans(domain);
 
       expect(prisma[CACHE_MODEL[domain]].deleteMany).toHaveBeenCalledWith({
-        where: { id: { in: ["orphan-1"] }, entries: { none: {} } },
+        where: expect.objectContaining({
+          id: { in: ["orphan-1"] },
+          entries: { none: {} },
+          NOT: { workTarget: expect.any(Object) },
+        }),
       });
     });
 
@@ -756,11 +753,7 @@ const UPSERT_ENTRY: Record<
         } as never,
         anything(),
         anything(),
-        anything(),
-        anything(),
-        anything(),
-        entryEventBus(),
-        anything(),
+        entryEventBus({ activity: anything(), sessionXp: anything() }),
         anything(),
         anything(),
         stubSagas(),
@@ -776,15 +769,15 @@ const UPSERT_ENTRY: Record<
         } as never,
         anything(),
         anything(),
-        anything(),
-        entryEventBus(),
-        anything(),
+        entryEventBus({ activity: anything(), sessionXp: anything() }),
         anything(),
         anything(),
         new BookMilestonesService(
           prisma as never,
-          anything() as never,
-          anything() as never,
+          entryEventBus({
+            xp: anything() as never,
+            achievements: anything() as never,
+          }),
           stubSagas() as never,
         ),
       ).upsertEntry(USER, { source: "OPEN_LIBRARY", sourceId: "42" } as never),

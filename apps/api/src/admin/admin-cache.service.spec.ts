@@ -23,7 +23,11 @@ function matchesTarget(row: TargetRow, where: TargetWhere): boolean {
   );
 }
 
-function makeService(kind: ContentKind, targetType: TargetType) {
+function makeService(
+  kind: ContentKind,
+  targetType: TargetType,
+  episodeWatches = 0,
+) {
   const targetId =
     targetType === "MEDIA"
       ? "protected-media"
@@ -51,7 +55,7 @@ function makeService(kind: ContentKind, targetType: TargetType) {
         {
           id: "season-1",
           mediaItemId: "protected-media",
-          episodes: [{ id: "episode-1" }],
+          episodes: [{ id: "episode-1", _count: { watches: episodeWatches } }],
         },
       ]),
     },
@@ -59,11 +63,7 @@ function makeService(kind: ContentKind, targetType: TargetType) {
     listItem: content("listItem"),
     comment: content("comment"),
     activityEvent: content("activityEvent"),
-    $transaction: vi.fn(),
   };
-  prisma.$transaction.mockImplementation(
-    async (action: (db: typeof prisma) => Promise<unknown>) => action(prisma),
-  );
   const mediaItems = { forceRefresh: vi.fn().mockResolvedValue(undefined) };
   const service = new AdminCacheService(
     prisma as unknown as PrismaService,
@@ -76,6 +76,16 @@ function makeService(kind: ContentKind, targetType: TargetType) {
   return { service, prisma, mediaItems };
 }
 
+// The DELETE re-checks entries, content and viewings itself.
+const purgeWhere = (ids: string[]) => ({
+  where: expect.objectContaining({
+    id: { in: ids },
+    entries: { none: {} },
+    NOT: expect.any(Object),
+    seasons: expect.any(Object),
+  }),
+});
+
 describe("AdminCacheService media purge", () => {
   for (const kind of ["review", "listItem", "comment"] as const) {
     for (const targetType of ["SEASON", "EPISODE"] as const) {
@@ -86,13 +96,9 @@ describe("AdminCacheService media purge", () => {
           deleted: 1,
           skipped: 1,
         });
-        expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith({
-          where: { id: { in: ["empty-media"] }, entries: { none: {} } },
-        });
-        expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-          isolationLevel: "Serializable",
-          timeout: 60_000,
-        });
+        expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith(
+          purgeWhere(["empty-media"]),
+        );
       });
 
       it(`rejects individual purge of a media item with a ${targetType} ${kind}`, async () => {
@@ -102,10 +108,6 @@ describe("AdminCacheService media purge", () => {
           service.remove("MEDIA", "protected-media"),
         ).rejects.toMatchObject({ status: 409 });
         expect(prisma.mediaItem.deleteMany).not.toHaveBeenCalled();
-        expect(prisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
-          isolationLevel: "Serializable",
-          timeout: 60_000,
-        });
       });
     }
   }
@@ -117,9 +119,25 @@ describe("AdminCacheService media purge", () => {
       deleted: 1,
       skipped: 1,
     });
-    expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith({
-      where: { id: { in: ["empty-media"] }, entries: { none: {} } },
+    expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith(
+      purgeWhere(["empty-media"]),
+    );
+  });
+
+  // A viewing keeps its episode (Restrict), even without a library entry.
+  it("skips a media item whose episode has a viewing", async () => {
+    const { service, prisma } = makeService("activityEvent", "MEDIA", 1);
+
+    await expect(service.removeOrphans("MEDIA")).resolves.toEqual({
+      deleted: 1,
+      skipped: 1,
     });
+    expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith(
+      purgeWhere(["empty-media"]),
+    );
+    await expect(
+      service.remove("MEDIA", "protected-media"),
+    ).rejects.toMatchObject({ status: 409 });
   });
 
   // Activity goes with its work (docs/adr/0003-data-model.md).
@@ -130,12 +148,9 @@ describe("AdminCacheService media purge", () => {
       deleted: 1,
       skipped: 0,
     });
-    expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith({
-      where: {
-        id: { in: ["protected-media", "empty-media"] },
-        entries: { none: {} },
-      },
-    });
+    expect(prisma.mediaItem.deleteMany).toHaveBeenCalledWith(
+      purgeWhere(["protected-media", "empty-media"]),
+    );
   });
 });
 

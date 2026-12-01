@@ -123,6 +123,9 @@ history from before it was started.
 
 - Admin › Cache: purging unused items no longer deletes a work that sits in
   a list.
+- Admin › Cache: a purge skips a work someone watched an episode of, and no
+  longer fails when a review arrives mid-purge. Deleting a tracked work
+  straight from the database now fails instead of wiping members' libraries.
 - A book or game marked finished with a past date counts for that date's
   year (reading goal included), not the day it was logged.
 - A page typed by hand on a book you're reading is kept when you log your

@@ -1265,7 +1265,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
     markWatchedIfNew: (...args: unknown[]) => Promise<void>;
     syncFinishedAt: (...args: unknown[]) => Promise<Date | null>;
     endFinishedRewatches: (...args: unknown[]) => Promise<void>;
-    emitSeasonFinishedMilestones: (...args: unknown[]) => Promise<void>;
+    publishFinishedSeasons: (...args: unknown[]) => Promise<void>;
   };
 
   function serviceWith(entries: object[], episodes: object[]) {
@@ -1313,7 +1313,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
       .mockResolvedValue(null);
     vi.spyOn(progress, "endFinishedRewatches").mockResolvedValue(undefined);
     const milestones = vi
-      .spyOn(episodeWatches, "emitSeasonFinishedMilestones")
+      .spyOn(episodeWatches, "publishFinishedSeasons")
       .mockResolvedValue(undefined);
     return {
       service,

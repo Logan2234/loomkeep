@@ -4,6 +4,7 @@ import type { Plan, UserEntitlement } from "@prisma/client";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { LicenseStatus } from "./license-status.types";
+import { ensureUserEntitlement } from "./user-entitlement.writer";
 
 /**
  * Reads/writes `UserEntitlement` (docs/adr/0001-open-core-agpl.md). No row
@@ -49,11 +50,7 @@ export class EntitlementService {
   }
 
   async getEntitlement(userId: string): Promise<UserEntitlement> {
-    return this.prisma.userEntitlement.upsert({
-      where: { userId },
-      create: { userId },
-      update: {},
-    });
+    return ensureUserEntitlement(this.prisma, userId);
   }
 
   async hasPremium(userId: string, now = new Date()): Promise<boolean> {

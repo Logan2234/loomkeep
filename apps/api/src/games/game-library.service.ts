@@ -13,7 +13,6 @@ import {
   GameStatus,
   TrackingCycleStatus,
   WorkTargetType,
-  XpReason,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -22,8 +21,6 @@ import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
 import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
-import { AchievementService } from "../gamification/achievements/achievement.service";
-import { sagaCompletionXp } from "../gamification/xp-rules";
 import {
   addToList,
   applyBulkUpdate,
@@ -46,16 +43,13 @@ import {
   EntryAddedEvent,
   EntryRemovedEvent,
   EntryStatusChangedEvent,
+  SagaCompletedEvent,
 } from "../work/entry.events";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
-import { SessionXpService } from "../gamification/session-xp.service";
-import { XpService } from "../gamification/xp.service";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import { ActivityService } from "../social/activity.service";
 import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import {
   GAME_PILE_STATUSES,
@@ -76,6 +70,7 @@ import {
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import { SessionRemovedEvent } from "../work/session.events";
 import type { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
 import type { GameDetailResponseDto } from "./dto/game-detail-response.dto";
 import type { GameEntryResponseDto } from "./dto/game-entry-response.dto";
@@ -200,13 +195,9 @@ export class GameLibraryService {
     private readonly gameItemService: GameItemService,
     private readonly ageGate: AgeGateService,
     private readonly reviews: ReviewService,
-    private readonly activity: ActivityService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
-    private readonly sessionXp: SessionXpService,
     private readonly sagas: GameSagaService,
   ) {}
 
@@ -244,10 +235,10 @@ export class GameLibraryService {
   }
 
   /**
-   * SAGA_COMPLETED once the game's series has every released game finished
-   * and nothing announced. Checked on each finish; once per series.
+   * Publishes the game's series once every released game in it is finished
+   * and nothing is announced. Checked on each finish.
    */
-  private async awardSagaIfCompleted(
+  private async publishSagaIfCompleted(
     userId: string,
     gameItemId: string,
   ): Promise<void> {
@@ -259,16 +250,14 @@ export class GameLibraryService {
     const saga = await this.sagas.completed(userId, item.sagaKey);
     if (!saga) return;
 
-    await this.xp.award(
-      userId,
-      XpReason.SAGA_COMPLETED,
-      item.sagaKey,
-      sagaCompletionXp(saga.works),
-      { title: saga.title, href: "/app/games?vue=sagas", data: {} },
-    );
-    await this.achievements.evaluate(
-      userId,
-      ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.SAGA_COMPLETED],
+    await this.eventBus.emitAsync(
+      SagaCompletedEvent.NAME,
+      new SagaCompletedEvent(
+        userId,
+        Domain.GAMES,
+        { key: item.sagaKey, title: saga.title },
+        saga.works,
+      ),
     );
   }
 
@@ -370,7 +359,7 @@ export class GameLibraryService {
         statusPlaythrough,
       ))
     ) {
-      await this.awardSagaIfCompleted(userId, entry.gameItemId);
+      await this.publishSagaIfCompleted(userId, entry.gameItemId);
     }
 
     if (dto.rating !== undefined) {
@@ -722,7 +711,7 @@ export class GameLibraryService {
         completedPlaythrough,
       ))
     ) {
-      await this.awardSagaIfCompleted(userId, entry.gameItemId);
+      await this.publishSagaIfCompleted(userId, entry.gameItemId);
     }
 
     if (dto.rating !== undefined) {
@@ -746,7 +735,7 @@ export class GameLibraryService {
     );
   }
 
-  /** Reviews and comments are polymorphic and need explicit cleanup. */
+  /** Reviews and comments target the work, not the entry: cleaned up here. */
   async deleteEntry(userId: string, entryId: string): Promise<void> {
     const entry = await this.assertEntryOwnership(userId, entryId);
 
@@ -788,14 +777,16 @@ export class GameLibraryService {
         { model: "Review", ids: reviews.map((r) => r.id) },
       ]),
     );
-    await Promise.all(
-      sessions.map((session) =>
-        this.activity.deleteLinked("GameSession", session.id),
-      ),
-    );
 
     for (const session of sessions) {
-      await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+      await this.eventBus.emitAsync(
+        SessionRemovedEvent.NAME,
+        new SessionRemovedEvent(
+          userId,
+          { model: "GameSession", id: session.id },
+          session.createdAt,
+        ),
+      );
     }
   }
 

@@ -1,11 +1,14 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
 import { AuthService } from "../auth/auth.service";
+import { forgetInvitationEmail } from "../auth/invitation.writer";
 import { ChatService } from "../chat/chat.service";
+import { forgetImportRunDetails } from "../import/import-run.writer";
 import { ListService } from "../lists/list.service";
 import { MailService } from "../mail/mail.service";
+import { deleteNotificationsNamingActor } from "../notifications/notification.writer";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
+import { forgetSecurityEventDetails } from "../security/security-event.writer";
 
 /**
  * Single deletion path shared by self-service, administrative deletion and
@@ -54,37 +57,19 @@ export class AccountDeletionService {
       userAgent,
     });
     await this.security.forgetIps(userId);
-    // What survives the account (SetNull) must not name the person: an email
-    // change logs "old → new", a passkey or key name can be a first name, an
-    // import summary or error can quote an external profile.
-    await this.prisma.securityEvent.updateMany({
-      where: { userId, type: { not: "USER_DELETED" } },
-      data: { detail: null },
-    });
-    await this.prisma.importRun.updateMany({
-      where: { userId },
-      data: { summary: null, error: null, details: Prisma.DbNull },
-    });
-
-    if (account) {
-      await this.prisma.invitation.updateMany({
-        where: { email: { equals: account.email, mode: "insensitive" } },
-        data: { email: null },
-      });
-    }
+    await forgetSecurityEventDetails(this.prisma, userId);
+    await forgetImportRunDetails(this.prisma, userId);
+    if (account) await forgetInvitationEmail(this.prisma, account.email);
 
     await this.lists.reassignOwnedListsOnAccountDeletion(userId);
     await this.chat.eraseAuthor(userId);
 
-    // Other members' notifications name the actor by username: left behind,
-    // they'd point at a missing profile — or at whoever takes the name next.
     if (account) {
-      await this.prisma.notification.deleteMany({
-        where: {
-          userId: { not: userId },
-          data: { path: ["actorUsername"], equals: account.username },
-        },
-      });
+      await deleteNotificationsNamingActor(
+        this.prisma,
+        userId,
+        account.username,
+      );
     }
 
     await this.prisma.user.delete({ where: { id: userId } });

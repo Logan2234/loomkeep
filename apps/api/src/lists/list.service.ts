@@ -31,6 +31,7 @@ import { ACHIEVEMENT_KEYS_ON_LIST_CREATED } from "../gamification/achievements/t
 import { XpService } from "../gamification/xp.service";
 import { notificationCopy } from "../notifications/notification-copy";
 import { NotificationService } from "../notifications/notification.service";
+import { deleteNotificationByDedupeKey } from "../notifications/notification.writer";
 import { PrismaService } from "../prisma/prisma.service";
 import type { ReviewTargetSummaryResponseDto } from "../reviews/dto/review-target-summary-response.dto";
 import { ActivityService } from "../social/activity.service";
@@ -985,12 +986,11 @@ export class ListService {
     });
     // So does the "added as editor" notification: left in place, its dedupe
     // key would swallow the one a later re-invitation sends.
-    await this.prisma.notification.deleteMany({
-      where: {
-        userId: memberUserId,
-        dedupeKey: memberNotificationKey(id, memberUserId),
-      },
-    });
+    await deleteNotificationByDedupeKey(
+      this.prisma,
+      memberUserId,
+      memberNotificationKey(id, memberUserId),
+    );
     this.events.emitToList(id, "list-updated");
     await this.events.evictFromList(id, memberUserId);
   }

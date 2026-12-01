@@ -362,6 +362,10 @@ describe("Loomkeep API (e2e)", () => {
       expect(titles).toContain("Coming film");
       expect(titles).not.toContain("Out film");
     } finally {
+      // An entry keeps its work (Restrict): it goes first.
+      await prisma.mediaEntry.deleteMany({
+        where: { mediaItemId: { in: [coming.id, out.id] } },
+      });
       await prisma.mediaItem.deleteMany({
         where: { id: { in: [coming.id, out.id] } },
       });

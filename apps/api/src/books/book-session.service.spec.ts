@@ -57,7 +57,7 @@ describe("BookSessionService", () => {
   };
   const xp = { award: vi.fn() };
   const achievements = { evaluate: vi.fn() };
-  const milestones = { awardFinish: vi.fn() };
+  const milestones = { publishFinish: vi.fn() };
   let service: BookSessionService;
 
   beforeEach(() => {
@@ -140,11 +140,11 @@ describe("BookSessionService", () => {
     achievements.evaluate.mockResolvedValue(undefined);
     service = new BookSessionService(
       prisma as never,
-      activity as never,
-      sessionXp as never,
       entryEventBus({
         xp: xp as never,
         achievements: achievements as never,
+        activity: activity as never,
+        sessionXp: sessionXp as never,
       }),
       milestones as never,
     );
@@ -209,7 +209,7 @@ describe("BookSessionService", () => {
     );
     expect(achievements.evaluate).toHaveBeenCalledOnce();
     // The series and the year's goal it may complete, as marking it read does.
-    expect(milestones.awardFinish).toHaveBeenCalledExactlyOnceWith(
+    expect(milestones.publishFinish).toHaveBeenCalledExactlyOnceWith(
       "user-1",
       "book-1",
       occurredAt,

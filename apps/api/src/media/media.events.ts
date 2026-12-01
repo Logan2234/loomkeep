@@ -1,7 +1,8 @@
-// What the media library tells gamification about episodes, seasons and film
-// replays, beyond the entry events every domain shares (work/entry.events.ts).
-// Published with EventEmitter2.emitAsync(), awaited: the XP rules (what a
-// season or a series pays) live in gamification's MediaXpListener
+// What the media library tells gamification and social about episodes,
+// seasons and film replays, beyond the entry events every domain shares
+// (work/entry.events.ts). Published with EventEmitter2.emitAsync(), awaited:
+// the XP rules (what a season or a series pays) live in gamification's
+// MediaXpListener, the feed posts in social's MediaActivityListener
 // (docs/adr/0004-api-structure.md).
 
 /** New episode watches were logged, one or many at once. */
@@ -63,6 +64,7 @@ export class FilmReplayLoggedEvent {
   constructor(
     readonly userId: string,
     readonly replayId: string,
+    readonly mediaItemId: string,
   ) {}
 }
 
@@ -73,5 +75,32 @@ export class FilmReplayRemovedEvent {
   constructor(
     readonly userId: string,
     readonly replayId: string,
+  ) {}
+}
+
+/**
+ * A season became fully watched: it wasn't before the change that completed
+ * it, so a season already complete never publishes this again.
+ */
+export class SeasonFinishedEvent {
+  static readonly NAME = "media.season-finished";
+
+  constructor(
+    readonly userId: string,
+    readonly mediaItemId: string,
+    readonly seasonNumber: number,
+  ) {}
+}
+
+/**
+ * One episode was marked watched on its own, not with its season or up to
+ * it, and not by a retried request.
+ */
+export class EpisodeLoggedEvent {
+  static readonly NAME = "media.episode-logged";
+
+  constructor(
+    readonly userId: string,
+    readonly mediaItemId: string,
   ) {}
 }

@@ -12,10 +12,12 @@ import { FollowService } from "./follow.service";
 import { InvitationFollowListener } from "./invitation-follow.listener";
 import { LeaderboardController } from "./leaderboard/leaderboard.controller";
 import { LeaderboardService } from "./leaderboard/leaderboard.service";
+import { MediaActivityListener } from "./media-activity.listener";
 import { PersonalInvitationController } from "./personal-invitation.controller";
 import { PrivacyController } from "./privacy.controller";
 import { PrivacyService } from "./privacy.service";
 import { ProfileService } from "./profile.service";
+import { SessionActivityListener } from "./session-activity.listener";
 import { SocialController } from "./social.controller";
 import { VisibilityService } from "./visibility.service";
 import { WorkFriendsService } from "./work-friends.service";
@@ -51,6 +53,8 @@ import { WorkFriendsService } from "./work-friends.service";
     WorkFriendsService,
     InvitationFollowListener,
     EntryActivityListener,
+    SessionActivityListener,
+    MediaActivityListener,
   ],
   exports: [
     BlockService,

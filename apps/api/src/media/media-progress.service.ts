@@ -1,25 +1,23 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   type CatalogSource,
+  Domain,
   EntryStatus,
   type MediaOwnershipStatus,
   MediaType,
-  XpReason,
 } from "@loomkeep/shared/enums";
-import { sagaCompletionXp } from "../gamification/xp-rules";
 
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type {
   ExternalSource as DbExternalSource,
   Prisma,
 } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import { AchievementService } from "../gamification/achievements/achievement.service";
 import { assertEntryOwnership } from "../work/entry-lifecycle.util";
+import { SagaCompletedEvent } from "../work/entry.events";
 import { resolveWatchRegion } from "./watch-region.util";
 
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
-import { XpService } from "../gamification/xp.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
 import {
@@ -45,14 +43,13 @@ import {
 /**
  * What every part of a media entry builds on: its progress (watched
  * episodes, rewatch, next episode), the DTO it is sent as, ownership checks
- * and the saga bonus. Shared by the library, episode and detail services.
+ * and the saga check. Shared by the library, episode and detail services.
  */
 @Injectable()
 export class MediaProgressService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
   ) {}
 
   /**
@@ -254,11 +251,11 @@ export class MediaProgressService {
   }
 
   /**
-   * SAGA_COMPLETED once the item's saga (a film collection, an anime's main
-   * line) has every released work seen and nothing announced. Checked on each
-   * finish, the only moment it can become true; once per saga.
+   * Publishes the item's saga (a film collection, an anime's main line) once
+   * every released work in it is seen and nothing is announced. Checked on
+   * each finish, the only moment it can become true.
    */
-  async awardSagaIfCompleted(
+  async publishSagaIfCompleted(
     userId: string,
     mediaItemId: string,
   ): Promise<void> {
@@ -297,16 +294,14 @@ export class MediaProgressService {
     );
     if (works === null) return;
 
-    await this.xp.award(
-      userId,
-      XpReason.SAGA_COMPLETED,
-      item.sagaKey,
-      sagaCompletionXp(works),
-      { title: saga.title, href: "/app/media?vue=sagas", data: {} },
-    );
-    await this.achievements.evaluate(
-      userId,
-      ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.SAGA_COMPLETED],
+    await this.eventBus.emitAsync(
+      SagaCompletedEvent.NAME,
+      new SagaCompletedEvent(
+        userId,
+        Domain.MEDIA,
+        { key: item.sagaKey, title: saga.title },
+        works,
+      ),
     );
   }
 

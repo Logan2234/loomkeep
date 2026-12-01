@@ -496,8 +496,8 @@ export class MusicLibraryService {
   }
 
   /**
-   * `Review`/`Comment` are polymorphic (targetType/targetId, no FK) so they
-   * never cascaded on entry removal — same bug class as MEDIA's
+   * `Review`/`Comment` point at the work, not the entry, so they never
+   * cascade on entry removal — same bug class as MEDIA's
    * `deleteEntry` had before commit `0db5dc6` fixed it there. Music has no
    * replay/reread concept, so no third table to clean up here.
    */

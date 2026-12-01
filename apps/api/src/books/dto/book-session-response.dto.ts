@@ -47,6 +47,4 @@ export class BookSessionMutationResponseDto {
 
   @ApiProperty({ type: BookSessionSummaryResponseDto })
   summary!: BookSessionSummaryResponseDto;
-
-  xpAwarded!: boolean;
 }

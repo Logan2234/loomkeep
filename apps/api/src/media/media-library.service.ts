@@ -9,7 +9,6 @@ import {
   RealtimeEvent,
 } from "@loomkeep/shared/contracts";
 import {
-  ActivityType,
   Domain,
   EntryStatus,
   MediaType,
@@ -51,7 +50,6 @@ import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import { ActivityService } from "../social/activity.service";
 import { summarizePile } from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import {
@@ -100,7 +98,6 @@ export class MediaLibraryService {
     private readonly mediaItemService: MediaItemService,
     private readonly ageGate: AgeGateService,
     private readonly reviews: ReviewService,
-    private readonly activity: ActivityService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
@@ -176,7 +173,7 @@ export class MediaLibraryService {
     }
 
     if (await this.publishFilmWatched(userId, mediaItem.type, before, entry)) {
-      await this.progress.awardSagaIfCompleted(userId, entry.mediaItemId);
+      await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
     }
 
     // The /10 rating lives in Review (the single source of truth).
@@ -616,7 +613,7 @@ export class MediaLibraryService {
     if (
       await this.publishFilmWatched(userId, entry.mediaItem.type, before, entry)
     ) {
-      await this.progress.awardSagaIfCompleted(userId, entry.mediaItemId);
+      await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
     }
 
     if (dto.rating !== undefined) {
@@ -672,9 +669,8 @@ export class MediaLibraryService {
     ];
 
     // Loaded before the transaction so revokeBySource has something to work
-    // with once the watches are gone. XP writes never
-    // happen inside a $transaction (no side effect in the lock, same as
-    // `activity.emit` elsewhere in this file, always awaited after one).
+    // with once the watches are gone. XP writes never happen inside a
+    // $transaction: no side effect in the lock.
     const watches = await this.prisma.episodeWatch.findMany({
       where: { userId, episodeId: { in: episodeIds } },
       select: { id: true },
@@ -851,7 +847,7 @@ export class MediaLibraryService {
     });
     await this.eventBus.emitAsync(
       FilmReplayLoggedEvent.NAME,
-      new FilmReplayLoggedEvent(userId, replay.id),
+      new FilmReplayLoggedEvent(userId, replay.id, entry.mediaItemId),
     );
 
     if (entry.rewatchStartedAt) {
@@ -860,15 +856,6 @@ export class MediaLibraryService {
         data: { rewatchStartedAt: null },
       });
     }
-
-    await this.activity.emit({
-      userId,
-      type: ActivityType.REWATCHED,
-      domain: "MEDIA",
-      targetType: WorkTargetType.MEDIA,
-      targetId: entry.mediaItemId,
-      homeFeed: true,
-    });
 
     return this.getEntry(userId, entryId);
   }
