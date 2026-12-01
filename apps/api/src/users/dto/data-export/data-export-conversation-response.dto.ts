@@ -1,8 +1,30 @@
+import type { Emote } from "@loomkeep/shared/enums";
 import type {
   DataExportConversation,
   DataExportMessage,
+  DataExportMessagePoll,
   DataExportMessageWork,
 } from "../../../account/data-export.types";
+
+export class DataExportMessagePollResponseDto implements DataExportMessagePoll {
+  /**
+   * The question asked.
+   * @example "On regarde quoi ce soir ?"
+   */
+  question!: string;
+
+  /**
+   * The options offered, in order.
+   * @example ["Severance", "Dune"]
+   */
+  options!: string[];
+
+  /**
+   * The option this account voted for.
+   * @example "Dune"
+   */
+  myVote!: string | null;
+}
 
 export class DataExportMessageWorkResponseDto implements DataExportMessageWork {
   /**
@@ -63,6 +85,15 @@ export class DataExportMessageResponseDto implements DataExportMessage {
 
   /** The works it carried as cards: the one attached first, then its links'. */
   works!: DataExportMessageWorkResponseDto[];
+
+  /**
+   * This account's reaction to it.
+   * @example "LOVE"
+   */
+  myReaction!: Emote | null;
+
+  /** The poll it carried, with this account's vote. */
+  poll!: DataExportMessagePollResponseDto | null;
 }
 
 export class DataExportConversationResponseDto implements DataExportConversation {

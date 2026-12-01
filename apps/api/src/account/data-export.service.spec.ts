@@ -93,6 +93,9 @@ function makeService() {
     invitation: { findFirst: vi.fn().mockResolvedValue(null) },
     listItem: { findMany: vi.fn().mockResolvedValue([]) },
     listNotificationMute: { findMany: vi.fn().mockResolvedValue([]) },
+    commentThreadRead: { findMany: vi.fn().mockResolvedValue([]) },
+    commentMention: { findMany: vi.fn().mockResolvedValue([]) },
+    loan: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   // Ratings live in Review now; the export projects them but these tests don't
   // assert the value, so an empty projection is enough.
@@ -415,6 +418,119 @@ describe("DataExportService.buildExport", () => {
         filters: { statuses: ["BACKLOG"], sort: "added" },
         createdAt: "2026-09-01T00:00:00.000Z",
         updatedAt: "2026-09-02T00:00:00.000Z",
+      },
+    ]);
+  });
+
+  // "Everything", the export promised, but several tables tied to the account
+  // were in none of its sections (audit 2026-11-17, LEG-03).
+  it("includes discussions followed, mentions, reports about the account and loans, without others' data", async () => {
+    const { service, prisma } = makeService();
+    (prisma.user.findUnique as Mock).mockResolvedValue(
+      makeUser({
+        deletionScheduledFor: new Date("2026-12-15T00:00:00.000Z"),
+        deletionReason: "NOT_USING",
+        mfa: {
+          totpEnabled: false,
+          emailEnabled: false,
+          passwordlessEnabled: true,
+        },
+      } as never),
+    );
+    (prisma.commentThreadRead.findMany as Mock).mockResolvedValue([
+      {
+        targetType: "MEDIA",
+        targetId: "m1",
+        lastReadAt: new Date("2026-10-06T21:30:00.000Z"),
+        mutedAt: new Date("2026-10-07T00:00:00.000Z"),
+        pinnedAt: null,
+        unfollowedAt: null,
+      },
+    ]);
+    (prisma.commentMention.findMany as Mock).mockResolvedValue([
+      {
+        createdAt: new Date("2026-10-08T10:00:00.000Z"),
+        comment: { id: "c1", targetType: "MEDIA", targetId: "m1" },
+      },
+    ]);
+    (prisma.report.findMany as Mock).mockImplementation(
+      ({ where }: { where: { targetOwnerId?: string } }) =>
+        where.targetOwnerId
+          ? [
+              {
+                targetType: "COMMENT",
+                category: "SPAM",
+                motif: null,
+                status: "DISMISSED",
+                createdAt: new Date("2026-10-09T10:00:00.000Z"),
+                resolvedAt: null,
+              },
+            ]
+          : [],
+    );
+    (prisma.loan.findMany as Mock).mockResolvedValue([
+      {
+        direction: "LENT",
+        person: "Léa",
+        since: new Date("2026-09-01T00:00:00.000Z"),
+        returnedAt: new Date("2026-10-01T18:00:00.000Z"),
+        mediaEntry: null,
+        gameEntry: null,
+        bookEntry: { bookItem: { title: "Dune" } },
+        musicEntry: null,
+      },
+    ]);
+
+    const result = await service.buildExport("user-1");
+
+    expect(result.accountRecord).toMatchObject({
+      passwordlessEnabled: true,
+      deletionScheduledFor: "2026-12-15T00:00:00.000Z",
+      deletionReason: "NOT_USING",
+    });
+    expect(result.commentThreads).toEqual([
+      {
+        targetType: "MEDIA",
+        targetId: "m1",
+        lastReadAt: "2026-10-06T21:30:00.000Z",
+        muted: true,
+        pinned: false,
+        unfollowed: false,
+      },
+    ]);
+    // Where and when only: the comment's text and author are someone else's.
+    expect(result.mentions).toEqual([
+      {
+        targetType: "MEDIA",
+        targetId: "m1",
+        commentId: "c1",
+        mentionedAt: "2026-10-08T10:00:00.000Z",
+      },
+    ]);
+    expect(prisma.report.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { targetOwnerId: "user-1" },
+        select: expect.not.objectContaining({ reporterId: true, reason: true }),
+      }),
+    );
+    expect(result.reportsAboutMe).toEqual([
+      {
+        targetType: "COMMENT",
+        category: "SPAM",
+        motif: null,
+        status: "DISMISSED",
+        createdAt: "2026-10-09T10:00:00.000Z",
+        resolvedAt: null,
+      },
+    ]);
+    expect(result.loans).toEqual([
+      {
+        domain: "BOOKS",
+        title: "Dune",
+        direction: "LENT",
+        person: "Léa",
+        since: "2026-09-01",
+        returnedAt: "2026-10-01T18:00:00.000Z",
       },
     ]);
   });

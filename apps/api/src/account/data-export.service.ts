@@ -3,12 +3,13 @@ import type { SavedViewDomain } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { toUserDto, USER_DTO_INCLUDE } from "../auth/auth.service";
+import { MFA_FACTORS_SELECT } from "../auth/mfa-factors.util";
 import { AppException } from "../common/app.exception";
 import { jsonObject } from "../common/json.util";
 import { DomainRegistry } from "../library/domain-registry";
 import { PrismaService } from "../prisma/prisma.service";
 import type { SavedViewFiltersResponseDto } from "../saved-views/dto/saved-view.dto";
-import type { UserDataExportDto } from "./data-export.types";
+import type { DataExportLoan, UserDataExportDto } from "./data-export.types";
 
 /**
  * Builds the full portable data dump (GDPR "download my data"). Shared by the
@@ -26,7 +27,11 @@ export class DataExportService {
   async buildExport(userId: string): Promise<UserDataExportDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      include: { avatarImage: true, ...USER_DTO_INCLUDE },
+      include: {
+        avatarImage: true,
+        ...USER_DTO_INCLUDE,
+        mfa: { select: { ...MFA_FACTORS_SELECT, passwordlessEnabled: true } },
+      },
     });
 
     if (!user) {
@@ -106,6 +111,20 @@ export class DataExportService {
                   embeds: {
                     orderBy: { position: "asc" },
                     select: { title: true, href: true },
+                  },
+                  reactions: { where: { userId }, select: { emote: true } },
+                  poll: {
+                    select: {
+                      question: true,
+                      options: {
+                        orderBy: { position: "asc" },
+                        select: { text: true },
+                      },
+                      votes: {
+                        where: { userId },
+                        select: { option: { select: { text: true } } },
+                      },
+                    },
                   },
                 },
               },
@@ -198,6 +217,10 @@ export class DataExportService {
       pendingEmailChange,
       invitation,
       muteRows,
+      threadRows,
+      mentionRows,
+      reportsAboutMeRows,
+      loanRows,
     ] = await Promise.all([
       this.prisma.activityEvent.findMany({
         where: { userId },
@@ -303,6 +326,50 @@ export class DataExportService {
         orderBy: { createdAt: "asc" },
         select: { createdAt: true, list: { select: { title: true } } },
       }),
+      this.prisma.commentThreadRead.findMany({ where: { userId } }),
+      this.prisma.commentMention.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+        select: {
+          createdAt: true,
+          comment: {
+            select: { id: true, targetType: true, targetId: true },
+          },
+        },
+      }),
+      this.prisma.report.findMany({
+        where: { targetOwnerId: userId },
+        orderBy: { createdAt: "asc" },
+        select: {
+          targetType: true,
+          category: true,
+          motif: true,
+          status: true,
+          createdAt: true,
+          resolvedAt: true,
+        },
+      }),
+      this.prisma.loan.findMany({
+        where: {
+          OR: [
+            { mediaEntry: { userId } },
+            { gameEntry: { userId } },
+            { bookEntry: { userId } },
+            { musicEntry: { userId } },
+          ],
+        },
+        orderBy: { createdAt: "asc" },
+        select: {
+          direction: true,
+          person: true,
+          since: true,
+          returnedAt: true,
+          mediaEntry: { select: { mediaItem: { select: { title: true } } } },
+          gameEntry: { select: { gameItem: { select: { title: true } } } },
+          bookEntry: { select: { bookItem: { select: { title: true } } } },
+          musicEntry: { select: { musicItem: { select: { title: true } } } },
+        },
+      }),
     ]);
 
     const reviewTargetTitles = await this.resolveReviewTargetTitles([
@@ -348,6 +415,9 @@ export class DataExportService {
               invitedBy: invitation.createdBy?.displayName ?? null,
             }
           : null,
+        passwordlessEnabled: user.mfa?.passwordlessEnabled ?? false,
+        deletionScheduledFor: user.deletionScheduledFor?.toISOString() ?? null,
+        deletionReason: user.deletionReason,
       },
       ...domainEntries,
       // Reserved keys for the planned podcasts/board-games domains — no backing
@@ -415,6 +485,14 @@ export class DataExportService {
           createdAt: m.createdAt.toISOString(),
           forwarded: m.forwarded,
           works: m.embeds,
+          myReaction: m.reactions[0]?.emote ?? null,
+          poll: m.poll
+            ? {
+                question: m.poll.question,
+                options: m.poll.options.map((option) => option.text),
+                myVote: m.poll.votes[0]?.option.text ?? null,
+              }
+            : null,
         })),
       })),
       lists: listRows.map((l) => ({
@@ -600,6 +678,29 @@ export class DataExportService {
         listTitle: mute.list.title,
         mutedAt: mute.createdAt.toISOString(),
       })),
+      commentThreads: threadRows.map((thread) => ({
+        targetType: thread.targetType as WorkTargetType,
+        targetId: thread.targetId,
+        lastReadAt: thread.lastReadAt?.toISOString() ?? null,
+        muted: thread.mutedAt !== null,
+        pinned: thread.pinnedAt !== null,
+        unfollowed: thread.unfollowedAt !== null,
+      })),
+      mentions: mentionRows.map((mention) => ({
+        targetType: mention.comment.targetType as WorkTargetType,
+        targetId: mention.comment.targetId,
+        commentId: mention.comment.id,
+        mentionedAt: mention.createdAt.toISOString(),
+      })),
+      reportsAboutMe: reportsAboutMeRows.map((report) => ({
+        targetType: report.targetType,
+        category: report.category,
+        motif: report.motif,
+        status: report.status,
+        createdAt: report.createdAt.toISOString(),
+        resolvedAt: report.resolvedAt?.toISOString() ?? null,
+      })),
+      loans: loanRows.map((loan) => loanOf(loan)),
     };
   }
 
@@ -634,4 +735,33 @@ export class DataExportService {
 
     return map;
   }
+}
+
+interface LoanRow {
+  direction: DataExportLoan["direction"];
+  person: string | null;
+  since: Date | null;
+  returnedAt: Date | null;
+  mediaEntry: { mediaItem: { title: string } } | null;
+  gameEntry: { gameItem: { title: string } } | null;
+  bookEntry: { bookItem: { title: string } } | null;
+  musicEntry: { musicItem: { title: string } } | null;
+}
+
+function loanOf(loan: LoanRow): DataExportLoan {
+  const [domain, title] = loan.mediaEntry
+    ? (["MEDIA", loan.mediaEntry.mediaItem.title] as const)
+    : loan.gameEntry
+      ? (["GAMES", loan.gameEntry.gameItem.title] as const)
+      : loan.bookEntry
+        ? (["BOOKS", loan.bookEntry.bookItem.title] as const)
+        : (["MUSIC", loan.musicEntry?.musicItem.title ?? ""] as const);
+  return {
+    domain,
+    title,
+    direction: loan.direction,
+    person: loan.person,
+    since: loan.since?.toISOString().slice(0, 10) ?? null,
+    returnedAt: loan.returnedAt?.toISOString() ?? null,
+  };
 }
