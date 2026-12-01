@@ -209,6 +209,7 @@ describe("MediaItemService.upsertFromSource series/anime type", () => {
       tmdb as never,
       jobRunsStub,
       undefined as never,
+      allDomainsConfig(),
     );
     return { service, prisma };
   }
