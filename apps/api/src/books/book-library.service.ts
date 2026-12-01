@@ -1,3 +1,4 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   BOOK_SORT_KEYS,
   type BookSortKey,
@@ -13,7 +14,7 @@ import {
   TrackingCycleStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
-import { Injectable } from "@nestjs/common";
+import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type {
   BookExternalId,
@@ -21,8 +22,10 @@ import type {
   BookStatus as DbBookStatus,
   Prisma,
 } from "@prisma/client";
+import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
+import { bookSessionAggregate } from "../common/session-aggregate.util";
 import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
@@ -589,6 +592,18 @@ export class BookLibraryService {
     dto: UpdateBookEntryDto,
   ): Promise<BookEntryResponseDto> {
     const before = await this.assertEntryOwnership(userId, entryId);
+    const pageCount = dto.referencePageCount ?? before.referencePageCount;
+
+    if (
+      dto.currentPage !== undefined &&
+      pageCount !== null &&
+      dto.currentPage > pageCount
+    ) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        ErrorCode.ValidationFailed,
+      );
+    }
 
     const typedFinish = dto.finishedAt ? new Date(dto.finishedAt) : undefined;
     const completedReading =
@@ -624,6 +639,13 @@ export class BookLibraryService {
       },
       include: ENTRY_INCLUDE,
     });
+
+    if (dto.currentPage !== undefined && entry.status === BookStatus.READING) {
+      entry.currentPage = await this.moveActiveReadingTo(
+        entryId,
+        dto.currentPage,
+      );
+    }
 
     // The finish of a book already read, corrected: its reading follows, or
     // it would keep counting for the year it was marked read in.
@@ -838,6 +860,59 @@ export class BookLibraryService {
         include: LOAN_INCLUDE,
       }),
     );
+  }
+
+  /**
+   * A page typed by hand moves the active reading's baseline so that, with
+   * its sessions so far, it lands on that page: the next session then counts
+   * from there instead of from the old baseline. Resolves the page reached
+   * (the typed one, unless page ranges of earlier sessions go further).
+   */
+  private async moveActiveReadingTo(
+    entryId: string,
+    page: number,
+  ): Promise<number> {
+    const active = await this.prisma.bookReading.findFirst({
+      where: { bookEntryId: entryId, status: TrackingCycleStatus.ACTIVE },
+      select: {
+        id: true,
+        baselinePage: true,
+        referencePageCount: true,
+        sessions: {
+          orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
+          select: {
+            durationMinutes: true,
+            pagesRead: true,
+            startPage: true,
+            endPage: true,
+            occurredAt: true,
+          },
+        },
+      },
+    });
+    if (!active) return page;
+
+    const reached = (baselinePage: number) =>
+      bookSessionAggregate(
+        baselinePage,
+        active.referencePageCount,
+        active.sessions,
+      ).currentPage;
+    const baselinePage = Math.max(
+      0,
+      active.baselinePage + page - reached(active.baselinePage),
+    );
+    const currentPage = reached(baselinePage);
+
+    await this.prisma.bookReading.update({
+      where: { id: active.id },
+      data: { baselinePage, currentPage },
+    });
+    await this.prisma.bookEntry.update({
+      where: { id: entryId },
+      data: { currentPage, readingBaselinePage: baselinePage },
+    });
+    return currentPage;
   }
 
   private async moveLatestFinish(entryId: string, finishedAt: Date) {
