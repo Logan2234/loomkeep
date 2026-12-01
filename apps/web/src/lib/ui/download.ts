@@ -10,9 +10,8 @@ export function downloadBlob(
   filename: string,
 ): void {
   if (isNativeFileShareAvailable()) {
-    void (
-      typeof content === "string" ? Promise.resolve(content) : content.text()
-    ).then((text) => shareFile(text, filename));
+    if (typeof content === "string") void shareFile(content, filename);
+    else void content.text().then((text) => shareFile(text, filename));
     return;
   }
 
