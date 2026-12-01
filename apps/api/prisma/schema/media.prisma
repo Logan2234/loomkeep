@@ -290,7 +290,9 @@ model MediaEntry {
   updatedAt              DateTime        @updatedAt
 
   user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  mediaItem MediaItem     @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+  // Keeps its work from being deleted: a cache purge never takes a library
+  // with it (docs/adr/0003-data-model.md).
+  mediaItem MediaItem     @relation(fields: [mediaItemId], references: [id], onDelete: Restrict)
   replays   MovieReplay[]
   loans     Loan[]
 
@@ -320,7 +322,8 @@ model EpisodeWatch {
   watchedAt DateTime? @default(now())
 
   user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Cascade)
+  // Keeps its episode, hence its work, from being deleted, like the entry.
+  episode Episode @relation(fields: [episodeId], references: [id], onDelete: Restrict)
 
   @@index([userId, episodeId])
   // A user's viewings over a period: home stats, streaks, yearly recap.

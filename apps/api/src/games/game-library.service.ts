@@ -724,7 +724,7 @@ export class GameLibraryService {
     );
   }
 
-  /** Reviews and comments are polymorphic and need explicit cleanup. */
+  /** Reviews and comments target the work, not the entry: cleaned up here. */
   async deleteEntry(userId: string, entryId: string): Promise<void> {
     const entry = await this.assertEntryOwnership(userId, entryId);
 

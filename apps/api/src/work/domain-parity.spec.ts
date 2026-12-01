@@ -518,13 +518,17 @@ describe.each(Object.keys(CACHE_MODEL) as CacheDomain[])(
       return { service, prisma };
     }
 
-    it("only deletes orphans that are still untracked at delete time", async () => {
+    it("only deletes orphans still untracked and without content at delete time", async () => {
       const { service, prisma } = cacheService(1);
 
       await service.removeOrphans(domain);
 
       expect(prisma[CACHE_MODEL[domain]].deleteMany).toHaveBeenCalledWith({
-        where: { id: { in: ["orphan-1"] }, entries: { none: {} } },
+        where: expect.objectContaining({
+          id: { in: ["orphan-1"] },
+          entries: { none: {} },
+          NOT: { workTarget: expect.any(Object) },
+        }),
       });
     });
 
