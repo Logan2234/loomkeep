@@ -1,18 +1,16 @@
 <script lang="ts">
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
-  import AddToListButton from "#lib/lists/AddToListButton.svelte";
-  import Dropdown from "#lib/ui/Dropdown.svelte";
-  import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import ShareWorkMenuItem from "#lib/work/ShareWorkMenuItem.svelte";
-  import Tooltip from "#lib/ui/Tooltip.svelte";
-  import WorkMoreMenu from "#lib/work/WorkMoreMenu.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { MEDIA_STATUS_META } from "#lib/constants/status-labels.js";
-  import { formatDate } from "#lib/ui/format.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { releaseDigestOff } from "#lib/work/release-alerts.js";
+  import AddToListButton from "#lib/lists/AddToListButton.svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import Dropdown from "#lib/ui/Dropdown.svelte";
+  import { formatDate } from "#lib/ui/format.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
+  import { releaseDigestOff } from "#lib/work/release-alerts.js";
+  import ShareWorkMenuItem from "#lib/work/ShareWorkMenuItem.svelte";
+  import WorkMoreMenu from "#lib/work/WorkMoreMenu.svelte";
   import type { Snippet } from "svelte";
   import { scale } from "svelte/transition";
 
@@ -328,9 +326,6 @@
                 }}>
                 <Icon name="refresh" class="h-4 w-4" />
                 {m.media_rewatch_movie_start()}
-                {#if isFeatureNew("rewatch")}
-                  <span class="ml-auto"><NewBadge /></span>
-                {/if}
               </button>
             {/if}
             <ShareWorkMenuItem

@@ -1,31 +1,28 @@
 <script lang="ts">
-  import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
-
-  import { type Snippet } from "svelte";
-
-  import { browser } from "$app/env";
-  import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
-
-  import { navigating, page } from "$app/state";
+  import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { signOutAndRedirect } from "#lib/api/auth.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import Avatar from "#lib/ui/Avatar.svelte";
-  import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
-  import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { appConfig } from "#lib/shell/config.svelte.js";
   import { VISIBLE_ADMIN_NAV_GROUPS } from "#lib/constants/admin-nav.js";
   import { DOMAINS } from "#lib/constants/domains.js";
-  import { isDomainEnabled } from "#lib/work/domain-availability.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import {
-    visibleNavSections,
-    profileHref as resolveProfileHref,
-  } from "#lib/shell/navigation.js";
+  import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
+  import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import {
+    profileHref as resolveProfileHref,
+    visibleNavSections,
+  } from "#lib/shell/navigation.js";
+  import Avatar from "#lib/ui/Avatar.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { isDomainEnabled } from "#lib/work/domain-availability.js";
+  import { browser } from "$app/env";
+  import { navigating, page } from "$app/state";
+  import { type Snippet } from "svelte";
   import { scale } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
@@ -205,7 +202,7 @@
               </div>
             {:else}
               <div
-                class="border-border mx-3 mt-3 mb-2 border-t"
+                class="border-border mx-3 mt-4.75 mb-4 border-t"
                 aria-hidden="true">
               </div>
             {/if}
@@ -259,7 +256,7 @@
               </div>
             {:else if section.label}
               <div
-                class="border-border mx-3 mt-4.5 mb-4 border-t"
+                class="border-border mx-3 mt-4.75 mb-4 border-t"
                 aria-hidden="true">
               </div>
             {/if}

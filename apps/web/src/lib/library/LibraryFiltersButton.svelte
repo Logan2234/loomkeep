@@ -1,11 +1,8 @@
 <script lang="ts">
   // Opens a library's "Filtres et affichage" panel, with how many of its
   // filters are on.
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "../ui/Icon.svelte";
-  import NewBadge from "../premium/NewBadge.svelte";
 
   let {
     count,
@@ -33,15 +30,5 @@
       class="bg-accent text-accent-fg grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 font-mono text-[0.62rem] font-bold">
       {count}
     </span>
-  {/if}
-  {#if isFeatureNew("library-filters")}
-    <!-- A dot on a phone, where the pills need the width. -->
-    {#if layout.compact}
-      <span
-        class="bg-accent ring-bg absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2"
-        aria-hidden="true"></span>
-    {:else}
-      <NewBadge />
-    {/if}
   {/if}
 </button>
