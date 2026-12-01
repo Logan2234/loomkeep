@@ -409,11 +409,11 @@ describe("ChatService", () => {
         actions: [
           expect.objectContaining({
             action: "chat.reply",
-            target: { conversationId: "cv1" },
+            target: { conversationId: "cv1", messageId: "m1" },
           }),
           expect.objectContaining({
             action: "chat.read",
-            target: { conversationId: "cv1" },
+            target: { conversationId: "cv1", messageId: "m1" },
           }),
         ],
       });

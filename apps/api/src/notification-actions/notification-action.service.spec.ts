@@ -30,7 +30,11 @@ function make(subscription: unknown = { user: ACCOUNT }) {
     mediaEntry: { findFirst: vi.fn().mockResolvedValue(null) },
     gameEntry: { findFirst: vi.fn().mockResolvedValue(null) },
   };
-  const chat = { send: vi.fn(), markRead: vi.fn() };
+  const chat = {
+    send: vi.fn(),
+    markRead: vi.fn(),
+    isUnread: vi.fn().mockResolvedValue(true),
+  };
   const follows = {
     acceptRequest: vi.fn(),
     rejectRequest: vi.fn(),
@@ -198,7 +202,7 @@ describe("NotificationActionService.perform — replies", () => {
   const chatReply = () =>
     token({
       action: NotificationAction.CHAT_REPLY,
-      target: { conversationId: "conv-1" },
+      target: { conversationId: "conv-1", messageId: "msg-1" },
     });
 
   it("sends the trimmed reply to the conversation", async () => {
@@ -273,7 +277,7 @@ describe("NotificationActionService.perform — every other action", () => {
     await service.perform(
       token({
         action: NotificationAction.CHAT_READ,
-        target: { conversationId: "conv-1" },
+        target: { conversationId: "conv-1", messageId: "msg-1" },
       }),
     );
 
@@ -327,5 +331,50 @@ describe("NotificationActionService.perform — every other action", () => {
       ErrorCode.NotificationActionInvalid,
     );
     expect(notifications.markUnread).toHaveBeenCalledWith("user-1", "notif-1");
+  });
+});
+
+// A chat push has no bell entry to spend: its buttons stayed valid for the
+// token's 7 days, and "reply" pressed again posted a new message (audit
+// 2026-11-17, SEC-14).
+describe("NotificationActionService.perform — chat buttons", () => {
+  const chatToken = (action: NotificationAction, messageId?: string) =>
+    token({
+      action,
+      target: { conversationId: "conv-1", ...(messageId && { messageId }) },
+      notificationId: undefined,
+    });
+
+  it("refuses a reply once the conversation was read past the message", async () => {
+    const { service, chat } = make();
+    chat.isUnread.mockResolvedValue(false);
+
+    await rejectsWith(
+      service.perform(chatToken(NotificationAction.CHAT_REPLY, "msg-1"), "hi"),
+      ErrorCode.NotificationActionInvalid,
+    );
+    expect(chat.isUnread).toHaveBeenCalledWith("user-1", "conv-1", "msg-1");
+    expect(chat.send).not.toHaveBeenCalled();
+  });
+
+  it("refuses a chat button minted without the message it announced", async () => {
+    const { service, chat } = make();
+
+    await rejectsWith(
+      service.perform(chatToken(NotificationAction.CHAT_READ)),
+      ErrorCode.NotificationActionInvalid,
+    );
+    expect(chat.markRead).not.toHaveBeenCalled();
+  });
+
+  it("acts while the message is still unread", async () => {
+    const { service, chat } = make();
+
+    await service.perform(
+      chatToken(NotificationAction.CHAT_REPLY, "msg-1"),
+      "hi",
+    );
+
+    expect(chat.send).toHaveBeenCalledWith("user-1", "conv-1", "hi");
   });
 });
