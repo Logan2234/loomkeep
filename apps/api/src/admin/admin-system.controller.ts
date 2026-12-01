@@ -1,5 +1,5 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  Body,
   Controller,
   Delete,
   Get,
@@ -7,19 +7,27 @@ import {
   HttpStatus,
   Param,
   Post,
+  Req,
+  StreamableFile,
 } from "@nestjs/common";
-import { ApiOkResponse } from "@nestjs/swagger";
+import {
+  ApiBody,
+  ApiConsumes,
+  ApiOkResponse,
+  ApiProduces,
+} from "@nestjs/swagger";
+import type { FastifyRequest } from "fastify";
+import { Readable } from "node:stream";
 import { RequireRecentAuth } from "../auth/recent-auth.guard";
+import { AppException } from "../common/app.exception";
 import { AdminOnly } from "./admin-only.decorator";
 import { AdminOverviewService } from "./admin-overview.service";
 import { AdminService } from "./admin.service";
 import { BackupService } from "./backup.service";
-import { AdminBackupFileContentResponseDto } from "./dto/admin-backup-file-content-response.dto";
 import { AdminBackupInventoryResponseDto } from "./dto/admin-backup-inventory-response.dto";
 import { AdminOverviewResponseDto } from "./dto/admin-overview-response.dto";
 import { AdminUpdateStatusResponseDto } from "./dto/admin-update-status-response.dto";
 import { AdminUpgradeNotesResponseDto } from "./dto/admin-upgrade-notes-response.dto";
-import { RestoreBackupDto } from "./dto/restore-backup.dto";
 import { SchemaGraphResultResponseDto } from "./dto/schema-graph-response.dto";
 import { ServiceStatusListResponseDto } from "./dto/service-status-response.dto";
 import { UpdateCheckService } from "./update-check.service";
@@ -43,16 +51,19 @@ export class AdminSystemController {
   }
 
   /**
-   * Full SQL content of one persisted backup, for download. The whole
+   * One persisted backup (age-encrypted SQL), streamed as a file. The whole
    * instance's data, password hashes included: confirmed like a restore.
    */
   @RequireRecentAuth()
   @Get("backup/files/:id")
-  @ApiOkResponse({ type: AdminBackupFileContentResponseDto })
-  getBackupFile(
-    @Param("id") id: string,
-  ): Promise<AdminBackupFileContentResponseDto> {
-    return this.backup.readFile(id);
+  @ApiProduces("application/octet-stream")
+  @ApiOkResponse({ schema: { type: "string", format: "binary" } })
+  async getBackupFile(@Param("id") id: string): Promise<StreamableFile> {
+    const { filename, stream } = await this.backup.openFile(id);
+    return new StreamableFile(stream, {
+      type: "application/octet-stream",
+      disposition: `attachment; filename="${filename}"`,
+    });
   }
 
   @RequireRecentAuth()
@@ -72,14 +83,25 @@ export class AdminSystemController {
   }
 
   /**
-   * Replaces the entire instance database with a previously downloaded dump.
-   * Irreversible — the frontend requires a typed confirmation before calling this.
+   * Replaces the entire instance database with a decrypted dump, sent as the
+   * raw request body (`application/sql`, see registerDumpUploadParser) and
+   * streamed into psql. The current database is dumped first. The frontend
+   * requires a typed confirmation before calling this.
    */
   @RequireRecentAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post("backup/restore")
-  async restoreBackup(@Body() dto: RestoreBackupDto): Promise<void> {
-    await this.backup.restore(dto.sql);
+  @ApiConsumes("application/sql")
+  @ApiBody({ schema: { type: "string", format: "binary" } })
+  async restoreBackup(@Req() request: FastifyRequest): Promise<void> {
+    if (!(request.body instanceof Readable)) {
+      throw new AppException(
+        HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+        ErrorCode.ValidationFailed,
+      );
+    }
+
+    await this.backup.restore(request.body);
   }
 
   /** Health of every external dependency (config presence + live probe). */

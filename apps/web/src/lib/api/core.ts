@@ -36,6 +36,10 @@ interface RequestOptions {
   withAuth?: boolean;
   /** How long to wait for an answer; defaults to DEFAULT_TIMEOUT_MS. */
   timeoutMs?: number;
+  /** A file sent as the raw body instead of JSON: the browser streams it. */
+  file?: { data: Blob; contentType: string };
+  /** Reads the answer as a file instead of JSON. */
+  asBlob?: boolean;
 }
 
 // A server that accepts the connection and never answers would otherwise
@@ -54,7 +58,9 @@ export async function request<T>(
     "Accept-Language": getLocale(),
   };
 
-  if (options.body !== undefined) {
+  if (options.file) {
+    headers["Content-Type"] = options.file.contentType;
+  } else if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
 
@@ -66,7 +72,8 @@ export async function request<T>(
       headers,
       credentials: "include",
       body:
-        options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        options.file?.data ??
+        (options.body !== undefined ? JSON.stringify(options.body) : undefined),
       signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     });
   } catch (err) {
@@ -155,6 +162,8 @@ export async function request<T>(
   // set 204 based on the handler's return type. `response.json()` throws on
   // an empty body, so check the actual text first rather than trusting the
   // status code.
+  if (options.asBlob) return (await response.blob()) as T;
+
   const text = await response.text();
   if (!text) return undefined as T;
 

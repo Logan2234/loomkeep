@@ -3,7 +3,6 @@ import type {
   AdminUserOptionDto,
   MailTemplatePreviewDto,
   ModerationReasonBody,
-  RestoreBackupDto,
   SendAdminBroadcastPushDto,
   SendTestEmailDto,
   UpdateInstanceSettingsRequestDto,
@@ -347,8 +346,12 @@ export const getAdminNewsletterPreview = (id: string, locale: string) =>
 export const getAdminBackupFiles = async () =>
   normalizeAdminBackupInventory(await typedRequest("/admin/backup/files"));
 
-export const getAdminBackupFile = (id: string) =>
-  typedRequest("/admin/backup/files/{id}", { params: { id } });
+/** One encrypted dump, as a file. */
+export const getAdminBackupFile = (id: string): Promise<Blob> =>
+  request<Blob>(`/admin/backup/files/${encodeURIComponent(id)}`, {
+    asBlob: true,
+    timeoutMs: LONG_REQUEST_TIMEOUT_MS,
+  });
 
 export const deleteAdminBackupFile = (id: string): Promise<void> =>
   typedRequest("/admin/backup/files/{id}", {
@@ -362,11 +365,14 @@ export const deleteAdminOrphanBackupFile = (filename: string): Promise<void> =>
     params: { filename },
   });
 
-/** Irreversible. */
-export const restoreAdminBackup = (body: RestoreBackupDto): Promise<void> =>
-  typedRequest("/admin/backup/restore", {
+/**
+ * Replaces the database with a decrypted dump, sent as the file itself so
+ * neither the browser nor the API holds it whole.
+ */
+export const restoreAdminBackup = (dump: File): Promise<void> =>
+  request("/admin/backup/restore", {
     method: "POST",
-    body,
+    file: { data: dump, contentType: "application/sql" },
     timeoutMs: LONG_REQUEST_TIMEOUT_MS,
   });
 

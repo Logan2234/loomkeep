@@ -11,7 +11,7 @@ const file = {
 describe("normalizeAdminBackupInventory", () => {
   it("shows backups returned by an API that still uses the array response", () => {
     expect(normalizeAdminBackupInventory([file])).toEqual({
-      files: [{ ...file, status: "AVAILABLE" }],
+      files: [{ ...file, status: "AVAILABLE", preRestore: false }],
       orphans: [],
     });
   });

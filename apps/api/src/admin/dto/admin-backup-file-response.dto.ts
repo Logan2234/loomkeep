@@ -10,4 +10,6 @@ export class AdminBackupFileResponseDto {
   sizeBytes!: number;
   createdAt!: string;
   status!: "AVAILABLE" | "MISSING";
+  /** The dump taken before the last restore: kept apart from the 7 nightly ones. */
+  preRestore!: boolean;
 }
