@@ -590,9 +590,10 @@ export class BookLibraryService {
   ): Promise<BookEntryResponseDto> {
     const before = await this.assertEntryOwnership(userId, entryId);
 
+    const typedFinish = dto.finishedAt ? new Date(dto.finishedAt) : undefined;
     const completedReading =
       dto.status && before?.status !== dto.status
-        ? await this.syncReadingStatus(entryId, dto.status)
+        ? await this.syncReadingStatus(entryId, dto.status, typedFinish)
         : null;
     const correctedPage =
       dto.status === BookStatus.READ
@@ -623,6 +624,12 @@ export class BookLibraryService {
       },
       include: ENTRY_INCLUDE,
     });
+
+    // The finish of a book already read, corrected: its reading follows, or
+    // it would keep counting for the year it was marked read in.
+    if (typedFinish && !completedReading && entry.status === BookStatus.READ) {
+      await this.moveLatestFinish(entryId, typedFinish);
+    }
 
     await this.publishStatusChange(userId, entry.bookItemId, before, entry);
 
@@ -833,7 +840,30 @@ export class BookLibraryService {
     );
   }
 
-  private async syncReadingStatus(entryId: string, status: DbBookStatus) {
+  private async moveLatestFinish(entryId: string, finishedAt: Date) {
+    const latest = await this.prisma.bookReading.findFirst({
+      where: { bookEntryId: entryId, status: TrackingCycleStatus.COMPLETED },
+      orderBy: { number: "desc" },
+      select: { id: true },
+    });
+
+    if (latest) {
+      await this.prisma.bookReading.update({
+        where: { id: latest.id },
+        data: { finishedAt },
+      });
+    }
+  }
+
+  /**
+   * `finishedAt` is the finish the reader typed, for a book logged after the
+   * fact: it decides which year's reading goal the book counts for.
+   */
+  private async syncReadingStatus(
+    entryId: string,
+    status: DbBookStatus,
+    finishedAt?: Date,
+  ) {
     const [entry, active] = await Promise.all([
       this.prisma.bookEntry.findUniqueOrThrow({
         where: { id: entryId },
@@ -914,7 +944,7 @@ export class BookLibraryService {
         ...(status === BookStatus.READ && target.referencePageCount !== null
           ? { currentPage: target.referencePageCount }
           : {}),
-        finishedAt: new Date(),
+        finishedAt: finishedAt ?? new Date(),
       },
     });
   }
