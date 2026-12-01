@@ -58,15 +58,6 @@ export class PublicConfigResponseDto {
   domains!: Domain[];
 
   /**
-   * Whether the admin "Schéma" page (DB ERD) has content to
-   * show. The underlying `docs/erd.md` is dev-only
-   * artifacts, never generated in the Docker build (see `DISABLE_ERD` in
-   * `apps/api/Dockerfile` and the `erd` generator in `prisma/schema/schema.prisma`) — this
-   * mirrors that by reading the API's own `NODE_ENV`.
-   */
-  erdEnabled!: boolean;
-
-  /**
    * Whether admin accounts are actually blocked from /admin when they have
    * no MFA method active — true only when the API's `NODE_ENV` is
    * `production`. Off outside production so local/staging dev doesn't

@@ -79,8 +79,6 @@ export const getAdminPushSummary = () => typedRequest("/admin/push/summary");
 export const sendAdminBroadcastPush = (body: SendAdminBroadcastPushDto) =>
   typedRequest("/admin/push/broadcast", { method: "POST", body });
 
-export const getAdminSchema = () => typedRequest("/admin/schema");
-
 export const getAdminOverview = () => typedRequest("/admin/overview");
 
 export const getAdminAccountsStats = () =>

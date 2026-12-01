@@ -5,7 +5,7 @@ import { Domain } from "@loomkeep/shared/enums";
  * Global runtime config (Svelte 5 runes), loaded once at startup from
  * `GET /api/config` (see initConfig in api/config.ts). Drives which optional
  * surfaces the app renders. Defaults to social OFF, gamification OFF,
- * registration OFF and erd OFF so nothing optional shows until the
+ * registration OFF so nothing optional shows until the
  * deployment confirms its actual config — adminMfaEnforced defaults to true
  * instead, the safe direction for a security gate (fail closed, not open,
  * if the config fetch fails). `domains` defaults to every domain: hiding them
@@ -22,7 +22,6 @@ class AppConfig implements PublicConfigDto {
   publicApiEnabled = $state(false);
   askAcquisitionSource = $state(false);
   domains = $state<Domain[]>(Object.values(Domain));
-  erdEnabled = $state(false);
   adminMfaEnforced = $state(true);
   version = $state("");
   gitSha = $state("");

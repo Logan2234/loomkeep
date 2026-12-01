@@ -43,7 +43,6 @@ export class PublicConfigController {
         "askAcquisitionSource",
       ),
       domains: instanceDomains(this.config),
-      erdEnabled: this.config.get<string>("NODE_ENV") === "development",
       adminMfaEnforced: isHardened((key) => this.config.get<string>(key)),
       version,
       // Set at build time (see apps/api/Dockerfile) — "unknown" outside a

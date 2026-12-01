@@ -28,7 +28,6 @@ import { AdminBackupInventoryResponseDto } from "./dto/admin-backup-inventory-re
 import { AdminOverviewResponseDto } from "./dto/admin-overview-response.dto";
 import { AdminUpdateStatusResponseDto } from "./dto/admin-update-status-response.dto";
 import { AdminUpgradeNotesResponseDto } from "./dto/admin-upgrade-notes-response.dto";
-import { SchemaGraphResultResponseDto } from "./dto/schema-graph-response.dto";
 import { ServiceStatusListResponseDto } from "./dto/service-status-response.dto";
 import { UpdateCheckService } from "./update-check.service";
 
@@ -131,13 +130,6 @@ export class AdminSystemController {
   @ApiOkResponse({ type: AdminUpdateStatusResponseDto })
   checkForUpdate(): Promise<AdminUpdateStatusResponseDto> {
     return this.updateCheck.check();
-  }
-
-  /** Locally-generated architecture diagrams (DB ERD, module graph). */
-  @Get("schema")
-  @ApiOkResponse({ type: SchemaGraphResultResponseDto })
-  getSchema(): Promise<SchemaGraphResultResponseDto> {
-    return this.admin.getSchemaGraphs();
   }
 
   /**

@@ -48,7 +48,7 @@
     "lint": "pnpm --recursive --no-bail lint",
     "lint:fix": "pnpm --recursive --no-bail lint:fix",
     "format": "prettier --write .",
-    "clean": "pnpm --recursive --no-bail clean && rm -rf node_modules docs/erd.md",
+    "clean": "pnpm --recursive --no-bail clean && rm -rf node_modules",
     "check": "pnpm --recursive --no-bail check",
     "knip": "knip",
     "prepare": "husky"

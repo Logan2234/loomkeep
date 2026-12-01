@@ -41,8 +41,6 @@
   "notefield_label": "Note",
   "notefield_placeholder": "Note personali…",
   "avatar_alt": "Avatar di {seed}",
-  "mermaid_invalid": "Diagramma non valido.",
-  "mermaid_pan_hint": "Diagramma trascinabile",
   "wizard_step_progress": "Passaggio {current}/{total} — {label}",
   "error_404_plaque_label": "Sala",
   "error_404_plaque_caption": "Inesistente",

@@ -4,7 +4,6 @@ const READING_ROUTES = ["/app/admin/backup", "/app/admin/newsletter"];
 const DATA_ROUTES = [
   "/app/admin/communications",
   "/app/admin/components",
-  "/app/admin/schema",
   "/app/admin/stats",
 ];
 

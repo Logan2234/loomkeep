@@ -187,7 +187,7 @@ test("serves the dynamic localized manifest with security and cache headers", as
 });
 
 test("keeps admin development workshops unavailable in production", async () => {
-  for (const pathname of ["/app/admin/components", "/app/admin/schema"]) {
+  for (const pathname of ["/app/admin/components"]) {
     const response = await fetch(serverOrigin + pathname);
     assert.equal(response.status, 404);
   }
