@@ -117,6 +117,29 @@ describe("Deleting the session that finished a book (e2e)", () => {
     expect(entry.readings).toEqual([]);
   });
 
+  // The same fault as a deleted session, by editing it down (audit
+  // 2026-11-17, BUG-62).
+  it("reopens the reading when the session that finished it loses its pages", async () => {
+    const entryId = await seedReading();
+    await read(entryId, 60);
+    const extra = await read(entryId, 60);
+
+    await request(http)
+      .patch(`/api/books/sessions/${extra.body.session.id}`)
+      .set("Cookie", cookie)
+      .send({ pagesRead: 6 })
+      .expect(200);
+
+    const entry = await prisma.bookEntry.findUniqueOrThrow({
+      where: { id: entryId },
+      include: { readings: true },
+    });
+    expect(entry).toMatchObject({ status: "READING", currentPage: 66 });
+    expect(entry.readings).toMatchObject([
+      { status: "ACTIVE", finishedAt: null, currentPage: 66 },
+    ]);
+  });
+
   it("keeps a book finished by hand read when one of its sessions goes", async () => {
     const entryId = await seedReading();
     const session = await read(entryId, 40);

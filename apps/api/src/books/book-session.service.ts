@@ -45,6 +45,16 @@ import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
 const PAGE_SIZE = 10;
 const PACE_WINDOW_DAYS = 30;
 
+/** What the reading's aggregate reads of a session. */
+interface ReadingSessionRow {
+  id: string;
+  durationMinutes: number;
+  pagesRead: number;
+  startPage: number | null;
+  endPage: number | null;
+  occurredAt: Date;
+}
+
 @Injectable()
 export class BookSessionService {
   constructor(
@@ -166,7 +176,7 @@ export class BookSessionService {
     const durationMinutes = dto.durationMinutes ?? before.durationMinutes;
     const durationDelta = durationMinutes - before.durationMinutes;
     const pagesDelta = pages.pagesRead - before.pagesRead;
-    const { session, completed } = await this.prisma.$transaction(
+    const { session, completed, reopened } = await this.prisma.$transaction(
       async (tx) => {
         const updated = await tx.bookSession.update({
           where: { id: sessionId },
@@ -210,13 +220,28 @@ export class BookSessionService {
               before.bookEntryId,
               occurredAt,
             );
-            return { session: updated, completed: recomputed.completed };
+            return {
+              session: updated,
+              completed: recomputed.completed,
+              reopened: false,
+            };
+          }
+
+          if (before.reading?.status === TrackingCycleStatus.COMPLETED) {
+            const reopened = await this.reopenIfItFinished(
+              tx,
+              before,
+              (current) =>
+                current.map((row) => (row.id === before.id ? before : row)),
+            );
+            return { session: updated, completed: false, reopened };
           }
         }
 
-        return { session: updated, completed: false };
+        return { session: updated, completed: false, reopened: false };
       },
     );
+    if (reopened) await this.publishReopened(userId, before.reading!);
 
     await this.activity.updateLinked(
       "BookSession",
@@ -272,25 +297,17 @@ export class BookSessionService {
         return false;
       }
 
-      const reopened = await this.reopenIfItFinished(tx, session);
+      const reopened = await this.reopenIfItFinished(tx, session, (current) => [
+        ...current,
+        session,
+      ]);
       // Its only session gone, the reopened reading is empty: dropped as an
       // active one would be.
       if (reopened && remaining === 0) await this.dropEmptyReading(tx, session);
       return reopened;
     });
 
-    if (reopened && session.reading) {
-      await this.eventBus.emitAsync(
-        CycleCompletionChangedEvent.NAME,
-        new CycleCompletionChangedEvent(
-          userId,
-          Domain.BOOKS,
-          { id: session.reading.id, number: session.reading.number },
-          false,
-          null,
-        ),
-      );
-    }
+    if (reopened) await this.publishReopened(userId, session.reading!);
 
     await this.activity.deleteLinked("BookSession", sessionId);
     await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
@@ -325,17 +342,37 @@ export class BookSessionService {
     });
   }
 
+  /** Gamification takes back what the finish earned. */
+  private async publishReopened(
+    userId: string,
+    reading: Pick<BookReading, "id" | "number">,
+  ): Promise<void> {
+    await this.eventBus.emitAsync(
+      CycleCompletionChangedEvent.NAME,
+      new CycleCompletionChangedEvent(
+        userId,
+        Domain.BOOKS,
+        { id: reading.id, number: reading.number },
+        false,
+        null,
+      ),
+    );
+  }
+
   /**
-   * A deleted session that carried the reading past its last page (the same
-   * session sent twice, most often) takes the finish with it: the reading is
-   * active again. A reading finished by hand, which its sessions never took
-   * to the end, stays finished, as does an older reading than the latest.
+   * A session deleted or edited down that had carried the reading past its
+   * last page (the same session sent twice, most often) takes the finish with
+   * it: the reading is active again. `previousOf` turns the sessions as they
+   * are now into what they were before the change. A reading finished by
+   * hand, which its sessions never took to the end, stays finished, as does
+   * an older reading than the latest.
    */
   private async reopenIfItFinished(
     tx: Prisma.TransactionClient,
-    deleted: Awaited<ReturnType<BookSessionService["ownedSession"]>>,
+    changed: Awaited<ReturnType<BookSessionService["ownedSession"]>>,
+    previousOf: (current: ReadingSessionRow[]) => ReadingSessionRow[],
   ): Promise<boolean> {
-    const readingId = deleted.readingId!;
+    const readingId = changed.readingId!;
     const [reading, latest, entry, remaining] = await Promise.all([
       tx.bookReading.findUniqueOrThrow({
         where: { id: readingId },
@@ -347,17 +384,18 @@ export class BookSessionService {
         },
       }),
       tx.bookReading.aggregate({
-        where: { bookEntryId: deleted.bookEntryId },
+        where: { bookEntryId: changed.bookEntryId },
         _max: { number: true },
       }),
       tx.bookEntry.findUniqueOrThrow({
-        where: { id: deleted.bookEntryId },
+        where: { id: changed.bookEntryId },
         select: { status: true, finishedAt: true },
       }),
       tx.bookSession.findMany({
         where: { readingId },
         orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
         select: {
+          id: true,
           durationMinutes: true,
           pagesRead: true,
           startPage: true,
@@ -374,7 +412,7 @@ export class BookSessionService {
       return false;
     }
 
-    const aggregate = (sessions: typeof remaining) =>
+    const aggregate = (sessions: ReadingSessionRow[]) =>
       bookSessionAggregate(
         reading.baselinePage,
         reading.referencePageCount,
@@ -386,7 +424,7 @@ export class BookSessionService {
 
     if (
       without.completionSuggested ||
-      !aggregate([...remaining, deleted]).completionSuggested
+      !aggregate(previousOf(remaining)).completionSuggested
     ) {
       return false;
     }
@@ -400,7 +438,7 @@ export class BookSessionService {
       },
     });
     await tx.bookEntry.update({
-      where: { id: deleted.bookEntryId },
+      where: { id: changed.bookEntryId },
       data: {
         status: BookStatus.READING,
         currentPage: without.currentPage,
