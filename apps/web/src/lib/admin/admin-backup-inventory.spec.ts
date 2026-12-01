@@ -18,7 +18,7 @@ describe("normalizeAdminBackupInventory", () => {
 
   it("preserves inventory and orphan details from the updated API", () => {
     const inventory = {
-      files: [{ ...file, status: "MISSING" as const }],
+      files: [{ ...file, status: "MISSING" as const, preRestore: false }],
       orphans: [
         { filename: file.filename, sizeBytes: 123, createdAt: file.createdAt },
       ],
