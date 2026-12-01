@@ -41,7 +41,7 @@
   );
 </script>
 
-<WidgetShell icon={def.icon} title={def.title()} href="/app/achievements">
+<WidgetShell icon={def.icon} title={def.title()} href="/app/profile">
   {#if progressionQuery.loading}
     <div class="space-y-3">
       <div class="skeleton h-6 w-1/3 rounded"></div>
