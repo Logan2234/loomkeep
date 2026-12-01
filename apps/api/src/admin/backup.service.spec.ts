@@ -87,6 +87,10 @@ describe("BackupService file consistency", () => {
     return { service: new BackupService(prisma, jobRuns, config), prisma };
   }
 
+  /** A dump as pg_dump ends it. */
+  const completeDump = () =>
+    Readable.from(["SELECT 1;\n", "-- PostgreSQL database dump complete\n"]);
+
   const backupRow = ({
     data,
   }: {
@@ -99,12 +103,11 @@ describe("BackupService file consistency", () => {
   it("takes a safety dump, then restores the stream in one transaction", async () => {
     const { service, prisma } = makeBackupService();
     mockDumpPipeline("safety");
-    const psql = mockNextSpawnSuccess();
+    mockNextSpawnSuccess(); // psql
     mockNextSpawnSuccess(); // prisma migrate deploy
-    const received = text(psql.stdin);
     (prisma.backupFile.create as Mock).mockImplementation(backupRow);
 
-    await service.restore(Readable.from(["SELECT ", "1;"]));
+    await service.restore(completeDump());
 
     expect(spawnMock.mock.calls.map((call) => call[0])).toEqual([
       "pg_dump",
@@ -112,8 +115,11 @@ describe("BackupService file consistency", () => {
       "psql",
       "node_modules/.bin/prisma",
     ]);
-    expect(spawnMock.mock.calls[2][1]).toContain("--single-transaction");
-    expect(await received).toBe("SELECT 1;");
+    const psqlArgs: string[] = spawnMock.mock.calls[2][1];
+    expect(psqlArgs).toContain("--single-transaction");
+    const uploaded = psqlArgs[psqlArgs.indexOf("--file") + 1];
+    // The plain upload, read by psql, is gone once the restore is done.
+    await expect(readFile(uploaded)).rejects.toThrow();
     const [kept] = await readdir(backupDir);
     expect(kept).toMatch(/^loomkeep-pre-restore-.*\.sql\.age$/);
     expect(await readFile(join(backupDir, kept), "utf8")).toBe("safety");
@@ -126,10 +132,23 @@ describe("BackupService file consistency", () => {
     const { service } = makeBackupService();
     mockDumpPipeline("truncated", 1);
 
-    await expect(
-      service.restore(Readable.from(["SELECT 1;"])),
-    ).rejects.toThrow();
+    await expect(service.restore(completeDump())).rejects.toThrow();
     expect(spawnMock.mock.calls.map((call) => call[0])).not.toContain("psql");
+  });
+
+  // A file cut short inside a COPY block loads half a table without an
+  // error: psql's single transaction then commits it.
+  it("refuses a dump that doesn't end as pg_dump ends one, before psql", async () => {
+    const { service, prisma } = makeBackupService();
+    mockDumpPipeline("safety");
+    (prisma.backupFile.create as Mock).mockImplementation(backupRow);
+
+    await expect(
+      service.restore(Readable.from(["COPY t (x) FROM stdin;\n7\n"])),
+    ).rejects.toMatchObject({ code: "admin.backup_incomplete" });
+    expect(spawnMock.mock.calls.map((call) => call[0])).not.toContain("psql");
+    // Its safety dump is kept all the same.
+    expect(prisma.backupFile.create).toHaveBeenCalledOnce();
   });
 
   it("keeps the safety dump of a restore that failed", async () => {
@@ -138,7 +157,7 @@ describe("BackupService file consistency", () => {
     mockNextSpawnExit(3); // psql
     (prisma.backupFile.create as Mock).mockImplementation(backupRow);
 
-    await expect(service.restore(Readable.from(["broken"]))).rejects.toThrow();
+    await expect(service.restore(completeDump())).rejects.toThrow();
     expect(prisma.backupFile.create).toHaveBeenCalledOnce();
   });
 
@@ -154,7 +173,7 @@ describe("BackupService file consistency", () => {
     mockNextSpawnSuccess(); // prisma migrate deploy
     (prisma.backupFile.create as Mock).mockImplementation(backupRow);
 
-    await service.restore(Readable.from(["SELECT 1;"]));
+    await service.restore(completeDump());
 
     expect(prisma.backupFile.delete).toHaveBeenCalledWith({
       where: { id: "older" },

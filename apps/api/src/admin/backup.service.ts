@@ -4,8 +4,9 @@ import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { createReadStream, type ReadStream } from "node:fs";
+import { createReadStream, createWriteStream, type ReadStream } from "node:fs";
 import { mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -30,6 +31,9 @@ const DUMP_ARGS = ["--no-owner", "--no-privileges", "--clean", "--if-exists"];
 const PRE_RESTORE_PREFIX = "loomkeep-pre-restore-";
 const BACKUP_FILENAME =
   /^loomkeep-(?:pre-restore-)?\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}(?:-[a-f0-9]{8})?\.sql\.age(?:\.deleting-[a-f0-9-]{36})?$/;
+
+/** The last line pg_dump writes: a file without it was cut short. */
+const DUMP_COMPLETE = "-- PostgreSQL database dump complete";
 
 function backupFilename(prefix = "loomkeep-"): string {
   return `${prefix}${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}-${randomUUID().slice(0, 8)}.sql.age`;
@@ -70,27 +74,54 @@ export class BackupService {
 
   /**
    * Replaces the entire database with the dump streamed in `sql`, in one
-   * transaction (a truncated or broken dump leaves the database as it was),
-   * then re-applies any migration shipped since that dump was taken — the
-   * dump's own `_prisma_migrations` table only reflects schema state as of
-   * that snapshot, so a restore from an older backup would otherwise leave
-   * the running app's Prisma client out of sync with the just-restored schema.
+   * transaction (a broken dump leaves the database as it was), then
+   * re-applies any migration shipped since that dump was taken — the dump's
+   * own `_prisma_migrations` table only reflects schema state as of that
+   * snapshot, so a restore from an older backup would otherwise leave the
+   * running app's Prisma client out of sync with the just-restored schema.
    *
    * The current database is dumped first, and a restore never runs without
-   * that dump: the wrong file restored can be undone.
+   * that dump: the wrong file restored can be undone. The upload lands in a
+   * temporary file meanwhile, so it isn't held waiting on the dump, and is
+   * checked whole before psql reads it: a file cut short inside a COPY block
+   * would otherwise load half a table, without any error to roll back on.
    */
   async restore(sql: Readable): Promise<void> {
     const filename = backupFilename(PRE_RESTORE_PREFIX);
     const partial = `${filename}.partial`;
+    const upload = join(tmpdir(), `loomkeep-restore-${randomUUID()}.sql`);
     await mkdir(this.dir, { recursive: true });
-    await this.dumpEncryptedTo(join(this.dir, partial));
 
     try {
-      await this.run(
-        "psql",
-        ["--set", "ON_ERROR_STOP=1", "--single-transaction"],
-        sql,
-      );
+      const [received, dumped] = await Promise.allSettled([
+        pipeline(sql, createWriteStream(upload, { mode: 0o600 })),
+        this.dumpEncryptedTo(join(this.dir, partial)),
+      ]);
+      if (dumped.status === "rejected") throw dumped.reason;
+
+      await this.restoreFrom(upload, received, partial, filename);
+    } finally {
+      // The plain dump, every account in clear: never left behind.
+      await rm(upload, { force: true });
+    }
+  }
+
+  private async restoreFrom(
+    upload: string,
+    received: PromiseSettledResult<void>,
+    partial: string,
+    filename: string,
+  ): Promise<void> {
+    try {
+      if (received.status === "rejected") throw received.reason;
+      await assertCompleteDump(upload);
+      await this.run("psql", [
+        "--set",
+        "ON_ERROR_STOP=1",
+        "--single-transaction",
+        "--file",
+        upload,
+      ]);
       // Same local binary the Dockerfile's own CMD calls directly (dist/src's
       // sibling node_modules/.bin) — the runtime image deliberately strips
       // every package manager (pnpm included, see apps/api/Dockerfile), so
@@ -520,6 +551,26 @@ export class BackupService {
       child.kill();
       throw error;
     }
+  }
+}
+
+async function assertCompleteDump(path: string): Promise<void> {
+  const file = await open(path, "r");
+
+  try {
+    const { size } = await file.stat();
+    const length = Math.min(size, 4096);
+    const tail = Buffer.alloc(length);
+    await file.read(tail, 0, length, size - length);
+
+    if (!tail.toString("utf8").includes(DUMP_COMPLETE)) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        ErrorCode.AdminBackupIncomplete,
+      );
+    }
+  } finally {
+    await file.close();
   }
 }
 

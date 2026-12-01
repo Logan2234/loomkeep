@@ -112,6 +112,7 @@
   "apierr_user_not_found": "Impossibile trovare questo utente.",
   "apierr_admin_forbidden": "Serve l'accesso da amministratore.",
   "apierr_admin_backup_not_found": "Impossibile trovare questo backup.",
+  "apierr_admin_backup_incomplete": "Questo file non termina come un backup completo: potrebbe essere stato troncato. Non è stato ripristinato nulla.",
   "apierr_admin_backup_not_orphan": "Questo file è già collegato a un backup registrato.",
   "apierr_admin_misconfigured": "Questa funzione non è configurata su questo server.",
   "apierr_admin_unauthorized": "Non autorizzato.",

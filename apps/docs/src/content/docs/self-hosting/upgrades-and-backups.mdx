@@ -193,15 +193,23 @@ upgrade, a lost database, a new server), restore from the command line.
    docker compose up -d db
    ```
 
-5. Load the dump in one transaction, so a truncated file leaves the database
-   empty rather than half restored (replace `loomkeep` if you changed
+5. Check the file is whole: its last lines must include
+   `-- PostgreSQL database dump complete`. A file cut short in the middle of
+   a table would load half of it without any error.
+
+   ```sh
+   tail -n 3 dump.sql
+   ```
+
+6. Load the dump in one transaction, so an error leaves the database empty
+   rather than half restored (replace `loomkeep` if you changed
    `POSTGRES_USER` or `POSTGRES_DB`):
 
    ```sh
    docker compose exec -T db psql -U loomkeep -d loomkeep      --set ON_ERROR_STOP=1 --single-transaction < dump.sql
    ```
 
-6. Start everything with an image **at least as recent** as the version the
+7. Start everything with an image **at least as recent** as the version the
    dump came from: the API applies the migrations the dump lacks when it
    starts, but an older image doesn't know the newer tables.
 
@@ -209,7 +217,7 @@ upgrade, a lost database, a new server), restore from the command line.
    docker compose up -d
    ```
 
-7. Delete `dump.sql`: it holds every account in clear.
+8. Delete `dump.sql`: it holds every account in clear.
 
 </Steps>
 
