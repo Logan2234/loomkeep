@@ -67,6 +67,7 @@ import { ReviewService } from "../reviews/review.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { FollowService } from "../social/follow.service";
 import { UserDataExportResponseDto } from "../users/dto/data-export/user-data-export-response.dto";
+import { liftSuspension, saveRole } from "../users/user.writer";
 import { AdminOnly } from "./admin-only.decorator";
 import { AdminUsersService } from "./admin-users.service";
 import { AdjustAdminUserXpDto } from "./dto/adjust-admin-user-xp.dto";
@@ -308,10 +309,7 @@ export class AdminUsersController {
       );
     }
 
-    const user = await this.prisma.user.update({
-      where: { id: userId },
-      data: { role: dto.role },
-    });
+    const user = await saveRole(this.prisma, userId, dto.role);
     return { role: user.role };
   }
 
@@ -589,10 +587,7 @@ export class AdminUsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post("users/:userId/reactivate")
   async reactivateUser(@Param("userId") userId: string): Promise<void> {
-    const { count } = await this.prisma.user.updateMany({
-      where: { id: userId },
-      data: { suspendedUntil: null },
-    });
+    const { count } = await liftSuspension(this.prisma, userId);
 
     if (count === 0) {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);

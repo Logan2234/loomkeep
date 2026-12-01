@@ -43,6 +43,7 @@ import {
 } from "../reports/moderation-decision.service";
 import { ReportService } from "../reports/report.service";
 import { ReviewService } from "../reviews/review.service";
+import { moderateProfile } from "../users/user.writer";
 import { AdminOnly } from "./admin-only.decorator";
 import {
   foundedPercent,
@@ -389,18 +390,11 @@ export class AdminReportsController {
         if (!subject)
           throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
 
-        if (body.removeAvatar)
-          await tx.userAvatar.deleteMany({
-            where: { userId: report.targetId },
-          });
-        await tx.user.update({
-          where: { id: report.targetId },
-          data: {
-            ...(body.removeAvatar && { avatarUpdatedAt: null }),
-            ...(body.clearBio && { bio: null }),
-            ...(displayName && { displayName }),
-            ...(suspendUntil && { suspendedUntil: suspendUntil }),
-          },
+        await moderateProfile(tx, report.targetId, {
+          removeAvatar: body.removeAvatar,
+          clearBio: body.clearBio,
+          displayName,
+          suspendUntil,
         });
 
         return {

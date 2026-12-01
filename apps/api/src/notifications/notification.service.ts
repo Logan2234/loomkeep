@@ -33,14 +33,17 @@ import {
 import { jsonObject, toJsonInput } from "../common/json.util";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
+import { markGameSagaMemberNotified } from "../games/game-saga-member.writer";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
+import { markSagaMemberNotified } from "../media/saga-member.writer";
 import { resolveWatchRegion } from "../media/watch-region.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
+import { markNotificationsSeen } from "../users/user.writer";
 import { readAlertPrefs } from "./alert-prefs.util";
 import type { NotificationCountsResponseDto } from "./dto/notification-counts-response.dto";
 import type { NotificationResponseDto } from "./dto/notification-response.dto";
@@ -376,10 +379,7 @@ export class NotificationService {
         }),
       );
 
-      await this.prisma.sagaMember.update({
-        where: { id: work.id },
-        data: { notifiedAt: new Date() },
-      });
+      await markSagaMemberNotified(this.prisma, work.id);
     }
 
     return created;
@@ -440,10 +440,7 @@ export class NotificationService {
         }),
       );
 
-      await this.prisma.gameSagaMember.update({
-        where: { id: game.id },
-        data: { notifiedAt: new Date() },
-      });
+      await markGameSagaMemberNotified(this.prisma, game.id);
     }
 
     return created;
@@ -1018,10 +1015,7 @@ export class NotificationService {
 
   async markSeen(userId: string): Promise<void> {
     const { unseen } = await this.counts(userId);
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { notificationsSeenAt: new Date() },
-    });
+    await markNotificationsSeen(this.prisma, userId);
     // An open bell marks seen again on every event: telling the devices
     // when nothing changed would answer itself in a loop.
     if (unseen > 0) this.publishChanged(userId);

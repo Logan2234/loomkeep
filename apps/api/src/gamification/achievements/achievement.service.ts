@@ -14,6 +14,7 @@ import { JOB_KEYS } from "../../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../../jobs/job-run.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { isSocialEnabled } from "../../social/social.config";
+import { saveEquippedBadgeKeys } from "../../users/user.writer";
 import { isGamificationEnabled } from "../gamification.config";
 import { XpService } from "../xp.service";
 import type {
@@ -311,10 +312,7 @@ export class AchievementService {
     }
 
     const next = [...current, key];
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { equippedBadgeKeys: next },
-    });
+    await saveEquippedBadgeKeys(this.prisma, userId, next);
     return next;
   }
 
@@ -324,10 +322,7 @@ export class AchievementService {
     if (!current.includes(key)) return current;
 
     const next = current.filter((k) => k !== key);
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { equippedBadgeKeys: next },
-    });
+    await saveEquippedBadgeKeys(this.prisma, userId, next);
     return next;
   }
 

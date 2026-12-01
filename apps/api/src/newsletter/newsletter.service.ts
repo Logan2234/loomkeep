@@ -10,6 +10,7 @@ import { isUniqueViolation } from "../common/prisma-error.util";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";
+import { optOutOfNewsletter } from "../users/user-preferences.writer";
 import { saveUserUrlToken } from "../users/user-url-token.writer";
 import type { NewsletterSendResponseDto } from "./dto/newsletter-send-response.dto";
 
@@ -248,21 +249,7 @@ export class NewsletterService {
       );
     }
 
-    // Only an actual opt-out is dated: following the link again, or after
-    // turning the newsletter off in the settings, keeps the first date.
-    const { count } = await this.prisma.userPreferences.updateMany({
-      where: { userId: user.userId, notifyNewsletter: true },
-      data: { notifyNewsletter: false },
-    });
-
-    if (count > 0) {
-      const newsletterOptOutAt = new Date();
-      await this.prisma.userConsent.upsert({
-        where: { userId: user.userId },
-        create: { userId: user.userId, newsletterOptOutAt },
-        update: { newsletterOptOutAt },
-      });
-    }
+    await optOutOfNewsletter(this.prisma, user.userId);
   }
 }
 

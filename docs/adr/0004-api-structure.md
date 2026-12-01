@@ -26,10 +26,12 @@ ne couple pas moins que `PrismaService` injectable partout.
   requête qu'un seul service utilise reste dans ce service.
 - Le propriétaire d'une table est le dossier de `src/` nommé comme son fichier
   de schéma (`games.prisma` → `games/`). Un autre module appelle le
-  propriétaire (un writer, un service) ou publie un événement. Les lectures
-  restent libres. `src/table-ownership.spec.ts` le vérifie ; ses dérogations
-  (copropriétaires de `User`, écritures antérieures à la règle) ne font que
-  rétrécir.
+  propriétaire (un service) ou publie un événement. Quand l'écriture doit
+  rester dans la transaction de l'appelant, le propriétaire expose un writer
+  : une fonction de `<module>/<sujet>.writer.ts` qui prend le client Prisma
+  ou la transaction et renvoie l'opération (`users/user.writer.ts`). Les
+  lectures restent libres. `src/table-ownership.spec.ts` le vérifie ; seuls
+  `auth/` et `account/` coécrivent `User`.
 
 ### 2. Couches et événements
 

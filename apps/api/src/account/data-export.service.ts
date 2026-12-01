@@ -5,6 +5,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { toUserDto, USER_DTO_INCLUDE } from "../auth/auth.service";
 import { AppException } from "../common/app.exception";
 import { jsonObject } from "../common/json.util";
+import { ensureUserEntitlement } from "../entitlements/user-entitlement.writer";
 import { DomainRegistry } from "../library/domain-registry";
 import { PrismaService } from "../prisma/prisma.service";
 import type { SavedViewFiltersResponseDto } from "../saved-views/dto/saved-view.dto";
@@ -159,11 +160,7 @@ export class DataExportService {
         orderBy: { firstSeenAt: "asc" },
       }),
       this.prisma.visibilitySetting.findMany({ where: { userId } }),
-      this.prisma.userEntitlement.upsert({
-        where: { userId },
-        create: { userId },
-        update: {},
-      }),
+      ensureUserEntitlement(this.prisma, userId),
       this.prisma.subscription.findMany({
         where: { userId },
         orderBy: { createdAt: "asc" },
