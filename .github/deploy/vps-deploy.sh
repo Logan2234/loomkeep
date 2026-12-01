@@ -27,10 +27,12 @@ if api=$(docker compose ps -q api) && [ -n "$api" ]; then
   previous_tag=$(docker inspect -f '{{.Config.Image}}' "$api" | sed -n 's/.*://p')
 fi
 
+# "unknown" when psql fails: a 0 there made before and after look equal, and
+# a deploy that had migrated went back to the previous images.
 applied_migrations() {
   docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -tAc \
     "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NOT NULL" \
-    2>/dev/null || echo 0
+    2>/dev/null || echo unknown
 }
 
 # Encrypted for the same age key as every other backup; the plaintext only
@@ -73,6 +75,15 @@ migration_running() {
   local running
   running=$(docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -tAc     "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL AND logs IS NULL"     2>/dev/null) || return 1
   [ "${running:-0}" -gt 0 ]
+}
+
+# A migration Prisma gave up on: no finished_at, its error in `logs`. The
+# previous images' `prisma migrate deploy` refuses to start over it (P3009)
+# until it is resolved by hand.
+migration_failed() {
+  local failed
+  failed=$(docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -tAc "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL AND logs IS NOT NULL" 2>/dev/null) || return 1
+  [ "${failed:-0}" -gt 0 ]
 }
 
 # `up -d` returns as soon as containers start: an api stuck on a failed
@@ -131,9 +142,19 @@ if start && healthy; then
 fi
 
 echo "::error::The ${IMAGE_TAG} images didn't come up healthy." >&2
+migrations_after=$(applied_migrations)
 if [ -z "$previous_tag" ]; then
   echo "No previous images to return to." >&2
-elif [ "$(applied_migrations)" != "$migrations_before" ] || migration_running; then
+elif migration_failed; then
+  echo "A migration failed, so the previous images stay stopped: their own 'prisma migrate deploy'" >&2
+  echo "refuses to start over it (P3009). Fix the cause, mark it rolled back (or applied) with" >&2
+  echo "  docker compose run --rm api node_modules/.bin/prisma migrate resolve --rolled-back <migration>" >&2
+  echo "and deploy again, or restore $dump: see" >&2
+  echo "https://docs.loomkeep.app/self-hosting/upgrades-and-backups/#a-failed-migration" >&2
+elif [ "$migrations_before" = unknown ] || [ "$migrations_after" = unknown ]; then
+  echo "The migrations table couldn't be read, so the previous images stay stopped: a migration may" >&2
+  echo "have run. Check _prisma_migrations, then restore $dump or start them by hand." >&2
+elif [ "$migrations_after" != "$migrations_before" ] || migration_running; then
   echo "A migration ran (or is still running), so the previous images stay stopped: old code on the" >&2
   echo "new schema could corrupt data. Restore $dump or fix forward: see" >&2
   echo "https://docs.loomkeep.app/self-hosting/upgrades-and-backups/#without-the-admin-panel" >&2
