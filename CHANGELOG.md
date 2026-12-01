@@ -123,6 +123,22 @@ history from before it was started.
 
 - Admin › Cache: purging unused items no longer deletes a work that sits in
   a list.
+- A book or game marked finished with a past date counts for that date's
+  year (reading goal included), not the day it was logged.
+- A page typed by hand on a book you're reading is kept when you log your
+  next session, and can't go past the edition's last page.
+- Editing down the reading session that finished a book reopens the reading.
+- Admin › Backup: a restore now runs in one go (a broken file leaves the
+  database as it was) after saving the current database, which stays listed
+  until the next restore; large backups download and restore without
+  running out of memory.
+- The reply and mark-read buttons of a message notification work once, not
+  again after you've read the conversation.
+- The data export now includes the discussions you follow, where you were
+  mentioned, your message reactions and poll votes, reports about your
+  content (never who sent them) and your past loans.
+- Self-hosting: the docs explain how to recover from a migration that failed
+  during an upgrade.
 - Feeds and profiles no longer keep the activity of a deleted list.
 - Messages: a shared work later removed from the instance keeps its card,
   marked as no longer available, instead of linking to an empty page.
