@@ -1013,16 +1013,6 @@ export class UsersService {
     };
   }
 
-  /**
-   * Permanently deletes the account. The current password is re-confirmed since
-   * this is irreversible. All owned rows (library entries, watches, refresh
-   * tokens, notifications) go with it via `onDelete: Cascade`; Review/Comment/
-   * Report are detached (SetNull) instead of deleted — see deletionSummary()
-   * above — and the shared MediaItem cache is untouched. A list with editors
-   * is the one exception to the cascade: ownership passes to the earliest
-   * editor first (see ListService.reassignOwnedListsOnAccountDeletion), so
-   * shared work doesn't vanish because one collaborator left.
-   */
   /** Live check backing the debounced availability hint in the username form. */
   async checkUsernameAvailability(
     userId: string,

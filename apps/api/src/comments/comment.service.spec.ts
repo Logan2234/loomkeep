@@ -146,7 +146,7 @@ function make(
       ...overrides.user,
     },
     // Present by default: create() checks the target exists before writing a
-    // comment against it (the pair is polymorphic, so nothing else would).
+    // comment against it, to answer a typed 404 before its foreign key fails.
     // The test for that guard overrides these back to null.
     // Shaped for both readers of these tables: workTargetExists() only needs a
     // row to exist, resolveWorkHref() destructures canonicalSource/externalIds.
