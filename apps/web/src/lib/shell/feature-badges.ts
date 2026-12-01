@@ -14,17 +14,12 @@ const SHIPPED = {
   "instance-domains": "2026-11-22",
   "admin-user-page": "2026-11-22",
   "free-to-read": "2026-11-22",
-  "acquisition-source": "2026-11-18",
-  "studio-pages": "2026-11-17",
-  "creator-pages": "2026-11-10",
-  rewatch: "2026-11-09",
-  "chat-list-actions": "2026-11-09",
-  "phone-home": "2026-11-06",
-  "onboarding-replay": "2026-11-05",
-  "library-filters": "2026-11-05",
-  "admin-import-alert": "2026-11-18",
   premieres: "2026-11-19",
   "instance-count": "2026-11-19",
+  "acquisition-source": "2026-11-18",
+  "admin-import-alert": "2026-11-18",
+  "studio-pages": "2026-11-17",
+  "creator-pages": "2026-11-10",
 };
 
 export type FeatureBadgeKey = keyof typeof SHIPPED;

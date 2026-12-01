@@ -1,8 +1,5 @@
 <script lang="ts">
   import { auth } from "#lib/auth/auth.svelte.js";
-  import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { useOnboardingChecklist } from "#lib/gamification/onboarding-checklist.svelte.js";
   import { currentHomeGate } from "#lib/home/gate.js";
   import {
@@ -11,6 +8,7 @@
     resolvePhoneLayout,
   } from "#lib/home/phone-layout.js";
   import { m } from "#lib/paraglide/messages.js";
+  import Icon from "#lib/ui/Icon.svelte";
   import HomeStarter from "./HomeStarter.svelte";
   import HomeWidget from "./HomeWidget.svelte";
 
@@ -58,7 +56,6 @@
         class="text-dim hover:text-fg inline-flex items-center gap-2 text-sm transition-colors">
         <Icon name="sliders" class="h-4 w-4" />
         {m.home_customize()}
-        {#if isFeatureNew("phone-home")}<NewBadge />{/if}
       </a>
     </div>
   {/if}

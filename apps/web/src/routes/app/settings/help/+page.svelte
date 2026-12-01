@@ -1,12 +1,7 @@
 <script lang="ts">
-  import { page } from "$app/state";
   import { updateMe } from "#lib/api/auth.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import Switch from "#lib/ui/Switch.svelte";
-  import { feedbackBoardUrl } from "#lib/shell/corner-launchers.svelte.js";
   import {
     CHANGELOG_URL,
     DOCS_URL,
@@ -15,12 +10,15 @@
     ROADMAP_URL,
     STATUS_URL,
   } from "#lib/constants/external-links.js";
+  import { onboardingReplay } from "#lib/onboarding/onboarding-replay.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { feedbackBoardUrl } from "#lib/shell/corner-launchers.svelte.js";
+  import { flashAnchor } from "#lib/shell/flash-anchor.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Switch from "#lib/ui/Switch.svelte";
+  import { page } from "$app/state";
   import SettingRow from "../components/SettingRow.svelte";
   import SettingsSection from "../components/SettingsSection.svelte";
-  import { flashAnchor } from "#lib/shell/flash-anchor.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { onboardingReplay } from "#lib/onboarding/onboarding-replay.svelte.js";
 
   const LINKS = [
     {
@@ -139,9 +137,8 @@
       onclick={() => (onboardingReplay.active = true)}>
       <Icon name="play" class="text-accent h-4 w-4 shrink-0" />
       <span class="min-w-0 flex-1">
-        <span class="flex items-center gap-2 text-sm font-semibold">
+        <span class="text-sm font-semibold">
           {m.settings_help_onboarding_title()}
-          {#if isFeatureNew("onboarding-replay")}<NewBadge />{/if}
         </span>
         <span class="text-dim block text-xs">
           {m.settings_help_onboarding_hint()}
