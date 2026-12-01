@@ -1,16 +1,17 @@
 import { Module } from "@nestjs/common";
+import { AccountModule } from "../account/account.module";
 import { ApiKeysModule } from "../api-keys/api-keys.module";
 import { BooksModule } from "../books/books.module";
-import { CatalogModule } from "../catalog/catalog.module";
 import { GamesModule } from "../games/games.module";
 import { GamificationModule } from "../gamification/gamification.module";
 import { LibraryModule } from "../library/library.module";
-import { ListsModule } from "../lists/list.module";
+import { ListsModule } from "../lists/lists.module";
+import { MediaModule } from "../media/media.module";
 import { MusicModule } from "../music/music.module";
-import { NotificationModule } from "../notifications/notification.module";
+import { NotificationsModule } from "../notifications/notifications.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { StatsModule } from "../stats/stats.module";
-import { UsersModule } from "../users/users.module";
+import { UserGatesModule } from "../users/user-gates.module";
 import {
   ExportV1Controller,
   ListsV1Controller,
@@ -37,22 +38,23 @@ import { WorkTitlesService } from "./v1/work-titles.service";
 /**
  * The versioned public API (`/api/v1`), the only surface API keys reach.
  * Its controllers map internal services onto the public DTOs of
- * `@loomkeep/shared`'s `api-v1.ts`, never exposing an internal DTO as is.
+ * `v1/api-v1.types.ts`, never exposing an internal DTO as is.
  */
 @Module({
   imports: [
     ApiKeysModule,
-    UsersModule,
-    LibraryModule,
+    AccountModule,
+    UserGatesModule,
+    MediaModule,
     GamesModule,
     BooksModule,
     MusicModule,
-    CatalogModule,
+    LibraryModule,
     ListsModule,
     StatsModule,
     ReviewsModule,
     GamificationModule,
-    NotificationModule,
+    NotificationsModule,
   ],
   controllers: [
     MeV1Controller,

@@ -1,4 +1,4 @@
-import { ErrorCode, type JobListResponseDto } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   Controller,
   Get,
@@ -8,23 +8,24 @@ import {
   Post,
 } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
+import { InactiveAccountService } from "../account/inactive-account.service";
+import { ScheduledDeletionService } from "../account/scheduled-deletion.service";
 import { ApiKeyLifecycleService } from "../api-keys/api-key-lifecycle.service";
 import { InvitationService } from "../auth/invitation.service";
 import { BookItemService } from "../books/book-item.service";
-import { MediaItemService } from "../catalog/media-item.service";
 import { AppException } from "../common/app.exception";
 import { GameItemService } from "../games/game-item.service";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 import { XpService } from "../gamification/xp.service";
 import { JOB_KEYS, type JobKey } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import { JOB_SKIPPED, JobRunService } from "../jobs/job-run.service";
+import { MediaItemService } from "../media/media-item.service";
+import { MusicItemService } from "../music/music-item.service";
 import { NotificationDigestService } from "../notifications/notification-digest.service";
 import { NotificationService } from "../notifications/notification.service";
 import { PausedReminderService } from "../notifications/paused-reminder.service";
 import { ReportService } from "../reports/report.service";
 import { SecurityEventService } from "../security/security-event.service";
-import { InactiveAccountService } from "../users/inactive-account.service";
-import { ScheduledDeletionService } from "../users/scheduled-deletion.service";
 import { AdminOnly } from "./admin-only.decorator";
 import { BackupService } from "./backup.service";
 import { JobListResponseResponseDto } from "./dto/job-list-response.dto";
@@ -46,6 +47,7 @@ export class AdminJobsController {
     private readonly mediaItems: MediaItemService,
     private readonly gameItems: GameItemService,
     private readonly bookItems: BookItemService,
+    private readonly musicItems: MusicItemService,
     private readonly reports: ReportService,
     private readonly backup: BackupService,
     private readonly inactiveAccount: InactiveAccountService,
@@ -62,7 +64,7 @@ export class AdminJobsController {
   /** Every known scheduled job, with its recent run history. */
   @Get("jobs")
   @ApiOkResponse({ type: JobListResponseResponseDto })
-  async listJobs(): Promise<JobListResponseDto> {
+  async listJobs(): Promise<JobListResponseResponseDto> {
     return { jobs: await this.jobRuns.listJobs() };
   }
 
@@ -84,6 +86,7 @@ export class AdminJobsController {
       [JOB_KEYS.MEDIA_REFRESH_STALE]: () => this.mediaItems.refreshStale(),
       [JOB_KEYS.GAMES_REFRESH_STALE]: () => this.gameItems.refreshStale(),
       [JOB_KEYS.BOOKS_REFRESH_STALE]: () => this.bookItems.refreshStale(),
+      [JOB_KEYS.MUSIC_REFRESH_STALE]: () => this.musicItems.refreshStale(),
       [JOB_KEYS.REPORTS_DIGEST]: () => this.reports.sendDailyDigest(),
       [JOB_KEYS.BACKUP]: () => this.backup.runScheduled(),
       [JOB_KEYS.INACTIVE_ACCOUNTS_SCAN]: () => this.inactiveAccount.scan(),
@@ -113,6 +116,12 @@ export class AdminJobsController {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.AdminUnknownJob);
     }
 
-    await this.runners[key]();
+    // Already running, here or on another API process: nothing was started.
+    if ((await this.runners[key]()) === JOB_SKIPPED) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.AdminJobAlreadyRunning,
+      );
+    }
   }
 }

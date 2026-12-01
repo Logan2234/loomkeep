@@ -1,7 +1,11 @@
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
-import type { HomeWidgetSort, HomeWidgetType } from "@loomkeep/shared";
-import { Domain, HOME_GRID_COLUMNS } from "@loomkeep/shared";
+import type {
+  HomeWidgetSort,
+  HomeWidgetType,
+} from "@loomkeep/shared/contracts";
+import { HOME_GRID_COLUMNS } from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
 
 /** What decides whether a widget can show on this deployment, for this user. */
 export interface HomeGate {
@@ -262,6 +266,16 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
     initial: { w: 6, h: 5 },
     available: always,
   },
+  myYear: {
+    type: "myYear",
+    icon: "calendar",
+    title: () => m.home_widget_my_year_title(),
+    description: () => m.home_widget_my_year_description(),
+    min: { w: 3, h: 3 },
+    max: { w: 6, h: 6 },
+    initial: { w: 3, h: 4 },
+    available: always,
+  },
   quickSearch: {
     type: "quickSearch",
     icon: "search",
@@ -328,6 +342,7 @@ export const HOME_WIDGET_GROUPS: {
       "friendsPodium",
       "activity",
       "onThisDay",
+      "myYear",
     ],
   },
   {

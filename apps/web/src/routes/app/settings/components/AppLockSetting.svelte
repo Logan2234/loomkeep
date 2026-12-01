@@ -1,7 +1,6 @@
 <script lang="ts">
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import Switch from "#lib/components/Switch.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  import { createApiMutation } from "#lib/api/mutation.svelte.js";
+  import Switch from "#lib/ui/Switch.svelte";
   import {
     appLockStatus,
     isAppLockSupported,
@@ -12,30 +11,25 @@
 
   const supported = isAppLockSupported();
   let status = $state<AppLockStatus | null>(null);
-  let changing = $state(false);
 
   $effect(() => {
     if (supported) void appLockStatus().then((current) => (status = current));
   });
 
-  async function toggle(enabled: boolean) {
-    changing = true;
-    try {
-      status = await setAppLock(enabled);
-    } finally {
-      changing = false;
-    }
-  }
+  // A refused change (no biometrics enrolled, the prompt dismissed) used to
+  // end as an unhandled rejection, with no message.
+  const toggleMut = createApiMutation(() => ({
+    mutate: (enabled: boolean) => setAppLock(enabled),
+    onSuccess: (next) => (status = next),
+    errorToast: true,
+  }));
 </script>
 
 {#if supported && status}
   <section class="inset-card mt-3 flex items-center gap-4 p-5 md:p-6">
     <div class="min-w-0 flex-1">
-      <p class="flex items-center gap-2 text-sm font-semibold">
+      <p class="text-sm font-semibold">
         {m.settings_app_lock_label()}
-        {#if isFeatureNew("app-lock")}
-          <NewBadge />
-        {/if}
       </p>
       <p class="text-muted mt-0.5 text-sm">
         {status.available
@@ -46,7 +40,7 @@
     <Switch
       label={m.settings_app_lock_label()}
       checked={status.enabled && status.available}
-      disabled={!status.available || changing}
-      onChange={toggle} />
+      disabled={!status.available || toggleMut.loading}
+      onChange={(enabled) => toggleMut.mutate(enabled)} />
   </section>
 {/if}

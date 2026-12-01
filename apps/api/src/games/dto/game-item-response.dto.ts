@@ -1,8 +1,8 @@
-import type { GameItemDto } from "@loomkeep/shared";
-import { GameSource } from "@loomkeep/shared";
+import { GameSource } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
-export class GameItemResponseDto implements GameItemDto {
+/** A persisted game referenced by at least one user (on-demand cache). */
+export class GameItemResponseDto {
   id!: string;
   title!: string;
   coverUrl!: string | null;
@@ -11,6 +11,9 @@ export class GameItemResponseDto implements GameItemDto {
   @ApiProperty({ enum: GameSource })
   canonicalSource!: GameSource;
 
+  /** External ID in `canonicalSource`, used to address the game detail page. */
   sourceId!: string;
+
+  /** Not out yet; absent once released. */
   upcoming?: boolean;
 }

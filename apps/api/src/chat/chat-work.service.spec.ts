@@ -1,15 +1,15 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { ConfigService } from "@nestjs/config";
 import { type Mock, vi } from "vitest";
 import type { BookItemService } from "../books/book-item.service";
 import type { OpenLibraryProvider } from "../books/providers/open-library.provider";
-import type { MediaItemService } from "../catalog/media-item.service";
-import type { TmdbProvider } from "../catalog/providers/tmdb.provider";
 import { AppException } from "../common/app.exception";
 import type { GameItemService } from "../games/game-item.service";
 import type { IgdbProvider } from "../games/providers/igdb.provider";
 import { LinkResolverService } from "../links/link-resolver.service";
 import { WorkPageService } from "../links/work-page.service";
+import type { MediaItemService } from "../media/media-item.service";
+import type { TmdbProvider } from "../media/providers/tmdb.provider";
 import type { MusicItemService } from "../music/music-item.service";
 import type { MusicBrainzProvider } from "../music/providers/musicbrainz.provider";
 import { ChatWorkService } from "./chat-work.service";
@@ -35,7 +35,7 @@ function setup() {
         id: `media-${sourceId}`,
         type,
         title: sourceId === "1" ? "Interdit" : "Severance",
-        posterUrl: "https://image.tmdb.org/t/p/w342/poster.jpg",
+        coverUrl: "https://image.tmdb.org/t/p/w342/poster.jpg",
         releaseDate: new Date("2022-02-18"),
         isAdult: sourceId === "1",
       }),

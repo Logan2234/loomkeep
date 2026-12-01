@@ -1,17 +1,23 @@
 <script lang="ts">
+  import type { JobDto } from "#lib/api/generated/contracts.js";
   import { getAdminJobs, runAdminJob } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import { scrollToAdminAnchor } from "#lib/admin-anchor.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import { scrollToAdminAnchor } from "#lib/admin/admin-anchor.js";
   import AdminQueryError from "../AdminQueryError.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import SectionRail from "#lib/components/SectionRail.svelte";
-  import StatFigure from "#lib/components/stats/StatFigure.svelte";
-  import { prefersReducedMotion } from "#lib/motion.js";
-  import { formatDate, formatDurationMs, formatPercent } from "#lib/format.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import SectionRail from "#lib/ui/SectionRail.svelte";
+  import StatFigure from "#lib/stats/StatFigure.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import {
+    formatDate,
+    formatDurationMs,
+    formatPercent,
+  } from "#lib/ui/format.js";
   import {
     adminJobLabel,
     adminJobDescription,
@@ -19,7 +25,6 @@
     adminJobSchedule,
   } from "#lib/constants/admin-presentation.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { JobDto } from "@loomkeep/shared";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { slide } from "svelte/transition";
 
@@ -86,7 +91,7 @@
 
   const runJobMut = createApiMutation(() => ({
     mutate: (key: string) => runAdminJob(key),
-    invalidates: [keys.admin.jobs()],
+    invalidates: invalidate.adminJobs(),
     errorToast: true,
   }));
 
@@ -248,13 +253,14 @@
                     ? m.common_ok()
                     : m.common_failure()}
                 </span>
-                <span
-                  >{m.admin_jobs_last_run({
+                <span>
+                  {m.admin_jobs_last_run({
                     date: formatDate(last.startedAt, {
                       ...DAY_MONTH_TIME_OPTIONS,
                       timeZone: job.timeZone ?? undefined,
                     }),
-                  })}</span>
+                  })}
+                </span>
                 {#if last.summary}<span>· {last.summary}</span>{/if}
               </div>
             {/if}
@@ -286,10 +292,11 @@
                     <div class="max-h-96 overflow-y-auto overscroll-contain">
                       <div
                         class="border-border text-dim grid grid-cols-[6rem_minmax(0,1fr)_4rem] gap-2 border-b px-4 py-2 text-xs sm:grid-cols-[9rem_minmax(0,1fr)_5rem] sm:px-5">
-                        <span>{m.admin_jobs_history_date()}</span><span
-                          >{m.admin_jobs_history_result()}</span
-                        ><span class="text-right"
-                          >{m.admin_jobs_history_duration()}</span>
+                        <span>{m.admin_jobs_history_date()}</span><span>
+                          {m.admin_jobs_history_result()}
+                        </span><span class="text-right">
+                          {m.admin_jobs_history_duration()}
+                        </span>
                       </div>
                       {#each job.runs as run (run.id)}
                         <div

@@ -1,13 +1,13 @@
+import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
 import { DOMAINS } from "#lib/constants/domains.js";
 import { m } from "#lib/paraglide/messages.js";
 import {
   POLL_OPTIONS_MIN,
-  type Domain,
   type LibrarySagasDto,
-  type MessageWorkDto,
   type PickDomain,
   type SagaDomain,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { type Domain } from "@loomkeep/shared/enums";
 import { matchingTitle } from "./attachments";
 
 /** `/pick <name>`: the names are English, like the commands themselves. */
@@ -70,7 +70,6 @@ export interface SagaChoice {
 
 type AnySagas = LibrarySagasDto<{
   title: string;
-  posterUrl?: string | null;
   coverUrl?: string | null;
 }>;
 
@@ -96,8 +95,7 @@ export function sagaChoices(
           domain,
           key: saga.key,
           title: saga.title,
-          imageUrl:
-            saga.members[0]?.posterUrl ?? saga.members[0]?.coverUrl ?? null,
+          imageUrl: saga.members[0]?.coverUrl ?? null,
           seen: saga.seen,
           released: saga.released,
         })),

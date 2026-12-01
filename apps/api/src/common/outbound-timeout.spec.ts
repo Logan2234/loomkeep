@@ -1,12 +1,13 @@
 import { vi } from "vitest";
 import { TurnstileService } from "../auth/turnstile.service";
-import { OmdbService } from "../catalog/omdb.service";
 import { SimklImportSource } from "../import/sources/simkl/simkl.source";
 import { SteamImportSource } from "../import/sources/steam/steam.source";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService } from "../jobs/job-run.service";
+import { OmdbService } from "../media/omdb.service";
 import { MusicBrainzProvider } from "../music/providers/musicbrainz.provider";
 import { NewsletterService } from "../newsletter/newsletter.service";
+import { providerHttp } from "../test-utils/stubs";
 import { RequestThrottle } from "./request-throttle";
 
 const config = {
@@ -119,7 +120,21 @@ describe("outbound request deadlines", () => {
               findMany: vi.fn().mockResolvedValue([]),
             },
           };
-          request = new JobRunService(prisma as never, null!, null!).record(
+          const lock = {
+            runExclusive: async (
+              _key: unknown,
+              fn: () => Promise<unknown>,
+            ) => ({
+              ran: true,
+              value: await fn(),
+            }),
+          };
+          request = new JobRunService(
+            prisma as never,
+            null!,
+            null!,
+            lock as never,
+          ).record(
             JOB_KEYS.BACKUP,
             async () => "ok",
             () => "summary",
@@ -145,8 +160,7 @@ describe("outbound request deadlines", () => {
 
         default:
           request = new MusicBrainzProvider(
-            config as never,
-            quota as never,
+            providerHttp(quota, config),
           ).getDetails("album");
           break;
       }

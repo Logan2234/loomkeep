@@ -1,18 +1,19 @@
+import type {
+  BulkEntriesTargetBody,
+  BulkUpdateGameEntriesBody,
+  CreateGameSessionDto,
+  UpdateGameEntryDto,
+  UpdateGameSessionDto,
+  UpsertGameEntryDto,
+} from "#lib/api/generated/contracts.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import {
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
-  type CreateGameSessionDto,
   type GameFilterStatus,
-  type GameOwnershipStatus,
   type GameSortKey,
-  type GameStatus,
   type LibrarySagaSort,
+  type LoanFilter,
   type SortOrder,
-  type UpdateGameEntryDto,
-  type UpdateGameSessionDto,
-  type UpsertGameEntryDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { pageParam } from "./query-params";
 
 import { typedRequest } from "./generated/typed-request";
@@ -21,6 +22,8 @@ export const searchGames = (query: string) =>
   typedRequest("/games/search", { query: { q: query } });
 
 export interface ListGamesFilters {
+  /** Only the entries lent out, or borrowed and to give back. */
+  loan?: LoanFilter;
   query?: string;
   favorite?: boolean;
   statuses?: GameFilterStatus[];
@@ -37,6 +40,7 @@ export function listGames(filters: ListGamesFilters = {}) {
       lang: getLocale(),
       q: filters.query,
       favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
       status: filters.statuses,
       platform: filters.platforms,
       sort: filters.sort,
@@ -56,11 +60,18 @@ export function getGamesPile(filters: ListGamesFilters = {}) {
       lang: getLocale(),
       q: filters.query,
       favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
       status: filters.statuses,
       platform: filters.platforms,
     },
   });
 }
+
+/** What the instance already stores about a game (see getStoredBookDetail). */
+export const getStoredGameDetail = (source: string, sourceId: string) =>
+  typedRequest("/games/{source}/{sourceId}/stored", {
+    params: { source: source.toLowerCase(), sourceId },
+  }).then((r) => r.detail);
 
 export const getGameDetail = (source: string, sourceId: string) =>
   typedRequest("/games/{source}/{sourceId}", {
@@ -115,11 +126,10 @@ export const deleteGameSession = (sessionId: string): Promise<void> =>
     params: { id: sessionId },
   });
 
-export const bulkUpdateGameEntries = (
-  body: BulkUpdateEntriesDto<GameStatus, GameOwnershipStatus>,
-) => typedRequest("/games/entries/bulk", { method: "POST", body });
+export const bulkUpdateGameEntries = (body: BulkUpdateGameEntriesBody) =>
+  typedRequest("/games/entries/bulk", { method: "POST", body });
 
-export const bulkDeleteGameEntries = (body: BulkEntriesTargetDto) =>
+export const bulkDeleteGameEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/games/entries/bulk-delete", { method: "POST", body });
 
 /** The series a game is a main game of, each game with the player's status. */

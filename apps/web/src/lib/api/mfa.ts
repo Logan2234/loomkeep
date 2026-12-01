@@ -1,25 +1,25 @@
 import type {
-  ConfirmTotpRequestDto,
-  RenameWebauthnCredentialRequestDto,
-  RenameWebauthnCredentialResponseDto,
-  SetEmailMfaRequestDto,
-  SetPasswordlessRequestDto,
-  WebauthnRegistrationVerifyResponseDto,
-} from "@loomkeep/shared";
+  ConfirmTotpDto,
+  RenameWebauthnCredentialDto,
+  RenameWebauthnCredentialResultDto,
+  SetEmailMfaDto,
+  SetPasswordlessDto,
+  WebauthnRegistrationVerifyResultDto,
+} from "#lib/api/generated/contracts.js";
 import {
   startRegistration,
   type PublicKeyCredentialCreationOptionsJSON,
 } from "@simplewebauthn/browser";
-import { auth } from "../auth.svelte";
+import { auth } from "../auth/auth.svelte";
 import { request } from "./core";
-import { typedRequest } from "./generated/typed-request";
+import { openJson, typedRequest } from "./generated/typed-request";
 
 export const getMfaStatus = () => typedRequest("/users/me/mfa");
 
 export const setupTotp = () =>
   typedRequest("/users/me/mfa/totp/setup", { method: "POST" });
 
-export async function confirmTotp(body: ConfirmTotpRequestDto) {
+export async function confirmTotp(body: ConfirmTotpDto) {
   const result = await typedRequest("/users/me/mfa/totp/confirm", {
     method: "POST",
     body,
@@ -33,7 +33,7 @@ export async function disableTotp(): Promise<void> {
   if (auth.user) auth.user = { ...auth.user, mfaTotpEnabled: false };
 }
 
-export async function setEmailMfa(body: SetEmailMfaRequestDto) {
+export async function setEmailMfa(body: SetEmailMfaDto) {
   const result = await typedRequest("/users/me/mfa/email", {
     method: "PATCH",
     body,
@@ -48,7 +48,7 @@ export const regenerateRecoveryCodes = () =>
 /** Runs the full "add a passkey" ceremony: fetch options, prompt the browser, verify. */
 export async function registerWebauthnCredential(
   name: string,
-): Promise<WebauthnRegistrationVerifyResponseDto> {
+): Promise<WebauthnRegistrationVerifyResultDto> {
   const { webauthnChallengeId, options } = await typedRequest(
     "/users/me/mfa/webauthn/register-options",
     { method: "POST" },
@@ -59,7 +59,7 @@ export async function registerWebauthnCredential(
   });
   return typedRequest("/users/me/mfa/webauthn/register-verify", {
     method: "POST",
-    body: { webauthnChallengeId, response, name },
+    body: { webauthnChallengeId, response: openJson(response), name },
   });
 }
 
@@ -69,7 +69,7 @@ export const removeWebauthnCredential = (credentialId: string) =>
     params: { credentialId },
   });
 
-export const setPasswordless = (body: SetPasswordlessRequestDto) =>
+export const setPasswordless = (body: SetPasswordlessDto) =>
   typedRequest("/users/me/mfa/passwordless", { method: "PATCH", body });
 
 // Not through typedRequest: this PATCH is new on the shared route the
@@ -77,9 +77,9 @@ export const setPasswordless = (body: SetPasswordlessRequestDto) =>
 // live API build. Same workaround as getImportHistory/getBlockedUsers.
 export const renameWebauthnCredential = (
   credentialId: string,
-  body: RenameWebauthnCredentialRequestDto,
+  body: RenameWebauthnCredentialDto,
 ) =>
-  request<RenameWebauthnCredentialResponseDto>(
+  request<RenameWebauthnCredentialResultDto>(
     `/users/me/mfa/webauthn/${credentialId}`,
     { method: "PATCH", body },
   );

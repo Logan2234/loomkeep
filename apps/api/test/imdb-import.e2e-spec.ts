@@ -1,8 +1,8 @@
-import { CatalogSource, MediaSource, MediaType } from "@loomkeep/shared";
+import { CatalogSource, MediaSource, MediaType } from "@loomkeep/shared/enums";
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
-import type { ProviderMediaDetails } from "../src/catalog/providers/provider.types";
+import type { ProviderMediaDetails } from "../src/media/providers/provider.types";
 import type { PrismaService } from "../src/prisma/prisma.service";
 import {
   authCookies,
@@ -24,7 +24,7 @@ function summary(type: MediaType, sourceId: string, title: string) {
     type,
     title,
     year: 2000,
-    posterUrl: null,
+    coverUrl: null,
     isAdult: false,
   };
 }
@@ -51,6 +51,7 @@ function details(
     releaseDate: null,
     movieReleaseDates: [],
     runtimeMin: 50,
+    originCountries: [],
     externalIds: [{ source: MediaSource.TMDB, externalId: base.sourceId }],
     seasons:
       episodes === 0
@@ -60,7 +61,7 @@ function details(
               number: 1,
               title: null,
               overview: null,
-              posterUrl: null,
+              coverUrl: null,
               airDate: null,
               voteAverage: null,
               episodes: Array.from({ length: episodes }, (_, i) => ({
@@ -135,7 +136,7 @@ describe("IMDb import (e2e)", () => {
     const ref = await prisma.mediaExternalId.findFirstOrThrow({
       where: { source: "TMDB", externalId: sourceId },
     });
-    return prisma.libraryEntry.findUnique({
+    return prisma.mediaEntry.findUnique({
       where: {
         userId_mediaItemId: { userId, mediaItemId: ref.mediaItemId },
       },
@@ -194,7 +195,7 @@ describe("IMDb import (e2e)", () => {
     );
     const heat = await entryOf("949");
     const finishedAt = new Date("2020-05-01T00:00:00Z");
-    await prisma.libraryEntry.update({
+    await prisma.mediaEntry.update({
       where: { id: heat!.id },
       data: { startedAt: finishedAt, finishedAt },
     });

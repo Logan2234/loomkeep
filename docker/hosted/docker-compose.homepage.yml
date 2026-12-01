@@ -1,0 +1,55 @@
+# loomkeep.app only: its admin start page, aggregating every dashboard in
+# this stack into one set of link tiles. Homepage has no login of its own:
+# it sits behind Cloudflare Access (docker-compose.tunnel.yml) — see
+# docker/README.md § "Access control per public subdomain".
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml -f docker-compose.tunnel.yml -f hosted/docker-compose.homepage.yml up -d --build
+#
+# Static config only — no Docker socket mount, since Grafana/Prometheus/
+# cAdvisor already give per-container metrics with history.
+# Widget API keys are passed as HOMEPAGE_VAR_* env vars, substituted into
+# the config as {{HOMEPAGE_VAR_X}} to keep secrets out of the committed YAML.
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:v2.8.0
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+    environment:
+      HOMEPAGE_ALLOWED_HOSTS: home.${DOMAIN:?set DOMAIN in .env}
+      HOMEPAGE_VAR_GRAFANA_USER: ${GRAFANA_ADMIN_USER:-admin}
+      HOMEPAGE_VAR_GRAFANA_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-}
+      HOMEPAGE_VAR_GLITCHTIP_API_TOKEN: ${GLITCHTIP_API_TOKEN:-}
+      HOMEPAGE_VAR_GLITCHTIP_ORG_SLUG: ${GLITCHTIP_ORG_SLUG:-}
+      HOMEPAGE_VAR_HEALTHCHECKS_API_KEY: ${HEALTHCHECKS_API_KEY:-}
+      HOMEPAGE_VAR_UPTIMEROBOT_API_KEY: ${UPTIMEROBOT_API_KEY:-}
+      HOMEPAGE_VAR_CODECOV_API_TOKEN: ${CODECOV_API_TOKEN:-}
+      HOMEPAGE_VAR_STATS_API_KEY: ${HOMEPAGE_STATS_API_KEY:-}
+      HOMEPAGE_VAR_GITHUB_TOKEN: ${HOMEPAGE_GITHUB_TOKEN:-}
+      HOMEPAGE_VAR_BREVO_API_KEY: ${BREVO_API_KEY:-}
+      HOMEPAGE_VAR_QUACKBACK_API_KEY: ${QUACKBACK_API_KEY:-}
+    # Relative to docker/, like every path of an override (see docker/README.md).
+    volumes:
+      - ./hosted/homepage/services.yaml:/app/config/services.yaml:ro
+      - ./hosted/homepage/settings.yaml:/app/config/settings.yaml:ro
+      - ./hosted/homepage/widgets.yaml:/app/config/widgets.yaml:ro
+      - ./hosted/homepage/bookmarks.yaml:/app/config/bookmarks.yaml:ro
+      - ./hosted/homepage/custom.css:/app/config/custom.css:ro
+      - ../apps/web/static/favicon.svg:/app/public/images/favicon.svg:ro
+      # Read-only, so the top-bar "resources" widget's disk field reports
+      # the real host disk instead of the container's own writable layer
+      # (see widgets.yaml). Whole host root since the VPS is single-disk.
+      - /:/host:ro
+
+  # Partial override of the `caddy` service in docker-compose.prod.yml: adds
+  # the Homepage site block + its domain.
+  caddy:
+    environment:
+      HOMEPAGE_SITE_ADDRESS: home.${DOMAIN:?set DOMAIN in .env}
+    volumes:
+      - ./hosted/homepage/homepage.caddy:/etc/caddy/sites-enabled/homepage.caddy:ro
+    depends_on:
+      - homepage

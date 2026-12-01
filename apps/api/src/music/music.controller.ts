@@ -1,16 +1,6 @@
-import type {
-  BulkEntriesResultDto,
-  PagedResult,
-  PileSummaryDto,
-} from "@loomkeep/shared";
-import {
-  Domain,
-  ErrorCode,
-  MusicDetailDto,
-  MusicEntryDto,
-  MusicSearchResponseDto,
-  MusicSource,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import type { PagedResult } from "@loomkeep/shared/contracts";
+import { Domain, MusicSource } from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -28,35 +18,38 @@ import { ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
+import { PagedResponseDto } from "../common/dto/paged-response.dto";
+import { parseEnumParam } from "../common/parse-enum-param.util";
+import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
+import { DomainGated } from "../users/domain-gate.guard";
 import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
-} from "../common/dto/bulk-entries.dto";
-import { PagedResponseDto } from "../common/dto/paged-response.dto";
-import { parseListEntriesQuery } from "../common/entry-lifecycle.util";
-import { parseEnumParam } from "../common/parse-enum-param.util";
-import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
-import { DomainGateService } from "../users/domain-gate.service";
+} from "../work/dto/bulk-entries.dto";
+import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
-import { MusicDetailResponseDto } from "./dto/music-detail-response.dto";
+import {
+  MusicDetailResponseDto,
+  StoredMusicDetailResponseDto,
+} from "./dto/music-detail-response.dto";
 import { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
-import { MusicSearchResultResponseDto } from "./dto/music-search-response.dto";
+import { MusicSearchResponseDto } from "./dto/music-search-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
 
+@DomainGated(Domain.MUSIC)
 @Controller("music")
 export class MusicController {
   constructor(
     private readonly musicItemService: MusicItemService,
     private readonly musicLibraryService: MusicLibraryService,
-    private readonly domainGate: DomainGateService,
   ) {}
 
   /** Live catalogue search (MusicBrainz). */
   @Get("search")
-  @ApiOkResponse({ type: MusicSearchResultResponseDto })
+  @ApiOkResponse({ type: MusicSearchResponseDto })
   async search(
     @CurrentUser() user: JwtPayload,
     @Query("q") q?: string,
@@ -69,8 +62,6 @@ export class MusicController {
         ErrorCode.CatalogSearchQueryRequired,
       );
     }
-
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
 
     const results = await this.musicItemService.search(query);
     return { results };
@@ -88,8 +79,8 @@ export class MusicController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("lang") lang?: string,
-  ): Promise<PagedResult<MusicEntryDto>> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
+    @Query("loan") loan?: string,
+  ): Promise<PagedResult<MusicEntryResponseDto>> {
     return this.musicLibraryService.listEntries(user.sub, {
       ...parseListEntriesQuery({
         q,
@@ -100,6 +91,7 @@ export class MusicController {
         page,
         limit,
         lang,
+        loan,
       }),
     });
   }
@@ -113,10 +105,10 @@ export class MusicController {
     @Query("favorite") favorite?: string,
     @Query("status") status?: string | string[],
     @Query("lang") lang?: string,
-  ): Promise<PileSummaryDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
+    @Query("loan") loan?: string,
+  ): Promise<PileSummaryResponseDto> {
     return this.musicLibraryService.getPile(user.sub, {
-      ...parseListEntriesQuery({ q, favorite, status, lang }),
+      ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
     });
   }
 
@@ -125,8 +117,7 @@ export class MusicController {
   async upsertEntry(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertMusicEntryDto,
-  ): Promise<MusicEntryDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
+  ): Promise<MusicEntryResponseDto> {
     return this.musicLibraryService.upsertEntry(user.sub, dto);
   }
 
@@ -135,8 +126,7 @@ export class MusicController {
   async getEntry(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
-  ): Promise<MusicEntryDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
+  ): Promise<MusicEntryResponseDto> {
     return this.musicLibraryService.getEntry(user.sub, entryId);
   }
 
@@ -146,8 +136,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: UpdateMusicEntryDto,
-  ): Promise<MusicEntryDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
+  ): Promise<MusicEntryResponseDto> {
     return this.musicLibraryService.updateEntry(user.sub, entryId, dto);
   }
 
@@ -158,8 +147,7 @@ export class MusicController {
   async bulkUpdate(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkUpdateMusicEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.musicLibraryService.bulkUpdate(user.sub, dto);
   }
 
@@ -169,8 +157,7 @@ export class MusicController {
   async bulkDelete(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkEntriesTargetBody,
-  ): Promise<BulkEntriesResultDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.musicLibraryService.bulkDelete(user.sub, dto);
   }
 
@@ -180,8 +167,24 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
   ): Promise<void> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
     await this.musicLibraryService.deleteEntry(user.sub, entryId);
+  }
+
+  /** The page's first paint, from the stored album alone (no MusicBrainz call). */
+  @Get(":source/:sourceId/stored")
+  @ApiOkResponse({ type: StoredMusicDetailResponseDto })
+  async getStoredMusicDetail(
+    @CurrentUser() user: JwtPayload,
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+  ): Promise<StoredMusicDetailResponseDto> {
+    return {
+      detail: await this.musicLibraryService.getStoredMusicDetail(
+        user.sub,
+        parseMusicSource(sourceParam),
+        sourceId,
+      ),
+    };
   }
 
   /** Album detail page: catalogue metadata + the user's library state. */
@@ -191,8 +194,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<MusicDetailDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
+  ): Promise<MusicDetailResponseDto> {
     return this.musicLibraryService.getMusicDetail(
       user.sub,
       parseMusicSource(sourceParam),

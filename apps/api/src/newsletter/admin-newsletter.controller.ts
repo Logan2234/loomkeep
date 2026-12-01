@@ -1,7 +1,3 @@
-import type {
-  MailTemplatePreviewDto,
-  NewsletterSendDto,
-} from "@loomkeep/shared";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { AdminOnly } from "../admin/admin-only.decorator";
@@ -17,7 +13,7 @@ export class AdminNewsletterController {
 
   @Get()
   @ApiOkResponse({ type: NewsletterSendResponseDto, isArray: true })
-  list(): Promise<NewsletterSendDto[]> {
+  list(): Promise<NewsletterSendResponseDto[]> {
     return this.newsletter.list();
   }
 
@@ -27,7 +23,7 @@ export class AdminNewsletterController {
   preview(
     @Param("id") id: string,
     @Query("locale") locale = "fr",
-  ): Promise<MailTemplatePreviewDto> {
+  ): Promise<MailTemplatePreviewResponseDto> {
     return this.newsletter.preview(id, locale);
   }
 }

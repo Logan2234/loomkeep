@@ -1,6 +1,8 @@
-import type { GameDetailsDto, GameSource } from "@loomkeep/shared";
-import { isGameUpcoming } from "@loomkeep/shared";
+import type { GameSource } from "@loomkeep/shared/enums";
+import { Domain } from "@loomkeep/shared/enums";
+import { isGameUpcoming } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { GameItem } from "@prisma/client";
 import { chunk } from "../common/array.util";
@@ -14,9 +16,15 @@ import {
 } from "../common/catalog-sync.util";
 import { mapWithConcurrency } from "../common/concurrency.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import {
+  JOB_SKIPPED,
+  JobRunService,
+  type JobSkipped,
+} from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { GameDetails } from "./dto/game-detail-response.dto";
 import { GameSagaService } from "./game-saga.service";
 import type {
   GameCatalogProvider,
@@ -47,6 +55,7 @@ export class GameItemService {
     private readonly igdbProvider: IgdbProvider,
     private readonly jobRuns: JobRunService,
     private readonly sagas: GameSagaService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -57,13 +66,15 @@ export class GameItemService {
    * someone re-added it.
    */
   @Cron(CronExpression.EVERY_6_HOURS, { name: JOB_KEYS.GAMES_REFRESH_STALE })
-  async refreshStale(): Promise<number> {
-    const { refreshed } = await this.jobRuns.record(
+  async refreshStale(): Promise<number | JobSkipped> {
+    // A domain the instance no longer offers may have lost its catalogue key.
+    if (!isDomainOffered(this.config, Domain.GAMES)) return 0;
+    const run = await this.jobRuns.record(
       JOB_KEYS.GAMES_REFRESH_STALE,
       async () => assertSomeRefreshed(await this.runRefreshStale(), "game"),
       summarizeRefresh("game item"),
     );
-    return refreshed;
+    return run === JOB_SKIPPED ? run : run.refreshed;
   }
 
   private async runRefreshStale(): Promise<RefreshOutcome> {
@@ -160,7 +171,7 @@ export class GameItemService {
   async getLiveDetails(
     source: GameSource,
     sourceId: string,
-  ): Promise<GameDetailsDto> {
+  ): Promise<GameDetails> {
     const details = await this.providerFor().getDetails(sourceId);
     return {
       ...details.summary,
@@ -176,6 +187,8 @@ export class GameItemService {
         details.releaseDatePrecision,
       ),
       website: details.website,
+      stores: details.stores,
+      languages: details.languages,
       similarGames: details.similarGames,
       developers: details.developers,
       publishers: details.publishers,

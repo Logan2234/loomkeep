@@ -1,11 +1,7 @@
 import {
   DEFAULT_PAGE_SIZE,
-  type NotificationCountsDto,
-  type NotificationDto,
   type PagedResult,
-  type PushDeviceCountDto,
-  type PushPublicKeyDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import {
   Body,
   Controller,
@@ -44,7 +40,7 @@ export class NotificationController {
   @Public()
   @Get("push/public-key")
   @ApiOkResponse({ type: PushPublicKeyResponseDto })
-  publicKey(): PushPublicKeyDto {
+  publicKey(): PushPublicKeyResponseDto {
     return {
       publicKey: this.push.publicKey(),
       nativeEnabled: this.push.nativeEnabled(),
@@ -56,7 +52,7 @@ export class NotificationController {
   @ApiOkResponse({ type: PushDeviceCountResponseDto })
   async pushDeviceCount(
     @CurrentUser() user: JwtPayload,
-  ): Promise<PushDeviceCountDto> {
+  ): Promise<PushDeviceCountResponseDto> {
     return { count: await this.push.countSubscriptions(user.sub) };
   }
 
@@ -125,7 +121,7 @@ export class NotificationController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("unread") unread?: string,
-  ): Promise<PagedResult<NotificationDto>> {
+  ): Promise<PagedResult<NotificationResponseDto>> {
     return this.notifications.history(
       user.sub,
       parsePageQuery(page, limit, DEFAULT_PAGE_SIZE),
@@ -135,7 +131,9 @@ export class NotificationController {
 
   @Get("counts")
   @ApiOkResponse({ type: NotificationCountsResponseDto })
-  counts(@CurrentUser() user: JwtPayload): Promise<NotificationCountsDto> {
+  counts(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<NotificationCountsResponseDto> {
     return this.notifications.counts(user.sub);
   }
 

@@ -1,29 +1,38 @@
 <script lang="ts">
+  import type { UpdateInstanceSettingsRequestDto } from "#lib/api/generated/contracts.js";
   import {
+    getAdminDomainAccounts,
     getAdminInstanceSettings,
     updateAdminInstanceSettings,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { initConfig } from "#lib/api/config.js";
-  import { auth } from "#lib/auth.svelte.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
   import AdminQueryError from "../AdminQueryError.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import CardRowSkeleton from "#lib/components/CardRowSkeleton.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import Switch from "#lib/components/Switch.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import Switch from "#lib/ui/Switch.svelte";
+  import { DOMAINS } from "#lib/constants/domains.js";
   import { DOCS_URL } from "#lib/constants/external-links.js";
-  import { isFeatureNew, type FeatureBadgeKey } from "#lib/feature-badges.js";
+  import {
+    isFeatureNew,
+    type FeatureBadgeKey,
+  } from "#lib/shell/feature-badges.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { toast } from "#lib/toast.svelte.js";
+  import { toast } from "#lib/ui/toast-store.svelte.js";
+  import { Domain } from "@loomkeep/shared/enums";
   import {
     API_RATE_LIMIT_BOUNDS,
+    DOMAIN_SETTING,
+    type InstanceDomain,
     type InstanceSettingKey,
-    type UpdateInstanceSettingsDto,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
 
   type ToggleKey = Extract<
     InstanceSettingKey,
@@ -47,11 +56,17 @@
     enabled: auth.isAdmin,
   }));
   const settings = $derived(settingsQuery.data);
+  // Best effort: without the counts, the switches work all the same.
+  const accountsQuery = createApiQuery(() => ({
+    key: keys.admin.domainAccounts(),
+    fetch: getAdminDomainAccounts,
+    enabled: auth.isAdmin,
+  }));
 
   const saveMut = createApiMutation(() => ({
-    mutate: (patch: UpdateInstanceSettingsDto) =>
+    mutate: (patch: UpdateInstanceSettingsRequestDto) =>
       updateAdminInstanceSettings(patch),
-    invalidates: [keys.admin.instanceSettings()],
+    invalidates: invalidate.adminInstanceSettings(),
     onSuccess: () => {
       toast.success(m.admin_settings_saved());
       // The app read these at startup: what they show or hide changes now.
@@ -103,6 +118,20 @@
       badge: "acquisition-source",
     },
   ];
+  const DOMAIN_ROWS: { domain: InstanceDomain; hint: string }[] = [
+    { domain: Domain.MEDIA, hint: m.settings_domain_media_description() },
+    { domain: Domain.GAMES, hint: m.settings_domain_games_description() },
+    { domain: Domain.BOOKS, hint: m.settings_domain_books_description() },
+    { domain: Domain.MUSIC, hint: m.settings_domain_music_description() },
+  ];
+  // Mirrors the API's instanceDomains: on, and with its catalogue key.
+  const offered = $derived(
+    DOMAIN_ROWS.filter(({ domain }) => {
+      const key = DOMAIN_SETTING[domain];
+      return settings?.values[key] && !settings.missingEnv[key];
+    }).map(({ domain }) => domain),
+  );
+
   const LIMITS: { key: LimitKey; label: string }[] = [
     { key: "apiRateLimitFree", label: m.admin_settings_rate_free() },
     { key: "apiRateLimitPremium", label: m.admin_settings_rate_premium() },
@@ -204,6 +233,58 @@
     </section>
 
     <section class="mt-8 flex flex-col gap-3">
+      <div>
+        <h2 class="font-display text-lg font-bold">
+          {m.common_domains()}
+          {#if isFeatureNew("instance-domains")}<NewBadge />{/if}
+        </h2>
+        <p class="text-dim text-sm">{m.admin_settings_domains_hint()}</p>
+      </div>
+      <div class="card divide-border divide-y overflow-hidden">
+        {#each DOMAIN_ROWS as { domain, hint } (domain)}
+          {@const key = DOMAIN_SETTING[domain]}
+          {@const missing = settings.missingEnv[key]}
+          {@const isLast = offered.length === 1 && offered[0] === domain}
+          <div class="flex items-start gap-4 p-4">
+            <div class="min-w-0 flex-1">
+              <p class="font-semibold">{DOMAINS[domain].label}</p>
+              <p class="text-dim text-sm">{hint}</p>
+              {#if accountsQuery.data}
+                {@const count = accountsQuery.data[domain]}
+                <p class="text-dim mt-1 text-xs">
+                  {count === 1
+                    ? m.admin_settings_domain_accounts_one({ count })
+                    : m.admin_settings_domain_accounts_many({ count })}
+                </p>
+              {/if}
+              {#if missing}
+                <span class="text-warning mt-1 flex items-center gap-1 text-xs">
+                  <Icon name="warning" class="h-3 w-3" />
+                  {m.admin_settings_domain_missing_key({
+                    env: missing.join(", "),
+                  })}
+                </span>
+              {:else if isLast}
+                <span class="text-dim mt-1 block text-xs">
+                  {m.admin_settings_domain_last()}
+                </span>
+              {/if}
+              {@render locked(key)}
+            </div>
+            <Switch
+              label={DOMAINS[domain].label}
+              checked={offered.includes(domain)}
+              disabled={!!missing ||
+                isLast ||
+                !!settings.lockedBy[key] ||
+                saveMut.loading}
+              onChange={(value) => saveMut.mutate({ [key]: value })} />
+          </div>
+        {/each}
+      </div>
+    </section>
+
+    <section class="mt-8 flex flex-col gap-3">
       <h2 class="font-display text-lg font-bold">
         {m.admin_settings_public_api()}
       </h2>
@@ -217,8 +298,9 @@
           <label class="flex items-start gap-4 p-4">
             <span class="min-w-0 flex-1">
               <span class="block font-semibold">{limit.label}</span>
-              <span class="text-dim block text-sm"
-                >{m.admin_settings_rate_hint()}</span>
+              <span class="text-dim block text-sm">
+                {m.admin_settings_rate_hint()}
+              </span>
               {@render locked(limit.key)}
             </span>
             <input

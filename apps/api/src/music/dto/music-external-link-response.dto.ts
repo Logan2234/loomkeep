@@ -1,6 +1,5 @@
-import type { MusicExternalLinkDto } from "@loomkeep/shared";
-
-export class MusicExternalLinkResponseDto implements MusicExternalLinkDto {
+/** A curated external link (Discogs, Bandcamp, Wikidata…). */
+export class MusicExternalLinkResponseDto {
   label!: string;
   url!: string;
 }

@@ -1,29 +1,29 @@
 <script lang="ts">
+  import type { AdminInvitationLinkDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
-  import { CopyFeedback } from "#lib/clipboard.svelte.js";
+  import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 
   import { createAdminInvitation } from "#lib/api/client.js";
-  import { keys } from "#lib/api/keys.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import AnimatedHeight from "#lib/components/AnimatedHeight.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import FieldError from "#lib/components/FieldError.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import Modal from "#lib/components/Modal.svelte";
-  import RollingNumber from "#lib/components/RollingNumber.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
-  import { formatDate } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import AnimatedHeight from "#lib/ui/AnimatedHeight.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import FieldError from "#lib/ui/FieldError.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import RollingNumber from "#lib/ui/RollingNumber.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import { formatDate } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { isNativeShareAvailable, shareNatively } from "#lib/native/share.js";
-  import { canShareNatively } from "#lib/share-work.js";
+  import { canShareNatively } from "#lib/share/share-work.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     INVITATION_MAX_USES,
     INVITATION_VALIDITY_DAYS,
-    type AdminInvitationLinkDto,
     INVITATION_LABEL_MAX_LENGTH,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
   import { untrack } from "svelte";
   import { backOut, cubicOut } from "svelte/easing";
   import { fade, fly, scale } from "svelte/transition";
@@ -64,7 +64,7 @@
   const createMut = createApiMutation(() => ({
     mutate: createAdminInvitation,
     coveredFields: ["email", "label"],
-    invalidates: [keys.admin.invitations()],
+    invalidates: invalidate.adminInvitations(),
     onSuccess: (data) => {
       result = data;
       onCreated?.();
@@ -208,8 +208,9 @@
               out:fade={{ duration: reduced ? 0 : 100 }}>
               {#if mode === "email"}
                 <label class="flex flex-col gap-1.5">
-                  <span class="text-sm font-semibold"
-                    >{m.admin_invitations_email_label()}</span>
+                  <span class="text-sm font-semibold">
+                    {m.admin_invitations_email_label()}
+                  </span>
                   <input
                     bind:this={emailInput}
                     type="email"
@@ -249,7 +250,9 @@
                       class="btn-icon h-8 w-8 rounded-full text-lg leading-none"
                       aria-label={m.admin_invitations_places_decrease()}
                       disabled={places <= 1}
-                      onclick={() => changePlaces(-1)}>−</button>
+                      onclick={() => changePlaces(-1)}>
+                      −
+                    </button>
                     <span
                       class="font-display w-7 text-center text-lg font-bold tabular-nums"
                       aria-live="polite">
@@ -273,8 +276,9 @@
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">
             {m.admin_invitations_label_label()}
-            <span class="text-dim font-normal"
-              >· {m.admin_invitations_label_optional()}</span>
+            <span class="text-dim font-normal">
+              · {m.admin_invitations_label_optional()}
+            </span>
           </span>
           <input
             type="text"

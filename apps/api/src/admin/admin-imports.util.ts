@@ -1,7 +1,7 @@
 import type {
-  AdminImportSourceStatDto,
-  AdminImportSummaryDto,
-} from "@loomkeep/shared";
+  AdminImportSourceStatResponseDto,
+  AdminImportSummaryResponseDto,
+} from "./dto/admin-import-summary-response.dto";
 
 /** How many sources the summary's per-source breakdown carries. */
 const TOP_SOURCES_LIMIT = 6;
@@ -33,7 +33,7 @@ export function importSuccessPercent(
 export function rankImportSources(
   rows: ImportSourceCounts[],
   limit = TOP_SOURCES_LIMIT,
-): AdminImportSourceStatDto[] {
+): AdminImportSourceStatResponseDto[] {
   return [...rows]
     .sort((a, b) => b.items - a.items || a.sourceId.localeCompare(b.sourceId))
     .slice(0, limit);
@@ -43,7 +43,7 @@ export function buildImportSummary(
   success: number,
   failure: number,
   sources: ImportSourceCounts[],
-): AdminImportSummaryDto {
+): AdminImportSummaryResponseDto {
   return {
     total: success + failure,
     success,

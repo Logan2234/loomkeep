@@ -1,6 +1,7 @@
-import { formatRetryDelay } from "#lib/format.js";
 import { m } from "#lib/paraglide/messages.js";
-import { ErrorCode, SAVED_VIEW_LIMITS } from "@loomkeep/shared";
+import { formatRetryDelay } from "#lib/ui/format.js";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { LIST_LIMITS, SAVED_VIEW_LIMITS } from "@loomkeep/shared/contracts";
 import { ApiError } from "./core";
 
 /**
@@ -35,6 +36,8 @@ const MESSAGES = {
     m.apierr_auth_invalid_refresh_token(),
   [ErrorCode.AuthRefreshSuperseded]: () => m.apierr_auth_refresh_superseded(),
   [ErrorCode.AuthInvalidResetToken]: () => m.apierr_auth_invalid_reset_token(),
+  [ErrorCode.AuthMfaTotpAlreadyEnabled]: () =>
+    m.apierr_auth_mfa_totp_already_enabled(),
   [ErrorCode.AuthMfaTotpNotInProgress]: () =>
     m.apierr_auth_mfa_totp_not_in_progress(),
   [ErrorCode.AuthCurrentPasswordIncorrect]: () =>
@@ -89,6 +92,8 @@ const MESSAGES = {
   [ErrorCode.LibraryEpisodeNotFound]: () =>
     m.apierr_library_episode_not_found(),
   [ErrorCode.LibrarySeasonEmpty]: () => m.apierr_library_season_empty(),
+  [ErrorCode.LibraryRewatchNotFinished]: () =>
+    m.apierr_library_rewatch_not_finished(),
   [ErrorCode.LibrarySeasonNotFound]: () => m.apierr_library_season_not_found(),
   [ErrorCode.LibraryNoWatchToUndo]: () => m.apierr_library_no_watch_to_undo(),
   [ErrorCode.LibraryWatchBatchTooLarge]: () =>
@@ -107,7 +112,6 @@ const MESSAGES = {
     m.apierr_library_book_edition_required(),
   [ErrorCode.LibraryReplayNotMovie]: () => m.apierr_library_replay_not_movie(),
   [ErrorCode.LibraryReplayNotFound]: () => m.apierr_library_replay_not_found(),
-  [ErrorCode.LibraryReplayForbidden]: () => m.apierr_library_replay_forbidden(),
   [ErrorCode.LibrarySavedViewNotFound]: () =>
     m.apierr_library_saved_view_not_found(),
   [ErrorCode.LibraryBulkInvalid]: () => m.apierr_library_bulk_invalid(),
@@ -139,9 +143,12 @@ const MESSAGES = {
   [ErrorCode.AdminSmtpNotConfigured]: () =>
     m.apierr_admin_smtp_not_configured(),
   [ErrorCode.AdminUnknownJob]: () => m.apierr_admin_unknown_job(),
+  [ErrorCode.AdminJobAlreadyRunning]: () =>
+    m.apierr_admin_job_already_running(),
   [ErrorCode.AdminAccountNotFound]: () => m.apierr_admin_account_not_found(),
   [ErrorCode.AdminSettingLockedByEnv]: () =>
     m.apierr_admin_setting_locked_by_env(),
+  [ErrorCode.AdminNoDomainLeft]: () => m.apierr_admin_no_domain_left(),
   [ErrorCode.AdminReportNotFound]: () => m.apierr_admin_report_not_found(),
   [ErrorCode.AdminCannotSelfDemote]: () => m.apierr_admin_cannot_self_demote(),
   [ErrorCode.AdminCannotSelfDelete]: () => m.apierr_admin_cannot_self_delete(),
@@ -194,6 +201,8 @@ const MESSAGES = {
   [ErrorCode.ListForbidden]: () => m.apierr_lists_forbidden(),
   [ErrorCode.ListItemNotFound]: () => m.apierr_lists_item_not_found(),
   [ErrorCode.ListItemAlreadyExists]: () => m.apierr_lists_item_already_exists(),
+  [ErrorCode.ListItemLimitReached]: () =>
+    m.apierr_lists_item_limit_reached({ max: LIST_LIMITS.items }),
   [ErrorCode.ListWorkNotFound]: () => m.apierr_lists_work_not_found(),
   [ErrorCode.ListReorderMismatch]: () => m.apierr_lists_reorder_mismatch(),
   [ErrorCode.ListStale]: () => m.apierr_lists_stale(),
@@ -226,6 +235,8 @@ const MESSAGES = {
     m.apierr_reports_cannot_report_own_content(),
   [ErrorCode.ReviewUnknownTargetType]: () =>
     m.apierr_reviews_unknown_target_type(),
+  [ErrorCode.UserExportTooSoon]: () => m.apierr_users_export_too_soon(),
+  [ErrorCode.ReviewTargetNotFound]: () => m.apierr_reviews_target_not_found(),
   [ErrorCode.ReviewNotFound]: () => m.apierr_reviews_not_found(),
   [ErrorCode.ReviewCannotVoteSelf]: () => m.apierr_reviews_cannot_vote_self(),
   [ErrorCode.SocialCannotFollowSelf]: () =>
@@ -283,6 +294,7 @@ const MESSAGES = {
     m.apierr_import_anilist_list_private(),
   [ErrorCode.ImportMalformedExport]: () => m.apierr_import_malformed_export(),
   [ErrorCode.ImportJobNotFound]: () => m.apierr_import_job_not_found(),
+  [ErrorCode.ImportInterrupted]: () => m.apierr_import_interrupted(),
   [ErrorCode.ImportJobForbidden]: () => m.apierr_import_job_forbidden(),
   [ErrorCode.ImportJobSourceMismatch]: () =>
     m.apierr_import_job_source_mismatch(),
@@ -290,8 +302,6 @@ const MESSAGES = {
   [ErrorCode.ImportJobAlreadyRunning]: () =>
     m.apierr_import_job_already_running(),
   [ErrorCode.ImportUnknownSource]: () => m.apierr_import_unknown_source(),
-  [ErrorCode.ImportFreeQuotaExceeded]: () =>
-    m.apierr_import_free_quota_exceeded(),
   [ErrorCode.ImportSourceUnavailable]: () =>
     m.apierr_import_source_unavailable(),
   [ErrorCode.ImportSteamProfileNotFound]: () =>
@@ -314,6 +324,7 @@ const MESSAGES = {
   [ErrorCode.InternalConflict]: () => m.apierr_internal_conflict(),
   [ErrorCode.InternalRecordGone]: () => m.apierr_internal_record_gone(),
   [ErrorCode.NetworkOffline]: () => m.apierr_network_offline(),
+  [ErrorCode.NetworkTimeout]: () => m.apierr_network_timeout(),
   [ErrorCode.AuthReauthCancelled]: () => m.apierr_auth_reauth_cancelled(),
   [ErrorCode.GamificationAchievementNotFound]: () =>
     m.apierr_gamification_achievement_not_found(),
@@ -325,6 +336,8 @@ const MESSAGES = {
     m.apierr_gamification_badge_secret(),
   [ErrorCode.GamificationBadgeLimitReached]: () =>
     m.apierr_gamification_badge_limit_reached(),
+  [ErrorCode.ContactUnavailable]: () => m.apierr_contact_unavailable(),
+  [ErrorCode.ContactSendFailed]: () => m.apierr_contact_send_failed(),
 } satisfies Record<ErrorCode, () => string>;
 
 /**

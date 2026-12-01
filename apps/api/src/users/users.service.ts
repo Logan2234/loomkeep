@@ -1,32 +1,35 @@
+import { ErrorCode, LEGAL_VERSION } from "@loomkeep/shared/catalog";
 import {
-  AcquisitionSource,
-  Domain,
-  ErrorCode,
   HOME_GRID_COLUMNS,
-  LEGAL_VERSION,
   OTP_CODE_LENGTH,
   RealtimeEvent,
-  UserDto,
-  UsernameAvailabilityDto,
-  XpReason,
-  type AccountDeletionSummaryDto,
-  type CsvExportDto,
-  type EntitlementDto,
-  type SocialProfileDto,
-  type UserDataExportDto,
-  type WidgetTokenDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { AcquisitionSource, Domain, XpReason } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma, type User } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
+import { CsvExportService } from "../account/csv-export.service";
+import { DataExportService } from "../account/data-export.service";
+import {
+  type CsvExportDto,
+  type UserDataExportDto,
+} from "../account/data-export.types";
 import { ApiKeysService } from "../api-keys/api-keys.service";
-import { BCRYPT_ROUNDS, toUserDto } from "../auth/auth.service";
+import {
+  BCRYPT_ROUNDS,
+  toUserDto,
+  USER_DTO_INCLUDE,
+} from "../auth/auth.service";
+import { SessionCacheService } from "../auth/session-cache.service";
+import { revokeSessionsWith } from "../auth/session-revocation.util";
 import { AppException } from "../common/app.exception";
 import { randomNumericCode, sha256Hex } from "../common/crypto.util";
 import { HibpService } from "../common/hibp.service";
 import { parseEnumParam } from "../common/parse-enum-param.util";
+import { isUniqueViolation } from "../common/prisma-error.util";
 import { EntitlementService } from "../entitlements/entitlement.service";
+import { type EntitlementDto } from "../entitlements/entitlement.types";
 import { EventsGateway } from "../events/events.gateway";
 import { XpService } from "../gamification/xp.service";
 import { instanceSetting } from "../instance-settings/instance-settings.store";
@@ -37,6 +40,7 @@ import {
 } from "../notifications/alert-prefs.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
+import type { SocialProfileResponseDto } from "../social/dto/social-profile-response.dto";
 import { ProfileService } from "../social/profile.service";
 import { isAdult } from "./age.util";
 import {
@@ -44,8 +48,7 @@ import {
   reencodeAvatar,
   STORED_AVATAR_MIME_TYPE,
 } from "./avatar.util";
-import { CsvExportService } from "./csv-export.service";
-import { DataExportService } from "./data-export.service";
+import type { AccountDeletionSummaryResponseDto } from "./dto/account-deletion-summary-response.dto";
 import type { ChangeEmailDto } from "./dto/change-email.dto";
 import type { ChangePasswordDto } from "./dto/change-password.dto";
 import type { ConfirmEmailChangeDto } from "./dto/confirm-email-change.dto";
@@ -57,8 +60,14 @@ import type { SetAcquisitionSourceDto } from "./dto/set-acquisition-source.dto";
 import type { UpdateUserDto } from "./dto/update-user.dto";
 import type { UpdateUsernameDto } from "./dto/update-username.dto";
 import type { UploadAvatarDto } from "./dto/upload-avatar.dto";
+import type { UserResponseDto } from "./dto/user-response.dto";
+import type { UsernameAvailabilityResponseDto } from "./dto/username-availability-response.dto";
+import type { WidgetTokenResponseDto } from "./dto/widget-token-response.dto";
 import { toHomeLayoutJson } from "./home-layout.util";
+import { preferencesOf, upsertPreferences } from "./preferences.util";
 import { signWidgetToken } from "./widget-token.util";
+
+const FULL_EXPORT_INTERVAL_MS = 60 * 60 * 1000;
 
 // Decoded byte ceiling for an uploaded avatar — base64 for this is checked by
 // UploadAvatarDto's MaxLength, this is the belt-and-suspenders check on the
@@ -70,6 +79,9 @@ const MAX_EMAIL_CHANGE_ATTEMPTS = 5;
 
 @Injectable()
 export class UsersService {
+  // userId → when its last full export started; one instance, in memory.
+  private readonly lastFullExportAt = new Map<string, number>();
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
@@ -83,10 +95,23 @@ export class UsersService {
     private readonly xp: XpService,
     private readonly events: EventsGateway,
     private readonly apiKeys: ApiKeysService,
+    private readonly sessionCache: SessionCacheService,
   ) {}
 
-  async getMe(userId: string): Promise<UserDto> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+  /** What revokeSessionsWith reaches. */
+  private get sessionDeps() {
+    return {
+      prisma: this.prisma,
+      sessionCache: this.sessionCache,
+      events: this.events,
+    };
+  }
+
+  async getMe(userId: string): Promise<UserResponseDto> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: USER_DTO_INCLUDE,
+    });
 
     if (!user) {
       throw new AppException(
@@ -107,7 +132,7 @@ export class UsersService {
    * page — level, XP, streak, per-domain counts, none of them social — had
    * no endpoint at all and rendered as "not found".
    */
-  async getMyProfile(userId: string): Promise<SocialProfileDto> {
+  async getMyProfile(userId: string): Promise<SocialProfileResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { username: true },
@@ -129,7 +154,10 @@ export class UsersService {
    * instead of asking the visitor to type in their own email. Re-signed on
    * every call rather than cached, since it always expires quickly anyway.
    */
-  async getWidgetToken(userId: string, email: string): Promise<WidgetTokenDto> {
+  async getWidgetToken(
+    userId: string,
+    email: string,
+  ): Promise<WidgetTokenResponseDto> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
       select: { displayName: true },
@@ -151,12 +179,12 @@ export class UsersService {
   async getAvatar(
     id: string,
   ): Promise<{ avatar: Buffer; avatarMimeType: string }> {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-      select: { avatar: true, avatarMimeType: true },
+    const avatar = await this.prisma.userAvatar.findUnique({
+      where: { userId: id },
+      select: { data: true, mimeType: true },
     });
 
-    if (!user?.avatar || !user.avatarMimeType) {
+    if (!avatar) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
         ErrorCode.UserAvatarNotFound,
@@ -164,12 +192,15 @@ export class UsersService {
     }
 
     return {
-      avatar: Buffer.from(user.avatar),
-      avatarMimeType: user.avatarMimeType,
+      avatar: Buffer.from(avatar.data),
+      avatarMimeType: avatar.mimeType,
     };
   }
 
-  async uploadAvatar(userId: string, dto: UploadAvatarDto): Promise<UserDto> {
+  async uploadAvatar(
+    userId: string,
+    dto: UploadAvatarDto,
+  ): Promise<UserResponseDto> {
     const buffer = Buffer.from(dto.data, "base64");
 
     if (buffer.length === 0 || buffer.length > MAX_AVATAR_BYTES) {
@@ -207,27 +238,65 @@ export class UsersService {
 
     const user = await this.prisma.user.update({
       where: { id: userId },
+      include: USER_DTO_INCLUDE,
       data: {
-        avatar: encoded,
-        avatarMimeType: STORED_AVATAR_MIME_TYPE,
         avatarUpdatedAt: new Date(),
+        avatarImage: {
+          upsert: {
+            create: { data: encoded, mimeType: STORED_AVATAR_MIME_TYPE },
+            update: { data: encoded, mimeType: STORED_AVATAR_MIME_TYPE },
+          },
+        },
       },
     });
     await this.maybeAwardProfileCompleted(userId, user);
     return toUserDto(user);
   }
 
-  async deleteAvatar(userId: string): Promise<UserDto> {
-    const user = await this.prisma.user.update({
-      where: { id: userId },
-      data: { avatar: null, avatarMimeType: null, avatarUpdatedAt: null },
-    });
+  async deleteAvatar(userId: string): Promise<UserResponseDto> {
+    const [, user] = await this.prisma.$transaction([
+      this.prisma.userAvatar.deleteMany({ where: { userId } }),
+      this.prisma.user.update({
+        where: { id: userId },
+        include: USER_DTO_INCLUDE,
+        data: { avatarUpdatedAt: null },
+      }),
+    ]);
     return toUserDto(user);
   }
 
-  /** Full portable dump of the account's data (GDPR "download my data"). */
-  exportData(userId: string): Promise<UserDataExportDto> {
-    return this.dataExport.buildExport(userId);
+  /**
+   * Full portable dump of the account's data (GDPR "download my data"), one
+   * an hour per account: one call fans out into two dozen unbounded queries.
+   * Counted here, once the route's re-auth check has passed, rather than by
+   * a route throttle: that one ran before the check, so a call refused for
+   * re-auth used up the hour and the confirmed retry got a 429.
+   */
+  async exportData(
+    userId: string,
+    now = Date.now(),
+  ): Promise<UserDataExportDto> {
+    for (const [id, at] of this.lastFullExportAt) {
+      if (now - at >= FULL_EXPORT_INTERVAL_MS) this.lastFullExportAt.delete(id);
+    }
+
+    if (this.lastFullExportAt.has(userId)) {
+      throw new AppException(
+        HttpStatus.TOO_MANY_REQUESTS,
+        ErrorCode.UserExportTooSoon,
+      );
+    }
+
+    this.lastFullExportAt.set(userId, now);
+
+    try {
+      return await this.dataExport.buildExport(userId);
+    } catch (err) {
+      // A failed export didn't give the user their data: no reason to make
+      // them wait the hour out.
+      this.lastFullExportAt.delete(userId);
+      throw err;
+    }
   }
 
   /**
@@ -253,7 +322,7 @@ export class UsersService {
   async setAcquisitionSource(
     userId: string,
     { source, other }: SetAcquisitionSourceDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     if (!instanceSetting(this.config, "askAcquisitionSource")) {
       throw new AppException(
         HttpStatus.FORBIDDEN,
@@ -268,13 +337,23 @@ export class UsersService {
       );
     }
 
-    const { count } = await this.prisma.user.updateMany({
-      where: { id: userId, acquisitionSource: null },
-      data: {
-        acquisitionSource: source,
-        acquisitionSourceOther: other?.trim() || null,
-      },
+    // Written once. The row may not exist yet: creating it takes the answer;
+    // an existing one only takes it while it has none.
+    const answer = {
+      acquisitionSource: source,
+      acquisitionSourceOther: other?.trim() || null,
+    };
+    const created = await this.prisma.userOnboarding.createMany({
+      data: [{ userId, ...answer }],
+      skipDuplicates: true,
     });
+    const { count } =
+      created.count > 0
+        ? created
+        : await this.prisma.userOnboarding.updateMany({
+            where: { userId, acquisitionSource: null },
+            data: answer,
+          });
 
     if (count === 0) {
       throw new AppException(
@@ -286,10 +365,18 @@ export class UsersService {
     return this.getMe(userId);
   }
 
-  async completeOnboarding(userId: string): Promise<UserDto> {
+  async completeOnboarding(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { onboardedAt: new Date() },
+      include: USER_DTO_INCLUDE,
+      data: {
+        onboarding: {
+          upsert: {
+            create: { onboardedAt: new Date() },
+            update: { onboardedAt: new Date() },
+          },
+        },
+      },
     });
     return toUserDto(user);
   }
@@ -299,12 +386,23 @@ export class UsersService {
    * app/+layout.svelte prompt shown when acceptedTermsVersion no longer
    * matches LEGAL_VERSION.
    */
-  async acceptTerms(userId: string): Promise<UserDto> {
+  async acceptTerms(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.update({
       where: { id: userId },
+      include: USER_DTO_INCLUDE,
       data: {
-        acceptedTermsAt: new Date(),
-        acceptedTermsVersion: LEGAL_VERSION,
+        consent: {
+          upsert: {
+            create: {
+              acceptedTermsAt: new Date(),
+              acceptedTermsVersion: LEGAL_VERSION,
+            },
+            update: {
+              acceptedTermsAt: new Date(),
+              acceptedTermsVersion: LEGAL_VERSION,
+            },
+          },
+        },
       },
     });
     return toUserDto(user);
@@ -315,7 +413,10 @@ export class UsersService {
    * overflowing the right edge slides left, and a repeated id keeps its first
    * widget. Overlaps are left alone — the web compacts on every render.
    */
-  async setHomeLayout(userId: string, body: HomeLayoutBody): Promise<UserDto> {
+  async setHomeLayout(
+    userId: string,
+    body: HomeLayoutBody,
+  ): Promise<UserResponseDto> {
     const seen = new Set<string>();
     const widgets = body.widgets
       .filter((widget) => {
@@ -329,7 +430,12 @@ export class UsersService {
       }));
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { homeLayout: toHomeLayoutJson({ widgets }) },
+      include: USER_DTO_INCLUDE,
+      data: {
+        preferences: upsertPreferences({
+          homeLayout: toHomeLayoutJson({ widgets }),
+        }),
+      },
     });
     return toUserDto(user);
   }
@@ -338,7 +444,7 @@ export class UsersService {
   async setHomePhoneLayout(
     userId: string,
     body: HomePhoneLayoutBody,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     const seen = new Set<string>();
     const widgets = body.widgets.filter((widget) => {
       if (seen.has(widget.id)) return false;
@@ -347,30 +453,39 @@ export class UsersService {
     });
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { homePhoneLayout: toHomeLayoutJson({ widgets }) },
+      include: USER_DTO_INCLUDE,
+      data: {
+        preferences: upsertPreferences({
+          homePhoneLayout: toHomeLayoutJson({ widgets }),
+        }),
+      },
     });
     return toUserDto(user);
   }
 
   /** Back to the phone default, built on the web from the enabled domains. */
-  async resetHomePhoneLayout(userId: string): Promise<UserDto> {
+  async resetHomePhoneLayout(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { homePhoneLayout: Prisma.DbNull },
+      include: USER_DTO_INCLUDE,
+      data: {
+        preferences: upsertPreferences({ homePhoneLayout: Prisma.DbNull }),
+      },
     });
     return toUserDto(user);
   }
 
   /** Back to the default grid, which follows the enabled domains again. */
-  async resetHomeLayout(userId: string): Promise<UserDto> {
+  async resetHomeLayout(userId: string): Promise<UserResponseDto> {
     const user = await this.prisma.user.update({
       where: { id: userId },
-      data: { homeLayout: Prisma.DbNull },
+      include: USER_DTO_INCLUDE,
+      data: { preferences: upsertPreferences({ homeLayout: Prisma.DbNull }) },
     });
     return toUserDto(user);
   }
 
-  async updateMe(userId: string, dto: UpdateUserDto): Promise<UserDto> {
+  async updateMe(userId: string, dto: UpdateUserDto): Promise<UserResponseDto> {
     if (dto.birthDate && new Date(dto.birthDate) > new Date()) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
@@ -384,9 +499,13 @@ export class UsersService {
       where: { id: userId },
       select: {
         birthDate: true,
-        allowAdultContent: true,
-        notifyNewsletter: true,
-        alertPrefs: true,
+        preferences: {
+          select: {
+            allowAdultContent: true,
+            notifyNewsletter: true,
+            alertPrefs: true,
+          },
+        },
       },
     });
 
@@ -399,12 +518,20 @@ export class UsersService {
       );
     }
 
+    const currentPrefs = preferencesOf(current.preferences);
+
     // Proof-of-consent timestamp (GDPR art. 7(1)): only stamped on the
     // false → true transition, never overwritten afterwards (a later opt-out
     // leaves it as the historical record of when consent was last given).
-    const newsletterOptInAt =
-      dto.notifyNewsletter === true && !current.notifyNewsletter
-        ? new Date()
+    const optingIn =
+      dto.notifyNewsletter === true && !currentPrefs.notifyNewsletter;
+    // Withdrawing consent is dated too (art. 7(3)), separately.
+    const optingOut =
+      dto.notifyNewsletter === false && currentPrefs.notifyNewsletter;
+    const consentStamp = optingIn
+      ? { newsletterOptInAt: new Date() }
+      : optingOut
+        ? { newsletterOptOutAt: new Date() }
         : undefined;
 
     const nextBirthDate =
@@ -415,7 +542,7 @@ export class UsersService {
           : new Date(dto.birthDate);
 
     let nextAllowAdultContent =
-      dto.allowAdultContent ?? current.allowAdultContent;
+      dto.allowAdultContent ?? currentPrefs.allowAdultContent;
 
     if (nextAllowAdultContent && !isAdult(nextBirthDate)) {
       if (dto.allowAdultContent === true) {
@@ -432,7 +559,7 @@ export class UsersService {
     }
 
     const alertPrefs = dto.alertPrefs
-      ? mergeAlertPrefs(readAlertPrefs(current.alertPrefs), dto.alertPrefs)
+      ? mergeAlertPrefs(readAlertPrefs(currentPrefs.alertPrefs), dto.alertPrefs)
       : undefined;
 
     if (alertPrefs === null) {
@@ -446,31 +573,47 @@ export class UsersService {
 
     const user = await this.prisma.user.update({
       where: { id: userId },
+      include: USER_DTO_INCLUDE,
       data: {
         displayName: dto.displayName,
         birthDate: nextBirthDate,
-        allowAdultContent: nextAllowAdultContent,
-        notifyEmail: dto.notifyEmail,
-        notifyPush: dto.notifyPush,
-        notifyNewsletter: dto.notifyNewsletter,
-        alertPrefs,
-        newsletterOptInAt,
+        preferences: upsertPreferences({
+          allowAdultContent: nextAllowAdultContent,
+          notifyEmail: dto.notifyEmail,
+          notifyPush: dto.notifyPush,
+          notifyNewsletter: dto.notifyNewsletter,
+          alertPrefs,
+          defaultReviewVisibility: dto.defaultReviewVisibility,
+          defaultListVisibility: dto.defaultListVisibility,
+          hideProgression: dto.hideProgression,
+          chatShowPresence: dto.chatShowPresence,
+          chatShowReadReceipts: dto.chatShowReadReceipts,
+          chatShareWatchProviders: dto.chatShareWatchProviders,
+          feedbackWidget: dto.feedbackWidget,
+          spoilerSensitivity: dto.spoilerSensitivity,
+          domainOrder: dto.domainOrder,
+          watchRegion: dto.watchRegion,
+          watchProviderIds: dto.watchProviderIds,
+          listenServices: dto.listenServices,
+        }),
+        consent: consentStamp
+          ? { upsert: { create: consentStamp, update: consentStamp } }
+          : undefined,
+        // A new consent gets a new unsubscribe link (minted at the next
+        // send): the ones in emails from before it stop working.
+        urlTokens: optingIn
+          ? {
+              upsert: {
+                create: {},
+                update: { newsletterUnsubscribeToken: null },
+              },
+            }
+          : undefined,
         timezone: dto.timezone,
         enabledDomains: dto.enabledDomains,
         // Empty string clears the bio back to null.
         bio: dto.bio === undefined ? undefined : dto.bio || null,
-        defaultReviewVisibility: dto.defaultReviewVisibility,
-        defaultListVisibility: dto.defaultListVisibility,
         locale: dto.locale as string,
-        hideProgression: dto.hideProgression,
-        chatShowPresence: dto.chatShowPresence,
-        chatShowReadReceipts: dto.chatShowReadReceipts,
-        chatShareWatchProviders: dto.chatShareWatchProviders,
-        feedbackWidget: dto.feedbackWidget,
-        spoilerSensitivity: dto.spoilerSensitivity,
-        domainOrder: dto.domainOrder,
-        watchRegion: dto.watchRegion,
-        watchProviderIds: dto.watchProviderIds,
       },
     });
     await this.maybeAwardProfileCompleted(userId, user);
@@ -485,9 +628,9 @@ export class UsersService {
    */
   private async maybeAwardProfileCompleted(
     userId: string,
-    user: Pick<User, "avatar" | "bio">,
+    user: Pick<User, "avatarUpdatedAt" | "bio">,
   ): Promise<void> {
-    if (user.avatar && user.bio?.trim()) {
+    if (user.avatarUpdatedAt && user.bio?.trim()) {
       await this.xp.award(userId, XpReason.PROFILE_COMPLETED, userId);
       // complete_profile is one of the onboarding checklist's steps
       // (OnboardingService) — this method's own condition is exactly that
@@ -551,7 +694,7 @@ export class UsersService {
     userId: string,
     dto: ConfirmEmailChangeDto,
     userAgent?: string,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     const current = await this.prisma.user.findUnique({
       where: { id: userId },
     });
@@ -596,13 +739,24 @@ export class UsersService {
       );
     }
 
-    const [user] = await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: userId },
-        data: { email: stored.newEmail },
-      }),
-      this.prisma.emailChangeRequest.deleteMany({ where: { userId } }),
-    ]);
+    // The address was free when the code was sent; another account may have
+    // taken it since. That's the conflict the request itself would report.
+    const [user] = await this.prisma
+      .$transaction([
+        this.prisma.user.update({
+          where: { id: userId },
+          include: USER_DTO_INCLUDE,
+          data: { email: stored.newEmail },
+        }),
+        this.prisma.emailChangeRequest.deleteMany({ where: { userId } }),
+      ])
+      .catch((err: unknown) => {
+        if (!isUniqueViolation(err, "email")) throw err;
+        throw new AppException(
+          HttpStatus.CONFLICT,
+          ErrorCode.UserEmailAlreadyExists,
+        );
+      });
     const occurredAt = await this.security.record({
       type: "EMAIL_CHANGED",
       userId,
@@ -643,14 +797,14 @@ export class UsersService {
       );
     }
 
-    await this.prisma.$transaction([
+    await revokeSessionsWith(this.sessionDeps, { userId }, [
       this.prisma.user.update({
         where: { id: userId },
+        include: USER_DTO_INCLUDE,
         data: {
           passwordHash: await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS),
         },
       }),
-      this.prisma.refreshToken.deleteMany({ where: { userId } }),
     ]);
     const occurredAt = await this.security.record({
       type: "PASSWORD_CHANGED",
@@ -667,12 +821,14 @@ export class UsersService {
   /**
    * Live preview of what deleting the account would do, for the confirmation
    * modal — every category is always present, even at 0 rows, so the summary
-   * reads as exhaustive. Mirrors the `onDelete` behaviour in schema.prisma and
+   * reads as exhaustive. Mirrors the `onDelete` behaviour in the Prisma schema and
    * AccountDeletionService: owned rows cascade away; what other members can
    * see (reviews, comments, items added to their lists) is detached
    * (SetNull) instead; lists with editors change hands.
    */
-  async deletionSummary(userId: string): Promise<AccountDeletionSummaryDto> {
+  async deletionSummary(
+    userId: string,
+  ): Promise<AccountDeletionSummaryResponseDto> {
     const own = { userId };
     const [
       sessions,
@@ -722,13 +878,13 @@ export class UsersService {
       sharedLists,
     ] = await Promise.all([
       this.prisma.refreshToken.count({ where: own }),
-      this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { mfaTotpEnabled: true, mfaEmailEnabled: true },
+      this.prisma.userMfa.findUnique({
+        where: { userId },
+        select: { totpEnabled: true, emailEnabled: true },
       }),
-      this.prisma.libraryEntry.count({ where: own }),
+      this.prisma.mediaEntry.count({ where: own }),
       this.prisma.episodeWatch.count({ where: own }),
-      this.prisma.movieReplay.count({ where: { libraryEntry: own } }),
+      this.prisma.movieReplay.count({ where: { mediaEntry: own } }),
       this.prisma.gameEntry.count({ where: own }),
       this.prisma.gamePlaythrough.count({ where: { gameEntry: own } }),
       this.prisma.gameSession.count({ where: { gameEntry: own } }),
@@ -799,8 +955,8 @@ export class UsersService {
     ]);
 
     const twoFactor =
-      Number(user?.mfaTotpEnabled ?? false) +
-      Number(user?.mfaEmailEnabled ?? false) +
+      Number(user?.totpEnabled ?? false) +
+      Number(user?.emailEnabled ?? false) +
       recoveryCodes;
 
     return {
@@ -857,27 +1013,17 @@ export class UsersService {
     };
   }
 
-  /**
-   * Permanently deletes the account. The current password is re-confirmed since
-   * this is irreversible. All owned rows (library entries, watches, refresh
-   * tokens, notifications) go with it via `onDelete: Cascade`; Review/Comment/
-   * Report are detached (SetNull) instead of deleted — see deletionSummary()
-   * above — and the shared MediaItem cache is untouched. A list with editors
-   * is the one exception to the cascade: ownership passes to the earliest
-   * editor first (see ListService.reassignOwnedListsOnAccountDeletion), so
-   * shared work doesn't vanish because one collaborator left.
-   */
   /** Live check backing the debounced availability hint in the username form. */
   async checkUsernameAvailability(
     userId: string,
     value?: string,
-  ): Promise<UsernameAvailabilityDto> {
+  ): Promise<UsernameAvailabilityResponseDto> {
     if (!value) {
       return { available: false };
     }
 
     const existing = await this.prisma.user.findUnique({
-      where: { username: value },
+      where: { username: value.trim().toLowerCase() },
       select: { id: true },
     });
     return { available: !existing || existing.id === userId };
@@ -887,7 +1033,7 @@ export class UsersService {
   async updateUsername(
     userId: string,
     dto: UpdateUsernameDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     const existing = await this.prisma.user.findUnique({
       where: { username: dto.username },
       select: { id: true },
@@ -904,6 +1050,7 @@ export class UsersService {
 
     const user = await this.prisma.user.update({
       where: { id: userId },
+      include: USER_DTO_INCLUDE,
       data: { username: dto.username },
     });
     return toUserDto(user);
@@ -917,7 +1064,10 @@ export class UsersService {
     userId: string,
     currentPassword: string,
   ): Promise<User> {
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: USER_DTO_INCLUDE,
+    });
 
     if (!user) {
       throw new AppException(

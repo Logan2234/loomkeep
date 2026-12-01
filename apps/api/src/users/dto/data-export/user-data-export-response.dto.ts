@@ -1,5 +1,5 @@
-import type { UserDataExportDto } from "@loomkeep/shared";
 import { ApiProperty } from "@nestjs/swagger";
+import type { UserDataExportDto } from "../../../account/data-export.types";
 import { SavedViewResponseDto } from "../../../saved-views/dto/saved-view.dto";
 import { UserResponseDto } from "../user-response.dto";
 import { DataExportAccountRecordResponseDto } from "./data-export-account-record-response.dto";
@@ -37,7 +37,7 @@ import { DataExportSubscriptionResponseDto } from "./data-export-subscription-re
 import { DataExportVisibilitySettingResponseDto } from "./data-export-visibility-setting-response.dto";
 import { DataExportWatchResponseDto } from "./data-export-watch-response.dto";
 
-class DataExportFollowsResponseDto {
+export class DataExportFollowsResponseDto {
   /** Accounts followed. */
   following!: DataExportFollowResponseDto[];
 
@@ -45,7 +45,7 @@ class DataExportFollowsResponseDto {
   followers!: DataExportFollowResponseDto[];
 }
 
-class DataExportBlocksResponseDto {
+export class DataExportBlocksResponseDto {
   /** Accounts blocked. */
   blocking!: DataExportBlockResponseDto[];
 }

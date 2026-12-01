@@ -1,4 +1,4 @@
-import type { MediaType } from "@loomkeep/shared";
+import type { MediaType } from "@loomkeep/shared/enums";
 
 /** A released episode of a tracked show, considered for a notification. */
 export interface CandidateEpisode {
@@ -7,10 +7,12 @@ export interface CandidateEpisode {
   seasonNumber: number;
   episodeNumber: number;
   episodeTitle: string | null;
+  /** TMDB marks the season's last episode `finale`. */
+  seasonFinale: boolean;
   mediaTitle: string;
   mediaType: MediaType;
   sourceId: string;
-  /** When the user started tracking this media (their `LibraryEntry.createdAt`). */
+  /** When the user started tracking this media (their `MediaEntry.createdAt`). */
   trackedSince: Date;
 }
 
@@ -23,6 +25,7 @@ export interface NewEpisodeNotification {
   seasonNumber: number;
   episodeNumber: number;
   episodeTitle: string | null;
+  seasonFinale: boolean;
   airDate: Date;
 }
 
@@ -54,6 +57,7 @@ export function selectNewEpisodeNotifications(
       seasonNumber: e.seasonNumber,
       episodeNumber: e.episodeNumber,
       episodeTitle: e.episodeTitle,
+      seasonFinale: e.seasonFinale,
       airDate: e.airDate,
     }));
 }

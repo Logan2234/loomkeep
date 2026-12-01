@@ -1,5 +1,5 @@
+import type { AchievementDto } from "#lib/api/generated/contracts.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { AchievementDto } from "@loomkeep/shared";
 import { screen } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import type { AchievementGroup } from "../achievements";

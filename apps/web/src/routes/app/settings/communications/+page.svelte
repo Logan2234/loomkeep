@@ -1,26 +1,27 @@
 <script lang="ts">
   import { getPushDeviceCount, updateMe } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
-  import Switch from "#lib/components/Switch.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import Switch from "#lib/ui/Switch.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     disablePush,
     enablePush,
     isPushEnabledHere,
     isPushSupported,
-  } from "#lib/push.js";
+  } from "#lib/notifications/push.js";
+  import { DigestCadence } from "@loomkeep/shared/enums";
   import {
     COMMENT_REACTION_NOTIFY_THRESHOLD,
-    DigestCadence,
     REVIEW_VOTE_NOTIFY_THRESHOLD,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
   import { onMount } from "svelte";
   import SettingRow from "../components/SettingRow.svelte";
   import SettingsSection from "../components/SettingsSection.svelte";
@@ -112,7 +113,7 @@
   );
 
   const pushMut = createApiMutation(() => ({
-    invalidates: [keys.notifications.pushDevices()],
+    invalidates: invalidate.pushDevices(),
     mutate: async (enabled: boolean): Promise<"ok" | "denied"> => {
       if (!enabled) {
         await disablePush();
@@ -255,7 +256,6 @@
           key: "PAUSED_REMINDER",
           label: m.settings_alert_paused_reminder(),
           hint: m.settings_alert_paused_reminder_hint(),
-          newBadgeKey: "paused-reminder",
         },
       ],
     },
@@ -279,7 +279,6 @@
         {
           key: "ADMIN_UPDATE_AVAILABLE",
           label: m.settings_alert_admin_update_available(),
-          newBadgeKey: "update-check",
         },
       ],
     },

@@ -1,15 +1,3 @@
-import type {
-  AccountDeletionScheduleDto,
-  AccountDeletionSummaryDto,
-  CsvExportDto,
-  EntitlementDto,
-  MigrationExportDto,
-  SocialProfileDto,
-  UserDataExportDto,
-  UserDto,
-  UsernameAvailabilityDto,
-  WidgetTokenDto,
-} from "@loomkeep/shared";
 import {
   Body,
   Controller,
@@ -28,6 +16,12 @@ import {
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { FastifyReply } from "fastify";
+import type {
+  CsvExportDto,
+  UserDataExportDto,
+} from "../account/data-export.types";
+import { MigrationExportService } from "../account/migration-export.service";
+import { ScheduledDeletionService } from "../account/scheduled-deletion.service";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { Public } from "../auth/decorators/public.decorator";
@@ -36,6 +30,7 @@ import {
   EXPORT_THROTTLE,
   SENSITIVE_ACTION_THROTTLE,
 } from "../common/throttle.constants";
+import type { EntitlementDto } from "../entitlements/entitlement.types";
 import { SocialProfileResponseDto } from "../social/dto/social-profile-response.dto";
 import { AccountDeletionScheduleResponseDto } from "./dto/account-deletion-schedule-response.dto";
 import { AccountDeletionSummaryResponseDto } from "./dto/account-deletion-summary-response.dto";
@@ -58,8 +53,6 @@ import { UploadAvatarDto } from "./dto/upload-avatar.dto";
 import { UserResponseDto } from "./dto/user-response.dto";
 import { UsernameAvailabilityResponseDto } from "./dto/username-availability-response.dto";
 import { WidgetTokenResponseDto } from "./dto/widget-token-response.dto";
-import { MigrationExportService } from "./migration-export.service";
-import { ScheduledDeletionService } from "./scheduled-deletion.service";
 import { UsersService } from "./users.service";
 
 // Once carried out, the deletion can't be undone: the web always asks for a
@@ -76,7 +69,7 @@ export class UsersController {
 
   @Get("me")
   @ApiOkResponse({ type: UserResponseDto })
-  getMe(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  getMe(@CurrentUser() payload: JwtPayload): Promise<UserResponseDto> {
     return this.users.getMe(payload.sub);
   }
 
@@ -89,7 +82,9 @@ export class UsersController {
    */
   @Get("me/profile")
   @ApiOkResponse({ type: SocialProfileResponseDto })
-  getMyProfile(@CurrentUser() payload: JwtPayload): Promise<SocialProfileDto> {
+  getMyProfile(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<SocialProfileResponseDto> {
     return this.users.getMyProfile(payload.sub);
   }
 
@@ -101,7 +96,9 @@ export class UsersController {
    */
   @Get("me/widget-token")
   @ApiOkResponse({ type: WidgetTokenResponseDto })
-  getWidgetToken(@CurrentUser() payload: JwtPayload): Promise<WidgetTokenDto> {
+  getWidgetToken(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<WidgetTokenResponseDto> {
     return this.users.getWidgetToken(payload.sub, payload.email);
   }
 
@@ -137,14 +134,14 @@ export class UsersController {
   uploadAvatar(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: UploadAvatarDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.uploadAvatar(payload.sub, dto);
   }
 
   /** Clears the profile picture — the client falls back to the identicon. */
   @Delete("me/avatar")
   @ApiOkResponse({ type: UserResponseDto })
-  deleteAvatar(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  deleteAvatar(@CurrentUser() payload: JwtPayload): Promise<UserResponseDto> {
     return this.users.deleteAvatar(payload.sub);
   }
 
@@ -155,9 +152,12 @@ export class UsersController {
    * serialises the whole account into a single response, so the default 60/min
    * budget is enough to take the instance down from one signed-in session.
    * One per hour: the dump is a full snapshot, there is no reason to want a
-   * second one within the hour.
+   * second one within the hour. That limit lives in UsersService#exportData,
+   * after the re-auth check: the global throttle runs before route guards.
+   * Re-auth because a stolen session would otherwise walk away with the
+   * whole account in one call.
    */
-  @Throttle({ default: { limit: 1, ttl: 3_600_000 } })
+  @RequireRecentAuth()
   @Get("me/export")
   @ApiOkResponse({ type: UserDataExportResponseDto })
   exportData(@CurrentUser() payload: JwtPayload): Promise<UserDataExportDto> {
@@ -192,7 +192,7 @@ export class UsersController {
   async exportLetterboxd(
     @CurrentUser() payload: JwtPayload,
     @Query("reviews") reviews?: string,
-  ): Promise<MigrationExportDto> {
+  ): Promise<MigrationExportResponseDto> {
     return {
       files: await this.migrationExport.buildLetterboxd(
         payload.sub,
@@ -208,7 +208,7 @@ export class UsersController {
   async exportGoodreads(
     @CurrentUser() payload: JwtPayload,
     @Query("reviews") reviews?: string,
-  ): Promise<MigrationExportDto> {
+  ): Promise<MigrationExportResponseDto> {
     return {
       files: await this.migrationExport.buildGoodreads(
         payload.sub,
@@ -233,7 +233,9 @@ export class UsersController {
   /** Marks the mandatory first-run onboarding wizard as done. Idempotent. */
   @Post("me/complete-onboarding")
   @ApiCreatedResponse({ type: UserResponseDto })
-  completeOnboarding(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  completeOnboarding(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<UserResponseDto> {
     return this.users.completeOnboarding(payload.sub);
   }
 
@@ -243,7 +245,7 @@ export class UsersController {
   setAcquisitionSource(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: SetAcquisitionSourceDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.setAcquisitionSource(payload.sub, dto);
   }
 
@@ -254,7 +256,7 @@ export class UsersController {
    */
   @Post("me/accept-terms")
   @ApiCreatedResponse({ type: UserResponseDto })
-  acceptTerms(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  acceptTerms(@CurrentUser() payload: JwtPayload): Promise<UserResponseDto> {
     return this.users.acceptTerms(payload.sub);
   }
 
@@ -263,7 +265,7 @@ export class UsersController {
   updateMe(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: UpdateUserDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.updateMe(payload.sub, dto);
   }
 
@@ -272,13 +274,15 @@ export class UsersController {
   setHomeLayout(
     @CurrentUser() payload: JwtPayload,
     @Body() body: HomeLayoutBody,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.setHomeLayout(payload.sub, body);
   }
 
   @Delete("me/home-layout")
   @ApiOkResponse({ type: UserResponseDto })
-  resetHomeLayout(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  resetHomeLayout(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<UserResponseDto> {
     return this.users.resetHomeLayout(payload.sub);
   }
 
@@ -287,13 +291,15 @@ export class UsersController {
   setHomePhoneLayout(
     @CurrentUser() payload: JwtPayload,
     @Body() body: HomePhoneLayoutBody,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.setHomePhoneLayout(payload.sub, body);
   }
 
   @Delete("me/home-layout/phone")
   @ApiOkResponse({ type: UserResponseDto })
-  resetHomePhoneLayout(@CurrentUser() payload: JwtPayload): Promise<UserDto> {
+  resetHomePhoneLayout(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<UserResponseDto> {
     return this.users.resetHomePhoneLayout(payload.sub);
   }
 
@@ -322,7 +328,7 @@ export class UsersController {
     @CurrentUser() payload: JwtPayload,
     @Body() dto: ConfirmEmailChangeDto,
     @Headers("user-agent") userAgent?: string,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.confirmEmailChange(payload.sub, dto, userAgent);
   }
 
@@ -341,7 +347,7 @@ export class UsersController {
   /**
    * Live preview of what deleting the account would do, for the confirmation
    * modal — every category is always present, even at 0 rows, so the summary
-   * reads as exhaustive. Mirrors the `onDelete` behaviour in schema.prisma:
+   * reads as exhaustive. Mirrors the `onDelete` behaviour in the Prisma schema:
    * most owned rows cascade away, Review/Comment/Report are detached
    * (SetNull) instead since their content is visible to other users.
    */
@@ -349,7 +355,7 @@ export class UsersController {
   @ApiOkResponse({ type: AccountDeletionSummaryResponseDto })
   deletionSummary(
     @CurrentUser() payload: JwtPayload,
-  ): Promise<AccountDeletionSummaryDto> {
+  ): Promise<AccountDeletionSummaryResponseDto> {
     return this.users.deletionSummary(payload.sub);
   }
 
@@ -367,7 +373,7 @@ export class UsersController {
   scheduleDeletion(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: ScheduleAccountDeletionDto,
-  ): Promise<AccountDeletionScheduleDto> {
+  ): Promise<AccountDeletionScheduleResponseDto> {
     return this.scheduledDeletions.schedule(payload.sub, dto.reason);
   }
 
@@ -394,7 +400,7 @@ export class UsersController {
   checkUsernameAvailability(
     @CurrentUser() payload: JwtPayload,
     @Query("value") value?: string,
-  ): Promise<UsernameAvailabilityDto> {
+  ): Promise<UsernameAvailabilityResponseDto> {
     return this.users.checkUsernameAvailability(payload.sub, value);
   }
 
@@ -404,7 +410,7 @@ export class UsersController {
   updateUsername(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: UpdateUsernameDto,
-  ): Promise<UserDto> {
+  ): Promise<UserResponseDto> {
     return this.users.updateUsername(payload.sub, dto);
   }
 }

@@ -1,6 +1,4 @@
-import type { NewsletterSendDto } from "@loomkeep/shared";
-
-export class NewsletterSendResponseDto implements NewsletterSendDto {
+export class NewsletterSendResponseDto {
   id!: string;
   quackbackChangelogId!: string;
   title!: string;

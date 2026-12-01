@@ -1,5 +1,3 @@
-import type { UsernameAvailabilityDto } from "@loomkeep/shared";
-
-export class UsernameAvailabilityResponseDto implements UsernameAvailabilityDto {
+export class UsernameAvailabilityResponseDto {
   available!: boolean;
 }

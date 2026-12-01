@@ -1,12 +1,8 @@
-import type {
-  AcquisitionSource,
-  AdminAccountsSectionDto,
-  AdminNewAccountsTrendDto,
-  Locale,
-  ProfileAccess,
-  TrendPeriod,
-} from "@loomkeep/shared";
-import { DigestCadence, DORMANT_AFTER_DAYS } from "@loomkeep/shared";
+import type { Locale } from "@loomkeep/shared/catalog";
+import type { TrendPeriod } from "@loomkeep/shared/contracts";
+import { DORMANT_AFTER_DAYS } from "@loomkeep/shared/contracts";
+import type { AcquisitionSource, ProfileAccess } from "@loomkeep/shared/enums";
+import { DigestCadence } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -17,6 +13,8 @@ import {
   type CohortUser,
 } from "./admin-accounts-stats.util";
 import { bucketize, trendBucketStarts } from "./admin-stats.util";
+import type { AdminAccountsSectionResponseDto } from "./dto/admin-accounts-section-response.dto";
+import type { AdminNewAccountsTrendResponseDto } from "./dto/admin-new-accounts-trend-response.dto";
 
 /** Default bucket size of the "Nouveaux comptes" card before the user picks one. */
 const DEFAULT_PERIOD: TrendPeriod = "week";
@@ -39,7 +37,7 @@ const RECENT_OTHER_ACQUISITION_LIMIT = 10;
 export class AdminAccountsStatsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async getStats(): Promise<AdminAccountsSectionDto> {
+  async getStats(): Promise<AdminAccountsSectionResponseDto> {
     const now = new Date();
     const [
       total,
@@ -85,7 +83,7 @@ export class AdminAccountsStatsService {
   async getNewAccountsTrend(
     period: TrendPeriod,
     now = new Date(),
-  ): Promise<AdminNewAccountsTrendDto> {
+  ): Promise<AdminNewAccountsTrendResponseDto> {
     const starts = trendBucketStarts(period, now);
     const [created, totalAccounts] = await Promise.all([
       this.prisma.user.findMany({
@@ -111,7 +109,7 @@ export class AdminAccountsStatsService {
   /** Rolling window of signup-month cohorts, oldest first (the table's staircase). */
   private async cohorts(
     now: Date,
-  ): Promise<AdminAccountsSectionDto["cohorts"]> {
+  ): Promise<AdminAccountsSectionResponseDto["cohorts"]> {
     const months = cohortMonthStarts(now);
     const users = await this.prisma.user.findMany({
       where: { createdAt: { gte: months[0] } },
@@ -127,7 +125,7 @@ export class AdminAccountsStatsService {
   }
 
   private async enabledDomains(): Promise<
-    AdminAccountsSectionDto["byEnabledDomainCount"]
+    AdminAccountsSectionResponseDto["byEnabledDomainCount"]
   > {
     const users = await this.prisma.user.findMany({
       select: { enabledDomains: true },
@@ -136,7 +134,7 @@ export class AdminAccountsStatsService {
   }
 
   private async profileAccess(): Promise<
-    AdminAccountsSectionDto["byProfileAccess"]
+    AdminAccountsSectionResponseDto["byProfileAccess"]
   > {
     const rows = await this.prisma.user.groupBy({
       by: ["profileAccess"],
@@ -150,7 +148,9 @@ export class AdminAccountsStatsService {
       .sort((a, b) => b.count - a.count);
   }
 
-  private async health(now: Date): Promise<AdminAccountsSectionDto["health"]> {
+  private async health(
+    now: Date,
+  ): Promise<AdminAccountsSectionResponseDto["health"]> {
     const activeSince = (ms: number) =>
       this.prisma.user.count({
         where: {
@@ -182,9 +182,13 @@ export class AdminAccountsStatsService {
       this.prisma.refreshToken.count({ where: { expiresAt: { gt: now } } }),
       this.prisma.user.count({ where: { emailVerified: true } }),
       this.prisma.user.count({ where: { pushSubscriptions: { some: {} } } }),
-      this.prisma.user.count({ where: { notifyNewsletter: true } }),
       this.prisma.user.count({
-        where: { notifyEmail: { not: DigestCadence.DISABLED } },
+        where: { preferences: { notifyNewsletter: true } },
+      }),
+      this.prisma.user.count({
+        where: {
+          preferences: { notifyEmail: { not: DigestCadence.DISABLED } },
+        },
       }),
     ]);
 
@@ -200,9 +204,14 @@ export class AdminAccountsStatsService {
     };
   }
 
-  private async ageStats(now: Date): Promise<AdminAccountsSectionDto["age"]> {
+  private async ageStats(
+    now: Date,
+  ): Promise<AdminAccountsSectionResponseDto["age"]> {
     const users = await this.prisma.user.findMany({
-      select: { birthDate: true, allowAdultContent: true },
+      select: {
+        birthDate: true,
+        preferences: { select: { allowAdultContent: true } },
+      },
     });
     const total = users.length;
     const withBirthDate = users
@@ -215,7 +224,7 @@ export class AdminAccountsStatsService {
       distribution: ageDistributionBuckets(withBirthDate, now),
       birthDateSetPercent: percent(withBirthDate.length),
       adultContentPercent: percent(
-        users.filter((u) => u.allowAdultContent).length,
+        users.filter((u) => u.preferences?.allowAdultContent).length,
       ),
     };
   }
@@ -223,7 +232,7 @@ export class AdminAccountsStatsService {
   /** Self-deletions of the last 12 months, and the reasons some gave. */
   private async departures(now: Date): Promise<{
     total: number;
-    reasons: AdminAccountsSectionDto["departureReasons"];
+    reasons: AdminAccountsSectionResponseDto["departureReasons"];
   }> {
     const since = new Date(now);
     since.setUTCFullYear(since.getUTCFullYear() - 1);
@@ -246,16 +255,18 @@ export class AdminAccountsStatsService {
    * No answer timestamp is stored: the question comes at the end of
    * onboarding, so the account's creation date stands in for it.
    */
-  private async acquisition(): Promise<AdminAccountsSectionDto["acquisition"]> {
+  private async acquisition(): Promise<
+    AdminAccountsSectionResponseDto["acquisition"]
+  > {
     const [rows, recentOther] = await Promise.all([
-      this.prisma.user.groupBy({
+      this.prisma.userOnboarding.groupBy({
         by: ["acquisitionSource"],
         where: { acquisitionSource: { not: null } },
         _count: { _all: true },
       }),
-      this.prisma.user.findMany({
+      this.prisma.userOnboarding.findMany({
         where: { acquisitionSourceOther: { not: null } },
-        orderBy: { createdAt: "desc" },
+        orderBy: { user: { createdAt: "desc" } },
         take: RECENT_OTHER_ACQUISITION_LIMIT,
         select: { acquisitionSourceOther: true },
       }),
@@ -279,7 +290,9 @@ export class AdminAccountsStatsService {
     };
   }
 
-  private async localeStats(): Promise<AdminAccountsSectionDto["byLocale"]> {
+  private async localeStats(): Promise<
+    AdminAccountsSectionResponseDto["byLocale"]
+  > {
     const rows = await this.prisma.user.groupBy({
       by: ["locale"],
       _count: { _all: true },

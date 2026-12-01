@@ -1,14 +1,16 @@
-import type { ImportPlan, ImportPlanItem } from "@loomkeep/shared";
-import { ErrorCode, GameSource } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { GameSource } from "@loomkeep/shared/enums";
 import { ConfigService } from "@nestjs/config";
 import { vi, type Mock } from "vitest";
-import type { QuotaTrackerService } from "../../../common/quota-tracker.service";
 import { GameItemService } from "../../../games/game-item.service";
 import type { ProviderGameDetails } from "../../../games/providers/game-provider.types";
 import { IgdbProvider } from "../../../games/providers/igdb.provider";
 import { PrismaService } from "../../../prisma/prisma.service";
+import type { QuotaTrackerService } from "../../../quota/quota-tracker.service";
 import { mockFetchByUrl } from "../../../test-utils/mock-fetch";
 import { AgeGateService } from "../../../users/age-gate.service";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
 import { SteamImportSource } from "./steam.source";
 
@@ -32,6 +34,8 @@ function detail(id: string, adult = false): ProviderGameDetails {
     releaseDate: null,
     releaseDatePrecision: null,
     website: null,
+    stores: [],
+    languages: [],
     similarGames: [],
     developers: [],
     publishers: [],
@@ -95,7 +99,7 @@ function build(over: Partial<Mocks> = {}): {
     user: {
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
-    importRun: { create: vi.fn() },
+    importRun: { create: vi.fn(), upsert: vi.fn() },
   };
   const config = { getOrThrow: vi.fn().mockReturnValue("steam-key") };
   const quota = { record: vi.fn() };
@@ -111,7 +115,6 @@ function build(over: Partial<Mocks> = {}): {
     [source],
     { ...mocks.prisma, ...prismaExtras } as unknown as PrismaService,
     {} as never,
-    { isEffectivelyPremium: vi.fn().mockResolvedValue(true) } as never,
     { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never, // XpService stub
     { evaluate: vi.fn() } as never, // AchievementService stub
     {
@@ -137,11 +140,14 @@ async function runToEnd(
   return service.getJob(userId, jobId);
 }
 
-function items(plan: ImportPlan): ImportPlanItem[] {
+function items(plan: ImportPlanResponseDto): ImportPlanItemResponseDto[] {
   return plan.groups.flatMap((g) => g.items);
 }
 
-function byKey(plan: ImportPlan, key: string): ImportPlanItem | undefined {
+function byKey(
+  plan: ImportPlanResponseDto,
+  key: string,
+): ImportPlanItemResponseDto | undefined {
   return items(plan).find((it) => it.key === key);
 }
 
@@ -222,20 +228,20 @@ describe("SteamImportSource (via ImportJobService)", () => {
     });
     expect(byKey(job.plan!, "g100")).toMatchObject({
       sourceTitle: "Game 100",
-      subtitle: "10 h",
+      context: { kind: "game", recentlyPlayed: false },
       defaultStatus: "BACKLOG",
       include: true,
       match: { source: "IGDB", sourceId: "100" },
     });
     expect(byKey(job.plan!, "g200")).toMatchObject({
-      subtitle: "2 h · joué récemment",
+      context: { kind: "game", recentlyPlayed: true },
       defaultStatus: "PLAYING",
       alreadyInLibrary: true,
       include: false, // already tracked
     });
     expect(byKey(job.plan!, "u40")).toMatchObject({
       match: null,
-      subtitle: "< 1 h",
+      context: { kind: "game" },
     });
     expect(mocks.igdb.matchSteamAppIds).toHaveBeenCalledWith([
       "10",
@@ -266,6 +272,22 @@ describe("SteamImportSource (via ImportJobService)", () => {
     expect(String(vanityCall?.[0])).toContain("vanityurl=gaben");
   });
 
+  // The input went to Steam's API as is, up to the 24 MB body limit
+  // (audit 2026-11-17, SEC-31).
+  it.each([
+    ["a sentence", "my steam is gaben please"],
+    ["a huge value", "a".repeat(5_000)],
+    ["another site's URL", "https://example.com/id/gaben"],
+  ])("refuses %s before calling Steam", async (_label, input) => {
+    const { service } = build();
+    const fetchMock = mockFetchByUrl({});
+
+    await expect(
+      service.startAnalyze("user1", "steam", { input }),
+    ).rejects.toMatchObject({ code: ErrorCode.ImportSteamProfileNotFound });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("fails the job with a clear error when the profile is private", async () => {
     const { service } = build();
     mockFetchByUrl({ GetOwnedGames: { response: {} } });
@@ -277,6 +299,52 @@ describe("SteamImportSource (via ImportJobService)", () => {
 
     expect(job.status).toBe("failed");
     expect(job.errorCode).toBe(ErrorCode.ImportSteamLibraryPrivate);
+  });
+
+  it("commit counts a matched game IGDB no longer returns as not found", async () => {
+    const { service } = build({
+      igdb: {
+        matchSteamAppIds: vi.fn().mockResolvedValue(
+          new Map([
+            ["10", "100"],
+            ["20", "200"],
+          ]),
+        ),
+        // Both found at analysis; by the commit, IGDB no longer has 200.
+        getDetailsByIds: vi
+          .fn()
+          .mockResolvedValueOnce([detail("100"), detail("200")])
+          .mockResolvedValue([detail("100")]),
+      },
+      gameItemService: {
+        persistDetails: vi.fn().mockResolvedValue({ id: "gi-100" }),
+      },
+    });
+    mockFetchByUrl({
+      GetOwnedGames: {
+        response: {
+          game_count: 2,
+          games: [
+            { appid: 10, playtime_forever: 60 },
+            { appid: 20, playtime_forever: 60 },
+          ],
+        },
+      },
+    });
+
+    const analyzed = await service.startAnalyze("user1", "steam", {
+      input: "76561197960287930",
+    });
+    await runToEnd(service, "user1", analyzed.id);
+    const committed = service.commit("user1", "steam", analyzed.id, {
+      include: ["g100", "g200"],
+    });
+    const job = await runToEnd(service, "user1", committed.id);
+
+    expect(job.status).toBe("completed");
+    expect(job.report!.tiles).toContainEqual(
+      expect.objectContaining({ id: "notFound", value: 1 }),
+    );
   });
 
   it("commit persists chosen games and skips adult titles disabled at commit time", async () => {
@@ -357,4 +425,49 @@ describe("SteamImportSource (via ImportJobService)", () => {
     );
     expect(mocks.prisma.gameEntry.deleteMany).not.toHaveBeenCalled();
   });
+
+  // The plan proposed PLAYING for a game played lately, but the commit wrote
+  // BACKLOG unless the client sent it back (audit 2026-11-17, BUG-70).
+  it.each([
+    ["no status sent", undefined],
+    ["an unknown status", { g100: "WHATEVER" }],
+  ])(
+    "commit falls back to the plan's proposed status with %s",
+    async (_label, statuses) => {
+      const { service, mocks } = build({
+        igdb: {
+          matchSteamAppIds: vi.fn().mockResolvedValue(new Map([["10", "100"]])),
+          getDetailsByIds: vi.fn().mockResolvedValue([detail("100")]),
+        },
+        gameItemService: {
+          persistDetails: vi.fn().mockResolvedValue({ id: "gi-100" }),
+        },
+      });
+      mockFetchByUrl({
+        GetOwnedGames: {
+          response: {
+            game_count: 1,
+            games: [{ appid: 10, playtime_forever: 600, playtime_2weeks: 30 }],
+          },
+        },
+      });
+
+      const analyzed = await service.startAnalyze("user1", "steam", {
+        input: "76561197960287930",
+      });
+      await runToEnd(service, "user1", analyzed.id);
+      const committed = service.commit("user1", "steam", analyzed.id, {
+        include: ["g100"],
+        statuses,
+      });
+      const job = await runToEnd(service, "user1", committed.id);
+
+      expect(job.status).toBe("completed");
+      expect(mocks.prisma.gameEntry.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ status: "PLAYING" }),
+        }),
+      );
+    },
+  );
 });

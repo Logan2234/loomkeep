@@ -1,12 +1,12 @@
-import { layout } from "#lib/layout.svelte.js";
+import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { layout } from "#lib/shell/layout.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import type {
   LibrarySagaDto,
   LibrarySagasDto,
-  SagaMemberDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -24,7 +24,7 @@ const work = (
   type: "MOVIE",
   title,
   year: 2021,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   releaseDate: "2021-09-15",
   format: null,
@@ -38,7 +38,7 @@ const saga = (
   title: string,
   members: SagaMemberDto[],
   next: SagaMemberDto | null,
-): LibrarySagaDto => ({
+): LibrarySagaDto<SagaMemberDto> => ({
   key: `TMDB:${title}`,
   title,
   members,
@@ -54,7 +54,7 @@ const spiderVerse3 = work("911916", "Beyond the Spider-Verse", {
   upcoming: true,
   releaseDate: null,
 });
-const SAGAS: LibrarySagasDto = {
+const SAGAS: LibrarySagasDto<SagaMemberDto> = {
   inProgress: [
     saga(
       "Dune",
@@ -86,10 +86,10 @@ const SAGAS: LibrarySagasDto = {
 
 const modeSwitch = createRawSnippet(() => ({ render: () => "<span></span>" }));
 
-function serve(sagas: LibrarySagasDto = SAGAS) {
+function serve(sagas: LibrarySagasDto<SagaMemberDto> = SAGAS) {
   const requests: URL[] = [];
   server.use(
-    http.get(apiUrl("/library/sagas"), ({ request }) => {
+    http.get(apiUrl("/media/sagas"), ({ request }) => {
       requests.push(new URL(request.url));
       return HttpResponse.json(sagas);
     }),
@@ -169,7 +169,7 @@ describe("SagasView", () => {
     serve();
     let body: unknown = null;
     server.use(
-      http.put(apiUrl("/library"), async ({ request }) => {
+      http.put(apiUrl("/media"), async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({ id: "entry-1" });
       }),

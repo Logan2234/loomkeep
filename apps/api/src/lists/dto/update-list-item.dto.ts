@@ -1,7 +1,8 @@
-import { LIST_LIMITS, type UpdateListItemDto } from "@loomkeep/shared";
+import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 import { IsOptional, IsString, MaxLength } from "class-validator";
 
-export class UpdateListItemBody implements UpdateListItemDto {
+/** `PATCH /lists/:id/items/:itemId` body. Null or blank clears the note. */
+export class UpdateListItemBody {
   @IsOptional()
   @IsString()
   @MaxLength(LIST_LIMITS.itemNote)

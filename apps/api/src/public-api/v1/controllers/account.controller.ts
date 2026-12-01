@@ -1,3 +1,23 @@
+import type { StatsDomain } from "@loomkeep/shared/contracts";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
+import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { ApiOperation, ApiParam } from "@nestjs/swagger";
+import { DataExportService } from "../../../account/data-export.service";
+import type { UserDataExportDto } from "../../../account/data-export.types";
+import { PublicApi } from "../../../api-keys/public-api.decorator";
+import type { JwtPayload } from "../../../auth/decorators/current-user.decorator";
+import { CurrentUser } from "../../../auth/decorators/current-user.decorator";
+import { parsePageQuery } from "../../../common/pagination.util";
+import { GamificationFeatureGuard } from "../../../gamification/gamification-feature.guard";
+import { NotificationService } from "../../../notifications/notification.service";
+import { ReviewService } from "../../../reviews/review.service";
+import { UserDataExportResponseDto } from "../../../users/dto/data-export/user-data-export-response.dto";
+import {
+  ApiV1BadRequest,
+  ApiV1NotFound,
+  ApiV1OkResponse,
+} from "../api-responses";
 import type {
   ApiV1AchievementDto,
   ApiV1ListDetailDto,
@@ -6,27 +26,7 @@ import type {
   ApiV1ProfileDto,
   ApiV1ReviewDto,
   ApiV1StatsSummaryDto,
-  ReviewTargetType,
-  StatsDomain,
-  UserDataExportDto,
-} from "@loomkeep/shared";
-import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
-import { ApiOperation, ApiParam } from "@nestjs/swagger";
-import { PublicApi } from "../../../api-keys/public-api.decorator";
-import type { JwtPayload } from "../../../auth/decorators/current-user.decorator";
-import { CurrentUser } from "../../../auth/decorators/current-user.decorator";
-import { parsePageQuery } from "../../../common/pagination.util";
-import { GamificationFeatureGuard } from "../../../gamification/gamification-feature.guard";
-import { NotificationService } from "../../../notifications/notification.service";
-import { ReviewService } from "../../../reviews/review.service";
-import { DataExportService } from "../../../users/data-export.service";
-import { UserDataExportResponseDto } from "../../../users/dto/data-export/user-data-export-response.dto";
-import {
-  ApiV1BadRequest,
-  ApiV1NotFound,
-  ApiV1OkResponse,
-} from "../api-responses";
+} from "../api-v1.types";
 import { LangQueryDto, ReviewsQueryDto } from "../dto/queries.dto";
 import {
   ApiV1AchievementResponseDto,
@@ -47,7 +47,7 @@ import { WorkTitlesService } from "../work-titles.service";
 
 const NOTIFICATIONS_LIMIT = 50;
 
-const REVIEW_TARGETS: Record<StatsDomain, ReviewTargetType[]> = {
+const REVIEW_TARGETS: Record<StatsDomain, WorkTargetType[]> = {
   MEDIA: ["MEDIA", "SEASON", "EPISODE"],
   GAMES: ["GAME"],
   BOOKS: ["BOOK"],

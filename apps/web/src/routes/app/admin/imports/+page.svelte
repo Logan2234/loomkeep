@@ -1,15 +1,17 @@
 <script lang="ts">
-  import KpiStripSkeleton from "#lib/components/stats/KpiStripSkeleton.svelte";
-  import RankBarsSkeleton from "#lib/components/stats/RankBarsSkeleton.svelte";
-  import LoadMoreButton from "#lib/components/LoadMoreButton.svelte";
+  import type { AdminImportRunDto } from "#lib/api/generated/contracts.js";
+  import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
+  import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
+  import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
-  import Tooltip from "#lib/components/Tooltip.svelte";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
   import ImportDetailModal from "./ImportDetailModal.svelte";
-  import Banner from "#lib/components/Banner.svelte";
+  import { importRunFigures } from "#lib/import/import-presentation.js";
+  import Banner from "#lib/ui/Banner.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/url-params.js";
+  import { adminFilterHref } from "#lib/shell/url-params.js";
   import {
     getAdminImportRuns,
     getAdminImportSummary,
@@ -17,25 +19,24 @@
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import KpiStrip from "#lib/components/stats/KpiStrip.svelte";
-  import RankBars from "#lib/components/stats/RankBars.svelte";
-  import SectionLabel from "#lib/components/stats/SectionLabel.svelte";
-  import UserSelector from "#lib/components/UserSelector.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import KpiStrip from "#lib/stats/KpiStrip.svelte";
+  import RankBars from "#lib/stats/RankBars.svelte";
+  import SectionLabel from "#lib/stats/SectionLabel.svelte";
+  import UserSelector from "#lib/social/UserSelector.svelte";
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
   import {
     formatDateTime,
     formatDurationMs,
     formatNumber,
-  } from "#lib/format.js";
+  } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type {
-    AdminImportRunDto,
     AdminImportStatus,
     PagedResult,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
 
   const sourceLabel = (id: string) =>
     Object.entries(IMPORTS_DEFINITION).find(([source, _]) => source === id)?.[1]
@@ -223,9 +224,9 @@
     subtitle={m.admin_imports_subtitle()}
     back="/app/admin" />
 
-  {#if summaryQuery.error}<Banner variant="error" class="mb-4"
-      >{summaryQuery.error}</Banner
-    >{/if}
+  {#if summaryQuery.error}<Banner variant="error" class="mb-4">
+      {summaryQuery.error}
+    </Banner>{/if}
   {#if summary}
     <KpiStrip tiles={kpis} />
     {#if sourceBars.length > 0}
@@ -264,22 +265,24 @@
     <UserSelector
       value={accountId}
       onChange={(id) => changeFilters({ account: id })} />
-    <label class="text-dim flex items-center gap-2 text-sm"
-      >{m.admin_date_from()}<input
+    <label class="text-dim flex items-center gap-2 text-sm">
+      {m.admin_date_from()}<input
         class="input"
         type="date"
         value={from}
         max={to || undefined}
         onchange={(event) =>
-          changeFilters({ from: event.currentTarget.value || null })} /></label>
-    <label class="text-dim flex items-center gap-2 text-sm"
-      >{m.admin_date_to()}<input
+          changeFilters({ from: event.currentTarget.value || null })} />
+    </label>
+    <label class="text-dim flex items-center gap-2 text-sm">
+      {m.admin_date_to()}<input
         class="input"
         type="date"
         value={to}
         min={from || undefined}
         onchange={(event) =>
-          changeFilters({ to: event.currentTarget.value || null })} /></label>
+          changeFilters({ to: event.currentTarget.value || null })} />
+    </label>
   </AdminFilterBar>
 
   {#if error}
@@ -299,12 +302,14 @@
       {/each}
     </div>
   {:else if runs.length === 0}
-    <EmptyState
-      ><p>{activeFilters.length ? m.admin_no_matches() : m.admin_no_data()}</p>
+    <EmptyState>
+      <p>{activeFilters.length ? m.admin_no_matches() : m.admin_no_data()}</p>
       {#if activeFilters.length}<button
           class="btn btn-ghost mt-3"
-          onclick={resetFilters}>{m.admin_filters_reset()}</button
-        >{/if}</EmptyState>
+          onclick={resetFilters}>
+          {m.admin_filters_reset()}
+        </button>{/if}
+    </EmptyState>
   {:else}
     <ul class="space-y-2">
       {#each runs as run (run.id)}
@@ -318,9 +323,9 @@
                   : 'border-danger/40 bg-danger/10 text-danger'}">
               {STATUS_LABELS[run.status]}
             </span>
-            <span class="text-fg font-semibold"
-              >{sourceLabel(run.sourceId)}</span
-            ><span class="text-dim text-sm">·&nbsp;</span>
+            <span class="text-fg font-semibold">
+              {sourceLabel(run.sourceId)}
+            </span><span class="text-dim text-sm">·&nbsp;</span>
             {#if run.userId && run.identifier}
               <a
                 href="/app/admin/users?q={encodeURIComponent(run.identifier)}"
@@ -332,10 +337,11 @@
               <span class="text-dim text-sm">{run.identifier}</span>
             {/if}
             {#if run.overwrite}
-              <Tooltip text={m.admin_imports_overwrite_help()}
-                ><span class="pill border-accent/40 bg-accent/10 text-accent">
+              <Tooltip text={m.admin_imports_overwrite_help()}>
+                <span class="pill border-accent/40 bg-accent/10 text-accent">
                   {m.admin_imports_overwrite()}
-                </span></Tooltip>
+                </span>
+              </Tooltip>
             {/if}
             <span class="timecode ml-auto text-xs">
               {formatDateTime(run.startedAt)}
@@ -353,8 +359,8 @@
                   : m.admin_jobs_running()}
             {:else if run.status === "FAILURE"}
               {run.error}
-            {:else if run.summary}
-              {run.summary}
+            {:else if importRunFigures(run)}
+              {importRunFigures(run)}
             {:else}
               {run.itemCount} {m.admin_imports_items_suffix()}
             {/if}
@@ -362,8 +368,9 @@
           </p>
           <button
             class="btn btn-ghost btn-sm mt-3"
-            onclick={() => (selectedRun = run.id)}
-            >{m.admin_imports_details()}</button>
+            onclick={() => (selectedRun = run.id)}>
+            {m.admin_imports_details()}
+          </button>
           {#if !run.userId}
             <p class="text-dim mt-1 text-xs italic">
               {m.admin_deleted_account()}

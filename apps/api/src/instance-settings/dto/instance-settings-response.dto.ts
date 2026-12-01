@@ -1,10 +1,9 @@
 import type {
   InstanceSettingKey,
-  InstanceSettingsDto,
   InstanceSettingsValues,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 
-class InstanceSettingsValuesResponseDto implements InstanceSettingsValues {
+export class InstanceSettingsValuesResponseDto implements InstanceSettingsValues {
   socialEnabled!: boolean;
   chatEnabled!: boolean;
   gamificationEnabled!: boolean;
@@ -15,9 +14,13 @@ class InstanceSettingsValuesResponseDto implements InstanceSettingsValues {
   updateCheckEnabled!: boolean;
   telemetryEnabled!: boolean;
   askAcquisitionSource!: boolean;
+  mediaDomainEnabled!: boolean;
+  gamesDomainEnabled!: boolean;
+  booksDomainEnabled!: boolean;
+  musicDomainEnabled!: boolean;
 }
 
-class InstanceSettingsLocksResponseDto implements Partial<
+export class InstanceSettingsLocksResponseDto implements Partial<
   Record<InstanceSettingKey, string>
 > {
   socialEnabled?: string;
@@ -30,9 +33,38 @@ class InstanceSettingsLocksResponseDto implements Partial<
   updateCheckEnabled?: string;
   telemetryEnabled?: string;
   askAcquisitionSource?: string;
+  mediaDomainEnabled?: string;
+  gamesDomainEnabled?: string;
+  booksDomainEnabled?: string;
+  musicDomainEnabled?: string;
 }
 
-export class InstanceSettingsResponseDto implements InstanceSettingsDto {
+export class InstanceSettingsMissingEnvResponseDto implements Partial<
+  Record<InstanceSettingKey, string[]>
+> {
+  mediaDomainEnabled?: string[];
+  gamesDomainEnabled?: string[];
+  booksDomainEnabled?: string[];
+  musicDomainEnabled?: string[];
+}
+
+export class InstanceDomainAccountsResponseDto {
+  MEDIA!: number;
+  GAMES!: number;
+  BOOKS!: number;
+  MUSIC!: number;
+}
+
+export class InstanceSettingsResponseDto {
   values!: InstanceSettingsValuesResponseDto;
+
+  /** Settings pinned by an env var, with that var's name. */
   lockedBy!: InstanceSettingsLocksResponseDto;
+
+  /**
+   * Settings that can't take effect for want of env vars, with those vars'
+   * names: a domain without its catalogue key stays off whatever its toggle
+   * says.
+   */
+  missingEnv!: InstanceSettingsMissingEnvResponseDto;
 }

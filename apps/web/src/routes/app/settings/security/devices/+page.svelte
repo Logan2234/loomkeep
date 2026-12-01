@@ -1,21 +1,23 @@
 <script lang="ts">
+  import type { SessionDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import {
     getSessions,
     revokeOtherSessions,
     revokeSession,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import CardRowSkeleton from "#lib/components/CardRowSkeleton.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import Modal from "#lib/components/Modal.svelte";
-  import RelativeTime from "#lib/components/RelativeTime.svelte";
+  import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import RelativeTime from "#lib/ui/RelativeTime.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { deviceLabel, type SessionDto } from "@loomkeep/shared";
-  import { flashAnchor } from "#lib/flash-anchor.js";
+  import { deviceLabel } from "@loomkeep/shared/rules";
+  import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import SettingsSection from "../../components/SettingsSection.svelte";
 
   const sessionsQuery = createApiQuery(() => ({
@@ -45,7 +47,7 @@
       confirmTarget?.kind === "one"
         ? revokeSession(confirmTarget.session.id)
         : revokeOtherSessions(),
-    invalidates: [keys.sessions.all()],
+    invalidates: invalidate.sessions(),
     onSuccess: () => (confirmTarget = null),
   }));
 
@@ -76,9 +78,10 @@
           <Icon name="monitor" class="text-accent h-6 w-6 shrink-0" />
           <div class="min-w-0 flex-1">
             <p class="flex items-center gap-2 font-semibold">
-              <span class="truncate"
-                >{deviceLabel(currentSession.userAgent) ??
-                  m.settings_sessions_unknown_device()}</span>
+              <span class="truncate">
+                {deviceLabel(currentSession.userAgent) ??
+                  m.settings_sessions_unknown_device()}
+              </span>
               <span
                 class="bg-accent/15 text-accent rounded-full px-2.5 py-0.5 text-xs font-semibold">
                 {m.settings_sessions_current_device()}

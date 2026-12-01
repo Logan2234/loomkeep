@@ -1,4 +1,4 @@
-import { SecurityEventType } from "@loomkeep/shared";
+import { SecurityEventType } from "@loomkeep/shared/enums";
 import { vi, type Mock } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AdminSystemStatsService } from "./admin-system-stats.service";
@@ -82,7 +82,7 @@ describe("AdminSystemStatsService", () => {
   it("serialises the most recent backup's date and size", async () => {
     const createdAt = new Date("2026-09-14T03:00:00Z");
     const { service, prisma } = make({
-      backup: { createdAt, sizeBytes: 2048 },
+      backup: { createdAt, sizeBytes: 2048n },
     });
 
     const stats = await service.getStats();

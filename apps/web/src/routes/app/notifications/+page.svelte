@@ -1,5 +1,6 @@
 <script lang="ts">
-  import EmptyState from "#lib/components/EmptyState.svelte";
+  import type { NotificationDto } from "#lib/api/generated/contracts.js";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
@@ -10,15 +11,14 @@
   } from "#lib/api/notifications.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getFollowRequests } from "#lib/api/social.js";
-  import CardRowSkeleton from "#lib/components/CardRowSkeleton.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import LoadMoreButton from "#lib/components/LoadMoreButton.svelte";
-  import FollowRequests from "#lib/components/notifications/FollowRequests.svelte";
-  import NotificationRow from "#lib/components/notifications/NotificationRow.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import Tabs from "#lib/components/Tabs.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
+  import FollowRequests from "#lib/notifications/FollowRequests.svelte";
+  import NotificationRow from "#lib/notifications/NotificationRow.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import {
     cascade,
     CASCADE_STEP_MS,
@@ -27,7 +27,7 @@
   import { type DaySection, groupByDay } from "#lib/notifications/cache.js";
   import { rowIn, rowOut } from "#lib/notifications/transitions.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { NotificationDto, PagedResult } from "@loomkeep/shared";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 
@@ -105,7 +105,6 @@
     title={m.common_notifications()}
     back="/app"
     backInHistory
-    isNew={isFeatureNew("notification-history")}
     class="mb-5" />
 
   <Tabs

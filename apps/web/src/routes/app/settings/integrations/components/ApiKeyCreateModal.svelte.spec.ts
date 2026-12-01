@@ -1,7 +1,10 @@
+import type {
+  CreateApiKeyRequestDto,
+  CreatedApiKeyDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { CreateApiKeyDto, CreatedApiKeyDto } from "@loomkeep/shared";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -11,13 +14,13 @@ import ApiKeyCreateModal from "./ApiKeyCreateModal.svelte";
 
 const SECRET = "lk_test-secret-for-the-modal";
 
-let sent: CreateApiKeyDto | null;
+let sent: CreateApiKeyRequestDto | null;
 
 beforeEach(() => {
   sent = null;
   server.use(
     http.post(apiUrl("/api-keys"), async ({ request }) => {
-      sent = (await request.json()) as CreateApiKeyDto;
+      sent = (await request.json()) as CreateApiKeyRequestDto;
       return HttpResponse.json(
         {
           secret: SECRET,

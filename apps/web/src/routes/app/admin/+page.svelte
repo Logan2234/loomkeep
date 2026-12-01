@@ -1,6 +1,7 @@
 <script lang="ts">
+  import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
   import * as env from "$app/env/public";
-  import { adminAttentionData } from "#lib/admin-attention.js";
+  import { adminAttentionData } from "#lib/admin/admin-attention.js";
   import {
     getAdminBackupFiles,
     getAdminJobs,
@@ -9,18 +10,17 @@
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import BetaBadge from "#lib/components/BetaBadge.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
+  import BetaBadge from "#lib/premium/BetaBadge.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import { VISIBLE_ADMIN_NAV_GROUPS } from "#lib/constants/admin-nav.js";
   import { adminJobLabel } from "#lib/constants/admin-presentation.js";
   import { DOCS_URL, GITHUB_REPO_URL } from "#lib/constants/external-links.js";
-  import { formatNumber, formatRelative } from "#lib/format.js";
+  import { formatNumber, formatRelative } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { useAdminUpdateAvailable } from "#lib/admin-update.svelte.js";
-  import { useReportsPendingCount } from "#lib/reports-pending.svelte.js";
-  import type { ServiceStatusDto } from "@loomkeep/shared";
+  import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
+  import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import StatsSectionError from "./stats/components/StatsSectionError.svelte";
   import AttentionLink from "./AttentionLink.svelte";
@@ -63,7 +63,7 @@
   const usersOnline = $derived(overview?.connectedNow ?? null);
 
   /** A service counts as degraded once it's live/required and either unconfigured or unreachable. */
-  function isDegraded(s: ServiceStatusDto): boolean {
+  function isDegraded(s: ServiceStatusItemDto): boolean {
     if (s.comingSoon) return false;
     if (!s.configured) return s.required;
     return s.reachable === false;
@@ -275,21 +275,24 @@
     <a
       href="/app/admin/backup"
       class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
-      <span class="text-dim text-xs font-semibold"
-        >{m.admin_backup_title()}</span>
-      <span class="font-display text-xl font-extrabold"
-        >{backupsQuery.data
+      <span class="text-dim text-xs font-semibold">
+        {m.admin_backup_title()}
+      </span>
+      <span class="font-display text-xl font-extrabold">
+        {backupsQuery.data
           ? attention.latest
             ? formatRelative(attention.latest.createdAt)
             : m.admin_no_backups()
-          : loadingText(backupsQuery.loading)}</span>
-      <span class="text-dim text-xs"
-        >{backupsQuery.data
+          : loadingText(backupsQuery.loading)}
+      </span>
+      <span class="text-dim text-xs">
+        {backupsQuery.data
           ? m.admin_backup_available({ count: attention.available.length })
-          : loadingText(backupsQuery.loading)}</span>
-      {#if attention.anomalies}<span class="text-warning text-xs"
-          >{m.admin_backup_anomalies({ count: attention.anomalies })}</span
-        >{/if}
+          : loadingText(backupsQuery.loading)}
+      </span>
+      {#if attention.anomalies}<span class="text-warning text-xs">
+          {m.admin_backup_anomalies({ count: attention.anomalies })}
+        </span>{/if}
     </a>
   </div>
 

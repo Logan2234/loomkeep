@@ -1,18 +1,16 @@
-import {
-  Domain,
-  type MediaSummaryDto,
-  type ResolvedLinkDto,
-} from "@loomkeep/shared";
+import { Domain } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { OpenLibraryProvider } from "../books/providers/open-library.provider";
-import { TmdbProvider } from "../catalog/providers/tmdb.provider";
 import { AppException } from "../common/app.exception";
 import { webOrigins } from "../common/web-origin.util";
 import { IgdbProvider } from "../games/providers/igdb.provider";
+import type { MediaSummaryResponseDto } from "../media/dto/media-summary-response.dto";
+import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { MusicBrainzProvider } from "../music/providers/musicbrainz.provider";
 import { PrismaService } from "../prisma/prisma.service";
 import { type CatalogLink, parseCatalogLink } from "./link-parser";
+import { type ResolvedLinkDto } from "./link.types";
 
 // The hosted instance: its links open on a self-hosted one too.
 const HOSTED_INSTANCE_HOST = "loomkeep.app";
@@ -24,7 +22,7 @@ const DOMAIN_BY_SECTION: Record<string, Domain> = {
   music: Domain.MUSIC,
 };
 
-const mediaHref = (media: MediaSummaryDto): ResolvedLinkDto => ({
+const mediaHref = (media: MediaSummaryResponseDto): ResolvedLinkDto => ({
   domain: Domain.MEDIA,
   href: `/app/media/${media.type.toLowerCase()}/${media.sourceId}`,
 });
@@ -136,10 +134,15 @@ export class LinkResolverService {
       }
 
       case "imdb": {
-        const media =
-          (await this.tmdb.findMovieSummaryByImdbId(link.id)) ??
-          (await this.tmdb.findSeriesSummaryByImdbId(link.id));
-        return media ? mediaHref(media) : null;
+        const found = await this.tmdb.findByImdbId(link.id);
+        const media = found.movie ?? found.series;
+        if (media) return mediaHref(media);
+        return found.episode
+          ? {
+              domain: Domain.MEDIA,
+              href: `/app/media/series/${found.episode.seriesTmdbId}`,
+            }
+          : null;
       }
 
       case "myanimelist":

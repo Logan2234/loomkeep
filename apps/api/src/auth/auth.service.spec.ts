@@ -1,5 +1,7 @@
-import { ErrorCode, RealtimeEvent } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import type { ConfigService } from "@nestjs/config";
+import type { EventEmitter2 } from "@nestjs/event-emitter";
 import type { JwtService } from "@nestjs/jwt";
 import { Prisma, type User } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
@@ -15,6 +17,7 @@ import { notificationCopy } from "../notifications/notification-copy";
 import type { NotificationService } from "../notifications/notification.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { SecurityEventService } from "../security/security-event.service";
+import { PersonalInvitationAcceptedEvent } from "./auth.events";
 import type { AuthResult } from "./auth.service";
 import { AuthService } from "./auth.service";
 import type { InvitationService } from "./invitation.service";
@@ -43,7 +46,20 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function makeUser(overrides: Partial<User> = {}): User {
+/** The UserMfa row's columns, set flat for brevity. */
+type MfaOverrides = {
+  mfaTotpEnabled?: boolean;
+  mfaTotpSecretEnc?: string | null;
+  mfaEmailEnabled?: boolean;
+};
+
+function makeUser(overrides: Partial<User> & MfaOverrides = {}): User {
+  const {
+    mfaTotpEnabled = false,
+    mfaTotpSecretEnc = null,
+    mfaEmailEnabled = false,
+    ...rest
+  } = overrides;
   return {
     id: "user-1",
     email: "alice@example.com",
@@ -55,14 +71,18 @@ function makeUser(overrides: Partial<User> = {}): User {
     notifyEmail: true,
     notifyPush: true,
     role: "USER",
-    mfaTotpEnabled: false,
-    mfaTotpSecretEnc: null,
-    mfaEmailEnabled: false,
+    mfa: {
+      totpEnabled: mfaTotpEnabled,
+      totpSecretEnc: mfaTotpSecretEnc,
+      totpLastStep: null,
+      emailEnabled: mfaEmailEnabled,
+      passwordlessEnabled: false,
+    },
     locale: "fr",
     enabledDomains: ["MOVIE", "SERIES", "ANIME", "GAME", "BOOK"],
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
-    ...overrides,
+    ...rest,
   } as User;
 }
 
@@ -71,6 +91,10 @@ function makeService(adminEmail?: string, registrationEnabled?: string) {
     user: {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
+      // The consent and onboarding rows toUserDto reads.
+      findUniqueOrThrow: vi
+        .fn()
+        .mockResolvedValue({ consent: null, onboarding: null }),
       create: vi.fn(),
       update: vi.fn(),
     },
@@ -174,6 +198,9 @@ function makeService(adminEmail?: string, registrationEnabled?: string) {
     findRedeemableFor: vi.fn(),
     claim: vi.fn(),
   } as unknown as InvitationService;
+  const eventBus = {
+    emitAsync: vi.fn().mockResolvedValue([]),
+  } as unknown as EventEmitter2;
 
   const apiKeys = {
     reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
@@ -200,6 +227,7 @@ function makeService(adminEmail?: string, registrationEnabled?: string) {
     sessionCache,
     events,
     invitations,
+    eventBus,
     apiKeys,
     notifications,
     adminAlerts,
@@ -219,6 +247,7 @@ function makeService(adminEmail?: string, registrationEnabled?: string) {
     sessionCache,
     events,
     invitations,
+    eventBus,
     notifications,
     adminAlerts,
   };
@@ -308,6 +337,39 @@ describe("AuthService.register with an invitation", () => {
       "ADMIN_NEW_USER",
       expect.anything(),
     );
+  });
+
+  it("announces a sign-up through a personal link, for the follow social adds", async () => {
+    const { service, prisma, invitations, eventBus } = makeService();
+    (invitations.findRedeemableFor as Mock).mockResolvedValue({
+      id: "inv-1",
+      email: null,
+      createdById: "alice",
+      personal: true,
+    });
+    withFreshAccount(prisma);
+
+    const { user } = await service.register(dto);
+
+    expect(eventBus.emitAsync).toHaveBeenCalledWith(
+      PersonalInvitationAcceptedEvent.NAME,
+      new PersonalInvitationAcceptedEvent("alice", user.id),
+    );
+  });
+
+  it("announces nothing for an admin invitation", async () => {
+    const { service, prisma, invitations, eventBus } = makeService();
+    (invitations.findRedeemableFor as Mock).mockResolvedValue({
+      id: "inv-1",
+      email: null,
+      createdById: "admin-1",
+      personal: false,
+    });
+    withFreshAccount(prisma);
+
+    await service.register(dto);
+
+    expect(eventBus.emitAsync).not.toHaveBeenCalled();
   });
 
   it("creates no account when the invitation can't be redeemed", async () => {
@@ -485,9 +547,10 @@ describe("AuthService.register", () => {
       await bcrypt.compare("secret1234", createArgs.data.passwordHash),
     ).toBe(true);
     expect(createArgs.data.username).toBe("alice");
-    expect(createArgs.data.acceptedTermsAt).toBeInstanceOf(Date);
-    expect(createArgs.data.acceptedTermsVersion).toBeTruthy();
-    expect(createArgs.data.certifiedAgeAt).toBeInstanceOf(Date);
+    const consent = createArgs.data.consent.create;
+    expect(consent.acceptedTermsAt).toBeInstanceOf(Date);
+    expect(consent.acceptedTermsVersion).toBeTruthy();
+    expect(consent.certifiedAgeAt).toBeInstanceOf(Date);
 
     expect(result.user.email).toBe("alice@example.com");
     expect(result.tokens.accessToken).toBeTruthy();
@@ -1197,6 +1260,31 @@ describe("AuthService.revokeOtherSessions", () => {
   });
 });
 
+describe("AuthService.revokeSession", () => {
+  it("deletes the session only within its owner's account", async () => {
+    const { service, prisma } = makeService();
+
+    await service.revokeSession("user-1", "session-b");
+
+    expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
+      where: { id: "session-b", userId: "user-1" },
+    });
+  });
+
+  it("evicts the revoked session from the cache and disconnects its socket, leaving the others", async () => {
+    const { service, sessionCache, events } = makeService();
+    sessionCache.markLive("session-a");
+    sessionCache.markLive("session-b");
+
+    await service.revokeSession("user-1", "session-b");
+
+    expect(sessionCache.isKnownLive("session-b")).toBe(false);
+    expect(sessionCache.isKnownLive("session-a")).toBe(true);
+    expect(events.disconnectSession).toHaveBeenCalledWith("session-b");
+    expect(events.disconnectSession).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("AuthService.logout", () => {
   it("deletes the refresh token matching the presented value's hash", async () => {
     const { service, prisma } = makeService();
@@ -1337,7 +1425,8 @@ describe("AuthService.resetPassword", () => {
   });
 
   it("updates the password, revokes every session and reset token, disconnects every live socket, and emails a confirmation", async () => {
-    const { service, prisma, mail, security, events } = makeService();
+    const { service, prisma, mail, security, events, sessionCache } =
+      makeService();
     const user = makeUser();
     (prisma.userToken.findUnique as Mock).mockResolvedValue({
       userId: "user-1",
@@ -1349,8 +1438,13 @@ describe("AuthService.resetPassword", () => {
       { id: "session-a" },
       { id: "session-b" },
     ]);
+    sessionCache.markLive("session-a");
+    sessionCache.markLive("session-b");
 
     await service.resetPassword("good-token", "brand-new-password");
+
+    expect(sessionCache.isKnownLive("session-a")).toBe(false);
+    expect(sessionCache.isKnownLive("session-b")).toBe(false);
 
     const updateArgs = (prisma.user.update as Mock).mock.calls[0][0];
     expect(updateArgs.where).toEqual({ id: "user-1" });
@@ -1582,7 +1676,7 @@ describe("AuthService.login — MFA challenge", () => {
     );
   });
 
-  // Regression: the eager-send guard originally only checked mfaTotpEnabled,
+  // Regression: the eager-send guard originally only checked the TOTP flag,
   // so an account with email + a security key (no TOTP) still got an
   // unwanted email code on every login even when the user meant to use
   // their key instead.

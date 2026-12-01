@@ -1,4 +1,5 @@
-import { ErrorCode, XP_RULES, XpReason } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { XpReason } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
@@ -9,10 +10,11 @@ import { sinceDaysAgo } from "../common/date.util";
 import { toJsonInput } from "../common/json.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { isSocialEnabled } from "../social/social.config";
 import { isGamificationEnabled } from "./gamification.config";
+import { XP_RULES } from "./xp-rules";
 import {
   SUBJECT_SOURCE_TYPES,
   resolveXpSubjects,
@@ -379,7 +381,7 @@ export class XpService {
   @Cron(CronExpression.EVERY_DAY_AT_4AM, {
     name: JOB_KEYS.GAMIFICATION_RECONCILE,
   })
-  async runReconcileJob(): Promise<Record<string, number>> {
+  async runReconcileJob(): Promise<Record<string, number> | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.GAMIFICATION_RECONCILE,
       async () => {
@@ -420,9 +422,16 @@ export class XpService {
           ...new Set(batch.map((entry) => entry.sourceId)),
         ]);
 
+        const unresolvedIds: string[] = [];
+
         for (const entry of batch) {
           const subject = subjects.get(entry.sourceId);
-          if (!subject) continue;
+
+          if (!subject) {
+            unresolvedIds.push(entry.id);
+            continue;
+          }
+
           await this.prisma.xpEntry.update({
             where: { id: entry.id },
             data: {
@@ -430,6 +439,15 @@ export class XpService {
               href: subject.href,
               data: toJsonInput(subject.data),
             },
+          });
+        }
+
+        // Its source is gone for good: marked, it leaves this query's filter
+        // instead of being looked up again every night.
+        if (unresolvedIds.length > 0) {
+          await this.prisma.xpEntry.updateMany({
+            where: { id: { in: unresolvedIds } },
+            data: { data: { unresolved: true } },
           });
         }
 

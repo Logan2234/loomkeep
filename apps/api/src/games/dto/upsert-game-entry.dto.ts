@@ -1,9 +1,5 @@
-import {
-  ENTRY_NOTES_MAX_LENGTH,
-  GameSource,
-  GameStatus,
-  UpsertGameEntryDto as UpsertGameEntryContract,
-} from "@loomkeep/shared";
+import { ENTRY_NOTES_MAX_LENGTH } from "@loomkeep/shared/contracts";
+import { GameSource, GameStatus } from "@loomkeep/shared/enums";
 import {
   IsBoolean,
   IsIn,
@@ -14,8 +10,10 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
+import { IsRatingStep } from "../../common/rating-step.validator";
 
-export class UpsertGameEntryDto implements UpsertGameEntryContract {
+/** Body for creating/updating a library entry from a catalogue game. */
+export class UpsertGameEntryDto {
   @IsIn(Object.values(GameSource))
   source!: GameSource;
 
@@ -30,6 +28,7 @@ export class UpsertGameEntryDto implements UpsertGameEntryContract {
   @IsNumber()
   @Min(0)
   @Max(10)
+  @IsRatingStep()
   rating?: number | null;
 
   @IsOptional()

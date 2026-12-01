@@ -1,13 +1,13 @@
-import {
-  type GhostSwitchImpactDto,
-  ProfileAccess,
-  type UpdateVisibilitySettingsDto,
-  type VisibilitySettingItemDto,
-  type VisibilitySettingsDto,
-} from "@loomkeep/shared";
+import { ProfileAccess } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
+import { makeOwnedListsPrivate } from "../lists/list.writer";
 import { PrismaService } from "../prisma/prisma.service";
+import { saveProfileAccess } from "../users/user.writer";
+import type { GhostSwitchImpactResponseDto } from "./dto/ghost-switch-impact-response.dto";
+import type { UpdateVisibilitySettingsBody } from "./dto/update-visibility.dto";
+import type { VisibilitySettingItemResponseDto } from "./dto/visibility-setting-item-response.dto";
+import type { VisibilitySettingsResponseDto } from "./dto/visibility-settings-response.dto";
 import { SOCIAL_DOMAINS, SOCIAL_FACETS } from "./social.constants";
 import { VisibilityService } from "./visibility.service";
 
@@ -19,7 +19,7 @@ export class PrivacyService {
   ) {}
 
   /** The full privacy config: profile access + every domain × facet audience. */
-  async getSettings(userId: string): Promise<VisibilitySettingsDto> {
+  async getSettings(userId: string): Promise<VisibilitySettingsResponseDto> {
     const [user, map] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
@@ -28,7 +28,7 @@ export class PrivacyService {
       this.visibility.getSettingsMap(userId),
     ]);
 
-    const settings: VisibilitySettingItemDto[] = [];
+    const settings: VisibilitySettingItemResponseDto[] = [];
 
     for (const domain of SOCIAL_DOMAINS) {
       for (const facet of SOCIAL_FACETS) {
@@ -47,7 +47,9 @@ export class PrivacyService {
    * Live counts of what switching to Figurant would immediately clean up —
    * shown to the user in a confirmation modal before they commit to it.
    */
-  async previewGhostSwitch(userId: string): Promise<GhostSwitchImpactDto> {
+  async previewGhostSwitch(
+    userId: string,
+  ): Promise<GhostSwitchImpactResponseDto> {
     const [followersToRemove, outgoingFollowsToCancel, listsToDowngrade] =
       await Promise.all([
         this.prisma.follow.count({ where: { followeeId: userId } }),
@@ -67,17 +69,12 @@ export class PrivacyService {
 
   async updateSettings(
     userId: string,
-    dto: UpdateVisibilitySettingsDto,
-  ): Promise<VisibilitySettingsDto> {
+    dto: UpdateVisibilitySettingsBody,
+  ): Promise<VisibilitySettingsResponseDto> {
     const ops: Prisma.PrismaPromise<unknown>[] = [];
 
     if (dto.profileAccess) {
-      ops.push(
-        this.prisma.user.update({
-          where: { id: userId },
-          data: { profileAccess: dto.profileAccess },
-        }),
-      );
+      ops.push(saveProfileAccess(this.prisma, userId, dto.profileAccess));
     }
 
     // Applying the Figurant matrix immediately: they can't be followed, and
@@ -91,10 +88,7 @@ export class PrivacyService {
             followee: { profileAccess: { not: ProfileAccess.PUBLIC } },
           },
         }),
-        this.prisma.list.updateMany({
-          where: { userId, visibility: { not: "PRIVATE" } },
-          data: { visibility: "PRIVATE" },
-        }),
+        makeOwnedListsPrivate(this.prisma, userId),
       );
     }
 

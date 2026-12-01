@@ -1,9 +1,9 @@
-import { auth } from "#lib/auth.svelte.js";
-import { formatDate, formatRegion } from "#lib/format.js";
+import type { PremiereDto, UserDto } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { PremiereDto, UserDto } from "@loomkeep/shared";
+import { formatDate, formatRegion } from "#lib/ui/format.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -27,7 +27,7 @@ const premiere = (
   networkName: "Netflix",
   originCountries: ["US"],
   overview: null,
-  posterUrl: `https://image.tmdb.org/t/p/w500/${sourceId}.jpg`,
+  coverUrl: `https://image.tmdb.org/t/p/w500/${sourceId}.jpg`,
   backdropUrl: null,
   popularity: 1,
   ...extra,
@@ -59,9 +59,9 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2026, 10, 15, 15, 0));
   upserts = [];
   server.use(
-    http.get(apiUrl("/catalog/premieres"), () => HttpResponse.json(PREMIERES)),
-    http.get(apiUrl("/library/tracked"), () => HttpResponse.json([])),
-    http.put(apiUrl("/library"), async ({ request }) => {
+    http.get(apiUrl("/media/premieres"), () => HttpResponse.json(PREMIERES)),
+    http.get(apiUrl("/media/tracked"), () => HttpResponse.json([])),
+    http.put(apiUrl("/media"), async ({ request }) => {
       upserts.push(await request.json());
       return HttpResponse.json({});
     }),

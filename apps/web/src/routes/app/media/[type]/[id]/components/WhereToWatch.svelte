@@ -1,10 +1,13 @@
 <script lang="ts">
-  import { auth } from "#lib/auth.svelte.js";
-  import Icon from "#lib/components/Icon.svelte";
-  import Modal from "#lib/components/Modal.svelte";
+  import type {
+    WatchProviderDto,
+    WatchProvidersDto,
+  } from "#lib/api/generated/contracts.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { createWatchProviderToggle } from "#lib/watch-provider-toggle.svelte.js";
-  import type { WatchProviderDto, WatchProvidersDto } from "@loomkeep/shared";
+  import { createWatchProviderToggle } from "#lib/media/watch-provider-toggle.svelte.js";
 
   let { offers }: { offers: WatchProvidersDto } = $props();
 
@@ -74,8 +77,9 @@
         loading="lazy"
         class="h-full w-full object-cover" />
     {:else}
-      <span class="text-dim text-micro font-bold"
-        >{provider.name.slice(0, 2)}</span>
+      <span class="text-dim text-micro font-bold">
+        {provider.name.slice(0, 2)}
+      </span>
     {/if}
   </span>
 {/snippet}

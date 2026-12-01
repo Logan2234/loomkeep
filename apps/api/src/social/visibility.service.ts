@@ -1,13 +1,13 @@
 import type {
   Domain,
   ProfileAccess,
-  RelationshipDto,
   VisibilityAudience,
   VisibilityFacet,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import { BlockService } from "./block.service";
+import type { RelationshipResponseDto } from "./dto/relationship-response.dto";
 import {
   computeIsFriend,
   DEFAULT_FACET_AUDIENCE,
@@ -96,7 +96,7 @@ export class VisibilityService {
     };
   }
 
-  toRelationshipDto(relation: ViewerRelation): RelationshipDto {
+  toRelationshipDto(relation: ViewerRelation): RelationshipResponseDto {
     return {
       isSelf: relation.isSelf,
       following: relation.following,

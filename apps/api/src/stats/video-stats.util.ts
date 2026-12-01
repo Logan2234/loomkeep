@@ -1,9 +1,10 @@
-import type {
-  MediaType,
-  VideoTypeSplitDto,
-  WatchStaleness,
-} from "@loomkeep/shared";
-import { DORMANT_AFTER_DAYS, GHOST_AFTER_DAYS } from "@loomkeep/shared";
+import type { WatchStaleness } from "@loomkeep/shared/contracts";
+import {
+  DORMANT_AFTER_DAYS,
+  GHOST_AFTER_DAYS,
+} from "@loomkeep/shared/contracts";
+import type { MediaType } from "@loomkeep/shared/enums";
+import type { VideoTypeSplitResponseDto } from "./dto/video-stats-response.dto";
 
 export interface TypeSplitInput {
   type: MediaType;
@@ -11,7 +12,9 @@ export interface TypeSplitInput {
 }
 
 /** Groups minutes by media type — the movie/series/anime split. */
-export function computeTypeSplit(rows: TypeSplitInput[]): VideoTypeSplitDto[] {
+export function computeTypeSplit(
+  rows: TypeSplitInput[],
+): VideoTypeSplitResponseDto[] {
   const byType = new Map<MediaType, { count: number; minutes: number }>();
 
   for (const r of rows) {

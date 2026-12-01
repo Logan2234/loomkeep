@@ -1,7 +1,8 @@
-import { type AlertGroup, ErrorCode, PushPlatform } from "@loomkeep/shared";
+import { type AlertGroup, ErrorCode } from "@loomkeep/shared/catalog";
+import { PushPlatform } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { PushSubscription } from "@prisma/client";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { AppException } from "../common/app.exception";
 import { primaryWebOrigin } from "../common/web-origin.util";
 import { PrismaService } from "../prisma/prisma.service";
@@ -10,6 +11,7 @@ import { type PushAction, signAction } from "./notification-action";
 import { isAllowedPushEndpoint } from "./push-endpoint.validator";
 
 const WEB_PUSH_TIMEOUT_MS = 10_000;
+const MAX_PUSH_DEVICES_PER_USER = 20;
 
 export interface PushPayload {
   title: string;
@@ -112,6 +114,7 @@ export class PushService {
       update: { userId, p256dh, auth, userAgent },
       create: { userId, endpoint, p256dh, auth, userAgent },
     });
+    await this.dropDevicesBeyondCap(userId);
   }
 
   /**
@@ -137,6 +140,25 @@ export class PushService {
         actions,
       },
     });
+    await this.dropDevicesBeyondCap(userId);
+  }
+
+  // Every notification goes out to all of an account's devices at once:
+  // without a cap, one account could make each of its events cost thousands
+  // of sends.
+  private async dropDevicesBeyondCap(userId: string): Promise<void> {
+    const excess = await this.prisma.pushSubscription.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: MAX_PUSH_DEVICES_PER_USER,
+      select: { id: true },
+    });
+
+    if (excess.length > 0) {
+      await this.prisma.pushSubscription.deleteMany({
+        where: { id: { in: excess.map((sub) => sub.id) } },
+      });
+    }
   }
 
   // An endpoint belongs to the browser or app install that issued it — never

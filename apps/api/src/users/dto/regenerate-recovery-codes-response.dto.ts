@@ -1,5 +1,3 @@
-import type { RegenerateRecoveryCodesResponseDto } from "@loomkeep/shared";
-
-export class RegenerateRecoveryCodesResultDto implements RegenerateRecoveryCodesResponseDto {
+export class RegenerateRecoveryCodesResultDto {
   codes!: string[];
 }

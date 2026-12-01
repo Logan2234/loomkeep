@@ -1,4 +1,5 @@
-import { Domain, type HomeLayoutDto } from "@loomkeep/shared";
+import type { HomeLayoutBody } from "#lib/api/generated/contracts.js";
+import { Domain } from "@loomkeep/shared/enums";
 import { describe, expect, it } from "vitest";
 import { defaultHomeLayout, hiddenWidgets, resolveHomeLayout } from "./layout";
 import { HOME_WIDGETS, type HomeGate } from "./widgets";
@@ -94,7 +95,7 @@ describe("resolveHomeLayout", () => {
         // Removed since this page was saved: the API would refuse it.
         { id: "b", type: "statsBrief", x: 6, y: 0, w: 6, h: 3 },
       ],
-    } as unknown as HomeLayoutDto;
+    } as unknown as HomeLayoutBody;
 
     expect(hiddenWidgets(stored, gate(ALL))).toEqual([]);
   });

@@ -1,4 +1,4 @@
-import { VisibilityAudience } from "@loomkeep/shared";
+import { VisibilityAudience } from "@loomkeep/shared/enums";
 import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -95,7 +95,7 @@ describe("ProfileService.getProfile xp", () => {
           profileAccess: "PUBLIC",
           createdAt: new Date("2024-01-01"),
           avatarUpdatedAt: null,
-          hideProgression: opts.hideProgression ?? false,
+          preferences: { hideProgression: opts.hideProgression ?? false },
           equippedBadgeKeys: [],
         }),
       },
@@ -106,7 +106,7 @@ describe("ProfileService.getProfile xp", () => {
       list: { findMany: vi.fn().mockResolvedValue([]) },
       // resolveFacet always returns true for a self-viewer regardless of the
       // audience setting, so the self-view tests below still hit these.
-      libraryEntry: {
+      mediaEntry: {
         findMany: vi.fn().mockResolvedValue([]),
         count: vi.fn().mockResolvedValue(0),
       },
@@ -219,7 +219,7 @@ describe("ProfileService.getProfile xp", () => {
       list: { findMany: vi.fn().mockResolvedValue([]) },
       // resolveFacet always returns true for a self-viewer regardless of the
       // audience setting, so the self-view tests below still hit these.
-      libraryEntry: {
+      mediaEntry: {
         findMany: vi.fn().mockResolvedValue([]),
         count: vi.fn().mockResolvedValue(0),
       },
@@ -300,5 +300,64 @@ describe("ProfileService.getProfile streak", () => {
 
     expect(activityStats.streakDays).toBe(1);
     expect(activityStats.streakSecuredToday).toBe(true);
+  });
+});
+
+describe("ProfileService.libraryVisibility", () => {
+  function makeWith(
+    access: "PUBLIC" | "PRIVATE" | "GHOST",
+    rel: ViewerRelation,
+    audiences: Record<string, VisibilityAudience>,
+  ) {
+    const prisma = {
+      user: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ id: "target", profileAccess: access }),
+      },
+    } as unknown as PrismaService;
+    const visibility = {
+      getRelation: vi.fn().mockResolvedValue(rel),
+      getSettingsMap: vi.fn().mockResolvedValue({}),
+      audienceFor: vi.fn(
+        (_settings: unknown, domain: string) =>
+          audiences[domain] ?? VisibilityAudience.PUBLIC,
+      ),
+    } as unknown as VisibilityService;
+    return new ProfileService(
+      prisma,
+      visibility,
+      {} as FollowService,
+      { get: vi.fn() } as unknown as ConfigService,
+    );
+  }
+
+  it("lists only the domains whose library the viewer may see", async () => {
+    const svc = makeWith("PUBLIC", relation({}), {
+      GAMES: VisibilityAudience.NONE,
+      BOOKS: VisibilityAudience.FRIENDS,
+    });
+
+    await expect(svc.libraryVisibility("viewer", "alice")).resolves.toEqual({
+      userId: "target",
+      isSelf: false,
+      domains: ["MEDIA", "MUSIC"],
+    });
+  });
+
+  it("shows nothing of a private profile to a stranger, without a 404", async () => {
+    const svc = makeWith("PRIVATE", relation({}), {});
+
+    await expect(svc.libraryVisibility("viewer", "alice")).resolves.toEqual({
+      userId: "target",
+      isSelf: false,
+      domains: [],
+    });
+  });
+
+  it("404s for a profile that must stay hidden", async () => {
+    const svc = makeWith("GHOST", relation({}), {});
+
+    await expect(svc.libraryVisibility("viewer", "alice")).rejects.toThrow();
   });
 });

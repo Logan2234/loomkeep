@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { allDomainsConfig } from "../test-utils/stubs";
 import { NotificationService } from "./notification.service";
 
 const DUNE_3 = {
@@ -32,7 +33,7 @@ function makeService({
       findMany: vi.fn().mockResolvedValue(announced),
       update: vi.fn().mockResolvedValue({}),
     },
-    libraryEntry: {
+    mediaEntry: {
       findMany: vi.fn((args: { where: Record<string, unknown> }) =>
         Promise.resolve(args.where.finishedAt ? recipients : []),
       ),
@@ -54,7 +55,7 @@ function makeService({
     user: {
       findUnique: vi.fn().mockResolvedValue({
         locale: "fr",
-        alertPrefs: {},
+        preferences: { alertPrefs: {} },
         suspendedUntil: null,
       }),
     },
@@ -67,6 +68,7 @@ function makeService({
     { emitToUser: vi.fn() } as never,
     push as never,
     mail as never,
+    allDomainsConfig(),
   );
   return { service, prisma, push, mail };
 }
@@ -76,7 +78,7 @@ const fan = (id: string, alertPrefs: object = {}) => ({
     id,
     email: `${id}@example.com`,
     locale: "fr",
-    alertPrefs,
+    preferences: { alertPrefs },
     suspendedUntil: null,
   },
 });
@@ -144,7 +146,7 @@ describe("NotificationService · sequel announcements", () => {
 
     await service.scanAll();
 
-    const query = prisma.libraryEntry.findMany.mock.calls
+    const query = prisma.mediaEntry.findMany.mock.calls
       .map(([args]) => args.where)
       .find((where) => where.finishedAt);
     expect(query).toMatchObject({

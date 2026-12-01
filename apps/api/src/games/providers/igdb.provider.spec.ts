@@ -1,7 +1,7 @@
 import { ConfigService } from "@nestjs/config";
 import { vi, type Mock } from "vitest";
-import type { QuotaTrackerService } from "../../common/quota-tracker.service";
 import { mockFetchByUrl as routedFetch } from "../../test-utils/mock-fetch";
+import { providerHttp } from "../../test-utils/stubs";
 import { IgdbProvider } from "./igdb.provider";
 
 // Node defines global fetch lazily, which confuses vi.spyOn on restore;
@@ -30,13 +30,63 @@ describe("IgdbProvider", () => {
     const quota = { record: vi.fn() };
     provider = new IgdbProvider(
       config as unknown as ConfigService,
-      quota as unknown as QuotaTrackerService,
+      providerHttp(quota),
     );
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
     vi.restoreAllMocks();
+  });
+
+  describe("retries", () => {
+    function fetchSequence(gamesStatuses: number[]) {
+      const tokens: string[] = [];
+      const auths: string[] = [];
+      let n = 0;
+      global.fetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
+        if (String(url).includes("id.twitch.tv")) {
+          tokens.push("t");
+          return new Response(
+            JSON.stringify({
+              access_token: `token-${tokens.length}`,
+              expires_in: 3600,
+            }),
+            { status: 200 },
+          );
+        }
+
+        auths.push((init?.headers as Record<string, string>).Authorization);
+        const status = gamesStatuses[Math.min(n++, gamesStatuses.length - 1)];
+        return new Response(status === 200 ? "[]" : "{}", { status });
+      }) as unknown as typeof fetch;
+      return { tokens, auths };
+    }
+
+    it("goes back through the throttle before every retry", async () => {
+      fetchSequence([429, 200]);
+      const wait = vi.spyOn(
+        (
+          provider as unknown as {
+            client: { throttle: { wait: () => Promise<void> } };
+          }
+        ).client.throttle,
+        "wait",
+      );
+
+      await provider.popularCovers();
+
+      expect(wait).toHaveBeenCalledTimes(2);
+    });
+
+    it("drops a token Twitch revoked early and retries with a new one", async () => {
+      const { tokens, auths } = fetchSequence([401, 200]);
+
+      await expect(provider.popularCovers()).resolves.toEqual([]);
+
+      expect(tokens).toHaveLength(2);
+      expect(auths).toEqual(["Bearer token-1", "Bearer token-2"]);
+    });
   });
 
   it("maps search results to canonical summaries", async () => {
@@ -164,6 +214,33 @@ describe("IgdbProvider", () => {
           websites: [
             { url: "https://twitter.com/rockstargames", category: 5 },
             { url: "https://www.rockstargames.com/V/", category: 1 },
+            {
+              url: "https://store.epicgames.com/p/grand-theft-auto-v",
+              type: 16,
+            },
+            {
+              url: "https://store.steampowered.com/app/271590",
+              category: 13,
+            },
+          ],
+          external_games: [
+            { url: "https://store.playstation.com/en-us/concept/10000176" },
+            {},
+          ],
+          language_supports: [
+            {
+              language: { locale: "fr-FR" },
+              language_support_type: { name: "Interface" },
+            },
+            {
+              language: { locale: "fr-FR" },
+              language_support_type: { name: "Audio" },
+            },
+            {
+              language: { locale: "ja-JP" },
+              language_support_type: { name: "Subtitles" },
+            },
+            { language_support_type: { name: "Audio" } },
           ],
         },
       ],
@@ -189,6 +266,21 @@ describe("IgdbProvider", () => {
       releaseDate: "2013-09-17T00:00:00.000Z",
       releaseDatePrecision: null,
       website: "https://www.rockstargames.com/V/",
+      stores: [
+        { store: "STEAM", url: "https://store.steampowered.com/app/271590" },
+        {
+          store: "EPIC",
+          url: "https://store.epicgames.com/p/grand-theft-auto-v",
+        },
+        {
+          store: "PLAYSTATION",
+          url: "https://store.playstation.com/en-us/concept/10000176",
+        },
+      ],
+      languages: [
+        { locale: "fr-FR", interface: true, subtitles: false, audio: true },
+        { locale: "ja-JP", interface: false, subtitles: true, audio: false },
+      ],
       similarGames: [],
       developers: [],
       publishers: [],

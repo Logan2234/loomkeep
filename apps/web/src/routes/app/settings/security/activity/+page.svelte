@@ -1,22 +1,20 @@
 <script lang="ts">
-  import LoadMoreButton from "#lib/components/LoadMoreButton.svelte";
+  import type { AccountSecurityEventDto } from "#lib/api/generated/contracts.js";
+  import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { getAccountSecurityEvents } from "#lib/api/client.js";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import CardRowSkeleton from "#lib/components/CardRowSkeleton.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import { formatDateTime } from "#lib/format.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { formatDateTime } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import {
-    deviceLabel,
-    type AccountSecurityEventDto,
-    type PagedResult,
-    type SecurityEventType,
-  } from "@loomkeep/shared";
+  import { type SecurityEventType } from "@loomkeep/shared/enums";
+  import { type PagedResult } from "@loomkeep/shared/contracts";
+  import { deviceLabel } from "@loomkeep/shared/rules";
   import SettingsSection from "../../components/SettingsSection.svelte";
 
   // USER_DELETED never reaches this page: the account it belongs to is gone.
@@ -125,14 +123,16 @@
               </time>
               <span aria-hidden="true" class="bg-dim h-1 w-1 rounded-full"
               ></span>
-              <span
-                >{deviceLabel(event.userAgent) ??
-                  m.settings_sessions_unknown_device()}</span>
+              <span>
+                {deviceLabel(event.userAgent) ??
+                  m.settings_sessions_unknown_device()}
+              </span>
               {#if event.ip}
                 <span aria-hidden="true" class="bg-dim h-1 w-1 rounded-full"
                 ></span>
-                <span class="font-mono text-xs"
-                  >{m.settings_activity_ip({ ip: event.ip })}</span>
+                <span class="font-mono text-xs">
+                  {m.settings_activity_ip({ ip: event.ip })}
+                </span>
               {/if}
             </p>
           </div>

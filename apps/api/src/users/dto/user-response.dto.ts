@@ -1,19 +1,20 @@
+import type { AlertPrefs, Locale } from "@loomkeep/shared/catalog";
+import type { ListenService } from "@loomkeep/shared/contracts";
+import { LISTEN_SERVICES } from "@loomkeep/shared/contracts";
 import type {
   AcquisitionSource,
-  AlertPrefs,
   DigestCadence,
   Domain,
   ListVisibility,
-  Locale,
   ProfileAccess,
   ReviewVisibility,
   Role,
   SpoilerSensitivity,
-  UserDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
+import { ApiProperty } from "@nestjs/swagger";
 import { HomeLayoutBody, HomePhoneLayoutBody } from "./home-layout.dto";
 
-export class UserResponseDto implements UserDto {
+export class UserResponseDto {
   /**
    * The account's id.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"
@@ -72,6 +73,7 @@ export class UserResponseDto implements UserDto {
    * Per-alert channel choices that differ from the defaults.
    * @example { "COMMENT_REPLY": { "push": true } }
    */
+  @ApiProperty({ type: "object", additionalProperties: true })
   alertPrefs!: AlertPrefs;
 
   /**
@@ -226,6 +228,13 @@ export class UserResponseDto implements UserDto {
    * @example [8, 337]
    */
   watchProviderIds!: number[];
+
+  /**
+   * The music services the account listens on, put first on an album's page.
+   * @example ["SPOTIFY", "BANDCAMP"]
+   */
+  @ApiProperty({ enum: LISTEN_SERVICES, isArray: true })
+  listenServices!: ListenService[];
 
   /** The home page's widget grid; null for the default one. */
   homeLayout!: HomeLayoutBody | null;

@@ -1,5 +1,6 @@
-import type { TrendPeriod, TrendPointDto } from "@loomkeep/shared";
+import type { TrendPeriod } from "@loomkeep/shared/contracts";
 import { startOfUtcDay } from "../common/date.util";
+import type { TrendPointResponseDto } from "./dto/trend-point-response.dto";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -51,7 +52,10 @@ function bucketIndex(starts: Date[], t: number): number {
 }
 
 /** Counts `dates` into the buckets defined by `starts`; dates before the window are dropped. */
-export function bucketize(dates: Date[], starts: Date[]): TrendPointDto[] {
+export function bucketize(
+  dates: Date[],
+  starts: Date[],
+): TrendPointResponseDto[] {
   const counts = new Array<number>(starts.length).fill(0);
 
   for (const d of dates) {
@@ -70,7 +74,7 @@ export function cumulativeBucketize(
   dates: Date[],
   starts: Date[],
   baseline: number,
-): TrendPointDto[] {
+): TrendPointResponseDto[] {
   let running = baseline;
   return bucketize(dates, starts).map((p) => {
     running += p.count;

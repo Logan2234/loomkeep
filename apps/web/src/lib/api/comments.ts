@@ -1,27 +1,26 @@
 import type {
   CommentDto,
-  CommentEmote,
-  CommentTargetType,
-  CreateCommentDto,
-  PagedResult,
+  CreateCommentBody,
+  UpdateCommentBody,
+  UserSummaryDto,
+} from "#lib/api/generated/contracts.js";
+import type { PagedResult } from "@loomkeep/shared/contracts";
+import type {
+  Emote,
   ReportCategory,
   ReportMotif,
-  UpdateCommentDto,
-  UserSummaryDto,
-} from "@loomkeep/shared";
+  WorkTargetType,
+} from "@loomkeep/shared/enums";
 import { request } from "./core";
 import { typedRequest } from "./generated/typed-request";
 
-export const getCommentCount = (
-  targetType: CommentTargetType,
-  targetId: string,
-) =>
+export const getCommentCount = (targetType: WorkTargetType, targetId: string) =>
   typedRequest("/comments/{type}/{id}/count", {
     params: { type: targetType, id: targetId },
   });
 
 export const getComments = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   page = 1,
 ) =>
@@ -39,7 +38,7 @@ export const getCommentReplies = (id: string, page = 1) =>
   );
 
 export const getCommentParticipants = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   query = "",
 ) =>
@@ -47,10 +46,10 @@ export const getCommentParticipants = (
     `/comments/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}/participants?q=${encodeURIComponent(query)}`,
   );
 
-export const createComment = (body: CreateCommentDto) =>
+export const createComment = (body: CreateCommentBody) =>
   request<CommentDto>("/comments", { method: "POST", body });
 
-export const updateComment = (id: string, body: UpdateCommentDto) =>
+export const updateComment = (id: string, body: UpdateCommentBody) =>
   request<CommentDto>(`/comments/${encodeURIComponent(id)}`, {
     method: "PUT",
     body,
@@ -59,10 +58,7 @@ export const updateComment = (id: string, body: UpdateCommentDto) =>
 export const deleteComment = (id: string): Promise<void> =>
   typedRequest("/comments/{id}", { method: "DELETE", params: { id } });
 
-export const reactToComment = (
-  id: string,
-  emote: CommentEmote,
-): Promise<void> =>
+export const reactToComment = (id: string, emote: Emote): Promise<void> =>
   typedRequest("/comments/{id}/react", {
     method: "POST",
     params: { id },
@@ -86,7 +82,7 @@ export const reportComment = (
 
 /** A discussion's comments and replies containing `query`, newest first. */
 export const searchComments = (
-  targetType: CommentTargetType,
+  targetType: WorkTargetType,
   targetId: string,
   query: string,
 ) =>

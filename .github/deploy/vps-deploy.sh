@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs on the VPS, from the checkout ci.yml's deploy job has just reset to the commit
+# Runs on the VPS, from the checkout deploy.yml's deploy job has just reset to the commit
 # CI validated (DEPLOY_SHA). Which compose files run comes from COMPOSE_FILE
 # in the VPS's own .env, not from here.
 #
@@ -46,7 +46,7 @@ if [ -n "$previous_tag" ]; then
 fi
 migrations_before=$(applied_migrations)
 
-# Pins api/web to the images CI pushed for this commit (ci.yml's
+# Pins api/web to the images CI pushed for this commit (images.yml's
 # docker-push), not the floating `latest`. Also feeds the Homepage
 # "Version" widget, which reads GIT_SHA baked into the api image.
 export IMAGE_TAG="${DEPLOY_SHA:0:12}"
@@ -66,26 +66,62 @@ start() {
   return 1
 }
 
+# A migration Prisma started and hasn't finished. A failed one has no
+# finished_at either, but Prisma writes its error to `logs`: only a migration
+# still running has neither.
+migration_running() {
+  local running
+  running=$(docker compose exec -T db psql -U "$DB_USER" -d "$DB_NAME" -tAc     "SELECT count(*) FROM _prisma_migrations WHERE finished_at IS NULL AND rolled_back_at IS NULL AND logs IS NULL"     2>/dev/null) || return 1
+  [ "${running:-0}" -gt 0 ]
+}
+
 # `up -d` returns as soon as containers start: an api stuck on a failed
 # migration would hide behind it. Waits for docker-compose.yml's
-# healthchecks, up to 5 minutes per service.
+# healthchecks, up to 5 minutes per service. The api only answers once
+# `prisma migrate deploy` is done, so while a migration is still running its
+# wait goes on, up to an hour: cutting a long backfill short used to restart
+# the previous images over a half-applied migration.
 healthy() {
   for service in api web; do
     container=$(docker compose ps -q "$service")
-    for attempt in $(seq 1 60); do
+    for attempt in $(seq 1 720); do
       status=$(docker inspect -f '{{.State.Health.Status}}' "$container")
       [ "$status" = healthy ] && break
-      if [ "$attempt" = 60 ]; then
-        echo "$service is still $status after 5 minutes" >&2
+      if [ "$attempt" -ge 60 ] && { [ "$service" != api ] || [ "$attempt" = 720 ] || ! migration_running; }; then
+        echo "$service is still $status after $((attempt * 5 / 60)) minutes" >&2
         docker compose logs --tail=80 "$service" >&2
         return 1
+      fi
+      if [ "$attempt" = 60 ]; then
+        echo "A migration is still running: waiting for it (up to an hour)."
       fi
       sleep 5
     done
   done
 }
 
+# Caddy's config files are single-file bind mounts: the reset replaced them
+# with new inodes, so the running container still reads the old ones, and
+# `up -d` doesn't recreate it when only their content changed. Recreated when
+# any of them differs from the checkout (a few seconds without the proxy).
+caddy_config_stale() {
+  local container source destination
+  container=$(docker compose ps -q caddy)
+  [ -n "$container" ] || return 1
+  while read -r source destination; do
+    case "$destination" in /etc/caddy/*) ;; *) continue ;; esac
+    if ! docker exec "$container" cat "$destination" | cmp -s - "$source"; then
+      return 0
+    fi
+  done < <(docker inspect -f '{{range .Mounts}}{{.Source}} {{.Destination}}{{"\n"}}{{end}}' "$container")
+  return 1
+}
+
 if start && healthy; then
+  if caddy_config_stale; then
+    echo "Caddy's config changed: recreating it."
+    docker compose up -d --no-deps --force-recreate caddy
+  fi
   # A day of unused images keeps the previous pair for a manual rollback;
   # a week of them, with several deploys a day, filled the disk. Images in
   # use are never removed.
@@ -97,9 +133,10 @@ fi
 echo "::error::The ${IMAGE_TAG} images didn't come up healthy." >&2
 if [ -z "$previous_tag" ]; then
   echo "No previous images to return to." >&2
-elif [ "$(applied_migrations)" != "$migrations_before" ]; then
-  echo "A migration ran, so the previous images stay stopped: old code on the" >&2
-  echo "new schema could corrupt data. Restore $dump or fix forward." >&2
+elif [ "$(applied_migrations)" != "$migrations_before" ] || migration_running; then
+  echo "A migration ran (or is still running), so the previous images stay stopped: old code on the" >&2
+  echo "new schema could corrupt data. Restore $dump or fix forward: see" >&2
+  echo "https://docs.loomkeep.app/self-hosting/upgrades-and-backups/#without-the-admin-panel" >&2
 else
   echo "No migration ran: returning to the previous images ($previous_tag)." >&2
   export IMAGE_TAG="$previous_tag"

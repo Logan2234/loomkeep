@@ -1,6 +1,7 @@
-import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/format.js";
+import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import type { ServiceArea, ServiceStatusDto } from "@loomkeep/shared";
+import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/ui/format.js";
+import type { ServiceArea } from "@loomkeep/shared/contracts";
 
 // These French strings are wire identifiers in ServiceArea, not display labels.
 const AREA_LABELS = {
@@ -13,7 +14,7 @@ const AREA_LABELS = {
   Système: () => m.common_system(),
 } satisfies Record<ServiceArea, () => string>;
 
-export function groupAdminServices(services: ServiceStatusDto[]) {
+export function groupAdminServices(services: ServiceStatusItemDto[]) {
   return (Object.keys(AREA_LABELS) as ServiceArea[])
     .map((area) => ({
       area,
@@ -36,9 +37,11 @@ const PROBE_FAILURES = {
   timeout: () => m.admin_service_timeout(),
   network: () => m.admin_service_network_error(),
   refused: () => m.admin_service_refused(),
-} satisfies Record<NonNullable<ServiceStatusDto["failure"]>, () => string>;
+} satisfies Record<NonNullable<ServiceStatusItemDto["failure"]>, () => string>;
 
-export function adminServiceDetail(service: ServiceStatusDto): string | null {
+export function adminServiceDetail(
+  service: ServiceStatusItemDto,
+): string | null {
   if (service.comingSoon) return null;
   if (service.key === "license") return licenseServiceDetail(service);
 
@@ -71,7 +74,7 @@ export function adminServiceDetail(service: ServiceStatusDto): string | null {
  * reachable/failure pair: there's nothing to probe, only a key to verify
  * offline (see AdminService.evaluateLicense).
  */
-function licenseServiceDetail(service: ServiceStatusDto): string | null {
+function licenseServiceDetail(service: ServiceStatusItemDto): string | null {
   if (service.failure === "invalid") return m.admin_service_invalid_key();
   if (!service.license) return m.admin_service_missing_key();
 
@@ -98,6 +101,7 @@ const JOB_LABELS = {
   "media.refreshStale": () => m.admin_job_media_refresh(),
   "games.refreshStale": () => m.admin_job_games_refresh(),
   "books.refreshStale": () => m.admin_job_books_refresh(),
+  "music.refreshStale": () => m.admin_job_music_refresh(),
   "reports.digest": () => m.admin_job_reports_digest(),
   "backup.run": () => m.admin_job_backup(),
   "users.inactiveAccountsScan": () => m.admin_job_inactive_accounts(),
@@ -125,6 +129,7 @@ const JOB_DESCRIPTIONS = {
   "media.refreshStale": () => m.admin_job_media_refresh_description(),
   "games.refreshStale": () => m.admin_job_games_refresh_description(),
   "books.refreshStale": () => m.admin_job_books_refresh_description(),
+  "music.refreshStale": () => m.admin_job_music_refresh_description(),
   "reports.digest": () => m.admin_job_reports_digest_description(),
   "backup.run": () => m.admin_job_backup_description(),
   "users.inactiveAccountsScan": () =>
@@ -169,6 +174,7 @@ export function adminJobSchedule(key: string): string | null {
     case "media.refreshStale":
     case "games.refreshStale":
     case "books.refreshStale":
+    case "music.refreshStale":
       return m.admin_job_every_hours({ hours: 6 });
     case "reports.digest":
       return m.admin_job_daily_at({ time: "07:00" });

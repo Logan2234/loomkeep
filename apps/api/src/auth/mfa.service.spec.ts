@@ -1,30 +1,33 @@
 import type { ConfigService } from "@nestjs/config";
-import type { User } from "@prisma/client";
+import type { EventEmitter2 } from "@nestjs/event-emitter";
+import type { UserMfa } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { Secret, TOTP } from "otpauth";
 import { vi, type Mock } from "vitest";
-import type { AchievementService } from "../gamification/achievements/achievement.service";
+import type { EventsGateway } from "../events/events.gateway";
 import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { SecurityEventService } from "../security/security-event.service";
+import { TotpEnabledEvent } from "./auth.events";
 import { encryptTotpSecret } from "./mfa-crypto.util";
 import { MfaService, RECOVERY_CODE_COUNT } from "./mfa.service";
+import { SessionCacheService } from "./session-cache.service";
 
 const ENCRYPTION_KEY = randomBytes(32).toString("base64");
 const CURRENT_PASSWORD = "correct";
 const CURRENT_PASSWORD_HASH = bcrypt.hashSync(CURRENT_PASSWORD, 4);
 
-function makeUser(overrides: Partial<User> = {}): User {
+function makeMfa(overrides: Partial<UserMfa> = {}): UserMfa {
   return {
-    id: "user-1",
-    email: "alice@example.com",
-    passwordHash: CURRENT_PASSWORD_HASH,
-    mfaTotpEnabled: false,
-    mfaTotpSecretEnc: null,
-    mfaEmailEnabled: false,
+    userId: "user-1",
+    totpEnabled: false,
+    totpSecretEnc: null,
+    totpLastStep: null,
+    emailEnabled: false,
+    passwordlessEnabled: false,
     ...overrides,
-  } as User;
+  };
 }
 
 function makeService() {
@@ -33,8 +36,16 @@ function makeService() {
 
   const prisma = {
     user: {
-      findUniqueOrThrow: vi.fn().mockResolvedValue(makeUser()),
+      findUniqueOrThrow: vi.fn().mockResolvedValue({
+        id: "user-1",
+        passwordHash: CURRENT_PASSWORD_HASH,
+      }),
+    },
+    userMfa: {
+      findUnique: vi.fn().mockResolvedValue(makeMfa()),
       update: vi.fn(),
+      upsert: vi.fn(),
+      updateMany: vi.fn(),
     },
     mfaRecoveryCode: {
       count: vi.fn(() => Promise.resolve(recoveryCodeRows.length)),
@@ -61,6 +72,7 @@ function makeService() {
       ),
     },
     refreshToken: {
+      findMany: vi.fn().mockResolvedValue([{ id: "session-2" }]),
       deleteMany: vi.fn(),
     },
     $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
@@ -71,21 +83,27 @@ function makeService() {
   } as unknown as ConfigService;
 
   const mail = {} as unknown as MailService;
-  const achievements = {
-    evaluate: vi.fn().mockResolvedValue(undefined),
-  } as unknown as AchievementService;
+  const eventBus = {
+    emitAsync: vi.fn().mockResolvedValue([]),
+  } as unknown as EventEmitter2;
   const security = { record: vi.fn() } as unknown as SecurityEventService;
+  const sessionCache = new SessionCacheService();
+  const events = { disconnectSession: vi.fn() };
 
   return {
     service: new MfaService(
       prisma,
       configService,
       mail,
-      achievements,
+      eventBus,
       security,
+      sessionCache,
+      events as unknown as EventsGateway,
     ),
+    sessionCache,
+    events,
     prisma,
-    achievements,
+    eventBus,
     security,
   };
 }
@@ -164,9 +182,9 @@ describe("MfaService.confirmTotp / setEmailMfaEnabled — recovery code generati
     const totp = new TOTP({ secret, algorithm: "SHA1", digits: 6, period: 30 });
     const code = totp.generate();
 
-    (prisma.user.findUniqueOrThrow as Mock).mockResolvedValue(
-      makeUser({
-        mfaTotpSecretEnc: encryptTotpSecret(
+    (prisma.userMfa.findUnique as Mock).mockResolvedValue(
+      makeMfa({
+        totpSecretEnc: encryptTotpSecret(
           secret.base32,
           Buffer.from(ENCRYPTION_KEY, "base64"),
         ),
@@ -192,15 +210,15 @@ describe("MfaService.confirmTotp / setEmailMfaEnabled — recovery code generati
     // default 5s under CI coverage instrumentation.
   }, 20_000);
 
-  it("evaluates locked_down right after a TOTP confirmation", async () => {
-    const { service, prisma, achievements } = makeService();
+  it("announces the confirmed authenticator, for the locked_down achievement", async () => {
+    const { service, prisma, eventBus } = makeService();
     const secret = new Secret({ size: 20 });
     const totp = new TOTP({ secret, algorithm: "SHA1", digits: 6, period: 30 });
     const code = totp.generate();
 
-    (prisma.user.findUniqueOrThrow as Mock).mockResolvedValue(
-      makeUser({
-        mfaTotpSecretEnc: encryptTotpSecret(
+    (prisma.userMfa.findUnique as Mock).mockResolvedValue(
+      makeMfa({
+        totpSecretEnc: encryptTotpSecret(
           secret.base32,
           Buffer.from(ENCRYPTION_KEY, "base64"),
         ),
@@ -209,9 +227,10 @@ describe("MfaService.confirmTotp / setEmailMfaEnabled — recovery code generati
 
     await service.confirmTotp("user-1", code, "session-1");
 
-    expect(achievements.evaluate).toHaveBeenCalledWith("user-1", [
-      "locked_down",
-    ]);
+    expect(eventBus.emitAsync).toHaveBeenCalledWith(
+      TotpEnabledEvent.NAME,
+      new TotpEnabledEvent("user-1"),
+    );
     // Same bcrypt cost as the recovery code test above.
   }, 20_000);
 
@@ -219,9 +238,9 @@ describe("MfaService.confirmTotp / setEmailMfaEnabled — recovery code generati
     const { service, prisma } = makeService();
     const secret = new Secret({ size: 20 });
 
-    (prisma.user.findUniqueOrThrow as Mock).mockResolvedValue(
-      makeUser({
-        mfaTotpSecretEnc: encryptTotpSecret(
+    (prisma.userMfa.findUnique as Mock).mockResolvedValue(
+      makeMfa({
+        totpSecretEnc: encryptTotpSecret(
           secret.base32,
           Buffer.from(ENCRYPTION_KEY, "base64"),
         ),
@@ -232,18 +251,45 @@ describe("MfaService.confirmTotp / setEmailMfaEnabled — recovery code generati
   });
 });
 
+// Reopening the setup modal on an account with TOTP on replaced the active
+// secret: the authenticator app's codes stopped working at the next login
+// (audit 2026-11-17, BUG-10).
+describe("MfaService.generateTotpSetup", () => {
+  it("refuses while TOTP is on, leaving the active secret alone", async () => {
+    const { service, prisma } = makeService();
+    (prisma.userMfa.updateMany as Mock).mockResolvedValue({ count: 0 });
+
+    await expect(
+      service.generateTotpSetup("user-1", "a@example.com"),
+    ).rejects.toMatchObject({ code: "auth.mfa_totp_already_enabled" });
+    expect(prisma.userMfa.update).not.toHaveBeenCalled();
+  });
+
+  it("stores a new pending secret while TOTP is off", async () => {
+    const { service, prisma } = makeService();
+    (prisma.userMfa.updateMany as Mock).mockResolvedValue({ count: 1 });
+
+    await service.generateTotpSetup("user-1", "a@example.com");
+
+    expect(prisma.userMfa.updateMany).toHaveBeenCalledWith({
+      where: { userId: "user-1", totpEnabled: false },
+      data: { totpSecretEnc: expect.any(String) },
+    });
+  });
+});
+
 describe("MfaService.disableTotp", () => {
   it("clears the stored secret, its last step and the flag", async () => {
     const { service, prisma } = makeService();
 
     await service.disableTotp("user-1", "session-1");
 
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: "user-1" },
+    expect(prisma.userMfa.update).toHaveBeenCalledWith({
+      where: { userId: "user-1" },
       data: {
-        mfaTotpEnabled: false,
-        mfaTotpSecretEnc: null,
-        mfaTotpLastStep: null,
+        totpEnabled: false,
+        totpSecretEnc: null,
+        totpLastStep: null,
       },
     });
     expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
@@ -252,18 +298,36 @@ describe("MfaService.disableTotp", () => {
   });
 });
 
+// The other sessions' rows went, but their cached "still live" answer and
+// their sockets stayed (audit 2026-11-17, SEC-07).
+describe("MfaService — revoking the other sessions", () => {
+  it("evicts them from the session cache and closes their sockets", async () => {
+    const { service, sessionCache, events } = makeService();
+    sessionCache.markLive("session-1");
+    sessionCache.markLive("session-2");
+
+    await service.disableTotp("user-1", "session-1");
+
+    expect(sessionCache.isKnownLive("session-2")).toBe(false);
+    expect(sessionCache.isKnownLive("session-1")).toBe(true);
+    expect(events.disconnectSession).toHaveBeenCalledWith("session-2");
+    expect(events.disconnectSession).not.toHaveBeenCalledWith("session-1");
+  });
+});
+
 describe("MfaService.setEmailMfaEnabled — disabling", () => {
   it("clears the flag", async () => {
     const { service, prisma } = makeService();
-    (prisma.user.findUniqueOrThrow as Mock).mockResolvedValue(
-      makeUser({ mfaEmailEnabled: true }),
+    (prisma.userMfa.findUnique as Mock).mockResolvedValue(
+      makeMfa({ emailEnabled: true }),
     );
 
     await service.setEmailMfaEnabled("user-1", false, "session-1");
 
-    expect(prisma.user.update).toHaveBeenCalledWith({
-      where: { id: "user-1" },
-      data: { mfaEmailEnabled: false },
+    expect(prisma.userMfa.upsert).toHaveBeenCalledWith({
+      where: { userId: "user-1" },
+      create: { userId: "user-1", emailEnabled: false },
+      update: { emailEnabled: false },
     });
   });
 });
@@ -286,7 +350,7 @@ describe("MfaService.acceptTotpCode", () => {
       .fn()
       .mockResolvedValueOnce({ count: 1 })
       .mockResolvedValueOnce({ count: 0 });
-    (prisma.user as unknown as { updateMany: Mock }).updateMany = updateMany;
+    (prisma.userMfa as unknown as { updateMany: Mock }).updateMany = updateMany;
     const code = totp.generate();
 
     await expect(service.acceptTotpCode("user-1", enc, code)).resolves.toBe(
@@ -298,20 +362,17 @@ describe("MfaService.acceptTotpCode", () => {
     // Only a step later than the last one served moves it forward.
     expect(updateMany).toHaveBeenCalledWith({
       where: {
-        id: "user-1",
-        OR: [
-          { mfaTotpLastStep: null },
-          { mfaTotpLastStep: { lt: totp.counter() } },
-        ],
+        userId: "user-1",
+        OR: [{ totpLastStep: null }, { totpLastStep: { lt: totp.counter() } }],
       },
-      data: { mfaTotpLastStep: totp.counter() },
+      data: { totpLastStep: totp.counter() },
     });
   });
 
   it("refuses a wrong code without touching the account", async () => {
     const { service, prisma, enc } = withSecret();
     const updateMany = vi.fn();
-    (prisma.user as unknown as { updateMany: Mock }).updateMany = updateMany;
+    (prisma.userMfa as unknown as { updateMany: Mock }).updateMany = updateMany;
 
     await expect(service.acceptTotpCode("user-1", enc, "000000")).resolves.toBe(
       "invalid",

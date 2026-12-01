@@ -1,9 +1,9 @@
+import type { ReportCategory } from "@loomkeep/shared/enums";
+import type { AdminTopReporterResponseDto } from "./dto/admin-reports-summary-response.dto";
 import type {
-  AdminReportCategoryCountDto,
-  AdminTopContributorDto,
-  AdminTopReporterDto,
-  ReportCategory,
-} from "@loomkeep/shared";
+  AdminReportCategoryCountResponseDto,
+  AdminTopContributorResponseDto,
+} from "./dto/admin-social-stats-response.dto";
 
 /** How many writers the "Top contributeurs" ranking carries. */
 const TOP_CONTRIBUTORS_LIMIT = 5;
@@ -60,7 +60,7 @@ export function rankReporters(
   counts: Map<string, number>,
   usernames: Map<string, string>,
   limit = TOP_REPORTERS_LIMIT,
-): AdminTopReporterDto[] {
+): AdminTopReporterResponseDto[] {
   return [...counts.entries()]
     .flatMap(([id, reports]) => {
       const username = usernames.get(id);
@@ -78,7 +78,7 @@ export function rankReporters(
  */
 export function rankByCategory(
   counts: Map<ReportCategory, number>,
-): AdminReportCategoryCountDto[] {
+): AdminReportCategoryCountResponseDto[] {
   return [...counts.entries()]
     .map(([category, count]) => ({ category, count }))
     .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category));
@@ -106,7 +106,7 @@ export function rankContributors(
   counts: ContributionCounts,
   usernames: Map<string, string>,
   limit = TOP_CONTRIBUTORS_LIMIT,
-): AdminTopContributorDto[] {
+): AdminTopContributorResponseDto[] {
   const totals = new Map<string, number>();
 
   for (const [id, n] of counts.reviews)

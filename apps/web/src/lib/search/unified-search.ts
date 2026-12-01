@@ -1,3 +1,7 @@
+import type {
+  WorkSearchHitDto,
+  WorkSearchResultDto,
+} from "#lib/api/generated/contracts.js";
 import { workDomain } from "#lib/chat/work-library.js";
 import {
   BOOK_STATUS_LABELS,
@@ -11,9 +15,7 @@ import {
   type EntryStatus,
   type GameStatus,
   type MusicStatus,
-  type WorkSearchHitDto,
-  type WorkSearchResultDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 
 /** The domains the unified search covers: the ones with a catalogue. */
 const SEARCHABLE: Domain[] = [

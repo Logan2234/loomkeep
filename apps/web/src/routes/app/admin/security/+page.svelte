@@ -1,17 +1,18 @@
 <script lang="ts">
-  import KpiStripSkeleton from "#lib/components/stats/KpiStripSkeleton.svelte";
-  import RankBarsSkeleton from "#lib/components/stats/RankBarsSkeleton.svelte";
-  import LoadMoreButton from "#lib/components/LoadMoreButton.svelte";
+  import type { SecurityEventDto } from "#lib/api/generated/contracts.js";
+  import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
+  import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
+  import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
-  import { typedEntries } from "#lib/object.js";
+  import { typedEntries } from "#lib/ui/object.js";
 
-  import { CopyFeedback } from "#lib/clipboard.svelte.js";
+  import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
   import AdminQueryError from "../AdminQueryError.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref, enumParam } from "#lib/url-params.js";
+  import { adminFilterHref, enumParam } from "#lib/shell/url-params.js";
   import {
     getAdminSecurityEvents,
     getAdminSecuritySummary,
@@ -19,52 +20,25 @@
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import KpiStrip from "#lib/components/stats/KpiStrip.svelte";
-  import RankBars from "#lib/components/stats/RankBars.svelte";
-  import SectionLabel from "#lib/components/stats/SectionLabel.svelte";
-  import { formatDateTime, formatNumber } from "#lib/format.js";
-  import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/debounce.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import KpiStrip from "#lib/stats/KpiStrip.svelte";
+  import RankBars from "#lib/stats/RankBars.svelte";
+  import SectionLabel from "#lib/stats/SectionLabel.svelte";
+  import { formatDateTime, formatNumber } from "#lib/ui/format.js";
+  import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    PagedResult,
-    SecurityEventDto,
-    SecurityEventType,
-  } from "@loomkeep/shared";
+  import { securityEventLabels } from "#lib/constants/security-events.js";
+  import type { SecurityEventType } from "@loomkeep/shared/enums";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
   import { onDestroy } from "svelte";
 
   const reduced = prefersReducedMotion();
-  const TYPE_LABELS: Record<SecurityEventType, string> = {
-    USER_REGISTERED: m.admin_security_registration(),
-    USER_DELETED: m.admin_security_account_deletion(),
-    EMAIL_CHANGED: m.admin_security_email_change(),
-    PASSWORD_CHANGED: m.admin_security_password_change(),
-    PASSWORD_RESET: m.admin_security_password_reset(),
-    LOGIN_FAILED: m.admin_security_login_failed(),
-    NEW_DEVICE_LOGIN: m.admin_security_new_device(),
-    MFA_TOTP_ENABLED: m.admin_security_mfa_totp_enabled(),
-    MFA_TOTP_DISABLED: m.admin_security_mfa_totp_disabled(),
-    MFA_EMAIL_ENABLED: m.admin_security_mfa_email_enabled(),
-    MFA_EMAIL_DISABLED: m.admin_security_mfa_email_disabled(),
-    MFA_WEBAUTHN_ADDED: m.admin_security_mfa_webauthn_added(),
-    MFA_WEBAUTHN_REMOVED: m.admin_security_mfa_webauthn_removed(),
-    MFA_WEBAUTHN_RENAMED: m.admin_security_mfa_webauthn_renamed(),
-    MFA_PASSWORDLESS_ENABLED: m.admin_security_mfa_passwordless_enabled(),
-    MFA_PASSWORDLESS_DISABLED: m.admin_security_mfa_passwordless_disabled(),
-    MFA_RECOVERY_CODES_REGENERATED:
-      m.admin_security_mfa_recovery_codes_regenerated(),
-    MFA_RECOVERY_CODE_USED: m.admin_security_mfa_recovery_code_used(),
-    MFA_CHALLENGE_LOCKED: m.admin_security_mfa_challenge_locked(),
-    REAUTH_LOCKED: m.admin_security_reauth_locked(),
-    API_KEY_CREATED: m.admin_security_api_key_created(),
-    API_KEY_REVOKED: m.admin_security_api_key_revoked(),
-    API_KEY_LEAKED: m.admin_security_api_key_leaked(),
-  };
+  const TYPE_LABELS = securityEventLabels();
 
   const TYPE_COLORS: Record<SecurityEventType, string> = {
     USER_REGISTERED: "border-success/40 bg-success/10 text-success",
@@ -312,12 +286,14 @@
       {/each}
     </div>
   {:else if events.length === 0}
-    <EmptyState
-      ><p>{activeFilters.length ? m.admin_no_matches() : m.admin_no_data()}</p>
+    <EmptyState>
+      <p>{activeFilters.length ? m.admin_no_matches() : m.admin_no_data()}</p>
       {#if activeFilters.length}<button
           class="btn btn-ghost mt-3"
-          onclick={resetFilters}>{m.admin_filters_reset()}</button
-        >{/if}</EmptyState>
+          onclick={resetFilters}>
+          {m.admin_filters_reset()}
+        </button>{/if}
+    </EmptyState>
   {:else}
     <ul class="space-y-2">
       {#each events as e (e.id)}
@@ -349,8 +325,9 @@
                 {/if}
                 {#if e.userAgent}
                   <code
-                    class="bg-surface-2 text-dim block overflow-x-auto rounded px-2 py-1.5 break-words whitespace-pre-wrap"
-                    >{e.userAgent}</code>
+                    class="bg-surface-2 text-dim block overflow-x-auto rounded px-2 py-1.5 break-words whitespace-pre-wrap">
+                    {e.userAgent}
+                  </code>
                 {/if}
                 <button
                   type="button"

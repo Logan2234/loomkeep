@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ListDto, ListItemDto } from "#lib/api/generated/contracts.js";
   import {
     LIST_KIND_LABEL,
     LIST_VISIBILITY_LABEL,
@@ -6,8 +7,8 @@
 
   import { page } from "$app/state";
   import { longpress } from "#lib/actions/longpress.js";
-  import Drawer from "#lib/components/Drawer.svelte";
-  import { layout } from "#lib/layout.svelte.js";
+  import Drawer from "#lib/ui/Drawer.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import {
     ApiError,
     getList,
@@ -21,32 +22,33 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import Avatar from "#lib/components/Avatar.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import DomainOffMark from "#lib/components/DomainOffMark.svelte";
-  import Dropdown from "#lib/components/Dropdown.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import ListAddWorkButton from "#lib/components/ListAddWorkButton.svelte";
-  import ListFormModal from "#lib/components/ListFormModal.svelte";
-  import ListMembersModal from "#lib/components/ListMembersModal.svelte";
-  import Poster from "#lib/components/Poster.svelte";
-  import ReportModal from "#lib/components/ReportModal.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import { isDomainEnabled, targetDomain } from "#lib/domain-availability.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import Avatar from "#lib/ui/Avatar.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import DomainOffMark from "#lib/work/DomainOffMark.svelte";
+  import Dropdown from "#lib/ui/Dropdown.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import ListAddWorkButton from "#lib/lists/ListAddWorkButton.svelte";
+  import ListFormModal from "#lib/lists/ListFormModal.svelte";
+  import ListMembersModal from "#lib/lists/ListMembersModal.svelte";
+  import Poster from "#lib/work/Poster.svelte";
+  import ReportModal from "#lib/reports/ReportModal.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import {
+    isDomainEnabled,
+    targetDomain,
+  } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
   import { joinRealtimeRoom, onRealtimeEvent } from "#lib/realtime/socket.js";
-  import {
-    type ListDto,
-    type ListItemDto,
-    RealtimeCommand,
-  } from "@loomkeep/shared";
+  import { RealtimeCommand } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import ListItemNoteModal from "./components/ListItemNoteModal.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import ArrFeedModal from "#lib/ee/arr/ArrFeedModal.svelte";
+  import { useEeLock } from "#lib/ee/license.svelte.js";
   import { dndzone } from "svelte-dnd-action";
 
   const id = $derived(page.params.id ?? "");
@@ -142,6 +144,8 @@
   const role = $derived(list?.viewerRole ?? "VIEWER");
   const canEditList = $derived(role !== "VIEWER");
   const isOwner = $derived(role === "OWNER");
+  const eeLock = useEeLock();
+  let sendingToArr = $state(false);
   const isModerator = $derived(role === "MODERATOR");
   // Moderation removes what a list shouldn't hold; it never adds to it.
   const canAdd = $derived(role === "OWNER" || role === "EDITOR");
@@ -224,6 +228,9 @@
     onSuccess: (_: void, itemId: string) => {
       if (list)
         patchList({ items: list.items.filter((item) => item.id !== itemId) });
+      // A removal moves the list's updatedAt, the reorder's optimistic lock:
+      // without the fresh one, the next drag would be refused as stale.
+      void queryClient.invalidateQueries({ queryKey: detailKey });
     },
     errorToast: true,
   }));
@@ -401,7 +408,8 @@
       <Banner variant="info" class="mb-5">
         {m.list_moderating()}
         <a href="/app/admin/reports" class="link-accent">
-          {m.list_moderating_back()}</a>
+          {m.list_moderating_back()}
+        </a>
       </Banner>
     {/if}
     <div class="flex flex-wrap items-start justify-between gap-4">
@@ -482,6 +490,36 @@
             {m.list_leave()}
           </button>
         {/if}
+        {#if isOwner && !eeLock.locked}
+          <Dropdown placement="bottom-end" role="menu" class="min-w-52">
+            {#snippet trigger({ open, toggle, onkeydown })}
+              <button
+                type="button"
+                class="btn btn-ghost px-3"
+                aria-label={m.common_more_actions()}
+                title={m.common_more_actions()}
+                aria-haspopup="menu"
+                aria-expanded={open}
+                {onkeydown}
+                onclick={toggle}>
+                <Icon name="dots-horizontal" class="h-4 w-4" />
+              </button>
+            {/snippet}
+            {#snippet children({ close })}
+              <button
+                role="menuitem"
+                class="menu-item"
+                onclick={() => {
+                  close();
+                  sendingToArr = true;
+                }}>
+                <Icon name="download" class="h-4 w-4" />
+                {m.settings_arr_send()}
+                {#if isFeatureNew("arr-feeds")}<NewBadge />{/if}
+              </button>
+            {/snippet}
+          </Dropdown>
+        {/if}
         {#if role === "VIEWER" && appConfig.socialEnabled}
           <Dropdown placement="bottom-end" role="menu" class="min-w-44">
             {#snippet trigger({ open, toggle, onkeydown })}
@@ -518,11 +556,6 @@
 
     {#if layout.compact && canEditList && dragItems.length > 0 && !longPressKnown}
       <p class="text-dim mt-6 text-xs">{m.list_item_longpress_hint()}</p>
-    {:else if !layout.compact && canAdd && dragItems.length > 0 && isFeatureNew("list-item-notes")}
-      <p class="text-dim mt-6 flex items-center gap-2 text-xs">
-        <NewBadge />
-        {m.list_item_note_hint()}
-      </p>
     {/if}
 
     {#if dragItems.length === 0}
@@ -728,6 +761,12 @@
       </div>
     </div>
   </Drawer>
+{/if}
+
+{#if sendingToArr && list}
+  <ArrFeedModal
+    list={{ id: list.id, title: list.title }}
+    onclose={() => (sendingToArr = false)} />
 {/if}
 
 {#if notingItem && list}

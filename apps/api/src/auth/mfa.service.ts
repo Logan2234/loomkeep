@@ -1,22 +1,25 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  ErrorCode,
   OTP_CODE_LENGTH,
   RECOVERY_CODE_LENGTH,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import * as bcrypt from "bcryptjs";
 import { randomInt } from "node:crypto";
 import { Secret, TOTP } from "otpauth";
 import { AppException } from "../common/app.exception";
-import { AchievementService } from "../gamification/achievements/achievement.service";
 
-import { ACHIEVEMENT_KEYS_ON_TOTP_ENABLED } from "../gamification/achievements/triggers";
+import { EventsGateway } from "../events/events.gateway";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
+import { TotpEnabledEvent } from "./auth.events";
 import { BCRYPT_ROUNDS } from "./auth.service";
 import { decryptTotpSecret, encryptTotpSecret } from "./mfa-crypto.util";
+import { SessionCacheService } from "./session-cache.service";
+import { otherSessions, revokeSessionsWith } from "./session-revocation.util";
 
 export const RECOVERY_CODE_COUNT = 10;
 // Excludes ambiguous characters (0/O, 1/I/L) so codes are easy to read/type back.
@@ -33,9 +36,20 @@ export class MfaService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
     private readonly mail: MailService,
-    private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
     private readonly security: SecurityEventService,
+    private readonly sessionCache: SessionCacheService,
+    private readonly events: EventsGateway,
   ) {}
+
+  /** What revokeSessionsWith reaches. */
+  private get sessionDeps() {
+    return {
+      prisma: this.prisma,
+      sessionCache: this.sessionCache,
+      events: this.events,
+    };
+  }
 
   private getEncryptionKey(): Buffer {
     const key = Buffer.from(
@@ -52,9 +66,10 @@ export class MfaService {
 
   /**
    * Generates a fresh TOTP secret and persists it encrypted right away, with
-   * `mfaTotpEnabled` left false until `confirmTotp` validates a live code —
+   * `totpEnabled` left false until `confirmTotp` validates a live code —
    * so a user who closes the setup modal without confirming just leaves an
-   * inert secret that the next setup attempt overwrites.
+   * inert secret that the next setup attempt overwrites. Refused while TOTP
+   * is on: the secret it would overwrite is then the active one.
    */
   async generateTotpSetup(
     userId: string,
@@ -70,15 +85,31 @@ export class MfaService {
       secret,
     });
 
-    await this.prisma.user.update({
-      where: { id: userId },
+    // Every account gets its row at registration; this only covers one
+    // created otherwise, so the conditional write below has a row to match.
+    await this.prisma.userMfa.upsert({
+      where: { userId },
+      create: { userId },
+      update: {},
+    });
+    // One conditional write, so a confirmation landing in between can't
+    // have its fresh secret replaced either.
+    const { count } = await this.prisma.userMfa.updateMany({
+      where: { userId, totpEnabled: false },
       data: {
-        mfaTotpSecretEnc: encryptTotpSecret(
+        totpSecretEnc: encryptTotpSecret(
           secret.base32,
           this.getEncryptionKey(),
         ),
       },
     });
+
+    if (count === 0) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.AuthMfaTotpAlreadyEnabled,
+      );
+    }
 
     return { otpauthUri: totp.toString(), secret: secret.base32 };
   }
@@ -89,34 +120,41 @@ export class MfaService {
     currentSessionId?: string,
     userAgent?: string,
   ): Promise<{ recoveryCodes?: string[] }> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
+    const mfa = await this.prisma.userMfa.findUnique({
+      where: { userId },
+      select: { totpSecretEnc: true },
     });
 
-    if (!user.mfaTotpSecretEnc) {
+    if (!mfa?.totpSecretEnc) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.AuthMfaTotpNotInProgress,
       );
     }
 
-    if (!this.validateTotpCode(user.mfaTotpSecretEnc, code)) {
+    if (!this.validateTotpCode(mfa.totpSecretEnc, code)) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.AuthMfaInvalidCode,
       );
     }
 
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: userId },
-        data: { mfaTotpEnabled: true },
-      }),
-      this.deleteOtherSessionsQuery(userId, currentSessionId),
-    ]);
+    await revokeSessionsWith(
+      this.sessionDeps,
+      otherSessions(userId, currentSessionId),
+      [
+        this.prisma.userMfa.update({
+          where: { userId },
+          data: { totpEnabled: true },
+        }),
+      ],
+    );
 
     const recoveryCodes = await this.ensureRecoveryCodes(userId);
-    await this.achievements.evaluate(userId, ACHIEVEMENT_KEYS_ON_TOTP_ENABLED);
+    await this.eventBus.emitAsync(
+      TotpEnabledEvent.NAME,
+      new TotpEnabledEvent(userId),
+    );
     await this.security.record({
       type: "MFA_TOTP_ENABLED",
       userId,
@@ -130,17 +168,20 @@ export class MfaService {
     currentSessionId?: string,
     userAgent?: string,
   ): Promise<void> {
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: userId },
-        data: {
-          mfaTotpEnabled: false,
-          mfaTotpSecretEnc: null,
-          mfaTotpLastStep: null,
-        },
-      }),
-      this.deleteOtherSessionsQuery(userId, currentSessionId),
-    ]);
+    await revokeSessionsWith(
+      this.sessionDeps,
+      otherSessions(userId, currentSessionId),
+      [
+        this.prisma.userMfa.update({
+          where: { userId },
+          data: {
+            totpEnabled: false,
+            totpSecretEnc: null,
+            totpLastStep: null,
+          },
+        }),
+      ],
+    );
     await this.security.record({
       type: "MFA_TOTP_DISABLED",
       userId,
@@ -154,13 +195,17 @@ export class MfaService {
     currentSessionId?: string,
     userAgent?: string,
   ): Promise<{ recoveryCodes?: string[] }> {
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: userId },
-        data: { mfaEmailEnabled: enabled },
-      }),
-      this.deleteOtherSessionsQuery(userId, currentSessionId),
-    ]);
+    await revokeSessionsWith(
+      this.sessionDeps,
+      otherSessions(userId, currentSessionId),
+      [
+        this.prisma.userMfa.upsert({
+          where: { userId },
+          create: { userId, emailEnabled: enabled },
+          update: { emailEnabled: enabled },
+        }),
+      ],
+    );
 
     const recoveryCodes = enabled
       ? await this.ensureRecoveryCodes(userId)
@@ -178,16 +223,16 @@ export class MfaService {
     emailEnabled: boolean;
     recoveryCodesRemaining: number;
   }> {
-    const [user, recoveryCodesRemaining] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { mfaTotpEnabled: true, mfaEmailEnabled: true },
+    const [mfa, recoveryCodesRemaining] = await Promise.all([
+      this.prisma.userMfa.findUnique({
+        where: { userId },
+        select: { totpEnabled: true, emailEnabled: true },
       }),
       this.prisma.mfaRecoveryCode.count({ where: { userId } }),
     ]);
     return {
-      totpEnabled: user.mfaTotpEnabled,
-      emailEnabled: user.mfaEmailEnabled,
+      totpEnabled: mfa?.totpEnabled ?? false,
+      emailEnabled: mfa?.emailEnabled ?? false,
       recoveryCodesRemaining,
     };
   }
@@ -248,27 +293,26 @@ export class MfaService {
       codes.map((code) => bcrypt.hash(code, BCRYPT_ROUNDS)),
     );
 
-    await this.prisma.$transaction([
+    const writes = [
       ...(deleteExisting
         ? [this.prisma.mfaRecoveryCode.deleteMany({ where: { userId } })]
         : []),
       ...hashed.map((codeHash) =>
         this.prisma.mfaRecoveryCode.create({ data: { userId, codeHash } }),
       ),
-      ...(revokeSessions
-        ? [this.deleteOtherSessionsQuery(userId, currentSessionId)]
-        : []),
-    ]);
+    ];
+
+    if (revokeSessions) {
+      await revokeSessionsWith(
+        this.sessionDeps,
+        otherSessions(userId, currentSessionId),
+        writes,
+      );
+    } else {
+      await this.prisma.$transaction(writes);
+    }
 
     return codes;
-  }
-
-  private deleteOtherSessionsQuery(userId: string, currentSessionId?: string) {
-    return this.prisma.refreshToken.deleteMany({
-      where: currentSessionId
-        ? { userId, id: { not: currentSessionId } }
-        : { userId },
-    });
   }
 
   /** Normalizes (strips separators, uppercases), matches, and deletes the consumed row. */
@@ -296,8 +340,8 @@ export class MfaService {
   }
 
   /** Decrypts the stored secret and validates a live 6-digit TOTP code, +-1 step of drift. */
-  validateTotpCode(mfaTotpSecretEnc: string, code: string): boolean {
-    return this.totpStep(mfaTotpSecretEnc, code) !== null;
+  validateTotpCode(totpSecretEnc: string, code: string): boolean {
+    return this.totpStep(totpSecretEnc, code) !== null;
   }
 
   /**
@@ -306,26 +350,26 @@ export class MfaService {
    */
   async acceptTotpCode(
     userId: string,
-    mfaTotpSecretEnc: string,
+    totpSecretEnc: string,
     code: string,
   ): Promise<"accepted" | "invalid" | "reused"> {
-    const step = this.totpStep(mfaTotpSecretEnc, code);
+    const step = this.totpStep(totpSecretEnc, code);
     if (step === null) return "invalid";
 
-    const { count } = await this.prisma.user.updateMany({
+    const { count } = await this.prisma.userMfa.updateMany({
       where: {
-        id: userId,
-        OR: [{ mfaTotpLastStep: null }, { mfaTotpLastStep: { lt: step } }],
+        userId,
+        OR: [{ totpLastStep: null }, { totpLastStep: { lt: step } }],
       },
-      data: { mfaTotpLastStep: step },
+      data: { totpLastStep: step },
     });
     return count === 1 ? "accepted" : "reused";
   }
 
   /** The 30-second step a live code was generated for, or null. */
-  private totpStep(mfaTotpSecretEnc: string, code: string): number | null {
+  private totpStep(totpSecretEnc: string, code: string): number | null {
     if (!/^\d{6}$/.test(code)) return null;
-    const secret = decryptTotpSecret(mfaTotpSecretEnc, this.getEncryptionKey());
+    const secret = decryptTotpSecret(totpSecretEnc, this.getEncryptionKey());
     const totp = new TOTP({
       issuer: TOTP_ISSUER,
       algorithm: "SHA1",

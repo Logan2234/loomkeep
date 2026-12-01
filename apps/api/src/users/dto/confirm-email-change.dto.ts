@@ -1,10 +1,7 @@
-import {
-  OTP_CODE_LENGTH,
-  type ConfirmEmailChangeRequestDto,
-} from "@loomkeep/shared";
+import { OTP_CODE_LENGTH } from "@loomkeep/shared/contracts";
 import { IsString, Length } from "class-validator";
 
-export class ConfirmEmailChangeDto implements ConfirmEmailChangeRequestDto {
+export class ConfirmEmailChangeDto {
   @IsString()
   @Length(OTP_CODE_LENGTH, OTP_CODE_LENGTH)
   code!: string;

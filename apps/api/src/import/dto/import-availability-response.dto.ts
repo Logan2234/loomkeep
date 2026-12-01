@@ -1,6 +1,4 @@
-import type { ImportAvailabilityDto } from "@loomkeep/shared";
-
-export class ImportAvailabilityResponseDto implements ImportAvailabilityDto {
+export class ImportAvailabilityResponseDto {
   tvtime?: boolean;
   trakt?: boolean;
   letterboxd?: boolean;

@@ -1,9 +1,5 @@
-import {
-  BookStatus,
-  GameStatus,
-  MusicStatus,
-  type OnboardingStepKey,
-} from "@loomkeep/shared";
+import { type OnboardingStepKey } from "@loomkeep/shared/contracts";
+import { BookStatus, GameStatus, MusicStatus } from "@loomkeep/shared/enums";
 import type { PrismaService } from "../../prisma/prisma.service";
 
 /**
@@ -20,7 +16,7 @@ export async function computeOnboardingDoneMap(
   userId: string,
 ): Promise<Record<OnboardingStepKey, boolean>> {
   const [
-    libraryEntry,
+    mediaEntry,
     gameEntry,
     bookEntry,
     musicEntry,
@@ -34,11 +30,11 @@ export async function computeOnboardingDoneMap(
     list,
     comment,
   ] = await Promise.all([
-    prisma.libraryEntry.findFirst({ where: { userId }, select: { id: true } }),
+    prisma.mediaEntry.findFirst({ where: { userId }, select: { id: true } }),
     prisma.gameEntry.findFirst({ where: { userId }, select: { id: true } }),
     prisma.bookEntry.findFirst({ where: { userId }, select: { id: true } }),
     prisma.musicEntry.findFirst({ where: { userId }, select: { id: true } }),
-    prisma.libraryEntry.findFirst({
+    prisma.mediaEntry.findFirst({
       where: { userId, status: "COMPLETED" },
       select: { id: true },
     }),
@@ -57,7 +53,7 @@ export async function computeOnboardingDoneMap(
     prisma.review.findFirst({ where: { userId }, select: { id: true } }),
     prisma.user.findUnique({
       where: { id: userId },
-      select: { avatar: true, bio: true },
+      select: { avatarUpdatedAt: true, bio: true },
     }),
     prisma.importRun.findFirst({
       where: { userId, status: "SUCCESS" },
@@ -71,7 +67,7 @@ export async function computeOnboardingDoneMap(
   ]);
 
   return {
-    add_title: !!(libraryEntry ?? gameEntry ?? bookEntry ?? musicEntry),
+    add_title: !!(mediaEntry ?? gameEntry ?? bookEntry ?? musicEntry),
     mark_complete: !!(
       completedLibraryEntry ??
       completedGameEntry ??
@@ -79,7 +75,7 @@ export async function computeOnboardingDoneMap(
       completedMusicEntry
     ),
     rate: review !== null,
-    complete_profile: !!user?.avatar && !!user.bio?.trim(),
+    complete_profile: !!user?.avatarUpdatedAt && !!user.bio?.trim(),
     import: importRun !== null,
     create_list: list !== null,
     comment: comment !== null,

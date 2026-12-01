@@ -1,27 +1,19 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type AdminUserCommentDto,
-  type AdminUserDto,
   type AdminUserFilter,
-  type AdminUserLibraryEntryDto,
   type AdminUserLibraryKind,
-  type AdminUserLibraryStatsDto,
-  type AdminUserOptionDto,
-  type AdminUserPlanDto,
-  type AdminUserRoleDto,
-  type AdminUserXpDto,
-  type MyListDto,
-  type MyReviewDto,
+  type AdminUserSort,
   type PagedResult,
-  type ReportDto,
-  type SessionDto,
-  type UserDataExportDto,
-  type UserSummaryDto,
   ADMIN_USER_FILTERS,
   ADMIN_USER_LIBRARY_KINDS,
-  ErrorCode,
+  ADMIN_USER_SORTS,
+} from "@loomkeep/shared/contracts";
+import {
+  Domain,
   ModerationMeasure,
   ReportTargetType,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
+import { type UserDataExportDto } from "../account/data-export.types";
 
 import {
   Body,
@@ -39,6 +31,9 @@ import {
 } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { Prisma } from "@prisma/client";
+import { AccountDeletionService } from "../account/account-deletion.service";
+import { DataExportService } from "../account/data-export.service";
+import { ScheduledDeletionService } from "../account/scheduled-deletion.service";
 import { AuthService } from "../auth/auth.service";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
@@ -71,15 +66,13 @@ import { MyReviewResponseDto } from "../reviews/dto/my-review-response.dto";
 import { ReviewService } from "../reviews/review.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { FollowService } from "../social/follow.service";
-import { AccountDeletionService } from "../users/account-deletion.service";
-import { avatarUrl } from "../users/avatar.util";
-import { DataExportService } from "../users/data-export.service";
 import { UserDataExportResponseDto } from "../users/dto/data-export/user-data-export-response.dto";
-import { ScheduledDeletionService } from "../users/scheduled-deletion.service";
-import { isSuspended } from "../users/suspension.util";
+import { liftSuspension, saveRole } from "../users/user.writer";
 import { AdminOnly } from "./admin-only.decorator";
+import { AdminUsersService } from "./admin-users.service";
 import { AdjustAdminUserXpDto } from "./dto/adjust-admin-user-xp.dto";
 import { AdminUserCommentResponseDto } from "./dto/admin-user-comment-response.dto";
+import { AdminUserDetailResponseDto } from "./dto/admin-user-detail-response.dto";
 import { AdminUserLibraryEntryResponseDto } from "./dto/admin-user-library-entry-response.dto";
 import { AdminUserLibraryStatsResponseDto } from "./dto/admin-user-library-stats-response.dto";
 import { AdminUserOptionResponseDto } from "./dto/admin-user-option-response.dto";
@@ -94,6 +87,9 @@ import { UpdateAdminUserRoleDto } from "./dto/update-admin-user-role.dto";
 const LIBRARY_KINDS_ENUM = Object.fromEntries(
   ADMIN_USER_LIBRARY_KINDS.map((kind) => [kind, kind]),
 );
+
+/** An account unseen for this long is "inactive" in the users filter. */
+const INACTIVE_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
 
 /** A session used within this window counts as active in the users filter. */
 const ACTIVE_SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
@@ -117,6 +113,7 @@ export class AdminUsersController {
     private readonly xp: XpService,
     private readonly accountDeletion: AccountDeletionService,
     private readonly scheduledDeletions: ScheduledDeletionService,
+    private readonly adminUsers: AdminUsersService,
   ) {}
 
   /**
@@ -138,7 +135,10 @@ export class AdminUsersController {
     @Query("newsletter") newsletter?: string,
     @Query("push") push?: string,
     @Query("session") session?: string,
-  ): Promise<PagedResult<AdminUserDto>> {
+    @Query("domain") domain?: string,
+    @Query("sort") sort?: string,
+    @Query("dir") dir?: string,
+  ): Promise<PagedResult<AdminUserResponseDto>> {
     const {
       skip,
       take,
@@ -168,6 +168,19 @@ export class AdminUsersController {
       ...(activeFilter === "deletion"
         ? { deletionScheduledFor: { not: null } }
         : {}),
+      ...(activeFilter === "suspended"
+        ? { suspendedUntil: { gt: new Date() } }
+        : {}),
+      // No onboarding row at all counts as not onboarded.
+      ...(activeFilter === "onboarding"
+        ? { NOT: { onboarding: { onboardedAt: { not: null } } } }
+        : {}),
+      ...(activeFilter === "inactive"
+        ? { lastActiveAt: { lt: new Date(Date.now() - INACTIVE_AFTER_MS) } }
+        : {}),
+      ...(Object.values(Domain).includes(domain as Domain)
+        ? { enabledDomains: { has: domain as Domain } }
+        : {}),
     };
 
     const createdRange = dateRange(createdFrom, createdTo);
@@ -184,18 +197,25 @@ export class AdminUsersController {
       }
     }
 
+    const codeFactor = {
+      mfa: { is: { OR: [{ totpEnabled: true }, { emailEnabled: true }] } },
+    } satisfies Prisma.UserWhereInput;
+
     if (mfa === "yes") {
       where.AND = [
         ...(Array.isArray(where.AND) ? where.AND : []),
-        { OR: [{ mfaTotpEnabled: true }, { mfaEmailEnabled: true }] },
+        { OR: [codeFactor, { webauthnCredentials: { some: {} } }] },
       ];
     } else if (mfa === "no") {
-      where.mfaTotpEnabled = false;
-      where.mfaEmailEnabled = false;
+      where.AND = [
+        ...(Array.isArray(where.AND) ? where.AND : []),
+        { NOT: codeFactor },
+      ];
+      where.webauthnCredentials = { none: {} };
     }
 
     if (newsletter === "yes" || newsletter === "no") {
-      where.notifyNewsletter = newsletter === "yes";
+      where.preferences = { notifyNewsletter: newsletter === "yes" };
     }
 
     if (push === "yes") where.pushSubscriptions = { some: {} };
@@ -214,58 +234,27 @@ export class AdminUsersController {
         session === "yes" ? { some: activeSession } : { none: activeSession };
     }
 
-    const rows = await this.prisma.user.findMany({
+    const rows = await this.adminUsers.page(
       where,
-      orderBy: { createdAt: "desc" },
+      ADMIN_USER_SORTS.includes(sort as AdminUserSort)
+        ? (sort as AdminUserSort)
+        : "created",
+      dir !== "asc",
       skip,
-      take: take + 1,
-      include: {
-        score: { select: { xp: true } },
-        invitation: {
-          select: {
-            label: true,
-            createdBy: { select: { displayName: true } },
-          },
-        },
-      },
-    });
+      take + 1,
+    );
     const { items: users, hasMore } = toPagedResult(rows, pageLimit);
 
-    // Same batched pattern — most accounts have no row yet (defaults to
-    // FREE, see EntitlementService), so this is a lookup, not a per-user query.
-    const entitlements = await this.prisma.userEntitlement.findMany({
-      where: { userId: { in: users.map((u) => u.id) } },
-      select: { userId: true, plan: true },
-    });
-    const planByUserId = new Map(entitlements.map((e) => [e.userId, e.plan]));
+    return { hasMore, items: await this.adminUsers.toRows(users) };
+  }
 
-    return {
-      hasMore,
-      items: users.map((u) => ({
-        id: u.id,
-        email: u.email,
-        username: u.username,
-        displayName: u.displayName,
-        avatarUrl: avatarUrl(u),
-        emailVerified: u.emailVerified,
-        role: u.role,
-        plan: planByUserId.get(u.id) ?? "FREE",
-        createdAt: u.createdAt.toISOString(),
-        lastActiveAt: u.lastActiveAt?.toISOString() ?? null,
-        inactivityWarningSentAt:
-          u.inactivityWarningSentAt?.toISOString() ?? null,
-        suspendedUntil: isSuspended(u) ? u.suspendedUntil!.toISOString() : null,
-        deletionScheduledFor: u.deletionScheduledFor?.toISOString() ?? null,
-        deletionReason: u.deletionScheduledFor ? u.deletionReason : null,
-        xp: u.score?.xp ?? 0,
-        invitation: u.invitation
-          ? {
-              label: u.invitation.label,
-              createdByName: u.invitation.createdBy?.displayName ?? null,
-            }
-          : null,
-      })),
-    };
+  /** Everything the account page shows beyond the table row. */
+  @Get("users/:userId")
+  @ApiOkResponse({ type: AdminUserDetailResponseDto })
+  getUser(
+    @Param("userId") userId: string,
+  ): Promise<AdminUserDetailResponseDto> {
+    return this.adminUsers.detail(userId);
   }
 
   /** Compact server-searched account list for admin pickers. */
@@ -275,7 +264,7 @@ export class AdminUsersController {
     @Query("search") search?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<AdminUserOptionDto>> {
+  ): Promise<PagedResult<AdminUserOptionResponseDto>> {
     const parsed = parsePageQuery(page, limit, 20);
     const query = search?.trim();
     const rows = await this.prisma.user.findMany({
@@ -310,7 +299,7 @@ export class AdminUsersController {
     @Param("userId") userId: string,
     @Body() dto: UpdateAdminUserRoleDto,
     @CurrentUser() admin: JwtPayload,
-  ): Promise<AdminUserRoleDto> {
+  ): Promise<AdminUserRoleResponseDto> {
     if (userId === admin.sub && dto.role !== "ADMIN") {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
@@ -320,10 +309,7 @@ export class AdminUsersController {
       );
     }
 
-    const user = await this.prisma.user.update({
-      where: { id: userId },
-      data: { role: dto.role },
-    });
+    const user = await saveRole(this.prisma, userId, dto.role);
     return { role: user.role };
   }
 
@@ -337,9 +323,16 @@ export class AdminUsersController {
   async updateUserPlan(
     @Param("userId") userId: string,
     @Body() dto: UpdateAdminUserPlanDto,
-  ): Promise<AdminUserPlanDto> {
-    const entitlement = await this.entitlements.setPlan(userId, dto.plan);
-    return { plan: entitlement.plan };
+  ): Promise<AdminUserPlanResponseDto> {
+    const entitlement = await this.entitlements.setPlan(
+      userId,
+      dto.plan,
+      dto.expiresAt ? new Date(dto.expiresAt) : null,
+    );
+    return {
+      plan: entitlement.plan,
+      expiresAt: entitlement.expiresAt?.toISOString() ?? null,
+    };
   }
 
   /**
@@ -354,7 +347,7 @@ export class AdminUsersController {
   async adjustUserXp(
     @Param("userId") userId: string,
     @Body() dto: AdjustAdminUserXpDto,
-  ): Promise<AdminUserXpDto> {
+  ): Promise<AdminUserXpResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { id: true },
@@ -377,7 +370,9 @@ export class AdminUsersController {
   /** Reviews the account has written, with resolved targets. */
   @Get("users/:userId/reviews")
   @ApiOkResponse({ type: MyReviewResponseDto, isArray: true })
-  getUserReviews(@Param("userId") userId: string): Promise<MyReviewDto[]> {
+  getUserReviews(
+    @Param("userId") userId: string,
+  ): Promise<MyReviewResponseDto[]> {
     return this.reviews.listMine(userId);
   }
 
@@ -386,28 +381,34 @@ export class AdminUsersController {
   @ApiOkResponse({ type: AdminUserCommentResponseDto, isArray: true })
   getUserComments(
     @Param("userId") userId: string,
-  ): Promise<AdminUserCommentDto[]> {
+  ): Promise<AdminUserCommentResponseDto[]> {
     return this.comments.listByAuthor(userId);
   }
 
   /** Accepted followers of the account. Bypasses visibility — admin-only view. */
   @Get("users/:userId/followers")
   @ApiOkResponse({ type: UserSummaryResponseDto, isArray: true })
-  getUserFollowers(@Param("userId") userId: string): Promise<UserSummaryDto[]> {
+  getUserFollowers(
+    @Param("userId") userId: string,
+  ): Promise<UserSummaryResponseDto[]> {
     return this.follows.listFollowers(userId);
   }
 
   /** Accounts this user follows (accepted). Bypasses visibility — admin-only view. */
   @Get("users/:userId/following")
   @ApiOkResponse({ type: UserSummaryResponseDto, isArray: true })
-  getUserFollowing(@Param("userId") userId: string): Promise<UserSummaryDto[]> {
+  getUserFollowing(
+    @Param("userId") userId: string,
+  ): Promise<UserSummaryResponseDto[]> {
     return this.follows.listFollowing(userId);
   }
 
   /** Reports filed against this account, directly or against a comment they authored. */
   @Get("users/:userId/reports-against")
   @ApiOkResponse({ type: ReportResponseDto, isArray: true })
-  getUserReportsAgainst(@Param("userId") userId: string): Promise<ReportDto[]> {
+  getUserReportsAgainst(
+    @Param("userId") userId: string,
+  ): Promise<ReportResponseDto[]> {
     return this.reports.listAgainstUser(userId);
   }
 
@@ -418,7 +419,7 @@ export class AdminUsersController {
    */
   @Get("users/:userId/lists")
   @ApiOkResponse({ type: MyListResponseDto, isArray: true })
-  getUserLists(@Param("userId") userId: string): Promise<MyListDto[]> {
+  getUserLists(@Param("userId") userId: string): Promise<MyListResponseDto[]> {
     return this.lists.listEditable(userId);
   }
 
@@ -427,15 +428,15 @@ export class AdminUsersController {
   @ApiOkResponse({ type: AdminUserLibraryStatsResponseDto })
   async getUserLibraryStats(
     @Param("userId") userId: string,
-  ): Promise<AdminUserLibraryStatsDto> {
+  ): Promise<AdminUserLibraryStatsResponseDto> {
     const [movies, series, anime, games, books, music] = await Promise.all([
-      this.prisma.libraryEntry.count({
+      this.prisma.mediaEntry.count({
         where: { userId, mediaItem: { type: "MOVIE" } },
       }),
-      this.prisma.libraryEntry.count({
+      this.prisma.mediaEntry.count({
         where: { userId, mediaItem: { type: "SERIES" } },
       }),
-      this.prisma.libraryEntry.count({
+      this.prisma.mediaEntry.count({
         where: { userId, mediaItem: { type: "ANIME" } },
       }),
       this.prisma.gameEntry.count({ where: { userId } }),
@@ -468,7 +469,7 @@ export class AdminUsersController {
     kind: AdminUserLibraryKind,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<AdminUserLibraryEntryDto>> {
+  ): Promise<PagedResult<AdminUserLibraryEntryResponseDto>> {
     const { skip, take, limit: pageLimit } = parsePageQuery(page, limit, 50);
     const paging = {
       skip,
@@ -494,7 +495,7 @@ export class AdminUsersController {
       },
       imageUrl: string | null,
       base: string,
-    ): AdminUserLibraryEntryDto => {
+    ): AdminUserLibraryEntryResponseDto => {
       const sourceId = canonicalExternalId(work, work.externalIds);
       return {
         id: row.id,
@@ -507,7 +508,7 @@ export class AdminUsersController {
       };
     };
 
-    let items: AdminUserLibraryEntryDto[];
+    let items: AdminUserLibraryEntryResponseDto[];
 
     if (kind === "games") {
       const rows = await this.prisma.gameEntry.findMany({
@@ -543,13 +544,13 @@ export class AdminUsersController {
         anime: { type: "ANIME", route: "anime" },
       } as const;
       const { type, route } = media[kind];
-      const rows = await this.prisma.libraryEntry.findMany({
+      const rows = await this.prisma.mediaEntry.findMany({
         where: { userId, mediaItem: { type } },
         ...paging,
-        include: { mediaItem: { select: { ...item, posterUrl: true } } },
+        include: { mediaItem: { select: { ...item, coverUrl: true } } },
       });
       items = rows.map((r) =>
-        toDto(r, r.mediaItem, r.mediaItem.posterUrl, `/app/media/${route}`),
+        toDto(r, r.mediaItem, r.mediaItem.coverUrl, `/app/media/${route}`),
       );
     }
 
@@ -559,7 +560,9 @@ export class AdminUsersController {
   /** Signed-in devices for one account, most recently active first. */
   @Get("users/:userId/sessions")
   @ApiOkResponse({ type: SessionResponseDto, isArray: true })
-  listUserSessions(@Param("userId") userId: string): Promise<SessionDto[]> {
+  listUserSessions(
+    @Param("userId") userId: string,
+  ): Promise<SessionResponseDto[]> {
     return this.authService.listSessions(userId);
   }
 
@@ -584,10 +587,7 @@ export class AdminUsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post("users/:userId/reactivate")
   async reactivateUser(@Param("userId") userId: string): Promise<void> {
-    const { count } = await this.prisma.user.updateMany({
-      where: { id: userId },
-      data: { suspendedUntil: null },
-    });
+    const { count } = await liftSuspension(this.prisma, userId);
 
     if (count === 0) {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);

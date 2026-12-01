@@ -1,9 +1,12 @@
-import { ProfileAccess, type UserSummaryDto } from "@loomkeep/shared";
+import { ProfileAccess } from "@loomkeep/shared/enums";
 import { vi } from "vitest";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import type { PrismaService } from "../prisma/prisma.service";
 import { fetchXpByUser, withXp } from "./xp-lookup.util";
 
-function author(overrides: Partial<UserSummaryDto> = {}): UserSummaryDto {
+function author(
+  overrides: Partial<UserSummaryResponseDto> = {},
+): UserSummaryResponseDto {
   return {
     id: "u1",
     username: "logan",

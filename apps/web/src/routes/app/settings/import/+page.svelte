@@ -1,32 +1,31 @@
 <script lang="ts">
-  import {
-    getImportAvailability,
-    getImportQuota,
-    getLastImportRun,
-  } from "#lib/api/client.js";
+  import type { ImportAvailabilityDto } from "#lib/api/generated/contracts.js";
+  import { getImportAvailability, getLastImportRun } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth.svelte.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
   import { page } from "$app/state";
-  import Icon from "#lib/components/Icon.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import RelativeTime from "#lib/components/RelativeTime.svelte";
-  import Tooltip from "#lib/components/Tooltip.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import ProviderMark from "#lib/work/ProviderMark.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import RelativeTime from "#lib/ui/RelativeTime.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
-  import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
-  import { isDomainEnabled, orderedDomains } from "#lib/domain-availability.js";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  import {
+    IMPORT_SOURCE_BRANDS,
+    IMPORTS_DEFINITION,
+  } from "#lib/constants/import-sources.js";
+  import {
+    isDomainEnabled,
+    orderedDomains,
+  } from "#lib/work/domain-availability.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { m } from "#lib/paraglide/messages.js";
   import SettingsSection from "../components/SettingsSection.svelte";
-  import { flashAnchor } from "#lib/flash-anchor.js";
+  import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import type { ImportSourceDescriptor } from "#lib/types/import-descriptor.js";
-  import {
-    Domain,
-    type ImportAvailabilityDto,
-    type ImportQuotaDto,
-    type ImportSource,
-  } from "@loomkeep/shared";
+  import { Domain } from "@loomkeep/shared/enums";
+  import { type ImportSource } from "@loomkeep/shared/contracts";
 
   const groups = Object.entries(IMPORTS_DEFINITION).reduce(
     (prev, [importType, descriptor]) => {
@@ -58,16 +57,9 @@
     key: keys.import.availability(),
     fetch: getImportAvailability,
   }));
-  const quotaQuery = createApiQuery(() => ({
-    key: keys.import.quota(),
-    fetch: getImportQuota,
-  }));
   const availability = $derived<ImportAvailabilityDto>(
     availabilityQuery.data ?? {},
   );
-  const quota = $derived<ImportQuotaDto>(quotaQuery.data ?? {});
-
-  const premiumLocked = $derived(auth.isPremiumLocked);
 
   // "Did it work?" is the question people come back here with, and the
   // source list can't answer it. The last run does, before anything else.
@@ -86,7 +78,7 @@
 
 <SettingsSection slug="import">
   {#if lastRunQuery.loading}
-    <div class="skeleton mb-8 h-[4.5rem] rounded-xl"></div>
+    <div class="skeleton mb-8 h-18 rounded-xl"></div>
   {:else if lastRun}
     <div
       class="inset-card mb-8 flex flex-wrap items-center gap-3 p-4 {lastRunOk
@@ -134,23 +126,14 @@
   <div class="flex flex-col gap-8">
     {#each orderedGroups as { domain, sources } (domain)}
       {#if isDomainEnabled(domain)}
-        {@const usedUp = premiumLocked && quota[domain] === true}
         <section>
           <p class="timecode mb-3 flex items-center gap-2 text-xs uppercase">
             {DOMAINS[domain].label}
-            {#if premiumLocked && !usedUp}
-              <span
-                class="bg-surface-2 text-dim rounded-full px-2 py-0.5 text-[0.65rem] font-semibold normal-case">
-                {m.import_free_quota()}
-              </span>
-            {/if}
           </p>
           <div class="flex flex-col gap-2">
             {#each sources as source (source.label)}
               {@const available =
-                !source.comingSoon &&
-                availability[source.type] !== false &&
-                !usedUp}
+                !source.comingSoon && availability[source.type] !== false}
               {#if !source.comingSoon && available}
                 <a
                   id={`import-source-${source.type}`}
@@ -160,9 +143,7 @@
                   }}
                   href={source.href}
                   class="border-border bg-bg hover:border-accent hover:bg-surface-2 flex items-center gap-3 rounded-lg border p-4 transition-colors">
-                  <Icon
-                    name={DOMAINS[domain].icon}
-                    class="text-accent h-6 w-6" />
+                  {@render sourceMark(source.type, domain, "text-accent")}
                   <span class="flex-1">
                     <span class="flex items-center gap-2 font-semibold">
                       {source.label}
@@ -182,7 +163,7 @@
                     hash: page.url.hash,
                   }}
                   class="border-border bg-bg flex items-center gap-3 rounded-lg border p-4 opacity-60">
-                  <Icon name={DOMAINS[domain].icon} class="text-dim h-6 w-6" />
+                  {@render sourceMark(source.type, domain, "text-dim")}
                   <span class="flex-1">
                     <span class="flex items-center gap-2 font-semibold">
                       {source.label}
@@ -192,22 +173,12 @@
                     </span>
                     <span class="text-dim text-sm">{source.description}</span>
                   </span>
-                  {#if usedUp}
-                    <Tooltip text={m.import_free_quota_used()}>
-                      <span
-                        class="bg-accent text-accent-fg inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                        <Icon name="lock" class="h-3 w-3" />
-                        {m.common_premium()}
-                      </span>
-                    </Tooltip>
-                  {:else}
-                    <span
-                      class="bg-surface-2 text-dim rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                      {source.comingSoon
-                        ? m.common_coming_soon()
-                        : m.common_unavailable()}
-                    </span>
-                  {/if}
+                  <span
+                    class="bg-surface-2 text-dim rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                    {source.comingSoon
+                      ? m.common_coming_soon()
+                      : m.common_unavailable()}
+                  </span>
                 </div>
               {/if}
             {/each}
@@ -217,3 +188,12 @@
     {/each}
   </div>
 </SettingsSection>
+
+{#snippet sourceMark(type: ImportSource, domain: Domain, tone: string)}
+  {@const brand = IMPORT_SOURCE_BRANDS[type]}
+  {#if brand}
+    <ProviderMark {brand} decorative class="h-6 w-6 shrink-0" />
+  {:else}
+    <Icon name={DOMAINS[domain].icon} class="{tone} h-6 w-6" />
+  {/if}
+{/snippet}

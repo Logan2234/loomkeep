@@ -39,6 +39,7 @@ export const FR_COPY: MailCopy = {
     accountDeleted: "La suppression de ton compte Loomkeep est confirmée.",
     importAlert: "Un import a échoué sur ton instance.",
     adminNewUser: "Un nouveau compte a été créé sur ton instance.",
+    accessibilityReport: "Quelqu’un signale un obstacle d’accessibilité.",
     inactivityWarning:
       "Consulte la date de suppression prévue et reconnecte-toi pour conserver ton compte.",
     moderationDecision:
@@ -333,6 +334,15 @@ export const FR_COPY: MailCopy = {
     intro: (source) => `Un import ${source} a échoué sur ton instance.`,
     button: "Voir les imports",
   },
+  accessibilityReport: {
+    subject: "Obstacle d'accessibilité signalé",
+    heading: "Obstacle d'accessibilité",
+    intro:
+      "Quelqu'un a signalé un obstacle depuis la déclaration d'accessibilité.",
+    page: (where) => `Page concernée : ${where}`,
+    replyTo: "Réponds à ce mail pour lui écrire.",
+    anonymous: "Aucune adresse laissée : tu ne peux pas lui répondre.",
+  },
   adminNewUser: {
     subject: (name) => `Nouvelle inscription : ${name}`,
     heading: "Nouvelle inscription",
@@ -405,6 +415,7 @@ export const FR_COPY: MailCopy = {
     manySubject: (count, period) => `${count} sorties ${period}`,
     manyIntro: (count, period) =>
       `Grosse fournée : ${count} nouvelles sorties ${period}.`,
+    seasonFinale: "Final de saison",
     preferences: "Gérer mes notifications",
   },
   newsletter: {

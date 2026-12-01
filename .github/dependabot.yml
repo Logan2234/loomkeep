@@ -1,4 +1,7 @@
 version: 2
+# Every ecosystem waits a few days after a release before proposing it: a
+# compromised version is usually pulled within that time, and minor/patch
+# PRs other than GitHub Actions merge by themselves.
 updates:
   - package-ecosystem: "npm"
     directory: "/"
@@ -55,6 +58,8 @@ updates:
   # stay with Capacitor's own upgrades.
   - package-ecosystem: "gradle"
     directory: "/apps/mobile/android"
+    cooldown:
+      default-days: 7
     schedule:
       interval: "weekly"
       day: "monday"
@@ -72,6 +77,8 @@ updates:
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    cooldown:
+      default-days: 7
     schedule:
       interval: "weekly"
       day: "monday"
@@ -85,6 +92,8 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/apps/api"
+    cooldown:
+      default-days: 7
     schedule:
       interval: "weekly"
       day: "monday"
@@ -98,6 +107,8 @@ updates:
 
   - package-ecosystem: "docker"
     directory: "/apps/web"
+    cooldown:
+      default-days: 7
     schedule:
       interval: "weekly"
       day: "monday"
@@ -114,6 +125,8 @@ updates:
   # promtail, grafana-oss...), not just the two Dockerfiles above.
   - package-ecosystem: "docker-compose"
     directory: "/docker"
+    cooldown:
+      default-days: 7
     schedule:
       interval: "weekly"
       day: "monday"

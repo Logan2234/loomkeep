@@ -1,5 +1,3 @@
-import type { WidgetTokenDto } from "@loomkeep/shared";
-
-export class WidgetTokenResponseDto implements WidgetTokenDto {
+export class WidgetTokenResponseDto {
   ssoToken!: string;
 }

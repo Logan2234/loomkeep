@@ -1,15 +1,12 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { type PagedResult } from "@loomkeep/shared/contracts";
 import {
-  ErrorCode,
   ModerationMeasure,
   ReportStatus,
-  type AdminReportsSummaryDto,
-  type PagedResult,
   type ReportCategory,
-  type ReportDto,
   type ReportMotif,
-  type ReportPendingCountDto,
   type ReportTargetType,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -46,6 +43,7 @@ import {
 } from "../reports/moderation-decision.service";
 import { ReportService } from "../reports/report.service";
 import { ReviewService } from "../reviews/review.service";
+import { moderateProfile } from "../users/user.writer";
 import { AdminOnly } from "./admin-only.decorator";
 import {
   foundedPercent,
@@ -87,7 +85,7 @@ export class AdminReportsController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("reporterId") reporterId?: string,
-  ): Promise<PagedResult<ReportDto>> {
+  ): Promise<PagedResult<ReportResponseDto>> {
     const parsed = parsePageQuery(page, limit, DEFAULT_PAGE_SIZE);
     return this.reports.list(
       STATUSES.includes(status as ReportStatus)
@@ -105,7 +103,7 @@ export class AdminReportsController {
    */
   @Get("summary")
   @ApiOkResponse({ type: AdminReportsSummaryResponseDto })
-  async summary(): Promise<AdminReportsSummaryDto> {
+  async summary(): Promise<AdminReportsSummaryResponseDto> {
     const [pending, resolved, dismissed, closed, byReporter] =
       await Promise.all([
         this.prisma.report.count({ where: { status: "PENDING" } }),
@@ -154,7 +152,7 @@ export class AdminReportsController {
 
   @Get("pending-count")
   @ApiOkResponse({ type: ReportPendingCountResponseDto })
-  async pendingCount(): Promise<ReportPendingCountDto> {
+  async pendingCount(): Promise<ReportPendingCountResponseDto> {
     return { count: await this.reports.pendingCount() };
   }
 
@@ -392,18 +390,11 @@ export class AdminReportsController {
         if (!subject)
           throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
 
-        await tx.user.update({
-          where: { id: report.targetId },
-          data: {
-            ...(body.removeAvatar && {
-              avatar: null,
-              avatarMimeType: null,
-              avatarUpdatedAt: null,
-            }),
-            ...(body.clearBio && { bio: null }),
-            ...(displayName && { displayName }),
-            ...(suspendUntil && { suspendedUntil: suspendUntil }),
-          },
+        await moderateProfile(tx, report.targetId, {
+          removeAvatar: body.removeAvatar,
+          clearBio: body.clearBio,
+          displayName,
+          suspendUntil,
         });
 
         return {

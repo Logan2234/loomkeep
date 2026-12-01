@@ -1,14 +1,21 @@
-import type { CreatorWorkDto, PersonPageDto } from "@loomkeep/shared";
-import { CreatorCreditKind, ErrorCode, MediaType } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { CreatorCreditKind } from "@loomkeep/shared/contracts";
+import { MediaType } from "@loomkeep/shared/enums";
 import { vi } from "vitest";
 import type { BookSagaService } from "../books/book-saga.service";
 import type { OpenLibraryProvider } from "../books/providers/open-library.provider";
-import type { TmdbProvider } from "../catalog/providers/tmdb.provider";
-import type { LibraryService } from "../library/library.service";
+import type { MediaProgressService } from "../media/media-progress.service";
+import type { TmdbProvider } from "../media/providers/tmdb.provider";
 import type { AgeGateService } from "../users/age-gate.service";
 import { CreatorService } from "./creator.service";
+import type {
+  CreatorWorkResponseDto,
+  PersonPageResponseDto,
+} from "./dto/person-page-response.dto";
 
-function work(overrides: Partial<CreatorWorkDto>): CreatorWorkDto {
+function work(
+  overrides: Partial<CreatorWorkResponseDto>,
+): CreatorWorkResponseDto {
   return {
     domain: "MEDIA",
     type: MediaType.MOVIE,
@@ -16,7 +23,7 @@ function work(overrides: Partial<CreatorWorkDto>): CreatorWorkDto {
     title: "Work",
     year: 2020,
     releaseDate: "2020-01-01",
-    posterUrl: null,
+    coverUrl: null,
     isAdult: false,
     jobs: [],
     character: null,
@@ -31,7 +38,7 @@ function work(overrides: Partial<CreatorWorkDto>): CreatorWorkDto {
   };
 }
 
-function page(works: CreatorWorkDto[]): PersonPageDto {
+function page(works: CreatorWorkResponseDto[]): PersonPageResponseDto {
   return {
     source: "tmdb",
     id: "137427",
@@ -51,7 +58,7 @@ function page(works: CreatorWorkDto[]): PersonPageDto {
   };
 }
 
-function setup(person: PersonPageDto, allowAdult = false) {
+function setup(person: PersonPageResponseDto, allowAdult = false) {
   const tmdb = {
     getPersonPage: vi.fn().mockResolvedValue(person),
     getStudioPage: vi.fn().mockResolvedValue({
@@ -86,7 +93,7 @@ function setup(person: PersonPageDto, allowAdult = false) {
   const service = new CreatorService(
     tmdb as unknown as TmdbProvider,
     openLibrary as unknown as OpenLibraryProvider,
-    library as unknown as LibraryService,
+    library as unknown as MediaProgressService,
     bookSagas as unknown as BookSagaService,
     ageGate as unknown as AgeGateService,
   );

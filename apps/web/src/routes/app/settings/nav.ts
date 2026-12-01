@@ -1,4 +1,4 @@
-import { type FeatureBadgeKey } from "#lib/feature-badges.js";
+import { type FeatureBadgeKey } from "#lib/shell/feature-badges.js";
 // The settings information architecture, in one place: five groups, one
 // route per section. The old single page kept a parallel `SECTIONS` array
 // next to the markup that rendered it; here the same array drives the rail,
@@ -8,7 +8,7 @@ import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
 
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
-import { Domain } from "@loomkeep/shared";
+import { Domain } from "@loomkeep/shared/enums";
 
 /**
  * Below this many unused recovery codes, running out stops being a detail of
@@ -27,6 +27,8 @@ interface SettingsEntryDef {
   label: string;
   /** Only shown on a phone's layout: the bottom bar exists nowhere else. */
   compactOnly?: boolean;
+  /** Left out of search while the member keeps this domain off. */
+  domain?: Domain;
   /**
    * Terms a user might type for this control that its label doesn't contain:
    * synonyms, the English word for a French label, the brand name of a
@@ -46,8 +48,8 @@ export interface SettingsSectionDef {
   entries: SettingsEntryDef[];
   /** Hidden when the deployment runs with social off. */
   social?: boolean;
-  /** Hidden while the member keeps this domain off. */
-  domain?: Domain;
+  /** Hidden while the member keeps all of these domains off. */
+  domains?: Domain[];
   newBadgeKey?: FeatureBadgeKey;
   /** Styled as destructive in the rail and on the index. */
   danger?: boolean;
@@ -179,7 +181,6 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         },
         icon: "key",
         keywords: ["api", "token", "jeton", "integration", "script"],
-        newBadgeKey: "integrations",
         entries: [
           {
             id: "api-keys",
@@ -193,7 +194,16 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
             get label() {
               return m.settings_subscription_links_title();
             },
-            keywords: ["ics", "calendrier", "calendar", "atom", "rss", "flux"],
+            keywords: [
+              "ics",
+              "calendrier",
+              "calendar",
+              "atom",
+              "rss",
+              "flux",
+              "radarr",
+              "sonarr",
+            ],
           },
         ],
       },
@@ -224,7 +234,6 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         icon: "eye",
         keywords: ["privacy", "public", "prive", "fantome", "ghost"],
         social: true,
-        newBadgeKey: "default-list-visibility",
         legacyHash: "confidentialite",
         entries: [
           {
@@ -414,7 +423,6 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         icon: "sun",
         keywords: ["apparence", "appearance", "ui"],
         legacyHash: "apparence",
-        newBadgeKey: "home-layout",
         entries: [
           {
             id: "home-layout",
@@ -597,8 +605,7 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
           "ou regarder",
           "where to watch",
         ],
-        newBadgeKey: "watch-providers",
-        domain: Domain.MEDIA,
+        domains: [Domain.MEDIA, Domain.MUSIC],
         entries: [
           {
             id: "streaming-region",
@@ -606,6 +613,7 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
               return m.settings_streaming_region_label();
             },
             keywords: ["pays", "country", "region"],
+            domain: Domain.MEDIA,
           },
           {
             id: "streaming-services",
@@ -613,6 +621,15 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
               return m.settings_streaming_title();
             },
             keywords: ["netflix", "canal", "disney", "prime", "crunchyroll"],
+            domain: Domain.MEDIA,
+          },
+          {
+            id: "streaming-music",
+            get label() {
+              return m.settings_streaming_music_title();
+            },
+            keywords: ["musique", "spotify", "deezer", "apple music", "tidal"],
+            domain: Domain.MUSIC,
           },
         ],
       },
@@ -623,7 +640,6 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         },
         icon: "bell",
         keywords: ["notifications", "emails", "alertes", "cloche", "push"],
-        newBadgeKey: "alert-settings",
         legacyHash: "communications",
         entries: [
           {
@@ -777,7 +793,6 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         },
         keywords: ["export", "json", "csv", "telecharger", "download", "rgpd"],
         legacyHash: "export",
-        newBadgeKey: "migration-export",
         entries: [
           {
             id: "export-json",
@@ -1063,7 +1078,6 @@ const SETTINGS_SUBPAGES: SettingsSectionDef[] = [
       "ip",
       "securite",
     ],
-    newBadgeKey: "account-activity",
     entries: [],
   },
 ];

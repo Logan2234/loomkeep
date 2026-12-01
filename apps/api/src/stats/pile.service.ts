@@ -1,15 +1,15 @@
-import {
-  Domain,
-  type DomainPileDto,
-  type PileSummaryDto,
-  type StatsDomain,
-} from "@loomkeep/shared";
+import { type StatsDomain } from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { BookLibraryService } from "../books/book-library.service";
 import { GameLibraryService } from "../games/game-library.service";
-import { LibraryService } from "../library/library.service";
+import { MediaLibraryService } from "../media/media-library.service";
 import { MusicLibraryService } from "../music/music-library.service";
 import { DomainGateService } from "../users/domain-gate.service";
+import type {
+  DomainPileResponseDto,
+  PileSummaryResponseDto,
+} from "./dto/pile-summary-response.dto";
 import { filterEnabledDomains } from "./enabled-domains.util";
 
 /**
@@ -21,7 +21,7 @@ import { filterEnabledDomains } from "./enabled-domains.util";
 export class PileService {
   constructor(
     private readonly domainGate: DomainGateService,
-    private readonly media: LibraryService,
+    private readonly media: MediaLibraryService,
     private readonly games: GameLibraryService,
     private readonly books: BookLibraryService,
     private readonly music: MusicLibraryService,
@@ -30,7 +30,7 @@ export class PileService {
   async getPiles(
     userId: string,
     requested: StatsDomain | "ALL",
-  ): Promise<DomainPileDto[]> {
+  ): Promise<DomainPileResponseDto[]> {
     const domains = filterEnabledDomains(
       requested,
       await this.domainGate.getEnabledDomains(userId),
@@ -44,7 +44,10 @@ export class PileService {
     );
   }
 
-  private pileOf(userId: string, domain: StatsDomain): Promise<PileSummaryDto> {
+  private pileOf(
+    userId: string,
+    domain: StatsDomain,
+  ): Promise<PileSummaryResponseDto> {
     switch (domain) {
       case Domain.MEDIA:
         return this.media.getPile(userId, {});

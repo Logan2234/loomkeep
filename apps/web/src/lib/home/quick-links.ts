@@ -1,8 +1,8 @@
+import type { HomeQuickLinkBody } from "#lib/api/generated/contracts.js";
 import { DOMAINS } from "#lib/constants/domains.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
-import type { HomeQuickLinkDto } from "@loomkeep/shared";
-import { Domain } from "@loomkeep/shared";
+import { Domain } from "@loomkeep/shared/enums";
 import type { HomeGate } from "./widgets";
 
 interface AppDestination {
@@ -129,7 +129,7 @@ const APP_DESTINATIONS: AppDestination[] = [
 ];
 
 /** The links a new quick-links widget starts with — the old home sidebar's. */
-export const DEFAULT_QUICK_LINKS: HomeQuickLinkDto[] = [
+export const DEFAULT_QUICK_LINKS: HomeQuickLinkBody[] = [
   "profile",
   "stats",
   "lists",
@@ -167,7 +167,7 @@ export const isWebAddress = (url: string | undefined): url is string =>
  * anywhere (an unknown screen, an address that isn't http(s)).
  */
 export function describeQuickLink(
-  link: HomeQuickLinkDto,
+  link: HomeQuickLinkBody,
   index: number,
 ): (ResolvedQuickLink & { reachable: (gate: HomeGate) => boolean }) | null {
   if (link.kind === "url") {
@@ -199,7 +199,7 @@ export function describeQuickLink(
  * dropped, like a disabled domain's shortcut in the mobile bar.
  */
 export function resolveQuickLinks(
-  links: readonly HomeQuickLinkDto[],
+  links: readonly HomeQuickLinkBody[],
   gate: HomeGate,
 ): ResolvedQuickLink[] {
   return links.flatMap((link, index) => {

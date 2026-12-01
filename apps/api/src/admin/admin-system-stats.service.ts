@@ -1,10 +1,10 @@
-import type { AdminSystemSectionDto } from "@loomkeep/shared";
-import { SecurityEventType } from "@loomkeep/shared";
+import { SecurityEventType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { sinceDaysAgo, startOfUtcDay } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { providerCallRows } from "./admin-system-stats.util";
 import { AdminService } from "./admin.service";
+import type { AdminSystemSectionResponseDto } from "./dto/admin-system-section-response.dto";
 import { InstancePingService } from "./instance-ping.service";
 
 /**
@@ -20,7 +20,7 @@ export class AdminSystemStatsService {
     private readonly instancePings: InstancePingService,
   ) {}
 
-  async getStats(): Promise<AdminSystemSectionDto> {
+  async getStats(): Promise<AdminSystemSectionResponseDto> {
     const now = new Date();
     const [providerCalls, ops, selfHostedInstances] = await Promise.all([
       this.providerCalls(now),
@@ -38,7 +38,7 @@ export class AdminSystemStatsService {
 
   private async providerCalls(
     now: Date,
-  ): Promise<AdminSystemSectionDto["providerCalls"]> {
+  ): Promise<AdminSystemSectionResponseDto["providerCalls"]> {
     const rows = await this.prisma.apiCallCounter.findMany({
       where: { day: startOfUtcDay(now) },
       select: { provider: true, count: true },
@@ -50,7 +50,7 @@ export class AdminSystemStatsService {
     );
   }
 
-  private async ops(now: Date): Promise<AdminSystemSectionDto["ops"]> {
+  private async ops(now: Date): Promise<AdminSystemSectionResponseDto["ops"]> {
     const [notificationsTotal, pushSubscriptions, failedLogins24h, lastBackup] =
       await Promise.all([
         this.prisma.notification.count(),
@@ -74,7 +74,7 @@ export class AdminSystemStatsService {
       lastBackup: lastBackup
         ? {
             createdAt: lastBackup.createdAt.toISOString(),
-            sizeBytes: lastBackup.sizeBytes,
+            sizeBytes: Number(lastBackup.sizeBytes),
           }
         : null,
     };

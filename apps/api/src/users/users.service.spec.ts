@@ -1,10 +1,14 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 
 import type { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { vi, type Mock } from "vitest";
+import type { CsvExportService } from "../account/csv-export.service";
+import type { DataExportService } from "../account/data-export.service";
 import type { ApiKeysService } from "../api-keys/api-keys.service";
+import { USER_DTO_INCLUDE } from "../auth/auth.service";
+import { SessionCacheService } from "../auth/session-cache.service";
 import { AppException } from "../common/app.exception";
 import { sha256Hex } from "../common/crypto.util";
 import type { HibpService } from "../common/hibp.service";
@@ -15,9 +19,10 @@ import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { SecurityEventService } from "../security/security-event.service";
 import type { ProfileService } from "../social/profile.service";
-import type { CsvExportService } from "./csv-export.service";
-import type { DataExportService } from "./data-export.service";
 import { UsersService } from "./users.service";
+
+// Only changePassword reads it; the other suites just satisfy the constructor.
+let sessionCache = new SessionCacheService();
 
 describe("UsersService — email change", () => {
   const userId = "user-1";
@@ -70,6 +75,7 @@ describe("UsersService — email change", () => {
       {
         reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
       } as unknown as ApiKeysService,
+      sessionCache,
     );
   });
 
@@ -130,6 +136,30 @@ describe("UsersService — email change", () => {
       };
     }
 
+    it("answers a conflict when the address was taken since the request", async () => {
+      (prisma.user.findUnique as Mock).mockResolvedValueOnce({
+        id: userId,
+        email: "old@example.com",
+        locale: "fr",
+        passwordHash,
+      });
+      (prisma.emailChangeRequest.findFirst as Mock).mockResolvedValueOnce(
+        pendingRequest(),
+      );
+      // Someone registered new@example.com between the request and the code.
+      (prisma.$transaction as Mock).mockRejectedValueOnce(
+        new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+          code: "P2002",
+          clientVersion: "test",
+          meta: { target: ["email"] },
+        }),
+      );
+
+      await expect(
+        service.confirmEmailChange(userId, { code: "123456" }),
+      ).rejects.toMatchObject({ code: ErrorCode.UserEmailAlreadyExists });
+    });
+
     it("applies the new email and notifies both addresses on a correct code", async () => {
       (prisma.user.findUnique as Mock).mockResolvedValueOnce({
         id: userId,
@@ -159,6 +189,7 @@ describe("UsersService — email change", () => {
 
       expect(prisma.user.update).toHaveBeenCalledWith({
         where: { id: userId },
+        include: USER_DTO_INCLUDE,
         data: { email: "new@example.com" },
       });
       expect(prisma.emailChangeRequest.deleteMany).toHaveBeenCalledWith({
@@ -240,7 +271,9 @@ describe("UsersService — home layout", () => {
         update: vi.fn().mockImplementation(({ data }) => ({
           id: userId,
           createdAt: new Date(),
-          homeLayout: data.homeLayout,
+          preferences: {
+            homeLayout: data.preferences.upsert.update.homeLayout,
+          },
         })),
       },
     } as unknown as PrismaService;
@@ -259,6 +292,7 @@ describe("UsersService — home layout", () => {
       {
         reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
       } as unknown as ApiKeysService,
+      sessionCache,
     );
   });
 
@@ -284,11 +318,25 @@ describe("UsersService — home layout", () => {
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: userId },
-      data: { homeLayout: Prisma.DbNull },
+      include: USER_DTO_INCLUDE,
+      data: {
+        preferences: {
+          upsert: {
+            create: { homeLayout: Prisma.DbNull },
+            update: { homeLayout: Prisma.DbNull },
+          },
+        },
+      },
     });
   });
 
   it("keeps the phone home in order and drops a repeated id", async () => {
+    const homePhoneLayout = {
+      widgets: [
+        { id: "a", type: "gamesPlaying", config: { display: "rows" } },
+        { id: "b", type: "toWatch" },
+      ],
+    };
     await service.setHomePhoneLayout(userId, {
       widgets: [
         { id: "a", type: "gamesPlaying", config: { display: "rows" } },
@@ -299,12 +347,13 @@ describe("UsersService — home layout", () => {
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: userId },
+      include: USER_DTO_INCLUDE,
       data: {
-        homePhoneLayout: {
-          widgets: [
-            { id: "a", type: "gamesPlaying", config: { display: "rows" } },
-            { id: "b", type: "toWatch" },
-          ],
+        preferences: {
+          upsert: {
+            create: { homePhoneLayout },
+            update: { homePhoneLayout },
+          },
         },
       },
     });
@@ -315,7 +364,15 @@ describe("UsersService — home layout", () => {
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: userId },
-      data: { homePhoneLayout: Prisma.DbNull },
+      include: USER_DTO_INCLUDE,
+      data: {
+        preferences: {
+          upsert: {
+            create: { homePhoneLayout: Prisma.DbNull },
+            update: { homePhoneLayout: Prisma.DbNull },
+          },
+        },
+      },
     });
   });
 });
@@ -330,8 +387,10 @@ describe("UsersService — updateMe newsletter opt-in timestamp", () => {
       user: {
         findUnique: vi.fn().mockResolvedValue({
           birthDate: null,
-          allowAdultContent: false,
-          notifyNewsletter: currentNotifyNewsletter,
+          preferences: {
+            allowAdultContent: false,
+            notifyNewsletter: currentNotifyNewsletter,
+          },
         }),
         update: vi.fn().mockResolvedValue({
           id: userId,
@@ -370,41 +429,64 @@ describe("UsersService — updateMe newsletter opt-in timestamp", () => {
       {
         reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
       } as unknown as ApiKeysService,
+      sessionCache,
     );
   }
 
-  it("stamps newsletterOptInAt on the false → true transition", async () => {
+  it("stamps the newsletter opt-in on the false → true transition", async () => {
     makeService(false);
 
     await service.updateMe(userId, { notifyNewsletter: true });
 
     expect(prisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ newsletterOptInAt: expect.any(Date) }),
+        data: expect.objectContaining({
+          consent: {
+            upsert: {
+              create: { newsletterOptInAt: expect.any(Date) },
+              update: { newsletterOptInAt: expect.any(Date) },
+            },
+          },
+          // Links from the emails received before this consent stop working.
+          urlTokens: {
+            upsert: {
+              create: {},
+              update: { newsletterUnsubscribeToken: null },
+            },
+          },
+        }),
       }),
     );
   });
 
-  it("leaves newsletterOptInAt untouched when already opted in", async () => {
+  it("leaves the newsletter opt-in untouched when already opted in", async () => {
     makeService(true);
 
     await service.updateMe(userId, { notifyNewsletter: true });
 
     expect(prisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ newsletterOptInAt: undefined }),
+        data: expect.objectContaining({ consent: undefined }),
       }),
     );
   });
 
-  it("leaves newsletterOptInAt untouched on opt-out", async () => {
+  // The withdrawal of consent went undated (audit 2026-11-17, LEG-09).
+  it("dates the opt-out, leaving the opt-in as it was", async () => {
     makeService(true);
 
     await service.updateMe(userId, { notifyNewsletter: false });
 
     expect(prisma.user.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({ newsletterOptInAt: undefined }),
+        data: expect.objectContaining({
+          consent: {
+            upsert: {
+              create: { newsletterOptOutAt: expect.any(Date) },
+              update: { newsletterOptOutAt: expect.any(Date) },
+            },
+          },
+        }),
       }),
     );
   });
@@ -472,6 +554,7 @@ describe("UsersService — uploadAvatar", () => {
       {
         reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
       } as unknown as ApiKeysService,
+      sessionCache,
     );
   });
 
@@ -485,15 +568,15 @@ describe("UsersService — uploadAvatar", () => {
 
     const { data } = (prisma.user.update as Mock).mock.calls[0][0];
     // Stored as the re-encoder's own output, never the uploaded bytes.
-    expect(data.avatarMimeType).toBe("image/webp");
-    expect(Buffer.from(data.avatar).equals(PNG_1X1)).toBe(false);
+    const stored = data.avatarImage.upsert.create;
+    expect(stored.mimeType).toBe("image/webp");
+    expect(Buffer.from(stored.data).equals(PNG_1X1)).toBe(false);
     expect(dto.avatarUrl).toContain(`/users/${userId}/avatar`);
   });
 
   it("pushes onboarding-updated once the profile is complete (avatar set, bio already present)", async () => {
     (prisma.user.update as Mock).mockResolvedValueOnce({
       ...updatedUser(),
-      avatar: PNG_1X1,
       bio: "Ciné, jeux, romans noirs.",
     });
 
@@ -511,7 +594,6 @@ describe("UsersService — uploadAvatar", () => {
   it("pushes nothing when the avatar is set but bio is still empty", async () => {
     (prisma.user.update as Mock).mockResolvedValueOnce({
       ...updatedUser(),
-      avatar: PNG_1X1,
       bio: null,
     });
 
@@ -568,6 +650,7 @@ describe("UsersService — uploadAvatar", () => {
 });
 
 describe("UsersService — changePassword", () => {
+  let disconnectSession: Mock;
   const userId = "user-1";
   let prisma: PrismaService;
   let mail: MailService;
@@ -588,10 +671,13 @@ describe("UsersService — changePassword", () => {
         update: vi.fn(),
       },
       refreshToken: {
+        findMany: vi.fn().mockResolvedValue([{ id: "session-a" }]),
         deleteMany: vi.fn(),
       },
       $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
     } as unknown as PrismaService;
+    sessionCache = new SessionCacheService();
+    disconnectSession = vi.fn();
     mail = { sendPasswordChanged: vi.fn() } as unknown as MailService;
     hibp = {
       isPasswordPwned: vi.fn().mockResolvedValue(false),
@@ -611,10 +697,11 @@ describe("UsersService — changePassword", () => {
       } as unknown as EntitlementService,
       { getProfile: vi.fn() } as unknown as ProfileService,
       { award: vi.fn() } as unknown as XpService,
-      { emitToUser: vi.fn() } as unknown as EventsGateway,
+      { emitToUser: vi.fn(), disconnectSession } as unknown as EventsGateway,
       {
         reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
       } as unknown as ApiKeysService,
+      sessionCache,
     );
   });
 
@@ -655,6 +742,20 @@ describe("UsersService — changePassword", () => {
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
+  // Deleting the rows alone left a stolen access token accepted until the
+  // session cache expired, and the socket open (audit 2026-11-17, SEC-07).
+  it("cuts every session off at once: cache evicted, socket closed", async () => {
+    sessionCache.markLive("session-a");
+
+    await service.changePassword(userId, {
+      currentPassword: "correct-password",
+      newPassword: "Brand-new-pass1",
+    });
+
+    expect(sessionCache.isKnownLive("session-a")).toBe(false);
+    expect(disconnectSession).toHaveBeenCalledWith("session-a");
+  });
+
   it("updates the password, revokes every session and notifies the user", async () => {
     await service.changePassword(userId, {
       currentPassword: "correct-password",
@@ -688,7 +789,7 @@ describe("UsersService — deletionSummary", () => {
   beforeEach(() => {
     prisma = {
       refreshToken: { count: vi.fn().mockResolvedValue(0) },
-      libraryEntry: { count: vi.fn().mockResolvedValue(0) },
+      mediaEntry: { count: vi.fn().mockResolvedValue(0) },
       episodeWatch: { count: vi.fn().mockResolvedValue(0) },
       movieReplay: { count: vi.fn().mockResolvedValue(0) },
       gameEntry: { count: vi.fn().mockResolvedValue(0) },
@@ -728,10 +829,10 @@ describe("UsersService — deletionSummary", () => {
       importRun: { count: vi.fn().mockResolvedValue(0) },
       securityEvent: { count: vi.fn().mockResolvedValue(0) },
       moderationDecision: { count: vi.fn().mockResolvedValue(0) },
-      user: {
+      userMfa: {
         findUnique: vi
           .fn()
-          .mockResolvedValue({ mfaTotpEnabled: false, mfaEmailEnabled: false }),
+          .mockResolvedValue({ totpEnabled: false, emailEnabled: false }),
       },
       list: {
         count: vi.fn().mockResolvedValue(0),
@@ -759,6 +860,7 @@ describe("UsersService — deletionSummary", () => {
       {
         reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
       } as unknown as ApiKeysService,
+      sessionCache,
     );
   });
 
@@ -819,9 +921,9 @@ describe("UsersService — deletionSummary", () => {
   });
 
   it("counts each second factor and each recovery code", async () => {
-    (prisma.user.findUnique as Mock).mockResolvedValueOnce({
-      mfaTotpEnabled: true,
-      mfaEmailEnabled: false,
+    (prisma.userMfa.findUnique as Mock).mockResolvedValueOnce({
+      totpEnabled: true,
+      emailEnabled: false,
     });
     (prisma.mfaRecoveryCode.count as Mock).mockResolvedValueOnce(8);
 
@@ -872,6 +974,7 @@ describe("UsersService.getMyEntitlement", () => {
       {
         reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
       } as unknown as ApiKeysService,
+      sessionCache,
     );
   }
 
@@ -885,12 +988,17 @@ describe("UsersService.getMyEntitlement", () => {
 
 describe("UsersService — setAcquisitionSource", () => {
   const userId = "user-1";
+  let createMany: Mock;
   let updateMany: Mock;
 
+  // By default the onboarding row already exists, so createMany skips it.
   function makeService(env: Record<string, string>) {
+    createMany = vi.fn().mockResolvedValue({ count: 0 });
     updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const service = new UsersService(
-      { user: { updateMany } } as unknown as PrismaService,
+      {
+        userOnboarding: { createMany, updateMany },
+      } as unknown as PrismaService,
       {} as unknown as MailService,
       {} as unknown as SecurityEventService,
       {} as unknown as DataExportService,
@@ -902,6 +1010,7 @@ describe("UsersService — setAcquisitionSource", () => {
       {} as unknown as XpService,
       {} as unknown as EventsGateway,
       {} as unknown as ApiKeysService,
+      sessionCache,
     );
     vi.spyOn(service, "getMe").mockResolvedValue({} as never);
     return service;
@@ -913,9 +1022,24 @@ describe("UsersService — setAcquisitionSource", () => {
     await service.setAcquisitionSource(userId, { source: "REDDIT" });
 
     expect(updateMany).toHaveBeenCalledWith({
-      where: { id: userId, acquisitionSource: null },
+      where: { userId, acquisitionSource: null },
       data: { acquisitionSource: "REDDIT", acquisitionSourceOther: null },
     });
+  });
+
+  it("creates the onboarding row with the answer when there is none", async () => {
+    const service = makeService({ ASK_ACQUISITION_SOURCE: "true" });
+    createMany.mockResolvedValueOnce({ count: 1 });
+
+    await service.setAcquisitionSource(userId, { source: "REDDIT" });
+
+    expect(createMany).toHaveBeenCalledWith({
+      data: [
+        { userId, acquisitionSource: "REDDIT", acquisitionSourceOther: null },
+      ],
+      skipDuplicates: true,
+    });
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it("never replaces an existing answer", async () => {
@@ -950,7 +1074,7 @@ describe("UsersService — setAcquisitionSource", () => {
     await expect(
       service.setAcquisitionSource(userId, { source: "REDDIT", other: "hi" }),
     ).rejects.toMatchObject({ code: ErrorCode.ValidationFailed });
-    expect(updateMany).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
   });
 
   it("refuses when the instance doesn't ask", async () => {
@@ -959,6 +1083,55 @@ describe("UsersService — setAcquisitionSource", () => {
     await expect(
       service.setAcquisitionSource(userId, { source: "REDDIT" }),
     ).rejects.toMatchObject({ code: ErrorCode.UserAcquisitionSourceDisabled });
-    expect(updateMany).not.toHaveBeenCalled();
+    expect(createMany).not.toHaveBeenCalled();
+  });
+});
+
+// One full export an hour, counted here rather than by the route's throttle:
+// the throttle ran before the re-auth check, so the refused first call used
+// up the hour and the confirmed retry got a 429 (audit 2026-11-17, SEC-20).
+describe("UsersService.exportData", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  function makeService() {
+    const buildExport = vi.fn().mockResolvedValue({ user: {} });
+    const service = new UsersService(
+      {} as unknown as PrismaService,
+      {} as unknown as MailService,
+      {} as unknown as SecurityEventService,
+      { buildExport } as unknown as DataExportService,
+      {} as unknown as CsvExportService,
+      {} as unknown as ConfigService,
+      {} as unknown as HibpService,
+      {} as unknown as EntitlementService,
+      {} as unknown as ProfileService,
+      {} as unknown as XpService,
+      {} as unknown as EventsGateway,
+      {} as unknown as ApiKeysService,
+      sessionCache,
+    );
+    return { service, buildExport };
+  }
+
+  it("builds one export an hour per account", async () => {
+    const { service, buildExport } = makeService();
+    const now = Date.UTC(2026, 10, 24, 10);
+
+    await service.exportData("u1", now);
+    await expect(
+      service.exportData("u1", now + HOUR / 2),
+    ).rejects.toMatchObject({ code: "users.export_too_soon" });
+    await service.exportData("u2", now + HOUR / 2);
+    await service.exportData("u1", now + HOUR);
+
+    expect(buildExport).toHaveBeenCalledTimes(3);
+  });
+
+  it("lets a failed export be tried again at once", async () => {
+    const { service, buildExport } = makeService();
+    buildExport.mockRejectedValueOnce(new Error("db hiccup"));
+
+    await expect(service.exportData("u1", 0)).rejects.toThrow("db hiccup");
+    await expect(service.exportData("u1", 1000)).resolves.toEqual({ user: {} });
   });
 });

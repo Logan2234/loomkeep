@@ -1,23 +1,7 @@
-import type {
-  BookSagaResponseDto as BookSagaResponse,
-  BulkEntriesResultDto,
-  LibraryBookSagasDto,
-  PagedResult,
-  PileSummaryDto,
-} from "@loomkeep/shared";
-import {
-  BookDetailDto,
-  BookEditionDto,
-  BookEntryDto,
-  BookSearchResponseDto,
-  BookSessionMutationDto,
-  BookSessionSummaryDto,
-  BookSource,
-  Domain,
-  ErrorCode,
-  LIBRARY_SAGA_SORTS,
-  ReadingGoalDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import type { PagedResult } from "@loomkeep/shared/contracts";
+import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
+import { BookSource, Domain } from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -35,31 +19,34 @@ import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
-import {
-  BulkEntriesResultResponseDto,
-  BulkEntriesTargetBody,
-} from "../common/dto/bulk-entries.dto";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
-import { parseListEntriesQuery } from "../common/entry-lifecycle.util";
 import { safeLang } from "../common/locale.util";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
-import { DomainGateService } from "../users/domain-gate.service";
+import { DomainGated } from "../users/domain-gate.guard";
+import {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
+import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
 import { BookSagaService } from "./book-saga.service";
 import { BookSessionService } from "./book-session.service";
-import { BookDetailResponseDto } from "./dto/book-detail-response.dto";
+import {
+  BookDetailResponseDto,
+  StoredBookDetailResponseDto,
+} from "./dto/book-detail-response.dto";
 import { BookEditionResponseDto } from "./dto/book-edition-response.dto";
 import { BookEntryResponseDto } from "./dto/book-entry-response.dto";
 import {
-  BookSagaResponseDto,
+  BookSagaLookupResponseDto,
   LibraryBookSagasResponseDto,
 } from "./dto/book-saga-response.dto";
-import { BookSearchResultResponseDto } from "./dto/book-search-response.dto";
+import { BookSearchResponseDto } from "./dto/book-search-response.dto";
 import {
   BookSessionMutationResponseDto,
   BookSessionSummaryResponseDto,
@@ -72,6 +59,7 @@ import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
 import { UpsertBookEntryDto } from "./dto/upsert-book-entry.dto";
 import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
 
+@DomainGated(Domain.BOOKS)
 @Controller("books")
 export class BooksController {
   constructor(
@@ -79,7 +67,6 @@ export class BooksController {
     private readonly bookLibraryService: BookLibraryService,
     private readonly bookSagaService: BookSagaService,
     private readonly bookSessionService: BookSessionService,
-    private readonly domainGate: DomainGateService,
     private readonly ageGate: AgeGateService,
   ) {}
 
@@ -89,7 +76,7 @@ export class BooksController {
    * back in that language when Open Library has an edition for it.
    */
   @Get("search")
-  @ApiOkResponse({ type: BookSearchResultResponseDto })
+  @ApiOkResponse({ type: BookSearchResponseDto })
   async search(
     @CurrentUser() user: JwtPayload,
     @Query("q") q?: string,
@@ -104,8 +91,6 @@ export class BooksController {
       );
     }
 
-    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
-
     const [results, allowAdult] = await Promise.all([
       this.bookItemService.search(query, safeLang(lang)),
       this.ageGate.allowsAdultContent(user.sub),
@@ -119,7 +104,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Query("page") page?: string,
-  ): Promise<BookSessionSummaryDto> {
+  ): Promise<BookSessionSummaryResponseDto> {
     return this.bookSessionService.list(
       user.sub,
       entryId,
@@ -133,7 +118,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: CreateBookSessionDto,
-  ): Promise<BookSessionMutationDto> {
+  ): Promise<BookSessionMutationResponseDto> {
     return this.bookSessionService.create(user.sub, entryId, dto);
   }
 
@@ -143,7 +128,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") sessionId: string,
     @Body() dto: UpdateBookSessionDto,
-  ): Promise<BookSessionMutationDto> {
+  ): Promise<BookSessionMutationResponseDto> {
     return this.bookSessionService.update(user.sub, sessionId, dto);
   }
 
@@ -168,8 +153,9 @@ export class BooksController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("lang") lang?: string,
-  ): Promise<PagedResult<BookEntryDto>> {
-    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
+    @Query("free") free?: string,
+    @Query("loan") loan?: string,
+  ): Promise<PagedResult<BookEntryResponseDto>> {
     return this.bookLibraryService.listEntries(user.sub, {
       ...parseListEntriesQuery({
         q,
@@ -180,7 +166,9 @@ export class BooksController {
         page,
         limit,
         lang,
+        loan,
       }),
+      freeToRead: free === "true",
     });
   }
 
@@ -194,8 +182,7 @@ export class BooksController {
     @Query("sort") sort?: string,
     @Query("order") order?: string,
     @Query("lang") lang?: string,
-  ): Promise<LibraryBookSagasDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
+  ): Promise<LibraryBookSagasResponseDto> {
     return this.bookSagaService.listSagas(user.sub, {
       q,
       sort: LIBRARY_SAGA_SORTS.find((s) => s === sort),
@@ -206,13 +193,12 @@ export class BooksController {
 
   /** A series' numbered volumes, each with the reader's status. */
   @Get("series/:seriesKey")
-  @ApiOkResponse({ type: BookSagaResponseDto })
+  @ApiOkResponse({ type: BookSagaLookupResponseDto })
   async getSeries(
     @CurrentUser() user: JwtPayload,
     @Param("seriesKey") seriesKey: string,
     @Query("lang") lang?: string,
-  ): Promise<BookSagaResponse> {
-    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
+  ): Promise<BookSagaLookupResponseDto> {
     return {
       saga: await this.bookSagaService.getSaga(
         user.sub,
@@ -230,10 +216,12 @@ export class BooksController {
     @Query("favorite") favorite?: string,
     @Query("status") status?: string | string[],
     @Query("lang") lang?: string,
-  ): Promise<PileSummaryDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
+    @Query("free") free?: string,
+    @Query("loan") loan?: string,
+  ): Promise<PileSummaryResponseDto> {
     return this.bookLibraryService.getPile(user.sub, {
-      ...parseListEntriesQuery({ q, favorite, status, lang }),
+      ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
+      freeToRead: free === "true",
     });
   }
 
@@ -242,7 +230,7 @@ export class BooksController {
   upsertEntry(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertBookEntryDto,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     return this.bookLibraryService.upsertEntry(user.sub, dto);
   }
 
@@ -251,7 +239,7 @@ export class BooksController {
   getEntry(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     return this.bookLibraryService.getEntry(user.sub, entryId);
   }
 
@@ -261,7 +249,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: UpdateBookEntryDto,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     return this.bookLibraryService.updateEntry(user.sub, entryId, dto);
   }
 
@@ -272,8 +260,7 @@ export class BooksController {
   async bulkUpdate(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkUpdateBookEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.bookLibraryService.bulkUpdate(user.sub, dto);
   }
 
@@ -283,8 +270,7 @@ export class BooksController {
   async bulkDelete(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkEntriesTargetBody,
-  ): Promise<BulkEntriesResultDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.bookLibraryService.bulkDelete(user.sub, dto);
   }
 
@@ -303,7 +289,7 @@ export class BooksController {
   getReadingGoal(
     @CurrentUser() user: JwtPayload,
     @Query("year") year?: string,
-  ): Promise<ReadingGoalDto> {
+  ): Promise<ReadingGoalResponseDto> {
     return this.bookLibraryService.getReadingGoal(
       user.sub,
       year ? Number(year) : new Date().getFullYear(),
@@ -315,7 +301,7 @@ export class BooksController {
   upsertReadingGoal(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertReadingGoalDto,
-  ): Promise<ReadingGoalDto> {
+  ): Promise<ReadingGoalResponseDto> {
     return this.bookLibraryService.upsertReadingGoal(user.sub, dto);
   }
 
@@ -331,13 +317,29 @@ export class BooksController {
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
     @Query("lang") lang?: string,
-  ): Promise<BookEditionDto[]> {
-    await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
+  ): Promise<BookEditionResponseDto[]> {
     return this.bookItemService.getEditions(
       parseBookSource(sourceParam),
       sourceId,
       safeLang(lang),
     );
+  }
+
+  /** The page's first paint, from the stored book alone (no Open Library call). */
+  @Get(":source/:sourceId/stored")
+  @ApiOkResponse({ type: StoredBookDetailResponseDto })
+  async getStoredBookDetail(
+    @CurrentUser() user: JwtPayload,
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+  ): Promise<StoredBookDetailResponseDto> {
+    return {
+      detail: await this.bookLibraryService.getStoredBookDetail(
+        user.sub,
+        parseBookSource(sourceParam),
+        sourceId,
+      ),
+    };
   }
 
   /**
@@ -353,7 +355,7 @@ export class BooksController {
     @Param("sourceId") sourceId: string,
     @Query("lang") lang?: string,
     @Query("edition") edition?: string,
-  ): Promise<BookDetailDto> {
+  ): Promise<BookDetailResponseDto> {
     return this.bookLibraryService.getBookDetail(
       user.sub,
       parseBookSource(sourceParam),

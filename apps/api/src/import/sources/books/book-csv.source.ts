@@ -1,41 +1,39 @@
-import type {
-  BookOwnershipStatus,
-  BookSource,
-  BookStatus,
-  BookSummaryDto,
-  ImportMatch,
-  ImportPlan,
-  ImportPlanGroup,
-  ImportPlanItem,
-  ImportReport,
-  ImportReportTile,
-  ImportSource,
-} from "@loomkeep/shared";
-import { Domain, ReviewTargetType } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import type { ImportSource } from "@loomkeep/shared/contracts";
+import type { BookOwnershipStatus, BookSource } from "@loomkeep/shared/enums";
+import { BookStatus, Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import assert from "node:assert/strict";
+import { BookEntryImportWriter } from "../../../books/book-entry-import.writer";
 import { BookItemService } from "../../../books/book-item.service";
+import type { BookSummaryResponseDto } from "../../../books/dto/book-summary-response.dto";
+import { AppException } from "../../../common/app.exception";
 import { mapWithConcurrency, refKey } from "../../../common/concurrency.util";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import { AgeGateService } from "../../../users/age-gate.service";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
+import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
+import type { ImportReportTileResponseDto } from "../../dto/import-report-tile-response.dto";
 import {
   type CommitDecisions,
   type ImportReq,
   type ProgressReporter,
   indexPlanMatches,
+  pickStatus,
 } from "../../import-source";
+
+/** writeBook's answer for a book the catalogue no longer knows. */
+const NOT_FOUND = Symbol("not found");
 
 // Rows are resolved against the catalogue a few at a time — fast enough for a
 // typical export while staying polite to the Open Library API.
 const RESOLVE_CONCURRENCY = 5;
 
-/** Review sections, in display order, with their French headings. */
-const STATUS_GROUPS: { status: BookStatus; label: string }[] = [
-  { status: "READING", label: "En lecture" },
-  { status: "TO_READ", label: "À lire" },
-  { status: "READ", label: "Lus" },
-  { status: "DROPPED", label: "Abandonnés" },
-];
+/** Review sections, in display order: the client labels each status. */
+const STATUS_GROUPS: BookStatus[] = ["READING", "TO_READ", "READ", "DROPPED"];
 
 /**
  * The subset of a parsed CSV row every book importer produces. A concrete
@@ -60,7 +58,7 @@ export interface ParsedCsvBookRow {
 interface ResolvedRow<TRow> {
   key: string;
   row: TRow;
-  summary: BookSummaryDto | null;
+  summary: BookSummaryResponseDto | null;
   apiError: boolean;
 }
 
@@ -86,7 +84,12 @@ export abstract class BookCsvSource<
     protected readonly bookItemService: BookItemService,
     protected readonly ageGate: AgeGateService,
     protected readonly reviews: ReviewService,
-  ) {}
+  ) {
+    this.entryWriter = new BookEntryImportWriter(prisma);
+  }
+
+  /** The books module's writes: an import never writes its tables itself. */
+  protected readonly entryWriter: BookEntryImportWriter;
 
   /** Source-specific: parse the raw export CSV into normalised rows. */
   protected abstract parseCsv(csv: string): TRow[];
@@ -99,20 +102,20 @@ export abstract class BookCsvSource<
     userId: string,
     rows: TRow[],
     progress: ProgressReporter,
-  ): Promise<ImportPlan> {
+  ): Promise<ImportPlanResponseDto> {
     progress.setTotal(rows.length);
     const resolved = await this.resolveRows(rows, progress);
 
     const summaries = resolved
       .map((r) => r.summary)
-      .filter((s): s is BookSummaryDto => s !== null);
+      .filter((s): s is BookSummaryResponseDto => s !== null);
     const [inLibrary, allowAdult] = await Promise.all([
       this.trackedKeys(userId, summaries),
       this.ageGate.allowsAdultContent(userId),
     ]);
 
     // One bucket per status, keyed by the CSV's own status for the row.
-    const byStatus = new Map<BookStatus, ImportPlanItem[]>();
+    const byStatus = new Map<BookStatus, ImportPlanItemResponseDto[]>();
     let matched = 0;
     let unresolved = 0;
     let apiErrors = 0;
@@ -129,11 +132,10 @@ export abstract class BookCsvSource<
       else unresolved++;
       if (apiError) apiErrors++;
 
-      const item: ImportPlanItem = {
+      const item: ImportPlanItemResponseDto = {
         key,
         title: summary?.title ?? row.title,
         sourceTitle: row.title,
-        subtitle: row.rating !== null ? `★ ${row.rating}/10` : null,
         context: { kind: "book", rating: row.rating },
         coverUrl: summary?.coverUrl ?? null,
         match,
@@ -147,10 +149,12 @@ export abstract class BookCsvSource<
       byStatus.set(row.status, bucket);
     }
 
-    const groups: ImportPlanGroup[] = STATUS_GROUPS.flatMap((g) => {
-      const items = byStatus.get(g.status);
-      return items?.length ? [{ id: g.status, label: g.label, items }] : [];
-    });
+    const groups: ImportPlanGroupResponseDto[] = STATUS_GROUPS.flatMap(
+      (status) => {
+        const items = byStatus.get(status);
+        return items?.length ? [{ id: status, items }] : [];
+      },
+    );
 
     return {
       groups,
@@ -162,19 +166,19 @@ export abstract class BookCsvSource<
   async commit(
     userId: string,
     rows: TRow[],
-    plan: ImportPlan,
+    plan: ImportPlanResponseDto,
     decisions: CommitDecisions,
     progress: ProgressReporter,
-  ): Promise<ImportReport> {
+  ): Promise<ImportReportResponseDto> {
     const matchByKey = indexPlanMatches(plan);
     const allowAdult = await this.ageGate.allowsAdultContent(userId);
 
-    if (decisions.overwrite) {
-      // Reading cycles cascade on BookEntry delete.
-      await this.prisma.bookEntry.deleteMany({ where: { userId } });
-    }
-
     const tally = new Map<BookStatus, number>();
+    let notFound = 0;
+    // Overwrite replaces book by book (see writeBook), and drops the books
+    // the export doesn't cover only once every one is written: a failure or
+    // a restart mid-way never costs a book not yet rewritten.
+    const written = new Set<string>();
 
     for (const key of decisions.include) {
       const index = rowIndex(key);
@@ -186,34 +190,72 @@ export abstract class BookCsvSource<
         continue;
       }
 
-      const status = (decisions.statuses.get(key) ?? row.status) as BookStatus;
-      const written = await this.writeBook(
+      const status = pickStatus(
+        BookStatus,
+        row.status,
+        decisions.statuses.get(key),
+      );
+      const bookItemId = await this.writeBook(
         userId,
         match.source as BookSource,
         match.sourceId,
         status,
         row,
         allowAdult,
+        decisions.overwrite && written,
       );
-      if (written) tally.set(status, (tally.get(status) ?? 0) + 1);
+
+      if (bookItemId === NOT_FOUND) {
+        notFound++;
+      } else if (bookItemId) {
+        written.add(bookItemId);
+        tally.set(status, (tally.get(status) ?? 0) + 1);
+      }
+
       progress.tick();
     }
 
-    const tiles: ImportReportTile[] = STATUS_GROUPS.flatMap((g) => {
-      const value = tally.get(g.status);
-      return value !== undefined && value > 0
-        ? [{ id: g.status, label: g.label, value, sub: null }]
-        : [];
-    });
-
-    if (tiles.length === 0) {
-      tiles.push({ id: "books", label: "Books", value: 0, sub: null });
+    // Nothing written replaces nothing, rather than emptying the library.
+    if (decisions.overwrite && written.size > 0) {
+      // Reading cycles cascade on BookEntry delete.
+      await this.entryWriter.removeAllExcept(userId, [...written]);
     }
+
+    const tiles: ImportReportTileResponseDto[] = STATUS_GROUPS.flatMap(
+      (status) => {
+        const value = tally.get(status);
+        return value !== undefined && value > 0 ? [{ id: status, value }] : [];
+      },
+    );
+
+    if (tiles.length === 0) tiles.push({ id: "books", value: 0 });
+    if (notFound > 0) tiles.push({ id: "notFound", value: notFound });
 
     return { overwrite: decisions.overwrite, tiles };
   }
 
-  /** Fetch details, persist the book, and upsert the entry. False if skipped. */
+  private async hasRating(
+    userId: string,
+    bookItemId: string,
+  ): Promise<boolean> {
+    const existing = await this.prisma.review.findUnique({
+      where: {
+        userId_targetType_targetId: {
+          userId,
+          targetType: WorkTargetType.BOOK,
+          targetId: bookItemId,
+        },
+      },
+      select: { id: true },
+    });
+    return existing !== null;
+  }
+
+  /**
+   * Fetch details, persist the book, and upsert the entry: its book id, or
+   * null if skipped. Under overwrite its previous entry (and reading cycles)
+   * goes first, so the import's own replaces it whole.
+   */
   private async writeBook(
     userId: string,
     source: BookSource,
@@ -221,16 +263,34 @@ export abstract class BookCsvSource<
     status: BookStatus,
     row: TRow,
     allowAdult: boolean,
-  ): Promise<boolean> {
+    replace: { has(id: string): boolean } | false,
+  ): Promise<string | typeof NOT_FOUND | null> {
+    // Only "the catalogue no longer has it" is skipped: an outage fails the
+    // import (no free quota spent, the same analysis can be run again)
+    // instead of dropping the book while the run counts as a success.
     const details = await this.bookItemService
       .providerFor()
       .getStoredDetails(sourceId)
-      .catch(() => null);
-    if (!details) return false;
+      .catch((err: unknown) => {
+        if (
+          err instanceof AppException &&
+          err.code === ErrorCode.CatalogItemNotFound
+        ) {
+          return null;
+        }
+
+        throw err;
+      });
+    if (!details) return NOT_FOUND;
     // Guard the commit too: the client sends its own list of ids.
-    if (details.summary.isAdult && !allowAdult) return false;
+    if (details.summary.isAdult && !allowAdult) return null;
 
     const bookItem = await this.bookItemService.persistDetails(source, details);
+
+    if (replace && !replace.has(bookItem.id)) {
+      await this.entryWriter.removeTitle(userId, bookItem.id);
+    }
+
     // A finished book with a known length reads as fully progressed.
     const currentPage =
       status === "READ" && details.pageCount ? details.pageCount : 0;
@@ -247,21 +307,20 @@ export abstract class BookCsvSource<
       ownershipStatus: row.ownershipStatus,
     };
     // Only a first-time import backfills reading cycles from "Read Count".
-    const existing = await this.prisma.bookEntry.findUnique({
-      where: { userId_bookItemId: { userId, bookItemId: bookItem.id } },
-      select: { id: true },
-    });
-    const entry = await this.prisma.bookEntry.upsert({
-      where: { userId_bookItemId: { userId, bookItemId: bookItem.id } },
-      update: data,
-      create: { userId, bookItemId: bookItem.id, ...data },
-    });
+    const existing = await this.entryWriter.findForMerge(userId, bookItem.id);
+    const entry = await this.entryWriter.write(
+      userId,
+      bookItem.id,
+      existing,
+      data,
+    );
 
-    // The rating now lives in Review (the single source of truth).
-    if (row.rating !== null) {
+    // The rating now lives in Review (the single source of truth). One the
+    // user already gave stays, as for media.
+    if (row.rating !== null && !(await this.hasRating(userId, bookItem.id))) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         bookItem.id,
         row.rating,
       );
@@ -269,8 +328,8 @@ export abstract class BookCsvSource<
 
     if (!existing && status !== "TO_READ") {
       const count = status === "READ" ? Math.max(1, row.readCount) : 1;
-      await this.prisma.bookReading.createMany({
-        data: Array.from({ length: count }, (_, index) => ({
+      await this.entryWriter.backfillReadings(
+        Array.from({ length: count }, (_, index) => ({
           bookEntryId: entry.id,
           number: index + 1,
           status:
@@ -284,18 +343,18 @@ export abstract class BookCsvSource<
           baselinePage: index === 0 ? currentPage : 0,
           currentPage: status === "READ" ? currentPage : 0,
           startedAt: row.startedAt ? new Date(row.startedAt) : null,
+          // No date from the source stays no date: "today" put a whole
+          // imported library in this year's stats and reading goal.
           finishedAt:
-            status === "READ"
-              ? row.finishedAt
-                ? new Date(row.finishedAt)
-                : new Date()
+            status === "READ" && row.finishedAt
+              ? new Date(row.finishedAt)
               : null,
           legacyIncomplete: count > 1,
         })),
-      });
+      );
     }
 
-    return true;
+    return bookItem.id;
   }
 
   /**
@@ -356,7 +415,7 @@ export abstract class BookCsvSource<
    */
   private async resolveByQuery(
     row: TRow,
-  ): Promise<{ summary: BookSummaryDto | null; apiError: boolean }> {
+  ): Promise<{ summary: BookSummaryResponseDto | null; apiError: boolean }> {
     const query = [row.title, row.authors[0]].filter(Boolean).join(" ");
 
     try {
@@ -370,7 +429,7 @@ export abstract class BookCsvSource<
   /** `source|externalId` keys (of the given set) the user already tracks. */
   private async trackedKeys(
     userId: string,
-    summaries: BookSummaryDto[],
+    summaries: BookSummaryResponseDto[],
   ): Promise<Set<string>> {
     if (summaries.length === 0) return new Set();
 
@@ -396,7 +455,7 @@ export abstract class BookCsvSource<
   }
 }
 
-function toMatch(summary: BookSummaryDto): ImportMatch {
+function toMatch(summary: BookSummaryResponseDto): ImportMatchResponseDto {
   return {
     source: summary.source,
     sourceId: summary.sourceId,

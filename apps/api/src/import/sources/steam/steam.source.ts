@@ -1,42 +1,38 @@
-import type {
-  GameStatus,
-  ImportMatch,
-  ImportPlan,
-  ImportPlanGroup,
-  ImportPlanItem,
-  ImportReport,
-  ImportReportTile,
-} from "@loomkeep/shared";
-import {
-  Domain,
-  ErrorCode,
-  GameOwnershipStatus,
-  GameSource,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { Domain, GameSource, GameStatus } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../../common/app.exception";
 import { HTTP_TIMEOUT_MS } from "../../../common/http.util";
-import { QuotaTrackerService } from "../../../common/quota-tracker.service";
+import { GameEntryImportWriter } from "../../../games/game-entry-import.writer";
 import { GameItemService } from "../../../games/game-item.service";
 import { IgdbProvider } from "../../../games/providers/igdb.provider";
 import { PrismaService } from "../../../prisma/prisma.service";
+import { QuotaTrackerService } from "../../../quota/quota-tracker.service";
 import { AgeGateService } from "../../../users/age-gate.service";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
+import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
+import type { ImportReportTileResponseDto } from "../../dto/import-report-tile-response.dto";
 import {
   type CommitDecisions,
   type ImportReq,
   type ProgressReporter,
   indexPlanMatches,
+  indexPlanStatuses,
+  pickStatus,
 } from "../../import-source";
 
 export const STEAM_API = "https://api.steampowered.com";
 
-/** Review sections, in display order, with their French headings. */
-const STATUS_GROUPS: { status: GameStatus; label: string }[] = [
-  { status: "PLAYING", label: "En cours" },
-  { status: "BACKLOG", label: "À jouer" },
-  { status: "COMPLETED", label: "Terminé" },
-  { status: "DROPPED", label: "Abandonnés" },
+/** Review sections, in display order: the client labels each status. */
+const STATUS_GROUPS: GameStatus[] = [
+  "PLAYING",
+  "BACKLOG",
+  "COMPLETED",
+  "DROPPED",
 ];
 
 interface SteamOwnedGame {
@@ -72,17 +68,22 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
     private readonly gameItemService: GameItemService,
     private readonly ageGate: AgeGateService,
     private readonly quota: QuotaTrackerService,
-  ) {}
+  ) {
+    this.gameWriter = new GameEntryImportWriter(prisma);
+  }
+
+  /** The games module's write: an import never writes its tables itself. */
+  private readonly gameWriter: GameEntryImportWriter;
 
   parseInput(input: string): SteamParsed {
-    return { rawInput: input.trim(), playtimeByKey: new Map() };
+    return { rawInput: steamProfileRef(input), playtimeByKey: new Map() };
   }
 
   async buildPlan(
     userId: string,
     parsed: SteamParsed,
     progress: ProgressReporter,
-  ): Promise<ImportPlan> {
+  ): Promise<ImportPlanResponseDto> {
     const steamId = await this.resolveSteamId(parsed.rawInput);
     const owned = await this.fetchOwnedGames(steamId);
     progress.setTotal(owned.length);
@@ -108,8 +109,8 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
 
     // One item per matched IGDB game (highest playtime wins when several owned
     // appids resolve to the same game), plus one per game IGDB had no entry for.
-    const matchedByIgdb = new Map<string, ImportPlanItem>();
-    const unmatchedByApp = new Map<string, ImportPlanItem>();
+    const matchedByIgdb = new Map<string, ImportPlanItemResponseDto>();
+    const unmatchedByApp = new Map<string, ImportPlanItemResponseDto>();
 
     for (const game of owned) {
       const igdbId = appToIgdb.get(String(game.appid));
@@ -121,9 +122,10 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
         parsed.playtimeByKey.set(key, game.playtime_forever);
         unmatchedByApp.set(key, {
           key,
-          title: game.name ?? "Jeu inconnu",
-          sourceTitle: game.name ?? "Jeu inconnu",
-          subtitle: fmtPlaytime(game.playtime_forever),
+          // Steam names nothing for a delisted app: the client shows it as
+          // unknown (`unknownTitle`), the app id still tells it apart.
+          title: game.name ?? `Steam ${game.appid}`,
+          sourceTitle: game.name ?? `Steam ${game.appid}`,
           context: {
             kind: "game",
             playtimeMinutes: game.playtime_forever,
@@ -156,7 +158,6 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
         key,
         title: detail.summary.title,
         sourceTitle: detail.summary.title,
-        subtitle: fmtPlaytime(playtime) + (recent ? " · joué récemment" : ""),
         context: {
           kind: "game",
           playtimeMinutes: playtime,
@@ -171,7 +172,7 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
     }
 
     const all = [...matchedByIgdb.values(), ...unmatchedByApp.values()];
-    const byStatus = new Map<GameStatus, ImportPlanItem[]>();
+    const byStatus = new Map<GameStatus, ImportPlanItemResponseDto[]>();
 
     for (const item of all) {
       const s = item.defaultStatus as GameStatus;
@@ -189,10 +190,12 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
       );
     }
 
-    const groups: ImportPlanGroup[] = STATUS_GROUPS.flatMap((g) => {
-      const items = byStatus.get(g.status);
-      return items?.length ? [{ id: g.status, label: g.label, items }] : [];
-    });
+    const groups: ImportPlanGroupResponseDto[] = STATUS_GROUPS.flatMap(
+      (status) => {
+        const items = byStatus.get(status);
+        return items?.length ? [{ id: status, items }] : [];
+      },
+    );
 
     const matched = matchedByIgdb.size;
     const unresolved = unmatchedByApp.size;
@@ -211,11 +214,12 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
   async commit(
     userId: string,
     parsed: SteamParsed,
-    plan: ImportPlan,
+    plan: ImportPlanResponseDto,
     decisions: CommitDecisions,
     progress: ProgressReporter,
-  ): Promise<ImportReport> {
+  ): Promise<ImportReportResponseDto> {
     const matchByKey = indexPlanMatches(plan);
+    const proposed = indexPlanStatuses(plan);
 
     // Resolve the target ids first, then bulk-fetch their IGDB details.
     const targets: { key: string; sourceId: string }[] = [];
@@ -233,11 +237,20 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
 
     const tally = new Map<GameStatus, number>();
     let totalMinutes = 0;
+    let notFound = 0;
 
     for (const { key, sourceId } of targets) {
       const detail = detailById.get(sourceId);
 
-      if (!detail || (detail.summary.isAdult && !allowAdult)) {
+      // IGDB answered without this id: it no longer has the game. Reported,
+      // not dropped in silence (an IGDB outage fails the whole fetch above).
+      if (!detail) {
+        notFound++;
+        progress.tick();
+        continue;
+      }
+
+      if (detail.summary.isAdult && !allowAdult) {
         progress.tick();
         continue;
       }
@@ -246,48 +259,32 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
         GameSource.IGDB,
         detail,
       );
-      const status = (decisions.statuses.get(key) ?? "BACKLOG") as GameStatus;
+      const status = pickStatus(
+        GameStatus,
+        GameStatus.BACKLOG,
+        decisions.statuses.get(key),
+        proposed.get(key),
+      );
       const playtimeMinutes = parsed.playtimeByKey.get(key) ?? 0;
-      const syncedAt = new Date();
-      // Every newly imported game is, by definition, owned digitally on
-      // Steam. A reimport only refreshes Steam's own counter, however: the
-      // user's Loomkeep status, notes, dates, ownership and sessions survive.
-      const createData = {
+      await this.gameWriter.syncSteamGame(userId, gameItem.id, {
         status,
         playtimeMinutes,
-        steamPlaytimeMinutes: playtimeMinutes,
-        steamSyncedAt: syncedAt,
-        ownershipStatus: GameOwnershipStatus.DIGITAL,
-        ownershipSource: "Steam",
-      };
-      await this.prisma.gameEntry.upsert({
-        where: { userId_gameItemId: { userId, gameItemId: gameItem.id } },
-        update: {
-          playtimeMinutes,
-          steamPlaytimeMinutes: playtimeMinutes,
-          steamSyncedAt: syncedAt,
-        },
-        create: { userId, gameItemId: gameItem.id, ...createData },
+        syncedAt: new Date(),
       });
       tally.set(status, (tally.get(status) ?? 0) + 1);
       totalMinutes += playtimeMinutes;
       progress.tick();
     }
 
-    const tiles: ImportReportTile[] = STATUS_GROUPS.flatMap((g) => {
-      const value = tally.get(g.status);
-      return value !== undefined && value > 0
-        ? [{ id: g.status, label: g.label, value, sub: null }]
-        : [];
-    });
-    if (tiles.length === 0)
-      tiles.push({ id: "games", label: "Games", value: 0, sub: null });
-    tiles.push({
-      id: "playtime",
-      label: "Playtime",
-      value: Math.round(totalMinutes / 60),
-      sub: "hours imported",
-    });
+    const tiles: ImportReportTileResponseDto[] = STATUS_GROUPS.flatMap(
+      (status) => {
+        const value = tally.get(status);
+        return value !== undefined && value > 0 ? [{ id: status, value }] : [];
+      },
+    );
+    if (tiles.length === 0) tiles.push({ id: "games", value: 0 });
+    if (notFound > 0) tiles.push({ id: "notFound", value: notFound });
+    tiles.push({ id: "playtime", value: Math.round(totalMinutes / 60) });
 
     return { overwrite: false, tiles };
   }
@@ -313,19 +310,9 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
     );
   }
 
-  /** SteamID64 / vanity name / profile URL → SteamID64. */
-  private async resolveSteamId(rawInput: string): Promise<string> {
-    const input = rawInput.trim();
-
-    const profileMatch = input.match(/steamcommunity\.com\/profiles\/(\d{17})/);
-    if (profileMatch) return profileMatch[1];
-
-    const vanityUrlMatch = input.match(/steamcommunity\.com\/id\/([^/?#]+)/);
-    const vanity = vanityUrlMatch ? vanityUrlMatch[1] : input;
-
-    if (/^\d{17}$/.test(vanity)) return vanity;
-
-    return this.resolveVanity(vanity);
+  /** SteamID64 or custom URL name (see steamProfileRef) → SteamID64. */
+  private async resolveSteamId(ref: string): Promise<string> {
+    return STEAM_ID.test(ref) ? ref : this.resolveVanity(ref);
   }
 
   private async resolveVanity(name: string): Promise<string> {
@@ -403,17 +390,38 @@ export class SteamImportSource implements ImportReq<SteamParsed> {
   }
 }
 
-function fmtPlaytime(minutes: number): string {
-  if (minutes === 0) return "jamais joué";
-  const hours = Math.round(minutes / 60);
-  return hours === 0 ? "< 1 h" : `${hours} h`;
+const STEAM_ID = /^\d{17}$/;
+// Steam's custom profile URLs: letters, digits, "_" and "-".
+const VANITY_NAME = /^[A-Za-z0-9_-]{2,32}$/;
+const PROFILE_URL =
+  /^(?:https?:\/\/)?(?:www\.)?steamcommunity\.com\/(profiles|id)\/([^/?#]+)\/?(?:[?#].*)?$/i;
+
+/**
+ * The profile the user named: a SteamID64, a custom URL name, or either as a
+ * steamcommunity.com profile URL. Anything else is refused before Steam is
+ * called. Owning the profile is not checked (Steam offers no such proof
+ * without OpenID): a public library can be imported by anyone who names it.
+ */
+function steamProfileRef(input: string): string {
+  const value = input.trim();
+  const url = value.match(PROFILE_URL);
+  const kind = url ? url[1].toLowerCase() : null;
+  const ref = url ? url[2] : value;
+
+  if (kind !== "id" && STEAM_ID.test(ref)) return ref;
+  if (kind !== "profiles" && VANITY_NAME.test(ref)) return ref;
+
+  throw new AppException(
+    HttpStatus.BAD_REQUEST,
+    ErrorCode.ImportSteamProfileNotFound,
+  );
 }
 
 function toMatch(
   igdbId: string,
   title: string,
   coverUrl: string | null,
-): ImportMatch {
+): ImportMatchResponseDto {
   return {
     source: GameSource.IGDB,
     sourceId: igdbId,

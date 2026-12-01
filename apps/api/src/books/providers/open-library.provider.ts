@@ -1,21 +1,18 @@
-import type {
-  BookEditionDto,
-  CreatorRefDto,
-  PersonPageDto,
-  RatingDto,
-} from "@loomkeep/shared";
-import {
-  BookSource,
-  BookSummaryDto,
-  CreatorSource,
-  ErrorCode,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { CreatorSource } from "@loomkeep/shared/contracts";
+import { BookSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
-import { fetchJson, identifyingUserAgent } from "../../common/http.util";
-import { QuotaTrackerService } from "../../common/quota-tracker.service";
+import type { PersonPageResponseDto } from "../../creators/dto/person-page-response.dto";
+import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
+import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
+import {
+  type ProviderHttpClient,
+  ProviderHttpService,
+} from "../../quota/provider-http.service";
+import type { BookEditionResponseDto } from "../dto/book-edition-response.dto";
+import type { BookSummaryResponseDto } from "../dto/book-summary-response.dto";
 import type {
   BookCatalogProvider,
   ProviderBookDetails,
@@ -32,6 +29,10 @@ import {
 } from "./open-library.format";
 
 export const OPEN_LIBRARY_API_URL = "https://openlibrary.org";
+// Open Library allows 3 requests per second to a caller whose User-Agent
+// gives a contact, 1 otherwise (https://openlibrary.org/developers/api).
+const IDENTIFIED_REQUEST_INTERVAL_MS = 334;
+const ANONYMOUS_REQUEST_INTERVAL_MS = 1000;
 
 // Open Library has no "similar books" endpoint; other works by the primary
 // author is the closest equivalent. Capped so the carousel stays a quick
@@ -237,13 +238,24 @@ interface OpenLibraryEditionsResponse {
 export class OpenLibraryProvider implements BookCatalogProvider {
   readonly source = BookSource.OPEN_LIBRARY;
 
-  constructor(
-    private readonly configService: ConfigService,
-    private readonly quota: QuotaTrackerService,
-  ) {}
+  constructor(http: ProviderHttpService) {
+    this.client = http.client({
+      provider: "openLibrary",
+      sourceLabel: "Open Library",
+      identify: true,
+      minIntervalMs: http.contact
+        ? IDENTIFIED_REQUEST_INTERVAL_MS
+        : ANONYMOUS_REQUEST_INTERVAL_MS,
+    });
+  }
+
+  private readonly client: ProviderHttpClient;
 
   /** `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known. */
-  async search(query: string, lang?: string): Promise<BookSummaryDto[]> {
+  async search(
+    query: string,
+    lang?: string,
+  ): Promise<BookSummaryResponseDto[]> {
     const data = await this.searchDocs(query, SEARCH_LIMIT, {
       fields: lang ? SEARCH_FIELDS_WITH_EDITIONS : undefined,
       lang,
@@ -251,7 +263,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
     return data.map((doc) => this.toSummary(doc));
   }
 
-  async searchByIsbn(isbn: string): Promise<BookSummaryDto | null> {
+  async searchByIsbn(isbn: string): Promise<BookSummaryResponseDto | null> {
     const [doc] = await this.searchDocs(`isbn:${isbn}`, 1);
     return doc ? this.toSummary(doc) : null;
   }
@@ -265,10 +277,10 @@ export class OpenLibraryProvider implements BookCatalogProvider {
    * `failedIsbns`, not retried individually.
    */
   async searchByIsbns(isbns: string[]): Promise<{
-    matches: Map<string, BookSummaryDto>;
+    matches: Map<string, BookSummaryResponseDto>;
     failedIsbns: string[];
   }> {
-    const matches = new Map<string, BookSummaryDto>();
+    const matches = new Map<string, BookSummaryResponseDto>();
     const failedIsbns: string[] = [];
 
     for (const batch of chunk(isbns, ISBN_BATCH_SIZE)) {
@@ -440,7 +452,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
   async getEditions(
     sourceId: string,
     lang: string = DEFAULT_LANG,
-  ): Promise<BookEditionDto[]> {
+  ): Promise<BookEditionResponseDto[]> {
     // Tried directly first — most works are never merged, so this is 1 call
     // instead of 2. `editions.json` doesn't follow a merged work's redirect
     // itself (verified: 404s on a stale id), so `fetchWork` is only paid for
@@ -537,7 +549,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
   private async sameAuthorBooks(
     excludeId: string,
     authorKey: string | undefined,
-  ): Promise<BookSummaryDto[]> {
+  ): Promise<BookSummaryResponseDto[]> {
     if (!authorKey) return [];
 
     // Ranked by rating rather than relevance: with no query term to score
@@ -610,7 +622,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
   async getAuthorPage(
     id: string,
     lang: string = DEFAULT_LANG,
-  ): Promise<PersonPageDto> {
+  ): Promise<PersonPageResponseDto> {
     // From the page's URL, then interpolated into a path and a Solr query.
     if (!AUTHOR_KEY.test(id)) {
       throw new AppException(
@@ -657,7 +669,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
   private toSummary(
     doc: OpenLibraryDoc,
     editionOverride?: OpenLibraryEditionDetail,
-  ): BookSummaryDto {
+  ): BookSummaryResponseDto {
     return {
       source: this.source,
       sourceId: idFromKey(doc.key) ?? doc.key,
@@ -677,7 +689,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
       coverUrl:
         coverUrl(firstPositiveCover(editionOverride?.covers)) ??
         coverUrl(doc.cover_i),
-      // Open Library carries no maturity rating — see BookSummaryDto.isAdult.
+      // Open Library carries no maturity rating — see BookSummaryResponseDto.isAdult.
       isAdult: false,
     };
   }
@@ -689,22 +701,10 @@ export class OpenLibraryProvider implements BookCatalogProvider {
    * calls in a burst; honours `Retry-After` when Open Library sends one.
    */
   private async get<T>(path: string, notFoundMessage?: string): Promise<T> {
-    const contact = this.configService.get<string>("API_CONTACT");
-    const url = `${OPEN_LIBRARY_API_URL}${path}`;
-
-    return fetchJson<T>(
-      url,
-      {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": identifyingUserAgent(contact),
-        },
-      },
-      {
-        sourceLabel: "Open Library",
-        notFoundMessage,
-        onAttempt: () => this.quota.record("openLibrary"),
-      },
+    return this.client.fetchJson<T>(
+      `${OPEN_LIBRARY_API_URL}${path}`,
+      { headers: { Accept: "application/json" } },
+      { notFoundMessage },
     );
   }
 }
@@ -721,7 +721,7 @@ const WHOLE_NUMBER = /^\d+$/;
  * Each author with their key. Solr returns `author_name` and `author_key`
  * index for index; a name without a key can't be linked and is left out.
  */
-function authorRefs(doc: OpenLibraryDoc): CreatorRefDto[] {
+function authorRefs(doc: OpenLibraryDoc): CreatorRefResponseDto[] {
   return (doc.author_name ?? []).flatMap((name, i) => {
     const id = doc.author_key?.[i];
     return id ? [{ source: CreatorSource.OPEN_LIBRARY, id, name }] : [];
@@ -901,7 +901,10 @@ function displaySubjects(subjects: string[]): string[] {
 }
 
 /** Open Library's own average rating (1–5), when the work has one. */
-function toRatings(doc: OpenLibraryDoc | undefined, url: string): RatingDto[] {
+function toRatings(
+  doc: OpenLibraryDoc | undefined,
+  url: string,
+): RatingResponseDto[] {
   if (!doc?.ratings_average) return [];
 
   const count = doc.ratings_count ? ` (${doc.ratings_count})` : "";

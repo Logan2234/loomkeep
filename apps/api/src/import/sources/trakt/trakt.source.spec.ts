@@ -1,6 +1,7 @@
-import type { ImportPlan, ImportPlanItem } from "@loomkeep/shared";
 import { vi } from "vitest";
 import { makeZip } from "../../../../test/make-zip";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { TraktImportSource } from "./trakt.source";
@@ -43,15 +44,16 @@ function makeService() {
     mediaExternalId: { findUnique: vi.fn() },
     // Nothing tracked yet, and every title already out.
     mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    libraryEntry: {
+    mediaEntry: {
       findUnique: vi.fn().mockResolvedValue(null),
       upsert: vi.fn(),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
+    review: { findUnique: vi.fn().mockResolvedValue(null) },
     user: {
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
-    importRun: { create: vi.fn() },
+    importRun: { create: vi.fn(), upsert: vi.fn() },
     $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const mediaItemService = {
@@ -77,7 +79,6 @@ function makeService() {
     [source],
     prisma as never,
     {} as never,
-    { isEffectivelyPremium: vi.fn().mockResolvedValue(true) } as never,
     { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never, // XpService stub
     { evaluate: vi.fn() } as never, // AchievementService stub
     {
@@ -103,11 +104,14 @@ async function runToEnd(
   return service.getJob(userId, jobId);
 }
 
-function items(plan: ImportPlan): ImportPlanItem[] {
+function items(plan: ImportPlanResponseDto): ImportPlanItemResponseDto[] {
   return plan.groups.flatMap((g) => g.items);
 }
 
-function byKey(plan: ImportPlan, key: string): ImportPlanItem | undefined {
+function byKey(
+  plan: ImportPlanResponseDto,
+  key: string,
+): ImportPlanItemResponseDto | undefined {
   return items(plan).find((it) => it.key === key);
 }
 
@@ -120,7 +124,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Record of Ragnarok",
       year: 2021,
-      posterUrl: null,
+      coverUrl: null,
     });
     tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
       source: "TMDB",
@@ -128,7 +132,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Backrooms",
       year: 2026,
-      posterUrl: null,
+      coverUrl: null,
     });
 
     const input = zipBase64([
@@ -146,7 +150,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
     });
     expect(byKey(job.plan!, "tmdb:114868")).toMatchObject({
       title: "Record of Ragnarok",
-      subtitle: "1 épisode vu",
+      context: { kind: "series", episodesWatched: 1 },
     });
     expect(byKey(job.plan!, "tmdb:1083381")).toMatchObject({
       title: "Backrooms",
@@ -161,7 +165,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Backrooms",
       year: 2026,
-      posterUrl: null,
+      coverUrl: null,
     });
 
     const movieOnly = JSON.stringify([JSON.parse(HISTORY)[1]]);
@@ -195,7 +199,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Record of Ragnarok",
       year: 2021,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 2, episodes: [{ id: "ep-1", number: 1 }] },
@@ -242,7 +246,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Record of Ragnarok",
       year: 2021,
-      posterUrl: null,
+      coverUrl: null,
     });
     tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
       source: "TMDB",
@@ -250,7 +254,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "Nope",
       year: 2022,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       {
@@ -321,7 +325,7 @@ describe("TraktImportSource (via ImportJobService)", () => {
     const job = await runToEnd(service, "u1", committed.id);
 
     expect(job.status).toBe("completed");
-    expect(prisma.libraryEntry.upsert).toHaveBeenCalledWith(
+    expect(prisma.mediaEntry.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         create: expect.objectContaining({ status: "PLANNED" }),
       }),
@@ -338,5 +342,128 @@ describe("TraktImportSource (via ImportJobService)", () => {
       ([args]) => args.data.map((w: { episodeId: string }) => w.episodeId),
     );
     expect(watched).toEqual(["ep-1"]);
+  });
+
+  it("a re-import fills only what the entry lacks: the user's dates and rating stay", async () => {
+    const { service, prisma, tmdb, reviews } = makeService();
+    tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
+      source: "TMDB",
+      sourceId: "1083381",
+      type: "MOVIE",
+      title: "Backrooms",
+      year: 2026,
+      coverUrl: null,
+    });
+    const corrected = new Date("2026-06-20T21:00:00.000Z");
+    prisma.mediaEntry.findUnique.mockResolvedValue({
+      status: "COMPLETED",
+      notes: null,
+      startedAt: corrected,
+      finishedAt: corrected,
+    });
+    prisma.review.findUnique.mockResolvedValue({ rating: 9, text: null });
+
+    const input = zipBase64([
+      {
+        name: "watched-history.json",
+        content: JSON.stringify([JSON.parse(HISTORY)[1]]),
+      },
+      {
+        name: "ratings-movies.json",
+        content: JSON.stringify([
+          {
+            rated_at: "2026-08-17T17:13:58.000Z",
+            rating: 6,
+            type: "movie",
+            movie: JSON.parse(HISTORY)[1].movie,
+          },
+        ]),
+      },
+    ]);
+
+    const analyzed = await service.startAnalyze("u1", "trakt", { input });
+    await runToEnd(service, "u1", analyzed.id);
+    const committed = service.commit("u1", "trakt", analyzed.id, {
+      include: ["tmdb:1083381"],
+    });
+    const job = await runToEnd(service, "u1", committed.id);
+
+    expect(job.status).toBe("completed");
+    const [[{ update }]] = prisma.mediaEntry.upsert.mock.calls;
+    expect(update.startedAt).toBeUndefined();
+    expect(update.finishedAt).toBeUndefined();
+    expect(reviews.setRating).not.toHaveBeenCalled();
+  });
+
+  it("a title that fails to write is reported, and the next ones still are written", async () => {
+    const { service, prisma, mediaItemService, tmdb } = makeService();
+    tmdb.getSeriesSummaryByTmdbId.mockResolvedValue({
+      source: "TMDB",
+      sourceId: "114868",
+      type: "SERIES",
+      title: "Record of Ragnarok",
+      year: 2021,
+      coverUrl: null,
+    });
+    tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
+      source: "TMDB",
+      sourceId: "1083381",
+      type: "MOVIE",
+      title: "Backrooms",
+      year: 2026,
+      coverUrl: null,
+    });
+    mediaItemService.upsertFromSource.mockImplementation(
+      async (_source: string, _id: string, type: string) => {
+        if (type === "SERIES") throw new Error("TMDB refused the series");
+        return { id: "movie-1" };
+      },
+    );
+
+    const input = zipBase64([
+      { name: "watched-history.json", content: HISTORY },
+    ]);
+    const analyzed = await service.startAnalyze("u1", "trakt", { input });
+    await runToEnd(service, "u1", analyzed.id);
+    const committed = service.commit("u1", "trakt", analyzed.id, {
+      include: ["tmdb:114868", "tmdb:1083381"],
+    });
+    const job = await runToEnd(service, "u1", committed.id);
+
+    expect(job.status).toBe("completed");
+    expect(prisma.mediaEntry.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId_mediaItemId: { userId: "u1", mediaItemId: "movie-1" } },
+      }),
+    );
+    expect(job.report!.tiles).toContainEqual({ id: "failed", value: 1 });
+  });
+
+  it("fails the import when no title could be written at all", async () => {
+    const { service, mediaItemService, tmdb } = makeService();
+    tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
+      source: "TMDB",
+      sourceId: "1083381",
+      type: "MOVIE",
+      title: "Backrooms",
+      year: 2026,
+      coverUrl: null,
+    });
+    mediaItemService.upsertFromSource.mockRejectedValue(new Error("db down"));
+
+    const input = zipBase64([
+      {
+        name: "watched-history.json",
+        content: JSON.stringify([JSON.parse(HISTORY)[1]]),
+      },
+    ]);
+    const analyzed = await service.startAnalyze("u1", "trakt", { input });
+    await runToEnd(service, "u1", analyzed.id);
+    const committed = service.commit("u1", "trakt", analyzed.id, {
+      include: ["tmdb:1083381"],
+    });
+    const job = await runToEnd(service, "u1", committed.id);
+
+    expect(job.status).toBe("failed");
   });
 });

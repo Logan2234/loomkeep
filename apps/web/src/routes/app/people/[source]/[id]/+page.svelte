@@ -1,42 +1,41 @@
 <script lang="ts">
+  import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import { getPersonPage } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { goBack } from "#lib/back-nav.svelte.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import ClampedText from "#lib/components/ClampedText.svelte";
-  import DetailsCard from "#lib/components/DetailsCard.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import Poster from "#lib/components/Poster.svelte";
-  import PosterCard from "#lib/components/PosterCard.svelte";
-  import PosterGrid from "#lib/components/PosterGrid.svelte";
-  import PosterGridSkeleton from "#lib/components/PosterGridSkeleton.svelte";
-  import ProviderMark from "#lib/components/ProviderMark.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
-  import TabPanels from "#lib/components/TabPanels.svelte";
-  import Tabs from "#lib/components/Tabs.svelte";
-  import TrackingStatusBadge from "#lib/components/TrackingStatusBadge.svelte";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import { formatDate, joinMeta } from "#lib/format.js";
-  import { pendingPortrait } from "#lib/shared-poster.svelte.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import { goBack } from "#lib/shell/back-nav.svelte.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import ClampedText from "#lib/ui/ClampedText.svelte";
+  import DetailsCard from "#lib/work/DetailsCard.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import Poster from "#lib/work/Poster.svelte";
+  import PosterCard from "#lib/work/PosterCard.svelte";
+  import PosterGrid from "#lib/work/PosterGrid.svelte";
+  import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
+  import ProviderMark from "#lib/work/ProviderMark.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import TabPanels from "#lib/ui/TabPanels.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
+  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import { formatDate, joinMeta } from "#lib/ui/format.js";
+  import { pendingPortrait } from "#lib/share/shared-poster.svelte.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { flip } from "svelte/animate";
-  import SeeMore from "#lib/components/SeeMore.svelte";
+  import SeeMore from "#lib/ui/SeeMore.svelte";
   import { cubicOut } from "svelte/easing";
   import { fade, slide } from "svelte/transition";
+  import type { BookStatus, EntryStatus } from "@loomkeep/shared/enums";
   import type {
-    BookStatus,
     CreatorCreditKind,
     CreatorGroupKey,
     CreatorSource,
-    CreatorWorkDto,
-    EntryStatus,
-  } from "@loomkeep/shared";
-  import { workHref } from "#lib/creator-href.js";
-  import { lifeYears } from "#lib/life-years.js";
+  } from "@loomkeep/shared/contracts";
+  import { workHref } from "#lib/creators/creator-href.js";
+  import { lifeYears } from "#lib/creators/life-years.js";
   import {
     bySeries,
     mixesTypes,
@@ -165,7 +164,7 @@
         out:fade={{ duration: reduced ? 0 : 100 }}>
         <PosterCard
           href={workHref(work)}
-          src={work.posterUrl}
+          src={work.coverUrl}
           title={work.title}>
           {#snippet badge()}
             {#if work.status && work.domain === "BOOKS"}
@@ -267,8 +266,9 @@
     {#if shelves.series.length > 0}
       <h2 class="font-display mt-8 mb-3 text-lg font-bold">
         {m.creator_other_works()}
-        <span class="timecode text-dim ml-1 text-xs"
-          >{shelves.others.length}</span>
+        <span class="timecode text-dim ml-1 text-xs">
+          {shelves.others.length}
+        </span>
       </h2>
     {/if}
     <div class={shelves.series.length > 0 ? "" : "mt-5"}>
@@ -322,8 +322,9 @@
 {#if personQuery.error}
   <div class="mx-auto max-w-5xl px-5 py-6 md:px-8">
     <Banner variant="error">{personQuery.error}</Banner>
-    <a href={home} onclick={goBack} class="btn btn-ghost mt-4"
-      >← {m.common_back()}</a>
+    <a href={home} onclick={goBack} class="btn btn-ghost mt-4">
+      ← {m.common_back()}
+    </a>
   </div>
 {:else if person}
   <div class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8">
@@ -355,24 +356,27 @@
                 href={person.homepage}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors"
-                >{m.media_official_site()}</a>
+                class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
+                {m.media_official_site()}
+              </a>
             {/if}
             {#if person.imdbId}
               <a
                 href={`https://www.imdb.com/name/${person.imdbId}/`}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors"
-                >IMDb ↗</a>
+                class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
+                IMDb ↗
+              </a>
             {/if}
             {#if person.wikidataId}
               <a
                 href={`https://www.wikidata.org/wiki/${person.wikidataId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors"
-                >Wikidata ↗</a>
+                class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
+                Wikidata ↗
+              </a>
             {/if}
           </div>
           {#if person.description}
@@ -444,8 +448,9 @@
           class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <h2 class="font-display text-xl font-bold">
             {isAuthor ? m.creator_collections() : m.creator_mentions()}
-            <span class="timecode text-dim ml-1 text-xs"
-              >{credits.mentions.length}</span>
+            <span class="timecode text-dim ml-1 text-xs">
+              {credits.mentions.length}
+            </span>
           </h2>
           {#if mentionKinds.length > 1}
             <div
@@ -507,7 +512,9 @@
           href={`https://openlibrary.org/authors/${person.id}`}
           target="_blank"
           rel="noopener noreferrer"
-          class="link-accent decoration-1">{m.book_open_library_link()}</a>
+          class="link-accent decoration-1">
+          {m.book_open_library_link()}
+        </a>
       </p>
     {/if}
 

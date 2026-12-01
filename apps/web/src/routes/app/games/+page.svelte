@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { labeledOptions } from "#lib/options.js";
+  import type { GameEntryDto } from "#lib/api/generated/contracts.js";
+  import { labeledOptions } from "#lib/ui/options.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -18,14 +19,13 @@
   import type {
     LibraryLoadParams,
     PileLoadParams,
-  } from "#lib/components/LibraryBrowser.svelte";
-  import LibraryBrowser from "#lib/components/LibraryBrowser.svelte";
-  import PosterCard from "#lib/components/PosterCard.svelte";
+  } from "#lib/library/LibraryBrowser.svelte";
+  import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
+  import PosterCard from "#lib/work/PosterCard.svelte";
   import SagasModeSwitch, {
     sagasMode,
-  } from "#lib/components/saga/SagasModeSwitch.svelte";
-  import GameSearchPanel from "#lib/components/search/GameSearchPanel.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  } from "#lib/sagas/SagasModeSwitch.svelte";
+  import GameSearchPanel from "#lib/search/GameSearchPanel.svelte";
   import GameSagasView from "./components/GameSagasView.svelte";
   import {
     GAME_OWNERSHIP_SOURCES,
@@ -37,23 +37,27 @@
     GAME_STATUS_ORDER,
     LIBRARY_UNPICKED_STATUSES,
   } from "#lib/constants/status-labels.js";
-  import { DATE_MEDIUM_OPTIONS, formatDate, formatHours } from "#lib/format.js";
+  import {
+    DATE_MEDIUM_OPTIONS,
+    formatDate,
+    formatHours,
+    formatRating,
+  } from "#lib/ui/format.js";
   import {
     ownershipText,
     type LibraryBulkActions,
     type LibraryColumn,
     type LibraryItemView,
     COMMON_LIBRARY_SORTS,
-  } from "#lib/library-view.js";
+  } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { Domain } from "@loomkeep/shared/enums";
   import {
-    Domain,
     isSessionPaused,
-    type GameEntryDto,
     type GameSortKey,
     type GameFilterStatus,
     SESSION_FILTER_PAUSED,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
 
   const STATUS_OPTIONS = [
     ...labeledOptions(GAME_STATUS_LABELS, GAME_STATUS_ORDER),
@@ -177,6 +181,7 @@
     listGames({
       query: params.query,
       favorite: params.favoritesOnly,
+      loan: params.loan ?? undefined,
       statuses: params.statuses as GameFilterStatus[],
       platforms: params.extra as string[],
       sort: params.sort as GameSortKey,
@@ -188,6 +193,7 @@
     getGamesPile({
       query: params.query,
       favorite: params.favoritesOnly,
+      loan: params.loan ?? undefined,
       statuses: params.statuses as GameFilterStatus[],
       platforms: params.extra as string[],
     });
@@ -204,7 +210,7 @@
 </script>
 
 {#snippet modeSwitch()}
-  <SagasModeSwitch isNew={isFeatureNew("game-sagas")} />
+  <SagasModeSwitch />
 {/snippet}
 
 {#if mode === "sagas"}
@@ -252,7 +258,9 @@
             {entry.game.upcoming
               ? m.media_upcoming()
               : GAME_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-              · ★ {entry.rating}{/if}{#if isSessionPaused(entry, "PLAYING")}
+              · ★ {formatRating(
+                entry.rating,
+              )}{/if}{#if isSessionPaused(entry, "PLAYING")}
               {m.media_paused_suffix()}{/if}
           </span>
         {/snippet}

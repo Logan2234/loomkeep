@@ -1,21 +1,22 @@
 import {
   ErrorCode,
-  NotificationType,
   REPORT_MOTIFS_REQUIRING_REASON,
   REPORT_PROFILE_PART_CATEGORIES,
   isReportCategoryAllowed,
   reportMotifsFor,
+} from "@loomkeep/shared/catalog";
+import {
   type PagedResult,
+  type ReportResolution,
+} from "@loomkeep/shared/contracts";
+import {
+  NotificationType,
   type ReportCategory,
-  type ReportContextMessageDto,
-  type ReportDto,
   type ReportMotif,
   type ReportProfilePart,
-  type ReportResolution,
   type ReportStatus,
-  type ReportTargetSummaryDto,
   type ReportTargetType,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { Prisma } from "@prisma/client";
@@ -25,16 +26,23 @@ import {
   toPagedResult,
   type ParsedPage,
 } from "../common/pagination.util";
-import { resolveWorkHref } from "../common/work-href.util";
+import { isUniqueViolation } from "../common/prisma-error.util";
 import { EventsGateway } from "../events/events.gateway";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import { AdminAlertService } from "../notifications/admin-alert.service";
 import { notificationCopy } from "../notifications/notification-copy";
 import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { toUserSummaryDto } from "../users/avatar.util";
+import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import { resolveWorkHref } from "../work/work-href.util";
+import type { ReportResponseDto } from "./dto/report-response.dto";
+import type {
+  ReportContextMessageResponseDto,
+  ReportTargetSummaryResponseDto,
+} from "./dto/report-target-summary-response.dto";
 
 const EXCERPT_LENGTH = 120;
 
@@ -66,14 +74,6 @@ type ReviewTarget = {
   targetId: string;
   user: { username: string } | null;
 };
-
-const REPORTER_SELECT = {
-  id: true,
-  username: true,
-  displayName: true,
-  profileAccess: true,
-  avatarUpdatedAt: true,
-} as const;
 
 @Injectable()
 export class ReportService {
@@ -174,19 +174,26 @@ export class ReportService {
       throw new AppException(HttpStatus.CONFLICT, ErrorCode.ReportAlreadyFiled);
     }
 
-    await this.prisma.report.create({
-      data: {
-        reporterId,
-        targetType,
-        targetId,
-        category,
-        motif: category === "OTHER" ? null : motif,
-        ...(targetType === "USER" && { profilePart }),
-        reason: reason?.trim() || null,
-        // The author, list owner or profile's account — listed first.
-        targetOwnerId: ownerIds[0] ?? null,
-      },
-    });
+    // The read above answers the usual case; two submissions at once both
+    // pass it, and the partial unique index refuses the second.
+    try {
+      await this.prisma.report.create({
+        data: {
+          reporterId,
+          targetType,
+          targetId,
+          category,
+          motif: category === "OTHER" ? null : motif,
+          ...(targetType === "USER" && { profilePart }),
+          reason: reason?.trim() || null,
+          // The author, list owner or profile's account — listed first.
+          targetOwnerId: ownerIds[0] ?? null,
+        },
+      });
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+      throw new AppException(HttpStatus.CONFLICT, ErrorCode.ReportAlreadyFiled);
+    }
 
     this.events.emitReportsCount();
   }
@@ -295,7 +302,7 @@ export class ReportService {
     status: ReportStatus | undefined,
     page: ParsedPage,
     reporterId?: string,
-  ): Promise<PagedResult<ReportDto>> {
+  ): Promise<PagedResult<ReportResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.report.findMany({
       where: {
@@ -306,7 +313,7 @@ export class ReportService {
       skip,
       take: take + 1,
       include: {
-        reporter: { select: REPORTER_SELECT },
+        reporter: { select: USER_SUMMARY_SELECT },
         targetOwner: { select: { username: true } },
       },
     });
@@ -388,59 +395,21 @@ export class ReportService {
    * comment, review or list of theirs. Not paginated: an admin-drawer
    * shortcut, not the moderation queue itself.
    */
-  async listAgainstUser(userId: string): Promise<ReportDto[]> {
-    const [
-      authoredCommentIds,
-      authoredReviewIds,
-      ownedListIds,
-      authoredMessageIds,
-    ] = await Promise.all([
-      this.prisma.comment.findMany({
-        where: { authorId: userId },
-        select: { id: true },
-      }),
-      this.prisma.review.findMany({
-        where: { userId },
-        select: { id: true },
-      }),
-      this.prisma.list.findMany({
-        where: { userId },
-        select: { id: true },
-      }),
-      this.prisma.message.findMany({
-        where: { authorId: userId },
-        select: { id: true },
-      }),
-    ]);
-
+  async listAgainstUser(userId: string): Promise<ReportResponseDto[]> {
     const rows = await this.prisma.report.findMany({
       where: {
         OR: [
-          // Also reaches reports whose content its author since deleted.
+          // Set on every report since its migration, which filled in the
+          // older ones: it reaches the user's comments, reviews, lists and
+          // messages, even once they deleted them.
           { targetOwnerId: userId },
           { targetType: "USER", targetId: userId },
-          {
-            targetType: "COMMENT",
-            targetId: { in: authoredCommentIds.map((c) => c.id) },
-          },
-          {
-            targetType: "REVIEW",
-            targetId: { in: authoredReviewIds.map((r) => r.id) },
-          },
-          {
-            targetType: "LIST",
-            targetId: { in: ownedListIds.map((l) => l.id) },
-          },
-          {
-            targetType: "MESSAGE",
-            targetId: { in: authoredMessageIds.map((m) => m.id) },
-          },
         ],
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: DEFAULT_PAGE_SIZE,
       include: {
-        reporter: { select: REPORTER_SELECT },
+        reporter: { select: USER_SUMMARY_SELECT },
         targetOwner: { select: { username: true } },
       },
     });
@@ -448,7 +417,7 @@ export class ReportService {
     return this.toDtos(rows);
   }
 
-  private async toDtos(rows: ReportRow[]): Promise<ReportDto[]> {
+  private async toDtos(rows: ReportRow[]): Promise<ReportResponseDto[]> {
     const reviews = await this.reviewTargets(
       rows.filter((r) => r.targetType === "REVIEW").map((r) => r.targetId),
     );
@@ -470,7 +439,7 @@ export class ReportService {
     );
 
     return Promise.all(
-      rows.map(async (r): Promise<ReportDto> => ({
+      rows.map(async (r): Promise<ReportResponseDto> => ({
         id: r.id,
         targetType: r.targetType as ReportTargetType,
         targetId: r.targetId,
@@ -478,7 +447,7 @@ export class ReportService {
         motif: r.motif as ReportMotif | null,
         profilePart: r.profilePart as ReportProfilePart | null,
         reason: r.reason,
-        status: r.status as ReportDto["status"],
+        status: r.status as ReportResponseDto["status"],
         createdAt: r.createdAt.toISOString(),
         resolvedAt: r.resolvedAt?.toISOString() ?? null,
         reporter: r.reporter ? toUserSummaryDto(r.reporter) : null,
@@ -502,7 +471,7 @@ export class ReportService {
   /** The reported message with a few before and after it, oldest first. */
   private async messageContext(
     messageId: string,
-  ): Promise<ReportContextMessageDto[]> {
+  ): Promise<ReportContextMessageResponseDto[]> {
     const target = await this.prisma.message.findUnique({
       where: { id: messageId },
       select: { conversationId: true, createdAt: true },
@@ -514,7 +483,7 @@ export class ReportService {
       text: true,
       createdAt: true,
       author: { select: { username: true } },
-    } as const;
+    } satisfies Prisma.MessageSelect;
     const [before, after] = await Promise.all([
       this.prisma.message.findMany({
         where: {
@@ -566,7 +535,7 @@ export class ReportService {
 
   /** Daily 7h admin-only digest of pending reports. Skipped entirely when there's nothing pending. */
   @Cron(CronExpression.EVERY_DAY_AT_7AM, { name: JOB_KEYS.REPORTS_DIGEST })
-  async sendDailyDigest(): Promise<number> {
+  async sendDailyDigest(): Promise<number | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.REPORTS_DIGEST,
       () => this.runDailyDigest(),
@@ -592,7 +561,7 @@ export class ReportService {
     targetId: string,
     reportedAt: Date,
     reviews: Map<string, ReviewTarget>,
-  ): Promise<ReportTargetSummaryDto | null> {
+  ): Promise<ReportTargetSummaryResponseDto | null> {
     // The moderator may not be reading what was reported. Flagged rather
     // than snapshotted at report time: a snapshot would keep what its
     // author chose to remove.

@@ -1,9 +1,9 @@
-import { auth } from "#lib/auth.svelte.js";
-import { appConfig } from "#lib/config.svelte.js";
+import type { UserDto } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { UserDto } from "@loomkeep/shared";
 import { screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, expect, it, vi } from "vitest";
@@ -46,7 +46,6 @@ it("orders import groups and excludes disabled domains", async () => {
   } as UserDto;
   server.use(
     http.get(apiUrl("/import/availability"), () => HttpResponse.json({})),
-    http.get(apiUrl("/import/quota"), () => HttpResponse.json({})),
     http.get(apiUrl("/import/last-run"), () =>
       HttpResponse.json({ run: null }),
     ),

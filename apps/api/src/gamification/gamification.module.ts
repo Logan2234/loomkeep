@@ -3,9 +3,14 @@ import { EventsModule } from "../events/events.module";
 import { JobsModule } from "../jobs/jobs.module";
 import { AchievementService } from "./achievements/achievement.service";
 import { AchievementsController } from "./achievements/achievements.controller";
+import { TotpAchievementListener } from "./achievements/totp-achievement.listener";
+import { EntryXpListener } from "./entry-xp.listener";
 import { GamificationController } from "./gamification.controller";
+import { MediaXpListener } from "./media-xp.listener";
+import { MilestoneXpListener } from "./milestone-xp.listener";
 import { OnboardingController } from "./onboarding/onboarding.controller";
 import { OnboardingService } from "./onboarding/onboarding.service";
+import { SessionXpListener } from "./session-xp.listener";
 import { SessionXpService } from "./session-xp.service";
 import { XpHistoryService } from "./xp-history.service";
 import { XpService } from "./xp.service";
@@ -29,6 +34,11 @@ import { XpService } from "./xp.service";
     SessionXpService,
     AchievementService,
     OnboardingService,
+    TotpAchievementListener,
+    EntryXpListener,
+    MediaXpListener,
+    MilestoneXpListener,
+    SessionXpListener,
   ],
   exports: [XpService, SessionXpService, AchievementService],
 })

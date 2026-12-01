@@ -12,7 +12,7 @@ function make() {
     mediaItem: {
       findMany: vi
         .fn()
-        .mockResolvedValue([{ posterUrl: POSTER, backdropUrl: null }]),
+        .mockResolvedValue([{ coverUrl: POSTER, backdropUrl: null }]),
     },
     gameItem: {
       findMany: vi

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { ApiKeyDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import {
     getApiKeyQuota,
@@ -6,24 +7,27 @@
     revokeAllApiKeys,
     revokeApiKey,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import PremiumLockBadge from "#lib/components/PremiumLockBadge.svelte";
-  import Tooltip from "#lib/components/Tooltip.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import { DOCS_URL } from "#lib/constants/external-links.js";
+  import ArrFeedModal from "#lib/ee/arr/ArrFeedModal.svelte";
   import CalendarSubscribeModal from "#lib/ee/calendar/CalendarSubscribeModal.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import ActivityFeedSubscribeModal from "#lib/ee/social/ActivityFeedSubscribeModal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import type { ApiKeyDto } from "@loomkeep/shared";
-  import { flashAnchor } from "#lib/flash-anchor.js";
+  import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import SettingsSection from "../components/SettingsSection.svelte";
   import { expiryState, RECIPES, type Recipe } from "./api-key-form";
   import ApiKeyCreateModal from "./components/ApiKeyCreateModal.svelte";
@@ -46,17 +50,17 @@
   let recipe = $state<Recipe | null>(null);
   let revoking = $state<ApiKeyDto | null>(null);
   let revokingAll = $state(false);
-  let subscription = $state<"calendar" | "activity" | null>(null);
+  let subscription = $state<"calendar" | "activity" | "arr" | null>(null);
 
   const revokeMut = createApiMutation(() => ({
     mutate: (id: string) => revokeApiKey(id),
-    invalidates: [keys.apiKeys.all()],
+    invalidates: invalidate.apiKeys(),
     onSuccess: () => (revoking = null),
   }));
 
   const revokeAllMut = createApiMutation(() => ({
     mutate: revokeAllApiKeys,
-    invalidates: [keys.apiKeys.all()],
+    invalidates: invalidate.apiKeys(),
     onSuccess: () => (revokingAll = false),
   }));
 
@@ -80,6 +84,13 @@
           },
         ]
       : []),
+    {
+      id: "arr" as const,
+      icon: "download" as IconName,
+      label: m.settings_arr_row(),
+      formats: m.settings_arr_row_formats(),
+      isNew: isFeatureNew("arr-feeds"),
+    },
   ]);
 </script>
 
@@ -97,7 +108,9 @@
         href={`${DOCS_URL}/api/`}
         target="_blank"
         rel="noopener noreferrer"
-        class="link-accent">{m.settings_api_keys_docs_link()}</a>
+        class="link-accent">
+        {m.settings_api_keys_docs_link()}
+      </a>
       {#if quota}
         <br />
         {m.settings_api_keys_limit({ count: quota.perMinute })}
@@ -154,8 +167,9 @@
     <div class="mt-3 flex flex-col gap-2">
       <h3 class="text-sm font-semibold">
         {m.settings_api_keys_recipes_title()}
-        <span class="text-dim font-normal"
-          >· {m.settings_api_keys_recipes_hint()}</span>
+        <span class="text-dim font-normal">
+          · {m.settings_api_keys_recipes_hint()}
+        </span>
       </h3>
       <div class="grid gap-2 sm:grid-cols-3">
         {#each RECIPES as item (item.id)}
@@ -166,10 +180,12 @@
               recipe = item;
               creating = true;
             }}>
-            <span class="text-sm font-semibold"
-              >{RECIPE_LABELS[item.id].name()}</span>
-            <span class="text-dim text-xs"
-              >{RECIPE_LABELS[item.id].description()}</span>
+            <span class="text-sm font-semibold">
+              {RECIPE_LABELS[item.id].name()}
+            </span>
+            <span class="text-dim text-xs">
+              {RECIPE_LABELS[item.id].description()}
+            </span>
           </button>
         {/each}
       </div>
@@ -196,7 +212,10 @@
             name={link.icon}
             class="text-dim hidden h-5 w-5 shrink-0 sm:block" />
           <div class="min-w-0 flex-1">
-            <p class="font-semibold">{link.label}</p>
+            <p class="flex items-center gap-2 font-semibold">
+              {link.label}
+              {#if "isNew" in link && link.isNew}<NewBadge />{/if}
+            </p>
             <p class="text-dim text-sm">{link.formats}</p>
           </div>
           {#snippet manage()}
@@ -263,4 +282,6 @@
   <CalendarSubscribeModal onclose={() => (subscription = null)} />
 {:else if subscription === "activity"}
   <ActivityFeedSubscribeModal onclose={() => (subscription = null)} />
+{:else if subscription === "arr"}
+  <ArrFeedModal onclose={() => (subscription = null)} />
 {/if}

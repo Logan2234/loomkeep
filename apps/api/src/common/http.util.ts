@@ -1,4 +1,4 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "./app.exception";
 import { sleep } from "./async.util";
@@ -38,6 +38,8 @@ const MAX_ATTEMPTS = 3;
  * `fetchJson()` call, which would undercount a call retried on 429/5xx.
  * `beforeAttempt` waits for a provider's throttle before counting a request;
  * `isRetryable` overrides the default HTTP retry policy for that provider.
+ * `onResponse` gets each attempt's HTTP status, or null when none came back
+ * (network error, timeout): what the provider metrics count.
  */
 export async function fetchJson<T>(
   url: string | URL,
@@ -49,6 +51,7 @@ export async function fetchJson<T>(
     onAttempt?: () => void;
     beforeAttempt?: () => Promise<void>;
     isRetryable?: (status: number) => boolean;
+    onResponse?: (status: number | null) => void;
   },
 ): Promise<T> {
   let lastStatus = 0;
@@ -64,6 +67,9 @@ export async function fetchJson<T>(
     try {
       response = await fetch(url, { ...init, signal: controller.signal });
     } catch (err) {
+      clearTimeout(timeout);
+      opts.onResponse?.(null);
+
       if (attempt < MAX_ATTEMPTS) {
         await sleep(retryDelayMs(null, attempt));
         continue;
@@ -75,9 +81,28 @@ export async function fetchJson<T>(
         undefined,
         `${opts.sourceLabel} request failed: ${(err as Error).message}`,
       );
-    } finally {
-      clearTimeout(timeout);
     }
+
+    opts.onResponse?.(response.status);
+
+    if (response.ok) {
+      // The timeout stays armed through the body: a provider that sends its
+      // headers and then stalls would otherwise hold the caller forever.
+      try {
+        return (await response.json()) as T;
+      } catch (err) {
+        throw new AppException(
+          HttpStatus.BAD_GATEWAY,
+          ErrorCode.CatalogProviderUnavailable,
+          undefined,
+          `${opts.sourceLabel} response unreadable: ${(err as Error).message}`,
+        );
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    clearTimeout(timeout);
 
     if (opts.notFoundMessage && response.status === 404) {
       throw new AppException(
@@ -87,8 +112,6 @@ export async function fetchJson<T>(
         opts.notFoundMessage,
       );
     }
-
-    if (response.ok) return (await response.json()) as T;
 
     lastStatus = response.status;
     const transient = opts.isRetryable

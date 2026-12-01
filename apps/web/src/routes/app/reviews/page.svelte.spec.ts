@@ -1,10 +1,10 @@
-import { auth } from "#lib/auth.svelte.js";
-import { appConfig } from "#lib/config.svelte.js";
-import { formatNumber } from "#lib/format.js";
+import type { MyReviewDto, UserDto } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { MyReviewDto, UserDto } from "@loomkeep/shared";
+import { formatNumber } from "#lib/ui/format.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";

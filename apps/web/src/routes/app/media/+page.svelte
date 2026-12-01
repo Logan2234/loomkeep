@@ -1,7 +1,8 @@
 <script lang="ts">
+  import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
-  import { recordFrom } from "#lib/object.js";
+  import { recordFrom } from "#lib/ui/object.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -17,14 +18,14 @@
   import type {
     LibraryLoadParams,
     PileLoadParams,
-  } from "#lib/components/LibraryBrowser.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import LibraryBrowser from "#lib/components/LibraryBrowser.svelte";
-  import PosterCard from "#lib/components/PosterCard.svelte";
-  import MediaSearchPanel from "#lib/components/search/MediaSearchPanel.svelte";
+  } from "#lib/library/LibraryBrowser.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
+  import PosterCard from "#lib/work/PosterCard.svelte";
+  import MediaSearchPanel from "#lib/search/MediaSearchPanel.svelte";
   import SagasModeSwitch, {
     sagasMode,
-  } from "#lib/components/saga/SagasModeSwitch.svelte";
+  } from "#lib/sagas/SagasModeSwitch.svelte";
   import SagasView from "./components/SagasView.svelte";
   import {
     MEDIA_OWNERSHIP_SOURCES,
@@ -36,27 +37,28 @@
     mediaFilterLabel,
     LIBRARY_UNPICKED_STATUSES,
   } from "#lib/constants/status-labels.js";
-  import { isFeatureNew } from "#lib/feature-badges.js";
-  import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/format.js";
+  import {
+    DATE_MEDIUM_OPTIONS,
+    formatDate,
+    formatRating,
+  } from "#lib/ui/format.js";
   import {
     ownershipText,
     type LibraryBulkActions,
     type LibraryColumn,
     type LibraryItemView,
     COMMON_LIBRARY_SORTS,
-  } from "#lib/library-view.js";
+  } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { type MediaType, Domain } from "@loomkeep/shared/enums";
   import {
-    type LibraryEntryDto,
-    type MediaType,
-    Domain,
     isDormant,
     isGhost,
     MEDIA_BULK_STATUSES,
     progressPercent,
     type MediaSortKey,
     type MediaFilterStatus,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
 
   const STATUS_OPTIONS = MEDIA_STATUS_ORDER.map((value) => ({
     value,
@@ -90,7 +92,7 @@
     href: mediaHref(entry),
     title: entry.mediaItem.title,
     subtitle: MEDIA_TYPE_LABEL[entry.mediaItem.type],
-    imageUrl: entry.mediaItem.posterUrl,
+    imageUrl: entry.mediaItem.coverUrl,
     status: {
       value: entry.status,
       ...MEDIA_STATUS_META[entry.status],
@@ -195,6 +197,7 @@
     listLibrary({
       query: params.query,
       favorite: params.favoritesOnly,
+      loan: params.loan ?? undefined,
       statuses: params.statuses as MediaFilterStatus[],
       types: params.extra as MediaType[],
       sort: params.sort as MediaSortKey,
@@ -206,13 +209,14 @@
     getLibraryPile({
       query: params.query,
       favorite: params.favoritesOnly,
+      loan: params.loan ?? undefined,
       statuses: params.statuses as MediaFilterStatus[],
       types: params.extra as MediaType[],
     });
 </script>
 
 {#snippet modeSwitch()}
-  <SagasModeSwitch isNew={isFeatureNew("library-sagas")} />
+  <SagasModeSwitch />
 {/snippet}
 
 {#if mode === "sagas"}
@@ -250,7 +254,7 @@
     )}
       <PosterCard
         href={mediaHref(entry)}
-        src={entry.mediaItem.posterUrl}
+        src={entry.mediaItem.coverUrl}
         title={entry.mediaItem.title}
         favorite={entry.favorite}
         progress={entry.progress && {
@@ -264,10 +268,11 @@
               {entry.progress.watchedEpisodes} / {entry.progress.totalEpisodes}
               {m.media_episode_short()}
               {#if isGhost(entry)}
-                <span class="text-dim inline-flex items-center gap-1"
-                  >· <Icon
+                <span class="text-dim inline-flex items-center gap-1">
+                  · <Icon
                     name="ghost"
-                    class="h-3 w-3" />{m.media_status_ghost()}</span>
+                    class="h-3 w-3" />{m.media_status_ghost()}
+                </span>
               {:else if isDormant(entry)}
                 <span class="text-dim">{m.media_paused_suffix()}</span>
               {/if}
@@ -277,7 +282,7 @@
               {entry.mediaItem.upcoming
                 ? m.media_upcoming()
                 : STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-                · ★ {entry.rating}{/if}
+                · ★ {formatRating(entry.rating)}{/if}
             </span>
           {/if}
         {/snippet}

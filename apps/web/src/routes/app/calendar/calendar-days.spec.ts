@@ -1,4 +1,4 @@
-import type { CalendarEntryDto } from "@loomkeep/shared";
+import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import {
   type CalendarFilter,
@@ -21,7 +21,7 @@ function entry(
       id: "m1",
       type: "SERIES",
       title: "Lanterns",
-      posterUrl: null,
+      coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: "1",
     },

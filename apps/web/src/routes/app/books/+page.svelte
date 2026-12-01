@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { labeledOptions } from "#lib/options.js";
+  import type { BookEntryDto } from "#lib/api/generated/contracts.js";
+  import { labeledOptions } from "#lib/ui/options.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -15,14 +16,14 @@
   import type {
     LibraryLoadParams,
     PileLoadParams,
-  } from "#lib/components/LibraryBrowser.svelte";
-  import LibraryBrowser from "#lib/components/LibraryBrowser.svelte";
-  import PosterCard from "#lib/components/PosterCard.svelte";
-  import ReadingGoalChip from "#lib/components/ReadingGoalChip.svelte";
+  } from "#lib/library/LibraryBrowser.svelte";
+  import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
+  import PosterCard from "#lib/work/PosterCard.svelte";
+  import ReadingGoalChip from "#lib/books/ReadingGoalChip.svelte";
   import SagasModeSwitch, {
     sagasMode,
-  } from "#lib/components/saga/SagasModeSwitch.svelte";
-  import BookSearchPanel from "#lib/components/search/BookSearchPanel.svelte";
+  } from "#lib/sagas/SagasModeSwitch.svelte";
+  import BookSearchPanel from "#lib/search/BookSearchPanel.svelte";
   import BookSagasView from "./components/BookSagasView.svelte";
   import {
     BOOK_OWNERSHIP_SOURCES,
@@ -34,24 +35,26 @@
     BOOK_STATUS_ORDER,
     LIBRARY_UNPICKED_STATUSES,
   } from "#lib/constants/status-labels.js";
-  import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/format.js";
+  import {
+    DATE_MEDIUM_OPTIONS,
+    formatDate,
+    formatRating,
+  } from "#lib/ui/format.js";
   import {
     ownershipText,
     type LibraryBulkActions,
     type LibraryColumn,
     type LibraryItemView,
     COMMON_LIBRARY_SORTS,
-  } from "#lib/library-view.js";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { Domain } from "@loomkeep/shared/enums";
   import {
-    Domain,
     isSessionPaused,
-    type BookEntryDto,
     type BookSortKey,
     type BookFilterStatus,
     SESSION_FILTER_PAUSED,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
 
   const STATUS_OPTIONS = [
     ...labeledOptions(BOOK_STATUS_LABELS, BOOK_STATUS_ORDER),
@@ -177,6 +180,8 @@
     listBooks({
       query: params.query,
       favorite: params.favoritesOnly,
+      loan: params.loan ?? undefined,
+      freeToRead: params.extra === true,
       statuses: params.statuses as BookFilterStatus[],
       sort: params.sort as BookSortKey,
       order: params.order,
@@ -187,6 +192,8 @@
     getBooksPile({
       query: params.query,
       favorite: params.favoritesOnly,
+      loan: params.loan ?? undefined,
+      freeToRead: params.extra === true,
       statuses: params.statuses as BookFilterStatus[],
     });
 
@@ -194,7 +201,7 @@
 </script>
 
 {#snippet modeSwitch()}
-  <SagasModeSwitch isNew={isFeatureNew("book-sagas")} />
+  <SagasModeSwitch />
 {/snippet}
 
 {#if mode === "sagas"}
@@ -257,7 +264,9 @@
           {:else}
             <span class="timecode text-[0.7rem]">
               {BOOK_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-                · ★ {entry.rating}{/if}{#if isSessionPaused(entry, "READING")}
+                · ★ {formatRating(
+                  entry.rating,
+                )}{/if}{#if isSessionPaused(entry, "READING")}
                 {m.media_paused_suffix()}{/if}
             </span>
           {/if}

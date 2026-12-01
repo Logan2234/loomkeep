@@ -1,9 +1,10 @@
 import { DOMAINS } from "#lib/constants/domains.js";
-import { recordFrom } from "#lib/object.js";
 import { m } from "#lib/paraglide/messages.js";
-import { REVIEW_TARGET_DOMAIN, ReviewTargetType } from "@loomkeep/shared";
+import { recordFrom } from "#lib/ui/object.js";
+import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
+import { WorkTargetType } from "@loomkeep/shared/enums";
 
-export const REVIEW_TARGET_LABEL: Record<ReviewTargetType, string> = {
+export const REVIEW_TARGET_LABEL: Record<WorkTargetType, string> = {
   get MEDIA() {
     return DOMAINS.MEDIA.label;
   },
@@ -24,7 +25,7 @@ export const REVIEW_TARGET_LABEL: Record<ReviewTargetType, string> = {
   },
 };
 export const REVIEW_TARGET_HUE = recordFrom(
-  Object.values(ReviewTargetType),
+  Object.values(WorkTargetType),
   (type) => DOMAINS[REVIEW_TARGET_DOMAIN[type]].accent,
 );
 

@@ -1,22 +1,22 @@
 <script lang="ts">
   import { page } from "$app/state";
   import * as env from "$app/env/public";
-  import { auth } from "#lib/auth.svelte.js";
-  import { bootstrap } from "#lib/bootstrap.svelte.js";
-  import Icon from "#lib/components/Icon.svelte";
-  import Poster from "#lib/components/Poster.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Poster from "#lib/work/Poster.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import {
     ANDROID_APK_URL,
     DOCS_URL,
     FEEDBACK_URL,
     GITHUB_REPO_URL,
   } from "#lib/constants/external-links.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { theme } from "#lib/theme.svelte.js";
+  import { theme } from "#lib/ui/theme.svelte.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import { ACCOUNT_DELETION_GRACE_DAYS } from "@loomkeep/shared";
+  import { ACCOUNT_DELETION_GRACE_DAYS } from "@loomkeep/shared/contracts";
   import { slide } from "svelte/transition";
   import LandingFooter from "./components/LandingFooter.svelte";
   import { LANDING_LIBRARY } from "./components/landing-mock-data";
@@ -31,6 +31,8 @@
     catalog: string;
     color: string | null;
     shipped: boolean;
+    /** Usable, but unfinished: shipped, yet never presented as on par. */
+    earlyAccess?: boolean;
   }[] = [
     {
       id: "video",
@@ -63,6 +65,7 @@
       catalog: "MusicBrainz",
       color: "var(--stat-music)",
       shipped: true,
+      earlyAccess: true,
     },
     {
       id: "podcasts",
@@ -258,6 +261,9 @@
 
   const pickedUnshipped = $derived(
     SALLES.filter((s) => picked.includes(s.id) && !s.shipped),
+  );
+  const pickedEarlyAccess = $derived(
+    SALLES.filter((s) => picked.includes(s.id) && s.earlyAccess),
   );
 
   const tabsLabel = $derived(
@@ -553,6 +559,9 @@
           onpointerenter={() => (verbPaused = true)}
           onpointerleave={() => (verbPaused = false)}
           class="font-display mt-6 text-[min(clamp(3rem,9vw,6rem),14svh)] leading-[0.95] font-extrabold tracking-[-0.035em]">
+          <!-- The heading search engines read: what the product is, ahead of
+               the animated sentence. -->
+          <span class="sr-only">{m.landing_hero_title_prefix()}</span>
           {m.landing_hero_title_lead()}<br />
           {m.landing_hero_title_sub()}
           <!-- Screen readers get every verb at once rather than a heading
@@ -629,7 +638,7 @@
                 <span
                   class="timecode text-micro tracking-[0.16em] text-nowrap uppercase md:justify-self-end"
                   style={salle.color ? `color: ${salle.color}` : undefined}>
-                  {salle.catalog}
+                  {salle.catalog}{#if salle.earlyAccess}&nbsp;· {m.landing_comparator_early_access()}{/if}
                 </span>
               </button>
             </li>
@@ -700,6 +709,14 @@
                 {pickedUnshipped.length > 1
                   ? m.landing_comparator_unshipped_plural()
                   : m.landing_comparator_unshipped_singular()}
+              </p>
+            {/if}
+            {#if pickedEarlyAccess.length > 0}
+              <p class="text-dim mt-4 text-sm">
+                <Icon
+                  name="warning"
+                  class="text-accent mr-1 inline h-3.5 w-3.5 shrink-0" />
+                {m.landing_comparator_early_access_note()}
               </p>
             {/if}
             <div class="mt-6">
@@ -795,7 +812,8 @@
                       style={salle.shipped
                         ? `color: ${salle.color}; background: color-mix(in srgb, ${salle.color} 15%, transparent)`
                         : "color: var(--dim); border: 1px dashed var(--border)"}>
-                      {salle.label()}{#if !salle.shipped}&nbsp;· {m.landing_comparator_bientot()}{/if}
+                      {salle.label()}{#if !salle.shipped}&nbsp;· {m.landing_comparator_bientot()}{:else if salle.earlyAccess}&nbsp;·
+                        {m.landing_comparator_early_access()}{/if}
                     </span>
                   {/each}
                 </span>

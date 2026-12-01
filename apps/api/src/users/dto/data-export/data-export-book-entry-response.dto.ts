@@ -2,12 +2,12 @@ import type {
   BookOwnershipStatus,
   BookSource,
   BookStatus,
-  DataExportBookEntry,
   SessionSource,
   TrackingCycleStatus,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
+import type { DataExportBookEntry } from "../../../books/book-export.types";
 
-class DataExportBookExternalIdResponseDto {
+export class DataExportBookExternalIdResponseDto {
   /**
    * The catalogue or service the id belongs to.
    * @example "OPEN_LIBRARY"
@@ -21,7 +21,7 @@ class DataExportBookExternalIdResponseDto {
   externalId!: string;
 }
 
-class DataExportBookEntryBookResponseDto {
+export class DataExportBookEntryBookResponseDto {
   /**
    * The book's title.
    * @example "Dune"
@@ -50,7 +50,7 @@ class DataExportBookEntryBookResponseDto {
   externalIds!: DataExportBookExternalIdResponseDto[];
 }
 
-class DataExportBookSessionResponseDto {
+export class DataExportBookSessionResponseDto {
   /**
    * The reading it belongs to, 1 for the first; null outside one.
    * @example 1
@@ -106,7 +106,7 @@ class DataExportBookSessionResponseDto {
   createdAt!: string;
 }
 
-class DataExportReadingResponseDto {
+export class DataExportReadingResponseDto {
   /**
    * Its rank among the book's readings.
    * @example 1
@@ -225,6 +225,24 @@ export class DataExportBookEntryResponseDto implements DataExportBookEntry {
    * @example "Kobo"
    */
   ownershipSource!: string | null;
+
+  /**
+   * A physical copy currently lent to someone.
+   * @example false
+   */
+  lentOut!: boolean;
+
+  /**
+   * Who it was borrowed from, or lent to: a private note.
+   * @example "Julie"
+   */
+  loanPerson!: string | null;
+
+  /**
+   * Since when the loan runs (YYYY-MM-DD).
+   * @example "2026-03-08"
+   */
+  loanSince!: string | null;
 
   /**
    * When it was started.

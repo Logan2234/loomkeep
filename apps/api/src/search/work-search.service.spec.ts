@@ -1,31 +1,29 @@
-import type {
-  Domain,
-  MediaSummaryDto,
-  MusicSummaryDto,
-} from "@loomkeep/shared";
+import type { Domain } from "@loomkeep/shared/enums";
 import type { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import type { BookItemService } from "../books/book-item.service";
-import type { MediaItemService } from "../catalog/media-item.service";
 import type { GameItemService } from "../games/game-item.service";
-import type { LibraryService } from "../library/library.service";
+import type { MediaSummaryResponseDto } from "../media/dto/media-summary-response.dto";
+import type { MediaItemService } from "../media/media-item.service";
+import type { MediaProgressService } from "../media/media-progress.service";
+import type { MusicSummaryResponseDto } from "../music/dto/music-summary-response.dto";
 import type { MusicItemService } from "../music/music-item.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { AgeGateService } from "../users/age-gate.service";
 import type { DomainGateService } from "../users/domain-gate.service";
 import { WorkSearchService } from "./work-search.service";
 
-const DUNE: MediaSummaryDto = {
+const DUNE: MediaSummaryResponseDto = {
   source: "TMDB",
   sourceId: "438631",
   type: "MOVIE",
   title: "Dune",
   year: 2021,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
 };
 
-const ALBUM: MusicSummaryDto = {
+const ALBUM: MusicSummaryResponseDto = {
   source: "MUSICBRAINZ",
   sourceId: "0f9c1d6e",
   title: "Dune (Original Motion Picture Soundtrack)",
@@ -71,7 +69,7 @@ function setup({
     {} as GameItemService,
     books as unknown as BookItemService,
     music as unknown as MusicItemService,
-    library as unknown as LibraryService,
+    library as unknown as MediaProgressService,
   );
 
   return { service, tmdb, music, books, library };

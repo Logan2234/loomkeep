@@ -1,9 +1,5 @@
-import type {
-  AdminSecuritySummaryDto,
-  PagedResult,
-  SecurityEventDto,
-  SecurityEventType,
-} from "@loomkeep/shared";
+import type { PagedResult } from "@loomkeep/shared/contracts";
+import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
@@ -51,7 +47,7 @@ export class AdminSecurityController {
   /** Failed-login pressure over 24 h / 7 j / 30 j, for the page header. */
   @Get("security/summary")
   @ApiOkResponse({ type: AdminSecuritySummaryResponseDto })
-  getSecuritySummary(): Promise<AdminSecuritySummaryDto> {
+  getSecuritySummary(): Promise<AdminSecuritySummaryResponseDto> {
     return this.securityEvents.summary();
   }
 
@@ -63,7 +59,7 @@ export class AdminSecurityController {
     @Query("identifier") identifier?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<SecurityEventDto>> {
+  ): Promise<PagedResult<SecurityEventResponseDto>> {
     const parsed = parsePageQuery(page, limit, SECURITY_EVENT_PAGE_SIZE);
     return this.securityEvents.list({
       type: SECURITY_EVENT_TYPES.includes(type as SecurityEventType)

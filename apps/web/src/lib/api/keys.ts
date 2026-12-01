@@ -28,6 +28,8 @@ export const keys = {
   books: {
     detail: (source: string, sourceId: string, edition?: string) =>
       ["books", "detail", source, sourceId, edition] as const,
+    stored: (source: string, sourceId: string) =>
+      ["books", "stored", source, sourceId] as const,
     editions: (source: string, sourceId: string) =>
       ["books", "editions", source, sourceId] as const,
     reading: (sort: string) => ["books", "reading", sort] as const,
@@ -49,6 +51,8 @@ export const keys = {
     playing: (sort: string) => ["games", "playing", sort] as const,
     detail: (source: string, sourceId: string) =>
       ["games", "detail", source, sourceId] as const,
+    stored: (source: string, sourceId: string) =>
+      ["games", "stored", source, sourceId] as const,
     tracked: () => ["games", "tracked"] as const,
     platforms: () => ["games", "platforms"] as const,
     search: (query: string) => ["games", "search", query] as const,
@@ -60,6 +64,8 @@ export const keys = {
     toListen: (sort: string) => ["music", "to-listen", sort] as const,
     detail: (source: string, sourceId: string) =>
       ["music", "detail", source, sourceId] as const,
+    stored: (source: string, sourceId: string) =>
+      ["music", "stored", source, sourceId] as const,
     tracked: () => ["music", "tracked"] as const,
     search: (query: string) => ["music", "search", query] as const,
   },
@@ -83,9 +89,11 @@ export const keys = {
     availability: () => ["import", "availability"] as const,
     history: () => ["import", "history"] as const,
     lastRun: () => ["import", "last-run"] as const,
-    quota: () => ["import", "quota"] as const,
     job: (source: string, jobId: string) =>
       ["import", "job", source, jobId] as const,
+    // A manual match search in the review step.
+    matchSearch: (domain: string, mediaType: string | null, query: string) =>
+      ["import", "match-search", domain, mediaType, query] as const,
   },
   comments: {
     thread: (type: string, id: string) => ["comments", type, id] as const,
@@ -142,6 +150,9 @@ export const keys = {
   activityFeedSubscribe: {
     token: () => ["activity-feed-subscribe", "token"] as const,
   },
+  arrSubscribe: {
+    token: () => ["arr-subscribe", "token"] as const,
+  },
   privacy: {
     settings: () => ["privacy", "settings"] as const,
   },
@@ -154,8 +165,10 @@ export const keys = {
       ["reviews", "revisions", targetType, targetId] as const,
   },
   home: {
+    all: () => ["home"] as const,
     favorites: (domain: string) => ["home", "favorites", domain] as const,
     onThisDay: (date: string) => ["home", "on-this-day", date] as const,
+    myYear: (year: number) => ["home", "my-year", year] as const,
     tonightPick: () => ["home", "tonight-pick"] as const,
   },
   feed: {
@@ -191,6 +204,7 @@ export const keys = {
   // Outside ["chat"]: a reconnection refetches what's under it, and these
   // are catalogue searches.
   search: {
+    all: () => ["search"] as const,
     works: (query: string, scope: "local" | "all") =>
       ["search", "works", scope, query] as const,
   },
@@ -206,6 +220,7 @@ export const keys = {
   social: {
     followRequests: () => ["social", "follow-requests"] as const,
     blockedUsers: () => ["social", "blocked-users"] as const,
+    invitation: () => ["social", "invitation"] as const,
     workFriends: (targetType: string, targetId: string) =>
       ["social", "work-friends", targetType, targetId] as const,
   },
@@ -213,6 +228,8 @@ export const keys = {
     activity: (username: string) => ["profile", "activity", username] as const,
     myReviews: () => ["profile", "my-reviews"] as const,
     detail: (username: string) => ["profile", "detail", username] as const,
+    figures: (username: string, year: number) =>
+      ["profile", "figures", username, year] as const,
     connections: (username: string, kind: "followers" | "following") =>
       ["profile", "connections", username, kind] as const,
   },
@@ -230,6 +247,7 @@ export const keys = {
         query: string;
         statuses: string[];
         favoritesOnly: boolean;
+        loan: string | null;
         extra: unknown;
         sort: string;
         order: string;
@@ -243,6 +261,7 @@ export const keys = {
         query: string;
         statuses: string[];
         favoritesOnly: boolean;
+        loan: string | null;
         extra: unknown;
       },
     ) => ["library", "browse", domain, "pile", filters] as const,
@@ -278,11 +297,15 @@ export const keys = {
   admin: {
     overview: () => ["admin", "overview"] as const,
     instanceSettings: () => ["admin", "instance-settings"] as const,
+    domainAccounts: () =>
+      ["admin", "instance-settings", "domain-accounts"] as const,
     reportsPendingCount: () => ["admin", "reports-pending-count"] as const,
     newsletterSends: () => ["admin", "newsletter-sends"] as const,
     newsletterPreview: (id: string, locale: string) =>
       ["admin", "newsletter-preview", id, locale] as const,
     update: () => ["admin", "update"] as const,
+    upgradeNotes: (from: string, to: string) =>
+      ["admin", "upgrade-notes", from, to] as const,
     schema: () => ["admin", "schema"] as const,
     emailTemplates: () => ["admin", "email-templates"] as const,
     pushDevices: (email: string) => ["admin", "push-devices", email] as const,
@@ -317,7 +340,13 @@ export const keys = {
       newsletter: string;
       push: string;
       session: string;
+      domain: string;
+      sort: string;
+      dir: string;
     }) => ["admin", "users", filters] as const,
+    /** Every page and filter of the accounts list, for invalidation. */
+    allUsers: () => ["admin", "users"] as const,
+    user: (userId: string) => ["admin", "user", userId] as const,
     invitations: (filters?: { query: string; status: string }) =>
       filters
         ? (["admin", "invitations", filters] as const)

@@ -1,7 +1,11 @@
 <script lang="ts">
-  import LoadMoreButton from "#lib/components/LoadMoreButton.svelte";
+  import type {
+    AdminCacheItemDto,
+    AdminCacheListResultDto,
+  } from "#lib/api/generated/contracts.js";
+  import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
-  import { typedEntries } from "#lib/object.js";
+  import { typedEntries } from "#lib/ui/object.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -9,7 +13,7 @@
   import AdminQueryError from "../AdminQueryError.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/url-params.js";
+  import { adminFilterHref } from "#lib/shell/url-params.js";
   import {
     deleteAdminCacheItem,
     deleteAdminCacheOrphans,
@@ -18,29 +22,26 @@
     resyncAdminCacheItem,
     resyncAdminCacheStale,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import SidePanel from "#lib/components/SidePanel.svelte";
-  import Tabs from "#lib/components/Tabs.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import SidePanel from "#lib/ui/SidePanel.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
-  import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/debounce.js";
-  import { formatDateTime } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+  import { formatDateTime } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import type {
-    AdminCacheItemDto,
-    AdminCacheListResponseDto,
-    AdminCacheSort,
-    Domain,
-  } from "@loomkeep/shared";
+  import type { Domain } from "@loomkeep/shared/enums";
+  import type { AdminCacheSort } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
   import { onDestroy } from "svelte";
@@ -84,7 +85,7 @@
   );
 
   const cacheQuery = createApiInfiniteQuery<
-    AdminCacheListResponseDto,
+    AdminCacheListResultDto,
     number,
     AdminCacheItemDto
   >(() => ({
@@ -183,10 +184,10 @@
       resyncAdminCacheItem(item.domain, item.id),
     successToast: (_data, item) =>
       m.admin_cache_resynced_item({ title: item.title }),
-    invalidates: [
+    invalidates: invalidate.shown(
       cacheKey,
       ...(selected ? [keys.admin.cacheItem(selected.domain, selected.id)] : []),
-    ],
+    ),
     errorToast: true,
   }));
 
@@ -199,7 +200,7 @@
             failed: res.failed,
           })
         : m.admin_cache_resynced_count({ count: res.resynced }),
-    invalidates: [cacheKey],
+    invalidates: invalidate.shown(cacheKey),
     errorToast: true,
   }));
 
@@ -218,7 +219,7 @@
     onError: () => {
       showDeleteOrphansConfirm = false;
     },
-    invalidates: [cacheKey],
+    invalidates: invalidate.shown(cacheKey),
     errorToast: true,
   }));
 
@@ -233,7 +234,7 @@
     onError: () => {
       showDeleteConfirm = false;
     },
-    invalidates: [cacheKey],
+    invalidates: invalidate.shown(cacheKey),
     errorToast: true,
   }));
 </script>
@@ -282,8 +283,9 @@
       </div>
     </div>
 
-    <button class="chip" class:chip-on={orphansOnly} onclick={toggleOrphans}
-      >{m.admin_cache_orphans_only()}</button>
+    <button class="chip" class:chip-on={orphansOnly} onclick={toggleOrphans}>
+      {m.admin_cache_orphans_only()}
+    </button>
   </AdminFilterBar>
   <!-- Bulk actions, scoped to the active domain. -->
   <div class="mb-5 flex flex-wrap items-center gap-2">
@@ -322,8 +324,9 @@
       </p>
       {#if activeFilters.length}<button
           class="btn btn-ghost mt-3"
-          onclick={resetFilters}>{m.admin_filters_reset()}</button
-        >{/if}
+          onclick={resetFilters}>
+          {m.admin_filters_reset()}
+        </button>{/if}
     </EmptyState>
   {:else}
     <p class="text-dim mb-2 text-xs">

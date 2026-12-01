@@ -1,11 +1,11 @@
 <script lang="ts">
-  import ModerationStatementFields from "#lib/components/admin/ModerationStatementFields.svelte";
-  import Banner from "#lib/components/Banner.svelte";
+  import ModerationStatementFields from "#lib/admin/ModerationStatementFields.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
 
-  import Modal from "#lib/components/Modal.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
 
   import { m } from "#lib/paraglide/messages.js";
-  import type { ModerationLegalBasis } from "@loomkeep/shared";
+  import type { ModerationLegalBasis } from "@loomkeep/shared/enums";
 
   let {
     username,
@@ -56,8 +56,10 @@
     </p>
     <p class="text-dim mt-3 text-sm">
       {m.admin_users_confirm_type()}
-      <code class="bg-surface-2 text-fg rounded px-1.5 py-0.5 text-xs font-bold"
-        >{username}</code>
+      <code
+        class="bg-surface-2 text-fg rounded px-1.5 py-0.5 text-xs font-bold">
+        {username}
+      </code>
       {m.admin_confirmation_below()}
     </p>
     <input

@@ -1,40 +1,38 @@
-import type {
-  ApiV1CalendarEpisodeDto,
-  ApiV1LibraryEntryDto,
-  ApiV1LibrarySort,
-  ApiV1Phase,
-  Locale,
-  PagedResult,
-  StatsDomain,
-} from "@loomkeep/shared";
+import type { Locale } from "@loomkeep/shared/catalog";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import type { PagedResult, StatsDomain } from "@loomkeep/shared/contracts";
+import { STATS_DOMAINS, type SortOrder } from "@loomkeep/shared/contracts";
 import {
   BookStatus,
   EntryStatus,
-  ErrorCode,
   GameStatus,
   MusicStatus,
-  STATS_DOMAINS,
-  type SortOrder,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { BookLibraryService } from "../../books/book-library.service";
 import { AppException } from "../../common/app.exception";
-import type { ListEntriesFilters } from "../../common/entry-lifecycle.util";
 import { compareTitles, timeMs } from "../../common/sort.util";
 import { primaryWebOrigin } from "../../common/web-origin.util";
 import { GameLibraryService } from "../../games/game-library.service";
 import { CalendarService } from "../../library/calendar.service";
-import { LibraryService } from "../../library/library.service";
+import { MediaLibraryService } from "../../media/media-library.service";
 import { MusicLibraryService } from "../../music/music-library.service";
 import { PrismaService } from "../../prisma/prisma.service";
+import { DomainGateService } from "../../users/domain-gate.service";
+import type { ListEntriesFilters } from "../../work/entry-lifecycle.util";
 import {
   bucketizeBookStatus,
   bucketizeEntryStatus,
   bucketizeGameStatus,
   bucketizeMusicStatus,
-} from "../../stats/status-bucket.util";
-import { DomainGateService } from "../../users/domain-gate.service";
+} from "../../work/status-bucket.util";
+import type {
+  ApiV1CalendarEpisodeDto,
+  ApiV1LibraryEntryDto,
+  ApiV1LibrarySort,
+  ApiV1Phase,
+} from "./api-v1.types";
 import {
   fromBookEntry,
   fromGameEntry,
@@ -86,7 +84,7 @@ export class LibraryV1Service {
     config: ConfigService,
     private readonly prisma: PrismaService,
     private readonly domainGate: DomainGateService,
-    private readonly media: LibraryService,
+    private readonly media: MediaLibraryService,
     private readonly games: GameLibraryService,
     private readonly books: BookLibraryService,
     private readonly music: MusicLibraryService,
@@ -179,7 +177,7 @@ export class LibraryV1Service {
   async entryDomain(userId: string, id: string): Promise<StatsDomain> {
     const where = { id, userId };
     const [media, game, book, album] = await Promise.all([
-      this.prisma.libraryEntry.findFirst({ where, select: { id: true } }),
+      this.prisma.mediaEntry.findFirst({ where, select: { id: true } }),
       this.prisma.gameEntry.findFirst({ where, select: { id: true } }),
       this.prisma.bookEntry.findFirst({ where, select: { id: true } }),
       this.prisma.musicEntry.findFirst({ where, select: { id: true } }),

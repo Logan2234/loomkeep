@@ -1,6 +1,5 @@
-import type { AdminUserLibraryStatsDto } from "@loomkeep/shared";
-
-export class AdminUserLibraryStatsResponseDto implements AdminUserLibraryStatsDto {
+/** Compact breakdown of the works saved in one account's libraries. */
+export class AdminUserLibraryStatsResponseDto {
   movies!: number;
   series!: number;
   anime!: number;

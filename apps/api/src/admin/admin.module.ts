@@ -1,25 +1,27 @@
 import { Module } from "@nestjs/common";
+import { AccountModule } from "../account/account.module";
 import { ApiKeysModule } from "../api-keys/api-keys.module";
 import { AuthModule } from "../auth/auth.module";
 import { BooksModule } from "../books/books.module";
-import { CatalogModule } from "../catalog/catalog.module";
 import { ChatModule } from "../chat/chat.module";
 import { CommentsModule } from "../comments/comments.module";
+import { EntitlementsModule } from "../entitlements/entitlements.module";
 import { EventsModule } from "../events/events.module";
 import { GamesModule } from "../games/games.module";
 import { GamificationModule } from "../gamification/gamification.module";
 import { ImportModule } from "../import/import.module";
 import { JobsModule } from "../jobs/jobs.module";
-import { ListsModule } from "../lists/list.module";
+import { ListsModule } from "../lists/lists.module";
 import { MailModule } from "../mail/mail.module";
+import { MediaModule } from "../media/media.module";
 import { MusicModule } from "../music/music.module";
 import { AdminAlertModule } from "../notifications/admin-alert.module";
-import { NotificationModule } from "../notifications/notification.module";
+import { NotificationsModule } from "../notifications/notifications.module";
 import { ReportsModule } from "../reports/reports.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { SecurityModule } from "../security/security.module";
 import { SocialModule } from "../social/social.module";
-import { UsersModule } from "../users/users.module";
+import { UserGatesModule } from "../users/user-gates.module";
 import { AdminAccountsStatsService } from "./admin-accounts-stats.service";
 import { AdminCacheController } from "./admin-cache.controller";
 import { AdminCacheService } from "./admin-cache.service";
@@ -38,6 +40,7 @@ import { AdminStatsController } from "./admin-stats.controller";
 import { AdminSystemStatsService } from "./admin-system-stats.service";
 import { AdminSystemController } from "./admin-system.controller";
 import { AdminUsersController } from "./admin-users.controller";
+import { AdminUsersService } from "./admin-users.service";
 import { AdminGuard } from "./admin.guard";
 import { AdminService } from "./admin.service";
 import { BackupService } from "./backup.service";
@@ -50,19 +53,21 @@ import { UpdateCheckService } from "./update-check.service";
 
 @Module({
   imports: [
+    EntitlementsModule,
     ApiKeysModule,
     MailModule,
-    NotificationModule,
+    NotificationsModule,
     AdminAlertModule,
     AuthModule,
-    CatalogModule,
+    MediaModule,
     GamesModule,
     BooksModule,
     MusicModule,
     JobsModule,
     ImportModule,
     SecurityModule,
-    UsersModule,
+    AccountModule,
+    UserGatesModule,
     ReportsModule,
     CommentsModule,
     ChatModule,
@@ -95,6 +100,7 @@ import { UpdateCheckService } from "./update-check.service";
     AdminGuard,
     PublicStatsGuard,
     AdminOverviewService,
+    AdminUsersService,
     AdminAccountsStatsService,
     AdminCatalogueStatsService,
     AdminSocialStatsService,

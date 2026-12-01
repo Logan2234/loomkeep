@@ -1,7 +1,4 @@
-import {
-  ModerationLegalBasis,
-  type ModerationReasonRequestDto,
-} from "@loomkeep/shared";
+import { ModerationLegalBasis } from "@loomkeep/shared/enums";
 import { IsIn, IsString, MinLength, ValidateIf } from "class-validator";
 
 /**
@@ -10,7 +7,7 @@ import { IsIn, IsString, MinLength, ValidateIf } from "class-validator";
  * both AdminReportsController and AdminUsersController since the shape is
  * identical either way. See ModerationDecisionService.record.
  */
-export class ModerationReasonBody implements ModerationReasonRequestDto {
+export class ModerationReasonBody {
   @IsString()
   @MinLength(1)
   reasonText!: string;

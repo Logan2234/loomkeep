@@ -1,21 +1,7 @@
-import type {
-  BulkEntriesResultDto,
-  GameSagaResponseDto as GameSagaResponse,
-  LibraryGameSagasDto,
-  PagedResult,
-  PileSummaryDto,
-} from "@loomkeep/shared";
-import {
-  Domain,
-  ErrorCode,
-  GameDetailDto,
-  GameEntryDto,
-  GameSearchResponseDto,
-  GameSessionMutationDto,
-  GameSessionSummaryDto,
-  GameSource,
-  LIBRARY_SAGA_SORTS,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import type { PagedResult } from "@loomkeep/shared/contracts";
+import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
+import { Domain, GameSource } from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -33,28 +19,31 @@ import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
-import {
-  BulkEntriesResultResponseDto,
-  BulkEntriesTargetBody,
-} from "../common/dto/bulk-entries.dto";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
-import { parseListEntriesQuery } from "../common/entry-lifecycle.util";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { toQueryArray } from "../common/query-array.util";
 import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
-import { DomainGateService } from "../users/domain-gate.service";
+import { DomainGated } from "../users/domain-gate.guard";
+import {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
+import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
 import { CreateGameSessionDto } from "./dto/create-game-session.dto";
-import { GameDetailResponseDto } from "./dto/game-detail-response.dto";
+import {
+  GameDetailResponseDto,
+  StoredGameDetailResponseDto,
+} from "./dto/game-detail-response.dto";
 import { GameEntryResponseDto } from "./dto/game-entry-response.dto";
 import {
-  GameSagaResponseDto,
+  GameSagaLookupResponseDto,
   LibraryGameSagasResponseDto,
 } from "./dto/game-saga-response.dto";
-import { GameSearchResultResponseDto } from "./dto/game-search-response.dto";
+import { GameSearchResponseDto } from "./dto/game-search-response.dto";
 import {
   GameSessionMutationResponseDto,
   GameSessionSummaryResponseDto,
@@ -67,6 +56,7 @@ import { GameLibraryService } from "./game-library.service";
 import { GameSagaService } from "./game-saga.service";
 import { GameSessionService } from "./game-session.service";
 
+@DomainGated(Domain.GAMES)
 @Controller("games")
 export class GamesController {
   constructor(
@@ -74,7 +64,6 @@ export class GamesController {
     private readonly gameLibraryService: GameLibraryService,
     private readonly gameSessionService: GameSessionService,
     private readonly ageGate: AgeGateService,
-    private readonly domainGate: DomainGateService,
     private readonly gameSagaService: GameSagaService,
   ) {}
 
@@ -83,7 +72,7 @@ export class GamesController {
    * unless the account opted in and is confirmed 18+.
    */
   @Get("search")
-  @ApiOkResponse({ type: GameSearchResultResponseDto })
+  @ApiOkResponse({ type: GameSearchResponseDto })
   async search(
     @CurrentUser() user: JwtPayload,
     @Query("q") q?: string,
@@ -96,8 +85,6 @@ export class GamesController {
         ErrorCode.CatalogSearchQueryRequired,
       );
     }
-
-    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
 
     const [results, allowAdult] = await Promise.all([
       this.gameItemService.providerFor().search(query),
@@ -112,7 +99,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Query("page") page?: string,
-  ): Promise<GameSessionSummaryDto> {
+  ): Promise<GameSessionSummaryResponseDto> {
     return this.gameSessionService.list(
       user.sub,
       entryId,
@@ -126,7 +113,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: CreateGameSessionDto,
-  ): Promise<GameSessionMutationDto> {
+  ): Promise<GameSessionMutationResponseDto> {
     return this.gameSessionService.create(user.sub, entryId, dto);
   }
 
@@ -136,7 +123,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") sessionId: string,
     @Body() dto: UpdateGameSessionDto,
-  ): Promise<GameSessionMutationDto> {
+  ): Promise<GameSessionMutationResponseDto> {
     return this.gameSessionService.update(user.sub, sessionId, dto);
   }
 
@@ -162,8 +149,8 @@ export class GamesController {
     @Query("limit") limit?: string,
     @Query("lang") lang?: string,
     @Query("platform") platform?: string | string[],
-  ): Promise<PagedResult<GameEntryDto>> {
-    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
+    @Query("loan") loan?: string,
+  ): Promise<PagedResult<GameEntryResponseDto>> {
     return this.gameLibraryService.listEntries(user.sub, {
       platforms: toQueryArray(platform),
       ...parseListEntriesQuery({
@@ -175,6 +162,7 @@ export class GamesController {
         page,
         limit,
         lang,
+        loan,
       }),
     });
   }
@@ -187,8 +175,7 @@ export class GamesController {
     @Query("q") q?: string,
     @Query("sort") sort?: string,
     @Query("order") order?: string,
-  ): Promise<LibraryGameSagasDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
+  ): Promise<LibraryGameSagasResponseDto> {
     return this.gameSagaService.listSagas(user.sub, {
       q,
       sort: LIBRARY_SAGA_SORTS.find((s) => s === sort),
@@ -206,11 +193,11 @@ export class GamesController {
     @Query("status") status?: string | string[],
     @Query("lang") lang?: string,
     @Query("platform") platform?: string | string[],
-  ): Promise<PileSummaryDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
+    @Query("loan") loan?: string,
+  ): Promise<PileSummaryResponseDto> {
     return this.gameLibraryService.getPile(user.sub, {
       platforms: toQueryArray(platform),
-      ...parseListEntriesQuery({ q, favorite, status, lang }),
+      ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
     });
   }
 
@@ -218,7 +205,6 @@ export class GamesController {
   @Get("platforms")
   @ApiOkResponse({ type: [String] })
   async listPlatforms(@CurrentUser() user: JwtPayload): Promise<string[]> {
-    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
     return this.gameLibraryService.listPlatforms(user.sub);
   }
 
@@ -227,7 +213,7 @@ export class GamesController {
   upsertEntry(
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertGameEntryDto,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     return this.gameLibraryService.upsertEntry(user.sub, dto);
   }
 
@@ -236,7 +222,7 @@ export class GamesController {
   getEntry(
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     return this.gameLibraryService.getEntry(user.sub, entryId);
   }
 
@@ -246,7 +232,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
     @Body() dto: UpdateGameEntryDto,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     return this.gameLibraryService.updateEntry(user.sub, entryId, dto);
   }
 
@@ -257,8 +243,7 @@ export class GamesController {
   async bulkUpdate(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkUpdateGameEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.gameLibraryService.bulkUpdate(user.sub, dto);
   }
 
@@ -268,8 +253,7 @@ export class GamesController {
   async bulkDelete(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkEntriesTargetBody,
-  ): Promise<BulkEntriesResultDto> {
-    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
+  ): Promise<BulkEntriesResultResponseDto> {
     return this.gameLibraryService.bulkDelete(user.sub, dto);
   }
 
@@ -284,15 +268,31 @@ export class GamesController {
 
   /** The series a game is a main game of, each game with the player's status. */
   @Get(":source/:sourceId/saga")
-  @ApiOkResponse({ type: GameSagaResponseDto })
+  @ApiOkResponse({ type: GameSagaLookupResponseDto })
   async getGameSaga(
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<GameSagaResponse> {
+  ): Promise<GameSagaLookupResponseDto> {
     parseGameSource(sourceParam);
-    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
     return { saga: await this.gameSagaService.getSaga(user.sub, sourceId) };
+  }
+
+  /** The page's first paint, from the stored game alone (no IGDB call). */
+  @Get(":source/:sourceId/stored")
+  @ApiOkResponse({ type: StoredGameDetailResponseDto })
+  async getStoredGameDetail(
+    @CurrentUser() user: JwtPayload,
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+  ): Promise<StoredGameDetailResponseDto> {
+    return {
+      detail: await this.gameLibraryService.getStoredGameDetail(
+        user.sub,
+        parseGameSource(sourceParam),
+        sourceId,
+      ),
+    };
   }
 
   /** Game detail page: catalogue metadata + the user's library state. */
@@ -302,7 +302,7 @@ export class GamesController {
     @CurrentUser() user: JwtPayload,
     @Param("source") sourceParam: string,
     @Param("sourceId") sourceId: string,
-  ): Promise<GameDetailDto> {
+  ): Promise<GameDetailResponseDto> {
     return this.gameLibraryService.getGameDetail(
       user.sub,
       parseGameSource(sourceParam),

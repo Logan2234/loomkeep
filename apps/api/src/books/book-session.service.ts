@@ -1,19 +1,13 @@
-import type {
-  BookSessionDto,
-  BookSessionMutationDto,
-  BookSessionSummaryDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  ActivityType,
   BookStatus,
   Domain,
-  ErrorCode,
-  ReviewTargetType,
   SessionCycleAction,
   TrackingCycleStatus,
-  XpReason,
-} from "@loomkeep/shared";
+  WorkTargetType,
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import {
   SessionSource,
   type BookReading,
@@ -22,11 +16,6 @@ import {
 } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { addDays, utcDateKey } from "../common/date.util";
-import {
-  assertEntryOwnership,
-  assertSessionOwnership,
-  syncCycleCompletionXp,
-} from "../common/entry-lifecycle.util";
 import { localDayOrUtc } from "../common/local-day.util";
 import { toPagedResult } from "../common/pagination.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
@@ -34,12 +23,24 @@ import { bookSessionAggregate } from "../common/session-aggregate.util";
 import { sessionPeriodMinutes } from "../common/session-period.util";
 import { normalizeSessionNotes, sessionDate } from "../common/session.util";
 import { BOOK_STATUS_BY_CYCLE } from "../common/tracking-cycle-status.util";
-import { AchievementService } from "../gamification/achievements/achievement.service";
-import { SessionXpService } from "../gamification/session-xp.service";
-import { XpService } from "../gamification/xp.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ActivityService } from "../social/activity.service";
-import { toReadingDto } from "./book.mappers";
+import {
+  assertEntryOwnership,
+  assertSessionOwnership,
+} from "../work/entry-lifecycle.util";
+import { CycleCompletionChangedEvent } from "../work/entry.events";
+import {
+  SessionLoggedEvent,
+  SessionRemovedEvent,
+  SessionUpdatedEvent,
+} from "../work/session.events";
+import { BookMilestonesService } from "./book-milestones.service";
+import { toReadingDto } from "./book-reading.mapper";
+import type {
+  BookSessionMutationResponseDto,
+  BookSessionResponseDto,
+  BookSessionSummaryResponseDto,
+} from "./dto/book-session-response.dto";
 import { CreateBookSessionDto } from "./dto/create-book-session.dto";
 import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
 
@@ -50,17 +51,15 @@ const PACE_WINDOW_DAYS = 30;
 export class BookSessionService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly activity: ActivityService,
-    private readonly sessionXp: SessionXpService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
+    private readonly milestones: BookMilestonesService,
   ) {}
 
   async list(
     userId: string,
     entryId: string,
     page = 1,
-  ): Promise<BookSessionSummaryDto> {
+  ): Promise<BookSessionSummaryResponseDto> {
     await this.ownedEntry(userId, entryId);
     return this.summary(entryId, Math.max(1, page));
   }
@@ -70,7 +69,7 @@ export class BookSessionService {
     entryId: string,
     dto: CreateBookSessionDto,
     source: SessionSource = SessionSource.MANUAL,
-  ): Promise<BookSessionMutationDto> {
+  ): Promise<BookSessionMutationResponseDto> {
     const occurredAt = sessionDate(dto.occurredAt);
     const entry = await this.ownedEntry(userId, entryId);
     this.assertEdition(entry);
@@ -129,24 +128,21 @@ export class BookSessionService {
       }),
     );
 
-    await this.activity.emit({
-      userId,
-      type: ActivityType.PROGRESS,
-      domain: Domain.BOOKS,
-      targetType: ReviewTargetType.BOOK,
-      targetId: entry.bookItemId,
-      homeFeed: true,
-      sourceType: "BookSession",
-      sourceId: session.id,
-      data: this.activityData(session),
-    });
-    await this.awardCompletion(userId, reading, completed);
-    const xpAwarded = await this.sessionXp.awardForToday(userId);
+    await this.eventBus.emitAsync(
+      SessionLoggedEvent.NAME,
+      new SessionLoggedEvent(
+        userId,
+        Domain.BOOKS,
+        { model: "BookSession", id: session.id },
+        { type: WorkTargetType.BOOK, id: entry.bookItemId },
+        this.activityData(session),
+      ),
+    );
+    await this.publishCompletion(userId, reading, completed);
 
     return {
       session: toDto(session, reading?.number ?? null),
       summary: await this.summary(entry.id, 1),
-      xpAwarded,
     };
   }
 
@@ -154,7 +150,7 @@ export class BookSessionService {
     userId: string,
     sessionId: string,
     dto: UpdateBookSessionDto,
-  ): Promise<BookSessionMutationDto> {
+  ): Promise<BookSessionMutationResponseDto> {
     const before = await this.ownedSession(userId, sessionId);
     const occurredAt = dto.occurredAt
       ? sessionDate(dto.occurredAt)
@@ -219,22 +215,23 @@ export class BookSessionService {
       },
     );
 
-    await this.activity.updateLinked(
-      "BookSession",
-      session.id,
-      this.activityData(session),
+    await this.eventBus.emitAsync(
+      SessionUpdatedEvent.NAME,
+      new SessionUpdatedEvent(
+        { model: "BookSession", id: session.id },
+        this.activityData(session),
+      ),
     );
-    await this.awardCompletion(userId, before.reading, completed);
+    await this.publishCompletion(userId, before.reading, completed);
     return {
       session: toDto(session, before.reading?.number ?? null),
       summary: await this.summary(before.bookEntryId, 1),
-      xpAwarded: false,
     };
   }
 
   async delete(userId: string, sessionId: string): Promise<void> {
     const session = await this.ownedSession(userId, sessionId);
-    await this.prisma.$transaction(async (tx) => {
+    const reopened = await this.prisma.$transaction(async (tx) => {
       await tx.bookSession.delete({ where: { id: sessionId } });
       await tx.bookEntry.update({
         where: { id: session.bookEntryId },
@@ -242,7 +239,7 @@ export class BookSessionService {
           trackedReadingMinutes: { decrement: session.durationMinutes },
         },
       });
-      if (!session.readingId) return;
+      if (!session.readingId) return false;
 
       const remaining = await tx.bookSession.count({
         where: { readingId: session.readingId },
@@ -252,29 +249,8 @@ export class BookSessionService {
         remaining === 0 &&
         session.reading?.status === TrackingCycleStatus.ACTIVE
       ) {
-        await tx.bookReading.delete({ where: { id: session.readingId } });
-        const previous = await tx.bookReading.findFirst({
-          where: { bookEntryId: session.bookEntryId },
-          orderBy: { number: "desc" },
-        });
-        await tx.bookEntry.update({
-          where: { id: session.bookEntryId },
-          data: previous
-            ? {
-                status: BOOK_STATUS_BY_CYCLE[previous.status],
-                currentPage: previous.currentPage,
-                editionKey: previous.editionKey,
-                referencePageCount: previous.referencePageCount,
-                readingBaselinePage: previous.baselinePage,
-              }
-            : {
-                status: BookStatus.TO_READ,
-                currentPage: 0,
-                readingBaselinePage: 0,
-                startedAt: null,
-              },
-        });
-        return;
+        await this.dropEmptyReading(tx, session);
+        return false;
       }
 
       await tx.bookReading.update({
@@ -287,10 +263,158 @@ export class BookSessionService {
 
       if (session.reading?.status === TrackingCycleStatus.ACTIVE) {
         await this.recomputeReading(tx, session.readingId, session.bookEntryId);
+        return false;
       }
+
+      if (session.reading?.status !== TrackingCycleStatus.COMPLETED) {
+        return false;
+      }
+
+      const reopened = await this.reopenIfItFinished(tx, session);
+      // Its only session gone, the reopened reading is empty: dropped as an
+      // active one would be.
+      if (reopened && remaining === 0) await this.dropEmptyReading(tx, session);
+      return reopened;
     });
-    await this.activity.deleteLinked("BookSession", sessionId);
-    await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+
+    if (reopened && session.reading) {
+      await this.eventBus.emitAsync(
+        CycleCompletionChangedEvent.NAME,
+        new CycleCompletionChangedEvent(
+          userId,
+          Domain.BOOKS,
+          { id: session.reading.id, number: session.reading.number },
+          false,
+          null,
+        ),
+      );
+    }
+
+    await this.eventBus.emitAsync(
+      SessionRemovedEvent.NAME,
+      new SessionRemovedEvent(
+        userId,
+        { model: "BookSession", id: sessionId },
+        session.createdAt,
+      ),
+    );
+  }
+
+  /** The entry goes back to its previous reading, or to "to read" without one. */
+  private async dropEmptyReading(
+    tx: Prisma.TransactionClient,
+    session: Awaited<ReturnType<BookSessionService["ownedSession"]>>,
+  ): Promise<void> {
+    await tx.bookReading.delete({ where: { id: session.readingId! } });
+    const previous = await tx.bookReading.findFirst({
+      where: { bookEntryId: session.bookEntryId },
+      orderBy: { number: "desc" },
+    });
+    await tx.bookEntry.update({
+      where: { id: session.bookEntryId },
+      data: previous
+        ? {
+            status: BOOK_STATUS_BY_CYCLE[previous.status],
+            currentPage: previous.currentPage,
+            editionKey: previous.editionKey,
+            referencePageCount: previous.referencePageCount,
+            readingBaselinePage: previous.baselinePage,
+          }
+        : {
+            status: BookStatus.TO_READ,
+            currentPage: 0,
+            readingBaselinePage: 0,
+            startedAt: null,
+          },
+    });
+  }
+
+  /**
+   * A deleted session that carried the reading past its last page (the same
+   * session sent twice, most often) takes the finish with it: the reading is
+   * active again. A reading finished by hand, which its sessions never took
+   * to the end, stays finished, as does an older reading than the latest.
+   */
+  private async reopenIfItFinished(
+    tx: Prisma.TransactionClient,
+    deleted: Awaited<ReturnType<BookSessionService["ownedSession"]>>,
+  ): Promise<boolean> {
+    const readingId = deleted.readingId!;
+    const [reading, latest, entry, remaining] = await Promise.all([
+      tx.bookReading.findUniqueOrThrow({
+        where: { id: readingId },
+        select: {
+          number: true,
+          baselinePage: true,
+          referencePageCount: true,
+          finishedAt: true,
+        },
+      }),
+      tx.bookReading.aggregate({
+        where: { bookEntryId: deleted.bookEntryId },
+        _max: { number: true },
+      }),
+      tx.bookEntry.findUniqueOrThrow({
+        where: { id: deleted.bookEntryId },
+        select: { status: true, finishedAt: true },
+      }),
+      tx.bookSession.findMany({
+        where: { readingId },
+        orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
+        select: {
+          durationMinutes: true,
+          pagesRead: true,
+          startPage: true,
+          endPage: true,
+          occurredAt: true,
+        },
+      }),
+    ]);
+
+    if (
+      reading.number !== latest._max.number ||
+      entry.status !== BookStatus.READ
+    ) {
+      return false;
+    }
+
+    const aggregate = (sessions: typeof remaining) =>
+      bookSessionAggregate(
+        reading.baselinePage,
+        reading.referencePageCount,
+        [...sessions].sort(
+          (a, b) => a.occurredAt.getTime() - b.occurredAt.getTime(),
+        ),
+      );
+    const without = aggregate(remaining);
+
+    if (
+      without.completionSuggested ||
+      !aggregate([...remaining, deleted]).completionSuggested
+    ) {
+      return false;
+    }
+
+    await tx.bookReading.update({
+      where: { id: readingId },
+      data: {
+        status: TrackingCycleStatus.ACTIVE,
+        finishedAt: null,
+        currentPage: without.currentPage,
+      },
+    });
+    await tx.bookEntry.update({
+      where: { id: deleted.bookEntryId },
+      data: {
+        status: BookStatus.READING,
+        currentPage: without.currentPage,
+        // Only the date this reading set: a reread keeps the first finish.
+        ...(entry.finishedAt?.getTime() === reading.finishedAt?.getTime()
+          ? { finishedAt: null }
+          : {}),
+      },
+    });
+    return true;
   }
 
   private async recomputeReading(
@@ -368,29 +492,55 @@ export class BookSessionService {
     return { completed };
   }
 
-  private async awardCompletion(
+  /**
+   * A session that finishes the reading publishes it, with the book's
+   * catalogued length, and awards what the finish completes (series, reading
+   * goal), as marking the book read does.
+   */
+  private async publishCompletion(
     userId: string,
     reading: Pick<BookReading, "id" | "number"> | null | undefined,
     completed: boolean,
   ): Promise<void> {
     if (!completed || !reading) return;
 
-    await syncCycleCompletionXp(this.xp, this.achievements, {
-      userId,
-      previousStatus: null,
-      nextStatus: BookStatus.READ,
-      completedStatus: BookStatus.READ,
-      cycle: reading,
-      sourceType: "BookReading",
-      firstReason: XpReason.BOOK_FINISHED,
-      replayReason: XpReason.BOOK_REPLAYED,
+    const owner = await this.prisma.bookReading.findUnique({
+      where: { id: reading.id },
+      select: {
+        finishedAt: true,
+        bookEntry: {
+          select: {
+            bookItemId: true,
+            bookItem: { select: { pageCount: true } },
+          },
+        },
+      },
     });
+    await this.eventBus.emitAsync(
+      CycleCompletionChangedEvent.NAME,
+      new CycleCompletionChangedEvent(
+        userId,
+        Domain.BOOKS,
+        { id: reading.id, number: reading.number },
+        true,
+        owner?.bookEntry.bookItem.pageCount ?? null,
+      ),
+    );
+
+    // The series and the reading goal it may complete, as marking it read does.
+    if (owner) {
+      await this.milestones.publishFinish(
+        userId,
+        owner.bookEntry.bookItemId,
+        owner.finishedAt,
+      );
+    }
   }
 
   private async summary(
     entryId: string,
     page: number,
-  ): Promise<BookSessionSummaryDto> {
+  ): Promise<BookSessionSummaryResponseDto> {
     const now = new Date();
     const paceSince = new Date(now);
     paceSince.setUTCDate(paceSince.getUTCDate() - PACE_WINDOW_DAYS);
@@ -693,7 +843,7 @@ export class BookSessionService {
 function toDto(
   session: BookSession,
   readingNumber: number | null = null,
-): BookSessionDto {
+): BookSessionResponseDto {
   return {
     id: session.id,
     readingId: session.readingId,

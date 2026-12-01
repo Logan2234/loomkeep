@@ -1,15 +1,8 @@
 import {
-  type ActivityEventDto,
-  type ConnectionDto,
-  type FollowRequestDto,
   type ListItemTargetType,
   type PagedResult,
-  type RelationshipDto,
-  type SocialProfileDto,
-  type UserSummaryDto,
-  type WorkFriendsDto,
-  Domain,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -75,7 +68,7 @@ export class SocialController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
     @Query("domain") domain?: string,
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const parsed = parsePageQuery(page, limit, FEED_PAGE_SIZE);
     return this.activity.homeFeed(
       user.sub,
@@ -94,7 +87,7 @@ export class SocialController {
     @Param("username") username: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const target = await this.profiles.resolveTimelineTarget(
       user.sub,
       username,
@@ -112,7 +105,7 @@ export class SocialController {
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<WorkFriendsDto> {
+  ): Promise<WorkFriendsResponseDto> {
     return this.workFriendsService.forWork(
       user.sub,
       parseEnumParam<ListItemTargetType>(type, WORK_TYPES, "type"),
@@ -122,7 +115,9 @@ export class SocialController {
 
   @Get("requests")
   @ApiOkResponse({ type: FollowRequestResponseDto, isArray: true })
-  requests(@CurrentUser() user: JwtPayload): Promise<FollowRequestDto[]> {
+  requests(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<FollowRequestResponseDto[]> {
     return this.follow.listRequests(user.sub);
   }
 
@@ -133,7 +128,7 @@ export class SocialController {
     @CurrentUser() user: JwtPayload,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<UserSummaryDto>> {
+  ): Promise<PagedResult<UserSummaryResponseDto>> {
     const parsed = parsePageQuery(page, limit, DEFAULT_PAGE_SIZE);
     return this.follow.listBlocked(user.sub, parsed);
   }
@@ -160,7 +155,7 @@ export class SocialController {
   userFollowers(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<ConnectionDto[]> {
+  ): Promise<ConnectionResponseDto[]> {
     return this.profiles.listFollowers(user.sub, username);
   }
 
@@ -170,7 +165,7 @@ export class SocialController {
   userFollowing(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<ConnectionDto[]> {
+  ): Promise<ConnectionResponseDto[]> {
     return this.profiles.listFollowing(user.sub, username);
   }
 
@@ -179,7 +174,7 @@ export class SocialController {
   profile(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<SocialProfileDto> {
+  ): Promise<SocialProfileResponseDto> {
     return this.profiles.getProfile(user.sub, username);
   }
 
@@ -188,7 +183,7 @@ export class SocialController {
   followUser(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     return this.follow.follow(user.sub, username);
   }
 
@@ -197,7 +192,7 @@ export class SocialController {
   unfollowUser(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     return this.follow.unfollow(user.sub, username);
   }
 
@@ -207,7 +202,7 @@ export class SocialController {
   removeFollower(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     return this.follow.removeFollower(user.sub, username);
   }
 
@@ -216,7 +211,7 @@ export class SocialController {
   blockUser(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     return this.follow.block(user.sub, username);
   }
 
@@ -225,7 +220,7 @@ export class SocialController {
   unblockUser(
     @CurrentUser() user: JwtPayload,
     @Param("username") username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     return this.follow.unblock(user.sub, username);
   }
 

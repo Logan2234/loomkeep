@@ -1,5 +1,4 @@
-import type { CalendarTokenDto } from "@loomkeep/shared";
-
-export class CalendarTokenResponseDto implements CalendarTokenDto {
+/** The opaque token used in the public .ics subscription URL. */
+export class CalendarTokenResponseDto {
   token!: string;
 }

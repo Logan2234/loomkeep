@@ -83,6 +83,25 @@ describe("request() → GlitchTip reporting", { timeout: 20_000 }, () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
+  it("turns a 2xx page that isn't JSON (captive portal) into an ApiError", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<html>Sign in to the hotel Wi-Fi</html>", {
+          status: 200,
+          headers: { "Content-Type": "text/html" },
+        }),
+      ),
+    );
+    const request = await loadRequest(undefined);
+    const { ApiError } = await import("./core");
+
+    const failure = await request("/me").catch((err: unknown) => err);
+
+    expect(failure).toBeInstanceOf(ApiError);
+    expect(failure).toMatchObject({ code: "network.offline" });
+  });
+
   it("reports a network failure (fetch rejects) with no requestId", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
     const request = await loadRequest("https://glitchtip.example/1");
@@ -155,5 +174,33 @@ describe("fetchAllPages() → runaway guards", { timeout: 20_000 }, () => {
     expect(fetchPage).toHaveBeenCalledTimes(1000);
     expect(items).toHaveLength(1000);
     expect(console.warn).toHaveBeenCalled();
+  });
+});
+
+describe("request() → timeout", { timeout: 20_000 }, () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.doUnmock("$app/env/public");
+  });
+
+  it("gives up on a server that never answers, as a timeout rather than offline", async () => {
+    const request = await loadRequest(undefined);
+    // Like the real fetch: pending until its signal aborts.
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise((_resolve, reject) =>
+            init.signal?.addEventListener("abort", () =>
+              reject(init.signal?.reason),
+            ),
+          ),
+      ),
+    );
+
+    await expect(request("/slow", { timeoutMs: 20 })).rejects.toMatchObject({
+      status: 0,
+      code: "network.timeout",
+    });
   });
 });

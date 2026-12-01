@@ -1,5 +1,6 @@
-import { Domain, type WorkSearchHitDto } from "@loomkeep/shared";
-import { titleRelevance } from "../catalog/search-ranking";
+import { Domain } from "@loomkeep/shared/enums";
+import { titleRelevance } from "../media/search-ranking";
+import type { WorkSearchHitResponseDto } from "./dto/work-search-response.dto";
 
 /** The domains a work search covers: the ones with a catalogue. */
 export const SEARCH_DOMAINS = [
@@ -85,7 +86,7 @@ export interface WorkCandidate {
   /** Its catalogue identity: what the viewer's entries are matched by. */
   source: string;
   sourceId: string;
-  hit: WorkSearchHitDto;
+  hit: WorkSearchHitResponseDto;
   /** Its rank in what its own source returned: the source's popularity. */
   index: number;
   /** Accounts of the instance tracking it. */

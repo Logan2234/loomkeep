@@ -1,10 +1,9 @@
-import type { DomainStatusBreakdownDto } from "@loomkeep/shared";
-
 import { sumStatusBreakdowns } from "./cross-domain-totals.util";
+import type { DomainStatusBreakdownResponseDto } from "./dto/domain-status-breakdown-response.dto";
 
 function domain(
-  over: Partial<DomainStatusBreakdownDto> = {},
-): DomainStatusBreakdownDto {
+  over: Partial<DomainStatusBreakdownResponseDto> = {},
+): DomainStatusBreakdownResponseDto {
   return {
     domain: "MEDIA",
     total: 0,

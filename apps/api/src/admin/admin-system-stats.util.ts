@@ -1,4 +1,4 @@
-import type { AdminProviderCallsDto } from "@loomkeep/shared";
+import type { AdminProviderCallsResponseDto } from "./dto/admin-system-section-response.dto";
 
 /** A provider as declared by the services page: its label and documented daily cap. */
 export interface ProviderQuotaSpec {
@@ -20,7 +20,7 @@ export interface ProviderQuotaSpec {
 export function providerCallRows(
   callsByProvider: Map<string, number>,
   specs: ProviderQuotaSpec[],
-): AdminProviderCallsDto[] {
+): AdminProviderCallsResponseDto[] {
   const byKey = new Map(specs.map((s) => [s.key, s]));
 
   return [...callsByProvider.entries()]

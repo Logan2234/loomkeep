@@ -1,12 +1,9 @@
-import type { BulkUpdateEntriesDto } from "@loomkeep/shared";
-import { BookOwnershipStatus, BookStatus } from "@loomkeep/shared";
+import { BookOwnershipStatus, BookStatus } from "@loomkeep/shared/enums";
 import { IsIn, IsOptional } from "class-validator";
-import { BulkUpdateEntriesBaseBody } from "../../common/dto/bulk-entries.dto";
+import { BulkUpdateEntriesBaseBody } from "../../work/dto/bulk-entries.dto";
 
-export class BulkUpdateBookEntriesBody
-  extends BulkUpdateEntriesBaseBody
-  implements BulkUpdateEntriesDto
-{
+/** A bulk change: the target, plus exactly one of the actions. */
+export class BulkUpdateBookEntriesBody extends BulkUpdateEntriesBaseBody {
   @IsOptional()
   @IsIn(Object.values(BookStatus))
   status?: BookStatus;

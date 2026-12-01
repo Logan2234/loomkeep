@@ -1,4 +1,4 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import { PrismaService } from "../prisma/prisma.service";
@@ -12,9 +12,12 @@ export class AgeGateService {
   async allowsAdultContent(userId: string): Promise<boolean> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { birthDate: true, allowAdultContent: true },
+      select: {
+        birthDate: true,
+        preferences: { select: { allowAdultContent: true } },
+      },
     });
-    return !!user?.allowAdultContent && isAdult(user.birthDate);
+    return !!user?.preferences?.allowAdultContent && isAdult(user.birthDate);
   }
 
   /**

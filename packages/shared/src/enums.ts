@@ -200,9 +200,12 @@ export const MediaType = {
 export type MediaType = (typeof MediaType)[keyof typeof MediaType];
 
 /**
- * External catalogue a media or an ID comes from.
- * TMDB and ANILIST are canonical (we fetch from them); TVDB and IMDB are
- * secondary identifiers kept for reconciliation (e.g. TV Time import).
+ * External catalogue a media or an ID comes from — media's subset of the
+ * Prisma `ExternalSource`, which holds every domain's catalogues (GameSource,
+ * BookSource and MusicSource are the others), each column limited to its
+ * domain's by a CHECK. TMDB and ANILIST are canonical (we fetch from them);
+ * TVDB and IMDB are secondary identifiers kept for reconciliation (e.g. TV
+ * Time import).
  */
 export const MediaSource = {
   TMDB: "TMDB",
@@ -242,7 +245,26 @@ export const GameStatus = {
 export type GameStatus = (typeof GameStatus)[keyof typeof GameStatus];
 
 /**
- * How the user holds a game, if at all. NONE (default, unset) is the vast
+ * How the user holds a work, in any domain — mirrors the Prisma enum. Each
+ * domain accepts only its own subset (MediaOwnershipStatus,
+ * GameOwnershipStatus, BookOwnershipStatus, MusicOwnershipStatus below),
+ * which its DTOs validate against and the entry tables enforce in SQL.
+ */
+export const OwnershipStatus = {
+  NONE: "NONE",
+  PHYSICAL: "PHYSICAL",
+  DIGITAL: "DIGITAL",
+  STREAMING: "STREAMING",
+  SUBSCRIPTION: "SUBSCRIPTION",
+  AUDIO: "AUDIO",
+  BORROWED: "BORROWED",
+} as const;
+
+export type OwnershipStatus =
+  (typeof OwnershipStatus)[keyof typeof OwnershipStatus];
+
+/**
+ * How the user holds a game, if at all: the games subset of OwnershipStatus. NONE (default, unset) is the vast
  * majority of entries — this is opt-in. DIGITAL/SUBSCRIPTION pair with a
  * free-form `ownershipSource` (e.g. "Steam", "Xbox Game Pass").
  */
@@ -298,6 +320,7 @@ export type BookStatus = (typeof BookStatus)[keyof typeof BookStatus];
  * How the user holds a book, if at all. NONE (default, unset) is the vast
  * majority of entries — this is opt-in. DIGITAL/AUDIO pair with a free-form
  * `ownershipSource` (e.g. "Kindle", "Audible").
+ * The subset of OwnershipStatus this domain accepts.
  */
 export const BookOwnershipStatus = {
   NONE: "NONE",
@@ -334,6 +357,7 @@ export type EntryStatus = (typeof EntryStatus)[keyof typeof EntryStatus];
  * How the user holds a movie/series/anime, if at all. NONE (default, unset)
  * is the vast majority of entries — this is opt-in. DIGITAL/STREAMING pair
  * with a free-form `ownershipSource` (e.g. "Apple TV", "Netflix").
+ * The subset of OwnershipStatus this domain accepts.
  */
 export const MediaOwnershipStatus = {
   NONE: "NONE",
@@ -369,6 +393,7 @@ export type MusicStatus = (typeof MusicStatus)[keyof typeof MusicStatus];
  * How the user holds an album, if at all. NONE (default, unset) is the vast
  * majority of entries — this is opt-in. DIGITAL/STREAMING pair with a
  * free-form `ownershipSource` (e.g. "Bandcamp", "Spotify").
+ * The subset of OwnershipStatus this domain accepts.
  */
 export const MusicOwnershipStatus = {
   NONE: "NONE",
@@ -523,10 +548,10 @@ export const FollowStatus = {
 export type FollowStatus = (typeof FollowStatus)[keyof typeof FollowStatus];
 
 /**
- * What a review targets. A review carries a mandatory /10 rating + optional
- * text. Works span the four domains; SEASON/EPISODE add finer media levels.
+ * What a review, a comment thread, a list item or a chat card targets: a work
+ * of one of the four domains, or (media only) one of its seasons/episodes.
  */
-export const ReviewTargetType = {
+export const WorkTargetType = {
   MEDIA: "MEDIA",
   SEASON: "SEASON",
   EPISODE: "EPISODE",
@@ -535,8 +560,8 @@ export const ReviewTargetType = {
   MUSIC: "MUSIC",
 } as const;
 
-export type ReviewTargetType =
-  (typeof ReviewTargetType)[keyof typeof ReviewTargetType];
+export type WorkTargetType =
+  (typeof WorkTargetType)[keyof typeof WorkTargetType];
 
 /**
  * A review's own audience, chosen at publication (there is no PRIVATE — a
@@ -581,24 +606,8 @@ export const ReviewVoteValue = {
 export type ReviewVoteValue =
   (typeof ReviewVoteValue)[keyof typeof ReviewVoteValue];
 
-/**
- * What a comment thread targets. Same shape as ReviewTargetType — a comment
- * lives under a work or one of its seasons/episodes, each a distinct thread.
- */
-export const CommentTargetType = {
-  MEDIA: "MEDIA",
-  SEASON: "SEASON",
-  EPISODE: "EPISODE",
-  GAME: "GAME",
-  BOOK: "BOOK",
-  MUSIC: "MUSIC",
-} as const;
-
-export type CommentTargetType =
-  (typeof CommentTargetType)[keyof typeof CommentTargetType];
-
 /** Fixed reaction set accepted by the API and client. */
-export const CommentEmote = {
+export const Emote = {
   LIKE: "LIKE",
   LOVE: "LOVE",
   LAUGH: "LAUGH",
@@ -607,7 +616,7 @@ export const CommentEmote = {
   DISLIKE: "DISLIKE",
 } as const;
 
-export type CommentEmote = (typeof CommentEmote)[keyof typeof CommentEmote];
+export type Emote = (typeof Emote)[keyof typeof Emote];
 
 /** What a report targets. */
 export const ReportTargetType = {

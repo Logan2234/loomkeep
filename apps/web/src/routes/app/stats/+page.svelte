@@ -9,28 +9,28 @@
     getStatsWorksByDecade,
     getStatsWorksByRating,
   } from "#lib/api/stats.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import PremiumTeaser from "#lib/components/PremiumTeaser.svelte";
-  import BookStatsSection from "#lib/components/stats/BookStatsSection.svelte";
-  import GameStatsSection from "#lib/components/stats/GameStatsSection.svelte";
-  import HistogramBars from "#lib/components/stats/HistogramBars.svelte";
-  import StatsPremiumBlock from "#lib/components/stats/StatsPremiumBlock.svelte";
-  import InsufficientDataNotice from "#lib/components/stats/InsufficientDataNotice.svelte";
-  import MusicStatsSection from "#lib/components/stats/MusicStatsSection.svelte";
-  import PeriodFilter from "#lib/components/stats/PeriodFilter.svelte";
-  import RankBars from "#lib/components/stats/RankBars.svelte";
-  import SectionLabel from "#lib/components/stats/SectionLabel.svelte";
-  import SocialStatsSection from "#lib/components/stats/SocialStatsSection.svelte";
-  import StackedBar from "#lib/components/stats/StackedBar.svelte";
-  import StatTile from "#lib/components/stats/StatTile.svelte";
-  import StatsWorksModal from "#lib/components/stats/StatsWorksModal.svelte";
-  import Tabs from "#lib/components/Tabs.svelte";
-  import VideoStatsSection from "#lib/components/stats/VideoStatsSection.svelte";
-  import VideoTemporalSection from "#lib/components/stats/VideoTemporalSection.svelte";
-  import { POSSESSION_STATUS_LABEL } from "#lib/components/stats/possession-labels.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import PremiumTeaser from "#lib/premium/PremiumTeaser.svelte";
+  import BookStatsSection from "#lib/stats/BookStatsSection.svelte";
+  import GameStatsSection from "#lib/stats/GameStatsSection.svelte";
+  import HistogramBars from "#lib/stats/HistogramBars.svelte";
+  import StatsPremiumBlock from "#lib/stats/StatsPremiumBlock.svelte";
+  import InsufficientDataNotice from "#lib/stats/InsufficientDataNotice.svelte";
+  import MusicStatsSection from "#lib/stats/MusicStatsSection.svelte";
+  import PeriodFilter from "#lib/stats/PeriodFilter.svelte";
+  import RankBars from "#lib/stats/RankBars.svelte";
+  import SectionLabel from "#lib/stats/SectionLabel.svelte";
+  import SocialStatsSection from "#lib/stats/SocialStatsSection.svelte";
+  import StackedBar from "#lib/stats/StackedBar.svelte";
+  import StatTile from "#lib/stats/StatTile.svelte";
+  import StatsWorksModal from "#lib/stats/StatsWorksModal.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
+  import VideoStatsSection from "#lib/stats/VideoStatsSection.svelte";
+  import VideoTemporalSection from "#lib/stats/VideoTemporalSection.svelte";
+  import { POSSESSION_STATUS_LABEL } from "#lib/stats/possession-labels.js";
   import {
     STATS_DOMAIN_COLOR_VAR,
     STATS_DOMAIN_LABEL,
@@ -38,16 +38,16 @@
     STATUS_BUCKET_LABEL,
     STATUS_BUCKET_ORDER,
     type StatsDomainChoice,
-  } from "#lib/components/stats/stats-domain.js";
-  import { appConfig } from "#lib/config.svelte.js";
+  } from "#lib/stats/stats-domain.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import { useEeLock } from "#lib/ee/license.svelte.js";
-  import { isFeatureNew } from "#lib/feature-badges.js";
-  import { formatNumber, PERCENT_OPTIONS } from "#lib/format.js";
-  import { isPileEmpty, pileTile } from "#lib/pile.js";
+  import { formatNumber, PERCENT_OPTIONS } from "#lib/ui/format.js";
+  import { isPileEmpty, pileTile } from "#lib/library/pile.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { StatsDomain, StatsWindow } from "@loomkeep/shared";
-  import { isDomainEnabled } from "#lib/domain-availability.js";
-  import { Domain, STATS_DOMAINS } from "@loomkeep/shared";
+  import type { StatsDomain, StatsWindow } from "@loomkeep/shared/contracts";
+  import { isDomainEnabled } from "#lib/work/domain-availability.js";
+  import { Domain } from "@loomkeep/shared/enums";
+  import { STATS_DOMAINS } from "@loomkeep/shared/contracts";
 
   // Tabs also carry the planned domains, which are never selectable.
   type TabValue =
@@ -243,10 +243,7 @@
     </div>
 
     {#if pileTiles.length > 0}
-      <SectionLabel
-        label={m.pile_title()}
-        isNew={isFeatureNew("pile")}
-        class="mt-8" />
+      <SectionLabel label={m.pile_title()} class="mt-8" />
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {#each pileTiles as tile (tile.domain)}
           <StatTile

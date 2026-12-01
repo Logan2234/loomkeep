@@ -1,4 +1,4 @@
-import { NotificationType } from "@loomkeep/shared";
+import { NotificationType } from "@loomkeep/shared/enums";
 import { vi, type Mock } from "vitest";
 import { parsePageQuery } from "../common/pagination.util";
 import type { EventsGateway } from "../events/events.gateway";
@@ -67,6 +67,7 @@ function makeService(opts: {
       update: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+      createMany: vi.fn().mockResolvedValue({ count: 2 }),
     },
   } as unknown as PrismaService;
 
@@ -458,5 +459,24 @@ describe("FollowService.rejectRequest", () => {
     });
     expect(prisma.follow.delete).not.toHaveBeenCalled();
     expect(settleFollowRequest).not.toHaveBeenCalled();
+  });
+});
+
+describe("FollowService.followEachOther", () => {
+  it("follows both ways, accepted even towards a private profile, without a follow notification", async () => {
+    const { service, prisma, create } = makeService({
+      targetAccess: "PRIVATE",
+    });
+
+    await service.followEachOther("alice", "bob");
+
+    expect(prisma.follow.createMany).toHaveBeenCalledWith({
+      data: [
+        { followerId: "alice", followeeId: "bob", status: "ACCEPTED" },
+        { followerId: "bob", followeeId: "alice", status: "ACCEPTED" },
+      ],
+      skipDuplicates: true,
+    });
+    expect(create).not.toHaveBeenCalled();
   });
 });

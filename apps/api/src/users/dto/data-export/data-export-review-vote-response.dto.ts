@@ -1,15 +1,12 @@
-import type {
-  DataExportReviewVote,
-  ReviewTargetType,
-  ReviewVoteValue,
-} from "@loomkeep/shared";
+import type { ReviewVoteValue, WorkTargetType } from "@loomkeep/shared/enums";
+import type { DataExportReviewVote } from "../../../account/data-export.types";
 
 export class DataExportReviewVoteResponseDto implements DataExportReviewVote {
   /**
    * What the voted review is about.
    * @example "MEDIA"
    */
-  targetType!: ReviewTargetType;
+  targetType!: WorkTargetType;
 
   /**
    * The review's id.

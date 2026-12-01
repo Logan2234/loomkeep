@@ -17,10 +17,18 @@ function make(
 ) {
   const prisma = {
     user: { findMany: vi.fn().mockResolvedValue([]) },
-    libraryEntry: { findMany: vi.fn().mockResolvedValue(rows.series ?? []) },
+    mediaEntry: { findMany: vi.fn().mockResolvedValue(rows.series ?? []) },
     bookEntry: { findMany: vi.fn().mockResolvedValue(rows.books ?? []) },
     gameEntry: { findMany: vi.fn().mockResolvedValue(rows.games ?? []) },
     episode: { count: vi.fn().mockResolvedValue(4) },
+    // Every series has an aired episode left to watch.
+    season: {
+      findMany: vi.fn(async () =>
+        (rows.series ?? []).map((row) => ({
+          mediaItemId: (row as { mediaItemId: string }).mediaItemId,
+        })),
+      ),
+    },
   } as unknown as PrismaService;
   const mail = { sendPausedReminder: vi.fn() } as unknown as MailService;
   const push = { sendToUser: vi.fn() } as unknown as PushService;
@@ -80,7 +88,7 @@ describe("PausedReminderService.pausedWorks", () => {
 
     await service.pausedWorks("user-1", FIRST_MONDAY_9H_PARIS);
 
-    const [[seriesQuery]] = (prisma.libraryEntry.findMany as Mock).mock.calls;
+    const [[seriesQuery]] = (prisma.mediaEntry.findMany as Mock).mock.calls;
     const window = seriesQuery.where.lastWatchedAt;
     expect(Math.round((+FIRST_MONDAY_9H_PARIS - window.lt) / DAY_MS)).toBe(30);
     expect(Math.round((+FIRST_MONDAY_9H_PARIS - window.gt) / DAY_MS)).toBe(180);
@@ -117,7 +125,7 @@ describe("PausedReminderService.run", () => {
         email: "alice@example.com",
         locale: "fr",
         timezone: "Europe/Paris",
-        alertPrefs: { PAUSED_REMINDER: { push: true } },
+        preferences: { alertPrefs: { PAUSED_REMINDER: { push: true } } },
       },
     ]);
 
@@ -137,7 +145,9 @@ describe("PausedReminderService.run", () => {
       email: `${id}@example.com`,
       locale: "fr",
       timezone: "Europe/Paris",
-      alertPrefs: { PAUSED_REMINDER: { email: true, push: true } },
+      preferences: {
+        alertPrefs: { PAUSED_REMINDER: { email: true, push: true } },
+      },
     });
     (prisma.user.findMany as Mock).mockResolvedValue([
       account("user-1"),
@@ -162,12 +172,33 @@ describe("PausedReminderService.run", () => {
         email: "alice@example.com",
         locale: "fr",
         timezone: "Europe/Paris",
-        alertPrefs: { PAUSED_REMINDER: { email: true, push: true } },
+        preferences: {
+          alertPrefs: { PAUSED_REMINDER: { email: true, push: true } },
+        },
       },
     ]);
 
     await expect(service.run(FIRST_MONDAY_9H_PARIS)).resolves.toBe(0);
     expect(mail.sendPausedReminder).not.toHaveBeenCalled();
     expect(push.sendToUser).not.toHaveBeenCalled();
+  });
+
+  // The opt-in query scanned every account each hour, for a reminder only
+  // due on the first Monday of the month (audit 2026-11-17, PRF-18).
+  it("doesn't query the accounts in an hour no time zone is in the slot", async () => {
+    const { service, prisma } = make();
+
+    // Wednesday 18 November 2026, noon UTC: Wednesday everywhere.
+    await expect(service.run(new Date("2026-11-18T12:00:00Z"))).resolves.toBe(
+      0,
+    );
+    expect(prisma.user.findMany).not.toHaveBeenCalled();
+  });
+
+  it("queries them in an hour some time zone is in the slot", async () => {
+    const { service, prisma } = make();
+
+    await service.run(FIRST_MONDAY_9H_PARIS);
+    expect(prisma.user.findMany).toHaveBeenCalled();
   });
 });

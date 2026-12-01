@@ -1,4 +1,4 @@
-import type { RatingByGroupDto } from "@loomkeep/shared";
+import type { RatingByGroupResponseDto } from "../../stats/dto/game-stats-response.dto";
 
 export interface RatingByGroupInput {
   /** e.g. a game's platforms or genres — one row contributes to every group it's in. */
@@ -9,7 +9,7 @@ export interface RatingByGroupInput {
 /** Domain-agnostic: averages ratings per group label, skipping unrated rows. */
 export function computeAverageRatingByGroup(
   rows: RatingByGroupInput[],
-): RatingByGroupDto[] {
+): RatingByGroupResponseDto[] {
   const sums = new Map<string, { sum: number; count: number }>();
 
   for (const r of rows) {

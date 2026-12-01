@@ -1,10 +1,11 @@
-import { layout } from "#lib/layout.svelte.js";
+import type { NotificationDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { layout } from "#lib/shell/layout.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { page, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { toast } from "#lib/toast.svelte.js";
-import { ErrorCode, type NotificationDto } from "@loomkeep/shared";
+import { toast } from "#lib/ui/toast-store.svelte.js";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";

@@ -1,12 +1,6 @@
-import {
-  ErrorCode,
-  MAX_EQUIPPED_BADGES,
-  RealtimeEvent,
-  XpReason,
-  type AchievementDto,
-  type AchievementRarityDto,
-  type PendingAchievementDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { MAX_EQUIPPED_BADGES, RealtimeEvent } from "@loomkeep/shared/contracts";
+import { XpReason } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
@@ -15,12 +9,19 @@ import { AppException } from "../../common/app.exception";
 import { sinceDaysAgo } from "../../common/date.util";
 import { isUniqueViolation } from "../../common/prisma-error.util";
 import { EventsGateway } from "../../events/events.gateway";
+import { forEachIsolated } from "../../jobs/for-each-isolated";
 import { JOB_KEYS } from "../../jobs/job-keys";
-import { JobRunService } from "../../jobs/job-run.service";
+import { JobRunService, type JobSkipped } from "../../jobs/job-run.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { isSocialEnabled } from "../../social/social.config";
+import { saveEquippedBadgeKeys } from "../../users/user.writer";
 import { isGamificationEnabled } from "../gamification.config";
 import { XpService } from "../xp.service";
+import type {
+  AchievementRarityResponseDto,
+  AchievementResponseDto,
+} from "./dto/achievement-response.dto";
+import type { PendingAchievementResponseDto } from "./dto/pending-achievement-response.dto";
 import { RARITY_ACTIVE_WINDOW_DAYS, toRarity } from "./rarity.util";
 import {
   ACHIEVEMENT_LIST,
@@ -165,10 +166,10 @@ export class AchievementService {
    * `appConfig.gamificationEnabled`, so no extra guard here — same shape as
    * `pending()`).
    *
-   * A locked secret is returned masked (see `AchievementDto`): its `check()`
+   * A locked secret is returned masked (see `AchievementResponseDto`): its `check()`
    * is never even run, since nothing about it may reach the client.
    */
-  async list(userId: string): Promise<AchievementDto[]> {
+  async list(userId: string): Promise<AchievementResponseDto[]> {
     if (!isGamificationEnabled(this.config)) return [];
 
     const socialEnabled = isSocialEnabled(this.config);
@@ -213,8 +214,8 @@ export class AchievementService {
     definition: AchievementDefinition,
     unlockedAt: Date | undefined,
     equipped: boolean,
-    rarity: AchievementRarityDto | null,
-  ): Promise<AchievementDto> {
+    rarity: AchievementRarityResponseDto | null,
+  ): Promise<AchievementResponseDto> {
     const unlocked = unlockedAt !== undefined;
 
     if (definition.secret && !unlocked) {
@@ -311,10 +312,7 @@ export class AchievementService {
     }
 
     const next = [...current, key];
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { equippedBadgeKeys: next },
-    });
+    await saveEquippedBadgeKeys(this.prisma, userId, next);
     return next;
   }
 
@@ -324,10 +322,7 @@ export class AchievementService {
     if (!current.includes(key)) return current;
 
     const next = current.filter((k) => k !== key);
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { equippedBadgeKeys: next },
-    });
+    await saveEquippedBadgeKeys(this.prisma, userId, next);
     return next;
   }
 
@@ -336,7 +331,7 @@ export class AchievementService {
    * first (the order the bubble sequence should play them in). Empty list
    * rather than an error when gamification is off.
    */
-  async pending(userId: string): Promise<PendingAchievementDto[]> {
+  async pending(userId: string): Promise<PendingAchievementResponseDto[]> {
     if (!isGamificationEnabled(this.config)) return [];
 
     const rows = await this.prisma.userAchievement.findMany({
@@ -404,7 +399,7 @@ export class AchievementService {
   @Cron(CronExpression.EVERY_DAY_AT_5AM, {
     name: JOB_KEYS.GAMIFICATION_ACHIEVEMENTS_SWEEP,
   })
-  async runAchievementsSweepJob(): Promise<string> {
+  async runAchievementsSweepJob(): Promise<string | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.GAMIFICATION_ACHIEVEMENTS_SWEEP,
       () => this.sweepAllUsers(),
@@ -422,12 +417,19 @@ export class AchievementService {
       select: { id: true },
     });
 
-    for (const user of users) {
-      await this.evaluate(user.id);
-    }
+    const { failed } = await forEachIsolated(
+      users,
+      async (user) => {
+        await this.evaluate(user.id);
+      },
+      {
+        logger: this.logger,
+        label: (user) => `Achievement sweep of ${user.id}`,
+      },
+    );
 
     const eligible = await this.recomputeRarity();
-    return `Swept ${users.length} user(s), rarity over ${eligible} member(s)`;
+    return `Swept ${users.length} user(s)${failed ? ` (${failed} failed)` : ""}, rarity over ${eligible} member(s)`;
   }
 
   /**
@@ -440,10 +442,10 @@ export class AchievementService {
   private async recomputeRarity(): Promise<number> {
     const activeSince = sinceDaysAgo(new Date(), RARITY_ACTIVE_WINDOW_DAYS);
     const eligible: Prisma.UserWhereInput = {
-      onboardedAt: { not: null },
+      onboarding: { onboardedAt: { not: null } },
       lastActiveAt: { gte: activeSince },
       profileAccess: { not: "GHOST" },
-      hideProgression: false,
+      preferences: { hideProgression: false },
     };
     const [eligibleUsers, counts] = await Promise.all([
       this.prisma.user.count({ where: eligible }),

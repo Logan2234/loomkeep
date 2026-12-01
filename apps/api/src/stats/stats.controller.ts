@@ -1,22 +1,13 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type BookStatsDto,
-  type DomainPileDto,
-  type GameStatsDto,
-  type MusicStatsDto,
-  type SocialStatsDto,
   type StatsDomain,
-  type StatsOverviewDto,
   type StatsWindow,
-  type StatsWorkDto,
-  type VideoStatsDto,
-  type VideoTemporalDto,
   type WatchStaleness,
-  Domain,
-  ErrorCode,
   STATS_DOMAINS,
   STATS_WINDOWS,
   WATCH_STALENESS,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
 
 import { Controller, Get, HttpStatus, Query, UseGuards } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
@@ -56,7 +47,7 @@ export class StatsController {
   getPiles(
     @CurrentUser() user: JwtPayload,
     @Query("domain") domainParam = "ALL",
-  ): Promise<DomainPileDto[]> {
+  ): Promise<DomainPileResponseDto[]> {
     return this.piles.getPiles(user.sub, parseDomain(domainParam));
   }
 
@@ -65,7 +56,7 @@ export class StatsController {
   async getOverview(
     @CurrentUser() user: JwtPayload,
     @Query("domain") domainParam = "ALL",
-  ): Promise<StatsOverviewDto> {
+  ): Promise<StatsOverviewResponseDto> {
     const domain = parseDomain(domainParam);
 
     if (domain !== "ALL") {
@@ -83,7 +74,7 @@ export class StatsController {
     @Query("domain") domainParam = "ALL",
     @Query("rating") ratingParam?: string,
     @Query("decade") decadeParam?: string,
-  ): Promise<StatsWorkDto[]> {
+  ): Promise<StatsWorkResponseDto[]> {
     const domain = parseDomain(domainParam);
 
     if (domain !== "ALL") {
@@ -96,7 +87,9 @@ export class StatsController {
 
   @Get("video")
   @ApiOkResponse({ type: VideoStatsResponseDto })
-  async getVideoStats(@CurrentUser() user: JwtPayload): Promise<VideoStatsDto> {
+  async getVideoStats(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<VideoStatsResponseDto> {
     await this.domainGate.assertEnabled(user.sub, Domain.MEDIA);
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
     return this.statsService.getVideoStats(user.sub, premium);
@@ -107,7 +100,7 @@ export class StatsController {
   async getVideoSeries(
     @CurrentUser() user: JwtPayload,
     @Query("kind") kindParam: string,
-  ): Promise<StatsWorkDto[]> {
+  ): Promise<StatsWorkResponseDto[]> {
     await this.domainGate.assertEnabled(user.sub, Domain.MEDIA);
     const kind = parseEnumParam(
       kindParam,
@@ -122,7 +115,7 @@ export class StatsController {
   async getVideoTemporal(
     @CurrentUser() user: JwtPayload,
     @Query("period") periodParam = "ALL",
-  ): Promise<VideoTemporalDto> {
+  ): Promise<VideoTemporalResponseDto> {
     await this.domainGate.assertEnabled(user.sub, Domain.MEDIA);
     const period = parseEnumParam(
       periodParam,
@@ -135,7 +128,9 @@ export class StatsController {
 
   @Get("games")
   @ApiOkResponse({ type: GameStatsResponseDto })
-  async getGameStats(@CurrentUser() user: JwtPayload): Promise<GameStatsDto> {
+  async getGameStats(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<GameStatsResponseDto> {
     await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
     return this.statsService.getGameStats(user.sub, premium);
@@ -143,7 +138,9 @@ export class StatsController {
 
   @Get("books")
   @ApiOkResponse({ type: BookStatsResponseDto })
-  async getBookStats(@CurrentUser() user: JwtPayload): Promise<BookStatsDto> {
+  async getBookStats(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<BookStatsResponseDto> {
     await this.domainGate.assertEnabled(user.sub, Domain.BOOKS);
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
     return this.statsService.getBookStats(user.sub, premium);
@@ -151,7 +148,9 @@ export class StatsController {
 
   @Get("music")
   @ApiOkResponse({ type: MusicStatsResponseDto })
-  async getMusicStats(@CurrentUser() user: JwtPayload): Promise<MusicStatsDto> {
+  async getMusicStats(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<MusicStatsResponseDto> {
     await this.domainGate.assertEnabled(user.sub, Domain.MUSIC);
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
     return this.statsService.getMusicStats(user.sub, premium);
@@ -162,7 +161,7 @@ export class StatsController {
   @ApiOkResponse({ type: SocialStatsResponseDto })
   async getSocialStats(
     @CurrentUser() user: JwtPayload,
-  ): Promise<SocialStatsDto> {
+  ): Promise<SocialStatsResponseDto> {
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
     return this.statsService.getSocialStats(user.sub, premium);
   }

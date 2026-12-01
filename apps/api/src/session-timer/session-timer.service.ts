@@ -1,9 +1,6 @@
-import {
-  Domain,
-  ErrorCode,
-  type SessionTimerDto,
-  timerMinutes,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { timerMinutes } from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { SessionSource, type SessionTimer } from "@prisma/client";
 import { BookSessionService } from "../books/book-session.service";
@@ -12,6 +9,7 @@ import { assertGameReleased } from "../games/game-release.util";
 import { GameSessionService } from "../games/game-session.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { FinishSessionTimerDto } from "./dto/finish-session-timer.dto";
+import type { SessionTimerResponseDto } from "./dto/session-timer-response.dto";
 import { StartSessionTimerDto } from "./dto/start-session-timer.dto";
 
 @Injectable()
@@ -22,7 +20,7 @@ export class SessionTimerService {
     private readonly bookSessions: BookSessionService,
   ) {}
 
-  async current(userId: string): Promise<SessionTimerDto | null> {
+  async current(userId: string): Promise<SessionTimerResponseDto | null> {
     const timer = await this.prisma.sessionTimer.findUnique({
       where: { userId },
     });
@@ -32,7 +30,7 @@ export class SessionTimerService {
   async start(
     userId: string,
     dto: StartSessionTimerDto,
-  ): Promise<SessionTimerDto> {
+  ): Promise<SessionTimerResponseDto> {
     const existing = await this.prisma.sessionTimer.findUnique({
       where: { userId },
       select: { id: true },
@@ -64,7 +62,7 @@ export class SessionTimerService {
     return this.toDto(timer);
   }
 
-  async pause(userId: string): Promise<SessionTimerDto> {
+  async pause(userId: string): Promise<SessionTimerResponseDto> {
     const timer = await this.required(userId);
     if (timer.pausedAt) return this.toDto(timer);
     const now = new Date();
@@ -78,7 +76,7 @@ export class SessionTimerService {
     return this.toDto(updated, now);
   }
 
-  async resume(userId: string): Promise<SessionTimerDto> {
+  async resume(userId: string): Promise<SessionTimerResponseDto> {
     const timer = await this.required(userId);
     if (!timer.pausedAt) return this.toDto(timer);
     const updated = await this.prisma.sessionTimer.update({
@@ -153,12 +151,15 @@ export class SessionTimerService {
     );
   }
 
-  private toDto(timer: SessionTimer, now = new Date()): SessionTimerDto {
+  private toDto(
+    timer: SessionTimer,
+    now = new Date(),
+  ): SessionTimerResponseDto {
     const entryId = timer.gameEntryId ?? timer.bookEntryId;
     if (!entryId) this.notFound();
     return {
       id: timer.id,
-      domain: timer.domain as SessionTimerDto["domain"],
+      domain: timer.domain as SessionTimerResponseDto["domain"],
       entryId,
       startedAt: timer.startedAt.toISOString(),
       pausedAt: timer.pausedAt?.toISOString() ?? null,
@@ -172,17 +173,10 @@ export class SessionTimerService {
       select: { userId: true, gameItemId: true },
     });
 
-    if (!entry) {
+    if (!entry || entry.userId !== userId) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
         ErrorCode.LibraryEntryNotFound,
-      );
-    }
-
-    if (entry.userId !== userId) {
-      throw new AppException(
-        HttpStatus.FORBIDDEN,
-        ErrorCode.LibraryEntryForbidden,
       );
     }
 
@@ -195,17 +189,10 @@ export class SessionTimerService {
       select: { userId: true },
     });
 
-    if (!entry) {
+    if (!entry || entry.userId !== userId) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
         ErrorCode.LibraryEntryNotFound,
-      );
-    }
-
-    if (entry.userId !== userId) {
-      throw new AppException(
-        HttpStatus.FORBIDDEN,
-        ErrorCode.LibraryEntryForbidden,
       );
     }
   }

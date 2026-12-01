@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import request from "supertest";
 import type { App } from "supertest/types";
-import { AnimeMigrationService } from "../src/catalog/anime-migration.service";
-import type { ProviderMediaDetails } from "../src/catalog/providers/provider.types";
+import { AnimeMigrationService } from "../src/media/anime-migration.service";
+import type { ProviderMediaDetails } from "../src/media/providers/provider.types";
 import { PrismaService } from "../src/prisma/prisma.service";
 import { type E2eApp, createE2eApp, e2eUser, progressDrift } from "./e2e-app";
 
@@ -20,7 +20,7 @@ const FRIEREN_TMDB: ProviderMediaDetails = {
     title: "Frieren: Beyond Journey's End",
     originalTitle: "葬送のフリーレン",
     year: 2023,
-    posterUrl: null,
+    coverUrl: null,
     isAdult: false,
   },
   overview: null,
@@ -30,13 +30,14 @@ const FRIEREN_TMDB: ProviderMediaDetails = {
   format: null,
   releaseDate: "2023-09-29",
   runtimeMin: 24,
+  originCountries: ["JP"],
   externalIds: [{ source: "TMDB", externalId: "209867" }],
   seasons: [
     {
       number: 1,
       title: "Season 1",
       overview: null,
-      posterUrl: null,
+      coverUrl: null,
       airDate: "2023-09-29",
       voteAverage: null,
       episodes: [
@@ -70,7 +71,7 @@ const YOUR_NAME_TMDB: ProviderMediaDetails = {
     title: "Your Name.",
     originalTitle: "君の名は。",
     year: 2016,
-    posterUrl: null,
+    coverUrl: null,
     isAdult: false,
   },
   overview: null,
@@ -81,6 +82,7 @@ const YOUR_NAME_TMDB: ProviderMediaDetails = {
   releaseDate: "2016-08-26",
   movieReleaseDates: [],
   runtimeMin: 106,
+  originCountries: ["JP"],
   externalIds: [{ source: "TMDB", externalId: "372058" }],
   seasons: [],
 };
@@ -142,7 +144,7 @@ describe("Anime migration (e2e)", () => {
       include: { seasons: { include: { episodes: true } } },
     });
     frierenId = frieren.id;
-    await prisma.libraryEntry.create({
+    await prisma.mediaEntry.create({
       data: { userId, mediaItemId: frieren.id, status: "WATCHING" },
     });
     await prisma.episodeWatch.createMany({
@@ -154,6 +156,46 @@ describe("Anime migration (e2e)", () => {
     });
     await prisma.review.create({
       data: { userId, targetType: "MEDIA", targetId: frieren.id, rating: 9 },
+    });
+    // What else points at the work: it must follow, or block its deletion
+    // (comments, list items) or vanish with it (read marker, feed event).
+    const episodeOne = frieren.seasons[0].episodes[0];
+    await prisma.comment.create({
+      data: {
+        targetType: "EPISODE",
+        targetId: episodeOne.id,
+        authorId: userId,
+        text: "That ending",
+      },
+    });
+    await prisma.commentThreadRead.create({
+      data: {
+        userId,
+        targetType: "EPISODE",
+        targetId: episodeOne.id,
+        lastReadAt: new Date(),
+      },
+    });
+    await prisma.list.create({
+      data: {
+        userId,
+        title: "Fantasy",
+        kind: "COLLECTION",
+        items: {
+          create: { targetType: "MEDIA", targetId: frieren.id, position: 0 },
+        },
+      },
+    });
+    await prisma.activityEvent.create({
+      data: {
+        userId,
+        type: "WORK_ADDED",
+        domain: "MEDIA",
+        targetType: "MEDIA",
+        targetId: frieren.id,
+        title: "Frieren",
+        href: "/app/media/anime/182255",
+      },
     });
 
     const yourName = await prisma.mediaItem.create({
@@ -192,7 +234,7 @@ describe("Anime migration (e2e)", () => {
       include: { seasons: { include: { episodes: true } } },
     });
     prologueId = prologue.id;
-    await prisma.libraryEntry.create({
+    await prisma.mediaEntry.create({
       data: { userId, mediaItemId: prologue.id, status: "COMPLETED" },
     });
     await prisma.episodeWatch.create({
@@ -205,7 +247,7 @@ describe("Anime migration (e2e)", () => {
     await prisma.review.create({
       data: { userId, targetType: "MEDIA", targetId: prologue.id, rating: 7 },
     });
-    await prisma.libraryEntry.create({
+    await prisma.mediaEntry.create({
       data: { userId, mediaItemId: yourName.id, status: "COMPLETED" },
     });
     await prisma.episodeWatch.create({
@@ -250,7 +292,7 @@ describe("Anime migration (e2e)", () => {
       }),
     ).resolves.toBe(0);
 
-    const entry = await prisma.libraryEntry.findFirstOrThrow({
+    const entry = await prisma.mediaEntry.findFirstOrThrow({
       where: { userId, mediaItem: { type: "ANIME", canonicalSource: "TMDB" } },
       include: { mediaItem: { include: { externalIds: true } } },
     });
@@ -279,10 +321,35 @@ describe("Anime migration (e2e)", () => {
       targetType: "MEDIA",
       targetId: entry.mediaItemId,
     });
+
+    const episode29 = await prisma.episode.findFirstOrThrow({
+      where: { number: 29, season: { mediaItemId: entry.mediaItemId } },
+    });
+    await expect(
+      prisma.comment.findFirst({ where: { authorId: userId } }),
+    ).resolves.toMatchObject({ targetType: "EPISODE", targetId: episode29.id });
+    await expect(
+      prisma.commentThreadRead.count({
+        where: { userId, targetType: "EPISODE", targetId: episode29.id },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      prisma.listItem.findFirst({ where: { list: { userId } } }),
+    ).resolves.toMatchObject({
+      targetType: "MEDIA",
+      targetId: entry.mediaItemId,
+    });
+    await expect(
+      prisma.activityEvent.findFirst({ where: { userId, type: "WORK_ADDED" } }),
+    ).resolves.toMatchObject({
+      workType: "MEDIA",
+      targetId: entry.mediaItemId,
+      href: "/app/media/anime/209867",
+    });
   });
 
   it("moves a film onto the TMDB film, its status saying it was seen", async () => {
-    const entry = await prisma.libraryEntry.findFirstOrThrow({
+    const entry = await prisma.mediaEntry.findFirstOrThrow({
       where: { userId, mediaItem: { type: "MOVIE" } },
       include: { mediaItem: true },
     });
@@ -309,7 +376,7 @@ describe("Anime migration (e2e)", () => {
     await expect(
       prisma.mediaItem.count({ where: { id: prologueId } }),
     ).resolves.toBe(0);
-    const entries = await prisma.libraryEntry.findMany({
+    const entries = await prisma.mediaEntry.findMany({
       where: { userId, mediaItem: { type: "ANIME" } },
     });
     // One entry for the show: the finished first cour doesn't finish it.

@@ -1,13 +1,10 @@
-import {
-  CatalogSource,
-  type ImportPlan,
-  type ImportReport,
-  MediaType,
-} from "@loomkeep/shared";
+import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
-import { MediaItemService } from "../../../catalog/media-item.service";
+import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
 import type { CommitDecisions, ProgressReporter } from "../../import-source";
 import type { ParsedImport } from "../../media-import-model";
 import {
@@ -44,10 +41,10 @@ export class MyAnimeListImportSource extends MediaImportSource<ParsedImport> {
   override commit(
     userId: string,
     parsed: ParsedImport,
-    plan: ImportPlan,
+    plan: ImportPlanResponseDto,
     decisions: CommitDecisions,
     progress: ProgressReporter,
-  ): Promise<ImportReport> {
+  ): Promise<ImportReportResponseDto> {
     const shows = parsed.shows.map((show) =>
       decisions.overrides.has(`anilist:${show.externalIds.anilist}`)
         ? { ...show, episodes: [] }

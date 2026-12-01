@@ -1,21 +1,15 @@
-import {
-  type ConnectionDto,
-  ErrorCode,
-  type FollowRequestDto,
-  NotificationType,
-  type PagedResult,
-  ProfileAccess,
-  RealtimeEvent,
-  type RelationshipDto,
-  type UserSummaryDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { type PagedResult, RealtimeEvent } from "@loomkeep/shared/contracts";
+import { NotificationType, ProfileAccess } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { ACHIEVEMENT_KEYS_ON_FOLLOW_ACCEPTED } from "../gamification/achievements/triggers";
+import { deleteListMemberships } from "../lists/list.writer";
 import {
   NotificationAction,
   type PushAction,
@@ -25,17 +19,13 @@ import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { isSuspended } from "../users/suspension.util";
+import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { BlockService } from "./block.service";
+import type { ConnectionResponseDto } from "./dto/connection-response.dto";
+import type { FollowRequestResponseDto } from "./dto/follow-request-response.dto";
+import type { RelationshipResponseDto } from "./dto/relationship-response.dto";
 import { VisibilityService } from "./visibility.service";
 import { computeIsFriend } from "./visibility.util";
-
-const USER_SUMMARY_SELECT = {
-  id: true,
-  username: true,
-  displayName: true,
-  profileAccess: true,
-  avatarUpdatedAt: true,
-} as const;
 
 @Injectable()
 export class FollowService {
@@ -55,7 +45,7 @@ export class FollowService {
    */
   private async resolveTarget(viewerId: string, username: string) {
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true, profileAccess: true, suspendedUntil: true },
     });
     if (!target || isSuspended(target))
@@ -75,7 +65,10 @@ export class FollowService {
   }
 
   /** Follows a user: immediate on a PUBLIC profile, a request on a PRIVATE one. */
-  async follow(viewerId: string, username: string): Promise<RelationshipDto> {
+  async follow(
+    viewerId: string,
+    username: string,
+  ): Promise<RelationshipResponseDto> {
     const target = await this.resolveTarget(viewerId, username);
 
     if (target.id === viewerId) {
@@ -192,8 +185,35 @@ export class FollowService {
     return this.relationship(viewerId, username);
   }
 
+  /**
+   * A sign-up through a member's personal link: the member and the newcomer
+   * follow each other at once, both ways accepted whatever their privacy.
+   * The link stands for the member's consent, the sign-up for the
+   * newcomer's. No follow notification: the member is told of the sign-up.
+   */
+  async followEachOther(inviterId: string, inviteeId: string): Promise<void> {
+    await this.prisma.follow.createMany({
+      data: [
+        { followerId: inviterId, followeeId: inviteeId, status: "ACCEPTED" },
+        { followerId: inviteeId, followeeId: inviterId, status: "ACCEPTED" },
+      ],
+      skipDuplicates: true,
+    });
+    await this.achievements.evaluate(
+      inviterId,
+      ACHIEVEMENT_KEYS_ON_FOLLOW_ACCEPTED,
+    );
+    await this.achievements.evaluate(
+      inviteeId,
+      ACHIEVEMENT_KEYS_ON_FOLLOW_ACCEPTED,
+    );
+  }
+
   /** Unfollows (or cancels a pending request). Idempotent. */
-  async unfollow(viewerId: string, username: string): Promise<RelationshipDto> {
+  async unfollow(
+    viewerId: string,
+    username: string,
+  ): Promise<RelationshipResponseDto> {
     const target = await this.resolveTarget(viewerId, username);
     const existing = await this.prisma.follow.findUnique({
       where: {
@@ -321,9 +341,12 @@ export class FollowService {
    * Also ends any editing of each other's lists — only friends can edit a
    * list, and a block ends the friendship.
    */
-  async block(viewerId: string, username: string): Promise<RelationshipDto> {
+  async block(
+    viewerId: string,
+    username: string,
+  ): Promise<RelationshipResponseDto> {
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true },
     });
     if (!target)
@@ -364,14 +387,7 @@ export class FollowService {
         update: {},
         create: { blockerId: viewerId, blockedId: target.id },
       }),
-      this.prisma.listMember.deleteMany({
-        where: { id: { in: memberships.map((m) => m.id) } },
-      }),
-      this.prisma.listNotificationMute.deleteMany({
-        where: {
-          OR: memberships.map((m) => ({ listId: m.listId, userId: m.userId })),
-        },
-      }),
+      ...deleteListMemberships(this.prisma, memberships),
     ]);
 
     for (const membership of memberships) {
@@ -385,9 +401,12 @@ export class FollowService {
     return this.relationship(viewerId, username);
   }
 
-  async unblock(viewerId: string, username: string): Promise<RelationshipDto> {
+  async unblock(
+    viewerId: string,
+    username: string,
+  ): Promise<RelationshipResponseDto> {
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true },
     });
     if (!target)
@@ -401,9 +420,9 @@ export class FollowService {
   async relationship(
     viewerId: string,
     username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true, profileAccess: true },
     });
     if (!target)
@@ -412,7 +431,7 @@ export class FollowService {
     return this.visibility.toRelationshipDto(relation);
   }
 
-  async listRequests(userId: string): Promise<FollowRequestDto[]> {
+  async listRequests(userId: string): Promise<FollowRequestResponseDto[]> {
     const rows = await this.prisma.follow.findMany({
       where: { followeeId: userId, status: "PENDING" },
       orderBy: { createdAt: "desc" },
@@ -433,7 +452,7 @@ export class FollowService {
   async listBlocked(
     userId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<UserSummaryDto>> {
+  ): Promise<PagedResult<UserSummaryResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.block.findMany({
       where: { blockerId: userId },
@@ -457,9 +476,9 @@ export class FollowService {
   async removeFollower(
     viewerId: string,
     username: string,
-  ): Promise<RelationshipDto> {
+  ): Promise<RelationshipResponseDto> {
     const follower = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true },
     });
     if (!follower)
@@ -490,8 +509,8 @@ export class FollowService {
   /** Tags listed accounts with where the viewer stands with each of them. */
   async withViewerRelation(
     viewerId: string,
-    users: UserSummaryDto[],
-  ): Promise<ConnectionDto[]> {
+    users: UserSummaryResponseDto[],
+  ): Promise<ConnectionResponseDto[]> {
     const [outgoing, friendIds] = await Promise.all([
       this.prisma.follow.findMany({
         where: {
@@ -513,7 +532,7 @@ export class FollowService {
     }));
   }
 
-  async listFollowers(userId: string): Promise<UserSummaryDto[]> {
+  async listFollowers(userId: string): Promise<UserSummaryResponseDto[]> {
     const rows = await this.prisma.follow.findMany({
       where: { followeeId: userId, status: "ACCEPTED" },
       orderBy: { createdAt: "desc" },
@@ -522,7 +541,7 @@ export class FollowService {
     return rows.map((r) => toUserSummaryDto(r.follower));
   }
 
-  async listFollowing(userId: string): Promise<UserSummaryDto[]> {
+  async listFollowing(userId: string): Promise<UserSummaryResponseDto[]> {
     const rows = await this.prisma.follow.findMany({
       where: { followerId: userId, status: "ACCEPTED" },
       orderBy: { createdAt: "desc" },

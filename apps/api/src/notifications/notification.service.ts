@@ -1,24 +1,29 @@
 import {
   ALERTS,
-  DigestCadence,
-  episodeCode,
   ErrorCode,
-  gameReleaseAlertDay,
   isAlertEnabled,
   isAlertToggleable,
-  type MediaType,
-  movieReleaseDates,
-  movieReleaseInfo,
-  type NotificationCountsDto,
-  type NotificationDto,
-  NotificationType,
+} from "@loomkeep/shared/catalog";
+import {
+  episodeCode,
   type PagedResult,
   RealtimeEvent,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import {
+  DigestCadence,
+  Domain,
+  type MediaType,
+  NotificationType,
+} from "@loomkeep/shared/enums";
+import {
+  gameReleaseAlertDay,
+  movieReleaseDates,
+  movieReleaseInfo,
+} from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { type Notification, Prisma } from "@prisma/client";
-import { resolveWatchRegion } from "../catalog/watch-region.util";
 import { AppException } from "../common/app.exception";
 import { sinceDaysAgo, utcDateKey } from "../common/date.util";
 import {
@@ -28,12 +33,20 @@ import {
 import { jsonObject, toJsonInput } from "../common/json.util";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
+import { markGameSagaMemberNotified } from "../games/game-saga-member.writer";
+import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
+import { markSagaMemberNotified } from "../media/saga-member.writer";
+import { resolveWatchRegion } from "../media/watch-region.util";
 import { PrismaService } from "../prisma/prisma.service";
+import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
+import { markNotificationsSeen } from "../users/user.writer";
 import { readAlertPrefs } from "./alert-prefs.util";
+import type { NotificationCountsResponseDto } from "./dto/notification-counts-response.dto";
+import type { NotificationResponseDto } from "./dto/notification-response.dto";
 import { NotificationAction, type PushAction } from "./notification-action";
 import { type NotificationCopy, notificationCopy } from "./notification-copy";
 import {
@@ -101,6 +114,7 @@ export class NotificationService {
     private readonly events: EventsGateway,
     private readonly push: PushService,
     private readonly mail: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -126,7 +140,7 @@ export class NotificationService {
    * overlapping or missed ticks are harmless.
    */
   @Cron(CronExpression.EVERY_HOUR, { name: JOB_KEYS.NOTIFICATIONS_SCAN })
-  async scanAll(): Promise<number> {
+  async scanAll(): Promise<number | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.NOTIFICATIONS_SCAN,
       () => this.runScanAll(),
@@ -148,11 +162,15 @@ export class NotificationService {
    * want the narrow query.
    */
   private async runScanAll(): Promise<number> {
+    // Alerts of a domain the instance no longer offers stop with it.
+    const media = isDomainOffered(this.config, Domain.MEDIA);
+    const games = isDomainOffered(this.config, Domain.GAMES);
     const moviesCreated =
-      (await this.scanMovies()) +
-      (await this.scanGames()) +
-      (await this.scanSagaSequels()) +
-      (await this.scanGameSagaSequels());
+      (media ? await this.scanMovies() : 0) +
+      (games ? await this.scanGames() : 0) +
+      (media ? await this.scanSagaSequels() : 0) +
+      (games ? await this.scanGameSagaSequels() : 0);
+    if (!media) return moviesCreated;
     const now = new Date();
     const since = sinceDaysAgo(now, WINDOW_DAYS);
 
@@ -165,6 +183,7 @@ export class NotificationService {
         id: true,
         number: true,
         title: true,
+        episodeType: true,
         airDate: true,
         season: {
           select: {
@@ -189,17 +208,19 @@ export class NotificationService {
 
     // Who tracks those media — the digest and domain gates are the same ones
     // `scan` applies per user, pushed into the query.
-    const entries = await this.prisma.libraryEntry.findMany({
+    const entries = await this.prisma.mediaEntry.findMany({
       where: {
         mediaItemId: {
           in: [...new Set(episodes.map((e) => e.season.mediaItemId))],
         },
         status: { not: "DROPPED" },
         user: {
-          OR: [
-            { notifyPush: { not: DigestCadence.DISABLED } },
-            { notifyEmail: { not: DigestCadence.DISABLED } },
-          ],
+          preferences: {
+            OR: [
+              { notifyPush: { not: DigestCadence.DISABLED } },
+              { notifyEmail: { not: DigestCadence.DISABLED } },
+            ],
+          },
           enabledDomains: { has: "MEDIA" },
         },
       },
@@ -244,6 +265,7 @@ export class NotificationService {
           seasonNumber: e.season.number,
           episodeNumber: e.number,
           episodeTitle: e.title,
+          seasonFinale: e.episodeType === "finale",
           mediaTitle: e.season.mediaItem.title,
           mediaType: e.season.mediaItem.type as MediaType,
           sourceId: canonicalExternalId(
@@ -306,7 +328,7 @@ export class NotificationService {
       // An 18+ work would need each recipient's age gate: left unannounced.
       const recipients = work.isAdult
         ? []
-        : await this.prisma.libraryEntry.findMany({
+        : await this.prisma.mediaEntry.findMany({
             where: {
               finishedAt: { not: null },
               status: { not: "DROPPED" },
@@ -335,7 +357,7 @@ export class NotificationService {
                   id: true,
                   email: true,
                   locale: true,
-                  alertPrefs: true,
+                  preferences: { select: { alertPrefs: true } },
                   suspendedUntil: true,
                 },
               },
@@ -357,10 +379,7 @@ export class NotificationService {
         }),
       );
 
-      await this.prisma.sagaMember.update({
-        where: { id: work.id },
-        data: { notifiedAt: new Date() },
-      });
+      await markSagaMemberNotified(this.prisma, work.id);
     }
 
     return created;
@@ -403,7 +422,7 @@ export class NotificationService {
                   id: true,
                   email: true,
                   locale: true,
-                  alertPrefs: true,
+                  preferences: { select: { alertPrefs: true } },
                   suspendedUntil: true,
                 },
               },
@@ -421,10 +440,7 @@ export class NotificationService {
         }),
       );
 
-      await this.prisma.gameSagaMember.update({
-        where: { id: game.id },
-        data: { notifiedAt: new Date() },
-      });
+      await markGameSagaMemberNotified(this.prisma, game.id);
     }
 
     return created;
@@ -437,13 +453,13 @@ export class NotificationService {
       sagaKey: string;
       sourceId: string;
       sagaTitle: string;
-      posterUrl?: string | null;
+      coverUrl?: string | null;
     },
     recipients: {
       id: string;
       email: string;
       locale: string;
-      alertPrefs: unknown;
+      preferences: { alertPrefs: unknown } | null;
       suspendedUntil: Date | null;
     }[],
     url: string,
@@ -457,7 +473,7 @@ export class NotificationService {
         userId: user.id,
         type: NotificationType.SAGA_SEQUEL_ANNOUNCED,
         title: work.title,
-        pushPoster: work.posterUrl,
+        pushPoster: work.coverUrl,
         body: notificationCopy(user.locale).sagaSequel(work.sagaTitle),
         url,
         dedupeKey: `saga-sequel:${work.sagaKey}:${work.sourceId}`,
@@ -472,7 +488,7 @@ export class NotificationService {
       if (
         !isSuspended(user) &&
         isAlertEnabled(
-          readAlertPrefs(user.alertPrefs),
+          readAlertPrefs(user.preferences?.alertPrefs ?? {}),
           NotificationType.SAGA_SEQUEL_ANNOUNCED,
           "email",
         )
@@ -492,7 +508,7 @@ export class NotificationService {
     const now = new Date();
     const since = utcDateKey(sinceDaysAgo(now, WINDOW_DAYS));
     const today = utcDateKey(now);
-    const entries = await this.prisma.libraryEntry.findMany({
+    const entries = await this.prisma.mediaEntry.findMany({
       where: {
         userId,
         movieReleaseReminderAt: { not: null },
@@ -500,21 +516,30 @@ export class NotificationService {
         mediaItem: { type: "MOVIE" },
         user: {
           enabledDomains: { has: "MEDIA" },
-          OR: [
-            { notifyPush: { not: DigestCadence.DISABLED } },
-            { notifyEmail: { not: DigestCadence.DISABLED } },
-          ],
+          preferences: {
+            OR: [
+              { notifyPush: { not: DigestCadence.DISABLED } },
+              { notifyEmail: { not: DigestCadence.DISABLED } },
+            ],
+          },
         },
       },
       include: {
         mediaItem: { include: { externalIds: true } },
-        user: { select: { watchRegion: true, locale: true } },
+        user: {
+          select: {
+            locale: true,
+            preferences: { select: { watchRegion: true } },
+          },
+        },
       },
     });
     const rows: Prisma.NotificationCreateManyInput[] = entries.flatMap(
       (entry) => {
         const region = resolveWatchRegion(
-          entry.user.watchRegion ?? entry.movieReleaseRegion ?? undefined,
+          entry.user.preferences?.watchRegion ??
+            entry.movieReleaseRegion ??
+            undefined,
           undefined,
         );
         const release = movieReleaseInfo(
@@ -581,10 +606,12 @@ export class NotificationService {
         },
         user: {
           enabledDomains: { has: "GAMES" },
-          OR: [
-            { notifyPush: { not: DigestCadence.DISABLED } },
-            { notifyEmail: { not: DigestCadence.DISABLED } },
-          ],
+          preferences: {
+            OR: [
+              { notifyPush: { not: DigestCadence.DISABLED } },
+              { notifyEmail: { not: DigestCadence.DISABLED } },
+            ],
+          },
         },
       },
       include: {
@@ -639,7 +666,10 @@ export class NotificationService {
       body: notificationBody(n),
       url: notificationUrl(n),
       dedupeKey: `episode:${n.episodeId}`,
-      data: { airDate: n.airDate.toISOString() },
+      data: {
+        airDate: n.airDate.toISOString(),
+        ...(n.seasonFinale ? { seasonFinale: true } : {}),
+      },
     }));
   }
 
@@ -652,30 +682,37 @@ export class NotificationService {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: {
-        notifyPush: true,
-        notifyEmail: true,
         enabledDomains: true,
+        preferences: { select: { notifyPush: true, notifyEmail: true } },
       },
     });
+    const prefs = preferencesOf(user?.preferences);
 
     // Nothing to deliver: episode rows only ever feed the digest, never the
     // in-app bell (see the model comment on Notification).
     if (
       !user ||
-      (user.notifyPush === DigestCadence.DISABLED &&
-        user.notifyEmail === DigestCadence.DISABLED)
+      (prefs.notifyPush === DigestCadence.DISABLED &&
+        prefs.notifyEmail === DigestCadence.DISABLED)
     ) {
       return 0;
     }
 
-    const gamesCreated = user.enabledDomains.includes("GAMES")
-      ? await this.scanGames(userId)
-      : 0;
+    const gamesCreated =
+      user.enabledDomains.includes("GAMES") &&
+      isDomainOffered(this.config, Domain.GAMES)
+        ? await this.scanGames(userId)
+        : 0;
 
     // Episode alerts belong to the MEDIA domain: a user who disabled it gets
     // none. Filtered here (not by hiding the feed) so other notification types
     // stay available.
-    if (!user.enabledDomains.includes("MEDIA")) return gamesCreated;
+    if (
+      !user.enabledDomains.includes("MEDIA") ||
+      !isDomainOffered(this.config, Domain.MEDIA)
+    ) {
+      return gamesCreated;
+    }
 
     const moviesCreated = (await this.scanMovies(userId)) + gamesCreated;
 
@@ -731,6 +768,7 @@ export class NotificationService {
         seasonNumber: e.season.number,
         episodeNumber: e.number,
         episodeTitle: e.title,
+        seasonFinale: e.episodeType === "finale",
         mediaTitle: e.season.mediaItem.title,
         mediaType: e.season.mediaItem.type as MediaType,
         sourceId: canonicalExternalId(
@@ -833,13 +871,21 @@ export class NotificationService {
 
     const user = await this.prisma.user.findUnique({
       where: { id: input.userId },
-      select: { locale: true, alertPrefs: true, suspendedUntil: true },
+      select: {
+        locale: true,
+        suspendedUntil: true,
+        preferences: { select: { alertPrefs: true } },
+      },
     });
 
     if (
       !user ||
       isSuspended(user) ||
-      !isAlertEnabled(readAlertPrefs(user.alertPrefs), input.type, "push")
+      !isAlertEnabled(
+        readAlertPrefs(user.preferences?.alertPrefs ?? {}),
+        input.type,
+        "push",
+      )
     ) {
       return;
     }
@@ -937,7 +983,7 @@ export class NotificationService {
     userId: string,
     { skip, take, limit }: ParsedPage,
     unreadOnly: boolean,
-  ): Promise<PagedResult<NotificationDto>> {
+  ): Promise<PagedResult<NotificationResponseDto>> {
     const rows = await this.prisma.notification.findMany({
       where: { ...bellWhere(userId), ...(unreadOnly ? { readAt: null } : {}) },
       orderBy: { createdAt: "desc" },
@@ -949,7 +995,7 @@ export class NotificationService {
   }
 
   /** Unseen: arrived since the bell or the notifications page was last opened. */
-  async counts(userId: string): Promise<NotificationCountsDto> {
+  async counts(userId: string): Promise<NotificationCountsResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       select: { notificationsSeenAt: true },
@@ -969,10 +1015,7 @@ export class NotificationService {
 
   async markSeen(userId: string): Promise<void> {
     const { unseen } = await this.counts(userId);
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { notificationsSeenAt: new Date() },
-    });
+    await markNotificationsSeen(this.prisma, userId);
     // An open bell marks seen again on every event: telling the devices
     // when nothing changed would answer itself in a loop.
     if (unseen > 0) this.publishChanged(userId);
@@ -988,6 +1031,19 @@ export class NotificationService {
 
   markRead(userId: string, id: string): Promise<void> {
     return this.setRead(userId, id, true);
+  }
+
+  /**
+   * Marks an unread notification read, and says whether this call is the one
+   * that did: a push button acts once, while its notification is unread.
+   */
+  async claimUnread(userId: string, id: string): Promise<boolean> {
+    const { count } = await this.prisma.notification.updateMany({
+      where: { id, userId, readAt: null },
+      data: { readAt: new Date() },
+    });
+    if (count > 0) this.publishChanged(userId);
+    return count > 0;
   }
 
   markUnread(userId: string, id: string): Promise<void> {
@@ -1061,7 +1117,7 @@ export class NotificationService {
    * inactive-account purge bounds them.
    */
   @Cron(NOTIFICATIONS_PURGE_CRON, { name: JOB_KEYS.NOTIFICATIONS_PURGE })
-  runPurgeJob(): Promise<number> {
+  runPurgeJob(): Promise<number | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.NOTIFICATIONS_PURGE,
       () => this.purge(),
@@ -1112,7 +1168,7 @@ function pushTitle(
   }
 }
 
-function toDto(n: Notification): NotificationDto {
+function toDto(n: Notification): NotificationResponseDto {
   const data = jsonObject(n.data);
   // NEW_EPISODE stores the real air date to show instead of the scan time.
   const airDate = typeof data.airDate === "string" ? data.airDate : null;

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import ImportWizard from "#lib/components/ImportWizard.svelte";
+  import ImportWizard from "#lib/import/ImportWizard.svelte";
   import { m } from "#lib/paraglide/messages.js";
 </script>
 
@@ -9,7 +9,8 @@
       href="https://letterboxd.com/settings/data/"
       target="_blank"
       rel="noopener noreferrer"
-      class="link-accent">{m.settings_import_letterboxd_intro()}</a
-    >. {m.settings_import_letterboxd_hint()}
+      class="link-accent">
+      {m.settings_import_letterboxd_intro()}
+    </a>. {m.settings_import_letterboxd_hint()}
   {/snippet}
 </ImportWizard>

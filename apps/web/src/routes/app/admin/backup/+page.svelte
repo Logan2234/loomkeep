@@ -1,4 +1,8 @@
 <script lang="ts">
+  import type {
+    AdminBackupFileDto,
+    AdminOrphanBackupFileDto,
+  } from "#lib/api/generated/contracts.js";
   import {
     deleteAdminBackupFile,
     deleteAdminOrphanBackupFile,
@@ -7,28 +11,25 @@
     restoreAdminBackup,
     runAdminJob,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import AdminQueryError from "../AdminQueryError.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import Modal from "#lib/components/Modal.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import { downloadBlob } from "#lib/download.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import { downloadBlob } from "#lib/ui/download.js";
   import {
     DATETIME_NUMERIC_OPTIONS,
     formatBytes,
     formatDateTime,
-  } from "#lib/format.js";
+  } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
-  import { toast } from "#lib/toast.svelte.js";
-  import type {
-    AdminBackupFileDto,
-    AdminOrphanBackupFileDto,
-  } from "@loomkeep/shared";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
 
@@ -59,7 +60,7 @@
 
   const runNowMut = createApiMutation(() => ({
     mutate: () => runAdminJob(BACKUP_JOB_KEY),
-    invalidates: [keys.admin.backups()],
+    invalidates: invalidate.adminBackups(),
     successToast: m.admin_backup_created(),
     errorToast: true,
   }));
@@ -82,7 +83,7 @@
 
   const deleteMut = createApiMutation(() => ({
     mutate: (file: AdminBackupFileDto) => deleteAdminBackupFile(file.id),
-    invalidates: [keys.admin.backups()],
+    invalidates: invalidate.adminBackups(),
     successToast: m.admin_backup_deleted(),
     errorToast: true,
     onSuccess: () => (pendingDelete = null),
@@ -96,7 +97,7 @@
   const deleteOrphanMut = createApiMutation(() => ({
     mutate: (file: AdminOrphanBackupFileDto) =>
       deleteAdminOrphanBackupFile(file.filename),
-    invalidates: [keys.admin.backups()],
+    invalidates: invalidate.adminBackups(),
     successToast: m.admin_backup_orphan_deleted(),
     errorToast: true,
     onSuccess: () => (pendingOrphanDelete = null),
@@ -263,11 +264,12 @@
       {m.admin_backup_restore_intro()}
       <strong>{m.admin_backup_restore_entire()}</strong>
       {m.admin_backup_restore_encrypted()}<code
-        class="bg-surface-2 rounded px-1 py-0.5 text-xs">.sql.age</code
-      >{m.admin_backup_restore_decrypt()}<code
-        class="bg-surface-2 rounded px-1 py-0.5 text-xs"
-        >age -d -o dump.sql fichier.sql.age</code
-      >{m.admin_backup_restore_select()}
+        class="bg-surface-2 rounded px-1 py-0.5 text-xs">
+        .sql.age
+      </code>{m.admin_backup_restore_decrypt()}<code
+        class="bg-surface-2 rounded px-1 py-0.5 text-xs">
+        age -d -o dump.sql fichier.sql.age
+      </code>{m.admin_backup_restore_select()}
       <code class="bg-surface-2 rounded px-1 py-0.5 text-xs">.sql</code>
       {m.admin_backup_restore_warning()}
     </p>
@@ -335,8 +337,9 @@
         {m.admin_backup_overwrite_intro()}
         <strong>{m.admin_backup_overwrite_all()}</strong>
         {m.admin_backup_overwrite_warning()}
-        <code class="bg-surface-2 rounded px-1.5 py-0.5 text-xs font-bold"
-          >{CONFIRM_PHRASE}</code>
+        <code class="bg-surface-2 rounded px-1.5 py-0.5 text-xs font-bold">
+          {CONFIRM_PHRASE}
+        </code>
         {m.admin_confirmation_below()}
       </p>
       <input

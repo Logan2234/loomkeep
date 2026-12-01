@@ -1,12 +1,11 @@
 <script lang="ts">
+  import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
   import { listLibrarySagas, upsertLibraryEntry } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
-  import SagasView, {
-    type SagaListFilters,
-  } from "#lib/components/saga/SagasView.svelte";
+  import SagasView, { type SagaListFilters } from "#lib/sagas/SagasView.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { librarySagasView, mediaSagaMember } from "#lib/saga.js";
-  import type { MediaType, SagaMemberDto } from "@loomkeep/shared";
+  import { librarySagasView, mediaSagaMember } from "#lib/sagas/saga.js";
+  import type { MediaType } from "@loomkeep/shared/enums";
   import type { Snippet } from "svelte";
 
   let { modeSwitch }: { modeSwitch: Snippet } = $props();

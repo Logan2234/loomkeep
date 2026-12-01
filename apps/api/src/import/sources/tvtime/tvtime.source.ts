@@ -1,8 +1,8 @@
-import { ErrorCode, type TvTimeImportFilesDto } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable } from "@nestjs/common";
-import { MediaItemService } from "../../../catalog/media-item.service";
 import { AppException } from "../../../common/app.exception";
 import { ListService } from "../../../lists/list.service";
+import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import type {
@@ -20,8 +20,9 @@ import {
   type ParsedMovie,
   type ParsedShow,
 } from "./tvtime.parser";
+import type { TvTimeImportFiles } from "./tvtime.types";
 
-const FILE_NAMES: Record<keyof TvTimeImportFilesDto, string> = {
+const FILE_NAMES: Record<keyof TvTimeImportFiles, string> = {
   episodesCsv: "tracking-prod-records-v2.csv",
   showsCsv: "user_tv_show_data.csv",
   recordsCsv: "tracking-prod-records.csv",
@@ -122,7 +123,7 @@ function toImportList(list: ParsedList): ImportList {
  * {@link AppException} on a bad or incomplete archive. Movies, ratings and
  * lists are optional: their file may be absent (then there are simply none).
  */
-function extractFiles(input: Buffer): TvTimeImportFilesDto {
+function extractFiles(input: Buffer): TvTimeImportFiles {
   if (input.length === 0) {
     throw new AppException(
       HttpStatus.BAD_REQUEST,
@@ -143,7 +144,7 @@ function extractFiles(input: Buffer): TvTimeImportFilesDto {
     );
   }
 
-  const files: TvTimeImportFilesDto = {
+  const files: TvTimeImportFiles = {
     episodesCsv: entries.get(FILE_NAMES.episodesCsv),
     showsCsv: entries.get(FILE_NAMES.showsCsv),
     recordsCsv: entries.get(FILE_NAMES.recordsCsv),

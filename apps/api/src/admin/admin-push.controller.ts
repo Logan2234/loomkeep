@@ -1,18 +1,20 @@
+import { AlertGroup, ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  AlertGroup,
-  ErrorCode,
-  type AdminPushBroadcastResponseDto,
-  type AdminPushDeviceDto,
-  type AdminPushSendResponseDto,
-  type AdminPushSummaryDto,
-} from "@loomkeep/shared";
-import { Body, Controller, Get, HttpStatus, Post, Query } from "@nestjs/common";
+  Body,
+  Controller,
+  Get,
+  HttpStatus,
+  Logger,
+  Post,
+  Query,
+} from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import { AppException } from "../common/app.exception";
 import {
   CANONICAL_EXTERNAL_ID_SELECT,
   canonicalExternalId,
 } from "../common/external-id.util";
+import { forEachIsolated } from "../jobs/for-each-isolated";
 import { notificationCopy } from "../notifications/notification-copy";
 import { avatarPath } from "../notifications/push-image";
 import { PushService } from "../notifications/push.service";
@@ -28,9 +30,14 @@ import { SendAdminTestPushDto } from "./dto/send-admin-test-push.dto";
 import { samplePush, type SampleContext } from "./push-samples";
 
 /** Push administration: per-account test sends and instance-wide broadcasts. */
+/** Accounts a broadcast sends to at once. */
+const BROADCAST_CONCURRENCY = 20;
+
 @AdminOnly()
 @Controller("admin")
 export class AdminPushController {
+  private readonly logger = new Logger(AdminPushController.name);
+
   constructor(
     private readonly push: PushService,
     private readonly prisma: PrismaService,
@@ -44,19 +51,24 @@ export class AdminPushController {
    */
   @Get("push/summary")
   @ApiOkResponse({ type: AdminPushSummaryResponseDto })
-  async getPushSummary(): Promise<AdminPushSummaryDto> {
-    const [rows, accounts] = await Promise.all([
-      this.prisma.pushSubscription.findMany({ select: { userAgent: true } }),
-      this.prisma.pushSubscription.findMany({
-        distinct: ["userId"],
-        select: { userId: true },
+  async getPushSummary(): Promise<AdminPushSummaryResponseDto> {
+    const [byUserAgent, accounts] = await Promise.all([
+      this.prisma.pushSubscription.groupBy({
+        by: ["userAgent"],
+        _count: { _all: true },
       }),
+      this.prisma.user.count({ where: { pushSubscriptions: { some: {} } } }),
     ]);
 
     return {
-      subscriptions: rows.length,
-      accounts: accounts.length,
-      byUserAgent: groupByUserAgentFamily(rows.map((r) => r.userAgent)),
+      subscriptions: byUserAgent.reduce((sum, row) => sum + row._count._all, 0),
+      accounts,
+      byUserAgent: groupByUserAgentFamily(
+        byUserAgent.map((row) => ({
+          userAgent: row.userAgent,
+          count: row._count._all,
+        })),
+      ),
     };
   }
 
@@ -65,7 +77,7 @@ export class AdminPushController {
   @ApiOkResponse({ type: AdminPushDeviceResponseDto, isArray: true })
   async listPushDevices(
     @Query("email") email: string,
-  ): Promise<AdminPushDeviceDto[]> {
+  ): Promise<AdminPushDeviceResponseDto[]> {
     const user = await this.findUserByEmail(email);
     const devices = await this.push.listSubscriptions(user.id);
     return devices.map((d) => ({
@@ -83,7 +95,7 @@ export class AdminPushController {
   @ApiCreatedResponse({ type: AdminPushSendResultResponseDto })
   async sendAdminTestPush(
     @Body() dto: SendAdminTestPushDto,
-  ): Promise<AdminPushSendResponseDto> {
+  ): Promise<AdminPushSendResultResponseDto> {
     const user = await this.findUserByEmail(dto.email);
     const devices = await this.push.listSubscriptions(user.id);
     const copy = notificationCopy(user.locale);
@@ -109,31 +121,43 @@ export class AdminPushController {
   @ApiCreatedResponse({ type: AdminPushBroadcastResultResponseDto })
   async broadcastAdminPush(
     @Body() dto: SendAdminBroadcastPushDto,
-  ): Promise<AdminPushBroadcastResponseDto> {
+  ): Promise<AdminPushBroadcastResultResponseDto> {
     const subscribed = await this.prisma.pushSubscription.findMany({
       distinct: ["userId"],
       select: { userId: true, user: { select: { locale: true } } },
     });
 
-    const perAccount = await Promise.all(
-      subscribed.map(({ userId, user }) =>
-        this.push.sendToUserDetailed(userId, {
-          title: dto.title?.trim() || "Loomkeep (admin)",
-          body:
-            dto.body?.trim() ||
-            notificationCopy(user.locale).adminBroadcastPush,
-          url: "/app",
-          group: AlertGroup.ANNOUNCEMENTS,
-        }),
-      ),
+    // Bounded: each send reads the account's devices and badge counts and
+    // calls every push service, so thousands at once saturated the database
+    // pool for the whole instance.
+    const results: { ok: boolean }[] = [];
+    const { failed } = await forEachIsolated(
+      subscribed,
+      async ({ userId, user }) => {
+        results.push(
+          ...(await this.push.sendToUserDetailed(userId, {
+            title: dto.title?.trim() || "Loomkeep (admin)",
+            body:
+              dto.body?.trim() ||
+              notificationCopy(user.locale).adminBroadcastPush,
+            url: "/app",
+            group: AlertGroup.ANNOUNCEMENTS,
+          })),
+        );
+      },
+      {
+        logger: this.logger,
+        label: ({ userId }) => `Broadcast push to ${userId}`,
+        concurrency: BROADCAST_CONCURRENCY,
+      },
     );
 
-    const results = perAccount.flat();
+    // An account whose send threw counts once: its devices are unknown.
     return {
       accountCount: subscribed.length,
-      deviceCount: results.length,
+      deviceCount: results.length + failed,
       successCount: results.filter((r) => r.ok).length,
-      failureCount: results.filter((r) => !r.ok).length,
+      failureCount: results.filter((r) => !r.ok).length + failed,
     };
   }
 
@@ -143,12 +167,12 @@ export class AdminPushController {
     avatarUpdatedAt: Date | null;
   }): Promise<SampleContext | undefined> {
     const item = await this.prisma.mediaItem.findFirst({
-      where: { posterUrl: { not: null } },
+      where: { coverUrl: { not: null } },
       orderBy: { lastSyncedAt: "desc" },
       select: {
         title: true,
         type: true,
-        posterUrl: true,
+        coverUrl: true,
         ...CANONICAL_EXTERNAL_ID_SELECT,
       },
     });
@@ -161,7 +185,7 @@ export class AdminPushController {
         ? {
             title: item.title,
             url: `/app/media/${item.type.toLowerCase()}/${canonicalExternalId(item, item.externalIds)}`,
-            poster: item.posterUrl,
+            poster: item.coverUrl,
           }
         : {
             title: "Severance",

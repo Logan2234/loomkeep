@@ -1,4 +1,4 @@
-import type { SecurityEventType } from "@loomkeep/shared";
+import type { SecurityEventType } from "@loomkeep/shared/enums";
 
 /** The security events that email the account's owner (see SecurityEventService). */
 export const SECURITY_ALERT_EVENTS = [
@@ -215,6 +215,8 @@ export interface MailCopy {
     severalIntro: (period: string) => string;
     manySubject: (count: number, period: string) => string;
     manyIntro: (count: number, period: string) => string;
+    /** Marks the episode that ends its season. */
+    seasonFinale: string;
     preferences: string;
   };
   newsletter: {
@@ -288,5 +290,13 @@ export interface MailCopy {
     heading: string;
     intro: (name: string) => string;
     button: string;
+  };
+  accessibilityReport: {
+    subject: string;
+    heading: string;
+    intro: string;
+    page: (where: string) => string;
+    replyTo: string;
+    anonymous: string;
   };
 }

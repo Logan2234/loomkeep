@@ -1,11 +1,11 @@
-import { formatNumber } from "#lib/format.js";
+import type {
+  MyListDto,
+  MyReviewDto,
+  ReviewTargetSummaryDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import {
-  episodeCode,
-  type MyListDto,
-  type MyReviewDto,
-  type ReviewTargetSummaryDto,
-} from "@loomkeep/shared";
+import { formatNumber } from "#lib/ui/format.js";
+import { episodeCode } from "@loomkeep/shared/contracts";
 
 const fold = (text: string) =>
   text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

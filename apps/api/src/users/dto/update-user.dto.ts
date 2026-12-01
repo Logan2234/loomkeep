@@ -1,22 +1,22 @@
+import type { AlertPrefs, Locale } from "@loomkeep/shared/catalog";
+import { Locale as LocaleValues } from "@loomkeep/shared/catalog";
+import type { ListenService } from "@loomkeep/shared/contracts";
+import { LISTEN_SERVICES, USER_LIMITS } from "@loomkeep/shared/contracts";
 import type {
-  AlertPrefs,
   DigestCadence,
   Domain,
   ListVisibility,
-  Locale,
   ReviewVisibility,
   SpoilerSensitivity,
-  UpdateUserRequestDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import {
   DigestCadence as DigestCadenceValues,
   Domain as DomainValues,
   ListVisibility as ListVisibilityValues,
-  Locale as LocaleValues,
   ReviewVisibility as ReviewVisibilityValues,
   SpoilerSensitivity as SpoilerSensitivityValues,
-  USER_LIMITS,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
+import { ApiProperty } from "@nestjs/swagger";
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -34,13 +34,14 @@ import {
   MinLength,
 } from "class-validator";
 
-export class UpdateUserDto implements UpdateUserRequestDto {
+export class UpdateUserDto {
   @IsOptional()
   @IsString()
   @MinLength(1)
   @MaxLength(USER_LIMITS.displayName)
   displayName?: string;
 
+  /** ISO date (YYYY-MM-DD); pass null to clear it. */
   @IsOptional()
   @IsDateString()
   birthDate?: string | null;
@@ -62,6 +63,8 @@ export class UpdateUserDto implements UpdateUserRequestDto {
   notifyNewsletter?: boolean;
 
   // Checked against ALERTS by UsersService (mergeAlertPrefs), not here.
+  // An open JSON object: Swagger would otherwise describe it as an empty one.
+  @ApiProperty({ type: "object", additionalProperties: true })
   @IsOptional()
   @IsObject()
   alertPrefs?: AlertPrefs;
@@ -81,43 +84,53 @@ export class UpdateUserDto implements UpdateUserRequestDto {
   @IsIn(Object.values(DomainValues), { each: true })
   enabledDomains?: Domain[];
 
+  /** Profile bio (social); pass null or "" to clear it. */
   @IsOptional()
   @IsString()
   @MaxLength(USER_LIMITS.bio)
   bio?: string | null;
 
+  /** Default audience for new reviews (social). */
   @IsOptional()
   @IsIn(Object.values(ReviewVisibilityValues))
   defaultReviewVisibility?: ReviewVisibility;
 
+  /** Default audience for new lists (social). */
   @IsOptional()
   @IsIn(Object.values(ListVisibilityValues))
   defaultListVisibility?: ListVisibility;
 
+  /** UI language (Paraglide locale code). */
   @IsOptional()
   @IsIn([...LocaleValues])
   locale?: Locale;
 
+  /** See `UserDto.hideProgression`. */
   @IsOptional()
   @IsBoolean()
   hideProgression?: boolean;
 
+  /** See `UserDto.chatShowPresence`. */
   @IsOptional()
   @IsBoolean()
   chatShowPresence?: boolean;
 
+  /** See `UserDto.chatShowReadReceipts`. */
   @IsOptional()
   @IsBoolean()
   chatShowReadReceipts?: boolean;
 
+  /** See `UserDto.chatShareWatchProviders`. */
   @IsOptional()
   @IsBoolean()
   chatShareWatchProviders?: boolean;
 
+  /** See `UserDto.feedbackWidget`. */
   @IsOptional()
   @IsBoolean()
   feedbackWidget?: boolean;
 
+  /** See `UserDto.spoilerSensitivity`. */
   @IsOptional()
   @IsIn(Object.values(SpoilerSensitivityValues))
   spoilerSensitivity?: SpoilerSensitivity;
@@ -142,4 +155,10 @@ export class UpdateUserDto implements UpdateUserRequestDto {
   @IsInt({ each: true })
   @Min(1, { each: true })
   watchProviderIds?: number[];
+
+  /** See `UserDto.listenServices`. */
+  @IsOptional()
+  @ArrayUnique()
+  @IsIn(LISTEN_SERVICES, { each: true })
+  listenServices?: ListenService[];
 }

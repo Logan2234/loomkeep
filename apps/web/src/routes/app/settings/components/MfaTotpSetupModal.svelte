@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Modal from "#lib/components/Modal.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { normalizeCodeInput } from "#lib/one-time-code.js";
-  import { OTP_CODE_LENGTH } from "@loomkeep/shared";
+  import { normalizeCodeInput } from "#lib/auth/one-time-code.js";
+  import { OTP_CODE_LENGTH } from "@loomkeep/shared/contracts";
   let {
     step = $bindable<"scan" | "confirm">("scan"),
     code = $bindable(""),
@@ -40,8 +40,9 @@
       </p>
       {#if secret}
         <p class="w-full text-center">
-          <span class="text-dim text-xs"
-            >{m.settings_mfa_totp_manual_entry_label()}</span>
+          <span class="text-dim text-xs">
+            {m.settings_mfa_totp_manual_entry_label()}
+          </span>
           <span class="block font-mono text-sm tracking-widest select-all">
             {secret}
           </span>

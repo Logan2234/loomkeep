@@ -5,7 +5,7 @@ version. The roadmap lives on
 [feedback.loomkeep.app/roadmap](https://feedback.loomkeep.app/roadmap). The
 `version` field in `package.json` (root + every `apps/*`/`packages/*`, kept
 in lockstep) is the record of where the app stands; the only tagged releases
-are the Android app's (`android-v<version>`). See `CLAUDE.md` → Conventions
+are the Android app's (`android-v<version>`). See `CLAUDE.md` → Pull requests
 for the versioning rule.
 
 This file is updated on each version bump; it does not reconstruct the
@@ -15,11 +15,240 @@ history from before it was started.
 
 ### Breaking changes
 
+- **Self-hosting: JWT secrets need 32 characters and two different values.**
+  An instance in production (or served over https) refuses to start
+  otherwise. Generate each with `openssl rand -hex 32`; changing them signs
+  everyone out once.
+- **Self-hosting: email on any port but 465 now requires STARTTLS.** If your
+  relay sits on the same host or private network and sends in clear, set
+  `SMTP_REQUIRE_TLS=false`.
+- **Self-hosting: the Authelia, Portainer and Homepage overrides are gone.**
+  Drop `docker-compose.authelia.yml`, `docker-compose.portainer.yml` and
+  `docker-compose.homepage.yml` from `COMPOSE_FILE` before updating (keep your
+  own copy to go on running them).
+  Grafana's single sign-on is now off unless `GRAFANA_OIDC_ENABLED=true`,
+  with your provider's URLs in the `GRAFANA_OIDC_*` variables.
+- **Self-hosting: each container now has a memory ceiling** (API 1 GB, web
+  512 MB, PostgreSQL 1 GB). On a large instance, raise them with
+  `API_MEM_LIMIT`, `WEB_MEM_LIMIT` and `DB_MEM_LIMIT` in `.env`.
+- **Self-hosting: set `API_CONTACT`.** Without it, Open Library is now called
+  at one request per second instead of three (its own rule for anonymous
+  callers), which slows book searches and imports, and the API warns at
+  startup.
+- **Self-hosting: the update deletes reviews, list items, comments and
+  activity whose work (or list) no longer exists.** They showed nowhere; the database now refuses them. The
+  migration logs how many it removed.
 - **Anime come from TMDB now, not AniList.** To move the anime already
   tracked, start the API once with `ANIME_MIGRATION=dry-run`, read the
   report written to `BACKUP_DIR/anime-migration`, then once with
   `ANIME_MIGRATION=apply`, and unset it. The public API no longer returns
   `ANILIST` works.
+
+### Added
+
+- Search: hold a result (or press X on it) to select several, then add them
+  all to your library or to a list in one go.
+- Profiles: an « In figures » section with this year's films, episodes,
+  games, books and albums, or the same since the start. Each domain follows
+  its library's visibility.
+- An accessibility statement, linked from the footer: what is tested, what
+  isn't yet, and where to report a barrier, with a form that emails the
+  instance's support mailbox (`MAIL_SUPPORT_ADDRESS`) when it has one.
+- Stats (premium): a world map of where the films and series you watched
+  come from, next to the full ranking by titles or watch time.
+- A « Tour du monde » achievement: films and series from 5, 15 and 30
+  countries finished.
+- Messages: invite friends with your own link. Whoever signs up with it and
+  you follow each other. Offered only while registration is open.
+- Radarr and Sonarr (premium): import lists fed by your pile, from
+  Settings › Integrations, or by any of your lists, from its menu.
+- Music is now flagged **Early access**: a badge in the navigation, settings and
+  onboarding, and a dismissible note on the Music page saying it can be slow and
+  incomplete. The landing page and its comparison say so too.
+- Admin: a premium grant can end at a date you set, after which the account
+  is back on the free plan.
+- Brand logos for the services Loomkeep talks to: import sources, export
+  cards, score chips, Data sources and the docs tables, with the official
+  TMDB logo. IMDb, Rotten Tomatoes and YouTube Music, whose owners require
+  permission, keep to a plain label.
+- Series pages: a « Ratings » view in Episodes colours every episode by its
+  rating, season by season, with a dot on the ones you rated.
+- Season finales are flagged in the calendar, the release email and the
+  push digest.
+- Game pages list where to buy or play: Steam, GOG, Epic Games, itch.io,
+  PlayStation, Xbox, Nintendo eShop, App Store and Google Play.
+- Album pages list where to listen: Spotify, Apple Music, Deezer, YouTube
+  Music, Tidal, Qobuz, Bandcamp and Amazon. Pick yours in Settings ›
+  Streaming to see them first.
+- Ratings go in half points, from 0 to 10. Half stars imported from
+  Letterboxd, Goodreads or StoryGraph now show as they are (7.5) instead of
+  rounded.
+- Home: a « My year » widget counts this year's films, episodes, games
+  finished, books read and albums listened to, for the domains you keep on.
+- Game pages say whether a game exists in your language (text and voices,
+  text only, or not at all); a tap lists every language with its interface,
+  subtitles and voices.
+- Loans: lend a physical copy, or add who you borrowed a work from and since
+  when, then mark it given back in one tap (with an undo). Libraries gain
+  « Lent out » and « To give back » filters.
+  Private: nobody is told.
+- Admin › Services lists, before an upgrade, what each release since yours
+  asks self-hosters to do (renamed variables, long migrations…), as a
+  checklist.
+- Release notes end with the API and web images pinned by digest, for
+  self-hosters who want the exact signed image rather than a tag.
+- Albums you track are refreshed from MusicBrainz in the background, like
+  films, games and books: corrections to titles, covers and track lists now
+  reach them.
+
+### Changed
+
+- Anime come from TMDB: one entry per show instead of one per season, in
+  your language, with no more rate-limit failures. Sagas are for films only.
+- The AniList import is off until it can read AniList's data export; the
+  MyAnimeList import matches titles on TMDB.
+- A list holds up to 2000 items. An imported list keeps its first 2000 films,
+  and the import report says how many were left out.
+- The film sagas view opens at once in your language's saved titles; new
+  translations arrive on the next visit instead of holding the page.
+- Self-hosting: the docs explain how to restore a backup from the command
+  line, for when the app itself won't start.
+
+- Imports are free and unlimited: no more "one import per domain" on the
+  free plan, so a second source or a fresh re-import is never refused.
+- Scheduled jobs take a lock in the database: a job runs once at a time, even
+  if you run a second API container, and Admin › Jobs says so when you start
+  one that is already running. The self-hosting docs now state that an
+  instance runs a single API container.
+- Landing page: the title, description and opening line now say what Loomkeep
+  is (a free, open-source, self-hostable media tracker), in English, French
+  and Italian, and the sitemap dates each page.
+- Docs: a `robots.txt` points search engines to the sitemap.
+- Calendar and activity feed subscriptions show every link in full, each
+  with its own copy button, and « Regenerate » now sits at the bottom.
+- The stats rankings unfold and fold smoothly on « See all ».
+
+### Fixed
+
+- Admin › Cache: purging unused items no longer deletes a work that sits in
+  a list.
+- Admin › Cache: a purge skips a work someone watched an episode of, and no
+  longer fails when a review arrives mid-purge. Deleting a tracked work
+  straight from the database now fails instead of wiping members' libraries.
+- Feeds and profiles no longer keep the activity of a deleted list.
+- Messages: a shared work later removed from the instance keeps its card,
+  marked as no longer available, instead of linking to an empty page.
+- Home: a quick link with an invalid web address now says so, instead of a
+  generic error.
+- Marking a whole season or series watched now unlocks episode achievements
+  right away, as a single episode does, instead of at the nightly check.
+- A book finished from a reading session now earns what marking it read
+  does: XP sized by its length instead of a flat amount, and the series and
+  reading goal rewards it completes.
+- After an action made of several steps fails half-way (creating a list and
+  adding to it, saving from a shared link), the screen now shows what was
+  saved instead of the old state, and trying again creates no duplicate.
+- Turning the app lock on or off no longer fails silently when the phone
+  refuses.
+- A failed manual search in the import review shows an error instead of « no
+  results », and a slow answer can no longer replace a later search.
+- Admin: a push broadcast to every account no longer slows the whole instance
+  or stops at the first account that fails.
+- One failing account no longer stops the nightly achievement sweep or the
+  inactivity warnings for every account after it.
+
+- Reordering a list while someone else adds or removes an item now asks you
+  to refresh, instead of failing or leaving two items on the same rank. Long
+  lists reorder without timing out.
+- A domain you turned off, or one an admin closed, can no longer be written
+  to through the API: adding, editing, sessions and detail pages included,
+  and reviews or list items of its works.
+- Re-importing books you already track no longer sends them back to the
+  export's status: progress, rating, notes and dates you have stay, and a book only
+  moves forward.
+- An import analysis stays ready to confirm for 15 minutes; after that, the
+  app asks you to analyze the file again.
+- An import keeps going when one title can't be written, and the report
+  counts it as failed.
+- Import reviews, reports and history read in your own language: the
+  server no longer sends French or English labels.
+- A request that never gets an answer gives up after 30 seconds (5 minutes
+  for an upload or an export) with a clear message, instead of spinning.
+- An album MusicBrainz couldn't fully load is fetched again on the next
+  visit, and keeps the tracks it already had.
+- A book finished on New Year's Eve evening counts toward the reading goal
+  of the year it already is where you live.
+- A Steam import writes the status it proposed for a recently played game,
+  and refuses a profile entry that is neither an id, a name nor its URL.
+- Saving a review twice at once, or reporting the same thing twice at once,
+  no longer duplicates it.
+- Voting on or reporting a review you can't see is refused as not found.
+- A free account can no longer go past its saved views quota by creating
+  several at once.
+- The newsletter records when you unsubscribe, and the data export includes
+  it.
+
+- Usernames are saved in lowercase, so two accounts can no longer differ
+  only by case and signing in with a passkey ignores case too.
+- Release dates no longer show as the day before in the Americas: album
+  pages and saga timelines read them as calendar days.
+- Re-importing over your library keeps the dates and ratings you set in
+  Loomkeep, and only fills in what was missing.
+- Search keeps loading results when a whole page was hidden as 18+.
+- An IMDb episode link opens its series.
+- Finishing a book earns XP by its catalogued length, whatever page count
+  the edition was given.
+- Asking twice at once to delete your account no longer breaks the first
+  cancel link emailed.
+- An account without 18+ content can no longer add an 18+ title to its
+  library.
+- An account keeps push notifications on its 20 latest devices.
+
+- Downloading all your data now asks you to confirm it's you, and that
+  confirmation no longer uses up the hourly download.
+- Books imported as read without a date no longer count as finished on the
+  import day in your stats and reading goal.
+- An invitation whose email failed to send is no longer shown as sent.
+- An editor removed from a list and invited again gets notified again.
+- A review reaching 10 upvotes notifies its author even when two votes land
+  at once.
+- Starting an import with a wrong file keeps the analysis you had reviewed.
+- A work's year no longer shows the year before for a 1 January release.
+- Changing your password or two-step verification now signs your other
+  devices out at once, instead of up to 15 minutes later.
+- Reopening the authenticator app setup while it is already on no longer
+  breaks the codes of your current app.
+- Works added to a shared list at the same moment keep their own place in
+  it.
+- Adding or removing a work from its page now shows in your library right
+  away.
+- Self-hosting: `/api/health` no longer fails, and no longer rolls a deploy
+  back, when the API uses a lot of memory; `/api/health/live` answers as
+  long as the process runs.
+- Calendar: episodes airing the same day now always appear in order (7, 8, 9…)
+  instead of sometimes being reversed.
+- Admin › Backup: a backup larger than 2 GB is now recorded instead of
+  failing.
+- Imported ratings off the half-point scale (e.g. a 7.3) are rounded to the
+  nearest half point.
+- Deleting a game session no longer takes your total play time below zero
+  when you had lowered it by hand.
+- An episode tapped twice, or sent again after a lost connection, is logged
+  once, not as a rewatch with its experience points counted twice.
+- Deleting the reading session that finished a book (a session sent twice,
+  for instance) reopens the reading instead of leaving the book read.
+- Two episodes ticked at the same moment no longer leave a finished series
+  one episode short and still "watching".
+- A notification's button acts once: pressing it again, or after reading the
+  notification, does nothing. "Plan" no longer moves a work you have tracked
+  since back to "planned".
+- Changing two things on an entry within a second (its status, then its
+  rating) saves both instead of dropping the second.
+
+## 1.15.0 — Admin overhaul, premieres calendar and instance hardening
+
+### Breaking changes
+
 - **Self-hosting: your instance now tells loomkeep.app it exists.** The
   daily update check asks loomkeep.app for the latest version and sends a
   random instance id and the version, nothing else, so self-hosted instances
@@ -33,19 +262,27 @@ history from before it was started.
   `on`/`off`.** `REGISTRATION_ENABLED=0` now closes registration and
   `SOCIAL_ENABLED=1` turns social on, where they used to do the opposite.
   A value Loomkeep can't read is ignored, with a warning in the logs.
+- **Self-hosting: the `MAINTENANCE_<DOMAIN>` Unleash flags no longer do
+  anything.** To take a domain out, turn it off in Admin › Instance settings
+  › Domains, or set `MEDIA_DOMAIN_ENABLED`, `GAMES_DOMAIN_ENABLED`,
+  `BOOKS_DOMAIN_ENABLED` or `MUSIC_DOMAIN_ENABLED` to `false`. Catalogue keys
+  are optional: without `TMDB_API_TOKEN`, films and series are off; without
+  the Twitch keys, games are.
 
-- Anime come from TMDB: one entry per show instead of one per season, in
-  your language, with no more rate-limit failures. Sagas are for films only.
-- The AniList import is off until it can read AniList's data export; the
-  MyAnimeList import matches titles on TMDB.
+### Added
+
 - Administrators get an alert (email, push optional) when someone's import
   fails, with a link to the failed imports in Admin › Imports.
 - An optional "How did you hear about Loomkeep?" at the end of the welcome
   tour, with the answers in Admin › Stats. Off by default: turn it on in
   Admin › Instance settings or with `ASK_ACQUISITION_SOURCE=true`.
-
-### Added
-
+- Admin › Instance settings › Domains: turn a domain off for the whole
+  instance, with the number of accounts that use it. It disappears from the
+  app for everyone, and the libraries come back when it's turned on again.
+- Admin › Users: each account opens on its own page, with its journey,
+  sign-in security, devices, API keys, preferences, imports and moderation
+  history. The table adds library size, domains and second factor columns,
+  sorting, and filters for suspended, inactive and not onboarded accounts.
 - Admin dashboard: the Users tile shows how many accounts are online right
   now, refreshed live.
 - Calendar › Premieres: the series starting over the next eight weeks on the
@@ -53,9 +290,41 @@ history from before it was started.
   "My services" filter.
 - Premium: subscribe to the series premieres from "Add to my calendar", with
   the same personal link as the release calendar.
+- Book library › Filters: "Free to read online" keeps the books an edition
+  of which anyone can read for free on the Internet Archive.
+- Ownership › Physical now asks for the format: DVD, Blu-ray, 4K or VHS for
+  films and series, boxed, loose, sealed or collector's edition for games,
+  pocket, paperback, hardcover or box set for books, vinyl, CD or cassette
+  for albums.
+- Self-hosting: the Docker images carry a signed provenance and an SBOM, so
+  you can check where an image comes from and what it contains. See
+  "Checking an image" in the upgrade docs.
+
+### Changed
+
+- Book, game and album pages open at once for a title someone on the
+  instance already tracks, from what Loomkeep keeps of it, then fill in the
+  rest (editions, ratings, similar titles…) as the catalogue answers.
 
 ### Fixed
 
+- Rewatching a series finished with "season watched" no longer counts
+  every episode as already seen again.
+- The monthly "paused" reminder and the stale-series list now include
+  series followed by ticking episodes, not only imported ones.
+- Signing out turns off push on that device, so a shared browser stops
+  showing the previous account's notifications.
+- An import with "overwrite" that fails part-way no longer leaves the
+  library missing every title it hadn't rewritten yet.
+- An import cut short by a server restart now appears in the history as
+  failed, and its progress screen says the server restarted.
+- Book and Steam imports list the titles the catalogue no longer has, and
+  a catalogue outage fails the import instead of using up the free one.
+- Self-hosting: the offsite backup no longer stops at the first missing
+  add-on database or at an unquoted `SMTP_FROM` in `.env`; it uploads what
+  it could, checks the upload and pings the health check's `/fail` on error.
+- A series with many seasons no longer fails to add when one season can't
+  be read from TMDB.
 - Importing a Goodreads, StoryGraph or Babelio CSV saved with Excel no longer
   comes out empty.
 - An inactive account now gets at least 30 days between the reminder email

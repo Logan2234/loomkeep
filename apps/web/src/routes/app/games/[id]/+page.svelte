@@ -1,48 +1,53 @@
 <script lang="ts">
-  import ClampedText from "#lib/components/ClampedText.svelte";
-  import { layout } from "#lib/layout.svelte.js";
-  import StatusCorrectionModal from "#lib/components/StatusCorrectionModal.svelte";
-  import { buildGallery, galleryIndex } from "#lib/gallery.js";
+  import type { GameEntryDto } from "#lib/api/generated/contracts.js";
+  import ClampedText from "#lib/ui/ClampedText.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
+  import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
 
-  import ExternalRatingChips from "#lib/components/ExternalRatingChips.svelte";
-  import DetailsCard from "#lib/components/DetailsCard.svelte";
-  import WorkSocialSection from "#lib/components/WorkSocialSection.svelte";
+  import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
+  import DetailsCard from "#lib/work/DetailsCard.svelte";
+  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
   import { page } from "$app/state";
   import {
     ApiError,
     deleteGameEntry,
     getGameDetail,
+    getStoredGameDetail,
     getGameSaga,
     updateGameEntry,
     upsertGameEntry,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { goBack } from "#lib/back-nav.svelte.js";
-  import { toCarouselItems } from "#lib/carousel.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import WorkFriendsStrip from "#lib/components/WorkFriendsStrip.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import DetailHeroSkeleton from "#lib/components/DetailHeroSkeleton.svelte";
-  import GameSessionDock from "#lib/components/GameSessionDock.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import Lightbox from "#lib/components/Lightbox.svelte";
+  import { goBack } from "#lib/shell/back-nav.svelte.js";
+  import { toCarouselItems } from "#lib/ui/carousel.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
+  import GameLanguagePill from "#lib/games/GameLanguagePill.svelte";
+  import GameSessionDock from "#lib/games/GameSessionDock.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Lightbox from "#lib/ui/Lightbox.svelte";
 
-  import MyRatingBadge from "#lib/components/MyRatingBadge.svelte";
-  import NoteField from "#lib/components/NoteField.svelte";
-  import OwnershipField from "#lib/components/OwnershipField.svelte";
-  import CommentsPanel from "#lib/components/CommentsPanel.svelte";
-  import WorkActionBar from "#lib/components/work/WorkActionBar.svelte";
-  import WorkHero from "#lib/components/work/WorkHero.svelte";
-  import WorkTrackingFold from "#lib/components/work/WorkTrackingFold.svelte";
-  import ProviderMark from "#lib/components/ProviderMark.svelte";
-  import RelatedCarousel from "#lib/components/RelatedCarousel.svelte";
+  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
+  import NoteField from "#lib/library/NoteField.svelte";
+  import OwnershipField from "#lib/library/OwnershipField.svelte";
+  import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import WorkActionBar from "#lib/work/WorkActionBar.svelte";
+  import WorkHero from "#lib/work/WorkHero.svelte";
+  import WorkTrackingFold from "#lib/work/WorkTrackingFold.svelte";
+  import ProviderMark from "#lib/work/ProviderMark.svelte";
+  import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
 
-  import ShareWorkModal from "#lib/components/ShareWorkModal.svelte";
+  import ServiceLinks from "#lib/work/ServiceLinks.svelte";
+  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { gameWork } from "#lib/chat/work-search.js";
-  import TrackingStatusBadge from "#lib/components/TrackingStatusBadge.svelte";
+  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
 
   import { IGDB_API } from "#lib/constants/external-links.js";
   import {
@@ -55,21 +60,21 @@
     GAME_STATUS_META as STATUS_META,
     GAME_STATUS_ORDER as STATUS_ORDER,
   } from "#lib/constants/status-labels.js";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import { createEntryTrackingMutations } from "#lib/entry-tracking-mutations.svelte.js";
-  import { isFeatureNew } from "#lib/feature-badges.js";
-  import { joinMeta } from "#lib/format.js";
-  import { gameReleaseLabel, isVagueRelease } from "#lib/game-release.js";
-  import { releaseDigestOff } from "#lib/release-alerts.js";
-  import Tooltip from "#lib/components/Tooltip.svelte";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import { joinMeta } from "#lib/ui/format.js";
+  import { gameReleaseLabel } from "#lib/games/game-release.js";
+  import { releaseDigestOff } from "#lib/work/release-alerts.js";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     GAME_DIRECT_STATUS_TARGETS,
     statusCorrectionLabel,
     cycleAwareStatusCorrections,
-  } from "#lib/status-corrections.js";
-  import type { GameEntryDto } from "@loomkeep/shared";
+  } from "#lib/library/status-corrections.js";
+  import { isVagueGameRelease } from "@loomkeep/shared/rules";
   import { slide } from "svelte/transition";
   import GameSagaSection from "./components/GameSagaSection.svelte";
   import GameTimeToBeat from "./components/GameTimeToBeat.svelte";
@@ -105,7 +110,14 @@
   $effect(() => {
     if (gameQuery.data) adultBlocked = false;
   });
-  const detail = $derived(gameQuery.data);
+  // A game the instance already stores shows at once, from that row, while
+  // the full detail from IGDB completes it.
+  const storedQuery = createApiQuery(() => ({
+    key: keys.games.stored(SOURCE, id),
+    fetch: () => getStoredGameDetail(SOURCE, id),
+    enabled: !!id,
+  }));
+  const detail = $derived(gameQuery.data ?? storedQuery.data ?? undefined);
   // 18+ titles never become a card: the friend may not allow them.
   const work = $derived(detail ? gameWork(detail) : null);
   let sharing = $state(false);
@@ -191,7 +203,7 @@
   const releaseAlertsMut = createApiMutation(() => ({
     mutate: (enabled: boolean) =>
       updateGameEntry(entry!.id, { releaseAlertsEnabled: enabled }),
-    invalidates: [detailKey, keys.calendar.upcoming()],
+    invalidates: invalidate.releaseReminder(detailKey),
     successToast: (_, enabled) =>
       enabled
         ? m.game_release_reminder_enabled_toast()
@@ -237,8 +249,9 @@
 {#if error}
   <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
     <Banner variant="error">{error}</Banner>
-    <a href="/app/games" onclick={goBack} class="btn btn-ghost mt-4"
-      >← {m.common_Games()}</a>
+    <a href="/app/games" onclick={goBack} class="btn btn-ghost mt-4">
+      ← {m.common_Games()}
+    </a>
   </div>
 {/if}
 
@@ -259,10 +272,9 @@
       </span>
       {#if upcoming}
         <span
-          class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white backdrop-blur"
-          ><Icon
-            name="calendar"
-            class="h-3.5 w-3.5" />{m.media_upcoming()}</span>
+          class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
+          <Icon name="calendar" class="h-3.5 w-3.5" />{m.media_upcoming()}
+        </span>
       {:else if entry}
         <TrackingStatusBadge domain="GAMES" status={entry.status} onImage />
       {/if}
@@ -402,13 +414,14 @@
         </div>
       {/if}
 
-      {#if detail.platforms.length > 0}
-        <div class="mt-6 flex flex-wrap gap-1.5">
+      {#if detail.platforms.length > 0 || (detail.languages ?? []).length > 0}
+        <div class="mt-6 flex flex-wrap items-center gap-1.5">
           {#each detail.platforms as platform (platform)}
             <span class="bg-surface-2 text-dim rounded-md px-2 py-0.5 text-xs">
               {platform}
             </span>
           {/each}
+          <GameLanguagePill languages={detail.languages ?? []} />
         </div>
       {/if}
 
@@ -455,6 +468,8 @@
             source={entry.ownershipSource}
             statusOptions={GAME_OWNERSHIP_STATUS_OPTIONS}
             sourceOptionsByStatus={GAME_OWNERSHIP_SOURCES}
+            loan={entry}
+            onLoanChange={(patch) => patchMut.mutate(patch)}
             onChange={(status, source) =>
               patchMut.mutate({
                 ownershipStatus: status as typeof entry.ownershipStatus,
@@ -570,9 +585,8 @@
             {entry.releaseAlertsEnabled
               ? m.media_movie_reminder_active()
               : m.media_movie_reminder_enable()}
-            {#if isFeatureNew("game-releases")}<NewBadge />{/if}
           </p>
-          {#if entry.releaseAlertsEnabled && isVagueRelease(detail?.releaseDatePrecision ?? null)}
+          {#if entry.releaseAlertsEnabled && isVagueGameRelease(detail?.releaseDatePrecision ?? null)}
             <p class="text-dim text-xs">
               {m.game_release_reminder_vague_hint()}
             </p>
@@ -630,6 +644,22 @@
           <dt class="timecode text-xs">{m.game_multiplayer()}</dt>
           <dd class="mt-0.5 text-sm">
             {detail.multiplayerModes.join(", ")}
+          </dd>
+        </div>
+      {/if}
+
+      {#if detail && detail.stores.length > 0}
+        <div>
+          <dt class="timecode text-xs">
+            {m.game_where_to_play()}
+            {#if isFeatureNew("game-stores")}<NewBadge />{/if}
+          </dt>
+          <dd class="mt-1.5">
+            <ServiceLinks
+              links={detail.stores.map((s) => ({
+                service: s.store,
+                url: s.url,
+              }))} />
           </dd>
         </div>
       {/if}

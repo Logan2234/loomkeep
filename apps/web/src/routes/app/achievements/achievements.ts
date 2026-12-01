@@ -1,9 +1,9 @@
+import type { AchievementDto } from "#lib/api/generated/contracts.js";
 // The API returns one row per key; the screen groups tiers into one card.
 import type {
-  AchievementDto,
   AchievementFamily,
   AchievementTier,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 
 /** Section order of the page. Mirrors ACHIEVEMENT_FAMILIES on the API side. */
 export const FAMILY_ORDER: AchievementFamily[] = [

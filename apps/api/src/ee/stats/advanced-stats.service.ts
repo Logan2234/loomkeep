@@ -1,10 +1,6 @@
-import type {
-  ReviewTargetType,
-  SocialStatsDto,
-  StatsWindow,
-  VideoTemporalDto,
-} from "@loomkeep/shared";
-import { episodeRuntimeFor } from "@loomkeep/shared";
+import type { StatsWindow } from "@loomkeep/shared/contracts";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
+import { episodeRuntimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ReviewService } from "../../reviews/review.service";
@@ -21,6 +17,8 @@ import type {
   VideoAdvanced,
   VideoInput,
 } from "../../stats/advanced-stats.source";
+import type { SocialStatsResponseDto } from "../../stats/dto/social-stats-response.dto";
+import type { VideoTemporalResponseDto } from "../../stats/dto/video-temporal-response.dto";
 import { computeRatingDistribution } from "../../stats/rating-distribution.util";
 import { StatsService } from "../../stats/stats.service";
 import {
@@ -40,6 +38,7 @@ import {
   computeLongestBinge,
   toRankedList,
 } from "./aggregates.util";
+import { computeCountries } from "./countries.util";
 import { computePossessionBreakdown } from "./possession.util";
 import { computeAverageRatingByGroup } from "./rating-by-group.util";
 import {
@@ -86,7 +85,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
     const [staleness, moviesRewatchedCount] = await Promise.all([
       this.stats.fetchInProgressStaleness(userId),
       this.prisma.movieReplay.count({
-        where: { libraryEntry: { userId } },
+        where: { mediaEntry: { userId } },
       }),
     ]);
 
@@ -134,6 +133,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
       pausedCount: staleness.filter((s) => s.staleness === "PAUSED").length,
       ghostCount: staleness.filter((s) => s.staleness === "GHOST").length,
       moviesRewatchedCount,
+      countries: computeCountries(episodeWatches, completedMovies),
       longestBingeCount: computeLongestBinge(
         episodeWatches.flatMap((w) => (w.watchedAt ? [w.watchedAt] : [])),
       ),
@@ -264,7 +264,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
   async videoTemporal(
     userId: string,
     period: StatsWindow,
-  ): Promise<VideoTemporalDto | null> {
+  ): Promise<VideoTemporalResponseDto | null> {
     if (!this.license.isActive()) return null;
 
     const watches = await this.prisma.episodeWatch.findMany({
@@ -326,7 +326,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
     };
   }
 
-  async social(userId: string): Promise<SocialStatsDto | null> {
+  async social(userId: string): Promise<SocialStatsResponseDto | null> {
     if (!this.license.isActive()) return null;
 
     const now = new Date();
@@ -473,7 +473,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
       [...idsByType.entries()].map(async ([targetType, targetIds]) => {
         const rows = await this.prisma.review.findMany({
           where: {
-            targetType: targetType as ReviewTargetType,
+            targetType: targetType as WorkTargetType,
             targetId: { in: targetIds },
             userId: { not: userId },
           },

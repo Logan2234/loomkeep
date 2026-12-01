@@ -1,7 +1,7 @@
-import type { UserDto } from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+import type { UserDto } from "#lib/api/generated/contracts.js";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { auth } from "../auth.svelte";
+import { auth } from "../auth/auth.svelte";
 import { request, tryRefresh } from "./core";
 
 const json = (status: number, body: unknown) =>

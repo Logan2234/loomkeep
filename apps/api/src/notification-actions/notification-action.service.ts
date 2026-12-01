@@ -1,19 +1,21 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import {
+  COMMENT_TEXT_MAX_LENGTH,
+  MESSAGE_TEXT_MAX_LENGTH,
+} from "@loomkeep/shared/contracts";
 import {
   type CatalogSource,
-  COMMENT_TEXT_MAX_LENGTH,
-  type CommentTargetType,
-  ErrorCode,
   GameSource,
   GameStatus,
   type MediaType,
-  MESSAGE_TEXT_MAX_LENGTH,
-} from "@loomkeep/shared";
+  type WorkTargetType,
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ChatService } from "../chat/chat.service";
 import { CommentService } from "../comments/comment.service";
 import { AppException } from "../common/app.exception";
 import { GameLibraryService } from "../games/game-library.service";
-import { LibraryService } from "../library/library.service";
+import { MediaLibraryService } from "../media/media-library.service";
 import {
   type ActionClaims,
   NotificationAction,
@@ -31,7 +33,9 @@ const invalid = () =>
  * A button pressed on an Android notification (MOB-17), done for the
  * account the token was minted for, through the same services and checks
  * as in the app. No session: the token is the credential, and it stops
- * working once its push subscription is gone.
+ * working once its push subscription is gone, or once the notification it
+ * announced is read or deleted (a chat push has none: its buttons stay
+ * valid for the token's lifetime).
  */
 @Injectable()
 export class NotificationActionService {
@@ -40,7 +44,7 @@ export class NotificationActionService {
     private readonly chat: ChatService,
     private readonly follows: FollowService,
     private readonly comments: CommentService,
-    private readonly library: LibraryService,
+    private readonly library: MediaLibraryService,
     private readonly games: GameLibraryService,
     private readonly notifications: NotificationService,
   ) {}
@@ -55,14 +59,27 @@ export class NotificationActionService {
     });
     if (!subscription || isSuspended(subscription.user)) throw invalid();
     const userId = subscription.user.id;
+    const { notificationId } = claims;
 
-    await this.dispatch(userId, claims, text?.trim());
+    // Claimed before acting, so two presses at once can't both act.
+    if (
+      notificationId &&
+      !(await this.notifications.claimUnread(userId, notificationId))
+    ) {
+      throw invalid();
+    }
 
-    if (claims.notificationId) {
-      // Already gone (deleted from the bell) is fine: the action is done.
-      await this.notifications
-        .markRead(userId, claims.notificationId)
-        .catch(() => undefined);
+    try {
+      await this.dispatch(userId, claims, text?.trim());
+    } catch (err) {
+      if (notificationId) {
+        // Deleted from the bell meanwhile: nothing to give back.
+        await this.notifications
+          .markUnread(userId, notificationId)
+          .catch(() => undefined);
+      }
+
+      throw err;
     }
   }
 
@@ -93,13 +110,17 @@ export class NotificationActionService {
         return;
       case NotificationAction.COMMENT_REPLY:
         await this.comments.create(userId, {
-          targetType: target.targetType as CommentTargetType,
+          targetType: target.targetType as WorkTargetType,
           targetId: target.targetId!,
           parentId: target.parentId,
           text: requireText(text, COMMENT_TEXT_MAX_LENGTH),
         });
         return;
       case NotificationAction.PLAN_WORK:
+        // Planning a work the person has tracked since would overwrite
+        // its status (a finished one back to planned).
+        if (await this.tracks(userId, target)) return;
+
         if (target.domain === "game") {
           await this.games.upsertEntry(userId, {
             source: GameSource.IGDB,
@@ -117,13 +138,51 @@ export class NotificationActionService {
 
         return;
       case NotificationAction.MARK_READ:
-        // perform() marks the notification read after every action.
+        // perform() marked the notification read before acting.
         return;
       case NotificationAction.TEST:
         return;
       case NotificationAction.TEST_FAILURE:
         throw invalid();
     }
+  }
+
+  private async tracks(
+    userId: string,
+    target: Record<string, string>,
+  ): Promise<boolean> {
+    const entry =
+      target.domain === "game"
+        ? await this.prisma.gameEntry.findFirst({
+            where: {
+              userId,
+              gameItem: {
+                externalIds: {
+                  some: {
+                    source: GameSource.IGDB,
+                    externalId: target.sourceId,
+                  },
+                },
+              },
+            },
+            select: { id: true },
+          })
+        : await this.prisma.mediaEntry.findFirst({
+            where: {
+              userId,
+              mediaItem: {
+                externalIds: {
+                  some: {
+                    source: target.source as CatalogSource,
+                    externalId: target.sourceId,
+                    type: target.type as MediaType,
+                  },
+                },
+              },
+            },
+            select: { id: true },
+          });
+    return entry !== null;
   }
 }
 

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import ClampedText from "#lib/components/ClampedText.svelte";
-  import { layout } from "#lib/layout.svelte.js";
-  import { buildGallery, galleryIndex } from "#lib/gallery.js";
+  import ClampedText from "#lib/ui/ClampedText.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
 
-  import ExternalRatingChips from "#lib/components/ExternalRatingChips.svelte";
+  import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
-  import { localDateInput } from "#lib/date.js";
+  import { localDateInput } from "#lib/ui/date.js";
   import { page } from "$app/state";
   import {
     addLibraryReplay,
@@ -18,35 +18,35 @@
     updateLibraryEntry,
     upsertLibraryEntry,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import { createEntryTrackingMutations } from "#lib/entry-tracking-mutations.svelte.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import CommentsPanel from "#lib/components/CommentsPanel.svelte";
-  import WorkFriendsStrip from "#lib/components/WorkFriendsStrip.svelte";
-  import ShareWorkModal from "#lib/components/ShareWorkModal.svelte";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
+  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { mediaWork } from "#lib/chat/work-search.js";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import DetailHeroSkeleton from "#lib/components/DetailHeroSkeleton.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import TrackingStatusBadge from "#lib/components/TrackingStatusBadge.svelte";
-  import Lightbox from "#lib/components/Lightbox.svelte";
-  import MyRatingBadge from "#lib/components/MyRatingBadge.svelte";
-  import NoteField from "#lib/components/NoteField.svelte";
-  import OwnershipField from "#lib/components/OwnershipField.svelte";
-  import WorkHero from "#lib/components/work/WorkHero.svelte";
-  import ProgressBar from "#lib/components/ProgressBar.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
-  import CreatorNames from "#lib/components/CreatorNames.svelte";
-  import { mediaCompletionEstimate } from "#lib/media-completion-estimate.js";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
+  import Lightbox from "#lib/ui/Lightbox.svelte";
+  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
+  import NoteField from "#lib/library/NoteField.svelte";
+  import OwnershipField from "#lib/library/OwnershipField.svelte";
+  import WorkHero from "#lib/work/WorkHero.svelte";
+  import ProgressBar from "#lib/ui/ProgressBar.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import CreatorNames from "#lib/creators/CreatorNames.svelte";
+  import { mediaCompletionEstimate } from "#lib/media/media-completion-estimate.js";
   import { tapFeedback } from "#lib/native/haptics.js";
-  import ProviderMark from "#lib/components/ProviderMark.svelte";
-  import RelatedCarousel from "#lib/components/RelatedCarousel.svelte";
-  import ReviewsSection from "#lib/components/ReviewsSection.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
+  import ProviderMark from "#lib/work/ProviderMark.svelte";
+  import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
+  import ReviewsSection from "#lib/reviews/ReviewsSection.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import { OMDB_API } from "#lib/constants/external-links.js";
   import {
     MEDIA_OWNERSHIP_SOURCES,
@@ -57,18 +57,17 @@
     formatRegion,
     formatRuntimeTimecode,
     joinMeta,
-  } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { timeLeftToWatch } from "#lib/pile.js";
+  import { timeLeftToWatch } from "#lib/library/pile.js";
+  import { type MediaType } from "@loomkeep/shared/enums";
   import {
-    type MediaType,
-    isAnimeUnaired,
     isDormant,
     isGhost,
     progressPercent,
-    isMovieUpcoming,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
+  import { isAnimeUnaired, isMovieUpcoming } from "@loomkeep/shared/rules";
 
   import { useQueryClient } from "@tanstack/svelte-query";
   import { slide } from "svelte/transition";
@@ -120,7 +119,7 @@
   const galleryImages = $derived.by(() =>
     detail
       ? buildGallery(detail.title, [
-          { src: detail.posterUrl || null },
+          { src: detail.coverUrl || null },
           { src: detail.backdropUrl || null },
           ...(extras?.images ?? []).map((src) => ({ src })),
         ])
@@ -315,7 +314,7 @@
   const episodeAlertsMut = createApiMutation(() => ({
     mutate: (muted: boolean) =>
       updateLibraryEntry(entry!.id, { episodeAlertsMuted: muted }),
-    invalidates: [detailKey],
+    invalidates: invalidate.shown(detailKey),
     successToast: (_, muted) =>
       muted
         ? m.media_episode_alerts_muted_toast({ title: detail?.title ?? "" })
@@ -325,7 +324,7 @@
   const movieAlertsMut = createApiMutation(() => ({
     mutate: (enabled: boolean) =>
       updateLibraryEntry(entry!.id, { movieReleaseAlertsEnabled: enabled }),
-    invalidates: [detailKey, keys.calendar.upcoming()],
+    invalidates: invalidate.releaseReminder(detailKey),
     successToast: (_, enabled) =>
       enabled
         ? m.media_movie_reminder_enabled_toast()
@@ -351,11 +350,11 @@
   <WorkHero
     title={detail.title}
     backdropUrl={detail.backdropUrl || null}
-    coverUrl={detail.posterUrl || null}
+    coverUrl={detail.coverUrl || null}
     backHref="/app/media"
     backLabel={m.common_Media()}
     onTrailer={extras?.trailerVideoId ? openTrailer : undefined}
-    onEnlargeCover={() => openLightbox(detail?.posterUrl ?? null)}
+    onEnlargeCover={() => openLightbox(detail?.coverUrl ?? null)}
     onCompactChange={(value) => (compact = value)}>
     {#snippet pills()}
       <span
@@ -364,10 +363,9 @@
       </span>
       {#if upcoming}
         <span
-          class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white backdrop-blur"
-          ><Icon
-            name="calendar"
-            class="h-3.5 w-3.5" />{m.media_upcoming()}</span>
+          class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
+          <Icon name="calendar" class="h-3.5 w-3.5" />{m.media_upcoming()}
+        </span>
       {:else if entry}
         <TrackingStatusBadge domain="MEDIA" status={entry.status} onImage />
         {#if dormant}
@@ -436,7 +434,7 @@
             targetId={entry.mediaItem.id}
             workTitle={detail.title}
             workMeta={reviewMeta}
-            workImageUrl={detail.posterUrl}
+            workImageUrl={detail.coverUrl}
             overlay />
         {/if}
         <ExternalRatingChips ratings={extras?.ratings ?? []} overlay />
@@ -515,7 +513,7 @@
         </p>
         {#if estimatedCompletionDate}
           <p
-            class="text-dim mt-2 flex flex-wrap items-center gap-2 text-xs"
+            class="text-dim mt-2 text-xs"
             transition:slide={{ duration: reduced ? 0 : 200 }}>
             {detail.airingFinished
               ? m.completion_estimate_finish({
@@ -524,7 +522,6 @@
               : m.completion_estimate_caught_up({
                   date: formatDate(`${estimatedCompletionDate}T12:00:00`),
                 })}
-            {#if isFeatureNew("completion-estimate")}<NewBadge />{/if}
           </p>
         {/if}
       </div>
@@ -587,6 +584,8 @@
                 source={entry.ownershipSource}
                 statusOptions={MEDIA_OWNERSHIP_STATUS_OPTIONS}
                 sourceOptionsByStatus={MEDIA_OWNERSHIP_SOURCES}
+                loan={entry}
+                onLoanChange={(patch) => patchMut.mutate(patch)}
                 onChange={(status, source) =>
                   patchMut.mutate({
                     ownershipStatus: status as typeof entry.ownershipStatus,
@@ -622,8 +621,9 @@
                     <ul class="flex flex-col gap-1">
                       {#each entry.replays as replay (replay.id)}
                         <li class="text-dim flex items-center gap-2 text-xs">
-                          <span class="flex-1"
-                            >{formatDate(replay.finishedAt)}</span>
+                          <span class="flex-1">
+                            {formatDate(replay.finishedAt)}
+                          </span>
                           <button
                             type="button"
                             class="hover:text-danger"
@@ -762,7 +762,7 @@
           targetId={entry.mediaItem.id}
           workTitle={detail.title}
           workMeta={reviewMeta}
-          workImageUrl={detail.posterUrl} />
+          workImageUrl={detail.coverUrl} />
       {/if}
     {/snippet}
 
@@ -777,7 +777,7 @@
           items={extras.relations.map((s) => ({
             key: `${s.source}:${s.sourceId}`,
             href: `/app/media/${s.type.toLowerCase()}/${s.sourceId}`,
-            cover: s.posterUrl,
+            cover: s.coverUrl,
             title: s.title,
           }))} />
       {/if}
@@ -788,7 +788,7 @@
           items={extras.similar.map((s) => ({
             key: `${s.source}:${s.sourceId}`,
             href: `/app/media/${s.type.toLowerCase()}/${s.sourceId}`,
-            cover: s.posterUrl,
+            cover: s.coverUrl,
             title: s.title,
           }))} />
       {/if}

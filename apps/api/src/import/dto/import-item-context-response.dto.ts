@@ -1,22 +1,19 @@
-import { EntryStatus, type ImportItemContext } from "@loomkeep/shared";
+import { EntryStatus } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
-// ImportItemContext is a 4-branch discriminated union — each branch gets its
+// An import item's context is a 4-branch discriminated union — each branch gets its
 // own class and the containing DTO composes them with @ApiExtraModels +
 // oneOf, same technique as auth/dto/login-response.dto.ts.
-type BookContext = Extract<ImportItemContext, { kind: "book" }>;
-type GameContext = Extract<ImportItemContext, { kind: "game" }>;
-type SeriesContext = Extract<ImportItemContext, { kind: "series" }>;
-type MovieContext = Extract<ImportItemContext, { kind: "movie" }>;
 
-class BookImportContextResponseDto implements BookContext {
+/** Locale-independent preview data. The client formats numbers and messages. */
+class BookImportContextResponseDto {
   @ApiProperty({ enum: ["book"] })
   kind!: "book";
 
   rating!: number | null;
 }
 
-class GameImportContextResponseDto implements GameContext {
+class GameImportContextResponseDto {
   @ApiProperty({ enum: ["game"] })
   kind!: "game";
 
@@ -25,12 +22,16 @@ class GameImportContextResponseDto implements GameContext {
   unknownTitle?: boolean;
 }
 
-class SeriesImportContextResponseDto implements SeriesContext {
+class SeriesImportContextResponseDto {
   @ApiProperty({ enum: ["series"] })
   kind!: "series";
 
   episodesWatched!: number;
 
+  /**
+   * The status the source states outright, when it says nothing about
+   * episodes (a rated IMDb series is being watched). Null otherwise.
+   */
   @ApiProperty({
     enum: Object.values(EntryStatus),
     nullable: true,
@@ -40,11 +41,15 @@ class SeriesImportContextResponseDto implements SeriesContext {
 
   rating!: number | null;
   favorite!: boolean;
+
+  /** Seasons the source rates on their own. */
   ratedSeasons!: number;
+
+  /** Episodes the source rates on their own, watched or not. */
   ratedEpisodes!: number;
 }
 
-class MovieImportContextResponseDto implements MovieContext {
+class MovieImportContextResponseDto {
   @ApiProperty({ enum: ["movie"] })
   kind!: "movie";
 
@@ -53,6 +58,7 @@ class MovieImportContextResponseDto implements MovieContext {
   rating!: number | null;
   favorite!: boolean;
 
+  /** The status the source states outright (a film dropped midway). Null otherwise. */
   @ApiProperty({
     enum: Object.values(EntryStatus),
     nullable: true,
@@ -67,3 +73,10 @@ export const IMPORT_ITEM_CONTEXT_MODELS = [
   SeriesImportContextResponseDto,
   MovieImportContextResponseDto,
 ] as const;
+
+/** What the source says about an item, by kind (rating, playtime, progress…). */
+export type ImportItemContext =
+  | BookImportContextResponseDto
+  | GameImportContextResponseDto
+  | SeriesImportContextResponseDto
+  | MovieImportContextResponseDto;

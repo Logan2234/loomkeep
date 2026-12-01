@@ -1,62 +1,73 @@
 import {
-  type BulkEntriesResultDto,
-  type BulkEntriesTargetDto,
-  Domain,
   MUSIC_SORT_KEYS,
-  type MusicDetailDto,
-  type MusicEntryDto,
-  type MusicItemDto,
   type MusicSortKey,
+  type PagedResult,
+  RealtimeEvent,
+} from "@loomkeep/shared/contracts";
+import {
+  Domain,
+  type MusicOwnershipStatus,
   type MusicSource,
   MusicStatus,
-  type PagedResult,
-  type PileSummaryDto,
-  RealtimeEvent,
-  ReviewTargetType,
-  XpReason,
-} from "@loomkeep/shared";
-import { revokeEntryXp } from "../common/entry-lifecycle.util";
+  WorkTargetType,
+} from "@loomkeep/shared/enums";
 
 import { Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type {
   MusicStatus as DbMusicStatus,
   MusicExternalId,
   MusicItem,
   Prisma,
 } from "@prisma/client";
+import { toDateOrNull, utcDateKey } from "../common/date.util";
+import { canonicalExternalId } from "../common/external-id.util";
+import { retryAfterUniqueRace } from "../common/prisma-error.util";
+import { compareTitles, timeMs } from "../common/sort.util";
+import { EventsGateway } from "../events/events.gateway";
+import { ListService } from "../lists/list.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { ReviewService } from "../reviews/review.service";
+import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
+import { MUSIC_PILE_STATUSES, summarizePile } from "../stats/pile.util";
 import {
   addToList,
   applyBulkUpdate,
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
-} from "../common/bulk-entries.util";
-import { toDateOrNull } from "../common/date.util";
+} from "../work/bulk-entries.util";
 import type {
-  EntryStatusChange,
-  ListEntriesFilters,
-} from "../common/entry-lifecycle.util";
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
+import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  awardNewEntryXp,
-  emitEntryActivity,
   listEntryPage,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
   searchTerm,
   titleContains,
-} from "../common/entry-lifecycle.util";
-import { canonicalExternalId } from "../common/external-id.util";
-import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { compareTitles, timeMs } from "../common/sort.util";
-import { EventsGateway } from "../events/events.gateway";
-import { XpService } from "../gamification/xp.service";
-import { ListService } from "../lists/list.service";
-import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
-import { ActivityService } from "../social/activity.service";
-import { MUSIC_PILE_STATUSES, summarizePile } from "../stats/pile.util";
+} from "../work/entry-lifecycle.util";
+import {
+  isLoanActive,
+  LOAN_INCLUDE,
+  loanFields,
+  loanUpdate,
+  loanWhere,
+  ownershipSourceUpdate,
+} from "../work/entry-loan.util";
+import {
+  EntryAddedEvent,
+  EntryCompletedEvent,
+  EntryRemovedEvent,
+  EntryStatusChangedEvent,
+} from "../work/entry.events";
 import type { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
+import type { MusicDetailResponseDto } from "./dto/music-detail-response.dto";
+import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
+import type { MusicItemResponseDto } from "./dto/music-item-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicItemService } from "./music-item.service";
@@ -64,6 +75,7 @@ import { MusicItemService } from "./music-item.service";
 // Entries always need the album + its external IDs (canonical sourceId).
 const ENTRY_INCLUDE = {
   musicItem: { include: { externalIds: true } },
+  ...LOAN_INCLUDE,
 } satisfies Prisma.MusicEntryInclude;
 
 type EntryWithAlbum = Prisma.MusicEntryGetPayload<{
@@ -74,9 +86,9 @@ const MUSIC_STATUS_SORT_ORDER = ["TO_LISTEN", "LISTENED"] as const;
 
 /** What ranking an album entry reads — a light slice of its DTO. */
 type MusicRow = Pick<
-  MusicEntryDto,
+  MusicEntryResponseDto,
   "id" | "status" | "rating" | "finishedAt" | "createdAt"
-> & { album: Pick<MusicItemDto, "title" | "artists"> };
+> & { album: Pick<MusicItemResponseDto, "title" | "artists"> };
 
 const MUSIC_ROW_SELECT = {
   id: true,
@@ -139,35 +151,59 @@ export class MusicLibraryService {
     private readonly prisma: PrismaService,
     private readonly musicItemService: MusicItemService,
     private readonly reviews: ReviewService,
-    private readonly activity: ActivityService,
-    private readonly xp: XpService,
+    private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
   ) {}
 
-  /** Emits the status milestone + FAVORITED events for a music entry write. */
-  private emitEntryActivity(
+  /**
+   * Tells gamification and social what a write did (docs/adr/0010): the
+   * status change always, and that the album was listened to when it just was.
+   */
+  private async publishWrite(
     userId: string,
-    musicItemId: string,
-    change: EntryStatusChange,
+    entry: {
+      id: string;
+      musicItemId: string;
+      status: string;
+      favorite: boolean;
+    },
+    before: { status: string; favorite: boolean } | null,
   ): Promise<void> {
-    return emitEntryActivity(
-      this.activity,
-      {
-        userId,
-        domain: Domain.MUSIC,
-        targetType: ReviewTargetType.MUSIC,
-        targetId: musicItemId,
-      },
-      change,
+    await this.eventBus.emitAsync(
+      EntryStatusChangedEvent.NAME,
+      new EntryStatusChangedEvent(
+        {
+          userId,
+          domain: Domain.MUSIC,
+          targetType: WorkTargetType.MUSIC,
+          targetId: entry.musicItemId,
+        },
+        {
+          prevStatus: before?.status ?? null,
+          nextStatus: entry.status,
+          prevFavorite: before?.favorite ?? false,
+          nextFavorite: entry.favorite,
+        },
+      ),
     );
+
+    if (
+      before?.status !== MusicStatus.LISTENED &&
+      entry.status === MusicStatus.LISTENED
+    ) {
+      await this.eventBus.emitAsync(
+        EntryCompletedEvent.NAME,
+        new EntryCompletedEvent(userId, Domain.MUSIC, entry.id),
+      );
+    }
   }
 
   /** First touch of an album persists it (on-demand cache), then upserts the entry. */
   async upsertEntry(
     userId: string,
     dto: UpsertMusicEntryDto,
-  ): Promise<MusicEntryDto> {
+  ): Promise<MusicEntryResponseDto> {
     const musicItem = await this.musicItemService.upsertFromSource(
       dto.source,
       dto.sourceId,
@@ -175,13 +211,18 @@ export class MusicLibraryService {
 
     const before = await this.prisma.musicEntry.findUnique({
       where: { userId_musicItemId: { userId, musicItemId: musicItem.id } },
-      select: { status: true, favorite: true },
+      select: { status: true, favorite: true, finishedAt: true },
     });
 
     const changes = {
       status: dto.status,
       notes: dto.notes,
       favorite: dto.favorite,
+      // Dated on first listen, as games and books are on completion: the
+      // "finished" sort and the year's stats read it.
+      ...(dto.status === MusicStatus.LISTENED && !before?.finishedAt
+        ? { finishedAt: new Date() }
+        : {}),
     };
     const entry = await retryAfterUniqueRace(() =>
       this.prisma.musicEntry.upsert({
@@ -192,33 +233,20 @@ export class MusicLibraryService {
       }),
     );
 
-    await this.emitEntryActivity(userId, musicItem.id, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
-
     if (before === null) {
-      await awardNewEntryXp(this.xp, {
-        userId,
-        entryId: entry.id,
-        domain: Domain.MUSIC,
-        countEntries: () => this.prisma.musicEntry.count({ where: { userId } }),
-      });
+      const count = await this.prisma.musicEntry.count({ where: { userId } });
+      await this.eventBus.emitAsync(
+        EntryAddedEvent.NAME,
+        new EntryAddedEvent(userId, Domain.MUSIC, entry.id, count === 1),
+      );
     }
 
-    if (
-      before?.status !== MusicStatus.LISTENED &&
-      entry.status === MusicStatus.LISTENED
-    ) {
-      await this.xp.award(userId, XpReason.ALBUM_LISTENED, entry.id);
-    }
+    await this.publishWrite(userId, entry, before);
 
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         musicItem.id,
         dto.rating,
       );
@@ -232,21 +260,17 @@ export class MusicLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
-        userId,
-        ReviewTargetType.MUSIC,
-        musicItem.id,
-      ),
+      await this.reviews.getRating(userId, WorkTargetType.MUSIC, musicItem.id),
     );
   }
 
   async listEntries(
     userId: string,
     filters: ListEntriesFilters,
-  ): Promise<PagedResult<MusicEntryDto>> {
+  ): Promise<PagedResult<MusicEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (musicItemIds: string[]) =>
-      this.reviews.getRatings(userId, ReviewTargetType.MUSIC, musicItemIds);
+      this.reviews.getRatings(userId, WorkTargetType.MUSIC, musicItemIds);
 
     return listEntryPage(filters, {
       sortKeys: MUSIC_SORT_KEYS,
@@ -306,7 +330,7 @@ export class MusicLibraryService {
   async getPile(
     userId: string,
     filters: ListEntriesFilters,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     const entries = await this.prisma.musicEntry.findMany({
       where: {
         AND: [
@@ -314,12 +338,12 @@ export class MusicLibraryService {
           { status: { in: [...MUSIC_PILE_STATUSES] } },
         ],
       },
-      select: { musicItem: { select: { durationMin: true } } },
+      select: { musicItem: { select: { runtimeMin: true } } },
     });
     return summarizePile(
       "MINUTES",
       entries.map((e) => ({
-        amount: e.musicItem.durationMin,
+        amount: e.musicItem.runtimeMin,
         estimated: false,
       })),
     );
@@ -332,7 +356,7 @@ export class MusicLibraryService {
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateMusicEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const entries = await this.prisma.musicEntry.findMany({
       where: this.bulkWhere(userId, dto),
@@ -361,8 +385,8 @@ export class MusicLibraryService {
   /** Removes every targeted entry, each through deleteEntry. */
   async bulkDelete(
     userId: string,
-    target: BulkEntriesTargetDto,
-  ): Promise<BulkEntriesResultDto> {
+    target: BulkEntriesTargetBody,
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
     const entries = await this.prisma.musicEntry.findMany({
       where: this.bulkWhere(userId, target),
@@ -376,7 +400,7 @@ export class MusicLibraryService {
 
   private bulkWhere(
     userId: string,
-    target: BulkEntriesTargetDto,
+    target: BulkEntriesTargetBody,
   ): Prisma.MusicEntryWhereInput {
     return target.filters
       ? this.entryWhere(userId, target.filters)
@@ -395,11 +419,15 @@ export class MusicLibraryService {
           ? { in: filters.statuses as DbMusicStatus[] }
           : undefined,
       favorite: filters.favorite ? true : undefined,
+      ...loanWhere(filters.loan),
       musicItem: q ? { title: titleContains(q) } : undefined,
     };
   }
 
-  async getEntry(userId: string, entryId: string): Promise<MusicEntryDto> {
+  async getEntry(
+    userId: string,
+    entryId: string,
+  ): Promise<MusicEntryResponseDto> {
     const entry = await assertEntryOwnership(userId, () =>
       this.prisma.musicEntry.findUnique({
         where: { id: entryId },
@@ -410,7 +438,7 @@ export class MusicLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         entry.musicItemId,
       ),
     );
@@ -420,7 +448,7 @@ export class MusicLibraryService {
     userId: string,
     entryId: string,
     dto: UpdateMusicEntryDto,
-  ): Promise<MusicEntryDto> {
+  ): Promise<MusicEntryResponseDto> {
     const before = await this.assertEntryOwnership(userId, entryId);
 
     const entry = await this.prisma.musicEntry.update({
@@ -433,32 +461,23 @@ export class MusicLibraryService {
           dto.startedAt === undefined ? undefined : toDateOrNull(dto.startedAt),
         finishedAt:
           dto.finishedAt === undefined
-            ? undefined
+            ? dto.status === MusicStatus.LISTENED && before?.finishedAt === null
+              ? new Date()
+              : undefined
             : toDateOrNull(dto.finishedAt),
         ownershipStatus: dto.ownershipStatus,
-        ownershipSource: dto.ownershipSource,
+        ownershipSource: ownershipSourceUpdate(before.ownershipStatus, dto),
+        ...loanUpdate(before, dto),
       },
       include: ENTRY_INCLUDE,
     });
 
-    await this.emitEntryActivity(userId, entry.musicItemId, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
-
-    if (
-      before?.status !== MusicStatus.LISTENED &&
-      entry.status === MusicStatus.LISTENED
-    ) {
-      await this.xp.award(userId, XpReason.ALBUM_LISTENED, entry.id);
-    }
+    await this.publishWrite(userId, entry, before);
 
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         entry.musicItemId,
         dto.rating,
       );
@@ -470,15 +489,15 @@ export class MusicLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         entry.musicItemId,
       ),
     );
   }
 
   /**
-   * `Review`/`Comment` are polymorphic (targetType/targetId, no FK) so they
-   * never cascaded on entry removal — same bug class as MEDIA's
+   * `Review`/`Comment` point at the work, not the entry, so they never
+   * cascade on entry removal — same bug class as MEDIA's
    * `deleteEntry` had before commit `0db5dc6` fixed it there. Music has no
    * replay/reread concept, so no third table to clean up here.
    */
@@ -498,17 +517,19 @@ export class MusicLibraryService {
       ...polymorphicTargetCleanup(
         this.prisma,
         userId,
-        [ReviewTargetType.MUSIC],
+        [WorkTargetType.MUSIC],
         [entry.musicItemId],
       ),
       this.prisma.musicEntry.delete({ where: { id: entryId } }),
     ]);
 
-    await revokeEntryXp(this.xp, userId, [
-      { sourceType: "MusicEntry", ids: [entryId] },
-      { sourceType: "Entry", ids: [entryId] },
-      { sourceType: "Review", ids: reviews.map((r) => r.id) },
-    ]);
+    await this.eventBus.emitAsync(
+      EntryRemovedEvent.NAME,
+      new EntryRemovedEvent(userId, Domain.MUSIC, entryId, [
+        { model: "MusicEntry", ids: [entryId] },
+        { model: "Review", ids: reviews.map((r) => r.id) },
+      ]),
+    );
   }
 
   /**
@@ -521,7 +542,7 @@ export class MusicLibraryService {
     userId: string,
     source: MusicSource,
     sourceId: string,
-  ): Promise<MusicDetailDto> {
+  ): Promise<MusicDetailResponseDto> {
     const details = await this.musicItemService.getLiveDetails(
       source,
       sourceId,
@@ -530,48 +551,95 @@ export class MusicLibraryService {
     const ref = await this.prisma.musicExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },
     });
-    const entryRow = ref
-      ? await this.prisma.musicEntry.findUnique({
-          where: {
-            userId_musicItemId: { userId, musicItemId: ref.musicItemId },
-          },
-          include: ENTRY_INCLUDE,
-        })
-      : null;
 
     return {
       ...details,
       commentTargetId: ref?.musicItemId ?? null,
-      entry: entryRow
-        ? toEntryDto(
-            entryRow,
-            await this.reviews.getRating(
-              userId,
-              ReviewTargetType.MUSIC,
-              entryRow.musicItemId,
-            ),
-          )
-        : null,
+      entry: ref ? await this.entryFor(userId, ref.musicItemId) : null,
     };
+  }
+
+  /**
+   * The page's first paint for an album the instance already stores, without
+   * calling MusicBrainz (see BookLibraryService.getStoredBookDetail). The
+   * track list and links stay empty until getMusicDetail answers. Null when
+   * nobody tracks the album.
+   */
+  async getStoredMusicDetail(
+    userId: string,
+    source: MusicSource,
+    sourceId: string,
+  ): Promise<MusicDetailResponseDto | null> {
+    const ref = await this.prisma.musicExternalId.findUnique({
+      where: { source_externalId: { source, externalId: sourceId } },
+      include: { musicItem: true },
+    });
+    if (!ref) return null;
+
+    const item = ref.musicItem;
+    return {
+      source,
+      sourceId,
+      title: item.title,
+      artists: item.artists,
+      year: item.releaseDate?.getUTCFullYear() ?? null,
+      coverUrl: item.coverUrl,
+      genres: item.genres,
+      albumType: item.albumType,
+      trackCount: item.trackCount,
+      releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
+      releaseDatePrecision: null,
+      sameArtistAlbums: [],
+      tags: [],
+      disambiguation: null,
+      externalLinks: [],
+      listenLinks: [],
+      label: null,
+      catalogNumber: null,
+      tracks: [],
+      totalDurationMs: null,
+      extraCoverImages: [],
+      commentTargetId: item.id,
+      entry: await this.entryFor(userId, item.id),
+    };
+  }
+
+  private async entryFor(
+    userId: string,
+    musicItemId: string,
+  ): Promise<MusicEntryResponseDto | null> {
+    const entryRow = await this.prisma.musicEntry.findUnique({
+      where: { userId_musicItemId: { userId, musicItemId } },
+      include: ENTRY_INCLUDE,
+    });
+    if (!entryRow) return null;
+
+    return toEntryDto(
+      entryRow,
+      await this.reviews.getRating(userId, WorkTargetType.MUSIC, musicItemId),
+    );
   }
 
   private assertEntryOwnership(userId: string, entryId: string) {
     return assertEntryOwnership(userId, () =>
-      this.prisma.musicEntry.findUnique({ where: { id: entryId } }),
+      this.prisma.musicEntry.findUnique({
+        where: { id: entryId },
+        include: LOAN_INCLUDE,
+      }),
     );
   }
 }
 
 function toMusicItemDto(
   album: MusicItem & { externalIds: MusicExternalId[] },
-): MusicItemDto {
+): MusicItemResponseDto {
   return {
     id: album.id,
     title: album.title,
     artists: album.artists,
     coverUrl: album.coverUrl,
     albumType: album.albumType,
-    canonicalSource: album.canonicalSource,
+    canonicalSource: album.canonicalSource as MusicSource,
     sourceId: canonicalExternalId(album, album.externalIds),
   };
 }
@@ -579,7 +647,7 @@ function toMusicItemDto(
 function toEntryDto(
   entry: EntryWithAlbum,
   rating: number | null,
-): MusicEntryDto {
+): MusicEntryResponseDto {
   return {
     id: entry.id,
     album: toMusicItemDto(entry.musicItem),
@@ -590,7 +658,9 @@ function toEntryDto(
     startedAt: entry.startedAt?.toISOString() ?? null,
     finishedAt: entry.finishedAt?.toISOString() ?? null,
     createdAt: entry.createdAt.toISOString(),
-    ownershipStatus: entry.ownershipStatus,
+    ownershipStatus: entry.ownershipStatus as MusicOwnershipStatus,
     ownershipSource: entry.ownershipSource,
+    ...loanFields(entry),
+    loanActive: isLoanActive(entry),
   };
 }

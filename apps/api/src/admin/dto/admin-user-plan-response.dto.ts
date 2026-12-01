@@ -1,5 +1,6 @@
-import type { AdminUserPlanDto, Plan } from "@loomkeep/shared";
+import type { Plan } from "@loomkeep/shared/enums";
 
-export class AdminUserPlanResponseDto implements AdminUserPlanDto {
+export class AdminUserPlanResponseDto {
   plan!: Plan;
+  expiresAt!: string | null;
 }

@@ -1,15 +1,12 @@
-import type { CalendarTokenDto } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { episodeCode } from "@loomkeep/shared/contracts";
 import {
-  episodeCode,
-  ErrorCode,
   gameReleaseAlertDay,
   movieReleaseDates,
   movieReleaseInfo,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { TmdbProvider } from "../../catalog/providers/tmdb.provider";
-import { resolveWatchRegion } from "../../catalog/watch-region.util";
 import { AppException } from "../../common/app.exception";
 import {
   type CopyLocale,
@@ -21,8 +18,12 @@ import { canonicalExternalId } from "../../common/external-id.util";
 import { primaryWebOrigin } from "../../common/web-origin.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { CalendarService } from "../../library/calendar.service";
+import { TmdbProvider } from "../../media/providers/tmdb.provider";
+import { resolveWatchRegion } from "../../media/watch-region.util";
 import { notificationCopy } from "../../notifications/notification-copy";
 import { PrismaService } from "../../prisma/prisma.service";
+import { saveUserUrlToken } from "../../users/user-url-token.writer";
+import type { CalendarTokenResponseDto } from "./dto/calendar-token-response.dto";
 import type { ReleaseFeed, ReleaseFeedEntry } from "./feed.util";
 import { buildCalendarIcs, buildPremieresIcs } from "./ics.util";
 
@@ -166,7 +167,7 @@ export class CalendarFeedService {
     now: Date,
     webOrigin: string,
   ): Promise<ReleaseFeedEntry[]> {
-    const entries = await this.prisma.libraryEntry.findMany({
+    const entries = await this.prisma.mediaEntry.findMany({
       where: {
         userId: user.id,
         status: { not: "DROPPED" },
@@ -253,10 +254,23 @@ export class CalendarFeedService {
    * premium.
    */
   private async premiumUserForToken(token: string): Promise<FeedUser | null> {
-    const user = await this.prisma.user.findUnique({
+    const row = await this.prisma.userUrlToken.findUnique({
       where: { calendarToken: token },
-      select: { id: true, locale: true, watchRegion: true },
+      select: {
+        user: {
+          select: {
+            id: true,
+            locale: true,
+            preferences: { select: { watchRegion: true } },
+          },
+        },
+      },
     });
+    const user = row?.user && {
+      id: row.user.id,
+      locale: row.user.locale,
+      watchRegion: row.user.preferences?.watchRegion ?? null,
+    };
 
     if (!user || !(await this.entitlements.isEffectivelyPremium(user.id))) {
       return null;
@@ -269,33 +283,29 @@ export class CalendarFeedService {
    * The subscription token, generated on first call and stable afterwards —
    * `regenerateToken` revokes a previously shared link.
    */
-  async getToken(userId: string): Promise<CalendarTokenDto> {
+  async getToken(userId: string): Promise<CalendarTokenResponseDto> {
     await this.requirePremium(userId);
 
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
+    const row = await this.prisma.userUrlToken.findUnique({
+      where: { userId },
       select: { calendarToken: true },
     });
 
-    if (user.calendarToken) {
-      return { token: user.calendarToken };
+    if (row?.calendarToken) {
+      return { token: row.calendarToken };
     }
 
     return this.issueToken(userId);
   }
 
-  async regenerateToken(userId: string): Promise<CalendarTokenDto> {
+  async regenerateToken(userId: string): Promise<CalendarTokenResponseDto> {
     await this.requirePremium(userId);
     return this.issueToken(userId);
   }
 
-  private async issueToken(userId: string): Promise<CalendarTokenDto> {
+  private async issueToken(userId: string): Promise<CalendarTokenResponseDto> {
     const token = randomToken(24, "base64url");
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { calendarToken: token },
-      select: { calendarToken: true },
-    });
+    await saveUserUrlToken(this.prisma, userId, "calendarToken", token);
     return { token };
   }
 

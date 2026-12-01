@@ -1,19 +1,15 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type AchievementDto,
-  type ConnectionDto,
   Domain,
-  ErrorCode,
   type ListVisibility,
   ProfileAccess,
-  type ProfileActivityStatsDto,
-  type ProfileDomainStatDto,
   type ReviewVisibility,
-  type SocialProfileDto,
   VisibilityFacet,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../common/app.exception";
+import type { AchievementResponseDto } from "../gamification/achievements/dto/achievement-response.dto";
 import { ACHIEVEMENTS } from "../gamification/achievements/registry";
 import { isGamificationEnabled } from "../gamification/gamification.config";
 import { PrismaService } from "../prisma/prisma.service";
@@ -23,7 +19,12 @@ import {
   isStreakSecuredToday,
 } from "../stats/video-temporal.util";
 import { avatarUrl } from "../users/avatar.util";
+import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
+import type { ConnectionResponseDto } from "./dto/connection-response.dto";
+import type { ProfileActivityStatsResponseDto } from "./dto/profile-activity-stats-response.dto";
+import type { ProfileDomainStatResponseDto } from "./dto/profile-domain-stat-response.dto";
+import type { SocialProfileResponseDto } from "./dto/social-profile-response.dto";
 import { FollowService } from "./follow.service";
 import { SOCIAL_DOMAINS } from "./social.constants";
 import { VisibilityService } from "./visibility.service";
@@ -34,7 +35,7 @@ import {
   type ViewerRelation,
 } from "./visibility.util";
 
-const EMPTY_ACTIVITY_STATS: ProfileActivityStatsDto = {
+const EMPTY_ACTIVITY_STATS: ProfileActivityStatsResponseDto = {
   visible: false,
   streakDays: 0,
   streakSecuredToday: false,
@@ -53,9 +54,9 @@ export class ProfileService {
   async getProfile(
     viewerId: string,
     username: string,
-  ): Promise<SocialProfileDto> {
+  ): Promise<SocialProfileResponseDto> {
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: {
         id: true,
         username: true,
@@ -64,7 +65,7 @@ export class ProfileService {
         profileAccess: true,
         createdAt: true,
         avatarUpdatedAt: true,
-        hideProgression: true,
+        preferences: { select: { hideProgression: true } },
         equippedBadgeKeys: true,
         suspendedUntil: true,
       },
@@ -115,7 +116,7 @@ export class ProfileService {
       this.visibility.getSettingsMap(target.id),
     ]);
 
-    const domains: ProfileDomainStatDto[] = [];
+    const domains: ProfileDomainStatResponseDto[] = [];
 
     for (const domain of SOCIAL_DOMAINS) {
       const audience = this.visibility.audienceFor(
@@ -139,7 +140,8 @@ export class ProfileService {
     // comments. `UserScore` is only read when gamification is actually on, so
     // a self-hoster running with it off never pays that query.
     const gamificationEnabled = isGamificationEnabled(this.config);
-    const xpVisible = relation.isSelf || !target.hideProgression;
+    const xpVisible =
+      relation.isSelf || !preferencesOf(target.preferences).hideProgression;
 
     const [
       activityStats,
@@ -208,7 +210,7 @@ export class ProfileService {
   }
 
   /**
-   * Projects the target's equipped keys into full `AchievementDto`s for
+   * Projects the target's equipped keys into full `AchievementResponseDto`s for
    * the profile showcase. A key with no matching `UserAchievement` row (the
    * unlock was somehow reversed, or the registry entry no longer exists) is
    * dropped rather than shown half-populated — equipping already guarantees
@@ -218,7 +220,7 @@ export class ProfileService {
   private async fetchEquippedBadges(
     userId: string,
     keys: string[],
-  ): Promise<AchievementDto[]> {
+  ): Promise<AchievementResponseDto[]> {
     if (keys.length === 0) return [];
 
     const rows = await this.prisma.userAchievement.findMany({
@@ -227,7 +229,7 @@ export class ProfileService {
     });
     const unlockedAtByKey = new Map(rows.map((r) => [r.key, r.unlockedAt]));
 
-    return keys.flatMap((key): AchievementDto[] => {
+    return keys.flatMap((key): AchievementResponseDto[] => {
       const definition = ACHIEVEMENTS[key];
       const unlockedAt = unlockedAtByKey.get(key);
       if (!definition || !unlockedAt) return [];
@@ -257,12 +259,46 @@ export class ProfileService {
    * profile is only a locked preview (reachable identity, no content), and a
    * 404 when it must stay hidden (GHOST or a block).
    */
+  /**
+   * Whose library `username` is, and which of its domains the viewer may
+   * see: the same LIBRARY facet as the profile's per-domain counts. A locked
+   * private profile shows none; 404 when the profile must stay hidden.
+   */
+  async libraryVisibility(
+    viewerId: string,
+    username: string,
+  ): Promise<{ userId: string; isSelf: boolean; domains: Domain[] }> {
+    const target = await this.prisma.user.findUnique({
+      where: { username: username.toLowerCase() },
+      select: { id: true, profileAccess: true, suspendedUntil: true },
+    });
+    if (!target || isSuspended(target))
+      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+
+    const relation = await this.visibility.getRelation(viewerId, target);
+    const visibility = resolveProfileVisibility(target.profileAccess, relation);
+    if (visibility === "hidden")
+      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    if (visibility === "locked")
+      return { userId: target.id, isSelf: relation.isSelf, domains: [] };
+
+    const settings = await this.visibility.getSettingsMap(target.id);
+    const domains = SOCIAL_DOMAINS.filter((domain) =>
+      resolveFacet(
+        target.profileAccess,
+        this.visibility.audienceFor(settings, domain, VisibilityFacet.LIBRARY),
+        relation,
+      ),
+    );
+    return { userId: target.id, isSelf: relation.isSelf, domains };
+  }
+
   async resolveTimelineTarget(
     viewerId: string,
     username: string,
   ): Promise<{ id: string; profileAccess: string } | null> {
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true, profileAccess: true, suspendedUntil: true },
     });
     if (!target || isSuspended(target))
@@ -283,7 +319,7 @@ export class ProfileService {
    */
   async reportTargetId(viewerId: string, username: string): Promise<string> {
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true, profileAccess: true, suspendedUntil: true },
     });
     if (!target || isSuspended(target))
@@ -303,7 +339,7 @@ export class ProfileService {
   async listFollowers(
     viewerId: string,
     username: string,
-  ): Promise<ConnectionDto[]> {
+  ): Promise<ConnectionResponseDto[]> {
     const targetId = await this.resolveConnectionsTarget(viewerId, username);
     if (!targetId) return [];
     const followers = await this.follow.listFollowers(targetId);
@@ -314,7 +350,7 @@ export class ProfileService {
   async listFollowing(
     viewerId: string,
     username: string,
-  ): Promise<ConnectionDto[]> {
+  ): Promise<ConnectionResponseDto[]> {
     const targetId = await this.resolveConnectionsTarget(viewerId, username);
     if (!targetId) return [];
     const following = await this.follow.listFollowing(targetId);
@@ -329,7 +365,7 @@ export class ProfileService {
     username: string,
   ): Promise<string | null> {
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true, profileAccess: true, suspendedUntil: true },
     });
     if (!target || isSuspended(target))
@@ -361,7 +397,7 @@ export class ProfileService {
 
     switch (domain) {
       case Domain.MEDIA:
-        return this.prisma.libraryEntry.count({ where });
+        return this.prisma.mediaEntry.count({ where });
       case Domain.GAMES:
         return this.prisma.gameEntry.count({ where });
       case Domain.BOOKS:
@@ -394,7 +430,7 @@ export class ProfileService {
    */
   private async computeActivityStats(
     userId: string,
-  ): Promise<ProfileActivityStatsDto> {
+  ): Promise<ProfileActivityStatsResponseDto> {
     const now = new Date();
     const dates = await activityDates(this.prisma, userId);
 

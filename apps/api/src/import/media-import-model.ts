@@ -5,11 +5,8 @@
  * simpler parse models.
  */
 
-import type {
-  EntryStatus,
-  ImportMatch,
-  MediaOwnershipStatus,
-} from "@loomkeep/shared";
+import type { EntryStatus, MediaOwnershipStatus } from "@loomkeep/shared/enums";
+import type { ImportMatchResponseDto } from "./dto/import-match-response.dto";
 
 /** External identifiers a source may expose for a title (any subset). */
 type ExternalIdMap = {
@@ -46,7 +43,7 @@ export interface ImportShow {
    * as is. `null` means the source looked and found nothing, so no title
    * search second-guesses an exact id. Absent: resolved by the plan.
    */
-  match?: ImportMatch | null;
+  match?: ImportMatchResponseDto | null;
   /** Distinct watched episodes; empty means the show is only on the watchlist. */
   episodes: ImportWatchedEpisode[];
   /** The source's own 1-10 rating, when it has one. */
@@ -97,7 +94,7 @@ export interface ImportMovie {
   addedAt?: Date | null;
   externalIds: ExternalIdMap;
   /** Same contract as {@link ImportShow.match}. */
-  match?: ImportMatch | null;
+  match?: ImportMatchResponseDto | null;
 }
 
 /**
@@ -117,7 +114,7 @@ export interface ImportListFilm {
   /** The user's note on this entry of the list, kept as the list item's note. */
   note?: string | null;
   /** Same contract as {@link ImportShow.match}. */
-  match?: ImportMatch | null;
+  match?: ImportMatchResponseDto | null;
 }
 
 /**

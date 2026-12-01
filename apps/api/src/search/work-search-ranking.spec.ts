@@ -1,4 +1,4 @@
-import type { WorkSearchHitDto } from "@loomkeep/shared";
+import type { WorkSearchHitResponseDto } from "./dto/work-search-response.dto";
 import {
   FOLD_FROM,
   FOLD_TO,
@@ -11,7 +11,7 @@ import {
 
 function candidate(
   title: string,
-  overrides: Partial<WorkSearchHitDto> & {
+  overrides: Partial<WorkSearchHitResponseDto> & {
     domain?: SearchDomain;
     index?: number;
     trackers?: number;

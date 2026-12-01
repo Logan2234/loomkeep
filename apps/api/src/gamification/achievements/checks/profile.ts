@@ -7,11 +7,11 @@ export async function checkLockedDown(
   prisma: PrismaService,
   userId: string,
 ): Promise<AchievementCheckResult> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { mfaTotpEnabled: true },
+  const mfa = await prisma.userMfa.findUnique({
+    where: { userId },
+    select: { totpEnabled: true },
   });
-  return { unlocked: user?.mfaTotpEnabled === true };
+  return { unlocked: mfa?.totpEnabled === true };
 }
 
 /** "member_since" tiers: account age in days (1 month / 1 year / 5 years). */
@@ -52,9 +52,9 @@ export async function checkProfileComplete(
 ): Promise<AchievementCheckResult> {
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { avatar: true, bio: true },
+    select: { avatarUpdatedAt: true, bio: true },
   });
-  const unlocked = !!user?.avatar && !!user.bio?.trim();
+  const unlocked = !!user?.avatarUpdatedAt && !!user.bio?.trim();
   return { unlocked };
 }
 
@@ -76,11 +76,11 @@ export async function checkNoFavorites(
     bookFav,
     musicFav,
   ] = await Promise.all([
-    prisma.libraryEntry.count({ where: { userId } }),
+    prisma.mediaEntry.count({ where: { userId } }),
     prisma.gameEntry.count({ where: { userId } }),
     prisma.bookEntry.count({ where: { userId } }),
     prisma.musicEntry.count({ where: { userId } }),
-    prisma.libraryEntry.count({ where: { userId, favorite: true } }),
+    prisma.mediaEntry.count({ where: { userId, favorite: true } }),
     prisma.gameEntry.count({ where: { userId, favorite: true } }),
     prisma.bookEntry.count({ where: { userId, favorite: true } }),
     prisma.musicEntry.count({ where: { userId, favorite: true } }),
@@ -93,7 +93,7 @@ export async function checkNoFavorites(
 /**
  * "full_inventory": every MediaOwnershipStatus value used at least once.
  * Scoped to the MEDIA domain — GAMES/BOOKS/MUSIC each have their own,
- * differently-shaped ownership enum (see schema.prisma), so a single
+ * differently-shaped ownership enum (see the Prisma schema), so a single
  * transversal "every status across every domain" reading doesn't have one
  * coherent target set.
  */
@@ -101,7 +101,7 @@ export async function checkFullInventory(
   prisma: PrismaService,
   userId: string,
 ): Promise<AchievementCheckResult> {
-  const rows = await prisma.libraryEntry.findMany({
+  const rows = await prisma.mediaEntry.findMany({
     where: { userId, ownershipStatus: { not: "NONE" } },
     select: { ownershipStatus: true },
     distinct: ["ownershipStatus"],
@@ -119,7 +119,7 @@ export async function checkGuiltyPleasure(
   prisma: PrismaService,
   userId: string,
 ): Promise<AchievementCheckResult> {
-  const entries = await prisma.libraryEntry.findMany({
+  const entries = await prisma.mediaEntry.findMany({
     where: {
       userId,
       status: "COMPLETED",
@@ -155,7 +155,7 @@ export async function checkHiddenGem(
   const select = { id: true } as const;
   const onlyTrackedBy = { entries: { every: { userId } } };
   const found = await Promise.all([
-    prisma.libraryEntry.findFirst({
+    prisma.mediaEntry.findFirst({
       where: { userId, mediaItem: onlyTrackedBy },
       select,
     }),

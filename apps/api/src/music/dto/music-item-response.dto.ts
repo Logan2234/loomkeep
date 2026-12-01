@@ -1,8 +1,8 @@
-import type { MusicItemDto } from "@loomkeep/shared";
-import { MusicSource } from "@loomkeep/shared";
+import { MusicSource } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
-export class MusicItemResponseDto implements MusicItemDto {
+/** A persisted album referenced by at least one user (on-demand cache). */
+export class MusicItemResponseDto {
   id!: string;
   title!: string;
   artists!: string[];
@@ -12,5 +12,6 @@ export class MusicItemResponseDto implements MusicItemDto {
   @ApiProperty({ enum: MusicSource })
   canonicalSource!: MusicSource;
 
+  /** External ID in `canonicalSource`, used to address the album detail page. */
   sourceId!: string;
 }

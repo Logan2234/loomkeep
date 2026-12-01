@@ -1,7 +1,6 @@
-import type { WebauthnMfaOptionsResponseDto } from "@loomkeep/shared";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/server";
 
-export class WebauthnMfaOptionsResultDto implements WebauthnMfaOptionsResponseDto {
+export class WebauthnMfaOptionsResultDto {
   webauthnChallengeId!: string;
   options!: PublicKeyCredentialRequestOptionsJSON;
 }

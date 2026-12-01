@@ -1,22 +1,25 @@
 <script lang="ts">
+  import type { AdminUpdateStatusDto } from "#lib/api/generated/contracts.js";
   import {
     checkAdminUpdate,
     getAdminBackupFiles,
     getAdminUpdateStatus,
+    getAdminUpgradeNotes,
     runAdminJob,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { CopyFeedback } from "#lib/clipboard.svelte.js";
-  import Icon from "#lib/components/Icon.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { CHANGELOG_URL } from "#lib/constants/external-links.js";
-  import { formatDateTime, formatTime } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import { formatDateTime, formatTime } from "#lib/ui/format.js";
+  import { inlineSegments } from "#lib/ui/markdown-inline.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { AdminUpdateStatusDto } from "@loomkeep/shared";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 
@@ -30,6 +33,19 @@
     fetch: getAdminUpdateStatus,
   }));
   const status = $derived(updateQuery.data);
+
+  const notesQuery = createApiQuery(() => ({
+    key: keys.admin.upgradeNotes(
+      status?.currentVersion ?? "",
+      status?.latestVersion ?? "",
+    ),
+    fetch: getAdminUpgradeNotes,
+    enabled: !!status?.enabled && !!status.updateAvailable,
+  }));
+  const notes = $derived(notesQuery.data?.versions ?? null);
+  const noteCount = $derived(
+    (notes ?? []).reduce((sum, note) => sum + note.items.length, 0),
+  );
 
   const backupsQuery = createApiQuery(() => ({
     key: keys.admin.backups(),
@@ -54,7 +70,7 @@
 
   const backupMut = createApiMutation(() => ({
     mutate: () => runAdminJob("backup.run"),
-    invalidates: [keys.admin.backups()],
+    invalidates: invalidate.adminBackups(),
     successToast: m.admin_update_backup_done(),
     errorToast: true,
   }));
@@ -73,7 +89,6 @@
               class="bg-accent text-accent-fg rounded-full px-2 py-0.5 text-[0.6rem] font-bold tracking-wide uppercase">
               {m.admin_update_badge()}
             </span>
-            {#if isFeatureNew("update-check")}<NewBadge />{/if}
             <span class="timecode text-sm">
               v{status.currentVersion} → v{status.latestVersion}
             </span>
@@ -109,6 +124,63 @@
         </div>
       </div>
 
+      {#if notes !== null}
+        <section
+          class="flex flex-col gap-3 rounded-xl border p-4 {noteCount > 0
+            ? 'border-warning'
+            : 'border-surface-2'}"
+          aria-labelledby="admin-upgrade-notes-title">
+          <div class="flex flex-col gap-0.5">
+            <h3
+              id="admin-upgrade-notes-title"
+              class="font-display font-bold {noteCount > 0
+                ? 'text-warning'
+                : ''}">
+              {m.admin_update_notes_title()}
+              {#if isFeatureNew("upgrade-notes")}<NewBadge />{/if}
+            </h3>
+            <p class="text-dim text-sm">
+              {noteCount > 0
+                ? m.admin_update_notes_count({ count: noteCount })
+                : m.admin_update_notes_none()}
+            </p>
+          </div>
+          {#if noteCount > 0}
+            <ul class="flex flex-col gap-2.5">
+              {#each notes as note (note.version)}
+                {#each note.items as item, index (index)}
+                  <li class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3">
+                    <span
+                      class="timecode text-warning pt-0.5 text-xs font-bold">
+                      {note.version}
+                    </span>
+                    <label
+                      class="flex cursor-pointer items-start gap-2 text-sm">
+                      <input type="checkbox" class="mt-1 shrink-0" />
+                      <span class="min-w-0 wrap-break-word">
+                        {#each inlineSegments(item) as segment, i (i)}
+                          {#if segment.code}
+                            <code
+                              class="bg-surface-2 rounded px-1 font-mono text-xs"
+                              class:font-bold={segment.bold}>
+                              {segment.text}
+                            </code>
+                          {:else if segment.bold}
+                            <strong>{segment.text}</strong>
+                          {:else}
+                            {segment.text}
+                          {/if}
+                        {/each}
+                      </span>
+                    </label>
+                  </li>
+                {/each}
+              {/each}
+            </ul>
+          {/if}
+        </section>
+      {/if}
+
       <ol class="grid gap-3 md:grid-cols-2">
         <li
           class="bg-bg border-surface-2 flex flex-col items-start gap-2.5 rounded-xl border p-4">
@@ -140,8 +212,9 @@
           <p class="text-sm">{m.admin_update_command_hint()}</p>
           <div
             class="bg-fg text-bg flex min-w-0 items-center gap-2 rounded-lg py-2 pr-2 pl-3">
-            <code class="min-w-0 flex-1 overflow-x-auto font-mono text-xs"
-              >{UPDATE_COMMAND}</code>
+            <code class="min-w-0 flex-1 overflow-x-auto font-mono text-xs">
+              {UPDATE_COMMAND}
+            </code>
             <button
               type="button"
               class="btn btn-primary btn-sm shrink-0"

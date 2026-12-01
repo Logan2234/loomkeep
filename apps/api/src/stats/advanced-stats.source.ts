@@ -1,13 +1,11 @@
-import type {
-  BookStatsDto,
-  GameStatsDto,
-  MusicStatsDto,
-  SocialStatsDto,
-  StatsOverviewDto,
-  StatsWindow,
-  VideoStatsDto,
-  VideoTemporalDto,
-} from "@loomkeep/shared";
+import type { StatsWindow } from "@loomkeep/shared/contracts";
+import type { BookStatsResponseDto } from "./dto/book-stats-response.dto";
+import type { GameStatsResponseDto } from "./dto/game-stats-response.dto";
+import type { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
+import type { SocialStatsResponseDto } from "./dto/social-stats-response.dto";
+import type { StatsOverviewResponseDto } from "./dto/stats-overview-response.dto";
+import type { VideoStatsResponseDto } from "./dto/video-stats-response.dto";
+import type { VideoTemporalResponseDto } from "./dto/video-temporal-response.dto";
 import { computeRatingDistribution } from "./rating-distribution.util";
 import { computeHourCounts, computeWeekdayCounts } from "./video-temporal.util";
 
@@ -18,11 +16,11 @@ import { computeHourCounts, computeWeekdayCounts } from "./video-temporal.util";
 // the locked shape the stats page renders its teasers from.
 
 export type OverviewAdvanced = Pick<
-  StatsOverviewDto,
+  StatsOverviewResponseDto,
   "ratingDistribution" | "decades" | "possession"
 >;
 export type VideoAdvanced = Pick<
-  VideoStatsDto,
+  VideoStatsResponseDto,
   | "longestFilm"
   | "shortestFilm"
   | "genres"
@@ -30,9 +28,10 @@ export type VideoAdvanced = Pick<
   | "ghostCount"
   | "longestBingeCount"
   | "moviesRewatchedCount"
+  | "countries"
 >;
 export type GameAdvanced = Pick<
-  GameStatsDto,
+  GameStatsResponseDto,
   | "topGamesByPlaytime"
   | "topPlatforms"
   | "topGenres"
@@ -40,11 +39,11 @@ export type GameAdvanced = Pick<
   | "avgRatingByGenre"
 >;
 export type BookAdvanced = Pick<
-  BookStatsDto,
+  BookStatsResponseDto,
   "longestBook" | "shortestBook" | "topAuthorsByPages" | "distinctAuthorsCount"
 >;
 export type MusicAdvanced = Pick<
-  MusicStatsDto,
+  MusicStatsResponseDto,
   "topArtists" | "releaseTypeSplit"
 >;
 
@@ -56,8 +55,16 @@ export interface OverviewInput {
 
 export interface VideoInput {
   /** One per episode watch (season 0 excluded). */
-  episodeWatches: { watchedAt: Date | null; genres: string[] }[];
+  episodeWatches: {
+    watchedAt: Date | null;
+    genres: string[];
+    mediaItemId: string;
+    originCountries: string[];
+    minutes: number;
+  }[];
   completedMovies: {
+    mediaItemId: string;
+    originCountries: string[];
     title: string;
     runtimeMin: number | null;
     genres: string[];
@@ -106,8 +113,8 @@ export interface AdvancedStatsSource {
   videoTemporal(
     userId: string,
     period: StatsWindow,
-  ): Promise<VideoTemporalDto | null>;
-  social(userId: string): Promise<SocialStatsDto | null>;
+  ): Promise<VideoTemporalResponseDto | null>;
+  social(userId: string): Promise<SocialStatsResponseDto | null>;
 }
 
 export function emptyOverviewAdvanced(): OverviewAdvanced {
@@ -126,6 +133,7 @@ export const EMPTY_VIDEO_ADVANCED: VideoAdvanced = {
   ghostCount: 0,
   longestBingeCount: 0,
   moviesRewatchedCount: 0,
+  countries: [],
 };
 
 export const EMPTY_GAME_ADVANCED: GameAdvanced = {
@@ -148,7 +156,7 @@ export const EMPTY_MUSIC_ADVANCED: MusicAdvanced = {
   releaseTypeSplit: [],
 };
 
-export function emptyVideoTemporal(): VideoTemporalDto {
+export function emptyVideoTemporal(): VideoTemporalResponseDto {
   return {
     heatmap: [],
     byWeekday: computeWeekdayCounts([]),
@@ -159,7 +167,7 @@ export function emptyVideoTemporal(): VideoTemporalDto {
   };
 }
 
-export const EMPTY_SOCIAL_STATS: SocialStatsDto = {
+export const EMPTY_SOCIAL_STATS: SocialStatsResponseDto = {
   reviewsWritten: 0,
   avgReviewLength: null,
   ratingVsCommunity: { sufficientData: false, sampleSize: 0 },

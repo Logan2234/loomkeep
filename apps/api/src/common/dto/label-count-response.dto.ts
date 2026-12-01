@@ -1,6 +1,4 @@
-import type { LabelCountDto } from "@loomkeep/shared";
-
-export class LabelCountResponseDto implements LabelCountDto {
+export class LabelCountResponseDto {
   label!: string;
   count!: number;
 }

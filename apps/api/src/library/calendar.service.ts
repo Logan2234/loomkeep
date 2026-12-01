@@ -1,12 +1,12 @@
-import type { CalendarEntryDto } from "@loomkeep/shared";
-import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared";
+import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
-import { resolveWatchRegion } from "../catalog/watch-region.util";
 import { addDays } from "../common/date.util";
 import { localDayOrUtc, startOfLocalDay } from "../common/local-day.util";
 import { toGameItemDto } from "../games/game-item.mapper";
+import { toMediaItemDto } from "../media/media-item.mapper";
+import { resolveWatchRegion } from "../media/watch-region.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { toMediaItemDto } from "./media-item-dto.util";
+import type { CalendarEntryResponseDto } from "./dto/calendar-entry-response.dto";
 
 /** How far ahead the calendar lists episodes: about six months. */
 const EPISODE_WINDOW_DAYS = 183;
@@ -37,11 +37,15 @@ export class CalendarService {
   async getCalendar(
     userId: string,
     acceptLanguage?: string,
-  ): Promise<CalendarEntryDto[]> {
+  ): Promise<CalendarEntryResponseDto[]> {
     const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { watchRegion: true, timezone: true },
+      select: {
+        timezone: true,
+        preferences: { select: { watchRegion: true } },
+      },
     });
+    const watchRegion = user.preferences?.watchRegion ?? null;
     const now = new Date();
     const today = localDayOrUtc(user.timezone, now);
     const startOfToday = startOfLocalDay(user.timezone, now);
@@ -58,7 +62,14 @@ export class CalendarService {
           },
         },
       },
-      orderBy: { airDate: "asc" },
+      // Episodes sharing an air date (a binge drop) need a total order, or
+      // Postgres returns them in any order: group by show, then S/E ascending.
+      orderBy: [
+        { airDate: "asc" },
+        { season: { mediaItemId: "asc" } },
+        { season: { number: "asc" } },
+        { number: "asc" },
+      ],
       take: MAX_EPISODES,
       include: {
         season: {
@@ -85,31 +96,27 @@ export class CalendarService {
       startOfToday,
     );
 
-    const episodeEntries: CalendarEntryDto[] = episodes.map((episode) => ({
-      mediaItem: toMediaItemDto(episode.season.mediaItem),
-      game: null,
-      entryId: episode.season.mediaItem.entries[0].id,
-      episodeAlertsMuted:
-        episode.season.mediaItem.entries[0].episodeAlertsMuted,
-      episodesBehind: behind.get(episode.season.mediaItemId) ?? 0,
-      seasonNumber: episode.season.number,
-      episodeNumber: episode.number,
-      episodeTitle: episode.title,
-      // airDate is guaranteed non-null by the `gte` filter above.
-      airDate: episode.airDate!.toISOString(),
-    }));
-    const movies = await this.prisma.libraryEntry.findMany({
-      where: {
-        userId,
-        status: { not: "DROPPED" },
-        mediaItem: { type: "MOVIE" },
-      },
-      include: { mediaItem: { include: { externalIds: true } } },
-    });
+    const episodeEntries: CalendarEntryResponseDto[] = episodes.map(
+      (episode) => ({
+        mediaItem: toMediaItemDto(episode.season.mediaItem),
+        game: null,
+        entryId: episode.season.mediaItem.entries[0].id,
+        episodeAlertsMuted:
+          episode.season.mediaItem.entries[0].episodeAlertsMuted,
+        episodesBehind: behind.get(episode.season.mediaItemId) ?? 0,
+        seasonNumber: episode.season.number,
+        episodeNumber: episode.number,
+        episodeTitle: episode.title,
+        ...(episode.episodeType === "finale" ? { seasonFinale: true } : {}),
+        // airDate is guaranteed non-null by the `gte` filter above.
+        airDate: episode.airDate!.toISOString(),
+      }),
+    );
+    const movies = await this.moviesStillToRelease(userId, today);
     const gameEntries = await this.calendarGames(userId, today);
-    const movieEntries: CalendarEntryDto[] = movies.flatMap((entry) => {
+    const movieEntries: CalendarEntryResponseDto[] = movies.flatMap((entry) => {
       const region = resolveWatchRegion(
-        user.watchRegion ?? entry.movieReleaseRegion ?? undefined,
+        watchRegion ?? entry.movieReleaseRegion ?? undefined,
         acceptLanguage,
       );
       const release = movieReleaseInfo(
@@ -141,13 +148,44 @@ export class CalendarService {
   }
 
   /**
+   * The tracked films with a cinema or digital release on or after `today`
+   * in some country: a superset of those the calendar lists, since a film's
+   * local date is the earliest of its region's. Filtered in SQL, so the
+   * release dates of a whole film library aren't loaded on every call.
+   */
+  private async moviesStillToRelease(userId: string, today: string) {
+    const candidates = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT e.id
+      FROM "MediaEntry" e
+      JOIN "MediaItem" m ON m.id = e."mediaItemId"
+      WHERE e."userId" = ${userId}
+        AND e.status <> 'DROPPED'
+        AND m.type = 'MOVIE'
+        AND EXISTS (
+          -- Postgres doesn't promise to test the type before expanding.
+          SELECT 1 FROM jsonb_array_elements(
+            CASE WHEN jsonb_typeof(m."movieReleaseDates") = 'array'
+              THEN m."movieReleaseDates" ELSE '[]'::jsonb END
+          ) r
+          WHERE r->>'date' >= ${today} AND r->>'type' IN ('2', '3', '4')
+        )
+    `;
+    if (candidates.length === 0) return [];
+
+    return this.prisma.mediaEntry.findMany({
+      where: { id: { in: candidates.map((c) => c.id) } },
+      include: { mediaItem: { include: { externalIds: true } } },
+    });
+  }
+
+  /**
    * Upcoming releases of the games the user tracks, when their day is known —
    * or their month, on its 1st. A vaguer date has no day to sit on.
    */
   private async calendarGames(
     userId: string,
     today: string,
-  ): Promise<CalendarEntryDto[]> {
+  ): Promise<CalendarEntryResponseDto[]> {
     const entries = await this.prisma.gameEntry.findMany({
       where: {
         userId,

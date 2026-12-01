@@ -17,6 +17,13 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-loomkeep}
     volumes:
       - db-data-pg18:/var/lib/postgresql
+    # Docker's default 64 MB /dev/shm makes parallel and hash queries fail
+    # with "could not resize shared memory segment".
+    shm_size: 256mb
+    # Each service has a ceiling, so a leak in one (or in another stack on
+    # the same host) meets its own limit instead of the kernel's OOM killer,
+    # which may pick PostgreSQL. Sized for a 4 GB host; see .env.example.
+    mem_limit: ${DB_MEM_LIMIT:-1g}
     healthcheck:
       test:
         [
@@ -53,6 +60,10 @@ services:
       UPDATE_CHECK_ENABLED: ${UPDATE_CHECK_ENABLED:-}
       TELEMETRY_ENABLED: ${TELEMETRY_ENABLED:-}
       ASK_ACQUISITION_SOURCE: ${ASK_ACQUISITION_SOURCE:-}
+      MEDIA_DOMAIN_ENABLED: ${MEDIA_DOMAIN_ENABLED:-}
+      GAMES_DOMAIN_ENABLED: ${GAMES_DOMAIN_ENABLED:-}
+      BOOKS_DOMAIN_ENABLED: ${BOOKS_DOMAIN_ENABLED:-}
+      MUSIC_DOMAIN_ENABLED: ${MUSIC_DOMAIN_ENABLED:-}
       TMDB_API_TOKEN: ${TMDB_API_TOKEN:-}
       OMDB_API_KEY: ${OMDB_API_KEY:-}
       TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID:-}
@@ -68,6 +79,7 @@ services:
       FCM_SERVICE_ACCOUNT_BASE64: ${FCM_SERVICE_ACCOUNT_BASE64:-}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       # Empty = noreply@<WEB_ORIGIN host>, and no Reply-To/support link to
@@ -110,7 +122,7 @@ services:
       HEALTHCHECKS_SECURITY_PURGE_URL: ${HEALTHCHECKS_SECURITY_PURGE_URL:-}
       HEALTHCHECKS_INVITATIONS_PURGE_URL: ${HEALTHCHECKS_INVITATIONS_PURGE_URL:-}
       HEALTHCHECKS_NOTIFICATIONS_PURGE_URL: ${HEALTHCHECKS_NOTIFICATIONS_PURGE_URL:-}
-      # Homepage dashboard's user-count widget auth — see docker-compose.homepage.yml.
+      # Homepage dashboard's user-count widget auth — see hosted/docker-compose.homepage.yml.
       HOMEPAGE_STATS_API_KEY: ${HOMEPAGE_STATS_API_KEY:-}
       # Prometheus scrape auth for /api/metrics — see docker-compose.observability.yml.
       METRICS_API_KEY: ${METRICS_API_KEY:-}
@@ -124,12 +136,14 @@ services:
       UMAMI_LINKS_BASE_URL: ${UMAMI_LINKS_BASE_URL:-}
     volumes:
       - backup-data:/data/backups
+    mem_limit: ${API_MEM_LIMIT:-1g}
     # This machine only by default: Docker's published ports bypass host
     # firewalls such as ufw, so 0.0.0.0 would put this plain-HTTP API on the
     # internet. LOOMKEEP_BIND_ADDRESS=0.0.0.0 opens it to the network (a NAS).
     ports:
       - "${LOOMKEEP_BIND_ADDRESS:-127.0.0.1}:3000:3000"
-    # GET /api/health (database ping + memory). The deploy workflow waits on
+    # GET /api/health (database ping only, see HealthController; /api/health/live
+    # checks nothing). The deploy workflow waits on
     # this status, so a container stuck re-running a failed migration fails
     # the deploy instead of hiding behind `up -d`. start_period covers
     # `prisma migrate deploy`, which runs before the server listens.
@@ -164,6 +178,7 @@ services:
       # "true" to appear in search engines (loomkeep.app); off by default.
       PUBLIC_SEARCH_INDEXING: ${PUBLIC_SEARCH_INDEXING:-}
       ANDROID_APP_LINKS: ${ANDROID_APP_LINKS:-}
+    mem_limit: ${WEB_MEM_LIMIT:-512m}
     ports:
       - "${LOOMKEEP_BIND_ADDRESS:-127.0.0.1}:8080:3000"
     # The prerendered landing page: answers once the SvelteKit server is up.

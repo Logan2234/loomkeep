@@ -10,22 +10,23 @@
     verifyWebauthnMfaLogin,
   } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import FieldError from "#lib/components/FieldError.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import OtpInput from "#lib/components/OtpInput.svelte";
-  import PasswordInput from "#lib/components/PasswordInput.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import { Cooldown } from "#lib/cooldown.svelte.js";
-  import { formatDateTime } from "#lib/format.js";
+  import FieldError from "#lib/ui/FieldError.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import OtpInput from "#lib/auth/OtpInput.svelte";
+  import PasswordInput from "#lib/auth/PasswordInput.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { Cooldown } from "#lib/ui/cooldown.svelte.js";
+  import { formatDateTime } from "#lib/ui/format.js";
   import {
     isInstancePickerAvailable,
     openInstancePicker,
   } from "#lib/native/instance.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
-  import { formatRecoveryCode } from "#lib/one-time-code.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { formatRecoveryCode } from "#lib/auth/one-time-code.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { ErrorCode, type MfaMethod, OTP_CODE_LENGTH } from "@loomkeep/shared";
+  import { type MfaMethod, OTP_CODE_LENGTH } from "@loomkeep/shared/contracts";
+  import { ErrorCode } from "@loomkeep/shared/catalog";
   import { fly, slide } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
@@ -304,8 +305,9 @@
           bind:value={password}
           required />
         <p class="text-dim -mt-2 text-right text-sm">
-          <a href="/forgot-password" class="link-accent text-sm"
-            >{m.auth_forgot_password()}</a>
+          <a href="/forgot-password" class="link-accent text-sm">
+            {m.auth_forgot_password()}
+          </a>
         </p>
         <!-- On a phone the submit sits at the bottom, over the keyboard once
            it opens. -->
@@ -326,7 +328,9 @@
                 {m.auth_suspended_contact()}
                 <a
                   href="mailto:{appConfig.supportEmail}"
-                  class="link-accent text-sm">{appConfig.supportEmail}</a>
+                  class="link-accent text-sm">
+                  {appConfig.supportEmail}
+                </a>
               </p>
             {/if}
           </div>
@@ -356,8 +360,9 @@
         {#if appConfig.registrationEnabled}
           <p class="text-dim text-center text-sm">
             {m.auth_no_account()}
-            <a href="/register" class="link-accent text-sm"
-              >{m.common_register()}</a>
+            <a href="/register" class="link-accent text-sm">
+              {m.common_register()}
+            </a>
           </p>
         {:else}
           <p class="text-dim text-center text-sm">
@@ -416,8 +421,9 @@
         </div>
         {#if sendEmailCodeMut.error || webauthnMfaMut.error}
           <div out:slide={{ duration: reduced ? 0 : 150 }}>
-            <Banner variant="error"
-              >{sendEmailCodeMut.error ?? webauthnMfaMut.error}</Banner>
+            <Banner variant="error">
+              {sendEmailCodeMut.error ?? webauthnMfaMut.error}
+            </Banner>
           </div>
         {/if}
         <div class="flex-1 lg:hidden"></div>
@@ -492,8 +498,9 @@
         <div class="flex-1 lg:hidden"></div>
         {#if verifyMut.error || resendEmailCodeMut.error}
           <div out:slide={{ duration: reduced ? 0 : 150 }}>
-            <Banner variant="error"
-              >{verifyMut.error ?? resendEmailCodeMut.error}</Banner>
+            <Banner variant="error">
+              {verifyMut.error ?? resendEmailCodeMut.error}
+            </Banner>
           </div>
         {/if}
 

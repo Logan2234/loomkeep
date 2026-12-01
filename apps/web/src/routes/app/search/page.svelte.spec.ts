@@ -1,4 +1,4 @@
-import { auth } from "#lib/auth.svelte.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
@@ -13,7 +13,8 @@ const { scanNatively } = vi.hoisted(() => ({
 }));
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
-vi.mock("#lib/native/scan.js", () => ({
+vi.mock("#lib/native/scan.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("#lib/native/scan.js")>()),
   isNativeScanAvailable: () => true,
   scanNatively,
 }));

@@ -1,38 +1,43 @@
-import { normalizeAdminBackupInventory } from "#lib/admin-backup-inventory.js";
+import { normalizeAdminBackupInventory } from "#lib/admin/admin-backup-inventory.js";
 import type {
-  AdminBackupRestoreRequestDto,
+  AdminUserOptionDto,
+  MailTemplatePreviewDto,
+  ModerationReasonBody,
+  RestoreBackupDto,
+  SendAdminBroadcastPushDto,
+  SendTestEmailDto,
+  UpdateInstanceSettingsRequestDto,
+} from "#lib/api/generated/contracts.js";
+import type { Locale } from "@loomkeep/shared/catalog";
+import type {
   AdminCacheSort,
   AdminImportStatus,
   AdminUserFilter,
   AdminUserLibraryKind,
-  AdminUserOptionDto,
-  CreateAdminInvitationRequestDto,
-  Domain,
-  Locale,
-  MailTemplatePreviewDto,
+  AdminUserSort,
   PagedResult,
+  TrendPeriod,
+} from "@loomkeep/shared/contracts";
+import { type ReportResolution } from "@loomkeep/shared/contracts";
+import type {
+  Domain,
   Plan,
   Role,
   SecurityEventType,
-  SendAdminBroadcastPushRequestDto,
-  SendAdminTestPushRequestDto,
-  SendTestEmailRequestDto,
-  TrendPeriod,
-  UpdateInstanceSettingsDto,
-} from "@loomkeep/shared";
-import {
-  type ModerationReasonRequestDto,
-  type ReportResolution,
-} from "@loomkeep/shared";
-import { request } from "./core";
+} from "@loomkeep/shared/enums";
+import { LONG_REQUEST_TIMEOUT_MS, request } from "./core";
+import type {
+  CreateAdminInvitationDto,
+  SendAdminTestPushDto,
+} from "./generated/contracts";
 import { typedRequest } from "./generated/typed-request";
 import { limitParam, pageParam } from "./query-params";
-
-export type ModerationReasonBody = ModerationReasonRequestDto;
 
 export const getAdminServices = () => typedRequest("/admin/services");
 
 export const getAdminUpdateStatus = () => typedRequest("/admin/update");
+
+export const getAdminUpgradeNotes = () => typedRequest("/admin/update/notes");
 
 export const checkAdminUpdate = () =>
   typedRequest("/admin/update/check", { method: "POST" });
@@ -55,7 +60,7 @@ export function getAdminEmailPreview(
 
 export const sendAdminTestEmail = (
   key: string,
-  body: SendTestEmailRequestDto,
+  body: SendTestEmailDto,
 ): Promise<void> =>
   typedRequest("/admin/emails/{key}/test", {
     method: "POST",
@@ -63,7 +68,7 @@ export const sendAdminTestEmail = (
     body,
   });
 
-export const sendAdminTestPush = (body: SendAdminTestPushRequestDto) =>
+export const sendAdminTestPush = (body: SendAdminTestPushDto) =>
   typedRequest("/admin/push/test", { method: "POST", body });
 
 export function getAdminPushDevices(email: string) {
@@ -72,9 +77,8 @@ export function getAdminPushDevices(email: string) {
 
 export const getAdminPushSummary = () => typedRequest("/admin/push/summary");
 
-export const sendAdminBroadcastPush = (
-  body: SendAdminBroadcastPushRequestDto,
-) => typedRequest("/admin/push/broadcast", { method: "POST", body });
+export const sendAdminBroadcastPush = (body: SendAdminBroadcastPushDto) =>
+  typedRequest("/admin/push/broadcast", { method: "POST", body });
 
 export const getAdminSchema = () => typedRequest("/admin/schema");
 
@@ -98,11 +102,15 @@ export const getAdminSystemStats = () => typedRequest("/admin/stats/system");
 
 export const getAdminJobs = () => typedRequest("/admin/jobs");
 
+export const getAdminDomainAccounts = () =>
+  typedRequest("/admin/instance-settings/domain-accounts");
+
 export const getAdminInstanceSettings = () =>
   typedRequest("/admin/instance-settings");
 
-export const updateAdminInstanceSettings = (body: UpdateInstanceSettingsDto) =>
-  typedRequest("/admin/instance-settings", { method: "PATCH", body });
+export const updateAdminInstanceSettings = (
+  body: UpdateInstanceSettingsRequestDto,
+) => typedRequest("/admin/instance-settings", { method: "PATCH", body });
 
 /** Safe to retry: admin jobs are idempotent. */
 export const runAdminJob = (key: string): Promise<void> =>
@@ -122,6 +130,9 @@ export function getAdminUsers(
     newsletter?: string;
     push?: string;
     session?: string;
+    domain?: string;
+    sort?: AdminUserSort;
+    dir?: "asc" | "desc";
   } = {},
 ) {
   return typedRequest("/admin/users", {
@@ -139,9 +150,15 @@ export function getAdminUsers(
       newsletter: filters.newsletter || undefined,
       push: filters.push || undefined,
       session: filters.session || undefined,
+      domain: filters.domain || undefined,
+      sort: filters.sort === "created" ? undefined : filters.sort,
+      dir: filters.dir === "asc" ? "asc" : undefined,
     },
   });
 }
+
+export const getAdminUser = (userId: string) =>
+  typedRequest("/admin/users/{userId}", { params: { userId } });
 
 export function getAdminInvitations(
   filters: { page?: number; query?: string; status?: string } = {},
@@ -155,7 +172,7 @@ export function getAdminInvitations(
   });
 }
 
-export const createAdminInvitation = (body: CreateAdminInvitationRequestDto) =>
+export const createAdminInvitation = (body: CreateAdminInvitationDto) =>
   typedRequest("/admin/invitations", { method: "POST", body });
 
 export const renewAdminInvitation = (id: string) =>
@@ -238,11 +255,15 @@ export const updateAdminUserRole = (userId: string, role: Role) =>
     body: { role },
   });
 
-export const updateAdminUserPlan = (userId: string, plan: Plan) =>
+export const updateAdminUserPlan = (
+  userId: string,
+  plan: Plan,
+  expiresAt: string | null = null,
+) =>
   typedRequest("/admin/users/{userId}/plan", {
     method: "PATCH",
     params: { userId },
-    body: { plan },
+    body: { plan, expiresAt },
   });
 
 /** Adds (positive) or removes (negative) XP by hand; returns the new total. */
@@ -342,10 +363,12 @@ export const deleteAdminOrphanBackupFile = (filename: string): Promise<void> =>
   });
 
 /** Irreversible. */
-export const restoreAdminBackup = (
-  body: AdminBackupRestoreRequestDto,
-): Promise<void> =>
-  typedRequest("/admin/backup/restore", { method: "POST", body });
+export const restoreAdminBackup = (body: RestoreBackupDto): Promise<void> =>
+  typedRequest("/admin/backup/restore", {
+    method: "POST",
+    body,
+    timeoutMs: LONG_REQUEST_TIMEOUT_MS,
+  });
 
 export function getAdminCache(filters: {
   domain: Domain;

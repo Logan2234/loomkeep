@@ -1,8 +1,7 @@
-import type { UpdateInstanceSettingsDto } from "@loomkeep/shared";
-import { API_RATE_LIMIT_BOUNDS } from "@loomkeep/shared";
+import { API_RATE_LIMIT_BOUNDS } from "@loomkeep/shared/contracts";
 import { IsBoolean, IsInt, IsOptional, Max, Min } from "class-validator";
 
-export class UpdateInstanceSettingsRequestDto implements UpdateInstanceSettingsDto {
+export class UpdateInstanceSettingsRequestDto {
   @IsOptional()
   @IsBoolean()
   socialEnabled?: boolean;
@@ -46,4 +45,20 @@ export class UpdateInstanceSettingsRequestDto implements UpdateInstanceSettingsD
   @IsOptional()
   @IsBoolean()
   askAcquisitionSource?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  mediaDomainEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  gamesDomainEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  booksDomainEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  musicDomainEnabled?: boolean;
 }

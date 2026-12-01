@@ -1,8 +1,8 @@
 <script lang="ts">
-  import Icon from "#lib/components/Icon.svelte";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import type { MediaDetailEpisodeDto } from "#lib/api/generated/contracts.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailEpisodeDto } from "@loomkeep/shared";
   import { fly } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
@@ -50,8 +50,9 @@
       <span
         class="block min-w-0"
         in:fly={{ y: reduced ? 0 : 6, duration: reduced ? 0 : 180 }}>
-        <span class="timecode text-dim block truncate text-[0.7rem]"
-          >{label}</span>
+        <span class="timecode text-dim block truncate text-[0.7rem]">
+          {label}
+        </span>
         <span
           class="group-hover:text-accent block truncate text-sm font-semibold transition-colors duration-150">
           {episode.title ?? `${m.common_episode()} ${episode.number}`}

@@ -1,18 +1,18 @@
 <script lang="ts">
-  import AddToListButton from "#lib/components/AddToListButton.svelte";
-  import Dropdown from "#lib/components/Dropdown.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import ShareWorkMenuItem from "#lib/components/ShareWorkMenuItem.svelte";
-  import Tooltip from "#lib/components/Tooltip.svelte";
-  import WorkMoreMenu from "#lib/components/WorkMoreMenu.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
+  import AddToListButton from "#lib/lists/AddToListButton.svelte";
+  import Dropdown from "#lib/ui/Dropdown.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import ShareWorkMenuItem from "#lib/work/ShareWorkMenuItem.svelte";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
+  import WorkMoreMenu from "#lib/work/WorkMoreMenu.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { MEDIA_STATUS_META } from "#lib/constants/status-labels.js";
-  import { formatDate } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
-  import { releaseDigestOff } from "#lib/release-alerts.js";
+  import { formatDate } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { releaseDigestOff } from "#lib/work/release-alerts.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { LibraryEntryDto } from "@loomkeep/shared";
   import type { Snippet } from "svelte";
   import { scale } from "svelte/transition";
 
@@ -112,33 +112,35 @@
     <span class="truncate">
       <span class={inline ? "" : "font-semibold"}>{meta.label}</span>
       {#if entry.progress}
-        · <span class="timecode text-dim"
-          >{m.media_watched_of({
+        · <span class="timecode text-dim">
+          {m.media_watched_of({
             watched: entry.progress.watchedEpisodes,
             total: entry.progress.totalEpisodes,
-          })}</span>
+          })}
+        </span>
       {/if}
     </span>
   {:else if entry && isMovie && upcoming}
-    <span class="truncate {digestOff ? 'text-dim' : ''}"
-      >{entry.movieReleaseAlertsEnabled
+    <span class="truncate {digestOff ? 'text-dim' : ''}">
+      {entry.movieReleaseAlertsEnabled
         ? m.media_movie_reminder_active()
-        : m.media_movie_reminder_enable()}</span>
-    {#if !inline && isFeatureNew("movie-releases")}<NewBadge />{/if}
+        : m.media_movie_reminder_enable()}
+    </span>
   {:else if entry && isMovie}
     <span class="truncate">
       {#if isWatched}
         {m.home_mark_seen()}
-        {#if movieViewings > 1}<span class="timecode text-dim"
-            >×{movieViewings}</span
-          >{/if}
-        {#if entry.finishedAt}<span class="timecode text-dim"
-            >{formatDate(entry.finishedAt, shortDate(entry.finishedAt))}</span
-          >{/if}
+        {#if movieViewings > 1}<span class="timecode text-dim">
+            ×{movieViewings}
+          </span>{/if}
+        {#if entry.finishedAt}<span class="timecode text-dim">
+            {formatDate(entry.finishedAt, shortDate(entry.finishedAt))}
+          </span>{/if}
       {:else if entry.rewatching}
         {m.media_movie_rewatching()}
-        <span class="timecode text-dim"
-          >{m.media_movie_seen_times({ count: movieViewings })}</span>
+        <span class="timecode text-dim">
+          {m.media_movie_seen_times({ count: movieViewings })}
+        </span>
       {:else}
         {m.media_not_watched()}
       {/if}
@@ -372,9 +374,6 @@
                   {entry.episodeAlertsMuted
                     ? m.media_unmute_episode_alerts()
                     : m.media_mute_episode_alerts()}
-                  {#if isFeatureNew("episode-alerts-mute")}
-                    <span class="ml-auto"><NewBadge /></span>
-                  {/if}
                 </button>
               {/snippet}
               {@render digestOffTooltip(episodeAlerts, true)}

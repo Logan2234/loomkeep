@@ -1,11 +1,8 @@
-// Resolves mutation errors before they reach templates and invalidates the
-// declared query keys after success.
-import { toast } from "#lib/toast.svelte.js";
-import {
-  createMutation,
-  useQueryClient,
-  type QueryKey,
-} from "@tanstack/svelte-query";
+// Resolves mutation errors before they reach templates and invalidates what
+// the mutation touched once it settles, failed or not.
+import { toast } from "#lib/ui/toast-store.svelte.js";
+import { createMutation, useQueryClient } from "@tanstack/svelte-query";
+import type { Invalidation } from "./invalidations";
 import { bannerMessage, fieldError } from "./validation-messages";
 
 interface ApiMutationOptions<TArgs, TData> {
@@ -13,8 +10,12 @@ interface ApiMutationOptions<TArgs, TData> {
   // Local update, close a modal, navigate. `args` is what `mutate()` was
   // called with — useful for a message the response body doesn't carry.
   onSuccess?: (data: TData, args: TArgs) => void;
-  /** Factory keys to refetch after success. Default `[]`. */
-  invalidates?: QueryKey[];
+  /**
+   * What the mutation touched, from `invalidate` (invalidations.ts): refetched
+   * once it settles, failure included, since a mutation of several calls can
+   * fail after an earlier one went through.
+   */
+  invalidates?: Invalidation;
   /**
    * Success message, via m() — never a hardcoded literal. A function reads
    * the response/args for a message the fixed string can't express.
@@ -25,10 +26,17 @@ interface ApiMutationOptions<TArgs, TData> {
   // Fields already shown via fieldError() under an input — suppresses the
   // duplicate banner message and is also the source for `fieldErrors`.
   coveredFields?: string[];
-  /** Extra side effect on failure; the error is resolved either way. */
-  onError?: (err: unknown) => void;
+  /**
+   * Extra side effect on failure (`args` as for onSuccess); the error is
+   * resolved either way.
+   */
+  onError?: (err: unknown, args: TArgs) => void;
   /** Surface the error as a toast in addition to `error`. Default `false`. */
   errorToast?: boolean;
+}
+
+function sameArgs(a: unknown, b: unknown): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
 }
 
 export function createApiMutation<TArgs = void, TData = unknown>(
@@ -43,18 +51,19 @@ export function createApiMutation<TArgs = void, TData = unknown>(
       onSuccess: (data: TData, args: TArgs) => {
         opts.onSuccess?.(data, args);
 
-        for (const key of opts.invalidates ?? []) {
-          void queryClient.invalidateQueries({ queryKey: key });
-        }
-
         const message =
           typeof opts.successToast === "function"
             ? opts.successToast(data, args)
             : opts.successToast;
         if (message) toast.success(message);
       },
-      onError: (err: unknown) => {
-        opts.onError?.(err);
+      onSettled: () => {
+        for (const key of opts.invalidates ?? []) {
+          void queryClient.invalidateQueries({ queryKey: key });
+        }
+      },
+      onError: (err: unknown, args: TArgs) => {
+        opts.onError?.(err, args);
 
         if (opts.errorToast) {
           const message = bannerMessage(err, opts.coveredFields ?? []);
@@ -65,9 +74,11 @@ export function createApiMutation<TArgs = void, TData = unknown>(
   });
 
   return {
-    // Ignore concurrent calls to prevent double submission.
+    // The same call made again while it is pending is a double submission
+    // and is dropped; a different one (another field of the same entry) is
+    // sent alongside it. `loading`, `error` and `variables` follow the latest.
     mutate(args: TArgs) {
-      if (mutation.isPending) return;
+      if (mutation.isPending && sameArgs(mutation.variables, args)) return;
       if (optionsFn().resetErrorOnRun ?? true) mutation.reset();
       mutation.mutate(args);
     },

@@ -1,4 +1,3 @@
-import type { AuthTokensDto } from "@loomkeep/shared";
 import type { FastifyReply } from "fastify";
 import {
   createCipheriv,
@@ -7,6 +6,7 @@ import {
   randomBytes,
 } from "node:crypto";
 import { isHardened } from "../common/hardening.util";
+import type { AuthTokens } from "./auth-tokens.types";
 import {
   ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_TTL_DAYS,
@@ -32,10 +32,7 @@ function cookie(
   return `${name}=${cookieValue}; ${cookieAttributes(path, maxAge)}`;
 }
 
-export function setAuthCookies(
-  reply: FastifyReply,
-  tokens: AuthTokensDto,
-): void {
+export function setAuthCookies(reply: FastifyReply, tokens: AuthTokens): void {
   reply.header("Set-Cookie", [
     cookie(ACCESS_COOKIE, tokens.accessToken, "/api", ACCESS_TOKEN_TTL_SECONDS),
     cookie(

@@ -1,17 +1,17 @@
 <script lang="ts">
+  import type { MediaDetailEpisodeDto } from "#lib/api/generated/contracts.js";
   import { getEpisodeMedia } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import CommentsPanel from "#lib/components/CommentsPanel.svelte";
-  import Drawer from "#lib/components/Drawer.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import SidePanel from "#lib/components/SidePanel.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import { layout } from "#lib/layout.svelte.js";
-  import { formatRuntimeTimecode } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import Drawer from "#lib/ui/Drawer.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import SidePanel from "#lib/ui/SidePanel.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import { formatRuntimeTimecode } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailEpisodeDto } from "@loomkeep/shared";
   import { fade } from "svelte/transition";
   import { airDateLabel, scoreLabel, upcomingLabel } from "./episode-format";
   import EpisodeMediaSlider from "./EpisodeMediaSlider.svelte";
@@ -266,8 +266,9 @@
           <dt class="timecode text-dim text-micro uppercase">TMDB</dt>
           <dd class="mt-0.5 text-sm">
             {#if episode.voteAverage !== null}
-              <span class="timecode text-accent"
-                >{scoreLabel(episode.voteAverage)}</span>
+              <span class="timecode text-accent">
+                {scoreLabel(episode.voteAverage)}
+              </span>
               <span class="text-dim ml-1.5 text-xs">
                 {m.media_episode_votes({ count: episode.voteCount ?? 0 })}
               </span>
@@ -305,10 +306,11 @@
             class="timecode text-dim flex items-center justify-between text-[0.7rem] uppercase">
             {m.media_episode_history()}
             {#if episode.watches.length > 1}
-              <span
-                >{m.media_episode_times({
+              <span>
+                {m.media_episode_times({
                   count: episode.watches.length,
-                })}</span>
+                })}
+              </span>
             {/if}
           </h3>
           {#if episode.watches.length > 0}

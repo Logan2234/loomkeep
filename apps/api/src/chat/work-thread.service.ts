@@ -1,25 +1,27 @@
-import {
-  ErrorCode,
-  type CommentTargetType,
-  type Domain,
-  type MessageWorkKind,
-  type WorkThreadDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { type MessageWorkKind } from "@loomkeep/shared/contracts";
+import { type Domain, type WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import {
+  saveCommentThreadRead,
+  type CommentThreadReadChange,
+} from "../comments/comment-thread-read.writer";
 import { AppException } from "../common/app.exception";
 import {
   CANONICAL_EXTERNAL_ID_SELECT,
   canonicalExternalId,
 } from "../common/external-id.util";
+import { isForeignKeyViolation } from "../common/prisma-error.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
+import type { WorkThreadResponseDto } from "./dto/chat-response.dto";
 
 /** Discussions the "Œuvres" tab lists, at most. */
 const WORK_THREADS_MAX = 50;
 
 type ThreadRow = {
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   mineAt: Date;
   lastAt: Date | null;
@@ -30,7 +32,7 @@ type ThreadRow = {
 };
 
 /** The discussions each domain holds: a series' seasons and episodes too. */
-const TARGETS_OF: Partial<Record<Domain, CommentTargetType[]>> = {
+const TARGETS_OF: Partial<Record<Domain, WorkTargetType[]>> = {
   MEDIA: ["MEDIA", "SEASON", "EPISODE"],
   GAMES: ["GAME"],
   BOOKS: ["BOOK"],
@@ -38,7 +40,7 @@ const TARGETS_OF: Partial<Record<Domain, CommentTargetType[]>> = {
 };
 
 type Described = Pick<
-  WorkThreadDto,
+  WorkThreadResponseDto,
   "title" | "kind" | "seasonNumber" | "episodeNumber" | "imageUrl" | "href"
 > & { libraryKey: string | null };
 
@@ -58,7 +60,7 @@ export class WorkThreadService {
     private readonly domains: DomainGateService,
   ) {}
 
-  async list(userId: string): Promise<WorkThreadDto[]> {
+  async list(userId: string): Promise<WorkThreadResponseDto[]> {
     const rows = await this.threads(userId);
     return this.toDtos(userId, rows);
   }
@@ -66,9 +68,9 @@ export class WorkThreadService {
   /** One discussion, followed or not yet: opening it from a work's page. */
   async get(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
-  ): Promise<WorkThreadDto | null> {
+  ): Promise<WorkThreadResponseDto | null> {
     const followed = (
       await this.threads(userId, { targetType, targetId })
     ).find((row) => row.targetType === targetType && row.targetId === targetId);
@@ -97,7 +99,7 @@ export class WorkThreadService {
   /** Unread again from one of its comments on, as a conversation can be. */
   async markUnreadFrom(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     commentId: string,
   ): Promise<void> {
@@ -111,39 +113,29 @@ export class WorkThreadService {
     }
 
     const lastReadAt = new Date(comment.createdAt.getTime() - 1);
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: { lastReadAt },
-      create: { userId, targetType, targetId, lastReadAt },
+    await saveCommentThreadRead(this.prisma, userId, targetType, targetId, {
+      lastReadAt,
     });
   }
 
   async setMuted(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     muted: boolean,
   ): Promise<void> {
     const mutedAt = muted ? new Date() : null;
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: { mutedAt },
-      create: { userId, targetType, targetId, mutedAt },
-    });
+    await this.writeRead(userId, targetType, targetId, { mutedAt });
   }
 
   async setPinned(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     pinned: boolean,
   ): Promise<void> {
     const pinnedAt = pinned ? new Date() : null;
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: { pinnedAt },
-      create: { userId, targetType, targetId, pinnedAt },
-    });
+    await this.writeRead(userId, targetType, targetId, { pinnedAt });
   }
 
   /**
@@ -153,29 +145,50 @@ export class WorkThreadService {
    */
   async unfollow(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
     const now = new Date();
-    const data = { unfollowedAt: now, lastReadAt: now, pinnedAt: null };
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: data,
-      create: { userId, targetType, targetId, ...data },
+    await this.writeRead(userId, targetType, targetId, {
+      unfollowedAt: now,
+      lastReadAt: now,
+      pinnedAt: null,
     });
   }
 
   async markRead(
     userId: string,
-    targetType: CommentTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
-    const lastReadAt = new Date();
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: { lastReadAt },
-      create: { userId, targetType, targetId, lastReadAt },
+    await this.writeRead(userId, targetType, targetId, {
+      lastReadAt: new Date(),
     });
+  }
+
+  /**
+   * Creates or updates the member's marker on a work's discussion. A target
+   * that does not exist fails on the WorkTarget foreign key
+   * (docs/adr/0003-data-model.md): a 404, not a 500.
+   */
+  private async writeRead(
+    userId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+    change: CommentThreadReadChange,
+  ): Promise<void> {
+    try {
+      await saveCommentThreadRead(
+        this.prisma,
+        userId,
+        targetType,
+        targetId,
+        change,
+      );
+    } catch (err) {
+      if (!isForeignKeyViolation(err)) throw err;
+      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ChatWorkNotFound);
+    }
   }
 
   // A mention counts from just before it, so the comment holding it is
@@ -185,7 +198,7 @@ export class WorkThreadService {
   // again — unless it's the one asked for (`only`), opened from its page.
   private async threads(
     userId: string,
-    only?: { targetType: CommentTargetType; targetId: string },
+    only?: { targetType: WorkTargetType; targetId: string },
   ): Promise<ThreadRow[]> {
     const types = (await this.domains.getEnabledDomains(userId)).flatMap(
       (domain) => TARGETS_OF[domain] ?? [],
@@ -242,7 +255,7 @@ export class WorkThreadService {
         AND r."targetId" = t."targetId"
       WHERE ${
         only
-          ? Prisma.sql`t."targetType" = ${only.targetType}::"CommentTargetType" AND t."targetId" = ${only.targetId}`
+          ? Prisma.sql`t."targetType" = ${only.targetType}::"WorkTargetType" AND t."targetId" = ${only.targetId}`
           : Prisma.sql`(r."unfollowedAt" IS NULL OR t."mineAt" > r."unfollowedAt")`
       }
       ORDER BY r."pinnedAt" DESC NULLS LAST, t."mineAt" DESC
@@ -253,7 +266,7 @@ export class WorkThreadService {
   private async toDtos(
     userId: string,
     rows: ThreadRow[],
-  ): Promise<WorkThreadDto[]> {
+  ): Promise<WorkThreadResponseDto[]> {
     if (rows.length === 0) return [];
     const [described, lastComments] = await Promise.all([
       this.describe(rows),
@@ -310,7 +323,7 @@ export class WorkThreadService {
         AND (c."targetType", c."targetId") IN (${Prisma.join(
           rows.map(
             (row) =>
-              Prisma.sql`(${row.targetType}::"CommentTargetType", ${row.targetId})`,
+              Prisma.sql`(${row.targetType}::"WorkTargetType", ${row.targetId})`,
           ),
         )})
       ORDER BY c."targetType", c."targetId", c."createdAt" DESC
@@ -320,16 +333,16 @@ export class WorkThreadService {
 
   /** Title, poster and page of each target, batched per kind. */
   private async describe(rows: ThreadRow[]): Promise<Map<string, Described>> {
-    const idsOf = (type: CommentTargetType) =>
+    const idsOf = (type: WorkTargetType) =>
       rows.filter((r) => r.targetType === type).map((r) => r.targetId);
     const out = new Map<string, Described>();
     const mediaSelect = {
       id: true,
       title: true,
-      posterUrl: true,
+      coverUrl: true,
       type: true,
       ...CANONICAL_EXTERNAL_ID_SELECT,
-    } as const;
+    } satisfies Prisma.MediaItemSelect;
 
     const mediaHref = (item: {
       type: string;
@@ -396,7 +409,7 @@ export class WorkThreadService {
         kind: item.type as MessageWorkKind,
         seasonNumber: null,
         episodeNumber: null,
-        imageUrl: item.posterUrl,
+        imageUrl: item.coverUrl,
         href: mediaHref(item),
         libraryKey: key("MEDIA", item.id),
       });
@@ -409,7 +422,7 @@ export class WorkThreadService {
         kind: item.type as MessageWorkKind,
         seasonNumber: season.number,
         episodeNumber: null,
-        imageUrl: item.posterUrl,
+        imageUrl: item.coverUrl,
         href: mediaHref(item),
         libraryKey: key("MEDIA", item.id),
       });
@@ -423,7 +436,7 @@ export class WorkThreadService {
         kind: item.type as MessageWorkKind,
         seasonNumber: episode.season.number,
         episodeNumber: episode.number,
-        imageUrl: item.posterUrl,
+        imageUrl: item.coverUrl,
         href: page
           ? `${page}#s${episode.season.number}e${episode.number}`
           : null,
@@ -475,7 +488,7 @@ export class WorkThreadService {
           : [],
       );
     const [media, games, books, music] = await Promise.all([
-      this.prisma.libraryEntry.findMany({
+      this.prisma.mediaEntry.findMany({
         where: { userId, mediaItemId: { in: idsOf("MEDIA") } },
         select: { mediaItemId: true },
       }),

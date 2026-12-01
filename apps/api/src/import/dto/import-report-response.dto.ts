@@ -1,7 +1,8 @@
-import type { ImportReport } from "@loomkeep/shared";
 import { ImportReportTileResponseDto } from "./import-report-tile-response.dto";
 
-export class ImportReportResponseDto implements ImportReport {
+/** Outcome of a committed import. */
+export class ImportReportResponseDto {
+  /** True when the run first wiped the user's library (destructive replace). */
   overwrite!: boolean;
   tiles!: ImportReportTileResponseDto[];
 }

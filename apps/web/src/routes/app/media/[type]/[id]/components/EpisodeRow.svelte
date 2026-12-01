@@ -1,15 +1,15 @@
 <script lang="ts">
-  import Dropdown from "#lib/components/Dropdown.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
+  import type { MediaDetailEpisodeDto } from "#lib/api/generated/contracts.js";
+  import Dropdown from "#lib/ui/Dropdown.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import {
     DATE_MEDIUM_OPTIONS,
     formatDate,
     formatRuntimeTimecode,
-  } from "#lib/format.js";
-  import { layout } from "#lib/layout.svelte.js";
+  } from "#lib/ui/format.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailEpisodeDto } from "@loomkeep/shared";
   import { airDateLabel, scoreLabel, upcomingLabel } from "./episode-format";
   import { isAired } from "./episodes";
 
@@ -161,8 +161,9 @@
       <p class="flex items-baseline gap-1.5">
         <span class="timecode text-xs">{code}</span>
         {#if episode.watchCount > 1}
-          <span class="timecode text-success text-xs"
-            >×{episode.watchCount}</span>
+          <span class="timecode text-success text-xs">
+            ×{episode.watchCount}
+          </span>
         {/if}
       </p>
       <!-- Stretched over the row: touching anywhere but its actions opens it,
@@ -324,16 +325,18 @@
       <p
         class="timecode text-dim mt-1 flex items-center gap-x-1.5 overflow-hidden text-[0.7rem] whitespace-nowrap empty:hidden [&>*:not(:first-child)]:before:mr-1.5 [&>*:not(:first-child)]:before:content-['·']">
         {#if episode.voteAverage !== null}
-          <span
-            >{m.media_score_tmdb({
+          <span>
+            {m.media_score_tmdb({
               score: scoreLabel(episode.voteAverage),
-            })}</span>
+            })}
+          </span>
         {/if}
         {#if episode.reviewAverage !== null}
-          <span
-            >{m.media_score_loomkeep({
+          <span>
+            {m.media_score_loomkeep({
               score: scoreLabel(episode.reviewAverage),
-            })}</span>
+            })}
+          </span>
         {/if}
         {#if tracked && episode.id && reviewBadge}
           <span

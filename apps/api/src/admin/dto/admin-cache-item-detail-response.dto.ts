@@ -1,21 +1,22 @@
-import type {
-  AdminCacheExternalIdDto,
-  AdminCacheItemDetailDto,
-  Domain,
-} from "@loomkeep/shared";
+import type { Domain } from "@loomkeep/shared/enums";
 
-class AdminCacheExternalIdResponseDto implements AdminCacheExternalIdDto {
+export class AdminCacheExternalIdResponseDto {
   source!: string;
   externalId!: string;
 }
 
-class AdminCacheSeasonResponseDto {
+export class AdminCacheSeasonResponseDto {
   number!: number;
   title!: string | null;
   episodeCount!: number;
 }
 
-export class AdminCacheItemDetailResponseDto implements AdminCacheItemDetailDto {
+/**
+ * Full detail of one cached item, shown in the admin cache drawer. Deliberately
+ * light on catalogue metadata (overview, genres…) — that lives on the item's own
+ * Loomkeep page, linked via `detailPath`; the drawer focuses on cache state.
+ */
+export class AdminCacheItemDetailResponseDto {
   id!: string;
   domain!: Domain;
   title!: string;
@@ -26,8 +27,14 @@ export class AdminCacheItemDetailResponseDto implements AdminCacheItemDetailDto 
   referenceCount!: number;
   stale!: boolean;
   cachedLocales!: string[];
+
+  /** When the DB row itself last changed (distinct from `lastSyncedAt`). */
   updatedAt!: string;
   externalIds!: AdminCacheExternalIdResponseDto[];
+
+  /** MEDIA only: seasons with their episode counts. Empty for other domains. */
   seasons!: AdminCacheSeasonResponseDto[];
+
+  /** In-app path to this item's public Loomkeep page (e.g. `/media/series/1396`). */
   detailPath!: string;
 }

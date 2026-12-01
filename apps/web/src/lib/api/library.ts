@@ -1,25 +1,28 @@
+import type {
+  BulkEntriesTargetBody,
+  BulkUpdateEntriesBody,
+  EpisodeWatchBatchDto,
+  EpisodeWatchRestoreBodyDto,
+  LibraryEntryDto,
+  UpsertEntryDto,
+} from "#lib/api/generated/contracts.js";
 import {
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
   type EpisodeWatchBatchAction,
-  type EpisodeWatchBatchResultDto,
-  type EpisodeWatchRestoreDto,
-  type LibraryEntryDto,
   type LibrarySagaSort,
-  type MEDIA_BULK_STATUSES,
+  type LoanFilter,
   type MediaFilterStatus,
-  type MediaOwnershipStatus,
   type MediaSortKey,
-  type MediaType,
   type SortOrder,
-  type UpsertLibraryEntryDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { type MediaType } from "@loomkeep/shared/enums";
 import { pageParam } from "./query-params";
 
 import { getLocale } from "../paraglide/runtime.js";
 import { typedRequest } from "./generated/typed-request";
 
 export interface ListLibraryFilters {
+  /** Only the entries lent out, or borrowed and to give back. */
+  loan?: LoanFilter;
   query?: string;
   favorite?: boolean;
   /** Includes the synthetic "DORMANT" and "GHOST" statuses alongside real `EntryStatus` values. */
@@ -39,7 +42,7 @@ export interface LibrarySagaFilters {
 
 /** The library's sagas in progress, and the ones waiting on a sequel. */
 export const listLibrarySagas = (filters: LibrarySagaFilters = {}) =>
-  typedRequest("/library/sagas", {
+  typedRequest("/media/sagas", {
     query: {
       q: filters.query || undefined,
       type: filters.types,
@@ -54,14 +57,15 @@ export const getLibraryDomainCounts = () =>
   typedRequest("/library/domain-counts");
 
 /** Every tracked work and its effective status, in one request (search's "already added" flags). */
-export const listTrackedMedia = () => typedRequest("/library/tracked");
+export const listTrackedMedia = () => typedRequest("/media/tracked");
 
 export function listLibrary(filters: ListLibraryFilters = {}) {
-  return typedRequest("/library", {
+  return typedRequest("/media", {
     query: {
       lang: getLocale(),
       q: filters.query,
       favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
       status: filters.statuses,
       type: filters.types,
       sort: filters.sort,
@@ -73,19 +77,20 @@ export function listLibrary(filters: ListLibraryFilters = {}) {
 
 /** What's left to watch among the entries `listLibrary` returns for the same filters. */
 export function getLibraryPile(filters: ListLibraryFilters = {}) {
-  return typedRequest("/library/pile", {
+  return typedRequest("/media/pile", {
     query: {
       lang: getLocale(),
       q: filters.query,
       favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
       status: filters.statuses,
       type: filters.types,
     },
   });
 }
 
-export const upsertLibraryEntry = (body: UpsertLibraryEntryDto) =>
-  typedRequest("/library", { method: "PUT", body });
+export const upsertLibraryEntry = (body: UpsertEntryDto) =>
+  typedRequest("/media", { method: "PUT", body });
 
 export const updateLibraryEntry = (
   entryId: string,
@@ -98,40 +103,43 @@ export const updateLibraryEntry = (
       | "favorite"
       | "ownershipStatus"
       | "ownershipSource"
+      | "lentOut"
+      | "loanPerson"
+      | "loanSince"
       | "episodeAlertsMuted"
       | "movieReleaseAlertsEnabled"
       | "rewatching"
     >
-  >,
+  > & { loanReturned?: boolean },
 ) =>
-  typedRequest("/library/entries/{id}", {
+  typedRequest("/media/entries/{id}", {
     method: "PATCH",
     params: { id: entryId },
     body,
   });
 
 export const deleteLibraryEntry = (entryId: string): Promise<void> =>
-  typedRequest("/library/entries/{id}", {
+  typedRequest("/media/entries/{id}", {
     method: "DELETE",
     params: { id: entryId },
   });
 
 // Movies only.
 export const addLibraryReplay = (entryId: string) =>
-  typedRequest("/library/entries/{id}/replays", {
+  typedRequest("/media/entries/{id}/replays", {
     method: "POST",
     params: { id: entryId },
     body: {},
   });
 
 export const deleteLibraryReplay = (replayId: string): Promise<void> =>
-  typedRequest("/library/replays/{id}", {
+  typedRequest("/media/replays/{id}", {
     method: "DELETE",
     params: { id: replayId },
   });
 
 export const watchEpisode = (episodeId: string) =>
-  typedRequest("/library/episodes/{episodeId}/watches", {
+  typedRequest("/media/episodes/{episodeId}/watches", {
     method: "POST",
     params: { episodeId },
     body: {},
@@ -139,21 +147,21 @@ export const watchEpisode = (episodeId: string) =>
 
 /** Mark every not-yet-watched episode of a season as watched. */
 export const watchSeason = (seasonId: string): Promise<void> =>
-  typedRequest("/library/seasons/{seasonId}/watches", {
+  typedRequest("/media/seasons/{seasonId}/watches", {
     method: "POST",
     params: { seasonId },
   });
 
 /** Mark all regular episodes up to and including this one (specials excluded). */
 export const watchThrough = (episodeId: string): Promise<void> =>
-  typedRequest("/library/episodes/{episodeId}/watch-through", {
+  typedRequest("/media/episodes/{episodeId}/watch-through", {
     method: "POST",
     params: { episodeId },
   });
 
 /** Undo the most recent watch of an episode (unwatches it at a single watch). */
 export const unwatchEpisode = (episodeId: string): Promise<void> =>
-  typedRequest("/library/episodes/{episodeId}/watches", {
+  typedRequest("/media/episodes/{episodeId}/watches", {
     method: "DELETE",
     params: { episodeId },
   });
@@ -162,8 +170,8 @@ export const unwatchEpisode = (episodeId: string): Promise<void> =>
 export const batchEpisodeWatches = (
   action: EpisodeWatchBatchAction,
   episodeIds: string[],
-): Promise<EpisodeWatchBatchResultDto> =>
-  typedRequest("/library/episodes/watches/batch", {
+): Promise<EpisodeWatchBatchDto> =>
+  typedRequest("/media/episodes/watches/batch", {
     method: "POST",
     body: { action, episodeIds },
   });
@@ -171,25 +179,21 @@ export const batchEpisodeWatches = (
 /** Takes a bulk action back: created viewings go, removed ones return as they were. */
 export const undoEpisodeWatches = (body: {
   deleteWatchIds?: string[];
-  restore?: EpisodeWatchRestoreDto[];
+  restore?: EpisodeWatchRestoreBodyDto[];
 }): Promise<void> =>
-  typedRequest("/library/episodes/watches/undo", { method: "POST", body });
+  typedRequest("/media/episodes/watches/undo", { method: "POST", body });
 
 /** Clear every watch (all rewatches included) for every episode of a season. */
 export const unwatchSeason = (seasonId: string): Promise<void> =>
-  typedRequest("/library/seasons/{seasonId}/watches", {
+  typedRequest("/media/seasons/{seasonId}/watches", {
     method: "DELETE",
     params: { seasonId },
   });
 
 export const getCalendar = () => typedRequest("/library/calendar");
 
-export const bulkUpdateLibraryEntries = (
-  body: BulkUpdateEntriesDto<
-    (typeof MEDIA_BULK_STATUSES)[number],
-    MediaOwnershipStatus
-  >,
-) => typedRequest("/library/entries/bulk", { method: "POST", body });
+export const bulkUpdateLibraryEntries = (body: BulkUpdateEntriesBody) =>
+  typedRequest("/media/entries/bulk", { method: "POST", body });
 
-export const bulkDeleteLibraryEntries = (body: BulkEntriesTargetDto) =>
-  typedRequest("/library/entries/bulk-delete", { method: "POST", body });
+export const bulkDeleteLibraryEntries = (body: BulkEntriesTargetBody) =>
+  typedRequest("/media/entries/bulk-delete", { method: "POST", body });

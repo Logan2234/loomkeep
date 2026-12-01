@@ -1,12 +1,4 @@
-import {
-  type AuthTokensDto,
-  ErrorCode,
-  type InvitationPreviewDto,
-  type LoginResponseDto,
-  type UserDto,
-  WebauthnLoginOptionsResponseDto,
-  WebauthnMfaOptionsResponseDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   Body,
   Controller,
@@ -28,12 +20,14 @@ import { Throttle } from "@nestjs/throttler";
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { AppException } from "../common/app.exception";
 import { SENSITIVE_ACTION_THROTTLE } from "../common/throttle.constants";
+import type { UserResponseDto } from "../users/dto/user-response.dto";
 import {
   clearAuthCookies,
   readRefreshCookie,
   setAuthCookies,
 } from "./auth-cookies";
 import { AUTH_THROTTLE_LIMIT, AUTH_THROTTLE_TTL_MS } from "./auth-throttle";
+import type { AuthTokens } from "./auth-tokens.types";
 import { AuthService } from "./auth.service";
 import { Public } from "./decorators/public.decorator";
 import { AuthResultResponseDto } from "./dto/auth-result-response.dto";
@@ -41,6 +35,7 @@ import { ForgotPasswordDto } from "./dto/forgot-password.dto";
 import { InvitationPreviewResponseDto } from "./dto/invitation-preview-response.dto";
 import {
   LoginMfaChallengeResponseDto,
+  type LoginResponseDto,
   LoginSuccessResponseDto,
 } from "./dto/login-response.dto";
 import { LoginDto } from "./dto/login.dto";
@@ -81,7 +76,7 @@ export class AuthController {
     @Headers("user-agent") userAgent?: string,
     @Ip() ip?: string,
     @Headers("accept-language") acceptLanguage?: string,
-  ): Promise<{ user: UserDto }> {
+  ): Promise<{ user: UserResponseDto }> {
     const result = await this.authService.register(
       dto,
       userAgent,
@@ -133,7 +128,7 @@ export class AuthController {
     @Req() request: FastifyRequest,
     @Headers("user-agent") userAgent?: string,
     @Ip() ip?: string,
-  ): Promise<{ user: UserDto }> {
+  ): Promise<{ user: UserResponseDto }> {
     const result = await this.authService.verifyMfaLogin(
       dto.challengeId,
       dto.code,
@@ -159,7 +154,7 @@ export class AuthController {
   @Post("mfa/webauthn/options")
   mfaWebauthnOptions(
     @Body() dto: WebauthnMfaOptionsDto,
-  ): Promise<WebauthnMfaOptionsResponseDto> {
+  ): Promise<WebauthnMfaOptionsResultDto> {
     return this.authService.startWebauthnMfaChallenge(dto.challengeId);
   }
 
@@ -175,7 +170,7 @@ export class AuthController {
     @Req() request: FastifyRequest,
     @Headers("user-agent") userAgent?: string,
     @Ip() ip?: string,
-  ): Promise<{ user: UserDto }> {
+  ): Promise<{ user: UserResponseDto }> {
     const result = await this.authService.verifyWebauthnMfaLogin(
       dto.webauthnChallengeId,
       dto.response,
@@ -195,7 +190,7 @@ export class AuthController {
   @Post("webauthn/login-options")
   webauthnLoginOptions(
     @Body() dto: WebauthnLoginOptionsDto,
-  ): Promise<WebauthnLoginOptionsResponseDto> {
+  ): Promise<WebauthnLoginOptionsResultDto> {
     return this.authService.passwordlessLoginOptions(dto.identifier);
   }
 
@@ -211,7 +206,7 @@ export class AuthController {
     @Req() request: FastifyRequest,
     @Headers("user-agent") userAgent?: string,
     @Ip() ip?: string,
-  ): Promise<{ user: UserDto }> {
+  ): Promise<{ user: UserResponseDto }> {
     const result = await this.authService.passwordlessLoginVerify(
       dto.webauthnChallengeId,
       dto.response,
@@ -299,7 +294,7 @@ export class AuthController {
   @Post("invitations/preview")
   async previewInvitation(
     @Body() dto: PreviewInvitationDto,
-  ): Promise<InvitationPreviewDto> {
+  ): Promise<InvitationPreviewResponseDto> {
     return this.invitations.preview(dto.token);
   }
 
@@ -313,7 +308,7 @@ export class AuthController {
   private async signIn(
     request: FastifyRequest,
     reply: FastifyReply,
-    tokens: AuthTokensDto,
+    tokens: AuthTokens,
   ): Promise<void> {
     const replaced = readRefreshCookie(request);
     if (replaced) await this.authService.logout(replaced);

@@ -85,8 +85,7 @@
   "moderation_basis_terms": "Violation des CGU",
   "moderation_basis_illegal": "Contenu manifestement illégal",
   "pwa_description": "Suivi auto-hébergé de séries, films et anime",
-  "subscription_copy_atom": "Copier le lien Atom",
-  "subscription_link_regenerated": "Nouveau lien copié — l'ancien ne fonctionne plus.",
+  "subscription_link_regenerated": "Nouveau lien généré : l'ancien ne fonctionne plus.",
   "search_books_empty": "Aucun livre trouvé.",
   "search_books_hint": "Lance une recherche pour trouver un livre à ajouter.",
   "search_games_empty": "Aucun jeu trouvé.",
@@ -96,7 +95,7 @@
   "search_music_hint": "Lance une recherche pour trouver un album à ajouter.",
   "search_title_cta": "Chercher un titre",
   "search_link_title": "Tu as collé un lien",
-  "search_link_body": "S'il vient de TMDB, IMDb, AniList, MyAnimeList, IGDB, Steam, Open Library, MusicBrainz ou de Loomkeep lui-même, Loomkeep ouvre la fiche correspondante.",
+  "search_link_body": "S'il vient de TMDB, IMDb, AniList, IGDB, Steam, Open Library, MusicBrainz ou de Loomkeep lui-même, Loomkeep ouvre la fiche correspondante.",
   "search_link_open": "Ouvrir la fiche",
   "moderation_terms_abuse": "§10 — Manipulation et abus du service",
   "cancel_deletion_title": "Annuler la suppression",
@@ -107,5 +106,12 @@
   "push_channel_releases": "Sorties",
   "push_channel_announcements": "Annonces",
   "open_in_app_prompt": "Tu utilises l'app Loomkeep ? Ouvre cette page dedans.",
-  "open_in_app_action": "Ouvrir"
+  "open_in_app_action": "Ouvrir",
+  "search_selection_toolbar": "Résultats sélectionnés",
+  "search_selection_list": "Liste",
+  "search_selection_added_one": "1 ajouté à ta bibliothèque",
+  "search_selection_added_many": "{count} ajoutés à ta bibliothèque",
+  "search_selection_listed_one": "1 ajouté à « {list} » et à ta bibliothèque",
+  "search_selection_listed_many": "{count} ajoutés à « {list} » et à ta bibliothèque",
+  "search_selection_partial": "{done} sur {total} ajoutés : les autres n'ont pas pu l'être. Réessaie."
 }

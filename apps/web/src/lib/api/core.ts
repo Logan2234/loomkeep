@@ -1,10 +1,11 @@
 import * as env from "$app/env/public";
-import type { ApiErrorBody, PagedResult } from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+import type { ApiErrorBody } from "@loomkeep/shared/catalog";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import * as Sentry from "@sentry/sveltekit";
-import { auth } from "../auth.svelte";
+import { auth } from "../auth/auth.svelte";
+import { reauth, reauthReason } from "../auth/reauth.svelte";
 import { getLocale } from "../paraglide/runtime.js";
-import { reauth, reauthReason } from "../reauth.svelte";
 
 export const API_URL = env.PUBLIC_API_URL ?? "http://localhost:3000/api";
 
@@ -33,7 +34,15 @@ interface RequestOptions {
   body?: unknown;
   /** Set to false when a failed request must not trigger token refresh. */
   withAuth?: boolean;
+  /** How long to wait for an answer; defaults to DEFAULT_TIMEOUT_MS. */
+  timeoutMs?: number;
 }
+
+// A server that accepts the connection and never answers would otherwise
+// leave the button that sent the request spinning for good.
+const DEFAULT_TIMEOUT_MS = 30_000;
+/** For an upload or an export, which can take minutes on a slow connection. */
+export const LONG_REQUEST_TIMEOUT_MS = 5 * 60_000;
 
 export async function request<T>(
   path: string,
@@ -58,8 +67,19 @@ export async function request<T>(
       credentials: "include",
       body:
         options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      signal: AbortSignal.timeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "TimeoutError") {
+      const error = new ApiError(
+        0,
+        "Request timed out",
+        ErrorCode.NetworkTimeout,
+      );
+      reportToGlitchTip(error);
+      throw error;
+    }
+
     // The fetch itself failed (offline, DNS failure, VPS down) — there is no
     // HTTP response at all, so this never reaches the !response.ok branch
     // below. Most frequent failure mode on a PWA away from wifi.
@@ -136,7 +156,19 @@ export async function request<T>(
   // an empty body, so check the actual text first rather than trusting the
   // status code.
   const text = await response.text();
-  return (text ? JSON.parse(text) : undefined) as T;
+  if (!text) return undefined as T;
+
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    // A 2xx that isn't JSON never comes from the API: a captive portal or a
+    // proxy's page answered instead, which is "not reaching the server".
+    throw new ApiError(
+      response.status,
+      "Unreadable response",
+      ErrorCode.NetworkOffline,
+    );
+  }
 }
 
 const ACCESS_TOKEN_CODES: ReadonlySet<string> = new Set([

@@ -1,4 +1,4 @@
-import { CatalogSource, MediaType } from "@loomkeep/shared";
+import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { vi } from "vitest";
 import { MyAnimeListMatchResolver } from "./myanimelist-match-resolver";
 import { parseMyAnimeListXml } from "./myanimelist.parser";
@@ -72,7 +72,7 @@ function makeSource() {
     },
     // Nothing tracked yet, and every title already out.
     mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    libraryEntry: {
+    mediaEntry: {
       findUnique: vi.fn().mockResolvedValue(null),
       upsert: vi.fn(),
     },
@@ -93,7 +93,7 @@ function makeSource() {
               title: query,
               originalTitle: null,
               year: 2026,
-              posterUrl: null,
+              coverUrl: null,
             },
           ],
     ),
@@ -205,7 +205,7 @@ describe("MyAnimeList import", () => {
       [{ userId: "u1", episodeId: "episode-2", watchedAt: null }],
       [{ userId: "u1", episodeId: "episode-3", watchedAt: null }],
     ]);
-    expect(prisma.libraryEntry.upsert).toHaveBeenCalledWith(
+    expect(prisma.mediaEntry.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         update: expect.objectContaining({
           status: "DROPPED",

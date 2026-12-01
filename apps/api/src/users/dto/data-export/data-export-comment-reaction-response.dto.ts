@@ -1,4 +1,5 @@
-import type { CommentEmote, DataExportCommentReaction } from "@loomkeep/shared";
+import type { Emote } from "@loomkeep/shared/enums";
+import type { DataExportCommentReaction } from "../../../account/data-export.types";
 
 export class DataExportCommentReactionResponseDto implements DataExportCommentReaction {
   /**
@@ -11,7 +12,7 @@ export class DataExportCommentReactionResponseDto implements DataExportCommentRe
    * The reaction.
    * @example "LOVE"
    */
-  emote!: CommentEmote;
+  emote!: Emote;
 
   /**
    * When it was added.

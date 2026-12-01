@@ -1,23 +1,12 @@
-import type {
-  AuthTokensDto,
-  Locale,
-  LoginResponseDto,
-  MfaMethod,
-  SessionDto,
-  UserDto,
-  WebauthnLoginOptionsResponseDto,
-  WebauthnMfaOptionsResponseDto,
-} from "@loomkeep/shared";
-import {
-  deviceLabel,
-  ErrorCode,
-  LEGAL_VERSION,
-  NotificationType,
-  OTP_CODE_LENGTH,
-  RealtimeEvent,
-} from "@loomkeep/shared";
+import type { Locale } from "@loomkeep/shared/catalog";
+import { ErrorCode, LEGAL_VERSION } from "@loomkeep/shared/catalog";
+import type { ListenService, MfaMethod } from "@loomkeep/shared/contracts";
+import { OTP_CODE_LENGTH, RealtimeEvent } from "@loomkeep/shared/contracts";
+import { NotificationType } from "@loomkeep/shared/enums";
+import { deviceLabel } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import { JwtService } from "@nestjs/jwt";
 import type { Prisma, User } from "@prisma/client";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
@@ -38,20 +27,28 @@ import {
   isUniqueViolation,
 } from "../common/prisma-error.util";
 import { EventsGateway } from "../events/events.gateway";
+import { instanceSetting } from "../instance-settings/instance-settings.store";
 import { MailService } from "../mail/mail.service";
 import { AdminAlertService } from "../notifications/admin-alert.service";
 import { readAlertPrefs } from "../notifications/alert-prefs.util";
 import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
-import { isSocialEnabled } from "../social/social.config";
 import { avatarUrl } from "../users/avatar.util";
+import type { UserResponseDto } from "../users/dto/user-response.dto";
 import { readHomeLayout, readHomePhoneLayout } from "../users/home-layout.util";
+import { preferencesOf } from "../users/preferences.util";
 import { assertNotSuspended, isSuspended } from "../users/suspension.util";
 import { randomUsernameSuffix, slugifyUsername } from "../users/username.util";
+import type { AuthTokens } from "./auth-tokens.types";
+import { PersonalInvitationAcceptedEvent } from "./auth.events";
 import type { JwtPayload } from "./decorators/current-user.decorator";
+import type { LoginResponseDto } from "./dto/login-response.dto";
 import { LoginDto } from "./dto/login.dto";
 import { RegisterDto } from "./dto/register.dto";
+import type { SessionResponseDto } from "./dto/session-response.dto";
+import type { WebauthnLoginOptionsResultDto } from "./dto/webauthn-login-options-response.dto";
+import type { WebauthnMfaOptionsResultDto } from "./dto/webauthn-mfa-options-response.dto";
 import { InvitationService } from "./invitation.service";
 import {
   ACCESS_TOKEN_TTL_SECONDS,
@@ -62,6 +59,11 @@ import {
   REFRESH_REUSE_GRACE_MS,
   REFRESH_TOKEN_TTL_DAYS,
 } from "./jwt.constants";
+import {
+  MFA_FACTORS_SELECT,
+  mfaFactorsOf,
+  type MfaFactors,
+} from "./mfa-factors.util";
 import { MfaService } from "./mfa.service";
 import { isRegistrationEnabled } from "./registration.config";
 import { SessionCacheService } from "./session-cache.service";
@@ -97,8 +99,8 @@ const MFA_ACCOUNT_LOCK_WINDOW_MS = 60 * 60_000;
 const MFA_ACCOUNT_LOCK_MS = 15 * 60_000;
 
 export interface AuthResult {
-  user: UserDto;
-  tokens: AuthTokensDto;
+  user: UserResponseDto;
+  tokens: AuthTokens;
 }
 
 type LoginResult =
@@ -122,6 +124,7 @@ export class AuthService {
     private readonly sessionCache: SessionCacheService,
     private readonly events: EventsGateway,
     private readonly invitations: InvitationService,
+    private readonly eventBus: EventEmitter2,
     private readonly apiKeys: ApiKeysService,
     private readonly notifications: NotificationService,
     private readonly adminAlerts: AdminAlertService,
@@ -157,6 +160,10 @@ export class AuthService {
       where: { email: dto.email },
     });
 
+    // A known trade-off: unlike login and reset, sign-up says the address is
+    // taken, as most sites do, rather than answer "check your inbox" for an
+    // account that already exists. Turnstile and the per-IP throttle are what
+    // keep it from being used to test a list of addresses.
     if (existing) {
       throw new AppException(
         HttpStatus.CONFLICT,
@@ -180,9 +187,16 @@ export class AuthService {
       displayName: dto.displayName,
       username: await this.generateUniqueUsername(dto.displayName),
       locale: dto.locale ?? detectLocale(acceptLanguage),
-      acceptedTermsAt: new Date(),
-      acceptedTermsVersion: LEGAL_VERSION,
-      certifiedAgeAt: new Date(),
+      consent: {
+        create: {
+          acceptedTermsAt: new Date(),
+          acceptedTermsVersion: LEGAL_VERSION,
+          certifiedAgeAt: new Date(),
+        },
+      },
+      // Every account has its preferences row, at the schema defaults.
+      preferences: { create: {} },
+      mfa: { create: {} },
       lastActiveAt: new Date(),
       emailVerified,
       invitationId: invitation?.id,
@@ -236,9 +250,16 @@ export class AuthService {
     await this.recordDevice(user.id, userAgent);
     await this.announceArrival(user, invitation?.createdById ?? null);
 
+    if (invitation?.personal && invitation.createdById) {
+      await this.eventBus.emitAsync(
+        PersonalInvitationAcceptedEvent.NAME,
+        new PersonalInvitationAcceptedEvent(invitation.createdById, user.id),
+      );
+    }
+
     const promoted = await this.ensureAdminRole(user);
     return {
-      user: toUserDto(promoted),
+      user: toUserDto(await this.withDtoParts(promoted)),
       tokens: await this.startSession(promoted, userAgent),
     };
   }
@@ -259,7 +280,7 @@ export class AuthService {
           type: NotificationType.INVITATION_ACCEPTED,
           title: user.displayName,
           body: copy.invitationAccepted,
-          url: isSocialEnabled(this.configService)
+          url: instanceSetting(this.configService, "socialEnabled")
             ? `/app/u/${user.username}`
             : null,
           dedupeKey: `invitation-accepted:${user.id}`,
@@ -360,6 +381,7 @@ export class AuthService {
   ): Promise<LoginResult> {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: dto.identifier }, { username: dto.identifier }] },
+      include: { mfa: { select: MFA_FACTORS_SELECT } },
     });
 
     const passwordOk = await bcrypt.compare(
@@ -384,8 +406,10 @@ export class AuthService {
 
     const webauthnAllowed = await this.webauthn.hasCredentials(user.id);
 
-    if (user.mfaTotpEnabled || user.mfaEmailEnabled || webauthnAllowed) {
-      return this.startMfaChallenge(user, webauthnAllowed);
+    const factors = mfaFactorsOf(user.mfa);
+
+    if (factors.totp || factors.email || webauthnAllowed) {
+      return this.startMfaChallenge(user, factors, webauthnAllowed);
     }
 
     const result = await this.completeLogin(user, userAgent, ip);
@@ -404,12 +428,13 @@ export class AuthService {
    */
   private async startMfaChallenge(
     user: User,
+    factors: MfaFactors,
     webauthnAllowed: boolean,
   ): Promise<Extract<LoginResponseDto, { mfaRequired: true }>> {
     let emailCodeHash: string | undefined;
     let emailCodeExpiresAt: Date | undefined;
 
-    if (user.mfaEmailEnabled && !user.mfaTotpEnabled && !webauthnAllowed) {
+    if (factors.email && !factors.totp && !webauthnAllowed) {
       const code = randomNumericCode(OTP_CODE_LENGTH);
       emailCodeHash = sha256Hex(code);
       emailCodeExpiresAt = new Date(
@@ -424,8 +449,8 @@ export class AuthService {
     const challenge = await this.prisma.mfaLoginChallenge.create({
       data: {
         userId: user.id,
-        totpAllowed: user.mfaTotpEnabled,
-        emailAllowed: user.mfaEmailEnabled,
+        totpAllowed: factors.totp,
+        emailAllowed: factors.email,
         emailCodeHash,
         emailCodeExpiresAt,
         expiresAt: new Date(Date.now() + MFA_CHALLENGE_TTL_MINUTES * 60_000),
@@ -433,8 +458,8 @@ export class AuthService {
     });
 
     const availableMethods: MfaMethod[] = [
-      ...(user.mfaTotpEnabled ? (["totp"] as const) : []),
-      ...(user.mfaEmailEnabled ? (["email"] as const) : []),
+      ...(factors.totp ? (["totp"] as const) : []),
+      ...(factors.email ? (["email"] as const) : []),
       ...(webauthnAllowed ? (["webauthn"] as const) : []),
       "recovery",
     ];
@@ -494,7 +519,9 @@ export class AuthService {
   ): Promise<AuthResult> {
     const challenge = await this.prisma.mfaLoginChallenge.findUnique({
       where: { id: challengeId },
-      include: { user: true },
+      include: {
+        user: { include: { mfa: { select: { totpSecretEnc: true } } } },
+      },
     });
 
     if (!challenge || challenge.expiresAt < new Date()) {
@@ -521,10 +548,10 @@ export class AuthService {
     const totpVerified =
       challenge.totpAllowed &&
       /^\d{6}$/.test(rawCode) &&
-      challenge.user.mfaTotpSecretEnc !== null &&
+      !!challenge.user.mfa?.totpSecretEnc &&
       (await this.mfa.acceptTotpCode(
         challenge.userId,
-        challenge.user.mfaTotpSecretEnc,
+        challenge.user.mfa.totpSecretEnc,
         rawCode,
       )) === "accepted";
     const emailVerified =
@@ -644,7 +671,7 @@ export class AuthService {
   /** Options for the WebAuthn 2nd factor of a pending (password-verified) login challenge. */
   async startWebauthnMfaChallenge(
     challengeId: string,
-  ): Promise<WebauthnMfaOptionsResponseDto> {
+  ): Promise<WebauthnMfaOptionsResultDto> {
     const challenge = await this.prisma.mfaLoginChallenge.findUnique({
       where: { id: challengeId },
     });
@@ -693,7 +720,7 @@ export class AuthService {
    */
   passwordlessLoginOptions(
     identifier: string,
-  ): Promise<WebauthnLoginOptionsResponseDto> {
+  ): Promise<WebauthnLoginOptionsResultDto> {
     return this.webauthn.passwordlessOptions(identifier);
   }
 
@@ -738,7 +765,7 @@ export class AuthService {
       );
     }
 
-    return { user: toUserDto(promoted), tokens };
+    return { user: toUserDto(await this.withDtoParts(promoted)), tokens };
   }
 
   /**
@@ -746,7 +773,7 @@ export class AuthService {
    * session row is updated (new token/jti, bumped lastUsedAt) rather than
    * replaced, so the device keeps its identity and original createdAt.
    */
-  async refresh(refreshToken: string): Promise<AuthTokensDto> {
+  async refresh(refreshToken: string): Promise<AuthTokens> {
     try {
       await this.jwtService.verifyAsync(refreshToken, {
         secret: this.configService.getOrThrow<string>("JWT_REFRESH_SECRET"),
@@ -889,7 +916,7 @@ export class AuthService {
   async listSessions(
     userId: string,
     currentSessionId?: string,
-  ): Promise<SessionDto[]> {
+  ): Promise<SessionResponseDto[]> {
     await this.prisma.refreshToken.deleteMany({
       where: { userId, expiresAt: { lt: new Date() } },
     });
@@ -1050,6 +1077,20 @@ export class AuthService {
    * without SMTP can't send the link, and requiring it there would leave the
    * operator with no way to become admin.
    */
+  /** `user` with the related rows toUserDto reads. */
+  private async withDtoParts(user: User): Promise<UserForDto> {
+    const parts = await this.prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      select: {
+        consent: true,
+        onboarding: true,
+        preferences: true,
+        mfa: { select: MFA_FACTORS_SELECT },
+      },
+    });
+    return { ...user, ...parts };
+  }
+
   private async ensureAdminRole(user: User): Promise<User> {
     const adminEmail = this.configService.get<string>("ADMIN_EMAIL");
 
@@ -1189,16 +1230,14 @@ export class AuthService {
   }
 
   /**
-   * Opens a new session (login/register): signs tokens and records the device.
-   * Drops any existing session already recorded for the same device first —
-   * otherwise logging back in from the same browser after its old tokens went
-   * stale (cleared storage, app restart, ...) just piles up another row next
-   * to the dead one instead of replacing it.
+   * Opens a new session (login/register): signs tokens and stores the
+   * refresh token's row. Earlier sessions of the same browser are left in
+   * place: they expire on their own, or are ended from Settings › Security.
    */
   private async startSession(
     user: User,
     userAgent?: string,
-  ): Promise<AuthTokensDto> {
+  ): Promise<AuthTokens> {
     const sessionId = randomUUID();
     const signed = await this.signTokens(user, sessionId);
     await this.prisma.refreshToken.create({
@@ -1247,48 +1286,63 @@ function detectLocale(acceptLanguage?: string): string {
   return first?.startsWith("fr") ? "fr" : "en";
 }
 
-export function toUserDto(user: User): UserDto {
+/** What toUserDto reads besides the User row. */
+export const USER_DTO_INCLUDE = {
+  consent: true,
+  onboarding: true,
+  preferences: true,
+  mfa: { select: MFA_FACTORS_SELECT },
+} satisfies Prisma.UserInclude;
+
+export type UserForDto = Prisma.UserGetPayload<{
+  include: typeof USER_DTO_INCLUDE;
+}>;
+
+export function toUserDto(user: UserForDto): UserResponseDto {
+  const prefs = preferencesOf(user.preferences);
   return {
     id: user.id,
     email: user.email,
     username: user.username,
     displayName: user.displayName,
     birthDate: user.birthDate ? utcDateKey(user.birthDate) : null,
-    allowAdultContent: user.allowAdultContent,
-    notifyEmail: user.notifyEmail as UserDto["notifyEmail"],
-    notifyPush: user.notifyPush as UserDto["notifyPush"],
-    notifyNewsletter: user.notifyNewsletter,
-    alertPrefs: readAlertPrefs(user.alertPrefs),
+    allowAdultContent: prefs.allowAdultContent,
+    notifyEmail: prefs.notifyEmail as UserResponseDto["notifyEmail"],
+    notifyPush: prefs.notifyPush as UserResponseDto["notifyPush"],
+    notifyNewsletter: prefs.notifyNewsletter,
+    alertPrefs: readAlertPrefs(prefs.alertPrefs),
     timezone: user.timezone,
     emailVerified: user.emailVerified,
     role: user.role,
     enabledDomains: user.enabledDomains,
     bio: user.bio,
     defaultReviewVisibility:
-      user.defaultReviewVisibility as UserDto["defaultReviewVisibility"],
+      prefs.defaultReviewVisibility as UserResponseDto["defaultReviewVisibility"],
     defaultListVisibility:
-      user.defaultListVisibility as UserDto["defaultListVisibility"],
-    profileAccess: user.profileAccess as UserDto["profileAccess"],
+      prefs.defaultListVisibility as UserResponseDto["defaultListVisibility"],
+    profileAccess: user.profileAccess as UserResponseDto["profileAccess"],
     locale: user.locale as Locale,
     createdAt: user.createdAt.toISOString(),
     avatarUrl: avatarUrl(user),
-    onboardedAt: user.onboardedAt?.toISOString() ?? null,
-    acquisitionSource: user.acquisitionSource as UserDto["acquisitionSource"],
-    acceptedTermsVersion: user.acceptedTermsVersion,
-    mfaTotpEnabled: user.mfaTotpEnabled,
-    mfaEmailEnabled: user.mfaEmailEnabled,
-    hideProgression: user.hideProgression,
-    chatShowPresence: user.chatShowPresence,
-    chatShowReadReceipts: user.chatShowReadReceipts,
-    chatShareWatchProviders: user.chatShareWatchProviders,
-    feedbackWidget: user.feedbackWidget,
+    onboardedAt: user.onboarding?.onboardedAt?.toISOString() ?? null,
+    acquisitionSource: (user.onboarding?.acquisitionSource ??
+      null) as UserResponseDto["acquisitionSource"],
+    acceptedTermsVersion: user.consent?.acceptedTermsVersion ?? null,
+    mfaTotpEnabled: mfaFactorsOf(user.mfa).totp,
+    mfaEmailEnabled: mfaFactorsOf(user.mfa).email,
+    hideProgression: prefs.hideProgression,
+    chatShowPresence: prefs.chatShowPresence,
+    chatShowReadReceipts: prefs.chatShowReadReceipts,
+    chatShareWatchProviders: prefs.chatShareWatchProviders,
+    feedbackWidget: prefs.feedbackWidget,
     spoilerSensitivity:
-      user.spoilerSensitivity as UserDto["spoilerSensitivity"],
-    domainOrder: user.domainOrder as UserDto["domainOrder"],
-    watchRegion: user.watchRegion,
-    watchProviderIds: user.watchProviderIds,
-    homeLayout: readHomeLayout(user.homeLayout),
-    homePhoneLayout: readHomePhoneLayout(user.homePhoneLayout),
+      prefs.spoilerSensitivity as UserResponseDto["spoilerSensitivity"],
+    domainOrder: prefs.domainOrder as UserResponseDto["domainOrder"],
+    watchRegion: prefs.watchRegion,
+    watchProviderIds: prefs.watchProviderIds,
+    listenServices: prefs.listenServices as ListenService[],
+    homeLayout: readHomeLayout(prefs.homeLayout),
+    homePhoneLayout: readHomePhoneLayout(prefs.homePhoneLayout),
     deletionScheduledFor: user.deletionScheduledFor?.toISOString() ?? null,
   };
 }

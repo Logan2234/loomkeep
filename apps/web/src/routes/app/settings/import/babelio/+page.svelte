@@ -1,6 +1,6 @@
 <script lang="ts">
-  import Banner from "#lib/components/Banner.svelte";
-  import ImportWizard from "#lib/components/ImportWizard.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import ImportWizard from "#lib/import/ImportWizard.svelte";
   import { m } from "#lib/paraglide/messages.js";
 </script>
 
@@ -10,7 +10,9 @@
       href="https://www.babelio.com"
       target="_blank"
       rel="noopener noreferrer"
-      class="link-accent">{m.settings_import_babelio_intro()}</a>
+      class="link-accent">
+      {m.settings_import_babelio_intro()}
+    </a>
     {m.settings_import_babelio_hint()}
     <Banner variant="warning" class="mt-4">
       {m.settings_import_babelio_limits()}

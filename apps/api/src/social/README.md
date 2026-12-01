@@ -7,8 +7,8 @@ Covers `apps/api/src/social/`, plus the adjacent `reviews/`, `comments/`, and
 
 Gated behind the `socialEnabled` instance setting (Admin › Settings, or the
 `SOCIAL_ENABLED` env var, which wins when set), read by the web via
-`GET /api/config` (`RuntimeConfigModule`) — self-host defaults to off, the
-public VPS build pins it on (see `docker/docker-compose.prod.yml`).
+`GET /api/config` (`RuntimeConfigModule`) — off by default, turned on in
+Admin › Settings or with `SOCIAL_ENABLED=true`; no compose file sets it.
 `SocialFeatureGuard` 404s every social route when off (never 403 — a
 self-host install shouldn't even advertise the surface exists).
 
@@ -31,8 +31,8 @@ Content stays split into three registers, never conflated:
   and are now projected from `Review` via `ReviewService.getRatings`)
 - `Comment` (threaded discussion, flat + one reply level, soft-deleted with
   a tombstone so replies stay attached — targets a work or, for TV/anime,
-  one of its seasons/episodes via `CommentTargetType`, the same shape as
-  `ReviewTargetType`)
+  one of its seasons/episodes via `WorkTargetType`, the same shape as
+  `WorkTargetType`)
 
 `ActivityEvent` is a materialised, append-only feed log — two read surfaces,
 the home feed (followed users' milestones only) and a user's full profile

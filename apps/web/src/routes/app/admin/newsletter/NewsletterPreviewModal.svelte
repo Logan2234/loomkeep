@@ -1,13 +1,13 @@
 <script lang="ts">
+  import type { NewsletterSendDto } from "#lib/api/generated/contracts.js";
   import { getAdminNewsletterPreview } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Modal from "#lib/components/Modal.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
   import { CHANGELOG_URL } from "#lib/constants/external-links.js";
-  import { DATETIME_NUMERIC_OPTIONS, formatDateTime } from "#lib/format.js";
+  import { DATETIME_NUMERIC_OPTIONS, formatDateTime } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
-  import type { NewsletterSendDto } from "@loomkeep/shared";
   import AdminQueryError from "../AdminQueryError.svelte";
 
   let { send, onclose }: { send: NewsletterSendDto; onclose: () => void } =
@@ -52,7 +52,9 @@
         class="link-accent text-sm font-semibold"
         href={`${CHANGELOG_URL}/${encodeURIComponent(send.quackbackChangelogId)}`}
         target="_blank"
-        rel="noopener noreferrer">{m.admin_changelog_open()}</a>
+        rel="noopener noreferrer">
+        {m.admin_changelog_open()}
+      </a>
     </div>
   </div>
 </Modal>

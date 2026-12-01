@@ -1,4 +1,5 @@
-import { Domain, ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { Domain } from "@loomkeep/shared/enums";
 import { SessionSource, type SessionTimer } from "@prisma/client";
 import { vi } from "vitest";
 import type { BookSessionService } from "../books/book-session.service";
@@ -59,6 +60,26 @@ describe("SessionTimerService", () => {
       expect.objectContaining({ elapsedSeconds: 90, entryId: "game-1" }),
     );
   });
+
+  it.each([Domain.GAMES, Domain.BOOKS])(
+    "answers 404 for another account's %s entry",
+    async (domain) => {
+      const { service, prisma } = makeService();
+      prisma.sessionTimer.findUnique.mockResolvedValue(null);
+      const owner = { userId: "user-2", gameItemId: "item-1" };
+      prisma.gameEntry.findUnique.mockResolvedValue(owner);
+      (
+        prisma as unknown as { bookEntry: typeof prisma.gameEntry }
+      ).bookEntry.findUnique.mockResolvedValue(owner);
+
+      await expect(
+        service.start("user-1", { domain, entryId: "entry-1" }),
+      ).rejects.toMatchObject({
+        status: 404,
+        code: ErrorCode.LibraryEntryNotFound,
+      });
+    },
+  );
 
   it("rejects a second active timer", async () => {
     const { service, prisma } = makeService();

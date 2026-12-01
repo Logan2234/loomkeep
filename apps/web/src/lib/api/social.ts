@@ -1,14 +1,24 @@
 import type {
+  UpdateVisibilitySettingsBody,
+  UserSummaryDto,
+} from "#lib/api/generated/contracts.js";
+import type {
   ListItemTargetType,
   PagedResult,
+} from "@loomkeep/shared/contracts";
+import type {
   ReportCategory,
   ReportMotif,
   ReportProfilePart,
-  UpdateVisibilitySettingsDto,
-  UserSummaryDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { request } from "./core";
 import { typedRequest } from "./generated/typed-request";
+
+/** Your own sign-up link, minted on first ask (SOC-02). */
+export const getPersonalInvitation = () => typedRequest("/users/me/invitation");
+
+export const renewPersonalInvitation = () =>
+  typedRequest("/users/me/invitation/renew", { method: "POST" });
 
 export const getProfile = (username: string) =>
   typedRequest("/social/users/{username}", { params: { username } });
@@ -99,7 +109,7 @@ export const getUserFollowing = (username: string) =>
 
 export const getPrivacySettings = () => typedRequest("/social/me/privacy");
 
-export const updatePrivacySettings = (body: UpdateVisibilitySettingsDto) =>
+export const updatePrivacySettings = (body: UpdateVisibilitySettingsBody) =>
   typedRequest("/social/me/privacy", { method: "PATCH", body });
 
 export const getGhostSwitchImpact = () =>

@@ -1,6 +1,7 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
+import { entryEventBus } from "../test-utils/entry-event-bus";
 import { BookSessionService } from "./book-session.service";
 
 describe("BookSessionService", () => {
@@ -38,6 +39,7 @@ describe("BookSessionService", () => {
   };
   const prisma = {
     bookEntry: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn() },
+    bookReading: { findUnique: vi.fn() },
     bookSession: {
       aggregate: vi.fn(),
       findMany: vi.fn(),
@@ -55,6 +57,7 @@ describe("BookSessionService", () => {
   };
   const xp = { award: vi.fn() };
   const achievements = { evaluate: vi.fn() };
+  const milestones = { publishFinish: vi.fn() };
   let service: BookSessionService;
 
   beforeEach(() => {
@@ -137,10 +140,13 @@ describe("BookSessionService", () => {
     achievements.evaluate.mockResolvedValue(undefined);
     service = new BookSessionService(
       prisma as never,
-      activity as never,
-      sessionXp as never,
-      xp as never,
-      achievements as never,
+      entryEventBus({
+        xp: xp as never,
+        achievements: achievements as never,
+        activity: activity as never,
+        sessionXp: sessionXp as never,
+      }),
+      milestones as never,
     );
   });
 
@@ -153,6 +159,10 @@ describe("BookSessionService", () => {
       startedAt: null,
       editionKey: "edition-1",
       referencePageCount: 100,
+    });
+    prisma.bookReading.findUnique.mockResolvedValue({
+      finishedAt: occurredAt,
+      bookEntry: { bookItemId: "book-1", bookItem: { pageCount: 330 } },
     });
 
     await service.create("user-1", "entry-1", {
@@ -190,12 +200,20 @@ describe("BookSessionService", () => {
         finishedAt: occurredAt,
       }),
     });
+    // Paid by the book's catalogued length, as marking it read is: 50 + 330/3.
     expect(xp.award).toHaveBeenCalledWith(
       "user-1",
       "BOOK_FINISHED",
       "reading-1",
+      160,
     );
     expect(achievements.evaluate).toHaveBeenCalledOnce();
+    // The series and the year's goal it may complete, as marking it read does.
+    expect(milestones.publishFinish).toHaveBeenCalledExactlyOnceWith(
+      "user-1",
+      "book-1",
+      occurredAt,
+    );
   });
 
   it("retries when a concurrent first session started the reading first", async () => {

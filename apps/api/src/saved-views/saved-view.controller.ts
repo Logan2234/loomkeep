@@ -1,4 +1,3 @@
-import type { SavedViewDto } from "@loomkeep/shared";
 import {
   Body,
   Controller,
@@ -28,7 +27,7 @@ export class SavedViewController {
 
   @Get()
   @ApiOkResponse({ type: SavedViewResponseDto, isArray: true })
-  list(@CurrentUser() user: JwtPayload): Promise<SavedViewDto[]> {
+  list(@CurrentUser() user: JwtPayload): Promise<SavedViewResponseDto[]> {
     return this.views.list(user.sub);
   }
 
@@ -37,7 +36,7 @@ export class SavedViewController {
   create(
     @CurrentUser() user: JwtPayload,
     @Body() body: CreateSavedViewBody,
-  ): Promise<SavedViewDto> {
+  ): Promise<SavedViewResponseDto> {
     return this.views.create(user.sub, body);
   }
 
@@ -47,7 +46,7 @@ export class SavedViewController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Body() body: UpdateSavedViewBody,
-  ): Promise<SavedViewDto> {
+  ): Promise<SavedViewResponseDto> {
     return this.views.update(user.sub, id, body);
   }
 

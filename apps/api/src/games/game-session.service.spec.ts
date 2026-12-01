@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
+import { entryEventBus } from "../test-utils/entry-event-bus";
 import { GameSessionService } from "./game-session.service";
 
 describe("GameSessionService", () => {
@@ -16,7 +17,7 @@ describe("GameSessionService", () => {
   };
   const tx = {
     gameSession: { count: vi.fn(), create: vi.fn(), delete: vi.fn() },
-    gameEntry: { update: vi.fn() },
+    gameEntry: { findUniqueOrThrow: vi.fn(), update: vi.fn() },
     gamePlaythrough: {
       aggregate: vi.fn(),
       create: vi.fn(),
@@ -54,6 +55,7 @@ describe("GameSessionService", () => {
     tx.gameSession.delete.mockResolvedValue(created);
     tx.gameSession.count.mockResolvedValue(0);
     tx.gameEntry.update.mockResolvedValue({});
+    tx.gameEntry.findUniqueOrThrow.mockResolvedValue({ playtimeMinutes: 90 });
     tx.gamePlaythrough.aggregate.mockResolvedValue({ _max: { number: null } });
     tx.gamePlaythrough.findFirst.mockResolvedValue(null);
     tx.gamePlaythrough.update.mockImplementation(({ where, data }) =>
@@ -93,8 +95,10 @@ describe("GameSessionService", () => {
     sessionXp.refreshAfterDelete.mockResolvedValue(undefined);
     service = new GameSessionService(
       prisma as never,
-      activity as never,
-      sessionXp as never,
+      entryEventBus({
+        activity: activity as never,
+        sessionXp: sessionXp as never,
+      }),
     );
   });
 
@@ -241,7 +245,7 @@ describe("GameSessionService", () => {
       },
     });
     expect(result.summary.totalTrackedMinutes).toBe(60);
-    expect(result.xpAwarded).toBe(true);
+    expect(sessionXp.awardForToday).toHaveBeenCalledWith("user-1");
   });
 
   it("refuses a session on a game that isn't out, but not one Steam reports", async () => {
@@ -506,10 +510,28 @@ describe("GameSessionService", () => {
       where: { id: "entry-1" },
       data: {
         trackedPlaytimeMinutes: { decrement: 60 },
-        playtimeMinutes: { decrement: 60 },
+        playtimeMinutes: 30,
         status: "BACKLOG",
         startedAt: null,
       },
     });
+  });
+
+  it("floors the play time at 0 when it was set by hand below the deleted session", async () => {
+    prisma.gameSession.findUnique.mockResolvedValue({
+      ...created,
+      playthroughId: null,
+      playthrough: null,
+      gameEntry: {
+        userId: "user-1",
+        status: "PLAYING",
+        steamPlaytimeMinutes: null,
+      },
+    });
+    tx.gameEntry.findUniqueOrThrow.mockResolvedValue({ playtimeMinutes: 20 });
+
+    await service.delete("user-1", "session-1");
+
+    expect(tx.gameEntry.update.mock.calls[0]?.[0].data.playtimeMinutes).toBe(0);
   });
 });

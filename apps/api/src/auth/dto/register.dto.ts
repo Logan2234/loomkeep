@@ -1,14 +1,12 @@
-import type { RegisterRequestDto } from "@loomkeep/shared";
+import { Locale, type Locale as LocaleCode } from "@loomkeep/shared/catalog";
+import { USER_LIMITS } from "@loomkeep/shared/contracts";
 import {
-  Locale,
-  type Locale as LocaleCode,
   PASSWORD_DIGIT_RE,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
   PASSWORD_SPECIAL_RE,
   PASSWORD_UPPERCASE_RE,
-  USER_LIMITS,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/rules";
 import { Transform } from "class-transformer";
 import {
   Equals,
@@ -22,7 +20,7 @@ import {
 } from "class-validator";
 import { normalizeEmail } from "../../common/email.util";
 
-export class RegisterDto implements RegisterRequestDto {
+export class RegisterDto {
   @Transform(({ value }) => normalizeEmail(value))
   @IsEmail()
   email!: string;
@@ -46,13 +44,16 @@ export class RegisterDto implements RegisterRequestDto {
   @MaxLength(USER_LIMITS.displayName)
   displayName!: string;
 
+  /** Locale selected on the signup page. Older clients may omit it. */
   @IsOptional()
   @IsIn(Locale)
   locale?: LocaleCode;
 
+  /** Must be `true` — the account isn't created otherwise. */
   @Equals(true, { message: "terms of service must be accepted" })
   acceptedTerms!: boolean;
 
+  /** Must be `true` — self-certification of the 15+ minimum age, the account isn't created otherwise. */
   @Equals(true, { message: "age certification is required" })
   certifiedAge!: boolean;
 
@@ -62,6 +63,7 @@ export class RegisterDto implements RegisterRequestDto {
   @IsString()
   turnstileToken?: string;
 
+  /** Raw token from an invitation link — lets the sign-up through even while registration is closed. */
   @IsOptional()
   @IsString()
   @MaxLength(128)

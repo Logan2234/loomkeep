@@ -1,11 +1,11 @@
 import type {
-  Domain,
   ImportCommitOverride,
-  ImportMatch,
-  ImportPlan,
-  ImportReport,
   ImportSource,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import type { Domain } from "@loomkeep/shared/enums";
+import type { ImportMatchResponseDto } from "./dto/import-match-response.dto";
+import type { ImportPlanResponseDto } from "./dto/import-plan-response.dto";
+import type { ImportReportResponseDto } from "./dto/import-report-response.dto";
 
 /**
  * DI token collecting every {@link ImportReq} provider into an array, so the
@@ -71,7 +71,7 @@ export interface ImportReq<TParsed = unknown> {
     userId: string,
     parsed: TParsed,
     progress: ProgressReporter,
-  ): Promise<ImportPlan>;
+  ): Promise<ImportPlanResponseDto>;
 
   /**
    * Write the user's kept items (applying manual matches/overrides) and return
@@ -80,14 +80,46 @@ export interface ImportReq<TParsed = unknown> {
   commit(
     userId: string,
     parsed: TParsed,
-    plan: ImportPlan,
+    plan: ImportPlanResponseDto,
     decisions: CommitDecisions,
     progress: ProgressReporter,
-  ): Promise<ImportReport>;
+  ): Promise<ImportReportResponseDto>;
 }
 
-export function indexPlanMatches(plan: ImportPlan): Map<string, ImportMatch> {
-  const byKey = new Map<string, ImportMatch>();
+/** The status each plan item proposed (`defaultStatus`), by key. */
+export function indexPlanStatuses(
+  plan: ImportPlanResponseDto,
+): Map<string, string> {
+  const byKey = new Map<string, string>();
+
+  for (const group of plan.groups) {
+    for (const item of group.items) {
+      if (item.defaultStatus) byKey.set(item.key, item.defaultStatus);
+    }
+  }
+
+  return byKey;
+}
+
+/**
+ * The status to write: the user's choice when it is one the domain knows,
+ * else what the plan proposed, else `fallback`. The commit body is free-form,
+ * so a stray value must not reach the database's enum.
+ */
+export function pickStatus<S extends string>(
+  allowed: Record<string, S>,
+  fallback: S,
+  ...candidates: (string | undefined)[]
+): S {
+  const values = Object.values(allowed) as string[];
+  const valid = candidates.find((c) => c !== undefined && values.includes(c));
+  return (valid as S | undefined) ?? fallback;
+}
+
+export function indexPlanMatches(
+  plan: ImportPlanResponseDto,
+): Map<string, ImportMatchResponseDto> {
+  const byKey = new Map<string, ImportMatchResponseDto>();
 
   for (const group of plan.groups) {
     for (const item of group.items) {

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { LeaderboardEntryDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
   // The API caps the unpaginated list at 100 and
@@ -6,23 +7,22 @@
   import { getLeaderboard } from "#lib/api/gamification.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Avatar from "#lib/components/Avatar.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
-  import TabPanels from "#lib/components/TabPanels.svelte";
-  import Tabs from "#lib/components/Tabs.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import { formatNumber } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import Avatar from "#lib/ui/Avatar.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import TabPanels from "#lib/ui/TabPanels.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { formatNumber } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
-    levelForXp,
-    type LeaderboardEntryDto,
     type LeaderboardPeriod,
     type LeaderboardScope,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
+  import { levelForXp } from "@loomkeep/shared/rules";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
 
@@ -124,8 +124,9 @@
           {/each}
         </div>
       {:else if entries.length === 0 && !viewerOutsideTop}
-        <EmptyState art="trophy"
-          >{m.gamification_leaderboard_empty()}</EmptyState>
+        <EmptyState art="trophy">
+          {m.gamification_leaderboard_empty()}
+        </EmptyState>
       {:else}
         <div class="card divide-border divide-y divide-dashed overflow-hidden">
           {#each entries as entry, i (entry.id)}

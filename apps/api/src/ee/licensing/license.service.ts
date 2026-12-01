@@ -1,7 +1,8 @@
-import { FeatureFlag, type LicenseStatusDto } from "@loomkeep/shared";
+import { FeatureFlag } from "@loomkeep/shared/catalog";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { EntitlementService } from "../../entitlements/entitlement.service";
+import type { LicenseStatus } from "../../entitlements/license-status.types";
 import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import {
   LICENSE_PUBLIC_KEY,
@@ -61,7 +62,7 @@ export class LicenseService {
   }
 
   /** Parsed key details for the admin services page — null absent or invalid. */
-  getStatus(now = new Date()): LicenseStatusDto | null {
+  getStatus(now = new Date()): LicenseStatus | null {
     if (!this.license) return null;
     return {
       licensee: this.license.licensee,

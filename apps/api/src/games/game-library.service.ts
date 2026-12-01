@@ -1,67 +1,56 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type BulkEntriesResultDto,
-  type BulkEntriesTargetDto,
-  Domain,
-  ErrorCode,
   GAME_SORT_KEYS,
-  type GameDetailDto,
-  type GameEntryDto,
-  gameFinishedXp,
-  type GameItemDto,
-  GameOwnershipStatus,
   type GameSortKey,
+  type PagedResult,
+  RealtimeEvent,
+  SESSION_FILTER_PAUSED,
+} from "@loomkeep/shared/contracts";
+import {
+  Domain,
+  GameOwnershipStatus,
   type GameSource,
   GameStatus,
-  type PagedResult,
-  type PileSummaryDto,
-  RealtimeEvent,
-  replayXp,
-  ReviewTargetType,
-  sagaCompletionXp,
-  SESSION_FILTER_PAUSED,
   TrackingCycleStatus,
-  XpReason,
-} from "@loomkeep/shared";
+  WorkTargetType,
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { GameStatus as DbGameStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
+import { toDateOrNull, utcDateKey } from "../common/date.util";
+import { compareTitles, timeMs } from "../common/sort.util";
+import { EventsGateway } from "../events/events.gateway";
 import {
   addToList,
   applyBulkUpdate,
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
-} from "../common/bulk-entries.util";
-import { toDateOrNull } from "../common/date.util";
-import type {
-  EntryStatusChange,
-  ListEntriesFilters,
-} from "../common/entry-lifecycle.util";
+} from "../work/bulk-entries.util";
+import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  awardNewEntryXp,
-  emitEntryActivity,
   listEntryPage,
   pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
-  revokeEntryXp,
   searchTerm,
-  syncCycleCompletionXp,
   titleContains,
-} from "../common/entry-lifecycle.util";
-import { compareTitles, timeMs } from "../common/sort.util";
-import { EventsGateway } from "../events/events.gateway";
-import { AchievementService } from "../gamification/achievements/achievement.service";
+} from "../work/entry-lifecycle.util";
+import {
+  CycleCompletionChangedEvent,
+  EntryAddedEvent,
+  EntryRemovedEvent,
+  EntryStatusChangedEvent,
+  SagaCompletedEvent,
+} from "../work/entry.events";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
-import { SessionXpService } from "../gamification/session-xp.service";
-import { XpService } from "../gamification/xp.service";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import { ActivityService } from "../social/activity.service";
+import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import {
   GAME_PILE_STATUSES,
   gamePileItem,
@@ -69,19 +58,36 @@ import {
 } from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
+import type {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
+import {
+  isLoanActive,
+  LOAN_INCLUDE,
+  loanFields,
+  loanUpdate,
+  loanWhere,
+  ownershipSourceUpdate,
+} from "../work/entry-loan.util";
+import { SessionRemovedEvent } from "../work/session.events";
 import type { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
+import type { GameDetailResponseDto } from "./dto/game-detail-response.dto";
+import type { GameEntryResponseDto } from "./dto/game-entry-response.dto";
+import type { GameItemResponseDto } from "./dto/game-item-response.dto";
 import { UpdateGameEntryDto } from "./dto/update-game-entry.dto";
 import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
 import { toGameItemDto } from "./game-item.mapper";
 import { GameItemService } from "./game-item.service";
+import { toPlaythroughDto } from "./game-playthrough.mapper";
 import { assertGameReleased, isGameItemUpcoming } from "./game-release.util";
 import { GameSagaService } from "./game-saga.service";
-import { toPlaythroughDto } from "./game.mappers";
 
 // Entries always need the game + its external IDs (canonical sourceId), plus
 // its playthrough history, most recent first.
 const ENTRY_INCLUDE = {
   gameItem: { include: { externalIds: true } },
+  ...LOAN_INCLUDE,
   playthroughs: {
     orderBy: { number: "desc" },
     include: { _count: { select: { sessions: true } } },
@@ -111,7 +117,7 @@ const GAME_STATUS_SORT_ORDER = [
 
 /** What ranking a game entry reads — a light slice of its DTO. */
 type GameRow = Pick<
-  GameEntryDto,
+  GameEntryResponseDto,
   | "id"
   | "status"
   | "rating"
@@ -119,7 +125,7 @@ type GameRow = Pick<
   | "startedAt"
   | "finishedAt"
   | "createdAt"
-> & { game: Pick<GameItemDto, "title"> };
+> & { game: Pick<GameItemResponseDto, "title"> };
 
 const GAME_ROW_SELECT = {
   id: true,
@@ -189,36 +195,50 @@ export class GameLibraryService {
     private readonly gameItemService: GameItemService,
     private readonly ageGate: AgeGateService,
     private readonly reviews: ReviewService,
-    private readonly activity: ActivityService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
-    private readonly sessionXp: SessionXpService,
     private readonly sagas: GameSagaService,
   ) {}
 
   /**
-   * A finish paid by the game's length (IGDB's average time to beat), a
-   * replay half that.
+   * Publishes a playthrough reaching COMPLETED, or leaving it, with the
+   * game's length (IGDB's average time to beat, which gamification pays a
+   * finish by). Resolves whether it was a finish.
    */
-  private async finishXp(
+  private async publishCycleCompletion(
+    userId: string,
     gameItemId: string,
-    reason: XpReason,
-  ): Promise<number> {
+    previousStatus: string | null | undefined,
+    nextStatus: string,
+    playthrough: { id: string; number: number },
+  ): Promise<boolean> {
+    const wasDone = previousStatus === GameStatus.COMPLETED;
+    const isDone = nextStatus === GameStatus.COMPLETED;
+    if (wasDone === isDone) return false;
+
     const item = await this.prisma.gameItem.findUnique({
       where: { id: gameItemId },
       select: { timeToBeatNormallyMin: true },
     });
-    const first = gameFinishedXp(item?.timeToBeatNormallyMin ?? null);
-    return reason === XpReason.GAME_REPLAYED ? replayXp(first) : first;
+    await this.eventBus.emitAsync(
+      CycleCompletionChangedEvent.NAME,
+      new CycleCompletionChangedEvent(
+        userId,
+        Domain.GAMES,
+        playthrough,
+        isDone,
+        item?.timeToBeatNormallyMin ?? null,
+      ),
+    );
+    return isDone;
   }
 
   /**
-   * SAGA_COMPLETED once the game's series has every released game finished
-   * and nothing announced. Checked on each finish; once per series.
+   * Publishes the game's series once every released game in it is finished
+   * and nothing is announced. Checked on each finish.
    */
-  private async awardSagaIfCompleted(
+  private async publishSagaIfCompleted(
     userId: string,
     gameItemId: string,
   ): Promise<void> {
@@ -230,34 +250,40 @@ export class GameLibraryService {
     const saga = await this.sagas.completed(userId, item.sagaKey);
     if (!saga) return;
 
-    await this.xp.award(
-      userId,
-      XpReason.SAGA_COMPLETED,
-      item.sagaKey,
-      sagaCompletionXp(saga.works),
-      { title: saga.title, href: "/app/games?vue=sagas", data: {} },
-    );
-    await this.achievements.evaluate(
-      userId,
-      ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.SAGA_COMPLETED],
+    await this.eventBus.emitAsync(
+      SagaCompletedEvent.NAME,
+      new SagaCompletedEvent(
+        userId,
+        Domain.GAMES,
+        { key: item.sagaKey, title: saga.title },
+        saga.works,
+      ),
     );
   }
 
-  /** Emits the status milestone + FAVORITED events for a game entry write. */
-  private emitEntryActivity(
+  /** Tells social what a write did to the entry's status and favourite. */
+  private async publishStatusChange(
     userId: string,
     gameItemId: string,
-    change: EntryStatusChange,
+    before: { status: string; favorite: boolean } | null,
+    after: { status: string; favorite: boolean },
   ): Promise<void> {
-    return emitEntryActivity(
-      this.activity,
-      {
-        userId,
-        domain: Domain.GAMES,
-        targetType: ReviewTargetType.GAME,
-        targetId: gameItemId,
-      },
-      change,
+    await this.eventBus.emitAsync(
+      EntryStatusChangedEvent.NAME,
+      new EntryStatusChangedEvent(
+        {
+          userId,
+          domain: Domain.GAMES,
+          targetType: WorkTargetType.GAME,
+          targetId: gameItemId,
+        },
+        {
+          prevStatus: before?.status ?? null,
+          nextStatus: after.status,
+          prevFavorite: before?.favorite ?? false,
+          nextFavorite: after.favorite,
+        },
+      ),
     );
   }
 
@@ -265,7 +291,7 @@ export class GameLibraryService {
   async upsertEntry(
     userId: string,
     dto: UpsertGameEntryDto,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     const gameItem = await this.gameItemService.upsertFromSource(
       dto.source,
       dto.sourceId,
@@ -313,43 +339,33 @@ export class GameLibraryService {
       });
     }
 
-    await this.emitEntryActivity(userId, gameItem.id, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, gameItem.id, before, entry);
 
     if (before === null) {
-      await awardNewEntryXp(this.xp, {
-        userId,
-        entryId: entry.id,
-        domain: Domain.GAMES,
-        countEntries: () => this.prisma.gameEntry.count({ where: { userId } }),
-      });
+      const count = await this.prisma.gameEntry.count({ where: { userId } });
+      await this.eventBus.emitAsync(
+        EntryAddedEvent.NAME,
+        new EntryAddedEvent(userId, Domain.GAMES, entry.id, count === 1),
+      );
     }
 
     if (
       statusPlaythrough &&
-      (await syncCycleCompletionXp(this.xp, this.achievements, {
+      (await this.publishCycleCompletion(
         userId,
-        previousStatus: before?.status,
-        nextStatus: entry.status,
-        completedStatus: GameStatus.COMPLETED,
-        cycle: statusPlaythrough,
-        sourceType: "GamePlaythrough",
-        firstReason: XpReason.GAME_FINISHED,
-        replayReason: XpReason.GAME_REPLAYED,
-        amount: (reason) => this.finishXp(entry.gameItemId, reason),
-      }))
+        entry.gameItemId,
+        before?.status,
+        entry.status,
+        statusPlaythrough,
+      ))
     ) {
-      await this.awardSagaIfCompleted(userId, entry.gameItemId);
+      await this.publishSagaIfCompleted(userId, entry.gameItemId);
     }
 
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         gameItem.id,
         dto.rating,
       );
@@ -363,17 +379,17 @@ export class GameLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(userId, ReviewTargetType.GAME, gameItem.id),
+      await this.reviews.getRating(userId, WorkTargetType.GAME, gameItem.id),
     );
   }
 
   async listEntries(
     userId: string,
     filters: GameListFilters,
-  ): Promise<PagedResult<GameEntryDto>> {
+  ): Promise<PagedResult<GameEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (gameItemIds: string[]) =>
-      this.reviews.getRatings(userId, ReviewTargetType.GAME, gameItemIds);
+      this.reviews.getRatings(userId, WorkTargetType.GAME, gameItemIds);
 
     return listEntryPage(filters, {
       sortKeys: GAME_SORT_KEYS,
@@ -435,7 +451,7 @@ export class GameLibraryService {
   async getPile(
     userId: string,
     filters: GameListFilters,
-  ): Promise<PileSummaryDto> {
+  ): Promise<PileSummaryResponseDto> {
     const entries = await this.prisma.gameEntry.findMany({
       where: {
         AND: [
@@ -468,7 +484,7 @@ export class GameLibraryService {
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateGameEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const entries = await this.prisma.gameEntry.findMany({
       where: this.bulkWhere(userId, dto),
@@ -512,8 +528,8 @@ export class GameLibraryService {
   /** Removes every targeted entry, each through deleteEntry. */
   async bulkDelete(
     userId: string,
-    target: BulkEntriesTargetDto,
-  ): Promise<BulkEntriesResultDto> {
+    target: BulkEntriesTargetBody,
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
     const entries = await this.prisma.gameEntry.findMany({
       where: this.bulkWhere(userId, target),
@@ -527,7 +543,7 @@ export class GameLibraryService {
 
   private bulkWhere(
     userId: string,
-    target: BulkEntriesTargetDto,
+    target: BulkEntriesTargetBody,
   ): Prisma.GameEntryWhereInput {
     return target.filters
       ? this.entryWhere(userId, target.filters)
@@ -557,6 +573,7 @@ export class GameLibraryService {
       userId,
       AND: statusFilters.length > 0 ? [{ OR: statusFilters }] : undefined,
       favorite: filters.favorite ? true : undefined,
+      ...loanWhere(filters.loan),
       platform: filters.platforms?.length
         ? { in: filters.platforms }
         : undefined,
@@ -592,7 +609,10 @@ export class GameLibraryService {
       );
   }
 
-  async getEntry(userId: string, entryId: string): Promise<GameEntryDto> {
+  async getEntry(
+    userId: string,
+    entryId: string,
+  ): Promise<GameEntryResponseDto> {
     const entry = await assertEntryOwnership(userId, () =>
       this.prisma.gameEntry.findUnique({
         where: { id: entryId },
@@ -603,7 +623,7 @@ export class GameLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         entry.gameItemId,
       ),
     );
@@ -613,7 +633,7 @@ export class GameLibraryService {
     userId: string,
     entryId: string,
     dto: UpdateGameEntryDto,
-  ): Promise<GameEntryDto> {
+  ): Promise<GameEntryResponseDto> {
     const owned = await this.assertEntryOwnership(userId, entryId);
 
     if (
@@ -655,7 +675,8 @@ export class GameLibraryService {
               : undefined
             : toDateOrNull(dto.finishedAt),
         ownershipStatus: dto.ownershipStatus,
-        ownershipSource: dto.ownershipSource,
+        ownershipSource: ownershipSourceUpdate(owned.ownershipStatus, dto),
+        ...loanUpdate(owned, dto),
         platform: dto.platform === undefined ? undefined : platform,
         releaseReminderAt:
           dto.releaseAlertsEnabled === undefined
@@ -667,34 +688,25 @@ export class GameLibraryService {
       include: ENTRY_INCLUDE,
     });
 
-    await this.emitEntryActivity(userId, entry.gameItemId, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, entry.gameItemId, before, entry);
 
     if (
       completedPlaythrough &&
-      (await syncCycleCompletionXp(this.xp, this.achievements, {
+      (await this.publishCycleCompletion(
         userId,
-        previousStatus: before?.status,
-        nextStatus: entry.status,
-        completedStatus: GameStatus.COMPLETED,
-        cycle: completedPlaythrough,
-        sourceType: "GamePlaythrough",
-        firstReason: XpReason.GAME_FINISHED,
-        replayReason: XpReason.GAME_REPLAYED,
-        amount: (reason) => this.finishXp(entry.gameItemId, reason),
-      }))
+        entry.gameItemId,
+        before?.status,
+        entry.status,
+        completedPlaythrough,
+      ))
     ) {
-      await this.awardSagaIfCompleted(userId, entry.gameItemId);
+      await this.publishSagaIfCompleted(userId, entry.gameItemId);
     }
 
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         entry.gameItemId,
         dto.rating,
       );
@@ -706,13 +718,13 @@ export class GameLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         entry.gameItemId,
       ),
     );
   }
 
-  /** Reviews and comments are polymorphic and need explicit cleanup. */
+  /** Reviews and comments target the work, not the entry: cleaned up here. */
   async deleteEntry(userId: string, entryId: string): Promise<void> {
     const entry = await this.assertEntryOwnership(userId, entryId);
 
@@ -738,28 +750,32 @@ export class GameLibraryService {
       ...polymorphicTargetCleanup(
         this.prisma,
         userId,
-        [ReviewTargetType.GAME],
+        [WorkTargetType.GAME],
         [entry.gameItemId],
       ),
       this.prisma.gameEntry.delete({ where: { id: entryId } }),
     ]);
 
-    await revokeEntryXp(this.xp, userId, [
-      { sourceType: "Entry", ids: [entryId] },
-      {
-        sourceType: "GamePlaythrough",
-        ids: playthroughs.map((playthrough) => playthrough.id),
-      },
-      { sourceType: "Review", ids: reviews.map((r) => r.id) },
-    ]);
-    await Promise.all(
-      sessions.map((session) =>
-        this.activity.deleteLinked("GameSession", session.id),
-      ),
+    await this.eventBus.emitAsync(
+      EntryRemovedEvent.NAME,
+      new EntryRemovedEvent(userId, Domain.GAMES, entryId, [
+        {
+          model: "GamePlaythrough",
+          ids: playthroughs.map((playthrough) => playthrough.id),
+        },
+        { model: "Review", ids: reviews.map((r) => r.id) },
+      ]),
     );
 
     for (const session of sessions) {
-      await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+      await this.eventBus.emitAsync(
+        SessionRemovedEvent.NAME,
+        new SessionRemovedEvent(
+          userId,
+          { model: "GameSession", id: session.id },
+          session.createdAt,
+        ),
+      );
     }
   }
 
@@ -773,7 +789,7 @@ export class GameLibraryService {
     userId: string,
     source: GameSource,
     sourceId: string,
-  ): Promise<GameDetailDto> {
+  ): Promise<GameDetailResponseDto> {
     const details = await this.gameItemService.getLiveDetails(source, sourceId);
     const allowAdult = await this.ageGate.allowsAdultContent(userId);
     this.ageGate.assertAdultAllowed(details.isAdult, allowAdult);
@@ -787,34 +803,109 @@ export class GameLibraryService {
     const ref = await this.prisma.gameExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },
     });
-    const entryRow = ref
-      ? await this.prisma.gameEntry.findUnique({
-          where: {
-            userId_gameItemId: { userId, gameItemId: ref.gameItemId },
-          },
-          include: ENTRY_INCLUDE,
-        })
-      : null;
 
     return {
       ...details,
       commentTargetId: ref?.gameItemId ?? null,
-      entry: entryRow
-        ? toEntryDto(
-            entryRow,
-            await this.reviews.getRating(
-              userId,
-              ReviewTargetType.GAME,
-              entryRow.gameItemId,
-            ),
-          )
-        : null,
+      entry: ref ? await this.entryFor(userId, ref.gameItemId) : null,
     };
+  }
+
+  /**
+   * The page's first paint for a game the instance already stores, without
+   * calling IGDB (see BookLibraryService.getStoredBookDetail). Null when
+   * nobody tracks it, or for an 18+ title the account can't see.
+   */
+  async getStoredGameDetail(
+    userId: string,
+    source: GameSource,
+    sourceId: string,
+  ): Promise<GameDetailResponseDto | null> {
+    const ref = await this.prisma.gameExternalId.findUnique({
+      where: { source_externalId: { source, externalId: sourceId } },
+      include: { gameItem: true },
+    });
+    if (!ref) return null;
+
+    const item = ref.gameItem;
+
+    if (item.isAdult && !(await this.ageGate.allowsAdultContent(userId))) {
+      return null;
+    }
+
+    const hasTimeToBeat =
+      item.timeToBeatHastilyMin !== null ||
+      item.timeToBeatNormallyMin !== null ||
+      item.timeToBeatCompletelyMin !== null;
+
+    return {
+      source,
+      sourceId,
+      title: item.title,
+      year: item.releaseDate?.getUTCFullYear() ?? null,
+      coverUrl: item.coverUrl,
+      isAdult: item.isAdult,
+      overview: item.overview,
+      backdropUrl: item.backdropUrl,
+      screenshots: [],
+      genres: item.genres,
+      platforms: item.platforms,
+      releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
+      releaseDatePrecision: item.releaseDatePrecision,
+      upcoming: isGameItemUpcoming(item),
+      website: null,
+      stores: [],
+      languages: [],
+      similarGames: [],
+      developers: [],
+      publishers: [],
+      developerRefs: [],
+      publisherRefs: [],
+      gameModes: [],
+      playerPerspectives: [],
+      franchiseGames: [],
+      franchiseName: null,
+      franchiseRefs: [],
+      ratings: [],
+      storyline: null,
+      trailerVideoId: null,
+      ageRatingImageUrls: [],
+      multiplayerModes: [],
+      timeToBeat: hasTimeToBeat
+        ? {
+            hastilyMin: item.timeToBeatHastilyMin,
+            normallyMin: item.timeToBeatNormallyMin,
+            completelyMin: item.timeToBeatCompletelyMin,
+            submissions: item.timeToBeatSubmissions ?? 0,
+          }
+        : null,
+      commentTargetId: item.id,
+      entry: await this.entryFor(userId, item.id),
+    };
+  }
+
+  private async entryFor(
+    userId: string,
+    gameItemId: string,
+  ): Promise<GameEntryResponseDto | null> {
+    const entryRow = await this.prisma.gameEntry.findUnique({
+      where: { userId_gameItemId: { userId, gameItemId } },
+      include: ENTRY_INCLUDE,
+    });
+    if (!entryRow) return null;
+
+    return toEntryDto(
+      entryRow,
+      await this.reviews.getRating(userId, WorkTargetType.GAME, gameItemId),
+    );
   }
 
   private assertEntryOwnership(userId: string, entryId: string) {
     return assertEntryOwnership(userId, () =>
-      this.prisma.gameEntry.findUnique({ where: { id: entryId } }),
+      this.prisma.gameEntry.findUnique({
+        where: { id: entryId },
+        include: LOAN_INCLUDE,
+      }),
     );
   }
 
@@ -883,7 +974,10 @@ export class GameLibraryService {
   }
 }
 
-function toEntryDto(entry: EntryWithGame, rating: number | null): GameEntryDto {
+function toEntryDto(
+  entry: EntryWithGame,
+  rating: number | null,
+): GameEntryResponseDto {
   return {
     id: entry.id,
     game: toGameItemDto(entry.gameItem),
@@ -900,8 +994,10 @@ function toEntryDto(entry: EntryWithGame, rating: number | null): GameEntryDto {
     finishedAt: entry.finishedAt?.toISOString() ?? null,
     createdAt: entry.createdAt.toISOString(),
     playthroughs: entry.playthroughs.map(toPlaythroughDto),
-    ownershipStatus: entry.ownershipStatus,
+    ownershipStatus: entry.ownershipStatus as GameOwnershipStatus,
     ownershipSource: entry.ownershipSource,
+    ...loanFields(entry),
+    loanActive: isLoanActive(entry),
     platform: entry.platform,
     releaseAlertsEnabled: entry.releaseReminderAt !== null,
   };

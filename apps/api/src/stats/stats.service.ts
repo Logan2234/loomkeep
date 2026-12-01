@@ -1,30 +1,22 @@
 import {
-  type BookStatsDto,
-  type DomainStatusBreakdownDto,
-  episodeRuntimeFor,
-  type GameStatsDto,
   isSessionPaused,
-  type MusicStatsDto,
-  type ReviewTargetType,
-  runtimeFor,
-  type SocialStatsDto,
   type StatsDomain,
-  type StatsOverviewDto,
-  type StatsStatusBucket,
   type StatsWindow,
-  type StatsWorkDto,
-  type VideoStatsDto,
-  type VideoTemporalDto,
   type WatchStaleness,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
+import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
+import { DomainRegistry } from "../library/domain-registry";
 import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+  materializedStatus,
+  withEpisodeLeftToWatch,
+} from "../media/status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import { DomainGateService } from "../users/domain-gate.service";
+import type { LibraryRow } from "../work/domain-adapter";
+import { itemHref } from "../work/entry-export.util";
 import {
   type AdvancedStatsSource,
   EMPTY_BOOK_ADVANCED,
@@ -37,15 +29,18 @@ import {
 } from "./advanced-stats.source";
 import { sumStatusBreakdowns } from "./cross-domain-totals.util";
 import { decadeOf } from "./decade.util";
+import type { BookStatsResponseDto } from "./dto/book-stats-response.dto";
+import type { DomainStatusBreakdownResponseDto } from "./dto/domain-status-breakdown-response.dto";
+import type { GameStatsResponseDto } from "./dto/game-stats-response.dto";
+import type { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
+import type { SocialStatsResponseDto } from "./dto/social-stats-response.dto";
+import type { StatsOverviewResponseDto } from "./dto/stats-overview-response.dto";
+import type { StatsWorkResponseDto } from "./dto/stats-work-response.dto";
+import type { VideoStatsResponseDto } from "./dto/video-stats-response.dto";
+import type { VideoTemporalResponseDto } from "./dto/video-temporal-response.dto";
 import { filterEnabledDomains } from "./enabled-domains.util";
 import { computeAverageRating } from "./rating-distribution.util";
-import {
-  bucketizeBookStatus,
-  bucketizeEntryStatus,
-  bucketizeGameStatus,
-  bucketizeMusicStatus,
-  countByBucket,
-} from "./status-bucket.util";
+import { countByBucket } from "./status-bucket.util";
 import {
   classifyStaleness,
   computeTypeSplit,
@@ -53,25 +48,6 @@ import {
   lastWatchedPerMediaItem,
   type TypeSplitInput,
 } from "./video-stats.util";
-
-/** One library entry, domain-agnostic, for the cross-domain aggregators below. */
-interface DomainRow {
-  bucket: StatsStatusBucket;
-  favorite: boolean;
-  ownershipStatus: string;
-  releaseDate: Date | null;
-  itemId: string;
-  title: string;
-  imageUrl: string | null;
-  href: string;
-}
-
-const TARGET_TYPE: Record<StatsDomain, ReviewTargetType> = {
-  MEDIA: "MEDIA",
-  GAMES: "GAME",
-  BOOKS: "BOOK",
-  MUSIC: "MUSIC",
-};
 
 /**
  * Whether a work belongs to the clicked bar. Exactly one of `rating`/`decade`
@@ -101,6 +77,7 @@ export class StatsService {
     private readonly prisma: PrismaService,
     private readonly reviewService: ReviewService,
     private readonly domainGate: DomainGateService,
+    private readonly registry: DomainRegistry,
   ) {}
 
   /** Called by ee/stats at startup — see advanced-stats.source.ts. */
@@ -112,19 +89,21 @@ export class StatsService {
     userId: string,
     requested: StatsDomain | "ALL",
     premium: boolean,
-  ): Promise<StatsOverviewDto> {
+  ): Promise<StatsOverviewResponseDto> {
     const domains = await this.resolveDomains(userId, requested);
     const rows = await this.fetchRows(userId, domains);
 
-    const breakdowns: DomainStatusBreakdownDto[] = domains.map((domain) => {
-      const domainRows = rows.get(domain) ?? [];
-      return {
-        domain,
-        total: domainRows.length,
-        favorites: domainRows.filter((r) => r.favorite).length,
-        byStatus: countByBucket(domainRows.map((r) => r.bucket)),
-      };
-    });
+    const breakdowns: DomainStatusBreakdownResponseDto[] = domains.map(
+      (domain) => {
+        const domainRows = rows.get(domain) ?? [];
+        return {
+          domain,
+          total: domainRows.length,
+          favorites: domainRows.filter((r) => r.favorite).length,
+          byStatus: countByBucket(domainRows.map((r) => r.bucket)),
+        };
+      },
+    );
 
     const { total, favorites, byStatus } = sumStatusBreakdowns(breakdowns);
     const doneCount = byStatus.find((b) => b.bucket === "DONE")?.count ?? 0;
@@ -155,17 +134,17 @@ export class StatsService {
     userId: string,
     requested: StatsDomain | "ALL",
     filter: { rating?: number; decade?: number },
-  ): Promise<StatsWorkDto[]> {
+  ): Promise<StatsWorkResponseDto[]> {
     const domains = await this.resolveDomains(userId, requested);
     const rows = await this.fetchRows(userId, domains);
 
-    const results: StatsWorkDto[] = [];
+    const results: StatsWorkResponseDto[] = [];
 
     for (const domain of domains) {
       const domainRows = rows.get(domain) ?? [];
       const ratingMap = await this.reviewService.getRatings(
         userId,
-        TARGET_TYPE[domain],
+        this.registry.get(domain).reviewTargetType,
         domainRows.map((r) => r.itemId),
       );
 
@@ -199,14 +178,14 @@ export class StatsService {
   private async ratingsFor(
     userId: string,
     domains: StatsDomain[],
-    rows: Map<StatsDomain, DomainRow[]>,
+    rows: Map<StatsDomain, LibraryRow[]>,
   ): Promise<number[]> {
     const perDomain = await Promise.all(
       domains.map(async (domain) => {
         const domainRows = rows.get(domain) ?? [];
         const map = await this.reviewService.getRatings(
           userId,
-          TARGET_TYPE[domain],
+          this.registry.get(domain).reviewTargetType,
           domainRows.map((r) => r.itemId),
         );
         return [...map.values()];
@@ -218,72 +197,14 @@ export class StatsService {
   private async fetchRows(
     userId: string,
     domains: StatsDomain[],
-  ): Promise<Map<StatsDomain, DomainRow[]>> {
-    const result = new Map<StatsDomain, DomainRow[]>();
-
-    await Promise.all(
-      domains.map(async (domain) => {
-        switch (domain) {
-          case "MEDIA":
-            result.set("MEDIA", await this.fetchMediaRows(userId));
-            break;
-          case "GAMES":
-            result.set("GAMES", await this.fetchGameRows(userId));
-            break;
-          case "BOOKS":
-            result.set("BOOKS", await this.fetchBookRows(userId));
-            break;
-          case "MUSIC":
-            result.set("MUSIC", await this.fetchMusicRows(userId));
-            break;
-        }
-      }),
+  ): Promise<Map<StatsDomain, LibraryRow[]>> {
+    const rows = await Promise.all(
+      domains.map(async (domain): Promise<[StatsDomain, LibraryRow[]]> => [
+        domain,
+        await this.registry.get(domain).libraryRows(userId),
+      ]),
     );
-
-    return result;
-  }
-
-  private async fetchMediaRows(userId: string): Promise<DomainRow[]> {
-    const entries = await this.prisma.libraryEntry.findMany({
-      where: { userId },
-      select: {
-        status: true,
-        favorite: true,
-        ownershipStatus: true,
-        mediaItem: {
-          select: {
-            id: true,
-            title: true,
-            posterUrl: true,
-            releaseDate: true,
-            type: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        },
-      },
-    });
-
-    return entries.map((e) => ({
-      bucket: bucketizeEntryStatus(e.status),
-      favorite: e.favorite,
-      ownershipStatus: e.ownershipStatus,
-      releaseDate: e.mediaItem.releaseDate,
-      itemId: e.mediaItem.id,
-      title: e.mediaItem.title,
-      imageUrl: e.mediaItem.posterUrl,
-      href: this.mediaHref(e.mediaItem),
-    }));
-  }
-
-  /** Web route of a cached item, under the domain's own path prefix. */
-  private itemHref(
-    prefix: string,
-    item: {
-      canonicalSource: string;
-      externalIds: { source: string; externalId: string }[];
-    },
-  ): string {
-    return `/${prefix}/${canonicalExternalId(item, item.externalIds)}`;
+    return new Map(rows);
   }
 
   // Video is the one domain whose route carries the media type as well.
@@ -292,108 +213,15 @@ export class StatsService {
     canonicalSource: string;
     externalIds: { source: string; externalId: string }[];
   }): string {
-    return this.itemHref(`media/${item.type.toLowerCase()}`, item);
-  }
-
-  private async fetchGameRows(userId: string): Promise<DomainRow[]> {
-    const entries = await this.prisma.gameEntry.findMany({
-      where: { userId },
-      select: {
-        status: true,
-        favorite: true,
-        ownershipStatus: true,
-        gameItem: {
-          select: {
-            id: true,
-            title: true,
-            coverUrl: true,
-            releaseDate: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        },
-      },
-    });
-
-    return entries.map((e) => ({
-      bucket: bucketizeGameStatus(e.status),
-      favorite: e.favorite,
-      ownershipStatus: e.ownershipStatus,
-      releaseDate: e.gameItem.releaseDate,
-      itemId: e.gameItem.id,
-      title: e.gameItem.title,
-      imageUrl: e.gameItem.coverUrl,
-      href: this.itemHref("games", e.gameItem),
-    }));
-  }
-
-  private async fetchBookRows(userId: string): Promise<DomainRow[]> {
-    const entries = await this.prisma.bookEntry.findMany({
-      where: { userId },
-      select: {
-        status: true,
-        favorite: true,
-        ownershipStatus: true,
-        bookItem: {
-          select: {
-            id: true,
-            title: true,
-            coverUrl: true,
-            releaseDate: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        },
-      },
-    });
-
-    return entries.map((e) => ({
-      bucket: bucketizeBookStatus(e.status),
-      favorite: e.favorite,
-      ownershipStatus: e.ownershipStatus,
-      releaseDate: e.bookItem.releaseDate,
-      itemId: e.bookItem.id,
-      title: e.bookItem.title,
-      imageUrl: e.bookItem.coverUrl,
-      href: this.itemHref("books", e.bookItem),
-    }));
-  }
-
-  private async fetchMusicRows(userId: string): Promise<DomainRow[]> {
-    const entries = await this.prisma.musicEntry.findMany({
-      where: { userId },
-      select: {
-        status: true,
-        favorite: true,
-        ownershipStatus: true,
-        musicItem: {
-          select: {
-            id: true,
-            title: true,
-            coverUrl: true,
-            releaseDate: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        },
-      },
-    });
-
-    return entries.map((e) => ({
-      bucket: bucketizeMusicStatus(e.status),
-      favorite: e.favorite,
-      ownershipStatus: e.ownershipStatus,
-      releaseDate: e.musicItem.releaseDate,
-      itemId: e.musicItem.id,
-      title: e.musicItem.title,
-      imageUrl: e.musicItem.coverUrl,
-      href: this.itemHref("music", e.musicItem),
-    }));
+    return itemHref(`media/${item.type.toLowerCase()}`, item);
   }
 
   async getVideoStats(
     userId: string,
     premium: boolean,
-  ): Promise<VideoStatsDto> {
+  ): Promise<VideoStatsResponseDto> {
     const [entries, watches] = await Promise.all([
-      this.prisma.libraryEntry.findMany({
+      this.prisma.mediaEntry.findMany({
         where: { userId },
         select: {
           status: true,
@@ -404,6 +232,7 @@ export class StatsService {
               type: true,
               runtimeMin: true,
               genres: true,
+              originCountries: true,
               ...CANONICAL_EXTERNAL_ID_SELECT,
             },
           },
@@ -425,7 +254,12 @@ export class StatsService {
                 select: {
                   mediaItemId: true,
                   mediaItem: {
-                    select: { type: true, genres: true, runtimeMin: true },
+                    select: {
+                      type: true,
+                      genres: true,
+                      runtimeMin: true,
+                      originCountries: true,
+                    },
                   },
                 },
               },
@@ -435,19 +269,26 @@ export class StatsService {
       }),
     ]);
 
-    const regularWatches = watches;
+    const regularWatches = watches.map((w) => {
+      const mi = w.episode.season.mediaItem;
+      return {
+        ...w,
+        minutes: episodeRuntimeFor(
+          mi.type,
+          w.episode.runtimeMin,
+          mi.runtimeMin,
+        ),
+      };
+    });
     const typeSplitRows: TypeSplitInput[] = [];
     let episodeMinutes = 0;
 
     for (const w of regularWatches) {
-      const mi = w.episode.season.mediaItem;
-      const minutes = episodeRuntimeFor(
-        mi.type,
-        w.episode.runtimeMin,
-        mi.runtimeMin,
-      );
-      episodeMinutes += minutes;
-      typeSplitRows.push({ type: mi.type, minutes });
+      episodeMinutes += w.minutes;
+      typeSplitRows.push({
+        type: w.episode.season.mediaItem.type,
+        minutes: w.minutes,
+      });
     }
 
     const completedMovies = entries.filter(
@@ -505,8 +346,13 @@ export class StatsService {
           episodeWatches: regularWatches.map((w) => ({
             watchedAt: w.watchedAt,
             genres: w.episode.season.mediaItem.genres,
+            mediaItemId: w.episode.season.mediaItemId,
+            originCountries: w.episode.season.mediaItem.originCountries,
+            minutes: w.minutes,
           })),
           completedMovies: completedMovies.map((m) => ({
+            mediaItemId: m.mediaItem.id,
+            originCountries: m.mediaItem.originCountries,
             title: m.mediaItem.title,
             runtimeMin: m.mediaItem.runtimeMin,
             genres: m.mediaItem.genres,
@@ -534,7 +380,7 @@ export class StatsService {
   async getVideoSeries(
     userId: string,
     kind: WatchStaleness,
-  ): Promise<StatsWorkDto[]> {
+  ): Promise<StatsWorkResponseDto[]> {
     const staleness = await this.fetchInProgressStaleness(userId);
     const matching = staleness.filter((s) => s.staleness === kind);
     const ratingMap = await this.reviewService.getRatings(
@@ -546,7 +392,7 @@ export class StatsService {
     return matching.map((s) => ({
       domain: "MEDIA",
       title: s.mediaItem.title,
-      imageUrl: s.mediaItem.posterUrl,
+      imageUrl: s.mediaItem.coverUrl,
       rating: ratingMap.get(s.mediaItem.id) ?? null,
       href: this.mediaHref(s.mediaItem),
     }));
@@ -561,7 +407,7 @@ export class StatsService {
       mediaItem: {
         id: string;
         title: string;
-        posterUrl: string | null;
+        coverUrl: string | null;
         type: string;
         canonicalSource: string;
         externalIds: { source: string; externalId: string }[];
@@ -569,20 +415,42 @@ export class StatsService {
       staleness: WatchStaleness;
     }[]
   > {
-    const entries = await this.prisma.libraryEntry.findMany({
-      where: { userId, status: "WATCHING" },
-      select: {
-        mediaItem: {
-          select: {
-            id: true,
-            title: true,
-            posterUrl: true,
-            type: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
+    // In progress the way the library derives it: a series' stored status
+    // stays PLANNED however many episodes were ticked.
+    const started = (
+      await this.prisma.mediaEntry.findMany({
+        where: {
+          userId,
+          status: { not: "DROPPED" },
+          watchedEpisodes: { gt: 0 },
+          mediaItem: { type: { in: ["SERIES", "ANIME"] } },
+        },
+        select: {
+          status: true,
+          watchedEpisodes: true,
+          mediaItem: {
+            select: {
+              id: true,
+              title: true,
+              coverUrl: true,
+              type: true,
+              status: true,
+              episodeCount: true,
+              ...CANONICAL_EXTERNAL_ID_SELECT,
+            },
           },
         },
-      },
-    });
+      })
+    ).filter((entry) => materializedStatus(entry) === "WATCHING");
+    const leftToWatch = await withEpisodeLeftToWatch(
+      this.prisma,
+      userId,
+      started.map((entry) => entry.mediaItem.id),
+      new Date(),
+    );
+    const entries = started.filter((entry) =>
+      leftToWatch.has(entry.mediaItem.id),
+    );
 
     // Only series still in progress are ever looked up below, so the watch
     // history is scoped to those rather than loaded whole. Sequential instead
@@ -637,7 +505,10 @@ export class StatsService {
     return result;
   }
 
-  async getGameStats(userId: string, premium: boolean): Promise<GameStatsDto> {
+  async getGameStats(
+    userId: string,
+    premium: boolean,
+  ): Promise<GameStatsResponseDto> {
     const [entries, replaysCount] = await Promise.all([
       this.prisma.gameEntry.findMany({
         where: { userId },
@@ -680,7 +551,7 @@ export class StatsService {
           entries: entries.map((e) => ({
             itemId: e.gameItem.id,
             title: e.gameItem.title,
-            href: this.itemHref("games", e.gameItem),
+            href: itemHref("games", e.gameItem),
             playtimeMinutes: e.playtimeMinutes,
             genres: e.gameItem.genres,
             // Where it's played, once the player says; until then, every
@@ -714,7 +585,10 @@ export class StatsService {
     };
   }
 
-  async getBookStats(userId: string, premium: boolean): Promise<BookStatsDto> {
+  async getBookStats(
+    userId: string,
+    premium: boolean,
+  ): Promise<BookStatsResponseDto> {
     const [entries, rereadsCount] = await Promise.all([
       this.prisma.bookEntry.findMany({
         where: { userId },
@@ -775,7 +649,7 @@ export class StatsService {
           entries: entries.map((e) => ({
             status: e.status,
             title: e.bookItem.title,
-            href: this.itemHref("books", e.bookItem),
+            href: itemHref("books", e.bookItem),
             pageCount: e.bookItem.pageCount,
             authors: e.bookItem.authors,
           })),
@@ -800,7 +674,7 @@ export class StatsService {
   async getMusicStats(
     userId: string,
     premium: boolean,
-  ): Promise<MusicStatsDto> {
+  ): Promise<MusicStatsResponseDto> {
     const entries = await this.prisma.musicEntry.findMany({
       where: { userId },
       select: {
@@ -809,7 +683,7 @@ export class StatsService {
           select: {
             artists: true,
             trackCount: true,
-            durationMin: true,
+            runtimeMin: true,
             albumType: true,
           },
         },
@@ -818,7 +692,7 @@ export class StatsService {
 
     const listened = entries.filter((e) => e.status === "LISTENED");
     const listenDurationMin = listened.reduce(
-      (sum, e) => sum + (e.musicItem.durationMin ?? 0),
+      (sum, e) => sum + (e.musicItem.runtimeMin ?? 0),
       0,
     );
     const totalTracks = entries.reduce(
@@ -848,7 +722,7 @@ export class StatsService {
     userId: string,
     period: StatsWindow,
     premium: boolean,
-  ): Promise<VideoTemporalDto> {
+  ): Promise<VideoTemporalResponseDto> {
     const advanced = premium
       ? await this.advanced?.videoTemporal(userId, period)
       : null;
@@ -862,7 +736,7 @@ export class StatsService {
   async getSocialStats(
     userId: string,
     premium: boolean,
-  ): Promise<SocialStatsDto> {
+  ): Promise<SocialStatsResponseDto> {
     const advanced = premium ? await this.advanced?.social(userId) : null;
     return advanced ?? EMPTY_SOCIAL_STATS;
   }

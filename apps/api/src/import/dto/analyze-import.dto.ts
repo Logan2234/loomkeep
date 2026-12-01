@@ -1,4 +1,3 @@
-import type { ImportAnalyzeRequest } from "@loomkeep/shared";
 import { IsNotEmpty, IsString, MaxLength } from "class-validator";
 
 // The request body's own ceiling (25MB on this route for a full TV Time
@@ -8,7 +7,8 @@ import { IsNotEmpty, IsString, MaxLength } from "class-validator";
 // leaves headroom for the surrounding JSON envelope.
 const MAX_IMPORT_INPUT_LENGTH = 24 * 1024 * 1024;
 
-export class AnalyzeImportDto implements ImportAnalyzeRequest {
+/** Body of `POST /import/:source/analyze`. */
+export class AnalyzeImportDto {
   /** CSV text, a Steam id, or a base64 ZIP — interpreted per the source. */
   @IsString()
   @IsNotEmpty()

@@ -1,7 +1,6 @@
-import type { SetPasswordlessRequestDto } from "@loomkeep/shared";
 import { IsBoolean } from "class-validator";
 
-export class SetPasswordlessDto implements SetPasswordlessRequestDto {
+export class SetPasswordlessDto {
   @IsBoolean()
   enabled!: boolean;
 }

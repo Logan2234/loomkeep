@@ -1,18 +1,19 @@
 <script lang="ts">
-  import KpiStripSkeleton from "#lib/components/stats/KpiStripSkeleton.svelte";
-  import RankBarsSkeleton from "#lib/components/stats/RankBarsSkeleton.svelte";
+  import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
+  import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
+  import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
   import { getAdminServices } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import { scrollToAdminAnchor } from "#lib/admin-anchor.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import { scrollToAdminAnchor } from "#lib/admin/admin-anchor.js";
   import AdminQueryError from "../AdminQueryError.svelte";
   import UpdateCard from "./UpdateCard.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import ProgressBar from "#lib/components/ProgressBar.svelte";
-  import KpiStrip from "#lib/components/stats/KpiStrip.svelte";
-  import RankBars from "#lib/components/stats/RankBars.svelte";
-  import SectionLabel from "#lib/components/stats/SectionLabel.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import ProgressBar from "#lib/ui/ProgressBar.svelte";
+  import KpiStrip from "#lib/stats/KpiStrip.svelte";
+  import RankBars from "#lib/stats/RankBars.svelte";
+  import SectionLabel from "#lib/stats/SectionLabel.svelte";
   import {
     groupAdminServices,
     adminServiceLabel,
@@ -23,9 +24,8 @@
     formatTime,
     formatPercent,
     percentParts,
-  } from "#lib/format.js";
+  } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ServiceStatusDto } from "@loomkeep/shared";
   import { useQueryClient } from "@tanstack/svelte-query";
 
   const queryClient = useQueryClient();
@@ -89,7 +89,7 @@
   ]);
 
   /** Calls counted against the window the provider's own quota resets on. */
-  const quotaUsage = (s: ServiceStatusDto): number =>
+  const quotaUsage = (s: ServiceStatusItemDto): number =>
     (s.limit?.window === "month" ? s.thisMonth : s.today) ?? 0;
 
   const meteredBars = $derived(
@@ -121,7 +121,7 @@
   type Health = { label: string; cls: string };
 
   /** Overall health badge for one service, combining config + probe. */
-  function health(s: ServiceStatusDto): Health {
+  function health(s: ServiceStatusItemDto): Health {
     if (s.comingSoon) {
       return {
         label: m.common_coming_soon(),
@@ -251,8 +251,9 @@
                 <div class="flex items-center gap-3">
                   <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2">
-                      <span class="text-fg font-semibold"
-                        >{adminServiceLabel(s.key, s.label)}</span>
+                      <span class="text-fg font-semibold">
+                        {adminServiceLabel(s.key, s.label)}
+                      </span>
                       {#if s.required}
                         <span
                           class="border-border text-dim rounded-full border px-1.5 py-0.5 text-[0.55rem] font-bold uppercase">

@@ -1,14 +1,14 @@
-import type {
-  ReauthMethod,
-  ReauthResultDto,
-  ReauthStatusDto,
-} from "@loomkeep/shared";
+import type { ReauthMethod } from "@loomkeep/shared/contracts";
 
-export class ReauthStatusResponseDto implements ReauthStatusDto {
+/** `GET /auth/reauth`. */
+export class ReauthStatusResponseDto {
+  /** The methods the account has, strongest first; `password` is always there. */
   methods!: ReauthMethod[];
+
+  /** When this session's confirmation runs out; null when there's none. */
   confirmedUntil!: string | null;
 }
 
-export class ReauthResultResponseDto implements ReauthResultDto {
+export class ReauthResultResponseDto {
   confirmedUntil!: string;
 }

@@ -1,8 +1,8 @@
-import { ALERTS, type AlertDefinition } from "@loomkeep/shared";
+import { ALERTS, type AlertDefinition } from "@loomkeep/shared/catalog";
 import { Logger } from "@nestjs/common";
 import nodemailer from "nodemailer";
 import { vi, type Mock } from "vitest";
-import type { QuotaTrackerService } from "../common/quota-tracker.service";
+import type { QuotaTrackerService } from "../quota/quota-tracker.service";
 import { MAIL_COPY } from "./mail.i18n";
 import { MailService } from "./mail.service";
 
@@ -279,6 +279,28 @@ describe("MailService", () => {
     expect(mail.replyTo).toBe("contact@loomkeep.app");
   });
 
+  it.each([
+    ["465", undefined, false],
+    ["587", "false", false],
+  ])(
+    "leaves STARTTLS optional on port %s with SMTP_REQUIRE_TLS=%s",
+    (port, requireTls, expected) => {
+      process.env.SMTP_HOST = "smtp.example.com";
+      process.env.SMTP_PORT = port;
+      process.env.SMTP_USER = "user";
+      process.env.SMTP_PASS = "pass";
+      if (requireTls === undefined) delete process.env.SMTP_REQUIRE_TLS;
+      else process.env.SMTP_REQUIRE_TLS = requireTls;
+      (nodemailer.createTransport as Mock).mockReturnValue({});
+
+      new MailService(quota);
+
+      expect(nodemailer.createTransport).toHaveBeenCalledWith(
+        expect.objectContaining({ requireTLS: expected }),
+      );
+    },
+  );
+
   it("sends through the configured transport when SMTP is set", async () => {
     process.env.SMTP_HOST = "smtp.example.com";
     process.env.SMTP_PORT = "587";
@@ -301,6 +323,8 @@ describe("MailService", () => {
         host: "smtp.example.com",
         port: 587,
         secure: false,
+        requireTLS: true,
+        connectionTimeout: 10_000,
         auth: { user: "user", pass: "pass" },
       }),
     );
@@ -972,5 +996,55 @@ describe("MailService template gallery", () => {
     });
 
     expect(sent).toBe(false);
+  });
+
+  describe("accessibility reports", () => {
+    function smtp(support?: string) {
+      process.env.SMTP_HOST = "smtp.example.com";
+      process.env.SMTP_USER = "user";
+      process.env.SMTP_PASS = "pass";
+      process.env.WEB_ORIGIN = "https://nas.example";
+      if (support) process.env.MAIL_SUPPORT_ADDRESS = support;
+      const sendMail = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(nodemailer.createTransport).mockReturnValue({
+        sendMail,
+      } as never);
+      return sendMail;
+    }
+
+    it("goes to the support mailbox, with the visitor only in Reply-To and their text escaped", async () => {
+      const sendMail = smtp("support@instance.example");
+      const service = new MailService(quota);
+
+      await expect(
+        service.sendAccessibilityReport(
+          {
+            message: "Le bouton <script>alert(1)</script> n'a pas de nom.",
+            page: "/app/search",
+            email: "visitor@example.com",
+          },
+          "fr",
+        ),
+      ).resolves.toBe(true);
+
+      const [mail] = sendMail.mock.calls[0];
+      expect(mail.to).toBe("support@instance.example");
+      expect(mail.replyTo).toBe("visitor@example.com");
+      expect(mail.from).not.toContain("visitor@example.com");
+      expect(mail.html).not.toContain("<script>");
+      expect(mail.html).toContain("&lt;script&gt;");
+      expect(mail.html).toContain("/app/search");
+    });
+
+    it("can't receive one on a self-host without a support mailbox", async () => {
+      const sendMail = smtp();
+      const service = new MailService(quota);
+
+      expect(service.canReceiveContact()).toBe(false);
+      await expect(
+        service.sendAccessibilityReport({ message: "x".repeat(30) }, "en"),
+      ).resolves.toBe(false);
+      expect(sendMail).not.toHaveBeenCalled();
+    });
   });
 });

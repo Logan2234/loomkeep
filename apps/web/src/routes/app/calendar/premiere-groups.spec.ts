@@ -1,4 +1,4 @@
-import type { PremiereDto } from "@loomkeep/shared";
+import type { PremiereDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import { groupPremieres, pickHeadliner } from "./premiere-groups";
 
@@ -15,7 +15,7 @@ const premiere = (
   networkName: "Netflix",
   originCountries: ["US"],
   overview: null,
-  posterUrl: "https://image.tmdb.org/t/p/w500/p.jpg",
+  coverUrl: "https://image.tmdb.org/t/p/w500/p.jpg",
   backdropUrl: null,
   popularity: 1,
   ...extra,

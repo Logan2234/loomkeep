@@ -1,9 +1,8 @@
-import type { UpsertReviewDto } from "@loomkeep/shared";
+import { REVIEW_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import {
-  REVIEW_TEXT_MAX_LENGTH,
-  type ReviewVisibility,
   ReviewVisibility as ReviewVisibilityEnum,
-} from "@loomkeep/shared";
+  type ReviewVisibility,
+} from "@loomkeep/shared/enums";
 import {
   IsBoolean,
   IsIn,
@@ -14,13 +13,14 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
+import { IsRatingStep } from "../../common/rating-step.validator";
 
-export class UpsertReviewBody implements UpsertReviewDto {
-  // Mandatory /10 rating. The UI only writes integers; half-points are
-  // still accepted because imported/legacy reviews carry them.
+export class UpsertReviewBody {
+  // Mandatory /10 rating, in half points.
   @IsNumber()
   @Min(0)
   @Max(10)
+  @IsRatingStep()
   rating!: number;
 
   @IsOptional()
@@ -32,6 +32,7 @@ export class UpsertReviewBody implements UpsertReviewDto {
   @IsIn(Object.values(ReviewVisibilityEnum))
   visibility?: ReviewVisibility;
 
+  /** Omitted on update = keep the current flag. */
   @IsOptional()
   @IsBoolean()
   spoilerTag?: boolean;

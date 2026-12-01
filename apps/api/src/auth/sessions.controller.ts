@@ -1,4 +1,3 @@
-import type { SessionDto } from "@loomkeep/shared";
 import {
   Controller,
   Delete,
@@ -24,7 +23,9 @@ export class SessionsController {
 
   @Get()
   @ApiOkResponse({ type: SessionResponseDto, isArray: true })
-  listSessions(@CurrentUser() payload: JwtPayload): Promise<SessionDto[]> {
+  listSessions(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<SessionResponseDto[]> {
     return this.authService.listSessions(payload.sub, payload.sid);
   }
 

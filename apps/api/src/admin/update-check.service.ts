@@ -1,8 +1,3 @@
-import type {
-  AdminUpdateStatusDto,
-  InstancePingDto,
-  InstancePingResultDto,
-} from "@loomkeep/shared";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron } from "@nestjs/schedule";
@@ -14,16 +9,25 @@ import { isHostedOrigin } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
 import { instanceSetting } from "../instance-settings/instance-settings.store";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import { AdminAlertService } from "../notifications/admin-alert.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AdminUpdateStatusResponseDto } from "./dto/admin-update-status-response.dto";
+import type { AdminUpgradeNotesResponseDto } from "./dto/admin-upgrade-notes-response.dto";
+import type { InstancePingRequestDto } from "./dto/instance-ping-request.dto";
+import type { InstancePingResponseDto } from "./dto/instance-ping-response.dto";
+import { upgradeNotesBetween } from "./upgrade-notes.util";
 
 // The six package.json versions move in lockstep, and the images published
 // on GHCR are built from `main`: its root package.json is the version a
 // `docker compose pull` would bring.
 export const LATEST_PACKAGE_URL =
   "https://raw.githubusercontent.com/Logan2234/loomkeep/main/package.json";
+
+// Read for its "Breaking changes" sections, from the same branch as above.
+const LATEST_CHANGELOG_URL =
+  "https://raw.githubusercontent.com/Logan2234/loomkeep/main/CHANGELOG.md";
 
 // Received by InstancePingController on the hosted instance, which answers
 // the latest version: LATEST_PACKAGE_URL is only the fallback when it can't.
@@ -56,6 +60,11 @@ export function isNewerVersion(candidate: string, current: string): boolean {
 export class UpdateCheckService {
   private readonly logger = new Logger(UpdateCheckService.name);
   private currentVersion: string | null = null;
+  // Keyed by "current→latest": the CHANGELOG is fetched once per pair.
+  private notesCache: {
+    key: string;
+    notes: AdminUpgradeNotesResponseDto;
+  } | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -66,7 +75,7 @@ export class UpdateCheckService {
   ) {}
 
   @Cron("30 5 * * *", { name: JOB_KEYS.UPDATE_CHECK })
-  async runScheduled(): Promise<AdminUpdateStatusDto> {
+  async runScheduled(): Promise<AdminUpdateStatusResponseDto | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.UPDATE_CHECK,
       () => this.check(),
@@ -81,7 +90,7 @@ export class UpdateCheckService {
     );
   }
 
-  async status(): Promise<AdminUpdateStatusDto> {
+  async status(): Promise<AdminUpdateStatusResponseDto> {
     const [currentVersion, row] = await Promise.all([
       this.readCurrentVersion(),
       this.prisma.updateCheck.findUnique({ where: { id: 1 } }),
@@ -98,7 +107,7 @@ export class UpdateCheckService {
     };
   }
 
-  async check(): Promise<AdminUpdateStatusDto> {
+  async check(): Promise<AdminUpdateStatusResponseDto> {
     if (!instanceSetting(this.config, "updateCheckEnabled")) {
       return this.status();
     }
@@ -175,6 +184,42 @@ export class UpdateCheckService {
     );
   }
 
+  /**
+   * What to do before upgrading to the latest known version. Empty when up
+   * to date, when checks are off (no outbound call then), or when the
+   * CHANGELOG can't be fetched (the card keeps its link to the full notes).
+   */
+  async upgradeNotes(): Promise<AdminUpgradeNotesResponseDto> {
+    const { enabled, currentVersion, latestVersion, updateAvailable } =
+      await this.status();
+    if (!enabled || !updateAvailable || latestVersion === null)
+      return { versions: [] };
+
+    const key = `${currentVersion}→${latestVersion}`;
+    if (this.notesCache?.key === key) return this.notesCache.notes;
+
+    try {
+      const response = await fetch(LATEST_CHANGELOG_URL, {
+        signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const notes = {
+        versions: upgradeNotesBetween(
+          await response.text(),
+          currentVersion,
+          latestVersion,
+        ),
+      };
+      this.notesCache = { key, notes };
+      return notes;
+    } catch (err) {
+      this.logger.warn(
+        `Upgrade notes unavailable: ${err instanceof Error ? err.message : "unknown error"}`,
+      );
+      return { versions: [] };
+    }
+  }
+
   private async ping(): Promise<string | null> {
     try {
       const response = await fetch(INSTANCE_PING_URL, {
@@ -183,12 +228,12 @@ export class UpdateCheckService {
         body: JSON.stringify({
           instanceId: await this.instanceId(),
           version: await this.readCurrentVersion(),
-        } satisfies InstancePingDto),
+        } satisfies InstancePingRequestDto),
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const { latestVersion } = (await response.json()) as Partial<
-        Record<keyof InstancePingResultDto, unknown>
+        Record<keyof InstancePingResponseDto, unknown>
       >;
 
       if (typeof latestVersion !== "string" || !VERSION.test(latestVersion)) {

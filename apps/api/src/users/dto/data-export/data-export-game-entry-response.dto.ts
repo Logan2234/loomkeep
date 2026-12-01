@@ -1,13 +1,13 @@
 import type {
-  DataExportGameEntry,
   GameOwnershipStatus,
   GameSource,
   GameStatus,
   SessionSource,
   TrackingCycleStatus,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
+import type { DataExportGameEntry } from "../../../games/game-export.types";
 
-class DataExportGameExternalIdResponseDto {
+export class DataExportGameExternalIdResponseDto {
   /**
    * The catalogue or service the id belongs to.
    * @example "IGDB"
@@ -21,7 +21,7 @@ class DataExportGameExternalIdResponseDto {
   externalId!: string;
 }
 
-class DataExportGameEntryGameResponseDto {
+export class DataExportGameEntryGameResponseDto {
   /**
    * The game's title.
    * @example "Hades"
@@ -44,7 +44,7 @@ class DataExportGameEntryGameResponseDto {
   externalIds!: DataExportGameExternalIdResponseDto[];
 }
 
-class DataExportGameSessionResponseDto {
+export class DataExportGameSessionResponseDto {
   /**
    * The playthrough it belongs to, 1 for the first; null outside one.
    * @example 1
@@ -82,7 +82,7 @@ class DataExportGameSessionResponseDto {
   createdAt!: string;
 }
 
-class DataExportPlaythroughResponseDto {
+export class DataExportPlaythroughResponseDto {
   /**
    * Its rank among the game's playthroughs.
    * @example 1
@@ -177,6 +177,24 @@ export class DataExportGameEntryResponseDto implements DataExportGameEntry {
    * @example "Steam"
    */
   ownershipSource!: string | null;
+
+  /**
+   * A physical copy currently lent to someone.
+   * @example false
+   */
+  lentOut!: boolean;
+
+  /**
+   * Who it was borrowed from, or lent to: a private note.
+   * @example "Julie"
+   */
+  loanPerson!: string | null;
+
+  /**
+   * Since when the loan runs (YYYY-MM-DD).
+   * @example "2026-03-08"
+   */
+  loanSince!: string | null;
 
   /**
    * When it was started.

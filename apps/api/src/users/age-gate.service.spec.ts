@@ -1,4 +1,4 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -14,7 +14,14 @@ function make(
   user: { birthDate: Date | null; allowAdultContent: boolean } | null,
 ) {
   const prisma = {
-    user: { findUnique: vi.fn().mockResolvedValue(user) },
+    user: {
+      findUnique: vi.fn().mockResolvedValue(
+        user && {
+          birthDate: user.birthDate,
+          preferences: { allowAdultContent: user.allowAdultContent },
+        },
+      ),
+    },
   } as unknown as PrismaService;
 
   return new AgeGateService(prisma);

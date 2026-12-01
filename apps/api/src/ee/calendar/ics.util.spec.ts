@@ -1,13 +1,16 @@
-import type { CalendarEntryDto, PremiereDto } from "@loomkeep/shared";
+import type { CalendarEntryResponseDto } from "../../library/dto/calendar-entry-response.dto";
+import type { PremiereResponseDto } from "../../media/dto/premiere-response.dto";
 import { buildCalendarIcs, buildPremieresIcs } from "./ics.util";
 
-function entry(overrides: Partial<CalendarEntryDto> = {}): CalendarEntryDto {
+function entry(
+  overrides: Partial<CalendarEntryResponseDto> = {},
+): CalendarEntryResponseDto {
   return {
     mediaItem: {
       id: "media-1",
       type: "SERIES",
       title: "Severance",
-      posterUrl: null,
+      coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: "12345",
     },
@@ -104,7 +107,7 @@ describe("buildCalendarIcs", () => {
 });
 
 describe("buildPremieresIcs", () => {
-  const premiere: PremiereDto = {
+  const premiere: PremiereResponseDto = {
     sourceId: "171802",
     title: "Blade Runner 2099",
     originalTitle: null,
@@ -113,7 +116,7 @@ describe("buildPremieresIcs", () => {
     networkName: "Prime Video",
     originCountries: ["US"],
     overview: "Los Angeles, 2099.",
-    posterUrl: "https://image.tmdb.org/t/p/w500/p.jpg",
+    coverUrl: "https://image.tmdb.org/t/p/w500/p.jpg",
     backdropUrl: null,
     popularity: 10,
   };

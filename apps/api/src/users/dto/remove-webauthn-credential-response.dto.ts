@@ -1,5 +1,4 @@
-import type { RemoveWebauthnCredentialResponseDto } from "@loomkeep/shared";
-
-export class RemoveWebauthnCredentialResultDto implements RemoveWebauthnCredentialResponseDto {
+export class RemoveWebauthnCredentialResultDto {
+  /** True when removing this credential left zero — `passwordlessEnabled` was force-disabled server-side. */
   passwordlessDisabled!: boolean;
 }

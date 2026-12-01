@@ -1,19 +1,22 @@
+import { type ListItemTargetType } from "@loomkeep/shared/contracts";
 import {
   Domain,
   VisibilityFacet,
   type EntryStatus,
-  type ListItemTargetType,
   type MediaType,
   type ProfileAccess,
   type VisibilityAudience,
-  type WorkFriendsDto,
-  type WorkProgressDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
-import { deriveStatus, normalizeAiringFinished } from "../library/status.util";
+import { deriveStatus, normalizeAiringFinished } from "../media/status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { isSuspended } from "../users/suspension.util";
+import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import type {
+  WorkFriendsResponseDto,
+  WorkProgressResponseDto,
+} from "./dto/work-friends-response.dto";
 import { FollowService } from "./follow.service";
 import {
   DEFAULT_FACET_AUDIENCE,
@@ -42,7 +45,9 @@ const FRIEND: ViewerRelation = {
 
 const EPISODE_KEY = 10_000;
 
-type Progress = Omit<WorkProgressDto, "updatedAt"> & { updatedAt: Date };
+type Progress = Omit<WorkProgressResponseDto, "updatedAt"> & {
+  updatedAt: Date;
+};
 
 const blank = (status: string, updatedAt: Date): Progress => ({
   status,
@@ -70,7 +75,7 @@ export class WorkFriendsService {
     viewerId: string,
     type: ListItemTargetType,
     itemId: string,
-  ): Promise<WorkFriendsDto> {
+  ): Promise<WorkFriendsResponseDto> {
     const friends = await this.sharingLibrary(
       await this.follow.listFriendIds(viewerId),
       DOMAIN_OF[type],
@@ -114,14 +119,7 @@ export class WorkFriendsService {
     const [users, settings] = await Promise.all([
       this.prisma.user.findMany({
         where: { id: { in: ids } },
-        select: {
-          id: true,
-          username: true,
-          displayName: true,
-          profileAccess: true,
-          avatarUpdatedAt: true,
-          suspendedUntil: true,
-        },
+        select: { ...USER_SUMMARY_SELECT, suspendedUntil: true },
       }),
       this.prisma.visibilitySetting.findMany({
         where: {
@@ -232,7 +230,7 @@ export class WorkFriendsService {
         where: { id: itemId },
         select: { type: true, status: true },
       }),
-      this.prisma.libraryEntry.findMany({
+      this.prisma.mediaEntry.findMany({
         where: { mediaItemId: itemId, userId: { in: userIds } },
         select: { userId: true, status: true, updatedAt: true },
       }),
@@ -349,7 +347,7 @@ export class WorkFriendsService {
   }
 }
 
-const iso = (p: Progress): WorkProgressDto => ({
+const iso = (p: Progress): WorkProgressResponseDto => ({
   ...p,
   updatedAt: p.updatedAt.toISOString(),
 });

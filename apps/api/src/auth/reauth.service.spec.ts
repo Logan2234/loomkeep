@@ -1,4 +1,4 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import * as bcrypt from "bcryptjs";
 import { type Mock, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -15,9 +15,11 @@ function setup({ failures = 0, totp = false, keys = false } = {}) {
     user: {
       findUniqueOrThrow: vi.fn().mockResolvedValue({
         passwordHash: bcrypt.hashSync(PASSWORD, 4),
-        mfaTotpEnabled: totp,
-        mfaTotpSecretEnc: totp ? "enc" : null,
+        mfa: { totpEnabled: totp, totpSecretEnc: totp ? "enc" : null },
       }),
+    },
+    userMfa: {
+      findUnique: vi.fn().mockResolvedValue({ totpEnabled: totp }),
     },
     refreshToken: {
       findUnique: vi.fn().mockResolvedValue({ reauthenticatedAt: null }),

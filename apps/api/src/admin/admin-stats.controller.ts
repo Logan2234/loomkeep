@@ -1,13 +1,4 @@
-import {
-  type AdminAccountsSectionDto,
-  type AdminCatalogueSectionDto,
-  type AdminNewAccountsTrendDto,
-  type AdminSocialActivityTrendDto,
-  type AdminSocialSectionDto,
-  type AdminSystemSectionDto,
-  type TrendPeriod,
-  TREND_PERIODS,
-} from "@loomkeep/shared";
+import { type TrendPeriod, TREND_PERIODS } from "@loomkeep/shared/contracts";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiExtraModels, ApiOkResponse, getSchemaPath } from "@nestjs/swagger";
 import { AdminAccountsStatsService } from "./admin-accounts-stats.service";
@@ -20,6 +11,7 @@ import { AdminCatalogueSectionResponseDto } from "./dto/admin-catalogue-section-
 import { AdminNewAccountsTrendResponseDto } from "./dto/admin-new-accounts-trend-response.dto";
 import { AdminSocialActivityTrendResponseDto } from "./dto/admin-social-activity-trend-response.dto";
 import {
+  type AdminSocialSectionDto,
   DisabledSocialSectionResponseDto,
   EnabledSocialSectionResponseDto,
 } from "./dto/admin-social-section-response.dto";
@@ -52,7 +44,7 @@ export class AdminStatsController {
 
   @Get("accounts")
   @ApiOkResponse({ type: AdminAccountsSectionResponseDto })
-  getAccounts(): Promise<AdminAccountsSectionDto> {
+  getAccounts(): Promise<AdminAccountsSectionResponseDto> {
     return this.accounts.getStats();
   }
 
@@ -61,13 +53,13 @@ export class AdminStatsController {
   @ApiOkResponse({ type: AdminNewAccountsTrendResponseDto })
   getNewAccounts(
     @Query("period") period?: string,
-  ): Promise<AdminNewAccountsTrendDto> {
+  ): Promise<AdminNewAccountsTrendResponseDto> {
     return this.accounts.getNewAccountsTrend(resolvePeriod(period));
   }
 
   @Get("catalogue")
   @ApiOkResponse({ type: AdminCatalogueSectionResponseDto })
-  getCatalogue(): Promise<AdminCatalogueSectionDto> {
+  getCatalogue(): Promise<AdminCatalogueSectionResponseDto> {
     return this.catalogue.getStats();
   }
 
@@ -93,13 +85,13 @@ export class AdminStatsController {
   @ApiOkResponse({ type: AdminSocialActivityTrendResponseDto })
   getSocialActivity(
     @Query("period") period?: string,
-  ): Promise<AdminSocialActivityTrendDto> {
+  ): Promise<AdminSocialActivityTrendResponseDto> {
     return this.social.getActivityTrend(resolvePeriod(period));
   }
 
   @Get("system")
   @ApiOkResponse({ type: AdminSystemSectionResponseDto })
-  getSystem(): Promise<AdminSystemSectionDto> {
+  getSystem(): Promise<AdminSystemSectionResponseDto> {
     return this.system.getStats();
   }
 }

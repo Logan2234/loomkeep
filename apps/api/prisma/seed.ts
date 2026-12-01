@@ -9,46 +9,37 @@
 import { config } from "dotenv";
 import { resolve } from "node:path";
 
-config({ path: resolve(__dirname, "../.env") });
-config({ path: resolve(__dirname, "../../../.env") });
+config({ path: resolve(__dirname, "../.env"), quiet: true });
+config({ path: resolve(__dirname, "../../../.env"), quiet: true });
 
+import { LEGAL_VERSION } from "@loomkeep/shared/catalog";
 import {
   ActivityType,
   DigestCadence,
-  LEGAL_VERSION,
   NotificationType,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { PrismaPg } from "@prisma/adapter-pg";
 import {
-  BookOwnershipStatus,
-  BookSource,
   BookStatus,
-  CatalogSource,
-  CommentEmote,
-  CommentTargetType,
   Domain,
+  Emote,
   EntryStatus,
   ExternalSource,
   FollowStatus,
-  GameOwnershipStatus,
-  GameSource,
   GameStatus,
   ListKind,
   ListVisibility,
-  MediaOwnershipStatus,
   MediaType,
   ModerationLegalBasis,
   ModerationMeasure,
-  MusicOwnershipStatus,
-  MusicSource,
   MusicStatus,
+  OwnershipStatus,
   PrismaClient,
   ProfileAccess,
   ReportCategory,
   ReportMotif,
   ReportStatus,
   ReportTargetType,
-  ReviewTargetType,
   ReviewVisibility,
   ReviewVoteValue,
   Role,
@@ -57,6 +48,7 @@ import {
   UserTokenType,
   VisibilityAudience,
   VisibilityFacet,
+  WorkTargetType,
 } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { createHash, randomUUID } from "node:crypto";
@@ -67,6 +59,17 @@ const BCRYPT_ROUNDS = 12;
 
 function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
+}
+
+// An account past the wizard and on the current terms: an older version
+// opens the re-acceptance modal over every /app page.
+function onboardedOn(date: Date) {
+  return {
+    onboarding: { create: { onboardedAt: date } },
+    consent: {
+      create: { acceptedTermsVersion: LEGAL_VERSION, acceptedTermsAt: date },
+    },
+  };
 }
 
 const connectionString = process.env.DATABASE_URL;
@@ -95,25 +98,33 @@ async function main() {
       displayName: "Logan",
       username: "logan",
       birthDate: new Date("1998-03-12"),
-      allowAdultContent: true,
-      notifyEmail: DigestCadence.DAILY,
-      notifyPush: DigestCadence.DAILY,
-      notifyNewsletter: true,
-      newsletterOptInAt: new Date("2026-01-05"),
+      preferences: {
+        create: {
+          allowAdultContent: true,
+          notifyEmail: DigestCadence.DAILY,
+          notifyPush: DigestCadence.DAILY,
+          notifyNewsletter: true,
+          defaultReviewVisibility: ReviewVisibility.PUBLIC,
+          defaultListVisibility: ListVisibility.PUBLIC,
+        },
+      },
       emailVerified: true,
       bio: "Créateur de Loomkeep. Séries, jeux, bouquins — un peu de tout.",
       profileAccess: ProfileAccess.PUBLIC,
-      defaultReviewVisibility: ReviewVisibility.PUBLIC,
-      defaultListVisibility: ListVisibility.PUBLIC,
       role: Role.ADMIN,
       enabledDomains: [Domain.MEDIA, Domain.BOOKS, Domain.GAMES, Domain.MUSIC],
       locale: "fr",
-      calendarToken: randomUUID(),
-      onboardedAt: new Date("2026-01-05"),
+      urlTokens: { create: { calendarToken: randomUUID() } },
+      onboarding: { create: { onboardedAt: new Date("2026-01-05") } },
       // On the current terms: an older version opens the re-acceptance
       // modal over every /app page (and web-audit would audit that).
-      acceptedTermsVersion: LEGAL_VERSION,
-      acceptedTermsAt: new Date("2026-01-05"),
+      consent: {
+        create: {
+          acceptedTermsVersion: LEGAL_VERSION,
+          acceptedTermsAt: new Date("2026-01-05"),
+          newsletterOptInAt: new Date("2026-01-05"),
+        },
+      },
     },
   });
 
@@ -124,16 +135,15 @@ async function main() {
       displayName: "Logan (perso)",
       username: "logan-perso",
       birthDate: new Date("1998-03-12"),
-      notifyEmail: DigestCadence.DAILY,
+      preferences: { create: { notifyEmail: DigestCadence.DAILY } },
+      mfa: { create: {} },
       emailVerified: true,
       bio: "Compte secondaire.",
       profileAccess: ProfileAccess.PRIVATE,
       role: Role.USER,
       enabledDomains: [Domain.MEDIA, Domain.BOOKS],
       locale: "fr",
-      onboardedAt: new Date("2026-01-06"),
-      acceptedTermsVersion: LEGAL_VERSION,
-      acceptedTermsAt: new Date("2026-01-06"),
+      ...onboardedOn(new Date("2026-01-06")),
     },
   });
 
@@ -144,18 +154,20 @@ async function main() {
       displayName: "Alice Martin",
       username: "alice",
       birthDate: new Date("1995-07-20"),
-      notifyEmail: DigestCadence.DISABLED,
-      notifyPush: DigestCadence.DAILY,
+      preferences: {
+        create: {
+          notifyEmail: DigestCadence.DISABLED,
+          notifyPush: DigestCadence.DAILY,
+          defaultReviewVisibility: ReviewVisibility.PUBLIC,
+        },
+      },
       emailVerified: true,
       bio: "Fan de séries coréennes et de jeux indés.",
       profileAccess: ProfileAccess.PUBLIC,
-      defaultReviewVisibility: ReviewVisibility.PUBLIC,
       role: Role.USER,
       enabledDomains: [Domain.MEDIA, Domain.GAMES, Domain.BOOKS, Domain.MUSIC],
       locale: "fr",
-      onboardedAt: new Date("2026-02-01"),
-      acceptedTermsVersion: LEGAL_VERSION,
-      acceptedTermsAt: new Date("2026-02-01"),
+      ...onboardedOn(new Date("2026-02-01")),
     },
   });
 
@@ -170,9 +182,9 @@ async function main() {
       role: Role.USER,
       enabledDomains: [Domain.MEDIA, Domain.GAMES],
       locale: "fr",
-      onboardedAt: new Date("2026-03-10"),
-      acceptedTermsVersion: LEGAL_VERSION,
-      acceptedTermsAt: new Date("2026-03-10"),
+      preferences: { create: {} },
+      mfa: { create: {} },
+      ...onboardedOn(new Date("2026-03-10")),
     },
   });
 
@@ -187,9 +199,9 @@ async function main() {
       role: Role.USER,
       enabledDomains: [Domain.MEDIA, Domain.MUSIC],
       locale: "fr",
-      onboardedAt: new Date("2026-04-02"),
-      acceptedTermsVersion: LEGAL_VERSION,
-      acceptedTermsAt: new Date("2026-04-02"),
+      preferences: { create: {} },
+      mfa: { create: {} },
+      ...onboardedOn(new Date("2026-04-02")),
     },
   });
 
@@ -254,9 +266,9 @@ async function main() {
   const inception = await prisma.mediaItem.create({
     data: {
       type: MediaType.MOVIE,
-      canonicalSource: CatalogSource.TMDB,
+      canonicalSource: ExternalSource.TMDB,
       title: "Inception",
-      posterUrl:
+      coverUrl:
         "https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg",
       overview:
         "Dom Cobb vole les secrets enfouis dans le subconscient durant le rêve.",
@@ -279,9 +291,9 @@ async function main() {
   const interstellar = await prisma.mediaItem.create({
     data: {
       type: MediaType.MOVIE,
-      canonicalSource: CatalogSource.TMDB,
+      canonicalSource: ExternalSource.TMDB,
       title: "Interstellar",
-      posterUrl:
+      coverUrl:
         "https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg",
       overview:
         "Un groupe d'explorateurs franchit un trou de ver pour sauver l'humanité.",
@@ -304,9 +316,9 @@ async function main() {
   const breakingBad = await prisma.mediaItem.create({
     data: {
       type: MediaType.SERIES,
-      canonicalSource: CatalogSource.TMDB,
+      canonicalSource: ExternalSource.TMDB,
       title: "Breaking Bad",
-      posterUrl:
+      coverUrl:
         "https://image.tmdb.org/t/p/w500/ggFHVNu6YYI5L9pCfOacjizRGt.jpg",
       overview:
         "Un prof de chimie se lance dans la fabrication de méthamphétamine.",
@@ -356,9 +368,9 @@ async function main() {
   const attackOnTitan = await prisma.mediaItem.create({
     data: {
       type: MediaType.ANIME,
-      canonicalSource: CatalogSource.ANILIST,
+      canonicalSource: ExternalSource.ANILIST,
       title: "L'Attaque des Titans",
-      posterUrl: "https://cdn.myanimelist.net/images/anime/10/47347.jpg",
+      coverUrl: "https://cdn.myanimelist.net/images/anime/10/47347.jpg",
       overview:
         "L'humanité survit retranchée derrière des murs face aux Titans.",
       releaseDate: new Date("2013-04-07"),
@@ -395,7 +407,7 @@ async function main() {
   // Catalogue cache: games / books / music
   const eldenRing = await prisma.gameItem.create({
     data: {
-      canonicalSource: GameSource.IGDB,
+      canonicalSource: ExternalSource.IGDB,
       title: "Elden Ring",
       coverUrl:
         "https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg",
@@ -405,14 +417,14 @@ async function main() {
       genres: ["RPG", "Action"],
       platforms: ["PC", "PS5", "Xbox Series X"],
       externalIds: {
-        create: [{ source: GameSource.IGDB, externalId: "119133" }],
+        create: [{ source: ExternalSource.IGDB, externalId: "119133" }],
       },
     },
   });
 
   const hades = await prisma.gameItem.create({
     data: {
-      canonicalSource: GameSource.IGDB,
+      canonicalSource: ExternalSource.IGDB,
       title: "Hades",
       coverUrl:
         "https://images.igdb.com/igdb/image/upload/t_cover_big/co39hs.jpg",
@@ -422,14 +434,14 @@ async function main() {
       genres: ["Rogue-like", "Action"],
       platforms: ["PC", "Switch", "PS5"],
       externalIds: {
-        create: [{ source: GameSource.IGDB, externalId: "113112" }],
+        create: [{ source: ExternalSource.IGDB, externalId: "113112" }],
       },
     },
   });
 
   const dune = await prisma.bookItem.create({
     data: {
-      canonicalSource: BookSource.OPEN_LIBRARY,
+      canonicalSource: ExternalSource.OPEN_LIBRARY,
       title: "Dune",
       authors: ["Frank Herbert"],
       coverUrl: "https://covers.openlibrary.org/b/id/11481354-L.jpg",
@@ -438,14 +450,16 @@ async function main() {
       genres: ["Science-Fiction"],
       pageCount: 688,
       externalIds: {
-        create: [{ source: BookSource.OPEN_LIBRARY, externalId: "OL893414W" }],
+        create: [
+          { source: ExternalSource.OPEN_LIBRARY, externalId: "OL893414W" },
+        ],
       },
     },
   });
 
   const projectHailMary = await prisma.bookItem.create({
     data: {
-      canonicalSource: BookSource.OPEN_LIBRARY,
+      canonicalSource: ExternalSource.OPEN_LIBRARY,
       title: "Projet Hail Mary",
       authors: ["Andy Weir"],
       overview:
@@ -455,7 +469,7 @@ async function main() {
       pageCount: 496,
       externalIds: {
         create: [
-          { source: BookSource.OPEN_LIBRARY, externalId: "OL21745884W" },
+          { source: ExternalSource.OPEN_LIBRARY, externalId: "OL21745884W" },
         ],
       },
     },
@@ -463,7 +477,7 @@ async function main() {
 
   const randomAccessMemories = await prisma.musicItem.create({
     data: {
-      canonicalSource: MusicSource.MUSICBRAINZ,
+      canonicalSource: ExternalSource.MUSICBRAINZ,
       title: "Random Access Memories",
       artists: ["Daft Punk"],
       coverUrl: "https://coverartarchive.org/release/daft-punk-ram/front.jpg",
@@ -471,11 +485,11 @@ async function main() {
       genres: ["Electro", "Disco"],
       albumType: "Album",
       trackCount: 13,
-      durationMin: 74,
+      runtimeMin: 74,
       externalIds: {
         create: [
           {
-            source: MusicSource.MUSICBRAINZ,
+            source: ExternalSource.MUSICBRAINZ,
             externalId: "b7c1e650-bb84-4d05-8c1d-0f8f3f5f6b7a",
           },
         ],
@@ -485,18 +499,18 @@ async function main() {
 
   const inRainbows = await prisma.musicItem.create({
     data: {
-      canonicalSource: MusicSource.MUSICBRAINZ,
+      canonicalSource: ExternalSource.MUSICBRAINZ,
       title: "In Rainbows",
       artists: ["Radiohead"],
       releaseDate: new Date("2007-10-10"),
       genres: ["Rock alternatif"],
       albumType: "Album",
       trackCount: 10,
-      durationMin: 42,
+      runtimeMin: 42,
       externalIds: {
         create: [
           {
-            source: MusicSource.MUSICBRAINZ,
+            source: ExternalSource.MUSICBRAINZ,
             externalId: "5b11f4ce-a62d-471e-81fc-a69a8278c7da",
           },
         ],
@@ -505,7 +519,7 @@ async function main() {
   });
 
   // Library entries
-  await prisma.libraryEntry.create({
+  await prisma.mediaEntry.create({
     data: {
       userId: logan.id,
       mediaItemId: inception.id,
@@ -513,28 +527,28 @@ async function main() {
       favorite: true,
       startedAt: new Date("2026-01-10T20:00:00Z"),
       finishedAt: new Date("2026-01-10T22:30:00Z"),
-      ownershipStatus: MediaOwnershipStatus.STREAMING,
+      ownershipStatus: OwnershipStatus.STREAMING,
       ownershipSource: "Netflix",
     },
   });
-  await prisma.libraryEntry.create({
+  await prisma.mediaEntry.create({
     data: {
       userId: logan.id,
       mediaItemId: interstellar.id,
       status: EntryStatus.PLANNED,
     },
   });
-  await prisma.libraryEntry.create({
+  await prisma.mediaEntry.create({
     data: {
       userId: logan.id,
       mediaItemId: breakingBad.id,
       status: EntryStatus.WATCHING,
-      ownershipStatus: MediaOwnershipStatus.STREAMING,
+      ownershipStatus: OwnershipStatus.STREAMING,
       ownershipSource: "Netflix",
       startedAt: new Date("2026-02-01T19:00:00Z"),
     },
   });
-  await prisma.libraryEntry.create({
+  await prisma.mediaEntry.create({
     data: {
       userId: alice.id,
       mediaItemId: attackOnTitan.id,
@@ -544,7 +558,7 @@ async function main() {
       finishedAt: new Date("2025-12-20T21:00:00Z"),
     },
   });
-  await prisma.libraryEntry.create({
+  await prisma.mediaEntry.create({
     data: {
       userId: alice.id,
       mediaItemId: inception.id,
@@ -552,7 +566,7 @@ async function main() {
       finishedAt: new Date("2024-06-01T22:00:00Z"),
     },
   });
-  await prisma.libraryEntry.create({
+  await prisma.mediaEntry.create({
     data: {
       userId: bob.id,
       mediaItemId: breakingBad.id,
@@ -560,7 +574,7 @@ async function main() {
       notes: "Trop lent au début, jamais repris.",
     },
   });
-  await prisma.libraryEntry.create({
+  await prisma.mediaEntry.create({
     data: {
       userId: chloe.id,
       mediaItemId: interstellar.id,
@@ -630,7 +644,7 @@ async function main() {
       playtimeMinutes: 6200,
       startedAt: new Date("2022-03-01"),
       finishedAt: new Date("2022-06-15"),
-      ownershipStatus: GameOwnershipStatus.DIGITAL,
+      ownershipStatus: OwnershipStatus.DIGITAL,
       ownershipSource: "Steam",
     },
   });
@@ -660,7 +674,7 @@ async function main() {
       status: GameStatus.PLAYING,
       playtimeMinutes: 1450,
       startedAt: new Date("2026-04-01"),
-      ownershipStatus: GameOwnershipStatus.DIGITAL,
+      ownershipStatus: OwnershipStatus.DIGITAL,
       ownershipSource: "Steam",
     },
   });
@@ -678,7 +692,7 @@ async function main() {
       userId: bob.id,
       gameItemId: eldenRing.id,
       status: GameStatus.BACKLOG,
-      ownershipStatus: GameOwnershipStatus.PHYSICAL,
+      ownershipStatus: OwnershipStatus.PHYSICAL,
     },
   });
 
@@ -692,7 +706,7 @@ async function main() {
       currentPage: 688,
       startedAt: new Date("2025-08-01"),
       finishedAt: new Date("2025-08-20"),
-      ownershipStatus: BookOwnershipStatus.PHYSICAL,
+      ownershipStatus: OwnershipStatus.PHYSICAL,
     },
   });
   await prisma.bookReading.createMany({
@@ -722,7 +736,7 @@ async function main() {
       status: BookStatus.READING,
       currentPage: 210,
       startedAt: new Date("2026-06-01"),
-      ownershipStatus: BookOwnershipStatus.DIGITAL,
+      ownershipStatus: OwnershipStatus.DIGITAL,
       ownershipSource: "Kindle",
     },
   });
@@ -752,7 +766,7 @@ async function main() {
       status: MusicStatus.LISTENED,
       favorite: true,
       finishedAt: new Date("2026-01-15"),
-      ownershipStatus: MusicOwnershipStatus.STREAMING,
+      ownershipStatus: OwnershipStatus.STREAMING,
       ownershipSource: "Spotify",
     },
   });
@@ -768,7 +782,7 @@ async function main() {
   const inceptionReview = await prisma.review.create({
     data: {
       userId: logan.id,
-      targetType: ReviewTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: inception.id,
       rating: 9.5,
       text: "Un classique, à revoir tous les ans.",
@@ -796,7 +810,7 @@ async function main() {
   await prisma.review.create({
     data: {
       userId: alice.id,
-      targetType: ReviewTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: attackOnTitan.id,
       rating: 10,
       text: "La meilleure conclusion d'animé que j'ai jamais vue.",
@@ -807,7 +821,7 @@ async function main() {
   await prisma.review.create({
     data: {
       userId: bob.id,
-      targetType: ReviewTargetType.GAME,
+      targetType: WorkTargetType.GAME,
       targetId: eldenRing.id,
       rating: 6,
       text: "Trop punitif pour moi, mais objectivement bien fait.",
@@ -818,7 +832,7 @@ async function main() {
   // Comments & reactions
   const breakingBadComment = await prisma.comment.create({
     data: {
-      targetType: CommentTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: breakingBad.id,
       authorId: logan.id,
       text: "La saison 2 monte encore d'un cran, j'adore.",
@@ -826,7 +840,7 @@ async function main() {
   });
   const breakingBadReply = await prisma.comment.create({
     data: {
-      targetType: CommentTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: breakingBad.id,
       authorId: alice.id,
       parentId: breakingBadComment.id,
@@ -839,24 +853,24 @@ async function main() {
       {
         commentId: breakingBadComment.id,
         userId: alice.id,
-        emote: CommentEmote.LIKE,
+        emote: Emote.LIKE,
       },
       {
         commentId: breakingBadComment.id,
         userId: chloe.id,
-        emote: CommentEmote.LOVE,
+        emote: Emote.LOVE,
       },
       {
         commentId: breakingBadReply.id,
         userId: logan.id,
-        emote: CommentEmote.LAUGH,
+        emote: Emote.LAUGH,
       },
     ],
   });
   // A comment later taken down by admin action (see ModerationDecision below).
   const removedComment = await prisma.comment.create({
     data: {
-      targetType: CommentTargetType.MEDIA,
+      targetType: WorkTargetType.MEDIA,
       targetId: inception.id,
       authorId: bob.id,
       text: "[supprimé]",
@@ -928,12 +942,12 @@ async function main() {
       items: {
         create: [
           {
-            targetType: ReviewTargetType.MEDIA,
+            targetType: WorkTargetType.MEDIA,
             targetId: inception.id,
             position: 0,
           },
           {
-            targetType: ReviewTargetType.MEDIA,
+            targetType: WorkTargetType.MEDIA,
             targetId: interstellar.id,
             position: 1,
           },
@@ -951,7 +965,7 @@ async function main() {
       items: {
         create: [
           {
-            targetType: ReviewTargetType.GAME,
+            targetType: WorkTargetType.GAME,
             targetId: hades.id,
             position: 0,
           },
@@ -1015,7 +1029,7 @@ async function main() {
         level: "WORK",
         homeFeed: true,
         title: inception.title,
-        imageUrl: inception.posterUrl,
+        imageUrl: inception.coverUrl,
         href: "/app/media/movie/" + inception.id,
         data: {},
       },
@@ -1028,7 +1042,7 @@ async function main() {
         level: "WORK",
         homeFeed: true,
         title: inception.title,
-        imageUrl: inception.posterUrl,
+        imageUrl: inception.coverUrl,
         href: "/app/media/movie/" + inception.id,
         data: { rating: 9.5 },
       },
@@ -1041,7 +1055,7 @@ async function main() {
         level: "WORK",
         homeFeed: true,
         title: attackOnTitan.title,
-        imageUrl: attackOnTitan.posterUrl,
+        imageUrl: attackOnTitan.coverUrl,
         href: "/app/media/anime/" + attackOnTitan.id,
         data: {},
       },
@@ -1159,12 +1173,12 @@ async function main() {
     data: [
       {
         filename: "loomkeep-2026-08-15.sql.gz",
-        sizeBytes: 4_582_912,
+        sizeBytes: 4_582_912n,
         createdAt: new Date("2026-08-15T03:00:00Z"),
       },
       {
         filename: "loomkeep-2026-08-16.sql.gz",
-        sizeBytes: 4_611_004,
+        sizeBytes: 4_611_004n,
         createdAt: new Date("2026-08-16T03:00:00Z"),
       },
     ],

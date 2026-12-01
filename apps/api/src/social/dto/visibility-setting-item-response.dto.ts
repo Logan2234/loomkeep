@@ -2,10 +2,10 @@ import type {
   Domain,
   VisibilityAudience,
   VisibilityFacet,
-  VisibilitySettingItemDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 
-export class VisibilitySettingItemResponseDto implements VisibilitySettingItemDto {
+/** One cell of the visibility matrix. */
+export class VisibilitySettingItemResponseDto {
   domain!: Domain;
   facet!: VisibilityFacet;
   audience!: VisibilityAudience;

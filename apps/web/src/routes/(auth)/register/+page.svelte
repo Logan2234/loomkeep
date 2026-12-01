@@ -6,21 +6,21 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import FieldError from "#lib/components/FieldError.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import PasswordInput from "#lib/components/PasswordInput.svelte";
-  import PasswordRequirements from "#lib/components/PasswordRequirements.svelte";
-  import Turnstile from "#lib/components/Turnstile.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import Icon from "#lib/components/Icon.svelte";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import FieldError from "#lib/ui/FieldError.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import PasswordInput from "#lib/auth/PasswordInput.svelte";
+  import PasswordRequirements from "#lib/auth/PasswordRequirements.svelte";
+  import Turnstile from "#lib/auth/Turnstile.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { USER_LIMITS } from "@loomkeep/shared/contracts";
   import {
     isPasswordValid,
     PASSWORD_MIN_LENGTH,
     PASSWORD_MAX_LENGTH,
-    USER_LIMITS,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/rules";
   import { untrack } from "svelte";
   import { fade, slide } from "svelte/transition";
 
@@ -210,14 +210,17 @@
           href="/legal/terms-of-service"
           target="_blank"
           rel="noopener noreferrer"
-          class="link-accent">{m.common_terms()}</a>
+          class="link-accent">
+          {m.common_terms()}
+        </a>
         {m.auth_register_accept_terms_and()}
         <a
           href="/legal/privacy-policy"
           target="_blank"
           rel="noopener noreferrer"
-          class="link-accent">{m.common_privacy()}</a
-        >.
+          class="link-accent">
+          {m.common_privacy()}
+        </a>.
       </span>
     </label>
     <FieldError message={registerMut.fieldErrors.acceptedTerms} />

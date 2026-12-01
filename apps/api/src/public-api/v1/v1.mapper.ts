@@ -1,24 +1,24 @@
-import type {
-  ApiV1LibraryEntryDto,
-  ApiV1TargetDto,
-  ApiV1WorkDto,
-  BookEntryDto,
-  BookItemDto,
-  GameEntryDto,
-  GameItemDto,
-  LibraryEntryDto,
-  MediaItemDto,
-  MusicEntryDto,
-  MusicItemDto,
-  ReviewTargetSummaryDto,
-  ReviewTargetType,
-} from "@loomkeep/shared";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
+import type { BookEntryResponseDto } from "../../books/dto/book-entry-response.dto";
+import type { BookItemResponseDto } from "../../books/dto/book-item-response.dto";
+import type { GameEntryResponseDto } from "../../games/dto/game-entry-response.dto";
+import type { GameItemResponseDto } from "../../games/dto/game-item-response.dto";
+import type { LibraryEntryResponseDto } from "../../media/dto/library-entry-response.dto";
+import type { MediaItemResponseDto } from "../../media/dto/media-item-response.dto";
+import type { MusicEntryResponseDto } from "../../music/dto/music-entry-response.dto";
+import type { MusicItemResponseDto } from "../../music/dto/music-item-response.dto";
+import type { ReviewTargetSummaryResponseDto } from "../../reviews/dto/review-target-summary-response.dto";
 import {
   bucketizeBookStatus,
   bucketizeEntryStatus,
   bucketizeGameStatus,
   bucketizeMusicStatus,
-} from "../../stats/status-bucket.util";
+} from "../../work/status-bucket.util";
+import type {
+  ApiV1LibraryEntryDto,
+  ApiV1TargetDto,
+  ApiV1WorkDto,
+} from "./api-v1.types";
 
 /** Absolute link into the web app, from its `/app/...` path. */
 export function webUrl(webOrigin: string, path: string): string {
@@ -27,9 +27,12 @@ export function webUrl(webOrigin: string, path: string): string {
 
 export function mediaWork(
   media: Pick<
-    MediaItemDto,
-    "id" | "type" | "title" | "posterUrl" | "canonicalSource" | "sourceId"
-  >,
+    MediaItemResponseDto,
+    "id" | "type" | "title" | "coverUrl" | "sourceId"
+  > & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
   webOrigin: string,
 ): ApiV1WorkDto {
   return {
@@ -38,7 +41,7 @@ export function mediaWork(
     type: media.type,
     title: media.title,
     creators: [],
-    coverUrl: media.posterUrl,
+    coverUrl: media.coverUrl,
     source: media.canonicalSource,
     sourceId: media.sourceId,
     url: webUrl(
@@ -49,10 +52,10 @@ export function mediaWork(
 }
 
 export function gameWork(
-  game: Pick<
-    GameItemDto,
-    "id" | "title" | "coverUrl" | "canonicalSource" | "sourceId"
-  >,
+  game: Pick<GameItemResponseDto, "id" | "title" | "coverUrl" | "sourceId"> & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
   webOrigin: string,
 ): ApiV1WorkDto {
   return {
@@ -70,9 +73,12 @@ export function gameWork(
 
 export function bookWork(
   book: Pick<
-    BookItemDto,
-    "id" | "title" | "authors" | "coverUrl" | "canonicalSource" | "sourceId"
-  >,
+    BookItemResponseDto,
+    "id" | "title" | "authors" | "coverUrl" | "sourceId"
+  > & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
   webOrigin: string,
 ): ApiV1WorkDto {
   return {
@@ -90,9 +96,12 @@ export function bookWork(
 
 export function albumWork(
   album: Pick<
-    MusicItemDto,
-    "id" | "title" | "artists" | "coverUrl" | "canonicalSource" | "sourceId"
-  >,
+    MusicItemResponseDto,
+    "id" | "title" | "artists" | "coverUrl" | "sourceId"
+  > & {
+    /** Any catalogue: the v1 work's `source` is a plain string. */
+    canonicalSource: string;
+  },
   webOrigin: string,
 ): ApiV1WorkDto {
   return {
@@ -110,9 +119,9 @@ export function albumWork(
 
 /** A list item's or a review's target, from the summary the web app gets. */
 export function toTarget(
-  type: ReviewTargetType,
+  type: WorkTargetType,
   id: string,
-  summary: ReviewTargetSummaryDto | null,
+  summary: ReviewTargetSummaryResponseDto | null,
   webOrigin: string,
 ): ApiV1TargetDto {
   return {
@@ -125,7 +134,7 @@ export function toTarget(
 }
 
 export function fromMediaEntry(
-  entry: LibraryEntryDto,
+  entry: LibraryEntryResponseDto,
   webOrigin: string,
 ): ApiV1LibraryEntryDto {
   return {
@@ -143,7 +152,7 @@ export function fromMediaEntry(
 }
 
 export function fromGameEntry(
-  entry: GameEntryDto,
+  entry: GameEntryResponseDto,
   webOrigin: string,
 ): ApiV1LibraryEntryDto {
   return {
@@ -160,7 +169,7 @@ export function fromGameEntry(
 }
 
 export function fromBookEntry(
-  entry: BookEntryDto,
+  entry: BookEntryResponseDto,
   webOrigin: string,
 ): ApiV1LibraryEntryDto {
   const book = entry.book;
@@ -179,7 +188,7 @@ export function fromBookEntry(
 }
 
 export function fromMusicEntry(
-  entry: MusicEntryDto,
+  entry: MusicEntryResponseDto,
   webOrigin: string,
 ): ApiV1LibraryEntryDto {
   return {
@@ -194,7 +203,7 @@ export function fromMusicEntry(
 
 function common(
   entry: Pick<
-    LibraryEntryDto,
+    LibraryEntryResponseDto,
     | "id"
     | "favorite"
     | "rating"

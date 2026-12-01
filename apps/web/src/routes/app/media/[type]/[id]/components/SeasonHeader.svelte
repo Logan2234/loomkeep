@@ -1,11 +1,11 @@
 <script lang="ts">
-  import ClampedText from "#lib/components/ClampedText.svelte";
-  import CommentsPanel from "#lib/components/CommentsPanel.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import type { MediaDetailSeasonDto } from "#lib/api/generated/contracts.js";
+  import ClampedText from "#lib/ui/ClampedText.svelte";
+  import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { MediaDetailSeasonDto } from "@loomkeep/shared";
   import { fly } from "svelte/transition";
   import { airDateLabel, scoreLabel } from "./episode-format";
 
@@ -60,20 +60,20 @@
     </span>
   </h3>
 
-  {#if season.posterUrl && canOpenPosters}
+  {#if season.coverUrl && canOpenPosters}
     <button
       type="button"
       class="group row-span-2 self-start overflow-hidden rounded-lg sm:col-start-1 sm:row-span-4 sm:row-start-1"
       aria-label={m.media_season_images()}
       onclick={onPosters}>
       <img
-        src={season.posterUrl}
+        src={season.coverUrl}
         alt=""
         class="w-full object-cover transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none" />
     </button>
-  {:else if season.posterUrl}
+  {:else if season.coverUrl}
     <img
-      src={season.posterUrl}
+      src={season.coverUrl}
       alt=""
       class="row-span-2 w-full self-start rounded-lg object-cover sm:col-start-1 sm:row-span-4 sm:row-start-1" />
   {:else}
@@ -94,21 +94,24 @@
           })}
         </span>
       {/if}
-      <span
-        >{m.media_season_episode_count({
+      <span>
+        {m.media_season_episode_count({
           count: season.episodes.length,
-        })}</span>
+        })}
+      </span>
       {#if season.voteAverage !== null}
-        <span
-          >{m.media_score_tmdb({
+        <span>
+          {m.media_score_tmdb({
             score: scoreLabel(season.voteAverage),
-          })}</span>
+          })}
+        </span>
       {/if}
       {#if season.reviewAverage !== null}
-        <span
-          >{m.media_score_loomkeep({
+        <span>
+          {m.media_score_loomkeep({
             score: scoreLabel(season.reviewAverage),
-          })}</span>
+          })}
+        </span>
       {/if}
     </p>
   </div>
@@ -136,11 +139,13 @@
         onclick={onReview}>
         <Icon name="star" class="h-3.5 w-3.5" />
         {#if season.reviewCount !== null}
-          <span class="timecode leading-none tabular-nums"
-            >{season.reviewCount}</span>
+          <span class="timecode leading-none tabular-nums">
+            {season.reviewCount}
+          </span>
         {:else if season.myRating !== null}
-          <span class="timecode leading-none tabular-nums"
-            >{scoreLabel(season.myRating)}</span>
+          <span class="timecode leading-none tabular-nums">
+            {scoreLabel(season.myRating)}
+          </span>
         {/if}
       </button>
     {/if}

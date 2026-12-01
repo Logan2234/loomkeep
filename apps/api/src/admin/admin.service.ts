@@ -1,30 +1,32 @@
 import type {
   QuotaWindow,
-  SchemaGraphResponseDto,
   ServiceArea,
   ServiceProbeFailure,
-  ServiceStatusDto,
-  ServiceStatusResponseDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { OPEN_LIBRARY_API_URL } from "../books/providers/open-library.provider";
-import { OMDB_URL } from "../catalog/omdb.service";
-import { TMDB_API_URL } from "../catalog/providers/tmdb.provider";
 import { startOfUtcDay, startOfUtcMonth } from "../common/date.util";
 import { identifyingUserAgent } from "../common/http.util";
-import { PROVIDER_DAILY_QUOTAS } from "../common/quota-tracker.service";
 import { EntitlementService } from "../entitlements/entitlement.service";
 import { IGDB_OAUTH_URL } from "../games/providers/igdb.provider";
 import { SIMKL_API } from "../import/sources/simkl/simkl.source";
 import { STEAM_API } from "../import/sources/steam/steam.source";
 import { JOB_HEALTHCHECK_ENV } from "../jobs/job-keys";
 import { MailService } from "../mail/mail.service";
+import { OMDB_URL } from "../media/omdb.service";
+import { TMDB_API_URL } from "../media/providers/tmdb.provider";
 import { MUSICBRAINZ_API_URL } from "../music/providers/musicbrainz.provider";
 import { PrismaService } from "../prisma/prisma.service";
+import { PROVIDER_DAILY_QUOTAS } from "../quota/quota-tracker.service";
 import type { ProviderQuotaSpec } from "./admin-system-stats.util";
+import type { SchemaGraphResultResponseDto } from "./dto/schema-graph-response.dto";
+import type {
+  ServiceStatusItemResponseDto,
+  ServiceStatusListResponseDto,
+} from "./dto/service-status-response.dto";
 
 // docs/ is gitignored and regenerated locally (`prisma generate` for the ERD,
 // `pnpm --filter @loomkeep/api run graph` for the module graph). process.cwd()
@@ -91,7 +93,8 @@ export class AdminService {
         key: "tmdb",
         label: "TMDB",
         area: "Vidéo",
-        required: true,
+        // Without its key the domain is off (instanceDomains), not broken.
+        required: false,
         envKeys: ["TMDB_API_TOKEN"],
         keyUrl: "https://www.themoviedb.org/settings/api",
         probe: (signal) =>
@@ -120,7 +123,8 @@ export class AdminService {
         key: "igdb",
         label: "IGDB (Twitch)",
         area: "Jeux",
-        required: true,
+        // Without its key the domain is off (instanceDomains), not broken.
+        required: false,
         envKeys: ["TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET"],
         keyUrl: "https://dev.twitch.tv/console/apps",
         // Exchanging the client credentials validates both the reachability of
@@ -345,7 +349,7 @@ export class AdminService {
   }
 
   /** Reads the two locally-generated architecture diagrams, `null` when absent. */
-  async getSchemaGraphs(): Promise<SchemaGraphResponseDto> {
+  async getSchemaGraphs(): Promise<SchemaGraphResultResponseDto> {
     const erd = await this.readGraph("erd.md");
     return { erd };
   }
@@ -376,7 +380,7 @@ export class AdminService {
       }));
   }
 
-  async getServicesStatus(): Promise<ServiceStatusResponseDto> {
+  async getServicesStatus(): Promise<ServiceStatusListResponseDto> {
     const now = new Date();
     const monthStart = startOfUtcMonth(now);
     const callRows = await this.prisma.apiCallCounter.findMany({
@@ -393,7 +397,7 @@ export class AdminService {
     spec: ServiceSpec,
     now: Date,
     callRows: { provider: string; day: Date; count: number }[],
-  ): Promise<ServiceStatusDto> {
+  ): Promise<ServiceStatusItemResponseDto> {
     // A planned provider has no integration to configure or probe — report it
     // as such and skip everything below (quota rows never exist for it).
     if (spec.comingSoon) {
@@ -481,7 +485,7 @@ export class AdminService {
    * "missing key" (see {@link EntitlementService.getLicenseStatus}, set from
    * `ee/licensing` without this core service importing it directly).
    */
-  private evaluateLicense(spec: ServiceSpec): ServiceStatusDto {
+  private evaluateLicense(spec: ServiceSpec): ServiceStatusItemResponseDto {
     const keyPresent = Boolean(this.env("LOOMKEEP_LICENSE_KEY"));
     const status = keyPresent ? this.entitlements.getLicenseStatus() : null;
 
@@ -502,7 +506,9 @@ export class AdminService {
    * than a single key — `configured` is "at least one is set", and `partial`
    * carries the actual count for the page to render.
    */
-  private evaluateHealthchecks(spec: ServiceSpec): ServiceStatusDto {
+  private evaluateHealthchecks(
+    spec: ServiceSpec,
+  ): ServiceStatusItemResponseDto {
     const envVars = Object.values(JOB_HEALTHCHECK_ENV);
     const configuredCount = envVars.filter((key) =>
       Boolean(this.env(key)),
@@ -529,7 +535,7 @@ export class AdminService {
     spec: ServiceSpec,
     now: Date,
     callRows: { provider: string; day: Date; count: number }[],
-  ): Partial<ServiceStatusDto> {
+  ): Partial<ServiceStatusItemResponseDto> {
     if (spec.key === "webPush") return {};
 
     const today = startOfUtcDay(now);

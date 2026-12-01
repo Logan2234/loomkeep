@@ -1,11 +1,11 @@
 import type {
   CatalogSource,
-  DataExportEntry,
   EntryStatus,
   MediaType,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
+import type { DataExportEntry } from "../../../media/media-export.types";
 
-class DataExportEntryExternalIdResponseDto {
+export class DataExportEntryExternalIdResponseDto {
   /**
    * The catalogue or service the id belongs to.
    * @example "TVDB"
@@ -19,7 +19,7 @@ class DataExportEntryExternalIdResponseDto {
   externalId!: string;
 }
 
-class DataExportEntryMediaResponseDto {
+export class DataExportEntryMediaResponseDto {
   /**
    * MOVIE, SERIES or ANIME.
    * @example "SERIES"

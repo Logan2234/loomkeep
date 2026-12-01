@@ -2,9 +2,9 @@
   // Monthly retention grid: one row per signup month, one column per month
   // elapsed since, cell intensity = retention %. Rows shorten as cohorts get
   // more recent (no future months), which draws the staircase.
-  import { MONTH_SHORT_OPTIONS, formatDate } from "#lib/format.js";
+  import type { AdminCohortRowDto } from "#lib/api/generated/contracts.js";
+  import { MONTH_SHORT_OPTIONS, formatDate } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { AdminCohortRowDto } from "@loomkeep/shared";
 
   let { cohorts }: { cohorts: AdminCohortRowDto[] } = $props();
 
@@ -28,9 +28,9 @@
       class="w-full border-separate border-spacing-0.75 font-mono text-xs tabular-nums">
       <thead>
         <tr>
-          <th scope="col" class="text-dim p-0.5 font-normal"
-            ><span class="sr-only">{m.admin_cohort_signup_month_sr()}</span
-            ></th>
+          <th scope="col" class="text-dim p-0.5 font-normal">
+            <span class="sr-only">{m.admin_cohort_signup_month_sr()}</span>
+          </th>
           {#each columns as c (c)}
             <th scope="col" class="text-dim p-0.5 font-normal">+{c}</th>
           {/each}

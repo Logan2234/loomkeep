@@ -1,7 +1,4 @@
-import type {
-  ImportCommitOverride,
-  ImportCommitRequest,
-} from "@loomkeep/shared";
+import type { ImportCommitOverride } from "@loomkeep/shared/contracts";
 import {
   IsArray,
   IsBoolean,
@@ -10,7 +7,9 @@ import {
   IsString,
 } from "class-validator";
 
-export class CommitImportDto implements ImportCommitRequest {
+/** Body of `POST /import/:source/:jobId/commit` — the user's decisions. */
+export class CommitImportDto {
+  /** Plan keys the user chose to import. */
   @IsArray()
   @IsString({ each: true })
   include!: string[];
@@ -25,6 +24,7 @@ export class CommitImportDto implements ImportCommitRequest {
   @IsObject()
   overrides?: Record<string, ImportCommitOverride>;
 
+  /** Wipe the domain's library before writing (destructive replace). */
   @IsOptional()
   @IsBoolean()
   overwrite?: boolean;

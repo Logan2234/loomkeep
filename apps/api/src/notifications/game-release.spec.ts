@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { allDomainsConfig } from "../test-utils/stubs";
 import { NotificationService } from "./notification.service";
 
 const today = new Date().toISOString().slice(0, 10);
@@ -22,7 +23,7 @@ const tracked = (
 
 function makeService(games: unknown[]) {
   const prisma = {
-    libraryEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
     gameEntry: { findMany: vi.fn().mockResolvedValue(games) },
     gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
     sagaMember: { findMany: vi.fn().mockResolvedValue([]) },
@@ -39,6 +40,7 @@ function makeService(games: unknown[]) {
     { emitToUser: vi.fn() } as never,
     { sendToUser: vi.fn() } as never,
     {} as never,
+    allDomainsConfig(),
   );
   return { service, prisma };
 }

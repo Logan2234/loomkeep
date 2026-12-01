@@ -1,14 +1,10 @@
 import {
   CreatorSource,
-  CreatorWorkDto,
-  Domain,
-  MediaType,
   PagedResult,
-  PersonPageDto,
   StudioKind,
-  StudioPageDto,
   StudioWorkOrder,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { Domain, MediaType } from "@loomkeep/shared/enums";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
@@ -40,7 +36,7 @@ export class CreatorsController {
     @Param("source") sourceParam: string,
     @Param("id") id: string,
     @Query("lang") lang?: string,
-  ): Promise<PersonPageDto> {
+  ): Promise<PersonPageResponseDto> {
     const source = parseEnumParam(
       sourceParam.toLowerCase(),
       Object.values(CreatorSource),
@@ -62,7 +58,7 @@ export class CreatorsController {
     @Param("source") source: string,
     @Param("id") id: string,
     @Query("lang") lang?: string,
-  ): Promise<StudioPageDto> {
+  ): Promise<StudioPageResponseDto> {
     return this.studio(user, StudioKind.COMPANY, source, id, lang);
   }
 
@@ -77,7 +73,7 @@ export class CreatorsController {
     @Query("order") order?: string,
     @Query("page") page?: string,
     @Query("lang") lang?: string,
-  ): Promise<PagedResult<CreatorWorkDto>> {
+  ): Promise<PagedResult<CreatorWorkResponseDto>> {
     return this.studioWorks(
       user,
       StudioKind.COMPANY,
@@ -96,7 +92,7 @@ export class CreatorsController {
     @Param("source") source: string,
     @Param("id") id: string,
     @Query("lang") lang?: string,
-  ): Promise<StudioPageDto> {
+  ): Promise<StudioPageResponseDto> {
     return this.studio(user, StudioKind.NETWORK, source, id, lang);
   }
 
@@ -111,7 +107,7 @@ export class CreatorsController {
     @Query("order") order?: string,
     @Query("page") page?: string,
     @Query("lang") lang?: string,
-  ): Promise<PagedResult<CreatorWorkDto>> {
+  ): Promise<PagedResult<CreatorWorkResponseDto>> {
     return this.studioWorks(
       user,
       StudioKind.NETWORK,
@@ -128,7 +124,7 @@ export class CreatorsController {
     sourceParam: string,
     id: string,
     lang?: string,
-  ): Promise<StudioPageDto> {
+  ): Promise<StudioPageResponseDto> {
     const source = this.parseSource(sourceParam);
     await this.domainGate.assertEnabled(user.sub, Domain.MEDIA);
     return this.creators.getStudio(user.sub, source, kind, id, safeLang(lang));
@@ -141,7 +137,7 @@ export class CreatorsController {
     id: string,
     query: { type: string; order?: string; page?: string },
     lang?: string,
-  ): Promise<PagedResult<CreatorWorkDto>> {
+  ): Promise<PagedResult<CreatorWorkResponseDto>> {
     const source = this.parseSource(sourceParam);
     const type = parseEnumParam(
       query.type ?? "",

@@ -1,7 +1,7 @@
-import { CatalogSource, MediaType } from "@loomkeep/shared";
+import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { vi } from "vitest";
-import type { MediaItemService } from "../../../catalog/media-item.service";
 import type { ListService } from "../../../lists/list.service";
+import type { MediaItemService } from "../../../media/media-item.service";
 import type { PrismaService } from "../../../prisma/prisma.service";
 import type { ReviewService } from "../../../reviews/review.service";
 import type { CommitDecisions } from "../../import-source";
@@ -80,12 +80,12 @@ function makeSource(existingList: { id: string } | null = null) {
           lists: ImportList[],
           decisions: CommitDecisions,
           matchByKey: ReturnType<typeof matches>,
-          tally: { listsCreated: number },
+          tally: { listsCreated: number; listItemsOverLimit: number },
         ) => Promise<void>;
       }
     ).writeLists("u1", lists, decisions(included), matches(), tally);
 
-  const tally = { listsCreated: 0 };
+  const tally = { listsCreated: 0, listItemsOverLimit: 0 };
   const itemsAdded = () => lists.addImportedItems.mock.calls[0]?.[2];
   return { lists, mediaItemService, writeLists, tally, itemsAdded };
 }
@@ -117,9 +117,20 @@ describe("LetterboxdImportSource — list writing", () => {
     ]);
   });
 
+  // A list had no bound (audit 2026-11-17, PRF-04): the films past the
+  // limit are left out, and the report says how many.
+  it("counts the films a list left out past its limit", async () => {
+    const { lists, writeLists, tally } = makeSource();
+    lists.addImportedItems.mockResolvedValue(5);
+
+    await writeLists([LIST], BOTH);
+
+    expect(tally.listItemsOverLimit).toBe(5);
+  });
+
   it("caches each film without adding it to the library", async () => {
     // Being on a list is not tracking: the media row is needed as the list
-    // item's target, a LibraryEntry is not.
+    // item's target, a MediaEntry is not.
     const { mediaItemService, writeLists } = makeSource();
 
     await writeLists([LIST], BOTH);

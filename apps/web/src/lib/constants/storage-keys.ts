@@ -1,4 +1,4 @@
-import type { SavedViewDomain } from "@loomkeep/shared";
+import type { SavedViewDomain } from "@loomkeep/shared/contracts";
 export const STORAGE_KEYS = {
   theme: "lk-theme",
   motion: "lk-a11y-motion",
@@ -16,6 +16,7 @@ export const STORAGE_KEYS = {
   reauthMethod: "lk-reauth-method",
   passkeySuggested: "lk-passkey-suggested",
   openInAppDismissed: "lk-open-in-app-dismissed",
+  musicEarlyAccessDismissed: "lk-music-early-access-dismissed",
   nativePushToken: "lk-native-push-token",
   libraryView: (domain: SavedViewDomain) =>
     `lk-library-view-${domain.toLowerCase()}`,

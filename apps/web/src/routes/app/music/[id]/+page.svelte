@@ -1,39 +1,44 @@
 <script lang="ts">
   import { fade } from "svelte/transition";
-  import { buildGallery, galleryIndex } from "#lib/gallery.js";
+  import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
 
-  import DetailsCard from "#lib/components/DetailsCard.svelte";
-  import WorkSocialSection from "#lib/components/WorkSocialSection.svelte";
+  import DetailsCard from "#lib/work/DetailsCard.svelte";
+  import ServiceLinks from "#lib/work/ServiceLinks.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
   import { page } from "$app/state";
   import {
     deleteMusicEntry,
     getMusicDetail,
+    getStoredMusicDetail,
     updateMusicEntry,
     upsertMusicEntry,
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { goBack } from "#lib/back-nav.svelte.js";
-  import { toCarouselItems } from "#lib/carousel.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import WorkFriendsStrip from "#lib/components/WorkFriendsStrip.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import DetailHeroSkeleton from "#lib/components/DetailHeroSkeleton.svelte";
-  import TrackingStatusBadge from "#lib/components/TrackingStatusBadge.svelte";
-  import Lightbox from "#lib/components/Lightbox.svelte";
-  import MyRatingBadge from "#lib/components/MyRatingBadge.svelte";
-  import NoteField from "#lib/components/NoteField.svelte";
-  import OwnershipField from "#lib/components/OwnershipField.svelte";
-  import Poster from "#lib/components/Poster.svelte";
-  import RelatedCarousel from "#lib/components/RelatedCarousel.svelte";
+  import { goBack } from "#lib/shell/back-nav.svelte.js";
+  import { toCarouselItems } from "#lib/ui/carousel.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
+  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
+  import Lightbox from "#lib/ui/Lightbox.svelte";
+  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
+  import NoteField from "#lib/library/NoteField.svelte";
+  import OwnershipField from "#lib/library/OwnershipField.svelte";
+  import Poster from "#lib/work/Poster.svelte";
+  import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
 
-  import SegmentedStatusControl from "#lib/components/SegmentedStatusControl.svelte";
-  import CommentsPanel from "#lib/components/CommentsPanel.svelte";
-  import WorkActionBar from "#lib/components/work/WorkActionBar.svelte";
-  import WorkHero from "#lib/components/work/WorkHero.svelte";
-  import WorkTrackingFold from "#lib/components/work/WorkTrackingFold.svelte";
-  import ShareWorkModal from "#lib/components/ShareWorkModal.svelte";
+  import SegmentedStatusControl from "#lib/library/SegmentedStatusControl.svelte";
+  import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import WorkActionBar from "#lib/work/WorkActionBar.svelte";
+  import WorkHero from "#lib/work/WorkHero.svelte";
+  import WorkTrackingFold from "#lib/work/WorkTrackingFold.svelte";
+  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { musicWork } from "#lib/chat/work-search.js";
 
   import {
@@ -46,8 +51,8 @@
     MUSIC_STATUS_META as STATUS_META,
     MUSIC_STATUS_ORDER as STATUS_ORDER,
   } from "#lib/constants/status-labels.js";
-  import { createEntryTrackingMutations } from "#lib/entry-tracking-mutations.svelte.js";
-  import { MONTH_YEAR_OPTIONS, formatDate, joinMeta } from "#lib/format.js";
+  import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
+  import { MONTH_YEAR_OPTIONS, formatDate, joinMeta } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
 
   // MusicBrainz is the only music source today; the web route carries just the id.
@@ -68,7 +73,14 @@
     fetch: () => getMusicDetail(SOURCE, id),
     enabled: !!id,
   }));
-  const detail = $derived(musicQuery.data);
+  // An album the instance already stores shows at once, from that row, while
+  // the full detail from MusicBrainz completes it.
+  const storedQuery = createApiQuery(() => ({
+    key: keys.music.stored(SOURCE, id),
+    fetch: () => getStoredMusicDetail(SOURCE, id),
+    enabled: !!id,
+  }));
+  const detail = $derived(musicQuery.data ?? storedQuery.data ?? undefined);
   const work = $derived(detail ? musicWork(detail) : null);
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
@@ -91,10 +103,24 @@
     return null;
   });
 
+  // The services the user listens on first, each group in display order.
+  const listenLinks = $derived.by(() => {
+    const mine = new Set(auth.user?.listenServices ?? []);
+    const links = (detail?.listenLinks ?? []).map((l) => ({
+      service: l.service,
+      url: l.url,
+    }));
+    return [
+      ...links.filter((l) => mine.has(l.service)),
+      ...links.filter((l) => !mine.has(l.service)),
+    ];
+  });
+
   const hasMeta = $derived(
     !!detail &&
       (detail.tags.length > 0 ||
         detail.externalLinks.length > 0 ||
+        detail.listenLinks.length > 0 ||
         !!detail.label ||
         !!detail.catalogNumber),
   );
@@ -165,8 +191,9 @@
 {#if error}
   <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
     <Banner variant="error">{error}</Banner>
-    <a href="/app/music" onclick={goBack} class="btn btn-ghost mt-4"
-      >← {m.common_Music()}</a>
+    <a href="/app/music" onclick={goBack} class="btn btn-ghost mt-4">
+      ← {m.common_Music()}
+    </a>
   </div>
 {/if}
 
@@ -309,6 +336,8 @@
             source={entry.ownershipSource}
             statusOptions={MUSIC_OWNERSHIP_STATUS_OPTIONS}
             sourceOptionsByStatus={MUSIC_OWNERSHIP_SOURCES}
+            loan={entry}
+            onLoanChange={(patch) => patchMut.mutate(patch)}
             onChange={(status, source) =>
               patchMut.mutate({
                 ownershipStatus: status as typeof entry.ownershipStatus,
@@ -403,6 +432,15 @@
               </button>
             {/if}
           </dd>
+        </div>
+      {/if}
+      {#if listenLinks.length > 0}
+        <div>
+          <dt class="timecode text-xs">
+            {m.music_listen_on()}
+            {#if isFeatureNew("listen-links")}<NewBadge />{/if}
+          </dt>
+          <dd class="mt-1.5"><ServiceLinks links={listenLinks} /></dd>
         </div>
       {/if}
       {#if detail && detail.externalLinks.length > 0}

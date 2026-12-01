@@ -1,11 +1,11 @@
 import type {
-  DataExportMusicEntry,
   MusicOwnershipStatus,
   MusicSource,
   MusicStatus,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
+import type { DataExportMusicEntry } from "../../../music/music-export.types";
 
-class DataExportMusicExternalIdResponseDto {
+export class DataExportMusicExternalIdResponseDto {
   /**
    * The catalogue or service the id belongs to.
    * @example "MUSICBRAINZ"
@@ -19,7 +19,7 @@ class DataExportMusicExternalIdResponseDto {
   externalId!: string;
 }
 
-class DataExportMusicEntryAlbumResponseDto {
+export class DataExportMusicEntryAlbumResponseDto {
   /**
    * The album's title.
    * @example "OK Computer"
@@ -87,6 +87,24 @@ export class DataExportMusicEntryResponseDto implements DataExportMusicEntry {
    * @example "Spotify"
    */
   ownershipSource!: string | null;
+
+  /**
+   * A physical copy currently lent to someone.
+   * @example false
+   */
+  lentOut!: boolean;
+
+  /**
+   * Who it was borrowed from, or lent to: a private note.
+   * @example "Julie"
+   */
+  loanPerson!: string | null;
+
+  /**
+   * Since when the loan runs (YYYY-MM-DD).
+   * @example "2026-03-08"
+   */
+  loanSince!: string | null;
 
   /**
    * When it was started.

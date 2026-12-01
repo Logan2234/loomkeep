@@ -1,36 +1,33 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  ActivityType,
-  type CommunityRatingDto,
-  ErrorCode,
-  type MessageReviewDto,
-  type MyReviewDto,
-  NotificationType,
   REVIEW_TARGET_DOMAIN,
   REVIEW_VOTE_NOTIFY_THRESHOLD,
-  type ReviewDto,
-  type ReviewRevisionDto,
-  type ReviewTargetSummaryDto,
-  ReviewTargetType,
+} from "@loomkeep/shared/contracts";
+import {
+  ActivityType,
+  NotificationType,
   type ReviewVisibility,
   ReviewVoteValue,
-  type UpsertReviewDto,
-  type UserSummaryDto,
+  WorkTargetType,
   XpReason,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
-import { assertMediaReleased } from "../catalog/movie-release.util";
 import { AppException } from "../common/app.exception";
 import {
   CANONICAL_EXTERNAL_ID_SELECT,
   canonicalExternalId,
 } from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
-import { resolveWorkLink } from "../common/work-href.util";
+import { toRatingStep } from "../common/rating-step.validator";
 import { assertGameReleased } from "../games/game-release.util";
 import { AchievementService } from "../gamification/achievements/achievement.service";
+import { assertMediaReleased } from "../media/movie-release.util";
+import { resolveWorkLink } from "../work/work-href.util";
 
+import type { MessageReviewResponseDto } from "../chat/dto/chat-response.dto";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import {
   ACHIEVEMENT_KEYS_ON_REVIEW_VOTE_UP,
   ACHIEVEMENT_KEYS_ON_REVIEW_WRITTEN,
@@ -47,6 +44,23 @@ import { isSocialEnabled } from "../social/social.config";
 import { VisibilityService } from "../social/visibility.service";
 import { resolveReviewVisibility } from "../social/visibility.util";
 import { toUserSummaryDto } from "../users/avatar.util";
+import { preferencesOf } from "../users/preferences.util";
+import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
+import type { ReviewResponseDto } from "./dto/review-response.dto";
+import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
+import type { ReviewTargetSummaryResponseDto } from "./dto/review-target-summary-response.dto";
+import type { UpsertReviewBody } from "./dto/upsert-review.dto";
+
+/** The Loomkeep community's ratings of an episode or season. */
+interface CommunityRating {
+  reviewCount: number | null;
+  reviewAverage: number | null;
+  myRating: number | null;
+}
+
+// How far past the threshold a burst of concurrent upvotes may land.
+const VOTE_NOTIFY_WINDOW = 5;
 
 /** Feed domain for a review target ("GAME" work lives in the GAMES domain…). */
 
@@ -63,16 +77,12 @@ type ReviewRow = {
 };
 
 const AUTHOR_SELECT = {
-  id: true,
-  username: true,
-  displayName: true,
-  profileAccess: true,
-  avatarUpdatedAt: true,
+  ...USER_SUMMARY_SELECT,
   // Only ever used locally to build the withXp gating map below — never
   // forwarded to toUserSummaryDto/the client (that would leak the setting
   // itself, not just its effect).
-  hideProgression: true,
-} as const;
+  preferences: { select: { hideProgression: true } },
+} satisfies Prisma.UserSelect;
 
 @Injectable()
 export class ReviewService {
@@ -114,13 +124,13 @@ export class ReviewService {
 
   private toDto(
     row: ReviewRow,
-    author: UserSummaryDto | null,
+    author: UserSummaryResponseDto | null,
     votes: { score: number; myVote: ReviewVoteValue | null },
     byFriend = false,
-  ): ReviewDto {
+  ): ReviewResponseDto {
     return {
       id: row.id,
-      targetType: row.targetType as ReviewTargetType,
+      targetType: row.targetType as WorkTargetType,
       targetId: row.targetId,
       rating: row.rating,
       text: row.text,
@@ -201,12 +211,7 @@ export class ReviewService {
     reviewId: string,
     value: ReviewVoteValue,
   ): Promise<{ score: number; myVote: ReviewVoteValue }> {
-    const review = await this.prisma.review.findUnique({
-      where: { id: reviewId },
-      select: { userId: true, targetType: true, targetId: true },
-    });
-    if (!review)
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ReviewNotFound);
+    const review = await this.assertVisibleTo(viewerId, reviewId);
 
     if (review.userId === viewerId) {
       throw new AppException(
@@ -257,7 +262,18 @@ export class ReviewService {
     const count = await this.prisma.reviewVote.count({
       where: { reviewId, value: ReviewVoteValue.UP },
     });
-    if (count !== REVIEW_VOTE_NOTIFY_THRESHOLD) return;
+
+    // At or just past the threshold, not exactly on it: two upvotes landing
+    // together (9 → 11) each count 11, and neither saw 10. The dedupe key,
+    // the threshold's and not the count's, keeps it to one notification;
+    // the window keeps a long-popular review from notifying again once
+    // that notification is gone.
+    if (
+      count < REVIEW_VOTE_NOTIFY_THRESHOLD ||
+      count >= REVIEW_VOTE_NOTIFY_THRESHOLD + VOTE_NOTIFY_WINDOW
+    ) {
+      return;
+    }
 
     const copy = (await this.notifications.copyFor(authorId)).reviewVotes;
     const work = await resolveWorkLink(
@@ -269,10 +285,13 @@ export class ReviewService {
       userId: authorId,
       type: NotificationType.REVIEW_VOTES,
       title: copy.title,
-      body: copy.body(count),
+      body: copy.body(REVIEW_VOTE_NOTIFY_THRESHOLD),
       url: work?.href ?? null,
-      dedupeKey: `review-votes:${reviewId}:${count}`,
-      data: { count, workTitle: work?.title ?? null },
+      dedupeKey: `review-votes:${reviewId}:${REVIEW_VOTE_NOTIFY_THRESHOLD}`,
+      data: {
+        count: REVIEW_VOTE_NOTIFY_THRESHOLD,
+        workTitle: work?.title ?? null,
+      },
     });
   }
 
@@ -302,9 +321,9 @@ export class ReviewService {
   /** The current user's own review for a target, or null. Always available. */
   async getMine(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
-  ): Promise<ReviewDto | null> {
+  ): Promise<ReviewResponseDto | null> {
     const row = await this.prisma.review.findUnique({
       where: { userId_targetType_targetId: { userId, targetType, targetId } },
     });
@@ -317,60 +336,124 @@ export class ReviewService {
   }
 
   /**
+   * A review needs a work, season or episode that exists: nothing checked it,
+   * so any id made a review that showed in the author's list, the export and
+   * moderation, and a feed event pointing nowhere.
+   */
+  // A switch rather than a lookup keyed by the type: targetType comes from
+  // the request, and an unexpected one must answer 0, not call something.
+  private countTarget(
+    targetType: WorkTargetType,
+    where: { where: { id: string } },
+  ): Promise<number> {
+    switch (targetType) {
+      case WorkTargetType.MEDIA:
+        return this.prisma.mediaItem.count(where);
+      case WorkTargetType.SEASON:
+        return this.prisma.season.count(where);
+      case WorkTargetType.EPISODE:
+        return this.prisma.episode.count(where);
+      case WorkTargetType.GAME:
+        return this.prisma.gameItem.count(where);
+      case WorkTargetType.BOOK:
+        return this.prisma.bookItem.count(where);
+      case WorkTargetType.MUSIC:
+        return this.prisma.musicItem.count(where);
+      default:
+        return Promise.resolve(0);
+    }
+  }
+
+  private async assertTargetExists(
+    targetType: WorkTargetType,
+    targetId: string,
+  ): Promise<void> {
+    const where = { where: { id: targetId } };
+    const count = await this.countTarget(targetType, where);
+
+    if (count === 0) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.ReviewTargetNotFound,
+      );
+    }
+  }
+
+  /**
    * Creates or updates the user's review for a target, snapshotting the new
    * state as a revision. Not social-gated — rating your own items always works.
    */
   async upsert(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
-    dto: UpsertReviewDto,
-  ): Promise<ReviewDto> {
-    if (targetType === ReviewTargetType.MEDIA)
+    dto: UpsertReviewBody,
+  ): Promise<ReviewResponseDto> {
+    await this.assertTargetExists(targetType, targetId);
+    if (targetType === WorkTargetType.MEDIA)
       await assertMediaReleased(this.prisma, targetId);
-    if (targetType === ReviewTargetType.GAME)
+    if (targetType === WorkTargetType.GAME)
       await assertGameReleased(this.prisma, targetId);
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { defaultReviewVisibility: true },
-    });
+    const user = preferencesOf(
+      await this.prisma.userPreferences.findUnique({
+        where: { userId: userId },
+        select: { defaultReviewVisibility: true },
+      }),
+    );
     const visibility = dto.visibility ?? user.defaultReviewVisibility;
     const text = dto.text ?? null;
 
-    const existing = await this.prisma.review.findUnique({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      select: { rating: true, text: true },
-    });
+    // Read, write and snapshot under a lock on this author and target: two
+    // saves at once (a double tap, two devices) would otherwise both see no
+    // review yet, and each record a revision and a feed event for it.
+    const { row, existing, contentChanged } = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext(${`${targetType}:${targetId}`}::text))`;
+        const existing = await tx.review.findUnique({
+          where: {
+            userId_targetType_targetId: { userId, targetType, targetId },
+          },
+          select: { rating: true, text: true },
+        });
 
-    const row = await this.prisma.review.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: {
-        rating: dto.rating,
-        text,
-        visibility,
-        spoilerTag: dto.spoilerTag,
-      },
-      create: {
-        userId,
-        targetType,
-        targetId,
-        rating: dto.rating,
-        text,
-        visibility,
-        spoilerTag: dto.spoilerTag ?? false,
-      },
-    });
+        const row = await tx.review.upsert({
+          where: {
+            userId_targetType_targetId: { userId, targetType, targetId },
+          },
+          update: {
+            rating: dto.rating,
+            text,
+            visibility,
+            spoilerTag: dto.spoilerTag,
+          },
+          create: {
+            userId,
+            targetType,
+            targetId,
+            rating: dto.rating,
+            text,
+            visibility,
+            spoilerTag: dto.spoilerTag ?? false,
+          },
+        });
 
-    // A revision only snapshots rating/text — skip it when neither changed
-    // (including when only the visibility changed).
-    const contentChanged =
-      !existing || existing.rating !== dto.rating || existing.text !== text;
+        // A revision only snapshots rating/text — skip it when neither
+        // changed (including when only the visibility changed).
+        const contentChanged =
+          !existing || existing.rating !== dto.rating || existing.text !== text;
+
+        if (contentChanged) {
+          await tx.reviewRevision.create({
+            data: { reviewId: row.id, rating: dto.rating, text },
+          });
+        }
+
+        return { row, existing, contentChanged };
+      },
+    );
 
     // Audience/spoiler-only edits aren't news: no revision, no feed entry.
     if (contentChanged) {
-      await this.prisma.reviewRevision.create({
-        data: { reviewId: row.id, rating: dto.rating, text },
-      });
       await this.emitReviewed(userId, row.id, targetType, targetId, dto.rating);
       await this.awardReviewRatingXp(userId, row.id, text);
     }
@@ -425,7 +508,7 @@ export class ReviewService {
 
   async remove(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
     // Looked up before the delete so revokeBySource still has the id to
@@ -478,9 +561,9 @@ export class ReviewService {
 
   async revisions(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
-  ): Promise<ReviewRevisionDto[]> {
+  ): Promise<ReviewRevisionResponseDto[]> {
     const review = await this.prisma.review.findUnique({
       where: { userId_targetType_targetId: { userId, targetType, targetId } },
       select: { id: true },
@@ -497,7 +580,7 @@ export class ReviewService {
     }));
   }
 
-  async listMine(userId: string): Promise<MyReviewDto[]> {
+  async listMine(userId: string): Promise<MyReviewResponseDto[]> {
     const rows = await this.prisma.review.findMany({
       where: { userId },
       orderBy: { updatedAt: "desc" },
@@ -521,7 +604,9 @@ export class ReviewService {
    * review sent in a conversation was shared on purpose by its author, so its
    * own audience doesn't apply.
    */
-  async messageCards(ids: string[]): Promise<Map<string, MessageReviewDto>> {
+  async messageCards(
+    ids: string[],
+  ): Promise<Map<string, MessageReviewResponseDto>> {
     if (ids.length === 0) return new Map();
     const rows = await this.prisma.review.findMany({
       where: { id: { in: ids } },
@@ -548,7 +633,7 @@ export class ReviewService {
    */
   private async resolveTargets(
     rows: { targetType: string; targetId: string }[],
-  ): Promise<Map<string, ReviewTargetSummaryDto>> {
+  ): Promise<Map<string, ReviewTargetSummaryResponseDto>> {
     const idsByType = new Map<string, string[]>();
 
     for (const r of rows) {
@@ -557,7 +642,7 @@ export class ReviewService {
       idsByType.set(r.targetType, arr);
     }
 
-    const map = new Map<string, ReviewTargetSummaryDto>();
+    const map = new Map<string, ReviewTargetSummaryResponseDto>();
 
     const add = (
       type: string,
@@ -577,8 +662,8 @@ export class ReviewService {
       }
     };
 
-    const seasonIds = idsByType.get(ReviewTargetType.SEASON);
-    const episodeIds = idsByType.get(ReviewTargetType.EPISODE);
+    const seasonIds = idsByType.get(WorkTargetType.SEASON);
+    const episodeIds = idsByType.get(WorkTargetType.EPISODE);
     const [seasons, episodes] = await Promise.all([
       seasonIds?.length
         ? this.prisma.season.findMany({
@@ -599,7 +684,7 @@ export class ReviewService {
     ]);
 
     const mediaIds = [
-      ...(idsByType.get(ReviewTargetType.MEDIA) ?? []),
+      ...(idsByType.get(WorkTargetType.MEDIA) ?? []),
       ...seasons.map((s) => s.mediaItemId),
       ...episodes.map((e) => e.season.mediaItemId),
     ];
@@ -610,17 +695,17 @@ export class ReviewService {
         select: {
           id: true,
           title: true,
-          posterUrl: true,
+          coverUrl: true,
           type: true,
           ...CANONICAL_EXTERNAL_ID_SELECT,
         },
       });
       add(
-        ReviewTargetType.MEDIA,
+        WorkTargetType.MEDIA,
         items.map((i) => ({
           id: i.id,
           title: i.title,
-          image: i.posterUrl,
+          image: i.coverUrl,
           href: this.detailHref(
             "media",
             canonicalExternalId(i, i.externalIds),
@@ -630,10 +715,10 @@ export class ReviewService {
       );
 
       for (const s of seasons) {
-        const series = map.get(`${ReviewTargetType.MEDIA}:${s.mediaItemId}`);
+        const series = map.get(`${WorkTargetType.MEDIA}:${s.mediaItemId}`);
 
         if (series) {
-          map.set(`${ReviewTargetType.SEASON}:${s.id}`, {
+          map.set(`${WorkTargetType.SEASON}:${s.id}`, {
             ...series,
             seasonNumber: s.number,
           });
@@ -642,11 +727,11 @@ export class ReviewService {
 
       for (const e of episodes) {
         const series = map.get(
-          `${ReviewTargetType.MEDIA}:${e.season.mediaItemId}`,
+          `${WorkTargetType.MEDIA}:${e.season.mediaItemId}`,
         );
 
         if (series) {
-          map.set(`${ReviewTargetType.EPISODE}:${e.id}`, {
+          map.set(`${WorkTargetType.EPISODE}:${e.id}`, {
             ...series,
             seasonNumber: e.season.number,
             episodeNumber: e.number,
@@ -655,7 +740,7 @@ export class ReviewService {
       }
     }
 
-    const gameIds = idsByType.get(ReviewTargetType.GAME);
+    const gameIds = idsByType.get(WorkTargetType.GAME);
 
     if (gameIds?.length) {
       const items = await this.prisma.gameItem.findMany({
@@ -668,7 +753,7 @@ export class ReviewService {
         },
       });
       add(
-        ReviewTargetType.GAME,
+        WorkTargetType.GAME,
         items.map((i) => ({
           id: i.id,
           title: i.title,
@@ -678,7 +763,7 @@ export class ReviewService {
       );
     }
 
-    const bookIds = idsByType.get(ReviewTargetType.BOOK);
+    const bookIds = idsByType.get(WorkTargetType.BOOK);
 
     if (bookIds?.length) {
       const items = await this.prisma.bookItem.findMany({
@@ -691,7 +776,7 @@ export class ReviewService {
         },
       });
       add(
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         items.map((i) => ({
           id: i.id,
           title: i.title,
@@ -701,7 +786,7 @@ export class ReviewService {
       );
     }
 
-    const musicIds = idsByType.get(ReviewTargetType.MUSIC);
+    const musicIds = idsByType.get(WorkTargetType.MUSIC);
 
     if (musicIds?.length) {
       const items = await this.prisma.musicItem.findMany({
@@ -714,7 +799,7 @@ export class ReviewService {
         },
       });
       add(
-        ReviewTargetType.MUSIC,
+        WorkTargetType.MUSIC,
         items.map((i) => ({
           id: i.id,
           title: i.title,
@@ -750,11 +835,47 @@ export class ReviewService {
    * own audience choice doesn't apply — they have no friends by design) but
    * shown under their derived pseudonym instead of their real identity.
    */
+  /**
+   * The review, when the viewer may see it by the rules of `listForTarget`
+   * (audience, profile access, blocks). One they can't see answers 404, like
+   * one that doesn't exist: voting on or reporting it would confirm it does.
+   */
+  async assertVisibleTo(
+    viewerId: string,
+    reviewId: string,
+  ): Promise<{ userId: string | null; targetType: string; targetId: string }> {
+    const review = await this.prisma.review.findUnique({
+      where: { id: reviewId },
+      select: {
+        userId: true,
+        targetType: true,
+        targetId: true,
+        visibility: true,
+        user: { select: { id: true, profileAccess: true } },
+      },
+    });
+
+    const visible =
+      review !== null &&
+      (!review.user ||
+        resolveReviewVisibility(
+          review.visibility,
+          review.user.profileAccess,
+          await this.visibility.getRelation(viewerId, review.user),
+        ));
+
+    if (!review || !visible) {
+      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ReviewNotFound);
+    }
+
+    return review;
+  }
+
   async listForTarget(
     viewerId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
-  ): Promise<ReviewDto[]> {
+  ): Promise<ReviewResponseDto[]> {
     const rows = await this.prisma.review.findMany({
       where: { targetType, targetId },
       orderBy: { updatedAt: "desc" },
@@ -781,11 +902,13 @@ export class ReviewService {
         .filter(
           (r): r is typeof r & { user: NonNullable<typeof r.user> } => !!r.user,
         )
-        .map((r) => [r.user.id, r.user.hideProgression]),
+        .map((r) => [r.user.id, r.user.preferences?.hideProgression ?? false]),
     );
     const votesFor = (id: string) =>
       voteMap.get(id) ?? { score: 0, myVote: null };
-    const withBadges = (author: UserSummaryDto): UserSummaryDto =>
+    const withBadges = (
+      author: UserSummaryResponseDto,
+    ): UserSummaryResponseDto =>
       withXp(
         author,
         viewerId,
@@ -794,7 +917,7 @@ export class ReviewService {
         hideProgressionByUser,
       );
 
-    const visible: ReviewDto[] = [];
+    const visible: ReviewResponseDto[] = [];
 
     for (const row of rows) {
       if (!row.user) {
@@ -837,10 +960,10 @@ export class ReviewService {
    */
   async communityRatings(
     viewerId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetIds: string[],
-  ): Promise<Map<string, CommunityRatingDto>> {
-    const result = new Map<string, CommunityRatingDto>();
+  ): Promise<Map<string, CommunityRating>> {
+    const result = new Map<string, CommunityRating>();
     if (targetIds.length === 0) return result;
 
     const social = isSocialEnabled(this.config);
@@ -913,7 +1036,7 @@ export class ReviewService {
 
   async getRatings(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetIds: string[],
   ): Promise<Map<string, number>> {
     if (targetIds.length === 0) return new Map();
@@ -926,7 +1049,7 @@ export class ReviewService {
 
   async getRating(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<number | null> {
     const row = await this.prisma.review.findUnique({
@@ -943,13 +1066,14 @@ export class ReviewService {
    */
   async setRating(
     userId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
-    rating: number | null,
+    rawRating: number | null,
   ): Promise<void> {
-    if (rating !== null && targetType === ReviewTargetType.MEDIA)
+    const rating = rawRating === null ? null : toRatingStep(rawRating);
+    if (rating !== null && targetType === WorkTargetType.MEDIA)
       await assertMediaReleased(this.prisma, targetId);
-    if (rating !== null && targetType === ReviewTargetType.GAME)
+    if (rating !== null && targetType === WorkTargetType.GAME)
       await assertGameReleased(this.prisma, targetId);
 
     if (rating === null) {
@@ -988,10 +1112,12 @@ export class ReviewService {
       reviewId = row.id;
       text = existing.text;
     } else {
-      const user = await this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { defaultReviewVisibility: true },
-      });
+      const user = preferencesOf(
+        await this.prisma.userPreferences.findUnique({
+          where: { userId: userId },
+          select: { defaultReviewVisibility: true },
+        }),
+      );
       let row;
 
       try {
@@ -1045,7 +1171,7 @@ export class ReviewService {
   private async emitReviewed(
     userId: string,
     reviewId: string,
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
     rating: number,
   ): Promise<void> {
@@ -1071,7 +1197,7 @@ export class ReviewService {
 
   /** The catalogue work a review's activity event points at. */
   private async reviewedWork(
-    targetType: ReviewTargetType,
+    targetType: WorkTargetType,
     targetId: string,
   ): Promise<{
     targetType: string;
@@ -1079,21 +1205,21 @@ export class ReviewService {
     level: "WORK" | "SEASON" | "EPISODE";
     data: Record<string, number>;
   } | null> {
-    if (targetType === ReviewTargetType.SEASON) {
+    if (targetType === WorkTargetType.SEASON) {
       const season = await this.prisma.season.findUnique({
         where: { id: targetId },
         select: { number: true, mediaItemId: true },
       });
       if (!season) return null;
       return {
-        targetType: ReviewTargetType.MEDIA,
+        targetType: WorkTargetType.MEDIA,
         targetId: season.mediaItemId,
         level: "SEASON",
         data: { seasonNumber: season.number },
       };
     }
 
-    if (targetType === ReviewTargetType.EPISODE) {
+    if (targetType === WorkTargetType.EPISODE) {
       const episode = await this.prisma.episode.findUnique({
         where: { id: targetId },
         select: {
@@ -1103,7 +1229,7 @@ export class ReviewService {
       });
       if (!episode) return null;
       return {
-        targetType: ReviewTargetType.MEDIA,
+        targetType: WorkTargetType.MEDIA,
         targetId: episode.season.mediaItemId,
         level: "EPISODE",
         data: {
@@ -1116,7 +1242,7 @@ export class ReviewService {
     return { targetType, targetId, level: "WORK", data: {} };
   }
 
-  private async author(userId: string): Promise<UserSummaryDto> {
+  private async author(userId: string): Promise<UserSummaryResponseDto> {
     const [user, xpMap] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
@@ -1129,7 +1255,7 @@ export class ReviewService {
       userId,
       xpMap,
       isGamificationEnabled(this.config),
-      new Map([[userId, user.hideProgression]]),
+      new Map([[userId, user.preferences?.hideProgression ?? false]]),
     );
   }
 }

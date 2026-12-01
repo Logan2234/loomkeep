@@ -74,11 +74,25 @@ function buildQueryString(query: Record<string, unknown> | undefined): string {
   return qs ? `?${qs}` : "";
 }
 
+/** The JSON body an operation's schema declares, or `unknown` when it has none. */
+type JsonBody<R> = [R] extends [never]
+  ? unknown
+  : R extends { content: { "application/json": infer B } }
+    ? B
+    : unknown;
+
+type BodyOf<P extends WebPath, Verb extends keyof ReverseMethodMap> =
+  OperationFor<P, Verb> extends { requestBody?: infer R }
+    ? JsonBody<NonNullable<R>>
+    : unknown;
+
 type RequestOptions<P extends WebPath, Verb extends keyof ReverseMethodMap> = {
   method?: Verb;
-  body?: unknown;
+  /** Typed from the route's request class, through the OpenAPI document. */
+  body?: BodyOf<P, Verb>;
   /** Set to false for auth endpoints. */
   withAuth?: boolean;
+  timeoutMs?: number;
 } & QueryOption<QueryOf<P, Verb>>;
 
 type ParamsOption<P extends WebPath> = keyof PathParams<P> extends never
@@ -125,3 +139,9 @@ export function typedRequest<
   const url = interpolated + buildQueryString(opts?.query);
   return request(url, options as Parameters<typeof request>[1]);
 }
+
+/**
+ * A WebAuthn response, which the API hands to @simplewebauthn untouched: its
+ * schema is an open JSON object, which an interface type doesn't satisfy.
+ */
+export const openJson = (value: object) => value as Record<string, unknown>;

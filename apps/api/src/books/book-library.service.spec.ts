@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
+import { entryEventBus } from "../test-utils/entry-event-bus";
 import {
   stubAchievements,
   stubEvents,
@@ -11,6 +12,7 @@ import {
 import type { AgeGateService } from "../users/age-gate.service";
 import type { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
+import { BookMilestonesService } from "./book-milestones.service";
 
 function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
   const id = (overrides.id as string) ?? "entry-1";
@@ -26,6 +28,7 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
     startedAt: null,
     finishedAt: overrides.finishedAt ?? null,
     ownershipStatus: "NONE",
+    loans: [],
     ownershipSource: null,
     createdAt: overrides.createdAt ?? new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
@@ -83,16 +86,24 @@ describe("BookLibraryService.deleteEntry", () => {
       {} as BookItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {
-        emit: vi.fn(),
-        deleteLinked,
-      } as unknown as import("../social/activity.service").ActivityService,
-      xp,
-      stubAchievements(),
+      entryEventBus({
+        xp,
+        activity: {
+          emit: vi.fn(),
+          deleteLinked,
+        } as unknown as import("../social/activity.service").ActivityService,
+        sessionXp: { refreshAfterDelete } as never,
+      }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      { refreshAfterDelete } as never,
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        entryEventBus({
+          xp: xp as never,
+          achievements: stubAchievements() as never,
+        }),
+        stubSagas() as never,
+      ),
     );
 
     await service.deleteEntry("user-1", "entry-1");
@@ -130,13 +141,17 @@ describe("BookLibraryService.getPile", () => {
       {} as BookItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {} as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
+      entryEventBus({ sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        { bookEntry: { findMany } } as unknown as PrismaService as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
+        stubSagas() as never,
+      ),
     );
 
     await service.getPile("user-1", { statuses: ["PAUSED"] });
@@ -151,6 +166,39 @@ describe("BookLibraryService.getPile", () => {
         },
       },
     ]);
+  });
+});
+
+describe("BookLibraryService free-to-read filter", () => {
+  it("keeps only books with a free online scan, and leaves the rest unfiltered", async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const service = new BookLibraryService(
+      { bookEntry: { findMany } } as unknown as PrismaService,
+      {} as BookItemService,
+      {} as AgeGateService,
+      {} as import("../reviews/review.service").ReviewService,
+      entryEventBus({ sessionXp: stubSessionXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+      new BookMilestonesService(
+        { bookEntry: { findMany } } as unknown as PrismaService as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
+        stubSagas() as never,
+      ),
+    );
+
+    await service.getPile("user-1", { freeToRead: true });
+    await service.getPile("user-1", {});
+
+    const [[filtered], [unfiltered]] = findMany.mock.calls;
+    expect(filtered.where.AND[0].bookItem).toEqual({
+      title: undefined,
+      readOnlineUrl: { not: null },
+    });
+    expect(unfiltered.where.AND[0].bookItem).toBeUndefined();
   });
 });
 
@@ -194,6 +242,7 @@ describe("BookLibraryService — finishedAt sync", () => {
         update: vi.fn().mockResolvedValue({ id: "reading-1", number: 1 }),
       },
       // No goal set, no series: what a finish can also complete.
+      user: { findUnique: vi.fn().mockResolvedValue({ timezone: null }) },
       readingGoal: { findUnique: vi.fn().mockResolvedValue(null) },
       bookItem: { findUnique: vi.fn().mockResolvedValue({ seriesKey: null }) },
     } as unknown as PrismaService;
@@ -209,13 +258,17 @@ describe("BookLibraryService — finishedAt sync", () => {
       {} as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      stubXp(),
-      stubAchievements(),
+      entryEventBus({ activity, sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
+        stubSagas() as never,
+      ),
     );
 
     const result = await service.updateEntry("user-1", "e1", {
@@ -264,6 +317,7 @@ describe("BookLibraryService — finishedAt sync", () => {
         update: vi.fn().mockResolvedValue({ id: "reading-1", number: 1 }),
       },
       // No goal set, no series: what a finish can also complete.
+      user: { findUnique: vi.fn().mockResolvedValue({ timezone: null }) },
       readingGoal: { findUnique: vi.fn().mockResolvedValue(null) },
       bookItem: { findUnique: vi.fn().mockResolvedValue({ seriesKey: null }) },
     } as unknown as PrismaService;
@@ -279,13 +333,17 @@ describe("BookLibraryService — finishedAt sync", () => {
       {} as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      stubXp(),
-      stubAchievements(),
+      entryEventBus({ activity, sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
+        stubSagas() as never,
+      ),
     );
 
     const result = await service.updateEntry("user-1", "e1", {
@@ -312,6 +370,7 @@ describe("BookLibraryService reading goal", () => {
       .mockResolvedValue(overrides.completedCount ?? 0);
 
     const prisma = {
+      user: { findUnique: vi.fn().mockResolvedValue({ timezone: null }) },
       readingGoal: {
         findUnique: readingGoalFindUnique,
         upsert: readingGoalUpsert,
@@ -333,13 +392,17 @@ describe("BookLibraryService reading goal", () => {
       {} as BookItemService,
       {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      {} as unknown as import("../social/activity.service").ActivityService,
-      stubXp(),
-      stubAchievements(),
+      entryEventBus({ sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        entryEventBus({
+          xp: stubXp() as never,
+          achievements: stubAchievements() as never,
+        }),
+        stubSagas() as never,
+      ),
     );
   }
 
@@ -454,13 +517,17 @@ describe("BookLibraryService — XP wiring", () => {
       } as unknown as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      xp,
-      stubAchievements(),
+      entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        entryEventBus({
+          xp: xp as never,
+          achievements: stubAchievements() as never,
+        }),
+        stubSagas() as never,
+      ),
     );
 
     await service.upsertEntry("user-1", {
@@ -496,13 +563,17 @@ describe("BookLibraryService — XP wiring", () => {
       } as unknown as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      xp,
-      stubAchievements(),
+      entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
-      stubSagas(),
+      new BookMilestonesService(
+        prisma as never,
+        entryEventBus({
+          xp: xp as never,
+          achievements: stubAchievements() as never,
+        }),
+        stubSagas() as never,
+      ),
     );
 
     await service.upsertEntry("user-1", {
@@ -546,10 +617,14 @@ describe("BookLibraryService — XP wiring", () => {
   async function finishBook(
     extra: {
       pages?: number | null;
+      /** The edition's page count the reader declared for this reading. */
+      declaredPages?: number | null;
       goal?: { target: number; updatedAt: Date } | null;
       booksThisYear?: number;
       seriesKey?: string | null;
       saga?: { title: string; works: number } | null;
+      finishedAt?: Date;
+      timezone?: string | null;
     } = {},
   ) {
     const findUnique = vi
@@ -578,14 +653,21 @@ describe("BookLibraryService — XP wiring", () => {
         create: vi.fn().mockResolvedValue({
           id: "reading-1",
           number: 1,
-          finishedAt: new Date("2026-10-05T12:00:00Z"),
+          finishedAt: extra.finishedAt ?? new Date("2026-10-05T12:00:00Z"),
+          referencePageCount: extra.declaredPages ?? null,
         }),
         update: vi.fn().mockResolvedValue({
           id: "reading-1",
           number: 1,
-          finishedAt: new Date("2026-10-05T12:00:00Z"),
+          finishedAt: extra.finishedAt ?? new Date("2026-10-05T12:00:00Z"),
+          referencePageCount: extra.declaredPages ?? null,
         }),
         count: vi.fn().mockResolvedValue(extra.booksThisYear ?? 0),
+      },
+      user: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ timezone: extra.timezone ?? null }),
       },
       readingGoal: {
         findUnique: vi
@@ -613,13 +695,17 @@ describe("BookLibraryService — XP wiring", () => {
       } as unknown as BookItemService,
       {} as AgeGateService,
       reviews,
-      activity,
-      xp,
-      stubAchievements(),
+      entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
-      stubSessionXp(),
-      sagas,
+      new BookMilestonesService(
+        prisma as never,
+        entryEventBus({
+          xp: xp as never,
+          achievements: stubAchievements() as never,
+        }),
+        sagas as never,
+      ),
     );
 
     await service.upsertEntry("user-1", {
@@ -627,8 +713,33 @@ describe("BookLibraryService — XP wiring", () => {
       sourceId: "ol-1",
       status: "READ",
     } as never);
+    lastPrisma = prisma;
     return xp;
   }
+
+  let lastPrisma: PrismaService;
+
+  it("counts a book finished on New Year's Eve evening toward the year it is already, where the reader lives", async () => {
+    await finishBook({
+      finishedAt: new Date("2026-12-31T23:30:00Z"),
+      timezone: "Europe/Paris",
+      goal: { target: 12, updatedAt: new Date(Date.now() - 40 * 86_400_000) },
+    });
+
+    expect(lastPrisma.readingGoal.findUnique).toHaveBeenCalledWith({
+      where: { userId_year: { userId: "user-1", year: 2027 } },
+    });
+    expect(lastPrisma.bookReading.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          finishedAt: {
+            gte: new Date("2026-12-31T23:00:00.000Z"),
+            lt: new Date("2027-12-31T23:00:00.000Z"),
+          },
+        }),
+      }),
+    );
+  });
 
   it("awards BOOK_FINISHED on the TO_READ -> READ transition, not on other updates", async () => {
     const xp = await finishBook();
@@ -644,6 +755,17 @@ describe("BookLibraryService — XP wiring", () => {
 
   it("pays a finished book by its length", async () => {
     const xp = await finishBook({ pages: 48 });
+
+    expect(xp.award).toHaveBeenCalledWith(
+      "user-1",
+      "BOOK_FINISHED",
+      "reading-1",
+      66,
+    );
+  });
+
+  it("pays by the catalogue's length, whatever page count the reader declared", async () => {
+    const xp = await finishBook({ pages: 48, declaredPages: 100_000 });
 
     expect(xp.award).toHaveBeenCalledWith(
       "user-1",

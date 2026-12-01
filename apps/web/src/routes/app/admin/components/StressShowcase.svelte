@@ -1,9 +1,9 @@
 <script lang="ts">
-  import Banner from "#lib/components/Banner.svelte";
-  import CardRowSkeleton from "#lib/components/CardRowSkeleton.svelte";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { m } from "#lib/paraglide/messages.js";
   let values = $state<string[]>([]);
   type Mode = "long" | "empty" | "loading" | "error";
@@ -38,17 +38,20 @@
       value={mode}
       onChange={(value) => (mode = value)} />
   </div>
-  {#if mode === "long"}<Banner variant="info"
-      >{m.admin_components_banner_info().repeat(8)}</Banner>
+  {#if mode === "long"}<Banner variant="info">
+      {m.admin_components_banner_info().repeat(8)}
+    </Banner>
   {:else if mode === "empty"}<EmptyState>{m.admin_no_matches()}</EmptyState>
   {:else if mode === "loading"}<div aria-label={m.common_loading()}>
       {#each { length: 3 } as _, index (index)}<CardRowSkeleton />{/each}
     </div>
-  {:else}<Banner variant="error"
-      ><div class="flex flex-wrap items-center justify-between gap-3">
+  {:else}<Banner variant="error">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <span>{m.admin_components_banner_error().repeat(4)}</span><button
           class="btn btn-ghost btn-sm"
-          onclick={() => (mode = "loading")}>{m.common_retry()}</button>
-      </div></Banner
-    >{/if}
+          onclick={() => (mode = "loading")}>
+          {m.common_retry()}
+        </button>
+      </div>
+    </Banner>{/if}
 </div>

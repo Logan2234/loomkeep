@@ -1,13 +1,14 @@
 <script lang="ts">
+  import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
   import { getMediaSaga, upsertLibraryEntry } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import SagaBlock from "#lib/components/saga/SagaBlock.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  import SagaBlock from "#lib/sagas/SagaBlock.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { mediaSagaMember } from "#lib/saga.js";
-  import type { EntryStatus, MediaType, SagaMemberDto } from "@loomkeep/shared";
+  import { mediaSagaMember } from "#lib/sagas/saga.js";
+  import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 
   let {
     type,
@@ -49,7 +50,7 @@
         type: x.type,
         status: "PLANNED",
       }),
-    invalidates: [sagaKey],
+    invalidates: invalidate.shown(sagaKey),
     errorToast: true,
   }));
 </script>
@@ -65,5 +66,4 @@
     if (member) addMut.mutate(member);
   }}
   addButton={m.media_status_planned()}
-  addLabel={(title) => m.media_saga_add_label({ title })}
-  isNew={isFeatureNew("sagas")} />
+  addLabel={(title) => m.media_saga_add_label({ title })} />

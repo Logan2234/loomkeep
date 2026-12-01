@@ -1,5 +1,5 @@
 import { apiUrl, server } from "#lib/test/msw.js";
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { http, HttpResponse } from "msw";
 import {
   afterAll,
@@ -29,7 +29,7 @@ const { fakeSocket, ioMock, authMock } = vi.hoisted(() => {
 });
 
 vi.mock("socket.io-client", () => ({ io: ioMock }));
-vi.mock("#lib/auth.svelte.js", () => ({ auth: authMock }));
+vi.mock("#lib/auth/auth.svelte.js", () => ({ auth: authMock }));
 
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterEach(() => server.resetHandlers());

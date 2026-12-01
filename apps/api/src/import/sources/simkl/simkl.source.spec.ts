@@ -1,11 +1,12 @@
-import type { ImportPlan, ImportPlanItem } from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
-import { MediaItemService } from "../../../catalog/media-item.service";
-import type { QuotaTrackerService } from "../../../common/quota-tracker.service";
+import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
+import type { QuotaTrackerService } from "../../../quota/quota-tracker.service";
 import { mockFetchByUrl } from "../../../test-utils/mock-fetch";
+import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { SimklImportSource } from "./simkl.source";
@@ -24,7 +25,7 @@ function makeService(env: Record<string, string> = {}) {
     mediaExternalId: { findUnique: vi.fn() },
     // Nothing tracked yet, and every title already out.
     mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    libraryEntry: {
+    mediaEntry: {
       findUnique: vi.fn().mockResolvedValue(null),
       upsert: vi.fn(),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -32,7 +33,7 @@ function makeService(env: Record<string, string> = {}) {
     user: {
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
-    importRun: { create: vi.fn() },
+    importRun: { create: vi.fn(), upsert: vi.fn() },
     $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const mediaItemService = {
@@ -64,7 +65,6 @@ function makeService(env: Record<string, string> = {}) {
     [source],
     prisma as unknown as PrismaService,
     {} as never,
-    { isEffectivelyPremium: vi.fn().mockResolvedValue(true) } as never,
     { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never, // XpService stub
     { evaluate: vi.fn() } as never, // AchievementService stub
     {
@@ -90,11 +90,14 @@ async function runToEnd(
   return service.getJob(userId, jobId);
 }
 
-function items(plan: ImportPlan): ImportPlanItem[] {
+function items(plan: ImportPlanResponseDto): ImportPlanItemResponseDto[] {
   return plan.groups.flatMap((g) => g.items);
 }
 
-function byKey(plan: ImportPlan, key: string): ImportPlanItem | undefined {
+function byKey(
+  plan: ImportPlanResponseDto,
+  key: string,
+): ImportPlanItemResponseDto | undefined {
   return items(plan).find((it) => it.key === key);
 }
 
@@ -111,7 +114,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Breaking Bad",
       year: 2008,
-      posterUrl: null,
+      coverUrl: null,
     });
     tmdb.getMovieSummaryByTmdbId.mockResolvedValue({
       source: "TMDB",
@@ -119,7 +122,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
       type: "MOVIE",
       title: "The Godfather",
       year: 1972,
-      posterUrl: null,
+      coverUrl: null,
     });
 
     mockFetchByUrl({
@@ -170,7 +173,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
     });
     expect(byKey(job.plan!, "tmdb:1396")).toMatchObject({
       title: "Breaking Bad",
-      subtitle: "1 épisode vu",
+      context: { kind: "series", episodesWatched: 1 },
       include: true,
     });
     expect(byKey(job.plan!, "tmdb:238")).toMatchObject({
@@ -219,7 +222,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
       type: "SERIES",
       title: "Breaking Bad",
       year: 2008,
-      posterUrl: null,
+      coverUrl: null,
     });
     prisma.season.findMany.mockResolvedValue([
       { number: 1, episodes: [{ id: "ep-1", number: 1 }] },

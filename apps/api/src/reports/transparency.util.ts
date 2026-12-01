@@ -1,11 +1,11 @@
 import {
   ModerationLegalBasis,
   ModerationMeasure,
-  type ModerationTransparencyDto,
   type ReportCategory,
   type ReportStatus,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import { medianResolutionHours } from "../admin/admin-social-stats.util";
+import type { ModerationTransparencyResponseDto } from "./dto/moderation-transparency-response.dto";
 
 export interface TransparencyReportRow {
   category: ReportCategory | null;
@@ -40,7 +40,7 @@ export function transparencyYears(
  */
 export function summarizeReports(
   rows: TransparencyReportRow[],
-): ModerationTransparencyDto["reports"] {
+): ModerationTransparencyResponseDto["reports"] {
   const byCategory = new Map<ReportCategory, number>();
 
   for (const row of rows) {
@@ -70,7 +70,7 @@ export function summarizeReports(
 
 export function summarizeMeasures(
   rows: TransparencyDecisionRow[],
-): ModerationTransparencyDto["measures"] {
+): ModerationTransparencyResponseDto["measures"] {
   return {
     total: rows.length,
     withoutReport: rows.filter((r) => r.reportId === null).length,

@@ -1,9 +1,8 @@
 import {
-  BookSource,
-  BookStatus,
   ENTRY_NOTES_MAX_LENGTH,
-  UpsertBookEntryDto as UpsertBookEntryContract,
-} from "@loomkeep/shared";
+  MAX_REFERENCE_PAGE_COUNT,
+} from "@loomkeep/shared/contracts";
+import { BookSource, BookStatus } from "@loomkeep/shared/enums";
 import {
   IsBoolean,
   IsIn,
@@ -15,8 +14,10 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
+import { IsRatingStep } from "../../common/rating-step.validator";
 
-export class UpsertBookEntryDto implements UpsertBookEntryContract {
+/** Body for creating/updating a library entry from a catalogue book. */
+export class UpsertBookEntryDto {
   @IsIn(Object.values(BookSource))
   source!: BookSource;
 
@@ -31,6 +32,7 @@ export class UpsertBookEntryDto implements UpsertBookEntryContract {
   @IsNumber()
   @Min(0)
   @Max(10)
+  @IsRatingStep()
   rating?: number | null;
 
   @IsOptional()
@@ -50,5 +52,6 @@ export class UpsertBookEntryDto implements UpsertBookEntryContract {
   @IsOptional()
   @IsInt()
   @Min(1)
+  @Max(MAX_REFERENCE_PAGE_COUNT)
   referencePageCount?: number | null;
 }

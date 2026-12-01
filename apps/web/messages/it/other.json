@@ -85,8 +85,7 @@
   "moderation_basis_terms": "Violazione dei termini di servizio",
   "moderation_basis_illegal": "Contenuto manifestamente illecito",
   "pwa_description": "Tracker self-hosted per serie, film e anime",
-  "subscription_copy_atom": "Copia il link Atom",
-  "subscription_link_regenerated": "Nuovo link copiato: il vecchio non funziona più.",
+  "subscription_link_regenerated": "Nuovo link generato: il vecchio non funziona più.",
   "search_books_empty": "Nessun libro trovato.",
   "search_books_hint": "Cerca un libro da aggiungere.",
   "search_games_empty": "Nessun gioco trovato.",
@@ -96,7 +95,7 @@
   "search_music_hint": "Cerca un album da aggiungere.",
   "search_title_cta": "Cerca un titolo",
   "search_link_title": "Hai incollato un link",
-  "search_link_body": "Se proviene da TMDB, IMDb, AniList, MyAnimeList, IGDB, Steam, Open Library, MusicBrainz o da Loomkeep stesso, Loomkeep apre la pagina corrispondente.",
+  "search_link_body": "Se proviene da TMDB, IMDb, AniList, IGDB, Steam, Open Library, MusicBrainz o da Loomkeep stesso, Loomkeep apre la pagina corrispondente.",
   "search_link_open": "Apri la pagina",
   "moderation_terms_abuse": "§10 — Manipolazione e abuso del servizio",
   "cancel_deletion_title": "Annulla l'eliminazione",
@@ -107,5 +106,12 @@
   "push_channel_releases": "Uscite",
   "push_channel_announcements": "Annunci",
   "open_in_app_prompt": "Usi l'app Loomkeep? Apri questa pagina lì.",
-  "open_in_app_action": "Apri"
+  "open_in_app_action": "Apri",
+  "search_selection_toolbar": "Risultati selezionati",
+  "search_selection_list": "Lista",
+  "search_selection_added_one": "1 aggiunto alla tua libreria",
+  "search_selection_added_many": "{count} aggiunti alla tua libreria",
+  "search_selection_listed_one": "1 aggiunto a «{list}» e alla tua libreria",
+  "search_selection_listed_many": "{count} aggiunti a «{list}» e alla tua libreria",
+  "search_selection_partial": "{done} su {total} aggiunti: gli altri non è stato possibile. Riprova."
 }

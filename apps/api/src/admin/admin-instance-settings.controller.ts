@@ -1,8 +1,10 @@
-import type { InstanceSettingsDto } from "@loomkeep/shared";
 import { Body, Controller, Get, Patch } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { RequireRecentAuth } from "../auth/recent-auth.guard";
-import { InstanceSettingsResponseDto } from "../instance-settings/dto/instance-settings-response.dto";
+import {
+  InstanceDomainAccountsResponseDto,
+  InstanceSettingsResponseDto,
+} from "../instance-settings/dto/instance-settings-response.dto";
 import { UpdateInstanceSettingsRequestDto } from "../instance-settings/dto/update-instance-settings.dto";
 import { InstanceSettingsService } from "../instance-settings/instance-settings.service";
 import { AdminOnly } from "./admin-only.decorator";
@@ -15,8 +17,15 @@ export class AdminInstanceSettingsController {
 
   @Get()
   @ApiOkResponse({ type: InstanceSettingsResponseDto })
-  get(): InstanceSettingsDto {
+  get(): InstanceSettingsResponseDto {
     return this.settings.toDto();
+  }
+
+  /** Accounts that keep each domain enabled, shown beside its switch. */
+  @Get("domain-accounts")
+  @ApiOkResponse({ type: InstanceDomainAccountsResponseDto })
+  domainAccounts(): Promise<InstanceDomainAccountsResponseDto> {
+    return this.settings.domainAccounts();
   }
 
   @RequireRecentAuth()
@@ -24,7 +33,7 @@ export class AdminInstanceSettingsController {
   @ApiOkResponse({ type: InstanceSettingsResponseDto })
   update(
     @Body() body: UpdateInstanceSettingsRequestDto,
-  ): Promise<InstanceSettingsDto> {
+  ): Promise<InstanceSettingsResponseDto> {
     return this.settings.update(body);
   }
 }

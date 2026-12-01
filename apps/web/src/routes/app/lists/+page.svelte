@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { listComparator } from "#lib/list-sort.js";
+  import { listComparator } from "#lib/lists/list-sort.js";
 
   import {
     LIST_KIND_LABEL,
@@ -9,14 +9,14 @@
   import { getEditableLists } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import ListCoverGrid from "#lib/components/ListCoverGrid.svelte";
-  import ListFormModal from "#lib/components/ListFormModal.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import ListCoverGrid from "#lib/lists/ListCoverGrid.svelte";
+  import ListFormModal from "#lib/lists/ListFormModal.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
 
   import { useQueryClient } from "@tanstack/svelte-query";
@@ -158,21 +158,23 @@
           <p class="text-dim flex flex-wrap items-center gap-x-1.5 text-xs">
             <span class="timecode uppercase">{LIST_KIND_LABEL[list.kind]}</span>
             <span aria-hidden="true">·</span>
-            <span
-              >{list.itemCount}
+            <span>
+              {list.itemCount}
               {list.itemCount > 1
                 ? m.lists_works_plural()
-                : m.lists_works_singular()}</span>
+                : m.lists_works_singular()}
+            </span>
             {#if appConfig.socialEnabled}
               <span aria-hidden="true">·</span>
               <span>{LIST_VISIBILITY_LABEL[list.visibility]}</span>
             {/if}
             {#if list.role === "EDITOR"}
               <span aria-hidden="true">·</span>
-              <span
-                >{m.list_owned_by_editor({
+              <span>
+                {m.list_owned_by_editor({
                   name: list.author.displayName,
-                })}</span>
+                })}
+              </span>
             {/if}
           </p>
         </a>

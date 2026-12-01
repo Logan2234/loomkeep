@@ -1,5 +1,5 @@
-import type { AdminUserRoleDto, Role } from "@loomkeep/shared";
+import type { Role } from "@loomkeep/shared/enums";
 
-export class AdminUserRoleResponseDto implements AdminUserRoleDto {
+export class AdminUserRoleResponseDto {
   role!: Role;
 }

@@ -1,33 +1,29 @@
 import {
   AlertGroup,
+  ErrorCode,
+  isAlertEnabled,
+} from "@loomkeep/shared/catalog";
+import {
   CHAT_SEARCH_MIN_LENGTH,
   type ChatMessageEvent,
   type ChatReadEvent,
-  type CommentEmote,
-  type CommentReactionSummaryDto,
-  type ConversationDto,
   type ConversationReadOnlyReason,
-  type ConversationWorkDto,
-  type Domain,
-  ErrorCode,
-  FollowStatus,
-  isAlertEnabled,
-  type MessageDto,
-  type MessageListDto,
-  type MessagePickDto,
-  type MessagePollDto,
-  type MessageReviewDto,
-  type MessageSagaRefDto,
   type MessageWorkKind,
   type PagedResult,
   PINNED_MESSAGES_MAX,
-  ProfileAccess,
   RealtimeEvent,
-  type UserSummaryDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import {
+  type Domain,
+  type Emote,
+  FollowStatus,
+  ProfileAccess,
+} from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import type { CommentReactionSummaryResponseDto } from "../comments/dto/comment-reaction-summary-response.dto";
 import { AppException } from "../common/app.exception";
+import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { ListService } from "../lists/list.service";
@@ -40,21 +36,30 @@ import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import { BlockService } from "../social/block.service";
 import { toUserSummaryDto } from "../users/avatar.util";
+import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
+import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { WorkCard } from "./chat-work.service";
+import type {
+  ConversationResponseDto,
+  ConversationWorkResponseDto,
+  MessageListResponseDto,
+  MessagePickResponseDto,
+  MessagePollResponseDto,
+  MessageResponseDto,
+  MessageReviewResponseDto,
+  MessageSagaRefResponseDto,
+} from "./dto/chat-response.dto";
 
 export const CONVERSATION_PAGE_SIZE = 50;
 export const MESSAGE_PAGE_SIZE = 40;
 
 const PEER_SELECT = {
-  id: true,
-  username: true,
-  displayName: true,
-  profileAccess: true,
-  avatarUpdatedAt: true,
-  chatShowPresence: true,
-  chatShowReadReceipts: true,
-} as const;
+  ...USER_SUMMARY_SELECT,
+  preferences: {
+    select: { chatShowPresence: true, chatShowReadReceipts: true },
+  },
+} satisfies Prisma.UserSelect;
 
 type Peer = Prisma.UserGetPayload<{ select: typeof PEER_SELECT }>;
 
@@ -84,32 +89,51 @@ const MESSAGE_INCLUDE = {
         select: {
           optionId: true,
           userId: true,
-          user: {
-            select: {
-              id: true,
-              username: true,
-              displayName: true,
-              profileAccess: true,
-              avatarUpdatedAt: true,
-            },
-          },
+          user: { select: USER_SUMMARY_SELECT },
         },
       },
     },
   },
-} as const satisfies Prisma.MessageInclude;
+  command: {
+    select: {
+      reviewId: true,
+      listId: true,
+      sagaDomain: true,
+      sagaKey: true,
+      pickDomain: true,
+      pickShared: true,
+      pickCount: true,
+      whereWork: true,
+    },
+  },
+} satisfies Prisma.MessageInclude;
 
 type MessageRow = Prisma.MessageGetPayload<{
   include: typeof MESSAGE_INCLUDE;
 }>;
 
+/** A message's chat-command data, as `MessageCommand` stores it. */
+type CommandData = Omit<Prisma.MessageCommandUncheckedCreateInput, "messageId">;
+
+/** A plain message gets no `MessageCommand` row. */
+function hasCommand(
+  command: CommandData | null | undefined,
+): command is CommandData {
+  if (!command) return false;
+  const { whereWork, ...rest } = command;
+  return (
+    whereWork === true ||
+    Object.values(rest).some((v) => v !== null && v !== undefined)
+  );
+}
+
 /** What drawing messages for one viewer needs beyond their rows. */
 type MessageCards = {
   /** The works among their cards the viewer already tracks. */
   owned: ReadonlySet<string>;
-  reviews: ReadonlyMap<string, MessageReviewDto>;
+  reviews: ReadonlyMap<string, MessageReviewResponseDto>;
   /** Only the lists the viewer may see. */
-  lists: ReadonlyMap<string, MessageListDto>;
+  lists: ReadonlyMap<string, MessageListResponseDto>;
 };
 
 /** What a message carries besides its text. */
@@ -181,7 +205,7 @@ const MEMBERSHIP_SELECT = {
       },
     },
   },
-} as const;
+} satisfies Prisma.ConversationMemberSelect;
 
 /**
  * Private conversations between friends. Two accounts can write to each other
@@ -209,7 +233,7 @@ export class ChatService {
   async list(
     viewerId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<ConversationDto>> {
+  ): Promise<PagedResult<ConversationResponseDto>> {
     const viewer = await this.viewer(viewerId);
     const rows = (await this.prisma.conversationMember.findMany({
       where: {
@@ -237,7 +261,7 @@ export class ChatService {
   async get(
     viewerId: string,
     conversationId: string,
-  ): Promise<ConversationDto> {
+  ): Promise<ConversationResponseDto> {
     const viewer = await this.viewer(viewerId);
     const membership = await this.membership(viewerId, conversationId);
     const [dto] = await this.toConversationDtos(viewer, [membership]);
@@ -245,7 +269,10 @@ export class ChatService {
   }
 
   /** Finds, or starts, the conversation with a friend. */
-  async open(viewerId: string, username: string): Promise<ConversationDto> {
+  async open(
+    viewerId: string,
+    username: string,
+  ): Promise<ConversationResponseDto> {
     const peer = await this.prisma.user.findUnique({
       where: { username },
       select: { id: true },
@@ -274,7 +301,10 @@ export class ChatService {
   }
 
   /** Friends the viewer can start a conversation with, for "Nouveau message". */
-  async friends(viewerId: string, query?: string): Promise<UserSummaryDto[]> {
+  async friends(
+    viewerId: string,
+    query?: string,
+  ): Promise<UserSummaryResponseDto[]> {
     const viewer = await this.prisma.user.findUniqueOrThrow({
       where: { id: viewerId },
       select: { profileAccess: true },
@@ -311,7 +341,7 @@ export class ChatService {
     viewerId: string,
     conversationId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<MessageDto>> {
+  ): Promise<PagedResult<MessageResponseDto>> {
     await this.membership(viewerId, conversationId);
     const rows = await this.prisma.message.findMany({
       where: { conversationId },
@@ -343,7 +373,7 @@ export class ChatService {
       pick,
       where = false,
     }: MessageAttachment = {},
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     const membership = await this.membership(authorId, conversationId);
     if (reviewId) await this.ensureOwnReview(authorId, reviewId);
 
@@ -356,15 +386,17 @@ export class ChatService {
       text,
       spoiler,
       embeds: work ? [{ ...work, position: 0 }] : [],
-      reviewId,
-      listId,
       poll,
-      sagaDomain: saga?.domain,
-      sagaKey: saga?.key,
-      pickDomain: pick?.domain,
-      pickShared: pick?.shared,
-      pickCount: pick?.count,
-      whereWork: where,
+      command: {
+        reviewId,
+        listId,
+        sagaDomain: saga?.domain,
+        sagaKey: saga?.key,
+        pickDomain: pick?.domain,
+        pickShared: pick?.shared,
+        pickCount: pick?.count,
+        whereWork: where,
+      },
     });
     return this.dtoFor(row, authorId);
   }
@@ -376,16 +408,15 @@ export class ChatService {
       text: string | null;
       spoiler: boolean;
       forwarded?: boolean;
-      embeds: (WorkCard & { position: number })[];
-      reviewId?: string | null;
-      listId?: string | null;
+      // A forwarded card whose work was deleted keeps its snapshot, with no
+      // target (docs/adr/0003-data-model.md).
+      embeds: (Omit<WorkCard, "targetType" | "targetId"> & {
+        targetType: WorkCard["targetType"] | null;
+        targetId: string | null;
+        position: number;
+      })[];
       poll?: PollDraft;
-      sagaDomain?: Domain | null;
-      sagaKey?: string | null;
-      pickDomain?: Domain | null;
-      pickShared?: boolean | null;
-      pickCount?: number | null;
-      whereWork?: boolean;
+      command?: CommandData | null;
     },
   ): Promise<MessageRow> {
     const { conversationId } = membership;
@@ -401,14 +432,9 @@ export class ChatService {
           text: message.text,
           spoiler: message.spoiler,
           forwarded: message.forwarded ?? false,
-          reviewId: message.reviewId,
-          listId: message.listId,
-          sagaDomain: message.sagaDomain,
-          sagaKey: message.sagaKey,
-          pickDomain: message.pickDomain,
-          pickShared: message.pickShared,
-          pickCount: message.pickCount,
-          whereWork: message.whereWork ?? false,
+          command: hasCommand(message.command)
+            ? { create: message.command }
+            : undefined,
           poll: message.poll
             ? {
                 create: {
@@ -456,7 +482,7 @@ export class ChatService {
     messageId: string,
     text: string,
     spoiler = false,
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     const { message, membership } = await this.ownMessage(authorId, messageId);
     await this.ensureWritable(authorId, peerOf(membership, authorId));
 
@@ -466,10 +492,9 @@ export class ChatService {
       data: {
         text,
         spoiler,
-        edited:
-          message.edited ||
-          message.text !== text ||
-          message.spoiler !== spoiler,
+        ...(message.text !== text || message.spoiler !== spoiler
+          ? { editedAt: new Date() }
+          : {}),
       },
       include: MESSAGE_INCLUDE,
     });
@@ -488,7 +513,7 @@ export class ChatService {
     text: string | null,
     work: WorkCard,
   ): Promise<number> {
-    const conversations: ConversationDto[] = [];
+    const conversations: ConversationResponseDto[] = [];
 
     for (const username of usernames) {
       conversations.push(await this.open(authorId, username));
@@ -568,7 +593,7 @@ export class ChatService {
     userId: string,
     messageId: string,
     optionId: string,
-  ): Promise<MessageDto> {
+  ): Promise<MessageResponseDto> {
     const { message, membership } = await this.memberMessage(userId, messageId);
     await this.ensureWritable(userId, peerOf(membership, userId));
     const poll = await this.prisma.messagePoll.findUnique({
@@ -620,21 +645,30 @@ export class ChatService {
       where: { id: message.id },
       select: {
         id: true,
-        sagaDomain: true,
-        sagaKey: true,
-        whereWork: true,
+        command: {
+          select: { sagaDomain: true, sagaKey: true, whereWork: true },
+        },
         embeds: {
           where: { position: 0 },
           select: { targetType: true, targetId: true, href: true },
         },
       },
     });
+    const first = row.embeds[0];
     return {
       id: row.id,
-      sagaDomain: row.sagaDomain as Domain | null,
-      sagaKey: row.sagaKey,
-      whereWork: row.whereWork,
-      work: row.embeds[0] ?? null,
+      sagaDomain: (row.command?.sagaDomain ?? null) as Domain | null,
+      sagaKey: row.command?.sagaKey ?? null,
+      whereWork: row.command?.whereWork ?? false,
+      // A card whose work was deleted has nothing left to look up.
+      work:
+        first?.targetType && first.targetId
+          ? {
+              targetType: first.targetType,
+              targetId: first.targetId,
+              href: first.href,
+            }
+          : null,
       memberIds: membership.conversation.members.map((m) => m.userId),
     };
   }
@@ -646,7 +680,10 @@ export class ChatService {
   }
 
   /** The conversation's pinned messages, last pinned first. */
-  async pins(viewerId: string, conversationId: string): Promise<MessageDto[]> {
+  async pins(
+    viewerId: string,
+    conversationId: string,
+  ): Promise<MessageResponseDto[]> {
     await this.membership(viewerId, conversationId);
     const rows = await this.prisma.message.findMany({
       where: { conversationId, pinnedAt: { not: null }, deletedAt: null },
@@ -663,7 +700,7 @@ export class ChatService {
     viewerId: string,
     conversationId: string,
     query: string,
-  ): Promise<MessageDto[]> {
+  ): Promise<MessageResponseDto[]> {
     await this.membership(viewerId, conversationId);
     const needle = query.trim();
     if (needle.length < CHAT_SEARCH_MIN_LENGTH) return [];
@@ -686,7 +723,7 @@ export class ChatService {
   async works(
     viewerId: string,
     conversationId: string,
-  ): Promise<ConversationWorkDto[]> {
+  ): Promise<ConversationWorkResponseDto[]> {
     await this.membership(viewerId, conversationId);
     const embeds = await this.prisma.messageEmbed.findMany({
       where: { message: { conversationId, deletedAt: null } },
@@ -710,6 +747,7 @@ export class ChatService {
       href: embed.href,
       year: embed.year,
       inLibrary: owned.has(`${embed.targetType}:${embed.targetId}`),
+      removed: embed.targetId === null,
       messageId: embed.messageId,
       sharedAt: embed.message.createdAt.toISOString(),
       mine: embed.message.authorId === viewerId,
@@ -746,6 +784,7 @@ export class ChatService {
       include: {
         embeds: { orderBy: { position: "asc" } },
         poll: { select: { question: true } },
+        command: true,
       },
     });
 
@@ -770,14 +809,16 @@ export class ChatService {
         text: original.text ?? original.poll?.question ?? null,
         spoiler: original.spoiler,
         forwarded: true,
-        reviewId: original.reviewId,
-        listId: original.listId,
-        sagaDomain: original.sagaDomain,
-        sagaKey: original.sagaKey,
-        pickDomain: original.pickDomain,
-        pickShared: original.pickShared,
-        pickCount: original.pickCount,
-        whereWork: original.whereWork,
+        command: original.command && {
+          reviewId: original.command.reviewId,
+          listId: original.command.listId,
+          sagaDomain: original.command.sagaDomain,
+          sagaKey: original.command.sagaKey,
+          pickDomain: original.command.pickDomain,
+          pickShared: original.command.pickShared,
+          pickCount: original.command.pickCount,
+          whereWork: original.command.whereWork,
+        },
         embeds: original.embeds.map((embed) => ({
           targetType: embed.targetType,
           targetId: embed.targetId,
@@ -795,11 +836,7 @@ export class ChatService {
   }
 
   /** One reaction per member and message: a second emote replaces the first. */
-  async react(
-    userId: string,
-    messageId: string,
-    emote: CommentEmote,
-  ): Promise<void> {
+  async react(userId: string, messageId: string, emote: Emote): Promise<void> {
     const { message, membership } = await this.memberMessage(userId, messageId);
     await this.ensureWritable(userId, peerOf(membership, userId));
 
@@ -840,7 +877,14 @@ export class ChatService {
       (m) => m.userId === userId,
     );
 
-    if (peer && reader && showsReadReceipts(reader.user, peer.user)) {
+    if (
+      peer &&
+      reader &&
+      showsReadReceipts(
+        preferencesOf(reader.user.preferences),
+        preferencesOf(peer.user.preferences),
+      )
+    ) {
       this.events.emitToUser(peer.userId, RealtimeEvent.CHAT_READ, event);
     }
   }
@@ -966,18 +1010,13 @@ export class ChatService {
     await this.prisma.messagePoll.deleteMany({
       where: { message: { authorId: userId } },
     });
+    await this.prisma.messageCommand.deleteMany({
+      where: { message: { authorId: userId } },
+    });
     await this.prisma.message.updateMany({
       where: { authorId: userId, deletedAt: null },
       data: {
         text: null,
-        reviewId: null,
-        listId: null,
-        sagaDomain: null,
-        sagaKey: null,
-        pickDomain: null,
-        pickShared: null,
-        pickCount: null,
-        whereWork: false,
         deletedAt: new Date(),
       },
     });
@@ -989,7 +1028,10 @@ export class ChatService {
     });
   }
 
-  private async dtoFor(row: MessageRow, viewerId: string): Promise<MessageDto> {
+  private async dtoFor(
+    row: MessageRow,
+    viewerId: string,
+  ): Promise<MessageResponseDto> {
     return toMessageDto(row, viewerId, await this.cardsFor(viewerId, [row]));
   }
 
@@ -1006,8 +1048,13 @@ export class ChatService {
         viewerId,
         live.flatMap((row) => row.embeds),
       ),
-      this.reviews.messageCards(idsOf(live.map((row) => row.reviewId))),
-      this.lists.messageCards(viewerId, idsOf(live.map((row) => row.listId))),
+      this.reviews.messageCards(
+        idsOf(live.map((row) => row.command?.reviewId ?? null)),
+      ),
+      this.lists.messageCards(
+        viewerId,
+        idsOf(live.map((row) => row.command?.listId ?? null)),
+      ),
     ]);
     return { owned, reviews, lists };
   }
@@ -1051,13 +1098,15 @@ export class ChatService {
   /** The works among these cards the viewer already tracks. */
   private async ownedWorks(
     userId: string,
-    embeds: { targetType: string; targetId: string }[],
+    embeds: { targetType: string | null; targetId: string | null }[],
   ): Promise<Set<string>> {
     const idsOf = (type: string) => [
       ...new Set(
         embeds
           .filter((embed) => embed.targetType === type)
-          .map((embed) => embed.targetId),
+          .flatMap((embed) =>
+            embed.targetId === null ? [] : [embed.targetId],
+          ),
       ),
     ];
     const media = idsOf("MEDIA");
@@ -1068,7 +1117,7 @@ export class ChatService {
 
     const [mediaRows, gameRows, bookRows, musicRows] = await Promise.all([
       media.length > 0
-        ? this.prisma.libraryEntry.findMany({
+        ? this.prisma.mediaEntry.findMany({
             where: { userId, mediaItemId: { in: media } },
             select: { mediaItemId: true },
           })
@@ -1101,10 +1150,16 @@ export class ChatService {
   }
 
   private async viewer(userId: string): Promise<Viewer> {
-    return this.prisma.user.findUniqueOrThrow({
+    const user = await this.prisma.user.findUniqueOrThrow({
       where: { id: userId },
-      select: { id: true, chatShowPresence: true, chatShowReadReceipts: true },
+      select: { id: true, preferences: PEER_SELECT.preferences },
     });
+    const prefs = preferencesOf(user.preferences);
+    return {
+      id: user.id,
+      chatShowPresence: prefs.chatShowPresence,
+      chatShowReadReceipts: prefs.chatShowReadReceipts,
+    };
   }
 
   /** The viewer's membership, 404 when they aren't in it or were blocked by the other member. */
@@ -1144,7 +1199,6 @@ export class ChatService {
         createdAt: true,
         text: true,
         spoiler: true,
-        edited: true,
       },
     });
 
@@ -1243,7 +1297,7 @@ export class ChatService {
   private async toConversationDtos(
     viewer: Viewer,
     memberships: Membership[],
-  ): Promise<ConversationDto[]> {
+  ): Promise<ConversationResponseDto[]> {
     if (memberships.length === 0) return [];
     const ids = memberships.map((m) => m.conversationId);
     // DISTINCT ON in SQL: Prisma's `distinct` would read every message of
@@ -1267,11 +1321,13 @@ export class ChatService {
     const cards = await this.cardsFor(viewer.id, lastMessages);
 
     return Promise.all(
-      memberships.map(async (m): Promise<ConversationDto> => {
+      memberships.map(async (m): Promise<ConversationResponseDto> => {
         const peer = peerOf(m, viewer.id);
         const last = lastByConversation.get(m.conversationId);
         const presenceShared =
-          !!peer && viewer.chatShowPresence && peer.user.chatShowPresence;
+          !!peer &&
+          viewer.chatShowPresence &&
+          preferencesOf(peer.user.preferences).chatShowPresence;
         return {
           id: m.conversationId,
           peer: peer ? toUserSummaryDto(peer.user) : null,
@@ -1280,7 +1336,8 @@ export class ChatService {
             ? await this.events.isOnline(peer.userId)
             : null,
           peerLastReadAt:
-            peer && showsReadReceipts(viewer, peer.user)
+            peer &&
+            showsReadReceipts(viewer, preferencesOf(peer.user.preferences))
               ? peer.lastReadAt.toISOString()
               : null,
           lastMessage: last ? toMessageDto(last, viewer.id, cards) : null,
@@ -1323,6 +1380,7 @@ export class ChatService {
     await db.messageReaction.deleteMany({ where: { messageId } });
     await db.messageEmbed.deleteMany({ where: { messageId } });
     await db.messagePoll.deleteMany({ where: { messageId } });
+    await db.messageCommand.deleteMany({ where: { messageId } });
     return db.message.update({
       where: { id: messageId },
       data: {
@@ -1330,14 +1388,6 @@ export class ChatService {
         deletedAt: new Date(),
         deletedByAdmin: byAdmin,
         pinnedAt: null,
-        reviewId: null,
-        listId: null,
-        sagaDomain: null,
-        sagaKey: null,
-        pickDomain: null,
-        pickShared: null,
-        pickCount: null,
-        whereWork: false,
       },
       include: MESSAGE_INCLUDE,
     });
@@ -1368,7 +1418,7 @@ export class ChatService {
   }
 
   private async emitMessage(userId: string, row: MessageRow): Promise<void> {
-    const event: ChatMessageEvent = {
+    const event: ChatMessageEvent<MessageResponseDto> = {
       conversationId: row.conversationId,
       message: await this.dtoFor(row, userId),
     };
@@ -1386,7 +1436,11 @@ export class ChatService {
     const [recipient, author, member] = await Promise.all([
       this.prisma.user.findUnique({
         where: { id: recipientId },
-        select: { locale: true, alertPrefs: true, suspendedUntil: true },
+        select: {
+          locale: true,
+          suspendedUntil: true,
+          preferences: { select: { alertPrefs: true } },
+        },
       }),
       this.prisma.user.findUnique({
         where: { id: authorId },
@@ -1406,7 +1460,7 @@ export class ChatService {
       member?.mutedAt ||
       isSuspended(recipient) ||
       !isAlertEnabled(
-        readAlertPrefs(recipient.alertPrefs),
+        readAlertPrefs(recipient.preferences?.alertPrefs ?? {}),
         "CHAT_MESSAGE",
         "push",
       )
@@ -1469,22 +1523,23 @@ function toMessageDto(
   row: MessageRow,
   viewerId: string,
   cards: MessageCards,
-): MessageDto {
-  const counts = new Map<CommentEmote, number>();
-  let myReaction: CommentEmote | null = null;
+): MessageResponseDto {
+  const counts = new Map<Emote, number>();
+  let myReaction: Emote | null = null;
 
   for (const reaction of row.reactions) {
     counts.set(reaction.emote, (counts.get(reaction.emote) ?? 0) + 1);
     if (reaction.userId === viewerId) myReaction = reaction.emote;
   }
 
-  const reactions: CommentReactionSummaryDto[] = [...counts].map(
+  const reactions: CommentReactionSummaryResponseDto[] = [...counts].map(
     ([emote, count]) => ({ emote, count }),
   );
-  const review = row.reviewId
-    ? (cards.reviews.get(row.reviewId) ?? null)
-    : null;
-  const list = row.listId ? (cards.lists.get(row.listId) ?? null) : null;
+  const command = row.deletedAt ? null : row.command;
+  const reviewId = command?.reviewId;
+  const listId = command?.listId;
+  const review = reviewId ? (cards.reviews.get(reviewId) ?? null) : null;
+  const list = listId ? (cards.lists.get(listId) ?? null) : null;
 
   return {
     id: row.id,
@@ -1493,7 +1548,7 @@ function toMessageDto(
     mine: row.authorId === viewerId,
     text: row.deletedAt ? null : row.text,
     spoiler: row.spoiler,
-    edited: row.edited,
+    edited: row.editedAt !== null,
     deleted: row.deletedAt !== null,
     deletedByAdmin: row.deletedByAdmin,
     reactions,
@@ -1504,28 +1559,27 @@ function toMessageDto(
           ...embed,
           kind: embed.kind as MessageWorkKind,
           inLibrary: cards.owned.has(`${targetType}:${targetId}`),
+          removed: targetId === null,
         })),
     review,
     list,
-    gone:
-      row.reviewId && !review ? "review" : row.listId && !list ? "list" : null,
+    gone: reviewId && !review ? "review" : listId && !list ? "list" : null,
     poll: row.deletedAt ? null : toPollDto(row.poll, viewerId),
     saga:
-      !row.deletedAt && row.sagaDomain && row.sagaKey
+      command?.sagaDomain && command.sagaKey
         ? {
-            domain: row.sagaDomain as MessageSagaRefDto["domain"],
-            key: row.sagaKey,
+            domain: command.sagaDomain as MessageSagaRefResponseDto["domain"],
+            key: command.sagaKey,
           }
         : null,
-    pick:
-      !row.deletedAt && row.pickDomain
-        ? {
-            domain: row.pickDomain as MessagePickDto["domain"],
-            shared: row.pickShared ?? false,
-            count: row.pickCount ?? 0,
-          }
-        : null,
-    where: !row.deletedAt && row.whereWork,
+    pick: command?.pickDomain
+      ? {
+          domain: command.pickDomain as MessagePickResponseDto["domain"],
+          shared: command.pickShared ?? false,
+          count: command.pickCount ?? 0,
+        }
+      : null,
+    where: command?.whereWork ?? false,
     pinned: row.pinnedAt !== null,
     forwarded: row.forwarded,
     createdAt: row.createdAt.toISOString(),
@@ -1536,7 +1590,7 @@ function toMessageDto(
 function toPollDto(
   poll: MessageRow["poll"],
   viewerId: string,
-): MessagePollDto | null {
+): MessagePollResponseDto | null {
   if (!poll) return null;
   return {
     question: poll.question,

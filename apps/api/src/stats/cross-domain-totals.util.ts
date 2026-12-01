@@ -1,18 +1,18 @@
-import type {
-  DomainStatusBreakdownDto,
-  StatsStatusBucket,
-  StatusBucketCountDto,
-} from "@loomkeep/shared";
+import type { StatsStatusBucket } from "@loomkeep/shared/contracts";
+import type { DomainStatusBreakdownResponseDto } from "./dto/domain-status-breakdown-response.dto";
+import type { StatusBucketCountResponseDto } from "./dto/status-bucket-count-response.dto";
 
 /**
  * Sums per-domain breakdowns into one "Tous domaines" total — the shared
  * status vocabulary (see status-bucket.util) is what makes this a plain sum
  * rather than a re-aggregation from raw entries.
  */
-export function sumStatusBreakdowns(breakdowns: DomainStatusBreakdownDto[]): {
+export function sumStatusBreakdowns(
+  breakdowns: DomainStatusBreakdownResponseDto[],
+): {
   total: number;
   favorites: number;
-  byStatus: StatusBucketCountDto[];
+  byStatus: StatusBucketCountResponseDto[];
 } {
   let total = 0;
   let favorites = 0;

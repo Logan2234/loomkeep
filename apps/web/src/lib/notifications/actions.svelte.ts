@@ -1,4 +1,8 @@
 import { resolveApiError } from "#lib/api/errors.js";
+import type {
+  NotificationCountsDto,
+  NotificationDto,
+} from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import {
   deleteNotification,
@@ -8,8 +12,7 @@ import {
   markNotificationUnread,
 } from "#lib/api/notifications.js";
 import { m } from "#lib/paraglide/messages.js";
-import { toast } from "#lib/toast.svelte.js";
-import type { NotificationCountsDto, NotificationDto } from "@loomkeep/shared";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import type { QueryClient } from "@tanstack/svelte-query";
 import { type EntriesData, mapEntries } from "./cache";
 

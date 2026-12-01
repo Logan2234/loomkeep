@@ -1,14 +1,14 @@
 <script lang="ts">
+  import type { CastMemberDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getCastDetail } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Carousel from "#lib/components/Carousel.svelte";
-  import Modal from "#lib/components/Modal.svelte";
-  import Poster from "#lib/components/Poster.svelte";
-  import { creatorPeek } from "#lib/creator-peek/peek.svelte.js";
-  import { creatorHref } from "#lib/creator-href.js";
-  import type { CastMemberDto } from "@loomkeep/shared";
+  import Carousel from "#lib/ui/Carousel.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import Poster from "#lib/work/Poster.svelte";
+  import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
+  import { creatorHref } from "#lib/creators/creator-href.js";
 
   let { cast, source }: { cast: CastMemberDto[]; source: "anilist" | "tmdb" } =
     $props();
@@ -158,24 +158,27 @@
               href={castDetail.homepage}
               target="_blank"
               rel="noopener noreferrer"
-              class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors"
-              >{m.media_official_site()}</a>
+              class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
+              {m.media_official_site()}
+            </a>
           {/if}
           {#if castDetail.imdbId}
             <a
               href={`https://www.imdb.com/name/${castDetail.imdbId}/`}
               target="_blank"
               rel="noopener noreferrer"
-              class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors"
-              >IMDb ↗</a>
+              class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
+              IMDb ↗
+            </a>
           {/if}
           {#if castDetail.wikidataId}
             <a
               href={`https://www.wikidata.org/wiki/${castDetail.wikidataId}`}
               target="_blank"
               rel="noopener noreferrer"
-              class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors"
-              >Wikidata ↗</a>
+              class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
+              Wikidata ↗
+            </a>
           {/if}
         </div>
       {/if}
@@ -203,7 +206,7 @@
               class="block w-20">
               <div
                 class="card hover:border-accent overflow-hidden transition-[border-color]">
-                <Poster src={k.posterUrl} title={k.title} alt="" />
+                <Poster src={k.coverUrl} title={k.title} alt="" />
               </div>
               <p class="text-micro mt-1 truncate font-semibold">
                 {k.title}

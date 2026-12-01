@@ -1,7 +1,6 @@
-import type { VerifyEmailRequestDto } from "@loomkeep/shared";
 import { IsString } from "class-validator";
 
-export class VerifyEmailDto implements VerifyEmailRequestDto {
+export class VerifyEmailDto {
   @IsString()
   token!: string;
 }

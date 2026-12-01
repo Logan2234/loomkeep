@@ -2,11 +2,10 @@ import { Module } from "@nestjs/common";
 import { JwtModule } from "@nestjs/jwt";
 import { ApiKeysModule } from "../api-keys/api-keys.module";
 import { EventsModule } from "../events/events.module";
-import { GamificationModule } from "../gamification/gamification.module";
 import { JobsModule } from "../jobs/jobs.module";
 import { MailModule } from "../mail/mail.module";
 import { AdminAlertModule } from "../notifications/admin-alert.module";
-import { NotificationModule } from "../notifications/notification.module";
+import { NotificationsModule } from "../notifications/notifications.module";
 import { SecurityModule } from "../security/security.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
@@ -28,9 +27,8 @@ import { WebauthnService } from "./webauthn.service";
     JwtModule.register({ global: true }),
     MailModule,
     SecurityModule,
-    GamificationModule,
     EventsModule,
-    NotificationModule,
+    NotificationsModule,
     AdminAlertModule,
     JobsModule,
   ],

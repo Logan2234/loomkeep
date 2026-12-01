@@ -1,19 +1,19 @@
 <script lang="ts">
+  import type { AchievementDto } from "#lib/api/generated/contracts.js";
   import {
     equipAchievement,
     unequipAchievement,
   } from "#lib/api/gamification.js";
-  import { keys } from "#lib/api/keys.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import Icon from "#lib/components/Icon.svelte";
-  import Tooltip from "#lib/components/Tooltip.svelte";
-  import { formatNumber } from "#lib/format.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
+  import { formatNumber } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     MAX_EQUIPPED_BADGES,
-    type AchievementDto,
     type AchievementTier,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
   import type { AchievementGroup } from "../achievements";
   import {
     contextNote,
@@ -37,13 +37,13 @@
 
   const equipMut = createApiMutation<string, string[]>(() => ({
     mutate: (key) => equipAchievement(key),
-    invalidates: [keys.gamification.achievements()],
+    invalidates: invalidate.achievements(),
     errorToast: true,
   }));
 
   const unequipMut = createApiMutation<string, string[]>(() => ({
     mutate: (key) => unequipAchievement(key),
-    invalidates: [keys.gamification.achievements()],
+    invalidates: invalidate.achievements(),
     errorToast: true,
   }));
 
@@ -152,8 +152,9 @@
     <!-- Dim sentence, bright values: the date and the count are what the note
        is actually there to say. -->
     {#each note as segment, index (index)}{#if segment.strong}<b
-          class="text-fg font-semibold">{segment.text}</b
-        >{:else}{segment.text}{/if}{/each}
+          class="text-fg font-semibold">
+          {segment.text}
+        </b>{:else}{segment.text}{/if}{/each}
   </p>
 {/if}
 

@@ -1,11 +1,10 @@
-import type { CreateListDto } from "@loomkeep/shared";
+import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 import {
-  LIST_LIMITS,
   ListKind,
   type ListKind as ListKindT,
   type ListVisibility,
   ListVisibility as ListVisibilityEnum,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/enums";
 import {
   IsIn,
   IsOptional,
@@ -14,7 +13,7 @@ import {
   MinLength,
 } from "class-validator";
 
-export class CreateListBody implements CreateListDto {
+export class CreateListBody {
   @IsString()
   @MinLength(1)
   @MaxLength(LIST_LIMITS.title)

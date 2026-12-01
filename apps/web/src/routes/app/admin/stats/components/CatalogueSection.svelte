@@ -1,16 +1,16 @@
 <script lang="ts">
   // "Catalogue & cache": what the on-demand cache holds, how fresh it is and
   // how much of it is actually shared between accounts.
-  import RankBars from "#lib/components/stats/RankBars.svelte";
+  import type { AdminCatalogueSectionDto } from "#lib/api/generated/contracts.js";
+  import RankBars from "#lib/stats/RankBars.svelte";
   import {
     STATS_DOMAIN_COLOR_VAR,
     STATS_DOMAIN_LABEL,
-  } from "#lib/components/stats/stats-domain.js";
-  import { formatNumber, formatPercent } from "#lib/format.js";
-  import type { AdminCatalogueSectionDto } from "@loomkeep/shared";
+  } from "#lib/stats/stats-domain.js";
+  import { formatNumber, formatPercent } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import Sparkline from "./Sparkline.svelte";
-  import StatFigure from "#lib/components/stats/StatFigure.svelte";
+  import StatFigure from "#lib/stats/StatFigure.svelte";
 
   let { stats }: { stats: AdminCatalogueSectionDto } = $props();
 
@@ -43,14 +43,18 @@
         <thead>
           <tr
             class="border-border text-dim border-b font-mono text-xs uppercase">
-            <th class="px-2 py-1.5 text-left font-normal"
-              >{m.common_domain()}</th>
-            <th class="px-2 py-1.5 text-right font-normal"
-              >{m.common_items()}</th>
-            <th class="px-2 py-1.5 text-right font-normal"
-              >{m.admin_catalogue_table_stale()}</th>
-            <th class="px-2 py-1.5 text-left font-normal"
-              >{m.admin_catalogue_table_trend()}</th>
+            <th class="px-2 py-1.5 text-left font-normal">
+              {m.common_domain()}
+            </th>
+            <th class="px-2 py-1.5 text-right font-normal">
+              {m.common_items()}
+            </th>
+            <th class="px-2 py-1.5 text-right font-normal">
+              {m.admin_catalogue_table_stale()}
+            </th>
+            <th class="px-2 py-1.5 text-left font-normal">
+              {m.admin_catalogue_table_trend()}
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -85,9 +89,9 @@
     </div>
     <p class="text-dim mt-2.5 text-xs italic">
       {m.admin_catalogue_detail_hint()}
-      <a href="/app/admin/cache" class="link-accent not-italic"
-        >{m.admin_catalogue_cache_link()}</a
-      >.
+      <a href="/app/admin/cache" class="link-accent not-italic">
+        {m.admin_catalogue_cache_link()}
+      </a>.
     </p>
   </div>
 

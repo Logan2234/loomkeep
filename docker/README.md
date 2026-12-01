@@ -7,9 +7,23 @@ service. This file only keeps what concerns the hosted instance and the
 decisions that span several files here. A setting's own reason lives as a
 comment next to it, in its compose or Caddy file.
 
+## What's here
+
+| Files                                                                        | For                                                                        |
+| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `docker-compose.yml`, `docker-compose.prod.yml`, `Caddyfile`, `maintenance/` | Loomkeep itself: every instance                                            |
+| `docker-compose.ci.yml`                                                      | CI's e2e stack                                                             |
+| `docker-compose.{observability,glitchtip,umami,unleash}.yml`                 | Optional services, documented for self-hosters                             |
+| `docker-compose.{cloudflare,tunnel}.yml`                                     | Running behind Cloudflare, documented for self-hosters                     |
+| `backup-offsite.sh`                                                          | Offsite backups, documented for self-hosters                               |
+| `hosted/`                                                                    | loomkeep.app only (Quackback, Homepage): nothing a self-hoster should need |
+
+An override in `hosted/` writes its paths relative to `docker/`, like every
+other override: Compose resolves them from the first file's folder.
+
 ## Images & deploy
 
-The `docker-push` job in `.github/workflows/ci.yml` builds
+The `docker-push` job in `.github/workflows/images.yml` (called by `ci.yml`) builds
 `apps/api/Dockerfile` and `apps/web/Dockerfile` on every push to `main`, for
 `amd64` and `arm64`, each on a runner of that architecture. `docker-tag`
 then tags both platforms together (arm64 is optional: if it fails, amd64 is
@@ -19,16 +33,19 @@ tagged alone):
 | ------------------------------- | ------------------------------------- | -------------------------------------- |
 | 12-character commit SHA         | every commit on `main`                | the deploy, pinning a build            |
 | `edge`                          | every commit on `main`                | following `main`; Trivy's weekly scan  |
-| `1.12.0`, `1.12`, `1`, `latest` | the first build of a new root version | self-hosters (`latest` is the default) |
+| `1.14.0`, `1.14`, `1`, `latest` | the first build of a new root version | self-hosters (`latest` is the default) |
 
 `ghcr-cleanup.yml` keeps those named tags and the 30 newest commit tags,
 and deletes the rest every Monday, with the platform images and
 attestations that belong to them (the "untagged" versions in the package
-view). The `unknown/unknown` platform there is each image's provenance
-attestation, not an image.
+view). The `unknown/unknown` platform there is each image's provenance and
+SBOM attestation (BuildKit's, `sbom: true` in `docker-push`), not an image.
+`attest-images` (`image-checks.yml`) then signs each tagged index's provenance with Sigstore and
+pushes it to GHCR as a referrer; it runs after `docker-tag`, outside
+`ready-to-ship`, so it never holds a deploy back.
 
 `.github/workflows/ci.yml` ends every `main` run by redeploying the VPS,
-once every check passed and the images are tagged (its `deploy` job; a run
+once every check passed and the images are tagged (`deploy.yml`'s `deploy` job; a run
 whose commit is no longer `main`'s head leaves it to the newer one): it resets the checkout to that commit and runs
 `.github/deploy/vps-deploy.sh`. That script dumps the database (encrypted,
 the last 5 kept in `~/loomkeep-predeploy/`), pulls the commit's images, and
@@ -46,7 +63,7 @@ release; nothing is tagged by hand:
 
 1. CI passes on the bump commit; `docker-tag` adds the version tags and
    moves `latest`.
-2. The `release` job creates the GitHub release `v1.12.0` as a draft
+2. `release.yml`'s `release` job creates the GitHub release `v1.12.0` as a draft
    targeting that commit, its notes being the version's `CHANGELOG.md`
    section.
 3. `publish-release-apk` attaches `loomkeep-android.apk`, the Play bundle
@@ -86,20 +103,16 @@ an existing volume, create it once by hand with the command in that file.
 Depends on whether Cloudflare Access is in front (loomkeep.app,
 `docker-compose.tunnel.yml`) or not (self-hosters, by default):
 
-- **With Cloudflare Access**: every admin hostname (`grafana.`, `portainer.`,
-  `errors.`, `flags.`, `home.`) goes through the tunnel below, gated by
-  GitHub SSO and MFA before reaching Caddy. Grafana, GlitchTip and Portainer
-  use Access as their OIDC provider too. Unleash needs bypasses for
-  `/api/client/*` and `/api/frontend/*`, Grafana for `/api/health` from
-  UptimeRobot's addresses.
-- **Without it**: Authelia, either as an OIDC provider (Grafana, GlitchTip,
-  Portainer) or through Caddy's `forward_auth` (Homepage, which has no login
-  of its own). Unleash and Umami keep only their own login: their frontend
-  API and tracker must stay reachable by every visitor. Quackback has its own
-  email login.
+- **With Cloudflare Access**: every admin hostname (`grafana.`, `errors.`,
+  `flags.`, `home.`) goes through the tunnel below, gated by GitHub SSO and
+  MFA before reaching Caddy. Grafana and GlitchTip use Access as their OIDC
+  provider too (`GRAFANA_OIDC_ENABLED` and the `GRAFANA_OIDC_*` variables).
+  Unleash needs bypasses for `/api/client/*` and `/api/frontend/*`, Grafana
+  for `/api/health` from UptimeRobot's addresses.
+- **Without it**: each tool keeps its own login.
 
-Authelia isn't deployed on loomkeep.app any more; it stays the documented
-path for self-hosters without Cloudflare.
+No single sign-on service ships here any more (Authelia was removed, with
+Portainer): a self-hoster who wants one brings their own.
 
 ## Cloudflare Tunnel + Access
 
@@ -126,10 +139,10 @@ Two independent layers, encrypted for the same age public key:
 Key generation and restoring:
 [Upgrades & backups](https://docs.loomkeep.app/self-hosting/upgrades-and-backups/).
 
-## User feedback board (`docker-compose.quackback.yml`)
+## User feedback board (`hosted/docker-compose.quackback.yml`)
 
 [Quackback](https://quackback.io) runs as its own unmodified deployment,
-bootstrapped with `quackback-bootstrap.sh`: translating its stack (its own
+bootstrapped with `hosted/quackback-bootstrap.sh`: translating its stack (its own
 Postgres, Dragonfly, MinIO) into this repo would drift with every upstream
 change. The override here only routes Caddy to its published port. The
 in-app launcher appears only when the web has `PUBLIC_QUACKBACK_URL`
@@ -138,8 +151,8 @@ from the board unless it sets its own.
 
 ## Homepage dashboard
 
-`homepage/` is loomkeep.app's own admin start page; self-hosters get the
-setup in the docs, these are the choices behind it:
+`hosted/homepage/` is loomkeep.app's own admin start page, behind Cloudflare
+Access (it has no login of its own). The choices behind it:
 
 - **No Docker socket.** Tiles read each tool's API. Per-container stats were
   left to Grafana and cAdvisor.

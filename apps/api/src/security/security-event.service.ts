@@ -1,12 +1,10 @@
-import type {
-  AccountSecurityEventDto,
-  AdminSecuritySummaryDto,
-  PagedResult,
-  SecurityEventDto,
-  SecurityEventType,
-} from "@loomkeep/shared";
+import type { PagedResult } from "@loomkeep/shared/contracts";
+import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import type { AdminSecuritySummaryResponseDto } from "../admin/dto/admin-security-summary-response.dto";
+import type { SecurityEventResponseDto } from "../admin/dto/security-event-response.dto";
+import { deleteExpiredAuthCredentials } from "../auth/expired-credentials.writer";
 import { sinceDaysAgo } from "../common/date.util";
 import {
   parsePageQuery,
@@ -15,13 +13,15 @@ import {
 } from "../common/pagination.util";
 import { currentRequest } from "../common/request-context";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import {
   SECURITY_ALERT_EVENTS,
   type SecurityAlertEvent,
 } from "../mail/mail.i18n";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { deleteExpiredEmailChangeRequests } from "../users/email-change-request.writer";
+import type { AccountSecurityEventResponseDto } from "./dto/account-security-event-response.dto";
 import { rankFailedTargets } from "./login-failure.util";
 
 /** Default events per page on the admin "Sécurité" list. */
@@ -138,7 +138,7 @@ export class SecurityEventService {
   async listForAccount(
     userId: string,
     page: ParsedPage,
-  ): Promise<PagedResult<AccountSecurityEventDto>> {
+  ): Promise<PagedResult<AccountSecurityEventResponseDto>> {
     const { skip, take, limit } = page;
     const rows = await this.prisma.securityEvent.findMany({
       where: { userId, type: { not: "USER_DELETED" } },
@@ -178,7 +178,7 @@ export class SecurityEventService {
    * fails must show in Admin › Jobs and Healthchecks, not only in a log.
    */
   @Cron(CronExpression.EVERY_DAY_AT_6AM, { name: JOB_KEYS.SECURITY_PURGE })
-  runPurgeJob(): Promise<SecurityPurgeCounts> {
+  runPurgeJob(): Promise<SecurityPurgeCounts | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.SECURITY_PURGE,
       () => this.purgeExpired(),
@@ -211,13 +211,9 @@ export class SecurityEventService {
    * until the session they belonged to would have expired.
    */
   private async purgeExpiredCredentials(now: Date): Promise<number> {
-    const expired = { expiresAt: { lt: now } };
     const counts = await this.prisma.$transaction([
-      this.prisma.mfaLoginChallenge.deleteMany({ where: expired }),
-      this.prisma.webauthnChallenge.deleteMany({ where: expired }),
-      this.prisma.userToken.deleteMany({ where: expired }),
-      this.prisma.emailChangeRequest.deleteMany({ where: expired }),
-      this.prisma.consumedRefreshToken.deleteMany({ where: expired }),
+      ...deleteExpiredAuthCredentials(this.prisma, now),
+      deleteExpiredEmailChangeRequests(this.prisma, now),
     ]);
     const total = counts.reduce((sum, { count }) => sum + count, 0);
 
@@ -236,7 +232,7 @@ export class SecurityEventService {
    * counts actionable — a hundred failures spread over every account is noise,
    * a hundred against one identifier is an attack.
    */
-  async summary(now = new Date()): Promise<AdminSecuritySummaryDto> {
+  async summary(now = new Date()): Promise<AdminSecuritySummaryResponseDto> {
     const type: SecurityEventType = "LOGIN_FAILED";
     const [total, last24h, last7d, last30d, byIdentifier] = await Promise.all([
       this.prisma.securityEvent.count({ where: { type } }),
@@ -282,7 +278,7 @@ export class SecurityEventService {
 
   async list(
     params: ListSecurityEventsParams,
-  ): Promise<PagedResult<SecurityEventDto>> {
+  ): Promise<PagedResult<SecurityEventResponseDto>> {
     const { skip, take, limit } =
       params.page ??
       parsePageQuery(undefined, undefined, SECURITY_EVENT_PAGE_SIZE);

@@ -1,10 +1,7 @@
-import {
-  ErrorCode,
-  type MailTemplatePreviewDto,
-  type NewsletterSendDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { NewsletterSend } from "@prisma/client";
+import type { MailTemplatePreviewResponseDto } from "../admin/dto/mail-template-preview-response.dto";
 import { AppException } from "../common/app.exception";
 import { randomToken } from "../common/crypto.util";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
@@ -13,6 +10,9 @@ import { isUniqueViolation } from "../common/prisma-error.util";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";
+import { optOutOfNewsletter } from "../users/user-preferences.writer";
+import { saveUserUrlToken } from "../users/user-url-token.writer";
+import type { NewsletterSendResponseDto } from "./dto/newsletter-send-response.dto";
 
 const QUACKBACK_CHANGELOG_API_URL = `${QUACKBACK_ORIGIN}/api/v1/changelog`;
 
@@ -26,7 +26,7 @@ export class NewsletterService {
   ) {}
 
   /** Send history for the admin page, newest first. */
-  async list(): Promise<NewsletterSendDto[]> {
+  async list(): Promise<NewsletterSendResponseDto[]> {
     const sends = await this.prisma.newsletterSend.findMany({
       orderBy: { sentAt: "desc" },
     });
@@ -93,12 +93,15 @@ export class NewsletterService {
       contentHtml,
     );
     const recipients = await this.prisma.user.findMany({
-      where: { notifyNewsletter: true, ...notSuspended() },
+      where: {
+        preferences: { notifyNewsletter: true },
+        ...notSuspended(),
+      },
       select: {
         id: true,
         email: true,
         locale: true,
-        newsletterUnsubscribeToken: true,
+        urlTokens: { select: { newsletterUnsubscribeToken: true } },
       },
     });
 
@@ -106,7 +109,7 @@ export class NewsletterService {
       recipients.map(async (r) => {
         const token = await this.getOrCreateUnsubscribeToken(
           r.id,
-          r.newsletterUnsubscribeToken,
+          r.urlTokens?.newsletterUnsubscribeToken ?? null,
         );
         await this.mail.sendNewsletter(
           { email: r.email, locale: r.locale },
@@ -133,7 +136,10 @@ export class NewsletterService {
    * per-recipient unsubscribe token. A send older than the stored content
    * is fetched back from Quackback (needs QUACKBACK_API_KEY).
    */
-  async preview(id: string, locale: string): Promise<MailTemplatePreviewDto> {
+  async preview(
+    id: string,
+    locale: string,
+  ): Promise<MailTemplatePreviewResponseDto> {
     const send = await this.prisma.newsletterSend.findUnique({
       where: { id },
     });
@@ -209,7 +215,7 @@ export class NewsletterService {
    * Stable per-user unsubscribe token, generated once and reused in every
    * newsletter this account ever receives — not one token per send, which
    * would grow the table without bound as the newsletter goes out
-   * repeatedly (see User.newsletterUnsubscribeToken doc comment).
+   * repeatedly (see UserUrlToken.newsletterUnsubscribeToken).
    */
   private async getOrCreateUnsubscribeToken(
     userId: string,
@@ -218,17 +224,20 @@ export class NewsletterService {
     if (existing) return existing;
 
     const token = randomToken(32, "hex");
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { newsletterUnsubscribeToken: token },
-    });
+    await saveUserUrlToken(
+      this.prisma,
+      userId,
+      "newsletterUnsubscribeToken",
+      token,
+    );
     return token;
   }
 
   /** Consumes a one-click unsubscribe link from a newsletter email footer — no login required. */
   async unsubscribe(token: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({
+    const user = await this.prisma.userUrlToken.findUnique({
       where: { newsletterUnsubscribeToken: token },
+      select: { userId: true },
     });
 
     if (!user) {
@@ -240,14 +249,11 @@ export class NewsletterService {
       );
     }
 
-    await this.prisma.user.update({
-      where: { id: user.id },
-      data: { notifyNewsletter: false },
-    });
+    await optOutOfNewsletter(this.prisma, user.userId);
   }
 }
 
-function toDto(entry: NewsletterSend): NewsletterSendDto {
+function toDto(entry: NewsletterSend): NewsletterSendResponseDto {
   return {
     id: entry.id,
     quackbackChangelogId: entry.quackbackChangelogId,

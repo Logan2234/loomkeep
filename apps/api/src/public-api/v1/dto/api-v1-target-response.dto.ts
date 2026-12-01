@@ -1,6 +1,6 @@
-import type { ApiV1TargetDto, ReviewTargetType } from "@loomkeep/shared";
+import type { ApiV1TargetDto } from "../api-v1.types";
 
-import { ReviewTargetType as ReviewTargetTypeValues } from "@loomkeep/shared";
+import { WorkTargetType } from "@loomkeep/shared/enums";
 
 import { ApiProperty } from "@nestjs/swagger";
 export class ApiV1TargetResponseDto implements ApiV1TargetDto {
@@ -9,8 +9,8 @@ export class ApiV1TargetResponseDto implements ApiV1TargetDto {
    * EPISODE.
    * @example "MEDIA"
    */
-  @ApiProperty({ enum: Object.values(ReviewTargetTypeValues) })
-  type!: ReviewTargetType;
+  @ApiProperty({ enum: Object.values(WorkTargetType) })
+  type!: WorkTargetType;
 
   /**
    * The target's id; for a work, its Loomkeep id.

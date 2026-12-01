@@ -1,4 +1,4 @@
-import type { CreatorWorkDto } from "@loomkeep/shared";
+import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
 import {
   bySeries,
@@ -17,7 +17,7 @@ const work = (
   title: sourceId,
   year: null,
   releaseDate: null,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   jobs: [],
   character: null,

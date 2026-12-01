@@ -1,27 +1,22 @@
 import { Module } from "@nestjs/common";
-import { CatalogModule } from "../catalog/catalog.module";
-import { EventsModule } from "../events/events.module";
-import { GamificationModule } from "../gamification/gamification.module";
-import { ListsModule } from "../lists/list.module";
-import { ReviewsModule } from "../reviews/reviews.module";
-import { UsersModule } from "../users/users.module";
+import { BooksModule } from "../books/books.module";
+import { GamesModule } from "../games/games.module";
+import { MediaModule } from "../media/media.module";
+import { MusicModule } from "../music/music.module";
 import { CalendarService } from "./calendar.service";
+import { DomainRegistry } from "./domain-registry";
 import { LibraryController } from "./library.controller";
 import { LibraryService } from "./library.service";
-import { MediaController } from "./media.controller";
-import { SagaService } from "./saga.service";
 
+/**
+ * The library across domains: the registry of every domain's adapter, the
+ * counts per domain and the release calendar of media and games. Each
+ * domain's own library lives in its module: media/, games/, books/, music/.
+ */
 @Module({
-  imports: [
-    CatalogModule,
-    UsersModule,
-    ReviewsModule,
-    GamificationModule,
-    ListsModule,
-    EventsModule,
-  ],
-  controllers: [LibraryController, MediaController],
-  providers: [LibraryService, SagaService, CalendarService],
-  exports: [LibraryService, SagaService, CalendarService],
+  imports: [MediaModule, GamesModule, BooksModule, MusicModule],
+  controllers: [LibraryController],
+  providers: [LibraryService, CalendarService, DomainRegistry],
+  exports: [CalendarService, DomainRegistry],
 })
 export class LibraryModule {}

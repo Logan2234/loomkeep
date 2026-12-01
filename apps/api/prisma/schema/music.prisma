@@ -1,0 +1,77 @@
+// An album's library status. Deliberately binary, unlike GameStatus/
+// BookStatus: an album listen is a short, single-session event, so there is
+// no "in progress" or "dropped" state. TO_LISTEN doubles as the wishlist.
+enum MusicStatus {
+  TO_LISTEN
+  LISTENED
+}
+
+// On-demand cache for albums, mirroring BookItem: an album exists here only
+// once at least one user references it. Albums have no page/chapter model —
+// the library entry's status is user-set (binary: to-listen/listened).
+model MusicItem {
+  id              String         @id @default(cuid())
+  canonicalSource ExternalSource
+  title           String
+  artists         String[]
+  coverUrl        String?
+  releaseDate     DateTime?      @db.Date
+  genres          String[]
+  // Release-group primary type (Album/EP/Single/Compilation…), informational.
+  albumType       String?
+  // Number of tracks, when the source knows it.
+  trackCount      Int?
+  // Sum of known track durations, in minutes — null until enough tracks carry
+  // a duration (see MusicBrainzProvider's totalDurationMs).
+  runtimeMin      Int?
+  metadata        Json           @default("{}")
+  lastSyncedAt    DateTime       @default(now())
+  // Last failed background refresh: keeps the item out of the refresh
+  // job for one cycle (see notFailedSince), cleared by the next sync.
+  syncFailedAt    DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  externalIds MusicExternalId[]
+  entries     MusicEntry[]
+  workTarget  WorkTarget?
+
+  @@index([lastSyncedAt])
+}
+
+model MusicExternalId {
+  musicItemId String
+  source      ExternalSource
+  externalId  String
+
+  musicItem MusicItem @relation(fields: [musicItemId], references: [id], onDelete: Cascade)
+
+  @@id([source, externalId])
+  @@index([musicItemId])
+}
+
+model MusicEntry {
+  id              String          @id @default(cuid())
+  userId          String
+  musicItemId     String
+  status          MusicStatus     @default(TO_LISTEN)
+  notes           String?
+  favorite        Boolean         @default(false)
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  ownershipStatus OwnershipStatus @default(NONE)
+  // Free-form detail for DIGITAL/STREAMING (e.g. "Spotify"); null otherwise.
+  ownershipSource String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Keeps its work from being deleted: a cache purge never takes a library
+  // with it (docs/adr/0003-data-model.md).
+  musicItem MusicItem @relation(fields: [musicItemId], references: [id], onDelete: Restrict)
+  loans     Loan[]
+
+  @@unique([userId, musicItemId])
+  // "Who tracks this work" (see MediaEntry).
+  @@index([musicItemId])
+}

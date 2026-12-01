@@ -12,7 +12,7 @@ import org.json.JSONObject
 data class WidgetShow(
     val entryId: String,
     val title: String,
-    val posterUrl: String?,
+    val coverUrl: String?,
     val path: String,
     val episodeId: String,
     val seasonNumber: Int,
@@ -24,7 +24,7 @@ data class WidgetShow(
 data class WidgetRelease(
     val kind: String,
     val title: String,
-    val posterUrl: String?,
+    val coverUrl: String?,
     val path: String,
     val seasonNumber: Int?,
     val episodeNumber: Int?,
@@ -39,7 +39,7 @@ data class WidgetTimer(
     val domain: String,
     val entryId: String,
     val title: String,
-    val posterUrl: String?,
+    val coverUrl: String?,
     val path: String,
     val elapsedSeconds: Long,
     val paused: Boolean,
@@ -50,7 +50,7 @@ data class WidgetSession(
     val domain: String,
     val entryId: String,
     val title: String,
-    val posterUrl: String?,
+    val coverUrl: String?,
     val path: String,
     val durationMinutes: Int,
     /** Epoch millis. */
@@ -70,7 +70,7 @@ data class WidgetProgression(
 )
 
 /** Something just added to the library, for « Recherche ». */
-data class WidgetAdded(val kind: String, val title: String, val posterUrl: String?, val path: String)
+data class WidgetAdded(val kind: String, val title: String, val coverUrl: String?, val path: String)
 
 // Every part but the first two is optional: an instance older than the app
 // doesn't send them, and a part no placed widget reads comes back empty.
@@ -97,7 +97,7 @@ data class WidgetFeed(
                     WidgetShow(
                         entryId = show.getString("entryId"),
                         title = show.getString("title"),
-                        posterUrl = show.optStringOrNull("posterUrl"),
+                        coverUrl = show.optStringOrNull("coverUrl"),
                         path = show.getString("path"),
                         episodeId = next.getString("episodeId"),
                         seasonNumber = next.getInt("seasonNumber"),
@@ -110,7 +110,7 @@ data class WidgetFeed(
                     WidgetRelease(
                         kind = release.getString("kind"),
                         title = release.getString("title"),
-                        posterUrl = release.optStringOrNull("posterUrl"),
+                        coverUrl = release.optStringOrNull("coverUrl"),
                         path = release.getString("path"),
                         seasonNumber = release.optIntOrNull("seasonNumber"),
                         episodeNumber = release.optIntOrNull("episodeNumber"),
@@ -123,7 +123,7 @@ data class WidgetFeed(
                         domain = timer.getString("domain"),
                         entryId = timer.getString("entryId"),
                         title = timer.getString("title"),
-                        posterUrl = timer.optStringOrNull("posterUrl"),
+                        coverUrl = timer.optStringOrNull("coverUrl"),
                         path = timer.getString("path"),
                         elapsedSeconds = timer.getLong("elapsedSeconds"),
                         paused = timer.getBoolean("paused"),
@@ -134,7 +134,7 @@ data class WidgetFeed(
                         domain = session.getString("domain"),
                         entryId = session.getString("entryId"),
                         title = session.getString("title"),
-                        posterUrl = session.optStringOrNull("posterUrl"),
+                        coverUrl = session.optStringOrNull("coverUrl"),
                         path = session.getString("path"),
                         durationMinutes = session.getInt("durationMinutes"),
                         occurredAt = parseIsoDate(session.getString("occurredAt")),
@@ -160,7 +160,7 @@ data class WidgetFeed(
                     WidgetAdded(
                         kind = added.getString("kind"),
                         title = added.getString("title"),
-                        posterUrl = added.optStringOrNull("posterUrl"),
+                        coverUrl = added.optStringOrNull("coverUrl"),
                         path = added.getString("path"),
                     )
                 },

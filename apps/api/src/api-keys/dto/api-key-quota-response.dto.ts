@@ -1,6 +1,6 @@
-import type { ApiKeyQuotaDto } from "@loomkeep/shared";
-
-export class ApiKeyQuotaResponseDto implements ApiKeyQuotaDto {
+export class ApiKeyQuotaResponseDto {
   perMinute!: number;
+
+  /** What premium would raise it to; null when there's nothing to upgrade to. */
   premiumPerMinute!: number | null;
 }

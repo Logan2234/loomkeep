@@ -1,10 +1,9 @@
-import {
-  PUSH_LIMITS,
-  type SendAdminBroadcastPushRequestDto,
-} from "@loomkeep/shared";
+import { PUSH_LIMITS } from "@loomkeep/shared/contracts";
 import { IsOptional, IsString, MaxLength } from "class-validator";
 
-export class SendAdminBroadcastPushDto implements SendAdminBroadcastPushRequestDto {
+/** A push sent to every subscribed device on the instance, not just one account. */
+export class SendAdminBroadcastPushDto {
+  /** Defaults to a canned admin-broadcast message when omitted. */
   @IsOptional()
   @IsString()
   @MaxLength(PUSH_LIMITS.title)

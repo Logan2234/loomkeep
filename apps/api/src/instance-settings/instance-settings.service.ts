@@ -1,19 +1,29 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
   InstanceSettingKey,
-  InstanceSettingsDto,
   InstanceSettingsValues,
-  UpdateInstanceSettingsDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import {
   DEFAULT_INSTANCE_SETTINGS,
-  ErrorCode,
+  DOMAIN_SETTING,
+  type DomainSettingKey,
   INSTANCE_SETTING_ENV,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable, type OnModuleInit } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { InstanceSettings } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { PrismaService } from "../prisma/prisma.service";
+import type {
+  InstanceDomainAccountsResponseDto,
+  InstanceSettingsResponseDto,
+} from "./dto/instance-settings-response.dto";
+import type { UpdateInstanceSettingsRequestDto } from "./dto/update-instance-settings.dto";
+import {
+  INSTANCE_DOMAINS,
+  instanceDomains,
+  missingDomainEnv,
+} from "./instance-domains";
 import {
   envOverride,
   instanceSetting,
@@ -50,13 +60,19 @@ export class InstanceSettingsService implements OnModuleInit {
     return instanceSetting(this.config, key);
   }
 
-  toDto(): InstanceSettingsDto {
-    const lockedBy: InstanceSettingsDto["lockedBy"] = {};
+  toDto(): InstanceSettingsResponseDto {
+    const lockedBy: InstanceSettingsResponseDto["lockedBy"] = {};
+    const missingEnv: InstanceSettingsResponseDto["missingEnv"] = {};
 
     for (const key of KEYS) {
       if (envOverride(this.config, key) !== null) {
         lockedBy[key] = INSTANCE_SETTING_ENV[key];
       }
+    }
+
+    for (const domain of INSTANCE_DOMAINS) {
+      const missing = missingDomainEnv(this.config, domain);
+      if (missing.length > 0) missingEnv[DOMAIN_SETTING[domain]] = missing;
     }
 
     return {
@@ -65,10 +81,24 @@ export class InstanceSettingsService implements OnModuleInit {
         { ...DEFAULT_INSTANCE_SETTINGS },
       ),
       lockedBy,
+      missingEnv,
     };
   }
 
-  async update(patch: UpdateInstanceSettingsDto): Promise<InstanceSettingsDto> {
+  async domainAccounts(): Promise<InstanceDomainAccountsResponseDto> {
+    const counts = await Promise.all(
+      INSTANCE_DOMAINS.map((domain) =>
+        this.prisma.user.count({ where: { enabledDomains: { has: domain } } }),
+      ),
+    );
+    return Object.fromEntries(
+      INSTANCE_DOMAINS.map((domain, i) => [domain, counts[i]]),
+    ) as Record<(typeof INSTANCE_DOMAINS)[number], number>;
+  }
+
+  async update(
+    patch: UpdateInstanceSettingsRequestDto,
+  ): Promise<InstanceSettingsResponseDto> {
     const locked = (Object.keys(patch) as InstanceSettingKey[]).find(
       (key) => envOverride(this.config, key) !== null,
     );
@@ -79,6 +109,18 @@ export class InstanceSettingsService implements OnModuleInit {
         ErrorCode.AdminSettingLockedByEnv,
         { setting: locked, env: INSTANCE_SETTING_ENV[locked] },
       );
+    }
+
+    const domainSettings = Object.fromEntries(
+      Object.values(DOMAIN_SETTING).map((key) => [
+        key,
+        patch[key] ?? this.get(key),
+      ]),
+    ) as Record<DomainSettingKey, boolean>;
+    const offered = instanceDomains(this.config, domainSettings);
+
+    if (!INSTANCE_DOMAINS.some((domain) => offered.includes(domain))) {
+      throw new AppException(HttpStatus.CONFLICT, ErrorCode.AdminNoDomainLeft);
     }
 
     const row = await this.prisma.instanceSettings.upsert({
@@ -103,5 +145,9 @@ function toValues(row: InstanceSettings): InstanceSettingsValues {
     updateCheckEnabled: row.updateCheckEnabled,
     telemetryEnabled: row.telemetryEnabled,
     askAcquisitionSource: row.askAcquisitionSource,
+    mediaDomainEnabled: row.mediaDomainEnabled,
+    gamesDomainEnabled: row.gamesDomainEnabled,
+    booksDomainEnabled: row.booksDomainEnabled,
+    musicDomainEnabled: row.musicDomainEnabled,
   };
 }

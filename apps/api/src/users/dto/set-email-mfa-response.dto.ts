@@ -1,5 +1,3 @@
-import type { SetEmailMfaResponseDto } from "@loomkeep/shared";
-
-export class SetEmailMfaResultDto implements SetEmailMfaResponseDto {
+export class SetEmailMfaResultDto {
   recoveryCodes?: string[];
 }

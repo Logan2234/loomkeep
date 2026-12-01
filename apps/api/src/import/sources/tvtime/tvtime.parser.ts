@@ -1,6 +1,6 @@
-import type { TvTimeImportFilesDto } from "@loomkeep/shared";
 import { parseCsv } from "../../../common/csv.util";
 import { earlierOf } from "../../import-date.util";
+import type { TvTimeImportFiles } from "./tvtime.types";
 
 /** One distinct watched episode of a show, with its rewatch count folded in. */
 interface ParsedWatchedEpisode {
@@ -69,7 +69,7 @@ export interface ParsedExport {
  * `ep_watch_count`/`rewatch_count` columns are summary fields, empty on most
  * rows, and are not the per-episode signal.
  */
-export function parseTvTimeExport(files: TvTimeImportFilesDto): ParsedExport {
+export function parseTvTimeExport(files: TvTimeImportFiles): ParsedExport {
   const rewatchByEpisodeId = parseRewatches(files.rewatchedCsv);
   const names = parseShowNames(files.showsCsv);
   const shows = parseShows(files.episodesCsv, names, rewatchByEpisodeId);
@@ -390,7 +390,7 @@ const VOTE_FILES = [
   "votesV2Csv",
   "episodeVotesCsv",
   "legacyEpisodeVotesCsv",
-] as const satisfies readonly (keyof TvTimeImportFilesDto)[];
+] as const satisfies readonly (keyof TvTimeImportFiles)[];
 
 /**
  * Rating votes by target: a movie by its uuid, an episode by its TVDB id.
@@ -399,7 +399,7 @@ const VOTE_FILES = [
  * which is current: that target is left unrated rather than guessed, and an
  * older file does not fill it in either.
  */
-function parseVotes(files: TvTimeImportFilesDto): {
+function parseVotes(files: TvTimeImportFiles): {
   byMovieUuid: Map<string, number>;
   byEpisodeId: Map<string, number>;
 } {

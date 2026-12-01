@@ -1,6 +1,4 @@
-import type { SessionWeekDayDto } from "@loomkeep/shared";
-
-export class SessionWeekDayResponseDto implements SessionWeekDayDto {
+export class SessionWeekDayResponseDto {
   date!: string;
   durationMinutes!: number;
   sessionCount!: number;

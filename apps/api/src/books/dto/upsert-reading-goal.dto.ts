@@ -1,8 +1,8 @@
-import type { UpsertReadingGoalDto as UpsertReadingGoalContract } from "@loomkeep/shared";
-import { READING_GOAL_LIMITS } from "@loomkeep/shared";
+import { READING_GOAL_LIMITS } from "@loomkeep/shared/contracts";
 import { IsInt, Max, Min } from "class-validator";
 
-export class UpsertReadingGoalDto implements UpsertReadingGoalContract {
+/** Body for setting/updating the reading goal for a given year. */
+export class UpsertReadingGoalDto {
   @IsInt()
   @Min(2000)
   @Max(2200)

@@ -1,6 +1,6 @@
-import { auth } from "#lib/auth.svelte.js";
+import type { LibraryEntryDto, UserDto } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
-import type { LibraryEntryDto, UserDto } from "@loomkeep/shared";
 import { render, screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -12,7 +12,7 @@ const entry: LibraryEntryDto = {
     id: "m1",
     type: "MOVIE",
     title: "Future movie",
-    posterUrl: null,
+    coverUrl: null,
     canonicalSource: "TMDB",
     sourceId: "1",
   },
@@ -28,6 +28,10 @@ const entry: LibraryEntryDto = {
   progress: null,
   ownershipStatus: "NONE",
   ownershipSource: null,
+  lentOut: false,
+  loanActive: false,
+  loanPerson: null,
+  loanSince: null,
   episodeAlertsMuted: false,
   rewatching: false,
   replays: [],

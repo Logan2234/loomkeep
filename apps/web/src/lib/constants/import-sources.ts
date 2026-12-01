@@ -1,11 +1,28 @@
 import { DOCS_URL } from "#lib/constants/external-links.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { ImportSourceDescriptor } from "#lib/types/import-descriptor.js";
+import type { ProviderBrandKey } from "#lib/work/provider-brands.js";
 import {
-  Domain,
   IMPORT_SOURCE_NAMES,
   type ImportSource,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
+
+/** The brand mark of each import source that has one (the others fall back to their domain's icon). */
+export const IMPORT_SOURCE_BRANDS: Partial<
+  Record<ImportSource, ProviderBrandKey>
+> = {
+  tvtime: "tvtime",
+  trakt: "trakt",
+  letterboxd: "letterboxd",
+  myanimelist: "myanimelist",
+  anilist: "anilist",
+  simkl: "simkl",
+  steam: "steam",
+  storygraph: "storygraph",
+  goodreads: "goodreads",
+  babelio: "babelio",
+};
 
 export const IMPORTS_DEFINITION = {
   tvtime: {
@@ -63,7 +80,6 @@ export const IMPORTS_DEFINITION = {
         return m.library_title_many();
       },
     },
-    newBadgeKey: "letterboxd",
     guide: `${DOCS_URL}/guide/imports/letterboxd/`,
   },
   imdb: {
@@ -91,7 +107,6 @@ export const IMPORTS_DEFINITION = {
         return m.library_title_many();
       },
     },
-    newBadgeKey: "imdb",
     guide: `${DOCS_URL}/guide/imports/imdb/`,
   },
   myanimelist: {

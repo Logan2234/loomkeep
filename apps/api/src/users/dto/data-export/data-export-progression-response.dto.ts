@@ -1,6 +1,6 @@
-import type { DataExportProgression } from "@loomkeep/shared";
+import type { DataExportProgression } from "../../../account/data-export.types";
 
-class DataExportXpEntryResponseDto {
+export class DataExportXpEntryResponseDto {
   /**
    * What earned it.
    * @example "REVIEW"
@@ -27,7 +27,7 @@ class DataExportXpEntryResponseDto {
   revokedAt!: string | null;
 }
 
-class DataExportAchievementResponseDto {
+export class DataExportAchievementResponseDto {
   /**
    * The achievement.
    * @example "first_review"

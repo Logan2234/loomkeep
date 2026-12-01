@@ -1,15 +1,19 @@
-import { Domain, ErrorCode, type ImportSource } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { type ImportSource } from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
 import { HttpStatus } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import { parsePageQuery } from "../common/pagination.util";
-import type { EntitlementService } from "../entitlements/entitlement.service";
 import type { NotificationService } from "../notifications/notification.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { stubAchievements, stubEvents, stubXp } from "../test-utils/stubs";
 import type { ImportAlertService } from "./import-alert.service";
-import { ImportJobService } from "./import-job.service";
+import {
+  ImportJobService,
+  INTERRUPTED_IMPORT_ERROR,
+} from "./import-job.service";
 import type { ImportReq } from "./import-source";
 
 function stubNotifications(): NotificationService {
@@ -55,9 +59,6 @@ describe("ImportJobService translatable failures", () => {
       [source],
       {} as PrismaService,
       {} as ConfigService,
-      {
-        isEffectivelyPremium: vi.fn().mockResolvedValue(true),
-      } as unknown as EntitlementService,
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -106,9 +107,6 @@ describe("ImportJobService translatable failures", () => {
         [source],
         {} as PrismaService,
         {} as ConfigService,
-        {
-          isEffectivelyPremium: vi.fn().mockResolvedValue(true),
-        } as unknown as EntitlementService,
         stubXp(),
         stubAchievements(),
         stubEvents(),
@@ -139,7 +137,6 @@ describe("ImportJobService.getAvailability", () => {
       ],
       {} as PrismaService,
       config as unknown as ConfigService,
-      { isEffectivelyPremium: vi.fn() } as unknown as EntitlementService,
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -157,68 +154,29 @@ describe("ImportJobService.getAvailability", () => {
   });
 });
 
-describe("ImportJobService.startAnalyze — premium gating", () => {
-  function makeService(
-    hasPremium: boolean,
-    priorRun: { status: string; itemCount: number } | null,
-  ) {
+describe("ImportJobService.startAnalyze — imports are free", () => {
+  it("lets any account re-import into a domain it has already imported into", async () => {
     const prisma = {
       importRun: {
-        findFirst: vi.fn().mockResolvedValue(priorRun),
-        findMany: vi.fn().mockResolvedValue([]),
+        findFirst: vi
+          .fn()
+          .mockResolvedValue({ status: "SUCCESS", itemCount: 5 }),
       },
     } as unknown as PrismaService;
-    const entitlements = {
-      isEffectivelyPremium: vi.fn().mockResolvedValue(hasPremium),
-    } as unknown as EntitlementService;
     const service = new ImportJobService(
       [fakeSource("tvtime")],
       prisma,
       {} as unknown as ConfigService,
-      entitlements,
       stubXp(),
       stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
     );
-    return { service, prisma };
-  }
 
-  it("allows a first import into a domain for a free account", async () => {
-    const { service } = makeService(false, null);
     await expect(
       service.startAnalyze("u1", "tvtime", { input: "" }),
     ).resolves.toMatchObject({ status: "running" });
-  });
-
-  it("rejects a second import into an already-imported domain for a free account", async () => {
-    const { service } = makeService(false, {
-      status: "SUCCESS",
-      itemCount: 5,
-    });
-    await expect(
-      service.startAnalyze("u1", "tvtime", { input: "" }),
-    ).rejects.toMatchObject({ code: ErrorCode.ImportFreeQuotaExceeded });
-  });
-
-  it("allows any import for a premium account, even with prior history", async () => {
-    const { service } = makeService(true, { status: "SUCCESS", itemCount: 5 });
-    await expect(
-      service.startAnalyze("u1", "tvtime", { input: "" }),
-    ).resolves.toMatchObject({ status: "running" });
-  });
-
-  it("only counts a prior run with items actually written towards the free import", async () => {
-    const { service, prisma } = makeService(false, null);
-    await expect(
-      service.startAnalyze("u1", "tvtime", { input: "" }),
-    ).resolves.toMatchObject({ status: "running" });
-    expect(prisma.importRun.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({ itemCount: { gt: 0 } }),
-      }),
-    );
   });
 
   it("rejects a second concurrent import for the same user", async () => {
@@ -230,9 +188,6 @@ describe("ImportJobService.startAnalyze — premium gating", () => {
         importRun: { findFirst: vi.fn().mockResolvedValue(null) },
       } as unknown as PrismaService,
       {} as ConfigService,
-      {
-        isEffectivelyPremium: vi.fn().mockResolvedValue(true),
-      } as unknown as EntitlementService,
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -248,34 +203,6 @@ describe("ImportJobService.startAnalyze — premium gating", () => {
   });
 });
 
-describe("ImportJobService.getQuota", () => {
-  it("maps every domain with a recorded successful import to true", async () => {
-    const prisma = {
-      importRun: {
-        findMany: vi
-          .fn()
-          .mockResolvedValue([{ domain: "MEDIA" }, { domain: "BOOKS" }]),
-      },
-    } as unknown as PrismaService;
-    const service = new ImportJobService(
-      [fakeSource("tvtime")],
-      prisma,
-      {} as unknown as ConfigService,
-      {} as unknown as EntitlementService,
-      stubXp(),
-      stubAchievements(),
-      stubEvents(),
-      stubNotifications(),
-      stubImportAlerts(),
-    );
-
-    await expect(service.getQuota("u1")).resolves.toEqual({
-      MEDIA: true,
-      BOOKS: true,
-    });
-  });
-});
-
 describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
   function makeCommitService(
     commitImpl: ImportReq["commit"],
@@ -283,9 +210,11 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
   ) {
     const source = fakeSource("tvtime");
     source.commit = commitImpl;
+    // The final record; the placeholder written at start goes through create.
     const importRunCreate = vi.fn().mockResolvedValue({});
+    const importRunStart = vi.fn().mockResolvedValue({});
     const prisma = {
-      importRun: { create: importRunCreate },
+      importRun: { create: importRunStart, upsert: importRunCreate },
       user: { findUnique: vi.fn().mockResolvedValue({ locale: "fr" }) },
     } as unknown as PrismaService;
     const xp = stubXp();
@@ -296,9 +225,6 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
       [source],
       prisma,
       {} as unknown as ConfigService,
-      {
-        isEffectivelyPremium: vi.fn().mockResolvedValue(true),
-      } as unknown as EntitlementService,
       xp,
       stubAchievements(),
       events,
@@ -310,6 +236,7 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
       xp,
       events,
       importRunCreate,
+      importRunStart,
       notifications,
       importAlerts,
     };
@@ -343,7 +270,7 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
     });
     const report = {
       overwrite: false,
-      tiles: [{ id: "movies" as const, label: "Movies", value: 1, sub: null }],
+      tiles: [{ id: "movies" as const, value: 1 }],
     };
     const { service, importRunCreate } = makeCommitService(async () => {
       await pending;
@@ -381,19 +308,24 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
     await vi.waitFor(() =>
       expect(service.listRunningImports()).toHaveLength(0),
     );
-    expect(importRunCreate).toHaveBeenCalledWith({
-      data: expect.objectContaining({
-        id: job.id,
-        details: {
-          items: [
-            { title: "Selected", state: "selected" },
-            { title: "Skipped", state: "ignored" },
-            { title: "Unmatched", state: "unresolved" },
-          ],
-          report,
-        },
+    expect(importRunCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: job.id },
+        create: expect.objectContaining({
+          id: job.id,
+          // Figures the web labels itself: no English text stored.
+          reportTiles: report.tiles,
+          details: {
+            items: [
+              { title: "Selected", state: "selected" },
+              { title: "Skipped", state: "ignored" },
+              { title: "Unmatched", state: "unresolved" },
+            ],
+            report,
+          },
+        }),
       }),
-    });
+    );
   });
 
   it("awards IMPORT_COMPLETED once a commit succeeds, even with zero items imported", async () => {
@@ -441,7 +373,7 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
   // 2026-11-14, SEC-06).
   it("keeps the raw failure text out of the job it returns", async () => {
     const { service, importRunCreate } = makeCommitService(async () => {
-      throw new Error('relation "LibraryEntry" does not exist');
+      throw new Error('relation "MediaEntry" does not exist');
     });
     seedAnalyzedJob(service, "analyzed-1");
 
@@ -453,14 +385,115 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
     const returned = service.getJob("u1", job.id);
     expect(returned.status).toBe("failed");
     expect(returned.errorCode).toBe(ErrorCode.InternalError);
-    expect(JSON.stringify(returned)).not.toContain("LibraryEntry");
+    expect(JSON.stringify(returned)).not.toContain("MediaEntry");
     expect(importRunCreate).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: expect.objectContaining({
-          error: 'relation "LibraryEntry" does not exist',
+        create: expect.objectContaining({
+          error: 'relation "MediaEntry" does not exist',
         }),
       }),
     );
+  });
+
+  // A restart (every merge redeploys) kills the commit mid-way: a record
+  // written up front, as a failure, is what's left to tell (audit
+  // 2026-11-17, BUG-06). The final write replaces it.
+  it("records the commit as interrupted before it starts writing", async () => {
+    let recordedBeforeWriting: boolean | null = null;
+    const { service, importRunStart } = makeCommitService(async () => {
+      recordedBeforeWriting = importRunStart.mock.calls.length > 0;
+      return { overwrite: false, tiles: [] };
+    });
+    seedAnalyzedJob(service, "analyzed-1");
+
+    const job = service.commit("u1", "tvtime", "analyzed-1", {
+      include: [],
+    } as never);
+
+    await vi.waitFor(() => expect(recordedBeforeWriting).toBe(true));
+    expect(importRunStart).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        id: job.id,
+        userId: "u1",
+        status: "FAILURE",
+        error: INTERRUPTED_IMPORT_ERROR,
+      }),
+    });
+  });
+
+  it("still commits when the up-front record can't be written", async () => {
+    const { service, importRunStart, importRunCreate } = makeCommitService(
+      async () => ({ overwrite: false, tiles: [] }),
+    );
+    importRunStart.mockRejectedValue(new Error("db hiccup"));
+    seedAnalyzedJob(service, "analyzed-1");
+
+    const job = service.commit("u1", "tvtime", "analyzed-1", {
+      include: [],
+    } as never);
+
+    await vi.waitFor(() => expect(importRunCreate).toHaveBeenCalled());
+    expect(service.getJob("u1", job.id).status).toBe("completed");
+  });
+
+  it("answers a job lost to a restart as interrupted, not as unknown", async () => {
+    const { service } = makeCommitService(async () => ({
+      overwrite: false,
+      tiles: [],
+    }));
+    const findFirst = vi.fn().mockResolvedValue({
+      status: "FAILURE",
+      error: INTERRUPTED_IMPORT_ERROR,
+      itemCount: 12,
+    });
+    (
+      service as unknown as { prisma: { importRun: Record<string, unknown> } }
+    ).prisma.importRun.findFirst = findFirst;
+
+    await expect(service.pollJob("u1", "lost-job")).resolves.toMatchObject({
+      id: "lost-job",
+      status: "failed",
+      errorCode: ErrorCode.ImportInterrupted,
+    });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "lost-job", userId: "u1" } }),
+    );
+  });
+
+  it("answers a job pruned from memory with the report it recorded", async () => {
+    const { service } = makeCommitService(async () => ({
+      overwrite: false,
+      tiles: [],
+    }));
+    const report = { overwrite: false, tiles: [] };
+    (
+      service as unknown as { prisma: { importRun: Record<string, unknown> } }
+    ).prisma.importRun.findFirst = vi.fn().mockResolvedValue({
+      status: "SUCCESS",
+      error: null,
+      itemCount: 3,
+      details: { items: [], report },
+    });
+
+    await expect(service.pollJob("u1", "old-job")).resolves.toMatchObject({
+      status: "completed",
+      report,
+      errorCode: null,
+    });
+  });
+
+  it("still answers not found for a job nobody recorded", async () => {
+    const { service } = makeCommitService(async () => ({
+      overwrite: false,
+      tiles: [],
+    }));
+    (
+      service as unknown as { prisma: { importRun: Record<string, unknown> } }
+    ).prisma.importRun.findFirst = vi.fn().mockResolvedValue(null);
+
+    await expect(service.pollJob("u1", "nope")).rejects.toMatchObject({
+      code: ErrorCode.ImportJobNotFound,
+    });
   });
 
   it("alerts the administrators when a commit fails", async () => {
@@ -594,9 +627,13 @@ describe("ImportJobService — retained payloads", () => {
     return (service as unknown as { jobs: JobMap }).jobs;
   }
 
-  function makeService(commitImpl?: ImportReq["commit"]) {
+  function makeService(
+    commitImpl?: ImportReq["commit"],
+    parseInput?: ImportReq["parseInput"],
+  ) {
     const source = fakeSource("tvtime");
     if (commitImpl) source.commit = commitImpl;
+    if (parseInput) source.parseInput = parseInput;
     const prisma = {
       importRun: {
         create: vi.fn().mockResolvedValue({}),
@@ -608,9 +645,6 @@ describe("ImportJobService — retained payloads", () => {
       [source],
       prisma,
       {} as unknown as ConfigService,
-      {
-        isEffectivelyPremium: vi.fn().mockResolvedValue(true),
-      } as unknown as EntitlementService,
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -677,6 +711,23 @@ describe("ImportJobService — retained payloads", () => {
     expect(jobs(service).get("analyzed-1")!.parsed).not.toBeNull();
   });
 
+  // The older analyses were released before the new file was even read: a
+  // wrong file lost the one already reviewed, matches included (audit
+  // 2026-11-17, BUG-71).
+  it("keeps the previous analysis when the new file can't be read", async () => {
+    const service = makeService(undefined, () => {
+      throw new Error("not a TV Time export");
+    });
+    seedAnalyzed(service, "old-1");
+
+    await expect(
+      service.startAnalyze("u1", "tvtime", { input: {} } as never),
+    ).rejects.toMatchObject({ code: ErrorCode.ImportMalformedExport });
+
+    expect(jobs(service).get("old-1")!.parsed).not.toBeNull();
+    expect(jobs(service).get("old-1")!.plan).not.toBeNull();
+  });
+
   it("keeps only the newest analysis loaded when a new one starts", async () => {
     const service = makeService();
     seedAnalyzed(service, "old-1");
@@ -705,10 +756,49 @@ describe("ImportJobService — retained payloads", () => {
     expect(jobs(service).get("done-1")!.parsed).toBeNull();
   });
 
+  // An analysis left without a commit (the tab closed) kept its parse model
+  // in memory for the whole hour of retention (audit 2026-11-17, PRF-23).
+  describe("an analysis left without a commit", () => {
+    afterEach(() => vi.useRealTimers());
+
+    async function analyzed() {
+      vi.useFakeTimers();
+      const service = makeService();
+      const { id } = await service.startAnalyze("u1", "tvtime", {
+        input: {},
+      } as never);
+      await vi.waitFor(() => {
+        expect(service.getJob("u1", id).status).toBe("completed");
+      });
+      return { service, id };
+    }
+
+    it("stays committable for a quarter of an hour", async () => {
+      const { service, id } = await analyzed();
+
+      vi.advanceTimersByTime(14 * 60 * 1000);
+
+      expect(jobs(service).get(id)!.parsed).not.toBeNull();
+    });
+
+    it("drops its parse model after that, and asks for a new analysis", async () => {
+      const { service, id } = await analyzed();
+
+      vi.advanceTimersByTime(15 * 60 * 1000);
+
+      expect(jobs(service).get(id)!.parsed).toBeNull();
+      expect(() =>
+        service.commit("u1", "tvtime", id, { include: [] } as never),
+      ).toThrow(
+        expect.objectContaining({ code: ErrorCode.ImportJobNoAnalysis }),
+      );
+    });
+  });
+
   it("keeps the job record itself, so its report stays readable", async () => {
     const service = makeService(async () => ({
       overwrite: false,
-      tiles: [{ id: "series", label: "Séries", value: 3, sub: null }],
+      tiles: [{ id: "series" as const, value: 3 }],
     }));
     seedAnalyzed(service, "analyzed-1");
 
@@ -729,7 +819,6 @@ describe("ImportJobService.getLastRun", () => {
       [],
       { importRun: { findFirst } } as unknown as PrismaService,
       {} as ConfigService,
-      {} as EntitlementService,
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -750,6 +839,7 @@ describe("ImportJobService.getLastRun", () => {
       domain: Domain.MEDIA,
       status: "FAILURE",
       itemCount: 0,
+      reportTiles: null,
       summary: null,
       finishedAt: new Date("2026-09-12T08:30:00.000Z"),
     });
@@ -760,13 +850,14 @@ describe("ImportJobService.getLastRun", () => {
         domain: Domain.MEDIA,
         status: "FAILURE",
         itemCount: 0,
+        tiles: null,
         summary: null,
         finishedAt: "2026-09-12T08:30:00.000Z",
       },
     });
     expect(findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "u1" },
+        where: { userId: "u1", id: { notIn: [] } },
         orderBy: { finishedAt: "desc" },
       }),
     );
@@ -783,7 +874,8 @@ describe("ImportJobService.getHistory", () => {
         status: "SUCCESS",
         itemCount: 12,
         overwrite: true,
-        summary: "3 series, 9 episodes",
+        reportTiles: [{ id: "series", value: 3 }],
+        summary: null,
         startedAt: new Date("2026-09-12T08:00:00.000Z"),
         finishedAt: new Date("2026-09-12T08:30:00.000Z"),
       },
@@ -792,7 +884,6 @@ describe("ImportJobService.getHistory", () => {
       [],
       { importRun: { findMany } } as unknown as PrismaService,
       {} as ConfigService,
-      {} as EntitlementService,
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -811,7 +902,8 @@ describe("ImportJobService.getHistory", () => {
           status: "SUCCESS",
           itemCount: 12,
           overwrite: true,
-          summary: "3 series, 9 episodes",
+          tiles: [{ id: "series", value: 3 }],
+          summary: null,
           startedAt: "2026-09-12T08:00:00.000Z",
           finishedAt: "2026-09-12T08:30:00.000Z",
         },
@@ -821,7 +913,7 @@ describe("ImportJobService.getHistory", () => {
 
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: "u1" },
+        where: { userId: "u1", id: { notIn: [] } },
         orderBy: { finishedAt: "desc" },
         skip: 0,
         take: 21,

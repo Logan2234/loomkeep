@@ -1,28 +1,27 @@
-import type {
-  CreatorRefDto,
-  GameTimeToBeatDto,
-  RatingDto,
-} from "@loomkeep/shared";
-import {
-  CreatorSource,
-  ErrorCode,
-  GameSource,
-  GameSummaryDto,
-  isGameUpcoming,
-  ReleaseDatePrecision,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { CreatorSource } from "@loomkeep/shared/contracts";
+import { GameSource, ReleaseDatePrecision } from "@loomkeep/shared/enums";
+import { isGameUpcoming } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
 import { fetchJson } from "../../common/http.util";
-import { QuotaTrackerService } from "../../common/quota-tracker.service";
-import { RequestThrottle } from "../../common/request-throttle";
+import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
+import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
+import {
+  type ProviderHttpClient,
+  ProviderHttpService,
+} from "../../quota/provider-http.service";
+import type { GameLanguageResponseDto } from "../dto/game-detail-response.dto";
+import type { GameSummaryResponseDto } from "../dto/game-summary-response.dto";
+import type { GameTimeToBeatResponseDto } from "../dto/game-time-to-beat-response.dto";
 import type {
   GameCatalogProvider,
   ProviderGameDetails,
   ProviderGameSaga,
 } from "./game-provider.types";
+import { gameStoreLinks } from "./game-stores";
 
 export const IGDB_OAUTH_URL = "https://id.twitch.tv/oauth2/token";
 const API_URL = "https://api.igdb.com/v4";
@@ -75,6 +74,12 @@ interface IgdbReleaseDate {
 
 interface IgdbNamed {
   name: string;
+}
+
+interface IgdbLanguageSupport {
+  language?: { locale?: string };
+  // "Audio", "Subtitles" or "Interface".
+  language_support_type?: { name?: string };
 }
 
 interface IgdbWebsite {
@@ -132,6 +137,8 @@ interface IgdbGame {
   platforms?: IgdbNamed[];
   themes?: number[];
   websites?: IgdbWebsite[];
+  external_games?: { url?: string }[];
+  language_supports?: IgdbLanguageSupport[];
   similar_games?: IgdbGame[];
   involved_companies?: IgdbInvolvedCompany[];
   game_modes?: IgdbNamed[];
@@ -186,12 +193,18 @@ export class IgdbProvider implements GameCatalogProvider {
   readonly source = GameSource.IGDB;
 
   private token: { value: string; expiresAt: number } | null = null;
-  private readonly throttle = new RequestThrottle(MIN_REQUEST_INTERVAL_MS);
+  private readonly client: ProviderHttpClient;
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly quota: QuotaTrackerService,
-  ) {}
+    http: ProviderHttpService,
+  ) {
+    this.client = http.client({
+      provider: "igdb",
+      sourceLabel: "IGDB",
+      minIntervalMs: MIN_REQUEST_INTERVAL_MS,
+    });
+  }
 
   // Reuses the same "mode prefix inside the free-text query" convention as
   // OpenLibraryProvider's `author:"…"` search — no separate mode param on
@@ -205,7 +218,7 @@ export class IgdbProvider implements GameCatalogProvider {
   private static readonly SUMMARY_FIELDS =
     "name, cover.image_id, first_release_date, themes";
 
-  async search(query: string): Promise<GameSummaryDto[]> {
+  async search(query: string): Promise<GameSummaryResponseDto[]> {
     const studio = IgdbProvider.STUDIO_PREFIX.exec(query)?.[1];
 
     if (studio) {
@@ -258,7 +271,7 @@ export class IgdbProvider implements GameCatalogProvider {
     entityPath: string,
     name: string,
     gameWhereField: string,
-  ): Promise<GameSummaryDto[]> {
+  ): Promise<GameSummaryResponseDto[]> {
     const safeName = name.replace(/"/g, "");
     const matches = await this.query<{ id: number }[]>(
       entityPath,
@@ -275,7 +288,7 @@ export class IgdbProvider implements GameCatalogProvider {
   }
 
   private static readonly DETAIL_FIELDS =
-    "name, slug, summary, storyline, first_release_date, release_dates.date, release_dates.date_format, cover.image_id, artworks.image_id, screenshots.image_id, genres.name, platforms.name, themes, websites.url, websites.category, websites.type, " +
+    "name, slug, summary, storyline, first_release_date, release_dates.date, release_dates.date_format, cover.image_id, artworks.image_id, screenshots.image_id, genres.name, platforms.name, themes, websites.url, websites.category, websites.type, external_games.url, language_supports.language.locale, language_supports.language_support_type.name, " +
     "similar_games.name, similar_games.cover.image_id, similar_games.first_release_date, similar_games.themes, " +
     "involved_companies.company.id, involved_companies.company.name, involved_companies.developer, involved_companies.publisher, " +
     "game_modes.name, player_perspectives.name, " +
@@ -393,12 +406,12 @@ export class IgdbProvider implements GameCatalogProvider {
   /** Times to beat by IGDB game id; a game under the threshold is absent. */
   private async timesToBeat(
     ids: number[],
-  ): Promise<Map<number, GameTimeToBeatDto>> {
+  ): Promise<Map<number, GameTimeToBeatResponseDto>> {
     const rows = await this.query<IgdbTimeToBeat[]>(
       "/game_time_to_beats",
       `fields game_id, hastily, normally, completely, count; where game_id = (${ids.join(",")}); limit 500;`,
     );
-    const byGame = new Map<number, GameTimeToBeatDto>();
+    const byGame = new Map<number, GameTimeToBeatResponseDto>();
 
     for (const row of rows) {
       const timeToBeat = toTimeToBeat(row);
@@ -410,7 +423,7 @@ export class IgdbProvider implements GameCatalogProvider {
 
   private toDetails(
     game: IgdbGame,
-    timeToBeat: GameTimeToBeatDto | null,
+    timeToBeat: GameTimeToBeatResponseDto | null,
   ): ProviderGameDetails {
     const developerRefs = uniqueCompanies(game.involved_companies, "developer");
     const publisherRefs = uniqueCompanies(game.involved_companies, "publisher");
@@ -430,6 +443,13 @@ export class IgdbProvider implements GameCatalogProvider {
       website:
         game.websites?.find((w) => w.category === 1 || w.type === 1)?.url ??
         null,
+      languages: gameLanguages(game.language_supports ?? []),
+      // External games carry store links that websites lack (GOG, the
+      // current Epic URL…).
+      stores: gameStoreLinks([
+        ...(game.websites ?? []).map((w) => w.url),
+        ...(game.external_games ?? []).flatMap((e) => (e.url ? [e.url] : [])),
+      ]),
       similarGames: (game.similar_games ?? [])
         .slice(0, MAX_SIMILAR_GAMES)
         .map((g) => this.toSummary(g)),
@@ -458,9 +478,9 @@ export class IgdbProvider implements GameCatalogProvider {
    * one franchise's list). Uncapped — franchise rosters are small enough
    * (tens of entries at most) that showing all of them is cheap.
    */
-  private franchiseGames(game: IgdbGame): GameSummaryDto[] {
+  private franchiseGames(game: IgdbGame): GameSummaryResponseDto[] {
     const seen = new Set<number>([game.id]);
-    const games: GameSummaryDto[] = [];
+    const games: GameSummaryResponseDto[] = [];
 
     for (const franchise of game.franchises ?? []) {
       for (const mate of franchise.games ?? []) {
@@ -473,7 +493,7 @@ export class IgdbProvider implements GameCatalogProvider {
     return games;
   }
 
-  private toSummary(game: IgdbGame): GameSummaryDto {
+  private toSummary(game: IgdbGame): GameSummaryResponseDto {
     return {
       source: GameSource.IGDB,
       sourceId: String(game.id),
@@ -538,20 +558,29 @@ export class IgdbProvider implements GameCatalogProvider {
 
   /** POST an Apicalypse query to an IGDB endpoint with a valid access token. */
   private async query<T>(path: string, body: string): Promise<T> {
-    await this.throttle.wait();
-    return fetchJson<T>(
+    const headers: Record<string, string> = {
+      "Client-ID": this.configService.getOrThrow<string>("TWITCH_CLIENT_ID"),
+      Accept: "application/json",
+    };
+    return this.client.fetchJson<T>(
       `${API_URL}${path}`,
+      { method: "POST", headers, body },
       {
-        method: "POST",
-        headers: {
-          "Client-ID":
-            this.configService.getOrThrow<string>("TWITCH_CLIENT_ID"),
-          Authorization: `Bearer ${await this.accessToken()}`,
-          Accept: "application/json",
+        // Per attempt, retries included, after the client's throttle (IGDB's
+        // 4 req/s): the token, which a 401 below has dropped if Twitch
+        // revoked it early.
+        beforeAttempt: async () => {
+          headers.Authorization = `Bearer ${await this.accessToken()}`;
         },
-        body,
+        isRetryable: (status) => {
+          if (status === 401) {
+            this.token = null;
+            return true;
+          }
+
+          return status === 429 || status >= 500;
+        },
       },
-      { sourceLabel: "IGDB", onAttempt: () => this.quota.record("igdb") },
     );
   }
 
@@ -611,7 +640,7 @@ function secondsToMinutes(seconds: number | undefined): number | null {
   return seconds && seconds > 0 ? Math.round(seconds / 60) : null;
 }
 
-function toTimeToBeat(row: IgdbTimeToBeat): GameTimeToBeatDto | null {
+function toTimeToBeat(row: IgdbTimeToBeat): GameTimeToBeatResponseDto | null {
   const submissions = row.count ?? 0;
   if (submissions < MIN_TIME_TO_BEAT_SUBMISSIONS) return null;
 
@@ -629,8 +658,8 @@ function toTimeToBeat(row: IgdbTimeToBeat): GameTimeToBeatDto | null {
 }
 
 /** IGDB's own user rating + critic aggregate (both 0–100), when present. */
-function toRatings(game: IgdbGame): RatingDto[] {
-  const ratings: RatingDto[] = [];
+function toRatings(game: IgdbGame): RatingResponseDto[] {
+  const ratings: RatingResponseDto[] = [];
   const url = game.slug ? `https://www.igdb.com/games/${game.slug}` : undefined;
 
   if (game.rating !== null && game.rating !== undefined) {
@@ -794,14 +823,16 @@ function multiplayerModeLabels(
 function uniqueCompanies(
   companies: IgdbInvolvedCompany[] | undefined,
   role: "developer" | "publisher",
-): CreatorRefDto[] {
+): CreatorRefResponseDto[] {
   return uniqueRefs(
     (companies ?? []).flatMap((c) => (c[role] && c.company ? [c.company] : [])),
   );
 }
 
 /** One ref per IGDB id, first occurrence kept. */
-function uniqueRefs(entities: { id: number; name: string }[]): CreatorRefDto[] {
+function uniqueRefs(
+  entities: { id: number; name: string }[],
+): CreatorRefResponseDto[] {
   const seen = new Set<number>();
   return entities
     .filter((e) => (seen.has(e.id) ? false : seen.add(e.id)))
@@ -815,4 +846,28 @@ function uniqueRefs(entities: { id: number; name: string }[]): CreatorRefDto[] {
 /** Whether a raw id is a plausible IGDB/Steam numeric id, safe to interpolate. */
 function isIgdbId(id: string): boolean {
   return /^\d+$/.test(id);
+}
+
+/** IGDB's language rows folded to one per locale, in IGDB's order. */
+function gameLanguages(rows: IgdbLanguageSupport[]): GameLanguageResponseDto[] {
+  const byLocale = new Map<string, GameLanguageResponseDto>();
+
+  for (const row of rows) {
+    const locale = row.language?.locale;
+    const kind = row.language_support_type?.name;
+    if (!locale || !kind) continue;
+
+    const language = byLocale.get(locale) ?? {
+      locale,
+      interface: false,
+      subtitles: false,
+      audio: false,
+    };
+    if (kind === "Interface") language.interface = true;
+    else if (kind === "Subtitles") language.subtitles = true;
+    else if (kind === "Audio") language.audio = true;
+    byLocale.set(locale, language);
+  }
+
+  return [...byLocale.values()];
 }

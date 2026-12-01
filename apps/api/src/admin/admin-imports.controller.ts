@@ -1,15 +1,11 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
-  AdminImportDetailDto,
-  AdminImportDetails,
-  AdminImportRunDto,
   AdminImportStatus,
-  AdminImportSummaryDto,
   PagedResult,
-} from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { Controller, Get, HttpStatus, Param, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, RunStatus } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import {
@@ -17,6 +13,7 @@ import {
   parsePageQuery,
   toPagedResult,
 } from "../common/pagination.util";
+import type { ImportReportTileResponseDto } from "../import/dto/import-report-tile-response.dto";
 import { ImportJobService } from "../import/import-job.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { buildImportSummary } from "./admin-imports.util";
@@ -24,6 +21,7 @@ import { AdminOnly } from "./admin-only.decorator";
 import {
   AdminImportDetailResponseDto,
   AdminImportRunResponseDto,
+  type ImportDetailsResponseDto,
 } from "./dto/admin-import-run-response.dto";
 import { AdminImportSummaryResponseDto } from "./dto/admin-import-summary-response.dto";
 
@@ -35,15 +33,16 @@ const IMPORT_SELECT = {
   status: true,
   itemCount: true,
   overwrite: true,
+  reportTiles: true,
   summary: true,
   error: true,
   startedAt: true,
   finishedAt: true,
   user: { select: { email: true } },
-} as const;
+} satisfies Prisma.ImportRunSelect;
 type ImportRow = Prisma.ImportRunGetPayload<{ select: typeof IMPORT_SELECT }>;
 
-function toRunDto(row: ImportRow): AdminImportRunDto {
+function toRunDto(row: ImportRow): AdminImportRunResponseDto {
   return {
     id: row.id,
     userId: row.userId,
@@ -52,6 +51,7 @@ function toRunDto(row: ImportRow): AdminImportRunDto {
     status: row.status as AdminImportStatus,
     itemCount: row.itemCount,
     overwrite: row.overwrite,
+    tiles: row.reportTiles as ImportReportTileResponseDto[] | null,
     summary: row.summary,
     error: row.error,
     startedAt: row.startedAt.toISOString(),
@@ -93,7 +93,7 @@ export class AdminImportsController {
    */
   @Get("imports/summary")
   @ApiOkResponse({ type: AdminImportSummaryResponseDto })
-  async getImportSummary(): Promise<AdminImportSummaryDto> {
+  async getImportSummary(): Promise<AdminImportSummaryResponseDto> {
     const [success, failure, bySource] = await Promise.all([
       this.prisma.importRun.count({ where: { status: "SUCCESS" } }),
       this.prisma.importRun.count({ where: { status: "FAILURE" } }),
@@ -126,7 +126,7 @@ export class AdminImportsController {
     @Query("limit") limit?: string,
     @Query("from") from?: string,
     @Query("to") to?: string,
-  ): Promise<PagedResult<AdminImportRunDto>> {
+  ): Promise<PagedResult<AdminImportRunResponseDto>> {
     const {
       skip,
       take,
@@ -171,7 +171,14 @@ export class AdminImportsController {
       where.status === "RUNNING" || running.length > pageLimit
         ? []
         : await this.prisma.importRun.findMany({
-            where,
+            // A running commit already has its interrupted-until-done
+            // record (see INTERRUPTED_IMPORT_ERROR): listed once, as running.
+            where: {
+              ...where,
+              // RUNNING never gets here: it only lists live jobs.
+              status: where.status as RunStatus | undefined,
+              id: { notIn: this.imports.listRunningImports().map((r) => r.id) },
+            },
             select: IMPORT_SELECT,
             orderBy: { startedAt: "desc" },
             skip: Math.max(0, skip - active.length),
@@ -183,7 +190,9 @@ export class AdminImportsController {
 
   @Get("imports/:id")
   @ApiOkResponse({ type: AdminImportDetailResponseDto })
-  async importDetail(@Param("id") id: string): Promise<AdminImportDetailDto> {
+  async importDetail(
+    @Param("id") id: string,
+  ): Promise<AdminImportDetailResponseDto> {
     const running = this.imports
       .listRunningImports()
       .find((run) => run.id === id);
@@ -210,7 +219,7 @@ export class AdminImportsController {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ImportJobNotFound);
     return {
       ...toRunDto(row),
-      details: row.details as unknown as AdminImportDetails | null,
+      details: row.details as unknown as ImportDetailsResponseDto | null,
     };
   }
 }

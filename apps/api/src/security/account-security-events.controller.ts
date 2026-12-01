@@ -1,4 +1,4 @@
-import type { AccountSecurityEventDto, PagedResult } from "@loomkeep/shared";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
@@ -19,7 +19,7 @@ export class AccountSecurityEventsController {
     @CurrentUser() user: JwtPayload,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<PagedResult<AccountSecurityEventDto>> {
+  ): Promise<PagedResult<AccountSecurityEventResponseDto>> {
     const parsed = parsePageQuery(page, limit, DEFAULT_PAGE_SIZE);
     return this.securityEvents.listForAccount(user.sub, parsed);
   }

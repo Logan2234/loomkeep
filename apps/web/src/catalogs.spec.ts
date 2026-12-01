@@ -1,4 +1,4 @@
-import { Locale } from "@loomkeep/shared";
+import { Locale } from "@loomkeep/shared/catalog";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -36,6 +36,7 @@ const prefixHomes: [string, (typeof names)[number]][] = [
   ["settings_", "settings"],
   ["landing_", "site"],
   ["transparency_", "site"],
+  ["accessibility_", "site"],
   ["gamification_", "gamification"],
   ["admin_", "admin"],
   ["media_", "works"],

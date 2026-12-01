@@ -1,17 +1,17 @@
 import {
-  VisibilityFacet,
-  type ActivityActorDto,
   type ActivityDomain,
-  type ActivityEventDto,
   type ActivityLevel,
+  type PagedResult,
+} from "@loomkeep/shared/contracts";
+import {
+  VisibilityFacet,
   type ActivityType,
   type Domain,
   type ListVisibility,
-  type PagedResult,
   type ProfileAccess,
-  type ReviewTargetType,
   type ReviewVisibility,
-} from "@loomkeep/shared";
+  type WorkTargetType,
+} from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import {
@@ -27,6 +27,8 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
 import { DomainGateService } from "../users/domain-gate.service";
+import type { ActivityActorResponseDto } from "./dto/activity-actor-response.dto";
+import type { ActivityEventResponseDto } from "./dto/activity-event-response.dto";
 import { VisibilityService } from "./visibility.service";
 import {
   resolveFacet,
@@ -168,7 +170,7 @@ export class ActivityService {
     viewerId: string,
     page: ParsedPage = parsePageQuery(undefined, undefined, FEED_PAGE_SIZE),
     domain?: Domain,
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { skip, take, limit } = page;
     const enabled = await this.domainGate.getEnabledDomains(viewerId);
 
@@ -209,7 +211,7 @@ export class ActivityService {
     viewerId: string,
     target: { id: string; profileAccess: string },
     page: ParsedPage = parsePageQuery(undefined, undefined, FEED_PAGE_SIZE),
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { skip, take, limit } = page;
     const enabled = await this.domainGate.getEnabledDomains(viewerId);
     const rows = await this.prisma.activityEvent.findMany({
@@ -247,14 +249,14 @@ export class ActivityService {
     viewerId: string,
     rows: EventRow[],
     limit: number,
-  ): Promise<PagedResult<ActivityEventDto>> {
+  ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { items: pageRows, hasMore } = toPagedResult(rows, limit);
     const page = await this.filterVisible(viewerId, pageRows);
 
     const actors = await this.actors(page.map((e) => e.userId));
     const aggregated = aggregate(page);
 
-    const items: ActivityEventDto[] = aggregated.map((e) => ({
+    const items: ActivityEventResponseDto[] = aggregated.map((e) => ({
       id: e.id,
       type: e.type as ActivityType,
       domain: e.domain as ActivityDomain,
@@ -464,7 +466,7 @@ export class ActivityService {
             where: {
               OR: legacy.map((r) => ({
                 userId: r.userId,
-                targetType: r.targetType as ReviewTargetType,
+                targetType: r.targetType as WorkTargetType,
                 targetId: r.targetId,
               })),
             },
@@ -501,7 +503,9 @@ export class ActivityService {
     return result;
   }
 
-  private async actors(ids: string[]): Promise<Map<string, ActivityActorDto>> {
+  private async actors(
+    ids: string[],
+  ): Promise<Map<string, ActivityActorResponseDto>> {
     const unique = [...new Set(ids)];
     if (unique.length === 0) return new Map();
     const users = await this.prisma.user.findMany({
@@ -539,7 +543,7 @@ export class ActivityService {
           where: { id: targetId },
           select: {
             title: true,
-            posterUrl: true,
+            coverUrl: true,
             type: true,
             ...CANONICAL_EXTERNAL_ID_SELECT,
           },
@@ -548,7 +552,7 @@ export class ActivityService {
         const src = canonicalExternalId(i, i.externalIds);
         return {
           title: i.title,
-          imageUrl: i.posterUrl,
+          imageUrl: i.coverUrl,
           href: src ? `/app/media/${i.type.toLowerCase()}/${src}` : null,
         };
       }

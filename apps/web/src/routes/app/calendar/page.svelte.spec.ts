@@ -1,10 +1,13 @@
-import { auth } from "#lib/auth.svelte.js";
-import { formatDate } from "#lib/format.js";
+import type {
+  CalendarEntryDto,
+  UserDto,
+} from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { CalendarEntryDto, UserDto } from "@loomkeep/shared";
+import { formatDate } from "#lib/ui/format.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -29,7 +32,7 @@ function upcoming(
       id: `media-${entryId}`,
       type: "SERIES",
       title,
-      posterUrl: null,
+      coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: `src-${entryId}`,
     },
@@ -65,7 +68,7 @@ beforeEach(() => {
         upcoming("e1", "Lanterns", 8, 8),
       ]),
     ),
-    http.patch(apiUrl("/library/entries/:id"), async ({ request, params }) => {
+    http.patch(apiUrl("/media/entries/:id"), async ({ request, params }) => {
       patched.push({ id: String(params.id), body: await request.json() });
       return HttpResponse.json({});
     }),
@@ -125,7 +128,7 @@ describe("calendar page", () => {
           id: "m1",
           type: "MOVIE",
           title: "Future movie",
-          posterUrl: null,
+          coverUrl: null,
           canonicalSource: "TMDB",
           sourceId: "1",
         },
@@ -261,7 +264,7 @@ describe("calendar page", () => {
           id: "media-e1",
           type: "ANIME",
           title: "Frieren",
-          posterUrl: null,
+          coverUrl: null,
           canonicalSource: "ANILIST",
           sourceId: "1",
         },
@@ -296,8 +299,8 @@ describe("calendar page", () => {
 
   it("switches to the premieres on the same page, linkable", async () => {
     server.use(
-      http.get(apiUrl("/catalog/premieres"), () => HttpResponse.json([])),
-      http.get(apiUrl("/library/tracked"), () => HttpResponse.json([])),
+      http.get(apiUrl("/media/premieres"), () => HttpResponse.json([])),
+      http.get(apiUrl("/media/tracked"), () => HttpResponse.json([])),
     );
     renderWithQuery(CalendarPage, {});
     const user = userEvent.setup();

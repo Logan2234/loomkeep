@@ -1,7 +1,7 @@
+import type { CastDetailDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { CastDetailDto } from "@loomkeep/shared";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -41,7 +41,7 @@ describe("CastSection", () => {
 
   it("opens the detail dialog for an AniList voice actor, with no page yet", async () => {
     server.use(
-      http.get(apiUrl("/catalog/anilist/person/95185"), () =>
+      http.get(apiUrl("/media/anilist/person/95185"), () =>
         HttpResponse.json({ ...detail, name: "Atsumi Tanezaki" }),
       ),
     );

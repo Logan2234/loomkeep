@@ -1,5 +1,8 @@
 import { m } from "#lib/paraglide/messages.js";
-import { ErrorCode, type ValidationConstraintName } from "@loomkeep/shared";
+import {
+  ErrorCode,
+  type ValidationConstraintName,
+} from "@loomkeep/shared/catalog";
 import { ApiError } from "./core";
 import { resolveApiError } from "./errors";
 
@@ -12,7 +15,7 @@ const asNumber = (param: ConstraintParam | undefined) =>
  * One translated message per class-validator constraint name — interpolated
  * positionally the same way class-validator's own `$constraint1`/
  * `$constraint2` templates work (see ApiErrorBody.details[].params' doc
- * comment in packages/shared/src/error-codes.ts): `params[0]` is always the
+ * comment in packages/shared/src/catalog/error-codes.ts): `params[0]` is always the
  * decorator's first argument, `params[1]` its second, etc. `satisfies
  * Record<ValidationConstraintName, ...>` makes adding a name to
  * VALIDATION_CONSTRAINT_NAMES without a matching entry here a typecheck
@@ -23,6 +26,7 @@ const CONSTRAINT_MESSAGES = {
   isString: () => m.valerr_is_string(),
   isNotEmpty: () => m.valerr_is_not_empty(),
   isEmail: () => m.valerr_is_email(),
+  isUrl: () => m.valerr_is_url(),
   isBoolean: () => m.valerr_is_boolean(),
   isNumber: () => m.valerr_is_number(),
   isInt: () => m.valerr_is_int(),
@@ -63,6 +67,7 @@ const CONSTRAINT_MESSAGES = {
   // own PushManager.subscribe(), not a typed field — but every constraint a
   // DTO uses still needs an entry here (see the guard tests).
   isPushEndpoint: () => m.valerr_is_push_endpoint(),
+  isRatingStep: () => m.valerr_is_rating_step(),
 } satisfies Record<
   ValidationConstraintName,
   (params?: ConstraintParam[]) => string
@@ -79,6 +84,7 @@ export const VALERR_MESSAGE_KEYS = [
   "valerr_is_string",
   "valerr_is_not_empty",
   "valerr_is_email",
+  "valerr_is_url",
   "valerr_is_boolean",
   "valerr_is_number",
   "valerr_is_int",
@@ -100,6 +106,7 @@ export const VALERR_MESSAGE_KEYS = [
   "valerr_array_unique",
   "valerr_not_equals",
   "valerr_is_push_endpoint",
+  "valerr_is_rating_step",
   // Not produced by CONSTRAINT_MESSAGES itself — the fallback for a
   // constraint name it doesn't recognize (see fieldError() below).
   "valerr_generic",

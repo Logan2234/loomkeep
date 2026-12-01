@@ -1,13 +1,13 @@
+import type {
+  MediaSagaDto,
+  SagaMemberDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { toast } from "#lib/toast.svelte.js";
-import type {
-  EntryStatus,
-  MediaSagaDto,
-  SagaMemberDto,
-} from "@loomkeep/shared";
+import { toast } from "#lib/ui/toast-store.svelte.js";
+import type { EntryStatus } from "@loomkeep/shared/enums";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -27,7 +27,7 @@ const work = (
   type: "ANIME",
   title,
   year: 2013,
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   releaseDate: "2013-04-07",
   format: "TV",
@@ -135,7 +135,7 @@ describe("SagaSection", () => {
     serveSaga(titans);
     let body: unknown = null;
     server.use(
-      http.put(apiUrl("/library"), async ({ request }) => {
+      http.put(apiUrl("/media"), async ({ request }) => {
         body = await request.json();
         return HttpResponse.json({ id: "entry-5" });
       }),

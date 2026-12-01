@@ -1,4 +1,5 @@
-import { ErrorCode, REAUTH_WINDOW_MS } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { REAUTH_WINDOW_MS } from "@loomkeep/shared/contracts";
 import type { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { vi } from "vitest";
@@ -76,6 +77,7 @@ describe("RecentAuthGuard", () => {
       SessionsController.prototype.revokeSession,
       UsersController.prototype.changeEmail,
       UsersController.prototype.scheduleDeletion,
+      UsersController.prototype.exportData,
       MfaController.prototype.setupTotp,
       MfaController.prototype.disableTotp,
       MfaController.prototype.setEmailMfa,

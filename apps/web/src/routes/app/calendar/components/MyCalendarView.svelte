@@ -1,9 +1,10 @@
 <script lang="ts">
+  import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
   import { type SelectOption } from "#lib/types/select-option.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import { orderedDomains } from "#lib/domain-availability.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import { orderedDomains } from "#lib/work/domain-availability.js";
 
   import {
     getCalendar,
@@ -20,15 +21,14 @@
     calendarPoster,
     calendarTitle,
     isReleaseReminder,
-  } from "#lib/calendar-entry.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import CardRowSkeleton from "#lib/components/CardRowSkeleton.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import Poster from "#lib/components/Poster.svelte";
-  import { formatDate } from "#lib/format.js";
-  import { layout } from "#lib/layout.svelte.js";
+  } from "#lib/media/calendar-entry.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Poster from "#lib/work/Poster.svelte";
+  import { formatDate } from "#lib/ui/format.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { CalendarEntryDto } from "@loomkeep/shared";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { SvelteSet } from "svelte/reactivity";
   import {
@@ -231,6 +231,12 @@
     class="border-border text-dim shrink-0 rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold">
     {e.mediaItem ? MEDIA_TYPE_LABEL[e.mediaItem.type] : m.game_type()}
   </span>
+  {#if e.seasonFinale}
+    <span
+      class="border-accent/40 bg-accent/10 text-accent shrink-0 rounded-full border px-2 py-0.5 text-[0.65rem] font-bold">
+      {m.calendar_season_finale()}
+    </span>
+  {/if}
   {#if behind && e.episodesBehind > 0}
     <span
       class="border-accent/40 text-accent shrink-0 rounded-full border px-2 py-0.5 font-mono text-[0.65rem]">
@@ -381,9 +387,9 @@
                         </div>
                         <p class="timecode truncate text-xs">
                           {code(e)}{#if e.episodeTitle}
-                            <span class="text-dim font-sans"
-                              >&nbsp;· {e.episodeTitle}</span
-                            >{/if}
+                            <span class="text-dim font-sans">
+                              &nbsp;· {e.episodeTitle}
+                            </span>{/if}
                         </p>
                         {#if e.episodeAlertsMuted}
                           <p class="text-dim truncate text-xs">
@@ -400,8 +406,9 @@
                         {/if}
                       </div>
                       {#if time}
-                        <span class="timecode text-dim shrink-0 text-xs"
-                          >{time}</span>
+                        <span class="timecode text-dim shrink-0 text-xs">
+                          {time}
+                        </span>
                       {/if}
                     </a>
                     <AlertBellButton

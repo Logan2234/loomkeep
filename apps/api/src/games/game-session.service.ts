@@ -1,39 +1,42 @@
-import type {
-  GameSessionDto,
-  GameSessionMutationDto,
-  GameSessionSummaryDto,
-} from "@loomkeep/shared";
 import {
-  ActivityType,
   Domain,
-  ReviewTargetType,
   SessionCycleAction,
   TrackingCycleStatus,
-  estimateCompletionDate,
-} from "@loomkeep/shared";
+  WorkTargetType,
+} from "@loomkeep/shared/enums";
+import { estimateCompletionDate } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import {
   SessionSource,
   type GamePlaythrough,
   type GameSession,
   type Prisma,
 } from "@prisma/client";
-import {
-  assertEntryOwnership,
-  assertSessionOwnership,
-} from "../common/entry-lifecycle.util";
 import { toPagedResult } from "../common/pagination.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { sessionPeriodMinutes } from "../common/session-period.util";
 import { normalizeSessionNotes, sessionDate } from "../common/session.util";
 import { GAME_STATUS_BY_CYCLE } from "../common/tracking-cycle-status.util";
-import { SessionXpService } from "../gamification/session-xp.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ActivityService } from "../social/activity.service";
+import {
+  assertEntryOwnership,
+  assertSessionOwnership,
+} from "../work/entry-lifecycle.util";
+import {
+  SessionLoggedEvent,
+  SessionRemovedEvent,
+  SessionUpdatedEvent,
+} from "../work/session.events";
 import { CreateGameSessionDto } from "./dto/create-game-session.dto";
+import type {
+  GameSessionMutationResponseDto,
+  GameSessionResponseDto,
+  GameSessionSummaryResponseDto,
+} from "./dto/game-session-response.dto";
 import { UpdateGameSessionDto } from "./dto/update-game-session.dto";
+import { toPlaythroughDto } from "./game-playthrough.mapper";
 import { assertGameReleased } from "./game-release.util";
-import { toPlaythroughDto } from "./game.mappers";
 
 const PAGE_SIZE = 10;
 
@@ -41,15 +44,14 @@ const PAGE_SIZE = 10;
 export class GameSessionService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly activity: ActivityService,
-    private readonly sessionXp: SessionXpService,
+    private readonly eventBus: EventEmitter2,
   ) {}
 
   async list(
     userId: string,
     entryId: string,
     page = 1,
-  ): Promise<GameSessionSummaryDto> {
+  ): Promise<GameSessionSummaryResponseDto> {
     const entry = await this.ownedEntry(userId, entryId);
     return this.summary(entry, Math.max(1, page));
   }
@@ -59,7 +61,7 @@ export class GameSessionService {
     entryId: string,
     dto: CreateGameSessionDto,
     source: SessionSource = SessionSource.MANUAL,
-  ): Promise<GameSessionMutationDto> {
+  ): Promise<GameSessionMutationResponseDto> {
     const occurredAt = sessionDate(dto.occurredAt);
     const entry = await this.ownedEntry(userId, entryId);
 
@@ -113,18 +115,16 @@ export class GameSessionService {
       }),
     );
 
-    await this.activity.emit({
-      userId,
-      type: ActivityType.PROGRESS,
-      domain: Domain.GAMES,
-      targetType: ReviewTargetType.GAME,
-      targetId: entry.gameItemId,
-      homeFeed: true,
-      sourceType: "GameSession",
-      sourceId: session.id,
-      data: this.activityData(session),
-    });
-    const xpAwarded = await this.sessionXp.awardForToday(userId);
+    await this.eventBus.emitAsync(
+      SessionLoggedEvent.NAME,
+      new SessionLoggedEvent(
+        userId,
+        Domain.GAMES,
+        { model: "GameSession", id: session.id },
+        { type: WorkTargetType.GAME, id: entry.gameItemId },
+        this.activityData(session),
+      ),
+    );
 
     return {
       session: toDto(session, playthrough?.number ?? null),
@@ -136,7 +136,6 @@ export class GameSessionService {
         },
         1,
       ),
-      xpAwarded,
     };
   }
 
@@ -144,7 +143,7 @@ export class GameSessionService {
     userId: string,
     sessionId: string,
     dto: UpdateGameSessionDto,
-  ): Promise<GameSessionMutationDto> {
+  ): Promise<GameSessionMutationResponseDto> {
     const before = await this.ownedSession(userId, sessionId);
     const occurredAt = dto.occurredAt
       ? sessionDate(dto.occurredAt)
@@ -172,7 +171,13 @@ export class GameSessionService {
           data: {
             trackedPlaytimeMinutes: { increment: delta },
             ...(before.gameEntry.steamPlaytimeMinutes === null
-              ? { playtimeMinutes: { increment: delta } }
+              ? {
+                  playtimeMinutes: await shiftedPlaytime(
+                    tx,
+                    before.gameEntryId,
+                    delta,
+                  ),
+                }
               : {}),
           },
         });
@@ -181,16 +186,17 @@ export class GameSessionService {
       return updated;
     });
 
-    await this.activity.updateLinked(
-      "GameSession",
-      session.id,
-      this.activityData(session),
+    await this.eventBus.emitAsync(
+      SessionUpdatedEvent.NAME,
+      new SessionUpdatedEvent(
+        { model: "GameSession", id: session.id },
+        this.activityData(session),
+      ),
     );
     const entry = await this.ownedEntry(userId, before.gameEntryId);
     return {
       session: toDto(session, before.playthrough?.number ?? null),
       summary: await this.summary(entry, 1),
-      xpAwarded: false,
     };
   }
 
@@ -234,20 +240,32 @@ export class GameSessionService {
         data: {
           trackedPlaytimeMinutes: { decrement: session.durationMinutes },
           ...(session.gameEntry.steamPlaytimeMinutes === null
-            ? { playtimeMinutes: { decrement: session.durationMinutes } }
+            ? {
+                playtimeMinutes: await shiftedPlaytime(
+                  tx,
+                  session.gameEntryId,
+                  -session.durationMinutes,
+                ),
+              }
             : {}),
           ...lifecycleData,
         },
       });
     });
-    await this.activity.deleteLinked("GameSession", sessionId);
-    await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+    await this.eventBus.emitAsync(
+      SessionRemovedEvent.NAME,
+      new SessionRemovedEvent(
+        userId,
+        { model: "GameSession", id: sessionId },
+        session.createdAt,
+      ),
+    );
   }
 
   private async summary(
     entry: { id: string; trackedPlaytimeMinutes: number },
     page: number,
-  ): Promise<GameSessionSummaryDto> {
+  ): Promise<GameSessionSummaryResponseDto> {
     const since = new Date();
     since.setUTCDate(since.getUTCDate() - 40);
     const [rows, user, totalSessions, recent] = await Promise.all([
@@ -433,7 +451,7 @@ export class GameSessionService {
 function toDto(
   session: GameSession,
   playthroughNumber: number | null = null,
-): GameSessionDto {
+): GameSessionResponseDto {
   return {
     id: session.id,
     playthroughId: session.playthroughId,
@@ -445,4 +463,21 @@ function toDto(
     createdAt: session.createdAt.toISOString(),
     updatedAt: session.updatedAt.toISOString(),
   };
+}
+
+/**
+ * The entry's play time moved by `delta`, floored at 0. The total is
+ * hand-editable, so it can be lower than the sessions it once counted, and
+ * the database refuses a negative one (GameEntry_playtimeMinutes_check).
+ */
+async function shiftedPlaytime(
+  tx: Prisma.TransactionClient,
+  gameEntryId: string,
+  delta: number,
+): Promise<number> {
+  const { playtimeMinutes } = await tx.gameEntry.findUniqueOrThrow({
+    where: { id: gameEntryId },
+    select: { playtimeMinutes: true },
+  });
+  return Math.max(0, playtimeMinutes + delta);
 }

@@ -2,38 +2,38 @@ import type {
   AccountDeletionAnonymizedCategory,
   AccountDeletionDeletedCategory,
   AccountDeletionKeptCategory,
-  AccountDeletionSummaryDto,
-  AccountDeletionTransferredListDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 
-// `AccountDeletionCategoryCount<T>` itself isn't exported from
-// packages/shared — pull the element type back out of the array field
-// instead of needing the generic's name.
-type DeletedCategoryCount = AccountDeletionSummaryDto["deleted"][number];
-type AnonymizedCategoryCount = AccountDeletionSummaryDto["anonymized"][number];
-type KeptCategoryCount = AccountDeletionSummaryDto["kept"][number];
-
-class DeletedCategoryCountDto implements DeletedCategoryCount {
+export class DeletedCategoryCountDto {
   category!: AccountDeletionDeletedCategory;
   count!: number;
 }
 
-class AnonymizedCategoryCountDto implements AnonymizedCategoryCount {
+export class AnonymizedCategoryCountDto {
   category!: AccountDeletionAnonymizedCategory;
   count!: number;
 }
 
-class KeptCategoryCountDto implements KeptCategoryCount {
+export class KeptCategoryCountDto {
   category!: AccountDeletionKeptCategory;
   count!: number;
 }
 
-class TransferredListDto implements AccountDeletionTransferredListDto {
+/** A list with editors: it survives, owned by its earliest editor. */
+class TransferredListDto {
   title!: string;
+
+  /** Display name of the editor who becomes its owner. */
   newOwner!: string;
 }
 
-export class AccountDeletionSummaryResponseDto implements AccountDeletionSummaryDto {
+/**
+ * Live preview of what deleting the current account would do, shown in the
+ * confirmation modal — every category is always present, even at 0, so the
+ * list reads as exhaustive rather than "whatever happened to have rows".
+ */
+export class AccountDeletionSummaryResponseDto {
+  /** Signed-in sessions closed the moment the account goes. */
   sessions!: number;
   deleted!: DeletedCategoryCountDto[];
   anonymized!: AnonymizedCategoryCountDto[];

@@ -1,5 +1,5 @@
 const IMAGE_FIELDS = new Set([
-  "posterUrl",
+  "coverUrl",
   "backdropUrl",
   "coverUrl",
   "imageUrl",

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { type AlertKey, PUSH_LIMITS } from "@loomkeep/shared";
+  import { PUSH_LIMITS } from "@loomkeep/shared/contracts";
   import { fly } from "svelte/transition";
 
   import { page } from "$app/state";
@@ -9,21 +9,22 @@
     sendAdminBroadcastPush,
     sendAdminTestPush,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import AdminQueryError from "../../AdminQueryError.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import KpiStrip from "#lib/components/stats/KpiStrip.svelte";
-  import RankBars from "#lib/components/stats/RankBars.svelte";
-  import SectionLabel from "#lib/components/stats/SectionLabel.svelte";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import UserSelector from "#lib/components/UserSelector.svelte";
-  import { formatNumber } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import KpiStrip from "#lib/stats/KpiStrip.svelte";
+  import RankBars from "#lib/stats/RankBars.svelte";
+  import SectionLabel from "#lib/stats/SectionLabel.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import UserSelector from "#lib/social/UserSelector.svelte";
+  import { formatNumber } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { pushSampleOptions } from "./push-samples";
+  import { type PushSampleKey, pushSampleOptions } from "./push-samples";
 
   const reduced = prefersReducedMotion();
 
@@ -31,13 +32,16 @@
   let pushTitle = $state("");
   let pushBody = $state("");
   // An alert's sample, or the custom title and message below.
-  let pushType = $state<AlertKey | null>(null);
+  let pushType = $state<PushSampleKey | null>(null);
   let failingActions = $state(false);
-  const typeOptions: { value: AlertKey | ""; label: string; group?: string }[] =
-    [
-      { value: "", label: m.admin_communications_push_custom() },
-      ...pushSampleOptions(),
-    ];
+  const typeOptions: {
+    value: PushSampleKey | "";
+    label: string;
+    group?: string;
+  }[] = [
+    { value: "", label: m.admin_communications_push_custom() },
+    ...pushSampleOptions(),
+  ];
 
   const devicesQuery = createApiQuery(() => ({
     key: keys.admin.pushDevices(email),
@@ -59,7 +63,7 @@
             },
       ),
     coveredFields: ["email", "title", "body"],
-    invalidates: [keys.admin.pushDevices(email), keys.admin.pushSummary()],
+    invalidates: invalidate.adminPush(email),
   }));
 
   function sendPush() {
@@ -119,7 +123,7 @@
         body: broadcastBody.trim() || undefined,
       }),
     coveredFields: ["title", "body"],
-    invalidates: [keys.admin.pushSummary()],
+    invalidates: invalidate.adminPush(),
     // Closes either way — a failure's banner shows on the page, not the modal.
     onSuccess: () => (showBroadcastConfirm = false),
     onError: () => (showBroadcastConfirm = false),
@@ -166,8 +170,9 @@
       {m.admin_communications_individual_test()}
     </h2>
     <div>
-      <span class="text-dim mb-1 block text-xs font-semibold"
-        >{m.common_account()}</span>
+      <span class="text-dim mb-1 block text-xs font-semibold">
+        {m.common_account()}
+      </span>
       <UserSelector
         value={email || null}
         valueMode="email"

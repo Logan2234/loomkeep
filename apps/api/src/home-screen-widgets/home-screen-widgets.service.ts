@@ -1,7 +1,27 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { type SessionDomain } from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
+import { levelProgress } from "@loomkeep/shared/rules";
+import { HttpStatus, Injectable } from "@nestjs/common";
+import { AppException } from "../common/app.exception";
+import { canonicalExternalId } from "../common/external-id.util";
+import { localDay, localDayOrUtc } from "../common/local-day.util";
+import { XpService } from "../gamification/xp.service";
+import { CalendarService } from "../library/calendar.service";
+import type { CalendarEntryResponseDto } from "../library/dto/calendar-entry-response.dto";
+import type { LibraryEntryResponseDto } from "../media/dto/library-entry-response.dto";
+import { MediaEpisodesService } from "../media/media-episodes.service";
+import { MediaLibraryService } from "../media/media-library.service";
+import { PrismaService } from "../prisma/prisma.service";
+import { SessionTimerService } from "../session-timer/session-timer.service";
+import { activityDates } from "../stats/activity-dates";
 import {
-  type CalendarEntryDto,
-  Domain,
-  ErrorCode,
+  computeStreak,
+  isStreakSecuredToday,
+} from "../stats/video-temporal.util";
+import { DomainGateService } from "../users/domain-gate.service";
+import { isSuspended } from "../users/suspension.util";
+import {
   type HomeScreenWidgetAddedDto,
   type HomeScreenWidgetFeedDto,
   type HomeScreenWidgetPart,
@@ -12,26 +32,7 @@ import {
   type HomeScreenWidgetStartTimerDto,
   type HomeScreenWidgetTimerDto,
   type HomeScreenWidgetWatchNextDto,
-  levelProgress,
-  type LibraryEntryDto,
-  type SessionDomain,
-} from "@loomkeep/shared";
-import { HttpStatus, Injectable } from "@nestjs/common";
-import { AppException } from "../common/app.exception";
-import { canonicalExternalId } from "../common/external-id.util";
-import { localDay, localDayOrUtc } from "../common/local-day.util";
-import { XpService } from "../gamification/xp.service";
-import { CalendarService } from "../library/calendar.service";
-import { LibraryService } from "../library/library.service";
-import { PrismaService } from "../prisma/prisma.service";
-import { SessionTimerService } from "../session-timer/session-timer.service";
-import { activityDates } from "../stats/activity-dates";
-import {
-  computeStreak,
-  isStreakSecuredToday,
-} from "../stats/video-temporal.util";
-import { DomainGateService } from "../users/domain-gate.service";
-import { isSuspended } from "../users/suspension.util";
+} from "./home-screen-widget.types";
 import { signWidgetToken, verifyWidgetToken } from "./widget-token";
 
 /** The most a 5 × 5 widget shows: 3 × 3 posters. */
@@ -45,7 +46,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const mediaPath = (item: { type: string; sourceId: string }) =>
   `/app/media/${item.type.toLowerCase()}/${item.sourceId}`;
 
-type Work = { title: string; posterUrl: string | null; path: string };
+type Work = { title: string; coverUrl: string | null; path: string };
 type ItemWithIds = {
   title: string;
   canonicalSource: string;
@@ -54,13 +55,13 @@ type ItemWithIds = {
 
 const gameWork = (item: ItemWithIds & { coverUrl: string | null }): Work => ({
   title: item.title,
-  posterUrl: item.coverUrl,
+  coverUrl: item.coverUrl,
   path: `/app/games/${canonicalExternalId(item, item.externalIds)}`,
 });
 
 const bookWork = (item: ItemWithIds & { coverUrl: string | null }): Work => ({
   title: item.title,
-  posterUrl: item.coverUrl,
+  coverUrl: item.coverUrl,
   path: `/app/books/${canonicalExternalId(item, item.externalIds)}`,
 });
 
@@ -76,7 +77,8 @@ const ENTRY_ITEM = { include: { externalIds: true } } as const;
 export class HomeScreenWidgetsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly library: LibraryService,
+    private readonly library: MediaLibraryService,
+    private readonly episodes: MediaEpisodesService,
     private readonly domains: DomainGateService,
     private readonly timers: SessionTimerService,
     private readonly xp: XpService,
@@ -159,7 +161,7 @@ export class HomeScreenWidgetsService {
   ): Promise<void> {
     const entry = await this.library.getEntry(userId, dto.entryId);
     if (entry.progress?.nextEpisode?.episodeId !== dto.episodeId) return;
-    await this.library.watchEpisode(userId, dto.episodeId, {});
+    await this.episodes.watchEpisode(userId, dto.episodeId, {});
   }
 
   startTimer(userId: string, dto: HomeScreenWidgetStartTimerDto) {
@@ -197,7 +199,7 @@ export class HomeScreenWidgetsService {
       .map((entry) => ({
         entryId: entry.id,
         title: entry.mediaItem.title,
-        posterUrl: entry.mediaItem.posterUrl,
+        coverUrl: entry.mediaItem.coverUrl,
         path: mediaPath(entry.mediaItem),
         next: entry.progress!.nextEpisode!,
         watchedEpisodes: entry.progress!.watchedEpisodes,
@@ -359,7 +361,7 @@ export class HomeScreenWidgetsService {
     };
     const [media, games, books, albums] = await Promise.all([
       enabled.has(Domain.MEDIA)
-        ? this.prisma.libraryEntry.findMany({
+        ? this.prisma.mediaEntry.findMany({
             where: { userId },
             ...latest,
             include: { mediaItem: ENTRY_ITEM },
@@ -392,7 +394,7 @@ export class HomeScreenWidgetsService {
       ...media.map((entry) => ({
         kind: entry.mediaItem.type,
         title: entry.mediaItem.title,
-        posterUrl: entry.mediaItem.posterUrl,
+        coverUrl: entry.mediaItem.coverUrl,
         path: mediaPath({
           type: entry.mediaItem.type,
           sourceId: canonicalExternalId(
@@ -415,7 +417,7 @@ export class HomeScreenWidgetsService {
       ...albums.map((entry) => ({
         kind: "ALBUM" as const,
         title: entry.musicItem.title,
-        posterUrl: entry.musicItem.coverUrl,
+        coverUrl: entry.musicItem.coverUrl,
         path: `/app/music/${canonicalExternalId(entry.musicItem, entry.musicItem.externalIds)}`,
         addedAt: entry.createdAt.toISOString(),
       })),
@@ -425,10 +427,12 @@ export class HomeScreenWidgetsService {
   }
 }
 
-const lastActivity = (entry: LibraryEntryDto) =>
+const lastActivity = (entry: LibraryEntryResponseDto) =>
   new Date(entry.lastWatchedAt ?? entry.updatedAt).getTime();
 
-function toRelease(entry: CalendarEntryDto): HomeScreenWidgetReleaseDto {
+function toRelease(
+  entry: CalendarEntryResponseDto,
+): HomeScreenWidgetReleaseDto {
   const common = {
     seasonNumber: entry.seasonNumber,
     episodeNumber: entry.episodeNumber,
@@ -441,7 +445,7 @@ function toRelease(entry: CalendarEntryDto): HomeScreenWidgetReleaseDto {
       ...common,
       kind: "GAME",
       title: entry.game.title,
-      posterUrl: entry.game.coverUrl,
+      coverUrl: entry.game.coverUrl,
       path: `/app/games/${entry.game.sourceId}`,
     };
   }
@@ -451,7 +455,7 @@ function toRelease(entry: CalendarEntryDto): HomeScreenWidgetReleaseDto {
     ...common,
     kind: item.type === "MOVIE" ? "MOVIE" : "EPISODE",
     title: item.title,
-    posterUrl: item.posterUrl,
+    coverUrl: item.coverUrl,
     path: mediaPath(item),
   };
 }

@@ -1,6 +1,6 @@
-import type { AuthResultResponseDto as AuthResultResponse } from "@loomkeep/shared";
 import { UserResponseDto } from "../../users/dto/user-response.dto";
 
-export class AuthResultResponseDto implements AuthResultResponse {
+/** Successful registration and completed MFA-login response. */
+export class AuthResultResponseDto {
   user!: UserResponseDto;
 }

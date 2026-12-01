@@ -1,8 +1,8 @@
-import type { MediaSummaryDto } from "@loomkeep/shared";
 import { vi } from "vitest";
-import type { MediaItemService } from "../../../catalog/media-item.service";
-import type { TmdbProvider } from "../../../catalog/providers/tmdb.provider";
 import type { ListService } from "../../../lists/list.service";
+import type { MediaSummaryResponseDto } from "../../../media/dto/media-summary-response.dto";
+import type { MediaItemService } from "../../../media/media-item.service";
+import type { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import type { PrismaService } from "../../../prisma/prisma.service";
 import type { ReviewService } from "../../../reviews/review.service";
 import type { ProgressReporter } from "../../import-source";
@@ -29,15 +29,15 @@ function summary(
   type: "MOVIE" | "SERIES",
   sourceId: string,
   title: string,
-): MediaSummaryDto {
+): MediaSummaryResponseDto {
   return {
     source: "TMDB",
     sourceId,
     type,
     title,
     year: null,
-    posterUrl: null,
-  } as MediaSummaryDto;
+    coverUrl: null,
+  } as MediaSummaryResponseDto;
 }
 
 type Found = Awaited<ReturnType<TmdbProvider["findByImdbId"]>>;
@@ -127,7 +127,7 @@ describe("ImdbImportSource — rated episodes", () => {
   });
 
   it("keeps each episode's own rating on the episode", async () => {
-    // The rating belongs to the episode, not the series — ReviewTargetType
+    // The rating belongs to the episode, not the series — WorkTargetType
     // has an EPISODE member for exactly this.
     const { load } = makeSource();
     const parsed = await load(ratings(OZYMANDIAS));

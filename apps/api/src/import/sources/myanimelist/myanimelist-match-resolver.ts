@@ -1,6 +1,6 @@
-import type { ImportMatch } from "@loomkeep/shared";
 import { Injectable } from "@nestjs/common";
-import { TmdbProvider } from "../../../catalog/providers/tmdb.provider";
+import { TmdbProvider } from "../../../media/providers/tmdb.provider";
+import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportMovie, ImportShow } from "../../media-import-model";
 import {
   type MediaImportMatchResolver,
@@ -17,7 +17,7 @@ import {
 export class MyAnimeListMatchResolver implements MediaImportMatchResolver {
   constructor(private readonly tmdb: TmdbProvider) {}
 
-  async resolveShow(show: ImportShow): Promise<ImportMatch | null> {
+  async resolveShow(show: ImportShow): Promise<ImportMatchResponseDto | null> {
     try {
       const norm = (s: string) => s.toLowerCase().trim();
       const title = norm(show.title);
@@ -33,7 +33,9 @@ export class MyAnimeListMatchResolver implements MediaImportMatchResolver {
     }
   }
 
-  async resolveMovie(_movie: ImportMovie): Promise<ImportMatch | null> {
+  async resolveMovie(
+    _movie: ImportMovie,
+  ): Promise<ImportMatchResponseDto | null> {
     return null;
   }
 }

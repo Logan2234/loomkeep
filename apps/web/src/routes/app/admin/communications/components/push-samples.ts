@@ -1,10 +1,11 @@
+import type { SendAdminTestPushDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import {
   ALERTS,
   AlertGroup,
   type AlertKey,
   PUSH_SAMPLE_KEYS,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/catalog";
 
 // Settings › Communications names each alert the same way.
 const LABELS: Partial<Record<AlertKey, () => string>> = {
@@ -41,13 +42,17 @@ const GROUPS: Record<AlertGroup, () => string> = {
 };
 
 /** The alerts whose push the admin can send a sample of, labelled and grouped. */
+/** An alert `POST /admin/push/test` can send a sample of. */
+export type PushSampleKey = NonNullable<SendAdminTestPushDto["type"]>;
+
 export function pushSampleOptions(): {
-  value: AlertKey;
+  value: PushSampleKey;
   label: string;
   group: string;
 }[] {
   return PUSH_SAMPLE_KEYS.map((key) => ({
-    value: key,
+    // The route's schema lists exactly PUSH_SAMPLE_KEYS.
+    value: key as PushSampleKey,
     label: LABELS[key]?.() ?? key,
     group: GROUPS[ALERTS[key].group](),
   }));

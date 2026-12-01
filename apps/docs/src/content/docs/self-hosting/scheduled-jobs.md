@@ -15,6 +15,7 @@ each job's recent runs and runs one by hand.
 | Films and series refresh | Every 6 hours | Refreshes tracked titles not synced for a day (a week for an ended series), so new episodes are known before the hourly check.                           | `HEALTHCHECKS_MEDIA_REFRESH_STALE_URL`             |
 | Games refresh            | Every 6 hours | The same for games, up to 500 a run.                                                                                                                     | `HEALTHCHECKS_GAMES_REFRESH_STALE_URL`             |
 | Books refresh            | Every 6 hours | Books not synced for a week, up to 100 a run: Open Library is volunteer-run.                                                                             | `HEALTHCHECKS_BOOKS_REFRESH_STALE_URL`             |
+| Music refresh            | Every 6 hours | Albums not synced for a week, up to 100 a run, one at a time: MusicBrainz takes one request a second.                                                    | `HEALTHCHECKS_MUSIC_REFRESH_STALE_URL`             |
 | Backup                   | 3 a.m.        | Dumps and encrypts the database, keeping the last seven: see [Backups](/self-hosting/upgrades-and-backups/#backups).                                     | `HEALTHCHECKS_BACKUP_URL`                          |
 | XP reconciliation        | 4 a.m.        | Takes back experience points whose cause is gone (an episode unticked, a review deleted), then recounts totals.                                          | `HEALTHCHECKS_GAMIFICATION_RECONCILE_URL`          |
 | Achievements sweep       | 5 a.m.        | Awards any achievement missed along the way, imports included: accounts active in the last two days, all on Sundays.                                     | `HEALTHCHECKS_GAMIFICATION_ACHIEVEMENTS_SWEEP_URL` |
@@ -31,6 +32,11 @@ To be alerted when a job stops running, see
 [Monitoring](/self-hosting/optional-services/monitoring/#scheduled-jobs).
 
 ## Worth knowing
+
+**A job runs once at a time.** Each run takes a lock in the database, so a
+job started by hand while it is already running is refused (Admin says so),
+and a second API container, if you started one, skips it rather than running
+it twice.
 
 **Inactive accounts are deleted** three years after their last use, only
 once a warning email has actually gone out. Without

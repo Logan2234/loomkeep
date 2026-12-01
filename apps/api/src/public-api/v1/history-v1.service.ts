@@ -1,17 +1,16 @@
-import type {
-  ApiV1HistoryEventDto,
-  ApiV1HistoryEventType,
-  ApiV1WorkDto,
-  Locale,
-  PagedResult,
-  StatsDomain,
-} from "@loomkeep/shared";
+import type { Locale } from "@loomkeep/shared/catalog";
+import type { PagedResult, StatsDomain } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import { canonicalExternalId } from "../../common/external-id.util";
 import { ValidationException } from "../../common/validation.exception";
 import { PrismaService } from "../../prisma/prisma.service";
+import type {
+  ApiV1HistoryEventDto,
+  ApiV1HistoryEventType,
+  ApiV1WorkDto,
+} from "./api-v1.types";
 import { LibraryV1Service, webOriginOf } from "./library-v1.service";
 import { albumWork, bookWork, gameWork, mediaWork } from "./v1.mapper";
 import { WorkTitlesService } from "./work-titles.service";
@@ -56,12 +55,12 @@ const MEDIA_ITEM = {
     id: true,
     type: true,
     title: true,
-    posterUrl: true,
+    coverUrl: true,
     canonicalSource: true,
     runtimeMin: true,
     externalIds: EXTERNAL_IDS,
   },
-} as const;
+} satisfies Prisma.MediaItemDefaultArgs;
 const GAME_ITEM = {
   select: {
     id: true,
@@ -70,7 +69,7 @@ const GAME_ITEM = {
     canonicalSource: true,
     externalIds: EXTERNAL_IDS,
   },
-} as const;
+} satisfies Prisma.GameItemDefaultArgs;
 const BOOK_ITEM = {
   select: {
     id: true,
@@ -80,7 +79,7 @@ const BOOK_ITEM = {
     canonicalSource: true,
     externalIds: EXTERNAL_IDS,
   },
-} as const;
+} satisfies Prisma.BookItemDefaultArgs;
 const MUSIC_ITEM = {
   select: {
     id: true,
@@ -88,10 +87,10 @@ const MUSIC_ITEM = {
     artists: true,
     coverUrl: true,
     canonicalSource: true,
-    durationMin: true,
+    runtimeMin: true,
     externalIds: EXTERNAL_IDS,
   },
-} as const;
+} satisfies Prisma.MusicItemDefaultArgs;
 
 /**
  * The account's consumption history: episodes and films seen, game and
@@ -255,7 +254,7 @@ export class HistoryV1Service {
 
   /** A film's first viewing is its completed library entry itself. */
   private firstViewings(): HistorySource {
-    const where = (scope: Scope): Prisma.LibraryEntryWhereInput => ({
+    const where = (scope: Scope): Prisma.MediaEntryWhereInput => ({
       id: scope.entryId,
       userId: scope.userId,
       status: "COMPLETED",
@@ -264,9 +263,9 @@ export class HistoryV1Service {
     });
 
     return {
-      count: (scope) => this.prisma.libraryEntry.count({ where: where(scope) }),
+      count: (scope) => this.prisma.mediaEntry.count({ where: where(scope) }),
       find: async (scope, take) => {
-        const entries = await this.prisma.libraryEntry.findMany({
+        const entries = await this.prisma.mediaEntry.findMany({
           where: where(scope),
           orderBy: [
             { finishedAt: { sort: "desc", nulls: "last" } },
@@ -293,8 +292,8 @@ export class HistoryV1Service {
   /** Rewatches come after the first viewing, in the order they happened. */
   private movieRewatches(): HistorySource {
     const where = (scope: Scope): Prisma.MovieReplayWhereInput => ({
-      libraryEntryId: scope.entryId,
-      libraryEntry: { userId: scope.userId },
+      mediaEntryId: scope.entryId,
+      mediaEntry: { userId: scope.userId },
       finishedAt: scope.range && { gte: scope.range.gte, lt: scope.range.lt },
     });
 
@@ -308,34 +307,34 @@ export class HistoryV1Service {
           select: {
             id: true,
             finishedAt: true,
-            libraryEntryId: true,
-            libraryEntry: { select: { mediaItem: MEDIA_ITEM } },
+            mediaEntryId: true,
+            mediaEntry: { select: { mediaItem: MEDIA_ITEM } },
           },
         });
         const order = await this.prisma.movieReplay.findMany({
           where: {
-            libraryEntryId: {
-              in: [...new Set(replays.map((r) => r.libraryEntryId))],
+            mediaEntryId: {
+              in: [...new Set(replays.map((r) => r.mediaEntryId))],
             },
           },
           orderBy: [{ finishedAt: "asc" }, { id: "asc" }],
-          select: { id: true, libraryEntryId: true },
+          select: { id: true, mediaEntryId: true },
         });
         const rank = new Map<string, number>();
         const seen = new Map<string, number>();
 
-        for (const { id, libraryEntryId } of order) {
-          const n = (seen.get(libraryEntryId) ?? 0) + 1;
-          seen.set(libraryEntryId, n);
+        for (const { id, mediaEntryId } of order) {
+          const n = (seen.get(mediaEntryId) ?? 0) + 1;
+          seen.set(mediaEntryId, n);
           rank.set(id, n);
         }
 
         return replays.map((replay) => {
-          const media = replay.libraryEntry.mediaItem;
+          const media = replay.mediaEntry.mediaItem;
           return this.event("MOVIE_WATCHED", {
             id: replay.id,
             date: replay.finishedAt,
-            entryId: replay.libraryEntryId,
+            entryId: replay.mediaEntryId,
             work: this.mediaWorkOf(media),
             cycle: (rank.get(replay.id) ?? 0) + 1,
             durationMinutes: media.runtimeMin,
@@ -554,7 +553,7 @@ export class HistoryV1Service {
             date: entry.finishedAt,
             entryId: entry.id,
             work: albumWork(withSourceId(entry.musicItem), this.webOrigin),
-            durationMinutes: entry.musicItem.durationMin,
+            durationMinutes: entry.musicItem.runtimeMin,
           }),
         );
       },

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import Poster from "#lib/components/Poster.svelte";
+  import type { MyReviewDto } from "#lib/api/generated/contracts.js";
+  import Poster from "#lib/work/Poster.svelte";
   import { REVIEW_TARGET_LABEL } from "#lib/constants/review-targets.js";
 
   import { DOMAINS } from "#lib/constants/domains.js";
@@ -11,38 +12,39 @@
     batchSetReviewVisibility,
     getMyReviews,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth.svelte.js";
-  import DomainOffMark from "#lib/components/DomainOffMark.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import ReviewFormModal from "#lib/components/ReviewFormModal.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
-  import Tabs from "#lib/components/Tabs.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import DomainOffMark from "#lib/work/DomainOffMark.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import ReviewFormModal from "#lib/reviews/ReviewFormModal.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import {
     isDomainEnabled,
     orderedDomains,
     targetDomain,
-  } from "#lib/domain-availability.js";
+  } from "#lib/work/domain-availability.js";
   import {
     DATE_MEDIUM_OPTIONS,
     formatDate,
     formatNumber,
-  } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+    formatRating,
+  } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { seasonEpisodeLabel } from "#lib/review-target-label.js";
+  import { seasonEpisodeLabel } from "#lib/reviews/review-target-label.js";
   import {
-    type MyReviewDto,
-    type ReviewTargetType,
+    type WorkTargetType,
     type ReviewVisibility,
-    REVIEW_TARGET_DOMAIN,
     type Domain,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/enums";
+  import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flip } from "svelte/animate";
   import { fade, fly, slide } from "svelte/transition";
@@ -51,7 +53,7 @@
   type Sort = "recent" | "best";
 
   // Seasons and episodes sit with the films and series they belong to.
-  const groupOf = (target: ReviewTargetType) =>
+  const groupOf = (target: WorkTargetType) =>
     REVIEW_TARGET_DOMAIN[target].toLowerCase();
 
   const reduced = prefersReducedMotion();
@@ -157,14 +159,14 @@
 
   const batchDeleteMut = createApiMutation(() => ({
     mutate: () => batchDeleteReviews(selected),
-    invalidates: [keys.profile.myReviews()],
+    invalidates: invalidate.myReviews(),
     onSuccess: clearSelection,
   }));
 
   const batchVisibilityMut = createApiMutation(() => ({
     mutate: (visibility: ReviewVisibility) =>
       batchSetReviewVisibility(selected, visibility),
-    invalidates: [keys.profile.myReviews()],
+    invalidates: invalidate.myReviews(),
     onSuccess: clearSelection,
   }));
 
@@ -355,7 +357,9 @@
           <div class="flex shrink-0 flex-col items-end gap-2">
             <span
               class="bg-accent/15 text-accent rounded-md px-2.5 py-1 font-mono text-lg font-bold tabular-nums">
-              {review.rating}<span class="text-accent/60 text-xs">/10</span>
+              {formatRating(review.rating)}<span class="text-accent/60 text-xs">
+                /10
+              </span>
             </span>
             <button
               class="btn-text"

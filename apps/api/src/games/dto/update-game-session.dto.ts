@@ -1,8 +1,7 @@
 import {
   MAX_SESSION_DURATION_MINUTES,
   SESSION_NOTES_MAX_LENGTH,
-  type UpdateGameSessionDto as Contract,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import {
   IsDateString,
   IsInt,
@@ -13,7 +12,7 @@ import {
   Min,
 } from "class-validator";
 
-export class UpdateGameSessionDto implements Contract {
+export class UpdateGameSessionDto {
   @IsOptional()
   @IsInt()
   @Min(1)

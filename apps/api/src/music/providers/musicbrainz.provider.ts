@@ -1,13 +1,16 @@
-import { MusicSource, MusicSummaryDto } from "@loomkeep/shared";
-import { Injectable } from "@nestjs/common";
-import { ConfigService } from "@nestjs/config";
 import {
-  fetchJson,
-  HTTP_TIMEOUT_MS,
-  identifyingUserAgent,
-} from "../../common/http.util";
-import { QuotaTrackerService } from "../../common/quota-tracker.service";
-import { RequestThrottle } from "../../common/request-throttle";
+  LISTEN_SERVICES,
+  type ListenService,
+} from "@loomkeep/shared/contracts";
+import { MusicSource } from "@loomkeep/shared/enums";
+import { Injectable, Logger } from "@nestjs/common";
+import { HTTP_TIMEOUT_MS } from "../../common/http.util";
+import {
+  type ProviderHttpClient,
+  ProviderHttpService,
+} from "../../quota/provider-http.service";
+import type { ListenLinkResponseDto } from "../dto/music-detail-response.dto";
+import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
 import type {
   MusicCatalogProvider,
   ProviderMusicDetails,
@@ -79,6 +82,7 @@ interface MusicBrainzLabelInfo {
 interface MusicBrainzRelease {
   id: string;
   status?: string;
+  relations?: MusicBrainzRelation[];
   "release-group"?: { id: string };
   "label-info"?: MusicBrainzLabelInfo[];
   media?: MusicBrainzMedium[];
@@ -92,7 +96,6 @@ interface MusicBrainzReleaseSearch {
 const EXTERNAL_LINK_LABELS: Record<string, string> = {
   "official homepage": "Site officiel",
   discogs: "Discogs",
-  bandcamp: "Bandcamp",
   wikidata: "Wikidata",
   wikipedia: "Wikipedia",
 };
@@ -104,16 +107,21 @@ const EXTERNAL_LINK_LABELS: Record<string, string> = {
  */
 @Injectable()
 export class MusicBrainzProvider implements MusicCatalogProvider {
+  private readonly logger = new Logger(MusicBrainzProvider.name);
   readonly source = MusicSource.MUSICBRAINZ;
 
-  private readonly throttle = new RequestThrottle(MIN_REQUEST_INTERVAL_MS);
+  private readonly client: ProviderHttpClient;
 
-  constructor(
-    private readonly configService: ConfigService,
-    private readonly quota: QuotaTrackerService,
-  ) {}
+  constructor(http: ProviderHttpService) {
+    this.client = http.client({
+      provider: "musicbrainz",
+      sourceLabel: "MusicBrainz",
+      identify: true,
+      minIntervalMs: MIN_REQUEST_INTERVAL_MS,
+    });
+  }
 
-  async search(query: string): Promise<MusicSummaryDto[]> {
+  async search(query: string): Promise<MusicSummaryResponseDto[]> {
     const params = new URLSearchParams({ query, fmt: "json", limit: "20" });
     const data = await this.get<MusicBrainzReleaseGroupSearch>(
       `/release-group/?${params}`,
@@ -139,7 +147,10 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
 
     // Track listing, label and catalog number live on a release (a specific
     // edition), not the release-group — a deluxe edition/reissue can differ.
-    const release = await this.representativeRelease(releaseGroup.id);
+    const fetchedReleases = await this.releases(releaseGroup.id);
+    const releases = fetchedReleases ?? [];
+    const release =
+      releases.find((r) => r.status === "Official") ?? releases[0] ?? null;
     const tracks = trackListFrom(release);
     const knownDurations = tracks
       .map((t) => t.durationMs)
@@ -165,6 +176,10 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       tags: (releaseGroup.tags ?? []).map((t) => t.name),
       disambiguation: releaseGroup.disambiguation || null,
       externalLinks: externalLinksFrom(releaseGroup),
+      listenLinks: listenLinksFrom([
+        ...(releaseGroup.relations ?? []),
+        ...releases.flatMap((r) => r.relations ?? []),
+      ]),
       label: labelInfo?.label?.name ?? null,
       catalogNumber: labelInfo?.["catalog-number"] ?? null,
       tracks,
@@ -173,29 +188,36 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
           ? knownDurations.reduce((a, b) => a + b, 0)
           : null,
       extraCoverImages: await extraCoverImagesPromise,
+      ...(fetchedReleases === null ? { partial: true } : {}),
     };
   }
 
   /**
-   * The release (specific edition) that best represents this release-group,
-   * for label/catalog/tracklist data the release-group itself doesn't carry.
-   * Prefers the "Official" release when there's a choice.
+   * The release-group's editions, for label/catalog/tracklist data the
+   * release-group itself doesn't carry (the "Official" one represents it),
+   * and for streaming and store links, which MusicBrainz files per edition.
    */
-  private async representativeRelease(
+  private async releases(
     releaseGroupId: string,
-  ): Promise<MusicBrainzRelease | null> {
+  ): Promise<MusicBrainzRelease[] | null> {
     const params = new URLSearchParams({
       "release-group": releaseGroupId,
-      inc: "labels+recordings+media",
+      inc: "labels+recordings+media+url-rels",
       fmt: "json",
       limit: "25",
     });
-    const data = await this.get<MusicBrainzReleaseSearch>(
-      `/release?${params}`,
-    ).catch(() => null);
-    const releases = data?.releases ?? [];
-    if (releases.length === 0) return null;
-    return releases.find((r) => r.status === "Official") ?? releases[0];
+
+    try {
+      const data = await this.get<MusicBrainzReleaseSearch>(
+        `/release?${params}`,
+      );
+      return data.releases ?? [];
+    } catch (err) {
+      this.logger.warn(
+        `MusicBrainz editions of ${releaseGroupId} unavailable: ${(err as Error).message}`,
+      );
+      return null;
+    }
   }
 
   /** The release group a release belongs to — album pages are keyed by it. */
@@ -237,7 +259,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
   private async sameArtistAlbums(
     excludeId: string,
     artistId: string | undefined,
-  ): Promise<MusicSummaryDto[]> {
+  ): Promise<MusicSummaryResponseDto[]> {
     if (!artistId) return [];
 
     const params = new URLSearchParams({
@@ -258,7 +280,9 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       .slice(0, MAX_SAME_ARTIST_ALBUMS);
   }
 
-  private toSummary(releaseGroup: MusicBrainzReleaseGroup): MusicSummaryDto {
+  private toSummary(
+    releaseGroup: MusicBrainzReleaseGroup,
+  ): MusicSummaryResponseDto {
     return {
       source: MusicSource.MUSICBRAINZ,
       sourceId: releaseGroup.id,
@@ -280,24 +304,10 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
    * on 503 (MusicBrainz's rate-limit response) with backoff.
    */
   private async get<T>(path: string, notFoundMessage?: string): Promise<T> {
-    const contact = this.configService.get<string>("API_CONTACT");
-    const url = `${MUSICBRAINZ_API_URL}${path}`;
-
-    return fetchJson<T>(
-      url,
-      {
-        headers: {
-          Accept: "application/json",
-          "User-Agent": identifyingUserAgent(contact),
-        },
-      },
-      {
-        sourceLabel: "MusicBrainz",
-        notFoundMessage,
-        onAttempt: () => this.quota.record("musicbrainz"),
-        beforeAttempt: () => this.throttle.wait(),
-        isRetryable: (status) => status === 503,
-      },
+    return this.client.fetchJson<T>(
+      `${MUSICBRAINZ_API_URL}${path}`,
+      { headers: { Accept: "application/json" } },
+      { notFoundMessage, isRetryable: (status) => status === 503 },
     );
   }
 }
@@ -334,6 +344,46 @@ function trackListFrom(
     title: t.title,
     durationMs: t.length ?? null,
   }));
+}
+
+// Matched on the link's host: MusicBrainz files the same service under
+// several relationship types ("streaming", "free streaming", "purchase for
+// download"…).
+const LISTEN_HOSTS: Record<ListenService, RegExp> = {
+  SPOTIFY: /^open\.spotify\.com$/,
+  APPLE_MUSIC: /^(music|itunes)\.apple\.com$/,
+  DEEZER: /(^|\.)deezer\.com$/,
+  YOUTUBE_MUSIC: /^music\.youtube\.com$/,
+  TIDAL: /^(listen\.)?tidal\.com$/,
+  QOBUZ: /(^|\.)qobuz\.com$/,
+  BANDCAMP: /(^|\.)bandcamp\.com$/,
+  AMAZON_MUSIC: /^(music\.)?amazon\.[a-z.]+$|^www\.amazon\.[a-z.]+$/,
+};
+
+/** One link per listening service, in `LISTEN_SERVICES` order. */
+function listenLinksFrom(
+  relations: MusicBrainzRelation[],
+): ListenLinkResponseDto[] {
+  const found = new Map<ListenService, string>();
+
+  for (const relation of relations) {
+    const url = relation.url?.resource;
+    if (!url) continue;
+    let host: string;
+
+    try {
+      host = new URL(url).hostname.toLowerCase();
+    } catch {
+      continue;
+    }
+
+    const service = LISTEN_SERVICES.find((s) => LISTEN_HOSTS[s].test(host));
+    if (service && !found.has(service)) found.set(service, url);
+  }
+
+  return LISTEN_SERVICES.flatMap((service) =>
+    found.has(service) ? [{ service, url: found.get(service)! }] : [],
+  );
 }
 
 function externalLinksFrom(

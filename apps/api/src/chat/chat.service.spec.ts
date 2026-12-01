@@ -1,4 +1,5 @@
-import { ErrorCode, RealtimeEvent } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import { type Mock, vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import { parsePageQuery } from "../common/pagination.util";
@@ -24,9 +25,11 @@ function peer(id: string, over: Record<string, unknown> = {}) {
     displayName: id === LEA ? "Léa" : "Moi",
     profileAccess: "PUBLIC",
     avatarUpdatedAt: null,
-    chatShowPresence: true,
-    chatShowReadReceipts: true,
-    ...over,
+    preferences: {
+      chatShowPresence: true,
+      chatShowReadReceipts: true,
+      ...over,
+    },
   };
 }
 
@@ -64,7 +67,7 @@ function messageRow(over: Record<string, unknown> = {}) {
     authorId: ME,
     text: "Je suis **K.O.**",
     spoiler: false,
-    edited: false,
+    editedAt: null,
     deletedAt: null,
     deletedByAdmin: false,
     createdAt: new Date("2026-10-06T21:34:00Z"),
@@ -73,8 +76,7 @@ function messageRow(over: Record<string, unknown> = {}) {
     embeds: [],
     pinnedAt: null,
     forwarded: false,
-    reviewId: null,
-    listId: null,
+    command: null,
     ...over,
   };
 }
@@ -118,14 +120,13 @@ function setup(
           return {
             displayName: "Moi",
             locale: "fr",
-            alertPrefs: {},
+            preferences: { alertPrefs: {} },
             suspendedUntil: null,
           };
         }),
       findUniqueOrThrow: vi.fn().mockResolvedValue({
         id: ME,
-        chatShowPresence: true,
-        chatShowReadReceipts: true,
+        preferences: { chatShowPresence: true, chatShowReadReceipts: true },
         profileAccess: "PUBLIC",
       }),
       findMany: vi.fn().mockResolvedValue([]),
@@ -177,12 +178,13 @@ function setup(
     },
     messagePollVote: { upsert: vi.fn(), delete: vi.fn() },
     messageReaction: { deleteMany: vi.fn() },
+    messageCommand: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
     messageEmbed: {
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       createMany: vi.fn(),
     },
     block: { findMany: vi.fn().mockResolvedValue([]) },
-    libraryEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
     gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
     bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
     musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
@@ -441,7 +443,9 @@ describe("ChatService", () => {
           }),
         }),
       );
-      expect(message.works).toEqual([{ ...SEVERANCE_SEEN, inLibrary: false }]);
+      expect(message.works).toEqual([
+        { ...SEVERANCE_SEEN, inLibrary: false, removed: false },
+      ]);
     });
 
     it("recommends to each friend in their own conversation", async () => {
@@ -540,7 +544,7 @@ describe("ChatService", () => {
     it("shows the review as it is now", async () => {
       const { service, prisma, reviews } = setup();
       (prisma.message.create as Mock).mockResolvedValue(
-        messageRow({ text: null, reviewId: "r1" }),
+        messageRow({ text: null, command: { reviewId: "r1" } }),
       );
       (reviews.messageCards as Mock).mockResolvedValue(
         new Map([["r1", REVIEW]]),
@@ -552,11 +556,25 @@ describe("ChatService", () => {
 
       expect(prisma.message.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ reviewId: "r1" }),
+          data: expect.objectContaining({
+            command: { create: expect.objectContaining({ reviewId: "r1" }) },
+          }),
         }),
       );
       expect(message.review).toEqual(REVIEW);
       expect(message.gone).toBeNull();
+    });
+
+    it("stores no command row for a plain message", async () => {
+      const { service, prisma } = setup();
+
+      await service.send(ME, "cv1", "Salut");
+
+      expect(prisma.message.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ command: undefined }),
+        }),
+      );
     });
 
     // A FRIENDS list shows to Léa, a PRIVATE one wouldn't: it'd be a dead card.
@@ -576,8 +594,8 @@ describe("ChatService", () => {
     it("says what a message carried once its list is out of sight", async () => {
       const { service, prisma } = setup();
       (prisma.message.findMany as Mock).mockResolvedValue([
-        messageRow({ text: null, listId: "l1" }),
-        messageRow({ id: "m2", text: null, reviewId: "r1" }),
+        messageRow({ text: null, command: { listId: "l1" } }),
+        messageRow({ id: "m2", text: null, command: { reviewId: "r1" } }),
       ]);
 
       const page = await service.messages(
@@ -713,7 +731,7 @@ describe("ChatService", () => {
       (prisma.message.findMany as Mock).mockResolvedValue([
         messageRow({ embeds: [SEVERANCE] }),
       ]);
-      (prisma.libraryEntry.findMany as Mock).mockResolvedValue([
+      (prisma.mediaEntry.findMany as Mock).mockResolvedValue([
         { mediaItemId: "media-1" },
       ]);
 
@@ -840,11 +858,38 @@ describe("ChatService", () => {
         {
           ...SEVERANCE_SEEN,
           inLibrary: false,
+          removed: false,
           messageId: "m2",
           sharedAt: "2026-10-08T10:00:00.000Z",
           mine: false,
         },
       ]);
+    });
+
+    // SetNull on its WorkTarget (docs/adr/0003-data-model.md).
+    it("keeps a card whose work was deleted, marked removed", async () => {
+      const { service, prisma } = setup();
+      (prisma.messageEmbed as unknown as { findMany: Mock }).findMany = vi
+        .fn()
+        .mockResolvedValue([
+          {
+            ...SEVERANCE,
+            targetType: null,
+            targetId: null,
+            id: "e-m1",
+            messageId: "m1",
+            position: 0,
+            message: { authorId: LEA, createdAt: new Date("2026-10-07") },
+          },
+        ]);
+
+      const [work] = await service.works(ME, "cv1");
+
+      expect(work).toMatchObject({
+        title: SEVERANCE.title,
+        inLibrary: false,
+        removed: true,
+      });
     });
 
     it("forwards nothing when one recipient isn't a friend", async () => {
@@ -892,16 +937,15 @@ describe("ChatService", () => {
       createdAt: new Date("2026-10-06T21:34:00Z"),
       text: "Salut",
       spoiler: false,
-      edited: false,
     });
-    const editedFlag = () =>
-      (prisma.message.update as Mock).mock.calls.at(-1)?.[0].data.edited;
+    const editedAt = () =>
+      (prisma.message.update as Mock).mock.calls.at(-1)?.[0].data.editedAt;
 
     await service.edit(ME, "m1", "Salut");
-    expect(editedFlag()).toBe(false);
+    expect(editedAt()).toBeUndefined();
 
     await service.edit(ME, "m1", "Salut !");
-    expect(editedFlag()).toBe(true);
+    expect(editedAt()).toBeInstanceOf(Date);
   });
 
   describe("read receipts and presence are reciprocal", () => {
@@ -926,8 +970,7 @@ describe("ChatService", () => {
       const { service, prisma } = setup({ online: true });
       (prisma.user.findUniqueOrThrow as Mock).mockResolvedValue({
         id: ME,
-        chatShowPresence: false,
-        chatShowReadReceipts: false,
+        preferences: { chatShowPresence: false, chatShowReadReceipts: false },
       });
 
       const conversation = await service.get(ME, "cv1");

@@ -1,8 +1,3 @@
-import type {
-  ReauthResultDto,
-  ReauthStatusDto,
-  WebauthnLoginOptionsResponseDto,
-} from "@loomkeep/shared";
 import {
   Body,
   Controller,
@@ -32,7 +27,7 @@ export class ReauthController {
   /** The methods this account can confirm with, and this session's confirmation. */
   @Get()
   @ApiOkResponse({ type: ReauthStatusResponseDto })
-  status(@CurrentUser() payload: JwtPayload): Promise<ReauthStatusDto> {
+  status(@CurrentUser() payload: JwtPayload): Promise<ReauthStatusResponseDto> {
     return this.reauth.status(payload.sub, payload.sid);
   }
 
@@ -41,7 +36,7 @@ export class ReauthController {
   @ApiCreatedResponse({ type: WebauthnLoginOptionsResultDto })
   webauthnOptions(
     @CurrentUser() payload: JwtPayload,
-  ): Promise<WebauthnLoginOptionsResponseDto> {
+  ): Promise<WebauthnLoginOptionsResultDto> {
     return this.reauth.webauthnOptions(payload.sub);
   }
 
@@ -52,7 +47,7 @@ export class ReauthController {
   confirm(
     @CurrentUser() payload: JwtPayload,
     @Body() dto: ReauthDto,
-  ): Promise<ReauthResultDto> {
+  ): Promise<ReauthResultResponseDto> {
     return this.reauth.confirm(payload.sub, payload.sid, dto);
   }
 }

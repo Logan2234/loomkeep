@@ -1,10 +1,7 @@
-import type {
-  BookDetailsDto,
-  BookEditionDto,
-  BookSource,
-  BookSummaryDto,
-} from "@loomkeep/shared";
+import type { BookSource } from "@loomkeep/shared/enums";
+import { Domain } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { BookItem } from "@prisma/client";
 import {
@@ -16,9 +13,17 @@ import {
 } from "../common/catalog-sync.util";
 import { mapWithConcurrency } from "../common/concurrency.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import {
+  JOB_SKIPPED,
+  JobRunService,
+  type JobSkipped,
+} from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { BookDetails } from "./dto/book-detail-response.dto";
+import type { BookEditionResponseDto } from "./dto/book-edition-response.dto";
+import type { BookSummaryResponseDto } from "./dto/book-summary-response.dto";
 import type {
   BookCatalogProvider,
   ProviderBookDetails,
@@ -43,6 +48,7 @@ export class BookItemService {
     private readonly prisma: PrismaService,
     private readonly openLibraryProvider: OpenLibraryProvider,
     private readonly jobRuns: JobRunService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -51,13 +57,15 @@ export class BookItemService {
    * still lists them, on a "did-not-finish" shelf.
    */
   @Cron(CronExpression.EVERY_6_HOURS, { name: JOB_KEYS.BOOKS_REFRESH_STALE })
-  async refreshStale(): Promise<number> {
-    const { refreshed } = await this.jobRuns.record(
+  async refreshStale(): Promise<number | JobSkipped> {
+    // A domain the instance no longer offers may have lost its catalogue key.
+    if (!isDomainOffered(this.config, Domain.BOOKS)) return 0;
+    const run = await this.jobRuns.record(
       JOB_KEYS.BOOKS_REFRESH_STALE,
       async () => assertSomeRefreshed(await this.runRefreshStale(), "book"),
       summarizeRefresh("book item"),
     );
-    return refreshed;
+    return run === JOB_SKIPPED ? run : run.refreshed;
   }
 
   private async runRefreshStale(): Promise<RefreshOutcome> {
@@ -104,7 +112,10 @@ export class BookItemService {
   }
 
   /** Free-text catalogue search. `lang`: the signed-in user's locale, when known. */
-  async search(query: string, lang?: string): Promise<BookSummaryDto[]> {
+  async search(
+    query: string,
+    lang?: string,
+  ): Promise<BookSummaryResponseDto[]> {
     // An outage reads as "no results" to the user; the log is how an operator
     // tells the two apart.
     return this.openLibraryProvider.search(query, lang).catch((err) => {
@@ -122,7 +133,7 @@ export class BookItemService {
   async resolve(
     isbn: string | null,
     query: string,
-  ): Promise<BookSummaryDto | null> {
+  ): Promise<BookSummaryResponseDto | null> {
     if (isbn) {
       const byIsbn = await this.openLibraryProvider.searchByIsbn(isbn);
       if (byIsbn) return byIsbn;
@@ -138,7 +149,7 @@ export class BookItemService {
    * `failedIsbns` is not retried individually.
    */
   resolveByIsbns(isbns: string[]): Promise<{
-    matches: Map<string, BookSummaryDto>;
+    matches: Map<string, BookSummaryResponseDto>;
     failedIsbns: string[];
   }> {
     return this.openLibraryProvider.searchByIsbns(isbns);
@@ -154,7 +165,7 @@ export class BookItemService {
     sourceId: string,
     lang?: string,
     editionKey?: string,
-  ): Promise<BookDetailsDto> {
+  ): Promise<BookDetails> {
     const details = await this.providerFor().getDetails(
       sourceId,
       lang,
@@ -193,7 +204,7 @@ export class BookItemService {
     source: BookSource,
     sourceId: string,
     lang?: string,
-  ): Promise<BookEditionDto[]> {
+  ): Promise<BookEditionResponseDto[]> {
     return this.providerFor().getEditions(sourceId, lang);
   }
 
@@ -342,6 +353,7 @@ export class BookItemService {
       pageCount: details.pageCount,
       isbn: details.isbn,
       seriesKey: details.seriesKey,
+      readOnlineUrl: details.readOnlineUrl,
       isAdult: details.summary.isAdult,
       lastSyncedAt: new Date(),
       syncFailedAt: null,

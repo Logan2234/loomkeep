@@ -1,16 +1,19 @@
 <script lang="ts">
+  import type { AdminImportDetailDto } from "#lib/api/generated/contracts.js";
   import { getAdminImportDetail } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import Modal from "#lib/components/Modal.svelte";
-  import TabPanels from "#lib/components/TabPanels.svelte";
-  import Tabs from "#lib/components/Tabs.svelte";
-  import { importReportLabel } from "#lib/components/import-presentation.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import TabPanels from "#lib/ui/TabPanels.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
+  import {
+    importReportLabel,
+    importRunFigures,
+  } from "#lib/import/import-presentation.js";
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
-  import { formatDateTime, formatDurationMs } from "#lib/format.js";
+  import { formatDateTime, formatDurationMs } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { AdminImportDetailDto } from "@loomkeep/shared";
   let { id, onclose }: { id: string; onclose: () => void } = $props();
   const query = createApiQuery<AdminImportDetailDto>(() => ({
     key: keys.admin.importDetail(id),
@@ -92,9 +95,9 @@
         <dd>{run.overwrite ? m.common_yes() : m.common_no()}</dd>
       </div>
     </dl>
-    {#if run.error}<Banner variant="error" class="mt-4"
-        ><p class="break-words whitespace-pre-wrap">{run.error}</p></Banner
-      >{/if}
+    {#if run.error}<Banner variant="error" class="mt-4">
+        <p class="break-words whitespace-pre-wrap">{run.error}</p>
+      </Banner>{/if}
     {#if run.details?.report}
       <ul class="mt-4 grid grid-cols-2 gap-3">
         {#each run.details.report.tiles as tile, i (i)}<li class="card p-3">
@@ -102,7 +105,9 @@
             <p class="text-dim text-sm">{importReportLabel(tile)}</p>
           </li>{/each}
       </ul>
-    {:else if run.summary}<p class="mt-4 text-sm">{run.summary}</p>{/if}
+    {:else if importRunFigures(run)}<p class="mt-4 text-sm">
+        {importRunFigures(run)}
+      </p>{/if}
     {#if run.details}
       <p class="text-dim mt-5 text-sm">{m.admin_imports_selection_help()}</p>
       <Tabs
@@ -124,8 +129,9 @@
         </ul>
         {#if items.length > visible}<button
             class="btn btn-ghost mt-3"
-            onclick={() => (visible += 100)}>{m.common_load_more()}</button
-          >{/if}
+            onclick={() => (visible += 100)}>
+            {m.common_load_more()}
+          </button>{/if}
       </TabPanels>
     {:else}<p class="text-dim mt-5 text-sm">
         {run.phase === "analyze"
@@ -133,7 +139,7 @@
           : m.admin_imports_legacy_details()}
       </p>{/if}
   {/if}
-  {#snippet actions()}<button class="btn btn-ghost" onclick={onclose}
-      >{m.common_close()}</button
-    >{/snippet}
+  {#snippet actions()}<button class="btn btn-ghost" onclick={onclose}>
+      {m.common_close()}
+    </button>{/snippet}
 </Modal>

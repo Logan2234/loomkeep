@@ -1,11 +1,12 @@
-import type { CommentTargetType, DataExportComment } from "@loomkeep/shared";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
+import type { DataExportComment } from "../../../account/data-export.types";
 
 export class DataExportCommentResponseDto implements DataExportComment {
   /**
    * What the comment is under: a work, a season, an episode…
    * @example "EPISODE"
    */
-  targetType!: CommentTargetType;
+  targetType!: WorkTargetType;
 
   /**
    * Its id.

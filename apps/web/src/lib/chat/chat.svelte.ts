@@ -1,11 +1,11 @@
-import { layout } from "#lib/layout.svelte.js";
-import type { CommentTargetType } from "@loomkeep/shared";
+import { layout } from "#lib/shell/layout.svelte.js";
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 
 export type ChatTab = "friends" | "works";
 
 /** A work's discussion to open in the "Œuvres" tab. */
 export interface WorkThreadRef {
-  targetType: CommentTargetType;
+  targetType: WorkTargetType;
   targetId: string;
   /** The comment a notification or a link points at. */
   focusCommentId?: string | null;
@@ -114,6 +114,24 @@ class ChatState {
       conversationId,
       setTimeout(() => this.stopTyping(conversationId), TYPING_SHOWN_MS),
     );
+  }
+
+  /** Back to nothing open, on sign-out: the next account starts clean. */
+  reset(): void {
+    for (const timer of this.typingTimers.values()) clearTimeout(timer);
+    this.typingTimers.clear();
+    this.open = false;
+    this.drawer = false;
+    this.tab = "friends";
+    this.activeId = null;
+    this.activeWork = null;
+    this.workOnScreen = null;
+    this.composing = false;
+    this.returnTo = null;
+    this.fullscreenId = null;
+    this.typing = {};
+    this.presence = {};
+    chatDrafts.clear();
   }
 
   /** Their message arrived: they're done typing it. */

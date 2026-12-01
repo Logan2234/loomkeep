@@ -1,0 +1,12 @@
+/** The domains a view can be saved on: those with a library page. */
+export const SAVED_VIEW_DOMAINS = ["MEDIA", "GAMES", "BOOKS", "MUSIC"] as const;
+export type SavedViewDomain = (typeof SAVED_VIEW_DOMAINS)[number];
+
+export const SAVED_VIEW_LIMITS = {
+  /** Views a free account keeps, all libraries together. */
+  free: 3,
+  /** Views any account keeps: each one is a chip above the library filters. */
+  max: 24,
+  nameLength: 60,
+  queryLength: 200,
+} as const;

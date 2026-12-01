@@ -1,5 +1,4 @@
 import {
-  Domain as DomainValues,
   HOME_GRID_COLUMNS,
   HOME_LAYOUT_LIMITS,
   HOME_QUICK_LINK_KINDS,
@@ -8,17 +7,18 @@ import {
   HOME_WIDGET_TYPES,
   LEADERBOARD_PERIODS,
   LEADERBOARD_SCOPES,
-  MediaType,
-  type Domain,
-  type HomeLayoutDto,
-  type HomePhoneLayoutDto,
   type HomeQuickLinkKind,
   type HomeWidgetDisplay,
   type HomeWidgetSort,
   type HomeWidgetType,
   type LeaderboardPeriod,
   type LeaderboardScope,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import {
+  Domain as DomainValues,
+  MediaType,
+  type Domain,
+} from "@loomkeep/shared/enums";
 
 import { Type } from "class-transformer";
 import {
@@ -40,7 +40,7 @@ import {
   ValidateNested,
 } from "class-validator";
 
-class HomeQuickLinkBody {
+export class HomeQuickLinkBody {
   /**
    * An app screen (`app`, with `id`) or any web address (`url`, with `url`
    * and `label`).
@@ -77,7 +77,8 @@ class HomeQuickLinkBody {
   label?: string;
 }
 
-class HomeWidgetConfigBody {
+/** Per-kind settings; a kind reads only the fields it defines. */
+export class HomeWidgetConfigBody {
   /** Quick links, for the quick links widget. */
   @IsOptional()
   @IsArray()
@@ -174,7 +175,8 @@ class HomeWidgetConfigBody {
   display?: HomeWidgetDisplay;
 }
 
-class HomeWidgetBody {
+/** A widget on the grid, in grid cells: column `x`, row `y`, `w` × `h`. */
+export class HomeWidgetBody {
   /**
    * The widget's id within the layout.
    * @example "w-3"
@@ -235,7 +237,7 @@ class HomeWidgetBody {
 // Each kind's size bounds live on the web, which clamps at render time; the
 // API only keeps a layout inside the grid.
 // An empty page isn't a layout: going back to the default is DELETE.
-export class HomeLayoutBody implements HomeLayoutDto {
+export class HomeLayoutBody {
   /** The widgets, each with its place on the grid. */
   @IsArray()
   @ArrayMinSize(1)
@@ -245,7 +247,8 @@ export class HomeLayoutBody implements HomeLayoutDto {
   widgets!: HomeWidgetBody[];
 }
 
-class HomePhoneWidgetBody {
+/** A widget on the phone home, which is one column: its place is its index. */
+export class HomePhoneWidgetBody {
   /**
    * The widget's id within the layout.
    * @example "w-3"
@@ -269,7 +272,11 @@ class HomePhoneWidgetBody {
 
 // A phone stacks one column: the order is the layout. An empty page isn't a
 // layout either: going back to the phone default is DELETE.
-export class HomePhoneLayoutBody implements HomePhoneLayoutDto {
+/**
+ * The phone's own home page, kept apart from the desktop grid: a phone stacks
+ * one column, so a list in reading order is all it needs.
+ */
+export class HomePhoneLayoutBody {
   /** The widgets, in the order the phone shows them. */
   @IsArray()
   @ArrayMinSize(1)

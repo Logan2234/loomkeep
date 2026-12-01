@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { LIST_LIMITS, type ListItemDto } from "@loomkeep/shared";
+  import type { ListItemDto } from "#lib/api/generated/contracts.js";
+  import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 
   import { setListItemNote } from "#lib/api/lists.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import Modal from "#lib/components/Modal.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
 
   let {

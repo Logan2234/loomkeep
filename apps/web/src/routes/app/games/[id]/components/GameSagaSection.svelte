@@ -1,15 +1,15 @@
 <script lang="ts">
-  import { upsertGameEntry } from "#lib/api/client.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import SagaBlock from "#lib/components/saga/SagaBlock.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
-  import { m } from "#lib/paraglide/messages.js";
-  import { gameSagaMember } from "#lib/saga.js";
   import type {
     GameSagaDto,
     GameSagaMemberDto,
-    GameStatus,
-  } from "@loomkeep/shared";
+  } from "#lib/api/generated/contracts.js";
+  import { upsertGameEntry } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
+  import { createApiMutation } from "#lib/api/mutation.svelte.js";
+  import SagaBlock from "#lib/sagas/SagaBlock.svelte";
+  import { m } from "#lib/paraglide/messages.js";
+  import { gameSagaMember } from "#lib/sagas/saga.js";
+  import type { GameStatus } from "@loomkeep/shared/enums";
 
   let {
     saga,
@@ -40,7 +40,7 @@
         sourceId: x.sourceId,
         status: "BACKLOG",
       }),
-    invalidates: [sagaKey],
+    invalidates: invalidate.shown(sagaKey),
     errorToast: true,
   }));
 </script>
@@ -56,5 +56,4 @@
     if (member) addMut.mutate(member);
   }}
   addButton={m.game_status_backlog()}
-  addLabel={(title) => m.game_saga_add_label({ title })}
-  isNew={isFeatureNew("game-sagas")} />
+  addLabel={(title) => m.game_saga_add_label({ title })} />

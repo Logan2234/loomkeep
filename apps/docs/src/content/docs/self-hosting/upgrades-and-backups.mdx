@@ -7,17 +7,37 @@ import { Aside, Steps } from "@astrojs/starlight/components";
 
 ## Upgrading
 
-From the repository's root:
+<Steps>
 
-```sh
-git pull
-docker compose pull
-docker compose up -d
-```
+1. Make a backup: **Admin › Backup**, **Back up now**. The new version
+   migrates the database as it starts, and a migration can't be undone: going
+   back to the previous version means restoring this backup.
 
-`git pull` brings the compose files and `.env.example` up to date;
-`docker compose pull` fetches the new images. The API applies database
-migrations on its own as it starts: nothing else to run.
+2. From the repository's root, check out the files of the version you are
+   moving to, then fetch its images and start it:
+
+   ```sh
+   git fetch --tags
+   git checkout v1.15.0
+   docker compose pull
+   docker compose up -d
+   ```
+
+   Use the tag of the release your `IMAGE_TAG` points at (below): with the
+   default `latest`, the newest one on the
+   [releases page](https://github.com/Logan2234/loomkeep/releases). On
+   `edge`, check out `main` instead.
+
+</Steps>
+
+The compose files and `.env.example` come with the code, and the images
+with `IMAGE_TAG`: both have to match. `git pull` on `main` brings files
+written for changes not released yet, which a release image may not
+understand, or a variable it requires without using it.
+
+The API applies database migrations on its own as it starts: nothing else
+to run. Skipping several versions is fine; read the notes of each one you
+skip.
 
 Before upgrading, read the [changelog](https://feedback.loomkeep.app/changelog)
 and the notes below: a few releases ask for a step of your own.
@@ -30,7 +50,7 @@ for `amd64` (most servers) and `arm64` (Raspberry Pi, ARM NAS) alike:
 | `IMAGE_TAG`               | What you get                                                                                                   |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `latest` (default)        | The latest [release](https://github.com/Logan2234/loomkeep/releases). Moves only when a new version comes out. |
-| `1`, `1.12`               | The latest release within that major or minor version: fixes come, larger changes wait for you.               |
+| `1`, `1.12`               | The latest release within that major or minor version: fixes come, larger changes wait for you.                |
 | `1.12.0`                  | That exact release, until you change it.                                                                       |
 | `edge`                    | Every commit merged into `main`, as loomkeep.app runs it. Newer, less settled.                                 |
 | a 12-character commit SHA | That exact build of `main`. Only the 30 most recent stay available.                                            |
@@ -38,6 +58,31 @@ for `amd64` (most servers) and `arm64` (Raspberry Pi, ARM NAS) alike:
 Each release's notes, on GitHub and in the
 [changelog](https://feedback.loomkeep.app/changelog), say when an upgrade
 asks for a step of your own.
+
+### Checking an image
+
+Each image published from `main` carries two records, stored next to it in
+the registry:
+
+- a **provenance** signed through Sigstore with GitHub's identity, which
+  proves it was built by this repository's workflow from a given commit;
+- an **SBOM**, the list of every package it contains, in SPDX format.
+
+With the [GitHub CLI](https://cli.github.com/), check an image before
+running it:
+
+```sh
+gh attestation verify oci://ghcr.io/logan2234/loomkeep-api:latest -R Logan2234/loomkeep
+```
+
+and list what it contains:
+
+```sh
+docker buildx imagetools inspect ghcr.io/logan2234/loomkeep-api:latest   --format '{{ json (index .SBOM "linux/amd64").SPDX.packages }}'
+```
+
+Replace `api` by `web` for the other image, and `linux/amd64` by
+`linux/arm64` on an ARM server. Images built before 1.15 have no signature.
 
 ### Notes needing action
 
@@ -97,6 +142,54 @@ its header explains how to adapt it.
   Try it once while nothing is wrong: a backup nobody has restored is a hope,
   not a backup.
 </Aside>
+
+### Without the admin panel
+
+Restoring from **Admin › Backup** needs an API that starts and an
+administrator who can sign in. When that's exactly what's broken (a failed
+upgrade, a lost database, a new server), restore from the command line.
+
+<Steps>
+
+1. Get a dump out of the server, if it's still reachable. The nightly ones
+   live in the `api` container:
+
+   ```sh
+   docker compose exec api ls /data/backups
+   docker compose cp api:/data/backups/loomkeep-….sql.age .
+   ```
+
+2. Decrypt it on your machine, as above.
+3. On a new server, clone the repository and put back your **whole** `.env`,
+   not a fresh one: `MFA_ENCRYPTION_KEY` decrypts the authenticator-app
+   secrets stored in the database, `POSTGRES_PASSWORD` and the JWT secrets
+   must stay the same, and `BACKUP_ENCRYPTION_PUBLIC_KEY` keeps the next
+   backups readable with your key.
+4. Start the database alone, on an empty volume:
+
+   ```sh
+   docker compose up -d db
+   ```
+
+5. Load the dump in one transaction, so a truncated file leaves the database
+   empty rather than half restored (replace `loomkeep` if you changed
+   `POSTGRES_USER` or `POSTGRES_DB`):
+
+   ```sh
+   docker compose exec -T db psql -U loomkeep -d loomkeep      --set ON_ERROR_STOP=1 --single-transaction < dump.sql
+   ```
+
+6. Start everything with an image **at least as recent** as the version the
+   dump came from: the API applies the migrations the dump lacks when it
+   starts, but an older image doesn't know the newer tables.
+
+   ```sh
+   docker compose up -d
+   ```
+
+7. Delete `dump.sql`: it holds every account in clear.
+
+</Steps>
 
 ## Users' own exports
 

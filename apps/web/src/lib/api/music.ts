@@ -1,14 +1,16 @@
+import type {
+  BulkEntriesTargetBody,
+  BulkUpdateMusicEntriesBody,
+  UpdateMusicEntryDto,
+  UpsertMusicEntryDto,
+} from "#lib/api/generated/contracts.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import {
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
-  type MusicOwnershipStatus,
+  type LoanFilter,
   type MusicSortKey,
-  type MusicStatus,
   type SortOrder,
-  type UpdateMusicEntryDto,
-  type UpsertMusicEntryDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { type MusicStatus } from "@loomkeep/shared/enums";
 import { pageParam } from "./query-params";
 
 import { typedRequest } from "./generated/typed-request";
@@ -17,6 +19,8 @@ export const searchMusic = (query: string) =>
   typedRequest("/music/search", { query: { q: query } });
 
 export interface ListMusicFilters {
+  /** Only the entries lent out, or borrowed and to give back. */
+  loan?: LoanFilter;
   query?: string;
   favorite?: boolean;
   statuses?: MusicStatus[];
@@ -31,6 +35,7 @@ export function listMusic(filters: ListMusicFilters = {}) {
       lang: getLocale(),
       q: filters.query,
       favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
       status: filters.statuses,
       sort: filters.sort,
       order: filters.order,
@@ -46,10 +51,17 @@ export function getMusicPile(filters: ListMusicFilters = {}) {
       lang: getLocale(),
       q: filters.query,
       favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
       status: filters.statuses,
     },
   });
 }
+
+/** What the instance already stores about an album (see getStoredBookDetail). */
+export const getStoredMusicDetail = (source: string, sourceId: string) =>
+  typedRequest("/music/{source}/{sourceId}/stored", {
+    params: { source: source.toLowerCase(), sourceId },
+  }).then((r) => r.detail);
 
 export const getMusicDetail = (source: string, sourceId: string) =>
   typedRequest("/music/{source}/{sourceId}", {
@@ -72,9 +84,8 @@ export const deleteMusicEntry = (entryId: string): Promise<void> =>
     params: { id: entryId },
   });
 
-export const bulkUpdateMusicEntries = (
-  body: BulkUpdateEntriesDto<MusicStatus, MusicOwnershipStatus>,
-) => typedRequest("/music/entries/bulk", { method: "POST", body });
+export const bulkUpdateMusicEntries = (body: BulkUpdateMusicEntriesBody) =>
+  typedRequest("/music/entries/bulk", { method: "POST", body });
 
-export const bulkDeleteMusicEntries = (body: BulkEntriesTargetDto) =>
+export const bulkDeleteMusicEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/music/entries/bulk-delete", { method: "POST", body });

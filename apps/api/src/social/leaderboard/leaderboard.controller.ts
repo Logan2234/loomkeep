@@ -1,4 +1,3 @@
-import type { LeaderboardDto } from "@loomkeep/shared";
 import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import {
@@ -27,7 +26,7 @@ export class LeaderboardController {
   get(
     @CurrentUser() user: JwtPayload,
     @Query() query: LeaderboardQueryDto,
-  ): Promise<LeaderboardDto> {
+  ): Promise<LeaderboardResponseDto> {
     return this.leaderboard.getLeaderboard(
       user.sub,
       query.scope ?? "global",

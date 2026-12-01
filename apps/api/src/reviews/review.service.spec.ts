@@ -37,7 +37,7 @@ function review(
       username: author.id,
       displayName: author.id,
       profileAccess: author.profileAccess,
-      hideProgression: false,
+      preferences: { hideProgression: false },
     },
   };
 }
@@ -198,7 +198,10 @@ describe("ReviewService.listForTarget", () => {
 
 function makeForWrite(
   existing: { rating: number; text: string | null } | null,
+  targetExists = true,
 ) {
+  // Every reviewable model answers whether the target exists.
+  const count = vi.fn().mockResolvedValue(targetExists ? 1 : 0);
   const row = {
     id: "r1",
     rating: 8,
@@ -211,7 +214,10 @@ function makeForWrite(
   const upsert = vi.fn().mockResolvedValue(row);
   const revisionCreate = vi.fn().mockResolvedValue({});
   const prisma = {
-    mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+    mediaItem: { findUnique: vi.fn().mockResolvedValue(null), count },
+    gameItem: { findUnique: vi.fn().mockResolvedValue(null), count },
+    bookItem: { count },
+    musicItem: { count },
     review: {
       findUnique: vi
         .fn()
@@ -227,22 +233,32 @@ function makeForWrite(
       findMany: vi.fn().mockResolvedValue([]),
     },
     user: {
-      findUniqueOrThrow: vi
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ id: "u1" }),
+    },
+    userPreferences: {
+      findUnique: vi
         .fn()
         .mockResolvedValue({ defaultReviewVisibility: "FRIENDS" }),
     },
     episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
     userScore: { findMany: vi.fn().mockResolvedValue([]) },
     season: {
+      count,
       findUnique: vi.fn().mockResolvedValue({ number: 3, mediaItemId: "m1" }),
     },
     episode: {
+      count,
       findUnique: vi.fn().mockResolvedValue({
         number: 5,
         season: { number: 3, mediaItemId: "m1" },
       }),
     },
   } as unknown as PrismaService;
+  const executeRaw = vi.fn().mockResolvedValue(1);
+  Object.assign(prisma, {
+    $executeRaw: executeRaw,
+    $transaction: vi.fn((fn: (tx: PrismaService) => unknown) => fn(prisma)),
+  });
   const activity = { emit: vi.fn() } as unknown as ActivityService;
   const visibility = {} as unknown as VisibilityService;
   const xp = stubXp();
@@ -256,8 +272,53 @@ function makeForWrite(
     achievements,
     stubNotifications(),
   );
-  return { svc, prisma, revisionCreate, upsert, xp, achievements, activity };
+  return {
+    svc,
+    prisma,
+    revisionCreate,
+    upsert,
+    xp,
+    achievements,
+    activity,
+    executeRaw,
+  };
 }
+
+// Two saves at once both read "no review yet": each recorded a revision and
+// a feed event for the same creation (audit 2026-11-17, BUG-68).
+describe("ReviewService.upsert — concurrent saves", () => {
+  it("reads and writes the review under a lock on its author and target", async () => {
+    const { svc, prisma, executeRaw, upsert } = makeForWrite(null);
+
+    await svc.upsert("u1", "MEDIA" as never, "m1", { rating: 8, text: null });
+
+    expect(prisma.$transaction).toHaveBeenCalled();
+    const lockedAt = executeRaw.mock.invocationCallOrder[0];
+    expect(lockedAt).toBeLessThan(
+      (prisma.review.findUnique as Mock).mock.invocationCallOrder[0],
+    );
+    expect(lockedAt).toBeLessThan(upsert.mock.invocationCallOrder[0]);
+  });
+});
+
+// Nothing checked the target: any targetId made a review that polluted the
+// author's list, the export and moderation (audit 2026-11-17, BUG-67).
+describe("ReviewService.upsert — target", () => {
+  it.each(["MEDIA", "SEASON", "EPISODE", "GAME", "BOOK", "MUSIC"])(
+    "answers 404 for a %s that doesn't exist, writing nothing",
+    async (targetType) => {
+      const { svc, upsert } = makeForWrite(null, false);
+
+      await expect(
+        svc.upsert("u1", targetType as never, "nope", {
+          rating: 8,
+          text: null,
+        }),
+      ).rejects.toMatchObject({ code: "reviews.target_not_found" });
+      expect(upsert).not.toHaveBeenCalled();
+    },
+  );
+});
 
 describe("ReviewService.upsert — spoiler tag", () => {
   it("stores the spoiler tag on create and update", async () => {
@@ -413,6 +474,8 @@ describe("ReviewService.upsert — revision snapshotting", () => {
 
 function makeForVoting(opts: {
   reviewOwnerId: string;
+  reviewVisibility?: string;
+  viewerRelation?: ViewerRelation;
   grouped?: { reviewId: string; value: string; _count: { _all: number } }[];
   existingVote?: { id: string; value: string } | null;
   upvotes?: number;
@@ -428,7 +491,13 @@ function makeForVoting(opts: {
     );
   const prisma = {
     review: {
-      findUnique: vi.fn().mockResolvedValue({ userId: opts.reviewOwnerId }),
+      findUnique: vi.fn().mockResolvedValue({
+        userId: opts.reviewOwnerId,
+        targetType: "MEDIA",
+        targetId: "m1",
+        visibility: opts.reviewVisibility ?? "PUBLIC",
+        user: { id: opts.reviewOwnerId, profileAccess: "PUBLIC" },
+      }),
     },
     reviewVote: {
       upsert,
@@ -443,9 +512,18 @@ function makeForVoting(opts: {
   const xp = stubXp();
   const achievements = stubAchievements();
   const notifications = stubNotifications();
+  const visibility = {
+    getRelation: vi.fn((viewerId: string, target: { id: string }) =>
+      Promise.resolve(
+        viewerId === target.id
+          ? relation({ isSelf: true, isFriend: true })
+          : (opts.viewerRelation ?? relation({})),
+      ),
+    ),
+  } as unknown as VisibilityService;
   const svc = new ReviewService(
     prisma,
-    {} as unknown as VisibilityService,
+    visibility,
     {} as unknown as ActivityService,
     xp,
     CONFIG,
@@ -456,6 +534,28 @@ function makeForVoting(opts: {
 }
 
 describe("ReviewService.vote", () => {
+  // Voting went through on a review the viewer couldn't see, which confirmed
+  // it existed (audit 2026-11-17, SEC-29).
+  it.each([
+    ["a friends-only review of a stranger", "FRIENDS", relation({})],
+    [
+      "a review of someone who blocked the viewer",
+      "PUBLIC",
+      relation({ blockedByTarget: true }),
+    ],
+  ])("answers 404 on %s", async (_label, reviewVisibility, viewerRelation) => {
+    const { svc, upsert } = makeForVoting({
+      reviewOwnerId: "author",
+      reviewVisibility,
+      viewerRelation,
+    });
+
+    await expect(svc.vote("voter", "r1", "UP" as never)).rejects.toMatchObject({
+      code: "reviews.not_found",
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+
   it("rejects voting on your own review", async () => {
     const { svc } = makeForVoting({ reviewOwnerId: "author" });
     await expect(svc.vote("author", "r1", "UP" as never)).rejects.toThrow(
@@ -496,10 +596,26 @@ describe("ReviewService.vote", () => {
 
     const { svc: quiet, notifications: none } = makeForVoting({
       reviewOwnerId: "author",
-      upvotes: 11,
+      upvotes: 30,
     });
     await quiet.vote("voter", "r1", "UP" as never);
     expect(none.create).not.toHaveBeenCalled();
+  });
+
+  // Two upvotes landing together (9 → 11) each counted 11, neither saw
+  // exactly 10, and the author was never told (audit 2026-11-17, BUG-66).
+  it("still tells the author when concurrent upvotes skip past the threshold", async () => {
+    const { svc, notifications } = makeForVoting({
+      reviewOwnerId: "author",
+      upvotes: 11,
+    });
+    await svc.vote("voter", "r1", "UP" as never);
+    expect(notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: "10 upvotes",
+        dedupeKey: "review-votes:r1:10",
+      }),
+    );
   });
 
   it("upserts the vote and returns the resulting score", async () => {
@@ -828,7 +944,7 @@ describe("ReviewService.listMine — target links", () => {
           username: VIEWER,
           displayName: VIEWER,
           avatarUrl: null,
-          hideProgression: false,
+          preferences: { hideProgression: false },
         }),
       },
       userScore: { findMany: vi.fn().mockResolvedValue([]) },
@@ -836,7 +952,7 @@ describe("ReviewService.listMine — target links", () => {
         findMany: vi.fn().mockResolvedValue([
           {
             ...item("m1", "550", "TMDB"),
-            posterUrl: null,
+            coverUrl: null,
             type: "MOVIE",
           },
         ]),
@@ -904,7 +1020,7 @@ describe("ReviewService.listMine — target links", () => {
           username: VIEWER,
           displayName: VIEWER,
           avatarUrl: null,
-          hideProgression: false,
+          preferences: { hideProgression: false },
         }),
       },
       userScore: { findMany: vi.fn().mockResolvedValue([]) },
@@ -927,7 +1043,7 @@ describe("ReviewService.listMine — target links", () => {
           {
             id: "m1",
             title: "Severance",
-            posterUrl: "https://img/severance.jpg",
+            coverUrl: "https://img/severance.jpg",
             type: "TV",
             canonicalSource: "TMDB",
             externalIds: [{ source: "TMDB", externalId: "95396" }],

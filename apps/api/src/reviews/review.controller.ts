@@ -1,13 +1,6 @@
-import {
-  ErrorCode,
-  type MyReviewDto,
-  type ReviewBatchResultDto,
-  type ReviewDto,
-  type ReviewRevisionDto,
-  ReviewTargetType,
-  type ReviewUnvoteResultDto,
-  type ReviewVoteResultDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
+import { WorkTargetType } from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -29,6 +22,7 @@ import { REPORT_THROTTLE } from "../common/throttle.constants";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
 import { SocialFeatureGuard } from "../social/social-feature.guard";
+import { DomainGateService } from "../users/domain-gate.service";
 import {
   BatchDeleteReviewsBody,
   BatchVisibilityBody,
@@ -43,8 +37,8 @@ import { UpsertReviewBody } from "./dto/upsert-review.dto";
 import { VoteReviewBody } from "./dto/vote-review.dto";
 import { ReviewService } from "./review.service";
 
-function parseTarget(type: string): ReviewTargetType {
-  return parseEnumParam(type, Object.values(ReviewTargetType), "target type", {
+function parseTarget(type: string): WorkTargetType {
+  return parseEnumParam(type, Object.values(WorkTargetType), "target type", {
     caseSensitive: true,
     errorCode: ErrorCode.ReviewUnknownTargetType,
     includeDetails: false,
@@ -57,13 +51,14 @@ export class ReviewController {
   constructor(
     private readonly reviews: ReviewService,
     private readonly reports: ReportService,
+    private readonly domainGate: DomainGateService,
   ) {}
 
   // Own reviews remain available when social features are disabled.
 
   @Get("me")
   @ApiOkResponse({ type: MyReviewResponseDto, isArray: true })
-  listMine(@CurrentUser() user: JwtPayload): Promise<MyReviewDto[]> {
+  listMine(@CurrentUser() user: JwtPayload): Promise<MyReviewResponseDto[]> {
     return this.reviews.listMine(user.sub);
   }
 
@@ -72,7 +67,7 @@ export class ReviewController {
   async removeMany(
     @CurrentUser() user: JwtPayload,
     @Body() body: BatchDeleteReviewsBody,
-  ): Promise<ReviewBatchResultDto> {
+  ): Promise<ReviewBatchResultResponseDto> {
     return { count: await this.reviews.removeMany(user.sub, body.ids) };
   }
 
@@ -81,7 +76,7 @@ export class ReviewController {
   async setVisibilityMany(
     @CurrentUser() user: JwtPayload,
     @Body() body: BatchVisibilityBody,
-  ): Promise<ReviewBatchResultDto> {
+  ): Promise<ReviewBatchResultResponseDto> {
     return {
       count: await this.reviews.setVisibilityMany(
         user.sub,
@@ -97,19 +92,21 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<ReviewDto | null> {
+  ): Promise<ReviewResponseDto | null> {
     return this.reviews.getMine(user.sub, parseTarget(type), id);
   }
 
   @Put("me/:type/:id")
   @ApiOkResponse({ type: ReviewResponseDto })
-  upsert(
+  async upsert(
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
     @Body() body: UpsertReviewBody,
-  ): Promise<ReviewDto> {
-    return this.reviews.upsert(user.sub, parseTarget(type), id, body);
+  ): Promise<ReviewResponseDto> {
+    const target = parseTarget(type);
+    await this.domainGate.assertEnabled(user.sub, REVIEW_TARGET_DOMAIN[target]);
+    return this.reviews.upsert(user.sub, target, id, body);
   }
 
   @Delete("me/:type/:id")
@@ -127,7 +124,7 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<ReviewRevisionDto[]> {
+  ): Promise<ReviewRevisionResponseDto[]> {
     return this.reviews.revisions(user.sub, parseTarget(type), id);
   }
 
@@ -140,7 +137,7 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("type") type: string,
     @Param("id") id: string,
-  ): Promise<ReviewDto[]> {
+  ): Promise<ReviewResponseDto[]> {
     return this.reviews.listForTarget(user.sub, parseTarget(type), id);
   }
 
@@ -153,7 +150,7 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("reviewId") reviewId: string,
     @Body() body: VoteReviewBody,
-  ): Promise<ReviewVoteResultDto> {
+  ): Promise<ReviewVoteResultResponseDto> {
     return this.reviews.vote(user.sub, reviewId, body.value);
   }
 
@@ -163,18 +160,19 @@ export class ReviewController {
   unvote(
     @CurrentUser() user: JwtPayload,
     @Param("reviewId") reviewId: string,
-  ): Promise<ReviewUnvoteResultDto> {
+  ): Promise<ReviewUnvoteResultResponseDto> {
     return this.reviews.unvote(user.sub, reviewId);
   }
 
   @Post(":reviewId/report")
   @UseGuards(SocialFeatureGuard)
   @Throttle(REPORT_THROTTLE)
-  report(
+  async report(
     @CurrentUser() user: JwtPayload,
     @Param("reviewId") reviewId: string,
     @Body() body: CreateReportBody,
   ): Promise<void> {
+    await this.reviews.assertVisibleTo(user.sub, reviewId);
     return this.reports.create(
       user.sub,
       "REVIEW",

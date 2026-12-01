@@ -1,4 +1,4 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { vi } from "vitest";
 import { fetchJson, identifyingUserAgent } from "./http.util";
 
@@ -139,6 +139,28 @@ describe("fetchJson", () => {
     expect(onAttempt).toHaveBeenCalledTimes(2);
   });
 
+  it("reports each attempt's status, or null when the request never got one", async () => {
+    vi.spyOn(global, "setTimeout").mockImplementation(((fn: () => void) => {
+      fn();
+      return 0;
+    }) as unknown as typeof setTimeout);
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("ECONNRESET"))
+      .mockResolvedValueOnce(jsonResponse(429))
+      .mockResolvedValueOnce(jsonResponse(200, { ok: true }));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    const onResponse = vi.fn();
+
+    await fetchJson(
+      "https://example.test",
+      {},
+      { sourceLabel: "Test", onResponse },
+    );
+
+    expect(onResponse.mock.calls).toEqual([[null], [429], [200]]);
+  });
+
   it("aborts a hung request via the timeout signal", async () => {
     vi.useFakeTimers();
     global.fetch = vi.fn(
@@ -164,6 +186,32 @@ describe("fetchJson", () => {
     });
     // 3 attempts × 10s timeout + backoff (500ms, 1000ms) between them.
     await vi.advanceTimersByTimeAsync(3 * 10_000 + 500 + 1_000);
+    await assertion;
+
+    vi.useRealTimers();
+  });
+
+  it("keeps the timeout running while the body is read", async () => {
+    vi.useFakeTimers();
+    global.fetch = vi.fn(async (_url: unknown, init?: RequestInit) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers(),
+      // Headers arrived, then the body stalls: only the abort can end it.
+      json: () =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => {
+            const err = new Error("aborted");
+            err.name = "AbortError";
+            reject(err);
+          });
+        }),
+    })) as unknown as typeof fetch;
+
+    const assertion = expect(
+      fetchJson("https://example.test", {}, { sourceLabel: "Test" }),
+    ).rejects.toMatchObject({ code: ErrorCode.CatalogProviderUnavailable });
+    await vi.advanceTimersByTimeAsync(10_000);
     await assertion;
 
     vi.useRealTimers();

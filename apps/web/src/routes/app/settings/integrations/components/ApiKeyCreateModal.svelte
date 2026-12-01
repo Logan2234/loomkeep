@@ -1,26 +1,26 @@
 <script lang="ts">
+  import type { CreatedApiKeyDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
-  import { CopyFeedback } from "#lib/clipboard.svelte.js";
+  import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 
   import { API_URL, createApiKey } from "#lib/api/client.js";
-  import { keys } from "#lib/api/keys.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import AnimatedHeight from "#lib/components/AnimatedHeight.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import FieldError from "#lib/components/FieldError.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import Modal from "#lib/components/Modal.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
+  import AnimatedHeight from "#lib/ui/AnimatedHeight.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import FieldError from "#lib/ui/FieldError.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { DOCS_URL } from "#lib/constants/external-links.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     API_KEY_NAME_MAX_LENGTH,
     API_KEY_RESOURCES,
     type ApiKeyResource,
-    type CreatedApiKeyDto,
     readScope,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/contracts";
   import { untrack } from "svelte";
   import {
     DEFAULT_EXPIRATION,
@@ -61,7 +61,7 @@
   const createMut = createApiMutation(() => ({
     mutate: createApiKey,
     coveredFields: ["name", "expiresAt"],
-    invalidates: [keys.apiKeys.all()],
+    invalidates: invalidate.apiKeys(),
     onSuccess: (data) => (created = data),
   }));
 
@@ -178,8 +178,9 @@
                   <tr>
                     <td class="px-3 py-2">
                       <span class="block font-medium">{labels.label()}</span>
-                      <span class="text-dim block text-xs"
-                        >{labels.description()}</span>
+                      <span class="text-dim block text-xs">
+                        {labels.description()}
+                      </span>
                     </td>
                     <td class="px-2 py-2 text-center">
                       <input
@@ -269,8 +270,9 @@
         </p>
         <div class="flex flex-col gap-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-sm font-semibold"
-              >{m.settings_api_keys_example()}</span>
+            <span class="text-sm font-semibold">
+              {m.settings_api_keys_example()}
+            </span>
             <SegmentedControl
               label={m.settings_api_keys_example()}
               options={EXAMPLE_LANGUAGES.map((value) => ({
@@ -290,13 +292,17 @@
             href={`${DOCS_URL}/api/`}
             target="_blank"
             rel="noopener noreferrer"
-            class="link-accent">{m.settings_api_keys_getting_started()}</a>
+            class="link-accent">
+            {m.settings_api_keys_getting_started()}
+          </a>
           {#if initial}
             <a
               href={RECIPE_GUIDES[initial.id]}
               target="_blank"
               rel="noopener noreferrer"
-              class="link-accent">{m.settings_api_keys_recipe_guide()}</a>
+              class="link-accent">
+              {m.settings_api_keys_recipe_guide()}
+            </a>
           {/if}
         </p>
       </div>

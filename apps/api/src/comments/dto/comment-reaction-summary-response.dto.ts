@@ -1,6 +1,7 @@
-import type { CommentEmote, CommentReactionSummaryDto } from "@loomkeep/shared";
+import type { Emote } from "@loomkeep/shared/enums";
 
-export class CommentReactionSummaryResponseDto implements CommentReactionSummaryDto {
-  emote!: CommentEmote;
+/** Reaction counts on a comment, one entry per emote actually used. */
+export class CommentReactionSummaryResponseDto {
+  emote!: Emote;
   count!: number;
 }

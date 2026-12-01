@@ -1,35 +1,35 @@
 <script lang="ts">
-  import { type BannerVariant } from "#lib/components/banner-semantics.js";
+  import { type BannerVariant } from "#lib/ui/banner-semantics.js";
 
-  import Avatar from "#lib/components/Avatar.svelte";
-  import Banner from "#lib/components/Banner.svelte";
-  import BetaBadge from "#lib/components/BetaBadge.svelte";
-  import CardRowSkeleton from "#lib/components/CardRowSkeleton.svelte";
-  import Carousel from "#lib/components/Carousel.svelte";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import FieldError from "#lib/components/FieldError.svelte";
-  import Icon from "#lib/components/Icon.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import PasswordInput from "#lib/components/PasswordInput.svelte";
-  import Poster from "#lib/components/Poster.svelte";
-  import PosterCard from "#lib/components/PosterCard.svelte";
-  import PosterGrid from "#lib/components/PosterGrid.svelte";
-  import PosterGridSkeleton from "#lib/components/PosterGridSkeleton.svelte";
-  import ProgressBar from "#lib/components/ProgressBar.svelte";
-  import ProviderMark from "#lib/components/ProviderMark.svelte";
-  import RatingSlider from "#lib/components/RatingSlider.svelte";
-  import RelativeTime from "#lib/components/RelativeTime.svelte";
-  import SectionRail from "#lib/components/SectionRail.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
-  import Switch from "#lib/components/Switch.svelte";
-  import Wizard from "#lib/components/Wizard.svelte";
+  import Avatar from "#lib/ui/Avatar.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import BetaBadge from "#lib/premium/BetaBadge.svelte";
+  import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
+  import Carousel from "#lib/ui/Carousel.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import FieldError from "#lib/ui/FieldError.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import PasswordInput from "#lib/auth/PasswordInput.svelte";
+  import Poster from "#lib/work/Poster.svelte";
+  import PosterCard from "#lib/work/PosterCard.svelte";
+  import PosterGrid from "#lib/work/PosterGrid.svelte";
+  import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
+  import ProgressBar from "#lib/ui/ProgressBar.svelte";
+  import ProviderMark from "#lib/work/ProviderMark.svelte";
+  import RatingSlider from "#lib/reviews/RatingSlider.svelte";
+  import RelativeTime from "#lib/ui/RelativeTime.svelte";
+  import SectionRail from "#lib/ui/SectionRail.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import Switch from "#lib/ui/Switch.svelte";
+  import Wizard from "#lib/ui/Wizard.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type { ProviderBrandKey } from "#lib/provider-brands.js";
+  import type { ProviderBrandKey } from "#lib/work/provider-brands.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import type { Snippet } from "svelte";
-  import { foldAdminSearch } from "#lib/admin-search.js";
+  import { foldAdminSearch } from "#lib/admin/admin-search.js";
   import GenericStatsShowcase from "./GenericStatsShowcase.svelte";
   import StressShowcase from "./StressShowcase.svelte";
   import OverlayShowcase from "./OverlayShowcase.svelte";
@@ -212,6 +212,18 @@
     "igdb",
     "openlibrary",
     "musicbrainz",
+    "metacritic",
+    "trakt",
+    "letterboxd",
+    "simkl",
+    "myanimelist",
+    "goodreads",
+    "storygraph",
+    "babelio",
+    "steam",
+    "tvtime",
+    "justwatch",
+    "coverartarchive",
   ];
   const LONG_CAROUSEL_ITEMS = Array.from({ length: 30 }, (_, i) => `${i + 1}`);
   const CAROUSEL_ITEMS = [
@@ -361,8 +373,9 @@
 
 {#snippet familyHeading(index: number, title: string, description: string)}
   <div class="mb-6 grid gap-2 md:grid-cols-[7rem_1fr] md:gap-6">
-    <span class="timecode text-xs"
-      >{String(index + 1).padStart(2, "0")} / {SECTIONS.length}</span>
+    <span class="timecode text-xs">
+      {String(index + 1).padStart(2, "0")} / {SECTIONS.length}
+    </span>
     <div>
       <h2
         class="font-display text-2xl font-extrabold tracking-tight md:text-3xl">
@@ -605,8 +618,9 @@
                   class="border-border aspect-square rounded-lg border"
                   style:background={`var(--${swatch})`}>
                 </div>
-                <code class="text-dim text-micro mt-1 block truncate"
-                  >{swatch}</code>
+                <code class="text-dim text-micro mt-1 block truncate">
+                  {swatch}
+                </code>
               </div>
             {/each}
           </div>
@@ -619,8 +633,9 @@
 {#snippet buttons()}
   <div class="flex flex-wrap items-center gap-3">
     {#each BUTTONS.filter((button) => !componentSearch || matches(button.className) || matches(".btn")) as button (button.label)}
-      <button type="button" class={button.className} disabled={button.disabled}
-        >{button.label}</button>
+      <button type="button" class={button.className} disabled={button.disabled}>
+        {button.label}
+      </button>
     {/each}
     <button type="button" class="btn-icon" aria-label={m.common_edit()}>
       <Icon name="edit" class="h-3.5 w-3.5" />
@@ -807,8 +822,9 @@
       <Avatar seed="Bastien" size={40} />
       <Avatar seed="Chloé" size={40} />
     </div>
-    <span class="text-dim text-sm"
-      ><RelativeTime iso={relativeDate} class="timecode" /></span>
+    <span class="text-dim text-sm">
+      <RelativeTime iso={relativeDate} class="timecode" />
+    </span>
   </div>
 {/snippet}
 

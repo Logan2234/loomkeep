@@ -1,5 +1,4 @@
-import type { ActivityFeedTokenDto } from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   Controller,
   Get,
@@ -58,7 +57,9 @@ export class ActivityFeedController {
 
   @Get("users/me/activity-feed-token")
   @ApiOkResponse({ type: ActivityFeedTokenResponseDto })
-  getToken(@CurrentUser() payload: JwtPayload): Promise<ActivityFeedTokenDto> {
+  getToken(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<ActivityFeedTokenResponseDto> {
     return this.activityFeed.getToken(payload.sub);
   }
 
@@ -67,7 +68,7 @@ export class ActivityFeedController {
   @ApiCreatedResponse({ type: ActivityFeedTokenResponseDto })
   regenerateToken(
     @CurrentUser() payload: JwtPayload,
-  ): Promise<ActivityFeedTokenDto> {
+  ): Promise<ActivityFeedTokenResponseDto> {
     return this.activityFeed.regenerateToken(payload.sub);
   }
 }

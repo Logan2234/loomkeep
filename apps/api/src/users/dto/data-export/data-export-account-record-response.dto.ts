@@ -1,6 +1,6 @@
-import type { DataExportAccountRecord } from "@loomkeep/shared";
+import type { DataExportAccountRecord } from "../../../account/data-export.types";
 
-class DataExportAvatarResponseDto {
+export class DataExportAvatarResponseDto {
   /**
    * The image's format.
    * @example "image/webp"
@@ -14,7 +14,7 @@ class DataExportAvatarResponseDto {
   base64!: string;
 }
 
-class DataExportPendingEmailChangeResponseDto {
+export class DataExportPendingEmailChangeResponseDto {
   /**
    * The address asked for.
    * @example "alice@new.example"
@@ -28,7 +28,7 @@ class DataExportPendingEmailChangeResponseDto {
   expiresAt!: string;
 }
 
-class DataExportInvitationResponseDto {
+export class DataExportInvitationResponseDto {
   /**
    * The label the inviter gave it.
    * @example "Club ciné"
@@ -60,6 +60,12 @@ export class DataExportAccountRecordResponseDto implements DataExportAccountReco
    * @example "2026-04-02T18:10:00.000Z"
    */
   newsletterOptInAt!: string | null;
+
+  /**
+   * When the newsletter was last opted out of, if it was.
+   * @example "2026-06-12T08:30:00.000Z"
+   */
+  newsletterOptOutAt!: string | null;
 
   /**
    * Last activity on the account.

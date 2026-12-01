@@ -1,7 +1,6 @@
-import type { AddListMemberDto } from "@loomkeep/shared";
 import { IsString, MinLength } from "class-validator";
 
-export class AddListMemberBody implements AddListMemberDto {
+export class AddListMemberBody {
   @IsString()
   @MinLength(1)
   username!: string;

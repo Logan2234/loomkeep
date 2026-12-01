@@ -1,6 +1,6 @@
-import { formatNumber } from "#lib/format.js";
+import type { AchievementDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import type { AchievementDto } from "@loomkeep/shared";
+import { formatNumber } from "#lib/ui/format.js";
 import { describe, expect, it } from "vitest";
 import { groupAchievements } from "./achievements";
 import { contextNote, rarityLabel, rarityPercent } from "./labels";

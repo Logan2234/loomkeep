@@ -1,73 +1,53 @@
 import {
   BOOK_SORT_KEYS,
-  type BookDetailDto,
-  type BookEntryDto,
-  bookFinishedXp,
-  type BookItemDto,
   type BookSortKey,
+  type PagedResult,
+  RealtimeEvent,
+  SESSION_FILTER_PAUSED,
+} from "@loomkeep/shared/contracts";
+import {
+  type BookOwnershipStatus,
   type BookSource,
   BookStatus,
-  type BulkEntriesResultDto,
-  type BulkEntriesTargetDto,
   Domain,
-  MIN_REWARDED_READING_GOAL,
-  type PagedResult,
-  type PileSummaryDto,
-  type ReadingGoalDto,
-  readingGoalXp,
-  RealtimeEvent,
-  replayXp,
-  ReviewTargetType,
-  sagaCompletionXp,
-  SESSION_FILTER_PAUSED,
   TrackingCycleStatus,
-  XpReason,
-} from "@loomkeep/shared";
+  WorkTargetType,
+} from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
+import { EventEmitter2 } from "@nestjs/event-emitter";
 import type {
   BookExternalId,
   BookItem,
   BookStatus as DbBookStatus,
   Prisma,
 } from "@prisma/client";
+import { toDateOrNull, utcDateKey } from "../common/date.util";
+import { canonicalExternalId } from "../common/external-id.util";
+import { compareTitles, timeMs } from "../common/sort.util";
+import { EventsGateway } from "../events/events.gateway";
 import {
   addToList,
   applyBulkUpdate,
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
-} from "../common/bulk-entries.util";
-import { sinceDaysAgo, toDateOrNull, utcYearRange } from "../common/date.util";
-import type {
-  EntryStatusChange,
-  ListEntriesFilters,
-} from "../common/entry-lifecycle.util";
+} from "../work/bulk-entries.util";
+import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  awardNewEntryXp,
-  emitEntryActivity,
   listEntryPage,
   pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
-  revokeEntryXp,
   searchTerm,
-  syncCycleCompletionXp,
   titleContains,
-} from "../common/entry-lifecycle.util";
-import { canonicalExternalId } from "../common/external-id.util";
-import { compareTitles, timeMs } from "../common/sort.util";
-import { EventsGateway } from "../events/events.gateway";
-import { AchievementService } from "../gamification/achievements/achievement.service";
+} from "../work/entry-lifecycle.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "../gamification/achievements/triggers";
-import { SessionXpService } from "../gamification/session-xp.service";
-import { XpService } from "../gamification/xp.service";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import { ActivityService } from "../social/activity.service";
+import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import {
   BOOK_PILE_STATUSES,
   bookPileItem,
@@ -75,21 +55,43 @@ import {
 } from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
+import type {
+  BulkEntriesResultResponseDto,
+  BulkEntriesTargetBody,
+} from "../work/dto/bulk-entries.dto";
+import {
+  isLoanActive,
+  LOAN_INCLUDE,
+  loanFields,
+  loanUpdate,
+  loanWhere,
+  ownershipSourceUpdate,
+} from "../work/entry-loan.util";
+import {
+  CycleCompletionChangedEvent,
+  EntryAddedEvent,
+  EntryRemovedEvent,
+  EntryStatusChangedEvent,
+} from "../work/entry.events";
+import { SessionRemovedEvent } from "../work/session.events";
 import { BookItemService } from "./book-item.service";
-import { BookSagaService } from "./book-saga.service";
-import { toReadingDto } from "./book.mappers";
+import { BookMilestonesService } from "./book-milestones.service";
+import { toReadingDto } from "./book-reading.mapper";
+import type { BookDetailResponseDto } from "./dto/book-detail-response.dto";
+import type { BookEntryResponseDto } from "./dto/book-entry-response.dto";
+import type { BookItemResponseDto } from "./dto/book-item-response.dto";
 import type { BulkUpdateBookEntriesBody } from "./dto/bulk-update-book-entries.dto";
+import type { ReadingGoalResponseDto } from "./dto/reading-goal-response.dto";
 import { UpdateBookEntryDto } from "./dto/update-book-entry.dto";
 import { UpsertBookEntryDto } from "./dto/upsert-book-entry.dto";
 import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
 
 // Entries always need the book + its external IDs (canonical sourceId), plus
 // its reading history, most recent first.
-// How long a reading goal must stand unchanged before meeting it pays XP.
-const GOAL_SETTLED_DAYS = 30;
 
 const ENTRY_INCLUDE = {
   bookItem: { include: { externalIds: true } },
+  ...LOAN_INCLUDE,
   readings: {
     orderBy: { number: "desc" },
     include: { _count: { select: { sessions: true } } },
@@ -100,6 +102,11 @@ const ENTRY_INCLUDE = {
     select: { occurredAt: true },
   },
 } satisfies Prisma.BookEntryInclude;
+
+/** The shared list filters, plus books anyone can read online for free. */
+export interface BookListFilters extends ListEntriesFilters {
+  freeToRead?: boolean;
+}
 
 type EntryWithBook = Prisma.BookEntryGetPayload<{
   include: typeof ENTRY_INCLUDE;
@@ -114,7 +121,7 @@ const BOOK_STATUS_SORT_ORDER = [
 
 /** What ranking a book entry reads — a light slice of its DTO. */
 type BookRow = Pick<
-  BookEntryDto,
+  BookEntryResponseDto,
   | "id"
   | "status"
   | "rating"
@@ -122,7 +129,7 @@ type BookRow = Pick<
   | "startedAt"
   | "finishedAt"
   | "createdAt"
-> & { book: Pick<BookItemDto, "title" | "authors" | "pageCount"> };
+> & { book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount"> };
 
 const BOOK_ROW_SELECT = {
   id: true,
@@ -205,119 +212,68 @@ export class BookLibraryService {
     private readonly bookItemService: BookItemService,
     private readonly ageGate: AgeGateService,
     private readonly reviews: ReviewService,
-    private readonly activity: ActivityService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
+    private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
     private readonly lists: ListService,
-    private readonly sessionXp: SessionXpService,
-    private readonly sagas: BookSagaService,
+    private readonly milestones: BookMilestonesService,
   ) {}
 
   /**
-   * A finish paid by the book's length — the edition read, else the work's
-   * catalogued count — a reread half that.
+   * Publishes a reading reaching READ, or leaving it, with the book's
+   * catalogued length (gamification pays a finish by it, never by the
+   * edition's page count the reader types). Resolves whether it was a finish.
    */
-  private async finishXp(
+  private async publishCycleCompletion(
+    userId: string,
     bookItemId: string,
-    reading: { referencePageCount: number | null },
-    reason: XpReason,
-  ): Promise<number> {
+    previousStatus: string | null | undefined,
+    nextStatus: string,
+    reading: { id: string; number: number },
+  ): Promise<boolean> {
+    const wasRead = previousStatus === BookStatus.READ;
+    const isRead = nextStatus === BookStatus.READ;
+    if (wasRead === isRead) return false;
+
     const item = await this.prisma.bookItem.findUnique({
       where: { id: bookItemId },
       select: { pageCount: true },
     });
-    const first = bookFinishedXp(
-      reading.referencePageCount ?? item?.pageCount ?? null,
-    );
-    return reason === XpReason.BOOK_REPLAYED ? replayXp(first) : first;
-  }
-
-  /**
-   * What finishing a book can complete beyond the book itself: its series
-   * (SAGA_COMPLETED, once per series) and the reading goal of the year it was
-   * finished (READING_GOAL_REACHED, once per goal).
-   */
-  private async awardFinishMilestones(
-    userId: string,
-    bookItemId: string,
-    finishedAt: Date | null,
-  ): Promise<void> {
-    await this.awardReadingGoal(
-      userId,
-      (finishedAt ?? new Date()).getUTCFullYear(),
-    );
-
-    const item = await this.prisma.bookItem.findUnique({
-      where: { id: bookItemId },
-      select: { seriesKey: true },
-    });
-    if (!item?.seriesKey) return;
-    const saga = await this.sagas.completed(userId, item.seriesKey);
-    if (!saga) return;
-
-    await this.xp.award(
-      userId,
-      XpReason.SAGA_COMPLETED,
-      item.seriesKey,
-      sagaCompletionXp(saga.works),
-      { title: saga.title, href: "/app/books?vue=sagas", data: {} },
-    );
-    await this.achievements.evaluate(
-      userId,
-      ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.SAGA_COMPLETED],
-    );
-  }
-
-  /**
-   * READING_GOAL_REACHED, sized by the goal — so lowering it to what's
-   * already read pays little. A goal must also have stood a month unchanged
-   * when it is met: set the day it's reached, it would be a formality.
-   */
-  private async awardReadingGoal(userId: string, year: number): Promise<void> {
-    const goal = await this.prisma.readingGoal.findUnique({
-      where: { userId_year: { userId, year } },
-    });
-
-    if (
-      !goal ||
-      goal.target < MIN_REWARDED_READING_GOAL ||
-      goal.updatedAt > sinceDaysAgo(new Date(), GOAL_SETTLED_DAYS)
-    ) {
-      return;
-    }
-
-    const completed = await this.countBooksFinishedInYear(userId, year);
-    if (completed < goal.target) return;
-
-    await this.xp.award(
-      userId,
-      XpReason.READING_GOAL_REACHED,
-      goal.id,
-      readingGoalXp(goal.target),
-      {
-        title: null,
-        href: "/app/books",
-        data: { goalTarget: goal.target, goalYear: year },
-      },
-    );
-  }
-
-  /** Emits the status milestone + FAVORITED events for a book entry write. */
-  private emitEntryActivity(
-    userId: string,
-    bookItemId: string,
-    change: EntryStatusChange,
-  ): Promise<void> {
-    return emitEntryActivity(
-      this.activity,
-      {
+    await this.eventBus.emitAsync(
+      CycleCompletionChangedEvent.NAME,
+      new CycleCompletionChangedEvent(
         userId,
-        domain: Domain.BOOKS,
-        targetType: ReviewTargetType.BOOK,
-        targetId: bookItemId,
-      },
-      change,
+        Domain.BOOKS,
+        reading,
+        isRead,
+        item?.pageCount ?? null,
+      ),
+    );
+    return isRead;
+  }
+
+  /** Tells social what a write did to the entry's status and favourite. */
+  private async publishStatusChange(
+    userId: string,
+    bookItemId: string,
+    before: { status: string; favorite: boolean } | null,
+    after: { status: string; favorite: boolean },
+  ): Promise<void> {
+    await this.eventBus.emitAsync(
+      EntryStatusChangedEvent.NAME,
+      new EntryStatusChangedEvent(
+        {
+          userId,
+          domain: Domain.BOOKS,
+          targetType: WorkTargetType.BOOK,
+          targetId: bookItemId,
+        },
+        {
+          prevStatus: before?.status ?? null,
+          nextStatus: after.status,
+          prevFavorite: before?.favorite ?? false,
+          nextFavorite: after.favorite,
+        },
+      ),
     );
   }
 
@@ -325,7 +281,7 @@ export class BookLibraryService {
   async upsertEntry(
     userId: string,
     dto: UpsertBookEntryDto,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     const bookItem = await this.bookItemService.upsertFromSource(
       dto.source,
       dto.sourceId,
@@ -373,38 +329,27 @@ export class BookLibraryService {
       });
     }
 
-    await this.emitEntryActivity(userId, bookItem.id, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, bookItem.id, before, entry);
 
     if (before === null) {
-      await awardNewEntryXp(this.xp, {
-        userId,
-        entryId: entry.id,
-        domain: Domain.BOOKS,
-        countEntries: () => this.prisma.bookEntry.count({ where: { userId } }),
-      });
+      const count = await this.prisma.bookEntry.count({ where: { userId } });
+      await this.eventBus.emitAsync(
+        EntryAddedEvent.NAME,
+        new EntryAddedEvent(userId, Domain.BOOKS, entry.id, count === 1),
+      );
     }
 
     if (
       statusReading &&
-      (await syncCycleCompletionXp(this.xp, this.achievements, {
+      (await this.publishCycleCompletion(
         userId,
-        previousStatus: before?.status,
-        nextStatus: entry.status,
-        completedStatus: BookStatus.READ,
-        cycle: statusReading,
-        sourceType: "BookReading",
-        firstReason: XpReason.BOOK_FINISHED,
-        replayReason: XpReason.BOOK_REPLAYED,
-        amount: (reason) =>
-          this.finishXp(entry.bookItemId, statusReading, reason),
-      }))
+        entry.bookItemId,
+        before?.status,
+        entry.status,
+        statusReading,
+      ))
     ) {
-      await this.awardFinishMilestones(
+      await this.milestones.publishFinish(
         userId,
         entry.bookItemId,
         statusReading.finishedAt,
@@ -414,7 +359,7 @@ export class BookLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         bookItem.id,
         dto.rating,
       );
@@ -428,17 +373,17 @@ export class BookLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(userId, ReviewTargetType.BOOK, bookItem.id),
+      await this.reviews.getRating(userId, WorkTargetType.BOOK, bookItem.id),
     );
   }
 
   async listEntries(
     userId: string,
-    filters: ListEntriesFilters,
-  ): Promise<PagedResult<BookEntryDto>> {
+    filters: BookListFilters,
+  ): Promise<PagedResult<BookEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (bookItemIds: string[]) =>
-      this.reviews.getRatings(userId, ReviewTargetType.BOOK, bookItemIds);
+      this.reviews.getRatings(userId, WorkTargetType.BOOK, bookItemIds);
 
     return listEntryPage(filters, {
       sortKeys: BOOK_SORT_KEYS,
@@ -503,8 +448,8 @@ export class BookLibraryService {
    */
   async getPile(
     userId: string,
-    filters: ListEntriesFilters,
-  ): Promise<PileSummaryDto> {
+    filters: BookListFilters,
+  ): Promise<PileSummaryResponseDto> {
     const entries = await this.prisma.bookEntry.findMany({
       where: {
         AND: [
@@ -530,7 +475,7 @@ export class BookLibraryService {
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateBookEntriesBody,
-  ): Promise<BulkEntriesResultDto> {
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const entries = await this.prisma.bookEntry.findMany({
       where: this.bulkWhere(userId, dto),
@@ -559,8 +504,8 @@ export class BookLibraryService {
   /** Removes every targeted entry, each through deleteEntry. */
   async bulkDelete(
     userId: string,
-    target: BulkEntriesTargetDto,
-  ): Promise<BulkEntriesResultDto> {
+    target: BulkEntriesTargetBody,
+  ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
     const entries = await this.prisma.bookEntry.findMany({
       where: this.bulkWhere(userId, target),
@@ -574,7 +519,7 @@ export class BookLibraryService {
 
   private bulkWhere(
     userId: string,
-    target: BulkEntriesTargetDto,
+    target: BulkEntriesTargetBody,
   ): Prisma.BookEntryWhereInput {
     return target.filters
       ? this.entryWhere(userId, target.filters)
@@ -583,7 +528,7 @@ export class BookLibraryService {
 
   private entryWhere(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: BookListFilters,
   ): Prisma.BookEntryWhereInput {
     const q = searchTerm(filters);
     const statuses = filters.statuses ?? [];
@@ -604,11 +549,21 @@ export class BookLibraryService {
       userId,
       AND: statusFilters.length > 0 ? [{ OR: statusFilters }] : undefined,
       favorite: filters.favorite ? true : undefined,
-      bookItem: q ? { title: titleContains(q) } : undefined,
+      ...loanWhere(filters.loan),
+      bookItem:
+        q || filters.freeToRead
+          ? {
+              title: q ? titleContains(q) : undefined,
+              readOnlineUrl: filters.freeToRead ? { not: null } : undefined,
+            }
+          : undefined,
     };
   }
 
-  async getEntry(userId: string, entryId: string): Promise<BookEntryDto> {
+  async getEntry(
+    userId: string,
+    entryId: string,
+  ): Promise<BookEntryResponseDto> {
     const entry = await assertEntryOwnership(userId, () =>
       this.prisma.bookEntry.findUnique({
         where: { id: entryId },
@@ -619,7 +574,7 @@ export class BookLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         entry.bookItemId,
       ),
     );
@@ -629,7 +584,7 @@ export class BookLibraryService {
     userId: string,
     entryId: string,
     dto: UpdateBookEntryDto,
-  ): Promise<BookEntryDto> {
+  ): Promise<BookEntryResponseDto> {
     const before = await this.assertEntryOwnership(userId, entryId);
 
     const completedReading =
@@ -660,34 +615,25 @@ export class BookLibraryService {
               : undefined
             : toDateOrNull(dto.finishedAt),
         ownershipStatus: dto.ownershipStatus,
-        ownershipSource: dto.ownershipSource,
+        ownershipSource: ownershipSourceUpdate(before.ownershipStatus, dto),
+        ...loanUpdate(before, dto),
       },
       include: ENTRY_INCLUDE,
     });
 
-    await this.emitEntryActivity(userId, entry.bookItemId, {
-      prevStatus: before?.status ?? null,
-      nextStatus: entry.status,
-      prevFavorite: before?.favorite ?? false,
-      nextFavorite: entry.favorite,
-    });
+    await this.publishStatusChange(userId, entry.bookItemId, before, entry);
 
     if (
       completedReading &&
-      (await syncCycleCompletionXp(this.xp, this.achievements, {
+      (await this.publishCycleCompletion(
         userId,
-        previousStatus: before?.status,
-        nextStatus: entry.status,
-        completedStatus: BookStatus.READ,
-        cycle: completedReading,
-        sourceType: "BookReading",
-        firstReason: XpReason.BOOK_FINISHED,
-        replayReason: XpReason.BOOK_REPLAYED,
-        amount: (reason) =>
-          this.finishXp(entry.bookItemId, completedReading, reason),
-      }))
+        entry.bookItemId,
+        before?.status,
+        entry.status,
+        completedReading,
+      ))
     ) {
-      await this.awardFinishMilestones(
+      await this.milestones.publishFinish(
         userId,
         entry.bookItemId,
         completedReading.finishedAt,
@@ -697,7 +643,7 @@ export class BookLibraryService {
     if (dto.rating !== undefined) {
       await this.reviews.setRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         entry.bookItemId,
         dto.rating,
       );
@@ -709,13 +655,13 @@ export class BookLibraryService {
       entry,
       await this.reviews.getRating(
         userId,
-        ReviewTargetType.BOOK,
+        WorkTargetType.BOOK,
         entry.bookItemId,
       ),
     );
   }
 
-  /** Reviews and comments are polymorphic and need explicit cleanup. */
+  /** Reviews and comments target the work, not the entry: cleaned up here. */
   async deleteEntry(userId: string, entryId: string): Promise<void> {
     const entry = await this.assertEntryOwnership(userId, entryId);
 
@@ -741,25 +687,29 @@ export class BookLibraryService {
       ...polymorphicTargetCleanup(
         this.prisma,
         userId,
-        [ReviewTargetType.BOOK],
+        [WorkTargetType.BOOK],
         [entry.bookItemId],
       ),
       this.prisma.bookEntry.delete({ where: { id: entryId } }),
     ]);
 
-    await revokeEntryXp(this.xp, userId, [
-      { sourceType: "Entry", ids: [entryId] },
-      { sourceType: "BookReading", ids: readings.map((reading) => reading.id) },
-      { sourceType: "Review", ids: reviews.map((r) => r.id) },
-    ]);
-    await Promise.all(
-      sessions.map((session) =>
-        this.activity.deleteLinked("BookSession", session.id),
-      ),
+    await this.eventBus.emitAsync(
+      EntryRemovedEvent.NAME,
+      new EntryRemovedEvent(userId, Domain.BOOKS, entryId, [
+        { model: "BookReading", ids: readings.map((reading) => reading.id) },
+        { model: "Review", ids: reviews.map((r) => r.id) },
+      ]),
     );
 
     for (const session of sessions) {
-      await this.sessionXp.refreshAfterDelete(userId, session.createdAt);
+      await this.eventBus.emitAsync(
+        SessionRemovedEvent.NAME,
+        new SessionRemovedEvent(
+          userId,
+          { model: "BookSession", id: session.id },
+          session.createdAt,
+        ),
+      );
     }
   }
 
@@ -775,7 +725,7 @@ export class BookLibraryService {
     sourceId: string,
     lang?: string,
     editionKey?: string,
-  ): Promise<BookDetailDto> {
+  ): Promise<BookDetailResponseDto> {
     const details = await this.bookItemService.getLiveDetails(
       source,
       sourceId,
@@ -793,34 +743,92 @@ export class BookLibraryService {
     const ref = await this.prisma.bookExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },
     });
-    const entryRow = ref
-      ? await this.prisma.bookEntry.findUnique({
-          where: {
-            userId_bookItemId: { userId, bookItemId: ref.bookItemId },
-          },
-          include: ENTRY_INCLUDE,
-        })
-      : null;
 
     return {
       ...details,
       commentTargetId: ref?.bookItemId ?? null,
-      entry: entryRow
-        ? toEntryDto(
-            entryRow,
-            await this.reviews.getRating(
-              userId,
-              ReviewTargetType.BOOK,
-              entryRow.bookItemId,
-            ),
-          )
-        : null,
+      entry: ref ? await this.entryFor(userId, ref.bookItemId) : null,
     };
+  }
+
+  /**
+   * The page's first paint for a book the instance already stores, without
+   * calling Open Library: what only the catalogue gives (editions, ratings,
+   * same-author books…) stays empty until getBookDetail answers. Null when
+   * nobody tracks the book, or when it's an 18+ title the account can't see
+   * (getBookDetail says why).
+   */
+  async getStoredBookDetail(
+    userId: string,
+    source: BookSource,
+    sourceId: string,
+  ): Promise<BookDetailResponseDto | null> {
+    const ref = await this.prisma.bookExternalId.findUnique({
+      where: { source_externalId: { source, externalId: sourceId } },
+      include: { bookItem: true },
+    });
+    if (!ref) return null;
+
+    const item = ref.bookItem;
+
+    if (item.isAdult && !(await this.ageGate.allowsAdultContent(userId))) {
+      return null;
+    }
+
+    return {
+      source,
+      sourceId,
+      title: item.title,
+      authors: item.authors,
+      year: item.releaseDate?.getUTCFullYear() ?? null,
+      coverUrl: item.coverUrl,
+      isAdult: item.isAdult,
+      authorRefs: [],
+      overview: item.overview,
+      subtitle: null,
+      publisher: null,
+      genres: item.genres,
+      pageCount: item.pageCount,
+      editionKey: null,
+      releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
+      website: null,
+      sameAuthorBooks: [],
+      ratings: [],
+      editionCount: null,
+      isbn: item.isbn,
+      series: null,
+      seriesKey: item.seriesKey,
+      language: null,
+      firstSentence: null,
+      readOnlineUrl: null,
+      externalLinks: [],
+      commentTargetId: item.id,
+      entry: await this.entryFor(userId, item.id),
+    };
+  }
+
+  private async entryFor(
+    userId: string,
+    bookItemId: string,
+  ): Promise<BookEntryResponseDto | null> {
+    const entryRow = await this.prisma.bookEntry.findUnique({
+      where: { userId_bookItemId: { userId, bookItemId } },
+      include: ENTRY_INCLUDE,
+    });
+    if (!entryRow) return null;
+
+    return toEntryDto(
+      entryRow,
+      await this.reviews.getRating(userId, WorkTargetType.BOOK, bookItemId),
+    );
   }
 
   private assertEntryOwnership(userId: string, entryId: string) {
     return assertEntryOwnership(userId, () =>
-      this.prisma.bookEntry.findUnique({ where: { id: entryId } }),
+      this.prisma.bookEntry.findUnique({
+        where: { id: entryId },
+        include: LOAN_INCLUDE,
+      }),
     );
   }
 
@@ -912,7 +920,7 @@ export class BookLibraryService {
 
   /**
    * Keeps `finishedAt` in sync with "has the reader finished this book" —
-   * nothing in the UI sets it directly. Mirrors LibraryService.syncFinishedAt
+   * nothing in the UI sets it directly. Mirrors MediaLibraryService.syncFinishedAt
    * for MEDIA; books have no progress model beyond the raw status, so a
    * finished book is simply one marked READ.
    */
@@ -942,12 +950,15 @@ export class BookLibraryService {
    * reread and put back to READING should stay counted). Every completed
    * BookReading counts once. `target` is 0 with no goal set.
    */
-  async getReadingGoal(userId: string, year: number): Promise<ReadingGoalDto> {
+  async getReadingGoal(
+    userId: string,
+    year: number,
+  ): Promise<ReadingGoalResponseDto> {
     const [goal, completed] = await Promise.all([
       this.prisma.readingGoal.findUnique({
         where: { userId_year: { userId, year } },
       }),
-      this.countBooksFinishedInYear(userId, year),
+      this.milestones.countFinishedInYear(userId, year),
     ]);
 
     return { year, target: goal?.target ?? 0, completed };
@@ -956,48 +967,39 @@ export class BookLibraryService {
   async upsertReadingGoal(
     userId: string,
     dto: UpsertReadingGoalDto,
-  ): Promise<ReadingGoalDto> {
+  ): Promise<ReadingGoalResponseDto> {
     await this.prisma.readingGoal.upsert({
       where: { userId_year: { userId, year: dto.year } },
       update: { target: dto.target },
       create: { userId, year: dto.year, target: dto.target },
     });
 
-    const completed = await this.countBooksFinishedInYear(userId, dto.year);
+    const completed = await this.milestones.countFinishedInYear(
+      userId,
+      dto.year,
+    );
     return { year: dto.year, target: dto.target, completed };
-  }
-
-  private async countBooksFinishedInYear(
-    userId: string,
-    year: number,
-  ): Promise<number> {
-    const range = utcYearRange(year);
-
-    return this.prisma.bookReading.count({
-      where: {
-        finishedAt: range,
-        status: TrackingCycleStatus.COMPLETED,
-        bookEntry: { userId },
-      },
-    });
   }
 }
 
 function toBookItemDto(
   book: BookItem & { externalIds: BookExternalId[] },
-): BookItemDto {
+): BookItemResponseDto {
   return {
     id: book.id,
     title: book.title,
     authors: book.authors,
     coverUrl: book.coverUrl,
     pageCount: book.pageCount,
-    canonicalSource: book.canonicalSource,
+    canonicalSource: book.canonicalSource as BookSource,
     sourceId: canonicalExternalId(book, book.externalIds),
   };
 }
 
-function toEntryDto(entry: EntryWithBook, rating: number | null): BookEntryDto {
+function toEntryDto(
+  entry: EntryWithBook,
+  rating: number | null,
+): BookEntryResponseDto {
   return {
     id: entry.id,
     book: toBookItemDto(entry.bookItem),
@@ -1014,7 +1016,9 @@ function toEntryDto(entry: EntryWithBook, rating: number | null): BookEntryDto {
     finishedAt: entry.finishedAt?.toISOString() ?? null,
     createdAt: entry.createdAt.toISOString(),
     readings: entry.readings.map(toReadingDto),
-    ownershipStatus: entry.ownershipStatus,
+    ownershipStatus: entry.ownershipStatus as BookOwnershipStatus,
     ownershipSource: entry.ownershipSource,
+    ...loanFields(entry),
+    loanActive: isLoanActive(entry),
   };
 }

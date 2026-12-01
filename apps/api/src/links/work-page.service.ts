@@ -1,8 +1,11 @@
-import type { ListItemTargetType, MessageWorkKind } from "@loomkeep/shared";
+import type {
+  ListItemTargetType,
+  MessageWorkKind,
+} from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { BookItemService } from "../books/book-item.service";
-import { MediaItemService } from "../catalog/media-item.service";
 import { GameItemService } from "../games/game-item.service";
+import { MediaItemService } from "../media/media-item.service";
 import { MusicItemService } from "../music/music-item.service";
 
 /** A work named by its page, cached like a tracked one. */
@@ -46,7 +49,7 @@ export class WorkPageService {
         targetId: item.id,
         kind: item.type,
         title: item.title,
-        imageUrl: item.posterUrl,
+        imageUrl: item.coverUrl,
         href,
         year: item.releaseDate?.getUTCFullYear() ?? null,
         isAdult: item.isAdult,

@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { type Mock, vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
@@ -142,6 +143,37 @@ describe("ReportService.create", () => {
         "SPAM_PROMOTIONAL" as never,
       ),
     ).rejects.toThrow();
+  });
+
+  // Two submissions at once both passed the "already filed?" read: the
+  // unique index answers the second (audit 2026-11-17, BUG-74).
+  it("answers a report the index refuses as already filed", async () => {
+    const { svc } = make({
+      comment: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ authorId: "author", deletedAt: null }),
+      },
+      report: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockRejectedValue(
+          new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+            code: "P2002",
+            clientVersion: "test",
+          }),
+        ),
+      },
+    });
+
+    await expect(
+      svc.create(
+        "reporter1",
+        "COMMENT" as never,
+        "c1",
+        "SPAM" as never,
+        "SPAM_PROMOTIONAL" as never,
+      ),
+    ).rejects.toMatchObject({ code: "reports.already_filed" });
   });
 
   it("persists a report with a valid category/motif pair", async () => {
@@ -816,12 +848,16 @@ describe("ReportService.listAgainstUser", () => {
     );
   });
 
-  it("matches reports targeting the user directly or content of theirs", async () => {
+  // It read every comment, review, list and message id of the user to build
+  // an IN (…) list, while targetOwnerId (filled since its migration, and at
+  // every report) already covers their content (audit 2026-11-17, PRF-20).
+  it("matches reports on the user or on content of theirs, without reading their content", async () => {
+    const content = { findMany: vi.fn() };
     const { svc, prisma } = make({
-      comment: { findMany: vi.fn().mockResolvedValue([{ id: "c1" }]) },
-      review: { findMany: vi.fn().mockResolvedValue([{ id: "rev1" }]) },
-      list: { findMany: vi.fn().mockResolvedValue([{ id: "l1" }]) },
-      message: { findMany: vi.fn().mockResolvedValue([{ id: "m1" }]) },
+      comment: content,
+      review: content,
+      list: content,
+      message: content,
     });
     await svc.listAgainstUser("user1");
     expect(prisma.report.findMany).toHaveBeenCalledWith(
@@ -830,14 +866,11 @@ describe("ReportService.listAgainstUser", () => {
           OR: [
             { targetOwnerId: "user1" },
             { targetType: "USER", targetId: "user1" },
-            { targetType: "COMMENT", targetId: { in: ["c1"] } },
-            { targetType: "REVIEW", targetId: { in: ["rev1"] } },
-            { targetType: "LIST", targetId: { in: ["l1"] } },
-            { targetType: "MESSAGE", targetId: { in: ["m1"] } },
           ],
         },
       }),
     );
+    expect(content.findMany).not.toHaveBeenCalled();
   });
 });
 

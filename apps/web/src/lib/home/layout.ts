@@ -1,9 +1,9 @@
 import type {
-  HomeLayoutDto,
-  HomeWidgetDto,
-  HomeWidgetType,
-} from "@loomkeep/shared";
-import { HOME_GRID_COLUMNS } from "@loomkeep/shared";
+  HomeLayoutBody,
+  HomeWidgetBody,
+} from "#lib/api/generated/contracts.js";
+import type { HomeWidgetType } from "@loomkeep/shared/contracts";
+import { HOME_GRID_COLUMNS } from "@loomkeep/shared/contracts";
 import { compact } from "./grid";
 import { DEFAULT_QUICK_LINKS } from "./quick-links";
 import {
@@ -49,15 +49,15 @@ const SIDEBAR: [HomeWidgetType, number][] = [
   ["quickLinks", 6],
 ];
 
-const configFor = (type: HomeWidgetType): HomeWidgetDto["config"] =>
+const configFor = (type: HomeWidgetType): HomeWidgetBody["config"] =>
   type === "quickLinks" ? { links: DEFAULT_QUICK_LINKS } : undefined;
 
 /**
  * The page a user gets until they edit it. Built, not stored: it follows the
  * domains they turn on and off, and whatever the default becomes later.
  */
-export function defaultHomeLayout(gate: HomeGate): HomeWidgetDto[] {
-  const widgets: HomeWidgetDto[] = [
+export function defaultHomeLayout(gate: HomeGate): HomeWidgetBody[] {
+  const widgets: HomeWidgetBody[] = [
     {
       id: "quickSearch",
       type: "quickSearch",
@@ -105,7 +105,7 @@ export function defaultHomeLayout(gate: HomeGate): HomeWidgetDto[] {
 }
 
 /** Pulls a widget back inside its kind's size bounds and the grid. */
-function clampWidget(widget: HomeWidgetDto): HomeWidgetDto {
+function clampWidget(widget: HomeWidgetBody): HomeWidgetBody {
   const { min, max } = HOME_WIDGETS[widget.type];
   const w = Math.min(Math.max(widget.w, min.w), max.w);
   const h = Math.min(Math.max(widget.h, min.h), max.h);
@@ -117,7 +117,7 @@ function clampWidget(widget: HomeWidgetDto): HomeWidgetDto {
   };
 }
 
-const shownOn = (widgets: HomeWidgetDto[], gate: HomeGate) =>
+const shownOn = (widgets: HomeWidgetBody[], gate: HomeGate) =>
   compact(widgets.filter((w) => isWidgetShown(w.type, gate)).map(clampWidget));
 
 /**
@@ -127,9 +127,9 @@ const shownOn = (widgets: HomeWidgetDto[], gate: HomeGate) =>
  * empty.
  */
 export function resolveHomeLayout(
-  stored: HomeLayoutDto | null | undefined,
+  stored: HomeLayoutBody | null | undefined,
   gate: HomeGate,
-): HomeWidgetDto[] {
+): HomeWidgetBody[] {
   const widgets = shownOn(stored?.widgets ?? [], gate);
   return widgets.some((w) => !isDivider(w.type))
     ? widgets
@@ -143,9 +143,9 @@ export function resolveHomeLayout(
  * left out: the API would refuse the whole layout over it.
  */
 export function hiddenWidgets(
-  stored: HomeLayoutDto | null | undefined,
+  stored: HomeLayoutBody | null | undefined,
   gate: HomeGate,
-): HomeWidgetDto[] {
+): HomeWidgetBody[] {
   return (stored?.widgets ?? []).filter(
     (w) => w.type in HOME_WIDGETS && !isWidgetShown(w.type, gate),
   );

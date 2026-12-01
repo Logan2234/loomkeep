@@ -3,10 +3,12 @@
 // Social on.
 process.env.SOCIAL_ENABLED = "true";
 
-import { ProfileAccess } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { ProfileAccess } from "@loomkeep/shared/enums";
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
+import type { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
 /**
@@ -19,6 +21,7 @@ import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 describe("Collaborative lists (e2e)", () => {
   let app: INestApplication<App>;
   let http: App;
+  let prisma: PrismaService;
 
   const users = {
     alice: e2eUser("e2e-list-alice"),
@@ -62,7 +65,7 @@ describe("Collaborative lists (e2e)", () => {
   }
 
   beforeAll(async () => {
-    ({ app, http } = await createE2eApp());
+    ({ app, http, prisma } = await createE2eApp());
 
     for (const who of Object.keys(users) as Who[]) {
       const registered = await request(http)
@@ -77,6 +80,11 @@ describe("Collaborative lists (e2e)", () => {
         .patch("/api/social/me/privacy")
         .send({ profileAccess: ProfileAccess.PUBLIC })
         .expect(200);
+      // Adding a work to a list takes its domain open to whoever adds it.
+      await as(who)
+        .patch("/api/users/me")
+        .send({ enabledDomains: ["MEDIA"] })
+        .expect(200);
     }
 
     // Friends: a mutual follow between two public profiles.
@@ -88,12 +96,8 @@ describe("Collaborative lists (e2e)", () => {
       .expect(201);
 
     // A work to put on the list: tracking it is what persists it.
-    await as("alice")
-      .patch("/api/users/me")
-      .send({ enabledDomains: ["MEDIA"] })
-      .expect(200);
     const tracked = await as("alice")
-      .put("/api/library")
+      .put("/api/media")
       .send({
         source: "TMDB",
         sourceId: "4242",
@@ -230,7 +234,124 @@ describe("Collaborative lists (e2e)", () => {
       .get(`/api/lists/me/${own.body.id}`)
       .expect(200);
     expect(detail.body.items).toHaveLength(1);
-    const library = await as("carol").get("/api/library").expect(200);
+    const library = await as("carol").get("/api/media").expect(200);
     expect(library.body.items).toEqual([]);
+  });
+
+  // The next position was read, then written, outside any lock: works added
+  // at the same moment (two editors) shared one, and a ranked list's order
+  // became arbitrary (audit 2026-11-17, BUG-35).
+  it("gives works added at the same moment each their own position", async () => {
+    const own = await as("alice")
+      .post("/api/lists")
+      .send({ title: "Rush", kind: "RANKED", visibility: "PRIVATE" })
+      .expect(201);
+    const works = await Promise.all(
+      Array.from({ length: 6 }, (_, i) =>
+        prisma.mediaItem.create({
+          data: {
+            type: "MOVIE",
+            canonicalSource: "TMDB",
+            title: `Rush ${i}`,
+            status: "Released",
+            externalIds: {
+              create: {
+                source: "TMDB",
+                externalId: `rush-${i}`,
+                type: "MOVIE",
+              },
+            },
+          },
+        }),
+      ),
+    );
+
+    await Promise.all(
+      works.map((work) =>
+        as("alice")
+          .post(`/api/lists/${own.body.id}/items`)
+          .send({ targetType: "MEDIA", targetId: work.id })
+          .expect(201),
+      ),
+    );
+
+    const items = await prisma.listItem.findMany({
+      where: { listId: own.body.id },
+      select: { position: true },
+    });
+    expect(new Set(items.map((i) => i.position)).size).toBe(works.length);
+  });
+  // A reorder used to write one UPDATE per item and check the item set
+  // outside its transaction: a removal in between gave a 500 (audit
+  // 2026-11-17, BUG-36 and PRF-04).
+  it("reorders in one go, and refuses an order built before an item was removed", async () => {
+    const own = await as("alice")
+      .post("/api/lists")
+      .send({ title: "Order", kind: "RANKED", visibility: "PRIVATE" })
+      .expect(201);
+
+    for (let i = 0; i < 3; i++) {
+      const work = await prisma.mediaItem.create({
+        data: {
+          type: "MOVIE",
+          canonicalSource: "TMDB",
+          title: `Order ${i}`,
+          status: "Released",
+          externalIds: {
+            create: { source: "TMDB", externalId: `order-${i}`, type: "MOVIE" },
+          },
+        },
+      });
+      await as("alice")
+        .post(`/api/lists/${own.body.id}/items`)
+        .send({ targetType: "MEDIA", targetId: work.id })
+        .expect(201);
+    }
+
+    const loaded = await as("alice")
+      .get(`/api/lists/${own.body.id}`)
+      .expect(200);
+    const ids = (loaded.body.items as { id: string }[]).map((i) => i.id);
+    const reversed = [...ids].reverse();
+
+    await as("alice")
+      .put(`/api/lists/${own.body.id}/items/order`)
+      .send({
+        orderedItemIds: reversed,
+        expectedUpdatedAt: loaded.body.updatedAt,
+      })
+      .expect(200);
+    const after = await as("alice")
+      .get(`/api/lists/${own.body.id}`)
+      .expect(200);
+    expect((after.body.items as { id: string }[]).map((i) => i.id)).toEqual(
+      reversed,
+    );
+
+    await as("alice")
+      .delete(`/api/lists/${own.body.id}/items/${reversed[0]}`)
+      .expect(200);
+    await as("alice")
+      .put(`/api/lists/${own.body.id}/items/order`)
+      .send({
+        orderedItemIds: ids.slice(0, 2),
+        expectedUpdatedAt: after.body.updatedAt,
+      })
+      .expect(409);
+  });
+
+  // Writes and list additions went through on a domain the user had turned
+  // off (audit 2026-11-17, PRM-02 and PRM-06).
+  it("refuses writes and list additions in a domain the user turned off", async () => {
+    const refused = await as("alice")
+      .put("/api/games")
+      .send({ source: "IGDB", sourceId: "1", status: "PLAYING" })
+      .expect(403);
+    expect(refused.body.code).toBe(ErrorCode.UserDomainDisabled);
+
+    await as("alice")
+      .post(`/api/lists/${listId}/items`)
+      .send({ targetType: "GAME", targetId: "any-game" })
+      .expect(403);
   });
 });

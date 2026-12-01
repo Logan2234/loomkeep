@@ -1,26 +1,24 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
-  BookStatus,
-  CreatorWorkDto,
-  EntryStatus,
   PagedResult,
-  PersonPageDto,
   StudioKind,
-  StudioPageDto,
   StudioWorkOrder,
-} from "@loomkeep/shared";
-import {
-  CatalogSource,
-  CreatorSource,
-  ErrorCode,
-  MediaType,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { CreatorSource } from "@loomkeep/shared/contracts";
+import type { BookStatus, EntryStatus } from "@loomkeep/shared/enums";
+import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
 import { OpenLibraryProvider } from "../books/providers/open-library.provider";
-import { TmdbProvider } from "../catalog/providers/tmdb.provider";
 import { AppException } from "../common/app.exception";
-import { LibraryService } from "../library/library.service";
+import { MediaProgressService } from "../media/media-progress.service";
+import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { AgeGateService } from "../users/age-gate.service";
+import type {
+  CreatorWorkResponseDto,
+  PersonPageResponseDto,
+} from "./dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "./dto/studio-page-response.dto";
 
 // A filmography barely moves within a day; the viewer's statuses are read
 // fresh on every request, outside this cache.
@@ -39,7 +37,7 @@ export class CreatorService {
   constructor(
     private readonly tmdb: TmdbProvider,
     private readonly openLibrary: OpenLibraryProvider,
-    private readonly library: LibraryService,
+    private readonly library: MediaProgressService,
     private readonly bookSagas: BookSagaService,
     private readonly ageGate: AgeGateService,
   ) {}
@@ -49,7 +47,7 @@ export class CreatorService {
     source: CreatorSource,
     id: string,
     lang?: string,
-  ): Promise<PersonPageDto> {
+  ): Promise<PersonPageResponseDto> {
     if (
       source !== CreatorSource.TMDB &&
       source !== CreatorSource.OPEN_LIBRARY
@@ -63,7 +61,7 @@ export class CreatorService {
     }
 
     const page = await this.cachedPerson(source, id, lang);
-    const allIds = (match: (work: CreatorWorkDto) => boolean) =>
+    const allIds = (match: (work: CreatorWorkResponseDto) => boolean) =>
       page.groups.flatMap((g) => g.works.filter(match).map((w) => w.sourceId));
 
     if (source === CreatorSource.OPEN_LIBRARY) {
@@ -109,7 +107,7 @@ export class CreatorService {
     source: CreatorSource,
     id: string,
     lang?: string,
-  ): Promise<PersonPageDto> {
+  ): Promise<PersonPageResponseDto> {
     return this.cached(`person:${source}:${id}:${lang ?? ""}`, () =>
       source === CreatorSource.OPEN_LIBRARY
         ? this.openLibrary.getAuthorPage(id, lang)
@@ -124,7 +122,7 @@ export class CreatorService {
     kind: StudioKind,
     id: string,
     lang?: string,
-  ): Promise<StudioPageDto> {
+  ): Promise<StudioPageResponseDto> {
     assertStudioSource(source);
     const page = await this.cached(`studio:${kind}:${id}:${lang ?? ""}`, () =>
       this.tmdb.getStudioPage(kind, id, lang),
@@ -143,7 +141,7 @@ export class CreatorService {
     id: string,
     query: { type: MediaType; order: StudioWorkOrder; page: number },
     lang?: string,
-  ): Promise<PagedResult<CreatorWorkDto>> {
+  ): Promise<PagedResult<CreatorWorkResponseDto>> {
     assertStudioSource(source);
     const { type, order, page } = query;
     const result = await this.cached(
@@ -158,8 +156,8 @@ export class CreatorService {
 
   private async withMediaStatuses(
     userId: string,
-    works: CreatorWorkDto[],
-  ): Promise<CreatorWorkDto[]> {
+    works: CreatorWorkResponseDto[],
+  ): Promise<CreatorWorkResponseDto[]> {
     const idsOf = (type: MediaType) =>
       works.filter((w) => w.type === type).map((w) => w.sourceId);
     const [movies, series] = await Promise.all([
@@ -192,10 +190,12 @@ export class CreatorService {
 
 /** The cached page with the viewer's statuses, adult works left out unless allowed. */
 function withStatuses(
-  page: PersonPageDto,
+  page: PersonPageResponseDto,
   allowAdult: boolean,
-  statusOf: (work: CreatorWorkDto) => EntryStatus | BookStatus | undefined,
-): PersonPageDto {
+  statusOf: (
+    work: CreatorWorkResponseDto,
+  ) => EntryStatus | BookStatus | undefined,
+): PersonPageResponseDto {
   return {
     ...page,
     groups: page.groups

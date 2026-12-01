@@ -1,4 +1,3 @@
-import type { SessionTimerDto } from "@loomkeep/shared";
 import {
   Body,
   Controller,
@@ -23,7 +22,9 @@ export class SessionTimerController {
 
   @Get()
   @ApiOkResponse({ type: SessionTimerResponseDto })
-  current(@CurrentUser() user: JwtPayload): Promise<SessionTimerDto | null> {
+  current(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<SessionTimerResponseDto | null> {
     return this.timers.current(user.sub);
   }
 
@@ -32,19 +33,19 @@ export class SessionTimerController {
   start(
     @CurrentUser() user: JwtPayload,
     @Body() dto: StartSessionTimerDto,
-  ): Promise<SessionTimerDto> {
+  ): Promise<SessionTimerResponseDto> {
     return this.timers.start(user.sub, dto);
   }
 
   @Patch("pause")
   @ApiOkResponse({ type: SessionTimerResponseDto })
-  pause(@CurrentUser() user: JwtPayload): Promise<SessionTimerDto> {
+  pause(@CurrentUser() user: JwtPayload): Promise<SessionTimerResponseDto> {
     return this.timers.pause(user.sub);
   }
 
   @Patch("resume")
   @ApiOkResponse({ type: SessionTimerResponseDto })
-  resume(@CurrentUser() user: JwtPayload): Promise<SessionTimerDto> {
+  resume(@CurrentUser() user: JwtPayload): Promise<SessionTimerResponseDto> {
     return this.timers.resume(user.sub);
   }
 

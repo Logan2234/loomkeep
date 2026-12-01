@@ -1,29 +1,37 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
-  AdminInvitationDto,
-  AdminInvitationLinkDto,
   AdminInvitationStatus,
-  InvitationPreviewDto,
   PagedResult,
-} from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron } from "@nestjs/schedule";
 import type { Invitation, Prisma } from "@prisma/client";
+import type { AdminInvitationLinkResponseDto } from "../admin/dto/admin-invitation-link-response.dto";
+import type { AdminInvitationResponseDto } from "../admin/dto/admin-invitation-response.dto";
 import { AppException } from "../common/app.exception";
 import { randomToken, sha256Hex } from "../common/crypto.util";
 import { addDays, sinceDaysAgo } from "../common/date.util";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { primaryWebOrigin } from "../common/web-origin.util";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
+import type { InvitationPreviewResponseDto } from "./dto/invitation-preview-response.dto";
+import type { PersonalInvitationResponseDto } from "./dto/personal-invitation-response.dto";
+import { isRegistrationEnabled } from "./registration.config";
 
 /** How long an unused, dead (expired or revoked) invitation is kept for the admin list. */
 const DEAD_INVITATION_RETENTION_DAYS = 30;
 const DEAD_INVITATION_PURGE_CRON = "30 6 * * *";
+
+// A personal link has no use limit nor end date of its own: it stops with
+// a renewal, or as soon as registration closes. The columns are required,
+// so they get values nothing reaches.
+const PERSONAL_MAX_USES = 2_147_483_647;
+const PERSONAL_VALIDITY_DAYS = 100 * 365;
 
 const INVITATION_INCLUDE = {
   createdBy: { select: { displayName: true } },
@@ -65,7 +73,8 @@ export function invitationStatus(
 /**
  * Sign-up invitations (ADM-01): minted from the admin users screen, redeemed
  * by AuthService.register(). An invitation bypasses REGISTRATION_ENABLED —
- * a closed instance stays reachable by invitation only.
+ * a closed instance stays reachable by invitation only. A member's personal
+ * link (SOC-02) is the exception: it works only while registration is open.
  */
 @Injectable()
 export class InvitationService {
@@ -75,7 +84,7 @@ export class InvitationService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
-    config: ConfigService,
+    private readonly config: ConfigService,
     private readonly jobRuns: JobRunService,
   ) {
     // WEB_ORIGIN may list several origins (see main.ts's CORS setup); links
@@ -86,7 +95,7 @@ export class InvitationService {
   async list(
     page: ParsedPage,
     filters: { query?: string; status?: AdminInvitationStatus } = {},
-  ): Promise<PagedResult<AdminInvitationDto>> {
+  ): Promise<PagedResult<AdminInvitationResponseDto>> {
     const now = new Date();
     const available = { lt: this.prisma.invitation.fields.maxUses };
     const states: Record<AdminInvitationStatus, Prisma.InvitationWhereInput> = {
@@ -104,6 +113,7 @@ export class InvitationService {
     };
     const query = filters.query?.trim();
     const where: Prisma.InvitationWhereInput = {
+      personal: false,
       AND: [
         ...(filters.status ? [states[filters.status]] : []),
         ...(query
@@ -133,7 +143,7 @@ export class InvitationService {
   async create(
     creatorId: string,
     input: CreateInvitationInput,
-  ): Promise<AdminInvitationLinkDto> {
+  ): Promise<AdminInvitationLinkResponseDto> {
     const email = input.email || null;
 
     if (email) {
@@ -167,7 +177,7 @@ export class InvitationService {
   async renew(
     creatorId: string,
     invitationId: string,
-  ): Promise<AdminInvitationLinkDto> {
+  ): Promise<AdminInvitationLinkResponseDto> {
     const existing = await this.findOrThrow(invitationId);
     const status = invitationStatus(existing);
 
@@ -199,7 +209,7 @@ export class InvitationService {
     return this.deliver(creatorId, invitation, token);
   }
 
-  async revoke(invitationId: string): Promise<AdminInvitationDto> {
+  async revoke(invitationId: string): Promise<AdminInvitationResponseDto> {
     const existing = await this.findOrThrow(invitationId);
 
     if (existing.revokedAt) return this.toDto(existing);
@@ -212,8 +222,49 @@ export class InvitationService {
     return this.toDto(invitation);
   }
 
+  /** The member's own link, minted the first time it's asked for. */
+  async personalLink(userId: string): Promise<PersonalInvitationResponseDto> {
+    this.assertRegistrationOpen();
+
+    const existing = await this.prisma.invitation.findFirst({
+      where: { createdById: userId, personal: true },
+    });
+    const invitation =
+      existing ??
+      (await this.prisma.invitation.create({
+        data: {
+          ...this.personalToken(),
+          createdById: userId,
+          personal: true,
+          maxUses: PERSONAL_MAX_USES,
+          expiresAt: addDays(new Date(), PERSONAL_VALIDITY_DAYS),
+        },
+      }));
+
+    return this.toPersonalDto(invitation);
+  }
+
+  /** A fresh personal link: the one that was shared stops working. */
+  async renewPersonalLink(
+    userId: string,
+  ): Promise<PersonalInvitationResponseDto> {
+    this.assertRegistrationOpen();
+
+    const existing = await this.prisma.invitation.findFirst({
+      where: { createdById: userId, personal: true },
+      select: { id: true },
+    });
+    if (!existing) return this.personalLink(userId);
+
+    const invitation = await this.prisma.invitation.update({
+      where: { id: existing.id },
+      data: { ...this.personalToken(), tokenIssuedAt: new Date() },
+    });
+    return this.toPersonalDto(invitation);
+  }
+
   /** The sign-up page's view of a link — throws when it can't be redeemed. */
-  async preview(token: string): Promise<InvitationPreviewDto> {
+  async preview(token: string): Promise<InvitationPreviewResponseDto> {
     const invitation = await this.findRedeemable(token);
 
     return {
@@ -275,7 +326,7 @@ export class InvitationService {
    * drawer's "invité par" line reads.
    */
   @Cron(DEAD_INVITATION_PURGE_CRON, { name: JOB_KEYS.INVITATIONS_PURGE })
-  runPurgeJob(): Promise<number> {
+  runPurgeJob(): Promise<number | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.INVITATIONS_PURGE,
       () => this.purgeDead(),
@@ -287,6 +338,7 @@ export class InvitationService {
     const before = sinceDaysAgo(now, DEAD_INVITATION_RETENTION_DAYS);
     const { count } = await this.prisma.invitation.deleteMany({
       where: {
+        personal: false,
         useCount: 0,
         OR: [{ expiresAt: { lt: before } }, { revokedAt: { lt: before } }],
       },
@@ -304,6 +356,18 @@ export class InvitationService {
       include: { createdBy: { select: { displayName: true } } },
     });
     const status = invitation ? invitationStatus(invitation) : null;
+
+    // A personal link only opens an instance that is open anyway; with its
+    // member gone, nobody is left to follow.
+    if (
+      invitation?.personal &&
+      (!invitation.createdById || !isRegistrationEnabled(this.config))
+    ) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.AuthInvalidInvitation,
+      );
+    }
 
     if (status === "expired") {
       throw new AppException(HttpStatus.GONE, ErrorCode.AuthInvitationExpired);
@@ -373,12 +437,33 @@ export class InvitationService {
     }
   }
 
+  private assertRegistrationOpen(): void {
+    if (!isRegistrationEnabled(this.config)) {
+      throw new AppException(
+        HttpStatus.FORBIDDEN,
+        ErrorCode.AuthRegistrationDisabled,
+      );
+    }
+  }
+
+  private personalToken(): { token: string; tokenHash: string } {
+    const token = randomToken(16, "base64url");
+    return { token, tokenHash: sha256Hex(token) };
+  }
+
+  private toPersonalDto(invitation: Invitation): PersonalInvitationResponseDto {
+    return {
+      url: `${this.webOrigin}/register?invite=${invitation.token}`,
+      joinedCount: invitation.useCount,
+    };
+  }
+
   /** Mails the link when there's an address and SMTP to send it with. */
   private async deliver(
     creatorId: string,
     invitation: InvitationWithRelations,
     token: string,
-  ): Promise<AdminInvitationLinkDto> {
+  ): Promise<AdminInvitationLinkResponseDto> {
     const url = `${this.webOrigin}/register?invite=${token}`;
     let emailed = false;
 
@@ -388,18 +473,22 @@ export class InvitationService {
         select: { displayName: true, locale: true },
       });
       // The invitee has no locale yet: the inviter's is the best guess.
-      await this.mail.sendInvitation(
+      emailed = await this.mail.sendInvitation(
         { email: invitation.email, locale: creator?.locale ?? "fr" },
         creator?.displayName ?? null,
         url,
         invitation.expiresAt,
       );
-      invitation = await this.prisma.invitation.update({
-        where: { id: invitation.id },
-        data: { emailedAt: new Date() },
-        include: INVITATION_INCLUDE,
-      });
-      emailed = true;
+
+      // A failed send (send() logs and answers false) leaves the invitation
+      // unmailed, so the admin knows to share the link by hand.
+      if (emailed) {
+        invitation = await this.prisma.invitation.update({
+          where: { id: invitation.id },
+          data: { emailedAt: new Date() },
+          include: INVITATION_INCLUDE,
+        });
+      }
     }
 
     return { invitation: this.toDto(invitation), url, emailed };
@@ -408,7 +497,7 @@ export class InvitationService {
   private toDto(
     invitation: InvitationWithRelations,
     now = new Date(),
-  ): AdminInvitationDto {
+  ): AdminInvitationResponseDto {
     return {
       id: invitation.id,
       email: invitation.email,

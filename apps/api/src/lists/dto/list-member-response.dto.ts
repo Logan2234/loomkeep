@@ -1,7 +1,7 @@
-import type { ListMemberDto } from "@loomkeep/shared";
 import { UserSummaryResponseDto } from "../../common/dto/user-summary-response.dto";
 
-export class ListMemberResponseDto implements ListMemberDto {
+/** A user granted edit access to someone else's list. */
+export class ListMemberResponseDto {
   user!: UserSummaryResponseDto;
   createdAt!: string;
 }

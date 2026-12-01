@@ -1,13 +1,4 @@
-import type {
-  RemoveWebauthnCredentialResponseDto,
-  RenameWebauthnCredentialResponseDto,
-  WebauthnCredentialDto,
-  WebauthnLoginOptionsResponseDto,
-  WebauthnMfaOptionsResponseDto,
-  WebauthnRegistrationOptionsDto,
-  WebauthnRegistrationVerifyRequestDto,
-} from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { User, WebauthnCredential } from "@prisma/client";
@@ -24,10 +15,20 @@ import {
 import { createHmac } from "node:crypto";
 import { AppException } from "../common/app.exception";
 import { androidAppOrigins, webOrigins } from "../common/web-origin.util";
+import { EventsGateway } from "../events/events.gateway";
 import { notificationCopy } from "../notifications/notification-copy";
 import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
+import type { RemoveWebauthnCredentialResultDto } from "../users/dto/remove-webauthn-credential-response.dto";
+import type { RenameWebauthnCredentialResultDto } from "../users/dto/rename-webauthn-credential-response.dto";
+import type { WebauthnCredentialResponseDto } from "../users/dto/webauthn-credential-response.dto";
+import type { WebauthnRegistrationOptionsResponseDto } from "../users/dto/webauthn-registration-options-response.dto";
+import type { WebauthnRegistrationVerifyDto } from "../users/dto/webauthn-registration-verify.dto";
+import type { WebauthnLoginOptionsResultDto } from "./dto/webauthn-login-options-response.dto";
+import type { WebauthnMfaOptionsResultDto } from "./dto/webauthn-mfa-options-response.dto";
 import { MfaService } from "./mfa.service";
+import { SessionCacheService } from "./session-cache.service";
+import { otherSessions, revokeSessionsWith } from "./session-revocation.util";
 
 const RP_NAME = "Loomkeep";
 /** Ceremony window — matches the other short-lived challenge tables (MfaLoginChallenge, EmailChangeRequest). */
@@ -82,7 +83,18 @@ export class WebauthnService {
     private readonly configService: ConfigService,
     private readonly security: SecurityEventService,
     private readonly mfa: MfaService,
+    private readonly sessionCache: SessionCacheService,
+    private readonly events: EventsGateway,
   ) {}
+
+  /** What revokeSessionsWith reaches. */
+  private get sessionDeps() {
+    return {
+      prisma: this.prisma,
+      sessionCache: this.sessionCache,
+      events: this.events,
+    };
+  }
 
   /** WEB_ORIGIN is the browser-facing origin (comma-separated) — see main.ts's CORS setup. Its hostname doubles as the WebAuthn RP ID, so self-hosters need no extra config. */
   private origins(): string[] {
@@ -107,7 +119,9 @@ export class WebauthnService {
     return count > 0;
   }
 
-  async listCredentials(userId: string): Promise<WebauthnCredentialDto[]> {
+  async listCredentials(
+    userId: string,
+  ): Promise<WebauthnCredentialResponseDto[]> {
     const rows = await this.prisma.webauthnCredential.findMany({
       where: { userId },
       orderBy: { createdAt: "asc" },
@@ -116,19 +130,19 @@ export class WebauthnService {
   }
 
   async getStatus(userId: string): Promise<{
-    webauthnCredentials: WebauthnCredentialDto[];
+    webauthnCredentials: WebauthnCredentialResponseDto[];
     passwordlessEnabled: boolean;
   }> {
-    const [webauthnCredentials, user] = await Promise.all([
+    const [webauthnCredentials, mfa] = await Promise.all([
       this.listCredentials(userId),
-      this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
+      this.prisma.userMfa.findUnique({
+        where: { userId },
         select: { passwordlessEnabled: true },
       }),
     ]);
     return {
       webauthnCredentials,
-      passwordlessEnabled: user.passwordlessEnabled,
+      passwordlessEnabled: mfa?.passwordlessEnabled ?? false,
     };
   }
 
@@ -136,7 +150,7 @@ export class WebauthnService {
     userId: string,
     email: string,
     displayName: string,
-  ): Promise<WebauthnRegistrationOptionsDto> {
+  ): Promise<WebauthnRegistrationOptionsResponseDto> {
     const existing = await this.prisma.webauthnCredential.findMany({
       where: { userId },
       select: { credentialId: true, transports: true },
@@ -172,8 +186,11 @@ export class WebauthnService {
 
   async verifyRegistration(
     userId: string,
-    dto: WebauthnRegistrationVerifyRequestDto,
-  ): Promise<{ credential: WebauthnCredentialDto; recoveryCodes?: string[] }> {
+    dto: WebauthnRegistrationVerifyDto,
+  ): Promise<{
+    credential: WebauthnCredentialResponseDto;
+    recoveryCodes?: string[];
+  }> {
     const challenge = await this.prisma.webauthnChallenge.findUnique({
       where: { id: dto.webauthnChallengeId },
     });
@@ -259,7 +276,7 @@ export class WebauthnService {
     userId: string,
     credentialId: string,
     currentSessionId?: string,
-  ): Promise<RemoveWebauthnCredentialResponseDto> {
+  ): Promise<RemoveWebauthnCredentialResultDto> {
     const row = await this.prisma.webauthnCredential.findUnique({
       where: { id: credentialId },
     });
@@ -284,16 +301,12 @@ export class WebauthnService {
     let passwordlessDisabled = false;
 
     if (remaining === 0) {
-      const user = await this.prisma.user.findUniqueOrThrow({
-        where: { id: userId },
-        select: { passwordlessEnabled: true },
+      const { count } = await this.prisma.userMfa.updateMany({
+        where: { userId, passwordlessEnabled: true },
+        data: { passwordlessEnabled: false },
       });
 
-      if (user.passwordlessEnabled) {
-        await this.prisma.user.update({
-          where: { id: userId },
-          data: { passwordlessEnabled: false },
-        });
+      if (count > 0) {
         await this.security.record({
           type: "MFA_PASSWORDLESS_DISABLED",
           userId,
@@ -304,11 +317,10 @@ export class WebauthnService {
 
     // Removing a credential — like disabling any other MFA method — should
     // invalidate other sessions that were relying on it.
-    await this.prisma.refreshToken.deleteMany({
-      where: currentSessionId
-        ? { userId, id: { not: currentSessionId } }
-        : { userId },
-    });
+    await revokeSessionsWith(
+      this.sessionDeps,
+      otherSessions(userId, currentSessionId),
+    );
 
     return { passwordlessDisabled };
   }
@@ -321,7 +333,7 @@ export class WebauthnService {
     userId: string,
     credentialId: string,
     name: string,
-  ): Promise<RenameWebauthnCredentialResponseDto> {
+  ): Promise<RenameWebauthnCredentialResultDto> {
     const row = await this.prisma.webauthnCredential.findUnique({
       where: { id: credentialId },
     });
@@ -360,17 +372,17 @@ export class WebauthnService {
       );
     }
 
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: userId },
-        data: { passwordlessEnabled: enabled },
-      }),
-      this.prisma.refreshToken.deleteMany({
-        where: currentSessionId
-          ? { userId, id: { not: currentSessionId } }
-          : { userId },
-      }),
-    ]);
+    await revokeSessionsWith(
+      this.sessionDeps,
+      otherSessions(userId, currentSessionId),
+      [
+        this.prisma.userMfa.upsert({
+          where: { userId },
+          create: { userId, passwordlessEnabled: enabled },
+          update: { passwordlessEnabled: enabled },
+        }),
+      ],
+    );
 
     await this.security.record({
       type: enabled ? "MFA_PASSWORDLESS_ENABLED" : "MFA_PASSWORDLESS_DISABLED",
@@ -381,7 +393,7 @@ export class WebauthnService {
   async createMfaChallenge(
     userId: string,
     mfaLoginChallengeId: string,
-  ): Promise<WebauthnMfaOptionsResponseDto> {
+  ): Promise<WebauthnMfaOptionsResultDto> {
     const { webauthnChallengeId, options } = await this.createLoginChallenge(
       userId,
       mfaLoginChallengeId,
@@ -399,13 +411,16 @@ export class WebauthnService {
    */
   async passwordlessOptions(
     identifier: string,
-  ): Promise<WebauthnLoginOptionsResponseDto> {
+  ): Promise<WebauthnLoginOptionsResultDto> {
     const user = await this.prisma.user.findFirst({
       where: { OR: [{ email: identifier }, { username: identifier }] },
-      select: { id: true, passwordlessEnabled: true },
+      select: { id: true, mfa: { select: { passwordlessEnabled: true } } },
     });
 
-    if (user?.passwordlessEnabled && (await this.hasCredentials(user.id))) {
+    if (
+      user?.mfa?.passwordlessEnabled &&
+      (await this.hasCredentials(user.id))
+    ) {
       return this.createLoginChallenge(user.id, null);
     }
 
@@ -533,9 +548,7 @@ export class WebauthnService {
   }
 
   /** An assertion challenge for a signed-in user confirming it's them. */
-  async reauthOptions(
-    userId: string,
-  ): Promise<WebauthnLoginOptionsResponseDto> {
+  async reauthOptions(userId: string): Promise<WebauthnLoginOptionsResultDto> {
     return this.createLoginChallenge(userId, null);
   }
 
@@ -575,11 +588,13 @@ function toWebAuthnCredential(row: WebauthnCredential) {
   };
 }
 
-function toCredentialDto(row: WebauthnCredential): WebauthnCredentialDto {
+function toCredentialDto(
+  row: WebauthnCredential,
+): WebauthnCredentialResponseDto {
   return {
     id: row.id,
     name: row.name,
-    deviceType: row.deviceType as WebauthnCredentialDto["deviceType"],
+    deviceType: row.deviceType,
     createdAt: row.createdAt.toISOString(),
     lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
   };

@@ -1,6 +1,6 @@
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
-import { Domain } from "@loomkeep/shared";
+import { Domain } from "@loomkeep/shared/enums";
 
 export const DOMAINS: Record<
   Domain,
@@ -9,6 +9,12 @@ export const DOMAINS: Record<
     href: string;
     icon: IconName;
     comingSoon?: boolean;
+    /**
+     * Usable but unfinished: slower, with gaps. Flagged with an "Early
+     * access" badge wherever the domain is offered or picked, so nobody
+     * expects the polish of the other domains.
+     */
+    earlyAccess?: boolean;
     /** What a search box looks for: "Chercher {searchHint}…". */
     searchHint: string;
     /**
@@ -57,6 +63,7 @@ export const DOMAINS: Record<
       return m.common_Music();
     },
     icon: "music",
+    earlyAccess: true,
     get searchHint() {
       return m.search_domain_music();
     },

@@ -1,20 +1,36 @@
-import type {
-  MusicEntryDto,
-  MusicOwnershipStatus,
-  MusicStatus,
-} from "@loomkeep/shared";
+import type { MusicOwnershipStatus, MusicStatus } from "@loomkeep/shared/enums";
 import { MusicItemResponseDto } from "./music-item-response.dto";
 
-export class MusicEntryResponseDto implements MusicEntryDto {
+export class MusicEntryResponseDto {
   id!: string;
   album!: MusicItemResponseDto;
   status!: MusicStatus;
+
+  /** 0–10, half-points allowed. */
   rating!: number | null;
   notes!: string | null;
   favorite!: boolean;
   startedAt!: string | null;
   finishedAt!: string | null;
+
+  /** When the entry was added to the library (ISO). */
   createdAt!: string;
+
+  /** How the user holds this album, if set (NONE = unset). */
   ownershipStatus!: MusicOwnershipStatus;
+
+  /** Free-form detail for DIGITAL/STREAMING (e.g. "Spotify"); null otherwise. */
   ownershipSource!: string | null;
+
+  /** A PHYSICAL copy currently lent to someone. */
+  lentOut!: boolean;
+
+  /** A loan runs: a PHYSICAL copy lent out, or a BORROWED one given a person or a date. */
+  loanActive!: boolean;
+
+  /** Who it was borrowed from (BORROWED) or lent to (lentOut); a private note. */
+  loanPerson!: string | null;
+
+  /** Since when the loan runs (YYYY-MM-DD). */
+  loanSince!: string | null;
 }

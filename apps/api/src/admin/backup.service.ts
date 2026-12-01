@@ -1,10 +1,4 @@
-import {
-  ErrorCode,
-  type AdminBackupFileContentDto,
-  type AdminBackupFileDto,
-  type AdminBackupInventoryDto,
-  type AdminOrphanBackupFileDto,
-} from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
@@ -23,8 +17,14 @@ import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { AppException } from "../common/app.exception";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
+import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { AdminBackupFileContentResponseDto } from "./dto/admin-backup-file-content-response.dto";
+import type { AdminBackupFileResponseDto } from "./dto/admin-backup-file-response.dto";
+import type {
+  AdminBackupInventoryResponseDto,
+  AdminOrphanBackupFileResponseDto,
+} from "./dto/admin-backup-inventory-response.dto";
 
 /** How many dumps are kept on disk — older ones are purged after each run. */
 const KEEP = 7;
@@ -85,7 +85,7 @@ export class BackupService {
 
   /** Daily 3h dump to disk, pruned to the {@link KEEP} most recent. Also the manual "Sauvegarder maintenant" trigger. */
   @Cron(CronExpression.EVERY_DAY_AT_3AM, { name: JOB_KEYS.BACKUP })
-  async runScheduled(): Promise<AdminBackupFileDto> {
+  async runScheduled(): Promise<AdminBackupFileResponseDto | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.BACKUP,
       async () => {
@@ -102,11 +102,11 @@ export class BackupService {
     );
   }
 
-  async listFiles(): Promise<AdminBackupInventoryDto> {
+  async listFiles(): Promise<AdminBackupInventoryResponseDto> {
     return this.withFileLock(() => this.reconcileFiles());
   }
 
-  private async reconcileFiles(): Promise<AdminBackupInventoryDto> {
+  private async reconcileFiles(): Promise<AdminBackupInventoryResponseDto> {
     await mkdir(this.dir, { recursive: true });
     const rows = await this.prisma.backupFile.findMany({
       orderBy: { createdAt: "desc" },
@@ -115,7 +115,7 @@ export class BackupService {
     const names = new Set(
       entries.filter((entry) => entry.isFile()).map((entry) => entry.name),
     );
-    const files: AdminBackupFileDto[] = [];
+    const files: AdminBackupFileResponseDto[] = [];
 
     for (const row of rows) {
       if (names.has(row.filename)) {
@@ -159,7 +159,7 @@ export class BackupService {
     }
 
     const registeredNames = new Set(files.map((file) => file.filename));
-    const orphans: AdminOrphanBackupFileDto[] = [];
+    const orphans: AdminOrphanBackupFileResponseDto[] = [];
 
     for (const name of names) {
       const originalName = name.replace(/\.deleting-[a-f0-9-]{36}$/, "");
@@ -176,7 +176,7 @@ export class BackupService {
     return { files, orphans };
   }
 
-  async readFile(id: string): Promise<AdminBackupFileContentDto> {
+  async readFile(id: string): Promise<AdminBackupFileContentResponseDto> {
     const row = await this.prisma.backupFile.findUnique({ where: { id } });
     if (!row)
       throw new AppException(
@@ -239,7 +239,7 @@ export class BackupService {
   private async writeBackup(
     partial: string,
     filename: string,
-  ): Promise<AdminBackupFileDto> {
+  ): Promise<AdminBackupFileResponseDto> {
     try {
       await rename(join(this.dir, partial), join(this.dir, filename));
     } catch (error) {
@@ -252,7 +252,7 @@ export class BackupService {
     try {
       const { size } = await stat(join(this.dir, filename));
       row = await this.prisma.backupFile.create({
-        data: { filename, sizeBytes: size },
+        data: { filename, sizeBytes: BigInt(size) },
       });
     } catch (error) {
       try {
@@ -468,13 +468,15 @@ export class BackupService {
 function toDto(row: {
   id: string;
   filename: string;
-  sizeBytes: number;
+  sizeBytes: bigint;
   createdAt: Date;
-}): AdminBackupFileDto {
+}): AdminBackupFileResponseDto {
   return {
     id: row.id,
     filename: row.filename,
-    sizeBytes: row.sizeBytes,
+    // BigInt in the database (a dump outgrows Int's 2 GiB), a plain number on
+    // the wire: JSON has no bigint, and a file stays far below 2^53 bytes.
+    sizeBytes: Number(row.sizeBytes),
     createdAt: row.createdAt.toISOString(),
     status: "AVAILABLE",
   };

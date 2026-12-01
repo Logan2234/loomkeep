@@ -1,5 +1,5 @@
-import type { ApiErrorBody } from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+import type { ApiErrorBody } from "@loomkeep/shared/catalog";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 
 /** The codes the public API can answer with; the rest are the web app's. */
@@ -17,7 +17,7 @@ const API_V1_ERROR_CODES = [
   ErrorCode.InternalError,
 ];
 
-class ApiV1ValidationDetailResponseDto {
+export class ApiV1ValidationDetailResponseDto {
   /**
    * The parameter at fault.
    * @example "lang"

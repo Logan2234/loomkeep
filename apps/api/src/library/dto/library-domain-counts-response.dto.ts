@@ -1,6 +1,4 @@
-import type { LibraryDomainCountsDto } from "@loomkeep/shared";
-
-export class LibraryDomainCountsResponseDto implements LibraryDomainCountsDto {
+export class LibraryDomainCountsResponseDto {
   MEDIA?: number;
   BOOKS?: number;
   GAMES?: number;

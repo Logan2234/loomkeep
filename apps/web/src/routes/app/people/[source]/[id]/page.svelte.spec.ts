@@ -1,7 +1,10 @@
+import type {
+  CreatorWorkDto,
+  PersonPageDto,
+} from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import type { CreatorWorkDto, PersonPageDto } from "@loomkeep/shared";
 import { screen, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -35,7 +38,7 @@ const work = (
   title,
   year: 2021,
   releaseDate: "2021-09-15",
-  posterUrl: null,
+  coverUrl: null,
   isAdult: false,
   jobs: ["Director"],
   character: null,

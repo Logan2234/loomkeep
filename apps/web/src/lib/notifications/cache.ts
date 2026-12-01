@@ -1,4 +1,5 @@
-import type { NotificationDto, PagedResult } from "@loomkeep/shared";
+import type { NotificationDto } from "#lib/api/generated/contracts.js";
+import type { PagedResult } from "@loomkeep/shared/contracts";
 import type { InfiniteData } from "@tanstack/svelte-query";
 
 type Page = PagedResult<NotificationDto>;

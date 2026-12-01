@@ -1,14 +1,9 @@
-import type {
-  GameSessionDto,
-  GameSessionMutationDto,
-  GameSessionSummaryDto,
-  SessionSource,
-} from "@loomkeep/shared";
+import type { SessionSource } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 import { SessionWeekDayResponseDto } from "../../common/dto/session-week-day-response.dto";
 import { GamePlaythroughResponseDto } from "./game-entry-response.dto";
 
-export class GameSessionResponseDto implements GameSessionDto {
+export class GameSessionResponseDto {
   id!: string;
   playthroughId!: string | null;
   playthroughNumber!: number | null;
@@ -20,7 +15,7 @@ export class GameSessionResponseDto implements GameSessionDto {
   updatedAt!: string;
 }
 
-export class GameSessionSummaryResponseDto implements GameSessionSummaryDto {
+export class GameSessionSummaryResponseDto {
   /**
    * Estimated finish date of the active playthrough, or null without a known duration and three recent active days.
    * @example "2026-11-13"
@@ -45,12 +40,10 @@ export class GameSessionSummaryResponseDto implements GameSessionSummaryDto {
   activePlaythrough!: GamePlaythroughResponseDto | null;
 }
 
-export class GameSessionMutationResponseDto implements GameSessionMutationDto {
+export class GameSessionMutationResponseDto {
   @ApiProperty({ type: GameSessionResponseDto })
   session!: GameSessionResponseDto;
 
   @ApiProperty({ type: GameSessionSummaryResponseDto })
   summary!: GameSessionSummaryResponseDto;
-
-  xpAwarded!: boolean;
 }

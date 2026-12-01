@@ -1,4 +1,4 @@
-import type { AchievementRarityDto } from "@loomkeep/shared";
+import type { AchievementRarityResponseDto } from "./dto/achievement-response.dto";
 
 // Below this many eligible members (a family instance), a share is one or
 // two people's doing and says nothing about how hard an achievement is.
@@ -14,7 +14,7 @@ export const RARITY_ACTIVE_WINDOW_DAYS = 365;
 export function toRarity(
   holders: number,
   eligibleUsers: number,
-): AchievementRarityDto | null {
+): AchievementRarityResponseDto | null {
   if (eligibleUsers < RARITY_MIN_ELIGIBLE_USERS) return null;
 
   if (holders > 0 && holders < RARITY_MIN_EXACT_HOLDERS) {

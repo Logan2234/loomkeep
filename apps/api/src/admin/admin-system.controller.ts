@@ -1,11 +1,3 @@
-import type {
-  AdminBackupFileContentDto,
-  AdminBackupInventoryDto,
-  AdminOverviewDto,
-  AdminUpdateStatusDto,
-  SchemaGraphResponseDto,
-  ServiceStatusResponseDto,
-} from "@loomkeep/shared";
 import {
   Body,
   Controller,
@@ -26,6 +18,7 @@ import { AdminBackupFileContentResponseDto } from "./dto/admin-backup-file-conte
 import { AdminBackupInventoryResponseDto } from "./dto/admin-backup-inventory-response.dto";
 import { AdminOverviewResponseDto } from "./dto/admin-overview-response.dto";
 import { AdminUpdateStatusResponseDto } from "./dto/admin-update-status-response.dto";
+import { AdminUpgradeNotesResponseDto } from "./dto/admin-upgrade-notes-response.dto";
 import { RestoreBackupDto } from "./dto/restore-backup.dto";
 import { SchemaGraphResultResponseDto } from "./dto/schema-graph-response.dto";
 import { ServiceStatusListResponseDto } from "./dto/service-status-response.dto";
@@ -45,7 +38,7 @@ export class AdminSystemController {
   /** Persisted backup dumps on disk (BACKUP_DIR), most recent first — up to 7, pruned by the daily job. */
   @Get("backup/files")
   @ApiOkResponse({ type: AdminBackupInventoryResponseDto })
-  listBackupFiles(): Promise<AdminBackupInventoryDto> {
+  listBackupFiles(): Promise<AdminBackupInventoryResponseDto> {
     return this.backup.listFiles();
   }
 
@@ -56,7 +49,9 @@ export class AdminSystemController {
   @RequireRecentAuth()
   @Get("backup/files/:id")
   @ApiOkResponse({ type: AdminBackupFileContentResponseDto })
-  getBackupFile(@Param("id") id: string): Promise<AdminBackupFileContentDto> {
+  getBackupFile(
+    @Param("id") id: string,
+  ): Promise<AdminBackupFileContentResponseDto> {
     return this.backup.readFile(id);
   }
 
@@ -90,29 +85,36 @@ export class AdminSystemController {
   /** Health of every external dependency (config presence + live probe). */
   @Get("services")
   @ApiOkResponse({ type: ServiceStatusListResponseDto })
-  getServices(): Promise<ServiceStatusResponseDto> {
+  getServices(): Promise<ServiceStatusListResponseDto> {
     return this.admin.getServicesStatus();
   }
 
   /** Whether a newer Loomkeep version is published, as of the last daily check. */
   @Get("update")
   @ApiOkResponse({ type: AdminUpdateStatusResponseDto })
-  getUpdateStatus(): Promise<AdminUpdateStatusDto> {
+  getUpdateStatus(): Promise<AdminUpdateStatusResponseDto> {
     return this.updateCheck.status();
+  }
+
+  /** What the CHANGELOG asks before upgrading to the latest version. */
+  @Get("update/notes")
+  @ApiOkResponse({ type: AdminUpgradeNotesResponseDto })
+  getUpgradeNotes(): Promise<AdminUpgradeNotesResponseDto> {
+    return this.updateCheck.upgradeNotes();
   }
 
   /** "Vérifier maintenant": runs the check outside its daily tick. */
   @Post("update/check")
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AdminUpdateStatusResponseDto })
-  checkForUpdate(): Promise<AdminUpdateStatusDto> {
+  checkForUpdate(): Promise<AdminUpdateStatusResponseDto> {
     return this.updateCheck.check();
   }
 
   /** Locally-generated architecture diagrams (DB ERD, module graph). */
   @Get("schema")
   @ApiOkResponse({ type: SchemaGraphResultResponseDto })
-  getSchema(): Promise<SchemaGraphResponseDto> {
+  getSchema(): Promise<SchemaGraphResultResponseDto> {
     return this.admin.getSchemaGraphs();
   }
 
@@ -123,7 +125,7 @@ export class AdminSystemController {
    */
   @Get("overview")
   @ApiOkResponse({ type: AdminOverviewResponseDto })
-  getOverview(): Promise<AdminOverviewDto> {
+  getOverview(): Promise<AdminOverviewResponseDto> {
     return this.overview.getOverview();
   }
 }

@@ -1,14 +1,9 @@
 ---
 // Drawn from the registry the API delivers from and the settings page is
-// built on (packages/shared/src/alerts.ts), so this page can't drift from
+// built on (@loomkeep/shared's alerts.ts), so this page can't drift from
 // what Loomkeep actually sends. A new alert fails the build until it gets a
 // label here.
-import {
-  ALERTS,
-  type AlertDefinition,
-  type AlertGroup,
-  type AlertRule,
-} from "../../../../packages/shared/src/alerts";
+import { ALERTS, type AlertDefinition, type AlertGroup, type AlertRule } from "@loomkeep/shared/catalog";
 
 interface Props {
   group: AlertGroup;
@@ -67,6 +62,8 @@ const LABELS: Record<string, string> = {
   ADMIN_QUOTA: "A catalogue reaching 80% and 100% of its daily quota",
   ADMIN_NEW_USER: "A new account",
   ADMIN_UPDATE_AVAILABLE: "A new Loomkeep version published",
+  ACCESSIBILITY_REPORT:
+    "An accessibility barrier reported through the statement's form, to the support mailbox",
 };
 
 const CELL: Record<AlertRule, string> = {

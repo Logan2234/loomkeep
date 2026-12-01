@@ -1,5 +1,4 @@
-import type { ActivityEventDto, ActivityFeedTokenDto } from "@loomkeep/shared";
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
@@ -12,7 +11,10 @@ import { primaryWebOrigin } from "../../common/web-origin.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ActivityService } from "../../social/activity.service";
+import type { ActivityEventResponseDto } from "../../social/dto/activity-event-response.dto";
+import { saveUserUrlToken } from "../../users/user-url-token.writer";
 import { type ReleaseFeed } from "../calendar/feed.util";
+import type { ActivityFeedTokenResponseDto } from "./dto/activity-feed-token-response.dto";
 
 /** A feed reader keeps what it already fetched: this only caps one fetch. */
 const ACTIVITY_FEED_MAX_ENTRIES = 50;
@@ -27,7 +29,7 @@ interface ActivityFeedCopy {
 }
 
 /**
- * Duplicated wording from `apps/web/src/lib/activity-phrase.ts`, which can't
+ * Duplicated wording from `apps/web/src/lib/social/activity-phrase.ts`, which can't
  * be imported here (Paraglide compiles messages for the SvelteKit app only).
  */
 const FEED_COPY = {
@@ -88,7 +90,10 @@ const FEED_COPY = {
 } satisfies Record<CopyLocale, ActivityFeedCopy>;
 
 /** A short, localized entry title, e.g. "Terminé · Breaking Bad". */
-function entryTitle(event: ActivityEventDto, copy: ActivityFeedCopy): string {
+function entryTitle(
+  event: ActivityEventResponseDto,
+  copy: ActivityFeedCopy,
+): string {
   if (
     event.type === "SEASON_FINISHED" &&
     typeof event.data.seasonNumber === "number"
@@ -169,15 +174,20 @@ export class ActivityFeedService {
     locale: string;
     profileAccess: string;
   } | null> {
-    const user = await this.prisma.user.findUnique({
+    const row = await this.prisma.userUrlToken.findUnique({
       where: { activityFeedToken: token },
       select: {
-        id: true,
-        username: true,
-        locale: true,
-        profileAccess: true,
+        user: {
+          select: {
+            id: true,
+            username: true,
+            locale: true,
+            profileAccess: true,
+          },
+        },
       },
     });
+    const user = row?.user;
 
     if (!user || !(await this.entitlements.isEffectivelyPremium(user.id))) {
       return null;
@@ -190,33 +200,31 @@ export class ActivityFeedService {
    * The subscription token, generated on first call and stable afterwards —
    * `regenerateToken` revokes a previously shared link.
    */
-  async getToken(userId: string): Promise<ActivityFeedTokenDto> {
+  async getToken(userId: string): Promise<ActivityFeedTokenResponseDto> {
     await this.requirePremium(userId);
 
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
+    const row = await this.prisma.userUrlToken.findUnique({
+      where: { userId },
       select: { activityFeedToken: true },
     });
 
-    if (user.activityFeedToken) {
-      return { token: user.activityFeedToken };
+    if (row?.activityFeedToken) {
+      return { token: row.activityFeedToken };
     }
 
     return this.issueToken(userId);
   }
 
-  async regenerateToken(userId: string): Promise<ActivityFeedTokenDto> {
+  async regenerateToken(userId: string): Promise<ActivityFeedTokenResponseDto> {
     await this.requirePremium(userId);
     return this.issueToken(userId);
   }
 
-  private async issueToken(userId: string): Promise<ActivityFeedTokenDto> {
+  private async issueToken(
+    userId: string,
+  ): Promise<ActivityFeedTokenResponseDto> {
     const token = randomToken(24, "base64url");
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { activityFeedToken: token },
-      select: { activityFeedToken: true },
-    });
+    await saveUserUrlToken(this.prisma, userId, "activityFeedToken", token);
     return { token };
   }
 

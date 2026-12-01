@@ -1,22 +1,18 @@
-import {
-  CatalogSource,
-  Domain,
-  type MediaType,
-  type MessageWorkKind,
-  type WorkSearchResultDto,
-} from "@loomkeep/shared";
+import { type MessageWorkKind } from "@loomkeep/shared/contracts";
+import { CatalogSource, Domain, type MediaType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { BookItemService } from "../books/book-item.service";
-import { MediaItemService } from "../catalog/media-item.service";
 import { sleep } from "../common/async.util";
 import { GameItemService } from "../games/game-item.service";
-import { LibraryService } from "../library/library.service";
+import { MediaItemService } from "../media/media-item.service";
+import { MediaProgressService } from "../media/media-progress.service";
 import { MusicItemService } from "../music/music-item.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { DomainGateService } from "../users/domain-gate.service";
+import type { WorkSearchResultResponseDto } from "./dto/work-search-response.dto";
 import {
   FOLD_FROM,
   FOLD_TO,
@@ -95,9 +91,9 @@ const TABLES: Record<
   [Domain.MEDIA]: {
     item: Prisma.raw(`"MediaItem"`),
     externals: Prisma.raw(`"MediaExternalId"`),
-    entries: Prisma.raw(`"LibraryEntry"`),
+    entries: Prisma.raw(`"MediaEntry"`),
     itemKey: Prisma.raw(`"mediaItemId"`),
-    image: Prisma.raw(`i."posterUrl"`),
+    image: Prisma.raw(`i."coverUrl"`),
     kind: Prisma.raw(`i.type::text`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -165,7 +161,7 @@ export class WorkSearchService {
     private readonly games: GameItemService,
     private readonly books: BookItemService,
     private readonly music: MusicItemService,
-    private readonly library: LibraryService,
+    private readonly library: MediaProgressService,
   ) {}
 
   /** `catalogs: false`: the instance's own works only, for a first answer. */
@@ -173,7 +169,7 @@ export class WorkSearchService {
     userId: string,
     raw: string,
     options: { catalogs: boolean; lang?: string },
-  ): Promise<WorkSearchResultDto> {
+  ): Promise<WorkSearchResultResponseDto> {
     const query = parseWorkQuery(raw);
     const [enabled, allowAdult] = await Promise.all([
       this.domainGate.getEnabledDomains(userId),
@@ -355,7 +351,7 @@ export class WorkSearchService {
           sourceId: media.sourceId,
           kind: media.type,
           title: media.title,
-          imageUrl: media.posterUrl,
+          imageUrl: media.coverUrl,
           year: media.year,
           isAdult: media.isAdult,
         }));
@@ -401,7 +397,7 @@ export class WorkSearchService {
   /**
    * Fills in the viewer's library status of the works they track. A series'
    * status is derived from its episodes, as the library shows it: the media
-   * ones come from LibraryService, not the stored column.
+   * ones come from MediaProgressService, not the stored column.
    */
   private async withStatuses(
     userId: string,

@@ -1,18 +1,19 @@
+import type {
+  BulkEntriesTargetBody,
+  BulkUpdateBookEntriesBody,
+  CreateBookSessionDto,
+  UpdateBookEntryDto,
+  UpdateBookSessionDto,
+  UpsertBookEntryDto,
+  UpsertReadingGoalDto,
+} from "#lib/api/generated/contracts.js";
 import {
   type BookFilterStatus,
-  type BookOwnershipStatus,
   type BookSortKey,
-  type BookStatus,
-  type BulkEntriesTargetDto,
-  type BulkUpdateEntriesDto,
-  type CreateBookSessionDto,
   type LibrarySagaSort,
+  type LoanFilter,
   type SortOrder,
-  type UpdateBookEntryDto,
-  type UpdateBookSessionDto,
-  type UpsertBookEntryDto,
-  type UpsertReadingGoalDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { pageParam } from "./query-params";
 
 import { getLocale } from "../paraglide/runtime.js";
@@ -22,8 +23,12 @@ export const searchBooks = (query: string) =>
   typedRequest("/books/search", { query: { q: query, lang: getLocale() } });
 
 export interface ListBooksFilters {
+  /** Only the entries lent out, or borrowed and to give back. */
+  loan?: LoanFilter;
   query?: string;
   favorite?: boolean;
+  /** Only books anyone can read online for free. */
+  freeToRead?: boolean;
   statuses?: BookFilterStatus[];
   sort?: BookSortKey;
   order?: SortOrder;
@@ -36,6 +41,8 @@ export function listBooks(filters: ListBooksFilters = {}) {
       lang: getLocale(),
       q: filters.query,
       favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
+      free: filters.freeToRead ? "true" : undefined,
       status: filters.statuses,
       sort: filters.sort,
       order: filters.order,
@@ -51,10 +58,22 @@ export function getBooksPile(filters: ListBooksFilters = {}) {
       lang: getLocale(),
       q: filters.query,
       favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
+      free: filters.freeToRead ? "true" : undefined,
       status: filters.statuses,
     },
   });
 }
+
+/**
+ * What the instance already stores about a book, answered without calling
+ * Open Library: the page shows it while getBookDetail completes it. Null when
+ * nobody tracks the book yet.
+ */
+export const getStoredBookDetail = (source: string, sourceId: string) =>
+  typedRequest("/books/{source}/{sourceId}/stored", {
+    params: { source: source.toLowerCase(), sourceId },
+  }).then((r) => r.detail);
 
 export function getBookDetail(
   source: string,
@@ -128,11 +147,10 @@ export const getReadingGoal = (year: number) =>
 export const upsertReadingGoal = (body: UpsertReadingGoalDto) =>
   typedRequest("/books/reading-goal", { method: "PUT", body });
 
-export const bulkUpdateBookEntries = (
-  body: BulkUpdateEntriesDto<BookStatus, BookOwnershipStatus>,
-) => typedRequest("/books/entries/bulk", { method: "POST", body });
+export const bulkUpdateBookEntries = (body: BulkUpdateBookEntriesBody) =>
+  typedRequest("/books/entries/bulk", { method: "POST", body });
 
-export const bulkDeleteBookEntries = (body: BulkEntriesTargetDto) =>
+export const bulkDeleteBookEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/books/entries/bulk-delete", { method: "POST", body });
 
 /** A series' numbered volumes, each with the reader's status. */

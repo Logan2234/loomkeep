@@ -18,7 +18,7 @@ function run(userAgent: string | undefined) {
     }),
   } as unknown as ExecutionContext;
   const next: CallHandler = {
-    handle: () => of({ isAdult: true, posterUrl: POSTER }),
+    handle: () => of({ isAdult: true, coverUrl: POSTER }),
   };
 
   return lastValueFrom(interceptor.intercept(context, next));
@@ -30,12 +30,12 @@ describe("NativeAppAdultImagesInterceptor", () => {
       "Mozilla/5.0 (Linux; Android 15) LoomkeepApp/1.13.0",
     );
 
-    expect(body).toEqual({ isAdult: true, posterUrl: null });
+    expect(body).toEqual({ isAdult: true, coverUrl: null });
   });
 
   it("leaves the website's responses as they are", async () => {
     const body = await run("Mozilla/5.0 (Windows NT 10.0) Chrome/140");
 
-    expect(body).toEqual({ isAdult: true, posterUrl: POSTER });
+    expect(body).toEqual({ isAdult: true, coverUrl: POSTER });
   });
 });

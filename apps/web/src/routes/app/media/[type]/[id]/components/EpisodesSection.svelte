@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { episodeCode } from "@loomkeep/shared";
+  import type {
+    EpisodeWatchRestoreBodyDto,
+    LibraryEntryDto,
+    MediaDetailEpisodeDto,
+    MediaDetailSeasonDto,
+  } from "#lib/api/generated/contracts.js";
+  import { episodeCode } from "@loomkeep/shared/contracts";
 
   import {
     batchEpisodeWatches,
@@ -17,35 +23,29 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { longpress } from "#lib/actions/longpress.js";
-  import { onBackPress } from "#lib/back-press.js";
-  import ConfirmationModal from "#lib/components/ConfirmationModal.svelte";
-  import Lightbox from "#lib/components/Lightbox.svelte";
-  import Modal from "#lib/components/Modal.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import ReviewsSection from "#lib/components/ReviewsSection.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
-  import { formatNumber } from "#lib/format.js";
-  import { layout } from "#lib/layout.svelte.js";
+  import { onBackPress } from "#lib/shell/back-press.js";
+  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import Lightbox from "#lib/ui/Lightbox.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import ReviewsSection from "#lib/reviews/ReviewsSection.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import { formatNumber } from "#lib/ui/format.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import { tapFeedback } from "#lib/native/haptics.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { listenTabSwipe } from "#lib/tab-swipe.js";
-  import { toast } from "#lib/toast.svelte.js";
+  import { listenTabSwipe } from "#lib/ui/tab-swipe.js";
+  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { useQueryClient } from "@tanstack/svelte-query";
-  import type {
-    EpisodeWatchBatchAction,
-    EpisodeWatchRestoreDto,
-    LibraryEntryDto,
-    MediaDetailEpisodeDto,
-    MediaDetailSeasonDto,
-    MediaType,
-    ReviewTargetType,
-  } from "@loomkeep/shared";
+  import type { MediaType, WorkTargetType } from "@loomkeep/shared/enums";
+  import type { EpisodeWatchBatchAction } from "@loomkeep/shared/contracts";
   import { tick, untrack } from "svelte";
   import { fly } from "svelte/transition";
   import { upcomingLabel } from "./episode-format";
   import { followRangeDrag } from "./episode-range-drag";
   import EpisodePanel from "./EpisodePanel.svelte";
+  import EpisodeRatingsGrid from "./EpisodeRatingsGrid.svelte";
   import EpisodeRow from "./EpisodeRow.svelte";
   import {
     announcedEpisode,
@@ -173,7 +173,7 @@
   const undoMut = createApiMutation(() => ({
     mutate: (body: {
       deleteWatchIds?: string[];
-      restore?: EpisodeWatchRestoreDto[];
+      restore?: EpisodeWatchRestoreBodyDto[];
     }) => undoEpisodeWatches(body),
     onSuccess: async () => {
       await reload();
@@ -199,7 +199,7 @@
     message: string,
     body: {
       deleteWatchIds?: string[];
-      restore?: EpisodeWatchRestoreDto[];
+      restore?: EpisodeWatchRestoreBodyDto[];
     },
   ) {
     toast.action(
@@ -344,9 +344,9 @@
   }));
   const posterImages = $derived.by(() => {
     const season = seasons.find((s) => s.number === posterLightbox);
-    if (!season?.posterUrl) return [];
+    if (!season?.coverUrl) return [];
     const fileOf = (url: string) => url.slice(url.lastIndexOf("/"));
-    const main = largeTmdbImage(season.posterUrl);
+    const main = largeTmdbImage(season.coverUrl);
     const rest = (seasonImagesQuery.data?.images ?? []).filter(
       (url) => fileOf(url) !== fileOf(main),
     );
@@ -381,6 +381,13 @@
 
   // The episode whose side panel is open.
   let openEpisode = $state<{ season: number; episode: number } | null>(null);
+  // The ratings grid replaces the list while it's shown.
+  let view = $state<"list" | "ratings">("list");
+  const hasRatings = $derived(
+    seasons.some((s) =>
+      s.episodes.some((e) => e.voteAverage !== null || e.myRating !== null),
+    ),
+  );
   const panel = $derived.by(() => {
     if (!openEpisode) return null;
     const { season: sn, episode: en } = openEpisode;
@@ -425,7 +432,7 @@
 
   // A season's or episode's own review opens in a modal, never inline.
   let reviewTarget = $state<{
-    type: ReviewTargetType;
+    type: WorkTargetType;
     id: string;
     label: string;
   } | null>(null);
@@ -704,11 +711,38 @@
 <h2
   class="font-display mt-10 mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xl font-bold">
   {m.media_episodes()}
-  {#if isFeatureNew("episode-details") || (entry && isFeatureNew("episode-selection"))}<NewBadge />{/if}
   {#if entry}
     <span class="text-dim font-sans text-sm font-medium">{progressLabel}</span>
   {/if}
+  {#if hasRatings}
+    <span
+      class="border-border ml-auto inline-flex self-center overflow-hidden rounded-lg border font-sans text-sm font-semibold"
+      role="group"
+      aria-label={m.media_episodes_view()}>
+      {#each [["list", m.media_episodes_view_list()], ["ratings", m.media_episodes_view_ratings()]] as const as [key, label] (key)}
+        <button
+          type="button"
+          aria-pressed={view === key}
+          title={key === "ratings"
+            ? m.media_episode_ratings_title()
+            : undefined}
+          onclick={() => (view = key)}
+          class="px-3 py-1 transition-colors duration-150 {view === key
+            ? 'bg-fg text-bg'
+            : 'hover:bg-surface-2'}">
+          {label}
+        </button>
+      {/each}
+    </span>
+    {#if isFeatureNew("episode-ratings")}<NewBadge />{/if}
+  {/if}
 </h2>
+
+{#if view === "ratings"}
+  <div in:fly={{ y: reduced ? 0 : 8, duration: reduced ? 0 : 200 }}>
+    <EpisodeRatingsGrid {seasons} onOpen={openPanel} />
+  </div>
+{/if}
 
 {#snippet seasonCard(season: MediaDetailSeasonDto)}
   {@const seasonId = season.id}
@@ -739,7 +773,7 @@
 {/if}
 
 <!-- Scopes what sticks: the tabs and the bar leave with the list. -->
-<div>
+<div hidden={view !== "list"}>
   <div
     bind:this={tabsEl}
     class="bg-bg sticky z-15 -mx-1 px-1 py-1.5"
@@ -856,10 +890,12 @@
                     type="button"
                     class="border-border bg-surface hover:bg-surface-2 min-w-0 flex-1 rounded-xl border px-3 py-2 text-left transition-colors duration-150"
                     onclick={() => showTab(before.key)}>
-                    <span class="text-dim block text-xs"
-                      >‹ {m.common_previous()}</span>
-                    <span class="block truncate text-sm font-semibold"
-                      >{tabPageLabel(before)}</span>
+                    <span class="text-dim block text-xs">
+                      ‹ {m.common_previous()}
+                    </span>
+                    <span class="block truncate text-sm font-semibold">
+                      {tabPageLabel(before)}
+                    </span>
                   </button>
                 {:else}
                   <span class="flex-1" aria-hidden="true"></span>
@@ -869,10 +905,12 @@
                     type="button"
                     class="border-border bg-surface hover:bg-surface-2 min-w-0 flex-1 rounded-xl border px-3 py-2 text-right transition-colors duration-150"
                     onclick={() => showTab(after.key)}>
-                    <span class="text-dim block text-xs"
-                      >{m.common_next()} ›</span>
-                    <span class="block truncate text-sm font-semibold"
-                      >{tabPageLabel(after)}</span>
+                    <span class="text-dim block text-xs">
+                      {m.common_next()} ›
+                    </span>
+                    <span class="block truncate text-sm font-semibold">
+                      {tabPageLabel(after)}
+                    </span>
                   </button>
                 {:else}
                   <span class="flex-1" aria-hidden="true"></span>
@@ -890,7 +928,7 @@
       bind:clientHeight={floatingHeight}
       class={layout.compact
         ? "fixed inset-x-2 bottom-[calc(var(--bottom-bar-space)+0.5rem)] z-30"
-        : "sticky bottom-4 z-20 mx-auto mt-4 w-full max-w-[480px]"}
+        : "sticky bottom-4 z-20 mx-auto mt-4 w-full max-w-120"}
       transition:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 200 }}>
       {#if selecting}
         <div bind:this={selectionBarEl}>

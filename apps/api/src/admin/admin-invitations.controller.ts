@@ -1,9 +1,7 @@
 import type {
-  AdminInvitationDto,
-  AdminInvitationLinkDto,
   AdminInvitationStatus,
   PagedResult,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import {
   Body,
   Controller,
@@ -39,7 +37,7 @@ export class AdminInvitationsController {
     @Query("limit") limit?: string,
     @Query("q") query?: string,
     @Query("status") status?: string,
-  ): Promise<PagedResult<AdminInvitationDto>> {
+  ): Promise<PagedResult<AdminInvitationResponseDto>> {
     return this.invitations.list(
       parsePageQuery(page, limit, DEFAULT_PAGE_SIZE),
       {
@@ -56,7 +54,7 @@ export class AdminInvitationsController {
   create(
     @CurrentUser() admin: JwtPayload,
     @Body() dto: CreateAdminInvitationDto,
-  ): Promise<AdminInvitationLinkDto> {
+  ): Promise<AdminInvitationLinkResponseDto> {
     return this.invitations.create(admin.sub, dto);
   }
 
@@ -66,14 +64,14 @@ export class AdminInvitationsController {
   renew(
     @CurrentUser() admin: JwtPayload,
     @Param("id") id: string,
-  ): Promise<AdminInvitationLinkDto> {
+  ): Promise<AdminInvitationLinkResponseDto> {
     return this.invitations.renew(admin.sub, id);
   }
 
   @Post(":id/revoke")
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: AdminInvitationResponseDto })
-  revoke(@Param("id") id: string): Promise<AdminInvitationDto> {
+  revoke(@Param("id") id: string): Promise<AdminInvitationResponseDto> {
     return this.invitations.revoke(id);
   }
 }

@@ -1,9 +1,8 @@
 <script lang="ts">
-  import HomeLayoutEditor from "#lib/components/home/HomeLayoutEditor.svelte";
-  import PhoneHomeEditor from "#lib/components/home/PhoneHomeEditor.svelte";
-  import { layout } from "#lib/layout.svelte.js";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
+  import HomeLayoutEditor from "#lib/home/HomeLayoutEditor.svelte";
+  import PhoneHomeEditor from "#lib/home/PhoneHomeEditor.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
   import { m } from "#lib/paraglide/messages.js";
 </script>
 
@@ -15,7 +14,6 @@
     title={m.home_editor_title()}
     back="/app/settings/appearance#home-layout"
     backInHistory
-    isNew={isFeatureNew("home-layout")}
     class="mb-4" />
   {#if layout.compact}<PhoneHomeEditor />{:else}<HomeLayoutEditor />{/if}
 </div>

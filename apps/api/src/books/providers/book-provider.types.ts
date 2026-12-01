@@ -1,17 +1,15 @@
-import type {
-  BookEditionDto,
-  BookSource,
-  BookSummaryDto,
-  CreatorRefDto,
-  RatingDto,
-} from "@loomkeep/shared";
+import type { BookSource } from "@loomkeep/shared/enums";
 import type { ProviderExternalId } from "../../common/provider-external-id";
+import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
+import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
+import type { BookEditionResponseDto } from "../dto/book-edition-response.dto";
+import type { BookSummaryResponseDto } from "../dto/book-summary-response.dto";
 
 /** Everything a provider knows about one book, in canonical form. */
 export interface ProviderBookDetails {
-  summary: BookSummaryDto;
+  summary: BookSummaryResponseDto;
   /** The same people as `summary.authors`, linkable to their page. */
-  authorRefs: CreatorRefDto[];
+  authorRefs: CreatorRefResponseDto[];
   overview: string | null;
   subtitle: string | null;
   publisher: string | null;
@@ -22,9 +20,9 @@ export interface ProviderBookDetails {
   /** Permalink to the picked edition's page on the source, when known. */
   website: string | null;
   /** Other books by the primary author, standing in for "similar titles". */
-  sameAuthorBooks: BookSummaryDto[];
+  sameAuthorBooks: BookSummaryResponseDto[];
   /** The source's own average rating, when known. */
-  ratings: RatingDto[];
+  ratings: RatingResponseDto[];
   externalIds: ProviderExternalId<BookSource>[];
   /** Number of editions Open Library has catalogued for the work. */
   editionCount: number | null;
@@ -46,15 +44,15 @@ export interface ProviderBookDetails {
 export interface ProviderBookSeries {
   key: string;
   title: string;
-  members: (BookSummaryDto & { position: number })[];
+  members: (BookSummaryResponseDto & { position: number })[];
 }
 
 export interface BookCatalogProvider {
   readonly source: BookSource;
   /** `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known. */
-  search(query: string, lang?: string): Promise<BookSummaryDto[]>;
+  search(query: string, lang?: string): Promise<BookSummaryResponseDto[]>;
   /** Resolve a single work by ISBN; null when the source knows none. */
-  searchByIsbn(isbn: string): Promise<BookSummaryDto | null>;
+  searchByIsbn(isbn: string): Promise<BookSummaryResponseDto | null>;
   /**
    * `lang` (ISO 639-1, e.g. "fr"): the signed-in user's locale, when known.
    * `editionKey`: an id returned by `getEditions()` — overrides the
@@ -75,7 +73,10 @@ export interface BookCatalogProvider {
    * `lang` (ISO 639-1, e.g. "fr"): the locale each edition's `language` is
    * translated into.
    */
-  getEditions(sourceId: string, lang?: string): Promise<BookEditionDto[]>;
+  getEditions(
+    sourceId: string,
+    lang?: string,
+  ): Promise<BookEditionResponseDto[]>;
   /** A series' numbered volumes, titled in `lang`; null under two volumes. */
   getSeries(
     seriesKey: string,

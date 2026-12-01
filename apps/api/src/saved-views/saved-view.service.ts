@@ -1,22 +1,22 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  BookStatus,
-  ErrorCode,
-  GameStatus,
   MEDIA_FILTER_STATUSES,
-  MusicStatus,
   SAVED_VIEW_LIMITS,
-  type CreateSavedViewDto,
   type SavedViewDomain,
-  type SavedViewDto,
-  type SavedViewFiltersDto,
-  type UpdateSavedViewDto,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { BookStatus, GameStatus, MusicStatus } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Prisma, SavedView } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toJsonInput } from "../common/json.util";
 import { EntitlementService } from "../entitlements/entitlement.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type {
+  CreateSavedViewBody,
+  SavedViewFiltersResponseDto,
+  SavedViewResponseDto,
+  UpdateSavedViewBody,
+} from "./dto/saved-view.dto";
 
 /** The statuses each library filters on — media adds its derived DORMANT and GHOST. */
 const STATUSES: Record<SavedViewDomain, readonly string[]> = {
@@ -32,23 +32,24 @@ const STATUSES: Record<SavedViewDomain, readonly string[]> = {
  */
 function understoodFilters(
   domain: SavedViewDomain,
-  filters: SavedViewFiltersDto,
+  filters: SavedViewFiltersResponseDto,
 ): Prisma.InputJsonValue {
-  const understood: SavedViewFiltersDto = {
+  const understood: SavedViewFiltersResponseDto = {
     ...filters,
     statuses: filters.statuses?.filter((s) => STATUSES[domain].includes(s)),
     types: domain === "MEDIA" ? filters.types : undefined,
     platforms: domain === "GAMES" ? filters.platforms : undefined,
+    freeToRead: domain === "BOOKS" ? filters.freeToRead : undefined,
   };
   return toJsonInput(understood);
 }
 
-function toDto(row: SavedView): SavedViewDto {
+function toDto(row: SavedView): SavedViewResponseDto {
   return {
     id: row.id,
     name: row.name,
     domain: row.domain as SavedViewDomain,
-    filters: row.filters as SavedViewFiltersDto,
+    filters: row.filters as SavedViewFiltersResponseDto,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -61,7 +62,7 @@ export class SavedViewService {
     private readonly entitlements: EntitlementService,
   ) {}
 
-  async list(userId: string): Promise<SavedViewDto[]> {
+  async list(userId: string): Promise<SavedViewResponseDto[]> {
     const rows = await this.prisma.savedView.findMany({
       where: { userId },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
@@ -71,16 +72,21 @@ export class SavedViewService {
 
   async create(
     userId: string,
-    body: CreateSavedViewDto,
-  ): Promise<SavedViewDto> {
-    await this.assertRoomForOneMore(userId);
-    const row = await this.prisma.savedView.create({
-      data: {
-        userId,
-        name: body.name.trim(),
-        domain: body.domain,
-        filters: understoodFilters(body.domain, body.filters),
-      },
+    body: CreateSavedViewBody,
+  ): Promise<SavedViewResponseDto> {
+    // Counted and written under a per-account lock: two creations at the
+    // threshold would otherwise both count below it.
+    const row = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext('SavedView'))`;
+      await this.assertRoomForOneMore(tx, userId);
+      return tx.savedView.create({
+        data: {
+          userId,
+          name: body.name.trim(),
+          domain: body.domain,
+          filters: understoodFilters(body.domain, body.filters),
+        },
+      });
     });
     return toDto(row);
   }
@@ -88,8 +94,8 @@ export class SavedViewService {
   async update(
     userId: string,
     id: string,
-    body: UpdateSavedViewDto,
-  ): Promise<SavedViewDto> {
+    body: UpdateSavedViewBody,
+  ): Promise<SavedViewResponseDto> {
     const view = await this.findOwn(userId, id);
     const row = await this.prisma.savedView.update({
       where: { id: view.id },
@@ -129,8 +135,11 @@ export class SavedViewService {
    * The free quota is a no-op while the `premium-features` flag is off (see
    * `EntitlementService#isEffectivelyPremium`).
    */
-  private async assertRoomForOneMore(userId: string): Promise<void> {
-    const count = await this.prisma.savedView.count({ where: { userId } });
+  private async assertRoomForOneMore(
+    tx: Prisma.TransactionClient,
+    userId: string,
+  ): Promise<void> {
+    const count = await tx.savedView.count({ where: { userId } });
 
     if (count >= SAVED_VIEW_LIMITS.max) {
       throw new AppException(

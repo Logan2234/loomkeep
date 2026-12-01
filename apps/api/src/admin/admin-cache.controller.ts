@@ -1,10 +1,4 @@
-import {
-  ADMIN_CACHE_SORTS,
-  type AdminCacheDeleteOrphansResultDto,
-  type AdminCacheItemDetailDto,
-  type AdminCacheListResponseDto,
-  type AdminCacheResyncStaleResultDto,
-} from "@loomkeep/shared";
+import { ADMIN_CACHE_SORTS } from "@loomkeep/shared/contracts";
 import {
   Controller,
   Delete,
@@ -49,7 +43,7 @@ export class AdminCacheController {
     @Query("orphans") orphans?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
-  ): Promise<AdminCacheListResponseDto> {
+  ): Promise<AdminCacheListResultResponseDto> {
     return this.cache.list(domainOrThrow(domain), {
       ...parsePageQuery(page, limit, DEFAULT_PAGE_SIZE),
       search: search?.trim(),
@@ -64,7 +58,7 @@ export class AdminCacheController {
   detail(
     @Param("domain") domain: string,
     @Param("id") id: string,
-  ): Promise<AdminCacheItemDetailDto> {
+  ): Promise<AdminCacheItemDetailResponseDto> {
     return this.cache.detail(domainOrThrow(domain), id);
   }
 
@@ -83,7 +77,7 @@ export class AdminCacheController {
   @ApiCreatedResponse({ type: AdminCacheResyncStaleResultResponseDto })
   resyncStale(
     @Param("domain") domain: string,
-  ): Promise<AdminCacheResyncStaleResultDto> {
+  ): Promise<AdminCacheResyncStaleResultResponseDto> {
     return this.cache.resyncStale(domainOrThrow(domain));
   }
 
@@ -96,7 +90,7 @@ export class AdminCacheController {
   @ApiOkResponse({ type: AdminCacheDeleteOrphansResultResponseDto })
   removeOrphans(
     @Param("domain") domain: string,
-  ): Promise<AdminCacheDeleteOrphansResultDto> {
+  ): Promise<AdminCacheDeleteOrphansResultResponseDto> {
     return this.cache.removeOrphans(domainOrThrow(domain));
   }
 

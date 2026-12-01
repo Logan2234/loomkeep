@@ -1,5 +1,8 @@
-import type { ApiKeyScope, CreateApiKeyDto } from "@loomkeep/shared";
-import { API_KEY_NAME_MAX_LENGTH, API_KEY_SCOPES } from "@loomkeep/shared";
+import type { ApiKeyScope } from "@loomkeep/shared/contracts";
+import {
+  API_KEY_NAME_MAX_LENGTH,
+  API_KEY_SCOPES,
+} from "@loomkeep/shared/contracts";
 import { ApiProperty } from "@nestjs/swagger";
 import {
   ArrayNotEmpty,
@@ -13,7 +16,7 @@ import {
   ValidateIf,
 } from "class-validator";
 
-export class CreateApiKeyRequestDto implements CreateApiKeyDto {
+export class CreateApiKeyRequestDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(API_KEY_NAME_MAX_LENGTH)
@@ -26,6 +29,7 @@ export class CreateApiKeyRequestDto implements CreateApiKeyDto {
   @IsIn(API_KEY_SCOPES, { each: true })
   scopes!: ApiKeyScope[];
 
+  /** ISO datetime in the future, or null for a key that never expires. */
   @ValidateIf((_, value) => value !== null)
   @IsDateString()
   expiresAt!: string | null;

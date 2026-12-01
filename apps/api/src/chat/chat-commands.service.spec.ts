@@ -1,10 +1,10 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type Mock, vi } from "vitest";
 import type { BookSagaService } from "../books/book-saga.service";
-import type { MediaItemService } from "../catalog/media-item.service";
 import { AppException } from "../common/app.exception";
 import type { GameSagaService } from "../games/game-saga.service";
-import type { SagaService } from "../library/saga.service";
+import type { MediaItemService } from "../media/media-item.service";
+import type { MediaSagaService } from "../media/media-saga.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { FollowService } from "../social/follow.service";
 import type { WorkFriendsService } from "../social/work-friends.service";
@@ -13,7 +13,7 @@ import type { ChatWorkService, WorkCard } from "./chat-work.service";
 import type { ChatService } from "./chat.service";
 
 // The pile's item ids, straight into a film's page.
-vi.mock("../common/work-href.util", () => ({
+vi.mock("../work/work-href.util", () => ({
   resolveWorkHref: (_prisma: unknown, _type: string, id: string) =>
     Promise.resolve(`/app/media/movie/${id}`),
 }));
@@ -46,17 +46,17 @@ function setup({ leaVisible = true } = {}) {
     [LEA]: ["dune", "perfect-days", "severance"],
   };
   const prisma = {
-    libraryEntry: {
+    mediaEntry: {
       findMany: vi.fn(({ where }: { where: { userId: string } }) =>
         (piles[where.userId] ?? []).map((mediaItemId) => ({ mediaItemId })),
       ),
     },
     user: {
-      findUniqueOrThrow: vi.fn(
-        ({ select }: { select: Record<string, boolean> }) =>
-          select.watchRegion ? { watchRegion: "FR" } : user(ME),
-      ),
+      findUniqueOrThrow: vi.fn(() => user(ME)),
       findMany: vi.fn(),
+    },
+    userPreferences: {
+      findUnique: vi.fn().mockResolvedValue({ watchRegion: "FR" }),
     },
   } as unknown as PrismaService;
   const chat = {
@@ -76,7 +76,7 @@ function setup({ leaVisible = true } = {}) {
   const follow = {
     listFriendIds: vi.fn().mockResolvedValue([LEA]),
   } as unknown as FollowService;
-  const mediaSagas = { savedSaga: vi.fn() } as unknown as SagaService;
+  const mediaSagas = { savedSaga: vi.fn() } as unknown as MediaSagaService;
   const extras = { getExtras: vi.fn() };
   const media = {
     providerFor: vi.fn(() => extras),
@@ -183,7 +183,7 @@ describe("ChatCommandsService", () => {
       });
       // Léa shares; the viewer doesn't, so isn't asked for.
       (prisma.user.findMany as Mock).mockResolvedValue([
-        { ...user(LEA), watchProviderIds: [381] },
+        { ...user(LEA), preferences: { watchProviderIds: [381] } },
       ]);
       const provider = (id: number, name: string) => ({
         id,
@@ -223,7 +223,10 @@ describe("ChatCommandsService", () => {
       ]);
       expect(prisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: { in: [ME, LEA] }, chatShareWatchProviders: true },
+          where: {
+            id: { in: [ME, LEA] },
+            preferences: { chatShareWatchProviders: true },
+          },
         }),
       );
     });
@@ -238,7 +241,7 @@ describe("ChatCommandsService", () => {
         sourceId: String(120 + i),
         type: "MOVIE",
         title: `Film ${i + 1}`,
-        posterUrl: null,
+        coverUrl: null,
         upcoming: false,
         status,
       })),

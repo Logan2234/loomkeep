@@ -1,29 +1,27 @@
 <script lang="ts">
+  import type { NewsletterSendDto } from "#lib/api/generated/contracts.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/url-params.js";
+  import { adminFilterHref } from "#lib/shell/url-params.js";
   import {
     getAdminAccountsStats,
     getAdminNewsletterSends,
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
   import { CHANGELOG_URL } from "#lib/constants/external-links.js";
   import {
     DATETIME_NUMERIC_OPTIONS,
     formatDateTime,
     formatNumber,
-  } from "#lib/format.js";
+  } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import AdminFilterBar from "../AdminFilterBar.svelte";
   import AdminQueryError from "../AdminQueryError.svelte";
   import { filterNewsletterSends } from "./newsletter-filters";
   import NewsletterPreviewModal from "./NewsletterPreviewModal.svelte";
-  import NewBadge from "#lib/components/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/feature-badges.js";
-  import type { NewsletterSendDto } from "@loomkeep/shared";
 
   let previewed = $state<NewsletterSendDto | null>(null);
 
@@ -87,8 +85,9 @@
     </a>
     <a
       class="btn btn-ghost"
-      href="/app/admin/communications?tab=email&template=newsletter"
-      >{m.admin_newsletter_template()}</a>
+      href="/app/admin/communications?tab=email&template=newsletter">
+      {m.admin_newsletter_template()}
+    </a>
   </div>
   {#if subscribersQuery.error}<AdminQueryError
       message={subscribersQuery.error}
@@ -108,22 +107,23 @@
     placeholder={m.common_search()}
     class="input min-w-0 flex-1"
     oninput={(event) => update({ q: event.currentTarget.value || null })} />
-  <label class="text-dim flex items-center gap-2 text-sm"
-    >{m.admin_date_from()}<input
+  <label class="text-dim flex items-center gap-2 text-sm">
+    {m.admin_date_from()}<input
       type="date"
       value={from}
       max={to || undefined}
       class="input"
       onchange={(event) =>
-        update({ from: event.currentTarget.value || null })} /></label>
-  <label class="text-dim flex items-center gap-2 text-sm"
-    >{m.admin_date_to()}<input
+        update({ from: event.currentTarget.value || null })} />
+  </label>
+  <label class="text-dim flex items-center gap-2 text-sm">
+    {m.admin_date_to()}<input
       type="date"
       value={to}
       min={from || undefined}
       class="input"
-      onchange={(event) =>
-        update({ to: event.currentTarget.value || null })} /></label>
+      onchange={(event) => update({ to: event.currentTarget.value || null })} />
+  </label>
 </AdminFilterBar>
 <section class="card p-5 md:p-6">
   <h2 class="font-display mb-3 text-lg font-bold">{m.admin_sends()}</h2>
@@ -144,9 +144,8 @@
             type="button"
             class="hover:bg-surface-2 -mx-2 min-w-0 flex-1 rounded-lg px-2 py-1 text-left transition-colors"
             onclick={() => (previewed = send)}>
-            <span class="text-fg block text-sm font-semibold break-words">
+            <span class="text-fg block text-sm font-semibold wrap-break-word">
               {send.title}
-              {#if isFeatureNew("newsletter-preview")}<NewBadge />{/if}
             </span>
             <span class="timecode mt-1 block text-xs">
               {formatDateTime(send.sentAt, DATETIME_NUMERIC_OPTIONS)} · {send.recipientCount ===
@@ -160,26 +159,28 @@
             class="btn btn-ghost btn-sm"
             href={`${CHANGELOG_URL}/${encodeURIComponent(send.quackbackChangelogId)}`}
             target="_blank"
-            rel="noopener noreferrer"
-            >{m.admin_changelog_open()}<span class="sr-only">
-              — {send.title}</span
-            ></a>
+            rel="noopener noreferrer">
+            {m.admin_changelog_open()}<span class="sr-only">
+              — {send.title}
+            </span>
+          </a>
         </li>
       {/each}
     </ul>
-  {:else}<EmptyState
-      ><p>
+  {:else}<EmptyState>
+      <p>
         {active.length ? m.admin_no_matches() : m.admin_newsletter_empty()}
       </p>
-      {#if active.length}<button class="btn btn-ghost mt-3" onclick={reset}
-          >{m.admin_filters_reset()}</button
-        >{:else}<a
+      {#if active.length}<button class="btn btn-ghost mt-3" onclick={reset}>
+          {m.admin_filters_reset()}
+        </button>{:else}<a
           class="btn btn-ghost mt-3"
           href={CHANGELOG_URL}
           target="_blank"
-          rel="noopener noreferrer">{m.admin_changelog_open()}</a
-        >{/if}</EmptyState
-    >{/if}
+          rel="noopener noreferrer">
+          {m.admin_changelog_open()}
+        </a>{/if}
+    </EmptyState>{/if}
 </section>
 
 {#if previewed}

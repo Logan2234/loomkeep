@@ -11,7 +11,7 @@ describe("local movie release calendar", () => {
       status: "Post Production",
       title: "Future movie",
       canonicalSource: "TMDB",
-      posterUrl: null,
+      coverUrl: null,
       externalIds: [{ source: "TMDB", externalId: "1" }],
       movieReleaseDates: [
         { country: "US", date: "2026-10-04", type: 3 },
@@ -26,10 +26,13 @@ describe("local movie release calendar", () => {
     };
     const prisma = {
       episode: { findMany: vi.fn().mockResolvedValue([]) },
-      libraryEntry: { findMany: vi.fn().mockResolvedValue([row]) },
+      $queryRaw: vi.fn().mockResolvedValue([{ id: "e1" }]),
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([row]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       user: {
-        findUniqueOrThrow: vi.fn().mockResolvedValue({ watchRegion: "FR" }),
+        findUniqueOrThrow: vi
+          .fn()
+          .mockResolvedValue({ preferences: { watchRegion: "FR" } }),
       },
     };
     const service = new CalendarService(prisma as never);
@@ -69,12 +72,13 @@ describe("local movie release calendar", () => {
     const gameEntryFindMany = vi.fn().mockResolvedValue([game]);
     const prisma = {
       episode: { findMany: vi.fn().mockResolvedValue([]) },
-      libraryEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: gameEntryFindMany },
       user: {
         findUniqueOrThrow: vi
           .fn()
-          .mockResolvedValue({ watchRegion: null, timezone: "UTC" }),
+          .mockResolvedValue({ timezone: "UTC", preferences: null }),
       },
     };
     const service = new CalendarService(prisma as never);
@@ -113,12 +117,13 @@ describe("local movie release calendar", () => {
     const episodeFindMany = vi.fn().mockResolvedValue([]);
     const prisma = {
       episode: { findMany: episodeFindMany },
-      libraryEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       user: {
         findUniqueOrThrow: vi
           .fn()
-          .mockResolvedValue({ watchRegion: null, timezone: "Europe/Paris" }),
+          .mockResolvedValue({ timezone: "Europe/Paris", preferences: null }),
       },
     };
 
@@ -131,5 +136,66 @@ describe("local movie release calendar", () => {
       lt: new Date("2027-05-16T23:00:00Z"),
     });
     expect(query.take).toBe(500);
+  });
+
+  it("flags the episode that ends its season", async () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-11-20T10:00:00Z"));
+    const mediaItem = {
+      id: "m1",
+      title: "Andor",
+      type: "SERIES",
+      canonicalSource: "TMDB",
+      externalIds: [{ source: "TMDB", externalId: "83867" }],
+      entries: [{ id: "e1", episodeAlertsMuted: false }],
+    };
+    const episode = (number: number, episodeType: string | null) => ({
+      number,
+      title: null,
+      episodeType,
+      airDate: new Date(`2026-11-2${number}T20:00:00Z`),
+      season: { number: 2, mediaItemId: "m1", mediaItem },
+    });
+    const prisma = {
+      episode: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([episode(1, "standard"), episode(2, "finale")]),
+      },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      user: {
+        findUniqueOrThrow: vi
+          .fn()
+          .mockResolvedValue({ timezone: "UTC", preferences: null }),
+      },
+    };
+
+    const [standard, finale] = await new CalendarService(
+      prisma as never,
+    ).getCalendar("u1");
+
+    expect(standard.seasonFinale).toBeUndefined();
+    expect(finale).toMatchObject({ episodeNumber: 2, seasonFinale: true });
+    vi.useRealTimers();
+  });
+
+  // Every tracked film was loaded, release dates and all, to list the few
+  // still to come (audit 2026-11-17, PRF-13).
+  it("loads no film when none has a release still to come", async () => {
+    const findMany = vi.fn();
+    const prisma = {
+      episode: { findMany: vi.fn().mockResolvedValue([]) },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      mediaEntry: { findMany },
+      gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      user: {
+        findUniqueOrThrow: vi.fn().mockResolvedValue({ preferences: null }),
+      },
+    };
+    const service = new CalendarService(prisma as never);
+
+    await expect(service.getCalendar("u1")).resolves.toEqual([]);
+    expect(findMany).not.toHaveBeenCalled();
   });
 });

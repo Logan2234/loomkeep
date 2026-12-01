@@ -2,13 +2,13 @@
   // "Système": what the instance costs to run. Every figure is a live
   // snapshot — nothing here is historised. Database size / per-table
   // breakdown deliberately isn't here — see the Homepage dashboard's "DB"
-  // tile (docker/homepage/services.yaml), sourced from Prometheus instead.
-  import { formatBytes, formatNumber, formatRelative } from "#lib/format.js";
-  import RankBars from "#lib/components/stats/RankBars.svelte";
+  // tile (docker/hosted/homepage/services.yaml), sourced from Prometheus instead.
+  import type { AdminSystemSectionDto } from "#lib/api/generated/contracts.js";
+  import { formatBytes, formatNumber, formatRelative } from "#lib/ui/format.js";
+  import RankBars from "#lib/stats/RankBars.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { adminServiceLabel } from "#lib/constants/admin-presentation.js";
-  import type { AdminSystemSectionDto } from "@loomkeep/shared";
-  import StatFigure from "#lib/components/stats/StatFigure.svelte";
+  import StatFigure from "#lib/stats/StatFigure.svelte";
 
   let { stats }: { stats: AdminSystemSectionDto } = $props();
 
@@ -85,9 +85,9 @@
     {/if}
     <p class="text-dim mt-2.5 text-xs italic">
       {m.admin_system_quota_detail_hint()}
-      <a href="/app/admin/services" class="link-accent not-italic"
-        >{m.admin_services_title()}</a
-      >.
+      <a href="/app/admin/services" class="link-accent not-italic">
+        {m.admin_services_title()}
+      </a>.
     </p>
   </div>
 

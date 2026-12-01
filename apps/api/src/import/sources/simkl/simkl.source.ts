@@ -1,12 +1,12 @@
-import { ErrorCode } from "@loomkeep/shared";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { MediaItemService } from "../../../catalog/media-item.service";
 import { AppException } from "../../../common/app.exception";
 import { HTTP_TIMEOUT_MS } from "../../../common/http.util";
-import { QuotaTrackerService } from "../../../common/quota-tracker.service";
 import { primaryWebOrigin } from "../../../common/web-origin.util";
+import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
+import { QuotaTrackerService } from "../../../quota/quota-tracker.service";
 import { ReviewService } from "../../../reviews/review.service";
 import type { ParsedImport } from "../../media-import-model";
 import { MediaImportSource } from "../media/media-import.source";

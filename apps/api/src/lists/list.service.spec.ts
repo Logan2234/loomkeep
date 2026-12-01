@@ -1,3 +1,5 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 import type { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
@@ -294,7 +296,7 @@ describe("ListService.listForUser — editor lists on a profile", () => {
 });
 
 describe("ListService.addItem", () => {
-  function make(dup: boolean) {
+  function make(dup: boolean, itemCount = 0) {
     const create = vi.fn().mockResolvedValue({
       id: "i1",
       targetType: "MEDIA",
@@ -302,15 +304,21 @@ describe("ListService.addItem", () => {
       position: 0,
       addedAt: new Date(),
     });
+    const listUpdate = vi.fn();
     const prisma = {
       list: {
         findUnique: vi.fn().mockResolvedValue(listRow({ userId: "u1" })),
+        update: listUpdate,
       },
       listItem: {
         findUnique: vi.fn().mockResolvedValue(dup ? { id: "existing" } : null),
         findFirst: vi.fn().mockResolvedValue(null),
+        count: vi.fn().mockResolvedValue(itemCount),
         create,
       },
+      // addItem's per-list lock, then the callback against the same double.
+      $executeRaw: vi.fn(),
+      $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
       listMember: { findMany: vi.fn().mockResolvedValue([]) },
       mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
@@ -327,7 +335,7 @@ describe("ListService.addItem", () => {
       events,
       stubFollow(),
     );
-    return { svc, create, activity, events };
+    return { svc, create, activity, events, listUpdate };
   }
 
   it("rejects a duplicate item", async () => {
@@ -364,6 +372,81 @@ describe("ListService.addItem", () => {
       expect.objectContaining({ type: "LIST_ITEM_ADDED", targetId: "l1" }),
     );
     expect(events.emitToList).toHaveBeenCalledWith("l1", "list-updated");
+  });
+
+  // A list had no bound: imports and additions grew it to sizes the list
+  // screen loads in one go (audit 2026-11-17, PRF-04).
+  it("refuses an item past the list's limit", async () => {
+    const { svc, create } = make(false, LIST_LIMITS.items);
+    await expect(
+      svc.addItem("u1", "l1", { targetType: "MEDIA", targetId: "m1" }),
+    ).rejects.toMatchObject({ code: ErrorCode.ListItemLimitReached });
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  // Moves the reorder lock forward, so an editor who loaded the list before
+  // this addition gets a 409 instead of an order missing the new item.
+  it("marks the list as changed", async () => {
+    const { svc, listUpdate } = make(false);
+    await svc.addItem("u1", "l1", { targetType: "MEDIA", targetId: "m1" });
+    expect(listUpdate).toHaveBeenCalledWith({
+      where: { id: "l1" },
+      data: { updatedAt: expect.any(Date) },
+    });
+  });
+});
+
+describe("ListService.removeItem", () => {
+  function make(deleted: number) {
+    const listUpdate = vi.fn();
+    const deleteMany = vi.fn().mockResolvedValue({ count: deleted });
+    const executeRaw = vi.fn();
+    const prisma = {
+      list: {
+        findUnique: vi.fn().mockResolvedValue(listRow({ userId: "u1" })),
+        update: listUpdate,
+      },
+      listItem: { deleteMany },
+      $executeRaw: executeRaw,
+      $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
+    } as unknown as PrismaService;
+    const events = stubEvents();
+    const svc = new ListService(
+      prisma,
+      {} as VisibilityService,
+      {} as ActivityService,
+      fakeConfig(),
+      fakeNotifications(),
+      stubXp(),
+      stubAchievements(),
+      events,
+      stubFollow(),
+    );
+    return { svc, listUpdate, deleteMany, executeRaw, events };
+  }
+
+  it("removes the item under the list lock and marks the list as changed", async () => {
+    const { svc, listUpdate, deleteMany, executeRaw, events } = make(1);
+    await svc.removeItem("u1", "l1", "i1");
+    expect(executeRaw).toHaveBeenCalled();
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { id: "i1", listId: "l1" },
+    });
+    expect(listUpdate).toHaveBeenCalledWith({
+      where: { id: "l1" },
+      data: { updatedAt: expect.any(Date) },
+    });
+    expect(events.emitToList).toHaveBeenCalledWith("l1", "list-updated");
+  });
+
+  it("404s on an item of another list, without touching the list", async () => {
+    const { svc, listUpdate } = make(0);
+    await expect(svc.removeItem("u1", "l1", "elsewhere")).rejects.toMatchObject(
+      {
+        status: 404,
+      },
+    );
+    expect(listUpdate).not.toHaveBeenCalled();
   });
 });
 
@@ -439,10 +522,12 @@ describe("ListService.addItem notifications", () => {
     const prisma = {
       list: {
         findUnique: vi.fn().mockResolvedValue(listRow({ userId: "owner" })),
+        update: vi.fn(),
       },
       listItem: {
         findUnique: vi.fn().mockResolvedValue(null),
         findFirst: vi.fn().mockResolvedValue(null),
+        count: vi.fn().mockResolvedValue(0),
         create: vi.fn().mockResolvedValue({
           id: "i1",
           targetType: "MEDIA",
@@ -451,6 +536,9 @@ describe("ListService.addItem notifications", () => {
           addedAt: new Date(),
         }),
       },
+      // addItem's per-list lock, then the callback against the same double.
+      $executeRaw: vi.fn(),
+      $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
       listMember: {
         // canEdit: ed1 is an editor.
         findUnique: vi.fn().mockResolvedValue({ id: "lm-ed1" }),
@@ -730,23 +818,31 @@ describe("ListService.reorder", () => {
   const UPDATED_AT = new Date("2026-01-01T00:00:00.000Z");
 
   function make(existingIds: string[], updateManyCount = 1) {
-    const listItemUpdate = vi.fn();
+    const calls: string[] = [];
+    const executeRaw = vi.fn((strings: TemplateStringsArray) => {
+      calls.push(strings.join("?").includes("pg_advisory") ? "lock" : "write");
+      return Promise.resolve(existingIds.length);
+    });
     const listUpdateMany = vi
       .fn()
       .mockResolvedValue({ count: updateManyCount });
+    const txFindMany = vi.fn(() => {
+      calls.push("read");
+      return Promise.resolve(existingIds.map((id) => ({ id })));
+    });
     const tx = {
+      $executeRaw: executeRaw,
       list: { updateMany: listUpdateMany },
-      listItem: { update: listItemUpdate },
+      listItem: { findMany: txFindMany },
     };
+    const outerFindMany = vi.fn();
     const prisma = {
       list: {
         findUnique: vi
           .fn()
           .mockResolvedValue(listRow({ userId: "u1", updatedAt: UPDATED_AT })),
       },
-      listItem: {
-        findMany: vi.fn().mockResolvedValue(existingIds.map((id) => ({ id }))),
-      },
+      listItem: { findMany: outerFindMany },
       $transaction: vi.fn((fn) => fn(tx)),
     } as unknown as PrismaService;
     const events = stubEvents();
@@ -761,7 +857,7 @@ describe("ListService.reorder", () => {
       events,
       stubFollow(),
     );
-    return { svc, listItemUpdate, listUpdateMany, events };
+    return { svc, executeRaw, listUpdateMany, outerFindMany, calls, events };
   }
 
   it("rejects an order that doesn't match the list's current items", async () => {
@@ -771,35 +867,34 @@ describe("ListService.reorder", () => {
     ).rejects.toThrow("orderedItemIds must match");
   });
 
-  it("rewrites position 0..n-1 in the given order and pushes a live update", async () => {
-    const { svc, listItemUpdate, listUpdateMany, events } = make([
-      "a",
-      "b",
-      "c",
-    ]);
+  // An editor removing or adding an item between the check and the write
+  // used to 500 (P2025 on the removed id) or leave two items on one position.
+  it("checks the item set inside the transaction, under the list's lock", async () => {
+    const { svc, outerFindMany, calls } = make(["a", "b", "c"]);
+    await svc.reorder("u1", "l1", ["c", "a", "b"], UPDATED_AT.toISOString());
+    expect(outerFindMany).not.toHaveBeenCalled();
+    expect(calls).toEqual(["lock", "read", "write"]);
+  });
+
+  it("rewrites position 0..n-1 in one statement and pushes a live update", async () => {
+    const { svc, executeRaw, listUpdateMany, events } = make(["a", "b", "c"]);
     await svc.reorder("u1", "l1", ["c", "a", "b"], UPDATED_AT.toISOString());
     expect(listUpdateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { id: "l1", updatedAt: UPDATED_AT },
       }),
     );
-    expect(listItemUpdate).toHaveBeenNthCalledWith(1, {
-      where: { id: "c" },
-      data: { position: 0 },
-    });
-    expect(listItemUpdate).toHaveBeenNthCalledWith(3, {
-      where: { id: "b" },
-      data: { position: 2 },
-    });
+    const write = executeRaw.mock.calls.at(-1)!;
+    expect(write.slice(1)).toEqual([["c", "a", "b"], [0, 1, 2], "l1"]);
     expect(events.emitToList).toHaveBeenCalledWith("l1", "list-updated");
   });
 
   it("rejects with a conflict when the list changed since the client loaded it, and pushes no live update", async () => {
-    const { svc, listItemUpdate, events } = make(["a", "b", "c"], 0);
+    const { svc, calls, events } = make(["a", "b", "c"], 0);
     await expect(
       svc.reorder("u1", "l1", ["c", "a", "b"], UPDATED_AT.toISOString()),
     ).rejects.toThrow("changed since you loaded it");
-    expect(listItemUpdate).not.toHaveBeenCalled();
+    expect(calls).not.toContain("write");
     expect(events.emitToList).not.toHaveBeenCalled();
   });
 });
@@ -900,6 +995,9 @@ describe("ListService member management — owner only", () => {
       listNotificationMute: {
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       },
+      notification: {
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
     } as unknown as PrismaService;
     const notifications = fakeNotifications();
     const events = stubEvents();
@@ -934,6 +1032,20 @@ describe("ListService member management — owner only", () => {
     expect(events.emitToList).toHaveBeenCalledWith("l1", "list-updated");
   });
 
+  it("answers the already-editor conflict when a concurrent add got there first", async () => {
+    const { svc, create } = make("owner");
+    create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: "P2002",
+        clientVersion: "test",
+      }),
+    );
+
+    await expect(svc.addMember("owner", "l1", "friend")).rejects.toMatchObject({
+      code: "lists.member_already_editor",
+    });
+  });
+
   it("refuses someone who isn't the owner's friend", async () => {
     const { svc, create } = make("owner");
     (svc as unknown as { follow: FollowService }).follow = stubFollow([]);
@@ -965,6 +1077,16 @@ describe("ListService member management — owner only", () => {
     await svc.removeMember("friend", "l1", "friend");
     expect(prisma.listNotificationMute.deleteMany).toHaveBeenCalledWith({
       where: { listId: "l1", userId: "friend" },
+    });
+  });
+
+  // The "added as editor" notification stayed, and its dedupe key swallowed
+  // the notification of a later re-invitation (audit 2026-11-17, BUG-64).
+  it("forgets the editor's invitation notification, so a re-add notifies again", async () => {
+    const { svc, prisma } = make("owner");
+    await svc.removeMember("owner", "l1", "friend");
+    expect(prisma.notification.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "friend", dedupeKey: "list-member:l1:friend" },
     });
   });
 
@@ -1186,5 +1308,126 @@ describe("ListService — XP wiring", () => {
 
     await svc.remove("u1", "l1");
     expect(xp.revokeBySource).toHaveBeenCalledWith("u1", "List", ["l1"]);
+  });
+});
+
+// canEdit refuses an editor while Social is off; the "Add to a list" picker
+// and its ticks still offered that editor's lists, so every pick ended in a
+// 403 (audit 2026-11-17, DET-06).
+describe("ListService editable lists follow canEdit's Social gate", () => {
+  function make(socialEnabled: boolean) {
+    const prisma = {
+      list: { findMany: vi.fn().mockResolvedValue([]) },
+      listItem: { findMany: vi.fn().mockResolvedValue([]) },
+    };
+    const svc = new ListService(
+      prisma as unknown as PrismaService,
+      {} as VisibilityService,
+      {} as ActivityService,
+      fakeConfig(socialEnabled),
+      fakeNotifications(),
+      stubXp(),
+      stubAchievements(),
+      stubEvents(),
+      stubFollow(),
+    );
+    return { svc, prisma };
+  }
+
+  const memberOf = { members: { some: { userId: "u1" } } };
+
+  it("offers only the user's own lists while Social is off", async () => {
+    const { svc, prisma } = make(false);
+
+    await svc.listEditable("u1");
+    await svc.membershipFor("u1", "MEDIA" as never, "media-1");
+
+    expect(prisma.list.findMany.mock.calls[0][0].where).toEqual({
+      userId: "u1",
+    });
+    expect(prisma.listItem.findMany.mock.calls[0][0].where.list).toEqual({
+      userId: "u1",
+    });
+  });
+
+  it("adds the lists the user edits as a member while Social is on", async () => {
+    const { svc, prisma } = make(true);
+
+    await svc.listEditable("u1");
+    await svc.membershipFor("u1", "MEDIA" as never, "media-1");
+
+    expect(prisma.list.findMany.mock.calls[0][0].where).toEqual({
+      OR: [{ userId: "u1" }, memberOf],
+    });
+    expect(prisma.listItem.findMany.mock.calls[0][0].where.list).toEqual({
+      OR: [{ userId: "u1" }, memberOf],
+    });
+  });
+});
+
+// An admin moderating a reported list may take items off it, nothing more:
+// update() only refused EDITOR, so they could rename it and make a private
+// list public (audit 2026-11-17, SEC-28).
+describe("ListService.update by a moderating admin", () => {
+  it("is refused, and the list stays as it was", async () => {
+    const update = vi.fn();
+    const prisma = {
+      list: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue(
+            listRow({ userId: "owner", visibility: "PRIVATE" }),
+          ),
+        update,
+      },
+      listMember: { findUnique: vi.fn().mockResolvedValue(null) },
+      user: { findUnique: vi.fn().mockResolvedValue({ role: "ADMIN" }) },
+      report: { findFirst: vi.fn().mockResolvedValue({ id: "report-1" }) },
+    } as unknown as PrismaService;
+    const svc = new ListService(
+      prisma,
+      {} as VisibilityService,
+      { emit: vi.fn() } as unknown as ActivityService,
+      fakeConfig(),
+      fakeNotifications(),
+      stubXp(),
+      stubAchievements(),
+      stubEvents(),
+      stubFollow(),
+    );
+
+    await expect(
+      svc.update("admin", "l1", { visibility: "PUBLIC", title: "Mine now" }),
+    ).rejects.toMatchObject({ code: "lists.forbidden" });
+    expect(update).not.toHaveBeenCalled();
+  });
+});
+
+describe("ListService.addImportedItems", () => {
+  it("keeps the first items up to the list's limit and says how many it left out", async () => {
+    const createMany = vi.fn();
+    const prisma = { listItem: { createMany } } as unknown as PrismaService;
+    const svc = new ListService(
+      prisma,
+      {} as VisibilityService,
+      {} as ActivityService,
+      fakeConfig(),
+      fakeNotifications(),
+      stubXp(),
+      stubAchievements(),
+      stubEvents(),
+      stubFollow(),
+    );
+    const items = Array.from({ length: LIST_LIMITS.items + 3 }, (_, i) => ({
+      targetType: "MEDIA" as const,
+      targetId: `m${i}`,
+      note: null,
+    }));
+
+    await expect(svc.addImportedItems("u1", "l1", items)).resolves.toBe(3);
+    expect(createMany.mock.calls[0][0].data).toHaveLength(LIST_LIMITS.items);
+    expect(createMany.mock.calls[0][0].data.at(-1).targetId).toBe(
+      `m${LIST_LIMITS.items - 1}`,
+    );
   });
 });

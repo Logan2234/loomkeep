@@ -1,7 +1,8 @@
-import type { ListDto, ListKind, ListVisibility } from "@loomkeep/shared";
+import type { ListKind, ListVisibility } from "@loomkeep/shared/enums";
 import { UserSummaryResponseDto } from "../../common/dto/user-summary-response.dto";
 
-export class ListResponseDto implements ListDto {
+/** A list's own metadata, without its items (see `ListDetailDto` for those). */
+export class ListResponseDto {
   id!: string;
   title!: string;
   description!: string | null;

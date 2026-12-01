@@ -1,5 +1,4 @@
-import type { AdminUserXpDto } from "@loomkeep/shared";
-
-export class AdminUserXpResponseDto implements AdminUserXpDto {
+/** The account's total XP once an adjustment is applied. */
+export class AdminUserXpResponseDto {
   xp!: number;
 }

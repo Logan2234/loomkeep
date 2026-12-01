@@ -1,9 +1,8 @@
+import { AlertGroup, isAlertEnabled } from "@loomkeep/shared/catalog";
 import {
-  AlertGroup,
   DORMANT_AFTER_DAYS,
   GHOST_AFTER_DAYS,
-  isAlertEnabled,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import {
@@ -11,9 +10,15 @@ import {
   canonicalExternalId,
 } from "../common/external-id.util";
 import { localDay, localParts } from "../common/local-day.util";
+import { forEachIsolated } from "../jobs/for-each-isolated";
 import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
-import { MailService, type PausedReminderItem } from "../mail/mail.service";
+import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
+import { MailService } from "../mail/mail.service";
+import type { PausedReminderItem } from "../mail/mail.types";
+import {
+  materializedStatus,
+  withEpisodeLeftToWatch,
+} from "../media/status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";
 import { readAlertPrefs } from "./alert-prefs.util";
@@ -21,6 +26,7 @@ import { notificationCopy } from "./notification-copy";
 import { PushService } from "./push.service";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const QUARTER_HOUR_MS = 15 * 60 * 1000;
 const MAX_ITEMS = 3;
 
 interface PausedWork extends PausedReminderItem {
@@ -42,6 +48,29 @@ export function isPausedReminderDue(timezone: string, now: Date): boolean {
 }
 
 /**
+ * Whether some UTC offset in use (-12h to +14h, by quarter hours) is in
+ * {@link isPausedReminderDue}'s slot at `now`. Outside, no account can be
+ * due, which spares the hourly job its scan of every account's preferences
+ * on all but a day or two a month. Offsets rather than zone names, so an
+ * account whose zone is an alias isn't left out.
+ */
+function isPausedReminderDueAnywhere(now: Date): boolean {
+  for (let quarter = -12 * 4; quarter <= 14 * 4; quarter++) {
+    const local = new Date(now.getTime() + quarter * QUARTER_HOUR_MS);
+
+    if (
+      local.getUTCDay() === 1 &&
+      local.getUTCHours() === 9 &&
+      local.getUTCDate() <= 7
+    ) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
  * The opt-in monthly `PAUSED_REMINDER`: series, books and games left alone
  * for DORMANT_AFTER_DAYS to GHOST_AFTER_DAYS, nearest their end first. A
  * ghost is left out: past six months, a nudge reads as a reproach.
@@ -58,7 +87,7 @@ export class PausedReminderService {
   ) {}
 
   @Cron(CronExpression.EVERY_HOUR, { name: JOB_KEYS.PAUSED_REMINDER })
-  async runReminders(): Promise<number> {
+  async runReminders(): Promise<number | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.PAUSED_REMINDER,
       () => this.run(new Date()),
@@ -67,12 +96,20 @@ export class PausedReminderService {
   }
 
   async run(now: Date): Promise<number> {
+    if (!isPausedReminderDueAnywhere(now)) return 0;
+
     const optedIn = await this.prisma.user.findMany({
       where: {
-        OR: [
-          { alertPrefs: { path: ["PAUSED_REMINDER", "email"], equals: true } },
-          { alertPrefs: { path: ["PAUSED_REMINDER", "push"], equals: true } },
-        ],
+        preferences: {
+          OR: [
+            {
+              alertPrefs: { path: ["PAUSED_REMINDER", "email"], equals: true },
+            },
+            {
+              alertPrefs: { path: ["PAUSED_REMINDER", "push"], equals: true },
+            },
+          ],
+        },
         ...notSuspended(now),
       },
       select: {
@@ -80,22 +117,22 @@ export class PausedReminderService {
         email: true,
         locale: true,
         timezone: true,
-        alertPrefs: true,
+        preferences: { select: { alertPrefs: true } },
       },
     });
 
-    let sent = 0;
-
     // Each account and each channel fails on its own: the reminder is monthly,
     // so one SMTP or push error used to cost every later account its month.
-    for (const user of optedIn) {
-      if (!isPausedReminderDue(user.timezone, now)) continue;
-
-      try {
+    const due = optedIn.filter((user) =>
+      isPausedReminderDue(user.timezone, now),
+    );
+    const { succeeded } = await forEachIsolated(
+      due,
+      async (user) => {
         const works = await this.pausedWorks(user.id, now);
-        if (works.length === 0) continue;
+        if (works.length === 0) return false;
 
-        const prefs = readAlertPrefs(user.alertPrefs);
+        const prefs = readAlertPrefs(user.preferences?.alertPrefs ?? {});
         const items = works.slice(0, MAX_ITEMS);
 
         if (isAlertEnabled(prefs, "PAUSED_REMINDER", "email")) {
@@ -125,13 +162,15 @@ export class PausedReminderService {
           });
         }
 
-        sent++;
-      } catch (err) {
-        this.logger.error(`Paused reminder failed for ${user.id}`, err);
-      }
-    }
+        return true;
+      },
+      {
+        logger: this.logger,
+        label: (user) => `Paused reminder for ${user.id}`,
+      },
+    );
 
-    return sent;
+    return succeeded;
   }
 
   /** Every paused work, nearest its end first; only the first ones get their aired episodes counted. */
@@ -148,22 +187,25 @@ export class PausedReminderService {
       take: 1,
     };
 
-    const [series, books, games] = await Promise.all([
-      this.prisma.libraryEntry.findMany({
+    const [started, books, games] = await Promise.all([
+      this.prisma.mediaEntry.findMany({
         where: {
           userId,
-          status: "WATCHING",
+          status: { not: "DROPPED" },
+          watchedEpisodes: { gt: 0 },
           mediaItem: { type: { in: ["SERIES", "ANIME"] } },
           lastWatchedAt: { gt: ghostBefore, lt: pausedBefore },
         },
         select: {
           mediaItemId: true,
+          status: true,
           watchedEpisodes: true,
           lastWatchedAt: true,
           mediaItem: {
             select: {
               title: true,
               type: true,
+              status: true,
               episodeCount: true,
               ...CANONICAL_EXTERNAL_ID_SELECT,
             },
@@ -199,6 +241,21 @@ export class PausedReminderService {
         },
       }),
     ]);
+
+    // In progress the way the library derives it: the stored status says
+    // nothing about what was watched.
+    const inProgress = started.filter(
+      (entry) => materializedStatus(entry) === "WATCHING",
+    );
+    const leftToWatch = await withEpisodeLeftToWatch(
+      this.prisma,
+      userId,
+      inProgress.map((entry) => entry.mediaItemId),
+      now,
+    );
+    const series = inProgress.filter((entry) =>
+      leftToWatch.has(entry.mediaItemId),
+    );
 
     const daysSince = (date: Date) =>
       Math.floor((now.getTime() - date.getTime()) / DAY_MS);

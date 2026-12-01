@@ -1,22 +1,26 @@
 <script lang="ts">
-  import ModerationStatementFields from "#lib/components/admin/ModerationStatementFields.svelte";
-  import KpiStripSkeleton from "#lib/components/stats/KpiStripSkeleton.svelte";
-  import RankBarsSkeleton from "#lib/components/stats/RankBarsSkeleton.svelte";
-  import LoadMoreButton from "#lib/components/LoadMoreButton.svelte";
+  import type { ReportDto } from "#lib/api/generated/contracts.js";
+  import ModerationStatementFields from "#lib/admin/ModerationStatementFields.svelte";
+  import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
+  import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
+  import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
-  import { typedEntries } from "#lib/object.js";
-  import { reportTargetLabel } from "#lib/report-target-label.js";
+  import { typedEntries } from "#lib/ui/object.js";
+  import { reportTargetLabel } from "#lib/reports/report-target-label.js";
 
-  import { labeledOptions } from "#lib/options.js";
+  import { labeledOptions } from "#lib/ui/options.js";
 
-  import { type ReportResolution, USER_LIMITS } from "@loomkeep/shared";
+  import {
+    type ReportResolution,
+    USER_LIMITS,
+  } from "@loomkeep/shared/contracts";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
   import AdminQueryError from "../AdminQueryError.svelte";
-  import { appConfig } from "#lib/config.svelte.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref, enumParam } from "#lib/url-params.js";
+  import { adminFilterHref, enumParam } from "#lib/shell/url-params.js";
   import {
     deleteAdminUser,
     getAdminReports,
@@ -27,20 +31,21 @@
     takeAdminProfileMeasures,
     takeDownAdminReport,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import Banner from "#lib/components/Banner.svelte";
-  import Combobox from "#lib/components/Combobox.svelte";
-  import EmptyState from "#lib/components/EmptyState.svelte";
-  import Modal from "#lib/components/Modal.svelte";
-  import PageHeader from "#lib/components/PageHeader.svelte";
-  import SegmentedControl from "#lib/components/SegmentedControl.svelte";
-  import KpiStrip from "#lib/components/stats/KpiStrip.svelte";
-  import RankBars from "#lib/components/stats/RankBars.svelte";
-  import SectionLabel from "#lib/components/stats/SectionLabel.svelte";
-  import UserSelector from "#lib/components/UserSelector.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import KpiStrip from "#lib/stats/KpiStrip.svelte";
+  import RankBars from "#lib/stats/RankBars.svelte";
+  import SectionLabel from "#lib/stats/SectionLabel.svelte";
+  import UserSelector from "#lib/social/UserSelector.svelte";
   import {
     defaultModerationBasis,
     REPORT_CATEGORY_LABELS,
@@ -50,15 +55,14 @@
     REPORT_STATUS_LABELS,
     REPORT_TARGET_LABELS,
   } from "#lib/constants/report-labels.js";
-  import { formatDateTime, formatNumber } from "#lib/format.js";
-  import { prefersReducedMotion } from "#lib/motion.js";
+  import { formatDateTime, formatNumber } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type {
     ModerationLegalBasis,
-    PagedResult,
-    ReportDto,
     ReportStatus,
-  } from "@loomkeep/shared";
+  } from "@loomkeep/shared/enums";
+  import type { PagedResult } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
@@ -144,11 +148,7 @@
   const resolveMut = createApiMutation(() => ({
     mutate: (args: { id: string; status: ReportResolution }) =>
       resolveAdminReport(args.id, args.status),
-    invalidates: [
-      reportsKey,
-      keys.admin.reportsSummary(),
-      keys.admin.reportsPendingCount(),
-    ],
+    invalidates: invalidate.adminReports(reportsKey),
     errorToast: true,
   }));
 
@@ -230,11 +230,7 @@
     onSuccess: () => {
       takeDownTarget = null;
     },
-    invalidates: [
-      reportsKey,
-      keys.admin.reportsSummary(),
-      keys.admin.reportsPendingCount(),
-    ],
+    invalidates: invalidate.adminReports(reportsKey),
     coveredFields: ["reasonText", "legalBasis", "tosClause"],
   }));
 
@@ -319,9 +315,9 @@
     title={m.admin_social_reports_title()}
     back="/app/admin" />
 
-  {#if !appConfig.socialEnabled}<Banner variant="info" class="mb-4"
-      >{m.admin_social_disabled()}</Banner
-    >{/if}
+  {#if !appConfig.socialEnabled}<Banner variant="info" class="mb-4">
+      {m.admin_social_disabled()}
+    </Banner>{/if}
   {#if summaryQuery.error}<AdminQueryError
       message={summaryQuery.error}
       queryKey={keys.admin.reportsSummary()} />{/if}
@@ -384,16 +380,18 @@
       {/each}
     </div>
   {:else if reports.length === 0}
-    <EmptyState
-      ><p>
+    <EmptyState>
+      <p>
         {activeFilters.length
           ? m.admin_no_matches()
           : m.admin_no_matching_reports()}
       </p>
       {#if activeFilters.length}<button
           class="btn btn-ghost mt-3"
-          onclick={resetFilters}>{m.admin_filters_reset()}</button
-        >{/if}</EmptyState>
+          onclick={resetFilters}>
+          {m.admin_filters_reset()}
+        </button>{/if}
+    </EmptyState>
   {:else}
     <ul class="space-y-2">
       {#each reports as r (r.id)}
@@ -442,14 +440,16 @@
               {#if r.target.targetOwnerUsername}
                 <a
                   href="/app/admin/users?q={r.target.targetOwnerUsername}"
-                  class="font-semibold hover:underline"
-                  >@{r.target.targetOwnerUsername}</a>
+                  class="font-semibold hover:underline">
+                  @{r.target.targetOwnerUsername}
+                </a>
                 {#if reportTargetLabel(r.targetType, r.target)}·
                 {/if}
               {/if}
               {#if r.target.href}
-                <a href={r.target.href} class="hover:underline"
-                  >{reportTargetLabel(r.targetType, r.target)}</a>
+                <a href={r.target.href} class="hover:underline">
+                  {reportTargetLabel(r.targetType, r.target)}
+                </a>
               {:else}
                 {reportTargetLabel(r.targetType, r.target)}
               {/if}
@@ -466,11 +466,12 @@
                     <span class="shrink-0 font-mono">
                       {formatDateTime(line.createdAt)}
                     </span>
-                    <span class="shrink-0"
-                      >@{line.authorUsername ??
-                        m.admin_reports_deleted_user()}</span>
-                    <span class="min-w-0 break-words whitespace-pre-wrap"
-                      >{line.text ?? m.chat_message_deleted()}</span>
+                    <span class="shrink-0">
+                      @{line.authorUsername ?? m.admin_reports_deleted_user()}
+                    </span>
+                    <span class="min-w-0 break-words whitespace-pre-wrap">
+                      {line.text ?? m.chat_message_deleted()}
+                    </span>
                   </li>
                 {/each}
               </ol>
@@ -480,8 +481,9 @@
               {#if r.targetOwner}
                 <a
                   href="/app/admin/users?q={r.targetOwner.username}"
-                  class="font-semibold not-italic hover:underline"
-                  >@{r.targetOwner.username}</a> ·
+                  class="font-semibold not-italic hover:underline">
+                  @{r.targetOwner.username}
+                </a> ·
               {/if}
               {m.admin_reports_target_missing()}
             </p>
@@ -492,7 +494,9 @@
             {#if r.reporter}
               <a
                 href="/app/admin/users?q={r.reporter.username}"
-                class="hover:underline">@{r.reporter.username}</a>
+                class="hover:underline">
+                @{r.reporter.username}
+              </a>
             {:else}
               <span class="italic">{m.admin_reports_deleted_user()}</span>
             {/if}

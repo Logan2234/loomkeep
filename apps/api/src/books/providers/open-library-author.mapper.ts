@@ -1,14 +1,14 @@
-import type {
-  CreatorSeriesRefDto,
-  CreatorWorkDto,
-  PersonPageDto,
-} from "@loomkeep/shared";
 import {
   CreatorCreditKind,
   CreatorGroupKey,
   CreatorSource,
-  Domain,
-} from "@loomkeep/shared";
+} from "@loomkeep/shared/contracts";
+import { Domain } from "@loomkeep/shared/enums";
+import type {
+  CreatorSeriesRefResponseDto,
+  CreatorWorkResponseDto,
+  PersonPageResponseDto,
+} from "../../creators/dto/person-page-response.dto";
 import { coverUrl, description } from "./open-library.format";
 
 /** `/authors/{id}.json`, the fields an author page reads. */
@@ -65,9 +65,9 @@ export function toAuthorPage(
   docs: OpenLibraryAuthorWork[],
   lang: string,
   currentYear: number,
-): PersonPageDto {
-  const books: CreatorWorkDto[] = [];
-  const collections: CreatorWorkDto[] = [];
+): PersonPageResponseDto {
+  const books: CreatorWorkResponseDto[] = [];
+  const collections: CreatorWorkResponseDto[] = [];
   let rareCount = 0;
 
   for (const doc of docs) {
@@ -96,7 +96,7 @@ export function toAuthorPage(
   }
 
   // The same book catalogued twice: the more published record stays.
-  const byTitle = new Map<string, CreatorWorkDto>();
+  const byTitle = new Map<string, CreatorWorkResponseDto>();
 
   for (const book of books) {
     const key = normalizedTitle(book.title) || book.sourceId;
@@ -158,7 +158,7 @@ function toWork(
   lang: string,
   currentYear: number,
   kind: CreatorCreditKind,
-): CreatorWorkDto {
+): CreatorWorkResponseDto {
   const year = doc.first_publish_year ?? null;
   const edition = doc.editions?.docs?.[0];
   const translated =
@@ -173,7 +173,7 @@ function toWork(
     title: translated ?? doc.title ?? doc.key,
     year,
     releaseDate: null,
-    posterUrl: coverUrl(doc.cover_i),
+    coverUrl: coverUrl(doc.cover_i),
     isAdult: false,
     jobs: [],
     character: null,
@@ -188,7 +188,9 @@ function toWork(
 }
 
 /** The first series the work has a whole-number place in ("2.5" is a novella). */
-function seriesOf(doc: OpenLibraryAuthorWork): CreatorSeriesRefDto | null {
+function seriesOf(
+  doc: OpenLibraryAuthorWork,
+): CreatorSeriesRefResponseDto | null {
   const keys = doc.series_key ?? [];
 
   for (const [index, key] of keys.entries()) {
@@ -218,7 +220,7 @@ export function editionTitle(title: string): string {
 }
 
 /** Oldest first; undated last, like the other person pages. */
-function byYear(a: CreatorWorkDto, b: CreatorWorkDto): number {
+function byYear(a: CreatorWorkResponseDto, b: CreatorWorkResponseDto): number {
   if (a.year === b.year) return a.title.localeCompare(b.title);
   if (a.year === null) return 1;
   if (b.year === null) return -1;
