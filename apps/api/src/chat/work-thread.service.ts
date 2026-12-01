@@ -3,6 +3,10 @@ import { type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { type Domain, type WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import {
+  saveCommentThreadRead,
+  type CommentThreadReadChange,
+} from "../comments/comment-thread-read.writer";
 import { AppException } from "../common/app.exception";
 import {
   CANONICAL_EXTERNAL_ID_SELECT,
@@ -109,10 +113,8 @@ export class WorkThreadService {
     }
 
     const lastReadAt = new Date(comment.createdAt.getTime() - 1);
-    await this.prisma.commentThreadRead.upsert({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      update: { lastReadAt },
-      create: { userId, targetType, targetId, lastReadAt },
+    await saveCommentThreadRead(this.prisma, userId, targetType, targetId, {
+      lastReadAt,
     });
   }
 
@@ -173,21 +175,16 @@ export class WorkThreadService {
     userId: string,
     targetType: WorkTargetType,
     targetId: string,
-    data: {
-      lastReadAt?: Date;
-      mutedAt?: Date | null;
-      pinnedAt?: Date | null;
-      unfollowedAt?: Date | null;
-    },
+    change: CommentThreadReadChange,
   ): Promise<void> {
     try {
-      await this.prisma.commentThreadRead.upsert({
-        where: {
-          userId_targetType_targetId: { userId, targetType, targetId },
-        },
-        update: data,
-        create: { userId, targetType, targetId, ...data },
-      });
+      await saveCommentThreadRead(
+        this.prisma,
+        userId,
+        targetType,
+        targetId,
+        change,
+      );
     } catch (err) {
       if (!isForeignKeyViolation(err)) throw err;
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ChatWorkNotFound);

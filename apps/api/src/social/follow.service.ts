@@ -9,6 +9,7 @@ import { AchievementService } from "../gamification/achievements/achievement.ser
 
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { ACHIEVEMENT_KEYS_ON_FOLLOW_ACCEPTED } from "../gamification/achievements/triggers";
+import { deleteListMemberships } from "../lists/list.writer";
 import {
   NotificationAction,
   type PushAction,
@@ -386,14 +387,7 @@ export class FollowService {
         update: {},
         create: { blockerId: viewerId, blockedId: target.id },
       }),
-      this.prisma.listMember.deleteMany({
-        where: { id: { in: memberships.map((m) => m.id) } },
-      }),
-      this.prisma.listNotificationMute.deleteMany({
-        where: {
-          OR: memberships.map((m) => ({ listId: m.listId, userId: m.userId })),
-        },
-      }),
+      ...deleteListMemberships(this.prisma, memberships),
     ]);
 
     for (const membership of memberships) {

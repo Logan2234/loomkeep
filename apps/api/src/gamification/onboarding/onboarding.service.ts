@@ -9,6 +9,10 @@ import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { PrismaService } from "../../prisma/prisma.service";
 import { isSocialEnabled } from "../../social/social.config";
+import {
+  markGamifiedOnboardingCompleted,
+  saveSkippedOnboardingSteps,
+} from "../../users/user-onboarding.writer";
 import { AchievementService } from "../achievements/achievement.service";
 import { isGamificationEnabled } from "../gamification.config";
 import type { OnboardingChecklistResponseDto } from "./dto/onboarding-checklist-response.dto";
@@ -80,11 +84,7 @@ export class OnboardingService {
     const allDone = steps.every((s) => s.done || s.skipped);
 
     if (allDone) {
-      await this.prisma.userOnboarding.upsert({
-        where: { userId },
-        create: { userId, gamifiedCompletedAt: new Date() },
-        update: { gamifiedCompletedAt: new Date() },
-      });
+      await markGamifiedOnboardingCompleted(this.prisma, userId);
       await this.achievements.evaluate(userId, [COMPLETION_ACHIEVEMENT_KEY]);
     }
 
@@ -121,11 +121,7 @@ export class OnboardingService {
     additions: OnboardingStepKey[],
   ): Promise<string[]> {
     const next = [...current, ...additions];
-    await this.prisma.userOnboarding.upsert({
-      where: { userId },
-      create: { userId, skippedSteps: next },
-      update: { skippedSteps: next },
-    });
+    await saveSkippedOnboardingSteps(this.prisma, userId, next);
     return next;
   }
 }

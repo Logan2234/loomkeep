@@ -1,7 +1,9 @@
 import { ProfileAccess } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
+import { makeOwnedListsPrivate } from "../lists/list.writer";
 import { PrismaService } from "../prisma/prisma.service";
+import { saveProfileAccess } from "../users/user.writer";
 import type { GhostSwitchImpactResponseDto } from "./dto/ghost-switch-impact-response.dto";
 import type { UpdateVisibilitySettingsBody } from "./dto/update-visibility.dto";
 import type { VisibilitySettingItemResponseDto } from "./dto/visibility-setting-item-response.dto";
@@ -72,12 +74,7 @@ export class PrivacyService {
     const ops: Prisma.PrismaPromise<unknown>[] = [];
 
     if (dto.profileAccess) {
-      ops.push(
-        this.prisma.user.update({
-          where: { id: userId },
-          data: { profileAccess: dto.profileAccess },
-        }),
-      );
+      ops.push(saveProfileAccess(this.prisma, userId, dto.profileAccess));
     }
 
     // Applying the Figurant matrix immediately: they can't be followed, and
@@ -91,10 +88,7 @@ export class PrivacyService {
             followee: { profileAccess: { not: ProfileAccess.PUBLIC } },
           },
         }),
-        this.prisma.list.updateMany({
-          where: { userId, visibility: { not: "PRIVATE" } },
-          data: { visibility: "PRIVATE" },
-        }),
+        makeOwnedListsPrivate(this.prisma, userId),
       );
     }
 

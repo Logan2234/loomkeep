@@ -4,6 +4,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { AdminSecuritySummaryResponseDto } from "../admin/dto/admin-security-summary-response.dto";
 import type { SecurityEventResponseDto } from "../admin/dto/security-event-response.dto";
+import { deleteExpiredAuthCredentials } from "../auth/expired-credentials.writer";
 import { sinceDaysAgo } from "../common/date.util";
 import {
   parsePageQuery,
@@ -19,6 +20,7 @@ import {
 } from "../mail/mail.i18n";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { deleteExpiredEmailChangeRequests } from "../users/email-change-request.writer";
 import type { AccountSecurityEventResponseDto } from "./dto/account-security-event-response.dto";
 import { rankFailedTargets } from "./login-failure.util";
 
@@ -209,13 +211,9 @@ export class SecurityEventService {
    * until the session they belonged to would have expired.
    */
   private async purgeExpiredCredentials(now: Date): Promise<number> {
-    const expired = { expiresAt: { lt: now } };
     const counts = await this.prisma.$transaction([
-      this.prisma.mfaLoginChallenge.deleteMany({ where: expired }),
-      this.prisma.webauthnChallenge.deleteMany({ where: expired }),
-      this.prisma.userToken.deleteMany({ where: expired }),
-      this.prisma.emailChangeRequest.deleteMany({ where: expired }),
-      this.prisma.consumedRefreshToken.deleteMany({ where: expired }),
+      ...deleteExpiredAuthCredentials(this.prisma, now),
+      deleteExpiredEmailChangeRequests(this.prisma, now),
     ]);
     const total = counts.reduce((sum, { count }) => sum + count, 0);
 

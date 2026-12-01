@@ -14,6 +14,7 @@ import {
 import { HttpStatus } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 
+import { eraseUserCommentsOn } from "../comments/comment.writer";
 import { AppException } from "../common/app.exception";
 import { sinceDaysAgo } from "../common/date.util";
 import { safeLang } from "../common/locale.util";
@@ -21,6 +22,7 @@ import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { isRecordNotFound } from "../common/prisma-error.util";
 import { toQueryArray } from "../common/query-array.util";
 import type { PrismaService } from "../prisma/prisma.service";
+import { deleteUserReviewsOn } from "../reviews/review.writer";
 import { classifyStatusTransition } from "../social/activity-transition.util";
 import type { ActivityService } from "../social/activity.service";
 
@@ -337,16 +339,9 @@ export function polymorphicTargetCleanup(
   targetTypes: WorkTargetType[],
   targetIds: string[],
 ): Prisma.PrismaPromise<unknown>[] {
-  const target = {
-    targetType: { in: targetTypes },
-    targetId: { in: targetIds },
-  };
   return [
-    prisma.review.deleteMany({ where: { userId, ...target } }),
-    prisma.comment.updateMany({
-      where: { authorId: userId, ...target, deletedAt: null },
-      data: { text: null, deletedAt: new Date() },
-    }),
+    deleteUserReviewsOn(prisma, userId, targetTypes, targetIds),
+    eraseUserCommentsOn(prisma, userId, targetTypes, targetIds),
   ];
 }
 
