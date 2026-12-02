@@ -283,7 +283,7 @@ export class ChatService {
       peer.id === viewerId ||
       !(
         (await this.areFriends(viewerId, peer.id)) ||
-        (await this.isAdminPair(viewerId, peer.id))
+        (await this.hasAdmin(viewerId))
       )
     ) {
       throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.ChatNotFriends);
@@ -1192,7 +1192,7 @@ export class ChatService {
       !membership ||
       (peer &&
         (await this.blocks.isBlocked(peer.userId, userId)) &&
-        !(await this.isAdminPair(peer.userId, userId)))
+        !(await this.hasAdmin(peer.userId, userId)))
     ) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
@@ -1255,17 +1255,17 @@ export class ChatService {
     if (!peerId) return "deleted";
     const blocked = await this.blocks.isBlocked(viewerId, peerId);
     if (!blocked && (await this.areFriends(viewerId, peerId))) return null;
-    if (await this.isAdminPair(viewerId, peerId)) return null;
+    if (await this.hasAdmin(viewerId, peerId)) return null;
     return blocked ? "blocked" : "unfollowed";
   }
 
   /**
-   * An admin can write to anyone, and anyone can answer an admin, whatever
-   * the follows and blocks between them.
+   * An admin can start a conversation with anyone, and once it exists both
+   * members can write in it, whatever the follows and blocks between them.
    */
-  private async isAdminPair(a: string, b: string): Promise<boolean> {
+  private async hasAdmin(...userIds: string[]): Promise<boolean> {
     const admins = await this.prisma.user.count({
-      where: { id: { in: [a, b] }, role: Role.ADMIN },
+      where: { id: { in: userIds }, role: Role.ADMIN },
     });
     return admins > 0;
   }

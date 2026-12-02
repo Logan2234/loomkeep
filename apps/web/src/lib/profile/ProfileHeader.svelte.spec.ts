@@ -1,8 +1,11 @@
 import type {
   RelationshipDto,
   SocialProfileDto,
+  UserDto,
 } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -72,6 +75,28 @@ describe("ProfileHeader", () => {
     expect(
       screen.getByRole("button", { name: m.common_follow() }),
     ).toBeTruthy();
+  });
+
+  it("lets an admin write to someone who isn't a friend", () => {
+    appConfig.chatEnabled = true;
+    auth.user = { id: "admin", role: "ADMIN" } as UserDto;
+    renderHeader({ following: false, followsYou: false });
+
+    expect(
+      screen.getByRole("button", { name: m.profile_message() }),
+    ).toBeTruthy();
+    auth.user = null;
+    appConfig.chatEnabled = false;
+  });
+
+  it("offers no message to a regular user who isn't a friend", () => {
+    appConfig.chatEnabled = true;
+    renderHeader({ following: false, followsYou: false });
+
+    expect(
+      screen.queryByRole("button", { name: m.profile_message() }),
+    ).toBeNull();
+    appConfig.chatEnabled = false;
   });
 
   it("puts unfollowing in the menu once followed", async () => {

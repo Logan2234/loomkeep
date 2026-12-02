@@ -101,7 +101,10 @@ function setup(
     friends?: boolean;
     blockedByPeer?: boolean;
     online?: boolean;
+    /** Whether ME is an admin. */
     admin?: boolean;
+    /** Whether LEA is an admin. */
+    peerAdmin?: boolean;
   } = {},
 ) {
   const {
@@ -109,6 +112,7 @@ function setup(
     blockedByPeer = false,
     online = false,
     admin = false,
+    peerAdmin = false,
   } = opts;
   const prisma = {
     user: {
@@ -141,7 +145,14 @@ function setup(
         role: admin ? "ADMIN" : "USER",
       }),
       findMany: vi.fn().mockResolvedValue([]),
-      count: vi.fn().mockResolvedValue(admin ? 1 : 0),
+      count: vi
+        .fn()
+        .mockImplementation(
+          ({ where }: { where: { id: { in: string[] } } }) =>
+            where.id.in.filter(
+              (id) => (admin && id === ME) || (peerAdmin && id === LEA),
+            ).length,
+        ),
     },
     follow: {
       count: vi
@@ -336,6 +347,21 @@ describe("ChatService", () => {
   });
 
   describe("a regular user", () => {
+    it("can't start a conversation with an admin who isn't a friend", async () => {
+      const { service, prisma } = setup({ friends: false, peerAdmin: true });
+
+      await expectCode(service.open(ME, LEA), ErrorCode.ChatNotFriends);
+      expect(prisma.conversation.upsert).not.toHaveBeenCalled();
+    });
+
+    it("can answer an admin who isn't a friend", async () => {
+      const { service, prisma } = setup({ friends: false, peerAdmin: true });
+
+      await service.send(ME, "cv1", "Merci");
+
+      expect(prisma.message.create).toHaveBeenCalled();
+    });
+
     it("searches friends only", async () => {
       const { service, prisma } = setup();
 
