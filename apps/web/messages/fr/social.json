@@ -338,6 +338,7 @@
   "chat_new_conversation": "Nouvelle conversation",
   "chat_search_friends": "Chercher un ami",
   "chat_friends_only": "Seuls tes amis, ceux que tu suis et qui te suivent, peuvent recevoir un message.",
+  "chat_friends_only_admin": "Tes amis sont listés. En tant qu'admin, une recherche trouve n'importe qui.",
   "chat_no_friends": "Aucun ami pour l'instant : un ami, c'est quelqu'un que tu suis et qui te suit en retour.",
   "chat_no_conversation": "Aucune conversation pour l'instant.",
   "chat_invite": "Inviter",

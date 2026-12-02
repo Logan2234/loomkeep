@@ -17,6 +17,7 @@ function relation(over: Partial<ViewerRelation> = {}): ViewerRelation {
     isFriend: false,
     blocking: false,
     blockedByTarget: false,
+    isAdmin: false,
     ...over,
   };
 }
@@ -258,6 +259,31 @@ describe("resolveOwnVisibility", () => {
         ProfileAccess.PRIVATE,
         relation({ following: true }),
       ),
+    ).toBe(true);
+  });
+});
+
+describe("an admin viewer", () => {
+  const admin = relation({ isAdmin: true, blocking: true });
+
+  it("opens any profile in full, Figurant and block included", () => {
+    expect(resolveProfileVisibility(ProfileAccess.PRIVATE, admin)).toBe("full");
+    expect(resolveProfileVisibility(ProfileAccess.GHOST, admin)).toBe("full");
+  });
+
+  it("sees every facet whatever its audience", () => {
+    for (const setting of Object.values(VisibilityAudience)) {
+      expect(resolveFacet(ProfileAccess.PRIVATE, setting, admin)).toBe(true);
+      expect(resolveFacet(ProfileAccess.GHOST, setting, admin)).toBe(true);
+    }
+  });
+
+  it("sees reviews and lists set to PRIVATE", () => {
+    expect(resolveOwnVisibility("PRIVATE", ProfileAccess.PRIVATE, admin)).toBe(
+      true,
+    );
+    expect(
+      resolveReviewVisibility("FRIENDS", ProfileAccess.PRIVATE, admin),
     ).toBe(true);
   });
 });

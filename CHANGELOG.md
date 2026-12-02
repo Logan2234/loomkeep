@@ -41,6 +41,9 @@ history from before it was started.
 
 ### Added
 
+- Admins: write to any account from its profile or admin page, find anyone
+  in « New message », and open any profile, private ones included. The other
+  person can answer, and blocks and visibility settings don't stand in the way.
 - Search: hold a result (or press X on it) to select several, then add them
   all to your library or to a list in one go.
 - Profiles: an « In figures » section with this year's films, episodes,

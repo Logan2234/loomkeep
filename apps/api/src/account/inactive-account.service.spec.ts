@@ -34,6 +34,16 @@ function makeService() {
 }
 
 describe("InactiveAccountService.scan", () => {
+  // The deletion date is never closer than 30 days from now: with the real
+  // clock, the fixtures' dates stop being the answer.
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date("2026-06-01T00:00:00.000Z") });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("sends the reminder to accounts inactive for 24+ months with no warning yet", async () => {
     const { service, prisma, mail } = makeService();
     (prisma.user.findMany as Mock)

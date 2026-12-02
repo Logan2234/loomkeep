@@ -25,11 +25,13 @@
     updateAdminUserPlan,
     updateAdminUserRole,
   } from "#lib/api/client.js";
+  import { openConversation } from "#lib/api/chat.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
+  import { chat } from "#lib/chat/chat.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import AvatarLightbox from "#lib/ui/AvatarLightbox.svelte";
@@ -132,6 +134,18 @@
   } | null>(null);
   let avatarLightbox = $state(false);
   const queryClient = useQueryClient();
+
+  const messageMut = createApiMutation(() => ({
+    mutate: () => openConversation(user.username),
+    onSuccess: (conversation) => {
+      queryClient.setQueryData(
+        keys.chat.conversation(conversation.id),
+        conversation,
+      );
+      chat.show(conversation.id);
+    },
+    errorToast: true,
+  }));
 
   const ACTIVITY = {
     reviews: {
@@ -486,6 +500,17 @@
       </div>
     </div>
     <div class="flex flex-wrap gap-2">
+      {#if appConfig.chatEnabled && user.id !== auth.user?.id}
+        <button
+          type="button"
+          onclick={() => messageMut.mutate()}
+          disabled={messageMut.loading}
+          title={m.chat_write_to({ name: user.displayName })}
+          class="btn btn-ghost btn-sm">
+          <Icon name="message" class="h-3.5 w-3.5" />
+          {m.profile_message()}
+        </button>
+      {/if}
       <button
         type="button"
         onclick={() => exportMut.mutate()}

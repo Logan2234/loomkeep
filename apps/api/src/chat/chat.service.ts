@@ -20,7 +20,7 @@ import {
   ProfileAccess,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import type { CommentReactionSummaryResponseDto } from "../comments/dto/comment-reaction-summary-response.dto";
 import { AppException } from "../common/app.exception";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
@@ -281,7 +281,10 @@ export class ChatService {
     if (
       !peer ||
       peer.id === viewerId ||
-      !(await this.areFriends(viewerId, peer.id))
+      !(
+        (await this.areFriends(viewerId, peer.id)) ||
+        (await this.hasAdmin(viewerId))
+      )
     ) {
       throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.ChatNotFriends);
     }
@@ -300,21 +303,30 @@ export class ChatService {
     return this.get(viewerId, conversation.id);
   }
 
-  /** Friends the viewer can start a conversation with, for "Nouveau message". */
+  /**
+   * Friends the viewer can start a conversation with, for "Nouveau message".
+   * An admin who types a search is offered every account instead.
+   */
   async friends(
     viewerId: string,
     query?: string,
   ): Promise<UserSummaryResponseDto[]> {
     const viewer = await this.prisma.user.findUniqueOrThrow({
       where: { id: viewerId },
-      select: { profileAccess: true },
+      select: { profileAccess: true, role: true },
     });
-    if (viewer.profileAccess === ProfileAccess.GHOST) return [];
-
     const search = query?.trim();
+    const searchesEveryone = viewer.role === Role.ADMIN && !!search;
+
+    if (viewer.profileAccess === ProfileAccess.GHOST && !searchesEveryone) {
+      return [];
+    }
+
     const rows = await this.prisma.user.findMany({
       where: {
-        ...this.friendOf(viewerId),
+        ...(searchesEveryone
+          ? { id: { not: viewerId } }
+          : this.friendOf(viewerId)),
         ...(search
           ? {
               OR: [
@@ -328,6 +340,8 @@ export class ChatService {
       take: CONVERSATION_PAGE_SIZE,
       select: PEER_SELECT,
     });
+
+    if (searchesEveryone) return rows.map(toUserSummaryDto);
 
     const blocked = await this.blocks.blockedEitherWayIds(
       viewerId,
@@ -1176,7 +1190,9 @@ export class ChatService {
 
     if (
       !membership ||
-      (peer && (await this.blocks.isBlocked(peer.userId, userId)))
+      (peer &&
+        (await this.blocks.isBlocked(peer.userId, userId)) &&
+        !(await this.hasAdmin(peer.userId, userId)))
     ) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
@@ -1237,8 +1253,21 @@ export class ChatService {
     peerId: string | null,
   ): Promise<ConversationReadOnlyReason | null> {
     if (!peerId) return "deleted";
-    if (await this.blocks.isBlocked(viewerId, peerId)) return "blocked";
-    return (await this.areFriends(viewerId, peerId)) ? null : "unfollowed";
+    const blocked = await this.blocks.isBlocked(viewerId, peerId);
+    if (!blocked && (await this.areFriends(viewerId, peerId))) return null;
+    if (await this.hasAdmin(viewerId, peerId)) return null;
+    return blocked ? "blocked" : "unfollowed";
+  }
+
+  /**
+   * An admin can start a conversation with anyone, and once it exists both
+   * members can write in it, whatever the follows and blocks between them.
+   */
+  private async hasAdmin(...userIds: string[]): Promise<boolean> {
+    const admins = await this.prisma.user.count({
+      where: { id: { in: userIds }, role: Role.ADMIN },
+    });
+    return admins > 0;
   }
 
   /**
@@ -1288,6 +1317,16 @@ export class ChatService {
       select: { blockerId: true },
     });
     const hidden = new Set(blockedBy.map((b) => b.blockerId));
+
+    if (hidden.size > 0) {
+      const admins = await this.prisma.user.findMany({
+        where: { id: { in: [viewerId, ...hidden] }, role: Role.ADMIN },
+        select: { id: true },
+      });
+      if (admins.some((a) => a.id === viewerId)) hidden.clear();
+      for (const admin of admins) hidden.delete(admin.id);
+    }
+
     return memberships.filter((m) => {
       const peer = peerOf(m, viewerId);
       return !peer || !hidden.has(peer.userId);

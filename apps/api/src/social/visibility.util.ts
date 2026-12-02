@@ -23,6 +23,8 @@ export interface ViewerRelation {
   blocking: boolean;
   /** Target blocked viewer (internal). */
   blockedByTarget: boolean;
+  /** Viewer is an admin: every rule below lets them through. */
+  isAdmin: boolean;
 }
 
 /** Audience assumed when a user hasn't set a VisibilitySetting for a facet. */
@@ -62,7 +64,7 @@ export function resolveProfileVisibility(
   access: ProfileAccess,
   relation: ViewerRelation,
 ): ProfileVisibility {
-  if (relation.isSelf) return "full";
+  if (relation.isSelf || relation.isAdmin) return "full";
   if (relation.blocking || relation.blockedByTarget) return "hidden";
   if (access === ProfileAccess.GHOST) return "hidden";
   if (access === ProfileAccess.PUBLIC) return "full";
@@ -83,7 +85,7 @@ export function resolveOwnVisibility(
   access: ProfileAccess,
   relation: ViewerRelation,
 ): boolean {
-  if (relation.isSelf) return true;
+  if (relation.isSelf || relation.isAdmin) return true;
   if (relation.blocking || relation.blockedByTarget) return false;
   if (access === ProfileAccess.GHOST) return false;
   if (ownVisibility === "PRIVATE") return false;
@@ -113,7 +115,7 @@ export function resolveReviewVisibility(
   access: ProfileAccess,
   relation: ViewerRelation,
 ): boolean {
-  if (relation.isSelf) return true;
+  if (relation.isSelf || relation.isAdmin) return true;
   if (relation.blocking || relation.blockedByTarget) return false;
   if (access === ProfileAccess.GHOST) return true;
 
@@ -134,7 +136,7 @@ export function resolveFacet(
   setting: VisibilityAudience,
   relation: ViewerRelation,
 ): boolean {
-  if (relation.isSelf) return true;
+  if (relation.isSelf || relation.isAdmin) return true;
   if (relation.blocking || relation.blockedByTarget) return false;
   if (access === ProfileAccess.GHOST) return false;
 

@@ -41,6 +41,7 @@ const FRIEND: ViewerRelation = {
   isFriend: true,
   blocking: false,
   blockedByTarget: false,
+  isAdmin: false,
 };
 
 const EPISODE_KEY = 10_000;
