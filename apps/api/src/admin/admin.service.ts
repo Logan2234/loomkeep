@@ -5,8 +5,6 @@ import type {
 } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { OPEN_LIBRARY_API_URL } from "../books/providers/open-library.provider";
 import { startOfUtcDay, startOfUtcMonth } from "../common/date.util";
 import { identifyingUserAgent } from "../common/http.util";
@@ -22,24 +20,10 @@ import { MUSICBRAINZ_API_URL } from "../music/providers/musicbrainz.provider";
 import { PrismaService } from "../prisma/prisma.service";
 import { PROVIDER_DAILY_QUOTAS } from "../quota/quota-tracker.service";
 import type { ProviderQuotaSpec } from "./admin-system-stats.util";
-import type { SchemaGraphResultResponseDto } from "./dto/schema-graph-response.dto";
 import type {
   ServiceStatusItemResponseDto,
   ServiceStatusListResponseDto,
 } from "./dto/service-status-response.dto";
-
-// docs/ is gitignored and regenerated locally (`prisma generate` for the ERD,
-// `pnpm --filter @loomkeep/api run graph` for the module graph). process.cwd()
-// is apps/api in both dev (pnpm --filter) and the Docker image (WORKDIR).
-const DOCS_DIR = join(process.cwd(), "..", "..", "docs");
-
-/** Strips the ```mermaid fence a generated doc wraps its diagram in. */
-function extractMermaid(markdown: string): string {
-  return markdown
-    .replace(/^```mermaid\n/, "")
-    .replace(/```\s*$/, "")
-    .trim();
-}
 
 /** Abort a probe after this delay so one dead service can't stall the page. */
 const PROBE_TIMEOUT_MS = 5_000;
@@ -346,21 +330,6 @@ export class AdminService {
         comingSoon: true,
       },
     ];
-  }
-
-  /** Reads the two locally-generated architecture diagrams, `null` when absent. */
-  async getSchemaGraphs(): Promise<SchemaGraphResultResponseDto> {
-    const erd = await this.readGraph("erd.md");
-    return { erd };
-  }
-
-  private async readGraph(filename: string): Promise<string | null> {
-    try {
-      const raw = await readFile(join(DOCS_DIR, filename), "utf-8");
-      return extractMermaid(raw);
-    } catch {
-      return null;
-    }
   }
 
   /**

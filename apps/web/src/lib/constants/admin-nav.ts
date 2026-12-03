@@ -112,18 +112,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
     match: (p) => p.startsWith("/app/admin/cache"),
   },
   {
-    href: "/app/admin/schema",
-    get label() {
-      return m.admin_schema_title();
-    },
-    get description() {
-      return m.admin_nav_schema_description();
-    },
-    icon: "library",
-    match: (p) => p.startsWith("/app/admin/schema"),
-    devOnly: true,
-  },
-  {
     href: "/app/admin/components",
     get label() {
       return m.admin_components_title();
@@ -220,7 +208,7 @@ export const ADMIN_NAV_GROUPS = [
     get label() {
       return m.admin_group_development();
     },
-    items: itemsFor(["/app/admin/schema", "/app/admin/components"]),
+    items: itemsFor(["/app/admin/components"]),
   },
 ];
 

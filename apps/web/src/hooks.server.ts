@@ -29,7 +29,7 @@ const SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000",
 };
 
-const DEV_ONLY_ROUTES = new Set(["/app/admin/components", "/app/admin/schema"]);
+const DEV_ONLY_ROUTES = new Set(["/app/admin/components"]);
 
 export const handle: Handle = ({ event, resolve }) => {
   // `/app` runs without SSR, so a page-level guard alone would still return

@@ -5,16 +5,20 @@ import { isNativeFileShareAvailable, shareFile } from "../native/share";
  * round-trip — through the share sheet in the Android app.
  */
 export function downloadBlob(
-  content: string,
+  content: string | Blob,
   mimeType: string,
   filename: string,
 ): void {
   if (isNativeFileShareAvailable()) {
-    void shareFile(content, filename);
+    if (typeof content === "string") void shareFile(content, filename);
+    else void content.text().then((text) => shareFile(text, filename));
     return;
   }
 
-  const blob = new Blob([content], { type: mimeType });
+  const blob =
+    typeof content === "string"
+      ? new Blob([content], { type: mimeType })
+      : content;
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;

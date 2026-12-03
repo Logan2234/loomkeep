@@ -117,6 +117,60 @@ describe("Deleting the session that finished a book (e2e)", () => {
     expect(entry.readings).toEqual([]);
   });
 
+  // The same fault as a deleted session, by editing it down (audit
+  // 2026-11-17, BUG-62).
+  it("reopens the reading when the session that finished it loses its pages", async () => {
+    const entryId = await seedReading();
+    await read(entryId, 60);
+    const extra = await read(entryId, 60);
+
+    await request(http)
+      .patch(`/api/books/sessions/${extra.body.session.id}`)
+      .set("Cookie", cookie)
+      .send({ pagesRead: 6 })
+      .expect(200);
+
+    const entry = await prisma.bookEntry.findUniqueOrThrow({
+      where: { id: entryId },
+      include: { readings: true },
+    });
+    expect(entry).toMatchObject({ status: "READING", currentPage: 66 });
+    expect(entry.readings).toMatchObject([
+      { status: "ACTIVE", finishedAt: null, currentPage: 66 },
+    ]);
+  });
+
+  // A page typed by hand was overwritten by the next session, which started
+  // again from the reading's own baseline (audit 2026-11-17, BUG-25).
+  it("keeps a page typed by hand when the next session is logged", async () => {
+    const entryId = await seedReading();
+    await read(entryId, 10);
+
+    await request(http)
+      .patch(`/api/books/entries/${entryId}`)
+      .set("Cookie", cookie)
+      .send({ currentPage: 50 })
+      .expect(200);
+    await read(entryId, 10);
+
+    const entry = await prisma.bookEntry.findUniqueOrThrow({
+      where: { id: entryId },
+      include: { readings: true },
+    });
+    expect(entry.currentPage).toBe(60);
+    expect(entry.readings).toMatchObject([{ currentPage: 60 }]);
+  });
+
+  it("refuses a page past the edition's last one", async () => {
+    const entryId = await seedReading();
+
+    await request(http)
+      .patch(`/api/books/entries/${entryId}`)
+      .set("Cookie", cookie)
+      .send({ currentPage: 101 })
+      .expect(400);
+  });
+
   it("keeps a book finished by hand read when one of its sessions goes", async () => {
     const entryId = await seedReading();
     const session = await read(entryId, 40);

@@ -72,8 +72,8 @@
   const downloadMut = createApiMutation(() => ({
     mutate: (file: AdminBackupFileDto) => getAdminBackupFile(file.id),
     errorToast: true,
-    onSuccess: ({ content, filename }) => {
-      downloadBlob(content, "text/plain", filename);
+    onSuccess: (dump, file) => {
+      downloadBlob(dump, "text/plain", file.filename);
     },
   }));
 
@@ -125,8 +125,7 @@
   }
 
   const restoreMut = createApiMutation(() => ({
-    mutate: async (file: File) =>
-      restoreAdminBackup({ sql: await file.text() }),
+    mutate: (file: File) => restoreAdminBackup(file),
     onSuccess: () => {
       restoreDone = true;
       toast.success(m.admin_backup_restored());
@@ -186,6 +185,9 @@
                 {formatDateTime(f.createdAt, DATETIME_NUMERIC_OPTIONS)} ·
                 {formatBytes(f.sizeBytes)}
               </p>
+              {#if f.preRestore}
+                <p class="text-dim text-xs">{m.admin_backup_pre_restore()}</p>
+              {/if}
               {#if f.status === "MISSING"}
                 <p class="text-danger text-xs">{m.admin_backup_missing()}</p>
               {/if}

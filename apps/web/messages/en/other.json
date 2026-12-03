@@ -41,8 +41,6 @@
   "notefield_label": "Notes",
   "notefield_placeholder": "Personal notes…",
   "avatar_alt": "Avatar for {seed}",
-  "mermaid_invalid": "Invalid diagram.",
-  "mermaid_pan_hint": "Draggable diagram",
   "wizard_step_progress": "Step {current}/{total} — {label}",
   "error_404_plaque_label": "Room",
   "error_404_plaque_caption": "Doesn't exist",

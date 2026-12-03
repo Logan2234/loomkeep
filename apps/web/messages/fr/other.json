@@ -41,8 +41,6 @@
   "notefield_label": "Prise de note",
   "notefield_placeholder": "Notes personnelles…",
   "avatar_alt": "Avatar de {seed}",
-  "mermaid_invalid": "Diagramme invalide.",
-  "mermaid_pan_hint": "Diagramme déplaçable au clic-glisser",
   "wizard_step_progress": "Étape {current}/{total} — {label}",
   "error_404_plaque_label": "Salle",
   "error_404_plaque_caption": "N'existe pas",

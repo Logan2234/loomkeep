@@ -266,6 +266,36 @@ async function expectCode(promise: Promise<unknown>, code: string) {
 }
 
 describe("ChatService", () => {
+  // What spends a chat push's buttons (audit 2026-11-17, SEC-14).
+  describe("isUnread", () => {
+    function unread(lastReadAt: string, sentAt: string | null) {
+      const { service, prisma } = setup();
+      (prisma.conversationMember.findUnique as Mock).mockResolvedValueOnce({
+        lastReadAt: new Date(lastReadAt),
+      });
+      (prisma.message as unknown as { findFirst: Mock }).findFirst = vi
+        .fn()
+        .mockResolvedValue(sentAt ? { createdAt: new Date(sentAt) } : null);
+      return service.isUnread(ME, "cv1", "m1");
+    }
+
+    it("is true for a message sent after the last read", async () => {
+      await expect(
+        unread("2026-10-06T20:00:00Z", "2026-10-06T21:00:00Z"),
+      ).resolves.toBe(true);
+    });
+
+    it("is false once the conversation was read past it", async () => {
+      await expect(
+        unread("2026-10-06T22:00:00Z", "2026-10-06T21:00:00Z"),
+      ).resolves.toBe(false);
+    });
+
+    it("is false for a message not in that conversation", async () => {
+      await expect(unread("2026-10-06T20:00:00Z", null)).resolves.toBe(false);
+    });
+  });
+
   describe("open", () => {
     it("starts one conversation per pair of friends, keyed by both sorted ids", async () => {
       const { service, prisma } = setup();
@@ -526,11 +556,11 @@ describe("ChatService", () => {
         actions: [
           expect.objectContaining({
             action: "chat.reply",
-            target: { conversationId: "cv1" },
+            target: { conversationId: "cv1", messageId: "m1" },
           }),
           expect.objectContaining({
             action: "chat.read",
-            target: { conversationId: "cv1" },
+            target: { conversationId: "cv1", messageId: "m1" },
           }),
         ],
       });

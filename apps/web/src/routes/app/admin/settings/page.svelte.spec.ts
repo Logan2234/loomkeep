@@ -76,7 +76,6 @@ describe("Admin instance settings", () => {
           registrationEnabled: false,
           publicApiEnabled: true,
           domains: ["MEDIA", "BOOKS", "MUSIC"],
-          erdEnabled: false,
           adminMfaEnforced: true,
           version: "",
           gitSha: "",

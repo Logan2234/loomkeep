@@ -37,6 +37,7 @@ import {
   RECENTLY_UPDATED_FIRST,
   searchTerm,
   titleContains,
+  typedFinishOf,
 } from "../work/entry-lifecycle.util";
 import {
   CycleCompletionChangedEvent,
@@ -654,9 +655,10 @@ export class GameLibraryService {
 
     const before = owned;
 
+    const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedPlaythrough =
       dto.status && before?.status !== dto.status
-        ? await this.syncPlaythroughStatus(entryId, dto.status)
+        ? await this.syncPlaythroughStatus(entryId, dto.status, typedFinish)
         : null;
 
     const entry = await this.prisma.gameEntry.update({
@@ -687,6 +689,16 @@ export class GameLibraryService {
       },
       include: ENTRY_INCLUDE,
     });
+
+    // The finish of a game already completed, corrected: its playthrough
+    // follows.
+    if (
+      typedFinish &&
+      !completedPlaythrough &&
+      entry.status === GameStatus.COMPLETED
+    ) {
+      await this.moveLatestFinish(entryId, typedFinish);
+    }
 
     await this.publishStatusChange(userId, entry.gameItemId, before, entry);
 
@@ -909,7 +921,27 @@ export class GameLibraryService {
     );
   }
 
-  private async syncPlaythroughStatus(entryId: string, status: DbGameStatus) {
+  private async moveLatestFinish(entryId: string, finishedAt: Date) {
+    const latest = await this.prisma.gamePlaythrough.findFirst({
+      where: { gameEntryId: entryId, status: TrackingCycleStatus.COMPLETED },
+      orderBy: { number: "desc" },
+      select: { id: true },
+    });
+
+    if (latest) {
+      await this.prisma.gamePlaythrough.update({
+        where: { id: latest.id },
+        data: { finishedAt },
+      });
+    }
+  }
+
+  /** `finishedAt`: the finish the player typed, for a game logged after the fact. */
+  private async syncPlaythroughStatus(
+    entryId: string,
+    status: DbGameStatus,
+    finishedAt?: Date,
+  ) {
     const active = await this.prisma.gamePlaythrough.findFirst({
       where: { gameEntryId: entryId, status: TrackingCycleStatus.ACTIVE },
       include: { _count: { select: { sessions: true } } },
@@ -968,7 +1000,7 @@ export class GameLibraryService {
           status === GameStatus.COMPLETED
             ? TrackingCycleStatus.COMPLETED
             : TrackingCycleStatus.DROPPED,
-        finishedAt: new Date(),
+        finishedAt: finishedAt ?? new Date(),
       },
     });
   }

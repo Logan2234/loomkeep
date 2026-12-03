@@ -487,7 +487,11 @@ export class ChatService {
     ]);
 
     await this.publish(membership, row);
-    if (peer) await this.pushIfAway(authorId, peer.userId, conversationId);
+
+    if (peer) {
+      await this.pushIfAway(authorId, peer.userId, conversationId, row.id);
+    }
+
     return row;
   }
 
@@ -868,6 +872,25 @@ export class ChatService {
       where: { messageId: message.id, userId },
     });
     await this.publishById(membership, message.id);
+  }
+
+  /** Whether `messageId` came after what `userId` last read of the conversation. */
+  async isUnread(
+    userId: string,
+    conversationId: string,
+    messageId: string,
+  ): Promise<boolean> {
+    const [member, message] = await Promise.all([
+      this.prisma.conversationMember.findUnique({
+        where: { conversationId_userId: { conversationId, userId } },
+        select: { lastReadAt: true },
+      }),
+      this.prisma.message.findFirst({
+        where: { id: messageId, conversationId },
+        select: { createdAt: true },
+      }),
+    ]);
+    return !!member && !!message && message.createdAt > member.lastReadAt;
   }
 
   async markRead(userId: string, conversationId: string): Promise<void> {
@@ -1469,6 +1492,7 @@ export class ChatService {
     authorId: string,
     recipientId: string,
     conversationId: string,
+    messageId: string,
   ): Promise<void> {
     if (await this.events.isOnline(recipientId)) return;
 
@@ -1526,12 +1550,14 @@ export class ChatService {
             action: NotificationAction.CHAT_REPLY,
             label: copy.pushActions.reply,
             replyHint: copy.pushActions.replyHint,
-            target: { conversationId },
+            // The message announced: once the conversation is read past
+            // it, the buttons stop working.
+            target: { conversationId, messageId },
           },
           {
             action: NotificationAction.CHAT_READ,
             label: copy.pushActions.markRead,
-            target: { conversationId },
+            target: { conversationId, messageId },
           },
         ],
       });

@@ -14,23 +14,20 @@ RUN pnpm install --frozen-lockfile --filter @loomkeep/api...
 COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN pnpm --filter @loomkeep/shared build \
-  && DISABLE_ERD=true pnpm --filter @loomkeep/api exec prisma generate \
+  && pnpm --filter @loomkeep/api exec prisma generate \
   && pnpm --filter @loomkeep/api build
 
 # `pnpm install --prod` alone isn't enough here: this is a pnpm workspace, and
 # the workspace's shared virtual store (node_modules/.pnpm) keeps every
 # package ever resolved for the monorepo's single lockfile — including huge
-# unrelated trees like apps/web's `mermaid` or the ERD generator's headless
-# Chromium/canvas deps — even after devDependencies are pruned from apps/api's
-# own symlinks. `pnpm deploy` instead materializes only @loomkeep/api's actual
+# unrelated trees of apps/web's — even after devDependencies are pruned from
+# apps/api's own symlinks. `pnpm deploy` instead materializes only @loomkeep/api's actual
 # production dependency graph as real files, which is what keeps the runtime
 # image from smuggling in gigabytes of unrelated workspace packages.
 RUN pnpm --filter @loomkeep/api deploy --prod --legacy /app/deploy
 
 # `pnpm deploy` rebuilds node_modules from the store from scratch, so it
 # doesn't carry over the Prisma Client generated above — regenerate it here.
-# `--generator client` skips the schema's `erd` generator, whose package is a
-# devDependency the prod-only deploy output doesn't have.
 RUN cd /app/deploy && node_modules/.bin/prisma generate --generator client
 
 FROM node:26-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5

@@ -92,6 +92,28 @@ Replace `api` by `web` for the other image, and `linux/amd64` by
   same names in Unleash are ignored. A variable in `.env` still wins: remove
   `SOCIAL_ENABLED` & co. from it to manage them from the page.
 
+### A failed migration
+
+The API applies its migrations when it starts, before it answers. When one
+fails, Prisma records it as failed and refuses to start again, the new image
+as well as the previous one (error P3009 in `docker compose logs api`), until
+you resolve it:
+
+1. Read the error in `docker compose logs api` and fix its cause (often data
+   the migration didn't expect).
+2. Mark the migration as rolled back, so the next start applies it again:
+
+   ```sh
+   docker compose run --rm api node_modules/.bin/prisma migrate resolve --rolled-back <migration>
+   ```
+
+   Use `--applied` instead if you finished it by hand.
+
+3. Start the API again: `docker compose up -d`.
+
+If you'd rather go back to where you were, restore the backup taken before
+the upgrade (see [Restoring](#restoring)) with the image you ran then.
+
 ## Backups
 
 Loomkeep backs its database up **every night at 3 a.m.** on its own, keeping
@@ -171,15 +193,23 @@ upgrade, a lost database, a new server), restore from the command line.
    docker compose up -d db
    ```
 
-5. Load the dump in one transaction, so a truncated file leaves the database
-   empty rather than half restored (replace `loomkeep` if you changed
+5. Check the file is whole: its last lines must include
+   `-- PostgreSQL database dump complete`. A file cut short in the middle of
+   a table would load half of it without any error.
+
+   ```sh
+   tail -n 3 dump.sql
+   ```
+
+6. Load the dump in one transaction, so an error leaves the database empty
+   rather than half restored (replace `loomkeep` if you changed
    `POSTGRES_USER` or `POSTGRES_DB`):
 
    ```sh
    docker compose exec -T db psql -U loomkeep -d loomkeep      --set ON_ERROR_STOP=1 --single-transaction < dump.sql
    ```
 
-6. Start everything with an image **at least as recent** as the version the
+7. Start everything with an image **at least as recent** as the version the
    dump came from: the API applies the migrations the dump lacks when it
    starts, but an older image doesn't know the newer tables.
 
@@ -187,7 +217,7 @@ upgrade, a lost database, a new server), restore from the command line.
    docker compose up -d
    ```
 
-7. Delete `dump.sql`: it holds every account in clear.
+8. Delete `dump.sql`: it holds every account in clear.
 
 </Steps>
 

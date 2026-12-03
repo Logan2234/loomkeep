@@ -19,6 +19,7 @@ import * as Sentry from "@sentry/node";
 import { Logger } from "nestjs-pino";
 import { readFile } from "node:fs/promises";
 import { join } from "path";
+import { registerDumpUploadParser } from "./admin/backup-upload-parser";
 import { AppModule } from "./app.module";
 import { enableApiVersioning } from "./common/api-versioning";
 import { DEFAULT_BODY_LIMIT, registerBodyLimits } from "./common/body-limit";
@@ -60,8 +61,9 @@ const trustProxy =
 async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    // 1 MB everywhere; the few routes that need more (imports, avatar,
-    // backup restore) raise it for themselves — see registerBodyLimits below.
+    // 1 MB everywhere; the few routes that need more (imports, avatar) raise
+    // it for themselves — see registerBodyLimits below. A backup restore is
+    // streamed, unparsed (registerDumpUploadParser).
     new FastifyAdapter({
       bodyLimit: DEFAULT_BODY_LIMIT,
       // Production has exactly one controlled hop (Caddy). A hop count keeps
@@ -116,6 +118,7 @@ async function bootstrap() {
   // and the API otherwise only serves JSON.
   await app.register(helmet, { contentSecurityPolicy: false });
   registerNewsletterFormParser(app.getHttpAdapter().getInstance());
+  registerDumpUploadParser(app.getHttpAdapter().getInstance());
   registerBodyLimits(app.getHttpAdapter().getInstance());
 
   // An onResponse hook rather than a Nest interceptor: the interceptor chain

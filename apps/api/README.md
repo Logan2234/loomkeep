@@ -12,9 +12,7 @@ decisions and dev conventions shared with the web app, see the root
   `/api`, global JWT guard (`@Public()` to opt out).
 - **Prisma** + **PostgreSQL**, schema in `prisma/schema/`: one file per
   module that owns those tables (`users.prisma`, `games.prisma`…), and the
-  generators, datasource and shared enums in `schema.prisma`. An `erd`
-  generator (`prisma-erd-generator`) is configured alongside the client
-  generator — run `pnpm exec prisma generate` to also emit an ERD diagram.
+  generators, datasource and shared enums in `schema.prisma`.
 - **Auth**: access JWT (15 min) + rotating refresh tokens (one row per
   device, SHA-256 hashed).
 - **`nestjs-pino`**: structured JSON logs, pretty-printed only in

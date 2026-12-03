@@ -1,4 +1,5 @@
 import type {
+  AccountDeletionReason,
   Domain,
   Emote,
   FollowStatus,
@@ -18,6 +19,7 @@ import type {
   VisibilityFacet,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
+import type { LoanDirection } from "@prisma/client";
 
 import type { DataExportBookEntry } from "../books/book-export.types";
 import type { DataExportGameEntry } from "../games/game-export.types";
@@ -93,6 +95,17 @@ export interface DataExportMessage {
   createdAt: string;
   forwarded: boolean;
   works: DataExportMessageWork[];
+  /** This account's reaction to it. */
+  myReaction: Emote | null;
+  /** The poll it carried, with this account's vote. */
+  poll: DataExportMessagePoll | null;
+}
+
+export interface DataExportMessagePoll {
+  question: string;
+  options: string[];
+  /** The option this account voted for. */
+  myVote: string | null;
 }
 
 /** A private conversation, with what both members wrote in it. */
@@ -184,6 +197,52 @@ export interface DataExportAccountRecord {
   pendingEmailChange: { newEmail: string; expiresAt: string } | null;
   /** The invitation the account signed up with. */
   invitation: { label: string | null; invitedBy: string | null } | null;
+  /** Signs in with a passkey alone, without its password. */
+  passwordlessEnabled: boolean;
+  /** When a deletion asked for is due, if one is scheduled. */
+  deletionScheduledFor: string | null;
+  deletionReason: AccountDeletionReason | null;
+}
+
+/** A work's discussion as this account follows it. */
+export interface DataExportCommentThread {
+  targetType: WorkTargetType;
+  targetId: string;
+  lastReadAt: string | null;
+  muted: boolean;
+  pinned: boolean;
+  unfollowed: boolean;
+}
+
+/**
+ * A comment of someone else's that names this account: where and when, not
+ * its text nor its author, which are theirs.
+ */
+export interface DataExportMention {
+  targetType: WorkTargetType;
+  targetId: string;
+  commentId: string;
+  mentionedAt: string;
+}
+
+/** A report about this account's content: never who sent it nor their words. */
+export interface DataExportReportAboutMe {
+  targetType: ReportTargetType;
+  category: ReportCategory | null;
+  motif: ReportMotif | null;
+  status: ReportStatus;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+/** A loan of a library entry, returned or not. */
+export interface DataExportLoan {
+  domain: Domain;
+  title: string;
+  direction: LoanDirection;
+  person: string | null;
+  since: string | null;
+  returnedAt: string | null;
 }
 
 /** A work this account added to a list it doesn't own. */
@@ -363,6 +422,10 @@ export interface UserDataExportDto {
   sessionTimer: DataExportSessionTimer | null;
   sessions: DataExportSession[];
   listMutes: DataExportListMute[];
+  commentThreads: DataExportCommentThread[];
+  mentions: DataExportMention[];
+  reportsAboutMe: DataExportReportAboutMe[];
+  loans: DataExportLoan[];
 }
 
 /**

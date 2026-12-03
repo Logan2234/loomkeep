@@ -155,6 +155,7 @@ const MESSAGES = {
   [ErrorCode.AdminForbidden]: () => m.apierr_admin_forbidden(),
   [ErrorCode.AdminBackupNotFound]: () => m.apierr_admin_backup_not_found(),
   [ErrorCode.AdminBackupNotOrphan]: () => m.apierr_admin_backup_not_orphan(),
+  [ErrorCode.AdminBackupIncomplete]: () => m.apierr_admin_backup_incomplete(),
   [ErrorCode.AdminMisconfigured]: () => m.apierr_admin_misconfigured(),
   [ErrorCode.AdminUnauthorized]: () => m.apierr_admin_unauthorized(),
   [ErrorCode.AdminInstancePingsNotReceived]: () =>

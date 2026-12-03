@@ -18,7 +18,6 @@ export async function initConfig(): Promise<void> {
     appConfig.publicApiEnabled = config.publicApiEnabled;
     appConfig.askAcquisitionSource = config.askAcquisitionSource;
     appConfig.domains = config.domains;
-    appConfig.erdEnabled = config.erdEnabled;
     appConfig.adminMfaEnforced = config.adminMfaEnforced;
     appConfig.version = config.version;
     appConfig.gitSha = config.gitSha;
@@ -31,7 +30,6 @@ export async function initConfig(): Promise<void> {
     appConfig.registrationEnabled = false;
     appConfig.publicApiEnabled = false;
     appConfig.askAcquisitionSource = false;
-    appConfig.erdEnabled = false;
     appConfig.adminMfaEnforced = true;
     appConfig.version = "";
     appConfig.gitSha = "";

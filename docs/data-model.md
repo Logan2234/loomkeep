@@ -1,98 +1,50 @@
 # Modèle de données
 
-Vue d'ensemble des tables de `apps/api/prisma/schema/` (un fichier par module
-propriétaire) et de leurs
-relations. Pour le diagramme visuel, voir [erd.md](./erd.md) (généré
-automatiquement à chaque `prisma generate`, `DISABLE_ERD` en prod).
+Une carte du schéma, pour s'y retrouver : où vit chaque groupe de tables, et
+les liens qui le traversent. Le détail d'une table (ses champs, ses index, le
+pourquoi d'un choix) est dans les commentaires du schéma, qui font foi ; les
+décisions qui le structurent sont dans l'[ADR 0003](adr/0003-data-model.md).
+Pour voir les tables et leurs relations en diagramme, n'importe quel client
+Postgres le fait (pgAdmin, DBeaver).
 
-Cette doc est une vue d'ensemble navigable, pas un remplacement des
-commentaires du schéma — pour le _pourquoi_ d'une table précise, se référer
-aux commentaires du schéma, qui restent la source de vérité.
+## Un fichier par module propriétaire
 
-## Tables sans relation (aucune FK)
+Le schéma est découpé dans `apps/api/prisma/schema/` : un fichier par module
+de l'API, qui seul écrit ses tables (`src/table-ownership.spec.ts`).
+`schema.prisma` garde le générateur, la source de données et les enums que
+plusieurs fichiers partagent.
 
-| Table            | Description                                                                   |
-| ---------------- | ----------------------------------------------------------------------------- |
-| `JobRun`         | Historique d'exécution des jobs planifiés (scan notifs, refresh catalogue…).  |
-| `BackupFile`     | Métadonnées des dumps de sauvegarde stockés sur disque.                       |
-| `ApiCallCounter` | Compteur d'appels par provider externe et par jour, pour le suivi de quota.   |
-| `NewsletterSend` | Log d'envoi d'une newsletter suite à la publication d'un changelog Quackback. |
+| Groupe                     | Fichiers                                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| Compte et identité         | `users`, `account`, `auth`, `api-keys`, `security`                                        |
+| Catalogue et bibliothèques | `media`, `games`, `books`, `music`, `work`                                                |
+| Communauté                 | `social`, `reviews`, `comments`, `lists`, `chat`, `reports`                               |
+| Plateforme                 | `notifications`, `gamification`, `entitlements`, `saved-views`, `session-timer`, `import` |
+| Instance                   | `admin`, `instance-settings`, `jobs`, `quota`, `newsletter`                               |
 
-## Identité, sécurité, sessions
+## Ce que le schéma ne dit pas d'un coup d'œil
 
-| Table                | Description                                                                                         |
-| -------------------- | --------------------------------------------------------------------------------------------------- |
-| `User`               | Compte utilisateur ; racine de quasiment toutes les autres tables.                                  |
-| `RefreshToken`       | Session active d'un `User` (un appareil connecté), pivotée à chaque refresh.                        |
-| `UserDevice`         | Historique durable des appareils déjà utilisés par un `User`, pour détecter une nouvelle connexion. |
-| `UserToken`          | Lien à usage unique envoyé par email à un `User` (reset password / vérif email).                    |
-| `EmailChangeRequest` | Demande de changement d'email d'un `User`, en attente de confirmation par code.                     |
-| `SecurityEvent`      | Journal d'événements sensibles liés à un `User` (ou anonyme), pour l'admin.                         |
-| `PushSubscription`   | Abonnement Web Push d'un `User` sur un navigateur/appareil donné.                                   |
-| `Notification`       | Notification in-app adressée à un `User`.                                                           |
-
-## Médias (films/séries/anime)
-
-| Table                | Description                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| `MediaItem`          | Œuvre média mise en cache localement dès qu'un `User` la référence.                             |
-| `MediaExternalId`    | ID externe (TMDB/TVDB/IMDB, ou l'ancien id AniList d'un anime migré) rattaché à un `MediaItem`. |
-| `Season`             | Saison d'un `MediaItem`.                                                                        |
-| `SeasonTranslation`  | Titre/synopsis d'une `Season` dans une autre langue que l'anglais.                              |
-| `Episode`            | Épisode d'une `Season`.                                                                         |
-| `EpisodeTranslation` | Titre/synopsis d'un `Episode` dans une autre langue que l'anglais.                              |
-| `MediaEntry`         | Entrée de bibliothèque reliant un `User` à un `MediaItem` (statut, notes…).                     |
-| `EpisodeWatch`       | Un visionnage d'un `Episode` par un `User` (une ligne par vue, rewatch inclus).                 |
-
-## Jeux vidéo
-
-| Table             | Description                                                                                     |
-| ----------------- | ----------------------------------------------------------------------------------------------- |
-| `GameItem`        | Jeu mis en cache localement dès qu'un `User` le référence.                                      |
-| `GameExternalId`  | ID externe (IGDB) rattaché à un `GameItem`.                                                     |
-| `GameEntry`       | Entrée de bibliothèque reliant un `User` à un `GameItem`.                                       |
-| `GamePlaythrough` | Une partie numérotée, active, terminée ou abandonnée, regroupant les sessions d'un `GameEntry`. |
-| `GameSession`     | Une session de jeu datée, rattachée à une partie ou conservée uniquement dans l'historique.     |
-
-## Livres
-
-| Table            | Description                                                                      |
-| ---------------- | -------------------------------------------------------------------------------- |
-| `BookItem`       | Livre mis en cache localement dès qu'un `User` le référence.                     |
-| `BookExternalId` | ID externe (Open Library) rattaché à un `BookItem`.                              |
-| `BookEntry`      | Entrée de bibliothèque reliant un `User` à un `BookItem`.                        |
-| `BookReading`    | Une lecture numérotée avec son édition, sa pagination et ses sessions.           |
-| `BookSession`    | Une session de lecture datée, rattachée à une lecture ou à l'historique global.  |
-| `ReadingGoal`    | Objectif annuel de lecture (nombre de livres) d'un `User` pour une année donnée. |
-
-## Musique
-
-| Table             | Description                                                  |
-| ----------------- | ------------------------------------------------------------ |
-| `MusicItem`       | Album mis en cache localement dès qu'un `User` le référence. |
-| `MusicExternalId` | ID externe (MusicBrainz) rattaché à un `MusicItem`.          |
-| `MusicEntry`      | Entrée de bibliothèque reliant un `User` à un `MusicItem`.   |
-
-## Import
-
-| Table       | Description                                                                         |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `ImportRun` | Historique d'un import committé (TV Time/StoryGraph/Goodreads/Steam) par un `User`. |
-
-## Social
-
-| Table               | Description                                                                   |
-| ------------------- | ----------------------------------------------------------------------------- |
-| `VisibilitySetting` | Override de visibilité d'un `User` pour un couple (domaine, facette).         |
-| `Follow`            | Relation de suivi dirigée entre deux `User`.                                  |
-| `Block`             | Blocage dirigé entre deux `User`.                                             |
-| `Review`            | Note/critique d'un `User` sur une cible polymorphe (œuvre, saison, épisode…). |
-| `ReviewRevision`    | Snapshot historisé d'une modification d'une `Review`.                         |
-| `ReviewVote`        | Vote (up/down) d'un `User` sur la `Review` d'un autre.                        |
-| `Comment`           | Commentaire/réponse d'un `User` sur une cible polymorphe.                     |
-| `CommentReaction`   | Réaction (emote) d'un `User` sur un `Comment`.                                |
-| `Report`            | Signalement déposé par un `User` contre une cible polymorphe (modération).    |
-| `List`              | Liste d'œuvres curée par un `User` (classée ou collection).                   |
-| `ListMember`        | Droit d'édition accordé à un `User` sur la `List` d'un autre.                 |
-| `ListItem`          | Une œuvre dans une `List`, avec sa position.                                  |
-| `ActivityEvent`     | Événement du fil d'activité d'un `User` (ajout, terminé, noté…).              |
+- **`User` est la racine** de presque tout : la suppression d'un compte suit
+  ses relations (cascade, anonymisation ou transfert), et l'export de ses
+  données doit toutes les couvrir (`src/account/data-export-coverage.spec.ts`).
+- **Une table par domaine** pour le catalogue (`MediaItem`, `GameItem`,
+  `BookItem`, `MusicItem`) et la bibliothèque (`…Entry`), avec leurs tables
+  filles : saisons, épisodes et visionnages pour les médias, parties et
+  sessions pour les jeux, lectures et sessions pour les livres. `work.prisma`
+  porte ce que les quatre partagent (les prêts).
+- **Le catalogue est un cache** : une œuvre n'existe en base que tant que
+  quelqu'un la suit, et un rafraîchissement ne supprime jamais une saison ni
+  un épisode.
+- **Un anime est une série TMDB** classée animation japonaise, rangée en
+  `SERIES` ou `ANIME`, jamais les deux ; `MediaExternalId` garde l'ancien id
+  AniList d'un anime migré ([ADR 0007](adr/0007-anime-from-tmdb.md)).
+- **Ce qui vise une œuvre passe par `WorkTarget`** : critiques, éléments de
+  liste, commentaires, marqueurs de lecture, cartes de message et événements
+  d'activité ont une clé étrangère composite vers elle. `Report` et
+  `ModerationDecision` visent aussi des commentaires et des profils, sans clé
+  étrangère.
+- **Certaines colonnes sont tenues par des triggers**, jamais par l'app : les
+  compteurs de progression des médias et les colonnes de `WorkTarget` et de
+  `ActivityEvent` (`src/prisma/trigger-columns.spec.ts`).
+- **`PushSubscription`** porte les abonnements Web Push et les jetons FCM de
+  l'app Android (`platform`).

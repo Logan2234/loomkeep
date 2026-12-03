@@ -2,7 +2,8 @@ import { EventEmitter } from "node:events";
 import { mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PassThrough } from "node:stream";
+import { PassThrough, Readable } from "node:stream";
+import { text } from "node:stream/consumers";
 import { vi, type Mock } from "vitest";
 import { JOB_SKIPPED, type JobRunService } from "../jobs/job-run.service";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -46,57 +47,6 @@ function mockDumpPipeline(encrypted: string, dumpExit = 0) {
   return { dump, age };
 }
 
-function makeService() {
-  const prisma = {} as unknown as PrismaService;
-  const jobRuns = {} as unknown as JobRunService;
-  const configService = { get: vi.fn() } as never;
-  return new BackupService(prisma, jobRuns, configService);
-}
-
-describe("BackupService.restore", () => {
-  const ORIGINAL_DATABASE_URL = process.env.DATABASE_URL;
-
-  beforeEach(() => {
-    spawnMock.mockReset();
-    process.env.DATABASE_URL = "postgresql://user:pass@localhost:5432/db";
-  });
-
-  afterEach(() => {
-    process.env.DATABASE_URL = ORIGINAL_DATABASE_URL;
-  });
-
-  // The runtime image (apps/api/Dockerfile) strips every package
-  // manager, pnpm included — restore() must never shell out to one, or a
-  // restore succeeds at replacing the database and then fails (ENOENT)
-  // before migrations are reapplied.
-  it("never invokes a package manager to reapply migrations", async () => {
-    mockNextSpawnSuccess(); // psql
-    mockNextSpawnSuccess(); // prisma migrate deploy
-
-    await makeService().restore("SELECT 1;");
-
-    expect(spawnMock).toHaveBeenCalledTimes(2);
-    const commandsInvoked = spawnMock.mock.calls.map((call) => call[0]);
-
-    expect(commandsInvoked[0]).toBe("psql");
-    expect(commandsInvoked[1]).not.toMatch(/^(pnpm|npm|npx|yarn|corepack)$/);
-  });
-
-  it("reapplies migrations via the local prisma binary, after psql", async () => {
-    mockNextSpawnSuccess();
-    mockNextSpawnSuccess();
-
-    await makeService().restore("SELECT 1;");
-
-    expect(spawnMock).toHaveBeenNthCalledWith(
-      2,
-      "node_modules/.bin/prisma",
-      ["migrate", "deploy"],
-      expect.anything(),
-    );
-  });
-});
-
 describe("BackupService file consistency", () => {
   let backupDir: string;
   const previousDir = process.env.BACKUP_DIR;
@@ -136,6 +86,134 @@ describe("BackupService file consistency", () => {
     } as never;
     return { service: new BackupService(prisma, jobRuns, config), prisma };
   }
+
+  /** A dump as pg_dump ends it. */
+  const completeDump = () =>
+    Readable.from(["SELECT 1;\n", "-- PostgreSQL database dump complete\n"]);
+
+  const backupRow = ({
+    data,
+  }: {
+    data: { filename: string; sizeBytes: bigint };
+  }) => ({ id: "row", ...data, createdAt: new Date() });
+
+  // A restore replaced the database in place, from a dump held in memory:
+  // a truncated file left it half emptied, with nothing to go back to
+  // (audit 2026-11-17, INF-14).
+  it("takes a safety dump, then restores the stream in one transaction", async () => {
+    const { service, prisma } = makeBackupService();
+    mockDumpPipeline("safety");
+    mockNextSpawnSuccess(); // psql
+    mockNextSpawnSuccess(); // prisma migrate deploy
+    (prisma.backupFile.create as Mock).mockImplementation(backupRow);
+
+    await service.restore(completeDump());
+
+    expect(spawnMock.mock.calls.map((call) => call[0])).toEqual([
+      "pg_dump",
+      "age",
+      "psql",
+      "node_modules/.bin/prisma",
+    ]);
+    const psqlArgs: string[] = spawnMock.mock.calls[2][1];
+    expect(psqlArgs).toContain("--single-transaction");
+    const uploaded = psqlArgs[psqlArgs.indexOf("--file") + 1];
+    // The plain upload, read by psql, is gone once the restore is done.
+    await expect(readFile(uploaded)).rejects.toThrow();
+    const [kept] = await readdir(backupDir);
+    expect(kept).toMatch(/^loomkeep-pre-restore-.*\.sql\.age$/);
+    expect(await readFile(join(backupDir, kept), "utf8")).toBe("safety");
+    expect(prisma.backupFile.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ filename: kept }),
+    });
+  });
+
+  it("never restores without its safety dump", async () => {
+    const { service } = makeBackupService();
+    mockDumpPipeline("truncated", 1);
+
+    await expect(service.restore(completeDump())).rejects.toThrow();
+    expect(spawnMock.mock.calls.map((call) => call[0])).not.toContain("psql");
+  });
+
+  // A file cut short inside a COPY block loads half a table without an
+  // error: psql's single transaction then commits it.
+  it("refuses a dump that doesn't end as pg_dump ends one, before psql", async () => {
+    const { service, prisma } = makeBackupService();
+    mockDumpPipeline("safety");
+    (prisma.backupFile.create as Mock).mockImplementation(backupRow);
+
+    await expect(
+      service.restore(Readable.from(["COPY t (x) FROM stdin;\n7\n"])),
+    ).rejects.toMatchObject({ code: "admin.backup_incomplete" });
+    expect(spawnMock.mock.calls.map((call) => call[0])).not.toContain("psql");
+    // Its safety dump is kept all the same.
+    expect(prisma.backupFile.create).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the safety dump of a restore that failed", async () => {
+    const { service, prisma } = makeBackupService();
+    mockDumpPipeline("safety");
+    mockNextSpawnExit(3); // psql
+    (prisma.backupFile.create as Mock).mockImplementation(backupRow);
+
+    await expect(service.restore(completeDump())).rejects.toThrow();
+    expect(prisma.backupFile.create).toHaveBeenCalledOnce();
+  });
+
+  it("keeps only the latest safety dump, outside the nightly rotation", async () => {
+    const { service, prisma } = makeBackupService();
+    const older = "loomkeep-pre-restore-2026-09-20-12-00-00-0a1b2c3d.sql.age";
+    await writeFile(join(backupDir, older), "older");
+    (prisma.backupFile.findMany as Mock).mockResolvedValueOnce([
+      { id: "older", filename: older },
+    ]);
+    mockDumpPipeline("safety");
+    mockNextSpawnSuccess(); // psql
+    mockNextSpawnSuccess(); // prisma migrate deploy
+    (prisma.backupFile.create as Mock).mockImplementation(backupRow);
+
+    await service.restore(completeDump());
+
+    expect(prisma.backupFile.delete).toHaveBeenCalledWith({
+      where: { id: "older" },
+    });
+    const files = await readdir(backupDir);
+    expect(files).toHaveLength(1);
+    expect(files[0]).not.toBe(older);
+  });
+
+  it("leaves safety dumps out of the nightly rotation", async () => {
+    const { service, prisma } = makeBackupService();
+    mockDumpPipeline("nightly");
+    (prisma.backupFile.create as Mock).mockImplementation(backupRow);
+
+    await service.runScheduled();
+
+    expect(prisma.backupFile.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          NOT: { filename: { startsWith: "loomkeep-pre-restore-" } },
+        },
+        skip: 7,
+      }),
+    );
+  });
+
+  it("streams a backup for download instead of reading it whole", async () => {
+    const { service, prisma } = makeBackupService();
+    const filename = "loomkeep-2026-09-23-12-00-00.sql.age";
+    await writeFile(join(backupDir, filename), "encrypted");
+    (prisma.backupFile.findUnique as Mock).mockResolvedValue({
+      id: "backup-1",
+      filename,
+    });
+
+    const file = await service.openFile("backup-1");
+
+    expect(file.filename).toBe(filename);
+    expect(await text(file.stream)).toBe("encrypted");
+  });
 
   it("removes the encrypted file when saving its database row fails", async () => {
     const { service, prisma } = makeBackupService();
