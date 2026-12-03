@@ -18,6 +18,7 @@ function make(options: {
   outgoing?: Follow;
   incoming?: Follow;
   blocks?: { blockerId: string }[];
+  viewerRole?: "USER" | "ADMIN";
 }) {
   const findUnique = vi.fn(
     ({ where }: { where: { followerId_followeeId: { followerId: string } } }) =>
@@ -29,6 +30,11 @@ function make(options: {
   );
   const prisma = {
     follow: { findUnique },
+    user: {
+      findUnique: vi
+        .fn()
+        .mockResolvedValue({ role: options.viewerRole ?? "USER" }),
+    },
     visibilitySetting: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   const blocks = {
@@ -176,5 +182,38 @@ describe("VisibilityService facet audiences", () => {
     expect(service.audienceFor(new Map(), "MEDIA", "LIBRARY")).toBe(
       VisibilityAudience.FRIENDS,
     );
+  });
+});
+
+describe("VisibilityService.getRelation for an admin viewer", () => {
+  it("flags the viewer as admin and keeps the real follow state", async () => {
+    const { service } = make({
+      viewerRole: "ADMIN",
+      outgoing: { status: "PENDING" },
+    });
+
+    const relation = await service.getRelation(VIEWER, {
+      ...TARGET,
+      profileAccess: ProfileAccess.PRIVATE,
+    });
+
+    expect(relation).toMatchObject({ isAdmin: true, requested: true });
+  });
+
+  it("still flags the admin across a block", async () => {
+    const { service } = make({
+      viewerRole: "ADMIN",
+      blocks: [{ blockerId: TARGET.id }],
+    });
+
+    const relation = await service.getRelation(VIEWER, TARGET);
+
+    expect(relation.isAdmin).toBe(true);
+  });
+
+  it("does not flag a regular user", async () => {
+    const { service } = make({});
+
+    expect((await service.getRelation(VIEWER, TARGET)).isAdmin).toBe(false);
   });
 });

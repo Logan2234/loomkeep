@@ -275,15 +275,16 @@ export class MediaProgressService {
 
     const statuses = new Map<string, EntryStatus>();
 
-    for (const type of ["MOVIE", "ANIME"] as const) {
-      const ids = saga.members
-        .filter((m) => m.type === type)
-        .map((m) => m.sourceId);
-      if (ids.length === 0) continue;
-      const source: CatalogSource = type === "ANIME" ? "ANILIST" : "TMDB";
-      const byId = await this.statusesBySourceId(userId, source, type, ids);
-      for (const [id, status] of byId) statuses.set(`${type}:${id}`, status);
-    }
+    const movieIds = saga.members
+      .filter((m) => m.type === "MOVIE")
+      .map((m) => m.sourceId);
+    const byId = await this.statusesBySourceId(
+      userId,
+      "TMDB",
+      "MOVIE",
+      movieIds,
+    );
+    for (const [id, status] of byId) statuses.set(`MOVIE:${id}`, status);
 
     const works = completedSagaWorks(
       saga.members.map((m) => ({

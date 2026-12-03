@@ -15,7 +15,6 @@ import { STEAM_API } from "../import/sources/steam/steam.source";
 import { JOB_HEALTHCHECK_ENV } from "../jobs/job-keys";
 import { MailService } from "../mail/mail.service";
 import { OMDB_URL } from "../media/omdb.service";
-import { ANILIST_GRAPHQL_URL } from "../media/providers/anilist.provider";
 import { TMDB_API_URL } from "../media/providers/tmdb.provider";
 import { MUSICBRAINZ_API_URL } from "../music/providers/musicbrainz.provider";
 import { PrismaService } from "../prisma/prisma.service";
@@ -91,21 +90,6 @@ export class AdminService {
           }),
       },
       {
-        // Keyless fallback: search still works for anime without any credentials.
-        key: "anilist",
-        label: "AniList",
-        area: "Vidéo",
-        required: true,
-        envKeys: [],
-        probe: (signal) =>
-          this.ping(ANILIST_GRAPHQL_URL, {
-            signal,
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query: "{__typename}" }),
-          }),
-      },
-      {
         key: "omdb",
         label: "OMDb (notes)",
         area: "Vidéo",
@@ -172,7 +156,7 @@ export class AdminService {
         quotaLimit: { max: PROVIDER_DAILY_QUOTAS.simkl, window: "day" },
       },
       {
-        // Keyless (like AniList), but the sole book source — so it's required
+        // Keyless, but the sole book source — so it's required
         // for the Livres area even though there's no key to be missing.
         key: "openLibrary",
         label: "Open Library",
@@ -192,7 +176,7 @@ export class AdminService {
         // User-Agent and reasonable batching instead of enforcing a ceiling.
       },
       {
-        // Keyless (like AniList), but the sole music source — so it's required
+        // Keyless, but the sole music source — so it's required
         // for the Musique area even though there's no key to be missing.
         key: "musicbrainz",
         label: "MusicBrainz",

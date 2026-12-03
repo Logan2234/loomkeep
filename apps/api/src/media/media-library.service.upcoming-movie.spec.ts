@@ -102,11 +102,11 @@ describe("unreleased movie tracking", () => {
 describe("unaired anime tracking", () => {
   const anime = {
     type: "ANIME",
-    status: "NOT_YET_RELEASED",
+    status: "In Production",
     releaseDate: new Date("2099-01-10"),
     movieReleaseDates: null,
-    canonicalSource: "ANILIST",
-    externalIds: [{ source: "ANILIST", externalId: "1" }],
+    canonicalSource: "TMDB",
+    externalIds: [{ source: "TMDB", externalId: "1" }],
   };
 
   it("rejects completing or rating it before writing the entry", async () => {
@@ -122,7 +122,7 @@ describe("unaired anime tracking", () => {
   it("can still be followed, flagged as upcoming", async () => {
     const { service, upsert } = makeService(anime);
     const entry = await service.upsertEntry("user-1", {
-      source: "ANILIST",
+      source: "TMDB",
       sourceId: "1",
       type: "ANIME",
       status: "PLANNED",

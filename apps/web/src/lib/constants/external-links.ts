@@ -13,6 +13,7 @@ export const ANDROID_APK_URL =
   "https://github.com/Logan2234/loomkeep/releases/latest/download/loomkeep-android.apk";
 
 export const TMDB_API = "https://www.themoviedb.org/";
+// The AniList import, coming back from its data export, keeps its logo.
 export const ANILIST_API = "https://anilist.co/";
 export const OMDB_API = "https://www.omdbapi.com/";
 export const IGDB_API = "https://www.igdb.com/";

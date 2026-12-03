@@ -17,6 +17,7 @@ import {
 const NO_RELATION = (
   blocking: boolean,
   blockedByTarget: boolean,
+  isAdmin: boolean,
 ): ViewerRelation => ({
   isSelf: false,
   following: false,
@@ -25,6 +26,7 @@ const NO_RELATION = (
   isFriend: false,
   blocking,
   blockedByTarget,
+  isAdmin,
 });
 
 /**
@@ -52,10 +54,11 @@ export class VisibilityService {
         isFriend: true,
         blocking: false,
         blockedByTarget: false,
+        isAdmin: false,
       };
     }
 
-    const [outgoing, incoming, blocks] = await Promise.all([
+    const [outgoing, incoming, blocks, viewer] = await Promise.all([
       this.prisma.follow.findUnique({
         where: {
           followerId_followeeId: {
@@ -73,13 +76,18 @@ export class VisibilityService {
         },
       }),
       this.blocks.findBlocksBetween(viewerId, target.id),
+      this.prisma.user.findUnique({
+        where: { id: viewerId },
+        select: { role: true },
+      }),
     ]);
+    const isAdmin = viewer?.role === "ADMIN";
 
     const blocking = blocks.some((b) => b.blockerId === viewerId);
     const blockedByTarget = blocks.some((b) => b.blockerId === target.id);
     // A block in either direction collapses the relationship to nothing.
     if (blocking || blockedByTarget)
-      return NO_RELATION(blocking, blockedByTarget);
+      return NO_RELATION(blocking, blockedByTarget, isAdmin);
 
     const following = outgoing?.status === "ACCEPTED";
     const requested = outgoing?.status === "PENDING";
@@ -93,6 +101,7 @@ export class VisibilityService {
       isFriend: computeIsFriend(target.profileAccess, following, followsYou),
       blocking,
       blockedByTarget,
+      isAdmin,
     };
   }
 

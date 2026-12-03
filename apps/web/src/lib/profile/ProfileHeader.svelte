@@ -65,15 +65,17 @@
     !!rel && !rel.isSelf && rel.following && rel.followsYou,
   );
 
-  // Messages go between accounts that follow each other.
+  // Messages go between accounts that follow each other; an admin can write
+  // to anyone.
   const canMessage = $derived(
     appConfig.chatEnabled &&
       !!rel &&
       !rel.isSelf &&
-      !rel.blocking &&
-      rel.following &&
-      rel.followsYou &&
-      profile.profileAccess !== "GHOST",
+      (auth.isAdmin ||
+        (!rel.blocking &&
+          rel.following &&
+          rel.followsYou &&
+          profile.profileAccess !== "GHOST")),
   );
 
   const messageMut = createApiMutation(() => ({

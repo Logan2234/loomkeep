@@ -35,6 +35,9 @@ plusieurs fichiers partagent.
 - **Le catalogue est un cache** : une œuvre n'existe en base que tant que
   quelqu'un la suit, et un rafraîchissement ne supprime jamais une saison ni
   un épisode.
+- **Un anime est une série TMDB** classée animation japonaise, rangée en
+  `SERIES` ou `ANIME`, jamais les deux ; `MediaExternalId` garde l'ancien id
+  AniList d'un anime migré ([ADR 0007](adr/0007-anime-from-tmdb.md)).
 - **Ce qui vise une œuvre passe par `WorkTarget`** : critiques, éléments de
   liste, commentaires, marqueurs de lecture, cartes de message et événements
   d'activité ont une clé étrangère composite vers elle. `Report` et

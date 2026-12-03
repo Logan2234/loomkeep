@@ -7,7 +7,6 @@ import { MusicController } from "../music/music.controller";
 import type { ListEntriesFilters } from "./entry-lifecycle.util";
 
 const viewer: JwtPayload = { sub: "viewer", email: "viewer@example.com" };
-const gate = { assertEnabled: vi.fn().mockResolvedValue(undefined) };
 
 describe("library pagination boundaries", () => {
   const libraries = () => {

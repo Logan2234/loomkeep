@@ -513,9 +513,9 @@ describe("MediaLibraryService — XP wiring", () => {
   });
 
   it.each([
-    ["TMDB", "ANIME"],
+    ["ANILIST", "ANIME"],
     ["ANILIST", "SERIES"],
-  ])("refuses a %s source paired with an %s type", async (source, type) => {
+  ])("refuses an %s id, whatever its type (%s)", async (source, type) => {
     const upsertFromSource = vi.fn();
     const service = mediaFacade(
       {} as PrismaService,

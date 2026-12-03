@@ -19,6 +19,7 @@ function relation(over: Partial<ViewerRelation> = {}): ViewerRelation {
     isFriend: true,
     blocking: false,
     blockedByTarget: false,
+    isAdmin: false,
     ...over,
   };
 }

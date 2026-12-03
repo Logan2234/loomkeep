@@ -2,7 +2,6 @@
   import { tabSwipe } from "#lib/ui/tab-swipe.js";
   // /app/messages[/<id>]: Messages as a page — the conversation list beside
   // the open conversation. "Réduire" puts it back in the floating panel.
-  import { goto } from "$app/navigation";
   import {
     getChatUnread,
     getConversations,
@@ -11,15 +10,16 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
+  import { m } from "#lib/paraglide/messages.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import { m } from "#lib/paraglide/messages.js";
-  import ChatSearchField from "./ChatSearchField.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { goto } from "$app/navigation";
   import ChatConversationRow from "./ChatConversationRow.svelte";
   import ChatNewMessage from "./ChatNewMessage.svelte";
+  import ChatSearchField from "./ChatSearchField.svelte";
   import ChatThread from "./ChatThread.svelte";
   import ChatWorkList from "./ChatWorkList.svelte";
   import ChatWorkThread from "./ChatWorkThread.svelte";
@@ -232,12 +232,6 @@
         <ChatWorkList
           active={chat.activeWork}
           onselect={(work) => (chat.activeWork = work)} />
-      {/if}
-      {#if layout.compact && isFeatureNew("chat-list-actions") && (worksTab ? threads.length > 0 : shown.length > 0)}
-        <p class="text-dim flex items-center gap-2 px-3 py-1 text-xs">
-          <NewBadge />
-          {worksTab ? m.chat_work_longpress_hint() : m.chat_longpress_hint()}
-        </p>
       {/if}
     </aside>
   {/if}
