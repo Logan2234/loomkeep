@@ -30,6 +30,19 @@ describe("EntryXpListener", () => {
     expect(xp.award).toHaveBeenCalledTimes(3);
   });
 
+  it("evaluates on any added work the achievements that count tracked titles, whatever their status", async () => {
+    const achievements = stubAchievements();
+
+    await new EntryXpListener(stubXp(), achievements).onEntryAdded(
+      new EntryAddedEvent("u1", "MUSIC", "e1", true),
+    );
+
+    expect(achievements.evaluate).toHaveBeenCalledExactlyOnceWith(
+      "u1",
+      expect.arrayContaining(["omnivore", "genres_bronze", "decades_bronze"]),
+    );
+  });
+
   it("awards a listened album, and nothing for a domain without a rule yet", async () => {
     const xp = stubXp();
     const listener = new EntryXpListener(xp, stubAchievements());
@@ -155,7 +168,7 @@ describe("EntryXpListener", () => {
     );
   });
 
-  it("pays a watched film and evaluates its achievements; a listened album has none to evaluate", async () => {
+  it("pays a watched film or a listened album and evaluates their achievements", async () => {
     const xp = stubXp();
     const achievements = stubAchievements();
     const listener = new EntryXpListener(xp, achievements);
@@ -171,9 +184,9 @@ describe("EntryXpListener", () => {
       ["u1", XpReason.MOVIE_WATCHED, "e1"],
       ["u1", XpReason.ALBUM_LISTENED, "e2"],
     ]);
-    expect(achievements.evaluate).toHaveBeenCalledExactlyOnceWith(
-      "u1",
-      ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.MOVIE_WATCHED],
-    );
+    expect(vi.mocked(achievements.evaluate).mock.calls).toEqual([
+      ["u1", ACHIEVEMENT_KEYS_BY_XP_REASON[XpReason.MOVIE_WATCHED]],
+      ["u1", expect.arrayContaining(["well_rounded"])],
+    ]);
   });
 });

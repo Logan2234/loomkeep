@@ -8,7 +8,10 @@ import {
   EntryRemovedEvent,
 } from "../work/entry.events";
 import { AchievementService } from "./achievements/achievement.service";
-import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "./achievements/triggers";
+import {
+  ACHIEVEMENT_KEYS_BY_XP_REASON,
+  ACHIEVEMENT_KEYS_ON_ENTRY_ADDED,
+} from "./achievements/triggers";
 import { bookFinishedXp, gameFinishedXp, replayXp } from "./xp-rules";
 import { XpService } from "./xp.service";
 
@@ -60,7 +63,10 @@ export class EntryXpListener {
     private readonly achievements: AchievementService,
   ) {}
 
-  /** WORK_ADDED, and the one-off DOMAIN_STARTED on a domain's first entry. */
+  /**
+   * WORK_ADDED, the one-off DOMAIN_STARTED on a domain's first entry, and the
+   * achievements an added work may unlock.
+   */
   @OnEvent(EntryAddedEvent.NAME)
   async onEntryAdded(event: EntryAddedEvent): Promise<void> {
     await this.xp.award(event.userId, XpReason.WORK_ADDED, event.entryId);
@@ -68,6 +74,11 @@ export class EntryXpListener {
     if (event.firstInDomain) {
       await this.xp.award(event.userId, XpReason.DOMAIN_STARTED, event.domain);
     }
+
+    await this.achievements.evaluate(
+      event.userId,
+      ACHIEVEMENT_KEYS_ON_ENTRY_ADDED,
+    );
   }
 
   @OnEvent(EntryCompletedEvent.NAME)
