@@ -83,8 +83,8 @@
     seasons: MediaDetailSeasonDto[];
     entry: LibraryEntryDto | null;
     mediaType: MediaType;
-    /** The route's TMDB id; null for a work not yet moved off AniList. */
-    sourceId: string | null;
+    /** The route's TMDB id. */
+    sourceId: string;
     reload: () => Promise<void>;
     onError: (message: string) => void;
   } = $props();

@@ -23,7 +23,7 @@ export class MediaDetailResponseDto {
   backdropUrl!: string | null;
   genres!: string[];
 
-  /** Raw airing status from the source (e.g. "Ended", "RELEASING"). */
+  /** Raw airing status from TMDB (e.g. "Ended", "Returning Series"). */
   airingStatus!: string | null;
   releaseDate!: string | null;
   movieRelease!: MovieReleaseResponseDto | null;

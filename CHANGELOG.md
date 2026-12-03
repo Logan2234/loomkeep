@@ -38,11 +38,10 @@ history from before it was started.
 - **Self-hosting: the update deletes reviews, list items, comments and
   activity whose work (or list) no longer exists.** They showed nowhere; the database now refuses them. The
   migration logs how many it removed.
-- **Anime come from TMDB now, not AniList.** To move the anime already
-  tracked, start the API once with `ANIME_MIGRATION=dry-run`, read the
-  report written to `BACKUP_DIR/anime-migration`, then once with
-  `ANIME_MIGRATION=apply`, and unset it. The public API no longer returns
-  `ANILIST` works.
+- **Anime come from TMDB now, not AniList.** The update deletes the anime
+  still on AniList, with their library entries: there is no migration to run
+  on a self-hosted instance. The public API no longer returns `ANILIST`
+  works.
 
 ### Added
 
@@ -106,6 +105,10 @@ history from before it was started.
 
 ### Changed
 
+- Messages: /where now works for anime too.
+- An anime page no longer shows AniList's broadcast season, format, studios,
+  tags, links or related works, nor a calendar time or a streaming link per
+  episode.
 - Anime come from TMDB: one entry per show instead of one per season, in
   your language, with no more rate-limit failures. Sagas are for films only.
 - The AniList import is off until it can read AniList's data export; the

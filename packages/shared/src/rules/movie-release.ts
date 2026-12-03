@@ -59,14 +59,8 @@ export function movieReleaseInfo(
   };
 }
 
-// TMDB's statuses for a show with no episode out yet, and AniList's, still
-// held by the anime the AniList migration has not moved yet.
-const UNAIRED_STATUSES = new Set([
-  "Planned",
-  "In Production",
-  "Pilot",
-  "NOT_YET_RELEASED",
-]);
+// TMDB's statuses for a show with no episode out yet.
+const UNAIRED_STATUSES = new Set(["Planned", "In Production", "Pilot"]);
 
 /**
  * An announced anime that hasn't started airing yet. Like an unreleased

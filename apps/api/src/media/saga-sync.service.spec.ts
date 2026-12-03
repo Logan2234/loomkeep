@@ -16,8 +16,6 @@ const film = (sourceId: string, upcoming = false): SagaMemberResponseDto => ({
   coverUrl: null,
   isAdult: false,
   releaseDate: upcoming ? null : "2021-09-15",
-  format: null,
-  episodes: null,
   upcoming,
   status: null,
 });

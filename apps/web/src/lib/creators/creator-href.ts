@@ -4,8 +4,8 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import type { CreatorSource, StudioKind } from "@loomkeep/shared/contracts";
 
-// The sources whose people have a page so far: AniList staff stay plain
-// names until theirs ship.
+// The sources whose people have a page so far: IGDB's stay plain names until
+// theirs ship.
 const SOURCES_WITH_PERSON_PAGE: ReadonlySet<CreatorSource> = new Set([
   "tmdb",
   "openlibrary",

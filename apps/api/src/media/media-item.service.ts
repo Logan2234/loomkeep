@@ -92,8 +92,7 @@ export class MediaItemService {
    * newly announced episodes reach the DB before the notification scan looks
    * for them. One upsert per distinct MediaItem, regardless of follower count.
    * Films get their saga re-read on the same pass, which is how a newly
-   * announced sequel is spotted. Works still on AniList wait for the anime
-   * migration (AnimeMigrationService): their AniList id is no TMDB id.
+   * announced sequel is spotted.
    */
   @Cron(CronExpression.EVERY_6_HOURS, { name: JOB_KEYS.MEDIA_REFRESH_STALE })
   async refreshStale(): Promise<number | JobSkipped> {
@@ -112,7 +111,6 @@ export class MediaItemService {
     const items = await this.prisma.mediaItem.findMany({
       where: {
         entries: { some: { status: { not: "DROPPED" } } },
-        canonicalSource: "TMDB",
         AND: [notFailedSince(new Date(now - CATALOG_SYNC_TTL_MS))],
         // Spelled as positives: a NOT over `status` would drop the rows
         // where it is null.
@@ -218,11 +216,8 @@ export class MediaItemService {
     );
   }
 
-  providerFor(source: CatalogSource): CatalogProvider {
-    if (source !== "TMDB") {
-      throw new Error(`${source} is no longer a catalogue source`);
-    }
-
+  // TMDB is the only media catalogue; callers still name the source they read.
+  providerFor(_source: CatalogSource): CatalogProvider {
     return this.tmdbProvider;
   }
 
@@ -240,9 +235,7 @@ export class MediaItemService {
     type: MediaType,
     locale: string,
   ): Promise<MediaTranslation | null> {
-    // A work not yet migrated off AniList has nothing to fetch a
-    // translation from.
-    if (locale === DEFAULT_LOCALE || source !== "TMDB") return null;
+    if (locale === DEFAULT_LOCALE) return null;
 
     const existing = await this.prisma.mediaItemTranslation.findUnique({
       where: { mediaItemId_locale: { mediaItemId, locale } },
@@ -396,8 +389,6 @@ export class MediaItemService {
           stillUrl: episode.stillUrl,
           voteAverage: episode.voteAverage,
           voteCount: episode.voteCount,
-          streamingUrl: episode.streamingUrl,
-          streamingSite: episode.streamingSite,
         })),
       })),
     };
@@ -495,7 +486,7 @@ export class MediaItemService {
   }
 
   /** A show TMDB now files the other side of the series/anime line. */
-  async retype(mediaItemId: string, type: MediaType): Promise<void> {
+  private async retype(mediaItemId: string, type: MediaType): Promise<void> {
     await this.prisma.$transaction([
       this.prisma.mediaItem.update({
         where: { id: mediaItemId },
@@ -657,8 +648,6 @@ export class MediaItemService {
         voteAverage: true,
         voteCount: true,
         episodeType: true,
-        streamingUrl: true,
-        streamingSite: true,
       },
     });
     const byNumber = new Map(stored.map((e) => [e.number, e]));
@@ -712,7 +701,6 @@ export class MediaItemService {
         ...r,
       })),
       status: details.status,
-      format: details.format,
       genres: details.genres,
       originCountries: details.originCountries,
       runtimeMin: details.runtimeMin,
@@ -751,8 +739,6 @@ const EPISODE_FIELDS = [
   "voteAverage",
   "voteCount",
   "episodeType",
-  "streamingUrl",
-  "streamingSite",
 ] as const;
 
 type EpisodeFields = Pick<
@@ -770,8 +756,6 @@ function episodeFields(episode: ProviderEpisode): EpisodeFields {
     voteAverage: episode.voteAverage,
     voteCount: episode.voteCount,
     episodeType: episode.episodeType,
-    streamingUrl: episode.streamingUrl,
-    streamingSite: episode.streamingSite,
   };
 }
 

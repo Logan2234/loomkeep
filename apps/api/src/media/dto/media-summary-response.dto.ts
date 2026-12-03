@@ -16,6 +16,6 @@ export class MediaSummaryResponseDto {
   year!: number | null;
   coverUrl!: string | null;
 
-  /** 18+ title (TMDB `adult` movies, AniList hentai). Restricted per-account. */
+  /** 18+ title (TMDB `adult` movies). Restricted per-account. */
   isAdult!: boolean;
 }

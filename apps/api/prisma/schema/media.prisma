@@ -9,7 +9,7 @@ enum MediaType {
 }
 
 // On-demand cache: a media exists here only once at least one user references it.
-// Search results are served live from TMDB/AniList and never persisted.
+// Search results are served live from TMDB and never persisted.
 model MediaItem {
   id                String         @id @default(cuid())
   type              MediaType
@@ -21,11 +21,8 @@ model MediaItem {
   releaseDate       DateTime?      @db.Date
   // Null identifies cached movies whose regional release dates have not been fetched yet.
   movieReleaseDates Json?
-  // Airing status as reported by the source (free-form: "Returning Series", "FINISHED"…).
+  // Airing status as reported by TMDB (free-form: "Returning Series", "Ended"…).
   status            String?
-  // AniList release format ("TV", "MOVIE", "OVA"…); null for TMDB titles, whose
-  // type already tells a film apart. Lets the Letterboxd export include anime films.
-  format            String?
   genres            String[]
   // ISO 3166-1 alpha-2 countries of origin (TMDB `origin_country`), for the
   // stats map and the "tour du monde" achievement. Empty until the next sync
@@ -37,10 +34,10 @@ model MediaItem {
   /// Maintained by a trigger on Episode, never written by the app: regular
   /// episodes (season > 0) cached so far. See MediaEntry.watchedEpisodes.
   episodeCount      Int            @default(0)
-  // 18+ title (TMDB `adult` movies, AniList hentai). Restricted per-account.
+  // 18+ title (TMDB `adult` movies). Restricted per-account.
   isAdult           Boolean        @default(false)
-  // The saga it belongs to (TMDB collection or AniList main line, e.g.
-  // "TMDB:10194"), set when its saga is first read (see SagaService).
+  // The saga it belongs to (a TMDB collection, e.g. "TMDB:10194"), set when
+  // its saga is first read (see SagaService).
   sagaKey           String?
   metadata          Json           @default("{}")
   lastSyncedAt      DateTime       @default(now())
@@ -60,12 +57,12 @@ model MediaItem {
   @@index([sagaKey])
 }
 
-// A saga a tracked work belongs to: a TMDB collection or an AniList main
-// line (see SagaSyncService), kept so the library can tell which sagas are
+// A saga a tracked work belongs to: a TMDB collection of films (see
+// SagaSyncService), kept so the library can tell which sagas are
 // in progress and spot a sequel joining one. Saved only once one of its works
 // is tracked; titles are in the source's base language, like MediaItem's.
 model Saga {
-  // "TMDB:<collection id>" or "ANILIST:<id of its first work>".
+  // "TMDB:<collection id>".
   key          String            @id
   title        String
   syncedAt     DateTime          @default(now())
@@ -100,8 +97,6 @@ model SagaMember {
   title       String
   coverUrl    String?
   releaseDate String?
-  format      String?
-  episodes    Int?
   isAdult     Boolean        @default(false)
   upcoming    Boolean        @default(false)
   // Set when the work joined a saga already known — never on a saga's first
@@ -163,8 +158,6 @@ model Season {
   mediaItemId String
   number      Int
   title       String?
-  // TMDB only: AniList entries are one season each, whose synopsis and cover
-  // are the MediaItem's own.
   overview    String?
   coverUrl    String?
   airDate     DateTime?
@@ -199,13 +192,12 @@ model Episode {
   number        Int
   title         String?
   airDate       DateTime?
-  // The episode's own length, when the source gives one (TMDB per episode;
-  // AniList only has a per-title duration, copied onto every episode). Stats
-  // fall back to MediaItem.runtimeMin, then a per-type default, when null.
+  // The episode's own length, when TMDB gives one. Stats fall back to
+  // MediaItem.runtimeMin, then a per-type default, when null.
   runtimeMin    Int?
   // Default language (English) here; other locales in EpisodeTranslation.
   overview      String?
-  // TMDB still, or AniList's Crunchyroll thumbnail.
+  // TMDB still.
   stillUrl      String?
   // The source's own score (TMDB, /10) and its vote count; null when nobody
   // has voted yet.
@@ -214,9 +206,6 @@ model Episode {
   // TMDB's "standard" / "mid_season" / "finale". A finale is flagged in the
   // calendar and the release digest.
   episodeType   String?
-  // Where to stream it (AniList's Crunchyroll links).
-  streamingUrl  String?
-  streamingSite String?
 
   season       Season               @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   watches      EpisodeWatch[]

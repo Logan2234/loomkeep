@@ -10,8 +10,7 @@
   import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
   import { creatorHref } from "#lib/creators/creator-href.js";
 
-  let { cast, source }: { cast: CastMemberDto[]; source: "anilist" | "tmdb" } =
-    $props();
+  let { cast, source }: { cast: CastMemberDto[]; source: "tmdb" } = $props();
 
   // A member whose source has person pages links there (and peeks on hover).
   // Others with an id open this modal: the clicked member, for the header
@@ -47,21 +46,7 @@
     class="bg-surface-2 aspect-2/3 w-full overflow-hidden rounded-lg border border-transparent {clickable
       ? 'group-hover/cast:border-accent transition-colors'
       : ''}">
-    {#if c.characterPhotoUrl}
-      <!-- Voice actor (left) / character (right), split down the middle. -->
-      <div class="flex h-full w-full">
-        <img
-          src={c.photoUrl}
-          alt={c.name}
-          loading="lazy"
-          class="h-full w-1/2 object-cover" />
-        <img
-          src={c.characterPhotoUrl}
-          alt={c.role ?? ""}
-          loading="lazy"
-          class="h-full w-1/2 object-cover" />
-      </div>
-    {:else if c.photoUrl}
+    {#if c.photoUrl}
       <img
         src={c.photoUrl}
         alt={c.name}
@@ -118,7 +103,7 @@
   </section>
 {/if}
 
-<!-- Cast detail modal (AniList voice actors), lazily loaded on click. -->
+<!-- Cast detail modal, lazily loaded on click. -->
 {#if castMember}
   <Modal onclose={closeCast} title="" wide>
     <div class="flex gap-4">

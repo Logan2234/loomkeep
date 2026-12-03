@@ -1,4 +1,4 @@
-import { vi, type Mock } from "vitest";
+import { vi } from "vitest";
 import { parseCsv } from "../common/csv.util";
 import { parseGoodreadsCsv } from "../import/sources/books/goodreads.parser";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -8,7 +8,6 @@ function makeService(data: {
   libraryEntries?: unknown[];
   bookEntries?: unknown[];
   reviews?: { targetId: string; rating: number; text: string | null }[];
-  episodeWatches?: unknown[];
 }) {
   const prisma = {
     mediaEntry: {
@@ -16,9 +15,6 @@ function makeService(data: {
     },
     bookEntry: { findMany: vi.fn().mockResolvedValue(data.bookEntries ?? []) },
     review: { findMany: vi.fn().mockResolvedValue(data.reviews ?? []) },
-    episodeWatch: {
-      findMany: vi.fn().mockResolvedValue(data.episodeWatches ?? []),
-    },
   } as unknown as PrismaService;
   return { service: new MigrationExportService(prisma), prisma };
 }
@@ -151,43 +147,6 @@ describe("MigrationExportService.buildLetterboxd", () => {
     expect(row.Rating10).toBe("");
     expect(row.Review).toBe("");
     expect(diary.csv).not.toContain("private note");
-  });
-
-  it("includes anime films, matched by title and year, one row per watch", async () => {
-    const { service, prisma } = makeService({
-      libraryEntries: [
-        movieEntry({ id: "a1", status: "COMPLETED", type: "ANIME" }),
-      ],
-      episodeWatches: [
-        {
-          watchedAt: new Date("2023-02-01T12:00:00.000Z"),
-          episode: { season: { mediaItemId: "a1" } },
-        },
-        {
-          watchedAt: new Date("2024-02-01T12:00:00.000Z"),
-          episode: { season: { mediaItemId: "a1" } },
-        },
-      ],
-    });
-
-    const [diary] = await service.buildLetterboxd("u1", false);
-
-    const [query] = (prisma.mediaEntry.findMany as Mock).mock.calls[0];
-    expect(query.where.mediaItem.OR).toContainEqual({
-      type: "ANIME",
-      format: "MOVIE",
-    });
-    expect(
-      parseCsv(diary.csv).map((r) => [
-        r.tmdbID,
-        r.Title,
-        r.WatchedDate,
-        r.Rewatch,
-      ]),
-    ).toEqual([
-      ["", "Film a1", "2023-02-01", "false"],
-      ["", "Film a1", "2024-02-01", "true"],
-    ]);
   });
 
   it("splits the diary into parts under Letterboxd's 1 MB cap", async () => {

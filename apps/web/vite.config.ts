@@ -56,7 +56,6 @@ export default defineConfig(() => ({
             "data:",
             "blob:",
             "https://image.tmdb.org",
-            "https://s4.anilist.co",
             "https://images.igdb.com",
             "https://covers.openlibrary.org",
             "https://coverartarchive.org",

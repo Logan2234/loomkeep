@@ -21,16 +21,3 @@ export function eraseUserCommentsOn(
     data: { text: null, deletedAt: new Date() },
   });
 }
-
-/** Moves a work's thread onto another target, for a work merged into another. */
-export function retargetComments(
-  prisma: Prisma.TransactionClient,
-  targetType: WorkTargetType,
-  fromId: string,
-  toId: string,
-) {
-  return prisma.comment.updateMany({
-    where: { targetType, targetId: fromId },
-    data: { targetId: toId },
-  });
-}

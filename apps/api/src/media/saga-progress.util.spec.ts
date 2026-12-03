@@ -19,8 +19,6 @@ const work = (
   coverUrl: null,
   isAdult: false,
   releaseDate: upcoming ? null : "2020-01-01",
-  format: null,
-  episodes: null,
   upcoming,
   status,
 });

@@ -28,7 +28,7 @@ describe("CreatorNames", () => {
 
   it("leaves a name as text when its source has no page yet", () => {
     renderWithQuery(CreatorNames, {
-      refs: [{ source: "anilist", id: "95185", name: "Keiichirō Saitō" }],
+      refs: [{ source: "igdb", id: "95185", name: "Keiichirō Saitō" }],
     });
 
     expect(screen.getByText("Keiichirō Saitō")).toBeTruthy();

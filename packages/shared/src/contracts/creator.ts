@@ -1,11 +1,10 @@
 /**
  * Catalogue a creator page reads from, as it appears in the page's URL
  * (`/app/people/tmdb/137427`). One closed list spanning every domain: a
- * person can be a TMDB or AniList staff member or an Open Library author.
+ * person can be a TMDB credit, an IGDB company or an Open Library author.
  */
 export const CreatorSource = {
   TMDB: "tmdb",
-  ANILIST: "anilist",
   IGDB: "igdb",
   OPEN_LIBRARY: "openlibrary",
 } as const;

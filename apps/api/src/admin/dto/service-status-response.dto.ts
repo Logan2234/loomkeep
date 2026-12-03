@@ -40,7 +40,7 @@ export class ServiceStatusItemResponseDto {
 
   /**
    * Whether the app hard-fails for its area without this service. `false` for
-   * optional enrichers (OMDb ratings) and keyless fallbacks (AniList).
+   * optional enrichers (OMDb ratings).
    */
   required!: boolean;
 

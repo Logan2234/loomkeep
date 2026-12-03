@@ -21,8 +21,6 @@ function episode(
     stillUrl: null,
     voteAverage: null,
     voteCount: null,
-    streamingUrl: null,
-    streamingSite: null,
     reviewCount: null,
     reviewAverage: null,
     myRating: null,

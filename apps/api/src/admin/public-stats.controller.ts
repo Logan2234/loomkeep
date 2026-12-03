@@ -30,7 +30,7 @@ export class PublicStatsController {
     const sevenDaysAgo = sinceDaysAgo(new Date(), 7);
 
     // getServicesStatus() is the odd one out among these four: it live-probes
-    // every external provider (TMDB, AniList, IGDB...) with no caching, so
+    // every external provider (TMDB, IGDB...) with no caching, so
     // this endpoint costs one probe round on every ~10s Homepage poll.
     const [userCount, openReports, newUsers7d, { services }, update] =
       await Promise.all([

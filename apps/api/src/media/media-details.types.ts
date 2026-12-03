@@ -9,14 +9,11 @@ import type { MediaSummaryResponseDto } from "./dto/media-summary-response.dto";
 interface EpisodeSourceDetails {
   /** Synopsis, in the viewer's language when the source has it (TMDB). */
   overview: string | null;
-  /** TMDB still, or AniList's Crunchyroll thumbnail. */
+  /** TMDB still. */
   stillUrl: string | null;
   /** The source's own score (TMDB, /10); null when nobody has voted yet. */
   voteAverage: number | null;
   voteCount: number | null;
-  /** Where to stream it (AniList's Crunchyroll links). */
-  streamingUrl: string | null;
-  streamingSite: string | null;
 }
 
 /** What the catalogue source itself knows about one season (TMDB only). */
@@ -34,10 +31,7 @@ interface LiveEpisode extends EpisodeSourceDetails {
   id: string | null;
   number: number;
   title: string | null;
-  /**
-   * A date (TMDB, midnight UTC), or an exact broadcast time for anime
-   * (AniList's airing schedule).
-   */
+  /** A date (midnight UTC). */
   airDate: string | null;
   /** The episode's own length in minutes, when the source gives one. */
   runtimeMin: number | null;

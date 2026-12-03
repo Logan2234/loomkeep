@@ -86,8 +86,7 @@ export function materializedStatus(entry: {
 
 /**
  * Of these works, the ones with a regular episode out and not yet seen by
- * the user (an undated one counts as out, as AniList's generated episodes
- * do). The materialized count also holds announced episodes, so a viewer
+ * the user (an undated one counts as out). The materialized count also holds announced episodes, so a viewer
  * caught up and waiting reads as "in progress" without this.
  */
 export async function withEpisodeLeftToWatch(

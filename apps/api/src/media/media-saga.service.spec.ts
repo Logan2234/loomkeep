@@ -21,8 +21,6 @@ const member = (
   coverUrl: null,
   isAdult: false,
   releaseDate: "2020-04-01",
-  format: null,
-  episodes: null,
   upcoming: false,
   status: null,
   ...extra,
@@ -130,8 +128,6 @@ describe("MediaSagaService", () => {
       title: `Film ${sourceId}`,
       coverUrl: null,
       releaseDate: upcoming ? null : "2020-01-01",
-      format: null,
-      episodes: null,
       isAdult: false,
       upcoming,
     });
@@ -204,8 +200,6 @@ describe("MediaSagaService", () => {
       title: `Saved ${sourceId}`,
       coverUrl: null,
       releaseDate: "2020-01-01",
-      format: null,
-      episodes: null,
       isAdult: false,
       upcoming: false,
     });
@@ -270,8 +264,6 @@ describe("MediaSagaService", () => {
         title: `Saved ${sourceId}`,
         coverUrl: null,
         releaseDate: "2020-01-01",
-        format: null,
-        episodes: null,
         isAdult: false,
         upcoming: false,
       });
@@ -369,8 +361,6 @@ describe("MediaSagaService", () => {
       title: `Saved ${sourceId}`,
       coverUrl: null,
       releaseDate: "2020-01-01",
-      format: null,
-      episodes: null,
       isAdult: false,
       upcoming: false,
     });

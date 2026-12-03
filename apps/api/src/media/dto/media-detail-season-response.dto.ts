@@ -14,16 +14,12 @@ export class MediaDetailEpisodeResponseDto {
   /** Synopsis, in the viewer's language when the source has it (TMDB). */
   overview!: string | null;
 
-  /** TMDB still, or AniList's Crunchyroll thumbnail. */
+  /** TMDB still. */
   stillUrl!: string | null;
 
   /** The source's own score (TMDB, /10); null when nobody has voted yet. */
   voteAverage!: number | null;
   voteCount!: number | null;
-
-  /** Where to stream it (AniList's Crunchyroll links). */
-  streamingUrl!: string | null;
-  streamingSite!: string | null;
 
   /**
    * Reviews the viewer can see; null when the instance has social features

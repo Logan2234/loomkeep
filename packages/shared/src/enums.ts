@@ -190,7 +190,10 @@ export const SessionCycleAction = {
 export type SessionCycleAction =
   (typeof SessionCycleAction)[keyof typeof SessionCycleAction];
 
-/** Kind of media. MOVIE/SERIES come from TMDB, ANIME from AniList. */
+/**
+ * Kind of media, all from TMDB: ANIME is a show TMDB files as a Japanese
+ * animation (docs/adr/0007-anime-from-tmdb.md).
+ */
 export const MediaType = {
   MOVIE: "MOVIE",
   SERIES: "SERIES",
@@ -203,9 +206,9 @@ export type MediaType = (typeof MediaType)[keyof typeof MediaType];
  * External catalogue a media or an ID comes from — media's subset of the
  * Prisma `ExternalSource`, which holds every domain's catalogues (GameSource,
  * BookSource and MusicSource are the others), each column limited to its
- * domain's by a CHECK. TMDB and ANILIST are canonical (we fetch from them);
- * TVDB and IMDB are secondary identifiers kept for reconciliation (e.g. TV
- * Time import).
+ * domain's by a CHECK. TMDB is canonical (we fetch from it); TVDB and IMDB
+ * are secondary identifiers kept for reconciliation (e.g. TV Time import),
+ * ANILIST the id an anime had before it moved to TMDB.
  */
 export const MediaSource = {
   TMDB: "TMDB",
@@ -219,7 +222,6 @@ export type MediaSource = (typeof MediaSource)[keyof typeof MediaSource];
 /** Sources the catalogue can be queried from (canonical only). */
 export const CatalogSource = {
   TMDB: MediaSource.TMDB,
-  ANILIST: MediaSource.ANILIST,
 } as const;
 
 export type CatalogSource = (typeof CatalogSource)[keyof typeof CatalogSource];

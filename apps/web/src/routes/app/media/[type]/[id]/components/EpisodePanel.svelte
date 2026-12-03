@@ -191,37 +191,25 @@
     </button>
   {/if}
 
-  {#if (tracked && episode.id && watched) || episode.streamingUrl}
+  {#if tracked && episode.id && watched}
     <div class="mt-5 flex flex-wrap gap-2">
-      {#if tracked && episode.id && watched}
-        <!-- Same reading order as the timeline below: taking one away
+      <!-- Same reading order as the timeline below: taking one away
                    on the left, adding one on the right. -->
-        <button
-          type="button"
-          class="btn btn-ghost"
-          disabled={busy}
-          onclick={onUndo}>
-          {m.media_undo_watch()}
-        </button>
-        <button
-          type="button"
-          class="btn btn-ghost"
-          disabled={busy}
-          onclick={onRewatch}>
-          <Icon name="refresh" class="h-4 w-4" />
-          {m.media_rewatch()}
-        </button>
-      {/if}
-      {#if episode.streamingUrl && episode.streamingSite}
-        <a
-          class="btn btn-ghost"
-          href={episode.streamingUrl}
-          target="_blank"
-          rel="noopener noreferrer">
-          <Icon name="play" class="h-4 w-4" />
-          {m.media_watch_on({ site: episode.streamingSite })}
-        </a>
-      {/if}
+      <button
+        type="button"
+        class="btn btn-ghost"
+        disabled={busy}
+        onclick={onUndo}>
+        {m.media_undo_watch()}
+      </button>
+      <button
+        type="button"
+        class="btn btn-ghost"
+        disabled={busy}
+        onclick={onRewatch}>
+        <Icon name="refresh" class="h-4 w-4" />
+        {m.media_rewatch()}
+      </button>
     </div>
   {/if}
 {/snippet}

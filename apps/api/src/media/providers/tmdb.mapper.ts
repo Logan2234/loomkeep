@@ -294,8 +294,6 @@ export function toMovieSagaMember(
   return {
     ...toMovieSummary(movie),
     releaseDate,
-    format: null,
-    episodes: null,
     upcoming: !releaseDate || releaseDate > today,
     status: null,
   };
@@ -370,7 +368,6 @@ export function toMovieDetails(movie: TmdbMovieDetails): ProviderMediaDetails {
       : null,
     genres: movie.genres?.map((g) => g.name) ?? [],
     status: movie.status ?? null,
-    format: null,
     releaseDate: movie.release_date || null,
     movieReleaseDates: (movie.release_dates?.results ?? []).flatMap((country) =>
       country.release_dates.flatMap((release) =>
@@ -404,7 +401,6 @@ export function toTvDetails(
       : null,
     genres: tv.genres?.map((g) => g.name) ?? [],
     status: tv.status ?? null,
-    format: null,
     releaseDate: tv.first_air_date || null,
     runtimeMin: tv.episode_run_time?.[0] ?? medianEpisodeRuntime(seasons),
     originCountries: originCountries(tv),
@@ -480,8 +476,6 @@ export function toTvSeason(
       voteAverage: e.vote_count ? (e.vote_average ?? null) : null,
       voteCount: e.vote_count || null,
       episodeType: e.episode_type ?? null,
-      streamingUrl: null,
-      streamingSite: null,
     })),
   };
 }
@@ -562,8 +556,6 @@ export function toExtras(
       photoUrl: c.profile_path
         ? tmdbImage(c.profile_path, IMAGE_SIZE.profile)
         : null,
-      // Split cast photo is an AniList-only concept (voice actor vs. character).
-      characterPhotoUrl: null,
     })),
     similar: (data.recommendations?.results ?? [])
       .slice(0, 12)
@@ -579,15 +571,6 @@ export function toExtras(
     networkRefs: toTmdbRefs(data.networks),
     trailerVideoId: pickTrailer(data.videos?.results),
     contentRating: certification(type, data),
-    // AniList-only fields — TMDB has no studios/format/season/relations/
-    // externalLinks/tags equivalent wired up here.
-    studios: [],
-    studioRefs: [],
-    format: null,
-    season: null,
-    relations: [],
-    externalLinks: [],
-    tags: [],
   };
 }
 
