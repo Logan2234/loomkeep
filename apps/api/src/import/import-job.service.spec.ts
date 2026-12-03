@@ -218,6 +218,7 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
       user: { findUnique: vi.fn().mockResolvedValue({ locale: "fr" }) },
     } as unknown as PrismaService;
     const xp = stubXp();
+    const achievements = stubAchievements();
     const events = stubEvents(online);
     const notifications = stubNotifications();
     const importAlerts = stubImportAlerts();
@@ -226,13 +227,14 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
       prisma,
       {} as unknown as ConfigService,
       xp,
-      stubAchievements(),
+      achievements,
       events,
       notifications,
       importAlerts,
     );
     return {
       service,
+      achievements,
       xp,
       events,
       importRunCreate,
@@ -347,6 +349,21 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
       );
     });
     expect(service.getJob("u1", job.id).status).toBe("completed");
+  });
+
+  it("re-evaluates the whole catalogue once a commit succeeds", async () => {
+    const { service, achievements } = makeCommitService(async () => ({
+      overwrite: false,
+      tiles: [],
+    }));
+    seedAnalyzedJob(service, "analyzed-1");
+
+    service.commit("u1", "tvtime", "analyzed-1", { include: [] } as never);
+
+    // Imported rows publish no entry event: this is their only live check.
+    await vi.waitFor(() => {
+      expect(achievements.evaluate).toHaveBeenCalledExactlyOnceWith("u1");
+    });
   });
 
   it("does not award IMPORT_COMPLETED when the commit fails", async () => {
