@@ -13,6 +13,11 @@ history from before it was started.
 
 ## [Unreleased]
 
+### Fixed
+
+- West of Greenwich, the calendar no longer shows an episode on the day before it
+  airs: season and episode air dates are now plain calendar days.
+
 ## 1.16.0 — Anime on TMDB, loans and a safer self-hosting
 
 ### Breaking changes

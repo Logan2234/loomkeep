@@ -1,7 +1,7 @@
 import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { addDays } from "../common/date.util";
-import { localDayOrUtc, startOfLocalDay } from "../common/local-day.util";
+import { localDayOrUtc } from "../common/local-day.util";
 import { toGameItemDto } from "../games/game-item.mapper";
 import { toMediaItemDto } from "../media/media-item.mapper";
 import { resolveWatchRegion } from "../media/watch-region.util";
@@ -30,9 +30,9 @@ export class CalendarService {
    * Upcoming local movie releases and episodes (air date today or later) of the series/anime the user
    * tracks, excluding dropped ones — the release calendar. Shows with muted
    * alerts stay listed: muting only silences the digest. Each carries the
-   * show's backlog (`episodesBehind`), counted up to the start of today so
-   * an episode airing today is never its own backlog. "Today" is the user's,
-   * from `User.timezone`, not the server's UTC day.
+   * show's backlog (`episodesBehind`), counted up to today so an episode
+   * airing today is never its own backlog. "Today" is the user's, from
+   * `User.timezone`, not the server's UTC day.
    */
   async getCalendar(
     userId: string,
@@ -48,13 +48,15 @@ export class CalendarService {
     const watchRegion = user.preferences?.watchRegion ?? null;
     const now = new Date();
     const today = localDayOrUtc(user.timezone, now);
-    const startOfToday = startOfLocalDay(user.timezone, now);
+    // Air dates are calendar days: bounded by the day itself, at midnight UTC.
+    // The instant the user's day began would be cut to its UTC date.
+    const todayDate = new Date(`${today}T00:00:00.000Z`);
 
     const episodes = await this.prisma.episode.findMany({
       where: {
         airDate: {
-          gte: startOfToday,
-          lt: addDays(startOfToday, EPISODE_WINDOW_DAYS),
+          gte: todayDate,
+          lt: addDays(todayDate, EPISODE_WINDOW_DAYS),
         },
         season: {
           mediaItem: {
@@ -93,7 +95,7 @@ export class CalendarService {
     const behind = await this.episodesBehind(
       userId,
       [...new Set(episodes.map((e) => e.season.mediaItemId))],
-      startOfToday,
+      todayDate,
     );
 
     const episodeEntries: CalendarEntryResponseDto[] = episodes.map(

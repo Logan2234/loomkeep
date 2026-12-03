@@ -32,6 +32,9 @@ export class CalendarEntryResponseDto {
   /** The episode ends its season (TMDB's `finale`). */
   seasonFinale?: boolean;
 
-  /** ISO air date (always in the future for the calendar feed). */
+  /**
+   * The release day, today or later, as its midnight UTC ("2024-03-08T00:00:00.000Z"):
+   * a calendar day, to be read from its first ten characters.
+   */
   airDate!: string;
 }

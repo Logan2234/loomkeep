@@ -23,11 +23,12 @@ export const isReleaseReminder = (e: CalendarEntryDto) =>
   !!e.game || e.mediaItem?.type === "MOVIE";
 
 /**
- * The local `YYYY-MM-DD…` to read the entry's day from: a release carries a
- * date without a time, read as local midnight rather than shifted from UTC.
+ * The local `YYYY-MM-DD…` to read the entry's day from: a release or an
+ * episode carries a date without a time, read as local midnight rather than
+ * shifted from UTC.
  */
 export const calendarDayIso = (e: CalendarEntryDto) =>
-  isReleaseReminder(e) ? `${e.airDate.slice(0, 10)}T00:00:00` : e.airDate;
+  `${e.airDate.slice(0, 10)}T00:00:00`;
 
 /** "S01E02", "Au cinéma · FR", "Sortie prévue ce mois-ci"… */
 export function calendarCode(e: CalendarEntryDto): string {

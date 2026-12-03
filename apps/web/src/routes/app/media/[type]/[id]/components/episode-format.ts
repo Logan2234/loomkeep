@@ -5,8 +5,8 @@ import {
   formatNumber,
 } from "#lib/ui/format.js";
 
-// TMDB air dates are calendar days, stored at midnight UTC — read in UTC so
-// they never slip to the day before west of Greenwich.
+// Air dates are calendar days, parsed as midnight UTC — read in UTC so they
+// never slip to the day before west of Greenwich.
 const DAY_UTC: Intl.DateTimeFormatOptions = {
   ...DATE_MEDIUM_OPTIONS,
   timeZone: "UTC",
