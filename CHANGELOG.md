@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+## 1.16.0 — Anime on TMDB, loans and a safer self-hosting
+
 ### Breaking changes
 
 - **Self-hosting: JWT secrets need 32 characters and two different values.**
@@ -36,8 +38,8 @@ history from before it was started.
   callers), which slows book searches and imports, and the API warns at
   startup.
 - **Self-hosting: the update deletes reviews, list items, comments and
-  activity whose work (or list) no longer exists.** They showed nowhere; the database now refuses them. The
-  migration logs how many it removed.
+  activity whose work (or list) no longer exists.** They showed nowhere; the
+  database now refuses them. The migration logs how many it removed.
 - **Anime come from TMDB now, not AniList.** The update deletes the anime
   still on AniList, with their library entries: there is no migration to run
   on a self-hosted instance. The public API no longer returns `ANILIST`
@@ -105,10 +107,9 @@ history from before it was started.
 
 ### Changed
 
-- Messages: /where now works for anime too.
 - An anime page no longer shows AniList's broadcast season, format, studios,
   tags, links or related works, nor a calendar time or a streaming link per
-  episode.
+  episode; Messages' /where now works for anime.
 - Anime come from TMDB: one entry per show instead of one per season, in
   your language, with no more rate-limit failures. Sagas are for films only.
 - The AniList import is off until it can read AniList's data export; the
@@ -119,7 +120,6 @@ history from before it was started.
   translations arrive on the next visit instead of holding the page.
 - Self-hosting: the docs explain how to restore a backup from the command
   line, for when the app itself won't start.
-
 - Imports are free and unlimited: no more "one import per domain" on the
   free plan, so a second source or a fresh re-import is never refused.
 - Scheduled jobs take a lock in the database: a job runs once at a time, even
@@ -128,24 +128,22 @@ history from before it was started.
   instance runs a single API container.
 - Landing page: the title, description and opening line now say what Loomkeep
   is (a free, open-source, self-hostable media tracker), in English, French
-  and Italian, and the sitemap dates each page.
-- Docs: a `robots.txt` points search engines to the sitemap.
+  and Italian, and the sitemap dates each page; the docs get a `robots.txt`
+  pointing to it.
 - Calendar and activity feed subscriptions show every link in full, each
   with its own copy button, and « Regenerate » now sits at the bottom.
 - The stats rankings unfold and fold smoothly on « See all ».
 
 ### Fixed
 
-- Admin › Cache: purging unused items no longer deletes a work that sits in
-  a list.
-- Admin › Cache: a purge skips a work someone watched an episode of, and no
-  longer fails when a review arrives mid-purge. Deleting a tracked work
-  straight from the database now fails instead of wiping members' libraries.
+- Admin › Cache: a purge keeps a work that sits in a list or that someone
+  watched an episode of, and no longer fails when a review arrives mid-purge.
+  Deleting a tracked work straight from the database now fails instead of
+  wiping members' libraries.
 - A book or game marked finished with a past date counts for that date's
   year (reading goal included), not the day it was logged.
 - A page typed by hand on a book you're reading is kept when you log your
   next session, and can't go past the edition's last page.
-- Editing down the reading session that finished a book reopens the reading.
 - Admin › Backup: a restore now runs in one go (a broken file leaves the
   database as it was) after saving the current database, which stays listed
   until the next restore; a file cut short is refused, and large backups
@@ -179,16 +177,15 @@ history from before it was started.
   or stops at the first account that fails.
 - One failing account no longer stops the nightly achievement sweep or the
   inactivity warnings for every account after it.
-
 - Reordering a list while someone else adds or removes an item now asks you
   to refresh, instead of failing or leaving two items on the same rank. Long
   lists reorder without timing out.
 - A domain you turned off, or one an admin closed, can no longer be written
   to through the API: adding, editing, sessions and detail pages included,
   and reviews or list items of its works.
-- Re-importing books you already track no longer sends them back to the
-  export's status: progress, rating, notes and dates you have stay, and a book only
-  moves forward.
+- Re-importing over your library keeps the dates, ratings, progress and notes
+  you set in Loomkeep and only fills in what was missing; a book only moves
+  forward, never back to the export's status.
 - An import analysis stays ready to confirm for 15 minutes; after that, the
   app asks you to analyze the file again.
 - An import keeps going when one title can't be written, and the report
@@ -210,13 +207,10 @@ history from before it was started.
   several at once.
 - The newsletter records when you unsubscribe, and the data export includes
   it.
-
 - Usernames are saved in lowercase, so two accounts can no longer differ
   only by case and signing in with a passkey ignores case too.
 - Release dates no longer show as the day before in the Americas: album
   pages and saga timelines read them as calendar days.
-- Re-importing over your library keeps the dates and ratings you set in
-  Loomkeep, and only fills in what was missing.
 - Search keeps loading results when a whole page was hidden as 18+.
 - An IMDb episode link opens its series.
 - Finishing a book earns XP by its catalogued length, whatever page count
@@ -226,7 +220,6 @@ history from before it was started.
 - An account without 18+ content can no longer add an 18+ title to its
   library.
 - An account keeps push notifications on its 20 latest devices.
-
 - Downloading all your data now asks you to confirm it's you, and that
   confirmation no longer uses up the hourly download.
 - Books imported as read without a date no longer count as finished on the
@@ -258,8 +251,8 @@ history from before it was started.
   when you had lowered it by hand.
 - An episode tapped twice, or sent again after a lost connection, is logged
   once, not as a rewatch with its experience points counted twice.
-- Deleting the reading session that finished a book (a session sent twice,
-  for instance) reopens the reading instead of leaving the book read.
+- Editing down or deleting the reading session that finished a book reopens
+  the reading instead of leaving the book read.
 - Two episodes ticked at the same moment no longer leave a finished series
   one episode short and still "watching".
 - A notification's button acts once: pressing it again, or after reading the
