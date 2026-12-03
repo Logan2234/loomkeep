@@ -139,7 +139,6 @@ export const RATING_SOURCE_BRANDS: Record<string, ProviderBrandKey> = {
   "Open Library": "openlibrary",
   TMDB: "tmdb",
   Metacritic: "metacritic",
-  AniList: "anilist",
 };
 
 export const RATING_SOURCE_STYLES: Record<string, string> = {
@@ -150,5 +149,4 @@ export const RATING_SOURCE_STYLES: Record<string, string> = {
   IMDb: "bg-[#f5c518] text-black",
   RT: "bg-[#fa320a] text-white",
   Metacritic: "bg-[#66cc33] text-black",
-  AniList: "bg-[#02a9ff] text-white",
 };

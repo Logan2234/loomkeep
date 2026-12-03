@@ -178,7 +178,7 @@ export class MediaSagaService {
 
   /**
    * A saga as saved, the way the viewer sees it: what a /saga card shows,
-   * without asking TMDB or AniList again.
+   * without asking TMDB again.
    */
   async savedSaga(
     userId: string,
@@ -341,8 +341,6 @@ function toMemberDto(
     coverUrl: m.coverUrl,
     isAdult: m.isAdult,
     releaseDate: m.releaseDate,
-    format: m.format,
-    episodes: m.episodes,
     upcoming: m.upcoming,
     status: status ?? null,
   };

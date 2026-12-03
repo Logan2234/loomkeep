@@ -49,31 +49,17 @@ export class MediaDetailService {
     lang?: string,
     acceptLanguage?: string,
   ): Promise<MediaDetailResponseDto> {
-    const ref =
-      (await this.prisma.mediaExternalId.findFirst({
-        where: {
-          source: "TMDB",
-          externalId: sourceId,
-          type: { in: storedTypesFor(type) },
-        },
-        include: { mediaItem: true },
-      })) ??
-      // An anime the AniList migration left behind keeps its AniList id in
-      // its links: served from the cache until it is resolved.
-      (type === "ANIME"
-        ? await this.prisma.mediaExternalId.findFirst({
-            where: {
-              source: "ANILIST",
-              externalId: sourceId,
-              mediaItem: { canonicalSource: "ANILIST" },
-            },
-            include: { mediaItem: true },
-          })
-        : null);
+    const source: CatalogSource = "TMDB";
+    const ref = await this.prisma.mediaExternalId.findFirst({
+      where: {
+        source,
+        externalId: sourceId,
+        type: { in: storedTypesFor(type) },
+      },
+      include: { mediaItem: true },
+    });
 
     if (ref) {
-      const source = ref.mediaItem.canonicalSource as CatalogSource;
-
       if (type === "MOVIE" && ref.mediaItem.movieReleaseDates === null) {
         ref.mediaItem = await this.mediaItemService.upsertFromSource(
           source,
@@ -280,8 +266,6 @@ export class MediaDetailService {
           stillUrl: episode.stillUrl,
           voteAverage: episode.voteAverage,
           voteCount: episode.voteCount,
-          streamingUrl: episode.streamingUrl,
-          streamingSite: episode.streamingSite,
           ...(episodeRatings.get(episode.id) ?? NO_COMMUNITY_RATING),
           commentCount: commentCounts.get(episode.id) ?? 0,
           watchCount: episode.watches.length,

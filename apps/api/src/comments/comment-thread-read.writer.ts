@@ -27,30 +27,3 @@ export function saveCommentThreadRead(
     create: { userId, targetType, targetId, ...change },
   });
 }
-
-/**
- * Moves the read markers of a work's thread onto another target, for a work
- * merged into another: a user who already has one there keeps it.
- */
-export async function retargetCommentThreadReads(
-  prisma: Prisma.TransactionClient,
-  targetType: WorkTargetType,
-  fromId: string,
-  toId: string,
-): Promise<void> {
-  const kept = await prisma.commentThreadRead.findMany({
-    where: { targetType, targetId: toId },
-    select: { userId: true },
-  });
-  await prisma.commentThreadRead.deleteMany({
-    where: {
-      targetType,
-      targetId: fromId,
-      userId: { in: kept.map((r) => r.userId) },
-    },
-  });
-  await prisma.commentThreadRead.updateMany({
-    where: { targetType, targetId: fromId },
-    data: { targetId: toId },
-  });
-}

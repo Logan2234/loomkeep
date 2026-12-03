@@ -76,9 +76,7 @@ export class MigrationExportService {
       where: {
         userId,
         status: { in: ["COMPLETED", "PLANNED"] },
-        mediaItem: {
-          OR: [{ type: "MOVIE" }, { type: "ANIME", format: "MOVIE" }],
-        },
+        mediaItem: { type: "MOVIE" },
       },
       include: {
         mediaItem: { include: { externalIds: true } },
@@ -90,12 +88,6 @@ export class MigrationExportService {
       userId,
       WorkTargetType.MEDIA,
       entries.map((e) => e.mediaItemId),
-    );
-    const animeViewings = await this.animeFilmViewings(
-      userId,
-      entries
-        .filter((e) => e.mediaItem.type === "ANIME")
-        .map((e) => e.mediaItemId),
     );
 
     const diary: CsvRow[] = [];
@@ -118,11 +110,11 @@ export class MigrationExportService {
       }
 
       // A movie's first viewing is the entry itself and each rewatch a
-      // MovieReplay; an anime film is watched like any anime, per episode.
-      const viewings =
-        item.type === "MOVIE"
-          ? [entry.finishedAt, ...entry.replays.map((r) => r.finishedAt)]
-          : (animeViewings.get(item.id) ?? [entry.finishedAt]);
+      // MovieReplay.
+      const viewings = [
+        entry.finishedAt,
+        ...entry.replays.map((r) => r.finishedAt),
+      ];
       const review = reviews.get(item.id);
 
       viewings.forEach((watchedAt, index) => {
@@ -224,37 +216,6 @@ export class MigrationExportService {
       select: { targetId: true, rating: true, text: true },
     });
     return new Map(rows.map((r) => [r.targetId, r]));
-  }
-
-  /** Each anime film's viewings, oldest first — one EpisodeWatch per viewing. */
-  private async animeFilmViewings(
-    userId: string,
-    mediaItemIds: string[],
-  ): Promise<Map<string, (Date | null)[]>> {
-    if (mediaItemIds.length === 0) return new Map();
-
-    const watches = await this.prisma.episodeWatch.findMany({
-      where: {
-        userId,
-        episode: { season: { mediaItemId: { in: mediaItemIds } } },
-      },
-      select: {
-        watchedAt: true,
-        episode: { select: { season: { select: { mediaItemId: true } } } },
-      },
-      orderBy: { watchedAt: "asc" },
-    });
-
-    const byItem = new Map<string, (Date | null)[]>();
-
-    for (const watch of watches) {
-      const itemId = watch.episode.season.mediaItemId;
-      const group = byItem.get(itemId);
-      if (group) group.push(watch.watchedAt);
-      else byItem.set(itemId, [watch.watchedAt]);
-    }
-
-    return byItem;
   }
 }
 

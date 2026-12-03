@@ -110,7 +110,7 @@ export class MessagePollResponseDto {
 export class MessageSagaRefResponseDto {
   domain!: SagaDomain;
 
-  /** `TMDB:10194`, `ANILIST:16498`, `IGDB:18` or an Open Library series id. */
+  /** `TMDB:10194`, `IGDB:18` or an Open Library series id. */
   key!: string;
 }
 

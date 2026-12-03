@@ -5,7 +5,6 @@ import { JobsModule } from "../jobs/jobs.module";
 import { ListsModule } from "../lists/lists.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
-import { AnimeMigrationService } from "./anime-migration.service";
 import { MediaCatalogController } from "./media-catalog.controller";
 import { MediaDetailService } from "./media-detail.service";
 import { MediaDomainAdapter } from "./media-domain.adapter";
@@ -49,7 +48,6 @@ import { SagaSyncService } from "./saga-sync.service";
     MediaEpisodesService,
     MediaDetailService,
     MediaSagaService,
-    AnimeMigrationService,
   ],
   // The providers are exported for import reconciliation (TVDB → TMDB for TV
   // Time, MAL titles → TMDB).

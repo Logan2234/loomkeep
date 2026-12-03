@@ -84,23 +84,6 @@
     ANIME: m.media_directed_by(),
   };
 
-  // AniList `format`/`season` enum values, kept as their raw string when
-  // unmapped rather than hidden.
-  const FORMAT_LABELS: Record<string, string> = {
-    TV_SHORT: m.media_short_series(),
-    MOVIE: m.media_movie(),
-    SPECIAL: m.media_special(),
-    OVA: "OVA",
-    ONA: "ONA",
-    MUSIC: m.media_music_video(),
-  };
-  const SEASON_LABELS: Record<string, string> = {
-    WINTER: m.media_season_winter(),
-    SPRING: m.media_season_spring(),
-    SUMMER: m.media_season_summer(),
-    FALL: m.media_season_fall(),
-  };
-
   // Brand-ish colors per rating source (no official logos — those are
   // trademarked). Literal classes so Tailwind picks them up.
 
@@ -207,9 +190,7 @@
     key: keys.media.extras("tmdb", id, auth.user?.watchRegion ?? null),
     fetch: () =>
       getMediaExtras("tmdb", id, type, auth.user?.watchRegion ?? undefined),
-    // An anime the AniList migration left behind has an AniList id: TMDB
-    // would answer with another work.
-    enabled: !!type && !!id && (type !== "ANIME" || detail?.source === "TMDB"),
+    enabled: !!type && !!id,
   }));
   const extras = $derived(extrasQuery.data);
 
@@ -395,16 +376,11 @@
       <p class="mt-1 text-sm text-white/70 italic">{extras.tagline}</p>
     {/if}
     <p class="timecode mt-1.5 text-sm text-white/80">
-      {#if detail.year}{detail.year}{#if extras?.season}
-          &nbsp;· {SEASON_LABELS[extras.season] ?? extras.season}
-        {/if}{/if}
+      {#if detail.year}{detail.year}{/if}
       {#if detail.genres.length > 0}
         {#if detail.year}
           ·&nbsp;
         {/if}{detail.genres.slice(0, 3).join(", ")}
-      {/if}
-      {#if extras?.format && extras.format !== "TV"}
-        · {FORMAT_LABELS[extras.format] ?? extras.format}
       {/if}
       {#if !isMovie && detail.seasons.some((s) => s.episodes.length > 0)}
         · {detail.airingFinished ? m.media_airing_finished() : m.media_airing()}
@@ -538,15 +514,6 @@
       {/if}
     {/snippet}
 
-    {#snippet tagChips()}
-      {#each extras?.tags ?? [] as tag (tag)}
-        <span
-          class="border-border text-dim rounded-full border px-2 py-0.5 text-[0.65rem]">
-          {tag}
-        </span>
-      {/each}
-    {/snippet}
-
     {#snippet tracking()}
       {#if entry && !upcoming}
         <!-- Set-once settings, not day-to-day actions — tucked away closed by
@@ -650,18 +617,6 @@
       {/if}
     {/snippet}
 
-    {#snippet linkChips()}
-      {#each extras?.externalLinks ?? [] as link (link.url)}
-        <a
-          href={link.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-[0.65rem] font-semibold transition-colors">
-          {link.name} ↗
-        </a>
-      {/each}
-    {/snippet}
-
     {#snippet detailRow(label: string, value: Snippet)}
       <div class="grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 px-4 py-3">
         <dt class="timecode text-dim text-xs">{label}</dt>
@@ -675,7 +630,6 @@
         refs={extras?.directorRefs ?? []}
         newBadge={isFeatureNew("creator-pages")} />
     {/snippet}
-    {#snippet studioNames()}{extras?.studios.join(", ")}{/snippet}
     {#snippet networkNames()}
       <CreatorNames
         refs={extras?.networkRefs ?? []}
@@ -690,16 +644,10 @@
           (extras?.networkRefs.length ?? 0) === 0} />
     {/snippet}
     {#snippet detailsCard()}
-      {#if extras && (extras.directors.length > 0 || extras.studios.length > 0 || extras.networkRefs.length > 0 || extras.productionCompanyRefs.length > 0 || extras.tags.length > 0 || extras.externalLinks.length > 0)}
+      {#if extras && (extras.directors.length > 0 || extras.networkRefs.length > 0 || extras.productionCompanyRefs.length > 0)}
         <dl class="card divide-border divide-y">
           {#if extras.directors.length > 0}
             {@render detailRow(DIRECTOR_LABELS[detail.type], directorNames)}
-          {/if}
-          {#if extras.studios.length > 0}
-            {@render detailRow(
-              extras.studios.length > 1 ? m.media_studios() : m.media_studio(),
-              studioNames,
-            )}
           {/if}
           {#if extras.networkRefs.length > 0}
             {@render detailRow(
@@ -711,12 +659,6 @@
           {/if}
           {#if extras.productionCompanyRefs.length > 0}
             {@render detailRow(m.creator_production(), companyNames)}
-          {/if}
-          {#if extras.tags.length > 0}
-            {@render detailRow(m.music_tags(), tagChips)}
-          {/if}
-          {#if extras.externalLinks.length > 0}
-            {@render detailRow(m.common_links(), linkChips)}
           {/if}
         </dl>
       {/if}
@@ -749,7 +691,7 @@
           seasons={orderedSeasons}
           {entry}
           mediaType={detail.type}
-          sourceId={detail.source === "TMDB" ? id : null}
+          sourceId={id}
           {reload}
           onError={(m) => (episodesError = m)} />
       {/if}
@@ -770,17 +712,6 @@
       {#key id}
         <SagaSection {type} sourceId={id} entryStatus={entry?.status ?? null} />
       {/key}
-
-      {#if extras && extras.relations.length > 0}
-        <RelatedCarousel
-          title={m.media_related_works()}
-          items={extras.relations.map((s) => ({
-            key: `${s.source}:${s.sourceId}`,
-            href: `/app/media/${s.type.toLowerCase()}/${s.sourceId}`,
-            cover: s.coverUrl,
-            title: s.title,
-          }))} />
-      {/if}
 
       {#if extras}
         <RelatedCarousel

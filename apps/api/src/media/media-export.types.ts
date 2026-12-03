@@ -13,7 +13,7 @@ export interface DataExportEntry {
     canonicalSource: CatalogSource;
     /** ID in `canonicalSource` — forms the catalogue identity with `type`. */
     sourceId: string;
-    /** All known cross-source identifiers (TMDB, ANILIST, TVDB, IMDB). */
+    /** All known cross-source identifiers (TMDB, TVDB, IMDB, and ANILIST for a moved anime). */
     externalIds: { source: string; externalId: string }[];
   };
   status: EntryStatus;

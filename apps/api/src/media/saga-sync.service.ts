@@ -166,8 +166,6 @@ export class SagaSyncService {
           title: member.title,
           coverUrl: member.coverUrl,
           releaseDate: member.releaseDate,
-          format: member.format,
-          episodes: member.episodes,
           isAdult: member.isAdult,
           upcoming: member.upcoming,
         };

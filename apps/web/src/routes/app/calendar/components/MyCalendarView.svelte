@@ -212,18 +212,6 @@
   const code = calendarCode;
   const href = calendarHref;
   const rowKey = (e: CalendarEntryDto) => calendarItemId(e) + code(e);
-
-  const TIME_OPTIONS: Intl.DateTimeFormatOptions = {
-    hour: "2-digit",
-    minute: "2-digit",
-  };
-
-  /** TMDB dates a day, stored at midnight UTC: any other time is a real
-   * broadcast time (an anime the AniList migration hasn't moved yet). */
-  const airTime = (e: CalendarEntryDto) =>
-    e.mediaItem && !e.airDate.endsWith("T00:00:00.000Z")
-      ? formatDate(e.airDate, TIME_OPTIONS)
-      : null;
 </script>
 
 {#snippet badges(e: CalendarEntryDto, behind: boolean)}
@@ -361,7 +349,6 @@
                    right, the backlog under the episode, a muted work dimmed. -->
               <div class="flex flex-col">
                 {#each day.items as e (rowKey(e))}
-                  {@const time = airTime(e)}
                   <!-- The bell sits beside the row's link, not inside it:
                        a click on it mutes, never opens the page. -->
                   <div
@@ -405,11 +392,6 @@
                           </p>
                         {/if}
                       </div>
-                      {#if time}
-                        <span class="timecode text-dim shrink-0 text-xs">
-                          {time}
-                        </span>
-                      {/if}
                     </a>
                     <AlertBellButton
                       movie={isReleaseReminder(e)}

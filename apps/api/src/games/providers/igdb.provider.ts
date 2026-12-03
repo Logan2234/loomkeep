@@ -35,8 +35,8 @@ function igdbImage(
   return `${IMG}/t_${size}/${id}.jpg`;
 }
 
-// IGDB theme id for "Erotic" — our adult-content marker, mirroring TMDB `adult`
-// / AniList hentai. See https://api-docs.igdb.com (themes reference).
+// IGDB theme id for "Erotic" — our adult-content marker, mirroring TMDB
+// `adult`. See https://api-docs.igdb.com (themes reference).
 const EROTIC_THEME_ID = 42;
 
 // Refresh the app-access token a minute before it actually expires, so a call

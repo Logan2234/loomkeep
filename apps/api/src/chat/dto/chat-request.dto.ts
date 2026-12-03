@@ -91,7 +91,7 @@ export class SagaRefBody {
   @IsIn(SAGA_DOMAINS)
   domain!: SagaDomain;
 
-  /** `TMDB:10194`, `ANILIST:16498`, `IGDB:18` or an Open Library series id. */
+  /** `TMDB:10194`, `IGDB:18` or an Open Library series id. */
   @IsString()
   @MinLength(1)
   @MaxLength(60)

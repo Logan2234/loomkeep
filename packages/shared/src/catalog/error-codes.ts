@@ -218,7 +218,7 @@ export const ErrorCode = {
   LibraryBulkInvalid: "library.bulk_invalid",
 
   // catalog — item/person/provider codes are shared across every catalogue
-  // source (TMDB, AniList, IGDB, Open Library, MusicBrainz)
+  // source (TMDB, IGDB, Open Library, MusicBrainz)
   CatalogUnknownMediaType: "catalog.unknown_media_type",
   CatalogNoPersonDetails: "catalog.no_person_details",
   CatalogMediaTypeRequired: "catalog.media_type_required",
@@ -266,8 +266,6 @@ export const ErrorCode = {
   ImportSourceUnavailable: "import.source_unavailable",
   ImportSteamProfileNotFound: "import.steam_profile_not_found",
   ImportSteamLibraryPrivate: "import.steam_library_private",
-  ImportAnilistUserNotFound: "import.anilist_user_not_found",
-  ImportAnilistListPrivate: "import.anilist_list_private",
   ImportArchiveEmpty: "import.archive_empty",
   ImportArchiveUnreadable: "import.archive_unreadable",
   ImportArchiveMissingFiles: "import.archive_missing_files",

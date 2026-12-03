@@ -27,8 +27,6 @@ const work = (
   coverUrl: null,
   isAdult: false,
   releaseDate: "2021-09-15",
-  format: null,
-  episodes: null,
   upcoming: false,
   status: null,
   ...extra,

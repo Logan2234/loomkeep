@@ -22,7 +22,7 @@ const work = (
   title: string,
   extra: Partial<SagaMemberDto> = {},
 ): SagaMemberDto => ({
-  source: "ANILIST",
+  source: "TMDB",
   sourceId,
   type: "ANIME",
   title,
@@ -30,15 +30,13 @@ const work = (
   coverUrl: null,
   isAdult: false,
   releaseDate: "2013-04-07",
-  format: "TV",
-  episodes: 12,
   upcoming: false,
   status: null,
   ...extra,
 });
 
 const titans: MediaSagaDto = {
-  key: "ANILIST:16498",
+  key: "TMDB:16498",
   title: "L'Attaque des Titans",
   members: [
     work("1", "Saison 1", { status: "COMPLETED" }),
@@ -152,7 +150,7 @@ describe("SagaSection", () => {
 
     await waitFor(() =>
       expect(body).toEqual({
-        source: "ANILIST",
+        source: "TMDB",
         sourceId: "5",
         type: "ANIME",
         status: "PLANNED",

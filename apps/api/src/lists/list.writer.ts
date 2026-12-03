@@ -1,4 +1,3 @@
-import type { WorkTargetType } from "@loomkeep/shared/enums";
 import type { Prisma } from "@prisma/client";
 
 /**
@@ -29,32 +28,5 @@ export function makeOwnedListsPrivate(
   return prisma.list.updateMany({
     where: { userId, visibility: { not: "PRIVATE" } },
     data: { visibility: "PRIVATE" },
-  });
-}
-
-/**
- * Moves the list items of a work onto another target, for a work merged
- * into another: a list that already holds the new target keeps that item.
- */
-export async function retargetListItems(
-  prisma: Prisma.TransactionClient,
-  targetType: WorkTargetType,
-  fromId: string,
-  toId: string,
-): Promise<void> {
-  const holding = await prisma.listItem.findMany({
-    where: { targetType, targetId: toId },
-    select: { listId: true },
-  });
-  await prisma.listItem.deleteMany({
-    where: {
-      targetType,
-      targetId: fromId,
-      listId: { in: holding.map((l) => l.listId) },
-    },
-  });
-  await prisma.listItem.updateMany({
-    where: { targetType, targetId: fromId },
-    data: { targetId: toId },
   });
 }

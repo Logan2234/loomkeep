@@ -104,23 +104,13 @@ const sagaSegmentClass = (x: SagaMemberDto) =>
 const sagaMemberHref = (x: SagaMemberDto) =>
   `/app/media/${x.type.toLowerCase()}/${x.sourceId}`;
 
-const formats = (): Record<string, string> => ({
-  MOVIE: m.media_movie(),
-  SPECIAL: m.media_special(),
-  TV_SHORT: m.media_short_series(),
-});
-
-/** Year · format · episodes, or the release date of an announced work. */
+/** The year, or the release date of an announced work. */
 const sagaMemberMeta = (x: SagaMemberDto) =>
   x.upcoming
     ? m.media_saga_upcoming_on({
         date: x.releaseDate ? formatDate(x.releaseDate) : "—",
       })
-    : joinMeta(
-        x.year !== null ? String(x.year) : null,
-        x.format ? (formats()[x.format] ?? x.format) : null,
-        x.episodes ? `${x.episodes} ${m.media_episode_short()}` : null,
-      );
+    : joinMeta(x.year !== null ? String(x.year) : null);
 
 export const mediaSagaMember = (x: SagaMemberDto): SagaMemberView => ({
   id: x.sourceId,

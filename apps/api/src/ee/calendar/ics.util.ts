@@ -30,7 +30,7 @@ function escapeText(value: string): string {
     .replace(/\n/g, "\\n");
 }
 
-// Episode air dates carry no reliable time-of-day (TMDB/AniList give a date),
+// Episode air dates carry no reliable time-of-day (TMDB gives a date),
 // so events are rendered as all-day (VALUE=DATE) rather than timed — a timed
 // UTC midnight would shift to the wrong calendar day in western timezones.
 function formatDateOnly(date: Date): string {

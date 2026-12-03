@@ -215,8 +215,8 @@ export class CalendarService {
   }
 
   /**
-   * Per media: regular episodes aired before `before` (or undated — AniList's
-   * generated ones, available like in `computeProgress`) the user never
+   * Per media: regular episodes aired before `before` (or undated, available
+   * like in `computeProgress`) the user never
    * watched. Media with no backlog are absent from the map.
    */
   private async episodesBehind(

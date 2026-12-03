@@ -138,8 +138,7 @@ export const inViewing = (
 
 /**
  * The episode to watch next among the regular run, in airing order: the first
- * aired one not watched (null airDate = AniList's generated episodes, treated
- * as available), or during a rewatch the one following the last episode seen
+ * aired one not watched (a null airDate treated as available), or during a rewatch the one following the last episode seen
  * again — `watchedIds` then holds only the viewings since the rewatch began.
  */
 export function nextEpisodeOf<E extends { id: string; airDate: Date | null }>(

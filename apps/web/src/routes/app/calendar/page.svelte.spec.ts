@@ -7,7 +7,6 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { formatDate } from "#lib/ui/format.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -255,30 +254,13 @@ describe("calendar page", () => {
     expect(screen.getByText(m.calendar_catch_up({ count: 3 }))).toBeTruthy();
   });
 
-  it("gives a broadcast time an AniList date carries, never a TMDB day's, and says a work is muted", async () => {
-    const air = inDays(2);
+  it("says a work is muted", async () => {
     serveCalendar([
-      upcoming("e1", "Frieren", 5, 2, {
-        airDate: air,
-        mediaItem: {
-          id: "media-e1",
-          type: "ANIME",
-          title: "Frieren",
-          coverUrl: null,
-          canonicalSource: "ANILIST",
-          sourceId: "1",
-        },
-      }),
-      upcoming("e2", "Andor", 1, 2, {
-        airDate: `${air.slice(0, 10)}T00:00:00.000Z`,
-        episodeAlertsMuted: true,
-      }),
+      upcoming("e2", "Andor", 1, 2, { episodeAlertsMuted: true }),
     ]);
     renderWithQuery(CalendarPage, {});
 
-    const time = formatDate(air, { hour: "2-digit", minute: "2-digit" });
-    await screen.findByRole("link", { name: /Frieren/ });
-    expect(screen.getAllByText(time)).toHaveLength(1);
+    await screen.findByRole("link", { name: /Andor/ });
     expect(screen.getByText(m.calendar_alerts_muted())).toBeTruthy();
   });
 

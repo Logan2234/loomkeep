@@ -37,8 +37,6 @@ describe("MediaItemService.refreshStale", () => {
     expect(prisma.mediaItem.findMany).toHaveBeenCalledWith({
       where: {
         entries: { some: { status: { not: "DROPPED" } } },
-        // A work still on AniList waits for the anime migration.
-        canonicalSource: "TMDB",
         // A failed refresh sits out one cycle (a day) before the next try.
         AND: [
           {
@@ -490,22 +488,6 @@ describe("MediaItemService.translationFor", () => {
       "42",
       "MOVIE",
       "en",
-    );
-
-    expect(result).toBeNull();
-    expect(prisma.mediaItemTranslation.findUnique).not.toHaveBeenCalled();
-    expect(tmdbProvider.getDetails).not.toHaveBeenCalled();
-  });
-
-  it("skips the DB and provider entirely for a work not yet moved off AniList", async () => {
-    const { service, prisma, tmdbProvider } = makeService({});
-
-    const result = await service.translationFor(
-      "m1",
-      "ANILIST",
-      "154587",
-      "ANIME",
-      "fr",
     );
 
     expect(result).toBeNull();

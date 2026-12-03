@@ -66,8 +66,7 @@ const WITH_MEMBERS = new Set<WatchOfferKind>(["flatrate", "free", "ads"]);
 // Works shown rolling by before a /pick lands, at most.
 const REEL_SIZE = 8;
 
-// Anime are left out: AniList knows no streaming platform per country.
-const MEDIA_PATH = /^\/app\/media\/(movie|series)\/([^/?#\s]+)$/;
+const MEDIA_PATH = /^\/app\/media\/(movie|series|anime)\/([^/?#\s]+)$/;
 
 type SagaWork = {
   title: string;

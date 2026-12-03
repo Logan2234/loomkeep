@@ -10,10 +10,6 @@ export class SagaMemberResponseDto extends MediaSummaryResponseDto {
   /** ISO date of its (first) release, when the source knows it. */
   releaseDate!: string | null;
 
-  /** AniList release format ("TV", "MOVIE", "OVA"…); null for a TMDB film. */
-  format!: string | null;
-  episodes!: number | null;
-
   /** Announced but not out yet: shown, never counted in the progress. */
   upcoming!: boolean;
 
@@ -21,12 +17,9 @@ export class SagaMemberResponseDto extends MediaSummaryResponseDto {
   status!: EntryStatus | null;
 }
 
-/**
- * A film's TMDB collection, or an anime's main line on AniList (the chain of
- * prequels and sequels — side stories stay in the related works).
- */
+/** A film's TMDB collection. */
 export class MediaSagaResponseDto {
-  /** Stable id of the saga, e.g. `TMDB:10194` or `ANILIST:16498`. */
+  /** Stable id of the saga, e.g. `TMDB:10194`. */
   key!: string;
   title!: string;
   members!: SagaMemberResponseDto[];

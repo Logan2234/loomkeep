@@ -39,8 +39,6 @@ function episode(
     stillUrl: null,
     voteAverage: null,
     voteCount: null,
-    streamingUrl: null,
-    streamingSite: null,
     reviewCount: null,
     reviewAverage: null,
     myRating: null,
@@ -507,24 +505,6 @@ describe("EpisodesSection", () => {
       expect(props.onError).toHaveBeenLastCalledWith(resolveApiError(failure)),
     );
     expect(props.reload).not.toHaveBeenCalled();
-  });
-
-  it("links an anime episode to where it streams", async () => {
-    const s = season(1, [1], 2);
-    Object.assign(s.episodes[1], {
-      streamingUrl: "https://cr.example/2",
-      streamingSite: "Crunchyroll",
-    });
-    const { user } = renderSection([s], ENTRY, "ANIME");
-    await user.click(openRow(1, 2));
-
-    const link = within(panel()).getByRole("link", {
-      name: m.media_watch_on({ site: "Crunchyroll" }),
-    });
-    expect(link.getAttribute("href")).toBe("https://cr.example/2");
-    expect(
-      within(panel()).getByText(m.media_episode_no_synopsis()),
-    ).toBeTruthy();
   });
 
   it("shows episodes without tracking actions outside the library", async () => {

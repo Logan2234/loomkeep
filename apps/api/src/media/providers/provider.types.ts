@@ -13,10 +13,7 @@ export type ProviderExternalId = GenericProviderExternalId<MediaSource>;
 export interface ProviderEpisode {
   number: number;
   title: string | null;
-  /**
-   * A calendar date ("2024-03-08") from TMDB, or a full ISO timestamp when
-   * the source knows the exact broadcast time (AniList's airing schedule).
-   */
+  /** A calendar date ("2024-03-08"). */
   airDate: string | null;
   runtimeMin: number | null;
   overview: string | null;
@@ -26,9 +23,6 @@ export interface ProviderEpisode {
   voteCount: number | null;
   /** TMDB's "standard" / "mid_season" / "finale"; null elsewhere. */
   episodeType: string | null;
-  /** Where to stream this episode (AniList's Crunchyroll links). */
-  streamingUrl: string | null;
-  streamingSite: string | null;
 }
 
 export interface ProviderSeason {
@@ -50,8 +44,6 @@ export interface ProviderMediaDetails {
   backdropUrl: string | null;
   genres: string[];
   status: string | null;
-  /** AniList release format ("TV", "MOVIE", "OVA"…); null for TMDB. */
-  format: string | null;
   releaseDate: string | null;
   movieReleaseDates?: import("@loomkeep/shared/rules").MovieReleaseDate[];
   /** Average minutes per episode (series/anime) or the film's runtime; null if unknown. */
@@ -88,10 +80,6 @@ export interface CatalogProvider {
     lang: string | undefined,
     watchRegion: string,
   ): Promise<MediaExtrasResponseDto>;
-  /**
-   * Live detail of a cast entity (a TMDB person, or an AniList staff/voice
-   * actor). Optional: cast entries with no linkable entity (e.g. an AniList
-   * character with no credited voice actor) have a null id instead.
-   */
+  /** Live detail of a cast entity (a TMDB person). */
   getPerson?(id: string): Promise<CastDetailResponseDto>;
 }

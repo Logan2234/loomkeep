@@ -186,11 +186,11 @@ describe("CreatorService.getPerson", () => {
     expect(result.groups[0].works.map((w) => w.status)).toEqual(["READ", null]);
   });
 
-  it("has no person page for AniList or IGDB yet", async () => {
+  it("has no person page for IGDB yet", async () => {
     const { service } = setup(page([]));
 
     await expect(
-      service.getPerson("u1", "anilist", "95185"),
+      service.getPerson("u1", "igdb", "95185"),
     ).rejects.toMatchObject({ code: ErrorCode.CatalogNoPersonDetails });
   });
 
@@ -228,7 +228,7 @@ describe("CreatorService.getPerson", () => {
 
     expect(hbo.knownFor.map((w) => w.status)).toEqual(["WATCHING"]);
     await expect(
-      service.getStudio("u1", "anilist", "COMPANY", "21"),
+      service.getStudio("u1", "igdb", "COMPANY", "21"),
     ).rejects.toMatchObject({ code: ErrorCode.CatalogNoPersonDetails });
   });
 });

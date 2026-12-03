@@ -37,12 +37,13 @@ pour tout revenu, ou clauses voisines) ; les jeux de correspondances
 - L'import MyAnimeList rapproche par titre exact ; l'import AniList revient
   plus tard, depuis l'export RGPD d'AniList, sans son API.
 
-Les œuvres déjà sur AniList passent sur TMDB par `AnimeMigrationService`,
-lancé à la main (`ANIME_MIGRATION=dry-run` puis `apply`). Il ne place une
-œuvre que s'il est sûr de lui : titre, épisode de TMDB diffusé le jour du
-début de l'œuvre, puis chaque épisode vu daté à deux jours près. Le reste va
-dans un rapport JSON qu'on règle à la main
-(`anime-migration-overrides.json`).
+Les œuvres déjà sur AniList sont passées sur TMDB le 03/12/2026, par un
+service lancé une fois à la main (#629) : il ne plaçait une œuvre que sûr de
+lui (titre, épisode TMDB diffusé le jour du début de l'œuvre, puis chaque
+épisode vu daté à deux jours près), le reste réglé à la main. 120 œuvres sur
+122 ont migré ; les deux absentes de TMDB ont été supprimées, avec le
+service. Un animé migré garde son id AniList, par lequel un lien anilist.co
+l'ouvre encore.
 
 ## Conséquences
 
@@ -52,6 +53,5 @@ dans un rapport JSON qu'on règle à la main
   disparaissent : TMDB date un épisode au jour.
 - TMDB demande un accord commercial pour une offre payante, et limite le
   cache à six mois : c'est déjà le cas des séries et des films.
-- Les champs propres à AniList (`MediaItem.format`, `Episode.streamingUrl`,
-  `CatalogSource.ANILIST`…) restent le temps de la migration en prod, puis
-  partent.
+- Les champs propres à AniList (format, saison de diffusion, studios, tags,
+  liens, œuvres liées, liens de streaming par épisode) sont partis avec elle.

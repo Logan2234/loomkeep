@@ -12,7 +12,7 @@ describe("creatorHref", () => {
   });
 
   it("gives no link for a source without person pages yet", () => {
-    expect(creatorHref({ source: "anilist", id: "95185" })).toBeNull();
+    expect(creatorHref({ source: "igdb", id: "95185" })).toBeNull();
     expect(creatorHref({ source: "igdb", id: "70" })).toBeNull();
   });
 });
@@ -25,6 +25,6 @@ describe("studioHref", () => {
     expect(studioHref("NETWORK", { source: "tmdb", id: "49" })).toBe(
       "/app/networks/tmdb/49",
     );
-    expect(studioHref("COMPANY", { source: "anilist", id: "21" })).toBeNull();
+    expect(studioHref("COMPANY", { source: "igdb", id: "21" })).toBeNull();
   });
 });

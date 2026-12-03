@@ -154,16 +154,18 @@ describe("ChatCommandsService", () => {
   });
 
   describe("/where", () => {
-    // AniList knows no streaming platform per country, unlike TMDB.
-    it("only takes films and series", async () => {
+    it("takes films, series and anime, nothing else", async () => {
       const { service } = setup();
 
       await expectCode(
-        service.whereWork("/app/media/anime/97986"),
+        service.whereWork("/app/games/1942"),
         ErrorCode.ChatWhereNotVideo,
       );
       await expect(
         service.whereWork("/app/media/series/1399"),
+      ).resolves.toBeTruthy();
+      await expect(
+        service.whereWork("/app/media/anime/209867"),
       ).resolves.toBeTruthy();
     });
 

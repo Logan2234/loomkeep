@@ -368,20 +368,20 @@ async function main() {
   const attackOnTitan = await prisma.mediaItem.create({
     data: {
       type: MediaType.ANIME,
-      canonicalSource: ExternalSource.ANILIST,
+      canonicalSource: ExternalSource.TMDB,
       title: "L'Attaque des Titans",
       coverUrl: "https://cdn.myanimelist.net/images/anime/10/47347.jpg",
       overview:
         "L'humanité survit retranchée derrière des murs face aux Titans.",
       releaseDate: new Date("2013-04-07"),
-      status: "FINISHED",
+      status: "Ended",
       genres: ["Action", "Drame", "Fantastique"],
       runtimeMin: 24,
       externalIds: {
         create: [
           {
-            source: ExternalSource.ANILIST,
-            externalId: "16498",
+            source: ExternalSource.TMDB,
+            externalId: "1429",
             type: MediaType.ANIME,
           },
         ],
@@ -1196,7 +1196,6 @@ async function main() {
   await prisma.apiCallCounter.createMany({
     data: [
       { provider: "tmdb", day: new Date("2026-08-17T00:00:00Z"), count: 214 },
-      { provider: "anilist", day: new Date("2026-08-17T00:00:00Z"), count: 37 },
       { provider: "igdb", day: new Date("2026-08-17T00:00:00Z"), count: 19 },
       {
         // Key must match what QuotaTrackerService writes, or the /admin/stats

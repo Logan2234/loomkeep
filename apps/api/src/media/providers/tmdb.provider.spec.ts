@@ -383,8 +383,6 @@ describe("TmdbProvider", () => {
         voteAverage: 8.1,
         voteCount: 210,
         episodeType: "standard",
-        streamingUrl: null,
-        streamingSite: null,
       },
       {
         number: 2,
@@ -396,8 +394,6 @@ describe("TmdbProvider", () => {
         voteAverage: 8.2,
         voteCount: 180,
         episodeType: "finale",
-        streamingUrl: null,
-        streamingSite: null,
       },
     ]);
   });

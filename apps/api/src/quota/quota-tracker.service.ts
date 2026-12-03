@@ -4,7 +4,7 @@ import { PrismaService } from "../prisma/prisma.service";
 
 /**
  * Documented free-tier daily quotas, for the providers that publish one.
- * TMDB, AniList, IGDB and MusicBrainz limit requests per second instead, so a
+ * TMDB, IGDB and MusicBrainz limit requests per second instead, so a
  * daily count says nothing about how close they are to refusing.
  */
 export const PROVIDER_DAILY_QUOTAS = {
