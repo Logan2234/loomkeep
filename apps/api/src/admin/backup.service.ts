@@ -5,7 +5,15 @@ import { Cron, CronExpression } from "@nestjs/schedule";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream, type ReadStream } from "node:fs";
-import { mkdir, open, readdir, rename, rm, stat } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  rename,
+  rm,
+  stat,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Readable } from "node:stream";
@@ -89,8 +97,11 @@ export class BackupService {
   async restore(sql: Readable): Promise<void> {
     const filename = backupFilename(PRE_RESTORE_PREFIX);
     const partial = `${filename}.partial`;
-    const upload = join(tmpdir(), `loomkeep-restore-${randomUUID()}.sql`);
     await mkdir(this.dir, { recursive: true });
+    // A directory of its own (mode 700): no other user of the host can
+    // plant or read the file at a guessable path in the shared temp dir.
+    const uploadDir = await mkdtemp(join(tmpdir(), "loomkeep-restore-"));
+    const upload = join(uploadDir, "upload.sql");
 
     try {
       const [received, dumped] = await Promise.allSettled([
@@ -102,7 +113,7 @@ export class BackupService {
       await this.restoreFrom(upload, received, partial, filename);
     } finally {
       // The plain dump, every account in clear: never left behind.
-      await rm(upload, { force: true });
+      await rm(uploadDir, { recursive: true, force: true });
     }
   }
 
