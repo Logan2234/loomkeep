@@ -160,7 +160,7 @@ model Season {
   title       String?
   overview    String?
   coverUrl    String?
-  airDate     DateTime?
+  airDate     DateTime? @db.Date
   // The source's own average score (TMDB, /10).
   voteAverage Float?
 
@@ -191,7 +191,7 @@ model Episode {
   seasonId      String
   number        Int
   title         String?
-  airDate       DateTime?
+  airDate       DateTime? @db.Date
   // The episode's own length, when TMDB gives one. Stats fall back to
   // MediaItem.runtimeMin, then a per-type default, when null.
   runtimeMin    Int?

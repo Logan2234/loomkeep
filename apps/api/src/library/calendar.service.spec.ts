@@ -109,34 +109,40 @@ describe("local movie release calendar", () => {
     );
   });
 
-  // Six months of episodes from the user's own midnight, not 60 episodes
-  // from the server's: a few daily shows used to hide every later episode
-  // (audit 2026-11-14, BUG-05).
-  it("lists six months of episodes from the start of the user's own day", async () => {
-    vi.useFakeTimers().setSystemTime(new Date("2026-11-14T23:30:00Z"));
-    const episodeFindMany = vi.fn().mockResolvedValue([]);
-    const prisma = {
-      episode: { findMany: episodeFindMany },
-      $queryRaw: vi.fn().mockResolvedValue([]),
-      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
-      gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
-      user: {
-        findUniqueOrThrow: vi
-          .fn()
-          .mockResolvedValue({ timezone: "Europe/Paris", preferences: null }),
-      },
-    };
+  // Six months of episodes from the user's own day, not 60 episodes from the
+  // server's: a few daily shows used to hide every later episode (audit
+  // 2026-11-14, BUG-05). Air dates are calendar days, so the bounds are too:
+  // an instant would be cut to its UTC date, yesterday's east of Greenwich.
+  it.each([
+    ["Europe/Paris", "2026-11-15", "2027-05-17"],
+    ["America/Los_Angeles", "2026-11-14", "2027-05-16"],
+  ])(
+    "lists six months of episodes from the user's own day in %s",
+    async (timezone, from, to) => {
+      vi.useFakeTimers().setSystemTime(new Date("2026-11-14T23:30:00Z"));
+      const episodeFindMany = vi.fn().mockResolvedValue([]);
+      const prisma = {
+        episode: { findMany: episodeFindMany },
+        $queryRaw: vi.fn().mockResolvedValue([]),
+        mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+        gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+        user: {
+          findUniqueOrThrow: vi
+            .fn()
+            .mockResolvedValue({ timezone, preferences: null }),
+        },
+      };
 
-    await new CalendarService(prisma as never).getCalendar("u1");
+      await new CalendarService(prisma as never).getCalendar("u1");
 
-    // 00:30 on the 15th in Paris: the day began at 23:00 UTC on the 14th.
-    const [[query]] = episodeFindMany.mock.calls;
-    expect(query.where.airDate).toEqual({
-      gte: new Date("2026-11-14T23:00:00Z"),
-      lt: new Date("2027-05-16T23:00:00Z"),
-    });
-    expect(query.take).toBe(500);
-  });
+      const [[query]] = episodeFindMany.mock.calls;
+      expect(query.where.airDate).toEqual({
+        gte: new Date(`${from}T00:00:00Z`),
+        lt: new Date(`${to}T00:00:00Z`),
+      });
+      expect(query.take).toBe(500);
+    },
+  );
 
   it("flags the episode that ends its season", async () => {
     vi.useFakeTimers().setSystemTime(new Date("2026-11-20T10:00:00Z"));

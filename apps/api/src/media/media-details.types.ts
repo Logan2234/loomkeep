@@ -20,7 +20,7 @@ interface EpisodeSourceDetails {
 interface SeasonSourceDetails {
   overview: string | null;
   coverUrl: string | null;
-  /** First broadcast ("2024-03-08T00:00:00.000Z"). */
+  /** First broadcast, a calendar day ("2024-03-08"). */
   airDate: string | null;
   /** The source's own average score (TMDB, /10). */
   voteAverage: number | null;
@@ -31,7 +31,7 @@ interface LiveEpisode extends EpisodeSourceDetails {
   id: string | null;
   number: number;
   title: string | null;
-  /** A date (midnight UTC). */
+  /** A calendar day ("2024-03-08"). */
   airDate: string | null;
   /** The episode's own length in minutes, when the source gives one. */
   runtimeMin: number | null;

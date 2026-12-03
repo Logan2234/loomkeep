@@ -14,6 +14,7 @@ describe("Episode watch bounds (e2e)", () => {
   let http: App;
   let prisma: PrismaService;
   let cookie: string;
+  let entryId: string;
   let aired: string;
   let upcoming: string;
 
@@ -67,12 +68,26 @@ describe("Episode watch bounds (e2e)", () => {
         },
       })
     ).id;
-    await prisma.mediaEntry.create({
-      data: { userId, mediaItemId: item.id, status: "PLANNED" },
-    });
+    entryId = (
+      await prisma.mediaEntry.create({
+        data: { userId, mediaItemId: item.id, status: "PLANNED" },
+      })
+    ).id;
   });
 
   afterAll(() => app.close());
+
+  it("sends air dates as calendar days, with no time to shift them", async () => {
+    const get = (url: string) =>
+      request(http).get(url).set("Cookie", cookie).expect(200);
+
+    const list = await get(`/api/media/entries/${entryId}/episodes`);
+    const detail = await get("/api/media/series/bounds-1");
+
+    for (const { body } of [list, detail]) {
+      expect(body.seasons[0].episodes[0].airDate).toBe("2024-01-01");
+    }
+  });
 
   it("refuses a viewing dated in the future", async () => {
     await post(`/api/media/episodes/${aired}/watches`)

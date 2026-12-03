@@ -15,6 +15,8 @@ history from before it was started.
 
 ### Fixed
 
+- West of Greenwich, the calendar no longer shows an episode on the day before it
+  airs: season and episode air dates are now plain calendar days.
 - Omnivore, the genre and the decade achievements now unlock as soon as you add
   the title that meets them, and an import unlocks what it earns right away,
   instead of waiting for the nightly check.

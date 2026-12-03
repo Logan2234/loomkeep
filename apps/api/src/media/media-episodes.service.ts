@@ -9,6 +9,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { EpisodeWatch, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
+import { utcDateKey } from "../common/date.util";
 import {
   isSeasonComplete,
   isSeriesComplete,
@@ -202,7 +203,7 @@ export class MediaEpisodesService {
           id: episode.id,
           number: episode.number,
           title: episode.title,
-          airDate: episode.airDate?.toISOString() ?? null,
+          airDate: episode.airDate ? utcDateKey(episode.airDate) : null,
           watchCount: episode.watches.length,
         })),
       })),

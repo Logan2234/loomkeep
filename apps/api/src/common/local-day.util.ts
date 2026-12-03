@@ -87,17 +87,6 @@ function offsetMs(timezone: string, at: Date): number {
   return asUtc - Math.floor(at.getTime() / 1000) * 1000;
 }
 
-/**
- * The instant the user's current day began, midnight in `timezone` — UTC
- * midnight for an invalid zone, like `localDayOrUtc`. What "from today"
- * means for someone whose evening is already tomorrow in UTC.
- */
-export function startOfLocalDay(timezone: string, at: Date): Date {
-  const day = localDay(timezone, at);
-  if (!day) return new Date(`${utcDateKey(at)}T00:00:00.000Z`);
-  return localMidnight(timezone, day);
-}
-
 /** Midnight of the calendar day `day` ("YYYY-MM-DD") in a valid `timezone`. */
 function localMidnight(timezone: string, day: string): Date {
   const midnightUtc = Date.parse(`${day}T00:00:00.000Z`);

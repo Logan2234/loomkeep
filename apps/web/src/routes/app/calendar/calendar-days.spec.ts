@@ -1,5 +1,6 @@
 import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
-import { describe, expect, it } from "vitest";
+import { localDateInput } from "#lib/ui/date.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type CalendarFilter,
   calendarBand,
@@ -32,7 +33,8 @@ function entry(
     seasonNumber: 1,
     episodeNumber: 1,
     episodeTitle: null,
-    airDate: airDate.toISOString(),
+    // A calendar day, sent as its midnight UTC.
+    airDate: `${localDateInput(airDate)}T00:00:00.000Z`,
     ...overrides,
   };
 }
@@ -41,6 +43,20 @@ const at = (dayOffset: number, hour = 20) =>
   new Date(2026, 8, 27 + dayOffset, hour, 0, 0);
 
 describe("groupByDay", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(["Europe/Paris", "America/Los_Angeles"])(
+    "keeps an episode on its air day in %s",
+    (timezone) => {
+      vi.stubEnv("TZ", timezone);
+      const episode = entry(NOW, { airDate: "2026-12-01T00:00:00.000Z" });
+
+      const days = groupByDay([episode], new Date(2026, 10, 30, 12));
+
+      expect(days.find((d) => d.items.length > 0)?.key).toBe("2026-12-01");
+    },
+  );
+
   it("always lays out the coming week, empty days included", () => {
     const days = groupByDay([], NOW);
 
