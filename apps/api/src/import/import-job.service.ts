@@ -22,7 +22,6 @@ import type {
   AdminImportRunResponseDto,
   ImportDetailsResponseDto,
 } from "../admin/dto/admin-import-run-response.dto";
-import { ACHIEVEMENT_KEYS_ON_IMPORT_COMPLETED } from "../gamification/achievements/triggers";
 import { XpService } from "../gamification/xp.service";
 import { notificationCopy } from "../notifications/notification-copy";
 import { NotificationService } from "../notifications/notification.service";
@@ -559,10 +558,8 @@ export class ImportJobService {
     // (media/Steam/book-csv), so this is the one place that needs the hook.
     if (job.status === "completed") {
       await this.xp.award(userId, XpReason.IMPORT_COMPLETED, domain);
-      await this.achievements.evaluate(
-        userId,
-        ACHIEVEMENT_KEYS_ON_IMPORT_COMPLETED,
-      );
+      // The whole catalogue: imported rows publish no entry or watch event.
+      await this.achievements.evaluate(userId);
       // "import" (and often add_title/mark_complete/rate alongside it) is
       // one of the onboarding checklist's steps (see OnboardingService) —
       // this also covers ratings the import itself set via ReviewService,

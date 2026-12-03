@@ -117,12 +117,24 @@ export const ACHIEVEMENT_KEYS_BY_XP_REASON: Partial<
     "new_year_finish",
     "phoenix",
   ],
+  ALBUM_LISTENED: ["well_rounded"],
 };
 
 // Non-XP live keys are evaluated by name rather than via
 // ACHIEVEMENT_KEYS_BY_XP_REASON — these live sites don't credit any
 // XpReason the engine dispatches on, or need to react before an XP award
 // happens.
+// These count tracked works whatever their status, so adding one can be enough.
+export const ACHIEVEMENT_KEYS_ON_ENTRY_ADDED = [
+  "omnivore",
+  "decades_bronze",
+  "decades_silver",
+  "decades_gold",
+  "genres_bronze",
+  "genres_silver",
+  "genres_gold",
+];
+
 export const ACHIEVEMENT_KEYS_ON_FOLLOW_ACCEPTED = [
   "has_friends",
   "one_sided",
@@ -154,5 +166,3 @@ export const ACHIEVEMENT_KEYS_ON_LIST_CREATED = [
   "curator_silver",
   "curator_gold",
 ];
-
-export const ACHIEVEMENT_KEYS_ON_IMPORT_COMPLETED = ["fresh_start"];

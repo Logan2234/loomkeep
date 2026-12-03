@@ -13,6 +13,12 @@ history from before it was started.
 
 ## [Unreleased]
 
+### Fixed
+
+- Omnivore, the genre and the decade achievements now unlock as soon as you add
+  the title that meets them, and an import unlocks what it earns right away,
+  instead of waiting for the nightly check.
+
 ## 1.16.0 — Anime on TMDB, loans and a safer self-hosting
 
 ### Breaking changes
