@@ -4,22 +4,24 @@ import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { createReadStream, createWriteStream, type ReadStream } from "node:fs";
 import {
   mkdir,
+  mkdtemp,
   open,
-  readFile,
   readdir,
   rename,
   rm,
   stat,
 } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { AppException } from "../common/app.exception";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
-import type { AdminBackupFileContentResponseDto } from "./dto/admin-backup-file-content-response.dto";
 import type { AdminBackupFileResponseDto } from "./dto/admin-backup-file-response.dto";
 import type {
   AdminBackupInventoryResponseDto,
@@ -29,17 +31,29 @@ import type {
 /** How many dumps are kept on disk — older ones are purged after each run. */
 const KEEP = 7;
 const DUMP_ARGS = ["--no-owner", "--no-privileges", "--clean", "--if-exists"];
+/**
+ * The dump taken before a restore. Outside the {@link KEEP} rotation, so a
+ * few restores in a row never push the nightly dumps out; only the latest is
+ * kept.
+ */
+const PRE_RESTORE_PREFIX = "loomkeep-pre-restore-";
 const BACKUP_FILENAME =
-  /^loomkeep-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}(?:-[a-f0-9]{8})?\.sql\.age(?:\.deleting-[a-f0-9-]{36})?$/;
+  /^loomkeep-(?:pre-restore-)?\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}(?:-[a-f0-9]{8})?\.sql\.age(?:\.deleting-[a-f0-9-]{36})?$/;
+
+/** The last line pg_dump writes: a file without it was cut short. */
+const DUMP_COMPLETE = "-- PostgreSQL database dump complete";
+
+function backupFilename(prefix = "loomkeep-"): string {
+  return `${prefix}${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}-${randomUUID().slice(0, 8)}.sql.age`;
+}
 
 /**
  * Shells out to pg_dump/psql rather than reimplementing a dump in Prisma: it's
  * the only way to get a faithfully-restorable snapshot (every table, type,
  * constraint) without hand-maintaining an exporter that tracks every future
- * migration. Plain-SQL rather than pg_dump's binary format, so a dump travels
- * as a string through the same JSON pattern as the rest of the app.
- * The nightly dump itself never goes through the API's memory: pg_dump is
- * piped through age straight to disk ({@link dumpEncryptedTo}).
+ * migration. No dump goes through the API's memory: pg_dump is piped through
+ * age straight to disk ({@link dumpEncryptedTo}), a download streams the file,
+ * and a restore streams the upload into psql.
  *
  * Dumps go to BACKUP_DIR — a Docker volume separate from the Postgres data
  * volume it backs up, so a corrupt DB doesn't take its own backups with it.
@@ -67,20 +81,93 @@ export class BackupService {
   }
 
   /**
-   * Replaces the entire database with `sql` (a dump produced by {@link dump}),
-   * then re-applies any migration shipped since that dump was taken — the
-   * dump's own `_prisma_migrations` table only reflects schema state as of
-   * that snapshot, so a restore from an older backup would otherwise leave
-   * the running app's Prisma client out of sync with the just-restored schema.
+   * Replaces the entire database with the dump streamed in `sql`, in one
+   * transaction (a broken dump leaves the database as it was), then
+   * re-applies any migration shipped since that dump was taken — the dump's
+   * own `_prisma_migrations` table only reflects schema state as of that
+   * snapshot, so a restore from an older backup would otherwise leave the
+   * running app's Prisma client out of sync with the just-restored schema.
+   *
+   * The current database is dumped first, and a restore never runs without
+   * that dump: the wrong file restored can be undone. The upload lands in a
+   * temporary file meanwhile, so it isn't held waiting on the dump, and is
+   * checked whole before psql reads it: a file cut short inside a COPY block
+   * would otherwise load half a table, without any error to roll back on.
    */
-  async restore(sql: string): Promise<void> {
-    await this.run("psql", ["--set", "ON_ERROR_STOP=1"], sql);
-    // Same local binary the Dockerfile's own CMD calls directly (dist/src's
-    // sibling node_modules/.bin) — the runtime image deliberately strips
-    // every package manager (pnpm included, see apps/api/Dockerfile), so
-    // `pnpm exec` would ENOENT here in production, after psql already
-    // replaced the database.
-    await this.run("node_modules/.bin/prisma", ["migrate", "deploy"]);
+  async restore(sql: Readable): Promise<void> {
+    const filename = backupFilename(PRE_RESTORE_PREFIX);
+    const partial = `${filename}.partial`;
+    await mkdir(this.dir, { recursive: true });
+    // A directory of its own (mode 700): no other user of the host can
+    // plant or read the file at a guessable path in the shared temp dir.
+    const uploadDir = await mkdtemp(join(tmpdir(), "loomkeep-restore-"));
+    const upload = join(uploadDir, "upload.sql");
+
+    try {
+      const [received, dumped] = await Promise.allSettled([
+        pipeline(sql, createWriteStream(upload, { mode: 0o600 })),
+        this.dumpEncryptedTo(join(this.dir, partial)),
+      ]);
+      if (dumped.status === "rejected") throw dumped.reason;
+
+      await this.restoreFrom(upload, received, partial, filename);
+    } finally {
+      // The plain dump, every account in clear: never left behind.
+      await rm(uploadDir, { recursive: true, force: true });
+    }
+  }
+
+  private async restoreFrom(
+    upload: string,
+    received: PromiseSettledResult<void>,
+    partial: string,
+    filename: string,
+  ): Promise<void> {
+    try {
+      if (received.status === "rejected") throw received.reason;
+      await assertCompleteDump(upload);
+      await this.run("psql", [
+        "--set",
+        "ON_ERROR_STOP=1",
+        "--single-transaction",
+        "--file",
+        upload,
+      ]);
+      // Same local binary the Dockerfile's own CMD calls directly (dist/src's
+      // sibling node_modules/.bin) — the runtime image deliberately strips
+      // every package manager (pnpm included, see apps/api/Dockerfile), so
+      // `pnpm exec` would ENOENT here in production, after psql already
+      // replaced the database.
+      await this.run("node_modules/.bin/prisma", ["migrate", "deploy"]);
+    } finally {
+      // Registered after psql, failed or not: a restore replaces the
+      // BackupFile table too, so a row written before it would be lost.
+      await this.withFileLock(() => this.keepPreRestore(partial, filename));
+    }
+  }
+
+  /** Registers the safety dump of a restore, dropping the previous one. */
+  private async keepPreRestore(
+    partial: string,
+    filename: string,
+  ): Promise<void> {
+    await rename(join(this.dir, partial), join(this.dir, filename));
+    const previous = await this.prisma.backupFile.findMany({
+      where: { filename: { startsWith: PRE_RESTORE_PREFIX, not: filename } },
+    });
+    for (const row of previous) await this.deleteStoredFile(row);
+
+    // The restored database may not know an older one: removed from disk too.
+    for (const name of await readdir(this.dir)) {
+      if (name.startsWith(PRE_RESTORE_PREFIX) && name !== filename) {
+        await rm(join(this.dir, name), { force: true });
+      }
+    }
+
+    const { size } = await stat(join(this.dir, filename));
+    await this.prisma.backupFile.create({
+      data: { filename, sizeBytes: BigInt(size) },
+    });
   }
 
   /** Daily 3h dump to disk, pruned to the {@link KEEP} most recent. Also the manual "Sauvegarder maintenant" trigger. */
@@ -89,7 +176,7 @@ export class BackupService {
     return this.jobRuns.record(
       JOB_KEYS.BACKUP,
       async () => {
-        const filename = `loomkeep-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}-${randomUUID().slice(0, 8)}.sql.age`;
+        const filename = backupFilename();
         // Outside the file lock (a dump takes a while) and under a name
         // BACKUP_FILENAME doesn't match, so the inventory never lists a
         // half-written file as an orphan.
@@ -176,15 +263,21 @@ export class BackupService {
     return { files, orphans };
   }
 
-  async readFile(id: string): Promise<AdminBackupFileContentResponseDto> {
+  /** One persisted backup, streamed from disk for download. */
+  async openFile(
+    id: string,
+  ): Promise<{ filename: string; stream: ReadStream }> {
     const row = await this.prisma.backupFile.findUnique({ where: { id } });
-    if (!row)
+    const path = row ? join(this.dir, row.filename) : null;
+
+    if (!row || !path || !(await stat(path).catch(() => null))) {
       throw new AppException(
         HttpStatus.NOT_FOUND,
         ErrorCode.AdminBackupNotFound,
       );
-    const content = await readFile(join(this.dir, row.filename), "utf-8");
-    return { filename: row.filename, content };
+    }
+
+    return { filename: row.filename, stream: createReadStream(path) };
   }
 
   async deleteFile(id: string): Promise<void> {
@@ -276,8 +369,8 @@ export class BackupService {
    * Streams pg_dump through age, encrypting for BACKUP_ENCRYPTION_PUBLIC_KEY,
    * straight into `path`: the dump (the whole user database) never sits in
    * the API's memory, in clear or encrypted. ASCII-armored (`-a`) rather than
-   * age's default binary output so the file stays a plain string, carried
-   * through the JSON download like the rest of the app. Fails the whole
+   * age's default binary output so the file stays plain text, which `age -d`
+   * and any editor read alike. Fails the whole
    * backup rather than ever falling back to writing plaintext: an
    * unconfigured key must not silently produce an unencrypted dump. Either
    * process failing removes the partial file.
@@ -318,9 +411,10 @@ export class BackupService {
     }
   }
 
-  /** Deletes every persisted dump beyond the {@link KEEP} most recent, on disk and in DB. */
+  /** Deletes every nightly dump beyond the {@link KEEP} most recent, on disk and in DB. */
   private async prune(): Promise<void> {
     const stale = await this.prisma.backupFile.findMany({
+      where: { NOT: { filename: { startsWith: PRE_RESTORE_PREFIX } } },
       orderBy: { createdAt: "desc" },
       skip: KEEP,
     });
@@ -450,18 +544,44 @@ export class BackupService {
   private async run(
     command: string,
     args: string[],
-    stdin?: string,
+    stdin?: Readable,
   ): Promise<void> {
     const { child, exited } = this.spawnTool(command, args);
     // Drained, never kept: a full stdout pipe would stall psql mid-restore.
     child.stdout.resume();
 
-    if (stdin !== undefined) {
-      child.stdin.write(stdin);
+    if (!stdin) {
       child.stdin.end();
+      await exited;
+      return;
     }
 
-    await exited;
+    try {
+      await Promise.all([pipeline(stdin, child.stdin), exited]);
+    } catch (error) {
+      child.kill();
+      throw error;
+    }
+  }
+}
+
+async function assertCompleteDump(path: string): Promise<void> {
+  const file = await open(path, "r");
+
+  try {
+    const { size } = await file.stat();
+    const length = Math.min(size, 4096);
+    const tail = Buffer.alloc(length);
+    await file.read(tail, 0, length, size - length);
+
+    if (!tail.toString("utf8").includes(DUMP_COMPLETE)) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        ErrorCode.AdminBackupIncomplete,
+      );
+    }
+  } finally {
+    await file.close();
   }
 }
 
@@ -479,6 +599,7 @@ function toDto(row: {
     sizeBytes: Number(row.sizeBytes),
     createdAt: row.createdAt.toISOString(),
     status: "AVAILABLE",
+    preRestore: row.filename.startsWith(PRE_RESTORE_PREFIX),
   };
 }
 

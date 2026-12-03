@@ -12,3 +12,4 @@ dit dans sa date, l'historique reste dans git.
 | [0004](0004-api-structure.md)        | La structure de l'API : Prisma direct, couches, adaptateurs, événements d'entrée                             |
 | [0005](0005-shared-and-contracts.md) | `packages/shared` et les contrats d'API (classes Nest)                                                       |
 | [0006](0006-mobile-remote-shell.md)  | L'app Android est une coque qui charge l'instance                                                            |
+| [0007](0007-anime-from-tmdb.md)      | L'anime vient de TMDB, plus d'AniList                                                                        |

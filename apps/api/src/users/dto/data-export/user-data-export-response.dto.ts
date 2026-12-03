@@ -9,6 +9,7 @@ import { DataExportBlockResponseDto } from "./data-export-block-response.dto";
 import { DataExportBookEntryResponseDto } from "./data-export-book-entry-response.dto";
 import { DataExportCommentReactionResponseDto } from "./data-export-comment-reaction-response.dto";
 import { DataExportCommentResponseDto } from "./data-export-comment-response.dto";
+import { DataExportCommentThreadResponseDto } from "./data-export-comment-thread-response.dto";
 import { DataExportConversationResponseDto } from "./data-export-conversation-response.dto";
 import { DataExportDeviceResponseDto } from "./data-export-device-response.dto";
 import { DataExportEntitlementResponseDto } from "./data-export-entitlement-response.dto";
@@ -20,6 +21,8 @@ import { DataExportListItemAddedResponseDto } from "./data-export-list-item-adde
 import { DataExportListMembershipResponseDto } from "./data-export-list-membership-response.dto";
 import { DataExportListMuteResponseDto } from "./data-export-list-mute-response.dto";
 import { DataExportListResponseDto } from "./data-export-list-response.dto";
+import { DataExportLoanResponseDto } from "./data-export-loan-response.dto";
+import { DataExportMentionResponseDto } from "./data-export-mention-response.dto";
 import { DataExportModerationDecisionResponseDto } from "./data-export-moderation-decision-response.dto";
 import { DataExportMusicEntryResponseDto } from "./data-export-music-entry-response.dto";
 import { DataExportNotificationResponseDto } from "./data-export-notification-response.dto";
@@ -27,6 +30,7 @@ import { DataExportPasskeyResponseDto } from "./data-export-passkey-response.dto
 import { DataExportProgressionResponseDto } from "./data-export-progression-response.dto";
 import { DataExportPushSubscriptionResponseDto } from "./data-export-push-subscription-response.dto";
 import { DataExportReadingGoalResponseDto } from "./data-export-reading-goal-response.dto";
+import { DataExportReportAboutMeResponseDto } from "./data-export-report-about-me-response.dto";
 import { DataExportReportResponseDto } from "./data-export-report-response.dto";
 import { DataExportReviewResponseDto } from "./data-export-review-response.dto";
 import { DataExportReviewVoteResponseDto } from "./data-export-review-vote-response.dto";
@@ -182,4 +186,16 @@ export class UserDataExportResponseDto implements UserDataExportDto {
 
   /** Shared lists whose notifications are muted. */
   listMutes!: DataExportListMuteResponseDto[];
+
+  /** The works' discussions this account follows, mutes or pinned. */
+  commentThreads!: DataExportCommentThreadResponseDto[];
+
+  /** Where others named this account in a comment, without their text. */
+  mentions!: DataExportMentionResponseDto[];
+
+  /** Reports about this account's content, without who sent them. */
+  reportsAboutMe!: DataExportReportAboutMeResponseDto[];
+
+  /** The library's loans, returned ones included. */
+  loans!: DataExportLoanResponseDto[];
 }

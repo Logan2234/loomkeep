@@ -26,6 +26,11 @@ import { PrismaService } from "../prisma/prisma.service";
 import { FollowService } from "../social/follow.service";
 import { isSuspended } from "../users/suspension.util";
 
+const CHAT_ACTIONS: ReadonlySet<NotificationAction> = new Set([
+  NotificationAction.CHAT_REPLY,
+  NotificationAction.CHAT_READ,
+]);
+
 const invalid = () =>
   new AppException(HttpStatus.NOT_FOUND, ErrorCode.NotificationActionInvalid);
 
@@ -33,9 +38,9 @@ const invalid = () =>
  * A button pressed on an Android notification (MOB-17), done for the
  * account the token was minted for, through the same services and checks
  * as in the app. No session: the token is the credential, and it stops
- * working once its push subscription is gone, or once the notification it
- * announced is read or deleted (a chat push has none: its buttons stay
- * valid for the token's lifetime).
+ * working once its push subscription is gone, once the notification it
+ * announced is read or deleted, or, for a chat push, once the conversation is
+ * read past the message it announced.
  */
 @Injectable()
 export class NotificationActionService {
@@ -60,6 +65,13 @@ export class NotificationActionService {
     if (!subscription || isSuspended(subscription.user)) throw invalid();
     const userId = subscription.user.id;
     const { notificationId } = claims;
+
+    if (
+      CHAT_ACTIONS.has(claims.action) &&
+      !(await this.chatUnread(userId, claims))
+    ) {
+      throw invalid();
+    }
 
     // Claimed before acting, so two presses at once can't both act.
     if (
@@ -145,6 +157,15 @@ export class NotificationActionService {
       case NotificationAction.TEST_FAILURE:
         throw invalid();
     }
+  }
+
+  /** Replying marks the conversation read, so a second press is refused. */
+  private async chatUnread(
+    userId: string,
+    { target }: ActionClaims,
+  ): Promise<boolean> {
+    if (!target.conversationId || !target.messageId) return false;
+    return this.chat.isUnread(userId, target.conversationId, target.messageId);
   }
 
   private async tracks(

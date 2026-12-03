@@ -1,6 +1,7 @@
 import {
   ENTRY_NOTES_MAX_LENGTH,
   LOAN_PERSON_MAX_LENGTH,
+  MAX_PAGE_NUMBER,
   MAX_REFERENCE_PAGE_COUNT,
   OWNERSHIP_SOURCE_MAX_LENGTH,
 } from "@loomkeep/shared/contracts";
@@ -41,10 +42,11 @@ export class UpdateBookEntryDto {
   @IsBoolean()
   favorite?: boolean;
 
-  /** Current reading position, in pages. */
+  /** Current reading position, in pages; no further than the edition's page count. */
   @IsOptional()
   @IsInt()
   @Min(0)
+  @Max(MAX_PAGE_NUMBER)
   currentPage?: number;
 
   @IsOptional()

@@ -75,6 +75,7 @@ export const ErrorCode = {
   AdminForbidden: "admin.forbidden",
   AdminBackupNotFound: "admin.backup_not_found",
   AdminBackupNotOrphan: "admin.backup_not_orphan",
+  AdminBackupIncomplete: "admin.backup_incomplete",
   AdminMisconfigured: "admin.misconfigured",
   AdminUnauthorized: "admin.unauthorized",
   AdminInvitationNotFound: "admin.invitation_not_found",

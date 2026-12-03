@@ -19,8 +19,6 @@ export const BODY_LIMITS: Readonly<Record<string, number>> = {
   "/api/import/:source/analyze": LARGE_BODY_LIMIT,
   // The per-item decisions for that same import.
   "/api/import/:source/:jobId/commit": LARGE_BODY_LIMIT,
-  // An admin restoring a dump.
-  "/api/admin/backup/restore": LARGE_BODY_LIMIT,
   // A 3 MB base64 avatar (see UploadAvatarDto) plus its JSON envelope.
   "/api/users/me/avatar": 4 * 1024 * 1024,
 };

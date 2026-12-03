@@ -1,3 +1,4 @@
+import type { AccountDeletionReason } from "@loomkeep/shared/enums";
 import type { DataExportAccountRecord } from "../../../account/data-export.types";
 
 export class DataExportAvatarResponseDto {
@@ -99,4 +100,22 @@ export class DataExportAccountRecordResponseDto implements DataExportAccountReco
 
   /** The invitation the account signed up with. */
   invitation!: DataExportInvitationResponseDto | null;
+
+  /**
+   * Signs in with a passkey alone, without its password.
+   * @example false
+   */
+  passwordlessEnabled!: boolean;
+
+  /**
+   * When a deletion asked for is due, if one is scheduled.
+   * @example "2026-12-15T00:00:00.000Z"
+   */
+  deletionScheduledFor!: string | null;
+
+  /**
+   * Why the deletion was asked for, as chosen then.
+   * @example "NOT_USING"
+   */
+  deletionReason!: AccountDeletionReason | null;
 }

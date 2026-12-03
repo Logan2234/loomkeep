@@ -204,3 +204,43 @@ describe("request() → timeout", { timeout: 20_000 }, () => {
     });
   });
 });
+
+// A backup used to cross as a JSON string, read whole on both sides (audit
+// 2026-11-17, INF-14).
+describe("request() with files", { timeout: 20_000 }, () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.doUnmock("$app/env/public");
+  });
+
+  it("sends a file as the raw body, with its own content type", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null));
+    vi.stubGlobal("fetch", fetchMock);
+    const request = await loadRequest(undefined);
+    const dump = new Blob(["SELECT 1;"]);
+
+    await request("/admin/backup/restore", {
+      method: "POST",
+      file: { data: dump, contentType: "application/sql" },
+    });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init.body).toBe(dump);
+    expect(init.headers["Content-Type"]).toBe("application/sql");
+  });
+
+  it("reads the answer as a file when asked to", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response("-----BEGIN AGE")),
+    );
+    const request = await loadRequest(undefined);
+
+    const file = await request<Blob>("/admin/backup/files/1", {
+      asBlob: true,
+    });
+
+    expect(file).toBeInstanceOf(Blob);
+    expect(await file.text()).toBe("-----BEGIN AGE");
+  });
+});

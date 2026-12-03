@@ -67,7 +67,9 @@ NestJS + Prisma + PostgreSQL. Root rules: [../../CLAUDE.md](../../CLAUDE.md).
   (`upsertFromSource()`), and a refresh never deletes seasons or episodes
   ([ADR 0003](../../docs/adr/0003-data-model.md)).
 - TMDB movie and TV ids are separate namespaces: every call carries a
-  `MediaType`. TVDB ids are kept because the TV Time import reconciles on
+  `MediaType`. An anime is a TMDB show TMDB files as a Japanese animation
+  (`isTmdbAnime`), stored `SERIES` or `ANIME`, never both: look it up with
+  `storedTypesFor()` ([ADR 0007](../../docs/adr/0007-anime-from-tmdb.md)). TVDB ids are kept because the TV Time import reconciles on
   them.
 - Import sources share a base class per domain (`MediaImportSource`,
   `BookCsvSource`): a new source only parses.

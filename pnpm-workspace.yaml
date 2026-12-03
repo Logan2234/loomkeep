@@ -12,8 +12,7 @@ allowBuilds:
   # Pulled in by @scalar/api-reference (apps/docs), whose prebuilt standalone
   # bundle is all the docs copy; vue-demi's Vue 2/3 switch never runs there.
   vue-demi: false
-  # prisma-erd-generator pulls puppeteer, but the .md ERD target never launches
-  # a browser, so we skip its Chromium download. @scarf/scarf is opt-in analytics.
+  # @scarf/scarf is opt-in analytics.
   "@scarf/scarf": false
   # Only needed for source-map upload during build (not set up yet — see
   # docker-compose.glitchtip.yml's GlitchTip section, "not for now" call).
@@ -22,7 +21,6 @@ allowBuilds:
   # component tests use msw/node, which intercepts fetch without it.
   msw: false
   prisma: true
-  puppeteer: false
   unrs-resolver: true
 minimumReleaseAgeExclude:
   - "js-yaml@4.3.1"

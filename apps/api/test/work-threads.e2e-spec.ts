@@ -45,7 +45,7 @@ describe("Work threads (e2e)", () => {
       .put("/api/media")
       .set("Cookie", session[key])
       .send({
-        source: "ANILIST",
+        source: "TMDB",
         sourceId: "4242",
         type: "ANIME",
         status: "WATCHING",

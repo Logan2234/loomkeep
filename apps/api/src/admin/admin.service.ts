@@ -5,8 +5,6 @@ import type {
 } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { OPEN_LIBRARY_API_URL } from "../books/providers/open-library.provider";
 import { startOfUtcDay, startOfUtcMonth } from "../common/date.util";
 import { identifyingUserAgent } from "../common/http.util";
@@ -17,30 +15,15 @@ import { STEAM_API } from "../import/sources/steam/steam.source";
 import { JOB_HEALTHCHECK_ENV } from "../jobs/job-keys";
 import { MailService } from "../mail/mail.service";
 import { OMDB_URL } from "../media/omdb.service";
-import { ANILIST_GRAPHQL_URL } from "../media/providers/anilist.provider";
 import { TMDB_API_URL } from "../media/providers/tmdb.provider";
 import { MUSICBRAINZ_API_URL } from "../music/providers/musicbrainz.provider";
 import { PrismaService } from "../prisma/prisma.service";
 import { PROVIDER_DAILY_QUOTAS } from "../quota/quota-tracker.service";
 import type { ProviderQuotaSpec } from "./admin-system-stats.util";
-import type { SchemaGraphResultResponseDto } from "./dto/schema-graph-response.dto";
 import type {
   ServiceStatusItemResponseDto,
   ServiceStatusListResponseDto,
 } from "./dto/service-status-response.dto";
-
-// docs/ is gitignored and regenerated locally (`prisma generate` for the ERD,
-// `pnpm --filter @loomkeep/api run graph` for the module graph). process.cwd()
-// is apps/api in both dev (pnpm --filter) and the Docker image (WORKDIR).
-const DOCS_DIR = join(process.cwd(), "..", "..", "docs");
-
-/** Strips the ```mermaid fence a generated doc wraps its diagram in. */
-function extractMermaid(markdown: string): string {
-  return markdown
-    .replace(/^```mermaid\n/, "")
-    .replace(/```\s*$/, "")
-    .trim();
-}
 
 /** Abort a probe after this delay so one dead service can't stall the page. */
 const PROBE_TIMEOUT_MS = 5_000;
@@ -104,21 +87,6 @@ export class AdminService {
             headers: {
               Authorization: `Bearer ${this.env("TMDB_API_TOKEN")}`,
             },
-          }),
-      },
-      {
-        // Keyless fallback: search still works for anime without any credentials.
-        key: "anilist",
-        label: "AniList",
-        area: "Vidéo",
-        required: true,
-        envKeys: [],
-        probe: (signal) =>
-          this.ping(ANILIST_GRAPHQL_URL, {
-            signal,
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ query: "{__typename}" }),
           }),
       },
       {
@@ -188,7 +156,7 @@ export class AdminService {
         quotaLimit: { max: PROVIDER_DAILY_QUOTAS.simkl, window: "day" },
       },
       {
-        // Keyless (like AniList), but the sole book source — so it's required
+        // Keyless, but the sole book source — so it's required
         // for the Livres area even though there's no key to be missing.
         key: "openLibrary",
         label: "Open Library",
@@ -208,7 +176,7 @@ export class AdminService {
         // User-Agent and reasonable batching instead of enforcing a ceiling.
       },
       {
-        // Keyless (like AniList), but the sole music source — so it's required
+        // Keyless, but the sole music source — so it's required
         // for the Musique area even though there's no key to be missing.
         key: "musicbrainz",
         label: "MusicBrainz",
@@ -362,21 +330,6 @@ export class AdminService {
         comingSoon: true,
       },
     ];
-  }
-
-  /** Reads the two locally-generated architecture diagrams, `null` when absent. */
-  async getSchemaGraphs(): Promise<SchemaGraphResultResponseDto> {
-    const erd = await this.readGraph("erd.md");
-    return { erd };
-  }
-
-  private async readGraph(filename: string): Promise<string | null> {
-    try {
-      const raw = await readFile(join(DOCS_DIR, filename), "utf-8");
-      return extractMermaid(raw);
-    } catch {
-      return null;
-    }
   }
 
   /**

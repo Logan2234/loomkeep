@@ -47,6 +47,20 @@ import type { ActivityService } from "../social/activity.service";
  */
 
 /** Query contract shared by every library list endpoint. */
+/**
+ * The finish date a write typed, or undefined. One equal to the entry's own
+ * is a client echoing it back: on a reread, the entry keeps its first
+ * finish, which must not date the new one.
+ */
+export function typedFinishOf(
+  finishedAt: string | null | undefined,
+  current: Date | null,
+): Date | undefined {
+  if (!finishedAt) return undefined;
+  const typed = new Date(finishedAt);
+  return typed.getTime() === current?.getTime() ? undefined : typed;
+}
+
 export interface ListEntriesFilters {
   q?: string;
   favorite?: boolean;

@@ -6,12 +6,9 @@ import {
 import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared/rules";
 
 import { Injectable } from "@nestjs/common";
-import type {
-  ExternalSource as DbExternalSource,
-  MediaItem,
-} from "@prisma/client";
+import type { MediaItem } from "@prisma/client";
 import { utcDateKey } from "../common/date.util";
-import { MediaItemService } from "./media-item.service";
+import { MediaItemService, storedTypesFor } from "./media-item.service";
 
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
@@ -52,20 +49,31 @@ export class MediaDetailService {
     lang?: string,
     acceptLanguage?: string,
   ): Promise<MediaDetailResponseDto> {
-    const source: CatalogSource = type === "ANIME" ? "ANILIST" : "TMDB";
-
-    const ref = await this.prisma.mediaExternalId.findUnique({
-      where: {
-        source_externalId_type: {
-          source: source as DbExternalSource,
+    const ref =
+      (await this.prisma.mediaExternalId.findFirst({
+        where: {
+          source: "TMDB",
           externalId: sourceId,
-          type,
+          type: { in: storedTypesFor(type) },
         },
-      },
-      include: { mediaItem: true },
-    });
+        include: { mediaItem: true },
+      })) ??
+      // An anime the AniList migration left behind keeps its AniList id in
+      // its links: served from the cache until it is resolved.
+      (type === "ANIME"
+        ? await this.prisma.mediaExternalId.findFirst({
+            where: {
+              source: "ANILIST",
+              externalId: sourceId,
+              mediaItem: { canonicalSource: "ANILIST" },
+            },
+            include: { mediaItem: true },
+          })
+        : null);
 
     if (ref) {
+      const source = ref.mediaItem.canonicalSource as CatalogSource;
+
       if (type === "MOVIE" && ref.mediaItem.movieReleaseDates === null) {
         ref.mediaItem = await this.mediaItemService.upsertFromSource(
           source,
@@ -79,7 +87,7 @@ export class MediaDetailService {
         source,
         sourceId,
         ref.mediaItem,
-        type,
+        ref.mediaItem.type as MediaType,
         lang,
         acceptLanguage,
       );
@@ -89,7 +97,7 @@ export class MediaDetailService {
     }
 
     const details = await this.mediaItemService.getLiveDetails(
-      source,
+      "TMDB",
       sourceId,
       type,
       lang,
@@ -101,9 +109,9 @@ export class MediaDetailService {
         ? await this.progress.movieRegion(userId, acceptLanguage)
         : "US";
     return {
-      source,
+      source: "TMDB",
       sourceId,
-      type,
+      type: details.type,
       title: details.title,
       originalTitle: details.originalTitle ?? null,
       year: details.year,

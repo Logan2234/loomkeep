@@ -112,6 +112,7 @@
   "apierr_user_not_found": "Cet utilisateur est introuvable.",
   "apierr_admin_forbidden": "Accès administrateur requis.",
   "apierr_admin_backup_not_found": "Cette sauvegarde est introuvable.",
+  "apierr_admin_backup_incomplete": "Ce fichier ne se termine pas comme une sauvegarde complète : il a peut-être été tronqué. Rien n'a été restauré.",
   "apierr_admin_backup_not_orphan": "Ce fichier est déjà lié à une sauvegarde enregistrée.",
   "apierr_admin_misconfigured": "Cette fonctionnalité n'est pas configurée sur ce serveur.",
   "apierr_admin_unauthorized": "Accès non autorisé.",

@@ -16,8 +16,8 @@
 
 ### 1. Cache à la demande
 
-La recherche interroge le fournisseur en direct : TMDB (et AniList pour
-l'anime), IGDB, Open Library, MusicBrainz. Une ligne
+La recherche interroge le fournisseur en direct : TMDB (anime compris,
+[ADR 0007](0007-anime-from-tmdb.md)), IGDB, Open Library, MusicBrainz. Une ligne
 `MediaItem`/`GameItem`/`BookItem`/`MusicItem` n'est créée que quand un
 utilisateur suit l'œuvre, par le `upsertFromSource()` du domaine. Elle se
 rafraîchit ensuite : TTL de 24 h (7 jours pour une série terminée), et un job

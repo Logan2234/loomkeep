@@ -3,7 +3,6 @@ import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
 import type { Component } from "svelte";
 import { describe, expect, it, vi } from "vitest";
-import AnilistPage from "./anilist/+page.svelte";
 import BabelioPage from "./babelio/+page.svelte";
 import GoodreadsPage from "./goodreads/+page.svelte";
 import ImdbPage from "./imdb/+page.svelte";
@@ -44,12 +43,6 @@ const INTROS: [string, Component, string, string][] = [
     MyAnimeListPage,
     m.settings_import_myanimelist_intro(),
     `. ${m.settings_import_myanimelist_hint()}`,
-  ],
-  [
-    "AniList",
-    AnilistPage,
-    m.settings_import_anilist_intro(),
-    `. ${m.settings_import_anilist_hint()}`,
   ],
   [
     "StoryGraph",
