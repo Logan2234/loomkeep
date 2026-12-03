@@ -9,7 +9,6 @@ import type { IgdbProvider } from "../games/providers/igdb.provider";
 import { LinkResolverService } from "../links/link-resolver.service";
 import { WorkPageService } from "../links/work-page.service";
 import type { MediaItemService } from "../media/media-item.service";
-import type { AnilistProvider } from "../media/providers/anilist.provider";
 import type { TmdbProvider } from "../media/providers/tmdb.provider";
 import type { MusicItemService } from "../music/music-item.service";
 import type { MusicBrainzProvider } from "../music/providers/musicbrainz.provider";
@@ -23,8 +22,8 @@ function setup() {
   } as unknown as ConfigService;
   const links = new LinkResolverService(
     config,
+    {} as never,
     {} as TmdbProvider,
-    {} as AnilistProvider,
     {} as IgdbProvider,
     {} as OpenLibraryProvider,
     {} as MusicBrainzProvider,
@@ -81,11 +80,7 @@ describe("ChatWorkService", () => {
       href: "/app/media/anime/21",
       year: 2022,
     });
-    expect(media.upsertFromSource).toHaveBeenCalledWith(
-      "ANILIST",
-      "21",
-      "ANIME",
-    );
+    expect(media.upsertFromSource).toHaveBeenCalledWith("TMDB", "21", "ANIME");
   });
 
   // The recipient may not allow 18+ titles: no poster lands in their thread.

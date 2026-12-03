@@ -1,8 +1,7 @@
 # @loomkeep/api
 
 NestJS REST API for Loomkeep — Prisma/PostgreSQL persistence, JWT auth, and
-the live catalogue providers (TMDB, AniList, IGDB, Open Library,
-MusicBrainz). For the project as a whole (what Loomkeep is, self-hosting,
+the live catalogue providers (TMDB, IGDB, Open Library, MusicBrainz). For the project as a whole (what Loomkeep is, self-hosting,
 Docker), see [docs.loomkeep.app](https://docs.loomkeep.app). For architecture
 decisions and dev conventions shared with the web app, see the root
 [CLAUDE.md](../../CLAUDE.md).

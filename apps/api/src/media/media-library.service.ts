@@ -110,9 +110,8 @@ export class MediaLibraryService {
     userId: string,
     dto: UpsertEntryDto,
   ): Promise<LibraryEntryResponseDto> {
-    // AniList holds the anime, TMDB everything else: any other pair would
-    // store an item under a type its source never gave it.
-    if ((dto.source === "ANILIST") !== (dto.type === "ANIME")) {
+    // TMDB is the only catalogue left: an AniList id is no work to track.
+    if (dto.source !== "TMDB") {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.ValidationFailed,

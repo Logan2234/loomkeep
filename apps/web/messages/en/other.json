@@ -95,7 +95,7 @@
   "search_music_hint": "Search for an album to add.",
   "search_title_cta": "Search for a title",
   "search_link_title": "You pasted a link",
-  "search_link_body": "If it comes from TMDB, IMDb, AniList, MyAnimeList, IGDB, Steam, Open Library, MusicBrainz or Loomkeep itself, Loomkeep opens the matching page.",
+  "search_link_body": "If it comes from TMDB, IMDb, AniList, IGDB, Steam, Open Library, MusicBrainz or Loomkeep itself, Loomkeep opens the matching page.",
   "search_link_open": "Open the page",
   "moderation_terms_abuse": "§10 — Manipulation and abuse of the service",
   "cancel_deletion_title": "Cancel the deletion",

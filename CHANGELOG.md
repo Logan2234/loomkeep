@@ -38,6 +38,11 @@ history from before it was started.
 - **Self-hosting: the update deletes reviews, list items, comments and
   activity whose work (or list) no longer exists.** They showed nowhere; the database now refuses them. The
   migration logs how many it removed.
+- **Anime come from TMDB now, not AniList.** To move the anime already
+  tracked, start the API once with `ANIME_MIGRATION=dry-run`, read the
+  report written to `BACKUP_DIR/anime-migration`, then once with
+  `ANIME_MIGRATION=apply`, and unset it. The public API no longer returns
+  `ANILIST` works.
 
 ### Added
 
@@ -101,6 +106,10 @@ history from before it was started.
 
 ### Changed
 
+- Anime come from TMDB: one entry per show instead of one per season, in
+  your language, with no more rate-limit failures. Sagas are for films only.
+- The AniList import is off until it can read AniList's data export; the
+  MyAnimeList import matches titles on TMDB.
 - A list holds up to 2000 items. An imported list keeps its first 2000 films,
   and the import report says how many were left out.
 - The film sagas view opens at once in your language's saved titles; new
