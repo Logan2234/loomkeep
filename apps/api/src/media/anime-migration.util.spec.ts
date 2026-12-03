@@ -52,6 +52,34 @@ describe("titlesMatch", () => {
     expect(titlesMatch(["Frieren"], ["One-Punch Man"])).toBe(false);
   });
 
+  it("cuts word-numbered seasons, dashed subtitles and specials", () => {
+    expect(
+      titlesMatch(
+        ["Assassination Classroom Second Season"],
+        ["Assassination Classroom"],
+      ),
+    ).toBe(true);
+    expect(
+      titlesMatch(["Dr. STONE Special Episode – RYUSUI"], ["Dr. STONE"]),
+    ).toBe(true);
+  });
+
+  it("reads past the « The Movie » TMDB adds to a film's title", () => {
+    expect(titlesMatch(["A Silent Voice"], ["A Silent Voice: The Movie"])).toBe(
+      true,
+    );
+  });
+
+  it("takes a TMDB title starting with the cut AniList one only when loose", () => {
+    const sequel = ["Bakugan: New Vestroia"];
+    const show = ["Bakugan Battle Brawlers"];
+
+    expect(titlesMatch(sequel, show)).toBe(false);
+    expect(titlesMatch(sequel, show, true)).toBe(true);
+    // Too short a word to name a show on its own.
+    expect(titlesMatch(["Aura"], ["Aurangzeb"], true)).toBe(false);
+  });
+
   it("keeps a numbered title whole as well as cut", () => {
     expect(baseTitle("Mobile Suit Gundam 0080")).toBe("Mobile Suit Gundam");
     expect(
@@ -86,6 +114,29 @@ describe("findAnchors", () => {
 
     expect(findAnchors(frieren, day("2023-09-29"))).toEqual([
       { season: 1, episode: 1 },
+    ]);
+  });
+
+  it("anchors on the new season's premiere, not the finale aired the day before", () => {
+    const bakugan: DatedSeason[] = [
+      {
+        number: 2,
+        episodes: [
+          { number: 51, airDate: day("2010-05-16") },
+          { number: 52, airDate: day("2010-05-22") },
+        ],
+      },
+      {
+        number: 3,
+        episodes: [
+          { number: 1, airDate: day("2010-05-23") },
+          { number: 2, airDate: day("2010-05-30") },
+        ],
+      },
+    ];
+
+    expect(findAnchors(bakugan, day("2010-05-23"))).toEqual([
+      { season: 3, episode: 1 },
     ]);
   });
 
@@ -155,6 +206,21 @@ describe("mapEpisodes", () => {
     );
 
     expect(mapping.ok).toBe(false);
+  });
+
+  it("trusts an anchor set by hand over dates TMDB has days off", () => {
+    const mapping = mapEpisodes(
+      opm,
+      { season: 2, episode: 1 },
+      [{ number: 2, airDate: day("2019-05-30") }],
+      new Set([2]),
+      false,
+    );
+
+    expect(mapping.ok && mapping.coords.get(2)).toEqual({
+      season: 2,
+      episode: 2,
+    });
   });
 });
 

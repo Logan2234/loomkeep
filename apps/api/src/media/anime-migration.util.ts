@@ -25,9 +25,11 @@ const EPISODE_TOLERANCE_MS = 2 * DAY_MS;
 
 // What sets a sequel's or a part's title apart from the show's own.
 const SEQUEL_SUFFIXES = [
-  /\s*[:：-]\s.*$/u,
+  /\s*[:：\-–—]\s.*$/u,
+  /\s+special(?:\s+episode)?s?$/iu,
   /\s*\b(?:season|saison)\s*\d+.*$/iu,
   /\s*\b\d+(?:st|nd|rd|th)\s+season.*$/iu,
+  /\s*\b(?:second|third|fourth|fifth|sixth|final)\s+season.*$/iu,
   /\s*\b(?:part|cour)\s*\d+.*$/iu,
   /\s*第\s*\d+\s*期.*$/u,
   /\s+(?:\d+|II|III|IV)$/u,
@@ -45,25 +47,43 @@ export function baseTitle(title: string): string {
   return SEQUEL_SUFFIXES.reduce((t, re) => t.replace(re, ""), title).trim();
 }
 
+// TMDB names some films after the show where AniList doesn't.
+const MOVIE_SUFFIX = /\s*[:：\-–—]?\s*the movie$/iu;
+// A cut title shorter than this is too common a word to name a show alone.
+const MIN_BASE_PREFIX = 6;
+
 /**
  * Whether a TMDB show's titles name the AniList work: the same title once
- * the sequel suffix is cut, or the AniList title starting with it.
+ * the sequel suffix is cut, or the AniList title starting with it. `loose`
+ * also takes a TMDB title starting with the cut AniList one ("Bakugan: New
+ * Vestroia", a season of "Bakugan Battle Brawlers"): for when nothing
+ * matches strictly, the caller then still needing a TMDB episode aired the
+ * day the work started.
  */
 export function titlesMatch(
   anilistTitles: (string | null)[],
   tmdbTitles: (string | null)[],
+  loose = false,
 ): boolean {
-  const ours = anilistTitles
-    .filter((t): t is string => !!t)
+  const given = anilistTitles.filter((t): t is string => !!t);
+  const ours = given
     .flatMap((t) => [normalizeTitle(t), normalizeTitle(baseTitle(t))])
     .filter((t) => t.length > 0);
+  const bases = given
+    .map((t) => normalizeTitle(baseTitle(t)))
+    .filter((t) => t.length >= MIN_BASE_PREFIX);
   const theirs = tmdbTitles
     .filter((t): t is string => !!t)
-    .map(normalizeTitle)
+    .flatMap((t) => [
+      normalizeTitle(t),
+      normalizeTitle(t.replace(MOVIE_SUFFIX, "")),
+    ])
     .filter((t) => t.length > 0);
 
-  return ours.some((a) =>
-    theirs.some((t) => a === t || (t.length >= 4 && a.startsWith(t))),
+  return theirs.some(
+    (t) =>
+      ours.some((a) => a === t || (t.length >= 4 && a.startsWith(t))) ||
+      (loose && bases.some((b) => t.startsWith(b))),
   );
 }
 
@@ -92,8 +112,10 @@ function episodeTrack(
 /**
  * The TMDB episodes that aired the day the AniList work started: where its
  * first episode sits in the show. Regular seasons first; the specials only
- * when no regular episode matches (an OVA filed under season 0). Of a
- * premiere airing several episodes at once, only the first counts.
+ * when no regular episode matches (an OVA filed under season 0). Of
+ * episodes airing within the same day or two, one counts: a season's first
+ * if there is one (a finale the day before the next season's premiere),
+ * else the first (a premiere airing several episodes at once).
  */
 export function findAnchors(
   seasons: DatedSeason[],
@@ -110,9 +132,18 @@ export function findAnchors(
       );
     };
 
-    return track
-      .filter((_, i) => isNear(i) && !isNear(i - 1))
-      .map(({ season, episode }) => ({ season, episode }));
+    const anchors: EpisodeCoord[] = [];
+
+    for (let i = 0; i < track.length; i++) {
+      if (!isNear(i) || isNear(i - 1)) continue;
+      let end = i;
+      while (isNear(end + 1)) end++;
+      const run = track.slice(i, end + 1);
+      const { season, episode } = run.find((e) => e.episode === 1) ?? run[0];
+      anchors.push({ season, episode });
+    }
+
+    return anchors;
   };
 
   const regular = near(false);
@@ -126,13 +157,16 @@ type EpisodeMapping =
 /**
  * Maps the AniList episodes (numbered from 1) onto the TMDB track from the
  * anchor on, episode by episode. Fails when TMDB lists fewer episodes than
- * the ones to map, or when an episode both sides date aired days apart.
+ * the ones to map, or when an episode both sides date aired days apart —
+ * unless a person settled the anchor (`checkDates` false): TMDB sometimes
+ * dates a whole cour days off.
  */
 export function mapEpisodes(
   seasons: DatedSeason[],
   anchor: EpisodeCoord,
   anilistEpisodes: DatedEpisode[],
   mustMap: Set<number>,
+  checkDates = true,
 ): EpisodeMapping {
   const track = episodeTrack(seasons, anchor.season === 0);
   const start = track.findIndex(
@@ -157,6 +191,7 @@ export function mapEpisodes(
     }
 
     if (
+      checkDates &&
       episode.airDate &&
       target.airDate &&
       Math.abs(episode.airDate.getTime() - target.airDate.getTime()) >

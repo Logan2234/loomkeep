@@ -363,6 +363,20 @@ describe("Anime migration (e2e)", () => {
   });
 
   it("settles a work by hand on the next run, merging it into the show", async () => {
+    // The user had logged the show's first episode on TMDB too: the
+    // prologue's viewing of it is the same one, not a rewatch.
+    const firstEpisode = await prisma.episode.findFirstOrThrow({
+      where: {
+        number: 1,
+        season: {
+          number: 1,
+          mediaItem: { externalIds: { some: { externalId: "209867" } } },
+        },
+      },
+    });
+    await prisma.episodeWatch.create({
+      data: { userId, episodeId: firstEpisode.id, watchedAt: new Date() },
+    });
     const dir = join(process.env.BACKUP_DIR!, "anime-migration");
     await writeFile(
       join(dir, "anime-migration-overrides.json"),
@@ -386,6 +400,11 @@ describe("Anime migration (e2e)", () => {
       watchedEpisodes: 3,
       finishedAt: null,
     });
+    await expect(
+      prisma.episodeWatch.count({
+        where: { userId, episodeId: firstEpisode.id },
+      }),
+    ).resolves.toBe(1);
 
     // Both works were reviewed: the first cour's review becomes its season's.
     const season = await prisma.season.findFirstOrThrow({

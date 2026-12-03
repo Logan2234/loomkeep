@@ -44,9 +44,14 @@ const MAX_CANDIDATES = 6;
 
 type Mode = "dry-run" | "apply";
 
-/** A mapping settled by hand, for a work the matching could not place. */
+/**
+ * A mapping settled by hand, for a work the matching could not place. Its
+ * episodes follow on from the anchor without the air-date check: a person
+ * looked, and TMDB sometimes dates a whole cour days off.
+ */
 interface Override {
   tmdbId: string;
+  /** ANIME for any show, a TMDB series included; MOVIE for a film. */
   type: "ANIME" | "MOVIE";
   /** Where the work's first episode sits on TMDB (absent for a film). */
   season?: number;
@@ -163,7 +168,11 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
         continue;
       }
 
-      let changes: { merged: number; reopened: number } | null = null;
+      let changes: {
+        merged: number;
+        reopened: number;
+        duplicateWatches: number;
+      } | null = null;
 
       if (mode === "apply") {
         try {
@@ -190,7 +199,8 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
         users: item.entries.length,
         watches: watches.length,
         // Entries joined with the user's own on the show, and entries a
-        // finished season turned back to in progress on the whole show.
+        // finished season turned back to in progress on the whole show, and
+        // viewings the user had already logged on the TMDB show.
         ...changes,
       });
     }
@@ -312,7 +322,7 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
         episode: override.episode ?? 1,
       };
       const seasons = await this.tmdbSeasons(override.tmdbId);
-      const mapping = mapEpisodes(seasons, anchor, episodes, mustMap);
+      const mapping = mapEpisodes(seasons, anchor, episodes, mustMap, false);
       return mapping.ok
         ? {
             tmdbId: override.tmdbId,
@@ -326,7 +336,7 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
     }
 
     const titles = [item.title];
-    const found = await this.search(titles);
+    const found = await this.search(titles, "ANIME");
 
     if (item.format === "MOVIE") {
       const year = start?.getUTCFullYear() ?? null;
@@ -362,12 +372,25 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
       return { reason: "no start date to anchor on", candidates: found };
     }
 
-    const shows = found
-      .filter(
-        (c) =>
-          c.type === "ANIME" && titlesMatch(titles, [c.title, c.originalTitle]),
-      )
-      .slice(0, MAX_CANDIDATES);
+    // Strict titles first, loose only when none; TMDB's anime first, then
+    // its series: AniList counted Korean and Chinese animation as anime,
+    // TMDB's rule (a Japanese animation) leaves it a series.
+    const showsOf = (candidates: Candidate[], type: MediaType) => {
+      for (const loose of [false, true]) {
+        const shows = candidates.filter(
+          (c) =>
+            c.type === type &&
+            titlesMatch(titles, [c.title, c.originalTitle], loose),
+        );
+        if (shows.length > 0) return shows.slice(0, MAX_CANDIDATES);
+      }
+
+      return [];
+    };
+
+    let shows = showsOf(found, "ANIME");
+    if (shows.length === 0)
+      shows = showsOf(await this.search(titles), "SERIES");
     const placements: {
       candidate: Candidate;
       anchor: EpisodeCoord;
@@ -408,7 +431,10 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
     };
   }
 
-  private async search(titles: (string | null)[]): Promise<Candidate[]> {
+  private async search(
+    titles: (string | null)[],
+    type?: MediaType,
+  ): Promise<Candidate[]> {
     const queries = [
       ...new Set(
         titles
@@ -420,7 +446,7 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
     const byId = new Map<string, Candidate>();
 
     for (const query of queries) {
-      for (const s of await this.tmdb.search(query, "ANIME")) {
+      for (const s of await this.tmdb.search(query, type)) {
         const key = `${s.type}:${s.sourceId}`;
         if (byId.has(key)) continue;
         byId.set(key, {
@@ -514,7 +540,7 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
     anilistId: string,
     watches: Watch[],
     target: Target,
-  ): Promise<{ merged: number; reopened: number }> {
+  ): Promise<{ merged: number; reopened: number; duplicateWatches: number }> {
     // The TMDB copy, seasons and episodes included, before the transaction:
     // fetching it can take seconds.
     const created = await this.media.upsertFromSource(
@@ -627,10 +653,30 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
           });
         }
 
+        // A user who tracked the TMDB show too often logged the same episode
+        // there (an import of each): one viewing, not a rewatch. Read before
+        // any watch moves, so the work's own rewatches stay.
+        const seen = new Set(
+          (
+            await tx.episodeWatch.findMany({
+              where: {
+                userId: { in: [...new Set(watches.map((w) => w.userId))] },
+                episodeId: { in: [...new Set(episodeMap.values())] },
+              },
+              select: { userId: true, episodeId: true },
+            })
+          ).map((w) => `${w.userId}:${w.episodeId}`),
+        );
+        let duplicateWatches = 0;
+
         for (const watch of watches) {
           const episodeId = episodeMap.get(watch.episodeId);
+          if (!episodeId) continue;
 
-          if (episodeId) {
+          if (seen.has(`${watch.userId}:${episodeId}`)) {
+            await tx.episodeWatch.delete({ where: { id: watch.id } });
+            duplicateWatches++;
+          } else {
             await tx.episodeWatch.update({
               where: { id: watch.id },
               data: { episodeId },
@@ -694,7 +740,7 @@ export class AnimeMigrationService implements OnApplicationBootstrap {
 
         // A cour done doesn't make the whole show done.
         const reopened = await this.reopenUnfinished(tx, created.id, users);
-        return { merged: entryMap.size, reopened };
+        return { merged: entryMap.size, reopened, duplicateWatches };
       },
       { timeout: 60_000 },
     );
