@@ -284,6 +284,7 @@ export class AuthService {
             ? `/app/u/${user.username}`
             : null,
           dedupeKey: `invitation-accepted:${user.id}`,
+          actorId: user.id,
           data: {
             actorUsername: user.username,
             actorDisplayName: user.displayName,

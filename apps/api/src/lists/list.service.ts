@@ -706,6 +706,7 @@ export class ListService {
           body: copy.listItemAdded(itemTitle, list.title),
           url,
           dedupeKey: `list-items:${list.id}:${actorId}`,
+          actorId,
           data: { ...actorData, itemTitle },
         },
         (count) => ({
@@ -947,6 +948,7 @@ export class ListService {
       body: copy.listEditorAdded(list.title),
       url: `/app/lists/${id}`,
       dedupeKey: memberNotificationKey(id, target.id),
+      actorId: userId,
       data: {
         actorUsername: owner.username,
         actorDisplayName: owner.displayName,

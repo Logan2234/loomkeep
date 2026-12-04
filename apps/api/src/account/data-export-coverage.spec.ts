@@ -64,6 +64,8 @@ const LEFT_OUT: Record<string, string> = {
   "Invitation.createdBy": "invitations an administrator sent, not their data",
   "MfaLoginChallenge.user": "a sign-in in progress, gone within minutes",
   "MfaRecoveryCode.user": "credentials, never handed over",
+  "Notification.actor":
+    "other members' notifications about the account, theirs and erased with it",
   "ModerationDecision.decidedBy":
     "decisions taken as a moderator, about others",
   "Report.resolvedBy": "reports handled as a moderator, about others",

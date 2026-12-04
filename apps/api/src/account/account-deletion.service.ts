@@ -5,8 +5,8 @@ import { ChatService } from "../chat/chat.service";
 import { forgetImportRunDetails } from "../import/import-run.writer";
 import { ListService } from "../lists/list.service";
 import { MailService } from "../mail/mail.service";
-import { deleteNotificationsNamingActor } from "../notifications/notification.writer";
 import { PrismaService } from "../prisma/prisma.service";
+import { forgetReviewRevisions } from "../reviews/review-revision.writer";
 import { SecurityEventService } from "../security/security-event.service";
 import { forgetSecurityEventDetails } from "../security/security-event.writer";
 
@@ -63,14 +63,7 @@ export class AccountDeletionService {
 
     await this.lists.reassignOwnedListsOnAccountDeletion(userId);
     await this.chat.eraseAuthor(userId);
-
-    if (account) {
-      await deleteNotificationsNamingActor(
-        this.prisma,
-        userId,
-        account.username,
-      );
-    }
+    await forgetReviewRevisions(this.prisma, userId);
 
     await this.prisma.user.delete({ where: { id: userId } });
     await this.chat.purgeEmptyConversations();

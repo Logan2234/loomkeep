@@ -312,6 +312,7 @@ export class FollowService {
       body: opts.body(copy),
       url: opts.urlToActor ? `/app/u/${actor.username}` : (opts.url ?? null),
       dedupeKey: opts.dedupeKey,
+      actorId,
       data: {
         actorUsername: actor.username,
         actorDisplayName: actor.displayName,

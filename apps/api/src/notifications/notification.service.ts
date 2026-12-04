@@ -89,6 +89,8 @@ type CreateNotificationInput = {
   body?: string | null;
   url?: string | null;
   dedupeKey?: string | null;
+  /** The member a social notification is about: erased with their account. */
+  actorId?: string;
   data?: Record<string, unknown>;
   /** Its push's buttons on the Android app (MOB-17); "Mark as read" by default. */
   pushActions?: (copy: NotificationCopy) => PushAction[];
@@ -961,6 +963,7 @@ export class NotificationService {
           body: input.body ?? null,
           url: input.url ?? null,
           dedupeKey: input.dedupeKey ?? null,
+          actorId: input.actorId ?? null,
           data: toJsonInput(input.data ?? {}),
         },
       ],
