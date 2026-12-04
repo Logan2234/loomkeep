@@ -46,6 +46,21 @@ class AuthState {
     // the next account opened on the previous one's conversation and drafts.
     chat.reset();
   }
+
+  /**
+   * The session died without a sign-out (expired, revoked elsewhere): as
+   * {@link clear}, and this device stops receiving the account's push. The
+   * API can't be told any more (a call would only fail, and end up here
+   * again), but unsubscribing here ends the endpoint, so whoever signs in
+   * next neither sees those notifications nor finds it taken. Imported on
+   * demand: the push module reaches the API client, which imports this state.
+   */
+  expire(): void {
+    this.clear();
+    void import("../notifications/push")
+      .then(({ forgetPushHere }) => forgetPushHere())
+      .catch(() => undefined);
+  }
 }
 
 export const auth = new AuthState();

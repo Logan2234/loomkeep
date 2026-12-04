@@ -116,7 +116,7 @@ export async function request<T>(
       return request<T>(path, options, true);
     }
 
-    auth.clear();
+    auth.expire();
   }
 
   if (!response.ok) {

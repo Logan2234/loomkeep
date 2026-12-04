@@ -67,7 +67,7 @@ export async function initAuth(): Promise<boolean> {
 
     if (!rejected) return false;
 
-    auth.clear();
+    auth.expire();
     return true;
   }
 
