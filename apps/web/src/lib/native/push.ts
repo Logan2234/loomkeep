@@ -114,6 +114,11 @@ export async function isNativePushEnabledHere(): Promise<boolean> {
 export async function disableNativePush(): Promise<void> {
   const token = readStorage(STORAGE_KEYS.nativePushToken);
   if (token) await unsubscribeNativePush(token).catch(() => undefined);
+  await forgetNativePushHere();
+}
+
+/** Unregisters from FCM without telling the API, whose token then dies. */
+export async function forgetNativePushHere(): Promise<void> {
   removeStorage(STORAGE_KEYS.nativePushToken);
   await PushNotifications.unregister();
 }

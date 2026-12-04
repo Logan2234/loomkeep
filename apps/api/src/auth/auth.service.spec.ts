@@ -841,6 +841,100 @@ describe("AuthService.login", () => {
   });
 });
 
+// The password was bounded by IP only: spread over many addresses, the
+// guesses on one account had no limit (audit 2026-11-17, SEC-09).
+describe("AuthService.login — slowed down per account", () => {
+  const secondsAgo = (seconds: number) => ({
+    createdAt: new Date(Date.now() - seconds * 1000),
+  });
+  const failures = (...ages: number[]) => ages.map(secondsAgo);
+
+  async function aliceWith(password = "correct-password") {
+    const made = makeService();
+    const user = makeUser({ passwordHash: await bcrypt.hash(password, 4) });
+    (made.prisma.user.findFirst as Mock).mockResolvedValue(user);
+    return { ...made, user };
+  }
+
+  it("lets four failures go by without a wait", async () => {
+    const { service, prisma } = await aliceWith();
+    (prisma.securityEvent.findMany as Mock).mockResolvedValue(
+      failures(1, 2, 3, 4),
+    );
+
+    await expect(
+      service.login({ identifier: "alice", password: "correct-password" }),
+    ).resolves.toMatchObject({ mfaRequired: false });
+  });
+
+  it("makes the next try wait after five, doubling with each, even with the right password", async () => {
+    const { service, prisma, security } = await aliceWith();
+    // Seven failures: 2^(7-5) = 4 s after the last one, 1 s ago.
+    (prisma.securityEvent.findMany as Mock).mockResolvedValue(
+      failures(1, 30, 60, 90, 120, 150, 180),
+    );
+
+    await expect(
+      service.login({ identifier: "alice", password: "correct-password" }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.AuthLoginSlowedDown,
+      params: { retryAfterSeconds: 3 },
+    });
+    expect(prisma.securityEvent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          type: "LOGIN_FAILED",
+          userId: "user-1",
+        }),
+      }),
+    );
+    // A refused try checks no password, so it counts as no failure.
+    expect(security.record).not.toHaveBeenCalled();
+    expect(prisma.refreshToken.create).not.toHaveBeenCalled();
+  });
+
+  it("lets a try through once the wait is over", async () => {
+    const { service, prisma } = await aliceWith();
+    (prisma.securityEvent.findMany as Mock).mockResolvedValue(
+      failures(5, 30, 60, 90, 120, 150, 180),
+    );
+
+    await expect(
+      service.login({ identifier: "alice", password: "correct-password" }),
+    ).resolves.toMatchObject({ mfaRequired: false });
+  });
+
+  it("never waits more than 15 minutes", async () => {
+    const { service, prisma } = await aliceWith();
+    (prisma.securityEvent.findMany as Mock).mockResolvedValue(
+      failures(...Array.from({ length: 30 }, (_, i) => i + 1)),
+    );
+
+    await expect(
+      service.login({ identifier: "alice", password: "correct-password" }),
+    ).rejects.toMatchObject({ params: { retryAfterSeconds: 899 } });
+  });
+
+  // Answering differently for an unknown identifier would tell which ones
+  // are accounts.
+  it("slows an unknown identifier down the same way", async () => {
+    const { service, prisma } = makeService();
+    (prisma.user.findFirst as Mock).mockResolvedValue(null);
+    (prisma.securityEvent.findMany as Mock).mockResolvedValue(
+      failures(0, 2, 3, 4, 5),
+    );
+
+    await expect(
+      service.login({ identifier: "nobody", password: "whatever" }),
+    ).rejects.toMatchObject({ code: ErrorCode.AuthLoginSlowedDown });
+    expect(prisma.securityEvent.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ userId: null, identifier: "nobody" }),
+      }),
+    );
+  });
+});
+
 describe("AuthService admin bootstrap (ADMIN_EMAIL)", () => {
   it("grants the ADMIN role on login when the email matches", async () => {
     const { service, prisma } = makeService("alice@example.com");

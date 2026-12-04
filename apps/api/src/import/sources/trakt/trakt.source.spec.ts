@@ -330,14 +330,25 @@ describe("TraktImportSource (via ImportJobService)", () => {
         create: expect.objectContaining({ status: "PLANNED" }),
       }),
     );
-    expect(reviews.setRating).toHaveBeenCalledWith("u1", "MEDIA", "media-1", 8);
+    expect(reviews.setRating).toHaveBeenCalledWith(
+      "u1",
+      "MEDIA",
+      "media-1",
+      8,
+      {
+        imported: true,
+      },
+    );
     expect(reviews.setRating).toHaveBeenCalledWith(
       "u1",
       "SEASON",
       "season-2",
       7,
+      { imported: true },
     );
-    expect(reviews.setRating).toHaveBeenCalledWith("u1", "EPISODE", "ep-2", 9);
+    expect(reviews.setRating).toHaveBeenCalledWith("u1", "EPISODE", "ep-2", 9, {
+      imported: true,
+    });
     const watched = prisma.episodeWatch.createMany.mock.calls.flatMap(
       ([args]) => args.data.map((w: { episodeId: string }) => w.episodeId),
     );

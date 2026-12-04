@@ -61,8 +61,12 @@ model Notification {
   // Null while unread. A read row stays in the history for 90 days, and
   // keeps its dedupeKey taken meanwhile (see NotificationService.purge).
   readAt          DateTime?
+  // The member a social notification is about. It goes with their account,
+  // whatever their username has become since (`data` keeps the name shown).
+  actorId         String?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user  User  @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: Cascade)
 
   @@unique([userId, dedupeKey])
   @@index([userId, createdAt])
@@ -74,4 +78,5 @@ model Notification {
   // The daily purge of release rows past their retention, across every
   // account.
   @@index([createdAt])
+  @@index([actorId])
 }

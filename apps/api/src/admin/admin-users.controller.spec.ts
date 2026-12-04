@@ -65,7 +65,7 @@ function makeController() {
     importRun: { updateMany: vi.fn() },
     securityEvent: { updateMany: vi.fn() },
     invitation: { updateMany: vi.fn() },
-    notification: { deleteMany: vi.fn() },
+    reviewRevision: { deleteMany: vi.fn() },
     mediaEntry: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -812,7 +812,7 @@ describe("AdminUsersController.deleteUser", () => {
       where: { email: { equals: "bob@example.com", mode: "insensitive" } },
       data: { email: null },
     });
-    expect(prisma.notification.deleteMany).toHaveBeenCalled();
+    expect(prisma.reviewRevision.deleteMany).toHaveBeenCalled();
     expect(mail.sendAccountDeleted).not.toHaveBeenCalled();
   });
   it("rejects an admin deleting their own account", async () => {

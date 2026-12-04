@@ -316,6 +316,7 @@ describe("TmdbProvider", () => {
       const details = await provider.getDetails("1", MediaType.SERIES);
 
       expect(details.seasons).toHaveLength(SEASONS);
+      expect(details.allSeasonsRead).toBe(true);
       expect(series.peak()).toBeLessThanOrEqual(4);
     });
 
@@ -327,6 +328,8 @@ describe("TmdbProvider", () => {
       expect(details.seasons.map((s) => s.number)).toEqual([
         1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12,
       ]);
+      // Season 3 wasn't withdrawn: a refresh must not drop it.
+      expect(details.allSeasonsRead).toBe(false);
     });
 
     it("still fails when no season can be read", async () => {

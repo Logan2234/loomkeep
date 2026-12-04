@@ -20,7 +20,7 @@ function makeService() {
       }),
     },
     accountDeletionFeedback: { create: vi.fn() },
-    notification: { deleteMany: vi.fn() },
+    reviewRevision: { deleteMany: vi.fn() },
     securityEvent: { updateMany: vi.fn() },
     invitation: { updateMany: vi.fn() },
     importRun: { updateMany: vi.fn() },
@@ -149,18 +149,15 @@ describe("AccountDeletionService.deleteAccount", () => {
     expect(calls).toEqual(["revoke", "delete"]);
   });
 
-  it("removes other members' notifications about the account", async () => {
+  // Other members' notifications about the account go by the cascade on
+  // Notification.actorId (account-deletion.e2e-spec.ts).
+  it("drops the earlier versions of the account's reviews", async () => {
     const { service, prisma } = makeService();
 
     await service.deleteAccount("user-1", "self", "Suppression demandée");
 
-    // They name the actor by username: left behind, they'd point at a missing
-    // profile — or at whoever takes the username next.
-    expect(prisma.notification.deleteMany).toHaveBeenCalledWith({
-      where: {
-        userId: { not: "user-1" },
-        data: { path: ["actorUsername"], equals: "alice" },
-      },
+    expect(prisma.reviewRevision.deleteMany).toHaveBeenCalledWith({
+      where: { review: { userId: "user-1" } },
     });
   });
 

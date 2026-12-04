@@ -52,6 +52,12 @@ export interface ProviderMediaDetails {
   originCountries: string[];
   externalIds: ProviderExternalId[];
   seasons: ProviderSeason[];
+  /**
+   * Every season the source lists is in `seasons`. Only then may a refresh
+   * drop a stored season missing from it: one left out because it couldn't
+   * be read isn't one the source withdrew.
+   */
+  allSeasonsRead?: boolean;
 }
 
 export interface CatalogProvider {

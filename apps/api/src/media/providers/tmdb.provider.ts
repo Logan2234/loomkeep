@@ -421,8 +421,8 @@ export class TmdbProvider implements CatalogProvider {
     // itself, so a translation fetch also brings episode titles/synopses.
     // A few at a time: a long soap has dozens of seasons, all against one
     // rate limit. A season that can't be read is left out rather than
-    // failing the whole show; refreshes never delete seasons, so the one
-    // already stored keeps its episodes until the next refresh.
+    // failing the whole show; `allSeasonsRead` says so, and the one already
+    // stored keeps its episodes until the next refresh.
     const fetched = await mapWithConcurrency(
       tv.seasons ?? [],
       SEASON_FETCH_CONCURRENCY,
@@ -450,7 +450,7 @@ export class TmdbProvider implements CatalogProvider {
       );
     }
 
-    return toTvDetails(tv, seasons);
+    return { ...toTvDetails(tv, seasons), allSeasonsRead: failed === 0 };
   }
 
   /**

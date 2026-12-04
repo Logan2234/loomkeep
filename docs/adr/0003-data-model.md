@@ -1,7 +1,8 @@
 # ADR 0003 — Le modèle de données
 
 - **Statut :** Acceptée
-- **Date :** décisions prises entre l'origine du projet et le 30/11/2026
+- **Date :** décisions prises entre l'origine du projet et le 30/11/2026,
+  amendée le 04/12/2026 (§1, épisodes retirés par la source)
 - **Décideurs :** @Logan2234
 
 ## Décision
@@ -28,8 +29,14 @@ jamais un album déjà suivi).
 - Une instance reste petite et respecte les conditions des fournisseurs (pas
   de copie intégrale). Une œuvre suivie reste affichable quand le fournisseur
   est en panne ; la recherche, elle, en dépend.
-- Un rafraîchissement ne supprime jamais de saison ni d'épisode : les
-  `EpisodeWatch` gardent leur cible.
+- Un rafraîchissement retire une saison ou un épisode que la source ne liste
+  plus, seulement si rien ne le vise (ni visionnage, ni ligne `WorkTarget`) :
+  un visionnage, une critique ou un commentaire gardent leur cible, et
+  l'épisode resté en trop compte encore. Une saison n'est retirée que si la
+  source a envoyé toutes les siennes (`allSeasonsRead`), une saison envoyée
+  vide garde ses épisodes : une lecture ratée n'est pas un retrait. Jusqu'au
+  04/12/2026, rien n'était retiré, et un épisode annoncé puis abandonné
+  bloquait la série sous 100 % (audit du 17/11, BUG-15).
 - `QuotaTrackerService` compte chaque appel, et Admin alerte à l'approche
   d'une limite quotidienne.
 
@@ -57,6 +64,12 @@ de la bibliothèque agrégeait `Season × Episode × EpisodeWatch`.
 
 - Aucun chemin d'écriture ne peut les oublier : imports en `createMany`,
   `deleteMany`, suppressions en cascade, épisodes ajoutés par le catalogue.
+  Une saison supprimée recompte sa série par son propre trigger
+  (`season_delete_sync_episode_count`) : celui des épisodes, emportés en
+  cascade, ne retrouve plus leur saison.
+- Non couverts, parce que l'app ne les fait pas : déplacer un épisode d'une
+  saison à l'autre, renuméroter une saison, changer l'épisode ou le compte
+  d'un visionnage. Un script qui en aurait besoin ajoute d'abord le trigger.
 - Le trigger recompte depuis les lignes : deux écritures simultanées ne se
   marchent pas dessus.
 - L'app ne les écrit jamais (`src/prisma/trigger-columns.spec.ts`, et un

@@ -898,10 +898,11 @@ describe("UsersService — deletionSummary", () => {
       "PUSH_SUBSCRIPTIONS",
       "PENDING_REQUESTS",
       "PREMIUM",
+      // Readable by their author only: dropped, not detached (LEG-02).
+      "REVIEW_REVISIONS",
     ]);
     expect(summary.anonymized.map((r) => r.category)).toEqual([
       "REVIEWS",
-      "REVIEW_REVISIONS",
       "COMMENTS",
       "LIST_ITEMS_ADDED",
       "REPORTS",

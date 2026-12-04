@@ -127,7 +127,7 @@
     if (done) return;
     reauth.cancelled();
     // The session was signed out server-side: back to the sign-in page.
-    if (lockedOut) auth.clear();
+    if (lockedOut) auth.expire();
   }
 </script>
 

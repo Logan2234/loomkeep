@@ -31,6 +31,10 @@ const MESSAGES = {
   [ErrorCode.AuthMfaTooManyAttempts]: () =>
     m.apierr_auth_mfa_too_many_attempts(),
   [ErrorCode.AuthMfaAccountLocked]: () => m.apierr_auth_mfa_account_locked(),
+  [ErrorCode.AuthLoginSlowedDown]: (err) =>
+    m.apierr_auth_login_slowed_down({
+      delay: formatRetryDelay(Number(err.params?.retryAfterSeconds ?? 1)),
+    }),
   [ErrorCode.AuthMfaInvalidCode]: () => m.apierr_auth_mfa_invalid_code(),
   [ErrorCode.AuthInvalidRefreshToken]: () =>
     m.apierr_auth_invalid_refresh_token(),
@@ -335,7 +339,7 @@ const MESSAGES = {
     m.apierr_gamification_badge_limit_reached(),
   [ErrorCode.ContactUnavailable]: () => m.apierr_contact_unavailable(),
   [ErrorCode.ContactSendFailed]: () => m.apierr_contact_send_failed(),
-} satisfies Record<ErrorCode, () => string>;
+} satisfies Record<ErrorCode, (err: ApiError) => string>;
 
 /**
  * Generic message per HTTP status, used when `code` is absent or unknown to
@@ -379,7 +383,7 @@ export function resolveApiError(err: unknown): string {
   }
 
   if (err.code && err.code in MESSAGES) {
-    return MESSAGES[err.code]();
+    return MESSAGES[err.code](err);
   }
 
   return statusFallback(err);

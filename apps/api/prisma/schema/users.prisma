@@ -148,7 +148,8 @@ model User {
   mfaLoginChallenges         MfaLoginChallenge[]
   webauthnCredentials        WebauthnCredential[]
   webauthnChallenges         WebauthnChallenge[]
-  notifications              Notification[]
+  notifications              Notification[]             @relation("NotificationRecipient")
+  notificationsAbout         Notification[]             @relation("NotificationActor")
   pushSubscriptions          PushSubscription[]
   gameEntries                GameEntry[]
   bookEntries                BookEntry[]

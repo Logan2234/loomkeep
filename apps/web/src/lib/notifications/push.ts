@@ -7,6 +7,7 @@ import { isNativeApp } from "../native/app-shell";
 import {
   disableNativePush,
   enableNativePush,
+  forgetNativePushHere,
   isNativePushAvailable,
   isNativePushEnabledHere,
 } from "../native/push";
@@ -80,6 +81,18 @@ export async function isPushEnabledHere(): Promise<boolean> {
 
   const registration = await navigator.serviceWorker.ready;
   return (await registration.pushManager.getSubscription()) !== null;
+}
+
+/**
+ * Unsubscribes this device without telling the API, once the session is
+ * gone: its row is dropped the first time a push to the ended endpoint fails.
+ */
+export async function forgetPushHere(): Promise<void> {
+  if (!isPushSupported()) return;
+  if (isNativeApp()) return forgetNativePushHere();
+  if (Notification.permission !== "granted") return;
+  const registration = await navigator.serviceWorker.ready;
+  await (await registration.pushManager.getSubscription())?.unsubscribe();
 }
 
 /** Unsubscribes this device locally and on the API. */

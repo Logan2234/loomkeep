@@ -1175,6 +1175,7 @@ export class CommentService {
         ? `${work.href}?comment=${row.id}&commentTarget=${row.targetType}:${row.targetId}`
         : null,
       dedupeKey: `${type.toLowerCase()}:${row.id}:${recipientId}`,
+      actorId: row.author.id,
       data: {
         actorUsername: row.author.username,
         actorDisplayName: row.author.displayName,

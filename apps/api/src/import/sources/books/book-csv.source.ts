@@ -323,6 +323,7 @@ export abstract class BookCsvSource<
         WorkTargetType.BOOK,
         bookItem.id,
         row.rating,
+        { imported: true },
       );
     }
 
