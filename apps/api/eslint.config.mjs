@@ -22,9 +22,16 @@ const NO_RAW_PREMIUM_CHECK = {
 
 export default defineConfig(
   ...baseConfig(import.meta.dirname),
-  // Plain CJS vitest setup scripts, not part of the app tsconfig (no allowJs) —
-  // same rationale as the *.config.* exclusion in the shared base.
-  { ignores: ["test/e2e-env.js", "test/global-setup.js"] },
+  // Plain JS scripts (vitest setup, the seed's catalogue generator), not part of
+  // the app tsconfig (no allowJs) — same rationale as the *.config.* exclusion
+  // in the shared base.
+  {
+    ignores: [
+      "test/e2e-env.js",
+      "test/global-setup.js",
+      "prisma/seed-data/fetch-catalog.mjs",
+    ],
+  },
   {
     // Business code should throw AppException (packages/shared ErrorCode +
     // apps/api/src/common/app.exception.ts) so apps/web can translate it —
