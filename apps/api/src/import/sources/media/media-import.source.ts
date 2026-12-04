@@ -682,14 +682,19 @@ export abstract class MediaImportSource<
       if (await this.hasRating(userId, targetType, targetId)) return;
 
       if (review) {
-        await this.reviews.upsert(userId, targetType, targetId, {
-          rating,
-          text: review.slice(0, REVIEW_TEXT_MAX_LENGTH),
-        });
+        await this.reviews.upsert(
+          userId,
+          targetType,
+          targetId,
+          { rating, text: review.slice(0, REVIEW_TEXT_MAX_LENGTH) },
+          { imported: true },
+        );
         return;
       }
 
-      await this.reviews.setRating(userId, targetType, targetId, rating);
+      await this.reviews.setRating(userId, targetType, targetId, rating, {
+        imported: true,
+      });
     } catch (error) {
       if (!isUnreleased(error)) throw error;
     }

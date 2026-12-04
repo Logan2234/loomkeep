@@ -421,6 +421,30 @@ describe("ReviewService.upsert — feed and XP", () => {
   });
 });
 
+// An import of 2 000 ratings posted 2 000 milestones to the friends' feed in a
+// minute (audit 2026-11-17, BUG-40).
+describe("ReviewService — imported ratings", () => {
+  it("upsert() keeps an imported review off the feed, XP still credited", async () => {
+    const { svc, activity, xp } = makeForWrite(null);
+    await svc.upsert(
+      "u1",
+      "MEDIA" as never,
+      "m1",
+      { rating: 8, text: "great" },
+      { imported: true },
+    );
+    expect(activity.emit).not.toHaveBeenCalled();
+    expect(xp.award).toHaveBeenCalledWith("u1", "WORK_RATED", "r1");
+  });
+
+  it("setRating() keeps an imported rating off the feed", async () => {
+    const { svc, activity, revisionCreate } = makeForWrite(null);
+    await svc.setRating("u1", "MEDIA" as never, "m1", 8, { imported: true });
+    expect(activity.emit).not.toHaveBeenCalled();
+    expect(revisionCreate).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ReviewService.upsert — revision snapshotting", () => {
   it("creates a revision when the review is new", async () => {
     const { svc, revisionCreate } = makeForWrite(null);

@@ -84,6 +84,14 @@ const AUTHOR_SELECT = {
   preferences: { select: { hideProgression: true } },
 } satisfies Prisma.UserSelect;
 
+interface ReviewWriteOptions {
+  /**
+   * Written by an import: kept off the activity feed, where an export of
+   * 2 000 ratings would land as 2 000 milestones dated today.
+   */
+  imported?: boolean;
+}
+
 @Injectable()
 export class ReviewService {
   constructor(
@@ -388,6 +396,7 @@ export class ReviewService {
     targetType: WorkTargetType,
     targetId: string,
     dto: UpsertReviewBody,
+    options: ReviewWriteOptions = {},
   ): Promise<ReviewResponseDto> {
     await this.assertTargetExists(targetType, targetId);
     if (targetType === WorkTargetType.MEDIA)
@@ -454,7 +463,14 @@ export class ReviewService {
 
     // Audience/spoiler-only edits aren't news: no revision, no feed entry.
     if (contentChanged) {
-      await this.emitReviewed(userId, row.id, targetType, targetId, dto.rating);
+      if (!options.imported)
+        await this.emitReviewed(
+          userId,
+          row.id,
+          targetType,
+          targetId,
+          dto.rating,
+        );
       await this.awardReviewRatingXp(userId, row.id, text);
     }
 
@@ -1069,6 +1085,7 @@ export class ReviewService {
     targetType: WorkTargetType,
     targetId: string,
     rawRating: number | null,
+    options: ReviewWriteOptions = {},
   ): Promise<void> {
     const rating = rawRating === null ? null : toRatingStep(rawRating);
     if (rating !== null && targetType === WorkTargetType.MEDIA)
@@ -1135,7 +1152,7 @@ export class ReviewService {
         // the review between the lookup above and here: go again, which now
         // takes the update path against that row.
         if (!isUniqueViolation(err)) throw err;
-        return this.setRating(userId, targetType, targetId, rating);
+        return this.setRating(userId, targetType, targetId, rating, options);
       }
 
       await this.prisma.reviewRevision.create({
@@ -1152,7 +1169,8 @@ export class ReviewService {
       );
     }
 
-    await this.emitReviewed(userId, reviewId, targetType, targetId, rating);
+    if (!options.imported)
+      await this.emitReviewed(userId, reviewId, targetType, targetId, rating);
     // Not revoked here on a text shortening — see awardReviewRatingXp's doc
     // comment; the nightly reconciliation is the safety net for that case.
     await this.awardReviewRatingXp(userId, reviewId, text);

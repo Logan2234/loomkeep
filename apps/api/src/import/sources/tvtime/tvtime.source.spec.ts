@@ -380,7 +380,9 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
     const job = await runToEnd(service, "u1", commit.id);
 
     expect(job.status).toBe("completed");
-    expect(reviews.setRating).toHaveBeenCalledWith("u1", "EPISODE", "e1", 10);
+    expect(reviews.setRating).toHaveBeenCalledWith("u1", "EPISODE", "e1", 10, {
+      imported: true,
+    });
     expect(lists.create).toHaveBeenCalledWith(
       "u1",
       expect.objectContaining({ title: "To rewatch" }),

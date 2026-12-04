@@ -300,6 +300,7 @@ describe("BookCsvSource (via StoryGraphImportSource)", () => {
       "BOOK",
       expect.any(String),
       8,
+      { imported: true },
     );
     // Read Count 3 becomes three completed historical reading cycles.
     expect(createMany).toHaveBeenCalledWith({
