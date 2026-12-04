@@ -75,6 +75,21 @@ export interface MediaTranslation {
   genres: string[];
 }
 
+/**
+ * An episode nothing points at: no watch, and no WorkTarget row, which
+ * reviews, comments, list items and the rest create on first use. Repeated
+ * in the delete itself, so one watched meanwhile stays.
+ */
+const UNREFERENCED_EPISODE = {
+  watches: { none: {} },
+  workTarget: { is: null },
+} satisfies Prisma.EpisodeWhereInput;
+
+const UNREFERENCED_SEASON = {
+  workTarget: { is: null },
+  episodes: { none: { NOT: UNREFERENCED_EPISODE } },
+} satisfies Prisma.SeasonWhereInput;
+
 @Injectable()
 export class MediaItemService {
   private readonly logger = new Logger(MediaItemService.name);
@@ -566,8 +581,6 @@ export class MediaItemService {
       });
     }
 
-    // Upsert (never delete) so episode watches always keep a valid target,
-    // even if the source reorganises its listing.
     for (const season of details.seasons) {
       const storedSeason = await this.prisma.season.upsert({
         where: { mediaItemId_number: { mediaItemId, number: season.number } },
@@ -580,6 +593,16 @@ export class MediaItemService {
       });
 
       await this.syncEpisodes(storedSeason.id, season.episodes);
+    }
+
+    if (details.allSeasonsRead) {
+      await this.prisma.season.deleteMany({
+        where: {
+          mediaItemId,
+          number: { notIn: details.seasons.map((season) => season.number) },
+          ...UNREFERENCED_SEASON,
+        },
+      });
     }
 
     const item = await this.prisma.mediaItem.update({
@@ -627,8 +650,10 @@ export class MediaItemService {
    * 6-hourly cron and by upsertEntry on a synchronous user request. The
    * common case (nothing changed since the last sync) now costs one read.
    *
-   * Inserts only, never deletes: an EpisodeWatch must always keep a valid
-   * target, even if the source reorganises its listing.
+   * An episode the source no longer lists goes, unless something points at
+   * it (a watch, a review, a comment…): those keep their target. A season
+   * sent empty is left as it is, as a read gone wrong more likely than a
+   * season emptied.
    */
   private async syncEpisodes(
     seasonId: string,
@@ -651,6 +676,7 @@ export class MediaItemService {
       },
     });
     const byNumber = new Map(stored.map((e) => [e.number, e]));
+    const listed = new Set(episodes.map((episode) => episode.number));
 
     const toCreate: Prisma.EpisodeCreateManyInput[] = [];
     const toUpdate: ({ number: number } & EpisodeFields)[] = [];
@@ -688,6 +714,16 @@ export class MediaItemService {
           data: fields,
         }),
     );
+
+    if (stored.some((episode) => !listed.has(episode.number))) {
+      await this.prisma.episode.deleteMany({
+        where: {
+          seasonId,
+          number: { notIn: [...listed] },
+          ...UNREFERENCED_EPISODE,
+        },
+      });
+    }
   }
 
   private baseFields(details: ProviderMediaDetails) {

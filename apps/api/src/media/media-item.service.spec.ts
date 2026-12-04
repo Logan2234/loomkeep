@@ -411,9 +411,7 @@ describe("MediaItemService episode sync", () => {
     });
   });
 
-  it("never deletes an episode the provider stopped listing", async () => {
-    // An EpisodeWatch has to keep a valid target even if the source
-    // reorganises its listing.
+  it("drops an episode the provider stopped listing, only if nothing points at it", async () => {
     const { service, prisma } = makeService([
       { number: 1, title: "Pilote", airDate: null },
       { number: 2, title: "Retiré du catalogue", airDate: null },
@@ -421,9 +419,28 @@ describe("MediaItemService episode sync", () => {
 
     await sync(service, [{ number: 1, title: "Pilote", airDate: null }]);
 
-    expect(prisma.episode.deleteMany).not.toHaveBeenCalled();
+    // The watch, review or comment keeps it: the condition is in the delete
+    // itself (episode-removed.e2e-spec.ts runs it against Postgres).
+    expect(prisma.episode.deleteMany).toHaveBeenCalledWith({
+      where: {
+        seasonId: expect.any(String),
+        number: { notIn: [1] },
+        watches: { none: {} },
+        workTarget: { is: null },
+      },
+    });
     expect(prisma.episode.update).not.toHaveBeenCalled();
     expect(prisma.episode.createMany).not.toHaveBeenCalled();
+  });
+
+  it("deletes nothing when the provider still lists every stored episode", async () => {
+    const { service, prisma } = makeService([
+      { number: 1, title: "Pilote", airDate: null },
+    ]);
+
+    await sync(service, [{ number: 1, title: "Pilote", airDate: null }]);
+
+    expect(prisma.episode.deleteMany).not.toHaveBeenCalled();
   });
 
   it("does not even read when the provider lists no episode", async () => {

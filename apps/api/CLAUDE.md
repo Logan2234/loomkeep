@@ -64,7 +64,8 @@ NestJS + Prisma + PostgreSQL. Root rules: [../../CLAUDE.md](../../CLAUDE.md).
 ## Catalog
 
 - Catalog rows are created when a user first tracks a work
-  (`upsertFromSource()`), and a refresh never deletes seasons or episodes
+  (`upsertFromSource()`), and a refresh drops a season or episode the
+  source withdrew only when nothing points at it
   ([ADR 0003](../../docs/adr/0003-data-model.md)).
 - TMDB movie and TV ids are separate namespaces: every call carries a
   `MediaType`. An anime is a TMDB show TMDB files as a Japanese animation

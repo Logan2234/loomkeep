@@ -33,8 +33,8 @@ plusieurs fichiers partagent.
   sessions pour les jeux, lectures et sessions pour les livres. `work.prisma`
   porte ce que les quatre partagent (les prêts).
 - **Le catalogue est un cache** : une œuvre n'existe en base que tant que
-  quelqu'un la suit, et un rafraîchissement ne supprime jamais une saison ni
-  un épisode.
+  quelqu'un la suit, et un rafraîchissement ne retire une saison ou un
+  épisode abandonné par la source que si rien ne le vise.
 - **Un anime est une série TMDB** classée animation japonaise, rangée en
   `SERIES` ou `ANIME`, jamais les deux ; `MediaExternalId` garde l'ancien id
   AniList d'un anime migré ([ADR 0007](adr/0007-anime-from-tmdb.md)).
