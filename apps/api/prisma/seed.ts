@@ -57,6 +57,8 @@ import { createHash, randomUUID } from "node:crypto";
 // kept as a literal here since this script runs outside the Nest app.
 const BCRYPT_ROUNDS = 12;
 
+const DEMO_PASSWORD = "Password123!";
+
 function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
@@ -85,19 +87,15 @@ const prisma = new PrismaClient({ adapter });
 
 async function main() {
   // Users
-  const [loganPassword, secondaryPassword, demoPassword] = await Promise.all([
-    bcrypt.hash("Lolo2234", BCRYPT_ROUNDS),
-    bcrypt.hash("Lolo2234", BCRYPT_ROUNDS),
-    bcrypt.hash("Password123!", BCRYPT_ROUNDS),
-  ]);
+  const demoPassword = await bcrypt.hash(DEMO_PASSWORD, BCRYPT_ROUNDS);
 
   const logan = await prisma.user.create({
     data: {
-      email: "loganwi322@gmail.com",
-      passwordHash: loganPassword,
+      email: "logan@example.com",
+      passwordHash: demoPassword,
       displayName: "Logan",
       username: "logan",
-      birthDate: new Date("1998-03-12"),
+      birthDate: new Date("1990-01-01"),
       preferences: {
         create: {
           allowAdultContent: true,
@@ -128,13 +126,13 @@ async function main() {
     },
   });
 
-  const loganSfr = await prisma.user.create({
+  const loganAlt = await prisma.user.create({
     data: {
-      email: "logan.w@sfr.fr",
-      passwordHash: secondaryPassword,
+      email: "logan.perso@example.com",
+      passwordHash: demoPassword,
       displayName: "Logan (perso)",
       username: "logan-perso",
-      birthDate: new Date("1998-03-12"),
+      birthDate: new Date("1990-01-01"),
       preferences: { create: { notifyEmail: DigestCadence.DAILY } },
       mfa: { create: {} },
       emailVerified: true,
@@ -205,7 +203,7 @@ async function main() {
     },
   });
 
-  const users = [logan, loganSfr, alice, bob, chloe];
+  const users = [logan, loganAlt, alice, bob, chloe];
 
   // Visibility settings overriding the FRIENDS default
   await prisma.visibilitySetting.createMany({
@@ -1208,9 +1206,7 @@ async function main() {
   });
 
   console.warn("Seed terminé :");
-  console.warn(
-    `  - ${users.length} utilisateurs (dont ${logan.email} / Lolo2234)`,
-  );
+  console.warn(`  - ${users.length} utilisateurs (dont ${logan.email})`);
   console.warn(`  - Bibliothèques média/jeux/livres/musique remplies`);
   console.warn(
     `  - Social : follows, reviews, commentaires, signalements, listes`,
@@ -1218,12 +1214,12 @@ async function main() {
   console.warn(
     `  - Admin, jobs, appareils, sécurité, imports, sauvegardes peuplés`,
   );
-  console.warn("Comptes :");
-  console.warn(`  - ${logan.email} / Lolo2234 (admin)`);
-  console.warn(`  - ${loganSfr.email} / Lolo2234`);
-  console.warn(`  - ${alice.email} / Password123!`);
-  console.warn(`  - ${bob.email} / Password123!`);
-  console.warn(`  - ${chloe.email} / Password123!`);
+  console.warn(`Comptes (mot de passe ${DEMO_PASSWORD}) :`);
+  console.warn(`  - ${logan.email} (admin)`);
+  console.warn(`  - ${loganAlt.email}`);
+  console.warn(`  - ${alice.email}`);
+  console.warn(`  - ${bob.email}`);
+  console.warn(`  - ${chloe.email}`);
 }
 
 main()
