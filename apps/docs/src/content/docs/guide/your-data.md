@@ -53,11 +53,11 @@ stays:
   their sessions, a running timer, lists only you edit, follows, blocks,
   votes and reactions, notifications, activity, XP and achievements, saved
   views, settings, devices, API keys, passkeys, two-factor methods and
-  recovery codes, push subscriptions and any premium plan. Notifications
-  other members got about you go too, and so does the text of every message
-  you sent: your friends keep their own messages, read-only.
-- **Kept without your name**: your reviews and their earlier versions,
-  comments, the works you added to other members' lists, your reports and
+  recovery codes, push subscriptions, any premium plan and the earlier
+  versions of your reviews. Notifications other members got about you go
+  too, and so does the text of every message you sent: your friends keep
+  their own messages, read-only.
+- **Kept without your name**: your reviews as they last stood, comments, the works you added to other members' lists, your reports and
   your import history (without its details), shown as from a "Deleted
   user", so what others took part in still makes sense.
 - **Handed over**: a list you edit with others passes to its earliest

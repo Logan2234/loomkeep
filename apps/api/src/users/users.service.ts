@@ -992,10 +992,10 @@ export class UsersService {
         { category: "PUSH_SUBSCRIPTIONS", count: pushSubscriptions },
         { category: "PENDING_REQUESTS", count: emailChanges + emailedLinks },
         { category: "PREMIUM", count: premiumPlans + subscriptions },
+        { category: "REVIEW_REVISIONS", count: reviewRevisions },
       ],
       anonymized: [
         { category: "REVIEWS", count: reviews },
-        { category: "REVIEW_REVISIONS", count: reviewRevisions },
         { category: "COMMENTS", count: comments },
         { category: "LIST_ITEMS_ADDED", count: listItemsAdded },
         { category: "REPORTS", count: reports },

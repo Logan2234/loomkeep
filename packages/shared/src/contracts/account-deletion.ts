@@ -29,16 +29,12 @@ export type AccountDeletionDeletedCategory =
   | "TWO_FACTOR"
   | "PUSH_SUBSCRIPTIONS"
   | "PENDING_REQUESTS"
-  | "PREMIUM";
+  | "PREMIUM"
+  | "REVIEW_REVISIONS";
 
 /** Rows detached from the account (SetNull) but kept — content survives, identity doesn't. */
 export type AccountDeletionAnonymizedCategory =
-  | "REVIEWS"
-  | "REVIEW_REVISIONS"
-  | "COMMENTS"
-  | "LIST_ITEMS_ADDED"
-  | "REPORTS"
-  | "IMPORTS";
+  "REVIEWS" | "COMMENTS" | "LIST_ITEMS_ADDED" | "REPORTS" | "IMPORTS";
 
 /** Records the instance keeps past the account, for legal or moderation reasons. */
 export type AccountDeletionKeptCategory =

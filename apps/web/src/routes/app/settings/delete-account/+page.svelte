@@ -63,6 +63,7 @@
     PUSH_SUBSCRIPTIONS: m.settings_delete_account_push_subscriptions(),
     PENDING_REQUESTS: m.settings_delete_account_pending_requests(),
     PREMIUM: m.settings_delete_account_premium(),
+    REVIEW_REVISIONS: m.settings_delete_account_review_revisions(),
   };
 
   // The erased rows read better in three groups than in one list of thirty.
@@ -96,6 +97,7 @@
         "FOLLOWS",
         "BLOCKS",
         "REACTIONS",
+        "REVIEW_REVISIONS",
         "NOTIFICATIONS",
         "ACTIVITY",
       ],
@@ -119,7 +121,6 @@
 
   const ANONYMIZED_LABELS: Record<AccountDeletionAnonymizedCategory, string> = {
     REVIEWS: m.settings_delete_account_reviews(),
-    REVIEW_REVISIONS: m.settings_delete_account_review_revisions(),
     COMMENTS: m.common_comments(),
     LIST_ITEMS_ADDED: m.settings_delete_account_list_items_added(),
     REPORTS: m.settings_delete_account_reports(),
