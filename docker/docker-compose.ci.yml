@@ -19,6 +19,9 @@ services:
     # replaces the base file's "8080:3000" instead of publishing both.
     ports: !override
       - "18080:3000"
+    environment:
+      # Audit what loomkeep.app shows, not the self-hosted variant of localhost.
+      PUBLIC_FORCE_HOSTED: "true"
 
   api:
     environment:
