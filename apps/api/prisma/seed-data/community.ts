@@ -44,7 +44,7 @@ const ONE_WAY: [Username, Username, FollowStatus?][] = [
   ["ines", "logan", FollowStatus.PENDING],
 ];
 
-export async function seedSocialGraph(
+async function seedSocialGraph(
   prisma: PrismaClient,
   users: Users,
 ): Promise<void> {

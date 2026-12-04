@@ -106,7 +106,7 @@ export interface Work {
   year: number | null;
 }
 
-export interface Episode {
+interface Episode {
   id: string;
   airDate: Date | null;
 }

@@ -345,12 +345,6 @@ const LIBRARIES: Partial<Record<Username, Library>> = {
   },
 };
 
-export interface EpisodeWatchRef {
-  id: string;
-  userId: string;
-  watchedAt: Date;
-}
-
 export async function seedLibraries(
   prisma: PrismaClient,
   users: Users,
