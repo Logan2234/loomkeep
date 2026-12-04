@@ -77,9 +77,9 @@
     "msw": "^3.0.8",
     "openapi-typescript": "^7.13.0",
     "svelte": "^5.59.1",
-    "svelte-check": "^4.7.8",
+    "svelte-check": "^4.7.9",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vitest": "^5.1.2",
     "workbox-precaching": "^7.4.1"
   }
