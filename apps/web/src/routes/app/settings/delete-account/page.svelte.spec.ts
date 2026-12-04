@@ -14,6 +14,10 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DeleteAccountPage from "./+page.svelte";
 
+const instance = vi.hoisted(() => ({ hosted: true }));
+vi.mock("#lib/shell/hosted.js", () => ({
+  isHostedInstance: () => instance.hosted,
+}));
 vi.mock("$app/state", async () => import("#lib/test/navigation.svelte.js"));
 vi.mock(
   "$app/navigation",
@@ -122,6 +126,7 @@ describe("Account deletion timeline", () => {
 
 describe("Scheduling the deletion", () => {
   beforeEach(() => {
+    instance.hosted = true;
     auth.user = {
       id: "user-1",
       email: "alice@example.com",
@@ -179,6 +184,17 @@ describe("Scheduling the deletion", () => {
     reauth.confirmed(new Date(Date.now() + 60_000).toISOString());
 
     await waitFor(() => expect(sent).toEqual({}));
+  });
+
+  // The answers feed loomkeep.app's statistics, which a self-host doesn't show.
+  it("doesn't ask a self-host's member why they leave", async () => {
+    instance.hosted = false;
+    const { dialog } = await openModal(summary());
+
+    expect(within(dialog).queryByRole("combobox")).toBeNull();
+    expect(
+      within(dialog).queryByText(m.settings_delete_account_reason_legend()),
+    ).toBeNull();
   });
 
   it("cancels a scheduled deletion from the page", async () => {

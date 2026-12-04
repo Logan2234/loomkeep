@@ -633,13 +633,15 @@
               {m.admin_users_deletion_scheduled({
                 date: formatDate(user.deletionScheduledFor),
               })}
-              <span class="mt-0.5 block text-xs">
-                {user.deletionReason
-                  ? m.admin_users_deletion_reason({
-                      reason: DELETION_REASON_LABELS[user.deletionReason](),
-                    })
-                  : m.admin_users_deletion_reason_none()}
-              </span>
+              {#if isHostedInstance()}
+                <span class="mt-0.5 block text-xs">
+                  {user.deletionReason
+                    ? m.admin_users_deletion_reason({
+                        reason: DELETION_REASON_LABELS[user.deletionReason](),
+                      })
+                    : m.admin_users_deletion_reason_none()}
+                </span>
+              {/if}
             </span>
             <button
               type="button"
