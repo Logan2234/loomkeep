@@ -12,6 +12,16 @@ describe("resolveApiError", () => {
     expect(resolveApiError(err)).toBe(m.apierr_library_episode_not_aired());
   });
 
+  it("says how long a slowed-down sign-in has to wait", () => {
+    const err = new ApiError(429, "dev text", ErrorCode.AuthLoginSlowedDown, {
+      retryAfterSeconds: 120,
+    });
+
+    expect(resolveApiError(err)).toBe(
+      m.apierr_auth_login_slowed_down({ delay: formatRetryDelay(120) }),
+    );
+  });
+
   it("falls back to the HTTP status when the code is null (not yet migrated to AppException)", () => {
     const err = new ApiError(404, "Not Found", null);
 

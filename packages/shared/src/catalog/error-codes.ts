@@ -20,6 +20,8 @@ export const ErrorCode = {
   AuthMfaTooManyAttempts: "auth.mfa_too_many_attempts",
   /** Three challenges of this account locked within an hour: codes are refused for 15 minutes. */
   AuthMfaAccountLocked: "auth.mfa_account_locked",
+  /** Five failed passwords on this account lately: the next try waits (`retryAfterSeconds`). */
+  AuthLoginSlowedDown: "auth.login_slowed_down",
   AuthMfaInvalidCode: "auth.mfa_invalid_code",
   AuthInvalidRefreshToken: "auth.invalid_refresh_token",
   // Another tab rotated this refresh token a moment ago: its cookies are

@@ -97,6 +97,15 @@ const MAX_MFA_CHALLENGE_ATTEMPTS = 5;
 const MFA_ACCOUNT_LOCK_THRESHOLD = 3;
 const MFA_ACCOUNT_LOCK_WINDOW_MS = 60 * 60_000;
 const MFA_ACCOUNT_LOCK_MS = 15 * 60_000;
+/**
+ * Failed passwords on one account (or one unknown identifier) within the
+ * window, past which each try waits 1 s, 2 s, 4 s… after the last failure,
+ * up to the cap. A slowdown rather than a lock: anyone could otherwise lock
+ * a member out by failing on purpose.
+ */
+const LOGIN_SLOWDOWN_AFTER = 5;
+const LOGIN_SLOWDOWN_WINDOW_MS = 15 * 60_000;
+const LOGIN_SLOWDOWN_MAX_MS = 15 * 60_000;
 
 export interface AuthResult {
   user: UserResponseDto;
@@ -385,6 +394,8 @@ export class AuthService {
       include: { mfa: { select: MFA_FACTORS_SELECT } },
     });
 
+    await this.assertNotSlowedDown(user?.id ?? null, dto.identifier);
+
     const passwordOk = await bcrypt.compare(
       dto.password,
       user?.passwordHash ?? DUMMY_PASSWORD_HASH,
@@ -415,6 +426,45 @@ export class AuthService {
 
     const result = await this.completeLogin(user, userAgent, ip);
     return { mfaRequired: false, ...result };
+  }
+
+  /**
+   * Refuses a try, before any password check, while the account's recent
+   * failures still make it wait. An unknown identifier counts its own
+   * failures: answering otherwise would tell which ones are accounts.
+   */
+  private async assertNotSlowedDown(
+    userId: string | null,
+    identifier: string,
+  ): Promise<void> {
+    const now = Date.now();
+    const failures = await this.prisma.securityEvent.findMany({
+      where: {
+        type: "LOGIN_FAILED",
+        ...(userId ? { userId } : { userId: null, identifier }),
+        createdAt: { gt: new Date(now - LOGIN_SLOWDOWN_WINDOW_MS) },
+      },
+      orderBy: { createdAt: "desc" },
+      // Past this many the wait is at its cap: no need to read further.
+      take:
+        LOGIN_SLOWDOWN_AFTER +
+        Math.ceil(Math.log2(LOGIN_SLOWDOWN_MAX_MS / 1000)),
+      select: { createdAt: true },
+    });
+    if (failures.length < LOGIN_SLOWDOWN_AFTER) return;
+
+    const wait = Math.min(
+      1000 * 2 ** (failures.length - LOGIN_SLOWDOWN_AFTER),
+      LOGIN_SLOWDOWN_MAX_MS,
+    );
+    const remaining = failures[0].createdAt.getTime() + wait - now;
+    if (remaining <= 0) return;
+
+    throw new AppException(
+      HttpStatus.TOO_MANY_REQUESTS,
+      ErrorCode.AuthLoginSlowedDown,
+      { retryAfterSeconds: Math.ceil(remaining / 1000) },
+    );
   }
 
   /**
