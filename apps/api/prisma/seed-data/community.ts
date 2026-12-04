@@ -689,6 +689,7 @@ async function seedNotifications(
     title: `${users[from].displayName} vous suit désormais`,
     url: `/app/u/${from}`,
     dedupeKey: `follow:${users[from].id}`,
+    actorId: users[from].id,
     data: actor(from),
     createdAt: daysAgo(days),
   });
@@ -710,6 +711,7 @@ async function seedNotifications(
         title: "Alice a répondu à votre commentaire",
         url: catalog.media.breakingBad.href,
         dedupeKey: `reply:${replyId}`,
+        actorId: users.alice.id,
         data: actor("alice"),
         createdAt: daysAgo(39),
       },
@@ -729,6 +731,7 @@ async function seedNotifications(
         body: "vous a ajouté à « Soirée ciné entre amis »",
         url: `/app/lists/${listId}`,
         dedupeKey: `list-member:${listId}`,
+        actorId: users.logan.id,
         data: { ...actor("logan"), listTitle: "Soirée ciné entre amis" },
         createdAt: daysAgo(60),
       },
