@@ -12,15 +12,17 @@
   } from "#lib/constants/external-links.js";
   import { onboardingReplay } from "#lib/onboarding/onboarding-replay.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import { feedbackBoardUrl } from "#lib/shell/corner-launchers.svelte.js";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Switch from "#lib/ui/Switch.svelte";
   import { page } from "$app/state";
   import SettingRow from "../components/SettingRow.svelte";
   import SettingsSection from "../components/SettingsSection.svelte";
 
-  const LINKS = [
+  const LINKS = $derived([
     {
       anchor: "help-idea",
       href: FEEDBACK_FEATURE_REQUESTS_URL,
@@ -57,13 +59,27 @@
       icon: "question" as const,
       label: m.settings_help_faq(),
     },
-    {
-      anchor: "help-status",
-      href: STATUS_URL,
-      icon: "activity" as const,
-      label: m.settings_help_status(),
-    },
-  ];
+    // The status page is loomkeep.app's own; a self-host has its admin.
+    ...(isHostedInstance()
+      ? [
+          {
+            anchor: "help-status",
+            href: STATUS_URL,
+            icon: "activity" as const,
+            label: m.settings_help_status(),
+          },
+        ]
+      : appConfig.supportEmail
+        ? [
+            {
+              anchor: "help-contact",
+              href: `mailto:${appConfig.supportEmail}`,
+              icon: "message" as const,
+              label: m.settings_help_contact_admin(),
+            },
+          ]
+        : []),
+  ]);
 
   function openChat() {
     window.Quackback?.("open");

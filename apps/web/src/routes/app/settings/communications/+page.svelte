@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import { getPushDeviceCount, updateMe } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
@@ -430,24 +431,26 @@
         </section>
       {/if}
 
-      <section class="inset-card p-5 md:p-6">
-        <SettingRow
-          anchor="newsletter"
-          label={m.common_newsletter()}
-          description={m.settings_communications_newsletter_desc()}
-          mutation={newsletterMut}>
-          {#snippet control()}
-            <Switch
-              label={m.common_newsletter()}
-              checked={user.notifyNewsletter}
-              onChange={toggleNewsletter} />
-          {/snippet}
-        </SettingRow>
-        <p class="text-dim mt-3 flex items-start gap-2 text-xs">
-          <Icon name="shield" class="mt-px h-4 w-4 shrink-0" />
-          {m.settings_communications_security_note()}
-        </p>
-      </section>
+      {#if isHostedInstance()}
+        <section class="inset-card p-5 md:p-6">
+          <SettingRow
+            anchor="newsletter"
+            label={m.common_newsletter()}
+            description={m.settings_communications_newsletter_desc()}
+            mutation={newsletterMut}>
+            {#snippet control()}
+              <Switch
+                label={m.common_newsletter()}
+                checked={user.notifyNewsletter}
+                onChange={toggleNewsletter} />
+            {/snippet}
+          </SettingRow>
+          <p class="text-dim mt-3 flex items-start gap-2 text-xs">
+            <Icon name="shield" class="mt-px h-4 w-4 shrink-0" />
+            {m.settings_communications_security_note()}
+          </p>
+        </section>
+      {/if}
     </div>
   {/if}
 </SettingsSection>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
   import { typedEntries } from "#lib/ui/object.js";
 
@@ -473,7 +474,7 @@
             {m.common_admin()}
           </span>
         {/if}
-        {#if user.plan === "PREMIUM"}
+        {#if isHostedInstance() && user.plan === "PREMIUM"}
           <span
             class="border-warning/40 bg-warning/10 text-warning rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
             {m.common_premium()}
@@ -632,13 +633,15 @@
               {m.admin_users_deletion_scheduled({
                 date: formatDate(user.deletionScheduledFor),
               })}
-              <span class="mt-0.5 block text-xs">
-                {user.deletionReason
-                  ? m.admin_users_deletion_reason({
-                      reason: DELETION_REASON_LABELS[user.deletionReason](),
-                    })
-                  : m.admin_users_deletion_reason_none()}
-              </span>
+              {#if isHostedInstance()}
+                <span class="mt-0.5 block text-xs">
+                  {user.deletionReason
+                    ? m.admin_users_deletion_reason({
+                        reason: DELETION_REASON_LABELS[user.deletionReason](),
+                      })
+                    : m.admin_users_deletion_reason_none()}
+                </span>
+              {/if}
             </span>
             <button
               type="button"
@@ -691,46 +694,48 @@
               {#if roleMut.error}
                 <p class="text-danger px-4 py-2 text-xs">{roleMut.error}</p>
               {/if}
-              <div class="px-4 py-3 text-sm">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-fg font-semibold">
-                    {m.admin_users_plan()}
-                  </span>
-                  <Combobox
-                    label={m.admin_users_plan()}
-                    name="plan"
-                    options={[
-                      { label: m.admin_users_free(), value: "FREE" },
-                      { label: m.common_premium(), value: "PREMIUM" },
-                    ]}
-                    values={[user.plan]}
-                    disabled={planMut.loading}
-                    onChange={(v) =>
-                      planMut.mutate({ plan: v[0] as "FREE" | "PREMIUM" })} />
-                </div>
-                {#if user.plan === "PREMIUM"}
-                  <label
-                    class="mt-2 flex items-center justify-between gap-2 text-sm">
-                    <span class="text-dim">{m.admin_users_plan_until()}</span>
-                    <input
-                      class="input"
-                      type="date"
-                      value={user.planExpiresAt?.slice(0, 10) ?? ""}
+              {#if isHostedInstance()}
+                <div class="px-4 py-3 text-sm">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-fg font-semibold">
+                      {m.admin_users_plan()}
+                    </span>
+                    <Combobox
+                      label={m.admin_users_plan()}
+                      name="plan"
+                      options={[
+                        { label: m.admin_users_free(), value: "FREE" },
+                        { label: m.common_premium(), value: "PREMIUM" },
+                      ]}
+                      values={[user.plan]}
                       disabled={planMut.loading}
-                      onchange={(event) =>
-                        setPlanEnd(event.currentTarget.value)} />
-                  </label>
-                  <p class="text-dim mt-1 text-xs">
-                    {m.admin_users_plan_until_hint()}
+                      onChange={(v) =>
+                        planMut.mutate({ plan: v[0] as "FREE" | "PREMIUM" })} />
+                  </div>
+                  {#if user.plan === "PREMIUM"}
+                    <label
+                      class="mt-2 flex items-center justify-between gap-2 text-sm">
+                      <span class="text-dim">{m.admin_users_plan_until()}</span>
+                      <input
+                        class="input"
+                        type="date"
+                        value={user.planExpiresAt?.slice(0, 10) ?? ""}
+                        disabled={planMut.loading}
+                        onchange={(event) =>
+                          setPlanEnd(event.currentTarget.value)} />
+                    </label>
+                    <p class="text-dim mt-1 text-xs">
+                      {m.admin_users_plan_until_hint()}
+                    </p>
+                  {/if}
+                  <p class="text-dim mt-1.5 text-xs">
+                    {m.admin_users_manual_plan()}
                   </p>
-                {/if}
-                <p class="text-dim mt-1.5 text-xs">
-                  {m.admin_users_manual_plan()}
-                </p>
-                {#if planMut.error}
-                  <p class="text-danger mt-1.5 text-xs">{planMut.error}</p>
-                {/if}
-              </div>
+                  {#if planMut.error}
+                    <p class="text-danger mt-1.5 text-xs">{planMut.error}</p>
+                  {/if}
+                </div>
+              {/if}
               {#if appConfig.gamificationEnabled}
                 <div class="px-4 py-3 text-sm">
                   <p class="text-fg timecode font-semibold">
@@ -1197,17 +1202,19 @@
                 m.admin_user_digest_push(),
                 CADENCE_LABELS[preferences.notifyPush](),
               )}
-              {@render row(
-                m.common_newsletter(),
-                preferences.newsletter
-                  ? preferences.newsletterOptInAt
-                    ? m.admin_user_newsletter_on({
-                        date: formatDate(preferences.newsletterOptInAt),
-                      })
-                    : m.admin_user_on()
-                  : m.common_disabled(),
-                preferences.newsletter ? "text-success" : "text-dim",
-              )}
+              {#if isHostedInstance()}
+                {@render row(
+                  m.common_newsletter(),
+                  preferences.newsletter
+                    ? preferences.newsletterOptInAt
+                      ? m.admin_user_newsletter_on({
+                          date: formatDate(preferences.newsletterOptInAt),
+                        })
+                      : m.admin_user_on()
+                    : m.common_disabled(),
+                  preferences.newsletter ? "text-success" : "text-dim",
+                )}
+              {/if}
             </dl>
           </div>
 

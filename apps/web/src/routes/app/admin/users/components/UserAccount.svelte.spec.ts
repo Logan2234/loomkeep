@@ -14,6 +14,11 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import UserAccount from "./UserAccount.svelte";
 
+const instance = vi.hoisted(() => ({ hosted: true }));
+vi.mock("#lib/shell/hosted.js", () => ({
+  isHostedInstance: () => instance.hosted,
+}));
+
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
 const DETAIL: AdminUserDetailDto = {
@@ -116,6 +121,7 @@ let planPatched = false;
 let planBody: unknown = null;
 
 beforeEach(() => {
+  instance.hosted = true;
   planPatched = false;
   planBody = null;
   auth.user = { id: "admin", role: "ADMIN" } as UserDto;
@@ -238,5 +244,21 @@ describe("Admin account page", () => {
     renderWithQuery(UserAccount, { detail: DETAIL });
 
     expect(screen.queryByLabelText(m.admin_users_plan_until())).toBeNull();
+  });
+
+  // Plans and the newsletter are loomkeep.app's: a self-host has neither.
+  it("shows a self-host no plan and no newsletter preference", () => {
+    instance.hosted = false;
+    renderWithQuery(UserAccount, {
+      detail: { ...DETAIL, user: { ...DETAIL.user, plan: "PREMIUM" } },
+    });
+
+    expect(
+      screen.queryByRole("combobox", {
+        name: new RegExp(m.admin_users_plan()),
+      }),
+    ).toBeNull();
+    expect(screen.queryByText(m.common_premium())).toBeNull();
+    expect(screen.queryByText(m.common_newsletter())).toBeNull();
   });
 });

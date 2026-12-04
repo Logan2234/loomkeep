@@ -7,6 +7,11 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LandingPage from "./+page.svelte";
 
+const instance = vi.hoisted(() => ({ hosted: true }));
+vi.mock("#lib/shell/hosted.js", () => ({
+  isHostedInstance: () => instance.hosted,
+}));
+
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
@@ -117,5 +122,24 @@ describe("landing hero title", () => {
     await fireEvent.pointerLeave(heading());
     await vi.advanceTimersByTimeAsync(2200);
     expect(shownVerb()?.textContent?.trim()).toBe(m.landing_verb_played());
+  });
+});
+
+describe("landing page of a self-hosted instance", () => {
+  afterEach(() => {
+    instance.hosted = true;
+  });
+
+  it("presents the app without the comparator or the questions", () => {
+    instance.hosted = false;
+    renderWithQuery(LandingPage, {});
+
+    expect(screen.getByText(m.landing_programme_body_self_host())).toBeTruthy();
+    expect(screen.getByText(m.landing_import_title())).toBeTruthy();
+    expect(screen.getByText(m.landing_mobile_title())).toBeTruthy();
+    expect(screen.queryByText(m.landing_comparator_question())).toBeNull();
+    expect(screen.queryByText(m.landing_faq_title())).toBeNull();
+    expect(screen.queryByText(m.landing_name_title())).toBeNull();
+    expect(screen.queryByText(m.landing_final_body())).toBeNull();
   });
 });

@@ -17,6 +17,7 @@
     DELETION_REASON_LABELS,
     DELETION_REASONS,
   } from "#lib/constants/deletion-reasons.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import { formatDate } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -431,23 +432,25 @@
           <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
         </a>
 
-        <div class="flex flex-col gap-2">
-          <p class="font-semibold">
-            {m.settings_delete_account_reason_legend()}
-            <span class="text-dim text-sm font-normal">
-              {m.settings_delete_account_reason_hint()}
-            </span>
-          </p>
-          <Combobox
-            label={m.settings_delete_account_reason_legend()}
-            options={REASON_OPTIONS}
-            values={[reason ?? ""]}
-            onChange={([value]) =>
-              (reason = (value || null) as AccountDeletionReason | null)} />
-          <p class="text-dim text-xs">
-            {m.settings_delete_account_reason_note()}
-          </p>
-        </div>
+        {#if isHostedInstance()}
+          <div class="flex flex-col gap-2">
+            <p class="font-semibold">
+              {m.settings_delete_account_reason_legend()}
+              <span class="text-dim text-sm font-normal">
+                {m.settings_delete_account_reason_hint()}
+              </span>
+            </p>
+            <Combobox
+              label={m.settings_delete_account_reason_legend()}
+              options={REASON_OPTIONS}
+              values={[reason ?? ""]}
+              onChange={([value]) =>
+                (reason = (value || null) as AccountDeletionReason | null)} />
+            <p class="text-dim text-xs">
+              {m.settings_delete_account_reason_note()}
+            </p>
+          </div>
+        {/if}
 
         <div>
           <p class="mb-2 font-semibold">

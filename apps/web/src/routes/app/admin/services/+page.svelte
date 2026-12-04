@@ -26,6 +26,8 @@
     percentParts,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { splitAdminServices } from "#lib/admin/admin-services.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import { useQueryClient } from "@tanstack/svelte-query";
 
   const queryClient = useQueryClient();
@@ -40,7 +42,10 @@
   const loading = $derived(servicesQuery.loading);
   const error = $derived(servicesQuery.error);
 
-  const grouped = $derived(groupAdminServices(services ?? []));
+  const split = $derived(
+    splitAdminServices(services ?? [], isHostedInstance()),
+  );
+  const grouped = $derived(groupAdminServices(split.listed));
 
   const TIME_SECONDS_OPTIONS: Intl.DateTimeFormatOptions = {
     hour: "2-digit",
@@ -53,7 +58,7 @@
   // re-fetch what's on screen (and risk disagreeing with it).
 
   /** Planned providers are excluded everywhere: they have nothing to be healthy or spend. */
-  const live = $derived((services ?? []).filter((s) => !s.comingSoon));
+  const live = $derived(split.listed.filter((s) => !s.comingSoon));
 
   /** Configured and either probed-OK or unprobeable (VAPID has nothing to ping). */
   const healthy = $derived(
@@ -163,6 +168,86 @@
     percentUsed >= 80 ? "bg-danger" : "bg-accent";
 </script>
 
+{#snippet serviceRow(s: ServiceStatusItemDto, i: number)}
+  {@const h = health(s)}
+  <div
+    id={`service-${s.key}`}
+    use:scrollToAdminAnchor
+    class="target:ring-accent bg-surface scroll-mt-6 px-4 py-3 target:ring-2 {i >
+    0
+      ? 'border-border border-t'
+      : ''}">
+    <div class="flex items-center gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center gap-2">
+          <span class="text-fg font-semibold">
+            {adminServiceLabel(s.key, s.label)}
+          </span>
+          {#if s.required}
+            <span
+              class="border-border text-dim rounded-full border px-1.5 py-0.5 text-[0.55rem] font-bold uppercase">
+              {m.common_required()}
+            </span>
+          {/if}
+        </div>
+        {#if adminServiceDetail(s)}
+          <p class="text-dim mt-0.5 text-xs">
+            {adminServiceDetail(s)}
+            {#if !s.configured && s.keyUrl}
+              · <a
+                href={s.keyUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-accent decoration-accent/40 hover:decoration-accent underline underline-offset-2">
+                {m.admin_services_get_key()}
+              </a>
+            {/if}
+          </p>
+        {/if}
+      </div>
+      {#if s.latencyMs !== undefined}
+        <span class="timecode shrink-0 text-xs">
+          {s.latencyMs} ms
+        </span>
+      {/if}
+      <span
+        class="shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold {h.cls}">
+        {h.label}
+      </span>
+    </div>
+    {#if s.today !== undefined}
+      <div class="mt-2">
+        {#if s.limit && s.percentUsed !== undefined}
+          <ProgressBar
+            value={s.percentUsed}
+            label={m.common_selection_summary({
+              label: adminServiceLabel(s.key, s.label),
+              selection: formatPercent(s.percentUsed),
+            })}
+            height="h-px"
+            track="bg-border/60"
+            fillClass={gaugeCls(s.percentUsed)}
+            rounded={false}
+            class="w-full" />
+          <p class="timecode mt-1.5 text-xs">
+            {formatNumber(s.today)} / {formatNumber(s.limit.max)}
+            {s.limit.window === "day"
+              ? m.admin_period_today()
+              : m.admin_period_this_month()}
+            ({formatPercent(s.percentUsed)})
+          </p>
+        {:else}
+          <p class="timecode text-xs">
+            {formatNumber(s.today)}
+            {m.admin_period_today()} · {formatNumber(s.thisMonth ?? 0)}
+            {m.admin_period_this_month()}
+          </p>
+        {/if}
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
 <div>
   <PageHeader icon="monitor" title={m.admin_services_title()} back="/app/admin">
     {#snippet actions()}
@@ -240,90 +325,25 @@
           </h2>
           <div class="border-border overflow-hidden rounded-xl border">
             {#each group.items as s, i (s.key)}
-              {@const h = health(s)}
-              <div
-                id={`service-${s.key}`}
-                use:scrollToAdminAnchor
-                class="target:ring-accent bg-surface scroll-mt-6 px-4 py-3 target:ring-2 {i >
-                0
-                  ? 'border-border border-t'
-                  : ''}">
-                <div class="flex items-center gap-3">
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2">
-                      <span class="text-fg font-semibold">
-                        {adminServiceLabel(s.key, s.label)}
-                      </span>
-                      {#if s.required}
-                        <span
-                          class="border-border text-dim rounded-full border px-1.5 py-0.5 text-[0.55rem] font-bold uppercase">
-                          {m.common_required()}
-                        </span>
-                      {/if}
-                    </div>
-                    {#if adminServiceDetail(s)}
-                      <p class="text-dim mt-0.5 text-xs">
-                        {adminServiceDetail(s)}
-                        {#if !s.configured && s.keyUrl}
-                          · <a
-                            href={s.keyUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="text-accent decoration-accent/40 hover:decoration-accent underline underline-offset-2">
-                            {m.admin_services_get_key()}
-                          </a>
-                        {/if}
-                      </p>
-                    {/if}
-                  </div>
-                  {#if s.latencyMs !== undefined}
-                    <span class="timecode shrink-0 text-xs">
-                      {s.latencyMs} ms
-                    </span>
-                  {/if}
-                  <span
-                    class="shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold {h.cls}">
-                    {h.label}
-                  </span>
-                </div>
-                {#if s.today !== undefined}
-                  <div class="mt-2">
-                    {#if s.limit && s.percentUsed !== undefined}
-                      <ProgressBar
-                        value={s.percentUsed}
-                        label={m.common_selection_summary({
-                          label: adminServiceLabel(s.key, s.label),
-                          selection: formatPercent(s.percentUsed),
-                        })}
-                        height="h-px"
-                        track="bg-border/60"
-                        fillClass={gaugeCls(s.percentUsed)}
-                        rounded={false}
-                        class="w-full" />
-                      <p class="timecode mt-1.5 text-xs">
-                        {formatNumber(s.today)} / {formatNumber(s.limit.max)}
-                        {s.limit.window === "day"
-                          ? m.admin_period_today()
-                          : m.admin_period_this_month()}
-                        ({formatPercent(s.percentUsed)})
-                      </p>
-                    {:else}
-                      <p class="timecode text-xs">
-                        {formatNumber(s.today)}
-                        {m.admin_period_today()} · {formatNumber(
-                          s.thisMonth ?? 0,
-                        )}
-                        {m.admin_period_this_month()}
-                      </p>
-                    {/if}
-                  </div>
-                {/if}
-              </div>
+              {@render serviceRow(s, i)}
             {/each}
           </div>
         </section>
       {/each}
     </div>
+
+    {#if split.folded.length}
+      <details class="mt-8">
+        <summary class="timecode cursor-pointer text-xs uppercase">
+          {m.admin_services_optional_section({ count: split.folded.length })}
+        </summary>
+        <div class="border-border mt-2 overflow-hidden rounded-xl border">
+          {#each split.folded as s, i (s.key)}
+            {@render serviceRow(s, i)}
+          {/each}
+        </div>
+      </details>
+    {/if}
 
     {#if checkedAt}
       <p class="text-dim mt-6 text-xs">

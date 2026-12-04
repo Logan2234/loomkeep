@@ -11,6 +11,11 @@ import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import LandingFooter from "./LandingFooter.svelte";
 
+const instance = vi.hoisted(() => ({ hosted: true }));
+vi.mock("#lib/shell/hosted.js", () => ({
+  isHostedInstance: () => instance.hosted,
+}));
+
 vi.mock("#lib/paraglide/runtime.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("#lib/paraglide/runtime.js")>()),
   setLocale: vi.fn(),
@@ -90,5 +95,33 @@ describe("LandingFooter catalogue attribution", () => {
     renderWithQuery(LandingFooter, {});
 
     expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
+  });
+});
+
+// A self-host's footer must not speak for loomkeep.app, while TMDB's terms
+// and the AGPL still want the attribution and the source.
+describe("LandingFooter on a self-hosted instance", () => {
+  afterEach(() => {
+    instance.hosted = true;
+  });
+
+  it("keeps the source and attribution, not loomkeep.app's pages", () => {
+    instance.hosted = false;
+    renderWithQuery(LandingFooter, {});
+
+    expect(
+      screen.getByRole("link", { name: m.landing_footer_link_source() }),
+    ).toBeTruthy();
+    expect(screen.getByText(m.datasource_tmdb_notice())).toBeTruthy();
+
+    for (const name of [
+      m.landing_footer_link_support(),
+      m.landing_footer_link_roadmap(),
+      m.common_legal_notice(),
+    ]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
+
+    expect(screen.queryByText(m.landing_footer_signature())).toBeNull();
   });
 });
