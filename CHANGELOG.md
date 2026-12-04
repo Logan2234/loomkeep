@@ -20,6 +20,21 @@ history from before it was started.
 - Omnivore, the genre and the decade achievements now unlock as soon as you add
   the title that meets them, and an import unlocks what it earns right away,
   instead of waiting for the nightly check.
+- An imported rating or review no longer posts to your friends' feed: an
+  export of 2 000 ratings showed up as 2 000 milestones at once.
+- A browser whose session expired stops receiving that account's push
+  notifications, so whoever signs in next on it no longer sees them.
+- Deleting an account now erases the notifications other members got about
+  it even after a username change, and the earlier versions of its reviews.
+- An episode or season TMDB withdraws is removed on the next refresh when
+  nobody watched, reviewed or commented on it: a series no longer stays
+  stuck below 100 %.
+
+### Security
+
+- After five wrong passwords on an account within 15 minutes, each new try
+  waits a little longer (1 s, 2 s, 4 s… up to 15 minutes), whatever the
+  address it comes from.
 
 ## 1.16.0 — Anime on TMDB, loans and a safer self-hosting
 
