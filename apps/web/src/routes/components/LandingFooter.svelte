@@ -6,6 +6,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import {
     CHANGELOG_URL,
     DOCS_URL,
@@ -32,6 +33,8 @@
     "musicbrainz",
   ];
 
+  const hosted = isHostedInstance();
+
   // Signed in, initAuth re-applies the account's locale on every load, so the
   // choice is saved there too — or the page would switch back mid-visit.
   const saveLocaleMut = createApiMutation(() => ({
@@ -52,6 +55,8 @@
       external?: boolean;
       event: string;
       socialOnly?: boolean;
+      /** Speaks for loomkeep.app: left off another instance's page. */
+      hostedOnly?: boolean;
     }[];
   }[] = [
     {
@@ -68,12 +73,14 @@
           href: ROADMAP_URL,
           external: true,
           event: "footer-roadmap",
+          hostedOnly: true,
         },
         {
           label: m.landing_footer_changelog(),
           href: CHANGELOG_URL,
           external: true,
           event: "footer-changelog",
+          hostedOnly: true,
         },
         {
           label: m.landing_footer_link_docs(),
@@ -103,18 +110,21 @@
           href: FEEDBACK_URL,
           external: true,
           event: "footer-feedback",
+          hostedOnly: true,
         },
         {
           label: m.common_report_bug(),
           href: FEEDBACK_BUG_REPORTS_URL,
           external: true,
           event: "footer-bug-report",
+          hostedOnly: true,
         },
         {
           label: m.landing_footer_link_selfhost(),
           href: `${DOCS_URL}/self-hosting/`,
           external: true,
           event: "footer-selfhost",
+          hostedOnly: true,
         },
         {
           // The README's Support section lists every donation platform; the
@@ -123,6 +133,7 @@
           href: `${GITHUB_REPO_URL}#support`,
           external: true,
           event: "footer-support",
+          hostedOnly: true,
         },
       ],
     },
@@ -133,36 +144,55 @@
           label: m.common_legal_notice(),
           href: "/legal/legal-notice",
           event: "footer-legal-notice",
+          hostedOnly: true,
         },
         {
           label: m.common_privacy(),
           href: "/legal/privacy-policy",
           event: "footer-privacy",
+          hostedOnly: true,
         },
         {
           label: m.common_terms(),
           href: "/legal/terms-of-service",
           event: "footer-terms",
+          hostedOnly: true,
         },
         {
           label: m.accessibility_page_title(),
           href: "/legal/accessibility",
           event: "footer-accessibility",
+          hostedOnly: true,
         },
         {
           label: m.common_transparency(),
           href: "/legal/transparency",
           event: "footer-transparency",
+          hostedOnly: true,
           socialOnly: true,
         },
       ],
     },
   ];
+
+  const columns = $derived(
+    COLUMNS.map((column) => ({
+      title: column.title,
+      links: column.links.filter(
+        (link) =>
+          (!link.hostedOnly || hosted) &&
+          (!link.socialOnly || appConfig.socialEnabled),
+      ),
+    })).filter((column) => column.links.length > 0),
+  );
 </script>
 
 <footer class="border-border border-t">
   <div class="mx-auto max-w-5xl px-5 pt-12 md:px-8">
-    <div class="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+    <div
+      class="grid gap-10 {hosted
+        ? 'md:grid-cols-[1.4fr_repeat(3,1fr)]'
+        : 'md:grid-cols-[1.4fr_repeat(2,1fr)]'}">
       <div>
         <span class="font-display text-xl font-extrabold tracking-tight">
           {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
@@ -182,13 +212,13 @@
         </ul>
       </div>
 
-      {#each COLUMNS as column (column.title)}
+      {#each columns as column (column.title)}
         <nav aria-label={column.title}>
           <p class="timecode text-micro tracking-[0.18em] uppercase">
             {column.title}
           </p>
           <ul class="mt-4 flex flex-col gap-2.5">
-            {#each column.links.filter((l) => !l.socialOnly || appConfig.socialEnabled) as link (link.label)}
+            {#each column.links as link (link.label)}
               <li>
                 <a
                   href={link.href}
@@ -233,8 +263,10 @@
     </div>
 
     <div
-      class="border-border text-dim mt-6 flex flex-wrap items-center justify-between gap-4 border-t py-3 text-xs">
-      <p>{m.landing_footer_signature()}</p>
+      class="border-border text-dim mt-6 flex flex-wrap items-center gap-4 border-t py-3 text-xs {hosted
+        ? 'justify-between'
+        : 'justify-end'}">
+      {#if hosted}<p>{m.landing_footer_signature()}</p>{/if}
       <Combobox
         label={m.common_language()}
         options={languageOptions()}

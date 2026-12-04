@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import {
     STORAGE_KEYS,
     LEGACY_STORAGE_KEYS,
@@ -927,19 +928,21 @@
                   DigestCadence.DISABLED}
                 onChange={toggleEmailDigest} />
             </div>
-            <div
-              class="flex min-h-16 items-center justify-between gap-4 py-2.5">
-              <div>
-                <p class="font-semibold">{m.common_newsletter()}</p>
-                <p class="text-dim text-sm leading-snug">
-                  {m.onboarding_settings_newsletter_desc()}
-                </p>
+            {#if isHostedInstance()}
+              <div
+                class="flex min-h-16 items-center justify-between gap-4 py-2.5">
+                <div>
+                  <p class="font-semibold">{m.common_newsletter()}</p>
+                  <p class="text-dim text-sm leading-snug">
+                    {m.onboarding_settings_newsletter_desc()}
+                  </p>
+                </div>
+                <Switch
+                  label={m.common_newsletter()}
+                  checked={auth.user?.notifyNewsletter ?? false}
+                  onChange={toggleNewsletter} />
               </div>
-              <Switch
-                label={m.common_newsletter()}
-                checked={auth.user?.notifyNewsletter ?? false}
-                onChange={toggleNewsletter} />
-            </div>
+            {/if}
           </div>
           {#if notifyError}
             <p class="text-danger mt-2 text-sm">{notifyError}</p>

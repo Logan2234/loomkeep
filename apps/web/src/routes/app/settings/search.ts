@@ -56,6 +56,7 @@ export function searchSettings(
     for (const entry of section.entries) {
       if (entry.compactOnly && !layout.compact) continue;
       if (entry.domain && !isDomainEnabled(entry.domain)) continue;
+      if (entry.shown && !entry.shown()) continue;
 
       if (matches([entry.label, ...entry.keywords], needle)) {
         entryHits.push({

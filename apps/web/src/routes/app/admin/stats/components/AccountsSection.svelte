@@ -15,6 +15,8 @@
   import { ACQUISITION_SOURCE_LABELS } from "#lib/constants/acquisition-sources.js";
   import { DELETION_REASON_LABELS } from "#lib/constants/deletion-reasons.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import { ProfileAccess } from "@loomkeep/shared/enums";
   import {
     DORMANT_AFTER_DAYS,
@@ -74,10 +76,14 @@
       label: m.admin_accounts_health_email_verified(),
     },
     { value: stats.health.withPush, label: m.admin_accounts_health_push() },
-    {
-      value: stats.health.withNewsletter,
-      label: m.admin_accounts_health_newsletter(),
-    },
+    ...(isHostedInstance()
+      ? [
+          {
+            value: stats.health.withNewsletter,
+            label: m.admin_accounts_health_newsletter(),
+          },
+        ]
+      : []),
     {
       value: stats.health.withEpisodeEmail,
       label: m.admin_accounts_health_episode_email(),
@@ -114,9 +120,16 @@
   const acquisitionAnswers = $derived(
     stats.acquisition.bySource.reduce((sum, s) => sum + s.count, 0),
   );
+
+  // Retention and departures are a hosted service's concern. A self-host that
+  // asks how people heard of it still reads the answers.
+  const hosted = $derived(isHostedInstance());
+  const showAcquisition = $derived(
+    hosted || appConfig.askAcquisitionSource || acquisitionAnswers > 0,
+  );
 </script>
 
-<div class="grid gap-3.5 lg:grid-cols-2">
+<div class="grid gap-3.5 {hosted ? 'lg:grid-cols-2' : ''}">
   <TrendPeriodCard
     title={m.admin_accounts_new_title()}
     initial={stats.newAccounts}
@@ -132,15 +145,17 @@
     {/snippet}
   </TrendPeriodCard>
 
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_accounts_retention_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_accounts_retention_desc()}
-    </p>
-    <CohortTable cohorts={stats.cohorts} />
-  </div>
+  {#if hosted}
+    <div class="card p-4">
+      <h3 class="font-display text-[0.9375rem] font-bold">
+        {m.admin_accounts_retention_title()}
+      </h3>
+      <p class="text-dim mt-0.5 mb-3.5 text-xs">
+        {m.admin_accounts_retention_desc()}
+      </p>
+      <CohortTable cohorts={stats.cohorts} />
+    </div>
+  {/if}
 </div>
 
 <div class="mt-3.5 grid gap-3.5 lg:grid-cols-3">
@@ -208,46 +223,50 @@
     <RankBars items={localeItems} />
   </div>
 
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_accounts_departures_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_accounts_departures_desc({
-        answers: formatNumber(departureAnswers),
-        departures: formatNumber(stats.departures),
-      })}
-    </p>
-    {#if departureItems.length}
-      <RankBars items={departureItems} />
-    {:else}
-      <p class="text-dim text-sm">{m.admin_accounts_departures_empty()}</p>
-    {/if}
-  </div>
+  {#if hosted}
+    <div class="card p-4">
+      <h3 class="font-display text-[0.9375rem] font-bold">
+        {m.admin_accounts_departures_title()}
+      </h3>
+      <p class="text-dim mt-0.5 mb-3.5 text-xs">
+        {m.admin_accounts_departures_desc({
+          answers: formatNumber(departureAnswers),
+          departures: formatNumber(stats.departures),
+        })}
+      </p>
+      {#if departureItems.length}
+        <RankBars items={departureItems} />
+      {:else}
+        <p class="text-dim text-sm">{m.admin_accounts_departures_empty()}</p>
+      {/if}
+    </div>
+  {/if}
 
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_accounts_acquisition_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_accounts_acquisition_desc({
-        answers: formatNumber(acquisitionAnswers),
-      })}
-    </p>
-    {#if acquisitionItems.length}
-      <RankBars items={acquisitionItems} initialCount={6} />
-    {:else}
-      <p class="text-dim text-sm">{m.admin_accounts_acquisition_empty()}</p>
-    {/if}
-    {#if stats.acquisition.recentOther.length}
-      <h4 class="mt-4 mb-1.5 text-xs font-semibold">
-        {m.admin_accounts_acquisition_other_title()}
-      </h4>
-      <ul class="text-dim flex flex-col gap-1.5 text-sm">
-        {#each stats.acquisition.recentOther as text, i (i)}
-          <li class="border-border border-l-2 pl-2 break-words">{text}</li>
-        {/each}
-      </ul>
-    {/if}
-  </div>
+  {#if showAcquisition}
+    <div class="card p-4">
+      <h3 class="font-display text-[0.9375rem] font-bold">
+        {m.admin_accounts_acquisition_title()}
+      </h3>
+      <p class="text-dim mt-0.5 mb-3.5 text-xs">
+        {m.admin_accounts_acquisition_desc({
+          answers: formatNumber(acquisitionAnswers),
+        })}
+      </p>
+      {#if acquisitionItems.length}
+        <RankBars items={acquisitionItems} initialCount={6} />
+      {:else}
+        <p class="text-dim text-sm">{m.admin_accounts_acquisition_empty()}</p>
+      {/if}
+      {#if stats.acquisition.recentOther.length}
+        <h4 class="mt-4 mb-1.5 text-xs font-semibold">
+          {m.admin_accounts_acquisition_other_title()}
+        </h4>
+        <ul class="text-dim flex flex-col gap-1.5 text-sm">
+          {#each stats.acquisition.recentOther as text, i (i)}
+            <li class="border-border border-l-2 pl-2 break-words">{text}</li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+  {/if}
 </div>

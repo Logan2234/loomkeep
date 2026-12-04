@@ -14,8 +14,7 @@ redeploy.
 | Gamification        | off     | XP, levels, achievements and leaderboard.                                                           |
 | Open registration   | on      | When off, only an [invitation](/self-hosting/administration/#invitations) lets someone sign up.     |
 | Public API          | on      | Personal API keys and `/api/v1`. When off, the API answers `api.disabled`; existing keys are kept.  |
-| Free limit          | 60      | Public API requests per minute and per account.                                                     |
-| Premium limit       | 300     | The same for premium accounts, once premium is offered.                                             |
+| Requests per minute | 60      | Public API requests per minute and per account.                                                     |
 | Update check        | on      | Looks up the latest version once a day and flags a newer one in Admin › Services.                   |
 | Count this instance | on      | Sends a random id and the version with the update check: see [Telemetry](/self-hosting/telemetry/). |
 | How you heard of us | off     | An optional "How did you hear of Loomkeep?" at the end of onboarding, answers in Admin › Stats.     |

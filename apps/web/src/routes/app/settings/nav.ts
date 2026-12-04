@@ -7,6 +7,8 @@ import { type FeatureBadgeKey } from "#lib/shell/feature-badges.js";
 import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
 
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
+import { isHostedInstance } from "#lib/shell/hosted.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { Domain } from "@loomkeep/shared/enums";
 
@@ -29,6 +31,8 @@ interface SettingsEntryDef {
   compactOnly?: boolean;
   /** Left out of search while the member keeps this domain off. */
   domain?: Domain;
+  /** Left out of search where this instance doesn't show the control. */
+  shown?: () => boolean;
   /**
    * Terms a user might type for this control that its label doesn't contain:
    * synonyms, the English word for a French label, the brand name of a
@@ -48,6 +52,8 @@ export interface SettingsSectionDef {
   entries: SettingsEntryDef[];
   /** Hidden when the deployment runs with social off. */
   social?: boolean;
+  /** Left to administrators on a self-hosted instance. */
+  selfHostAdminOnly?: boolean;
   /** Hidden while the member keeps all of these domains off. */
   domains?: Domain[];
   newBadgeKey?: FeatureBadgeKey;
@@ -715,6 +721,7 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
               return m.common_newsletter();
             },
             keywords: ["newsletter", "nouveautes", "release"],
+            shown: () => isHostedInstance(),
           },
         ],
       },
@@ -896,6 +903,15 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
               return m.settings_help_status();
             },
             keywords: ["status", "statut", "uptime", "panne", "outage"],
+            shown: () => isHostedInstance(),
+          },
+          {
+            id: "help-contact",
+            get label() {
+              return m.settings_help_contact_admin();
+            },
+            keywords: ["admin", "administrateur", "contact", "email"],
+            shown: () => !isHostedInstance() && !!appConfig.supportEmail,
           },
           {
             id: "help-chat",
@@ -949,8 +965,11 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
         },
         icon: "sparkles",
         get description() {
-          return m.settings_support_body();
+          return isHostedInstance()
+            ? m.settings_support_body()
+            : m.settings_support_project_body();
         },
+        selfHostAdminOnly: true,
         keywords: [
           "don",
           "donate",

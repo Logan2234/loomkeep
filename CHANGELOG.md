@@ -13,6 +13,14 @@ history from before it was started.
 
 ## [Unreleased]
 
+### Changed
+
+- Self-hosting: what only serves loomkeep.app is gone from your instance: the
+  newsletter, its status page, per-account premium, retention statistics and the
+  landing page's comparator and questions. Members get a link to write to you
+  (`MAIL_SUPPORT_ADDRESS`), donation links are kept to administrators, and Admin ›
+  Services folds away the optional services you haven't set up.
+
 ### Fixed
 
 - West of Greenwich, the calendar no longer shows an episode on the day before it

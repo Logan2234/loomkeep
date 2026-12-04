@@ -32,6 +32,9 @@ be reset: the reset link, even one an administrator sends, goes by email.
 
 **Admin › Communications** previews every email and sends you a test one.
 
+With it set, members also find **Contact the administrator** in
+**Settings › Help**.
+
 Replies to emails go to `MAIL_SUPPORT_ADDRESS`, which must be a bare email
 address (for example `support@example.com`). Without it, they go to the sender,
 so set it as soon as someone reads that mailbox. Moderation notices include the

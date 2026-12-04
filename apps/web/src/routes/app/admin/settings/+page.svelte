@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import type { UpdateInstanceSettingsRequestDto } from "#lib/api/generated/contracts.js";
   import {
     getAdminDomainAccounts,
@@ -132,10 +133,18 @@
     }).map(({ domain }) => domain),
   );
 
-  const LIMITS: { key: LimitKey; label: string }[] = [
-    { key: "apiRateLimitFree", label: m.admin_settings_rate_free() },
-    { key: "apiRateLimitPremium", label: m.admin_settings_rate_premium() },
-  ];
+  // No premium offer yet: a self-host has the one limit to set.
+  const LIMITS: { key: LimitKey; label: string }[] = $derived(
+    isHostedInstance()
+      ? [
+          { key: "apiRateLimitFree", label: m.admin_settings_rate_free() },
+          {
+            key: "apiRateLimitPremium",
+            label: m.admin_settings_rate_premium(),
+          },
+        ]
+      : [{ key: "apiRateLimitFree", label: m.admin_settings_rate_single() }],
+  );
 
   function saveLimit(key: LimitKey, input: HTMLInputElement) {
     const value = Number(input.value);

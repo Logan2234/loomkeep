@@ -14,6 +14,8 @@
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
+  import { splitAdminServices } from "#lib/admin/admin-services.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import { VISIBLE_ADMIN_NAV_GROUPS } from "#lib/constants/admin-nav.js";
   import { adminJobLabel } from "#lib/constants/admin-presentation.js";
   import { DOCS_URL, GITHUB_REPO_URL } from "#lib/constants/external-links.js";
@@ -68,7 +70,11 @@
     if (!s.configured) return s.required;
     return s.reachable === false;
   }
-  const servicesLive = $derived(services?.filter((s) => !s.comingSoon) ?? []);
+  const servicesLive = $derived(
+    splitAdminServices(services ?? [], isHostedInstance()).listed.filter(
+      (s) => !s.comingSoon,
+    ),
+  );
   const servicesDegraded = $derived(servicesLive.filter(isDegraded).length);
 
   const jobsFailedRecent = $derived(
@@ -114,13 +120,11 @@
         cacheTotal !== null
           ? m.common_item_count_many({ count: formatNumber(cacheTotal) })
           : undefined,
-      "/app/admin/reports": !appConfig.socialEnabled
-        ? m.common_disabled()
-        : !reportsPending.available
-          ? undefined
-          : reportsPending.count > 0
-            ? m.admin_reports_pending_count({ count: reportsPending.count })
-            : m.admin_up_to_date(),
+      "/app/admin/reports": !reportsPending.available
+        ? undefined
+        : reportsPending.count > 0
+          ? m.admin_reports_pending_count({ count: reportsPending.count })
+          : m.admin_up_to_date(),
     };
   });
 
@@ -147,7 +151,9 @@
 
   <!-- Each indicator links to its operational page. -->
   <div
-    class="border-border bg-border mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border sm:grid-cols-3 lg:grid-cols-5">
+    class="border-border bg-border mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border sm:grid-cols-3 {appConfig.socialEnabled
+      ? 'lg:grid-cols-5'
+      : 'lg:grid-cols-4'}">
     <a
       href="/app/admin/users"
       class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
@@ -234,43 +240,40 @@
       </span>
     </a>
 
-    <a
-      href="/app/admin/reports"
-      class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
-      <span class="text-dim flex items-center gap-1.5 text-xs font-semibold">
-        <span
-          class="h-1.5 w-1.5 rounded-full {!appConfig.socialEnabled ||
-          !reportsPending.available
-            ? 'bg-dim'
-            : reportsPending.count > 0
-              ? 'bg-danger'
-              : 'bg-success'}"></span>
-        {m.admin_social_reports_title()}
-      </span>
-      <span class="font-display text-2xl font-extrabold">
-        {!appConfig.socialEnabled
-          ? m.common_disabled()
-          : reportsPending.available
+    {#if appConfig.socialEnabled}
+      <a
+        href="/app/admin/reports"
+        class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
+        <span class="text-dim flex items-center gap-1.5 text-xs font-semibold">
+          <span
+            class="h-1.5 w-1.5 rounded-full {!reportsPending.available
+              ? 'bg-dim'
+              : reportsPending.count > 0
+                ? 'bg-danger'
+                : 'bg-success'}"></span>
+          {m.admin_social_reports_title()}
+        </span>
+        <span class="font-display text-2xl font-extrabold">
+          {reportsPending.available
             ? formatNumber(reportsPending.count)
             : reportsPending.error
               ? m.common_unavailable()
               : m.common_loading()}
-      </span>
-      <span
-        class="text-xs {reportsPending.count > 0
-          ? 'text-danger font-semibold'
-          : 'text-dim'}">
-        {!appConfig.socialEnabled
-          ? m.admin_social_disabled()
-          : !reportsPending.available
+        </span>
+        <span
+          class="text-xs {reportsPending.count > 0
+            ? 'text-danger font-semibold'
+            : 'text-dim'}">
+          {!reportsPending.available
             ? reportsPending.error
               ? m.common_unavailable()
               : m.common_loading()
             : reportsPending.count > 0
               ? m.admin_moderation_pending()
               : m.admin_up_to_date()}
-      </span>
-    </a>
+        </span>
+      </a>
+    {/if}
 
     <a
       href="/app/admin/backup"

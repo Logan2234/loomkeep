@@ -1,4 +1,6 @@
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
+import { isHostedInstance } from "#lib/shell/hosted.js";
 import type Icon from "#lib/ui/Icon.svelte";
 import type { ComponentProps } from "svelte";
 
@@ -9,6 +11,8 @@ export type AdminNavItem = {
   icon: ComponentProps<typeof Icon>["name"];
   match: (path: string) => boolean;
   devOnly?: boolean;
+  /** Left out of the menus where this instance has no use for it. */
+  shown?: () => boolean;
 };
 
 export const ADMIN_NAV: AdminNavItem[] = [
@@ -144,6 +148,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
     },
     icon: "send",
     match: (p) => p.startsWith("/app/admin/newsletter"),
+    // Sends come from loomkeep.app's changelog: a self-host has none.
+    shown: () => isHostedInstance(),
   },
   {
     href: "/app/admin/reports",
@@ -155,6 +161,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
     },
     icon: "flag",
     match: (p) => p.startsWith("/app/admin/reports"),
+    shown: () => appConfig.socialEnabled,
   },
 ];
 
@@ -212,10 +219,20 @@ export const ADMIN_NAV_GROUPS = [
   },
 ];
 
-export const VISIBLE_ADMIN_NAV_GROUPS = ADMIN_NAV_GROUPS.map((group) => ({
+const isBuilt = (item: AdminNavItem) => !item.devOnly || import.meta.env.DEV;
+
+// A group is only ever emptied by `devOnly`: `shown` waits for the render.
+export const VISIBLE_ADMIN_NAV_GROUPS = ADMIN_NAV_GROUPS.filter((group) =>
+  group.items.some(isBuilt),
+).map((group) => ({
   // A getter, not a spread: spreading would read the label once, at import.
   get label() {
     return group.label;
   },
-  items: group.items.filter((item) => !item.devOnly || import.meta.env.DEV),
-})).filter((group) => group.items.length > 0);
+  // Read at render, once the instance's config and address are known.
+  get items() {
+    return group.items.filter(
+      (item) => isBuilt(item) && (item.shown?.() ?? true),
+    );
+  },
+}));

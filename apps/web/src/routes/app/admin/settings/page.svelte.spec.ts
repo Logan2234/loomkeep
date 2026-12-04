@@ -12,12 +12,18 @@ import { DEFAULT_INSTANCE_SETTINGS } from "@loomkeep/shared/contracts";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import Page from "./+page.svelte";
+
+const instance = vi.hoisted(() => ({ hosted: true }));
+vi.mock("#lib/shell/hosted.js", () => ({
+  isHostedInstance: () => instance.hosted,
+}));
 
 let patched: UpdateInstanceSettingsRequestDto | null;
 
 beforeEach(() => {
+  instance.hosted = true;
   patched = null;
   auth.user = { id: "admin", role: "ADMIN" } as UserDto;
   const dto: InstanceSettingsDto = {
@@ -146,5 +152,18 @@ describe("Admin instance settings", () => {
     await user.type(free, "120");
     await user.tab();
     await waitFor(() => expect(patched).toEqual({ apiRateLimitFree: 120 }));
+  });
+
+  // A self-host has no plans to tell apart.
+  it("offers a self-host a single API rate limit", async () => {
+    instance.hosted = false;
+    renderWithQuery(Page, {});
+
+    expect(
+      await screen.findByRole("spinbutton", {
+        name: new RegExp(m.admin_settings_rate_single()),
+      }),
+    ).toBeTruthy();
+    expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
   });
 });

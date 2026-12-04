@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import type {
     AdminInvitationLinkDto,
     AdminInvitationRedeemerDto,
@@ -252,7 +253,10 @@
     { value: "admin", label: m.common_admin() },
     { value: "unverified", label: m.admin_users_unverified() },
     { value: "never", label: m.admin_users_never_logged_in() },
-    { value: "premium", label: m.admin_users_premium_filter() },
+    // The license makes a whole self-hosted instance premium, not accounts.
+    ...(isHostedInstance()
+      ? [{ value: "premium" as const, label: m.admin_users_premium_filter() }]
+      : []),
     { value: "deletion", label: m.admin_users_deletion_filter() },
     { value: "suspended", label: m.admin_users_suspended_filter() },
     { value: "onboarding", label: m.admin_users_onboarding_filter() },
@@ -273,7 +277,9 @@
   ] as const;
   const BINARY_FIELDS = [
     { key: "mfa", label: m.admin_users_mfa() },
-    { key: "newsletter", label: m.admin_users_newsletter() },
+    ...(isHostedInstance()
+      ? [{ key: "newsletter" as const, label: m.admin_users_newsletter() }]
+      : []),
     { key: "push", label: m.admin_users_push() },
     { key: "session", label: m.admin_users_session() },
   ] as const;
@@ -570,7 +576,7 @@
                               {m.common_admin()}
                             </span>
                           {/if}
-                          {#if u.plan === "PREMIUM"}
+                          {#if isHostedInstance() && u.plan === "PREMIUM"}
                             <span
                               class="border-warning/40 bg-warning/10 text-warning rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
                               {m.common_premium()}

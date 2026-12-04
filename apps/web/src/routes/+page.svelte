@@ -18,6 +18,7 @@
   import type { IconName } from "#lib/types/icon-name.js";
   import { ACCOUNT_DELETION_GRACE_DAYS } from "@loomkeep/shared/contracts";
   import { slide } from "svelte/transition";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import LandingFooter from "./components/LandingFooter.svelte";
   import { LANDING_LIBRARY } from "./components/landing-mock-data";
 
@@ -224,7 +225,14 @@
     { word: m.landing_verb_listened, color: "var(--stat-music)" },
   ];
 
-  let picked = $state<Salle[]>(["video", "games", "books"]);
+  // Someone else's instance keeps what presents the app, and drops what speaks
+  // for loomkeep.app: the comparator, its questions and its story.
+  const hosted = isHostedInstance();
+
+  // Without the comparator there is nothing to pick: every open room is lit.
+  let picked = $state<Salle[]>(
+    hosted ? ["video", "games", "books"] : ["video", "games", "books", "music"],
+  );
   let showDetail = $state(false);
   let verb = $state(0);
   let beamX = $state(50);
@@ -451,6 +459,19 @@
   {/if}
 {/snippet}
 
+{#snippet salleText(salle: (typeof SALLES)[number])}
+  <span
+    class="font-display text-xl font-extrabold tracking-tight text-nowrap md:text-2xl">
+    {salle.label()}
+  </span>
+  <span class="text-dim text-sm">{salle.detail()}</span>
+  <span
+    class="timecode text-micro tracking-[0.16em] text-nowrap uppercase md:justify-self-end"
+    style={salle.color ? `color: ${salle.color}` : undefined}>
+    {salle.catalog}{#if salle.earlyAccess}&nbsp;· {m.landing_comparator_early_access()}{/if}
+  </span>
+{/snippet}
+
 <svelte:head>
   <title>{m.common_loomkeep()} — {m.landing_meta_tagline()}</title>
   <meta name="description" content={m.landing_meta_description()} />
@@ -606,228 +627,234 @@
           {m.landing_programme_title()}
         </h2>
         <p class="text-dim mt-6 max-w-2xl">
-          {m.landing_programme_body()}
+          {hosted
+            ? m.landing_programme_body()
+            : m.landing_programme_body_self_host()}
         </p>
 
         <ul class="border-border mt-8 border-t md:mt-12">
           {#each SALLES as salle (salle.id)}
             {@const on = picked.includes(salle.id)}
             <li class="border-border border-b">
-              <button
-                type="button"
-                aria-pressed={on}
-                onclick={() => toggle(salle.id)}
-                class="group grid w-full items-baseline gap-x-6 gap-y-1 py-4 text-left duration-200 hover:pl-3 md:grid-cols-[1.5rem_2fr_3fr_1fr] md:py-6"
-                class:opacity-90={!on}>
-                <span
-                  class="row-span-2 grid h-5 w-5 shrink-0 place-items-center self-center rounded-md border transition-colors md:row-span-1"
-                  style={on && salle.color
-                    ? `border-color: ${salle.color}; background: ${salle.color}`
-                    : undefined}
-                  class:border-border={!on || !salle.color}
-                  class:bg-dim={on && !salle.color}>
-                  {#if on}
-                    <Icon name="check" class="text-bg h-3.5 w-3.5" />
-                  {/if}
-                </span>
-                <span
-                  class="font-display text-xl font-extrabold tracking-tight text-nowrap md:text-2xl">
-                  {salle.label()}
-                </span>
-                <span class="text-dim text-sm">{salle.detail()}</span>
-                <span
-                  class="timecode text-micro tracking-[0.16em] text-nowrap uppercase md:justify-self-end"
-                  style={salle.color ? `color: ${salle.color}` : undefined}>
-                  {salle.catalog}{#if salle.earlyAccess}&nbsp;· {m.landing_comparator_early_access()}{/if}
-                </span>
-              </button>
+              {#if hosted}
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  onclick={() => toggle(salle.id)}
+                  class="group grid w-full items-baseline gap-x-6 gap-y-1 py-4 text-left duration-200 hover:pl-3 md:grid-cols-[1.5rem_2fr_3fr_1fr] md:py-6"
+                  class:opacity-90={!on}>
+                  <span
+                    class="row-span-2 grid h-5 w-5 shrink-0 place-items-center self-center rounded-md border transition-colors md:row-span-1"
+                    style={on && salle.color
+                      ? `border-color: ${salle.color}; background: ${salle.color}`
+                      : undefined}
+                    class:border-border={!on || !salle.color}
+                    class:bg-dim={on && !salle.color}>
+                    {#if on}
+                      <Icon name="check" class="text-bg h-3.5 w-3.5" />
+                    {/if}
+                  </span>
+                  {@render salleText(salle)}
+                </button>
+              {:else}
+                <div
+                  class="grid items-baseline gap-x-6 gap-y-1 py-4 md:grid-cols-[2fr_3fr_1fr] md:py-6">
+                  {@render salleText(salle)}
+                </div>
+              {/if}
             </li>
           {/each}
         </ul>
 
-        <h3
-          class="font-display mt-16 max-w-3xl text-2xl font-extrabold tracking-tight md:text-4xl">
-          {m.landing_comparator_question()}
-        </h3>
+        {#if hosted}
+          <h3
+            class="font-display mt-16 max-w-3xl text-2xl font-extrabold tracking-tight md:text-4xl">
+            {m.landing_comparator_question()}
+          </h3>
 
-        <div class="mt-8 grid gap-4 md:grid-cols-2">
-          <div class="border-border rounded-2xl border p-6">
-            <p class="timecode text-micro tracking-[0.16em] uppercase">
-              {m.landing_comparator_existing_label()}
-            </p>
-            {#if picked.length === 0}
-              <p class="font-display mt-4 text-5xl font-extrabold">—</p>
-              <p class="text-dim mt-3 text-sm">
-                {m.landing_comparator_empty_hint()}
+          <div class="mt-8 grid gap-4 md:grid-cols-2">
+            <div class="border-border rounded-2xl border p-6">
+              <p class="timecode text-micro tracking-[0.16em] uppercase">
+                {m.landing_comparator_existing_label()}
               </p>
-            {:else}
-              <p class="font-display mt-4 text-5xl font-extrabold tabular-nums">
-                {stack.apps.length}
+              {#if picked.length === 0}
+                <p class="font-display mt-4 text-5xl font-extrabold">—</p>
+                <p class="text-dim mt-3 text-sm">
+                  {m.landing_comparator_empty_hint()}
+                </p>
+              {:else}
+                <p
+                  class="font-display mt-4 text-5xl font-extrabold tabular-nums">
+                  {stack.apps.length}
+                </p>
+                <p class="text-dim mt-2 text-sm">
+                  {stack.apps.length > 1
+                    ? m.landing_comparator_apps_plural()
+                    : m.landing_comparator_apps_singular()}
+                </p>
+                <ul class="mt-4 flex flex-wrap gap-2">
+                  {#each stack.apps as app (app)}
+                    <li
+                      class="border-border text-dim rounded-lg border px-2.5 py-1 text-xs">
+                      {app}
+                    </li>
+                  {/each}
+                </ul>
+                {#if stack.uncovered.length > 0}
+                  <p class="text-danger mt-4 text-sm">
+                    {m.landing_comparator_uncovered_prefix()}
+                    {stack.uncovered
+                      .map((s) => SALLES.find((x) => x.id === s)?.label())
+                      .join(", ")}.
+                  </p>
+                {/if}
+              {/if}
+            </div>
+
+            <div class="border-accent bg-accent/5 rounded-2xl border p-6">
+              <p
+                class="timecode text-accent text-micro tracking-[0.16em] uppercase">
+                {m.landing_comparator_loomkeep_label()}
+              </p>
+              <p
+                class="font-display text-accent mt-4 text-5xl font-extrabold tabular-nums">
+                1
               </p>
               <p class="text-dim mt-2 text-sm">
-                {stack.apps.length > 1
-                  ? m.landing_comparator_apps_plural()
-                  : m.landing_comparator_apps_singular()}
+                {m.landing_comparator_loomkeep_body()}
               </p>
-              <ul class="mt-4 flex flex-wrap gap-2">
-                {#each stack.apps as app (app)}
-                  <li
-                    class="border-border text-dim rounded-lg border px-2.5 py-1 text-xs">
-                    {app}
-                  </li>
-                {/each}
-              </ul>
-              {#if stack.uncovered.length > 0}
-                <p class="text-danger mt-4 text-sm">
-                  {m.landing_comparator_uncovered_prefix()}
-                  {stack.uncovered
-                    .map((s) => SALLES.find((x) => x.id === s)?.label())
-                    .join(", ")}.
+              {#if pickedUnshipped.length > 0}
+                <p class="text-dim mt-4 text-sm">
+                  <Icon
+                    name="x"
+                    class="text-danger mr-1 inline h-3.5 w-3.5 shrink-0" />
+                  {pickedUnshipped.map((s) => s.label()).join(" · ")}
+                  {pickedUnshipped.length > 1
+                    ? m.landing_comparator_unshipped_plural()
+                    : m.landing_comparator_unshipped_singular()}
                 </p>
               {/if}
-            {/if}
-          </div>
-
-          <div class="border-accent bg-accent/5 rounded-2xl border p-6">
-            <p
-              class="timecode text-accent text-micro tracking-[0.16em] uppercase">
-              {m.landing_comparator_loomkeep_label()}
-            </p>
-            <p
-              class="font-display text-accent mt-4 text-5xl font-extrabold tabular-nums">
-              1
-            </p>
-            <p class="text-dim mt-2 text-sm">
-              {m.landing_comparator_loomkeep_body()}
-            </p>
-            {#if pickedUnshipped.length > 0}
-              <p class="text-dim mt-4 text-sm">
-                <Icon
-                  name="x"
-                  class="text-danger mr-1 inline h-3.5 w-3.5 shrink-0" />
-                {pickedUnshipped.map((s) => s.label()).join(" · ")}
-                {pickedUnshipped.length > 1
-                  ? m.landing_comparator_unshipped_plural()
-                  : m.landing_comparator_unshipped_singular()}
-              </p>
-            {/if}
-            {#if pickedEarlyAccess.length > 0}
-              <p class="text-dim mt-4 text-sm">
-                <Icon
-                  name="warning"
-                  class="text-accent mr-1 inline h-3.5 w-3.5 shrink-0" />
-                {m.landing_comparator_early_access_note()}
-              </p>
-            {/if}
-            <div class="mt-6">
-              {@render primaryCta(
-                m.landing_comparator_cta(),
-                "cta-comparator-register",
-                "btn btn-primary btn-lg",
-              )}
+              {#if pickedEarlyAccess.length > 0}
+                <p class="text-dim mt-4 text-sm">
+                  <Icon
+                    name="warning"
+                    class="text-accent mr-1 inline h-3.5 w-3.5 shrink-0" />
+                  {m.landing_comparator_early_access_note()}
+                </p>
+              {/if}
+              <div class="mt-6">
+                {@render primaryCta(
+                  m.landing_comparator_cta(),
+                  "cta-comparator-register",
+                  "btn btn-primary btn-lg",
+                )}
+              </div>
             </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          aria-expanded={showDetail}
-          onclick={() => (showDetail = !showDetail)}
-          class="btn btn-ghost mt-6">
-          <Icon
-            name="chevron-right"
-            class="h-4 w-4 transition-transform {showDetail
-              ? 'rotate-90'
-              : ''}" />
-          {showDetail
-            ? m.landing_comparator_toggle_hide()
-            : m.landing_comparator_toggle_show()}
-        </button>
+          <button
+            type="button"
+            aria-expanded={showDetail}
+            onclick={() => (showDetail = !showDetail)}
+            class="btn btn-ghost mt-6">
+            <Icon
+              name="chevron-right"
+              class="h-4 w-4 transition-transform {showDetail
+                ? 'rotate-90'
+                : ''}" />
+            {showDetail
+              ? m.landing_comparator_toggle_hide()
+              : m.landing_comparator_toggle_show()}
+          </button>
 
-        {#if showDetail}
-          <div class="mt-8">
-            <p class="text-dim max-w-2xl text-sm">
-              {m.landing_comparator_detail_note()}
-            </p>
+          {#if showDetail}
+            <div class="mt-8">
+              <p class="text-dim max-w-2xl text-sm">
+                {m.landing_comparator_detail_note()}
+              </p>
 
-            <ul class="border-border mt-6 border-t">
-              {#each RIVALS as rival (rival.name)}
-                {@const hits = rival.full.filter((s) => picked.includes(s))}
-                {@const partialHit =
-                  rival.partial && picked.includes(rival.partial.salle)}
-                <li
-                  class="border-border grid gap-x-6 gap-y-2 border-b px-4 py-4 md:grid-cols-[11rem_1fr_auto] md:items-center"
-                  class:opacity-40={picked.length > 0 &&
-                    hits.length === 0 &&
-                    !partialHit}>
-                  <span class="font-display flex items-center gap-2 font-bold">
-                    <span class:line-through={rival.closed}>{rival.name}</span>
-                    {#if rival.selfHost}
-                      <Icon name="shield" class="text-dim h-3.5 w-3.5" />
-                    {/if}
-                    {#if rival.closed}
-                      <span
-                        class="border-danger text-danger rounded-full border px-1.5 py-0.5 text-[0.62rem] font-bold uppercase">
-                        {m.landing_comparator_closed_badge()}
+              <ul class="border-border mt-6 border-t">
+                {#each RIVALS as rival (rival.name)}
+                  {@const hits = rival.full.filter((s) => picked.includes(s))}
+                  {@const partialHit =
+                    rival.partial && picked.includes(rival.partial.salle)}
+                  <li
+                    class="border-border grid gap-x-6 gap-y-2 border-b px-4 py-4 md:grid-cols-[11rem_1fr_auto] md:items-center"
+                    class:opacity-40={picked.length > 0 &&
+                      hits.length === 0 &&
+                      !partialHit}>
+                    <span
+                      class="font-display flex items-center gap-2 font-bold">
+                      <span class:line-through={rival.closed}>
+                        {rival.name}
                       </span>
-                    {/if}
+                      {#if rival.selfHost}
+                        <Icon name="shield" class="text-dim h-3.5 w-3.5" />
+                      {/if}
+                      {#if rival.closed}
+                        <span
+                          class="border-danger text-danger rounded-full border px-1.5 py-0.5 text-[0.62rem] font-bold uppercase">
+                          {m.landing_comparator_closed_badge()}
+                        </span>
+                      {/if}
+                    </span>
+                    <span class="flex flex-wrap items-center gap-1.5">
+                      {#each SALLES as salle (salle.id)}
+                        {@const full = rival.full.includes(salle.id)}
+                        {@const partial = rival.partial?.salle === salle.id}
+                        <span
+                          class="text-micro rounded px-1.5 py-0.5 font-semibold"
+                          class:opacity-25={!picked.includes(salle.id)}
+                          style={full
+                            ? `color: ${salle.color ?? "var(--fg)"}; background: color-mix(in srgb, ${salle.color ?? "var(--dim)"} 15%, transparent)`
+                            : partial
+                              ? `color: var(--dim); border: 1px dashed var(--border)`
+                              : "color: var(--dim); text-decoration: line-through"}>
+                          {salle.label()}{#if partial}&nbsp;· {rival.partial?.what()}{/if}
+                        </span>
+                      {/each}
+                    </span>
+                    <span class="timecode text-micro md:text-right">
+                      {rival.price()}
+                    </span>
+                    <span class="text-dim col-span-full text-sm">
+                      {rival.note()}
+                    </span>
+                  </li>
+                {/each}
+
+                <li
+                  class="border-accent bg-accent/5 grid gap-x-6 gap-y-2 border-b px-4 py-4 md:grid-cols-[11rem_1fr_auto] md:items-center">
+                  <span
+                    class="font-display text-accent flex items-center gap-2 font-bold">
+                    {m.common_loomkeep()}
+                    <Icon name="shield" class="h-3.5 w-3.5" />
                   </span>
                   <span class="flex flex-wrap items-center gap-1.5">
                     {#each SALLES as salle (salle.id)}
-                      {@const full = rival.full.includes(salle.id)}
-                      {@const partial = rival.partial?.salle === salle.id}
                       <span
                         class="text-micro rounded px-1.5 py-0.5 font-semibold"
                         class:opacity-25={!picked.includes(salle.id)}
-                        style={full
-                          ? `color: ${salle.color ?? "var(--fg)"}; background: color-mix(in srgb, ${salle.color ?? "var(--dim)"} 15%, transparent)`
-                          : partial
-                            ? `color: var(--dim); border: 1px dashed var(--border)`
-                            : "color: var(--dim); text-decoration: line-through"}>
-                        {salle.label()}{#if partial}&nbsp;· {rival.partial?.what()}{/if}
+                        style={salle.shipped
+                          ? `color: ${salle.color}; background: color-mix(in srgb, ${salle.color} 15%, transparent)`
+                          : "color: var(--dim); border: 1px dashed var(--border)"}>
+                        {salle.label()}{#if !salle.shipped}&nbsp;· {m.landing_comparator_bientot()}{:else if salle.earlyAccess}&nbsp;·
+                          {m.landing_comparator_early_access()}{/if}
                       </span>
                     {/each}
                   </span>
                   <span class="timecode text-micro md:text-right">
-                    {rival.price()}
+                    {m.landing_comparator_loomkeep_row_price()}
                   </span>
                   <span class="text-dim col-span-full text-sm">
-                    {rival.note()}
+                    {m.landing_comparator_loomkeep_row_note()}
+                    <Icon name="shield" class="mx-0.5 inline h-3 w-3" />
+                    {m.landing_comparator_loomkeep_row_note_trail()}
                   </span>
                 </li>
-              {/each}
-
-              <li
-                class="border-accent bg-accent/5 grid gap-x-6 gap-y-2 border-b px-4 py-4 md:grid-cols-[11rem_1fr_auto] md:items-center">
-                <span
-                  class="font-display text-accent flex items-center gap-2 font-bold">
-                  {m.common_loomkeep()}
-                  <Icon name="shield" class="h-3.5 w-3.5" />
-                </span>
-                <span class="flex flex-wrap items-center gap-1.5">
-                  {#each SALLES as salle (salle.id)}
-                    <span
-                      class="text-micro rounded px-1.5 py-0.5 font-semibold"
-                      class:opacity-25={!picked.includes(salle.id)}
-                      style={salle.shipped
-                        ? `color: ${salle.color}; background: color-mix(in srgb, ${salle.color} 15%, transparent)`
-                        : "color: var(--dim); border: 1px dashed var(--border)"}>
-                      {salle.label()}{#if !salle.shipped}&nbsp;· {m.landing_comparator_bientot()}{:else if salle.earlyAccess}&nbsp;·
-                        {m.landing_comparator_early_access()}{/if}
-                    </span>
-                  {/each}
-                </span>
-                <span class="timecode text-micro md:text-right">
-                  {m.landing_comparator_loomkeep_row_price()}
-                </span>
-                <span class="text-dim col-span-full text-sm">
-                  {m.landing_comparator_loomkeep_row_note()}
-                  <Icon name="shield" class="mx-0.5 inline h-3 w-3" />
-                  {m.landing_comparator_loomkeep_row_note_trail()}
-                </span>
-              </li>
-            </ul>
-          </div>
+              </ul>
+            </div>
+          {/if}
         {/if}
       </div>
     </section>
@@ -851,16 +878,18 @@
                 "btn btn-primary",
               )}
             </div>
-            <p class="text-dim mt-6 text-sm">
-              {m.landing_import_missing_lead()}
-              <a
-                href={FEEDBACK_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="link-accent">
-                {m.landing_import_missing_link()}
-              </a>.
-            </p>
+            {#if hosted}
+              <p class="text-dim mt-6 text-sm">
+                {m.landing_import_missing_lead()}
+                <a
+                  href={FEEDBACK_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="link-accent">
+                  {m.landing_import_missing_link()}
+                </a>.
+              </p>
+            {/if}
           </div>
 
           <div>
@@ -961,161 +990,163 @@
       </div>
     </section>
 
-    <!-- ── Questions ───────────────────────────────────────────────────── -->
-    <section class="border-border border-t">
-      <div
-        class="mx-auto grid max-w-5xl gap-10 px-5 py-20 md:py-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
-        <div>
-          <p class="timecode text-xs tracking-[0.22em] uppercase">
-            {m.landing_faq_kicker()}
-          </p>
-          <h2
-            class="font-display mt-5 text-3xl font-extrabold tracking-tight text-balance md:text-4xl">
-            {m.landing_faq_title()}
-          </h2>
-          <ul class="mt-6 flex flex-col gap-2.5">
-            {#each FAQ_PLEDGES as pledge (pledge)}
-              <li class="flex items-baseline gap-2.5">
-                <Icon name="check" class="text-success h-4 w-4 shrink-0" />
-                {pledge()}
-              </li>
+    {#if hosted}
+      <!-- ── Questions ───────────────────────────────────────────────────── -->
+      <section class="border-border border-t">
+        <div
+          class="mx-auto grid max-w-5xl gap-10 px-5 py-20 md:py-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12">
+          <div>
+            <p class="timecode text-xs tracking-[0.22em] uppercase">
+              {m.landing_faq_kicker()}
+            </p>
+            <h2
+              class="font-display mt-5 text-3xl font-extrabold tracking-tight text-balance md:text-4xl">
+              {m.landing_faq_title()}
+            </h2>
+            <ul class="mt-6 flex flex-col gap-2.5">
+              {#each FAQ_PLEDGES as pledge (pledge)}
+                <li class="flex items-baseline gap-2.5">
+                  <Icon name="check" class="text-success h-4 w-4 shrink-0" />
+                  {pledge()}
+                </li>
+              {/each}
+            </ul>
+          </div>
+
+          <div class="border-border border-t">
+            {#each FAQ as item (item.id)}
+              {@const open = openFaq === item.id}
+              <div class="border-border border-b">
+                <h3>
+                  <button
+                    type="button"
+                    id="faq-q-{item.id}"
+                    aria-expanded={open}
+                    aria-controls="faq-a-{item.id}"
+                    onclick={() => (openFaq = open ? null : item.id)}
+                    class="font-display hover:text-accent flex w-full items-center justify-between gap-4 py-4 text-left text-lg font-extrabold tracking-tight transition-colors duration-150">
+                    {item.question()}
+                    <span
+                      class="border-border grid h-6 w-6 shrink-0 place-items-center rounded-md border transition-transform duration-200 motion-reduce:transition-none"
+                      class:rotate-45={open}
+                      class:border-accent={open}
+                      aria-hidden="true">
+                      <Icon name="plus" class="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                </h3>
+                {#if open}
+                  <div
+                    id="faq-a-{item.id}"
+                    role="region"
+                    aria-labelledby="faq-q-{item.id}"
+                    transition:slide={{
+                      duration: prefersReducedMotion() ? 0 : 200,
+                    }}>
+                    <p class="text-dim max-w-xl pb-5">{item.answer()}</p>
+                  </div>
+                {/if}
+              </div>
             {/each}
-          </ul>
+          </div>
         </div>
+      </section>
 
-        <div class="border-border border-t">
-          {#each FAQ as item (item.id)}
-            {@const open = openFaq === item.id}
-            <div class="border-border border-b">
-              <h3>
-                <button
-                  type="button"
-                  id="faq-q-{item.id}"
-                  aria-expanded={open}
-                  aria-controls="faq-a-{item.id}"
-                  onclick={() => (openFaq = open ? null : item.id)}
-                  class="font-display hover:text-accent flex w-full items-center justify-between gap-4 py-4 text-left text-lg font-extrabold tracking-tight transition-colors duration-150">
-                  {item.question()}
-                  <span
-                    class="border-border grid h-6 w-6 shrink-0 place-items-center rounded-md border transition-transform duration-200 motion-reduce:transition-none"
-                    class:rotate-45={open}
-                    class:border-accent={open}
-                    aria-hidden="true">
-                    <Icon name="plus" class="h-3.5 w-3.5" />
-                  </span>
-                </button>
-              </h3>
-              {#if open}
-                <div
-                  id="faq-a-{item.id}"
-                  role="region"
-                  aria-labelledby="faq-q-{item.id}"
-                  transition:slide={{
-                    duration: prefersReducedMotion() ? 0 : 200,
-                  }}>
-                  <p class="text-dim max-w-xl pb-5">{item.answer()}</p>
-                </div>
-              {/if}
+      <!-- ── Le nom ──────────────────────────────────────────────────────── -->
+      <section class="border-border border-t">
+        <div
+          class="mx-auto grid max-w-5xl gap-12 px-5 py-20 md:py-28 lg:grid-cols-2">
+          <div>
+            <p class="timecode text-xs tracking-[0.22em] uppercase">
+              {m.landing_name_kicker()}
+            </p>
+            <h2
+              class="font-display mt-5 text-2xl font-extrabold tracking-tight md:text-3xl">
+              {m.landing_name_title()}
+            </h2>
+            <p class="text-dim mt-5">
+              {m.landing_name_body1()}
+            </p>
+            <div class="mt-7 flex flex-wrap gap-3">
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-umami-event="cta-name-selfhost"
+                class="btn btn-ghost">
+                {m.landing_source_cta()}
+              </a>
+              <a
+                href={`${DOCS_URL}/self-hosting/installation/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-umami-event="cta-name-selfhost-guide"
+                class="btn btn-ghost">
+                {m.landing_selfhost_guide_cta()}
+              </a>
             </div>
-          {/each}
-        </div>
-      </div>
-    </section>
+          </div>
 
-    <!-- ── Le nom ──────────────────────────────────────────────────────── -->
-    <section class="border-border border-t">
-      <div
-        class="mx-auto grid max-w-5xl gap-12 px-5 py-20 md:py-28 lg:grid-cols-2">
-        <div>
-          <p class="timecode text-xs tracking-[0.22em] uppercase">
-            {m.landing_name_kicker()}
-          </p>
+          <dl
+            class="border-border flex h-fit flex-col gap-7 self-center rounded-2xl border p-7">
+            <div>
+              <dt class="font-display text-accent text-2xl font-extrabold">
+                {m.common_loom()}
+              </dt>
+              <dd class="text-dim mt-2 text-sm">
+                {m.landing_name_loom_body()}
+              </dd>
+            </div>
+            <div>
+              <dt class="font-display text-accent text-2xl font-extrabold">
+                {m.common_keep()}
+              </dt>
+              <dd class="text-dim mt-2 text-sm">
+                {m.landing_name_keep_body()}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- ── CTA final ───────────────────────────────────────────────────── -->
+      <section class="border-border border-t">
+        <div class="mx-auto max-w-3xl px-5 py-24 text-center md:py-28">
           <h2
-            class="font-display mt-5 text-2xl font-extrabold tracking-tight md:text-3xl">
-            {m.landing_name_title()}
+            class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
+            {m.landing_final_title({ tabs: tabsLabel })}
           </h2>
-          <p class="text-dim mt-5">
-            {m.landing_name_body1()}
+          <p class="text-dim mx-auto mt-6 max-w-xl">
+            {m.landing_final_body()}
           </p>
-          <div class="mt-7 flex flex-wrap gap-3">
+          <div class="mt-9 flex flex-wrap justify-center gap-3">
+            {@render primaryCta(
+              m.landing_comparator_cta(),
+              "cta-final-register",
+              "btn btn-primary btn-primary-cartouche btn-lg",
+            )}
             <a
               href={GITHUB_REPO_URL}
               target="_blank"
               rel="noopener noreferrer"
-              data-umami-event="cta-name-selfhost"
-              class="btn btn-ghost">
+              data-umami-event="cta-final-selfhost"
+              class="btn btn-ghost btn-lg">
+              <Icon name="shield" class="h-4 w-4" />
               {m.landing_source_cta()}
             </a>
             <a
               href={`${DOCS_URL}/self-hosting/installation/`}
               target="_blank"
               rel="noopener noreferrer"
-              data-umami-event="cta-name-selfhost-guide"
-              class="btn btn-ghost">
+              data-umami-event="cta-final-selfhost-guide"
+              class="btn btn-ghost btn-lg">
+              <Icon name="book-open" class="h-4 w-4" />
               {m.landing_selfhost_guide_cta()}
             </a>
           </div>
         </div>
-
-        <dl
-          class="border-border flex h-fit flex-col gap-7 self-center rounded-2xl border p-7">
-          <div>
-            <dt class="font-display text-accent text-2xl font-extrabold">
-              {m.common_loom()}
-            </dt>
-            <dd class="text-dim mt-2 text-sm">
-              {m.landing_name_loom_body()}
-            </dd>
-          </div>
-          <div>
-            <dt class="font-display text-accent text-2xl font-extrabold">
-              {m.common_keep()}
-            </dt>
-            <dd class="text-dim mt-2 text-sm">
-              {m.landing_name_keep_body()}
-            </dd>
-          </div>
-        </dl>
-      </div>
-    </section>
-
-    <!-- ── CTA final ───────────────────────────────────────────────────── -->
-    <section class="border-border border-t">
-      <div class="mx-auto max-w-3xl px-5 py-24 text-center md:py-28">
-        <h2
-          class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
-          {m.landing_final_title({ tabs: tabsLabel })}
-        </h2>
-        <p class="text-dim mx-auto mt-6 max-w-xl">
-          {m.landing_final_body()}
-        </p>
-        <div class="mt-9 flex flex-wrap justify-center gap-3">
-          {@render primaryCta(
-            m.landing_comparator_cta(),
-            "cta-final-register",
-            "btn btn-primary btn-primary-cartouche btn-lg",
-          )}
-          <a
-            href={GITHUB_REPO_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-umami-event="cta-final-selfhost"
-            class="btn btn-ghost btn-lg">
-            <Icon name="shield" class="h-4 w-4" />
-            {m.landing_source_cta()}
-          </a>
-          <a
-            href={`${DOCS_URL}/self-hosting/installation/`}
-            target="_blank"
-            rel="noopener noreferrer"
-            data-umami-event="cta-final-selfhost-guide"
-            class="btn btn-ghost btn-lg">
-            <Icon name="book-open" class="h-4 w-4" />
-            {m.landing_selfhost_guide_cta()}
-          </a>
-        </div>
-      </div>
-    </section>
+      </section>
+    {/if}
   </main>
 
   <LandingFooter />

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("#lib/shell/hosted.js", () => ({ isHostedInstance: () => true }));
+
 // Labels kept in module-level constants must follow the locale at read time:
 // initAuth applies the account's locale without a reload, after these
 // modules were imported. A label computed at import stays in the old one.

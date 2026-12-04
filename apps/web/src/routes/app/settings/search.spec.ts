@@ -1,9 +1,14 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { layout } from "#lib/shell/layout.svelte.js";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SETTINGS_SECTIONS } from "./nav";
 import { fold, groupSearchHits, hitHref, searchSettings } from "./search";
+
+const instance = vi.hoisted(() => ({ hosted: true }));
+vi.mock("#lib/shell/hosted.js", () => ({
+  isHostedInstance: () => instance.hosted,
+}));
 
 describe("settings search", () => {
   it("ignores case and diacritics", () => {
@@ -136,5 +141,19 @@ describe("settings search", () => {
       section: { slug: "blocked-users" },
       entryId: "blocked-users-list",
     });
+  });
+});
+
+describe("settings search on a self-hosted instance", () => {
+  afterEach(() => {
+    instance.hosted = true;
+  });
+
+  it.each(["newsletter", "uptime"])("has no control for %s", (query) => {
+    expect(searchSettings(query).some((hit) => hit.entryId)).toBe(true);
+
+    instance.hosted = false;
+
+    expect(searchSettings(query).filter((hit) => hit.entryId)).toEqual([]);
   });
 });
