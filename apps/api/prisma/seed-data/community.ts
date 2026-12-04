@@ -55,12 +55,20 @@ export async function seedSocialGraph(
   ];
 
   await prisma.follow.createMany({
-    data: pairs.map(([follower, followee, status], i) => ({
-      followerId: users[follower].id,
-      followeeId: users[followee].id,
-      status: status ?? FollowStatus.ACCEPTED,
-      createdAt: daysAgo(1 + ((i * 11) % 150)),
-    })),
+    data: pairs.map(([follower, followee, status], i) => {
+      const planned = daysAgo(1 + ((i * 11) % 150));
+      // Never before both accounts existed.
+      const earliest = Math.max(
+        users[follower].createdAt.getTime(),
+        users[followee].createdAt.getTime(),
+      );
+      return {
+        followerId: users[follower].id,
+        followeeId: users[followee].id,
+        status: status ?? FollowStatus.ACCEPTED,
+        createdAt: new Date(Math.max(planned.getTime(), earliest)),
+      };
+    }),
   });
 
   await prisma.block.create({
