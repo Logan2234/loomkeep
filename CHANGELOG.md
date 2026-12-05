@@ -24,8 +24,9 @@ history from before it was started.
 
 ### Added
 
-- Self-hosting: give your instance a contact address, go straight to sign-in,
-  and hand a forgotten password's reset link over when e-mail isn't set up.
+- Self-hosting: give your instance its own name, welcome message and contact
+  address, send visitors straight to sign-in, and hand a forgotten password's
+  reset link over when e-mail isn't set up.
 
 ### Changed
 

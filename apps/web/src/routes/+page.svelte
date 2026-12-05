@@ -512,11 +512,20 @@
     class="border-border bg-bg/85 sticky top-0 z-30 border-b backdrop-blur">
     <div
       class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
-      <a href="/" class="font-display text-xl font-extrabold tracking-tight">
-        {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+      <!-- A self-host's name arrives with the config: nothing rather than
+           Loomkeep's name swapping under the visitor's eyes. -->
+      <a
+        href="/"
+        class="font-display min-w-0 truncate text-xl font-extrabold tracking-tight"
+        class:invisible={!hosted && !bootstrap.ready}>
+        {#if appConfig.instanceName}
+          {appConfig.instanceName}
+        {:else}
+          {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+        {/if}
       </a>
 
-      <div class="flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onclick={() => theme.toggle()}
@@ -586,6 +595,12 @@
       </div>
 
       <div class="relative isolate mx-auto w-full max-w-5xl px-5">
+        {#if appConfig.welcomeMessage}
+          <p
+            class="border-accent mb-8 max-w-md border-l-2 pl-3 text-sm wrap-anywhere whitespace-pre-line md:text-base">
+            {appConfig.welcomeMessage}
+          </p>
+        {/if}
         <p class="timecode text-xs tracking-[0.22em] uppercase">
           {m.landing_hero_kicker()}
         </p>

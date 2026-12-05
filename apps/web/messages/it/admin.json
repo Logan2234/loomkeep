@@ -921,7 +921,7 @@
   "admin_settings_identity": "Identità dell'istanza",
   "admin_settings_identity_hint": "Ciò che vedono visitatori e membri. Un campo vuoto mantiene il comportamento predefinito.",
   "admin_settings_instance_name": "Nome dell'istanza",
-  "admin_settings_instance_name_hint": "Sostituisce «Loomkeep» nella pagina iniziale, all'accesso e nell'intestazione delle e-mail.",
+  "admin_settings_instance_name_hint": "Prende il posto del logo «Loomkeep» in cima alla pagina iniziale, alle pagine di accesso e alle e-mail.",
   "admin_settings_welcome": "Messaggio di benvenuto",
   "admin_settings_welcome_hint": "Poche righe mostrate nella pagina iniziale e all'accesso.",
   "admin_settings_contact": "Indirizzo di contatto",

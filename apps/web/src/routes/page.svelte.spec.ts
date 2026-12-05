@@ -1,6 +1,7 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@loomkeep/shared/contracts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
@@ -58,6 +59,29 @@ describe("landing hero call to action", () => {
       expect(within(hero).queryByText(m.landing_hero_reassurance())).toBeNull();
     } finally {
       auth.user = null;
+    }
+  });
+});
+
+describe("landing of an instance with its own name", () => {
+  afterEach(() => {
+    appConfig.instanceName = "";
+    appConfig.welcomeMessage = "";
+  });
+
+  it("shows the name in the header and the welcome message", () => {
+    instance.hosted = false;
+    appConfig.instanceName = "Chez Camille";
+    appConfig.welcomeMessage = "Réservé à la famille.";
+
+    try {
+      renderWithQuery(LandingPage, {});
+
+      const header = screen.getByRole("banner");
+      expect(within(header).getByText("Chez Camille")).toBeTruthy();
+      expect(screen.getByText("Réservé à la famille.")).toBeTruthy();
+    } finally {
+      instance.hosted = true;
     }
   });
 });

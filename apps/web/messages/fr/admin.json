@@ -921,7 +921,7 @@
   "admin_settings_identity": "Identité de l'instance",
   "admin_settings_identity_hint": "Ce que voient les visiteurs et les membres. Un champ vide garde le comportement par défaut.",
   "admin_settings_instance_name": "Nom de l'instance",
-  "admin_settings_instance_name_hint": "Remplace « Loomkeep » sur l'accueil, la connexion et en tête des e-mails.",
+  "admin_settings_instance_name_hint": "Prend la place du logo « Loomkeep » en haut de l'accueil, des pages de connexion et des e-mails.",
   "admin_settings_welcome": "Message d'accueil",
   "admin_settings_welcome_hint": "Quelques lignes affichées sur l'accueil et la connexion.",
   "admin_settings_contact": "Adresse de contact",

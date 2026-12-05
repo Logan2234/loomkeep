@@ -18,7 +18,7 @@ redeploy.
 | Update check             | on      | Looks up the latest version once a day and flags a newer one in Admin › Services.                   |
 | Count this instance      | on      | Sends a random id and the version with the update check: see [Telemetry](/self-hosting/telemetry/). |
 | Delete inactive accounts | off     | Warns an account by email after 24 months without a sign-in, deletes it after 36.                   |
-| Instance name            | empty   | Replaces “Loomkeep” on the public pages and in the email header.                                    |
+| Instance name            | empty   | Replaces the “Loomkeep” logo atop the home page, sign-in pages and emails.                          |
 | Welcome message          | empty   | A few lines for visitors, as plain text.                                                            |
 | Contact address          | empty   | Shown to members, and the `Reply-To` of emails.                                                     |
 | Go straight to sign-in   | off     | Signed-out visitors skip the home page.                                                             |

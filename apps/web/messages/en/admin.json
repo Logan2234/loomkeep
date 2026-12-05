@@ -921,7 +921,7 @@
   "admin_settings_identity": "Instance identity",
   "admin_settings_identity_hint": "What visitors and members see. An empty field keeps the default.",
   "admin_settings_instance_name": "Instance name",
-  "admin_settings_instance_name_hint": "Replaces “Loomkeep” on the home and sign-in pages and in the e-mail header.",
+  "admin_settings_instance_name_hint": "Takes the place of the “Loomkeep” logo at the top of the home page, the sign-in pages and e-mails.",
   "admin_settings_welcome": "Welcome message",
   "admin_settings_welcome_hint": "A few lines shown on the home and sign-in pages.",
   "admin_settings_contact": "Contact address",
