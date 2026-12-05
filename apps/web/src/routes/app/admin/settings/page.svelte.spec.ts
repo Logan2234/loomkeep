@@ -186,12 +186,10 @@ describe("Admin instance settings on a self-host", () => {
     await waitFor(() => expect(patched).toEqual({ instanceName: "Chez nous" }));
   });
 
-  it("offers the inactive account rule, not loomkeep.app's question", async () => {
+  // loomkeep.app always keeps the rule: only a self-host chooses.
+  it("offers a self-host the inactive account rule", async () => {
     renderWithQuery(Page, {});
 
     expect(await toggle(m.admin_settings_inactive())).toBeTruthy();
-    expect(
-      screen.queryByRole("switch", { name: m.admin_settings_acquisition() }),
-    ).toBeNull();
   });
 });

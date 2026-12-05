@@ -489,8 +489,8 @@ export type AccountDeletionReason =
   (typeof AccountDeletionReason)[keyof typeof AccountDeletionReason];
 
 /**
- * How someone heard of Loomkeep, asked once at the end of onboarding when the
- * instance's `askAcquisitionSource` setting is on.
+ * How someone heard of Loomkeep, asked once at the end of onboarding on
+ * loomkeep.app.
  */
 export const AcquisitionSource = {
   FRIEND: "FRIEND",

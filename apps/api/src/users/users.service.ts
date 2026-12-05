@@ -32,7 +32,7 @@ import { EntitlementService } from "../entitlements/entitlement.service";
 import { type EntitlementDto } from "../entitlements/entitlement.types";
 import { EventsGateway } from "../events/events.gateway";
 import { XpService } from "../gamification/xp.service";
-import { instanceSetting } from "../instance-settings/instance-settings.store";
+import { asksAcquisitionSource } from "../instance-settings/instance-settings.store";
 import { MailService } from "../mail/mail.service";
 import {
   mergeAlertPrefs,
@@ -323,7 +323,7 @@ export class UsersService {
     userId: string,
     { source, other }: SetAcquisitionSourceDto,
   ): Promise<UserResponseDto> {
-    if (!instanceSetting(this.config, "askAcquisitionSource")) {
+    if (!asksAcquisitionSource(this.config)) {
       throw new AppException(
         HttpStatus.FORBIDDEN,
         ErrorCode.UserAcquisitionSourceDisabled,

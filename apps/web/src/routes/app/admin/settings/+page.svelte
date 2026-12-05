@@ -45,7 +45,6 @@
     | "publicApiEnabled"
     | "updateCheckEnabled"
     | "telemetryEnabled"
-    | "askAcquisitionSource"
     | "inactiveAccountDeletionEnabled"
     | "redirectVisitorsEnabled"
   >;
@@ -176,18 +175,15 @@
       hint: m.admin_settings_telemetry_hint(),
       badge: "instance-count",
     },
-    hosted
-      ? {
-          key: "askAcquisitionSource",
-          label: m.admin_settings_acquisition(),
-          hint: m.admin_settings_acquisition_hint(),
-          badge: "acquisition-source",
-        }
-      : {
-          key: "inactiveAccountDeletionEnabled",
-          label: m.admin_settings_inactive(),
-          hint: m.admin_settings_inactive_hint(),
-        },
+    ...(hosted
+      ? []
+      : [
+          {
+            key: "inactiveAccountDeletionEnabled" as const,
+            label: m.admin_settings_inactive(),
+            hint: m.admin_settings_inactive_hint(),
+          },
+        ]),
   ];
   const DOMAIN_ROWS: { domain: InstanceDomain; hint: string }[] = [
     { domain: Domain.MEDIA, hint: m.settings_domain_media_description() },

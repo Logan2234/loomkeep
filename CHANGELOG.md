@@ -21,6 +21,8 @@ history from before it was started.
 - Self-hosting: inactive accounts are no longer deleted by default. If you
   relied on it, turn **Delete inactive accounts** on in Admin › Instance
   settings.
+- Self-hosting: the “How did you hear” question is now loomkeep.app's only.
+  Remove `ASK_ACQUISITION_SOURCE` from your `.env`: it is no longer read.
 
 ### Added
 

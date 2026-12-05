@@ -787,8 +787,6 @@
   "admin_settings_update_check_hint": "Une fois par jour, cherche la dernière version publiée et signale une version plus récente dans Admin › Services.",
   "admin_settings_telemetry": "Compter cette instance",
   "admin_settings_telemetry_hint": "Avec la vérification des mises à jour, envoie à loomkeep.app un identifiant aléatoire et la version installée, rien d'autre, pour compter les instances auto-hébergées.",
-  "admin_settings_acquisition": "Demander comment on nous a connus",
-  "admin_settings_acquisition_hint": "Une question facultative à la fin de l'accueil ; les réponses apparaissent dans Admin › Stats.",
   "admin_newsletter_preview_title": "Aperçu de « {title} »",
   "admin_newsletter_preview_note": "Le mail tel qu'il est parti, sans lien de désinscription personnel.",
   "admin_newsletter_preview_open": "voir l'aperçu",

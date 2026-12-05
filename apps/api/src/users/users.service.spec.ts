@@ -1017,8 +1017,10 @@ describe("UsersService — setAcquisitionSource", () => {
     return service;
   }
 
+  const HOSTED = { WEB_ORIGIN: "https://loomkeep.app" };
+
   it("writes the answer only while none is stored", async () => {
-    const service = makeService({ ASK_ACQUISITION_SOURCE: "true" });
+    const service = makeService(HOSTED);
 
     await service.setAcquisitionSource(userId, { source: "REDDIT" });
 
@@ -1029,7 +1031,7 @@ describe("UsersService — setAcquisitionSource", () => {
   });
 
   it("creates the onboarding row with the answer when there is none", async () => {
-    const service = makeService({ ASK_ACQUISITION_SOURCE: "true" });
+    const service = makeService(HOSTED);
     createMany.mockResolvedValueOnce({ count: 1 });
 
     await service.setAcquisitionSource(userId, { source: "REDDIT" });
@@ -1044,7 +1046,7 @@ describe("UsersService — setAcquisitionSource", () => {
   });
 
   it("never replaces an existing answer", async () => {
-    const service = makeService({ ASK_ACQUISITION_SOURCE: "true" });
+    const service = makeService(HOSTED);
     updateMany.mockResolvedValueOnce({ count: 0 });
 
     await expect(
@@ -1055,7 +1057,7 @@ describe("UsersService — setAcquisitionSource", () => {
   });
 
   it("keeps the trimmed free text with OTHER, null when blank", async () => {
-    const service = makeService({ ASK_ACQUISITION_SOURCE: "true" });
+    const service = makeService(HOSTED);
 
     await service.setAcquisitionSource(userId, {
       source: "OTHER",
@@ -1070,7 +1072,7 @@ describe("UsersService — setAcquisitionSource", () => {
   });
 
   it("refuses free text with any source but OTHER", async () => {
-    const service = makeService({ ASK_ACQUISITION_SOURCE: "true" });
+    const service = makeService(HOSTED);
 
     await expect(
       service.setAcquisitionSource(userId, { source: "REDDIT", other: "hi" }),
@@ -1078,8 +1080,10 @@ describe("UsersService — setAcquisitionSource", () => {
     expect(createMany).not.toHaveBeenCalled();
   });
 
-  it("refuses when the instance doesn't ask", async () => {
-    const service = makeService({ ASK_ACQUISITION_SOURCE: "false" });
+  it("refuses on a self-host, which doesn't ask", async () => {
+    const service = makeService({
+      WEB_ORIGIN: "https://media.example.org",
+    });
 
     await expect(
       service.setAcquisitionSource(userId, { source: "REDDIT" }),

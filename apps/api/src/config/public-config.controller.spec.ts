@@ -54,19 +54,24 @@ describe("PublicConfigController", () => {
     });
   });
 
-  it("asks the acquisition source on loomkeep.app only", async () => {
-    const env = { ASK_ACQUISITION_SOURCE: "true" };
-    const hosted = makeController({
-      ...env,
-      WEB_ORIGIN: "https://loomkeep.app",
-    });
-    await expect(hosted.controller.get()).resolves.toMatchObject({
-      askAcquisitionSource: true,
-    });
-    await expect(makeController(env).controller.get()).resolves.toMatchObject({
-      askAcquisitionSource: false,
-    });
-  });
+  it.each([
+    ["loomkeep.app", { WEB_ORIGIN: "https://loomkeep.app" }, true],
+    [
+      "a development instance forced hosted",
+      { PUBLIC_FORCE_HOSTED: "true" },
+      true,
+    ],
+    ["a self-host", { WEB_ORIGIN: "https://media.example.org" }, false],
+  ])(
+    "asks the acquisition source on %s only when it should",
+    async (_name, env, asked) => {
+      await expect(makeController(env).controller.get()).resolves.toMatchObject(
+        {
+          askAcquisitionSource: asked,
+        },
+      );
+    },
+  );
 
   const OWN_SETTINGS = {
     TERMS_URL: "https://example.org/terms",

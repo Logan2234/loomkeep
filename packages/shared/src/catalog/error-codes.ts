@@ -255,7 +255,7 @@ export const ErrorCode = {
   UserDeletionNotScheduled: "user.deletion_not_scheduled",
   /** The answer is written once and never replaced. */
   UserAcquisitionSourceAlreadySet: "user.acquisition_source_already_set",
-  /** The instance doesn't ask (`askAcquisitionSource` off). */
+  /** The instance doesn't ask: only loomkeep.app does. */
   UserAcquisitionSourceDisabled: "user.acquisition_source_disabled",
 
   // import

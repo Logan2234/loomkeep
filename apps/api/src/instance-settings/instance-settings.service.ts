@@ -144,7 +144,6 @@ function toValues(row: InstanceSettings): InstanceSettingsValues {
     apiRateLimitPremium: row.apiRateLimitPremium,
     updateCheckEnabled: row.updateCheckEnabled,
     telemetryEnabled: row.telemetryEnabled,
-    askAcquisitionSource: row.askAcquisitionSource,
     mediaDomainEnabled: row.mediaDomainEnabled,
     gamesDomainEnabled: row.gamesDomainEnabled,
     booksDomainEnabled: row.booksDomainEnabled,

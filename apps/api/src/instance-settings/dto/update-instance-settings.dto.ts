@@ -60,10 +60,6 @@ export class UpdateInstanceSettingsRequestDto {
 
   @IsOptional()
   @IsBoolean()
-  askAcquisitionSource?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
   mediaDomainEnabled?: boolean;
 
   @IsOptional()

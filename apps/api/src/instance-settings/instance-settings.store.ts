@@ -79,7 +79,6 @@ const PARSE: {
   apiRateLimitPremium: parseRateLimit,
   updateCheckEnabled: parseBoolean,
   telemetryEnabled: parseBoolean,
-  askAcquisitionSource: parseBoolean,
   mediaDomainEnabled: parseBoolean,
   gamesDomainEnabled: parseBoolean,
   booksDomainEnabled: parseBoolean,
@@ -124,6 +123,18 @@ export function instanceSetting<K extends InstanceSettingKey>(
 /** True on loomkeep.app, which keeps its own legal pages, name and rules. */
 export function isHostedConfig(config: ConfigService): boolean {
   return isHostedOrigin(primaryWebOrigin(config.get<string>("WEB_ORIGIN")));
+}
+
+/**
+ * "How did you hear of Loomkeep?" is loomkeep.app's own question.
+ * `PUBLIC_FORCE_HOSTED` asks it in development too, as the web shows itself
+ * hosted there.
+ */
+export function asksAcquisitionSource(config: ConfigService): boolean {
+  return (
+    isHostedConfig(config) ||
+    config.get<string>("PUBLIC_FORCE_HOSTED") === "true"
+  );
 }
 
 /** A setting loomkeep.app ignores: its default there. */

@@ -13,7 +13,6 @@ export class InstanceSettingsValuesResponseDto implements InstanceSettingsValues
   apiRateLimitPremium!: number;
   updateCheckEnabled!: boolean;
   telemetryEnabled!: boolean;
-  askAcquisitionSource!: boolean;
   mediaDomainEnabled!: boolean;
   gamesDomainEnabled!: boolean;
   booksDomainEnabled!: boolean;
@@ -39,7 +38,6 @@ export class InstanceSettingsLocksResponseDto implements Partial<
   apiRateLimitPremium?: string;
   updateCheckEnabled?: string;
   telemetryEnabled?: string;
-  askAcquisitionSource?: string;
   mediaDomainEnabled?: string;
   gamesDomainEnabled?: string;
   booksDomainEnabled?: string;

@@ -12,6 +12,7 @@ import { primaryWebOrigin } from "../common/web-origin.util";
 import { isGamificationEnabled } from "../gamification/gamification.config";
 import { instanceDomains } from "../instance-settings/instance-domains";
 import {
+  asksAcquisitionSource,
   instanceSetting,
   isHostedConfig,
   selfHostSetting,
@@ -44,8 +45,7 @@ export class PublicConfigController {
       registrationEnabled: isRegistrationEnabled(this.config),
       publicApiEnabled: instanceSetting(this.config, "publicApiEnabled"),
       // Its answers feed loomkeep.app's statistics.
-      askAcquisitionSource:
-        hosted && instanceSetting(this.config, "askAcquisitionSource"),
+      askAcquisitionSource: asksAcquisitionSource(this.config),
       domains: instanceDomains(this.config),
       adminMfaEnforced: isHardened((key) => this.config.get<string>(key)),
       version,

@@ -23,8 +23,6 @@ export interface InstanceSettingsValues {
    * `updateCheckEnabled`.
    */
   telemetryEnabled: boolean;
-  /** "How did you hear of Loomkeep?" at the end of onboarding. */
-  askAcquisitionSource: boolean;
   /**
    * Whether the instance offers each domain. One that is off, or whose
    * catalogue key is missing, disappears from the app for everyone; the
@@ -64,7 +62,6 @@ export const INSTANCE_SETTING_ENV: Record<InstanceSettingKey, string> = {
   apiRateLimitPremium: "API_RATE_LIMIT_PREMIUM",
   updateCheckEnabled: "UPDATE_CHECK_ENABLED",
   telemetryEnabled: "TELEMETRY_ENABLED",
-  askAcquisitionSource: "ASK_ACQUISITION_SOURCE",
   mediaDomainEnabled: "MEDIA_DOMAIN_ENABLED",
   gamesDomainEnabled: "GAMES_DOMAIN_ENABLED",
   booksDomainEnabled: "BOOKS_DOMAIN_ENABLED",
@@ -103,7 +100,6 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettingsValues = {
   apiRateLimitPremium: 300,
   updateCheckEnabled: true,
   telemetryEnabled: true,
-  askAcquisitionSource: false,
   mediaDomainEnabled: true,
   gamesDomainEnabled: true,
   booksDomainEnabled: true,

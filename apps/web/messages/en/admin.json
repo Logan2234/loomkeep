@@ -787,8 +787,6 @@
   "admin_settings_update_check_hint": "Once a day, looks up the latest published version and flags a newer one in Admin › Services.",
   "admin_settings_telemetry": "Count this instance",
   "admin_settings_telemetry_hint": "Along with the update check, sends loomkeep.app a random id and the installed version, nothing else, so self-hosted instances can be counted.",
-  "admin_settings_acquisition": "Ask how people heard of us",
-  "admin_settings_acquisition_hint": "An optional question at the end of the welcome tour; the answers show in Admin › Stats.",
   "admin_newsletter_preview_title": "Preview of “{title}”",
   "admin_newsletter_preview_note": "The email as it went out, without a personal unsubscribe link.",
   "admin_newsletter_preview_open": "see the preview",
