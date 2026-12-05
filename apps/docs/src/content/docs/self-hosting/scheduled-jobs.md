@@ -38,7 +38,9 @@ job started by hand while it is already running is refused (Admin says so),
 and a second API container, if you started one, skips it rather than running
 it twice.
 
-**Inactive accounts are deleted** three years after their last use, only
-once a warning email has actually gone out. Without
+**Inactive accounts are deleted** three years after their last use, only if
+you turn **Delete inactive accounts** on in
+[Instance settings](/self-hosting/instance-settings/) and once a warning email
+has actually gone out. Without
 [SMTP](/self-hosting/email-and-push/), no warning can be sent, so no account
 is ever deleted for inactivity. A failed send is retried the next day.

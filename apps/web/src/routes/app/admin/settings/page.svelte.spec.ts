@@ -167,3 +167,29 @@ describe("Admin instance settings", () => {
     expect(screen.getAllByRole("spinbutton")).toHaveLength(1);
   });
 });
+
+describe("Admin instance settings on a self-host", () => {
+  beforeEach(() => {
+    instance.hosted = false;
+  });
+
+  it("saves the instance's name once typed", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(Page, {});
+    const name = await screen.findByRole("textbox", {
+      name: new RegExp(m.admin_settings_instance_name()),
+    });
+
+    await user.type(name, " Chez nous ");
+    await user.tab();
+
+    await waitFor(() => expect(patched).toEqual({ instanceName: "Chez nous" }));
+  });
+
+  // loomkeep.app always keeps the rule: only a self-host chooses.
+  it("offers a self-host the inactive account rule", async () => {
+    renderWithQuery(Page, {});
+
+    expect(await toggle(m.admin_settings_inactive())).toBeTruthy();
+  });
+});

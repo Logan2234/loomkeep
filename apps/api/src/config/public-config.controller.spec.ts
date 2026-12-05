@@ -16,6 +16,7 @@ function makeController(
   } as unknown as ConfigService;
   const mail = {
     canReceiveContact: () => contact,
+    isConfigured: () => false,
   } as unknown as MailService;
 
   return {
@@ -53,10 +54,61 @@ describe("PublicConfigController", () => {
     });
   });
 
-  it('asks the acquisition source only when ASK_ACQUISITION_SOURCE is "true"', async () => {
-    const on = makeController({ ASK_ACQUISITION_SOURCE: "true" });
-    await expect(on.controller.get()).resolves.toMatchObject({
-      askAcquisitionSource: true,
+  it.each([
+    ["loomkeep.app", { WEB_ORIGIN: "https://loomkeep.app" }, true],
+    [
+      "a development instance forced hosted",
+      { PUBLIC_FORCE_HOSTED: "true" },
+      true,
+    ],
+    ["a self-host", { WEB_ORIGIN: "https://media.example.org" }, false],
+  ])(
+    "asks the acquisition source on %s only when it should",
+    async (_name, env, asked) => {
+      await expect(makeController(env).controller.get()).resolves.toMatchObject(
+        {
+          askAcquisitionSource: asked,
+        },
+      );
+    },
+  );
+
+  const OWN_SETTINGS = {
+    TERMS_URL: "https://example.org/terms",
+    PRIVACY_URL: "https://example.org/privacy",
+    INSTANCE_NAME: "Chez nous",
+    INSTANCE_WELCOME_MESSAGE: "Bienvenue",
+    REDIRECT_VISITORS_ENABLED: "true",
+    MAIL_SUPPORT_ADDRESS: "help@example.org",
+  };
+
+  // The contact is for members: it stays out of the anonymous answer.
+  it("hands a self-host its own texts, never its contact", async () => {
+    const { controller } = makeController(OWN_SETTINGS);
+
+    await expect(controller.get()).resolves.toMatchObject({
+      termsUrl: "https://example.org/terms",
+      privacyUrl: "https://example.org/privacy",
+      instanceName: "Chez nous",
+      welcomeMessage: "Bienvenue",
+      redirectVisitorsEnabled: true,
+      supportEmail: "",
+    });
+  });
+
+  it("ignores those settings on loomkeep.app", async () => {
+    const { controller } = makeController({
+      ...OWN_SETTINGS,
+      WEB_ORIGIN: "https://loomkeep.app",
+    });
+
+    await expect(controller.get()).resolves.toMatchObject({
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
+      supportEmail: "help@example.org",
     });
   });
 
@@ -76,6 +128,12 @@ describe("PublicConfigController", () => {
       version: "9.9.9",
       gitSha: "unknown",
       supportEmail: "",
+      mailConfigured: false,
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
     });
   });
 
@@ -95,6 +153,12 @@ describe("PublicConfigController", () => {
       version: "9.9.9",
       gitSha: "unknown",
       supportEmail: "",
+      mailConfigured: false,
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
     });
   });
 
@@ -114,6 +178,12 @@ describe("PublicConfigController", () => {
       version: "9.9.9",
       gitSha: "unknown",
       supportEmail: "",
+      mailConfigured: false,
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
     });
   });
 
@@ -133,6 +203,12 @@ describe("PublicConfigController", () => {
       version: "9.9.9",
       gitSha: "unknown",
       supportEmail: "",
+      mailConfigured: false,
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
     });
   });
 
@@ -152,6 +228,12 @@ describe("PublicConfigController", () => {
       version: "9.9.9",
       gitSha: "unknown",
       supportEmail: "",
+      mailConfigured: false,
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
     });
   });
 
@@ -171,6 +253,12 @@ describe("PublicConfigController", () => {
       version: "9.9.9",
       gitSha: "unknown",
       supportEmail: "",
+      mailConfigured: false,
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
     });
   });
 
@@ -190,13 +278,19 @@ describe("PublicConfigController", () => {
       version: "9.9.9",
       gitSha: "unknown",
       supportEmail: "",
+      mailConfigured: false,
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
     });
   });
 
-  it("reports the support mailbox: configured, else Loomkeep's on the hosted instance only", async () => {
+  it("reports loomkeep.app's support mailbox: configured, else its own", async () => {
     const configured = makeController({
       MAIL_SUPPORT_ADDRESS: " support@instance.example ",
-      WEB_ORIGIN: "https://media.example",
+      WEB_ORIGIN: "https://loomkeep.app",
     });
     await expect(configured.controller.get()).resolves.toMatchObject({
       supportEmail: "support@instance.example",
@@ -204,10 +298,6 @@ describe("PublicConfigController", () => {
     const hosted = makeController({ WEB_ORIGIN: "https://loomkeep.app" });
     await expect(hosted.controller.get()).resolves.toMatchObject({
       supportEmail: "contact@loomkeep.app",
-    });
-    const selfHost = makeController({ WEB_ORIGIN: "https://media.example" });
-    await expect(selfHost.controller.get()).resolves.toMatchObject({
-      supportEmail: "",
     });
   });
 
@@ -227,6 +317,12 @@ describe("PublicConfigController", () => {
       version: "9.9.9",
       gitSha: "a1b2c3d",
       supportEmail: "",
+      mailConfigured: false,
+      termsUrl: "",
+      privacyUrl: "",
+      instanceName: "",
+      welcomeMessage: "",
+      redirectVisitorsEnabled: false,
     });
   });
 

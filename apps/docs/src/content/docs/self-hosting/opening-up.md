@@ -12,20 +12,20 @@ Under the GDPR, you become the **data controller** for their accounts: you
 answer for what is stored, for how long, and for their requests to see or
 delete it.
 
-The legal pages that come with Loomkeep (`/legal/…`) are loomkeep.app's own,
-and say they only cover loomkeep.app. There is no setting yet to replace
-them with yours: write your own notice and privacy policy, publish them
-where your users can find them, and point them there. loomkeep.app's privacy
-policy is a starting point to adapt; it is in French.
+Your instance serves none of loomkeep.app's legal pages. Write your own terms
+and privacy policy, publish them, and set their addresses in
+[Instance settings](/self-hosting/instance-settings/#terms-and-privacy):
+sign-up then asks to accept them. loomkeep.app's
+[privacy policy](https://loomkeep.app/legal/privacy-policy) is a starting point
+to adapt; it is in French.
 
 ## Before you open it
 
 - **[A domain with HTTPS](/self-hosting/https/)**: people will want the app
   on their phone, which needs it.
-- **[Email](/self-hosting/email-and-push/)**: without SMTP, nobody can reset
-  a forgotten password, and dormant accounts are never cleaned up, since
-  the warning before deletion can't go out (see
-  [Scheduled jobs](/self-hosting/scheduled-jobs/#worth-knowing)).
+- **[Email](/self-hosting/email-and-push/)**: without SMTP, a forgotten
+  password goes through an administrator, who passes the reset link on by
+  hand.
 - **[Backups](/self-hosting/upgrades-and-backups/#backups)**, copied off the
   server, and restored once to be sure they work.
 - **Two-factor authentication** for every administrator. With the HTTPS
@@ -68,8 +68,8 @@ a daily email while some are pending. Someone has to look at them: see
 
 ## What happens on its own
 
-- **Inactive accounts** are warned by email after two years without use,
-  and deleted after three.
+- **Inactive accounts**, only if you turn the rule on, are warned by email
+  after two years without use and deleted after three.
 - **API keys** unused for a year are deleted.
 - **The security log** keeps a year of sign-ins and sensitive actions.
 

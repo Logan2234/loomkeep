@@ -23,6 +23,7 @@
     revokeAdminUserSession,
     revokeAllAdminUserSessions,
     sendAdminUserPasswordReset,
+    createAdminUserPasswordResetUrl,
     updateAdminUserPlan,
     updateAdminUserRole,
   } from "#lib/api/client.js";
@@ -39,6 +40,8 @@
   import Banner from "#lib/ui/Banner.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import Modal from "#lib/ui/Modal.svelte";
+  import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { DELETION_REASON_LABELS } from "#lib/constants/deletion-reasons.js";
   import { ACQUISITION_SOURCE_LABELS } from "#lib/constants/acquisition-sources.js";
@@ -377,6 +380,14 @@
   const resetMut = createApiMutation(() => ({
     mutate: () => sendAdminUserPasswordReset(user.id),
     successToast: m.admin_users_reset_link_sent(),
+    errorToast: true,
+  }));
+
+  let resetUrl = $state("");
+  const resetCopied = new CopyFeedback();
+  const resetUrlMut = createApiMutation(() => ({
+    mutate: () => createAdminUserPasswordResetUrl(user.id),
+    onSuccess: ({ url }) => (resetUrl = url),
     errorToast: true,
   }));
 
@@ -1373,12 +1384,23 @@
               ? m.common_sending()
               : m.settings_resend_verification_email()}
           </button>
-          <button
-            onclick={() => resetMut.mutate()}
-            disabled={resetMut.loading}
-            class="btn btn-ghost btn-sm">
-            {resetMut.loading ? m.common_sending() : m.admin_users_send_reset()}
-          </button>
+          {#if appConfig.mailConfigured}
+            <button
+              onclick={() => resetMut.mutate()}
+              disabled={resetMut.loading}
+              class="btn btn-ghost btn-sm">
+              {resetMut.loading
+                ? m.common_sending()
+                : m.admin_users_send_reset()}
+            </button>
+          {:else}
+            <button
+              onclick={() => resetUrlMut.mutate()}
+              disabled={resetUrlMut.loading}
+              class="btn btn-ghost btn-sm">
+              {m.admin_users_create_reset_link()}
+            </button>
+          {/if}
           {#if user.id === auth.user?.id}
             <p class="text-dim w-full text-xs">
               {m.admin_users_self_delete_hint()}
@@ -1393,6 +1415,34 @@
     </div>
   </div>
 </div>
+
+{#if resetUrl}
+  <Modal
+    title={m.admin_users_reset_link_title()}
+    onclose={() => {
+      resetUrl = "";
+      resetCopied.reset();
+    }}>
+    <p class="text-dim text-sm">
+      {m.admin_users_reset_link_body({ name: user.displayName })}
+    </p>
+    <!-- Selectable: copying needs HTTPS, which these instances may lack. -->
+    <input
+      class="input mt-3 w-full font-mono text-xs"
+      aria-label={m.admin_users_reset_link_title()}
+      readonly
+      value={resetUrl}
+      onfocus={(e) => e.currentTarget.select()} />
+    <div class="mt-4 flex justify-end">
+      <button
+        type="button"
+        class="btn btn-primary"
+        onclick={() => resetCopied.copy(resetUrl, true)}>
+        {resetCopied.value ? m.common_link_copied() : m.common_copy_link()}
+      </button>
+    </div>
+  </Modal>
+{/if}
 
 {#if activeModal}
   <UserActivityModal

@@ -9,6 +9,7 @@ export const ErrorCode = {
   AuthAccountNotFound: "auth.account_not_found",
   AuthEmailAlreadyExists: "auth.email_already_exists",
   AuthRegistrationDisabled: "auth.registration_disabled",
+  AuthTermsRequired: "auth.terms_required",
   AuthAntiBotVerificationFailed: "auth.anti_bot_verification_failed",
   AuthPasswordBreached: "auth.password_breached",
   AuthInvalidVerificationToken: "auth.invalid_verification_token",
@@ -72,6 +73,7 @@ export const ErrorCode = {
   AdminReportNotFound: "admin.report_not_found",
   AdminSettingLockedByEnv: "admin.setting_locked_by_env",
   AdminNoDomainLeft: "admin.no_domain_left",
+  AdminResetLinkMailConfigured: "admin.reset_link_mail_configured",
   AdminCannotSelfDemote: "admin.cannot_self_demote",
   AdminCannotSelfDelete: "admin.cannot_self_delete",
   AdminForbidden: "admin.forbidden",
@@ -253,7 +255,7 @@ export const ErrorCode = {
   UserDeletionNotScheduled: "user.deletion_not_scheduled",
   /** The answer is written once and never replaced. */
   UserAcquisitionSourceAlreadySet: "user.acquisition_source_already_set",
-  /** The instance doesn't ask (`askAcquisitionSource` off). */
+  /** The instance doesn't ask: only loomkeep.app does. */
   UserAcquisitionSourceDisabled: "user.acquisition_source_disabled",
 
   // import

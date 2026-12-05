@@ -6,6 +6,7 @@
   import { dealCovers } from "#lib/auth/auth-wall.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
   import { fade, fly } from "svelte/transition";
   import BrandMark from "../ui/BrandMark.svelte";
   import LegalLinks from "./LegalLinks.svelte";
@@ -29,6 +30,8 @@
   } = $props();
 
   const reduced = prefersReducedMotion();
+  // The password pages are on the way to somewhere: only the doors greet.
+  const greets = $derived(page === "/login" || page === "/register");
 
   // Real covers when the instance can name some (trending films, series and
   // games, its most followed books and albums), shuffled on every visit; warm
@@ -90,8 +93,12 @@
   <p
     class="font-display flex items-center gap-2.5 font-extrabold tracking-tight {cls}">
     <BrandMark class="h-[1.3em] w-[1.3em] shrink-0" />
-    <span>
-      {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+    <span class="min-w-0 wrap-anywhere">
+      {#if appConfig.instanceName}
+        {appConfig.instanceName}
+      {:else}
+        {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+      {/if}
     </span>
   </p>
 {/snippet}
@@ -157,6 +164,12 @@
     <div class="mb-8 lg:hidden">
       {@render wordmark("text-xl")}
     </div>
+    {#if greets && appConfig.welcomeMessage}
+      <p
+        class="border-accent text-dim mb-6 border-l-2 pl-3 text-sm wrap-anywhere whitespace-pre-line">
+        {appConfig.welcomeMessage}
+      </p>
+    {/if}
     <!-- Thumb-sized fields on a phone, as the rest of the app's forms. -->
     <div
       class="grid flex-1 lg:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">

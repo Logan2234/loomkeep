@@ -15,7 +15,6 @@
   import { ACQUISITION_SOURCE_LABELS } from "#lib/constants/acquisition-sources.js";
   import { DELETION_REASON_LABELS } from "#lib/constants/deletion-reasons.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import { ProfileAccess } from "@loomkeep/shared/enums";
   import {
@@ -122,11 +121,9 @@
   );
 
   // Retention and departures are a hosted service's concern. A self-host that
-  // asks how people heard of it still reads the answers.
+  // once asked how people heard of it still reads the answers.
   const hosted = $derived(isHostedInstance());
-  const showAcquisition = $derived(
-    hosted || appConfig.askAcquisitionSource || acquisitionAnswers > 0,
-  );
+  const showAcquisition = $derived(hosted || acquisitionAnswers > 0);
 </script>
 
 <div class="grid gap-3.5 {hosted ? 'lg:grid-cols-2' : ''}">

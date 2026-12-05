@@ -3,6 +3,16 @@ import { typedRequest } from "./generated/typed-request";
 
 const getPublicConfig = () => typedRequest("/config", { withAuth: false });
 
+/** A self-host's contact address, for signed-in members only. */
+export async function loadInstanceContact(): Promise<void> {
+  try {
+    const { email } = await typedRequest("/instance-contact");
+    appConfig.supportEmail = email;
+  } catch {
+    // The contact link is simply not offered.
+  }
+}
+
 /**
  * Loads the deployment's public config into the global store at startup.
  * Best-effort: on failure everything optional stays off (the safe default).
@@ -21,7 +31,14 @@ export async function initConfig(): Promise<void> {
     appConfig.adminMfaEnforced = config.adminMfaEnforced;
     appConfig.version = config.version;
     appConfig.gitSha = config.gitSha;
-    appConfig.supportEmail = config.supportEmail;
+    // A self-host's contact comes from /instance-contact, behind sign-in.
+    if (config.supportEmail) appConfig.supportEmail = config.supportEmail;
+    appConfig.mailConfigured = config.mailConfigured;
+    appConfig.termsUrl = config.termsUrl;
+    appConfig.privacyUrl = config.privacyUrl;
+    appConfig.instanceName = config.instanceName;
+    appConfig.welcomeMessage = config.welcomeMessage;
+    appConfig.redirectVisitorsEnabled = config.redirectVisitorsEnabled;
   } catch {
     appConfig.socialEnabled = false;
     appConfig.chatEnabled = false;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import * as env from "$app/env/public";
   import { auth } from "#lib/auth/auth.svelte.js";
@@ -228,6 +229,18 @@
   // Someone else's instance keeps what presents the app, and drops what speaks
   // for loomkeep.app: the comparator, its questions and its story.
   const hosted = isHostedInstance();
+
+  // A private instance can skip its landing page for whoever isn't signed in.
+  $effect(() => {
+    if (
+      !hosted &&
+      bootstrap.ready &&
+      appConfig.redirectVisitorsEnabled &&
+      !auth.isLoggedIn
+    ) {
+      void goto("/login", { replace: true });
+    }
+  });
 
   // Without the comparator there is nothing to pick: every open room is lit.
   let picked = $state<Salle[]>(
@@ -499,11 +512,20 @@
     class="border-border bg-bg/85 sticky top-0 z-30 border-b backdrop-blur">
     <div
       class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
-      <a href="/" class="font-display text-xl font-extrabold tracking-tight">
-        {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+      <!-- A self-host's name arrives with the config: nothing rather than
+           Loomkeep's name swapping under the visitor's eyes. -->
+      <a
+        href="/"
+        class="font-display min-w-0 truncate text-xl font-extrabold tracking-tight"
+        class:invisible={!hosted && !bootstrap.ready}>
+        {#if appConfig.instanceName}
+          {appConfig.instanceName}
+        {:else}
+          {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+        {/if}
       </a>
 
-      <div class="flex items-center gap-2">
+      <div class="flex shrink-0 items-center gap-2">
         <button
           type="button"
           onclick={() => theme.toggle()}
@@ -573,6 +595,12 @@
       </div>
 
       <div class="relative isolate mx-auto w-full max-w-5xl px-5">
+        {#if appConfig.welcomeMessage}
+          <p
+            class="border-accent mb-8 max-w-md border-l-2 pl-3 text-sm wrap-anywhere whitespace-pre-line md:text-base">
+            {appConfig.welcomeMessage}
+          </p>
+        {/if}
         <p class="timecode text-xs tracking-[0.22em] uppercase">
           {m.landing_hero_kicker()}
         </p>

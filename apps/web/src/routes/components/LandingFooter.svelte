@@ -7,6 +7,7 @@
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
+  import { legalDocumentUrls } from "#lib/shell/legal-documents.js";
   import {
     CHANGELOG_URL,
     DOCS_URL,
@@ -57,6 +58,8 @@
       socialOnly?: boolean;
       /** Speaks for loomkeep.app: left off another instance's page. */
       hostedOnly?: boolean;
+      /** Points at the operator's own text on a self-host, if it has one. */
+      document?: "terms" | "privacy";
     }[];
   }[] = [
     {
@@ -150,13 +153,13 @@
           label: m.common_privacy(),
           href: "/legal/privacy-policy",
           event: "footer-privacy",
-          hostedOnly: true,
+          document: "privacy",
         },
         {
           label: m.common_terms(),
           href: "/legal/terms-of-service",
           event: "footer-terms",
-          hostedOnly: true,
+          document: "terms",
         },
         {
           label: m.accessibility_page_title(),
@@ -178,11 +181,22 @@
   const columns = $derived(
     COLUMNS.map((column) => ({
       title: column.title,
-      links: column.links.filter(
-        (link) =>
-          (!link.hostedOnly || hosted) &&
-          (!link.socialOnly || appConfig.socialEnabled),
-      ),
+      links: column.links
+        .filter(
+          (link) =>
+            (!link.hostedOnly || hosted) &&
+            (!link.socialOnly || appConfig.socialEnabled),
+        )
+        .map((link) =>
+          link.document && !hosted
+            ? {
+                ...link,
+                href: legalDocumentUrls()[link.document],
+                external: true,
+              }
+            : link,
+        )
+        .filter((link) => link.href),
     })).filter((column) => column.links.length > 0),
   );
 </script>

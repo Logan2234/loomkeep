@@ -27,8 +27,10 @@ Any SMTP provider works. [Brevo](https://www.brevo.com) has a free relay
 (300 emails a day), open to personal accounts: its **SMTP & API** page gives
 the host, login and password.
 
-Without SMTP, emails are silently skipped, and a forgotten password can't
-be reset: the reset link, even one an administrator sends, goes by email.
+Without SMTP, emails are silently skipped. For a forgotten password, an
+administrator creates a reset link from the account's page in **Admin › Users**
+and passes it on: it works once, for an hour, and **Admin › Security** records
+who created it. With SMTP set, the link can only be emailed.
 
 **Admin › Communications** previews every email and sends you a test one.
 
@@ -40,7 +42,8 @@ address (for example `support@example.com`). Without it, they go to the sender,
 so set it as soon as someone reads that mailbox. Moderation notices include the
 decision reference in their contact link's subject.
 
-It also receives the accessibility statement's form (`/legal/accessibility`):
+On loomkeep.app it also receives the accessibility statement's form
+(`/legal/accessibility`):
 without it, or without SMTP, the page only offers a ticket on
 feedback.loomkeep.app. Each address can send three reports an hour, and
 Turnstile guards the form when `TURNSTILE_SECRET_KEY` is set.

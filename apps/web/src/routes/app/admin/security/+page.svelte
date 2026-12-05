@@ -64,6 +64,7 @@
     API_KEY_CREATED: "border-accent/40 bg-accent/10 text-accent",
     API_KEY_REVOKED: "border-warning/40 bg-warning/10 text-warning",
     API_KEY_LEAKED: "border-danger/40 bg-danger/10 text-danger",
+    PASSWORD_RESET_LINK_ISSUED: "border-warning/40 bg-warning/10 text-warning",
   };
 
   const TYPE_OPTIONS = [

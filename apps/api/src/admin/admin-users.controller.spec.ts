@@ -83,6 +83,7 @@ function makeController() {
     revokeAllSessions: vi.fn(),
     resendVerificationEmail: vi.fn(),
     requestPasswordReset: vi.fn(),
+    issuePasswordResetUrl: vi.fn(),
   } as unknown as AuthService;
   const dataExport = {
     buildExport: vi.fn(),
@@ -770,6 +771,31 @@ describe("AdminUsersController.sendPasswordResetLink", () => {
     expect(authService.requestPasswordReset).toHaveBeenCalledWith(
       "alice@example.com",
     );
+  });
+});
+
+describe("AdminUsersController.issuePasswordResetUrl", () => {
+  // Filed under the acting admin: the target's own activity page would show
+  // them the admin's address and browser.
+  it("hands the link over and traces who took it, for whom", async () => {
+    const { controller, authService, securityEvents } = makeController();
+    (authService.issuePasswordResetUrl as Mock).mockResolvedValue({
+      url: "https://media.example.org/reset-password?token=abc",
+      username: "camille",
+    });
+
+    await expect(
+      controller.issuePasswordResetUrl("user-2", {
+        sub: "admin-1",
+      } as JwtPayload),
+    ).resolves.toEqual({
+      url: "https://media.example.org/reset-password?token=abc",
+    });
+    expect(securityEvents.record).toHaveBeenCalledWith({
+      type: "PASSWORD_RESET_LINK_ISSUED",
+      userId: "admin-1",
+      detail: "camille",
+    });
   });
 });
 
