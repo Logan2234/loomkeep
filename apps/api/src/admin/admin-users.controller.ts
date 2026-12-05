@@ -20,6 +20,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   HttpStatus,
   Param,
@@ -71,6 +72,7 @@ import { liftSuspension, saveRole } from "../users/user.writer";
 import { AdminOnly } from "./admin-only.decorator";
 import { AdminUsersService } from "./admin-users.service";
 import { AdjustAdminUserXpDto } from "./dto/adjust-admin-user-xp.dto";
+import { AdminPasswordResetUrlResponseDto } from "./dto/admin-password-reset-url-response.dto";
 import { AdminUserCommentResponseDto } from "./dto/admin-user-comment-response.dto";
 import { AdminUserDetailResponseDto } from "./dto/admin-user-detail-response.dto";
 import { AdminUserLibraryEntryResponseDto } from "./dto/admin-user-library-entry-response.dto";
@@ -625,6 +627,29 @@ export class AdminUsersController {
     }
 
     await this.authService.requestPasswordReset(user.email);
+  }
+
+  /**
+   * On an instance without e-mail, the reset link itself, to pass on to its
+   * owner. Refused (409) once the instance can send it.
+   */
+  @RequireRecentAuth()
+  @Post("users/:userId/reset-password-url")
+  @Header("Cache-Control", "no-store")
+  @ApiOkResponse({ type: AdminPasswordResetUrlResponseDto })
+  async issuePasswordResetUrl(
+    @Param("userId") userId: string,
+    @CurrentUser() admin: JwtPayload,
+  ): Promise<AdminPasswordResetUrlResponseDto> {
+    const { url, username } =
+      await this.authService.issuePasswordResetUrl(userId);
+    await this.securityEvents.record({
+      type: "PASSWORD_RESET_LINK_ISSUED",
+      userId: admin.sub,
+      detail: username,
+    });
+
+    return { url };
   }
 
   /**

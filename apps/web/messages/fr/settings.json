@@ -606,5 +606,6 @@
   "settings_arr_how_in": "Dans {tool} :",
   "settings_arr_how_paste": "puis colle le lien.",
   "settings_arr_skipped": "Les titres sans identifiant IMDb (films) ou TVDB (séries) sont laissés de côté.",
-  "settings_arr_regenerate_confirm": "Tous tes liens Radarr et Sonarr cesseront de fonctionner, ceux de ta pile comme ceux de tes listes : tu devras les coller à nouveau. Continuer ?"
+  "settings_arr_regenerate_confirm": "Tous tes liens Radarr et Sonarr cesseront de fonctionner, ceux de ta pile comme ceux de tes listes : tu devras les coller à nouveau. Continuer ?",
+  "settings_activity_event_password_reset_link_issued": "Lien de réinitialisation créé pour un membre"
 }

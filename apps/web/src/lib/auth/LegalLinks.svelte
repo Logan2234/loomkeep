@@ -1,6 +1,8 @@
 <script lang="ts">
   import * as env from "$app/env/public";
   import { appConfig } from "#lib/shell/config.svelte.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
+  import { legalDocumentUrls } from "#lib/shell/legal-documents.js";
   import { m } from "#lib/paraglide/messages.js";
   import { GITHUB_REPO_URL } from "../constants/external-links";
   import BetaBadge from "../premium/BetaBadge.svelte";
@@ -17,59 +19,42 @@
     /** The app version and repository link under the legal ones. */
     version?: boolean;
   } = $props();
+
+  // The legal notice, accessibility and transparency pages are loomkeep.app's.
+  const links = $derived.by(() => {
+    const documents = legalDocumentUrls();
+    const hosted = isHostedInstance();
+    return [
+      {
+        href: hosted ? "/legal/legal-notice" : "",
+        label: m.common_legal_notice(),
+      },
+      { href: documents.privacy, label: m.common_privacy() },
+      { href: documents.terms, label: m.common_terms() },
+      {
+        href: hosted ? "/legal/accessibility" : "",
+        label: m.accessibility_page_title(),
+      },
+      {
+        href: hosted && appConfig.socialEnabled ? "/legal/transparency" : "",
+        label: m.common_transparency(),
+      },
+    ].filter((link) => link.href);
+  });
 </script>
 
 <footer class="border-border text-dim flex flex-col gap-4 py-5 text-xs {cls}">
   <nav aria-label={m.common_legal_information()} class="flex flex-wrap gap-y-1">
-    <a
-      href="/legal/legal-notice"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="btn-text font-normal">
-      {m.common_legal_notice()}
-    </a>
-
-    <span class="mx-1.5">·</span>
-
-    <a
-      href="/legal/privacy-policy"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="btn-text font-normal">
-      {m.common_privacy()}
-    </a>
-
-    <span class="mx-1.5">·</span>
-
-    <a
-      href="/legal/terms-of-service"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="btn-text font-normal">
-      {m.common_terms()}
-    </a>
-
-    <span class="mx-1.5">·</span>
-
-    <a
-      href="/legal/accessibility"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="btn-text font-normal">
-      {m.accessibility_page_title()}
-    </a>
-
-    {#if appConfig.socialEnabled}
-      <span class="mx-1.5">·</span>
-
+    {#each links as link, i (link.href)}
+      {#if i > 0}<span class="mx-1.5">·</span>{/if}
       <a
-        href="/legal/transparency"
+        href={link.href}
         target="_blank"
         rel="noopener noreferrer"
         class="btn-text font-normal">
-        {m.common_transparency()}
+        {link.label}
       </a>
-    {/if}
+    {/each}
   </nav>
 
   {#if version}

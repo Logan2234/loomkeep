@@ -22,15 +22,17 @@ export function notSuspended(now = new Date()): Prisma.UserWhereInput {
  * Refuses a session to a suspended account. Only called once the
  * credentials are proven, so the end date is never shown to a stranger.
  */
-export function assertNotSuspended(user: {
-  suspendedUntil: Date | null;
-}): void {
+export function assertNotSuspended(
+  user: { suspendedUntil: Date | null },
+  contact?: string,
+): void {
   if (isSuspended(user)) {
     throw new AppException(
       HttpStatus.FORBIDDEN,
       ErrorCode.AuthAccountSuspended,
       {
         until: user.suspendedUntil!.toISOString(),
+        ...(contact ? { contact } : {}),
       },
     );
   }

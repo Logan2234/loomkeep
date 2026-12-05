@@ -46,18 +46,19 @@ export interface MailLayoutConfig {
   webOrigin: string;
   /** Where contact and appeal links point. */
   supportAddress: string;
+  /** What the header calls the instance. */
+  instanceName: string;
   publicApiUrl: string;
   umamiLinksBaseUrl: string | undefined;
 }
 
 /**
  * The frame every email shares — header, footer, buttons, fallback links,
- * dates — built once from the instance's configuration and handed to each
- * template (templates/*.ts).
+ * dates — handed to each template (templates/*.ts). The support address and
+ * the name are read at each render: an admin edits them without a restart.
  */
 export class MailLayout {
   readonly webOrigin: string;
-  readonly supportAddress: string;
   private readonly publicApiUrl: string;
   /**
    * Base URL for Umami Link short-URLs (see docker-compose.umami.yml) —
@@ -73,11 +74,14 @@ export class MailLayout {
    */
   private readonly umamiLinksBaseUrl: string | undefined;
 
-  constructor(config: MailLayoutConfig) {
+  constructor(private readonly config: MailLayoutConfig) {
     this.webOrigin = config.webOrigin;
-    this.supportAddress = config.supportAddress;
     this.publicApiUrl = config.publicApiUrl;
     this.umamiLinksBaseUrl = config.umamiLinksBaseUrl;
+  }
+
+  get supportAddress(): string {
+    return this.config.supportAddress;
   }
 
   formatDay(locale: Locale, date: Date): string {
@@ -184,7 +188,7 @@ export class MailLayout {
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:${COLOR_SURFACE};border:1px solid ${COLOR_BORDER};table-layout:fixed;">
         <tr>
           <td class="email-header" style="padding:25px 34px;background:#0C0D10;border-top:4px solid #F5B841;">
-            <a href="${escapeHtml(siteUrl)}" style="display:inline-block;color:#FFFFFF;text-decoration:none;font-family:'Trebuchet MS',Arial,sans-serif;font-size:25px;font-weight:700;line-height:36px;"><img src="${escapeHtml(this.webOrigin)}/pwa-192.png" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:10px;">Loomkeep</a>
+            <a href="${escapeHtml(siteUrl)}" style="display:inline-block;color:#FFFFFF;text-decoration:none;font-family:'Trebuchet MS',Arial,sans-serif;font-size:25px;font-weight:700;line-height:36px;"><img src="${escapeHtml(this.webOrigin)}/pwa-192.png" width="36" height="36" alt="" style="display:inline-block;vertical-align:middle;border:0;margin-right:10px;">${escapeHtml(this.config.instanceName || "Loomkeep")}</a>
             <p style="margin:8px 0 0;font-size:12px;color:#D3C7A8;line-height:1.5;">${escapeHtml(copy.tagline)}</p>
           </td>
         </tr>

@@ -1,5 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import {
+  instanceSetting,
+  isHostedConfig,
+} from "../instance-settings/instance-settings.store";
 import { forEachIsolated } from "../jobs/for-each-isolated";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
@@ -19,6 +24,12 @@ const DELETE_AFTER_MONTHS = 36;
 const NOTICE_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+interface ScanResult {
+  warned: number;
+  deleted: number;
+  disabled?: boolean;
+}
+
 function monthsAgo(months: number, from: Date = new Date()): Date {
   const d = new Date(from);
   d.setUTCMonth(d.getUTCMonth() - months);
@@ -36,6 +47,7 @@ function addMonths(date: Date, months: number): Date {
  * (privacy-policy §11): a reminder email always precedes any automatic
  * deletion, and the warning is voided the moment the account is used again
  * (see AuthService.touchActivity, which clears inactivityWarningSentAt).
+ * Always on at loomkeep.app; a self-hosting operator opts in.
  */
 @Injectable()
 export class InactiveAccountService {
@@ -46,23 +58,40 @@ export class InactiveAccountService {
     private readonly mail: MailService,
     private readonly accountDeletion: AccountDeletionService,
     private readonly jobRuns: JobRunService,
+    private readonly config: ConfigService,
   ) {}
 
   @Cron(CronExpression.EVERY_DAY_AT_5AM, {
     name: JOB_KEYS.INACTIVE_ACCOUNTS_SCAN,
   })
-  async scan(): Promise<{ warned: number; deleted: number } | JobSkipped> {
+  async scan(): Promise<ScanResult | JobSkipped> {
     return this.jobRuns.record(
       JOB_KEYS.INACTIVE_ACCOUNTS_SCAN,
       () => this.runScan(),
-      ({ warned, deleted }) =>
-        warned === 0 && deleted === 0
+      ({ warned, deleted, disabled }) => {
+        if (disabled) return "Disabled in the instance settings";
+        return warned === 0 && deleted === 0
           ? "Nothing to process"
-          : `${warned} reminder(s) sent, ${deleted} account(s) deleted`,
+          : `${warned} reminder(s) sent, ${deleted} account(s) deleted`;
+      },
     );
   }
 
-  private async runScan(): Promise<{ warned: number; deleted: number }> {
+  private async runScan(): Promise<ScanResult> {
+    const enabled =
+      isHostedConfig(this.config) ||
+      instanceSetting(this.config, "inactiveAccountDeletionEnabled");
+
+    if (!enabled) {
+      // A warning left behind would delete the account as soon as the rule is
+      // turned back on, with no fresh notice.
+      await this.prisma.user.updateMany({
+        where: { inactivityWarningSentAt: { not: null } },
+        data: { inactivityWarningSentAt: null },
+      });
+      return { warned: 0, deleted: 0, disabled: true };
+    }
+
     const warned = await this.sendWarnings();
     const deleted = await this.deleteInactiveAccounts();
     return { warned, deleted };

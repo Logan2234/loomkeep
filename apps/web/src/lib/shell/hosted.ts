@@ -7,8 +7,10 @@ import { isHostedHostname } from "@loomkeep/shared/rules";
  * the address, so a server-rendered page knows it before `/api/config`.
  * `PUBLIC_FORCE_HOSTED` shows that variant from localhost (dev, CI audits).
  */
+export function isHostedUrl(url: Pick<URL, "hostname">): boolean {
+  return env.PUBLIC_FORCE_HOSTED === "true" || isHostedHostname(url.hostname);
+}
+
 export function isHostedInstance(): boolean {
-  return (
-    env.PUBLIC_FORCE_HOSTED === "true" || isHostedHostname(page.url.hostname)
-  );
+  return isHostedUrl(page.url);
 }

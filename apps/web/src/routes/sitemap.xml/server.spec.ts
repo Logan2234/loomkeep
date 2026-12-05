@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { GET, _PUBLIC_PATHS } from "./+server";
 
-async function sitemap() {
+async function sitemap(origin = "https://loomkeep.app") {
   const response = await GET({
-    url: new URL("https://tracker.example.org/sitemap.xml"),
+    url: new URL(`${origin}/sitemap.xml`),
     setHeaders: () => {},
   } as unknown as Parameters<typeof GET>[0]);
   return response.text();
@@ -14,8 +14,16 @@ describe("GET /sitemap.xml", () => {
     const body = await sitemap();
 
     for (const { path } of _PUBLIC_PATHS) {
-      expect(body).toContain(`<loc>https://tracker.example.org${path}</loc>`);
+      expect(body).toContain(`<loc>https://loomkeep.app${path}</loc>`);
     }
+  });
+
+  // A self-host serves none of loomkeep.app's legal pages.
+  it("lists a self-host's landing page only", async () => {
+    const body = await sitemap("https://tracker.example.org");
+
+    expect(body).toContain("<loc>https://tracker.example.org/</loc>");
+    expect(body).not.toContain("/legal/");
   });
 
   // A malformed date makes Google drop the field for the whole file.

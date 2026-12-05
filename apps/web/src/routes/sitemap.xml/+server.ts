@@ -1,3 +1,4 @@
+import { isHostedUrl } from "#lib/shell/hosted.js";
 import type { RequestHandler } from "./$types";
 
 /**
@@ -20,9 +21,13 @@ export const _PUBLIC_PATHS = [
 ];
 
 export const GET: RequestHandler = ({ url, setHeaders }) => {
+  // The legal pages are loomkeep.app's: a self-host doesn't serve them.
+  const paths = _PUBLIC_PATHS.filter(
+    ({ path }) => isHostedUrl(url) || !path.startsWith("/legal/"),
+  );
   const body = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${_PUBLIC_PATHS
+${paths
   .map(
     ({ path, priority, lastmod }) =>
       `  <url><loc>${url.origin}${path}</loc><lastmod>${lastmod}</lastmod><priority>${priority}</priority></url>`,

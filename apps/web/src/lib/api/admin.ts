@@ -308,6 +308,13 @@ export const sendAdminUserPasswordReset = (userId: string): Promise<void> =>
     params: { userId },
   });
 
+/** On an instance without e-mail: the reset link itself, to pass on. */
+export const createAdminUserPasswordResetUrl = (userId: string) =>
+  typedRequest("/admin/users/{userId}/reset-password-url", {
+    method: "POST",
+    params: { userId },
+  });
+
 /** Lifts a moderation suspension before its end date. */
 export const reactivateAdminUser = (userId: string): Promise<void> =>
   typedRequest("/admin/users/{userId}/reactivate", {

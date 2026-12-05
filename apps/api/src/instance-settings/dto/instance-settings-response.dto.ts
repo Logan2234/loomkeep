@@ -13,11 +13,17 @@ export class InstanceSettingsValuesResponseDto implements InstanceSettingsValues
   apiRateLimitPremium!: number;
   updateCheckEnabled!: boolean;
   telemetryEnabled!: boolean;
-  askAcquisitionSource!: boolean;
   mediaDomainEnabled!: boolean;
   gamesDomainEnabled!: boolean;
   booksDomainEnabled!: boolean;
   musicDomainEnabled!: boolean;
+  termsUrl!: string;
+  privacyUrl!: string;
+  instanceName!: string;
+  welcomeMessage!: string;
+  supportEmail!: string;
+  inactiveAccountDeletionEnabled!: boolean;
+  redirectVisitorsEnabled!: boolean;
 }
 
 export class InstanceSettingsLocksResponseDto implements Partial<
@@ -32,11 +38,17 @@ export class InstanceSettingsLocksResponseDto implements Partial<
   apiRateLimitPremium?: string;
   updateCheckEnabled?: string;
   telemetryEnabled?: string;
-  askAcquisitionSource?: string;
   mediaDomainEnabled?: string;
   gamesDomainEnabled?: string;
   booksDomainEnabled?: string;
   musicDomainEnabled?: string;
+  termsUrl?: string;
+  privacyUrl?: string;
+  instanceName?: string;
+  welcomeMessage?: string;
+  supportEmail?: string;
+  inactiveAccountDeletionEnabled?: string;
+  redirectVisitorsEnabled?: string;
 }
 
 export class InstanceSettingsMissingEnvResponseDto implements Partial<

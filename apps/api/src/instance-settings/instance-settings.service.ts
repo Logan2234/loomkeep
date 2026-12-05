@@ -144,10 +144,16 @@ function toValues(row: InstanceSettings): InstanceSettingsValues {
     apiRateLimitPremium: row.apiRateLimitPremium,
     updateCheckEnabled: row.updateCheckEnabled,
     telemetryEnabled: row.telemetryEnabled,
-    askAcquisitionSource: row.askAcquisitionSource,
     mediaDomainEnabled: row.mediaDomainEnabled,
     gamesDomainEnabled: row.gamesDomainEnabled,
     booksDomainEnabled: row.booksDomainEnabled,
     musicDomainEnabled: row.musicDomainEnabled,
+    termsUrl: row.termsUrl,
+    privacyUrl: row.privacyUrl,
+    instanceName: row.instanceName,
+    welcomeMessage: row.welcomeMessage,
+    supportEmail: row.supportEmail,
+    inactiveAccountDeletionEnabled: row.inactiveAccountDeletionEnabled,
+    redirectVisitorsEnabled: row.redirectVisitorsEnabled,
   };
 }

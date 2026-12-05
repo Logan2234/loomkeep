@@ -13,13 +13,20 @@ model InstanceSettings {
   apiRateLimitPremium  Int      @default(300)
   updateCheckEnabled   Boolean  @default(true)
   telemetryEnabled     Boolean  @default(true)
-  // Off for self-hosters; the hosted instance turns it on.
-  askAcquisitionSource Boolean  @default(false)
   // A domain off, or without its catalogue key, is gone from the app; its
   // library entries stay.
   mediaDomainEnabled   Boolean  @default(true)
   gamesDomainEnabled   Boolean  @default(true)
   booksDomainEnabled   Boolean  @default(true)
   musicDomainEnabled   Boolean  @default(true)
+  // Read on self-hosted instances only (loomkeep.app has its own legal pages,
+  // name and retention policy), except supportEmail. Empty means unset.
+  termsUrl                       String  @default("")
+  privacyUrl                     String  @default("")
+  instanceName                   String  @default("")
+  welcomeMessage                 String  @default("")
+  supportEmail                   String  @default("")
+  inactiveAccountDeletionEnabled Boolean @default(false)
+  redirectVisitorsEnabled        Boolean @default(false)
   updatedAt            DateTime @updatedAt
 }

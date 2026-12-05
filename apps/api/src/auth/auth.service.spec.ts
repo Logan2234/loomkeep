@@ -86,7 +86,15 @@ function makeUser(overrides: Partial<User> & MfaOverrides = {}): User {
   } as User;
 }
 
-function makeService(adminEmail?: string, registrationEnabled?: string) {
+function makeService(
+  adminEmail?: string,
+  registrationEnabled?: string,
+  env: Record<string, string> = {},
+) {
+  const instanceEnv: Record<string, string> = {
+    WEB_ORIGIN: "https://loomkeep.app",
+    ...env,
+  };
   const prisma = {
     user: {
       findUnique: vi.fn(),
@@ -154,7 +162,7 @@ function makeService(adminEmail?: string, registrationEnabled?: string) {
     get: vi.fn((key: string) => {
       if (key === "ADMIN_EMAIL") return adminEmail;
       if (key === "REGISTRATION_ENABLED") return registrationEnabled;
-      return undefined;
+      return instanceEnv[key];
     }),
   } as unknown as ConfigService;
 
@@ -1166,6 +1174,38 @@ describe("AuthService.refresh", () => {
     expect(events.disconnectSession).toHaveBeenCalledWith("rt-1");
   });
 
+  // The sign-in page has no other way to name a self-host's operator.
+  it("tells a suspended member of a self-host whom to write to", async () => {
+    const { service, prisma } = makeService(undefined, undefined, {
+      WEB_ORIGIN: "https://media.example.org",
+      MAIL_SUPPORT_ADDRESS: "help@media.example.org",
+    });
+    (prisma.refreshToken.findUnique as Mock).mockResolvedValue({
+      id: "rt-1",
+      expiresAt: new Date(Date.now() + 60_000),
+      user: makeUser({ suspendedUntil: new Date(Date.now() + 86_400_000) }),
+    });
+
+    await expect(service.refresh("some-token")).rejects.toMatchObject({
+      params: { contact: "help@media.example.org" },
+    });
+  });
+
+  it("names nobody while the self-host has set no contact", async () => {
+    const { service, prisma } = makeService(undefined, undefined, {
+      WEB_ORIGIN: "https://media.example.org",
+    });
+    (prisma.refreshToken.findUnique as Mock).mockResolvedValue({
+      id: "rt-1",
+      expiresAt: new Date(Date.now() + 60_000),
+      user: makeUser({ suspendedUntil: new Date(Date.now() + 86_400_000) }),
+    });
+
+    await expect(service.refresh("some-token")).rejects.toMatchObject({
+      params: expect.not.objectContaining({ contact: expect.anything() }),
+    });
+  });
+
   it("ends a suspended account's session everywhere it is still open", async () => {
     const { service, prisma, sessionCache, events } = makeService();
     (prisma.refreshToken.findUnique as Mock).mockResolvedValue({
@@ -2100,5 +2140,106 @@ describe("AuthService.verifyMfaLogin", () => {
     await expect(
       service.verifyMfaLogin("challenge-1", "000000"),
     ).rejects.toMatchObject({ code: ErrorCode.AuthMfaInvalidCode });
+  });
+});
+
+// A self-host has the terms its operator points at, or none at all.
+describe("AuthService.register, terms", () => {
+  const signUp = {
+    email: "alice@example.com",
+    password: "secret1234",
+    displayName: "Alice",
+    certifiedAge: true,
+  };
+  const selfHost = { WEB_ORIGIN: "https://media.example.org" };
+
+  async function consentOf(env: Record<string, string>, accepted?: boolean) {
+    const { service, prisma } = makeService(undefined, undefined, env);
+    (prisma.user.create as Mock).mockRejectedValue(new Error("stop here"));
+
+    await expect(
+      service.register({ ...signUp, acceptedTerms: accepted }),
+    ).rejects.toThrow("stop here");
+
+    return (prisma.user.create as Mock).mock.calls[0][0].data.consent.create;
+  }
+
+  it.each([
+    ["loomkeep.app", {}],
+    [
+      "a self-host with terms",
+      { ...selfHost, TERMS_URL: "https://example.org/terms" },
+    ],
+    [
+      "a self-host with a privacy policy",
+      { ...selfHost, PRIVACY_URL: "https://example.org/privacy" },
+    ],
+  ])("requires acceptance on %s", async (_, env) => {
+    const { service, prisma } = makeService(undefined, undefined, env);
+
+    await expect(service.register(signUp)).rejects.toMatchObject({
+      code: ErrorCode.AuthTermsRequired,
+    });
+    expect(prisma.user.create).not.toHaveBeenCalled();
+  });
+
+  it("records nothing accepted on a self-host without texts", async () => {
+    const consent = await consentOf(selfHost);
+
+    expect(consent.acceptedTermsAt).toBeNull();
+    expect(consent.acceptedTermsVersion).toBeNull();
+  });
+
+  it("records the date but no version for an operator's own texts", async () => {
+    const consent = await consentOf(
+      { ...selfHost, TERMS_URL: "https://example.org/terms" },
+      true,
+    );
+
+    expect(consent.acceptedTermsAt).toBeInstanceOf(Date);
+    expect(consent.acceptedTermsVersion).toBeNull();
+  });
+});
+
+// The way out of a forgotten password on an instance that can't send e-mail.
+describe("AuthService.issuePasswordResetUrl", () => {
+  const selfHost = { WEB_ORIGIN: "https://media.example.org/" };
+
+  it("refuses once the instance can e-mail the link itself", async () => {
+    const { service, prisma, mail } = makeService(
+      undefined,
+      undefined,
+      selfHost,
+    );
+    (mail.isConfigured as Mock).mockReturnValue(true);
+
+    await expect(service.issuePasswordResetUrl("u1")).rejects.toMatchObject({
+      code: ErrorCode.AdminResetLinkMailConfigured,
+    });
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("answers not found for an account that doesn't exist", async () => {
+    const { service, prisma } = makeService(undefined, undefined, selfHost);
+    (prisma.user.findUnique as Mock).mockResolvedValue(null);
+
+    await expect(service.issuePasswordResetUrl("u1")).rejects.toMatchObject({
+      code: ErrorCode.UserNotFound,
+    });
+  });
+
+  it("returns a reset page link carrying a fresh token", async () => {
+    const { service, prisma } = makeService(undefined, undefined, selfHost);
+    (prisma.user.findUnique as Mock).mockResolvedValue({
+      id: "u1",
+      username: "camille",
+    });
+
+    const { url, username } = await service.issuePasswordResetUrl("u1");
+
+    expect(username).toBe("camille");
+    expect(url).toMatch(
+      /^https:\/\/media\.example\.org\/reset-password\?token=[0-9a-f]{64}$/,
+    );
   });
 });

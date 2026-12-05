@@ -12,6 +12,7 @@
   import PasswordRequirements from "#lib/auth/PasswordRequirements.svelte";
   import Turnstile from "#lib/auth/Turnstile.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
+  import { legalDocumentUrls } from "#lib/shell/legal-documents.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -62,6 +63,8 @@
   let password = $state("");
   let turnstileToken = $state("");
   let acceptedTerms = $state(false);
+  // A self-host without texts of its own has nothing to accept.
+  const documents = $derived(legalDocumentUrls());
   let certifiedAge = $state(false);
 
   const registerMut = createApiMutation(() => ({
@@ -196,34 +199,44 @@
     {#if registerMut.error}
       <Banner variant="error">{registerMut.error}</Banner>
     {/if}
-    <label class="flex min-h-11 items-start gap-3 text-sm leading-relaxed">
-      <input
-        type="checkbox"
-        name="acceptedTerms"
-        value="true"
-        bind:checked={acceptedTerms}
-        required
-        class="accent-accent mt-0.5 size-5 shrink-0" />
-      <span>
-        {m.auth_register_accept_terms_prefix()}
-        <a
-          href="/legal/terms-of-service"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="link-accent">
-          {m.common_terms()}
-        </a>
-        {m.auth_register_accept_terms_and()}
-        <a
-          href="/legal/privacy-policy"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="link-accent">
-          {m.common_privacy()}
-        </a>.
-      </span>
-    </label>
-    <FieldError message={registerMut.fieldErrors.acceptedTerms} />
+    {#if documents.terms || documents.privacy}
+      <label class="flex min-h-11 items-start gap-3 text-sm leading-relaxed">
+        <input
+          type="checkbox"
+          name="acceptedTerms"
+          value="true"
+          bind:checked={acceptedTerms}
+          required
+          class="accent-accent mt-0.5 size-5 shrink-0" />
+        <span>
+          {#if documents.terms}
+            {m.auth_register_accept_terms_prefix()}
+            <a
+              href={documents.terms}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-accent">
+              {m.common_terms()}
+            </a>
+            {#if documents.privacy}
+              {m.auth_register_accept_terms_and()}
+            {/if}
+          {:else}
+            {m.auth_register_read_privacy_prefix()}
+          {/if}
+          {#if documents.privacy}
+            <a
+              href={documents.privacy}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link-accent">
+              {m.common_privacy()}
+            </a>
+          {/if}
+        </span>
+      </label>
+      <FieldError message={registerMut.fieldErrors.acceptedTerms} />
+    {/if}
     <label class="flex min-h-11 items-start gap-3 text-sm leading-relaxed">
       <input
         type="checkbox"

@@ -26,8 +26,13 @@ import {
   isRecordNotFound,
   isUniqueViolation,
 } from "../common/prisma-error.util";
+import { primaryWebOrigin } from "../common/web-origin.util";
 import { EventsGateway } from "../events/events.gateway";
-import { instanceSetting } from "../instance-settings/instance-settings.store";
+import {
+  instanceSetting,
+  isHostedConfig,
+  selfHostSetting,
+} from "../instance-settings/instance-settings.store";
 import { MailService } from "../mail/mail.service";
 import { AdminAlertService } from "../notifications/admin-alert.service";
 import { readAlertPrefs } from "../notifications/alert-prefs.util";
@@ -158,6 +163,21 @@ export class AuthService {
       );
     }
 
+    // loomkeep.app's texts, or the ones a self-hosting operator points at:
+    // with neither there is nothing to accept.
+    const hosted = isHostedConfig(this.configService);
+    const asksTerms =
+      hosted ||
+      !!selfHostSetting(this.configService, "termsUrl") ||
+      !!selfHostSetting(this.configService, "privacyUrl");
+
+    if (asksTerms && !dto.acceptedTerms) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        ErrorCode.AuthTermsRequired,
+      );
+    }
+
     if (!(await this.turnstile.verify(dto.turnstileToken, ip))) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
@@ -198,8 +218,9 @@ export class AuthService {
       locale: dto.locale ?? detectLocale(acceptLanguage),
       consent: {
         create: {
-          acceptedTermsAt: new Date(),
-          acceptedTermsVersion: LEGAL_VERSION,
+          acceptedTermsAt: asksTerms ? new Date() : null,
+          // Only loomkeep.app's texts have versions to re-accept.
+          acceptedTermsVersion: hosted ? LEGAL_VERSION : null,
           certifiedAgeAt: new Date(),
         },
       },
@@ -414,7 +435,7 @@ export class AuthService {
       );
     }
 
-    assertNotSuspended(user);
+    assertNotSuspended(user, this.selfHostContact());
 
     const webauthnAllowed = await this.webauthn.hasCredentials(user.id);
 
@@ -796,7 +817,7 @@ export class AuthService {
     ip?: string,
   ): Promise<AuthResult> {
     // Also covers passkey logins, which never go through the password check.
-    assertNotSuspended(user);
+    assertNotSuspended(user, this.selfHostContact());
     const promoted = await this.ensureAdminRole(user);
     const isNewDevice = await this.recordDevice(promoted.id, userAgent);
     await this.touchActivity(promoted.id);
@@ -886,7 +907,7 @@ export class AuthService {
 
     if (isSuspended(stored.user)) {
       await this.endSession(stored.id);
-      assertNotSuspended(stored.user);
+      assertNotSuspended(stored.user, this.selfHostContact());
     }
 
     const signed = await this.signTokens(stored.user, stored.id);
@@ -1051,6 +1072,45 @@ export class AuthService {
   }
 
   /**
+   * The same link as requestPasswordReset's, handed to an admin to pass on by
+   * other means. Only where the instance has no way to e-mail it: it lets
+   * whoever holds it set the account's password.
+   */
+  async issuePasswordResetUrl(
+    userId: string,
+  ): Promise<{ url: string; username: string }> {
+    if (this.mail.isConfigured()) {
+      throw new AppException(
+        HttpStatus.CONFLICT,
+        ErrorCode.AdminResetLinkMailConfigured,
+      );
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, username: true },
+    });
+
+    if (!user) {
+      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    }
+
+    const token = await this.issueUserToken(
+      user.id,
+      "PASSWORD_RESET",
+      RESET_TOKEN_TTL_MINUTES * 60_000,
+    );
+    const origin = primaryWebOrigin(
+      this.configService.get<string>("WEB_ORIGIN"),
+    );
+
+    return {
+      url: `${origin}/reset-password?token=${token}`,
+      username: user.username,
+    };
+  }
+
+  /**
    * Consumes a reset token: sets the new password and revokes every existing
    * session (the password may have been reset because it leaked).
    */
@@ -1140,6 +1200,13 @@ export class AuthService {
       },
     });
     return { ...user, ...parts };
+  }
+
+  /** Whom a refused member of a self-host can write to. */
+  private selfHostContact(): string | undefined {
+    return isHostedConfig(this.configService)
+      ? undefined
+      : instanceSetting(this.configService, "supportEmail") || undefined;
   }
 
   private async ensureAdminRole(user: User): Promise<User> {
