@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
+import { get } from "node:http";
 import { createServer } from "node:net";
 import { after, before, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -23,6 +24,7 @@ before(async () => {
       PORT: String(port),
       PUBLIC_API_URL: `${serverOrigin}/api`,
       PUBLIC_GLITCHTIP_WEB_DSN: "",
+      PUBLIC_FORCE_HOSTED: "",
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -62,6 +64,19 @@ test("renders the public landing page and signed-in app shell", async () => {
     if (pathname === "/app") assert.ok(html.includes(`${serverOrigin}/api`));
   }
 });
+
+// The Host header is what tells loomkeep.app from a self-host, and `fetch`
+// refuses to set it.
+function requestAs(host, pathname) {
+  return new Promise((resolve, reject) => {
+    get(serverOrigin + pathname, { headers: { host } }, (response) => {
+      let html = "";
+      response.setEncoding("utf8");
+      response.on("data", (chunk) => (html += chunk));
+      response.on("end", () => resolve({ status: response.statusCode, html }));
+    }).on("error", reject);
+  });
+}
 
 // A campaign link (?utm_source=…) must not declare itself canonical: every
 // variant would compete with the page in search indexes.
@@ -109,7 +124,7 @@ test("gives each public page its own single description", async () => {
     "/legal/terms-of-service",
     "/legal/transparency",
   ]) {
-    const html = await (await fetch(serverOrigin + pathname)).text();
+    const { html } = await requestAs("loomkeep.app", pathname);
     const found = [
       ...html.matchAll(/<meta name="description" content="([^"]*)"/g),
     ];
@@ -122,6 +137,14 @@ test("gives each public page its own single description", async () => {
   }
 
   assert.equal(new Set(descriptions).size, descriptions.length);
+});
+
+// loomkeep.app's legal texts don't speak for someone else's instance.
+test("keeps loomkeep.app's legal pages off a self-host", async () => {
+  for (const pathname of ["/legal/legal-notice", "/legal/transparency"]) {
+    const response = await fetch(serverOrigin + pathname);
+    assert.equal(response.status, 404, pathname);
+  }
 });
 
 // The server runs without PUBLIC_SEARCH_INDEXING, like a fresh self-host.
