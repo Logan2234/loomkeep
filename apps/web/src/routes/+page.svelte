@@ -238,7 +238,7 @@
       appConfig.redirectVisitorsEnabled &&
       !auth.isLoggedIn
     ) {
-      void goto("/login", { replaceState: true });
+      void goto("/login", { replace: true });
     }
   });
 

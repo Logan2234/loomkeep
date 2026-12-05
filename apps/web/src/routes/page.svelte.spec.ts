@@ -1,7 +1,9 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { ACCOUNT_DELETION_GRACE_DAYS } from "@loomkeep/shared/contracts";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
@@ -83,6 +85,47 @@ describe("landing of an instance with its own name", () => {
     } finally {
       instance.hosted = true;
     }
+  });
+});
+
+describe("landing of a private instance", () => {
+  beforeEach(() => {
+    visit("/");
+    instance.hosted = false;
+    bootstrap.ready = true;
+    appConfig.redirectVisitorsEnabled = true;
+  });
+
+  afterEach(() => {
+    instance.hosted = true;
+    bootstrap.ready = false;
+    appConfig.redirectVisitorsEnabled = false;
+    auth.user = null;
+  });
+
+  it("sends a visitor to sign-in, out of the history", async () => {
+    renderWithQuery(LandingPage, {});
+
+    await waitFor(() =>
+      expect(goto).toHaveBeenCalledWith("/login", { replace: true }),
+    );
+    await expect(goto.mock.results[0].value).resolves.toBeUndefined();
+  });
+
+  it("leaves a member on the page", async () => {
+    auth.user = { id: "u1" } as UserDto;
+    renderWithQuery(LandingPage, {});
+
+    await Promise.resolve();
+    expect(goto).not.toHaveBeenCalled();
+  });
+
+  it("keeps visitors unless the instance asks otherwise", async () => {
+    appConfig.redirectVisitorsEnabled = false;
+    renderWithQuery(LandingPage, {});
+
+    await Promise.resolve();
+    expect(goto).not.toHaveBeenCalled();
   });
 });
 
