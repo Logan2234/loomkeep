@@ -40,7 +40,7 @@ function makeService(env: Record<string, string> = {}) {
     jobRuns,
     config,
   );
-  return { service, prisma, mail, accountDeletion };
+  return { service, prisma, mail, accountDeletion, jobRuns };
 }
 
 describe("InactiveAccountService.scan", () => {
@@ -202,6 +202,17 @@ describe("InactiveAccountService.scan on a self-host", () => {
       where: { inactivityWarningSentAt: { not: null } },
       data: { inactivityWarningSentAt: null },
     });
+  });
+
+  it("says in the job history that the rule is off", async () => {
+    const { service, jobRuns } = makeService(selfHost);
+
+    await service.scan();
+
+    const [, , summarize] = (jobRuns.record as Mock).mock.calls[0];
+    expect(summarize({ warned: 0, deleted: 0, disabled: true })).toBe(
+      "Disabled in the instance settings",
+    );
   });
 
   it("scans once the operator turns the rule on", async () => {

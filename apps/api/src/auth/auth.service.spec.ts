@@ -1191,6 +1191,21 @@ describe("AuthService.refresh", () => {
     });
   });
 
+  it("names nobody while the self-host has set no contact", async () => {
+    const { service, prisma } = makeService(undefined, undefined, {
+      WEB_ORIGIN: "https://media.example.org",
+    });
+    (prisma.refreshToken.findUnique as Mock).mockResolvedValue({
+      id: "rt-1",
+      expiresAt: new Date(Date.now() + 60_000),
+      user: makeUser({ suspendedUntil: new Date(Date.now() + 86_400_000) }),
+    });
+
+    await expect(service.refresh("some-token")).rejects.toMatchObject({
+      params: expect.not.objectContaining({ contact: expect.anything() }),
+    });
+  });
+
   it("ends a suspended account's session everywhere it is still open", async () => {
     const { service, prisma, sessionCache, events } = makeService();
     (prisma.refreshToken.findUnique as Mock).mockResolvedValue({
@@ -2202,6 +2217,15 @@ describe("AuthService.issuePasswordResetUrl", () => {
       code: ErrorCode.AdminResetLinkMailConfigured,
     });
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("answers not found for an account that doesn't exist", async () => {
+    const { service, prisma } = makeService(undefined, undefined, selfHost);
+    (prisma.user.findUnique as Mock).mockResolvedValue(null);
+
+    await expect(service.issuePasswordResetUrl("u1")).rejects.toMatchObject({
+      code: ErrorCode.UserNotFound,
+    });
   });
 
   it("returns a reset page link carrying a fresh token", async () => {
