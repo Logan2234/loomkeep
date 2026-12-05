@@ -1,8 +1,13 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import nodemailer, { Transporter } from "nodemailer";
 import { resolveCopyLocale } from "../common/copy-locale.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
+import {
+  instanceSetting,
+  selfHostSetting,
+} from "../instance-settings/instance-settings.store";
 import { QuotaTrackerService } from "../quota/quota-tracker.service";
 import { mailGallery } from "./mail-gallery";
 import { MailLayout } from "./mail-layout";
@@ -75,9 +80,9 @@ export class MailService {
   private readonly logger = new Logger(MailService.name);
   private readonly transporter: Transporter | null;
   private readonly from: string;
-  private readonly supportAddress: string;
-  /** Default Reply-To: the configured support mailbox, if there is one. */
-  private readonly replyTo: string | undefined;
+  private readonly webOrigin: string;
+  /** Reads the env vars the admin page's settings give way to. */
+  private readonly config = new ConfigService();
   /** Header, footer, buttons and links every template is drawn with. */
   private readonly layout: MailLayout;
   /** The admin preview/test-send gallery, keyed by template. */
@@ -89,16 +94,17 @@ export class MailService {
     const webOrigin = primaryWebOrigin(process.env.WEB_ORIGIN);
     this.from =
       SMTP_FROM?.trim() || `Loomkeep <noreply@${new URL(webOrigin).hostname}>`;
-    this.replyTo = configuredSupportAddress(
-      process.env.MAIL_SUPPORT_ADDRESS,
-      webOrigin,
-    );
-    // Without a support mailbox, contact links point at the instance's own
-    // sender and replies go to it (no Reply-To): never to Loomkeep's.
-    this.supportAddress = this.replyTo ?? bareAddress(this.from);
+    this.webOrigin = webOrigin;
+    const supportAddress = () => this.supportAddress;
+    const instanceName = () => selfHostSetting(this.config, "instanceName");
     this.layout = new MailLayout({
       webOrigin,
-      supportAddress: this.supportAddress,
+      get supportAddress() {
+        return supportAddress();
+      },
+      get instanceName() {
+        return instanceName();
+      },
       publicApiUrl: (process.env.PUBLIC_API_URL || `${webOrigin}/api`).replace(
         /\/$/,
         "",
@@ -140,6 +146,20 @@ export class MailService {
   }
 
   /** Whether SMTP credentials are present (outgoing email is enabled). */
+  /** Default Reply-To: the configured support mailbox, if there is one. */
+  private get replyTo(): string | undefined {
+    return configuredSupportAddress(
+      instanceSetting(this.config, "supportEmail"),
+      this.webOrigin,
+    );
+  }
+
+  // Without a support mailbox, contact links point at the instance's own
+  // sender and replies go to it (no Reply-To): never to Loomkeep's.
+  private get supportAddress(): string {
+    return this.replyTo ?? bareAddress(this.from);
+  }
+
   isConfigured(): boolean {
     return this.transporter !== null;
   }

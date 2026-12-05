@@ -1,3 +1,4 @@
+import type { ConfigService } from "@nestjs/config";
 import { vi, type Mock } from "vitest";
 import type { JobRunService } from "../jobs/job-run.service";
 import type { MailService } from "../mail/mail.service";
@@ -5,11 +6,19 @@ import type { PrismaService } from "../prisma/prisma.service";
 import type { AccountDeletionService } from "./account-deletion.service";
 import { InactiveAccountService } from "./inactive-account.service";
 
-function makeService() {
+function makeService(env: Record<string, string> = {}) {
+  const instanceEnv: Record<string, string> = {
+    WEB_ORIGIN: "https://loomkeep.app",
+    ...env,
+  };
+  const config = {
+    get: (key: string) => instanceEnv[key],
+  } as unknown as ConfigService;
   const prisma = {
     user: {
       findMany: vi.fn().mockResolvedValue([]),
       update: vi.fn(),
+      updateMany: vi.fn(),
     },
   } as unknown as PrismaService;
   const mail = {
@@ -29,6 +38,7 @@ function makeService() {
     mail,
     accountDeletion,
     jobRuns,
+    config,
   );
   return { service, prisma, mail, accountDeletion };
 }
@@ -173,5 +183,35 @@ describe("InactiveAccountService.scan", () => {
     expect(mail.sendInactivityWarning).not.toHaveBeenCalled();
     expect(accountDeletion.deleteAccount).not.toHaveBeenCalled();
     expect(result).toEqual({ warned: 0, deleted: 0 });
+  });
+});
+
+describe("InactiveAccountService.scan on a self-host", () => {
+  const selfHost = { WEB_ORIGIN: "https://media.example.org" };
+
+  // A warning left behind would delete the account the day the rule is turned
+  // back on, with no fresh notice.
+  it("does nothing but forget past warnings while the rule is off", async () => {
+    const { service, prisma, accountDeletion } = makeService(selfHost);
+
+    await service.scan();
+
+    expect(prisma.user.findMany).not.toHaveBeenCalled();
+    expect(accountDeletion.deleteAccount).not.toHaveBeenCalled();
+    expect(prisma.user.updateMany).toHaveBeenCalledWith({
+      where: { inactivityWarningSentAt: { not: null } },
+      data: { inactivityWarningSentAt: null },
+    });
+  });
+
+  it("scans once the operator turns the rule on", async () => {
+    const { service, prisma } = makeService({
+      ...selfHost,
+      INACTIVE_ACCOUNT_DELETION_ENABLED: "true",
+    });
+
+    await service.scan();
+
+    expect(prisma.user.findMany).toHaveBeenCalledTimes(2);
   });
 });

@@ -79,10 +79,26 @@ export class PublicConfigResponseDto {
   gitSha!: string;
 
   /**
-   * Where members reach this instance's moderation and support — the same
-   * address moderation emails reply to (`MAIL_SUPPORT_ADDRESS`, falling back
-   * to contact@loomkeep.app on the hosted instance only). Empty on a
-   * self-host that sets none.
+   * Where members reach loomkeep.app's moderation and support. Always empty on
+   * a self-host: its contact is for members, see `GET /instance-contact`.
    */
   supportEmail!: string;
+
+  /** Whether an SMTP relay is configured: without one, nothing is emailed. */
+  mailConfigured!: boolean;
+
+  /** A self-host's own terms of service, empty when it has none. */
+  termsUrl!: string;
+
+  /** A self-host's own privacy policy, empty when it has none. */
+  privacyUrl!: string;
+
+  /** The name a self-host gave itself, empty for "Loomkeep". */
+  instanceName!: string;
+
+  /** A self-host's welcome message, plain text. */
+  welcomeMessage!: string;
+
+  /** Whether a self-host sends signed-out visitors straight to sign-in. */
+  redirectVisitorsEnabled!: boolean;
 }

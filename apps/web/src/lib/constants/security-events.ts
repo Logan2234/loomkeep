@@ -28,5 +28,6 @@ export function securityEventLabels(): Record<SecurityEventType, string> {
     API_KEY_CREATED: m.admin_security_api_key_created(),
     API_KEY_REVOKED: m.admin_security_api_key_revoked(),
     API_KEY_LEAKED: m.admin_security_api_key_leaked(),
+    PASSWORD_RESET_LINK_ISSUED: m.admin_security_password_reset_link_issued(),
   };
 }

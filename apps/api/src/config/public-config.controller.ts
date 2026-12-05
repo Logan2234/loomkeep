@@ -11,7 +11,11 @@ import { configuredSupportAddress } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
 import { isGamificationEnabled } from "../gamification/gamification.config";
 import { instanceDomains } from "../instance-settings/instance-domains";
-import { instanceSetting } from "../instance-settings/instance-settings.store";
+import {
+  instanceSetting,
+  isHostedConfig,
+  selfHostSetting,
+} from "../instance-settings/instance-settings.store";
 import { MailService } from "../mail/mail.service";
 import { isSocialEnabled } from "../social/social.config";
 import { PublicConfigResponseDto } from "./dto/public-config-response.dto";
@@ -30,6 +34,7 @@ export class PublicConfigController {
   async get(): Promise<PublicConfigResponseDto> {
     const raw = await readFile(join(__dirname, "../../package.json"), "utf-8");
     const { version } = JSON.parse(raw) as { version: string };
+    const hosted = isHostedConfig(this.config);
 
     return {
       socialEnabled: isSocialEnabled(this.config),
@@ -38,10 +43,9 @@ export class PublicConfigController {
       contactFormEnabled: this.mail.canReceiveContact(),
       registrationEnabled: isRegistrationEnabled(this.config),
       publicApiEnabled: instanceSetting(this.config, "publicApiEnabled"),
-      askAcquisitionSource: instanceSetting(
-        this.config,
-        "askAcquisitionSource",
-      ),
+      // Its answers feed loomkeep.app's statistics.
+      askAcquisitionSource:
+        hosted && instanceSetting(this.config, "askAcquisitionSource"),
       domains: instanceDomains(this.config),
       adminMfaEnforced: isHardened((key) => this.config.get<string>(key)),
       version,
@@ -49,11 +53,21 @@ export class PublicConfigController {
       // CI-built image (pnpm dev, or any docker compose run against a
       // locally-tagged image rather than one pulled from GHCR).
       gitSha: (process.env.GIT_SHA ?? "unknown").slice(0, 7),
-      supportEmail:
-        configuredSupportAddress(
-          this.config.get<string>("MAIL_SUPPORT_ADDRESS"),
-          primaryWebOrigin(this.config.get<string>("WEB_ORIGIN")),
-        ) ?? "",
+      supportEmail: hosted
+        ? (configuredSupportAddress(
+            instanceSetting(this.config, "supportEmail"),
+            primaryWebOrigin(this.config.get<string>("WEB_ORIGIN")),
+          ) ?? "")
+        : "",
+      mailConfigured: this.mail.isConfigured(),
+      termsUrl: selfHostSetting(this.config, "termsUrl"),
+      privacyUrl: selfHostSetting(this.config, "privacyUrl"),
+      instanceName: selfHostSetting(this.config, "instanceName"),
+      welcomeMessage: selfHostSetting(this.config, "welcomeMessage"),
+      redirectVisitorsEnabled: selfHostSetting(
+        this.config,
+        "redirectVisitorsEnabled",
+      ),
     };
   }
 }

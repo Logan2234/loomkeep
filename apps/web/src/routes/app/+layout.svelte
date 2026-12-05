@@ -36,13 +36,23 @@
   import { m } from "#lib/paraglide/messages.js";
   import { reauth } from "#lib/auth/reauth.svelte.js";
   import { LEGAL_VERSION } from "@loomkeep/shared/catalog";
+  import { loadInstanceContact } from "#lib/api/config.js";
+  import { isHostedInstance } from "#lib/shell/hosted.js";
   import { fade } from "svelte/transition";
   import { scrollLock } from "#lib/actions/scroll-lock.js";
   import UnlockBubble from "./components/UnlockBubble.svelte";
 
+  // An operator's own texts have no versions the app could follow.
   const needsTermsReacceptance = $derived(
-    !!auth.user && auth.user.acceptedTermsVersion !== LEGAL_VERSION,
+    isHostedInstance() &&
+      !!auth.user &&
+      auth.user.acceptedTermsVersion !== LEGAL_VERSION,
   );
+
+  const memberId = $derived(auth.user?.id);
+  $effect(() => {
+    if (memberId && !isHostedInstance()) void loadInstanceContact();
+  });
 
   // "Dock" and "Programme" are premium nav skins (see nav-style.svelte.ts) —
   // fall back to the free "Marquee" rail whenever the flag is on and the

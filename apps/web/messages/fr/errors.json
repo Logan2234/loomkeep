@@ -252,5 +252,7 @@
   "apierr_user_acquisition_source_disabled": "Cette instance ne pose pas cette question.",
   "apierr_newsletter_send_not_found": "Cet envoi n'existe plus.",
   "apierr_contact_unavailable": "Cette instance ne reçoit pas de messages. Ouvre plutôt un ticket sur feedback.loomkeep.app.",
-  "apierr_contact_send_failed": "Le message n'est pas parti. Réessaie dans un moment."
+  "apierr_contact_send_failed": "Le message n'est pas parti. Réessaie dans un moment.",
+  "apierr_auth_terms_required": "Il faut accepter les conditions pour créer un compte.",
+  "apierr_admin_reset_link_mail_configured": "L'e-mail est configuré : envoie le lien à son propriétaire."
 }

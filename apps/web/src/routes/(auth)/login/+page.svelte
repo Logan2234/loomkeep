@@ -45,11 +45,15 @@
   // The API only reveals a suspension once the credentials are proven, and
   // sends its end date along — shown here instead of the generic error.
   let suspendedUntil = $state<string | null>(null);
+  // A self-host sends its contact with the refusal, not to every visitor.
+  let suspensionContact = $state("");
   function noteSuspension(err: unknown) {
-    suspendedUntil =
-      err instanceof ApiError && err.code === ErrorCode.AuthAccountSuspended
-        ? String(err.params?.until ?? "")
-        : null;
+    const suspended =
+      err instanceof ApiError && err.code === ErrorCode.AuthAccountSuspended;
+    suspendedUntil = suspended ? String(err.params?.until ?? "") : null;
+    suspensionContact = suspended
+      ? String(err.params?.contact ?? appConfig.supportEmail)
+      : "";
   }
 
   // Only follow redirectTo when it stays on this site — anything else could
@@ -323,13 +327,13 @@
                 date: suspendedUntil ? formatDateTime(suspendedUntil) : "",
               })}
             </p>
-            {#if appConfig.supportEmail}
+            {#if suspensionContact}
               <p class="text-dim mt-2 text-sm">
                 {m.auth_suspended_contact()}
                 <a
-                  href="mailto:{appConfig.supportEmail}"
+                  href="mailto:{suspensionContact}"
                   class="link-accent text-sm">
-                  {appConfig.supportEmail}
+                  {suspensionContact}
                 </a>
               </p>
             {/if}

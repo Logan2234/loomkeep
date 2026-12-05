@@ -7,21 +7,34 @@ description: What's open to every account on your instance, set from Admin › I
 use. Changes apply the next time each visitor loads the app; no restart, no
 redeploy.
 
-| Setting             | Default | What it does                                                                                        |
-| ------------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| Social              | off     | Follows, friends, activity feed, shared lists and other people's reviews.                           |
-| Messages            | off     | Private messages between friends (needs Social). Stored unencrypted in your database.               |
-| Gamification        | off     | XP, levels, achievements and leaderboard.                                                           |
-| Open registration   | on      | When off, only an [invitation](/self-hosting/administration/#invitations) lets someone sign up.     |
-| Public API          | on      | Personal API keys and `/api/v1`. When off, the API answers `api.disabled`; existing keys are kept.  |
-| Requests per minute | 60      | Public API requests per minute and per account.                                                     |
-| Update check        | on      | Looks up the latest version once a day and flags a newer one in Admin › Services.                   |
-| Count this instance | on      | Sends a random id and the version with the update check: see [Telemetry](/self-hosting/telemetry/). |
-| How you heard of us | off     | An optional "How did you hear of Loomkeep?" at the end of onboarding, answers in Admin › Stats.     |
-| Domains             | on      | One switch per domain (films and series, games, books, music): see [below](#domains).               |
+| Setting                  | Default | What it does                                                                                        |
+| ------------------------ | ------- | --------------------------------------------------------------------------------------------------- |
+| Social                   | off     | Follows, friends, activity feed, shared lists and other people's reviews.                           |
+| Messages                 | off     | Private messages between friends (needs Social). Stored unencrypted in your database.               |
+| Gamification             | off     | XP, levels, achievements and leaderboard.                                                           |
+| Open registration        | on      | When off, only an [invitation](/self-hosting/administration/#invitations) lets someone sign up.     |
+| Public API               | on      | Personal API keys and `/api/v1`. When off, the API answers `api.disabled`; existing keys are kept.  |
+| Requests per minute      | 60      | Public API requests per minute and per account.                                                     |
+| Update check             | on      | Looks up the latest version once a day and flags a newer one in Admin › Services.                   |
+| Count this instance      | on      | Sends a random id and the version with the update check: see [Telemetry](/self-hosting/telemetry/). |
+| Delete inactive accounts | off     | Warns an account by email after 24 months without a sign-in, deletes it after 36.                   |
+| Instance name            | empty   | Replaces “Loomkeep” on the public pages and in the email header.                                    |
+| Welcome message          | empty   | A few lines for visitors, as plain text.                                                            |
+| Contact address          | empty   | Shown to members, and the `Reply-To` of emails.                                                     |
+| Go straight to sign-in   | off     | Signed-out visitors skip the home page.                                                             |
+| Terms of service address | empty   | Your own terms, linked at sign-up and in the footers.                                               |
+| Privacy policy address   | empty   | Your own privacy policy, same places.                                                               |
+| Domains                  | on      | One switch per domain (films and series, games, books, music): see [below](#domains).               |
 
 A family instance often closes registration once everyone has an account,
 and leaves social on so lists can be shared.
+
+## Terms and privacy
+
+A self-hosted instance serves none of loomkeep.app's legal pages. Publish
+your own wherever you like and set their addresses: sign-up then asks to
+accept them. With neither address, there is nothing to accept. Members who
+already have an account are not asked again.
 
 ## Domains
 
@@ -43,22 +56,28 @@ variable that is set **wins**: the admin page then shows the setting as
 locked ("Set by …"). Leave them commented out to manage everything from the
 page.
 
-| Setting             | Variable                 |
-| ------------------- | ------------------------ |
-| Social              | `SOCIAL_ENABLED`         |
-| Messages            | `CHAT_ENABLED`           |
-| Gamification        | `GAMIFICATION_ENABLED`   |
-| Open registration   | `REGISTRATION_ENABLED`   |
-| Public API          | `PUBLIC_API_ENABLED`     |
-| Free limit          | `API_RATE_LIMIT_FREE`    |
-| Premium limit       | `API_RATE_LIMIT_PREMIUM` |
-| Update check        | `UPDATE_CHECK_ENABLED`   |
-| Count this instance | `TELEMETRY_ENABLED`      |
-| How you heard of us | `ASK_ACQUISITION_SOURCE` |
-| Films and series    | `MEDIA_DOMAIN_ENABLED`   |
-| Games               | `GAMES_DOMAIN_ENABLED`   |
-| Books               | `BOOKS_DOMAIN_ENABLED`   |
-| Music               | `MUSIC_DOMAIN_ENABLED`   |
+| Setting                  | Variable                            |
+| ------------------------ | ----------------------------------- |
+| Social                   | `SOCIAL_ENABLED`                    |
+| Messages                 | `CHAT_ENABLED`                      |
+| Gamification             | `GAMIFICATION_ENABLED`              |
+| Open registration        | `REGISTRATION_ENABLED`              |
+| Public API               | `PUBLIC_API_ENABLED`                |
+| Free limit               | `API_RATE_LIMIT_FREE`               |
+| Premium limit            | `API_RATE_LIMIT_PREMIUM`            |
+| Update check             | `UPDATE_CHECK_ENABLED`              |
+| Count this instance      | `TELEMETRY_ENABLED`                 |
+| Delete inactive accounts | `INACTIVE_ACCOUNT_DELETION_ENABLED` |
+| Instance name            | `INSTANCE_NAME`                     |
+| Welcome message          | `INSTANCE_WELCOME_MESSAGE`          |
+| Contact address          | `MAIL_SUPPORT_ADDRESS`              |
+| Go straight to sign-in   | `REDIRECT_VISITORS_ENABLED`         |
+| Terms of service address | `TERMS_URL`                         |
+| Privacy policy address   | `PRIVACY_URL`                       |
+| Films and series         | `MEDIA_DOMAIN_ENABLED`              |
+| Games                    | `GAMES_DOMAIN_ENABLED`              |
+| Books                    | `BOOKS_DOMAIN_ENABLED`              |
+| Music                    | `MUSIC_DOMAIN_ENABLED`              |
 
 The first time the instance starts with this page, its values are taken from
 these variables. After that, remove a variable from `.env` to unlock its

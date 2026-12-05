@@ -10,6 +10,7 @@ import {
 import { Transform } from "class-transformer";
 import {
   Equals,
+  IsBoolean,
   IsEmail,
   IsIn,
   IsOptional,
@@ -49,9 +50,13 @@ export class RegisterDto {
   @IsIn(Locale)
   locale?: LocaleCode;
 
-  /** Must be `true` — the account isn't created otherwise. */
-  @Equals(true, { message: "terms of service must be accepted" })
-  acceptedTerms!: boolean;
+  /**
+   * `true` once the person accepted the instance's terms or privacy policy.
+   * Required on loomkeep.app and on a self-host that set either.
+   */
+  @IsOptional()
+  @IsBoolean()
+  acceptedTerms?: boolean;
 
   /** Must be `true` — self-certification of the 15+ minimum age, the account isn't created otherwise. */
   @Equals(true, { message: "age certification is required" })

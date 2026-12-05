@@ -56,3 +56,33 @@ describe("envOverride", () => {
     },
   );
 });
+
+describe("envOverride, text settings", () => {
+  it("reads an http(s) address", () => {
+    expect(
+      envOverride(
+        configWith({ TERMS_URL: " https://example.org/terms " }),
+        "termsUrl",
+      ),
+    ).toBe("https://example.org/terms");
+  });
+
+  // It becomes a link members click.
+  it.each(["javascript:alert(1)", "example.org/terms", "ftp://x"])(
+    "ignores %s as an address",
+    (raw) => {
+      expect(
+        envOverride(configWith({ PRIVACY_URL: raw }), "privacyUrl"),
+      ).toBeNull();
+    },
+  );
+
+  it("ignores a name longer than the admin page accepts", () => {
+    expect(
+      envOverride(
+        configWith({ INSTANCE_NAME: "x".repeat(41) }),
+        "instanceName",
+      ),
+    ).toBeNull();
+  });
+});

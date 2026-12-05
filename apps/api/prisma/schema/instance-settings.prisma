@@ -21,5 +21,14 @@ model InstanceSettings {
   gamesDomainEnabled   Boolean  @default(true)
   booksDomainEnabled   Boolean  @default(true)
   musicDomainEnabled   Boolean  @default(true)
+  // Read on self-hosted instances only (loomkeep.app has its own legal pages,
+  // name and retention policy), except supportEmail. Empty means unset.
+  termsUrl                       String  @default("")
+  privacyUrl                     String  @default("")
+  instanceName                   String  @default("")
+  welcomeMessage                 String  @default("")
+  supportEmail                   String  @default("")
+  inactiveAccountDeletionEnabled Boolean @default(false)
+  redirectVisitorsEnabled        Boolean @default(false)
   updatedAt            DateTime @updatedAt
 }

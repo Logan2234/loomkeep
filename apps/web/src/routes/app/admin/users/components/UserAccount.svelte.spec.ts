@@ -11,7 +11,7 @@ import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import UserAccount from "./UserAccount.svelte";
 
 const instance = vi.hoisted(() => ({ hosted: true }));
@@ -260,5 +260,38 @@ describe("Admin account page", () => {
     ).toBeNull();
     expect(screen.queryByText(m.common_premium())).toBeNull();
     expect(screen.queryByText(m.common_newsletter())).toBeNull();
+  });
+});
+
+describe("Admin account page without e-mail", () => {
+  afterEach(() => {
+    appConfig.mailConfigured = true;
+  });
+
+  it("hands the reset link over, selectable even where copying fails", async () => {
+    appConfig.mailConfigured = false;
+    server.use(
+      http.post(apiUrl("/admin/users/u1/reset-password-url"), () =>
+        HttpResponse.json({
+          url: "https://media.example.org/reset-password?token=abc",
+        }),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    expect(
+      screen.queryByRole("button", { name: m.admin_users_send_reset() }),
+    ).toBeNull();
+    await user.click(
+      screen.getByRole("button", { name: m.admin_users_create_reset_link() }),
+    );
+
+    const field = await screen.findByRole<HTMLInputElement>("textbox", {
+      name: m.admin_users_reset_link_title(),
+    });
+    expect(field.value).toBe(
+      "https://media.example.org/reset-password?token=abc",
+    );
   });
 });

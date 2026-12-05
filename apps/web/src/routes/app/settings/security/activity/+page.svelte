@@ -46,6 +46,8 @@
     API_KEY_CREATED: m.settings_activity_event_api_key_created(),
     API_KEY_REVOKED: m.settings_activity_event_api_key_revoked(),
     API_KEY_LEAKED: m.settings_activity_event_api_key_leaked(),
+    PASSWORD_RESET_LINK_ISSUED:
+      m.settings_activity_event_password_reset_link_issued(),
   };
 
   // What might not have been the account owner stands out from their own

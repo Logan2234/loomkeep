@@ -18,6 +18,7 @@ const MESSAGES = {
     m.apierr_auth_email_already_exists(),
   [ErrorCode.AuthRegistrationDisabled]: () =>
     m.apierr_auth_registration_disabled(),
+  [ErrorCode.AuthTermsRequired]: () => m.apierr_auth_terms_required(),
   [ErrorCode.AuthAntiBotVerificationFailed]: () =>
     m.apierr_auth_anti_bot_verification_failed(),
   [ErrorCode.AuthPasswordBreached]: () => m.apierr_auth_password_breached(),
@@ -153,6 +154,8 @@ const MESSAGES = {
   [ErrorCode.AdminSettingLockedByEnv]: () =>
     m.apierr_admin_setting_locked_by_env(),
   [ErrorCode.AdminNoDomainLeft]: () => m.apierr_admin_no_domain_left(),
+  [ErrorCode.AdminResetLinkMailConfigured]: () =>
+    m.apierr_admin_reset_link_mail_configured(),
   [ErrorCode.AdminReportNotFound]: () => m.apierr_admin_report_not_found(),
   [ErrorCode.AdminCannotSelfDemote]: () => m.apierr_admin_cannot_self_demote(),
   [ErrorCode.AdminCannotSelfDelete]: () => m.apierr_admin_cannot_self_delete(),

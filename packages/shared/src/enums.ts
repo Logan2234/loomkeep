@@ -444,6 +444,8 @@ export const SecurityEventType = {
   API_KEY_REVOKED: "API_KEY_REVOKED",
   // Revoked automatically: GitHub's secret scanning found the key in public.
   API_KEY_LEAKED: "API_KEY_LEAKED",
+  // An admin took a reset link for the account, on an instance without e-mail.
+  PASSWORD_RESET_LINK_ISSUED: "PASSWORD_RESET_LINK_ISSUED",
 } as const;
 
 export type SecurityEventType =

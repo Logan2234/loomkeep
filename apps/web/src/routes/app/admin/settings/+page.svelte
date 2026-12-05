@@ -10,7 +10,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { initConfig } from "#lib/api/config.js";
+  import { initConfig, loadInstanceContact } from "#lib/api/config.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import AdminQueryError from "../AdminQueryError.svelte";
   import Banner from "#lib/ui/Banner.svelte";
@@ -31,6 +31,7 @@
   import {
     API_RATE_LIMIT_BOUNDS,
     DOMAIN_SETTING,
+    INSTANCE_TEXT_MAX_LENGTH,
     type InstanceDomain,
     type InstanceSettingKey,
   } from "@loomkeep/shared/contracts";
@@ -45,6 +46,16 @@
     | "updateCheckEnabled"
     | "telemetryEnabled"
     | "askAcquisitionSource"
+    | "inactiveAccountDeletionEnabled"
+    | "redirectVisitorsEnabled"
+  >;
+  type TextKey = Extract<
+    InstanceSettingKey,
+    | "instanceName"
+    | "welcomeMessage"
+    | "supportEmail"
+    | "termsUrl"
+    | "privacyUrl"
   >;
   type LimitKey = Extract<
     InstanceSettingKey,
@@ -72,8 +83,61 @@
       toast.success(m.admin_settings_saved());
       // The app read these at startup: what they show or hide changes now.
       void initConfig();
+      if (!isHostedInstance()) void loadInstanceContact();
     },
   }));
+
+  // loomkeep.app has its own name, texts and retention rule.
+  const hosted = isHostedInstance();
+
+  const IDENTITY_ROWS: {
+    key: TextKey;
+    label: string;
+    hint: string;
+    type: "text" | "email" | "url" | "textarea";
+  }[] = [
+    {
+      key: "instanceName",
+      label: m.admin_settings_instance_name(),
+      hint: m.admin_settings_instance_name_hint(),
+      type: "text",
+    },
+    {
+      key: "welcomeMessage",
+      label: m.admin_settings_welcome(),
+      hint: m.admin_settings_welcome_hint(),
+      type: "textarea",
+    },
+    {
+      key: "supportEmail",
+      label: m.admin_settings_contact(),
+      hint: m.admin_settings_contact_hint(),
+      type: "email",
+    },
+  ];
+  const LEGAL_ROWS: typeof IDENTITY_ROWS = [
+    {
+      key: "termsUrl",
+      label: m.admin_settings_terms_url(),
+      hint: m.admin_settings_url_hint(),
+      type: "url",
+    },
+    {
+      key: "privacyUrl",
+      label: m.admin_settings_privacy_url(),
+      hint: m.admin_settings_url_hint(),
+      type: "url",
+    },
+  ];
+
+  function saveText(
+    key: TextKey,
+    input: HTMLInputElement | HTMLTextAreaElement,
+  ) {
+    const value = input.value.trim();
+    if (value === settings?.values[key]) return;
+    saveMut.mutate({ [key]: value });
+  }
 
   const FEATURES: {
     key: ToggleKey;
@@ -112,12 +176,18 @@
       hint: m.admin_settings_telemetry_hint(),
       badge: "instance-count",
     },
-    {
-      key: "askAcquisitionSource",
-      label: m.admin_settings_acquisition(),
-      hint: m.admin_settings_acquisition_hint(),
-      badge: "acquisition-source",
-    },
+    hosted
+      ? {
+          key: "askAcquisitionSource",
+          label: m.admin_settings_acquisition(),
+          hint: m.admin_settings_acquisition_hint(),
+          badge: "acquisition-source",
+        }
+      : {
+          key: "inactiveAccountDeletionEnabled",
+          label: m.admin_settings_inactive(),
+          hint: m.admin_settings_inactive_hint(),
+        },
   ];
   const DOMAIN_ROWS: { domain: InstanceDomain; hint: string }[] = [
     { domain: Domain.MEDIA, hint: m.settings_domain_media_description() },
@@ -168,6 +238,34 @@
       {m.admin_settings_locked({ env: settings.lockedBy[key] })}
     </span>
   {/if}
+{/snippet}
+
+{#snippet textRows(rows: typeof IDENTITY_ROWS)}
+  {#each rows as row (row.key)}
+    <label class="flex flex-col gap-2 p-4">
+      <span>
+        <span class="block font-semibold">{row.label}</span>
+        <span class="text-dim block text-sm">{row.hint}</span>
+        {@render locked(row.key)}
+      </span>
+      {#if row.type === "textarea"}
+        <textarea
+          class="input min-h-20"
+          maxlength={INSTANCE_TEXT_MAX_LENGTH[row.key]}
+          value={settings?.values[row.key] ?? ""}
+          disabled={!!settings?.lockedBy[row.key] || saveMut.loading}
+          onchange={(e) => saveText(row.key, e.currentTarget)}></textarea>
+      {:else}
+        <input
+          type={row.type}
+          class="input"
+          maxlength={INSTANCE_TEXT_MAX_LENGTH[row.key]}
+          value={settings?.values[row.key] ?? ""}
+          disabled={!!settings?.lockedBy[row.key] || saveMut.loading}
+          onchange={(e) => saveText(row.key, e.currentTarget)} />
+      {/if}
+    </label>
+  {/each}
 {/snippet}
 
 {#snippet toggleRow(
@@ -240,6 +338,38 @@
         {/each}
       </div>
     </section>
+
+    {#if !hosted}
+      <section class="mt-8 flex flex-col gap-3">
+        <div>
+          <h2 class="font-display text-lg font-bold">
+            {m.admin_settings_identity()}
+            {#if isFeatureNew("instance-identity")}<NewBadge />{/if}
+          </h2>
+          <p class="text-dim text-sm">{m.admin_settings_identity_hint()}</p>
+        </div>
+        <div class="card divide-border divide-y overflow-hidden">
+          {@render textRows(IDENTITY_ROWS)}
+          {@render toggleRow(
+            "redirectVisitorsEnabled",
+            m.admin_settings_redirect(),
+            m.admin_settings_redirect_hint(),
+          )}
+        </div>
+      </section>
+
+      <section class="mt-8 flex flex-col gap-3">
+        <div>
+          <h2 class="font-display text-lg font-bold">
+            {m.admin_settings_legal()}
+          </h2>
+          <p class="text-dim text-sm">{m.admin_settings_legal_hint()}</p>
+        </div>
+        <div class="card divide-border divide-y overflow-hidden">
+          {@render textRows(LEGAL_ROWS)}
+        </div>
+      </section>
+    {/if}
 
     <section class="mt-8 flex flex-col gap-3">
       <div>

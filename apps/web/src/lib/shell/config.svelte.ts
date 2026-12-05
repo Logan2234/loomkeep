@@ -26,6 +26,14 @@ class AppConfig implements PublicConfigDto {
   version = $state("");
   gitSha = $state("");
   supportEmail = $state("");
+  // True until the API says otherwise: without e-mail, admins get extra
+  // powers over a password, so the unknown case shows the ordinary button.
+  mailConfigured = $state(true);
+  termsUrl = $state("");
+  privacyUrl = $state("");
+  instanceName = $state("");
+  welcomeMessage = $state("");
+  redirectVisitorsEnabled = $state(false);
 }
 
 export const appConfig = new AppConfig();

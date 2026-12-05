@@ -1,6 +1,7 @@
 const NEW_BADGE_DAYS = 21;
 
 const SHIPPED = {
+  "instance-identity": "2026-12-05",
   "profile-figures": "2026-11-27",
   "invite-link": "2026-11-25",
   "country-map": "2026-11-25",

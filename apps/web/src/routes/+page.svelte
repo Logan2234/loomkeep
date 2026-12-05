@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import * as env from "$app/env/public";
   import { auth } from "#lib/auth/auth.svelte.js";
@@ -228,6 +229,18 @@
   // Someone else's instance keeps what presents the app, and drops what speaks
   // for loomkeep.app: the comparator, its questions and its story.
   const hosted = isHostedInstance();
+
+  // A private instance can skip its landing page for whoever isn't signed in.
+  $effect(() => {
+    if (
+      !hosted &&
+      bootstrap.ready &&
+      appConfig.redirectVisitorsEnabled &&
+      !auth.isLoggedIn
+    ) {
+      void goto("/login", { replaceState: true });
+    }
+  });
 
   // Without the comparator there is nothing to pick: every open room is lit.
   let picked = $state<Salle[]>(

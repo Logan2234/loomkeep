@@ -2,6 +2,7 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { setLocale } from "#lib/paraglide/runtime.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { languageName } from "#lib/shell/locales.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -123,5 +124,17 @@ describe("LandingFooter on a self-hosted instance", () => {
     }
 
     expect(screen.queryByText(m.landing_footer_signature())).toBeNull();
+  });
+
+  it("links the operator's own terms when there are some", () => {
+    instance.hosted = false;
+    appConfig.termsUrl = "https://example.org/terms";
+    renderWithQuery(LandingFooter, {});
+
+    expect(
+      screen.getByRole("link", { name: m.common_terms() }).getAttribute("href"),
+    ).toBe("https://example.org/terms");
+    expect(screen.queryByRole("link", { name: m.common_privacy() })).toBeNull();
+    appConfig.termsUrl = "";
   });
 });

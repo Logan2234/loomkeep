@@ -36,6 +36,7 @@ const SECURITY_EVENT_TYPES: SecurityEventType[] = [
   "API_KEY_CREATED",
   "API_KEY_REVOKED",
   "API_KEY_LEAKED",
+  "PASSWORD_RESET_LINK_ISSUED",
 ];
 
 /** Sensitive account actions log (registration, deletion, credential changes, failed logins). */

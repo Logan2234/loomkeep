@@ -1,5 +1,21 @@
-import { API_RATE_LIMIT_BOUNDS } from "@loomkeep/shared/contracts";
-import { IsBoolean, IsInt, IsOptional, Max, Min } from "class-validator";
+import {
+  API_RATE_LIMIT_BOUNDS,
+  INSTANCE_TEXT_MAX_LENGTH,
+} from "@loomkeep/shared/contracts";
+import {
+  IsBoolean,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from "class-validator";
+
+/** Empty clears the setting. It becomes a link members click: http(s) only. */
+const HTTP_URL_OR_EMPTY = /^$|^https?:\/\/\S+$/i;
+const ADDRESS_OR_EMPTY = /^$|^[^\s@]+@[^\s@]+$/;
 
 export class UpdateInstanceSettingsRequestDto {
   @IsOptional()
@@ -61,4 +77,37 @@ export class UpdateInstanceSettingsRequestDto {
   @IsOptional()
   @IsBoolean()
   musicDomainEnabled?: boolean;
+
+  @IsOptional()
+  @Matches(HTTP_URL_OR_EMPTY)
+  @MaxLength(INSTANCE_TEXT_MAX_LENGTH.termsUrl)
+  termsUrl?: string;
+
+  @IsOptional()
+  @Matches(HTTP_URL_OR_EMPTY)
+  @MaxLength(INSTANCE_TEXT_MAX_LENGTH.privacyUrl)
+  privacyUrl?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(INSTANCE_TEXT_MAX_LENGTH.instanceName)
+  instanceName?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(INSTANCE_TEXT_MAX_LENGTH.welcomeMessage)
+  welcomeMessage?: string;
+
+  @IsOptional()
+  @Matches(ADDRESS_OR_EMPTY)
+  @MaxLength(INSTANCE_TEXT_MAX_LENGTH.supportEmail)
+  supportEmail?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  inactiveAccountDeletionEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  redirectVisitorsEnabled?: boolean;
 }

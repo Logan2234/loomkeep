@@ -104,7 +104,8 @@ describe("Loomkeep API (e2e)", () => {
     expect(response.body).toMatchObject({
       email: user.email,
       enabledDomains: [],
-      acceptedTermsVersion: expect.any(String),
+      // An operator's own texts have no version to follow.
+      acceptedTermsVersion: null,
     });
   });
 

@@ -13,6 +13,20 @@ history from before it was started.
 
 ## [Unreleased]
 
+### Breaking changes
+
+- Self-hosting: your instance no longer serves loomkeep.app's legal pages or
+  asks to accept its terms. Set your own addresses in Admin › Instance
+  settings (or `TERMS_URL`, `PRIVACY_URL`).
+- Self-hosting: inactive accounts are no longer deleted by default. If you
+  relied on it, turn **Delete inactive accounts** on in Admin › Instance
+  settings.
+
+### Added
+
+- Self-hosting: give your instance a contact address, go straight to sign-in,
+  and hand a forgotten password's reset link over when e-mail isn't set up.
+
 ### Changed
 
 - Self-hosting: what only serves loomkeep.app is gone from your instance: the

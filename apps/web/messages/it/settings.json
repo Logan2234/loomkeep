@@ -606,5 +606,6 @@
   "settings_arr_how_in": "In {tool}:",
   "settings_arr_how_paste": "poi incolla il link.",
   "settings_arr_skipped": "I titoli senza ID IMDb (film) o TVDB (serie) vengono esclusi.",
-  "settings_arr_regenerate_confirm": "Tutti i tuoi link Radarr e Sonarr smetteranno di funzionare, sia per la pila sia per le liste: dovrai incollarli di nuovo. Continuare?"
+  "settings_arr_regenerate_confirm": "Tutti i tuoi link Radarr e Sonarr smetteranno di funzionare, sia per la pila sia per le liste: dovrai incollarli di nuovo. Continuare?",
+  "settings_activity_event_password_reset_link_issued": "Link di reimpostazione creato per un membro"
 }

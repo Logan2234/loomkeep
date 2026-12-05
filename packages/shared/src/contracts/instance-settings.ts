@@ -34,6 +34,23 @@ export interface InstanceSettingsValues {
   gamesDomainEnabled: boolean;
   booksDomainEnabled: boolean;
   musicDomainEnabled: boolean;
+  /**
+   * The settings below are read on self-hosted instances only, except
+   * `supportEmail`. An empty string means unset.
+   *
+   * The operator's own terms: with neither URL, nothing is to be accepted.
+   */
+  termsUrl: string;
+  privacyUrl: string;
+  /** Replaces "Loomkeep" on the public pages and in the e-mail header. */
+  instanceName: string;
+  welcomeMessage: string;
+  /** Where members reach the operator, and e-mails reply. */
+  supportEmail: string;
+  /** Warn after 24 months without a sign-in, delete after 36. */
+  inactiveAccountDeletionEnabled: boolean;
+  /** Visitors who aren't signed in skip the landing page. */
+  redirectVisitorsEnabled: boolean;
 }
 export type InstanceSettingKey = keyof InstanceSettingsValues;
 
@@ -52,6 +69,13 @@ export const INSTANCE_SETTING_ENV: Record<InstanceSettingKey, string> = {
   gamesDomainEnabled: "GAMES_DOMAIN_ENABLED",
   booksDomainEnabled: "BOOKS_DOMAIN_ENABLED",
   musicDomainEnabled: "MUSIC_DOMAIN_ENABLED",
+  termsUrl: "TERMS_URL",
+  privacyUrl: "PRIVACY_URL",
+  instanceName: "INSTANCE_NAME",
+  welcomeMessage: "INSTANCE_WELCOME_MESSAGE",
+  supportEmail: "MAIL_SUPPORT_ADDRESS",
+  inactiveAccountDeletionEnabled: "INACTIVE_ACCOUNT_DELETION_ENABLED",
+  redirectVisitorsEnabled: "REDIRECT_VISITORS_ENABLED",
 };
 
 /**
@@ -84,6 +108,21 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettingsValues = {
   gamesDomainEnabled: true,
   booksDomainEnabled: true,
   musicDomainEnabled: true,
+  termsUrl: "",
+  privacyUrl: "",
+  instanceName: "",
+  welcomeMessage: "",
+  supportEmail: "",
+  inactiveAccountDeletionEnabled: false,
+  redirectVisitorsEnabled: false,
 };
+
+export const INSTANCE_TEXT_MAX_LENGTH = {
+  termsUrl: 500,
+  privacyUrl: 500,
+  instanceName: 40,
+  welcomeMessage: 280,
+  supportEmail: 254,
+} as const;
 
 export const API_RATE_LIMIT_BOUNDS = { min: 1, max: 10_000 } as const;

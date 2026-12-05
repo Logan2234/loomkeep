@@ -1,7 +1,9 @@
 import { ALERTS, type AlertDefinition } from "@loomkeep/shared/catalog";
+import { DEFAULT_INSTANCE_SETTINGS } from "@loomkeep/shared/contracts";
 import { Logger } from "@nestjs/common";
 import nodemailer from "nodemailer";
 import { vi, type Mock } from "vitest";
+import { setStoredInstanceSettings } from "../instance-settings/instance-settings.store";
 import type { QuotaTrackerService } from "../quota/quota-tracker.service";
 import { MAIL_COPY } from "./mail.i18n";
 import { MailService } from "./mail.service";
@@ -215,6 +217,23 @@ describe("MailService", () => {
     const preview = new MailService(quota).renderTemplatePreview("newsletter")!;
     expect(preview.headers).toBeUndefined();
     expect(preview.html).toContain("/unsubscribe?token=");
+  });
+
+  // Both are edited from Admin › Settings: no restart in between.
+  it("draws a self-host's name and contact as they are when sending", () => {
+    process.env.WEB_ORIGIN = "https://media.example";
+    const service = new MailService(quota);
+    setStoredInstanceSettings({
+      ...DEFAULT_INSTANCE_SETTINGS,
+      instanceName: "Chez <nous>",
+      supportEmail: "help@media.example",
+    });
+
+    const preview = service.renderTemplatePreview("welcome")!;
+    setStoredInstanceSettings(DEFAULT_INSTANCE_SETTINGS);
+
+    expect(preview.html).toContain("Chez &lt;nous&gt;</a>");
+    expect(preview.html).toContain("mailto:help@media.example");
   });
 
   it.each(["fr", "en", "it"])(
