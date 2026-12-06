@@ -98,6 +98,18 @@ describe("InstanceSurveyService.markShown", () => {
   });
 });
 
+describe("on loomkeep.app", () => {
+  it("records nothing, whether shown or dismissed", async () => {
+    const { service, prisma } = make({ webOrigin: "https://loomkeep.app" });
+
+    await service.markShown(FOUR_DAYS_LATER);
+    await service.dismiss(FOUR_DAYS_LATER);
+
+    expect(prisma.instanceSurvey.upsert).not.toHaveBeenCalled();
+    expect(prisma.instanceSurvey.updateMany).not.toHaveBeenCalled();
+  });
+});
+
 describe("InstanceSurveyService.dismiss", () => {
   it("never overwrites an answer or an earlier dismissal", async () => {
     const { service, prisma } = make();
