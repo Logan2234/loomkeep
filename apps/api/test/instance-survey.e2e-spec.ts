@@ -1,5 +1,6 @@
 import { INestApplication } from "@nestjs/common";
 import { App } from "supertest/types";
+import type { InstanceSurveyReceiveRequestDto } from "../src/admin/dto/instance-survey-answers-request.dto";
 import { InstanceSurveyService } from "../src/admin/instance-survey.service";
 import { SelfHostSurveyService } from "../src/admin/self-host-survey.service";
 import type { PrismaService } from "../src/prisma/prisma.service";
@@ -61,14 +62,14 @@ describe("Instance survey (e2e)", () => {
   });
 
   it("splits a received answer from its address, and keeps one address once", async () => {
-    const answers = {
+    const answers: InstanceSurveyReceiveRequestDto = {
       audience: "FAMILY",
       reasons: ["PRIVACY", "FREE"],
       missing: "OIDC",
       email: "Camille@Example.org",
       version: "1.17.0",
       locale: "fr",
-    } as const;
+    };
 
     await receiver.record(answers);
     await receiver.record({ ...answers, audience: "SELF" });
