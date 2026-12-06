@@ -1,10 +1,10 @@
 import type { Params } from "nestjs-pino";
 import { redactQuery, redactUrl } from "./log-redaction";
 
-// Self-hosted instances' pings (InstancePingController): the docs promise
-// their IP is kept nowhere, and it sits in remoteAddress and in the
-// forwarding headers alike.
-const INSTANCE_PING_PATH = "/api/instances/ping";
+// Self-hosted instances' pings and survey answers (InstancePingController,
+// SelfHostSurveyController): the docs promise their IP is kept nowhere, and
+// it sits in remoteAddress and in the forwarding headers alike.
+const INSTANCE_PATHS = ["/api/instances/ping", "/api/instances/survey"];
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -40,7 +40,9 @@ export const loggerOptions: Params = {
     // app can't send a header): out of the URL and the parsed query alike.
     serializers: {
       req: (req: Record<string, unknown>) =>
-        (req.url as string | undefined)?.startsWith(INSTANCE_PING_PATH)
+        INSTANCE_PATHS.some((path) =>
+          (req.url as string | undefined)?.startsWith(path),
+        )
           ? { id: req.id, method: req.method, url: req.url }
           : {
               ...req,

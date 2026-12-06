@@ -14,6 +14,7 @@ export * from "./gamification";
 export * from "./home-layout";
 export * from "./import";
 export * from "./instance-settings";
+export * from "./instance-survey";
 export * from "./library";
 export * from "./list";
 export * from "./migration-export";

@@ -509,6 +509,66 @@ export const AcquisitionSource = {
 export type AcquisitionSource =
   (typeof AcquisitionSource)[keyof typeof AcquisitionSource];
 
+/** Who an instance is for, in the survey asked of a self-host's administrator. */
+export const SurveyAudience = {
+  SELF: "SELF",
+  FAMILY: "FAMILY",
+  FRIENDS: "FRIENDS",
+  COMMUNITY: "COMMUNITY",
+} as const;
+
+export type SurveyAudience =
+  (typeof SurveyAudience)[keyof typeof SurveyAudience];
+
+/** Where an instance runs. */
+export const SurveyHosting = {
+  NAS: "NAS",
+  RASPBERRY_PI: "RASPBERRY_PI",
+  HOME_SERVER: "HOME_SERVER",
+  VPS: "VPS",
+  OTHER: "OTHER",
+} as const;
+
+export type SurveyHosting = (typeof SurveyHosting)[keyof typeof SurveyHosting];
+
+/** Why someone hosts Loomkeep themselves; several may apply. */
+export const SurveyReason = {
+  PRIVACY: "PRIVACY",
+  OWN_DATA: "OWN_DATA",
+  FREE: "FREE",
+  LEARNING: "LEARNING",
+  NO_ALTERNATIVE: "NO_ALTERNATIVE",
+} as const;
+
+export type SurveyReason = (typeof SurveyReason)[keyof typeof SurveyReason];
+
+/** What an instance's members track; several may apply. */
+export const SurveyMedia = {
+  VIDEO: "VIDEO",
+  GAMES: "GAMES",
+  BOOKS: "BOOKS",
+  MUSIC: "MUSIC",
+} as const;
+
+export type SurveyMedia = (typeof SurveyMedia)[keyof typeof SurveyMedia];
+
+/** What an instance's members tracked with before; several may apply. */
+export const SurveyPreviousTool = {
+  TRAKT: "TRAKT",
+  SIMKL: "SIMKL",
+  LETTERBOXD: "LETTERBOXD",
+  TV_TIME: "TV_TIME",
+  GOODREADS: "GOODREADS",
+  STORYGRAPH: "STORYGRAPH",
+  BACKLOGGD: "BACKLOGGD",
+  SPREADSHEET: "SPREADSHEET",
+  NONE: "NONE",
+  OTHER: "OTHER",
+} as const;
+
+export type SurveyPreviousTool =
+  (typeof SurveyPreviousTool)[keyof typeof SurveyPreviousTool];
+
 /**
  * Who may see a given passive-content facet — the "authorization" layer.
  * Ordered NONE < FRIENDS < PUBLIC; the effective audience is capped by

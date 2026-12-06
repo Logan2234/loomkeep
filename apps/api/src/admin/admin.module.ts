@@ -29,6 +29,7 @@ import { AdminCatalogueStatsService } from "./admin-catalogue-stats.service";
 import { AdminEmailsController } from "./admin-emails.controller";
 import { AdminImportsController } from "./admin-imports.controller";
 import { AdminInstanceSettingsController } from "./admin-instance-settings.controller";
+import { AdminInstanceSurveyController } from "./admin-instance-survey.controller";
 import { AdminInvitationsController } from "./admin-invitations.controller";
 import { AdminJobsController } from "./admin-jobs.controller";
 import { AdminOverviewService } from "./admin-overview.service";
@@ -46,9 +47,12 @@ import { AdminService } from "./admin.service";
 import { BackupService } from "./backup.service";
 import { InstancePingController } from "./instance-ping.controller";
 import { InstancePingService } from "./instance-ping.service";
+import { InstanceSurveyService } from "./instance-survey.service";
 import { PublicStatsController } from "./public-stats.controller";
 import { PublicStatsGuard } from "./public-stats.guard";
 import { QuotaAlertService } from "./quota-alert.service";
+import { SelfHostSurveyController } from "./self-host-survey.controller";
+import { SelfHostSurveyService } from "./self-host-survey.service";
 import { UpdateCheckService } from "./update-check.service";
 
 @Module({
@@ -79,6 +83,7 @@ import { UpdateCheckService } from "./update-check.service";
   ],
   controllers: [
     AdminInstanceSettingsController,
+    AdminInstanceSurveyController,
     AdminSystemController,
     AdminSecurityController,
     AdminJobsController,
@@ -92,6 +97,7 @@ import { UpdateCheckService } from "./update-check.service";
     AdminStatsController,
     PublicStatsController,
     InstancePingController,
+    SelfHostSurveyController,
   ],
   providers: [
     QuotaAlertService,
@@ -108,6 +114,8 @@ import { UpdateCheckService } from "./update-check.service";
     BackupService,
     UpdateCheckService,
     InstancePingService,
+    InstanceSurveyService,
+    SelfHostSurveyService,
   ],
 })
 export class AdminModule {}

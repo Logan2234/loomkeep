@@ -167,6 +167,12 @@ const MESSAGES = {
   [ErrorCode.AdminUnauthorized]: () => m.apierr_admin_unauthorized(),
   [ErrorCode.AdminInstancePingsNotReceived]: () =>
     m.apierr_admin_instance_pings_not_received(),
+  [ErrorCode.AdminSurveyUnavailable]: () => m.apierr_admin_survey_unavailable(),
+  [ErrorCode.AdminSurveyAlreadyAnswered]: () =>
+    m.apierr_admin_survey_already_answered(),
+  [ErrorCode.AdminSurveyNotSent]: () => m.apierr_admin_survey_not_sent(),
+  [ErrorCode.AdminSurveysNotReceived]: () =>
+    m.apierr_admin_surveys_not_received(),
   [ErrorCode.AdminInvitationNotFound]: () =>
     m.apierr_admin_invitation_not_found(),
   [ErrorCode.AdminInvitationEmailRegistered]: () =>

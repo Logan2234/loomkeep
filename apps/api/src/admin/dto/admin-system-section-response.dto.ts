@@ -1,3 +1,5 @@
+import type { AdminSelfHostSurveyResponseDto } from "./admin-self-host-survey-response.dto";
+
 export class AdminProviderCallsResponseDto {
   /** Human label ("TMDB", "Open Library"…). */
   provider!: string;
@@ -58,4 +60,7 @@ export class AdminSystemSectionResponseDto {
 
   /** Null everywhere but the hosted instance, the only one receiving pings. */
   selfHostedInstances!: AdminSelfHostedInstancesResponseDto | null;
+
+  /** Null everywhere but the hosted instance, the only one receiving answers. */
+  selfHostSurvey!: AdminSelfHostSurveyResponseDto | null;
 }

@@ -6,6 +6,7 @@ import { providerCallRows } from "./admin-system-stats.util";
 import { AdminService } from "./admin.service";
 import type { AdminSystemSectionResponseDto } from "./dto/admin-system-section-response.dto";
 import { InstancePingService } from "./instance-ping.service";
+import { SelfHostSurveyService } from "./self-host-survey.service";
 
 /**
  * "Système" section of /admin/stats: what the instance costs to run. Every
@@ -18,21 +19,25 @@ export class AdminSystemStatsService {
     private readonly prisma: PrismaService,
     private readonly admin: AdminService,
     private readonly instancePings: InstancePingService,
+    private readonly surveys: SelfHostSurveyService,
   ) {}
 
   async getStats(): Promise<AdminSystemSectionResponseDto> {
     const now = new Date();
-    const [providerCalls, ops, selfHostedInstances] = await Promise.all([
-      this.providerCalls(now),
-      this.ops(now),
-      this.instancePings.summary(),
-    ]);
+    const [providerCalls, ops, selfHostedInstances, selfHostSurvey] =
+      await Promise.all([
+        this.providerCalls(now),
+        this.ops(now),
+        this.instancePings.summary(),
+        this.surveys.summary(),
+      ]);
 
     return {
       generatedAt: now.toISOString(),
       providerCalls,
       ops,
       selfHostedInstances,
+      selfHostSurvey,
     };
   }
 

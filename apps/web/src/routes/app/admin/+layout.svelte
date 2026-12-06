@@ -11,6 +11,7 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import AdminPageShell from "./AdminPageShell.svelte";
+  import InstanceSurveyDialog from "./components/InstanceSurveyDialog.svelte";
 
   let { children }: LayoutProps = $props();
 
@@ -59,4 +60,5 @@
   <AdminPageShell pathname={page.url.pathname}>
     {@render children()}
   </AdminPageShell>
+  <InstanceSurveyDialog />
 {/if}

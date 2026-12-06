@@ -8,6 +8,7 @@
     getAdminOverview,
     getAdminServices,
   } from "#lib/api/client.js";
+  import { getAdminSurvey } from "#lib/api/admin.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import BetaBadge from "#lib/premium/BetaBadge.svelte";
@@ -26,6 +27,7 @@
   import { useQueryClient } from "@tanstack/svelte-query";
   import StatsSectionError from "./stats/components/StatsSectionError.svelte";
   import AttentionLink from "./AttentionLink.svelte";
+  import { surveyDialog } from "./components/survey-dialog.svelte.js";
 
   const queryClient = useQueryClient();
 
@@ -49,6 +51,12 @@
   }));
   const reportsPending = useReportsPendingCount();
   const adminUpdate = useAdminUpdateAvailable();
+  const surveyQuery = createApiQuery(() => ({
+    key: keys.admin.survey(),
+    fetch: getAdminSurvey,
+    retry: 0,
+  }));
+  const surveyState = $derived(surveyQuery.data?.state);
 
   const overview = $derived(overviewQuery.data);
   const services = $derived(servicesQuery.data?.services ?? null);
@@ -388,13 +396,21 @@
             detail={m.admin_services_title()}
             tone="warning" />
         </li>{/if}
+      {#if surveyState === "row"}<li>
+          <AttentionLink
+            onclick={() => (surveyDialog.open = true)}
+            icon="heart"
+            title={m.admin_survey_attention_title()}
+            detail={m.admin_survey_attention_detail()}
+            tone="warning" />
+        </li>{/if}
     </ul>
     {#if overviewQuery.loading || servicesQuery.loading || jobsQuery.loading || backupsQuery.loading || (appConfig.socialEnabled && !reportsPending.available && !reportsPending.error)}<p
         class="text-dim mt-3 text-sm"
         role="status">
         {m.common_loading()}
       </p>
-    {:else if !attention.degraded.length && !attention.failed.length && !(appConfig.socialEnabled && reportsPending.count > 0) && !(backupsQuery.data && (attention.anomalies || !attention.latest)) && !adminUpdate.available}<p
+    {:else if !attention.degraded.length && !attention.failed.length && !(appConfig.socialEnabled && reportsPending.count > 0) && !(backupsQuery.data && (attention.anomalies || !attention.latest)) && !adminUpdate.available && surveyState !== "row"}<p
         class="text-dim text-sm">
         {m.admin_attention_empty()}
       </p>{/if}
@@ -402,6 +418,14 @@
         class="text-warning mt-3 text-sm">
         {m.admin_attention_partial()}
       </p>{/if}
+    {#if surveyState === "link"}
+      <button
+        type="button"
+        class="btn-text mt-3"
+        onclick={() => (surveyDialog.open = true)}>
+        {m.admin_survey_link()}
+      </button>
+    {/if}
   </section>
 
   <div class="grid items-start gap-8 lg:grid-cols-2">

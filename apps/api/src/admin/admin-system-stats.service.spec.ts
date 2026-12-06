@@ -4,6 +4,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { AdminSystemStatsService } from "./admin-system-stats.service";
 import type { AdminService } from "./admin.service";
 import type { InstancePingService } from "./instance-ping.service";
+import type { SelfHostSurveyService } from "./self-host-survey.service";
 
 // The computation itself lives in admin-system-stats.util (own spec). What's
 // worth pinning here is the orchestration: which window each figure is read
@@ -29,9 +30,14 @@ function make(over: { backup?: unknown; counters?: unknown[] } = {}) {
     summary: vi.fn().mockResolvedValue(null),
   } as unknown as InstancePingService;
 
+  const surveys = {
+    summary: vi.fn().mockResolvedValue(null),
+  } as unknown as SelfHostSurveyService;
+
   return {
-    service: new AdminSystemStatsService(prisma, admin, instancePings),
+    service: new AdminSystemStatsService(prisma, admin, instancePings, surveys),
     prisma,
+    surveys,
   };
 }
 
@@ -44,6 +50,16 @@ describe("AdminSystemStatsService", () => {
     expect(stats.ops).toHaveProperty("notificationsTotal", 4);
     expect(stats.ops).not.toHaveProperty("notificationsPending");
     expect(prisma.notification.count).toHaveBeenCalledWith();
+  });
+
+  it("carries what the survey receiver summarizes", async () => {
+    const { service, surveys } = make();
+    const summary = { total: 3 };
+    (surveys.summary as Mock).mockResolvedValue(summary);
+
+    await expect(service.getStats()).resolves.toMatchObject({
+      selfHostSurvey: summary,
+    });
   });
 
   it("counts failed logins over the last 24 hours only", async () => {

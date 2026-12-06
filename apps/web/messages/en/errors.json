@@ -254,5 +254,9 @@
   "apierr_contact_unavailable": "This instance doesn't receive messages. Open a ticket on feedback.loomkeep.app instead.",
   "apierr_contact_send_failed": "The message didn't go out. Try again in a moment.",
   "apierr_auth_terms_required": "You need to accept the terms to create an account.",
-  "apierr_admin_reset_link_mail_configured": "E-mail is configured: send the link to its owner instead."
+  "apierr_admin_reset_link_mail_configured": "E-mail is configured: send the link to its owner instead.",
+  "apierr_admin_survey_unavailable": "This survey doesn't exist on loomkeep.app.",
+  "apierr_admin_survey_already_answered": "This instance has already answered the survey.",
+  "apierr_admin_survey_not_sent": "Couldn't reach loomkeep.app. Try again later: your answers are kept in the window.",
+  "apierr_admin_surveys_not_received": "This instance doesn't receive surveys."
 }

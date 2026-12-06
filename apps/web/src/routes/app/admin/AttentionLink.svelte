@@ -4,22 +4,25 @@
 
   let {
     href,
+    onclick,
     icon,
     title,
     detail,
     tone,
   }: {
-    href: string;
+    href?: string;
+    onclick?: () => void;
     icon: IconName;
     title: string;
     detail: string;
     tone: "danger" | "warning";
   } = $props();
+
+  const rowClass =
+    "group border-border/0 hover:border-border hover:bg-surface-2 focus-visible:ring-accent flex items-center gap-3 rounded-lg border px-3 py-3 transition-[background-color,border-color,transform] duration-200 ease-out hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:outline-none active:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none";
 </script>
 
-<a
-  {href}
-  class="group border-border/0 hover:border-border hover:bg-surface-2 focus-visible:ring-accent flex items-center gap-3 rounded-lg border px-3 py-3 transition-[background-color,border-color,transform] duration-200 ease-out hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:outline-none active:translate-y-0 motion-reduce:transform-none motion-reduce:transition-none">
+{#snippet content()}
   <span
     class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border {tone ===
     'danger'
@@ -34,4 +37,14 @@
   <Icon
     name="chevron-right"
     class="text-dim h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none" />
-</a>
+{/snippet}
+
+{#if onclick}
+  <button type="button" {onclick} class="w-full text-left {rowClass}">
+    {@render content()}
+  </button>
+{:else}
+  <a {href} class={rowClass}>
+    {@render content()}
+  </a>
+{/if}

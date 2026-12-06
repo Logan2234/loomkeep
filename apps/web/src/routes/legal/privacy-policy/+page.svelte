@@ -16,7 +16,7 @@
   </header>
 
   <article class="legal-document">
-    <p><em>Dernière mise à jour : 01/12/2026</em></p>
+    <p><em>Dernière mise à jour : 06/12/2026</em></p>
     <p>
       La présente politique explique comment Loomkeep traite les données
       personnelles des utilisateurs de l'instance officielle accessible à
@@ -954,6 +954,33 @@
       Logan WILLEM n'a pas accès aux données stockées sur les instances
       auto-hébergées qu'il ne contrôle pas et n'est pas responsable de leur
       gestion, de leur sécurité ou de leur conformité réglementaire.
+    </p>
+    <h3>Ce que reçoit l'instance officielle des instances auto-hébergées</h3>
+    <p>
+      Une instance auto-hébergée peut envoyer à loomkeep.app, sans compte ni
+      adresse IP conservée :
+    </p>
+    <ul>
+      <li>
+        <strong>un contrôle quotidien de version</strong> : un identifiant aléatoire
+        propre à l'instance et la version de Loomkeep. Il peut être désactivé par
+        son administrateur ; chaque identifiant est supprimé après 90 jours sans contact
+        ;
+      </li>
+      <li>
+        <strong>les réponses au sondage « Merci d'héberger Loomkeep »</strong> : proposé
+        une seule fois à l'administrateur, facultatif, il n'est envoyé que si celui-ci
+        clique sur « Envoyer », après lui avoir montré ce qui part. Les réponses (usage
+        de l'instance, mode d'hébergement, texte libre), la version de Loomkeep et
+        la langue de l'interface sont conservées sans lien avec l'identifiant ci-dessus,
+        avec une date au jour près. Si l'administrateur laisse une adresse e-mail,
+        elle est conservée à part, uniquement pour lui répondre, et supprimée après
+        12 mois.
+      </li>
+    </ul>
+    <p>
+      Ces envois ne contiennent aucune donnée des membres de l'instance :
+      comptes, bibliothèques et activité restent sur l'instance auto-hébergée.
     </p>
     <h2>21. Application Android</h2>
     <p>

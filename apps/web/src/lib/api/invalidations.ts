@@ -135,6 +135,7 @@ export const invalidate = {
   adminInvitations: () => of(keys.admin.invitations()),
   adminJobs: () => of(keys.admin.jobs()),
   adminInstanceSettings: () => of(keys.admin.instanceSettings()),
+  adminSurvey: () => of(keys.admin.survey()),
   adminPush: (email?: string) =>
     of(
       ...(email === undefined ? [] : [keys.admin.pushDevices(email)]),

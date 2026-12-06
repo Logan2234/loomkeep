@@ -42,3 +42,46 @@ model BackupFile {
 
   @@index([createdAt])
 }
+
+// A self-hosted instance's "Thanks for hosting Loomkeep" survey: one row,
+// created the first time the API reads it, which starts the wait before the
+// administrator is asked. Each date is set once and never cleared.
+model InstanceSurvey {
+  id          Int       @id @default(1)
+  createdAt   DateTime  @default(now())
+  // The dialog was shown: from then on it is only a row in the dashboard.
+  shownAt     DateTime?
+  // "Don't offer it again."
+  dismissedAt DateTime?
+  // The answers went through: never offered again, never accepted twice.
+  answeredAt  DateTime?
+}
+
+// Answers sent by self-hosted instances, received by the hosted instance only.
+// Nothing identifies the sender: no instance id, no address, and the day is
+// the finest date kept, so that a row cannot be matched to a contact below.
+model SelfHostSurveyResponse {
+  id            String   @id @default(cuid())
+  day           DateTime @default(now()) @db.Date
+  audience      String?
+  hosting       String?
+  source        String?
+  reasons       String[]
+  media         String[]
+  previousTools String[]
+  missing       String?
+  version       String
+  locale        String?
+
+  @@index([day])
+}
+
+// The optional e-mail an administrator left with the survey, kept apart from
+// its answers; purged after 12 months.
+model SelfHostSurveyContact {
+  id    String   @id @default(cuid())
+  day   DateTime @default(now()) @db.Date
+  email String   @unique
+
+  @@index([day])
+}

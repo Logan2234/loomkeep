@@ -1,6 +1,7 @@
 import { normalizeAdminBackupInventory } from "#lib/admin/admin-backup-inventory.js";
 import type {
   AdminUserOptionDto,
+  InstanceSurveyAnswersRequestDto,
   MailTemplatePreviewDto,
   ModerationReasonBody,
   SendAdminBroadcastPushDto,
@@ -108,6 +109,18 @@ export const getAdminInstanceSettings = () =>
 export const updateAdminInstanceSettings = (
   body: UpdateInstanceSettingsRequestDto,
 ) => typedRequest("/admin/instance-settings", { method: "PATCH", body });
+
+export const getAdminSurvey = () => typedRequest("/admin/survey");
+
+export const markAdminSurveyShown = (): Promise<void> =>
+  typedRequest("/admin/survey/shown", { method: "POST" });
+
+export const dismissAdminSurvey = (): Promise<void> =>
+  typedRequest("/admin/survey/dismiss", { method: "POST" });
+
+export const sendAdminSurvey = (
+  body: InstanceSurveyAnswersRequestDto,
+): Promise<void> => typedRequest("/admin/survey", { method: "POST", body });
 
 /** Safe to retry: admin jobs are idempotent. */
 export const runAdminJob = (key: string): Promise<void> =>
