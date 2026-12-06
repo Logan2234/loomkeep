@@ -11,6 +11,7 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import {
     ApiError,
+    deleteList,
     getList,
     getMyList,
     setListMuted,
@@ -25,7 +26,6 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Banner from "#lib/ui/Banner.svelte";
-  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import DomainOffMark from "#lib/work/DomainOffMark.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
@@ -50,6 +50,11 @@
   import ArrFeedModal from "#lib/ee/arr/ArrFeedModal.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import { dndzone } from "svelte-dnd-action";
+  import { SvelteSet } from "svelte/reactivity";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
+  import { removedListIds } from "#lib/lists/removed-lists.js";
+  import { invalidate } from "#lib/api/invalidations.js";
+  import { goto } from "$app/navigation";
 
   const id = $derived(page.params.id ?? "");
   const detailKey = $derived(keys.lists.detail(id));
@@ -103,7 +108,6 @@
       // Only a hint shown again next time.
     }
   }
-  let confirmRemoveId = $state<string | null>(null);
 
   // Set only when getMyList's 403/404 fallback (getList, for a shared/public
   // list the viewer doesn't own) also fails — the query's own resolved error
@@ -166,16 +170,17 @@
     onSuccess: () => (reporting = false),
   }));
 
+  // Removed items stay hidden, not deleted, while their undo toast shows.
+  const removedItemIds = new SvelteSet<string>();
   // Local, reorderable copy of the items — svelte-dnd-action mutates this
   // directly during a drag; resets to the query's own items whenever those
   // change underneath (a refetch, a reorder-conflict reload, …).
-  let dragItems: ListItemDto[] = $derived(list?.items ?? []);
+  let dragItems: ListItemDto[] = $derived(
+    (list?.items ?? []).filter((item) => !removedItemIds.has(item.id)),
+  );
 
   const actionsItem = $derived(
     dragItems.find((i) => i.id === actionsItemId) ?? null,
-  );
-  const confirmRemoveItem = $derived(
-    dragItems.find((i) => i.id === confirmRemoveId) ?? null,
   );
 
   // Writing why an item is here is adding to the list — not moderation's job.
@@ -203,13 +208,33 @@
     patchList(updated);
   }
 
-  function handleDeleted() {
-    window.location.href = "/app/lists";
+  // Back to the lists at once; the call goes out when the toast leaves.
+  function dropList(message: string, commit: (listId: string) => void) {
+    if (!list) return;
+    const listId = list.id;
+    deferUndoable({
+      message,
+      hide: () => {
+        removedListIds.add(listId);
+        void goto("/app/lists");
+      },
+      restore: () => removedListIds.delete(listId),
+      commit: () => commit(listId),
+    });
   }
 
+  const deleteMut = createApiMutation(() => ({
+    mutate: (listId: string) => deleteList(listId),
+    onError: (_err: unknown, listId: string) => removedListIds.delete(listId),
+    invalidates: invalidate.lists(),
+    errorToast: true,
+  }));
+
   const leaveMut = createApiMutation(() => ({
-    mutate: () => removeListMember(list!.id, auth.user!.id),
-    onSuccess: () => (window.location.href = "/app/lists"),
+    mutate: (listId: string) => removeListMember(listId, auth.user!.id),
+    onError: (_err: unknown, listId: string) => removedListIds.delete(listId),
+    invalidates: invalidate.lists(),
+    errorToast: true,
   }));
 
   const muteMut = createApiMutation(() => ({
@@ -219,8 +244,8 @@
   }));
 
   function leaveList() {
-    if (!list || leaveMut.loading || !auth.user) return;
-    leaveMut.mutate();
+    if (!auth.user) return;
+    dropList(m.list_left_toast(), (listId) => leaveMut.mutate(listId));
   }
 
   const removeMut = createApiMutation(() => ({
@@ -232,20 +257,18 @@
       // without the fresh one, the next drag would be refused as stale.
       void queryClient.invalidateQueries({ queryKey: detailKey });
     },
+    onError: (_err: unknown, itemId: string) => removedItemIds.delete(itemId),
     errorToast: true,
   }));
-  const removingId = $derived(removeMut.loading ? removeMut.variables : null);
 
   function removeItem(itemId: string) {
     if (!list) return;
-    removeMut.mutate(itemId);
-  }
-
-  function confirmRemove() {
-    if (!confirmRemoveId) return;
-    const itemId = confirmRemoveId;
-    confirmRemoveId = null;
-    removeItem(itemId);
+    deferUndoable({
+      message: m.list_item_removed_toast(),
+      hide: () => removedItemIds.add(itemId),
+      restore: () => removedItemIds.delete(itemId),
+      commit: () => removeMut.mutate(itemId),
+    });
   }
 
   function handleDndConsider(e: CustomEvent<{ items: ListItemDto[] }>) {
@@ -279,10 +302,16 @@
     const listId = list.id;
     const expectedUpdatedAt = list.updatedAt;
     conflictNotice = false;
-    patchList({ items: dragItems });
+    // The reorder names every item: those whose removal can still be undone
+    // go last, where "Undo" brings them back.
+    const ordered = [
+      ...dragItems,
+      ...list.items.filter((item) => removedItemIds.has(item.id)),
+    ];
+    patchList({ items: ordered });
     reorderMut.mutate({
       listId,
-      orderedItemIds: dragItems.map((item) => item.id),
+      orderedItemIds: ordered.map((item) => item.id),
       expectedUpdatedAt,
     });
   }
@@ -375,8 +404,7 @@
         class="bg-bg/80 text-dim hover:bg-danger absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-md opacity-0 backdrop-blur transition-all group-hover:opacity-100 group-hover:shadow-md hover:text-white"
         aria-label={m.list_item_remove()}
         title={m.list_item_remove()}
-        disabled={removingId === item.id}
-        onclick={() => (confirmRemoveId = item.id)}>
+        onclick={() => removeItem(item.id)}>
         <Icon name="trash" class="h-4 w-4" />
       </button>
     {/if}
@@ -483,10 +511,7 @@
           </button>
         {/if}
         {#if role === "EDITOR"}
-          <button
-            class="btn btn-ghost"
-            disabled={leaveMut.loading}
-            onclick={leaveList}>
+          <button class="btn btn-ghost" onclick={leaveList}>
             {m.list_leave()}
           </button>
         {/if}
@@ -650,7 +675,6 @@
                 class="text-dim hover:text-danger hover:bg-danger/10 mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-md transition-colors"
                 aria-label={m.list_item_remove()}
                 title={m.list_item_remove()}
-                disabled={removingId === item.id}
                 onclick={() => removeItem(item.id)}>
                 <Icon name="trash" class="h-4 w-4" />
               </button>
@@ -684,7 +708,8 @@
     canDelete={isOwner}
     onClose={() => (editing = false)}
     onSaved={handleSaved}
-    onDeleted={handleDeleted} />
+    onDelete={() =>
+      dropList(m.list_deleted_toast(), (listId) => deleteMut.mutate(listId))} />
 {/if}
 
 {#if reporting && list}
@@ -752,7 +777,7 @@
           role="menuitem"
           class="menu-item menu-item-danger"
           onclick={() => {
-            confirmRemoveId = actionsItem.id;
+            removeItem(actionsItem.id);
             closeActions();
           }}>
           <Icon name="trash" class="h-4 w-4" />
@@ -775,15 +800,4 @@
     item={notingItem}
     onSaved={handleNoteSaved}
     onclose={() => (notingItemId = null)} />
-{/if}
-
-{#if confirmRemoveItem}
-  <ConfirmationModal
-    title={m.list_item_remove_confirm_title()}
-    message={m.list_item_remove_confirm_message()}
-    confirmLabel={m.common_delete()}
-    danger
-    busy={removingId === confirmRemoveItem.id}
-    onConfirm={confirmRemove}
-    onCancel={() => (confirmRemoveId = null)} />
 {/if}

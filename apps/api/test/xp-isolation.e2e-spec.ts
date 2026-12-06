@@ -115,7 +115,7 @@ describe("XP isolation between users (e2e)", () => {
     await request(http)
       .delete(`/api/media/episodes/${episodeIds[0]}/watches`)
       .set("Cookie", viewers.b.cookie)
-      .expect(204);
+      .expect(200);
 
     expect(await liveSeasonXp(viewers.b.id)).toBe(0);
     expect(await liveSeasonXp(viewers.a.id)).toBe(1);

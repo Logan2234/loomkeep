@@ -26,6 +26,11 @@ history from before it was started.
 
 ### Added
 
+- Undo: removing a title from your library, a rewatch, watched episodes, a
+  list or one of its titles, a review, a comment, a message, a follower or a
+  saved view no longer asks first; an "Undo" toast gives it back for a few
+  seconds. Admins get the same undo after confirming a moderation decision,
+  a backup deletion, a broadcast or a revoked invitation.
 - Messages: answer a message by quoting it (swipe it on a phone), and double
   tap one to put a heart on it.
 - Work pages now show the last three comments of their discussion, blurred

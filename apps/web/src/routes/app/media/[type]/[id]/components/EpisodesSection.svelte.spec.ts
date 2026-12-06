@@ -97,9 +97,24 @@ beforeEach(() => {
     return new HttpResponse(null, { status: 201 });
   };
 
+  const recordRemoval = (info: {
+    request: Request;
+    params: { id?: string };
+  }) => {
+    record(info);
+    return HttpResponse.json({
+      removed: [
+        {
+          episodeId: info.params.id ?? "s1e1",
+          watchedAt: "2024-03-03T00:00:00.000Z",
+        },
+      ],
+    });
+  };
+
   server.use(
     http.post(apiUrl("/media/episodes/:id/watches"), record),
-    http.delete(apiUrl("/media/episodes/:id/watches"), record),
+    http.delete(apiUrl("/media/episodes/:id/watches"), recordRemoval),
     http.post(apiUrl("/media/episodes/:id/watch-through"), record),
     http.post(apiUrl("/media/seasons/:id/watches"), record),
     http.post(apiUrl("/media/episodes/watches/batch"), async ({ request }) => {
@@ -129,7 +144,7 @@ beforeEach(() => {
       undos.push(await request.json());
       return new HttpResponse(null, { status: 204 });
     }),
-    http.delete(apiUrl("/media/seasons/:id/watches"), record),
+    http.delete(apiUrl("/media/seasons/:id/watches"), recordRemoval),
     http.get(
       apiUrl("/media/tmdb/:id/seasons/:season/episodes/:episode/media"),
       () => HttpResponse.json({ images: [], videos: [] }),
@@ -461,20 +476,52 @@ describe("EpisodesSection", () => {
     );
   });
 
-  it("asks before clearing a season's watches", async () => {
+  it("clears a season's watches at once, with a way back", async () => {
     const { user } = renderSection([season(1, [1, 2, 3])]);
     await openSeason(user);
 
     await user.click(
       screen.getByRole("button", { name: m.media_undo_season() }),
     );
-    expect(screen.getByText(m.media_undo_season_message())).toBeTruthy();
-    expect(requests).toEqual([]);
-
-    await user.click(screen.getByRole("button", { name: m.media_undo_all() }));
 
     await waitFor(() =>
       expect(requests).toEqual(["DELETE /media/seasons/season1/watches"]),
+    );
+    await waitFor(() =>
+      expect(toast.items[0]?.message).toBe(m.media_bulk_unwatched_one()),
+    );
+    toast.selectAction(toast.items[0].id);
+    await waitFor(() =>
+      expect(undos).toEqual([
+        {
+          restore: [
+            { episodeId: "season1", watchedAt: "2024-03-03T00:00:00.000Z" },
+          ],
+        },
+      ]),
+    );
+  });
+
+  it("unwatches an episode with a way back to its date", async () => {
+    const { user } = renderSection([season(1, [1])]);
+    await user.click(openRow(1, 1));
+
+    await user.click(
+      within(panel()).getByRole("button", { name: m.media_undo_watch() }),
+    );
+
+    await waitFor(() =>
+      expect(toast.items[0]?.message).toBe(m.media_bulk_unwatched_one()),
+    );
+    toast.selectAction(toast.items[0].id);
+    await waitFor(() =>
+      expect(undos).toEqual([
+        {
+          restore: [
+            { episodeId: "s1e1", watchedAt: "2024-03-03T00:00:00.000Z" },
+          ],
+        },
+      ]),
     );
   });
 

@@ -53,3 +53,8 @@ export class EpisodeWatchBatchResponseDto {
   created!: CreatedEpisodeWatchResponseDto[];
   removed!: EpisodeWatchRestoreBodyDto[];
 }
+
+/** What unwatching took away, to bring back with its dates on "Undo". */
+export class RemovedEpisodeWatchesResponseDto {
+  removed!: EpisodeWatchRestoreBodyDto[];
+}

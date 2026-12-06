@@ -36,6 +36,7 @@ import { EpisodeWatchResponseDto } from "./dto/episode-watch-response.dto";
 import {
   EpisodeWatchBatchResponseDto,
   EpisodeWatchesBatchDto,
+  RemovedEpisodeWatchesResponseDto,
   UndoEpisodeWatchesDto,
 } from "./dto/episode-watches-batch.dto";
 import { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
@@ -274,13 +275,13 @@ export class MediaLibraryController {
     await this.episodes.watchSeason(user.sub, seasonId);
   }
 
-  @HttpCode(HttpStatus.NO_CONTENT)
   @Delete("seasons/:seasonId/watches")
-  async unwatchSeason(
+  @ApiOkResponse({ type: RemovedEpisodeWatchesResponseDto })
+  unwatchSeason(
     @CurrentUser() user: JwtPayload,
     @Param("seasonId") seasonId: string,
-  ): Promise<void> {
-    await this.episodes.unwatchSeason(user.sub, seasonId);
+  ): Promise<RemovedEpisodeWatchesResponseDto> {
+    return this.episodes.unwatchSeason(user.sub, seasonId);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -292,12 +293,12 @@ export class MediaLibraryController {
     await this.episodes.watchThrough(user.sub, episodeId);
   }
 
-  @HttpCode(HttpStatus.NO_CONTENT)
   @Delete("episodes/:episodeId/watches")
-  async unwatchEpisode(
+  @ApiOkResponse({ type: RemovedEpisodeWatchesResponseDto })
+  unwatchEpisode(
     @CurrentUser() user: JwtPayload,
     @Param("episodeId") episodeId: string,
-  ): Promise<void> {
-    await this.episodes.unwatchEpisode(user.sub, episodeId);
+  ): Promise<RemovedEpisodeWatchesResponseDto> {
+    return this.episodes.unwatchEpisode(user.sub, episodeId);
   }
 }

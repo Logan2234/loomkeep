@@ -36,6 +36,7 @@
     formatNumber,
     formatRating,
   } from "#lib/ui/format.js";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { seasonEpisodeLabel } from "#lib/reviews/review-target-label.js";
@@ -47,6 +48,7 @@
   import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flip } from "svelte/animate";
+  import { SvelteSet } from "svelte/reactivity";
   import { fade, fly, slide } from "svelte/transition";
 
   type Group = "all" | Lowercase<Domain>;
@@ -95,10 +97,15 @@
     { value: "best", label: m.reviews_sort_best() },
   ];
 
+  // Hidden while their deletion's undo toast shows.
+  const removedReviews = new SvelteSet<string>();
+  const targetKey = (review: { targetType: string; targetId: string }) =>
+    `${review.targetType}:${review.targetId}`;
   const shown = $derived(
     reviews
       .filter(
         (review) =>
+          !removedReviews.has(targetKey(review)) &&
           (group === "all" || groupOf(review.targetType) === group) &&
           normalize(review.target?.title ?? "").includes(normalize(search)),
       )
@@ -137,31 +144,52 @@
   // Bulk selection (review ids), entered through the "Select" button.
   let selecting = $state(false);
   let selected = $state<string[]>([]);
-  let confirmingBatchDelete = $state(false);
 
   function toggleSelecting() {
     selecting = !selecting;
     selected = [];
-    confirmingBatchDelete = false;
   }
 
   function toggleSelected(id: string) {
     selected = selected.includes(id)
       ? selected.filter((x) => x !== id)
       : [...selected, id];
-    confirmingBatchDelete = false;
   }
 
   function clearSelection() {
     selected = [];
-    confirmingBatchDelete = false;
   }
 
   const batchDeleteMut = createApiMutation(() => ({
-    mutate: () => batchDeleteReviews(selected),
+    mutate: ({ ids }: { ids: string[]; targets: string[] }) =>
+      batchDeleteReviews(ids),
+    onError: (_err: unknown, { targets }: { targets: string[] }) => {
+      for (const target of targets) removedReviews.delete(target);
+    },
     invalidates: invalidate.myReviews(),
-    onSuccess: clearSelection,
+    errorToast: true,
   }));
+
+  function deleteSelection() {
+    const ids = [...selected];
+    const targets = reviews
+      .filter((review) => ids.includes(review.id))
+      .map(targetKey);
+    deferUndoable({
+      message:
+        ids.length === 1
+          ? m.reviews_batch_deleted_one({ count: ids.length })
+          : m.reviews_batch_deleted_other({ count: ids.length }),
+      hide: () => {
+        for (const target of targets) removedReviews.add(target);
+        clearSelection();
+      },
+      restore: () => {
+        for (const target of targets) removedReviews.delete(target);
+      },
+      commit: () => batchDeleteMut.mutate({ ids, targets }),
+    });
+  }
 
   const batchVisibilityMut = createApiMutation(() => ({
     mutate: (visibility: ReviewVisibility) =>
@@ -404,22 +432,13 @@
           {m.common_public()}
         </button>
       {/if}
-      {#if confirmingBatchDelete}
-        <button
-          class="btn btn-danger btn-sm"
-          disabled={batchBusy}
-          onclick={() => batchDeleteMut.mutate()}>
-          {m.reviews_confirm_delete()}
-        </button>
-      {:else}
-        <button
-          class="btn btn-ghost btn-sm hover:border-danger hover:text-danger"
-          disabled={batchBusy}
-          onclick={() => (confirmingBatchDelete = true)}>
-          <Icon name="trash" class="h-3.5 w-3.5" />
-          {m.common_delete()}
-        </button>
-      {/if}
+      <button
+        class="btn btn-ghost btn-sm hover:border-danger hover:text-danger"
+        disabled={batchBusy}
+        onclick={deleteSelection}>
+        <Icon name="trash" class="h-3.5 w-3.5" />
+        {m.common_delete()}
+      </button>
       <button class="btn-text" onclick={clearSelection}>
         {m.common_cancel()}
       </button>
@@ -438,5 +457,6 @@
     review={editing}
     onClose={() => (editing = null)}
     onSaved={handleReviewChanged}
-    onDeleted={handleReviewChanged} />
+    onDeleted={(target) => removedReviews.add(targetKey(target))}
+    onRestored={(target) => removedReviews.delete(targetKey(target))} />
 {/if}

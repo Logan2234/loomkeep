@@ -24,6 +24,7 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { type Emote } from "@loomkeep/shared/enums";
   import { fade, scale } from "svelte/transition";
   import ChatForwardModal from "./ChatForwardModal.svelte";
@@ -38,7 +39,7 @@
   import ChatWorkCard from "./ChatWorkCard.svelte";
 
   let {
-    message,
+    message: received,
     writable,
     endOfGroup,
     time,
@@ -69,7 +70,11 @@
   } = $props();
 
   const reduced = prefersReducedMotion();
-  let confirmingDelete = $state(false);
+  // Shown as deleted while the undo toast shows, then deleted for real.
+  let removing = $state(false);
+  const message = $derived(
+    removing ? { ...received, deleted: true, text: null } : received,
+  );
   let wallRevealed = $state(false);
   // The phone's long-press sheet, standing in for the hover pills.
   let sheetOpen = $state(false);
@@ -84,13 +89,21 @@
   }));
 
   const deleteMut = createApiMutation(() => ({
-    mutate: () => deleteMessage(message.id),
-    onSuccess: () => {
-      confirmingDelete = false;
-      sheetOpen = false;
-    },
+    mutate: (messageId: string) => deleteMessage(messageId),
+    onError: () => (removing = false),
     errorToast: true,
   }));
+
+  function remove() {
+    const messageId = message.id;
+    sheetOpen = false;
+    deferUndoable({
+      message: m.chat_message_deleted(),
+      hide: () => (removing = true),
+      restore: () => (removing = false),
+      commit: () => deleteMut.mutate(messageId),
+    });
+  }
 
   const pinMut = createApiMutation(() => ({
     mutate: () => pinMessage(message.id, !message.pinned),
@@ -155,7 +168,6 @@
   }
 
   function openSheet() {
-    confirmingDelete = false;
     sheetOpen = true;
   }
 </script>
@@ -175,27 +187,6 @@
         {glyph}
       </button>
     {/each}
-  </div>
-{/snippet}
-
-{#snippet deleteConfirm(oncancel: () => void)}
-  <div
-    in:fade={{ duration: reduced ? 0 : 150 }}
-    class="flex flex-col gap-2 px-2.5 py-2 text-sm">
-    <p class="font-semibold">{m.chat_delete_confirm()}</p>
-    <p class="text-dim text-xs">{m.chat_delete_confirm_hint()}</p>
-    <div class="flex justify-end gap-2">
-      <button type="button" class="btn btn-ghost btn-sm" onclick={oncancel}>
-        {m.common_cancel()}
-      </button>
-      <button
-        type="button"
-        class="btn btn-danger btn-sm"
-        disabled={deleteMut.loading}
-        onclick={() => deleteMut.mutate()}>
-        {m.common_delete()}
-      </button>
-    </div>
   </div>
 {/snippet}
 
@@ -278,9 +269,12 @@
     <button
       role="menuitem"
       class="menu-item menu-item-danger border-border border-t"
-      onclick={() => (confirmingDelete = true)}>
+      onclick={() => {
+        close();
+        remove();
+      }}>
       <Icon name="trash" class="h-4 w-4" />
-      {m.chat_delete_ellipsis()}
+      {m.common_delete()}
     </button>
   {/if}
   {#if !message.mine}
@@ -484,22 +478,12 @@
               aria-haspopup="menu"
               aria-expanded={open}
               {onkeydown}
-              onclick={(event) => {
-                confirmingDelete = false;
-                toggle(event);
-              }}>
+              onclick={toggle}>
               <Icon name="dots-horizontal" class="h-4 w-4" />
             </button>
           {/snippet}
           {#snippet children({ close })}
-            {#if confirmingDelete}
-              {@render deleteConfirm(() => {
-                confirmingDelete = false;
-                close();
-              })}
-            {:else}
-              {@render actionItems(close)}
-            {/if}
+            {@render actionItems(close)}
           {/snippet}
         </Dropdown>
       </div>
@@ -545,17 +529,13 @@
   <!-- Above the Messages sheet (z-50). -->
   <Drawer onclose={() => (sheetOpen = false)} zIndex={60}>
     <div class="flex flex-col gap-2 px-3 pt-1 pb-3">
-      {#if writable && !confirmingDelete}
+      {#if writable}
         <div class="self-center">
           {@render emotePicker(() => {})}
         </div>
       {/if}
       <div class="flex flex-col" data-menu-sheet role="menu">
-        {#if confirmingDelete}
-          {@render deleteConfirm(() => (confirmingDelete = false))}
-        {:else}
-          {@render actionItems(() => (sheetOpen = false))}
-        {/if}
+        {@render actionItems(() => (sheetOpen = false))}
       </div>
     </div>
   </Drawer>

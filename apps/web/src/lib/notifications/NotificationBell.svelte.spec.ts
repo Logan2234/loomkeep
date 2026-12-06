@@ -236,6 +236,28 @@ describe("an entry in the bell", () => {
     );
   });
 
+  it("counts an unread entry again once its deletion is undone", async () => {
+    serve();
+    renderWithQuery(NotificationBell, {});
+    const user = await openBell();
+
+    await user.click(
+      await screen.findByRole("button", { name: m.common_more_actions() }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: m.common_delete() }));
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: m.notif_mark_all_read() }),
+      ).toBeNull(),
+    );
+
+    toast.selectAction(toast.items.at(-1)!.id);
+
+    expect(
+      await screen.findByRole("button", { name: m.notif_mark_all_read() }),
+    ).toBeTruthy();
+  });
+
   it("offers to mark everything read only while something is unread", async () => {
     serve({
       entries: [entry("n1", { readAt: "2026-10-14T10:00:00Z" })],

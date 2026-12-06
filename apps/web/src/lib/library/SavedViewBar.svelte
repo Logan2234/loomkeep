@@ -18,7 +18,6 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
-  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
@@ -29,6 +28,8 @@
     type SavedViewDomain,
   } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
+  import { SvelteSet } from "svelte/reactivity";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
 
   let {
     domain,
@@ -55,8 +56,12 @@
     key: keys.savedViews.all(),
     fetch: getSavedViews,
   }));
+  // Deleted views stay hidden, not deleted, while their undo toast shows.
+  const removedViewIds = new SvelteSet<string>();
   const views = $derived(
-    (viewsQuery.data ?? []).filter((view) => view.domain === domain),
+    (viewsQuery.data ?? []).filter(
+      (view) => view.domain === domain && !removedViewIds.has(view.id),
+    ),
   );
   const active = $derived(views.find((view) => view.id === activeId));
   const modified = $derived(
@@ -72,7 +77,6 @@
   /** The name dialog: a new view from the current filters, or a rename. */
   let naming = $state<{ view: SavedViewDto | null } | null>(null);
   let name = $state("");
-  let deleting = $state<SavedViewDto | null>(null);
 
   const createMut = createApiMutation(() => ({
     mutate: (viewName: string) =>
@@ -104,13 +108,26 @@
   const deleteMut = createApiMutation(() => ({
     mutate: (id: string) => deleteSavedView(id),
     invalidates: invalidate.savedViews(),
-    successToast: m.saved_view_deleted(),
     errorToast: true,
-    onSuccess: (_, id) => {
-      if (activeId === id) activeId = null;
-      deleting = null;
-    },
+    onError: (_err: unknown, id: string) => removedViewIds.delete(id),
   }));
+
+  // Its filters stay applied; "Undo" makes it the active view again.
+  function remove(view: SavedViewDto) {
+    const wasActive = activeId === view.id;
+    deferUndoable({
+      message: m.saved_view_deleted(),
+      hide: () => {
+        removedViewIds.add(view.id);
+        if (wasActive) activeId = null;
+      },
+      restore: () => {
+        removedViewIds.delete(view.id);
+        if (wasActive) activeId = view.id;
+      },
+      commit: () => deleteMut.mutate(view.id),
+    });
+  }
 
   function toggle(view: SavedViewDto) {
     if (view.id === activeId) {
@@ -215,7 +232,7 @@
             class="menu-item menu-item-danger"
             onclick={() => {
               close();
-              deleting = active ?? null;
+              if (active) remove(active);
             }}>
             <Icon name="trash" class="h-4 w-4" />
             {m.common_delete()}
@@ -275,16 +292,4 @@
       </div>
     {/snippet}
   </Modal>
-{/if}
-
-{#if deleting}
-  {@const view = deleting}
-  <ConfirmationModal
-    title={m.saved_view_delete_title()}
-    message={m.saved_view_delete_message({ name: view.name })}
-    confirmLabel={m.common_delete()}
-    danger
-    busy={deleteMut.loading}
-    onConfirm={() => deleteMut.mutate(view.id)}
-    onCancel={() => (deleting = null)} />
 {/if}

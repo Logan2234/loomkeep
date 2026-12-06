@@ -23,6 +23,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flip } from "svelte/animate";
+  import { SvelteSet } from "svelte/reactivity";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { fly, slide } from "svelte/transition";
 
   type Kind = "followers" | "following";
@@ -50,7 +52,8 @@
   let kind = $state<Kind>(initialKind);
   let direction = $state(1);
   let query = $state("");
-  let confirmingRemove = $state<string | null>(null);
+  // Removed followers stay hidden, not removed, while their undo toast shows.
+  const removedFollowerIds = new SvelteSet<string>();
 
   const listKey = (which: Kind) => keys.profile.connections(username, which);
 
@@ -75,10 +78,12 @@
     value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
   const visible = $derived(
-    (activeQuery.data ?? []).filter((user) =>
-      normalize(`${user.displayName} ${user.username}`).includes(
-        normalize(query),
-      ),
+    (activeQuery.data ?? []).filter(
+      (user) =>
+        !(kind === "followers" && removedFollowerIds.has(user.id)) &&
+        normalize(`${user.displayName} ${user.username}`).includes(
+          normalize(query),
+        ),
     ),
   );
 
@@ -96,7 +101,6 @@
   function switchTo(next: Kind) {
     direction = next === "following" ? 1 : -1;
     kind = next;
-    confirmingRemove = null;
   }
 
   function patch(
@@ -139,21 +143,24 @@
 
   const removeMut = createApiMutation(() => ({
     mutate: (user: ConnectionDto) => removeFollower(user.username),
-    onSuccess: (_relationship, user) => {
-      confirmingRemove = null;
-      patch("followers", (list) => list.filter((u) => u.id !== user.id));
-    },
+    onSuccess: (_relationship, user) =>
+      patch("followers", (list) => list.filter((u) => u.id !== user.id)),
+    onError: (_err: unknown, user: ConnectionDto) =>
+      removedFollowerIds.delete(user.id),
     invalidates: invalidate.profile(username),
     errorToast: true,
   }));
 
-  const busyId = $derived(
-    followMut.loading
-      ? followMut.variables?.id
-      : removeMut.loading
-        ? removeMut.variables?.id
-        : null,
-  );
+  const busyId = $derived(followMut.loading ? followMut.variables?.id : null);
+
+  function remove(user: ConnectionDto) {
+    deferUndoable({
+      message: m.profile_connections_removed_toast({ name: user.displayName }),
+      hide: () => removedFollowerIds.add(user.id),
+      restore: () => removedFollowerIds.delete(user.id),
+      commit: () => removeMut.mutate(user),
+    });
+  }
 </script>
 
 {#snippet actions(user: ConnectionDto)}
@@ -175,9 +182,7 @@
         class="btn-icon hover:text-danger hover:bg-danger/10"
         aria-label={m.profile_connections_remove({ name: user.displayName })}
         title={m.profile_connections_remove({ name: user.displayName })}
-        aria-expanded={confirmingRemove === user.id}
-        onclick={() =>
-          (confirmingRemove = confirmingRemove === user.id ? null : user.id)}>
+        onclick={() => remove(user)}>
         <Icon name="x" class="h-4 w-4" />
       </button>
     {:else if user.following || user.requested}
@@ -288,30 +293,6 @@
                     {@render actions(user)}
                   </div>
                 </div>
-                {#if confirmingRemove === user.id}
-                  <div
-                    class="bg-danger/8 mx-2 mb-2 flex flex-wrap items-center gap-2 rounded-lg px-3 py-2"
-                    transition:slide={{ duration: reduced ? 0 : 180 }}>
-                    <p class="min-w-40 flex-1 text-xs">
-                      {m.profile_connections_remove_confirm({
-                        name: user.displayName,
-                      })}
-                    </p>
-                    <button
-                      type="button"
-                      class="btn-text"
-                      onclick={() => (confirmingRemove = null)}>
-                      {m.common_cancel()}
-                    </button>
-                    <button
-                      type="button"
-                      class="btn btn-danger btn-sm"
-                      disabled={busyId === user.id}
-                      onclick={() => removeMut.mutate(user)}>
-                      {m.common_remove()}
-                    </button>
-                  </div>
-                {/if}
               </li>
             {/each}
           </ul>

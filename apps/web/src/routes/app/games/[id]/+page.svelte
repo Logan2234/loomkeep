@@ -27,7 +27,6 @@
   import Banner from "#lib/ui/Banner.svelte";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import GameLanguagePill from "#lib/games/GameLanguagePill.svelte";
   import GameSessionDock from "#lib/games/GameSessionDock.svelte";
@@ -86,7 +85,6 @@
   // Brand-ish colors per rating source (no official logos — those are
   // trademarked). Literal classes so Tailwind picks them up.
 
-  let confirmRemove = $state(false);
   let statusEditorOpen = $state(false);
   let historyOpen = $state(false);
   let compact = $state(false);
@@ -125,7 +123,8 @@
     adultBlocked ? m.game_adult_restricted() : gameQuery.error,
   );
 
-  const entry = $derived(detail?.entry ?? null);
+  // The tracking mutations hide an entry while its removal can be undone.
+  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
 
   // Read here rather than in the saga block: the franchise carousel leaves
   // out the series' games, which the block already lists.
@@ -184,10 +183,10 @@
     lightboxOpen = true;
   }
 
-  const { addMut, patchMut, removeMut } = createEntryTrackingMutations({
+  const entryTracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
-    entryId: () => entry?.id,
+    entryId: (): string | undefined => entry?.id,
     upsert: (d) =>
       upsertGameEntry({
         source: d.source,
@@ -197,8 +196,8 @@
     update: (id, changes: Parameters<typeof updateGameEntry>[1]) =>
       updateGameEntry(id, changes),
     remove: (id) => deleteGameEntry(id),
-    onRemoveSuccess: () => (confirmRemove = false),
   });
+  const { addMut, patchMut } = entryTracking;
 
   const releaseAlertsMut = createApiMutation(() => ({
     mutate: (enabled: boolean) =>
@@ -374,7 +373,7 @@
     onToggleFavorite={() =>
       entry && patchMut.mutate({ favorite: !entry.favorite })}
     onShare={() => (sharing = true)}
-    onRemove={() => (confirmRemove = true)}>
+    onRemove={entryTracking.remove}>
     {#snippet socialActions()}
       {#if appConfig.socialEnabled && detail.commentTargetId}
         <CommentsPanel
@@ -682,17 +681,6 @@
       {work}
       sendable={!detail?.isAdult}
       onclose={() => (sharing = false)} />
-  {/if}
-
-  {#if confirmRemove}
-    <ConfirmationModal
-      title={m.tracking_remove()}
-      message={m.library_remove_message({ title: detail.title })}
-      confirmLabel={m.common_remove()}
-      danger
-      busy={removeMut.loading}
-      onConfirm={() => removeMut.mutate()}
-      onCancel={() => (confirmRemove = false)} />
   {/if}
 
   {#if statusEditorOpen && entry}

@@ -113,7 +113,10 @@
   }));
   const markUnwatchMut = createApiMutation(() => ({
     mutate: (episodeId: string) => unwatchEpisode(episodeId),
-    onSuccess: () => reload(),
+    onSuccess: async ({ removed }) => {
+      await reload();
+      offerUndo(m.media_bulk_unwatched_one(), { restore: removed });
+    },
     onError: (err) => onError(resolveApiError(err)),
   }));
   const confirmCatchupYesMut = createApiMutation(() => ({
@@ -132,11 +135,12 @@
     },
     onError: (err) => onError(resolveApiError(err)),
   }));
-  const confirmUnwatchSeasonMut = createApiMutation(() => ({
+  const unwatchSeasonMut = createApiMutation(() => ({
     mutate: (seasonId: string) => unwatchSeason(seasonId),
-    onSuccess: async () => {
+    onSuccess: async ({ removed }) => {
       await reload();
-      confirmUnwatchSeasonId = null;
+      const count = new Set(removed.map((watch) => watch.episodeId)).size;
+      offerUndo(bulkMessage("unwatch", count), { restore: removed });
     },
     onError: (err) => onError(resolveApiError(err)),
   }));
@@ -422,8 +426,6 @@
     if (count && count.count !== shown) void reload();
   }
 
-  let confirmUnwatchSeasonId = $state<string | null>(null);
-
   // "Marquer vu" on an episode with unwatched episodes before it asks first —
   // declining once means we stop asking for the rest of this page view
   // (component instance), not persisted beyond that.
@@ -535,10 +537,9 @@
     markSeasonMut.mutate(seasonId);
   }
 
-  function confirmUnwatchSeason() {
-    if (!confirmUnwatchSeasonId) return;
+  function markUnwatchSeason(seasonId: string) {
     onError("");
-    confirmUnwatchSeasonMut.mutate(confirmUnwatchSeasonId);
+    unwatchSeasonMut.mutate(seasonId);
   }
 
   function markUnwatch(episodeId: string) {
@@ -664,7 +665,6 @@
   const sheetOpen = $derived(
     !!openEpisode ||
       !!catchup ||
-      !!confirmUnwatchSeasonId ||
       !!reviewTarget ||
       goToOpen ||
       posterLightbox !== null,
@@ -765,7 +765,7 @@
         label: seasonLabel(season),
       })}
     onMark={() => seasonId && markSeason(seasonId)}
-    onUndo={() => (confirmUnwatchSeasonId = seasonId)} />
+    onUndo={() => seasonId && markUnwatchSeason(seasonId)} />
 {/snippet}
 
 {#if cutSeason}
@@ -1024,17 +1024,6 @@
     busy={startRewatchMut.loading}
     onConfirm={() => startRewatchMut.mutate()}
     onCancel={() => (rewatchPrompt = null)} />
-{/if}
-
-{#if confirmUnwatchSeasonId}
-  <ConfirmationModal
-    title={m.media_undo_season_title()}
-    message={m.media_undo_season_message()}
-    confirmLabel={m.media_undo_all()}
-    danger
-    busy={confirmUnwatchSeasonMut.loading}
-    onConfirm={confirmUnwatchSeason}
-    onCancel={() => (confirmUnwatchSeasonId = null)} />
 {/if}
 
 {#if reviewTarget}

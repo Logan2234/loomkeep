@@ -3,6 +3,7 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -116,7 +117,7 @@ describe("ProfileConnectionsModal on your own profile", () => {
     expect(calls.follow).toHaveBeenCalledWith("jules");
   });
 
-  it("removes a follower after confirming, without unfollowing them", async () => {
+  it("hides a removed follower and removes them once the undo toast leaves", async () => {
     const user = renderModal("followers");
     await screen.findByText("Jules Fabre");
 
@@ -125,18 +126,30 @@ describe("ProfileConnectionsModal on your own profile", () => {
         name: m.profile_connections_remove({ name: "Jules Fabre" }),
       }),
     );
+    await waitFor(() => expect(screen.queryByText("Jules Fabre")).toBeNull());
     expect(calls.removeFollower).not.toHaveBeenCalled();
 
-    await user.click(
-      within(row("Jules Fabre")).getByRole("button", {
-        name: m.common_remove(),
-      }),
-    );
+    toast.dismiss(toast.items.at(-1)!.id);
 
     await waitFor(() =>
       expect(calls.removeFollower).toHaveBeenCalledWith("jules"),
     );
     expect(calls.unfollow).not.toHaveBeenCalled();
+  });
+
+  it("brings a removed follower back on undo, without removing them", async () => {
+    const user = renderModal("followers");
+    await screen.findByText("Jules Fabre");
+
+    await user.click(
+      within(row("Jules Fabre")).getByRole("button", {
+        name: m.profile_connections_remove({ name: "Jules Fabre" }),
+      }),
+    );
+    toast.selectAction(toast.items.at(-1)!.id);
+
+    expect(await screen.findByText("Jules Fabre")).toBeTruthy();
+    expect(calls.removeFollower).not.toHaveBeenCalled();
   });
 
   it("says unfollow on the following tab, and offers to follow again", async () => {

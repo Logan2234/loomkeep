@@ -18,6 +18,8 @@ vi.mock("$app/state", () => ({
     url: new URL("http://localhost/app/lists/list"),
   },
 }));
+const goto = vi.hoisted(() => vi.fn());
+vi.mock("$app/navigation", () => ({ goto }));
 vi.mock("#lib/realtime/socket.js", () => ({
   joinRealtimeRoom: () => () => {},
   onRealtimeEvent: () => () => {},
@@ -72,13 +74,11 @@ describe("list action failures", () => {
       name: m.list_item_remove(),
     });
     await user.click(buttons[0]);
+    toast.dismiss(toast.items.at(-1)!.id);
     await waitFor(() =>
       expect(toast.items.some((item) => item.variant === "error")).toBe(true),
     );
     expect(screen.getAllByText("first").length).toBeGreaterThan(0);
-    await waitFor(() =>
-      expect(buttons[0].hasAttribute("disabled")).toBe(false),
-    );
   });
 
   it.each([500, 409])(
@@ -110,6 +110,112 @@ describe("list action failures", () => {
         expect(toast.items.some((item) => item.variant === "error")).toBe(true);
     },
   );
+});
+
+describe("taking things off a list, with an undo", () => {
+  it("hides a removed item at once and removes it once the toast leaves", async () => {
+    const removed: string[] = [];
+    server.use(
+      http.get(apiUrl("/lists/me/list"), () => HttpResponse.json(list)),
+      http.delete(apiUrl("/lists/list/items/:itemId"), ({ params }) => {
+        removed.push(String(params.itemId));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderWithQuery(ListPage, {});
+    const user = userEvent.setup();
+    const [removeFirst] = await screen.findAllByRole("button", {
+      name: m.list_item_remove(),
+    });
+
+    await user.click(removeFirst);
+    await waitFor(() => expect(screen.queryAllByText("first")).toEqual([]));
+    expect(toast.items.at(-1)?.message).toBe(m.list_item_removed_toast());
+    expect(removed).toEqual([]);
+
+    toast.dismiss(toast.items.at(-1)!.id);
+    await waitFor(() => expect(removed).toEqual(["first"]));
+  });
+
+  it("brings an item back on undo, without removing it", async () => {
+    const removed: string[] = [];
+    server.use(
+      http.get(apiUrl("/lists/me/list"), () => HttpResponse.json(list)),
+      http.delete(apiUrl("/lists/list/items/:itemId"), ({ params }) => {
+        removed.push(String(params.itemId));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderWithQuery(ListPage, {});
+    const user = userEvent.setup();
+    const [removeFirst] = await screen.findAllByRole("button", {
+      name: m.list_item_remove(),
+    });
+
+    await user.click(removeFirst);
+    toast.selectAction(toast.items.at(-1)!.id);
+
+    expect((await screen.findAllByText("first")).length).toBeGreaterThan(0);
+    expect(removed).toEqual([]);
+  });
+
+  it("still names an item awaiting its removal in a reorder, last", async () => {
+    let order: string[] = [];
+    server.use(
+      http.get(apiUrl("/lists/me/list"), () => HttpResponse.json(list)),
+      http.put(apiUrl("/lists/list/items/order"), async ({ request }) => {
+        order = ((await request.json()) as { orderedItemIds: string[] })
+          .orderedItemIds;
+        return HttpResponse.json(list);
+      }),
+    );
+    renderWithQuery(ListPage, {});
+    const user = userEvent.setup();
+    const [removeFirst] = await screen.findAllByRole("button", {
+      name: m.list_item_remove(),
+    });
+    await user.click(removeFirst);
+
+    await fireEvent(
+      screen.getByRole("list"),
+      new CustomEvent("finalize", { detail: { items: [items[1]] } }),
+    );
+
+    await waitFor(() => expect(order).toEqual(["second", "first"]));
+  });
+});
+
+describe("leaving a shared list", () => {
+  it("goes back to the lists at once and leaves once the toast leaves", async () => {
+    auth.user = { id: "me" } as UserDto;
+    const left: string[] = [];
+    server.use(
+      http.get(apiUrl("/lists/me/list"), () =>
+        HttpResponse.json({
+          ...list,
+          viewerRole: "EDITOR",
+          author: list.owner,
+        }),
+      ),
+      http.delete(apiUrl("/lists/list/members/:userId"), ({ params }) => {
+        left.push(String(params.userId));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const { unmount } = renderWithQuery(ListPage, {});
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole("button", { name: m.list_leave() }),
+    );
+    expect(goto).toHaveBeenCalledWith("/app/lists");
+    expect(toast.items.at(-1)?.message).toBe(m.list_left_toast());
+    expect(left).toEqual([]);
+
+    unmount();
+    toast.dismiss(toast.items.at(-1)!.id);
+    await waitFor(() => expect(left).toEqual(["me"]));
+  });
 });
 
 describe("works of a domain the viewer turned off", () => {

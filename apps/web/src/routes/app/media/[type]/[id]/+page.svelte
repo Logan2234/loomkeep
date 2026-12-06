@@ -30,7 +30,6 @@
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { mediaWork } from "#lib/chat/work-search.js";
-  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
@@ -90,7 +89,6 @@
 
   const queryClient = useQueryClient();
 
-  let confirmRemove = $state(false);
   let trackingExpanded = $state(false);
   const reduced = prefersReducedMotion();
 
@@ -157,25 +155,24 @@
     await queryClient.refetchQueries({ queryKey: detailKey });
   }
 
-  const { addMut, patchMut, removeMut, addReplayMut, removeReplayMut } =
-    createEntryTrackingMutations({
-      detailKey: () => detailKey,
-      detail: () => detail,
-      entryId: () => entry?.id,
-      upsert: (d) =>
-        upsertLibraryEntry({
-          source: d.source,
-          sourceId: d.sourceId,
-          type: d.type,
-          status: "PLANNED",
-        }),
-      update: (id, changes: Parameters<typeof updateLibraryEntry>[1]) =>
-        updateLibraryEntry(id, changes),
-      remove: (id) => deleteLibraryEntry(id),
-      addReplay: (id) => addLibraryReplay(id),
-      removeReplay: (replayId) => deleteLibraryReplay(replayId),
-      onRemoveSuccess: () => (confirmRemove = false),
-    });
+  const entryTracking = createEntryTrackingMutations({
+    detailKey: () => detailKey,
+    detail: () => detail,
+    entryId: (): string | undefined => entry?.id,
+    upsert: (d) =>
+      upsertLibraryEntry({
+        source: d.source,
+        sourceId: d.sourceId,
+        type: d.type,
+        status: "PLANNED",
+      }),
+    update: (id, changes: Parameters<typeof updateLibraryEntry>[1]) =>
+      updateLibraryEntry(id, changes),
+    remove: (id) => deleteLibraryEntry(id),
+    addReplay: (id) => addLibraryReplay(id),
+    removeReplay: (replayId) => deleteLibraryReplay(replayId),
+  });
+  const { addMut, patchMut, addReplayMut, removeReplayMut } = entryTracking;
 
   const saving = $derived(
     addMut.loading ||
@@ -216,7 +213,11 @@
     ),
   );
 
-  const entry = $derived(detail?.entry ?? null);
+  // The tracking mutations hide an entry while its removal can be undone.
+  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
+  const replays = $derived(
+    entry ? entryTracking.shownReplays(entry.replays) : [],
+  );
   const reviewMeta = $derived(
     detail ? joinMeta(MEDIA_TYPE_LABEL[detail.type], detail.year) : "",
   );
@@ -446,7 +447,7 @@
     onToggleEpisodeAlerts={() =>
       episodeAlertsMut.mutate(!entry?.episodeAlertsMuted)}
     onToggleRewatch={toggleRewatch}
-    onRemove={() => (confirmRemove = true)}
+    onRemove={entryTracking.remove}
     onShare={() => (sharing = true)}>
     {#snippet socialActions()}
       <div class="flex items-center gap-2.5">
@@ -565,15 +566,15 @@
                 placeholder={m.media_note_placeholder()}
                 onChange={(v) => patchMut.mutate({ notes: v })} />
 
-              {#if isMovie && (entry.status === "COMPLETED" || entry.replays.length > 0)}
+              {#if isMovie && (entry.status === "COMPLETED" || replays.length > 0)}
                 <hr class="border-border" />
 
                 <div class="flex flex-col gap-2">
                   <div class="flex items-center justify-between gap-2">
                     <span
                       class="timecode text-micro tracking-[0.18em] uppercase">
-                      {m.media_rewatches()}{#if entry.replays.length > 0}
-                        &nbsp;· {entry.replays.length}{/if}
+                      {m.media_rewatches()}{#if replays.length > 0}
+                        &nbsp;· {replays.length}{/if}
                     </span>
                     {#if entry.status === "COMPLETED"}
                       <button
@@ -585,9 +586,9 @@
                       </button>
                     {/if}
                   </div>
-                  {#if entry.replays.length > 0}
+                  {#if replays.length > 0}
                     <ul class="flex flex-col gap-1">
-                      {#each entry.replays as replay (replay.id)}
+                      {#each replays as replay (replay.id)}
                         <li class="text-dim flex items-center gap-2 text-xs">
                           <span class="flex-1">
                             {formatDate(replay.finishedAt)}
@@ -597,7 +598,8 @@
                             class="hover:text-danger"
                             aria-label={m.media_delete_rewatch()}
                             disabled={saving}
-                            onclick={() => removeReplayMut.mutate(replay.id)}>
+                            onclick={() =>
+                              entryTracking.removeReplay(replay.id)}>
                             {m.common_delete()}
                           </button>
                         </li>
@@ -782,17 +784,6 @@
       work={mediaWork(detail)}
       sendable={!detail.isAdult}
       onclose={() => (sharing = false)} />
-  {/if}
-
-  {#if confirmRemove}
-    <ConfirmationModal
-      title={m.tracking_remove()}
-      message={m.media_remove_message({ title: detail.title })}
-      confirmLabel={m.common_remove()}
-      danger
-      busy={removeMut.loading}
-      onConfirm={() => removeMut.mutate()}
-      onCancel={() => (confirmRemove = false)} />
   {/if}
 
   {#if lightboxOpen}

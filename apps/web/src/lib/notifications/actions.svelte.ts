@@ -12,6 +12,7 @@ import {
   markNotificationUnread,
 } from "#lib/api/notifications.js";
 import { m } from "#lib/paraglide/messages.js";
+import { deferUndoable } from "#lib/ui/deferred-action.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import type { QueryClient } from "@tanstack/svelte-query";
 import { type EntriesData, mapEntries } from "./cache";
@@ -20,7 +21,6 @@ import { type EntriesData, mapEntries } from "./cache";
 const LEAVE_DELAY_MS = 260;
 /** "Mark all read" puts out the dots one after the other, this far apart. */
 export const CASCADE_STEP_MS = 35;
-const UNDO_MS = 5000;
 
 /** While true, rows stagger their read transition by their position. */
 export const cascade = $state({ on: false });
@@ -112,29 +112,21 @@ export function notificationActions(queryClient: QueryClient) {
      * only has to bring the entry back, with no route to restore one.
      */
     remove(entry: NotificationDto) {
-      let undone = false;
-      patch((e) => (e.id === entry.id ? null : e));
+      deferUndoable({
+        message: m.notif_deleted(),
+        hide: () => {
+          patch((e) => (e.id === entry.id ? null : e));
 
-      if (!entry.readAt) {
-        patchCounts((c) => ({ ...c, unread: Math.max(0, c.unread - 1) }));
-      }
-
-      toast.show(
-        m.notif_deleted(),
-        "info",
-        UNDO_MS,
-        [{ label: m.common_undo(), onSelect: () => (undone = true) }],
-        () => {
-          if (undone) {
-            void queryClient.invalidateQueries({
-              queryKey: keys.notifications.entries(),
-            });
-            return;
+          if (!entry.readAt) {
+            patchCounts((c) => ({ ...c, unread: Math.max(0, c.unread - 1) }));
           }
-
-          deleteNotification(entry.id).then(refreshCounts, fail);
         },
-      );
+        restore: () =>
+          void queryClient.invalidateQueries({
+            queryKey: keys.notifications.entries(),
+          }),
+        commit: () => deleteNotification(entry.id).then(refreshCounts, fail),
+      });
     },
 
     /**

@@ -5,6 +5,7 @@ import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { formatNumber } from "#lib/ui/format.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -64,6 +65,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  for (const item of toast.items) toast.dismiss(item.id);
   appConfig.socialEnabled = false;
   auth.user = null;
 });
@@ -186,6 +188,64 @@ describe("Reviews page", () => {
         within(bar).getByRole("button", { name: m.common_delete() }),
       ).toBeTruthy(),
     );
+  });
+
+  it("hides the selected reviews at once, deleting them once the toast leaves", async () => {
+    const deleted: string[][] = [];
+    server.use(
+      http.post(apiUrl("/reviews/me/batch/delete"), async ({ request }) => {
+        deleted.push(((await request.json()) as { ids: string[] }).ids);
+        return HttpResponse.json({ deleted: 1 });
+      }),
+    );
+    renderWithQuery(ReviewsPage, {});
+    const user = userEvent.setup();
+    await screen.findByText("Oppenheimer");
+    await user.click(screen.getByRole("button", { name: m.common_select() }));
+    await user.click(screen.getAllByRole("checkbox")[0]);
+    const bar = await screen.findByRole("region", {
+      name: m.reviews_selection_count({ count: 1 }),
+    });
+
+    await user.click(
+      within(bar).getByRole("button", { name: m.common_delete() }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText("Dune : Deuxième partie")).toBeNull(),
+    );
+    expect(toast.items.at(-1)?.message).toBe(
+      m.reviews_batch_deleted_one({ count: 1 }),
+    );
+    expect(deleted).toEqual([]);
+
+    toast.dismiss(toast.items.at(-1)!.id);
+    await waitFor(() => expect(deleted).toEqual([["dune"]]));
+  });
+
+  it("brings the selected reviews back on undo, without deleting them", async () => {
+    const deleted: string[][] = [];
+    server.use(
+      http.post(apiUrl("/reviews/me/batch/delete"), async ({ request }) => {
+        deleted.push(((await request.json()) as { ids: string[] }).ids);
+        return HttpResponse.json({ deleted: 1 });
+      }),
+    );
+    renderWithQuery(ReviewsPage, {});
+    const user = userEvent.setup();
+    await screen.findByText("Oppenheimer");
+    await user.click(screen.getByRole("button", { name: m.common_select() }));
+    await user.click(screen.getAllByRole("checkbox")[0]);
+    const bar = await screen.findByRole("region", {
+      name: m.reviews_selection_count({ count: 1 }),
+    });
+
+    await user.click(
+      within(bar).getByRole("button", { name: m.common_delete() }),
+    );
+    toast.selectAction(toast.items.at(-1)!.id);
+
+    expect(await screen.findByText("Dune : Deuxième partie")).toBeTruthy();
+    expect(deleted).toEqual([]);
   });
 
   // Its page wouldn't open: the review stays, a warning stands in for the link.

@@ -23,7 +23,6 @@
   import Banner from "#lib/ui/Banner.svelte";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
@@ -58,7 +57,6 @@
   // MusicBrainz is the only music source today; the web route carries just the id.
   const SOURCE = "musicbrainz";
 
-  let confirmRemove = $state(false);
   let compact = $state(false);
   let lightboxOpen = $state(false);
   let lightboxIndex = $state(0);
@@ -85,7 +83,8 @@
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
 
-  const entry = $derived(detail?.entry ?? null);
+  // The tracking mutations hide an entry while its removal can be undone.
+  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
   const reviewMeta = $derived(
     detail ? joinMeta(detail.artists.join(", "), detail.year) : "",
   );
@@ -162,10 +161,10 @@
     return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
   }
 
-  const { addMut, patchMut, removeMut } = createEntryTrackingMutations({
+  const entryTracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
-    entryId: () => entry?.id,
+    entryId: (): string | undefined => entry?.id,
     upsert: (d) =>
       upsertMusicEntry({
         source: d.source,
@@ -175,8 +174,8 @@
     update: (id, changes: Parameters<typeof updateMusicEntry>[1]) =>
       updateMusicEntry(id, changes),
     remove: (id) => deleteMusicEntry(id),
-    onRemoveSuccess: () => (confirmRemove = false),
   });
+  const { addMut, patchMut } = entryTracking;
 
   const saving = $derived(addMut.loading || patchMut.loading);
 </script>
@@ -262,7 +261,7 @@
     onToggleFavorite={() =>
       entry && patchMut.mutate({ favorite: !entry.favorite })}
     onShare={() => (sharing = true)}
-    onRemove={() => (confirmRemove = true)}>
+    onRemove={entryTracking.remove}>
     {#snippet socialActions()}
       {#if appConfig.socialEnabled && detail.commentTargetId}
         <CommentsPanel
@@ -465,17 +464,6 @@
 
   {#if sharing && work}
     <ShareWorkModal {work} sendable={true} onclose={() => (sharing = false)} />
-  {/if}
-
-  {#if confirmRemove}
-    <ConfirmationModal
-      title={m.tracking_remove()}
-      message={m.library_remove_message({ title: detail.title })}
-      confirmLabel={m.common_remove()}
-      danger
-      busy={removeMut.loading}
-      onConfirm={() => removeMut.mutate()}
-      onCancel={() => (confirmRemove = false)} />
   {/if}
 
   {#if lightboxOpen && galleryImages.length > 0}

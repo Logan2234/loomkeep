@@ -63,5 +63,6 @@
     defaultVisibility={auth.user?.defaultReviewVisibility ?? "FRIENDS"}
     onClose={() => (editing = false)}
     onSaved={mine.set}
-    onDeleted={() => mine.set(null)} />
+    onDeleted={() => mine.set(null)}
+    onRestored={mine.refresh} />
 {/if}

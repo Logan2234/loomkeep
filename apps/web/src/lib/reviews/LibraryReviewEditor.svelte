@@ -44,8 +44,6 @@
       mine.set(review);
       refreshLibrary();
     }}
-    onDeleted={() => {
-      mine.set(null);
-      refreshLibrary();
-    }} />
+    onDeleted={() => mine.set(null)}
+    onRestored={mine.refresh} />
 {/if}

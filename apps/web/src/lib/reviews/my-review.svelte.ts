@@ -30,5 +30,9 @@ export function createMyReview(
     set(value: ReviewDto | null) {
       queryClient.setQueryData(key(), value);
     },
+    /** Reads it back, e.g. once the modal's deletion was undone. */
+    refresh() {
+      void queryClient.invalidateQueries({ queryKey: key() });
+    },
   };
 }

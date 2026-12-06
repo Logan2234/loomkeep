@@ -27,7 +27,6 @@
   import Combobox from "#lib/ui/Combobox.svelte";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
 
@@ -68,7 +67,6 @@
   // the work id (e.g. "OL893414W").
   const SOURCE = "open_library";
 
-  let confirmRemove = $state(false);
   let compact = $state(false);
   let statusEditorOpen = $state(false);
   let lightboxOpen = $state(false);
@@ -134,7 +132,8 @@
       .sort((a, b) => compareText(a.label, b.label)),
   ]);
 
-  const entry = $derived(detail?.entry ?? null);
+  // The tracking mutations hide an entry while its removal can be undone.
+  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
 
   // Read here rather than in the saga block: the same-author carousel leaves
   // out the series' volumes, which the block already lists.
@@ -163,10 +162,10 @@
         !!detail.isbn),
   );
 
-  const { addMut, patchMut, removeMut } = createEntryTrackingMutations({
+  const entryTracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
-    entryId: () => entry?.id,
+    entryId: (): string | undefined => entry?.id,
     upsert: (d) =>
       upsertBookEntry({
         source: d.source,
@@ -178,8 +177,8 @@
     update: (id, changes: Parameters<typeof updateBookEntry>[1]) =>
       updateBookEntry(id, changes),
     remove: (id) => deleteBookEntry(id),
-    onRemoveSuccess: () => (confirmRemove = false),
   });
+  const { addMut, patchMut } = entryTracking;
 
   const saving = $derived(addMut.loading || patchMut.loading);
   const statusCorrections = $derived(
@@ -357,7 +356,7 @@
     onToggleFavorite={() =>
       entry && patchMut.mutate({ favorite: !entry.favorite })}
     onShare={() => (sharing = true)}
-    onRemove={() => (confirmRemove = true)}>
+    onRemove={entryTracking.remove}>
     {#snippet socialActions()}
       {#if appConfig.socialEnabled && detail.commentTargetId}
         <CommentsPanel
@@ -568,17 +567,6 @@
       {work}
       sendable={!detail?.isAdult}
       onclose={() => (sharing = false)} />
-  {/if}
-
-  {#if confirmRemove}
-    <ConfirmationModal
-      title={m.tracking_remove()}
-      message={m.library_remove_message({ title: detail.title })}
-      confirmLabel={m.common_remove()}
-      danger
-      busy={removeMut.loading}
-      onConfirm={() => removeMut.mutate()}
-      onCancel={() => (confirmRemove = false)} />
   {/if}
 
   {#if statusEditorOpen && entry}

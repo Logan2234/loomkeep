@@ -66,7 +66,6 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
-  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -106,6 +105,7 @@
   import { pileHeaderLabel } from "#lib/library/pile.js";
   import { filtersToSearchParams } from "#lib/library/saved-views.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
   import type { MediaType } from "@loomkeep/shared/enums";
   import type {
     PagedResult,
@@ -113,7 +113,7 @@
   } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
   import { useQueryClient, type InfiniteData } from "@tanstack/svelte-query";
-  import { onDestroy, untrack } from "svelte";
+  import { untrack } from "svelte";
   import { flip } from "svelte/animate";
   import { MediaQuery, SvelteSet } from "svelte/reactivity";
   import { fade, fly, scale, slide } from "svelte/transition";
@@ -420,7 +420,6 @@
   // Infinite scroll: load the next page when the sentinel nears the viewport.
 
   // ── Selection mode (UX-04)
-  const UNDO_DELAY_MS = 6000;
   const queryClient = useQueryClient();
 
   let selecting = $state(false);
@@ -429,14 +428,9 @@
   // themselves, since the pages past the loaded ones have no ids here yet.
   let allMatching = $state(false);
   let anchor: string | null = null;
-  let confirmingRemove = $state(false);
   // Removed entries stay hidden, not deleted, while their undo toast shows.
   const hidden = new SvelteSet<string>();
   let hideAll = $state(false);
-  let pendingRemoval: {
-    timer: ReturnType<typeof setTimeout>;
-    commit: () => Promise<void>;
-  } | null = null;
 
   const shown = $derived(
     hideAll ? [] : items.filter((entry) => !hidden.has(keyOf(entry))),
@@ -641,58 +635,37 @@
   }));
 
   function removeSelection() {
-    confirmingRemove = false;
     const target = bulkTarget();
     const count = selectedCount;
-    if (allMatching) hideAll = true;
-    else for (const key of selected) hidden.add(key);
-    exitSelecting();
-
     const restore = () => {
       hidden.clear();
       hideAll = false;
     };
-    // The toast can outlive the delay (held open while hovered): once the
-    // removal goes through, its "Cancel" would only fake an undo.
-    let undoToast = -1;
-    const commit = async () => {
-      pendingRemoval = null;
-      toast.dismiss(undoToast);
-      try {
-        await bulk!.remove(target);
-        await queryClient.invalidateQueries({ queryKey: keys.library.all() });
-      } catch (err) {
-        toast.error(resolveApiError(err));
-      } finally {
-        restore();
-      }
-    };
-    pendingRemoval = { timer: setTimeout(commit, UNDO_DELAY_MS), commit };
-    undoToast = toast.show(
-      count === 1
-        ? m.library_bulk_removed_one({ count })
-        : m.library_bulk_removed_many({ count }),
-      "info",
-      UNDO_DELAY_MS,
-      [
-        {
-          label: m.common_cancel(),
-          onSelect: () => {
-            if (pendingRemoval) clearTimeout(pendingRemoval.timer);
-            pendingRemoval = null;
-            restore();
-          },
-        },
-      ],
-    );
+    deferUndoable({
+      message:
+        count === 1
+          ? m.library_bulk_removed_one({ count })
+          : m.library_bulk_removed_many({ count }),
+      hide: () => {
+        if (allMatching) hideAll = true;
+        else for (const key of selected) hidden.add(key);
+        exitSelecting();
+      },
+      restore,
+      // Kept by hand rather than through `createApiMutation`: the entries
+      // stay hidden until the refetch lands, or they would flash back in.
+      commit: async () => {
+        try {
+          await bulk!.remove(target);
+          await queryClient.invalidateQueries({ queryKey: keys.library.all() });
+        } catch (err) {
+          toast.error(resolveApiError(err));
+        } finally {
+          restore();
+        }
+      },
+    });
   }
-
-  // Leaving the page before the undo delay runs out confirms the removal.
-  onDestroy(() => {
-    if (!pendingRemoval) return;
-    clearTimeout(pendingRemoval.timer);
-    void pendingRemoval.commit();
-  });
 
   let container = $state<HTMLElement | null>(null);
 
@@ -1238,7 +1211,7 @@
     {bulk}
     busy={bulkMut.loading}
     onUpdate={(action) => bulkMut.mutate({ ...bulkTarget(), ...action })}
-    onRemove={() => (confirmingRemove = true)}
+    onRemove={removeSelection}
     onExit={exitSelecting} />
 {/if}
 
@@ -1246,18 +1219,6 @@
   <LibraryReviewEditor
     item={itemView(reviewing)}
     onClose={() => (reviewing = null)} />
-{/if}
-
-{#if confirmingRemove}
-  <ConfirmationModal
-    title={selectedCount === 1
-      ? m.library_bulk_remove_title_one({ count: selectedCount })
-      : m.library_bulk_remove_title_many({ count: selectedCount })}
-    message={m.library_bulk_remove_message()}
-    confirmLabel={m.common_remove()}
-    danger
-    onConfirm={removeSelection}
-    onCancel={() => (confirmingRemove = false)} />
 {/if}
 
 {#if filtersOpen}
