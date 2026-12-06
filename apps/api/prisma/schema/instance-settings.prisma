@@ -7,7 +7,7 @@ model InstanceSettings {
   // Private messages between friends; only effective with socialEnabled.
   chatEnabled          Boolean  @default(false)
   gamificationEnabled  Boolean  @default(false)
-  registrationEnabled  Boolean  @default(true)
+  registrationEnabled  Boolean  @default(false)
   publicApiEnabled     Boolean  @default(true)
   apiRateLimitFree     Int      @default(60)
   apiRateLimitPremium  Int      @default(300)

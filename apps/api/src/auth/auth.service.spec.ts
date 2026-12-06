@@ -161,7 +161,7 @@ function makeService(
     getOrThrow: vi.fn((key: string) => SECRETS[key]),
     get: vi.fn((key: string) => {
       if (key === "ADMIN_EMAIL") return adminEmail;
-      if (key === "REGISTRATION_ENABLED") return registrationEnabled;
+      if (key === "REGISTRATION_ENABLED") return registrationEnabled ?? "true";
       return instanceEnv[key];
     }),
   } as unknown as ConfigService;
@@ -412,6 +412,48 @@ describe("AuthService.register with an invitation", () => {
 });
 
 describe("AuthService.register", () => {
+  describe("on an instance closed to sign-ups", () => {
+    const attempt = (email: string) => ({
+      email,
+      password: "secret1234",
+      displayName: "Alice",
+      acceptedTerms: true,
+      certifiedAge: true,
+    });
+
+    it("takes the first account", async () => {
+      const { service, prisma } = makeService(undefined, "false");
+      (prisma.user.findFirst as Mock).mockResolvedValue(null);
+      (prisma.user.findUnique as Mock).mockResolvedValue(null);
+      (prisma.user.create as Mock).mockResolvedValue(
+        makeUser({ email: "alice@example.com" }),
+      );
+
+      await expect(
+        service.register(attempt("alice@example.com")),
+      ).resolves.toMatchObject({ user: { email: "alice@example.com" } });
+    });
+
+    it("refuses anyone once an account exists", async () => {
+      const { service, prisma } = makeService(undefined, "false");
+      (prisma.user.findFirst as Mock).mockResolvedValue({ id: "user-1" });
+
+      await expect(
+        service.register(attempt("bob@example.com")),
+      ).rejects.toMatchObject({ code: ErrorCode.AuthRegistrationDisabled });
+    });
+
+    it("keeps the first account for ADMIN_EMAIL when it is set", async () => {
+      const { service, prisma } = makeService("owner@example.com", "false");
+      (prisma.user.findFirst as Mock).mockResolvedValue(null);
+
+      await expect(
+        service.register(attempt("stranger@example.com")),
+      ).rejects.toMatchObject({ code: ErrorCode.AuthRegistrationDisabled });
+      expect(prisma.user.create).not.toHaveBeenCalled();
+    });
+  });
+
   it("throws AppException(auth.registration_disabled) when registration is disabled", async () => {
     const { service, prisma, turnstile } = makeService(undefined, "false");
 

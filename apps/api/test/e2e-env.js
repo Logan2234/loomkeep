@@ -22,6 +22,10 @@ process.env.AUTH_THROTTLE_LIMIT = "1000";
 // MFA e2e flows need an instance key, never a production or committed secret.
 process.env.MFA_ENCRYPTION_KEY ??= randomBytes(32).toString("base64");
 
+// A new instance is closed to sign-ups apart from its first account; the
+// suite registers many.
+process.env.REGISTRATION_ENABLED = "true";
+
 // The suite runs as a self-host, which asks to accept terms only once it
 // points at some.
 process.env.TERMS_URL = "https://example.org/terms";

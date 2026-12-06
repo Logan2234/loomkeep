@@ -26,6 +26,10 @@ history from before it was started.
 - Self-hosting: the news banner is no longer driven by the `NEWS_BANNER`
   Unleash flag, which is no longer read. Write it again in Admin ›
   Communications › Banner and archive the flag.
+- Self-hosting: a new instance starts closed to sign-ups, apart from its first
+  account (the one with `ADMIN_EMAIL`, when set). To let anyone register, turn
+  on **Open registration** in Admin › Instance settings. An instance that
+  already exists keeps its setting.
 
 ### Added
 

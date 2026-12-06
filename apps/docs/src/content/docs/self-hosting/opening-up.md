@@ -37,9 +37,10 @@ In [instance settings](/self-hosting/instance-settings/):
 
 - **Registration open**: anyone who finds the address can sign up. Add
   [Turnstile](/self-hosting/cloudflare/#turnstile-on-sign-up) against bots.
-- **Registration closed**: only an
+- **Registration closed** (the default of a new instance): only an
   [invitation](/self-hosting/administration/#invitations), by email or by a
-  link, lets someone in. The right choice for a family or a group of friends.
+  link, lets someone in, apart from the very first account. The right choice
+  for a family or a group of friends.
 
 ## Search engines
 
