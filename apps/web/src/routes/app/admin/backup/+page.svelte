@@ -30,6 +30,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
+  import { SvelteSet } from "svelte/reactivity";
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
 
@@ -44,8 +46,14 @@
     key: keys.admin.backups(),
     fetch: getAdminBackupFiles,
   }));
-  const files = $derived(filesQuery.data?.files);
-  const orphans = $derived(filesQuery.data?.orphans);
+  // Deleted files are hidden, not yet deleted, while their undo toast shows.
+  const removedFiles = new SvelteSet<string>();
+  const files = $derived(
+    filesQuery.data?.files.filter((file) => !removedFiles.has(file.id)),
+  );
+  const orphans = $derived(
+    filesQuery.data?.orphans.filter((file) => !removedFiles.has(file.filename)),
+  );
   const loading = $derived(filesQuery.loading);
   const loadError = $derived(filesQuery.error);
 
@@ -83,25 +91,45 @@
 
   const deleteMut = createApiMutation(() => ({
     mutate: (file: AdminBackupFileDto) => deleteAdminBackupFile(file.id),
+    onError: (_err: unknown, file: AdminBackupFileDto) =>
+      removedFiles.delete(file.id),
     invalidates: invalidate.adminBackups(),
-    successToast: m.admin_backup_deleted(),
     errorToast: true,
-    onSuccess: () => (pendingDelete = null),
   }));
 
+  // After the confirmation, an undo: a deleted dump is gone for good.
   function confirmDeleteFile() {
-    if (!pendingDelete) return;
-    deleteMut.mutate(pendingDelete);
+    const file = pendingDelete;
+    if (!file) return;
+    pendingDelete = null;
+    deferUndoable({
+      message: m.admin_backup_deleted(),
+      hide: () => removedFiles.add(file.id),
+      restore: () => removedFiles.delete(file.id),
+      commit: () => deleteMut.mutate(file),
+    });
   }
 
   const deleteOrphanMut = createApiMutation(() => ({
     mutate: (file: AdminOrphanBackupFileDto) =>
       deleteAdminOrphanBackupFile(file.filename),
+    onError: (_err: unknown, file: AdminOrphanBackupFileDto) =>
+      removedFiles.delete(file.filename),
     invalidates: invalidate.adminBackups(),
-    successToast: m.admin_backup_orphan_deleted(),
     errorToast: true,
-    onSuccess: () => (pendingOrphanDelete = null),
   }));
+
+  function confirmDeleteOrphan() {
+    const file = pendingOrphanDelete;
+    if (!file) return;
+    pendingOrphanDelete = null;
+    deferUndoable({
+      message: m.admin_backup_orphan_deleted(),
+      hide: () => removedFiles.add(file.filename),
+      restore: () => removedFiles.delete(file.filename),
+      commit: () => deleteOrphanMut.mutate(file),
+    });
+  }
 
   function pickFile() {
     fileInput?.click();
@@ -301,7 +329,6 @@
         })}
     confirmLabel={m.common_delete()}
     danger
-    busy={deleteMut.loading}
     onConfirm={confirmDeleteFile}
     onCancel={() => (pendingDelete = null)} />
 {/if}
@@ -314,9 +341,7 @@
     })}
     confirmLabel={m.common_delete()}
     danger
-    busy={deleteOrphanMut.loading}
-    onConfirm={() =>
-      pendingOrphanDelete && deleteOrphanMut.mutate(pendingOrphanDelete)}
+    onConfirm={confirmDeleteOrphan}
     onCancel={() => (pendingOrphanDelete = null)} />
 {/if}
 

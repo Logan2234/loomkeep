@@ -9,7 +9,7 @@
 
   import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 
-  import { createList, deleteList, updateList } from "#lib/api/client.js";
+  import { createList, updateList } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -29,7 +29,7 @@
     canDelete = canManage,
     onClose,
     onSaved,
-    onDeleted,
+    onDelete,
   }: {
     list?: ListDto | null;
     defaultVisibility?: ListVisibility;
@@ -40,7 +40,8 @@
     canDelete?: boolean;
     onClose: () => void;
     onSaved: (list: ListDto) => void;
-    onDeleted?: () => void;
+    /** The parent deletes it, behind an undo toast that outlives this modal. */
+    onDelete?: () => void;
   } = $props();
 
   let title = $derived(list?.title ?? "");
@@ -49,7 +50,6 @@
   let visibility: ListVisibility = $derived(
     list?.visibility ?? defaultVisibility,
   );
-  let confirmingDelete = $state(false);
 
   const reduced = prefersReducedMotion();
 
@@ -107,21 +107,13 @@
     saveMut.mutate();
   }
 
-  const deleteMut = createApiMutation(() => ({
-    mutate: () => deleteList(list!.id),
-    onSuccess: () => {
-      onDeleted?.();
-      onClose();
-    },
-  }));
-
   function doDelete() {
-    if (!list || deleteMut.loading) return;
-    deleteMut.mutate();
+    onClose();
+    onDelete?.();
   }
 
-  const busy = $derived(saveMut.loading || deleteMut.loading);
-  const error = $derived(saveMut.error ?? deleteMut.error);
+  const busy = $derived(saveMut.loading);
+  const error = $derived(saveMut.error);
 </script>
 
 <Modal
@@ -248,18 +240,9 @@
         {m.common_save()}
       </button>
       {#if list && canDelete}
-        {#if confirmingDelete}
-          <button class="btn btn-danger" disabled={busy} onclick={doDelete}>
-            {m.common_confirm()}
-          </button>
-        {:else}
-          <button
-            class="btn btn-ghost"
-            disabled={busy}
-            onclick={() => (confirmingDelete = true)}>
-            {m.common_delete()}
-          </button>
-        {/if}
+        <button class="btn btn-ghost" disabled={busy} onclick={doDelete}>
+          {m.common_delete()}
+        </button>
       {/if}
     </div>
   {/snippet}

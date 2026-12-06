@@ -9,6 +9,7 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -50,6 +51,7 @@ function renderModal(review: Review | null = null) {
     onClose: vi.fn(),
     onSaved: vi.fn(),
     onDeleted: vi.fn(),
+    onRestored: vi.fn(),
   });
   const result = renderWithQuery(ReviewFormModal, props);
   return { ...result, props, user: userEvent.setup() };
@@ -146,7 +148,29 @@ describe("ReviewFormModal", () => {
     expect(props.onClose).not.toHaveBeenCalled();
   });
 
-  it("deletes an existing review only after a second confirmation", async () => {
+  it("hides a deleted review at once and deletes it once the undo toast leaves, modal gone", async () => {
+    const { props, user, unmount } = renderModal({
+      rating: 5,
+      text: null,
+      visibility: "FRIENDS",
+    });
+
+    await user.click(screen.getByRole("button", { name: m.common_delete() }));
+    expect(props.onDeleted).toHaveBeenCalledWith({
+      targetType: "MEDIA",
+      targetId: "m1",
+    });
+    expect(props.onClose).toHaveBeenCalled();
+    expect(toast.items.at(-1)?.message).toBe(m.reviews_deleted_toast());
+    expect(deleted).toBe(false);
+
+    unmount();
+    toast.dismiss(toast.items.at(-1)!.id);
+
+    await waitFor(() => expect(deleted).toBe(true));
+  });
+
+  it("brings a deleted review back on undo, without deleting it", async () => {
     const { props, user } = renderModal({
       rating: 5,
       text: null,
@@ -154,12 +178,14 @@ describe("ReviewFormModal", () => {
     });
 
     await user.click(screen.getByRole("button", { name: m.common_delete() }));
-    expect(deleted).toBe(false);
-    await user.click(screen.getByRole("button", { name: m.common_confirm() }));
+    toast.selectAction(toast.items.at(-1)!.id);
 
-    await waitFor(() => expect(props.onDeleted).toHaveBeenCalled());
-    expect(deleted).toBe(true);
-    expect(props.onClose).toHaveBeenCalled();
+    expect(props.onRestored).toHaveBeenCalledWith({
+      targetType: "MEDIA",
+      targetId: "m1",
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(deleted).toBe(false);
   });
 
   it("restores an unsent review after an accidental close", async () => {

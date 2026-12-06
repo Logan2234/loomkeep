@@ -14,6 +14,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import ListCoverGrid from "#lib/lists/ListCoverGrid.svelte";
   import ListFormModal from "#lib/lists/ListFormModal.svelte";
+  import { removedListIds } from "#lib/lists/removed-lists.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -44,7 +45,9 @@
     key: keys.lists.editable(),
     fetch: getEditableLists,
   }));
-  const lists = $derived(listsQuery.data ?? []);
+  const lists = $derived(
+    (listsQuery.data ?? []).filter((list) => !removedListIds.has(list.id)),
+  );
   const loading = $derived(listsQuery.loading);
   let creating = $state(false);
 

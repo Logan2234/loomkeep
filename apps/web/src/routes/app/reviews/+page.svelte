@@ -47,6 +47,7 @@
   import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flip } from "svelte/animate";
+  import { SvelteSet } from "svelte/reactivity";
   import { fade, fly, slide } from "svelte/transition";
 
   type Group = "all" | Lowercase<Domain>;
@@ -95,10 +96,15 @@
     { value: "best", label: m.reviews_sort_best() },
   ];
 
+  // Hidden while their deletion's undo toast shows.
+  const removedReviews = new SvelteSet<string>();
+  const targetKey = (review: { targetType: string; targetId: string }) =>
+    `${review.targetType}:${review.targetId}`;
   const shown = $derived(
     reviews
       .filter(
         (review) =>
+          !removedReviews.has(targetKey(review)) &&
           (group === "all" || groupOf(review.targetType) === group) &&
           normalize(review.target?.title ?? "").includes(normalize(search)),
       )
@@ -438,5 +444,6 @@
     review={editing}
     onClose={() => (editing = null)}
     onSaved={handleReviewChanged}
-    onDeleted={handleReviewChanged} />
+    onDeleted={(target) => removedReviews.add(targetKey(target))}
+    onRestored={(target) => removedReviews.delete(targetKey(target))} />
 {/if}

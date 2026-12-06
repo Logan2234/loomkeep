@@ -7,6 +7,7 @@ import type {
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -275,7 +276,7 @@ describe("SavedViewBar", () => {
     ]);
   });
 
-  it("deletes the view in use after confirmation", async () => {
+  it("hides the view in use at once and deletes it once the undo toast leaves", async () => {
     const { user } = renderBar({ statuses: ["READING"] }, "v1");
     await chip("En cours");
 
@@ -283,22 +284,33 @@ describe("SavedViewBar", () => {
       screen.getByRole("button", { name: m.common_more_actions() }),
     );
     await user.click(screen.getByRole("menuitem", { name: m.common_delete() }));
-    expect(
-      screen.getByText(m.saved_view_delete_message({ name: "En cours" })),
-    ).toBeTruthy();
-    expect(calls).toEqual([]);
-
-    await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
-        name: m.common_delete(),
-      }),
-    );
 
     await waitFor(() =>
       expect(screen.queryByRole("button", { name: "En cours" })).toBeNull(),
     );
-    expect(calls).toEqual([
-      { method: "DELETE", path: "/saved-views/v1", body: undefined },
-    ]);
+    expect(calls).toEqual([]);
+
+    toast.dismiss(toast.items.at(-1)!.id);
+
+    await waitFor(() =>
+      expect(calls).toEqual([
+        { method: "DELETE", path: "/saved-views/v1", body: undefined },
+      ]),
+    );
+  });
+
+  it("brings a deleted view back, in use, on undo", async () => {
+    const { user } = renderBar({ statuses: ["READING"] }, "v1");
+    await chip("En cours");
+
+    await user.click(
+      screen.getByRole("button", { name: m.common_more_actions() }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: m.common_delete() }));
+    toast.selectAction(toast.items.at(-1)!.id);
+
+    const restored = await chip("En cours");
+    expect(restored.getAttribute("aria-pressed")).toBe("true");
+    expect(calls).toEqual([]);
   });
 });

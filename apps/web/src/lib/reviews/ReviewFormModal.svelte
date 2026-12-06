@@ -7,6 +7,8 @@
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
+  import { invalidate } from "#lib/api/invalidations.js";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -47,6 +49,7 @@
     onClose,
     onSaved,
     onDeleted,
+    onRestored,
   }: {
     /** Modal heading — the work's title. */
     title: string;
@@ -67,8 +70,13 @@
     defaultVisibility?: ReviewVisibility;
     onClose: () => void;
     onSaved: (review: ReviewDto) => void;
-    onDeleted?: () => void;
+    /** Hides the review: it is deleted once the undo toast leaves. */
+    onDeleted?: (target: ReviewTarget) => void;
+    /** Shows it again, on "Undo" or when the deletion fails. */
+    onRestored?: (target: ReviewTarget) => void;
   } = $props();
+
+  type ReviewTarget = { targetType: WorkTargetType; targetId: string };
 
   const NEAR_LIMIT = REVIEW_TEXT_MAX_LENGTH - 200;
   const DRAFT_TEXT_DELAY_MS = 400;
@@ -103,7 +111,6 @@
   let formText = $state(initial.text);
   let formSpoiler = $state(initial.spoilerTag);
   let formVisibility = $state<ReviewVisibility>(initial.visibility);
-  let confirmingDelete = $state(false);
   let showRevisions = $state(false);
 
   let pendingTextSave: ReturnType<typeof setTimeout> | null = null;
@@ -188,22 +195,32 @@
     saveMut.mutate();
   }
 
+  // Outlives the modal, closed as soon as the deletion is asked for.
   const deleteMut = createApiMutation(() => ({
-    mutate: () => deleteReview(targetType, targetId),
-    onSuccess: () => {
-      discardDraft();
-      onDeleted?.();
-      onClose();
-    },
+    mutate: (target: ReviewTarget) =>
+      deleteReview(target.targetType, target.targetId),
+    onError: (_err: unknown, target: ReviewTarget) => onRestored?.(target),
+    // A library row shows its rating, which goes with the review.
+    invalidates: invalidate.all(invalidate.myReviews(), invalidate.library()),
+    errorToast: true,
   }));
 
   function doDelete() {
-    if (deleteMut.loading) return;
-    deleteMut.mutate();
+    const target = { targetType, targetId };
+    deferUndoable({
+      message: m.reviews_deleted_toast(),
+      hide: () => {
+        discardDraft();
+        onDeleted?.(target);
+        onClose();
+      },
+      restore: () => onRestored?.(target),
+      commit: () => deleteMut.mutate(target),
+    });
   }
 
-  const busy = $derived(saveMut.loading || deleteMut.loading);
-  const error = $derived(saveMut.error ?? deleteMut.error);
+  const busy = $derived(saveMut.loading);
+  const error = $derived(saveMut.error);
 </script>
 
 <Modal {title} eyebrow={meta} onclose={onClose}>
@@ -296,21 +313,12 @@
   {#snippet actions()}
     <div class="flex items-center gap-2">
       {#if review}
-        {#if confirmingDelete}
-          <button
-            class="btn btn-danger btn-sm"
-            disabled={busy}
-            onclick={doDelete}>
-            {m.common_confirm()}
-          </button>
-        {:else}
-          <button
-            class="btn-text hover:text-danger px-1.5 py-1 text-[0.8rem]"
-            disabled={busy}
-            onclick={() => (confirmingDelete = true)}>
-            {m.common_delete()}
-          </button>
-        {/if}
+        <button
+          class="btn-text hover:text-danger px-1.5 py-1 text-[0.8rem]"
+          disabled={busy}
+          onclick={doDelete}>
+          {m.common_delete()}
+        </button>
         {#if revisions.length > 1}
           <button
             class="btn-text px-1.5 py-1 text-[0.8rem]"

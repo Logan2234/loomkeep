@@ -3,7 +3,8 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { page, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, within } from "@testing-library/svelte";
+import { toast } from "#lib/ui/toast-store.svelte.js";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -79,6 +80,41 @@ it("names the mobile renewal action and identifies the invitation before revokin
   expect(
     within(screen.getByRole("dialog")).getByText(/Club ciné/),
   ).toBeTruthy();
+});
+
+it("revokes after the confirmation, once the undo toast leaves", async () => {
+  const revoked: string[] = [];
+  server.use(
+    http.get(apiUrl("/admin/invitations"), () =>
+      HttpResponse.json({ items: [USED], hasMore: false }),
+    ),
+    http.post(apiUrl("/admin/invitations/:id/revoke"), ({ params }) => {
+      revoked.push(String(params.id));
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  renderWithQuery(InvitationsPanel, {
+    onInvite: vi.fn(),
+    onRenewed: vi.fn(),
+    onOpenUser: vi.fn(),
+  });
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: m.admin_invitations_revoke() }),
+  );
+  await user.click(
+    within(screen.getByRole("dialog")).getByRole("button", {
+      name: m.admin_invitations_revoke(),
+    }),
+  );
+
+  expect(
+    await screen.findByText(m.admin_invitations_status_revoked()),
+  ).toBeTruthy();
+  expect(revoked).toEqual([]);
+
+  toast.dismiss(toast.items.at(-1)!.id);
+  await waitFor(() => expect(revoked).toEqual([USED.id]));
 });
 
 it("sends invitation filters to the API and can reset an empty search", async () => {

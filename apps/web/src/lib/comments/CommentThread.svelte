@@ -50,8 +50,9 @@
   import CommentComposer, { type CommentDraft } from "./CommentComposer.svelte";
   import CommentShareModal from "../chat/CommentShareModal.svelte";
   import CommentWorkCards from "./CommentWorkCards.svelte";
-  import ConfirmationModal from "../ui/ConfirmationModal.svelte";
   import Icon from "../ui/Icon.svelte";
+  import { deferUndoable } from "../ui/deferred-action.js";
+  import { SvelteSet } from "svelte/reactivity";
   import LevelBadge from "../gamification/LevelBadge.svelte";
   import ReportModal from "../reports/ReportModal.svelte";
 
@@ -123,7 +124,17 @@
     };
   });
 
-  const comments = $derived(query.data?.pages.flatMap((p) => p.items) ?? []);
+  // Shown as deleted while their undo toast shows, then deleted for real.
+  const removedCommentIds = new SvelteSet<string>();
+  function shownAs(c: CommentDto): CommentDto {
+    return removedCommentIds.has(c.id)
+      ? { ...c, deleted: true, text: null }
+      : c;
+  }
+
+  const comments = $derived(
+    (query.data?.pages.flatMap((p) => p.items) ?? []).map(shownAs),
+  );
 
   $effect(() => {
     if (!focusCommentId || !query.data) return;
@@ -198,12 +209,12 @@
    */
   function repliesOf(c: CommentDto): CommentDto[] {
     const loaded = loadedReplies.get(c.id);
-    if (!loaded) return c.replies;
+    if (!loaded) return c.replies.map(shownAs);
 
     const byId = new Map([...loaded, ...c.replies].map((r) => [r.id, r]));
-    return [...byId.values()].sort((a, b) =>
-      a.createdAt.localeCompare(b.createdAt),
-    );
+    return [...byId.values()]
+      .map(shownAs)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   }
 
   async function expandReplies(id: string) {
@@ -290,6 +301,10 @@
   const deleteMut = createMutation(() => ({
     mutationFn: deleteComment,
     onSuccess: invalidate,
+    onError: (err: unknown, id: string) => {
+      removedCommentIds.delete(id);
+      toast.error(resolveApiError(err));
+    },
   }));
   const reactMut = createMutation(() => ({
     mutationFn: (vars: { id: string; emote: Emote }) =>
@@ -304,7 +319,6 @@
   let replyToId = $state<string | null>(null);
   let editingId = $state<string | null>(null);
   let revealed = $state<Set<string>>(new Set());
-  let confirmDeleteId = $state<string | null>(null);
   let reportingId = $state<string | null>(null);
   const reportingSubject = $derived.by(() => {
     const comment = [...comments, ...comments.flatMap(repliesOf)].find(
@@ -490,14 +504,13 @@
     }
   }
 
-  async function confirmRemove() {
-    if (!confirmDeleteId) return;
-    try {
-      await deleteMut.mutateAsync(confirmDeleteId);
-      confirmDeleteId = null;
-    } catch (err) {
-      toast.error(resolveApiError(err));
-    }
+  function remove(id: string) {
+    deferUndoable({
+      message: m.comment_deleted(),
+      hide: () => removedCommentIds.add(id),
+      restore: () => removedCommentIds.delete(id),
+      commit: () => deleteMut.mutate(id),
+    });
   }
 
   async function copyText(comment: CommentDto) {
@@ -638,10 +651,10 @@
       class="menu-item menu-item-danger border-border border-t"
       onclick={() => {
         close();
-        confirmDeleteId = c.id;
+        remove(c.id);
       }}>
       <Icon name="trash" class="h-4 w-4" />
-      {m.chat_delete_ellipsis()}
+      {m.common_delete()}
     </button>
   {:else}
     <button
@@ -982,17 +995,6 @@
     {/if}
   </div>
 </section>
-
-{#if confirmDeleteId}
-  <ConfirmationModal
-    title={m.comment_delete_title()}
-    message={m.comment_delete_description()}
-    confirmLabel={m.common_delete()}
-    danger
-    busy={deleteMut.isPending}
-    onConfirm={confirmRemove}
-    onCancel={() => (confirmDeleteId = null)} />
-{/if}
 
 {#if focused}
   <!-- Above the Messages sheet (z-50). -->

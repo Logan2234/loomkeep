@@ -4,6 +4,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -88,20 +89,36 @@ function renderMessage(
 }
 
 describe("ChatMessageItem", () => {
-  it("confirms a deletion inside the message's menu", async () => {
+  it("shows a deleted message as such at once, and deletes it once the undo toast leaves", async () => {
     const user = userEvent.setup();
     renderMessage();
 
     await user.click(
       screen.getByRole("button", { name: m.common_more_actions() }),
     );
-    await user.click(
-      screen.getByRole("menuitem", { name: m.chat_delete_ellipsis() }),
-    );
-    expect(screen.getByText(m.chat_delete_confirm())).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: m.common_delete() }));
+    await user.click(screen.getByRole("menuitem", { name: m.common_delete() }));
+    expect(screen.getByText(m.chat_message_deleted())).toBeTruthy();
+    expect(deleted).toBe(false);
+
+    toast.dismiss(toast.items.at(-1)!.id);
 
     await waitFor(() => expect(deleted).toBe(true));
+  });
+
+  it("brings a deleted message back on undo, without deleting it", async () => {
+    const user = userEvent.setup();
+    renderMessage();
+
+    await user.click(
+      screen.getByRole("button", { name: m.common_more_actions() }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: m.common_delete() }));
+    toast.selectAction(toast.items.at(-1)!.id);
+
+    await waitFor(() =>
+      expect(screen.queryByText(m.chat_message_deleted())).toBeNull(),
+    );
+    expect(deleted).toBe(false);
   });
 
   it("pins a message, and marks the other's unread from there", async () => {

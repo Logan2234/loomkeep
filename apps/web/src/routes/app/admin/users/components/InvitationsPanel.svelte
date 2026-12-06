@@ -34,6 +34,8 @@
   } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
+  import { SvelteMap } from "svelte/reactivity";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
 
   let {
     onInvite,
@@ -78,7 +80,16 @@
     getNextPageParam: (last, allPages) =>
       last.hasMore ? allPages.length + 1 : undefined,
   }));
-  const invitations = $derived(invitationsQuery.data);
+  // Shown as revoked while the undo toast shows, then revoked for real.
+  const revokedIds = new SvelteMap<string, string>();
+  const invitations = $derived(
+    invitationsQuery.data.map((invitation) => {
+      const revokedAt = revokedIds.get(invitation.id);
+      return revokedAt
+        ? { ...invitation, status: "revoked" as const, revokedAt }
+        : invitation;
+    }),
+  );
 
   const renewMut = createApiMutation(() => ({
     mutate: renewAdminInvitation,
@@ -92,11 +103,23 @@
 
   const revokeMut = createApiMutation(() => ({
     mutate: revokeAdminInvitation,
+    onError: (_err: unknown, id: string) => revokedIds.delete(id),
     invalidates: invalidate.adminInvitations(),
     errorToast: true,
-    successToast: m.admin_invitations_revoked_toast(),
-    onSuccess: () => (revoking = null),
   }));
+
+  // After the confirmation, an undo: a revoked link can't be brought back.
+  function confirmRevoke() {
+    const id = revoking?.id;
+    if (!id) return;
+    revoking = null;
+    deferUndoable({
+      message: m.admin_invitations_revoked_toast(),
+      hide: () => revokedIds.set(id, new Date().toISOString()),
+      restore: () => revokedIds.delete(id),
+      commit: () => revokeMut.mutate(id),
+    });
+  }
 
   const STATUS: Record<
     AdminInvitationStatus,
@@ -369,8 +392,7 @@
     })}
     confirmLabel={m.admin_invitations_revoke()}
     danger
-    busy={revokeMut.loading}
-    onConfirm={() => revoking && revokeMut.mutate(revoking.id)}
+    onConfirm={confirmRevoke}
     onCancel={() => (revoking = null)} />
 {/if}
 

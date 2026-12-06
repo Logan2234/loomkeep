@@ -1,7 +1,9 @@
 import { invalidate } from "#lib/api/invalidations.js";
 import type { QueryKey } from "@tanstack/svelte-query";
+import { SvelteSet } from "svelte/reactivity";
 import { createApiMutation } from "../api/mutation.svelte";
 import { m } from "../paraglide/messages.js";
+import { deferUndoable } from "../ui/deferred-action.js";
 
 interface EntryTrackingMutationsOptions<TDetail, TChanges> {
   /** The detail query's own key, refetched after every mutation below. */
@@ -17,8 +19,6 @@ interface EntryTrackingMutationsOptions<TDetail, TChanges> {
   /** Records a rewatch/reread/replay. Omit for domains with no replay concept (e.g. music). */
   addReplay?: (entryId: string) => Promise<unknown>;
   removeReplay?: (replayId: string) => Promise<unknown>;
-  /** Closes the confirmation modal once the entry is gone. */
-  onRemoveSuccess: () => void;
 }
 
 /**
@@ -31,8 +31,18 @@ interface EntryTrackingMutationsOptions<TDetail, TChanges> {
 export function createEntryTrackingMutations<TDetail, TChanges>(
   opts: EntryTrackingMutationsOptions<TDetail, TChanges>,
 ) {
+  // Shown as untracked until the undo toast leaves, then removed for real.
+  // By id: the page component outlives a navigation to another work.
+  let removedId = $state<string | null>(null);
+  let pendingRemoval: { cancel: () => void } | null = null;
+
   const addMut = createApiMutation(() => ({
-    mutate: () => opts.upsert(opts.detail()!),
+    mutate: () => {
+      // Tracked again before the removal went out: it never goes out.
+      pendingRemoval?.cancel();
+      removedId = null;
+      return opts.upsert(opts.detail()!);
+    },
     invalidates: invalidate.libraryEntry(opts.detailKey()),
     errorToast: true,
   }));
@@ -44,12 +54,25 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
   }));
 
   const removeMut = createApiMutation(() => ({
-    mutate: () => opts.remove(opts.entryId()!),
-    onSuccess: () => opts.onRemoveSuccess(),
-    successToast: m.tracking_removed_toast(),
+    mutate: (entryId: string) => opts.remove(entryId),
+    onError: () => (removedId = null),
     invalidates: invalidate.libraryEntry(opts.detailKey()),
     errorToast: true,
   }));
+
+  function remove() {
+    const entryId = opts.entryId();
+    if (!entryId) return;
+    pendingRemoval = deferUndoable({
+      message: m.tracking_removed_toast(),
+      hide: () => (removedId = entryId),
+      restore: () => (removedId = null),
+      commit: () => {
+        pendingRemoval = null;
+        removeMut.mutate(entryId);
+      },
+    });
+  }
 
   const addReplayMut = createApiMutation(() => ({
     mutate: () => opts.addReplay!(opts.entryId()!),
@@ -57,11 +80,40 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
     errorToast: true,
   }));
 
+  const removedReplayIds = new SvelteSet<string>();
   const removeReplayMut = createApiMutation(() => ({
     mutate: (replayId: string) => opts.removeReplay!(replayId),
+    onError: (_err: unknown, replayId: string) =>
+      removedReplayIds.delete(replayId),
     invalidates: invalidate.libraryEntry(opts.detailKey()),
     errorToast: true,
   }));
 
-  return { addMut, patchMut, removeMut, addReplayMut, removeReplayMut };
+  // Its date can't be typed back in: undoable, unlike recording one.
+  function removeReplay(replayId: string) {
+    deferUndoable({
+      message: m.media_rewatch_removed_toast(),
+      hide: () => removedReplayIds.add(replayId),
+      restore: () => removedReplayIds.delete(replayId),
+      commit: () => removeReplayMut.mutate(replayId),
+    });
+  }
+
+  return {
+    addMut,
+    patchMut,
+    remove,
+    /** The detail's entry, or none while its removal can still be undone. */
+    shown<TEntry extends { id: string }>(
+      entry: TEntry | null | undefined,
+    ): TEntry | null {
+      return entry && entry.id !== removedId ? entry : null;
+    },
+    addReplayMut,
+    removeReplayMut,
+    removeReplay,
+    shownReplays<TReplay extends { id: string }>(replays: TReplay[]) {
+      return replays.filter((replay) => !removedReplayIds.has(replay.id));
+    },
+  };
 }

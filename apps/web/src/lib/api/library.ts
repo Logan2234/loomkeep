@@ -4,6 +4,7 @@ import type {
   EpisodeWatchBatchDto,
   EpisodeWatchRestoreBodyDto,
   LibraryEntryDto,
+  RemovedEpisodeWatchesDto,
   UpsertEntryDto,
 } from "#lib/api/generated/contracts.js";
 import {
@@ -160,7 +161,9 @@ export const watchThrough = (episodeId: string): Promise<void> =>
   });
 
 /** Undo the most recent watch of an episode (unwatches it at a single watch). */
-export const unwatchEpisode = (episodeId: string): Promise<void> =>
+export const unwatchEpisode = (
+  episodeId: string,
+): Promise<RemovedEpisodeWatchesDto> =>
   typedRequest("/media/episodes/{episodeId}/watches", {
     method: "DELETE",
     params: { episodeId },
@@ -184,7 +187,9 @@ export const undoEpisodeWatches = (body: {
   typedRequest("/media/episodes/watches/undo", { method: "POST", body });
 
 /** Clear every watch (all rewatches included) for every episode of a season. */
-export const unwatchSeason = (seasonId: string): Promise<void> =>
+export const unwatchSeason = (
+  seasonId: string,
+): Promise<RemovedEpisodeWatchesDto> =>
   typedRequest("/media/seasons/{seasonId}/watches", {
     method: "DELETE",
     params: { seasonId },

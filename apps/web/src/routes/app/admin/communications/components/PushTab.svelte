@@ -24,6 +24,7 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { type PushSampleKey, pushSampleOptions } from "./push-samples";
 
   const reduced = prefersReducedMotion();
@@ -115,18 +116,15 @@
   let broadcastTitle = $state("");
   let broadcastBody = $state("");
   let showBroadcastConfirm = $state(false);
+  let broadcastScheduled = $state(false);
 
   const broadcastMut = createApiMutation(() => ({
-    mutate: () =>
-      sendAdminBroadcastPush({
-        title: broadcastTitle.trim() || undefined,
-        body: broadcastBody.trim() || undefined,
-      }),
+    mutate: (push: { title?: string; body?: string }) =>
+      sendAdminBroadcastPush(push),
     coveredFields: ["title", "body"],
     invalidates: invalidate.adminPush(),
-    // Closes either way — a failure's banner shows on the page, not the modal.
-    onSuccess: () => (showBroadcastConfirm = false),
-    onError: () => (showBroadcastConfirm = false),
+    onSuccess: () => (broadcastScheduled = false),
+    onError: () => (broadcastScheduled = false),
   }));
 
   function openBroadcastConfirm() {
@@ -134,8 +132,19 @@
     showBroadcastConfirm = true;
   }
 
+  // After the confirmation, an undo: a push can't be called back once sent.
   function confirmBroadcast() {
-    broadcastMut.mutate();
+    const push = {
+      title: broadcastTitle.trim() || undefined,
+      body: broadcastBody.trim() || undefined,
+    };
+    showBroadcastConfirm = false;
+    deferUndoable({
+      message: m.admin_communications_broadcast_scheduled_toast(),
+      hide: () => (broadcastScheduled = true),
+      restore: () => (broadcastScheduled = false),
+      commit: () => broadcastMut.mutate(push),
+    });
   }
 
   const broadcastResult = $derived(broadcastMut.data ?? null);
@@ -364,7 +373,7 @@
 
     <button
       onclick={openBroadcastConfirm}
-      disabled={!accountCount}
+      disabled={!accountCount || broadcastScheduled || broadcastMut.loading}
       class="btn btn-primary">
       {m.admin_communications_broadcast_all()}
     </button>
@@ -392,7 +401,6 @@
     })}
     confirmLabel={m.admin_communications_confirm_send()}
     danger
-    busy={broadcastMut.loading}
     onConfirm={confirmBroadcast}
     onCancel={() => (showBroadcastConfirm = false)} />
 {/if}

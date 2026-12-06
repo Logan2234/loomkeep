@@ -3,7 +3,8 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen } from "@testing-library/svelte";
+import { toast } from "#lib/ui/toast-store.svelte.js";
+import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -90,8 +91,50 @@ describe("CommentThread", () => {
       m.common_reply(),
       m.common_edit(),
       m.chat_copy_text(),
-      m.chat_delete_ellipsis(),
+      m.common_delete(),
     ]);
+  });
+
+  it("drops a deleted comment at once and deletes it once the undo toast leaves", async () => {
+    auth.user = { id: "me" } as UserDto;
+    const deleted: string[] = [];
+    server.use(
+      http.get(apiUrl("/comments/MEDIA/m1"), () =>
+        HttpResponse.json({ items: [comment("c2", "me")], hasMore: false }),
+      ),
+      http.delete(apiUrl("/comments/:id"), ({ params }) => {
+        deleted.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(CommentThread, {
+      targetType: "MEDIA",
+      targetId: "m1",
+      canParticipate: true,
+    });
+    await screen.findByText("Commentaire c2");
+
+    await user.click(
+      screen.getByRole("button", { name: m.common_more_actions() }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: m.common_delete() }));
+
+    await waitFor(() =>
+      expect(screen.queryByText("Commentaire c2")).toBeNull(),
+    );
+    expect(deleted).toEqual([]);
+
+    toast.selectAction(toast.items.at(-1)!.id);
+    expect(await screen.findByText("Commentaire c2")).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: m.common_more_actions() }),
+    );
+    await user.click(screen.getByRole("menuitem", { name: m.common_delete() }));
+    toast.dismiss(toast.items.at(-1)!.id);
+
+    await waitFor(() => expect(deleted).toEqual(["c2"]));
   });
 
   it("draws the new line above what others wrote since the last read", async () => {

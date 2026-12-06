@@ -65,6 +65,8 @@
   import type { PagedResult } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
   import { flip } from "svelte/animate";
+  import { SvelteSet } from "svelte/reactivity";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { fade, slide } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
@@ -136,7 +138,11 @@
     getNextPageParam: (last, allPages) =>
       last.hasMore ? allPages.length + 1 : undefined,
   }));
-  const reports = $derived(reportsQuery.data);
+  // A decision stays hidden, not applied, while its undo toast shows.
+  const settledReportIds = new SvelteSet<string>();
+  const reports = $derived(
+    reportsQuery.data.filter((r) => !settledReportIds.has(r.id)),
+  );
   const error = $derived(reportsQuery.error);
 
   const summaryQuery = createApiQuery(() => ({
@@ -148,9 +154,23 @@
   const resolveMut = createApiMutation(() => ({
     mutate: (args: { id: string; status: ReportResolution }) =>
       resolveAdminReport(args.id, args.status),
+    onError: (_err: unknown, args: { id: string }) =>
+      settledReportIds.delete(args.id),
     invalidates: invalidate.adminReports(reportsKey),
     errorToast: true,
   }));
+
+  function resolve(id: string, status: ReportResolution) {
+    deferUndoable({
+      message:
+        status === "RESOLVED"
+          ? m.admin_reports_resolved_toast()
+          : m.admin_reports_dismissed_toast(),
+      hide: () => settledReportIds.add(id),
+      restore: () => settledReportIds.delete(id),
+      commit: () => resolveMut.mutate({ id, status }),
+    });
+  }
 
   // DSA art. 17: the admin must state the facts and legal basis before a
   // measure fires the notice — prefilled from the report, editable. One modal
@@ -194,7 +214,8 @@
       suspendUntil !== null,
   );
 
-  function applyDecision(r: ReportDto): Promise<void> {
+  /** The decision as the modal holds it now: it runs after the undo delay. */
+  function decisionFor(r: ReportDto): () => Promise<void> {
     const reason = {
       reasonText: takeDownReasonText,
       legalBasis: takeDownLegalBasis,
@@ -204,35 +225,55 @@
     };
     switch (decisionMode) {
       case "list-remove":
-        return removeAdminReportedList(r.id, reason);
+        return () => removeAdminReportedList(r.id, reason);
       case "list-edit":
-        return recordAdminListEdit(r.id, reason);
-      case "profile":
+        return () => recordAdminListEdit(r.id, reason);
+      case "profile": {
         if (deleteAccount) {
-          return deleteAdminUser(r.targetId, reason).then(() =>
-            resolveAdminReport(r.id, "RESOLVED"),
-          );
+          return () =>
+            deleteAdminUser(r.targetId, reason).then(() =>
+              resolveAdminReport(r.id, "RESOLVED"),
+            );
         }
-        return takeAdminProfileMeasures(r.id, {
+        const measures = {
           ...reason,
           removeAvatar,
           clearBio,
           displayName: changeName ? newDisplayName.trim() : undefined,
           suspendUntil: suspendUntil?.toISOString(),
-        });
+        };
+        return () => takeAdminProfileMeasures(r.id, measures);
+      }
       default:
-        return takeDownAdminReport(r.id, reason);
+        return () => takeDownAdminReport(r.id, reason);
     }
   }
 
+  type Decision = { report: ReportDto; apply: () => Promise<void> };
   const takeDownMut = createApiMutation(() => ({
-    mutate: (r: ReportDto) => applyDecision(r),
-    onSuccess: () => {
-      takeDownTarget = null;
+    mutate: (decision: Decision) => decision.apply(),
+    // Back in its modal, as filled in, with what the API refused.
+    onError: (_err: unknown, { report }: Decision) => {
+      settledReportIds.delete(report.id);
+      takeDownTarget = report;
     },
     invalidates: invalidate.adminReports(reportsKey),
     coveredFields: ["reasonText", "legalBasis", "tosClause"],
   }));
+
+  // The confirmation is the modal itself; the undo is a second chance, as
+  // the measure notifies the author the moment it applies.
+  function decide(report: ReportDto) {
+    const apply = decisionFor(report);
+    takeDownMut.reset();
+    takeDownTarget = null;
+    deferUndoable({
+      message: m.admin_reports_decision_toast(),
+      hide: () => settledReportIds.add(report.id),
+      restore: () => settledReportIds.delete(report.id),
+      commit: () => takeDownMut.mutate({ report, apply }),
+    });
+  }
 
   function openTakeDown(r: ReportDto, mode: DecisionMode = "take-down") {
     takeDownTarget = r;
@@ -263,7 +304,7 @@
   // its own row-keyed pending state.
   const rowBusy = (id: string): boolean =>
     (resolveMut.loading && resolveMut.variables?.id === id) ||
-    (takeDownMut.loading && takeDownMut.variables?.id === id);
+    (takeDownMut.loading && takeDownMut.variables?.report.id === id);
 
   const kpis = $derived(
     summary
@@ -541,15 +582,13 @@
               <button
                 class="btn btn-primary btn-sm"
                 disabled={rowBusy(r.id)}
-                onclick={() =>
-                  resolveMut.mutate({ id: r.id, status: "RESOLVED" })}>
+                onclick={() => resolve(r.id, "RESOLVED")}>
                 {m.admin_reports_resolve()}
               </button>
               <button
                 class="btn btn-ghost btn-sm"
                 disabled={rowBusy(r.id)}
-                onclick={() =>
-                  resolveMut.mutate({ id: r.id, status: "DISMISSED" })}>
+                onclick={() => resolve(r.id, "DISMISSED")}>
                 {m.admin_reports_dismiss()}
               </button>
             </div>
@@ -689,7 +728,7 @@
           disabled={takeDownMut.loading ||
             !takeDownReasonText.trim() ||
             (decisionMode === "profile" && !profileMeasureChosen)}
-          onclick={() => takeDownMut.mutate(target)}>
+          onclick={() => decide(target)}>
           {#if takeDownMut.loading}
             {decisionMode === "take-down"
               ? m.admin_reports_removing()
