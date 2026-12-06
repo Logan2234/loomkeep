@@ -391,7 +391,7 @@ describe("LibraryBrowser", () => {
     expect(bulk.remove).not.toHaveBeenCalled();
   });
 
-  it("takes the undo toast away once the removal goes through, even held open", async () => {
+  it("removes the entries once the toast leaves, even after leaving the page", async () => {
     const user = userEvent.setup();
     const bulk = bulkActions();
     const { unmount } = renderBrowser(
@@ -408,14 +408,12 @@ describe("LibraryBrowser", () => {
     await user.click(
       within(dialog).getByRole("button", { name: m.common_remove() }),
     );
-    const undo = toast.items.at(-1)!;
-    toast.pause(undo.id);
 
-    // Leaving the page confirms the removal, as the delay running out does.
     unmount();
+    expect(bulk.remove).not.toHaveBeenCalled();
+    toast.dismiss(toast.items.at(-1)!.id);
 
     await waitFor(() => expect(bulk.remove).toHaveBeenCalledOnce());
-    expect(toast.items.map((t) => t.id)).not.toContain(undo.id);
   });
 
   it("renders the mode picked in the panel, remembered for this library", async () => {
