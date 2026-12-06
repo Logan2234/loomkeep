@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 
 // Each NestJS module sits in one layer and imports only modules of its own
 // layer or below (docs/adr/0004-api-structure.md). A module that has to tell
@@ -111,7 +111,7 @@ describe("module layers", () => {
       const source = readFileSync(join(__dirname, `${module}.ts`), "utf-8");
       return [...source.matchAll(/from\s+["'](\.{1,2}\/[^"']+\.module)["']/g)]
         .map((match) =>
-          relative(__dirname, resolve(join(__dirname, module, ".."), match[1])),
+          posixRelative(resolve(join(__dirname, module, ".."), match[1])),
         )
         .filter(
           (imported) =>
@@ -133,7 +133,12 @@ function moduleFiles(dir: string): string[] {
     const full = join(dir, entry.name);
     if (entry.isDirectory()) return moduleFiles(full);
     return entry.name.endsWith(".module.ts")
-      ? [relative(__dirname, full).replace(/\.ts$/, "")]
+      ? [posixRelative(full).replace(/\.ts$/, "")]
       : [];
   });
+}
+
+// The layer table is keyed by "folder/file", whatever the platform's separator.
+function posixRelative(path: string): string {
+  return relative(__dirname, path).split(sep).join("/");
 }
