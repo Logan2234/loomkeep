@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 
 const SRC = join(__dirname, "..");
 const SCHEMA_DIR = join(SRC, "..", "prisma", "schema");
@@ -53,7 +53,7 @@ export function prismaWrites(): PrismaWrite[] {
       .map((match) => {
         const open = match.index + match[0].length - 1;
         return {
-          file: relative(SRC, path),
+          file: relative(SRC, path).split(sep).join("/"),
           line: source.slice(0, match.index).split("\n").length,
           model: match[1],
           op: match[2],
