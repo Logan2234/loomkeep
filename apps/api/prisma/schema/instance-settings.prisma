@@ -30,3 +30,25 @@ model InstanceSettings {
   redirectVisitorsEnabled        Boolean @default(false)
   updatedAt            DateTime @updatedAt
 }
+
+// The site-wide announcement strip (Admin › Communications). At most one row
+// (id 1): no row is no announcement.
+model InstanceAnnouncement {
+  id               Int       @id @default(1)
+  // AnnouncementTemplate, AnnouncementSeverity and AnnouncementPlacement
+  // (@loomkeep/shared), checked when written.
+  template         String
+  severity         String    @default("info")
+  placement        String    @default("all")
+  dismissible      Boolean   @default(true)
+  // The display window; either end open.
+  startsAt         DateTime?
+  endsAt           DateTime?
+  // The work itself, for the maintenance template.
+  maintenanceStart DateTime?
+  maintenanceEnd   DateTime?
+  // The custom template's text, keyed by language.
+  texts            Json      @default("{}")
+  href             String?
+  updatedAt        DateTime  @updatedAt
+}

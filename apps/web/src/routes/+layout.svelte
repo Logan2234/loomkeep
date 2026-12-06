@@ -144,11 +144,11 @@
 
 <NavigationProgress />
 
-<NewsBanner />
-
 <OpenInAppBanner />
 
 <QueryClientProvider client={queryClient}>
+  <NewsBanner />
+
   {@render children()}
 </QueryClientProvider>
 

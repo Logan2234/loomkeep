@@ -58,6 +58,8 @@ naming every measure and the reason.
 
 ## Maintenance
 
+To warn people ahead of a maintenance, write an
+[announcement strip](/self-hosting/instance-settings/#the-announcement-strip).
 To take part of the site down for a while, see
 [Feature flags](/self-hosting/optional-services/feature-flags/): per domain
 with Unleash, or the whole site with a marker file.

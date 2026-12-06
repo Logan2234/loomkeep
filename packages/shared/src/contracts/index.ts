@@ -1,6 +1,7 @@
 export * from "./account-deletion";
 export * from "./activity";
 export * from "./admin";
+export * from "./announcement";
 export * from "./api-key";
 export * from "./auth";
 export * from "./book";
