@@ -390,7 +390,7 @@
         meta={reviewMeta}
         imageUrl={detail.coverUrl}
         canParticipate={!!entry}
-        finished={entry?.status === "COMPLETED"} />
+        finished={entry?.status === "LISTENED"} />
     </div>
     {#if hasMeta}
       <aside class="hidden md:sticky md:top-20 md:mt-6 md:block">
