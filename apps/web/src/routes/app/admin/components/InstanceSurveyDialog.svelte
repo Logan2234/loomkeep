@@ -250,6 +250,7 @@
   <Modal
     title={m.admin_survey_title()}
     description={sent ? undefined : m.admin_survey_intro()}
+    wide
     onclose={close}>
     {#if sent}
       <div class="flex flex-col items-center gap-3 py-6 text-center">
