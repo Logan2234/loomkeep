@@ -158,7 +158,7 @@
   const entryTracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
-    entryId: () => entry?.id,
+    entryId: (): string | undefined => entry?.id,
     upsert: (d) =>
       upsertLibraryEntry({
         source: d.source,
@@ -213,7 +213,8 @@
     ),
   );
 
-  const entry = $derived(entryTracking.shown(detail?.entry));
+  // The tracking mutations hide an entry while its removal can be undone.
+  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
   const replays = $derived(
     entry ? entryTracking.shownReplays(entry.replays) : [],
   );

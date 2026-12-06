@@ -83,7 +83,8 @@
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
 
-  const entry = $derived(entryTracking.shown(detail?.entry));
+  // The tracking mutations hide an entry while its removal can be undone.
+  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
   const reviewMeta = $derived(
     detail ? joinMeta(detail.artists.join(", "), detail.year) : "",
   );
@@ -163,7 +164,7 @@
   const entryTracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
-    entryId: () => entry?.id,
+    entryId: (): string | undefined => entry?.id,
     upsert: (d) =>
       upsertMusicEntry({
         source: d.source,

@@ -132,7 +132,8 @@
       .sort((a, b) => compareText(a.label, b.label)),
   ]);
 
-  const entry = $derived(entryTracking.shown(detail?.entry));
+  // The tracking mutations hide an entry while its removal can be undone.
+  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
 
   // Read here rather than in the saga block: the same-author carousel leaves
   // out the series' volumes, which the block already lists.
@@ -164,7 +165,7 @@
   const entryTracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
-    entryId: () => entry?.id,
+    entryId: (): string | undefined => entry?.id,
     upsert: (d) =>
       upsertBookEntry({
         source: d.source,

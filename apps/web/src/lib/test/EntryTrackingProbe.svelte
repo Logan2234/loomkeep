@@ -16,12 +16,12 @@
   const tracking = createEntryTrackingMutations({
     detailKey: () => ["probe"],
     detail: () => ({}),
-    entryId: () => shown?.id,
-    upsert,
+    entryId: (): string | undefined => shown?.id,
+    upsert: () => upsert(),
     update: () => Promise.resolve(),
-    remove,
+    remove: (entryId) => remove(entryId),
   });
-  const shown = $derived(tracking.shown(entry));
+  const shown = $derived.by(() => tracking.shown(entry));
 </script>
 
 <p>{shown ? "Tracked" : "Untracked"}</p>
