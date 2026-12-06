@@ -66,7 +66,6 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
-  import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -429,7 +428,6 @@
   // themselves, since the pages past the loaded ones have no ids here yet.
   let allMatching = $state(false);
   let anchor: string | null = null;
-  let confirmingRemove = $state(false);
   // Removed entries stay hidden, not deleted, while their undo toast shows.
   const hidden = new SvelteSet<string>();
   let hideAll = $state(false);
@@ -637,7 +635,6 @@
   }));
 
   function removeSelection() {
-    confirmingRemove = false;
     const target = bulkTarget();
     const count = selectedCount;
     const restore = () => {
@@ -1214,7 +1211,7 @@
     {bulk}
     busy={bulkMut.loading}
     onUpdate={(action) => bulkMut.mutate({ ...bulkTarget(), ...action })}
-    onRemove={() => (confirmingRemove = true)}
+    onRemove={removeSelection}
     onExit={exitSelecting} />
 {/if}
 
@@ -1222,18 +1219,6 @@
   <LibraryReviewEditor
     item={itemView(reviewing)}
     onClose={() => (reviewing = null)} />
-{/if}
-
-{#if confirmingRemove}
-  <ConfirmationModal
-    title={selectedCount === 1
-      ? m.library_bulk_remove_title_one({ count: selectedCount })
-      : m.library_bulk_remove_title_many({ count: selectedCount })}
-    message={m.library_bulk_remove_message()}
-    confirmLabel={m.common_remove()}
-    danger
-    onConfirm={removeSelection}
-    onCancel={() => (confirmingRemove = false)} />
 {/if}
 
 {#if filtersOpen}

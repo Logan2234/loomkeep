@@ -377,10 +377,6 @@ describe("LibraryBrowser", () => {
     await startSelecting(user);
     await user.click(screen.getByRole("button", { name: "Dune" }));
     await user.click(screen.getByRole("button", { name: m.common_remove() }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(
-      within(dialog).getByRole("button", { name: m.common_remove() }),
-    );
 
     await waitFor(() => expect(screen.queryByText("Dune")).toBeNull());
     expect(bulk.remove).not.toHaveBeenCalled();
@@ -404,10 +400,6 @@ describe("LibraryBrowser", () => {
     await startSelecting(user);
     await user.click(screen.getByRole("button", { name: "Dune" }));
     await user.click(screen.getByRole("button", { name: m.common_remove() }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(
-      within(dialog).getByRole("button", { name: m.common_remove() }),
-    );
 
     unmount();
     expect(bulk.remove).not.toHaveBeenCalled();
