@@ -104,6 +104,30 @@ beforeEach(() => {
 });
 
 describe("ChatThread", () => {
+  it("answers a message from its button, then lets go of the reply", async () => {
+    layout.compact = false;
+    const user = userEvent.setup();
+    renderWithQuery(ChatThread, { conversationId: "cv1", mode: "panel" });
+    await screen.findByText("Message m2");
+
+    await user.click(
+      screen.getAllByRole("button", { name: m.common_reply() }).at(-1)!,
+    );
+
+    const label = await screen.findByText(m.chat_replying_to({ name: "Léa" }));
+    expect(label).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: m.chat_reply_cancel() }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByText(m.chat_replying_to({ name: "Léa" }))).toBe(
+        null,
+      ),
+    );
+    layout.compact = true;
+  });
+
   it("doesn't call the peer a deleted account while loading", async () => {
     renderWithQuery(ChatThread, { conversationId: "cv1", mode: "sheet" });
 

@@ -488,4 +488,75 @@ describe("ChatMessageItem", () => {
 
     await waitFor(() => expect(emote).toBe("LOVE"));
   });
+
+  it.each([
+    [
+      "a deleted message",
+      { deleted: true, text: null },
+      m.chat_message_deleted(),
+    ],
+    ["a spoiler", { spoiler: true }, m.chat_quote_spoiler()],
+    ["a card", { attachment: "work", title: "Severance" }, "Severance"],
+    [
+      "a poll",
+      { attachment: "poll", title: "Quoi ce soir ?" },
+      "Quoi ce soir ?",
+    ],
+    ["a review", { attachment: "review" }, m.chat_quote_review()],
+    ["a list", { attachment: "list" }, m.chat_quote_list()],
+    ["a saga", { attachment: "saga" }, m.chat_quote_saga()],
+    ["nothing readable", {}, m.chat_quote_message()],
+  ] as const)("quotes %s by what it is", (_, quote, shown) => {
+    renderWithQuery(ChatMessageItem, {
+      message: {
+        ...MINE,
+        replyTo: {
+          id: "m0",
+          mine: true,
+          deleted: false,
+          spoiler: false,
+          text: null,
+          attachment: null,
+          title: null,
+          imageUrl: null,
+          ...quote,
+        },
+      },
+      writable: true,
+      endOfGroup: true,
+      time: "21:14",
+      onedit: vi.fn(),
+      onreport: vi.fn(),
+    });
+
+    const button = screen.getByRole("button", { name: m.chat_quote_open() });
+    expect(button.textContent).toContain(m.common_you());
+    expect(button.textContent).toContain(shown);
+  });
+
+  it("answers from the menu on a phone", async () => {
+    layout.compact = true;
+    const onreply = vi.fn();
+    renderWithQuery(ChatMessageItem, {
+      message: MINE,
+      writable: true,
+      endOfGroup: true,
+      time: "21:14",
+      onedit: vi.fn(),
+      onreport: vi.fn(),
+      onreply,
+    });
+
+    await fireEvent.pointerDown(screen.getByText("Carrément, 21h !"), {
+      pointerType: "touch",
+    });
+    await userEvent.click(
+      // The "new" badge is part of its name for a few weeks.
+      await screen.findByRole("menuitem", {
+        name: new RegExp(`^${m.common_reply()}`),
+      }),
+    );
+
+    expect(onreply).toHaveBeenCalledWith(MINE);
+  });
 });

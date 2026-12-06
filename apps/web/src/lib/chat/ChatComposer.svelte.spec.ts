@@ -50,6 +50,7 @@ beforeEach(() => {
           review?: string;
           list?: string;
           spoiler?: boolean;
+          replyTo?: string;
         };
         sent.push(body);
         return HttpResponse.json({
@@ -74,7 +75,18 @@ beforeEach(() => {
           where: false,
           pinned: false,
           forwarded: false,
-          replyTo: null,
+          replyTo: body.replyTo
+            ? {
+                id: body.replyTo,
+                mine: false,
+                deleted: false,
+                spoiler: false,
+                text: "Qui est Adam ?",
+                attachment: null,
+                title: null,
+                imageUrl: null,
+              }
+            : null,
           createdAt: "2026-10-07T10:00:00.000Z",
           updatedAt: "2026-10-07T10:00:00.000Z",
         } satisfies MessageDto);
@@ -142,7 +154,89 @@ async function renderComposer(oneditlast = vi.fn()) {
   return box;
 }
 
+const ANSWERED = {
+  id: "m0",
+  conversationId: "cv1",
+  authorId: "lea",
+  mine: false,
+  text: "Qui est Adam ?",
+  spoiler: false,
+  edited: false,
+  deleted: false,
+  deletedByAdmin: false,
+  reactions: [],
+  myReaction: null,
+  works: [],
+  review: null,
+  list: null,
+  gone: null,
+  poll: null,
+  saga: null,
+  pick: null,
+  where: false,
+  pinned: false,
+  forwarded: false,
+  replyTo: null,
+  createdAt: "2026-10-07T09:00:00.000Z",
+  updatedAt: "2026-10-07T09:00:00.000Z",
+} satisfies MessageDto;
+
 describe("ChatComposer", () => {
+  it("quotes the message it answers above the field, and sends its id", async () => {
+    const oncancelreply = vi.fn();
+    const onreplied = vi.fn();
+    const user = userEvent.setup();
+    renderWithQuery(ChatComposer, {
+      conversationId: "cv1",
+      peerName: "Léa",
+      oncanceledit: vi.fn(),
+      replying: ANSWERED,
+      oncancelreply,
+      onreplied,
+    });
+    const box = await screen.findByRole("textbox", {
+      name: m.chat_message_label(),
+    });
+    await focusField(box);
+
+    expect(screen.getByText(m.chat_replying_to({ name: "Léa" }))).toBeTruthy();
+    expect(screen.getByText("Qui est Adam ?")).toBeTruthy();
+
+    await user.type(box, "Jonas{Enter}", { skipClick: true });
+
+    await waitFor(() =>
+      expect(sent).toEqual([{ text: "Jonas", spoiler: false, replyTo: "m0" }]),
+    );
+    expect(oncancelreply).toHaveBeenCalled();
+    expect(onreplied).toHaveBeenCalled();
+  });
+
+  it("drops the reply on Escape or its cross, and names the viewer's own message", async () => {
+    const oncancelreply = vi.fn();
+    const user = userEvent.setup();
+    renderWithQuery(ChatComposer, {
+      conversationId: "cv1",
+      peerName: "Léa",
+      oncanceledit: vi.fn(),
+      replying: { ...ANSWERED, mine: true },
+      oncancelreply,
+    });
+    const box = await screen.findByRole("textbox", {
+      name: m.chat_message_label(),
+    });
+    await focusField(box);
+
+    expect(screen.getByText(m.chat_replying_to_yourself())).toBeTruthy();
+
+    await user.keyboard("{Escape}");
+    expect(oncancelreply).toHaveBeenCalledTimes(1);
+
+    await user.click(
+      screen.getByRole("button", { name: m.chat_reply_cancel() }),
+    );
+    expect(oncancelreply).toHaveBeenCalledTimes(2);
+  });
+
   it("offers the commands on /, and sends a /spoiler message masked", async () => {
     const user = userEvent.setup();
     const box = await renderComposer();
