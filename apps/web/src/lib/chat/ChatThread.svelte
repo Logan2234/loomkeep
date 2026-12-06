@@ -179,8 +179,27 @@
     const last = messages.findLast(
       (message) => message.mine && !message.deleted && message.text,
     );
-    if (last) editing = last;
+    if (last) startEdit(last);
   }
+
+  // A message is edited or answered, never both at once.
+  function startEdit(message: MessageDto) {
+    replying = null;
+    editing = message;
+  }
+
+  async function startReply(message: MessageDto) {
+    editing = null;
+    replying = message;
+    // Within the gesture, so a phone brings its keyboard up.
+    await tick();
+    composer?.focus();
+  }
+
+  $effect(() => {
+    void conversationId;
+    replying = null;
+  });
 
   const peer = $derived(conversation?.peer ?? null);
   const peerName = $derived(peer?.displayName ?? m.chat_deleted_account());
@@ -199,6 +218,8 @@
   );
 
   let editing = $state<MessageDto | null>(null);
+  let replying = $state<MessageDto | null>(null);
+  let composer = $state<ChatComposer | null>(null);
   let reporting = $state<MessageDto | null>(null);
   let scroller = $state<HTMLDivElement | null>(null);
   let content = $state<HTMLDivElement | null>(null);
@@ -664,7 +685,10 @@
               conversation?.peerLastReadAt
                 ? formatTime(conversation.peerLastReadAt)
                 : null}
-              onedit={(message) => (editing = message)}
+              {peerName}
+              onedit={startEdit}
+              onreply={startReply}
+              onquote={reveal}
               onmarkedunread={markedUnread}
               onreport={(message) => (reporting = message)} />
           </div>
@@ -711,6 +735,13 @@
   </p>
 {:else if conversation}
   <ChatComposer
+    bind:this={composer}
+    {replying}
+    oncancelreply={() => (replying = null)}
+    onreplied={() => {
+      stuckToBottom = true;
+      void tick().then(scrollToBottom);
+    }}
     {conversationId}
     {peerName}
     {editing}

@@ -26,6 +26,10 @@ history from before it was started.
 
 ### Added
 
+- Messages: answer a message by quoting it (swipe it on a phone), and double
+  tap one to put a heart on it.
+- Work pages now show the last three comments of their discussion, blurred
+  until you've finished the work.
 - Self-hosting: give your instance its own name, welcome message and contact
   address, send visitors straight to sign-in, and hand a forgotten password's
   reset link over when e-mail isn't set up.

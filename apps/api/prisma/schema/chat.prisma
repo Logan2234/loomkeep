@@ -34,8 +34,8 @@ model ConversationMember {
   @@index([userId])
 }
 
-// Never hard-deleted: a deletion is a tombstone, so a later quote-reply can
-// still point at what it answers.
+// Never hard-deleted: a deletion is a tombstone, so a quote-reply can still
+// point at what it answers.
 model Message {
   id             String    @id @default(cuid())
   conversationId String
@@ -56,6 +56,9 @@ model Message {
   pinnedAt       DateTime?
   // Copied from another conversation by "Transférer": says so, never by whom.
   forwarded      Boolean   @default(false)
+  // The message this one answers, in the same conversation, quoted as it
+  // reads now.
+  replyToId      String?
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 
@@ -65,10 +68,13 @@ model Message {
   embeds       MessageEmbed[]
   poll         MessagePoll?
   command      MessageCommand?
+  replyTo      Message?          @relation("MessageReply", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies      Message[]         @relation("MessageReply")
 
   @@index([conversationId, createdAt])
   @@index([conversationId, pinnedAt])
   @@index([authorId])
+  @@index([replyToId])
 }
 
 // What a chat command attached to a message, kept off Message: most messages

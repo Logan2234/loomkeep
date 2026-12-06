@@ -1,6 +1,7 @@
 import type {
   ConversationReadOnlyReason,
   MessageGoneAttachment,
+  MessageQuoteAttachment,
   MessageWorkKind,
   PickDomain,
   SagaDomain,
@@ -199,6 +200,28 @@ export class MessageWhereResponseDto {
   link!: string | null;
 }
 
+/** The message a reply quotes, as it reads now. */
+export class MessageQuoteResponseDto {
+  id!: string;
+
+  /** The quoted message was written by the viewer. */
+  mine!: boolean;
+  deleted!: boolean;
+
+  /** Sent with `/spoiler`: nothing of it is quoted. */
+  spoiler!: boolean;
+
+  /** Restricted markdown. Null once deleted, masked, or for a card alone. */
+  text!: string | null;
+  attachment!: MessageQuoteAttachment | null;
+
+  /** The work's title or the poll's question. */
+  title!: string | null;
+
+  /** The work's poster. */
+  imageUrl!: string | null;
+}
+
 export class MessageResponseDto {
   id!: string;
   conversationId!: string;
@@ -249,6 +272,9 @@ export class MessageResponseDto {
 
   /** Copied from another conversation by "Transférer". */
   forwarded!: boolean;
+
+  /** The message this one answers. */
+  replyTo!: MessageQuoteResponseDto | null;
   createdAt!: string;
   updatedAt!: string;
 }

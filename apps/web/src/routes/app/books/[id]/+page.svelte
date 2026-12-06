@@ -455,7 +455,8 @@
         title={detail.title}
         meta={reviewMeta}
         imageUrl={detail.coverUrl}
-        canParticipate={!!entry} />
+        canParticipate={!!entry}
+        finished={entry?.status === "READ"} />
     </div>
     {#if hasMeta}
       <aside class="hidden md:sticky md:top-20 md:mt-6 md:block">

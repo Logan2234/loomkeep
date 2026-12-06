@@ -37,6 +37,7 @@ const MINE: MessageDto = {
   where: false,
   pinned: false,
   forwarded: false,
+  replyTo: null,
   createdAt: "2026-10-09T21:14:00.000Z",
   updatedAt: "2026-10-09T21:14:00.000Z",
 };
@@ -428,5 +429,134 @@ describe("ChatMessageItem", () => {
     expect(
       await screen.findByRole("menuitem", { name: m.common_edit() }),
     ).toBeTruthy();
+  });
+
+  it("answers from the pill and shows what a reply quotes", async () => {
+    const user = userEvent.setup();
+    const onreply = vi.fn();
+    const onquote = vi.fn();
+    renderWithQuery(ChatMessageItem, {
+      message: {
+        ...MINE,
+        replyTo: {
+          id: "m0",
+          mine: false,
+          deleted: false,
+          spoiler: true,
+          text: null,
+          attachment: null,
+          title: null,
+          imageUrl: null,
+        },
+      },
+      peerName: "Léa",
+      writable: true,
+      endOfGroup: true,
+      time: "21:14",
+      onedit: vi.fn(),
+      onreport: vi.fn(),
+      onreply,
+      onquote,
+    });
+
+    await user.click(screen.getByRole("button", { name: m.common_reply() }));
+    expect(onreply).toHaveBeenCalled();
+
+    const quote = screen.getByRole("button", { name: m.chat_quote_open() });
+    expect(quote.textContent).toContain("Léa");
+    expect(quote.textContent).toContain(m.chat_quote_spoiler());
+    await user.click(quote);
+    expect(onquote).toHaveBeenCalledWith("m0");
+  });
+
+  it("puts a heart on a message tapped twice", async () => {
+    layout.compact = true;
+    let emote: string | null = null;
+    server.use(
+      http.put(apiUrl("/chat/messages/m1/reaction"), async ({ request }) => {
+        emote = ((await request.json()) as { emote: string }).emote;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderMessage();
+    const bubble = screen.getByText("Carrément, 21h !");
+
+    for (let tap = 0; tap < 2; tap++) {
+      await fireEvent.pointerDown(bubble, { pointerType: "touch" });
+      await fireEvent.pointerUp(bubble, { pointerType: "touch" });
+    }
+
+    await waitFor(() => expect(emote).toBe("LOVE"));
+  });
+
+  it.each([
+    [
+      "a deleted message",
+      { deleted: true, text: null },
+      m.chat_message_deleted(),
+    ],
+    ["a spoiler", { spoiler: true }, m.chat_quote_spoiler()],
+    ["a card", { attachment: "work", title: "Severance" }, "Severance"],
+    [
+      "a poll",
+      { attachment: "poll", title: "Quoi ce soir ?" },
+      "Quoi ce soir ?",
+    ],
+    ["a review", { attachment: "review" }, m.chat_quote_review()],
+    ["a list", { attachment: "list" }, m.chat_quote_list()],
+    ["a saga", { attachment: "saga" }, m.chat_quote_saga()],
+    ["nothing readable", {}, m.chat_quote_message()],
+  ] as const)("quotes %s by what it is", (_, quote, shown) => {
+    renderWithQuery(ChatMessageItem, {
+      message: {
+        ...MINE,
+        replyTo: {
+          id: "m0",
+          mine: true,
+          deleted: false,
+          spoiler: false,
+          text: null,
+          attachment: null,
+          title: null,
+          imageUrl: null,
+          ...quote,
+        },
+      },
+      writable: true,
+      endOfGroup: true,
+      time: "21:14",
+      onedit: vi.fn(),
+      onreport: vi.fn(),
+    });
+
+    const button = screen.getByRole("button", { name: m.chat_quote_open() });
+    expect(button.textContent).toContain(m.common_you());
+    expect(button.textContent).toContain(shown);
+  });
+
+  it("answers from the menu on a phone", async () => {
+    layout.compact = true;
+    const onreply = vi.fn();
+    renderWithQuery(ChatMessageItem, {
+      message: MINE,
+      writable: true,
+      endOfGroup: true,
+      time: "21:14",
+      onedit: vi.fn(),
+      onreport: vi.fn(),
+      onreply,
+    });
+
+    await fireEvent.pointerDown(screen.getByText("Carrément, 21h !"), {
+      pointerType: "touch",
+    });
+    await userEvent.click(
+      // The "new" badge is part of its name for a few weeks.
+      await screen.findByRole("menuitem", {
+        name: new RegExp(`^${m.common_reply()}`),
+      }),
+    );
+
+    expect(onreply).toHaveBeenCalledWith(MINE);
   });
 });

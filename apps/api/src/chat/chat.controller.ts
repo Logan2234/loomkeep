@@ -176,6 +176,7 @@ export class ChatController {
             }
           : undefined,
       where: !!body.where,
+      replyToId: body.replyTo,
     });
 
     if (text) this.works.refreshLinkedWorks(message.id, text, body.skipLinks);

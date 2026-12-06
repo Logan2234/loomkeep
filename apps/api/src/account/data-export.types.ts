@@ -94,6 +94,8 @@ export interface DataExportMessage {
   deletedAt: string | null;
   createdAt: string;
   forwarded: boolean;
+  /** When the message this one answers was sent. */
+  replyToSentAt: string | null;
   works: DataExportMessageWork[];
   /** This account's reaction to it. */
   myReaction: Emote | null;

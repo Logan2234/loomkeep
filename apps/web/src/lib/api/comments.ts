@@ -23,9 +23,10 @@ export const getComments = (
   targetType: WorkTargetType,
   targetId: string,
   page = 1,
+  limit?: number,
 ) =>
   request<PagedResult<CommentDto>>(
-    `/comments/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}?page=${page}`,
+    `/comments/${encodeURIComponent(targetType)}/${encodeURIComponent(targetId)}?page=${page}${limit ? `&limit=${limit}` : ""}`,
   );
 
 /**

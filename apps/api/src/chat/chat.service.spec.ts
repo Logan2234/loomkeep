@@ -77,6 +77,7 @@ function messageRow(over: Record<string, unknown> = {}) {
     pinnedAt: null,
     forwarded: false,
     command: null,
+    replyTo: null,
     ...over,
   };
 }
@@ -571,6 +572,107 @@ describe("ChatService", () => {
     });
   });
 
+  describe("replies", () => {
+    const quoted = {
+      id: "m0",
+      authorId: LEA,
+      text: "Qui est Adam ?",
+      spoiler: false,
+      deletedAt: null,
+      embeds: [],
+      poll: null,
+      command: null,
+    };
+
+    function replying(over: Record<string, unknown> = {}) {
+      const built = setup();
+      (built.prisma.message as unknown as { findFirst: Mock }).findFirst = vi
+        .fn()
+        .mockResolvedValue({ id: "m0" });
+      (built.prisma.message.create as Mock).mockResolvedValue(
+        messageRow({ replyTo: { ...quoted, ...over } }),
+      );
+      return built;
+    }
+
+    it("stores what it answers and quotes it as it reads now", async () => {
+      const { service, prisma } = replying();
+
+      const message = await service.send(ME, "cv1", "Jonas", false, {
+        replyToId: "m0",
+      });
+
+      expect(prisma.message.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ replyToId: "m0" }),
+        }),
+      );
+      expect(message.replyTo).toEqual({
+        id: "m0",
+        mine: false,
+        deleted: false,
+        spoiler: false,
+        text: "Qui est Adam ?",
+        attachment: null,
+        title: null,
+        imageUrl: null,
+      });
+    });
+
+    it("quotes nothing of a spoiler", async () => {
+      const { service } = replying({ spoiler: true, embeds: [SEVERANCE_SEEN] });
+
+      const message = await service.send(ME, "cv1", "Quoi ?!", false, {
+        replyToId: "m0",
+      });
+
+      expect(message.replyTo).toMatchObject({
+        spoiler: true,
+        text: null,
+        attachment: null,
+        title: null,
+        imageUrl: null,
+      });
+    });
+
+    it("says a quoted message was deleted", async () => {
+      const { service } = replying({ text: null, deletedAt: new Date() });
+
+      const message = await service.send(ME, "cv1", "Trop tard", false, {
+        replyToId: "m0",
+      });
+
+      expect(message.replyTo).toMatchObject({ deleted: true, text: null });
+    });
+
+    it("names the card of a message without text", async () => {
+      const { service } = replying({ text: null, embeds: [SEVERANCE_SEEN] });
+
+      const message = await service.send(ME, "cv1", "Vu !", false, {
+        replyToId: "m0",
+      });
+
+      expect(message.replyTo).toMatchObject({
+        attachment: "work",
+        title: "Severance",
+        imageUrl: SEVERANCE_SEEN.imageUrl,
+      });
+    });
+
+    it("refuses a message of another conversation", async () => {
+      const { service, prisma } = replying();
+      (prisma.message as unknown as { findFirst: Mock }).findFirst = vi
+        .fn()
+        .mockResolvedValue(null);
+
+      await expectCode(
+        service.send(ME, "cv1", "Coucou", false, { replyToId: "elsewhere" }),
+        ErrorCode.ChatMessageNotFound,
+      );
+      expect(prisma.message.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe("work cards", () => {
     it("stores the attached work as the message's first card", async () => {
       const { service, prisma } = setup();
@@ -934,6 +1036,7 @@ describe("ChatService", () => {
       (prisma.message.findUniqueOrThrow as Mock).mockResolvedValue(
         messageRow({
           text: "La fin !",
+          replyToId: "m0",
           embeds: [{ ...SEVERANCE, id: "e1", messageId: "m1", position: 0 }],
         }),
       );
@@ -941,6 +1044,9 @@ describe("ChatService", () => {
       const sent = await service.forward(ME, "m1", [LEA]);
 
       expect(sent).toBe(1);
+      // The quote stays behind: it points into a conversation the friend isn't in.
+      const { data } = (prisma.message.create as Mock).mock.calls[0][0];
+      expect(data.replyToId).toBeUndefined();
       expect(prisma.message.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({

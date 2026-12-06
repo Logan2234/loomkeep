@@ -46,6 +46,7 @@ import type {
   MessageListResponseDto,
   MessagePickResponseDto,
   MessagePollResponseDto,
+  MessageQuoteResponseDto,
   MessageResponseDto,
   MessageReviewResponseDto,
   MessageSagaRefResponseDto,
@@ -106,6 +107,23 @@ const MESSAGE_INCLUDE = {
       whereWork: true,
     },
   },
+  replyTo: {
+    select: {
+      id: true,
+      authorId: true,
+      text: true,
+      spoiler: true,
+      deletedAt: true,
+      // The card it opens on, whether attached or found in its text.
+      embeds: {
+        orderBy: { position: "asc" },
+        take: 1,
+        select: { title: true, imageUrl: true },
+      },
+      poll: { select: { question: true } },
+      command: { select: { reviewId: true, listId: true, sagaKey: true } },
+    },
+  },
 } satisfies Prisma.MessageInclude;
 
 type MessageRow = Prisma.MessageGetPayload<{
@@ -150,6 +168,8 @@ export type MessageAttachment = {
   pick?: { domain: Domain; shared: boolean; count: number };
   /** /where: where `work` can be watched. */
   where?: boolean;
+  /** The message answered, by id. */
+  replyToId?: string;
 };
 
 export type PollDraft = {
@@ -386,10 +406,12 @@ export class ChatService {
       saga,
       pick,
       where = false,
+      replyToId,
     }: MessageAttachment = {},
   ): Promise<MessageResponseDto> {
     const membership = await this.membership(authorId, conversationId);
     if (reviewId) await this.ensureOwnReview(authorId, reviewId);
+    if (replyToId) await this.ensureQuotable(conversationId, replyToId);
 
     if (listId) {
       const peer = peerOf(membership, authorId);
@@ -399,6 +421,7 @@ export class ChatService {
     const row = await this.deliver(authorId, membership, {
       text,
       spoiler,
+      replyToId,
       embeds: work ? [{ ...work, position: 0 }] : [],
       poll,
       command: {
@@ -422,6 +445,7 @@ export class ChatService {
       text: string | null;
       spoiler: boolean;
       forwarded?: boolean;
+      replyToId?: string;
       // A forwarded card whose work was deleted keeps its snapshot, with no
       // target (docs/adr/0003-data-model.md).
       embeds: (Omit<WorkCard, "targetType" | "targetId"> & {
@@ -446,6 +470,7 @@ export class ChatService {
           text: message.text,
           spoiler: message.spoiler,
           forwarded: message.forwarded ?? false,
+          replyToId: message.replyToId,
           command: hasCommand(message.command)
             ? { create: message.command }
             : undefined,
@@ -1252,6 +1277,27 @@ export class ChatService {
     return { message, membership };
   }
 
+  /**
+   * A reply only quotes its own conversation. A deleted message still may be:
+   * it can go while the answer is being written.
+   */
+  private async ensureQuotable(
+    conversationId: string,
+    messageId: string,
+  ): Promise<void> {
+    const quoted = await this.prisma.message.findFirst({
+      where: { id: messageId, conversationId },
+      select: { id: true },
+    });
+
+    if (!quoted) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.ChatMessageNotFound,
+      );
+    }
+  }
+
   private async ownMessage(userId: string, messageId: string) {
     const found = await this.memberMessage(userId, messageId);
 
@@ -1647,8 +1693,43 @@ function toMessageDto(
     where: command?.whereWork ?? false,
     pinned: row.pinnedAt !== null,
     forwarded: row.forwarded,
+    replyTo: row.deletedAt ? null : toQuoteDto(row.replyTo, viewerId),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function toQuoteDto(
+  quoted: MessageRow["replyTo"],
+  viewerId: string,
+): MessageQuoteResponseDto | null {
+  if (!quoted) return null;
+  const deleted = quoted.deletedAt !== null;
+  const hidden = deleted || quoted.spoiler;
+  const work = hidden ? undefined : quoted.embeds[0];
+  const poll = hidden ? null : quoted.poll;
+  const command = hidden ? null : quoted.command;
+
+  return {
+    id: quoted.id,
+    mine: quoted.authorId === viewerId,
+    deleted,
+    spoiler: !deleted && quoted.spoiler,
+    text: hidden ? null : quoted.text,
+    // A review or a list is only named: who may see it depends on the viewer.
+    attachment: poll
+      ? "poll"
+      : command?.reviewId
+        ? "review"
+        : command?.listId
+          ? "list"
+          : command?.sagaKey
+            ? "saga"
+            : work
+              ? "work"
+              : null,
+    title: poll?.question ?? work?.title ?? null,
+    imageUrl: work?.imageUrl ?? null,
   };
 }
 

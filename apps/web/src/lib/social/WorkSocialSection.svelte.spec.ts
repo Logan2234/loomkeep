@@ -7,6 +7,10 @@ vi.mock(
   "../reviews/ReviewsSection.svelte",
   () => import("#lib/test/ReviewSectionStub.svelte"),
 );
+// The preview is tested on its own; here it only has to show up.
+vi.mock("../comments/DiscussionPreview.svelte", () => ({
+  default: () => {},
+}));
 vi.mock(
   "../comments/CommentsPanel.svelte",
   () => import("#lib/test/CommentsPanelStub.svelte"),
@@ -19,6 +23,7 @@ const props = {
   meta: "2026",
   imageUrl: null,
   canParticipate: true,
+  finished: false,
 };
 beforeEach(() => {
   config.socialEnabled = true;

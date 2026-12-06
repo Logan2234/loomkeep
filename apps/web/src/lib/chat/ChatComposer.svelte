@@ -75,8 +75,8 @@
     type PickDomain,
   } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
-  import { tick } from "svelte";
-  import { fade, scale } from "svelte/transition";
+  import { tick, untrack } from "svelte";
+  import { fade, scale, slide } from "svelte/transition";
   import FormatSelectionBar, {
     selectionBarAt,
     type SelectionBar,
@@ -85,12 +85,14 @@
   import ChatPickChip from "./ChatPickChip.svelte";
   import ChatPicker from "./ChatPicker.svelte";
   import ChatPollBuilder from "./ChatPollBuilder.svelte";
+  import ChatQuote from "./ChatQuote.svelte";
   import ChatSagaPicker from "./ChatSagaPicker.svelte";
   import ChatEmojiPicker from "./ChatEmojiPicker.svelte";
   import ChatReviewPicker from "./ChatReviewPicker.svelte";
   import ChatWorkPicker from "./ChatWorkPicker.svelte";
   import MarkdownField from "./MarkdownField.svelte";
   import { workKindLabel } from "./conversation-presentation";
+  import { quoteOf } from "./quote";
 
   let {
     conversationId,
@@ -98,6 +100,9 @@
     editing = null,
     oneditlast,
     oncanceledit,
+    replying = null,
+    oncancelreply,
+    onreplied,
   }: {
     conversationId: string;
     peerName: string;
@@ -105,7 +110,16 @@
     oncanceledit: () => void;
     /** ↑ in an empty field: edit the last message the viewer sent. */
     oneditlast?: () => void;
+    /** The message being answered. */
+    replying?: MessageDto | null;
+    oncancelreply?: () => void;
+    /** A reply was sent: it may answer a message far above. */
+    onreplied?: () => void;
   } = $props();
+
+  export function focus() {
+    field?.focus();
+  }
 
   const reduced = prefersReducedMotion();
   const queryClient = useQueryClient();
@@ -249,8 +263,15 @@
     declinedLinks = [];
   });
 
+  let wasEditing = false;
   $effect(() => {
-    if (!editing) return;
+    if (!editing) {
+      // Left for a reply, the edited text doesn't go with it.
+      if (wasEditing && untrack(() => replying)) setValue("");
+      wasEditing = false;
+      return;
+    }
+    wasEditing = true;
     const stored = deserializeMentions(editing.text ?? "");
     value = (editing.spoiler ? "/spoiler " : "") + stored.text;
     mentions = stored.mentions;
@@ -364,7 +385,12 @@
         keys.chat.messages(conversationId),
         (data) => upsertMessage(data, message),
       );
-      if (editing) oncanceledit();
+      if (editing) {
+        oncanceledit();
+      } else {
+        oncancelreply?.();
+        if (message.replyTo) onreplied?.();
+      }
       attachment = null;
       pollOptions = null;
       declinedLinks = [];
@@ -434,6 +460,7 @@
 
     if (pollOptions) {
       sendMut.mutate({
+        replyTo: replying?.id,
         poll: {
           question: value.trim(),
           options: pollOptions
@@ -452,6 +479,7 @@
       serializeMentions(value, mentions),
     );
     sendMut.mutate({
+      replyTo: replying?.id,
       saga:
         attachment?.kind === "saga"
           ? { domain: attachment.saga.domain, key: attachment.saga.key }
@@ -654,6 +682,11 @@
       event.preventDefault();
       setValue("");
       oncanceledit();
+    } else if (event.key === "Escape" && replying) {
+      event.preventDefault();
+      // The panel around the thread would close on it too.
+      event.stopPropagation();
+      oncancelreply?.();
     } else if (event.key === "Enter" && !event.shiftKey && !layout.compact) {
       // On a phone, Enter is a new line: the send button is right there.
       event.preventDefault();
@@ -677,6 +710,25 @@
           setValue("");
           oncanceledit();
         }}>
+        <Icon name="x" class="h-3.5 w-3.5" />
+      </button>
+    </div>
+  {/if}
+
+  {#if replying}
+    <div
+      transition:slide={{ duration: reduced ? 0 : 180 }}
+      class="bg-surface-2 border-accent mb-2 flex items-center gap-2.5 rounded-lg border-l-[3px] py-1.5 pr-1.5 pl-3">
+      <ChatQuote
+        quote={quoteOf(replying)}
+        label={replying.mine
+          ? m.chat_replying_to_yourself()
+          : m.chat_replying_to({ name: peerName })} />
+      <button
+        type="button"
+        class="btn-icon h-8 w-8 shrink-0"
+        aria-label={m.chat_reply_cancel()}
+        onclick={() => oncancelreply?.()}>
         <Icon name="x" class="h-3.5 w-3.5" />
       </button>
     </div>

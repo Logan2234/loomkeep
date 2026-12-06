@@ -55,6 +55,11 @@ friend, delete or report). On a phone, press and hold the comment instead. The
 shows on it alone, not in the Messages button) or searches it, as **Ctrl+F**
 does.
 
+A work's page shows the **last three comments** of its discussion, above the
+reviews. Until you've finished the work they are blurred, tap one to read it;
+your spoiler preference applies. Without the work in your library you can read
+the discussion but not write in it.
+
 ## Writing
 
 On a computer, **Enter** sends and **Shift+Enter** starts a new line. On a
@@ -111,8 +116,8 @@ The field shows the formatting as you type: bold in bold, a spoiler hatched.
 The markers (`**`, `||`…) only show while the cursor is inside what they
 format.
 
-Hover a message for its 😊 (react, one reaction each) and **⋯**; on a phone,
-press and hold it. The **⋯** edits, copies the text, forwards it to other
+Hover a message for its **↩** (reply), 😊 (react, one reaction each) and **⋯**;
+on a phone, press and hold it. The **⋯** edits, copies the text, forwards it to other
 friends (marked "Forwarded", without saying who wrote it), pins it, marks the
 conversation unread from there, deletes or reports it. An edited message says
 "edited"; a deleted one leaves "Message deleted" in its place.
@@ -128,6 +133,12 @@ The conversation's **⋯** also searches it (**Ctrl+F**) and gathers its
 On a computer, **↑** in an empty field edits your last message, and
 **Alt+↑** / **Alt+↓** move to the previous or next conversation. Every
 shortcut is listed in **Settings › Help › Keyboard shortcuts**.
+
+**Replying** quotes the message you answer: on a phone, swipe it towards the
+middle of the screen. Tap the quote to go back to the original. It follows what
+happens to it: an edit shows, a deleted message says so, and a spoiler stays
+hidden. Forwarding a reply leaves the quote behind. On a phone, **tapping a
+message twice** puts a ❤️ on it, and twice again takes it back.
 
 ## Sharing a work
 
