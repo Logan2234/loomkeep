@@ -28,6 +28,8 @@
     type AnnouncementDraft,
   } from "./announcement-draft";
 
+  const EXAMPLE_HREF = "https://status.example.com";
+
   const templateLabels = {
     maintenance_scheduled: () =>
       m.admin_announcement_template_maintenance_scheduled(),
@@ -207,7 +209,7 @@
           type="text"
           bind:value={draft.href}
           maxlength={ANNOUNCEMENT_MAX_LENGTH.href}
-          placeholder="https://status.example.com"
+          placeholder={EXAMPLE_HREF}
           class="input text-sm" />
         <p class="text-dim mt-1 text-xs">{m.admin_announcement_href_hint()}</p>
       </div>
