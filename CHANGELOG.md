@@ -23,6 +23,9 @@ history from before it was started.
   settings.
 - Self-hosting: the “How did you hear” question is now loomkeep.app's only.
   Remove `ASK_ACQUISITION_SOURCE` from your `.env`: it is no longer read.
+- Self-hosting: the news banner is no longer driven by the `NEWS_BANNER`
+  Unleash flag, which is no longer read. Write it again in Admin ›
+  Communications › Banner and archive the flag.
 - Self-hosting: a new instance starts closed to sign-ups, apart from its first
   account (the one with `ADMIN_EMAIL`, when set). To let anyone register, turn
   on **Open registration** in Admin › Instance settings. An instance that
@@ -30,6 +33,9 @@ history from before it was started.
 
 ### Added
 
+- Self-hosting and loomkeep.app: announce a maintenance or an incident from
+  Admin › Communications › Banner, with a preview, a display window and a
+  link, instead of through an Unleash flag.
 - Undo: removing a title from your library, a rewatch, watched episodes, a
   list or one of its titles, a review, a comment, a message, a follower or a
   saved view no longer asks first; an "Undo" toast gives it back for a few

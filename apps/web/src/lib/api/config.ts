@@ -3,6 +3,10 @@ import { typedRequest } from "./generated/typed-request";
 
 const getPublicConfig = () => typedRequest("/config", { withAuth: false });
 
+/** The site-wide announcement strip; public, so no sign-in needed. */
+export const getAnnouncement = () =>
+  typedRequest("/announcement", { withAuth: false });
+
 /** A self-host's contact address, for signed-in members only. */
 export async function loadInstanceContact(): Promise<void> {
   try {

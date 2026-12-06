@@ -11,7 +11,7 @@ import type { UnleashClient } from "unleash-proxy-client";
  * (`PUBLIC_UNLEASH_FRONTEND_URL` unset) or before the flag exists in
  * Unleash — the Frontend API only reports *enabled* flags, so "not created
  * yet" and "explicitly off" are indistinguishable here. That's fine for a
- * kill-switch-style flag (off by default, like `NEWS_BANNER`), but
+ * kill-switch-style flag (off by default, like `PREMIUM_FEATURES`), but
  * a flag that should default to *on* until someone explicitly disables it
  * can't use this path — relay it through `GET /api/config` instead (see
  * `isSocialEnabled`/`isRegistrationEnabled` for that pattern), since only
@@ -57,16 +57,6 @@ class LiveFlags {
   isEnabled(name: string): boolean {
     void this.#version; // reactivity dependency — bumped on every Unleash update
     return this.#client?.isEnabled(name) ?? false;
-  }
-
-  /**
-   * The payload of `name`'s active variant (a JSON variant's raw string), or
-   * undefined while the flag is off. Reactive like `isEnabled`.
-   */
-  variantPayload(name: string): string | undefined {
-    void this.#version;
-    if (!this.#client?.isEnabled(name)) return undefined;
-    return this.#client.getVariant(name).payload?.value;
   }
 }
 

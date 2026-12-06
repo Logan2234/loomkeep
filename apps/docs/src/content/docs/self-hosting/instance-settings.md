@@ -41,6 +41,32 @@ your own wherever you like and set their addresses: sign-up then asks to
 accept them. With neither address, there is nothing to accept. Members who
 already have an account are not asked again.
 
+## The announcement strip
+
+A strip across the top of every page, to warn people ahead of a maintenance
+or tell them something is wrong. Write it in **Admin › Communications ›
+Banner**: it shows within a couple of minutes for everyone, with no redeploy,
+and **Remove** takes it down.
+
+Pick a message:
+
+- **Scheduled maintenance**: the start and end of the work, shown in each
+  reader's time zone.
+- **Degraded service**: a fixed sentence saying some services are disrupted.
+- **Your own text**, one box per language. A reader gets their language, else
+  English, else the first one you filled in.
+
+Each message is translated into the reader's language, except your own text.
+You also choose how important it is, which pages show it (signed-in pages,
+public pages or both), whether visitors can close it, a window of dates
+during which it shows, and a link that adds a "Learn more" button (a page of
+your site, or a full `https://` address). Saving again brings the strip back
+for those who closed the previous one.
+
+It comes from your instance's API, so it is not shown while the API itself
+is down. To take the whole site down for a while, see
+[Feature flags](/self-hosting/optional-services/feature-flags/#taking-the-whole-site-down).
+
 ## Domains
 
 Each domain (films and series, games, books, music) can be turned off for

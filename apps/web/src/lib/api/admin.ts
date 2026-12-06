@@ -6,6 +6,7 @@ import type {
   ModerationReasonBody,
   SendAdminBroadcastPushDto,
   SendTestEmailDto,
+  UpdateAnnouncementRequestDto,
   UpdateInstanceSettingsRequestDto,
 } from "#lib/api/generated/contracts.js";
 import type { Locale } from "@loomkeep/shared/catalog";
@@ -583,3 +584,9 @@ export const takeAdminProfileMeasures = (
     params: { id },
     body,
   });
+
+export const setAnnouncement = (body: UpdateAnnouncementRequestDto) =>
+  typedRequest("/admin/announcement", { method: "PUT", body });
+
+export const clearAnnouncement = (): Promise<void> =>
+  typedRequest("/admin/announcement", { method: "DELETE" });
