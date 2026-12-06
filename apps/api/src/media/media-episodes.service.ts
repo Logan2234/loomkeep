@@ -22,6 +22,7 @@ import type { EpisodeWatchResponseDto } from "./dto/episode-watch-response.dto";
 import type {
   EpisodeWatchBatchResponseDto,
   EpisodeWatchRestoreBodyDto,
+  RemovedEpisodeWatchesResponseDto,
 } from "./dto/episode-watches-batch.dto";
 import {
   assertWatchDateNotFuture,
@@ -44,6 +45,15 @@ const REPLAY_WINDOW_MS = 10_000;
 function toWatchDto(watch: EpisodeWatch): EpisodeWatchResponseDto {
   return {
     id: watch.id,
+    episodeId: watch.episodeId,
+    watchedAt: watch.watchedAt?.toISOString() ?? null,
+  };
+}
+
+function toRestoreBody(
+  watch: Pick<EpisodeWatch, "episodeId" | "watchedAt">,
+): EpisodeWatchRestoreBodyDto {
+  return {
     episodeId: watch.episodeId,
     watchedAt: watch.watchedAt?.toISOString() ?? null,
   };
@@ -379,7 +389,10 @@ export class MediaEpisodesService {
    * episodes (all rewatches included, not just the latest one per episode) —
    * during a rewatch, only the ones since it began.
    */
-  async unwatchSeason(userId: string, seasonId: string): Promise<void> {
+  async unwatchSeason(
+    userId: string,
+    seasonId: string,
+  ): Promise<RemovedEpisodeWatchesResponseDto> {
     const season = await this.prisma.season.findUnique({
       where: { id: seasonId },
       select: { mediaItemId: true, mediaItem: { select: { type: true } } },
@@ -413,7 +426,7 @@ export class MediaEpisodesService {
     };
     const watches = await this.prisma.episodeWatch.findMany({
       where,
-      select: { id: true },
+      select: { id: true, episodeId: true, watchedAt: true },
     });
 
     await this.prisma.episodeWatch.deleteMany({ where });
@@ -427,6 +440,7 @@ export class MediaEpisodesService {
       season.mediaItemId,
       season.mediaItem.type,
     );
+    return { removed: watches.map(toRestoreBody) };
   }
 
   /**
@@ -620,7 +634,10 @@ export class MediaEpisodesService {
    * Undo watching an episode: removes the user's most recent watch for it
    * (so it decrements a rewatch count, and unwatches the episode at one watch).
    */
-  async unwatchEpisode(userId: string, episodeId: string): Promise<void> {
+  async unwatchEpisode(
+    userId: string,
+    episodeId: string,
+  ): Promise<RemovedEpisodeWatchesResponseDto> {
     const latest = await this.prisma.episodeWatch.findFirst({
       where: { userId, episodeId },
       orderBy: { watchedAt: { sort: "desc", nulls: "last" } },
@@ -653,6 +670,7 @@ export class MediaEpisodesService {
       latest.episode.season.mediaItemId,
       latest.episode.season.mediaItem.type,
     );
+    return { removed: [toRestoreBody(latest)] };
   }
 
   /**
@@ -717,10 +735,7 @@ export class MediaEpisodesService {
       await this.syncAfterWatchChange(userId, episodes);
       return {
         created: [],
-        removed: watches.map((watch) => ({
-          episodeId: watch.episodeId,
-          watchedAt: watch.watchedAt?.toISOString() ?? null,
-        })),
+        removed: watches.map(toRestoreBody),
       };
     }
 

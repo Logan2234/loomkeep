@@ -282,6 +282,94 @@ describe("MediaLibraryService.unwatchSeason", () => {
     );
   });
 
+  it("returns the viewings it removed, with their dates, so they can be restored", async () => {
+    const watchedAt = new Date("2026-03-01T20:00:00.000Z");
+    const prisma = {
+      season: {
+        findUnique: vi.fn().mockResolvedValue({
+          mediaItemId: "media-1",
+          mediaItem: { type: "SERIES" },
+        }),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      episode: { findMany: vi.fn().mockResolvedValue([{ id: "ep1" }]) },
+      episodeWatch: {
+        deleteMany: vi.fn().mockResolvedValue({ count: 2 }),
+        findMany: vi
+          .fn()
+          .mockResolvedValueOnce([
+            { id: "w1", episodeId: "ep1", watchedAt },
+            { id: "w2", episodeId: "ep1", watchedAt: null },
+          ])
+          .mockResolvedValue([]),
+      },
+      mediaEntry: {
+        findUnique: vi.fn().mockResolvedValue({ status: "WATCHING" }),
+        findMany: vi.fn().mockResolvedValue([]),
+        update: vi.fn().mockResolvedValue({}),
+      },
+    } as unknown as PrismaService;
+    const service = mediaFacade(
+      prisma,
+      {} as MediaItemService,
+      {} as AgeGateService,
+      {} as ReviewService,
+      { emit: vi.fn() } as unknown as ActivityService,
+      stubXp(),
+      stubAchievements(),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+
+    await expect(service.unwatchSeason("user-1", "season-1")).resolves.toEqual({
+      removed: [
+        { episodeId: "ep1", watchedAt: watchedAt.toISOString() },
+        { episodeId: "ep1", watchedAt: null },
+      ],
+    });
+  });
+
+  it("returns the one viewing unwatching an episode removed", async () => {
+    const watchedAt = new Date("2026-03-01T20:00:00.000Z");
+    const prisma = {
+      season: { findMany: vi.fn().mockResolvedValue([]) },
+      episode: { findMany: vi.fn().mockResolvedValue([]) },
+      episodeWatch: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: "w1",
+          episodeId: "ep1",
+          watchedAt,
+          episode: {
+            seasonId: "season-1",
+            season: { mediaItemId: "media-1", mediaItem: { type: "SERIES" } },
+          },
+        }),
+        delete: vi.fn().mockResolvedValue({}),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      mediaEntry: {
+        findUnique: vi.fn().mockResolvedValue({ status: "WATCHING" }),
+        findMany: vi.fn().mockResolvedValue([]),
+        update: vi.fn().mockResolvedValue({}),
+      },
+    } as unknown as PrismaService;
+    const service = mediaFacade(
+      prisma,
+      {} as MediaItemService,
+      {} as AgeGateService,
+      {} as ReviewService,
+      { emit: vi.fn() } as unknown as ActivityService,
+      stubXp(),
+      stubAchievements(),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+
+    await expect(service.unwatchEpisode("user-1", "ep1")).resolves.toEqual({
+      removed: [{ episodeId: "ep1", watchedAt: watchedAt.toISOString() }],
+    });
+  });
+
   it("throws when the season doesn't exist", async () => {
     const prisma = {
       season: { findUnique: vi.fn().mockResolvedValue(null) },
