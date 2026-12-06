@@ -459,7 +459,7 @@ describe("Loomkeep API (e2e)", () => {
     await request(http)
       .delete(`/api/media/episodes/${eps[1].id}/watches`)
       .set("Cookie", sessionCookies)
-      .expect(204);
+      .expect(200);
 
     const undone = await request(http)
       .get(`/api/media/entries/${newEntryId}/episodes`)
@@ -539,7 +539,7 @@ describe("Loomkeep API (e2e)", () => {
     await request(http)
       .delete(`/api/media/episodes/${eps[0].id}/watches`)
       .set("Cookie", sessionCookies)
-      .expect(204);
+      .expect(200);
 
     // The media detail exposes each viewing's date.
     const detail = await request(http)
