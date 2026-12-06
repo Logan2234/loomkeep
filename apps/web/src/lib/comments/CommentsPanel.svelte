@@ -14,7 +14,7 @@
     RealtimeCommand,
   } from "@loomkeep/shared/contracts";
   import { createQuery } from "@tanstack/svelte-query";
-  import { onMount } from "svelte";
+  import { onMount, type Snippet } from "svelte";
   import CommentThread from "./CommentThread.svelte";
   import Icon from "../ui/Icon.svelte";
   import { ELEVATED_SIDE_PANEL_BACKDROP_Z_INDEX } from "../ui/overlay-layers";
@@ -30,6 +30,7 @@
     compact = false,
     onMovedToMessages,
     revealSpoilersByDefault = false,
+    trigger,
   }: {
     targetType: WorkTargetType;
     targetId: string;
@@ -39,12 +40,17 @@
     /** With Messages on, the discussion opens there: over what's left behind. */
     onMovedToMessages?: () => void;
     revealSpoilersByDefault?: boolean;
+    /** Stands in for the button; `open` takes the comment to show. */
+    trigger?: Snippet<[(commentId?: string) => void]>;
   } = $props();
 
   let open = $state(false);
   let peopleHere = $state(0);
   let showSpoilers = $state(false);
-  const focusCommentId = $derived(page.url.searchParams.get("comment"));
+  let requestedId = $state<string | null>(null);
+  const focusCommentId = $derived(
+    requestedId ?? page.url.searchParams.get("comment"),
+  );
   const peopleHereLabel = $derived(
     peopleHere === 1
       ? m.comments_person_here()
@@ -63,7 +69,8 @@
     window.addEventListener(PANEL_OPEN_EVENT, handleOtherPanelOpen);
 
     const requestedTarget = page.url.searchParams.get("commentTarget");
-    if (requestedTarget === panelId) openPanel();
+    // A link to the discussion opens it once, from the button's panel.
+    if (requestedTarget === panelId && !trigger) openPanel();
 
     return () => {
       window.removeEventListener(PANEL_OPEN_EVENT, handleOtherPanelOpen);
@@ -99,7 +106,8 @@
     open = false;
   }
 
-  function openPanel() {
+  function openPanel(commentId?: string) {
+    requestedId = commentId ?? null;
     // With Messages on, a work's discussion lives in its "Œuvres" tab.
     if (appConfig.chatEnabled) {
       chat.showWork({
@@ -122,7 +130,9 @@
   }
 </script>
 
-{#if compact}
+{#if trigger}
+  {@render trigger(openPanel)}
+{:else if compact}
   <button
     type="button"
     class="text-dim hover:text-fg hover:bg-surface-2 relative inline-flex h-7 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-xs leading-none transition-colors after:absolute after:inset-x-0 after:-inset-y-2.5 active:scale-95"

@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { MessageDto } from "#lib/api/generated/contracts.js";
+  import { doubletap } from "#lib/actions/doubletap.js";
   import { longpress } from "#lib/actions/longpress.js";
+  import { swipeReply } from "#lib/actions/swipe-reply.js";
   import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
   import {
     deleteMessage,
@@ -15,7 +17,10 @@
   import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { isJumboEmoji } from "#lib/chat/emoji.js";
+  import { tapFeedback } from "#lib/native/haptics.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -26,6 +31,7 @@
   import ChatListCard from "./ChatListCard.svelte";
   import ChatPickCard from "./ChatPickCard.svelte";
   import ChatPollCard from "./ChatPollCard.svelte";
+  import ChatQuote from "./ChatQuote.svelte";
   import ChatSagaCard from "./ChatSagaCard.svelte";
   import ChatWhereCard from "./ChatWhereCard.svelte";
   import ChatReviewCard from "./ChatReviewCard.svelte";
@@ -40,6 +46,9 @@
     onedit,
     onreport,
     onmarkedunread,
+    peerName = "",
+    onreply,
+    onquote,
   }: {
     message: MessageDto;
     /** Reacting needs a conversation still open to writing. */
@@ -52,6 +61,11 @@
     onreport: (message: MessageDto) => void;
     /** The thread draws its "new" line above this message. */
     onmarkedunread?: (message: MessageDto) => void;
+    /** Who the quoted message is from, when it isn't the viewer's. */
+    peerName?: string;
+    onreply?: (message: MessageDto) => void;
+    /** Brings the quoted message into view. */
+    onquote?: (messageId: string) => void;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -92,6 +106,7 @@
   }));
 
   const hasActions = $derived(!message.deleted);
+  const canReply = $derived(writable && hasActions && !!onreply);
   // /pick and /where draw their work as their own card.
   const commandCard = $derived(
     (!!message.pick || message.where) && message.works.length > 0,
@@ -103,6 +118,7 @@
       !message.review &&
       !message.list &&
       !message.gone &&
+      !message.replyTo &&
       isJumboEmoji(message.text),
   );
   const EMOTES = Object.entries(COMMENT_EMOTE_DISPLAY) as [Emote, string][];
@@ -110,6 +126,22 @@
   function react(emote: Emote) {
     sheetOpen = false;
     reactMut.mutate(emote);
+  }
+
+  // A heart over the bubble answers the double tap at once, before the
+  // reaction comes back.
+  let heartShown = $state(false);
+  let heartTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => () => clearTimeout(heartTimer));
+
+  function toggleHeart() {
+    tapFeedback();
+    if (message.myReaction !== "LOVE") {
+      heartShown = true;
+      clearTimeout(heartTimer);
+      heartTimer = setTimeout(() => (heartShown = false), 500);
+    }
+    react("LOVE");
   }
 
   async function copyText() {
@@ -168,6 +200,21 @@
 {/snippet}
 
 {#snippet actionItems(close: () => void)}
+  {#if canReply}
+    <button
+      role="menuitem"
+      class="menu-item"
+      onclick={() => {
+        close();
+        onreply?.(message);
+      }}>
+      <Icon name="reply" class="h-4 w-4" />
+      {m.common_reply()}
+      {#if isFeatureNew("chat-quote-reply")}
+        <NewBadge />
+      {/if}
+    </button>
+  {/if}
   {#if message.mine && writable && message.text}
     <button
       role="menuitem"
@@ -265,93 +312,145 @@
   <div
     class="flex max-w-full items-center gap-1.5
       {message.mine ? 'flex-row-reverse' : ''}">
-    <div
-      class="relative min-w-0"
-      role="presentation"
-      use:longpress={{
-        onLongPress: openSheet,
-        enabled: layout.compact && hasActions,
-      }}>
-      {#if message.pinned && !message.deleted}
-        <!-- On the bubble's outer corner, so a pin shows while reading. -->
+    <div class="group/swipe relative min-w-0">
+      {#if layout.compact && canReply}
         <span
-          transition:scale={{ duration: reduced ? 0 : 150, start: 0.6 }}
-          class="bg-accent text-accent-fg ring-surface absolute -top-1.5 z-10 grid h-5 w-5 place-items-center rounded-full ring-2
-            {message.mine ? '-left-1.5' : '-right-1.5'}"
-          role="img"
-          aria-label={m.chat_pinned()}
-          title={m.chat_pinned()}>
-          <Icon name="pin-filled" class="h-3 w-3" />
+          class="bg-surface-2 text-dim group-data-armed/swipe:bg-accent group-data-armed/swipe:text-accent-fg pointer-events-none absolute top-1/2 grid h-8 w-8 place-items-center rounded-full transition-colors duration-150
+            {message.mine ? 'right-0' : 'left-0'}"
+          style="opacity: var(--swipe, 0); transform: translateY(-50%) scale(calc(0.6 + 0.4 * var(--swipe, 0)));"
+          aria-hidden="true">
+          <Icon name="reply" class="h-4 w-4" />
         </span>
       {/if}
-      {#if message.deleted}
-        <p
-          class="border-border text-dim rounded-2xl border border-dashed px-3 py-2 text-sm italic">
-          {message.deletedByAdmin
-            ? m.chat_message_removed_by_admin()
-            : m.chat_message_deleted()}
-        </p>
-      {:else if message.spoiler && !wallRevealed}
-        <button
-          type="button"
-          class="text-fg flex items-center gap-2 rounded-2xl bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)] px-3.5 py-2.5 text-sm font-semibold transition-[filter] duration-150
-            hover:brightness-110
-            {message.mine ? 'rounded-br-md' : 'rounded-bl-md'}"
-          onclick={() => (wallRevealed = true)}>
-          <Icon name="eye-off" class="h-4 w-4" />
-          {m.chat_spoiler_reveal()}
-        </button>
-      {:else}
-        <div
-          in:fade={{ duration: reduced ? 0 : 150 }}
-          class="flex flex-col gap-1.5 rounded-2xl
-            {jumbo
-            ? 'text-[2.5rem] leading-tight'
-            : `text-sm leading-relaxed ${message.text ? 'px-3 py-2' : 'p-1.5'} ${
-                message.mine
-                  ? 'bg-accent/20 text-fg rounded-br-md'
-                  : 'bg-surface-2 rounded-bl-md'
-              }`}">
-          {#if message.text}
-            <ChatMessageText
-              text={message.text}
-              cardHrefs={message.works.map((work) => work.href)} />
-          {/if}
-          {#if message.pick && message.works[0]}
-            <ChatPickCard pick={message.pick} work={message.works[0]} />
-          {:else if message.where && message.works[0]}
-            <ChatWhereCard messageId={message.id} work={message.works[0]} />
-          {/if}
-          {#each commandCard ? message.works.slice(1) : message.works as work (work.href)}
-            <div in:fade={{ duration: reduced ? 0 : 150 }}>
-              <ChatWorkCard {work} />
-            </div>
-          {/each}
-          {#if message.poll}
-            <ChatPollCard {message} poll={message.poll} {writable} />
-          {/if}
-          {#if message.saga}
-            <ChatSagaCard messageId={message.id} />
-          {/if}
-          {#if message.review}
-            <ChatReviewCard review={message.review} mine={message.mine} />
-          {:else if message.list}
-            <ChatListCard list={message.list} />
-          {:else if message.gone}
-            <p
-              class="border-border text-dim rounded-xl border border-dashed px-3 py-2 text-sm italic">
-              {message.gone === "review"
-                ? m.chat_review_gone()
-                : m.chat_list_gone()}
-            </p>
-          {/if}
-        </div>
+      <div
+        class="relative min-w-0"
+        role="presentation"
+        use:swipeReply={{
+          direction: message.mine ? -1 : 1,
+          onReply: () => onreply?.(message),
+          enabled: layout.compact && canReply,
+        }}
+        use:doubletap={{
+          onDoubleTap: toggleHeart,
+          enabled: layout.compact && writable && hasActions,
+        }}
+        use:longpress={{
+          onLongPress: openSheet,
+          enabled: layout.compact && hasActions,
+        }}>
+        {#if message.pinned && !message.deleted}
+          <!-- On the bubble's outer corner, so a pin shows while reading. -->
+          <span
+            transition:scale={{ duration: reduced ? 0 : 150, start: 0.6 }}
+            class="bg-accent text-accent-fg ring-surface absolute -top-1.5 z-10 grid h-5 w-5 place-items-center rounded-full ring-2
+              {message.mine ? '-left-1.5' : '-right-1.5'}"
+            role="img"
+            aria-label={m.chat_pinned()}
+            title={m.chat_pinned()}>
+            <Icon name="pin-filled" class="h-3 w-3" />
+          </span>
+        {/if}
+        {#if message.deleted}
+          <p
+            class="border-border text-dim rounded-2xl border border-dashed px-3 py-2 text-sm italic">
+            {message.deletedByAdmin
+              ? m.chat_message_removed_by_admin()
+              : m.chat_message_deleted()}
+          </p>
+        {:else if message.spoiler && !wallRevealed}
+          <button
+            type="button"
+            class="text-fg flex items-center gap-2 rounded-2xl bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)] px-3.5 py-2.5 text-sm font-semibold transition-[filter] duration-150
+              hover:brightness-110
+              {message.mine ? 'rounded-br-md' : 'rounded-bl-md'}"
+            onclick={() => (wallRevealed = true)}>
+            <Icon name="eye-off" class="h-4 w-4" />
+            {m.chat_spoiler_reveal()}
+          </button>
+        {:else}
+          <div
+            in:fade={{ duration: reduced ? 0 : 150 }}
+            class="flex flex-col gap-1.5 rounded-2xl
+              {jumbo
+              ? 'text-[2.5rem] leading-tight'
+              : `text-sm leading-relaxed ${message.text ? 'px-3 py-2' : 'p-1.5'} ${
+                  message.mine
+                    ? 'bg-accent/20 text-fg rounded-br-md'
+                    : 'bg-surface-2 rounded-bl-md'
+                }`}">
+            {#if message.replyTo}
+              {@const quoted = message.replyTo}
+              <button
+                type="button"
+                class="bg-bg/55 border-accent flex w-full min-w-44 items-center gap-2.5 rounded-lg border-l-[3px] px-2.5 py-1.5 text-left leading-snug transition-[filter] duration-150 hover:brightness-110
+                  {message.text ? '' : 'mb-0.5'}"
+                aria-label={m.chat_quote_open()}
+                onclick={() => onquote?.(quoted.id)}>
+                <ChatQuote
+                  quote={quoted}
+                  label={quoted.mine ? m.common_you() : peerName} />
+              </button>
+            {/if}
+            {#if message.text}
+              <ChatMessageText
+                text={message.text}
+                cardHrefs={message.works.map((work) => work.href)} />
+            {/if}
+            {#if message.pick && message.works[0]}
+              <ChatPickCard pick={message.pick} work={message.works[0]} />
+            {:else if message.where && message.works[0]}
+              <ChatWhereCard messageId={message.id} work={message.works[0]} />
+            {/if}
+            {#each commandCard ? message.works.slice(1) : message.works as work (work.href)}
+              <div in:fade={{ duration: reduced ? 0 : 150 }}>
+                <ChatWorkCard {work} />
+              </div>
+            {/each}
+            {#if message.poll}
+              <ChatPollCard {message} poll={message.poll} {writable} />
+            {/if}
+            {#if message.saga}
+              <ChatSagaCard messageId={message.id} />
+            {/if}
+            {#if message.review}
+              <ChatReviewCard review={message.review} mine={message.mine} />
+            {:else if message.list}
+              <ChatListCard list={message.list} />
+            {:else if message.gone}
+              <p
+                class="border-border text-dim rounded-xl border border-dashed px-3 py-2 text-sm italic">
+                {message.gone === "review"
+                  ? m.chat_review_gone()
+                  : m.chat_list_gone()}
+              </p>
+            {/if}
+          </div>
+        {/if}
+      </div>
+      {#if heartShown}
+        <span
+          in:scale={{ duration: reduced ? 0 : 200, start: 0.6 }}
+          out:fade={{ duration: reduced ? 0 : 150 }}
+          class="pointer-events-none absolute inset-0 grid place-items-center text-4xl"
+          aria-hidden="true">
+          {COMMENT_EMOTE_DISPLAY.LOVE}
+        </span>
       {/if}
     </div>
 
     {#if hasActions && !layout.compact}
       <div
         class="flex shrink-0 gap-1 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100">
+        {#if canReply}
+          <button
+            type="button"
+            class="border-border bg-surface text-dim hover:text-fg grid h-7 w-7 place-items-center rounded-full border transition-colors duration-150"
+            aria-label={m.common_reply()}
+            title={m.common_reply()}
+            onclick={() => onreply?.(message)}>
+            <Icon name="reply" class="h-4 w-4" />
+          </button>
+        {/if}
         {#if writable}
           <Dropdown
             placement={message.mine ? "bottom-end" : "bottom-start"}

@@ -26,6 +26,7 @@
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import DiscussionPreview from "#lib/comments/DiscussionPreview.svelte";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { mediaWork } from "#lib/chat/work-search.js";
@@ -698,6 +699,14 @@
     {/snippet}
 
     {#snippet reviews()}
+      {#if appConfig.socialEnabled && detail.commentTargetId}
+        <DiscussionPreview
+          targetType="MEDIA"
+          targetId={detail.commentTargetId}
+          title={detail.title}
+          canParticipate={!!entry}
+          finished={entry?.status === "COMPLETED"} />
+      {/if}
       {#if entry && !upcoming}
         <ReviewsSection
           targetType="MEDIA"

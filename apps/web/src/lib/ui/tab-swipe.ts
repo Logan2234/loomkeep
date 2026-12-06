@@ -6,7 +6,7 @@ const MIN_DISTANCE = 64;
 const FLICK_DISTANCE = 30;
 const FLICK_SPEED = 0.5;
 /** Where Android's own back gesture starts. */
-const EDGE = 24;
+export const SWIPE_EDGE = 24;
 /** How far a finger goes sideways before the content starts following it. */
 const FOLLOW_FROM = 10;
 /** Past the last tab, there's nothing to go to: the content only gives a little. */
@@ -76,7 +76,10 @@ export function adjacentTab<T>(
 }
 
 /** Whether something under the finger has its own use for a sideways drag. */
-function ownsGesture(target: Element, root: Document | HTMLElement): boolean {
+export function ownsGesture(
+  target: Element,
+  root: Document | HTMLElement,
+): boolean {
   if (
     target.closest(
       "input, textarea, select, [contenteditable='true'], [data-no-tab-swipe]",
@@ -114,7 +117,8 @@ export function listenTabSwipe(
     axis = null;
     if (touches.length !== 1 || !(target instanceof Element)) return;
     const { clientX: x, clientY: y } = touches[0];
-    if (x < EDGE || x > innerWidth - EDGE || ownsGesture(target, root)) return;
+    if (x < SWIPE_EDGE || x > innerWidth - SWIPE_EDGE) return;
+    if (ownsGesture(target, root)) return;
     start = { x, y, at: timeStamp };
   }
 

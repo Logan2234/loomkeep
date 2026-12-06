@@ -4,13 +4,15 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import type { PagedResult } from "@loomkeep/shared/contracts";
 import type { InfiniteData } from "@tanstack/svelte-query";
+import { quoteOf } from "./quote.js";
 
 /** A conversation's messages as cached: pages newest first, each newest first. */
 export type MessagePages = InfiniteData<PagedResult<MessageDto>, number>;
 
 /**
  * Puts a message where it belongs: replaced in place when already loaded (an
- * edit, a deletion, a reaction), else on top of the newest page. Pages are
+ * edit, a deletion, a reaction), the replies quoting it following, else on top
+ * of the newest page. Pages are
  * fetched by offset, so a message can arrive both from a send's response and
  * from the socket: it is only ever kept once.
  */
@@ -29,7 +31,12 @@ export function upsertMessage(
       ...data,
       pages: data.pages.map((page) => ({
         ...page,
-        items: page.items.map((m) => (m.id === message.id ? message : m)),
+        items: page.items.map((m) => {
+          if (m.id === message.id) return message;
+          return m.replyTo?.id === message.id
+            ? { ...m, replyTo: quoteOf(message) }
+            : m;
+        }),
       })),
     };
   }

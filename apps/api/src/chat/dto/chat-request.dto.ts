@@ -188,6 +188,12 @@ export class SendMessageBody {
   @Matches(WORK_PATH)
   where?: string;
 
+  /** The message this one answers, by id: one of the same conversation. */
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  replyTo?: string;
+
   /** Links whose card the writer turned down: they stay plain links. */
   @IsOptional()
   @IsArray()

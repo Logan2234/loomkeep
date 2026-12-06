@@ -34,6 +34,7 @@ function message(id: string, at: string, over: Partial<MessageDto> = {}) {
     where: false,
     pinned: false,
     forwarded: false,
+    replyTo: null,
     createdAt: `2026-10-06T${at}:00.000Z`,
     updatedAt: `2026-10-06T${at}:00.000Z`,
     ...over,
@@ -64,6 +65,41 @@ describe("upsertMessage", () => {
     );
     expect(data?.pages[0].items).toHaveLength(1);
     expect(data?.pages[0].items[0].edited).toBe(true);
+  });
+});
+
+describe("a quoted message changing", () => {
+  const original = message("m1", "2026-10-09T10:00:00Z");
+  const reply = message("m2", "2026-10-09T10:01:00Z", {
+    replyTo: {
+      id: "m1",
+      mine: false,
+      deleted: false,
+      spoiler: false,
+      text: "m1",
+      attachment: null,
+      title: null,
+      imageUrl: null,
+    },
+  });
+  const cached = {
+    pages: [{ items: [reply, original], hasMore: false }],
+    pageParams: [1],
+  } satisfies MessagePages;
+
+  it("is followed by the replies quoting it", () => {
+    const edited = upsertMessage(cached, { ...original, text: "corrigé" });
+    expect(edited?.pages[0].items[0].replyTo?.text).toBe("corrigé");
+
+    const removed = upsertMessage(cached, {
+      ...original,
+      text: null,
+      deleted: true,
+    });
+    expect(removed?.pages[0].items[0].replyTo).toMatchObject({
+      deleted: true,
+      text: null,
+    });
   });
 });
 

@@ -48,6 +48,7 @@ const message = (id: string, at: string): MessageDto => ({
   where: false,
   pinned: false,
   forwarded: false,
+  replyTo: null,
   createdAt: at,
   updatedAt: at,
 });

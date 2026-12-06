@@ -50,3 +50,7 @@ export const PINNED_MESSAGES_MAX = 50;
 
 /** Max friends one recommendation goes to. */
 export const RECOMMEND_MAX_FRIENDS = 20;
+
+/** What a quoted message carried besides its text. */
+export type MessageQuoteAttachment =
+  "work" | "poll" | "review" | "list" | "saga";

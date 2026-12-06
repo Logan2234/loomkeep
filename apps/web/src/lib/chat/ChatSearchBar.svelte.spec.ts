@@ -37,6 +37,7 @@ const FOUND = {
   where: false,
   pinned: false,
   forwarded: false,
+  replyTo: null,
   createdAt: "2026-10-07T10:00:00.000Z",
   updatedAt: "2026-10-07T10:00:00.000Z",
 } satisfies MessageDto;

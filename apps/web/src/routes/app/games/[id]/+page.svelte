@@ -522,7 +522,8 @@
         title={detail.title}
         meta={reviewMeta}
         imageUrl={detail.coverUrl}
-        canParticipate={!!entry} />
+        canParticipate={!!entry}
+        finished={entry?.status === "COMPLETED"} />
 
       <!-- Attribution required by the IGDB API/Data Commercial Usage
            Addendum: linked mention on every page using IGDB Services. -->

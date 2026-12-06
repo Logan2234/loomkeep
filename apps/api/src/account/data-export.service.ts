@@ -109,6 +109,7 @@ export class DataExportService {
                 where: { OR: [{ authorId: userId }, { deletedAt: null }] },
                 orderBy: { createdAt: "asc" },
                 include: {
+                  replyTo: { select: { createdAt: true } },
                   embeds: {
                     orderBy: { position: "asc" },
                     select: { title: true, href: true },
@@ -481,6 +482,7 @@ export class DataExportService {
           deletedAt: m.deletedAt?.toISOString() ?? null,
           createdAt: m.createdAt.toISOString(),
           forwarded: m.forwarded,
+          replyToSentAt: m.replyTo?.createdAt.toISOString() ?? null,
           works: m.embeds,
           myReaction: m.reactions[0]?.emote ?? null,
           poll: m.poll

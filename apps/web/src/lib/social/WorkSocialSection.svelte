@@ -2,6 +2,7 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import ReviewsSection from "../reviews/ReviewsSection.svelte";
   import CommentsPanel from "../comments/CommentsPanel.svelte";
+  import DiscussionPreview from "../comments/DiscussionPreview.svelte";
   let {
     targetType,
     reviewTargetId,
@@ -10,6 +11,7 @@
     meta,
     imageUrl,
     canParticipate,
+    finished,
   }: {
     targetType: "GAME" | "BOOK" | "MUSIC";
     reviewTargetId: string | null;
@@ -18,6 +20,7 @@
     meta: string;
     imageUrl: string | null;
     canParticipate: boolean;
+    finished: boolean;
   } = $props();
 </script>
 
@@ -30,6 +33,15 @@
       {canParticipate} />
   {/if}
 {/snippet}
+
+{#if appConfig.socialEnabled && commentTargetId}
+  <DiscussionPreview
+    {targetType}
+    targetId={commentTargetId}
+    {title}
+    {canParticipate}
+    {finished} />
+{/if}
 
 {#if reviewTargetId}
   <ReviewsSection

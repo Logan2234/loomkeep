@@ -37,6 +37,7 @@ const MINE: MessageDto = {
   where: false,
   pinned: false,
   forwarded: false,
+  replyTo: null,
   createdAt: "2026-10-09T21:14:00.000Z",
   updatedAt: "2026-10-09T21:14:00.000Z",
 };
@@ -428,5 +429,63 @@ describe("ChatMessageItem", () => {
     expect(
       await screen.findByRole("menuitem", { name: m.common_edit() }),
     ).toBeTruthy();
+  });
+
+  it("answers from the pill and shows what a reply quotes", async () => {
+    const user = userEvent.setup();
+    const onreply = vi.fn();
+    const onquote = vi.fn();
+    renderWithQuery(ChatMessageItem, {
+      message: {
+        ...MINE,
+        replyTo: {
+          id: "m0",
+          mine: false,
+          deleted: false,
+          spoiler: true,
+          text: null,
+          attachment: null,
+          title: null,
+          imageUrl: null,
+        },
+      },
+      peerName: "Léa",
+      writable: true,
+      endOfGroup: true,
+      time: "21:14",
+      onedit: vi.fn(),
+      onreport: vi.fn(),
+      onreply,
+      onquote,
+    });
+
+    await user.click(screen.getByRole("button", { name: m.common_reply() }));
+    expect(onreply).toHaveBeenCalled();
+
+    const quote = screen.getByRole("button", { name: m.chat_quote_open() });
+    expect(quote.textContent).toContain("Léa");
+    expect(quote.textContent).toContain(m.chat_quote_spoiler());
+    await user.click(quote);
+    expect(onquote).toHaveBeenCalledWith("m0");
+  });
+
+  it("puts a heart on a message tapped twice", async () => {
+    layout.compact = true;
+    let emote: string | null = null;
+    server.use(
+      http.put(apiUrl("/chat/messages/m1/reaction"), async ({ request }) => {
+        emote = ((await request.json()) as { emote: string }).emote;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderMessage();
+    const bubble = screen.getByText("Carrément, 21h !");
+
+    for (let tap = 0; tap < 2; tap++) {
+      await fireEvent.pointerDown(bubble, { pointerType: "touch" });
+      await fireEvent.pointerUp(bubble, { pointerType: "touch" });
+    }
+
+    await waitFor(() => expect(emote).toBe("LOVE"));
   });
 });

@@ -83,6 +83,12 @@ export class DataExportMessageResponseDto implements DataExportMessage {
    */
   forwarded!: boolean;
 
+  /**
+   * When the message this one answers was sent. Null when it answers none.
+   * @example "2026-10-06T21:20:00.000Z"
+   */
+  replyToSentAt!: string | null;
+
   /** The works it carried as cards: the one attached first, then its links'. */
   works!: DataExportMessageWorkResponseDto[];
 

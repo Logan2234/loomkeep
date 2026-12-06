@@ -98,6 +98,9 @@ export const keys = {
   comments: {
     thread: (type: string, id: string) => ["comments", type, id] as const,
     count: (type: string, id: string) => ["comment-count", type, id] as const,
+    // Under the thread's key, so what refreshes the thread refreshes it.
+    preview: (type: string, id: string) =>
+      ["comments", type, id, "preview"] as const,
   },
   account: {
     deletionSummary: () => ["account", "deletion-summary"] as const,
