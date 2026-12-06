@@ -23,6 +23,7 @@ import { SecurityModule } from "../security/security.module";
 import { SocialModule } from "../social/social.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { AdminAccountsStatsService } from "./admin-accounts-stats.service";
+import { AdminAnnouncementController } from "./admin-announcement.controller";
 import { AdminCacheController } from "./admin-cache.controller";
 import { AdminCacheService } from "./admin-cache.service";
 import { AdminCatalogueStatsService } from "./admin-catalogue-stats.service";
@@ -91,6 +92,7 @@ import { UpdateCheckService } from "./update-check.service";
     AdminInvitationsController,
     AdminEmailsController,
     AdminPushController,
+    AdminAnnouncementController,
     AdminCacheController,
     AdminImportsController,
     AdminReportsController,

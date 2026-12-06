@@ -1,4 +1,5 @@
 export const keys = {
+  announcement: () => ["announcement"] as const,
   showcase: () => ["showcase"] as const,
   stats: {
     all: () => ["stats"] as const,

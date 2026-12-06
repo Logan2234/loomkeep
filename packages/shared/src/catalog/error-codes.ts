@@ -97,6 +97,9 @@ export const ErrorCode = {
   AdminSurveyNotSent: "admin.survey_not_sent",
   AdminSurveysNotReceived: "admin.surveys_not_received",
 
+  // The announcement strip: a maintenance window or a text it cannot show.
+  AdminAnnouncementInvalid: "admin.announcement_invalid",
+
   // comments
   CommentUnknownTargetType: "comment.unknown_target_type",
   CommentParentNotFound: "comment.parent_not_found",

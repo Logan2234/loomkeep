@@ -173,6 +173,8 @@ const MESSAGES = {
   [ErrorCode.AdminSurveyNotSent]: () => m.apierr_admin_survey_not_sent(),
   [ErrorCode.AdminSurveysNotReceived]: () =>
     m.apierr_admin_surveys_not_received(),
+  [ErrorCode.AdminAnnouncementInvalid]: () =>
+    m.apierr_admin_announcement_invalid(),
   [ErrorCode.AdminInvitationNotFound]: () =>
     m.apierr_admin_invitation_not_found(),
   [ErrorCode.AdminInvitationEmailRegistered]: () =>

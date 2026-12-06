@@ -258,5 +258,6 @@
   "apierr_admin_survey_unavailable": "Questo sondaggio non esiste su loomkeep.app.",
   "apierr_admin_survey_already_answered": "Questa istanza ha già risposto al sondaggio.",
   "apierr_admin_survey_not_sent": "Impossibile raggiungere loomkeep.app. Riprova più tardi: le tue risposte restano nella finestra.",
-  "apierr_admin_surveys_not_received": "Questa istanza non riceve sondaggi."
+  "apierr_admin_surveys_not_received": "Questa istanza non riceve sondaggi.",
+  "apierr_admin_announcement_invalid": "Questo annuncio non può essere pubblicato: controlla date, testo e link."
 }
