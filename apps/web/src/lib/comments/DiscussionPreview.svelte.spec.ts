@@ -139,4 +139,13 @@ describe("DiscussionPreview", () => {
     ).toBeTruthy();
     expect(screen.getByText(m.comments_preview_empty())).toBeTruthy();
   });
+  it("has nowhere to go outside the library when nobody wrote", async () => {
+    discussion([]);
+    renderPreview({ canParticipate: false });
+
+    expect(
+      await screen.findByText(m.comments_track_to_participate()),
+    ).toBeTruthy();
+    expect(screen.queryByRole("button")).toBe(null);
+  });
 });

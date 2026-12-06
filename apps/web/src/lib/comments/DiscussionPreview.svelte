@@ -8,12 +8,10 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { chatPreview } from "#lib/chat/chat-markdown.js";
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
   import { m } from "#lib/paraglide/messages.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import Avatar from "#lib/ui/Avatar.svelte";
-  import { formatRelative } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { revealSpoilersOnOpen } from "#lib/work/spoiler-default.js";
@@ -54,6 +52,9 @@
   const comments = $derived(
     (commentsQuery.data?.items ?? []).filter((c) => !c.deleted).slice(0, SHOWN),
   );
+  const authors = $derived([
+    ...new Map(comments.map((c) => [c.author?.id, c.author])).values(),
+  ]);
   const spoilersShown = $derived(revealSpoilersOnOpen(finished));
   let revealed = $state<string[]>([]);
 
@@ -87,50 +88,65 @@
           {/if}
         </h2>
 
-        <div class="card overflow-hidden">
-          {#if count === 0}
-            <div class="px-4 py-5 text-center">
-              <p class="font-semibold">{m.comments_preview_empty()}</p>
-              <p class="text-dim mt-1 text-sm">
-                {canParticipate
-                  ? m.comments_preview_empty_hint()
-                  : m.comments_track_to_participate()}
-              </p>
-            </div>
-          {/if}
+        <!-- Outlined, not filled: a lighter block on the page reads heavy. -->
+        <div class="border-border rounded-xl border px-3.5 py-3">
+          <div class="flex items-center gap-2.5">
+            {#if count === 0}
+              <span
+                class="border-dim text-dim grid h-[26px] w-[26px] shrink-0 place-items-center rounded-full border border-dashed">
+                <Icon name="message" class="h-3.5 w-3.5" />
+              </span>
+              <div class="min-w-0 flex-1 text-sm">
+                <p class="text-dim">{m.comments_preview_empty()}</p>
+                {#if !canParticipate}
+                  <p class="text-dim mt-0.5 text-xs">
+                    {m.comments_track_to_participate()}
+                  </p>
+                {/if}
+              </div>
+            {:else}
+              <div class="flex flex-1">
+                {#each authors as author (author?.id ?? "deleted")}
+                  <Avatar
+                    seed={author?.username ?? "?"}
+                    url={author?.avatarUrl}
+                    size={26}
+                    class="ring-bg -ml-2 shrink-0 ring-2 first:ml-0" />
+                {/each}
+              </div>
+            {/if}
 
-          {#each comments as comment (comment.id)}
-            <div class="border-border relative border-b">
-              <!-- Under the content, so the whole row opens the discussion
-                   and the reveal button keeps its own tap. -->
+            <!-- With nothing written and no right to write, there's nowhere to go. -->
+            {#if count > 0 || canParticipate}
               <button
                 type="button"
-                class="hover:bg-surface-2 active:bg-surface-2 absolute inset-0 w-full transition-colors duration-150"
-                aria-label={m.comments_preview_open({ name: name(comment) })}
-                onclick={() => openDiscussion(comment.id)}></button>
-              <div
-                class="pointer-events-none relative flex gap-2.5 px-3.5 py-3">
-                <Avatar
-                  seed={comment.author?.username ?? "?"}
-                  url={comment.author?.avatarUrl}
-                  size={36}
-                  class="shrink-0" />
-                <div class="min-w-0 flex-1">
-                  <p class="flex items-baseline justify-between gap-2">
-                    <span class="truncate text-sm font-bold">
-                      {name(comment)}
-                    </span>
-                    <span class="timecode text-dim text-micro shrink-0">
-                      {formatRelative(comment.createdAt)}
-                    </span>
-                  </p>
+                class="btn btn-primary btn-sm shrink-0 rounded-full px-3.5 text-sm"
+                aria-haspopup="dialog"
+                onclick={() => openDiscussion()}>
+                <Icon name="message" class="h-4 w-4" />
+                {count === 0
+                  ? m.comments_preview_start()
+                  : canParticipate
+                    ? m.comments_preview_join()
+                    : m.comments_preview_read()}
+              </button>
+            {/if}
+          </div>
+
+          {#if comments.length > 0}
+            <ul class="border-border mt-2.5 space-y-1.5 border-t pt-2">
+              {#each comments as comment (comment.id)}
+                <li class="flex min-w-0 items-baseline gap-2 text-sm">
+                  <span class="max-w-[35%] shrink-0 truncate font-bold">
+                    {name(comment)}
+                  </span>
                   {#if hidden(comment)}
                     <button
                       type="button"
-                      class="pointer-events-auto relative mt-0.5 block w-full overflow-hidden rounded-md text-left"
+                      class="relative min-w-0 flex-1 overflow-hidden rounded-md text-left"
                       onclick={() => (revealed = [...revealed, comment.id])}>
                       <span
-                        class="line-clamp-2 text-sm blur-[6px] select-none"
+                        class="block truncate blur-[6px] select-none"
                         aria-hidden="true">
                         {chatPreview(comment.text ?? "")}
                       </span>
@@ -141,51 +157,15 @@
                       </span>
                     </button>
                   {:else}
-                    <p
-                      class="line-clamp-2 text-sm [overflow-wrap:anywhere]"
+                    <span
+                      class="text-dim min-w-0 flex-1 truncate"
                       in:fade={{ duration: reduced ? 0 : 150 }}>
                       {chatPreview(comment.text ?? "")}
-                    </p>
+                    </span>
                   {/if}
-                  {#if comment.reactions.length > 0 || comment.replyCount > 0}
-                    <p class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      {#each comment.reactions as reaction (reaction.emote)}
-                        <span
-                          class="bg-surface-2 text-dim rounded-full px-2 py-0.5 text-xs">
-                          {COMMENT_EMOTE_DISPLAY[reaction.emote]}
-                          {reaction.count}
-                        </span>
-                      {/each}
-                      {#if comment.replyCount > 0}
-                        <span class="timecode text-dim text-micro">
-                          {m.comments_preview_replies({
-                            count: comment.replyCount,
-                          })}
-                        </span>
-                      {/if}
-                    </p>
-                  {/if}
-                </div>
-              </div>
-            </div>
-          {/each}
-
-          <!-- With nothing written and no right to write, there's nowhere to go. -->
-          {#if count > 0 || canParticipate}
-            <div class="p-3">
-              <button
-                type="button"
-                class="btn btn-primary w-full"
-                aria-haspopup="dialog"
-                onclick={() => openDiscussion()}>
-                <Icon name="message" class="h-4 w-4" />
-                {count === 0
-                  ? m.comments_preview_start()
-                  : canParticipate
-                    ? m.comments_preview_join()
-                    : m.comments_preview_read()}
-              </button>
-            </div>
+                </li>
+              {/each}
+            </ul>
           {/if}
         </div>
       </section>
