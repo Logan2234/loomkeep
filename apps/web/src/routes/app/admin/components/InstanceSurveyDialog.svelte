@@ -126,6 +126,10 @@
       : [...list, value];
   }
 
+  const emailInvalid = $derived(
+    email.trim() !== "" && !/^\S+@\S+\.\S+$/.test(email.trim()),
+  );
+
   // An address alone is no answer: the survey is about the instance.
   const canSend = $derived(
     !!audience ||
@@ -347,6 +351,7 @@
             type="email"
             autocomplete="off"
             maxlength={INSTANCE_SURVEY_MAX_LENGTH.email}
+            aria-invalid={emailInvalid}
             bind:value={email} />
         </div>
         <div>
@@ -416,7 +421,7 @@
           <button
             type="button"
             class="btn btn-primary"
-            disabled={!canSend || sendMut.loading}
+            disabled={!canSend || emailInvalid || sendMut.loading}
             onclick={send}>
             {m.common_send()}
           </button>

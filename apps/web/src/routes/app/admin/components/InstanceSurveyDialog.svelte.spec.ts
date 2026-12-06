@@ -100,6 +100,30 @@ describe("InstanceSurveyDialog", () => {
     expect(roadmap.getAttribute("href")).toBe(ROADMAP_URL);
   });
 
+  it("holds the send back while the e-mail address is malformed", async () => {
+    serve("modal");
+    const user = userEvent.setup();
+    renderWithQuery(InstanceSurveyDialog, {});
+    await screen.findByRole("dialog");
+
+    await user.click(
+      screen.getByRole("button", { name: m.admin_survey_hosting_nas() }),
+    );
+    const send = screen.getByRole("button", {
+      name: m.common_send(),
+    }) as HTMLButtonElement;
+    expect(send.disabled).toBe(false);
+
+    await user.type(screen.getByLabelText(m.admin_survey_q_email()), "me@");
+    expect(send.disabled).toBe(true);
+
+    await user.type(
+      screen.getByLabelText(m.admin_survey_q_email()),
+      "example.com",
+    );
+    expect(send.disabled).toBe(false);
+  });
+
   it("never offers the survey again from the quiet button", async () => {
     serve("modal");
     const user = userEvent.setup();

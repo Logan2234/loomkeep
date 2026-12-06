@@ -48,9 +48,10 @@
 		}
 	}
 
-	# Self-hosted instances' daily ping (the API's InstancePingController):
-	# the docs promise their IP is kept nowhere, this log included.
-	@instancePing path /api/instances/ping
+	# Self-hosted instances' daily ping and survey answers (the API's
+	# InstancePingController and SelfHostSurveyController): the docs promise
+	# their IP is kept nowhere, this log included.
+	@instancePing path /api/instances/ping /api/instances/survey
 	log_skip @instancePing
 
 	header {
