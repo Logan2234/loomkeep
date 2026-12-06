@@ -12,7 +12,7 @@ redeploy.
 | Social                   | off     | Follows, friends, activity feed, shared lists and other people's reviews.                           |
 | Messages                 | off     | Private messages between friends (needs Social). Stored unencrypted in your database.               |
 | Gamification             | off     | XP, levels, achievements and leaderboard.                                                           |
-| Open registration        | on      | When off, only an [invitation](/self-hosting/administration/#invitations) lets someone sign up.     |
+| Open registration        | off     | When off, only an [invitation](/self-hosting/administration/#invitations) lets someone sign up.     |
 | Public API               | on      | Personal API keys and `/api/v1`. When off, the API answers `api.disabled`; existing keys are kept.  |
 | Requests per minute      | 60      | Public API requests per minute and per account.                                                     |
 | Update check             | on      | Looks up the latest version once a day and flags a newer one in Admin › Services.                   |
@@ -26,8 +26,13 @@ redeploy.
 | Privacy policy address   | empty   | Your own privacy policy, same places.                                                               |
 | Domains                  | on      | One switch per domain (films and series, games, books, music): see [below](#domains).               |
 
-A family instance often closes registration once everyone has an account,
-and leaves social on so lists can be shared.
+A new instance starts with registration off, but still takes its first
+account, so you can sign up before inviting anyone. With `ADMIN_EMAIL` set,
+that first account is the one with that address. An instance created before
+this default keeps the setting it had.
+
+A family instance often keeps registration closed once everyone has an
+account, and leaves social on so lists can be shared.
 
 ## Terms and privacy
 

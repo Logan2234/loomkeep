@@ -23,6 +23,10 @@ history from before it was started.
   settings.
 - Self-hosting: the “How did you hear” question is now loomkeep.app's only.
   Remove `ASK_ACQUISITION_SOURCE` from your `.env`: it is no longer read.
+- Self-hosting: a new instance starts closed to sign-ups, apart from its first
+  account (the one with `ADMIN_EMAIL`, when set). To let anyone register, turn
+  on **Open registration** in Admin › Instance settings. An instance that
+  already exists keeps its setting.
 
 ### Added
 

@@ -1,6 +1,7 @@
 import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
 import type { MailService } from "../mail/mail.service";
+import type { PrismaService } from "../prisma/prisma.service";
 import { PublicConfigController } from "./public-config.controller";
 
 vi.mock("node:fs/promises", () => ({
@@ -9,7 +10,7 @@ vi.mock("node:fs/promises", () => ({
 
 function makeController(
   env: Record<string, string | undefined>,
-  { contact = false } = {},
+  { contact = false, accounts = 0 } = {},
 ) {
   const config = {
     get: vi.fn((key: string) => env[key]),
@@ -19,8 +20,16 @@ function makeController(
     isConfigured: () => false,
   } as unknown as MailService;
 
+  const prisma = {
+    user: {
+      findFirst: vi.fn(() =>
+        Promise.resolve(accounts ? { id: "user-1" } : null),
+      ),
+    },
+  } as unknown as PrismaService;
+
   return {
-    controller: new PublicConfigController(config, mail),
+    controller: new PublicConfigController(config, mail, prisma),
     config,
   };
 }
@@ -30,6 +39,17 @@ describe("PublicConfigController", () => {
 
   afterEach(() => {
     process.env.GIT_SHA = ORIGINAL_GIT_SHA;
+  });
+
+  it("shows a closed instance as open until its first account exists", async () => {
+    const closed = { REGISTRATION_ENABLED: "false" };
+
+    await expect(
+      makeController(closed, { accounts: 0 }).controller.get(),
+    ).resolves.toMatchObject({ registrationEnabled: true });
+    await expect(
+      makeController(closed, { accounts: 1 }).controller.get(),
+    ).resolves.toMatchObject({ registrationEnabled: false });
   });
 
   it('reports publicApiEnabled=false only when PUBLIC_API_ENABLED is "false"', async () => {
@@ -214,7 +234,10 @@ describe("PublicConfigController", () => {
 
   it("reports registrationEnabled=false when REGISTRATION_ENABLED says so", async () => {
     delete process.env.GIT_SHA;
-    const { controller } = makeController({ REGISTRATION_ENABLED: "false" });
+    const { controller } = makeController(
+      { REGISTRATION_ENABLED: "false" },
+      { accounts: 1 },
+    );
     await expect(controller.get()).resolves.toEqual({
       socialEnabled: false,
       chatEnabled: false,
@@ -237,7 +260,14 @@ describe("PublicConfigController", () => {
     });
   });
 
-  it("reports registrationEnabled=true when the flag is unset", async () => {
+  it("reports registrationEnabled=false when the flag is unset and accounts exist", async () => {
+    const { controller } = makeController({}, { accounts: 1 });
+    await expect(controller.get()).resolves.toMatchObject({
+      registrationEnabled: false,
+    });
+  });
+
+  it("reports registrationEnabled=true when the flag is unset and no account exists yet", async () => {
     delete process.env.GIT_SHA;
     const { controller } = makeController({});
     await expect(controller.get()).resolves.toEqual({

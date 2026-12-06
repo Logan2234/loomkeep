@@ -28,3 +28,6 @@ services:
       WEB_ORIGIN: http://localhost:18080
       # A fresh database each run: every ping would count a new instance.
       TELEMETRY_ENABLED: "false"
+      # As on loomkeep.app: a new instance is closed to sign-ups, and the
+      # audit visits the sign-up pages.
+      REGISTRATION_ENABLED: "true"

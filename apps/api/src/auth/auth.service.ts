@@ -70,7 +70,7 @@ import {
   type MfaFactors,
 } from "./mfa-factors.util";
 import { MfaService } from "./mfa.service";
-import { isRegistrationEnabled } from "./registration.config";
+import { isRegistrationOpenFor } from "./registration.config";
 import { SessionCacheService } from "./session-cache.service";
 import { TurnstileService } from "./turnstile.service";
 import { WebauthnService } from "./webauthn.service";
@@ -156,7 +156,10 @@ export class AuthService {
       ? await this.invitations.findRedeemableFor(dto.inviteToken, dto.email)
       : null;
 
-    if (!invitation && !isRegistrationEnabled(this.configService)) {
+    if (
+      !invitation &&
+      !(await isRegistrationOpenFor(this.prisma, this.configService, dto.email))
+    ) {
       throw new AppException(
         HttpStatus.FORBIDDEN,
         ErrorCode.AuthRegistrationDisabled,

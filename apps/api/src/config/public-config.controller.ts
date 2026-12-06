@@ -4,7 +4,7 @@ import { ApiOkResponse } from "@nestjs/swagger";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Public } from "../auth/decorators/public.decorator";
-import { isRegistrationEnabled } from "../auth/registration.config";
+import { isRegistrationOpenFor } from "../auth/registration.config";
 import { isChatEnabled } from "../chat/chat.config";
 import { isHardened } from "../common/hardening.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
@@ -18,6 +18,7 @@ import {
   selfHostSetting,
 } from "../instance-settings/instance-settings.store";
 import { MailService } from "../mail/mail.service";
+import { PrismaService } from "../prisma/prisma.service";
 import { isSocialEnabled } from "../social/social.config";
 import { PublicConfigResponseDto } from "./dto/public-config-response.dto";
 
@@ -28,6 +29,7 @@ export class PublicConfigController {
   constructor(
     private readonly config: ConfigService,
     private readonly mail: MailService,
+    private readonly prisma: PrismaService,
   ) {}
 
   @Get()
@@ -42,7 +44,10 @@ export class PublicConfigController {
       chatEnabled: isChatEnabled(this.config),
       gamificationEnabled: isGamificationEnabled(this.config),
       contactFormEnabled: this.mail.canReceiveContact(),
-      registrationEnabled: isRegistrationEnabled(this.config),
+      registrationEnabled: await isRegistrationOpenFor(
+        this.prisma,
+        this.config,
+      ),
       publicApiEnabled: instanceSetting(this.config, "publicApiEnabled"),
       // Its answers feed loomkeep.app's statistics.
       askAcquisitionSource: asksAcquisitionSource(this.config),

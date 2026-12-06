@@ -50,6 +50,24 @@ describe("InstanceSettingsService", () => {
     expect(service.get("apiRateLimitFree")).toBe(120);
   });
 
+  it("starts a new instance closed to sign-ups, and leaves an existing one as it was", async () => {
+    const existing = setup();
+    existing.prisma.instanceSettings.findUnique.mockResolvedValueOnce({
+      id: 1,
+      ...DEFAULT_INSTANCE_SETTINGS,
+      registrationEnabled: true,
+      updatedAt: new Date(),
+    });
+    await existing.service.onModuleInit();
+    expect(existing.service.get("registrationEnabled")).toBe(true);
+
+    // The stored settings are process-wide: a fresh boot starts from defaults.
+    setStoredInstanceSettings(DEFAULT_INSTANCE_SETTINGS);
+    const fresh = setup({}, { stored: false });
+    await fresh.service.onModuleInit();
+    expect(fresh.service.get("registrationEnabled")).toBe(false);
+  });
+
   it("creates the row from the env vars of its first boot, so dropping them later changes nothing", async () => {
     const { service, prisma } = setup(
       { SOCIAL_ENABLED: "true", API_RATE_LIMIT_FREE: "30" },

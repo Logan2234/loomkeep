@@ -89,12 +89,16 @@ export const DOMAIN_SETTING = {
 export type InstanceDomain = keyof typeof DOMAIN_SETTING;
 export type DomainSettingKey = (typeof DOMAIN_SETTING)[InstanceDomain];
 
-/** What a fresh instance starts with — the same as the env defaults used to be. */
+/**
+ * What a fresh instance starts with. Registration starts closed: the first
+ * account still gets in (see `isRegistrationOpenFor`), and an instance that
+ * already has its row keeps what it stored.
+ */
 export const DEFAULT_INSTANCE_SETTINGS: InstanceSettingsValues = {
   socialEnabled: false,
   chatEnabled: false,
   gamificationEnabled: false,
-  registrationEnabled: true,
+  registrationEnabled: false,
   publicApiEnabled: true,
   apiRateLimitFree: 60,
   apiRateLimitPremium: 300,
