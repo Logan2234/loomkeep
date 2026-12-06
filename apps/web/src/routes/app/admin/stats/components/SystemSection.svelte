@@ -9,6 +9,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { adminServiceLabel } from "#lib/constants/admin-presentation.js";
   import StatFigure from "#lib/stats/StatFigure.svelte";
+  import { surveyAnswerLabel } from "#lib/constants/instance-survey.js";
 
   let { stats }: { stats: AdminSystemSectionDto } = $props();
 
@@ -66,6 +67,62 @@
       label: v.version,
       value: v.instances,
       display: formatNumber(v.instances),
+    })),
+  );
+
+  const survey = $derived(stats.selfHostSurvey);
+
+  const surveyGroups = $derived(
+    survey
+      ? [
+          {
+            title: m.admin_survey_line_audience(),
+            question: "audience" as const,
+            counts: survey.audience,
+          },
+          {
+            title: m.admin_survey_line_hosting(),
+            question: "hosting" as const,
+            counts: survey.hosting,
+          },
+          {
+            title: m.admin_survey_line_source(),
+            question: "source" as const,
+            counts: survey.source,
+          },
+          {
+            title: m.admin_survey_line_reasons(),
+            question: "reasons" as const,
+            counts: survey.reasons,
+          },
+          {
+            title: m.admin_survey_line_media(),
+            question: "media" as const,
+            counts: survey.media,
+          },
+          {
+            title: m.admin_survey_line_previous(),
+            question: "previousTools" as const,
+            counts: survey.previousTools,
+          },
+        ]
+          .filter((group) => group.counts.length > 0)
+          .map((group) => ({
+            ...group,
+            items: group.counts.map((row) => ({
+              label: surveyAnswerLabel(group.question, row.value),
+              value: row.count,
+              display: formatNumber(row.count),
+            })),
+          }))
+      : [],
+  );
+
+  const localeItems = $derived(
+    (survey?.locales ?? []).map((row) => ({
+      label: row.value.toUpperCase(),
+      value: row.count,
+      display: formatNumber(row.count),
     })),
   );
 </script>
@@ -126,6 +183,68 @@
       {/if}
       <p class="text-dim mt-3 text-xs italic">
         {m.admin_system_instances_hint()}
+      </p>
+    </div>
+  {/if}
+
+  {#if survey}
+    <div class="card p-4 lg:col-span-2">
+      <h3 class="font-display text-[0.9375rem] font-bold">
+        {m.admin_survey_stats_title()}
+      </h3>
+      <p class="text-dim mt-0.5 mb-3.5 text-xs">
+        {m.admin_survey_stats_total({ count: survey.total })}
+      </p>
+      {#if survey.total === 0}
+        <p class="text-dim text-sm">{m.admin_survey_stats_empty()}</p>
+      {:else}
+        <div class="grid gap-x-8 gap-y-5 md:grid-cols-2">
+          {#each surveyGroups as group (group.question)}
+            <div>
+              <h4 class="mb-2 text-sm font-bold">{group.title}</h4>
+              <RankBars items={group.items} />
+            </div>
+          {/each}
+          {#if localeItems.length > 0}
+            <div>
+              <h4 class="mb-2 text-sm font-bold">
+                {m.admin_survey_stats_locales()}
+              </h4>
+              <RankBars items={localeItems} />
+            </div>
+          {/if}
+        </div>
+        {#if survey.missing.length > 0}
+          <h4 class="mt-5 mb-2 text-sm font-bold">
+            {m.admin_survey_stats_missing()}
+          </h4>
+          <ul class="space-y-2 text-sm">
+            {#each survey.missing as note (note.day + note.text)}
+              <li>
+                <span class="timecode mr-2 text-xs">
+                  {note.day} · {note.version}
+                </span>
+                {note.text}
+              </li>
+            {/each}
+          </ul>
+        {/if}
+        {#if survey.contacts.length > 0}
+          <h4 class="mt-5 mb-2 text-sm font-bold">
+            {m.admin_survey_stats_contacts()}
+          </h4>
+          <ul class="space-y-1 text-sm">
+            {#each survey.contacts as contact (contact.day + contact.email)}
+              <li>
+                <span class="timecode mr-2 text-xs">{contact.day}</span>
+                {contact.email}
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      {/if}
+      <p class="text-dim mt-3 text-xs italic">
+        {m.admin_survey_stats_hint()}
       </p>
     </div>
   {/if}

@@ -90,6 +90,13 @@ export const ErrorCode = {
   // hosted instance receives.
   AdminInstancePingsNotReceived: "admin.instance_pings_not_received",
 
+  // The "Thanks for hosting Loomkeep" survey: only a self-host asks it, and
+  // only the hosted instance receives its answers.
+  AdminSurveyUnavailable: "admin.survey_unavailable",
+  AdminSurveyAlreadyAnswered: "admin.survey_already_answered",
+  AdminSurveyNotSent: "admin.survey_not_sent",
+  AdminSurveysNotReceived: "admin.surveys_not_received",
+
   // comments
   CommentUnknownTargetType: "comment.unknown_target_type",
   CommentParentNotFound: "comment.parent_not_found",

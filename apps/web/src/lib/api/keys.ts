@@ -300,6 +300,7 @@ export const keys = {
   admin: {
     overview: () => ["admin", "overview"] as const,
     instanceSettings: () => ["admin", "instance-settings"] as const,
+    survey: () => ["admin", "survey"] as const,
     domainAccounts: () =>
       ["admin", "instance-settings", "domain-accounts"] as const,
     reportsPendingCount: () => ["admin", "reports-pending-count"] as const,

@@ -33,6 +33,9 @@ history from before it was started.
 - Self-hosting: give your instance its own name, welcome message and contact
   address, send visitors straight to sign-in, and hand a forgotten password's
   reset link over when e-mail isn't set up.
+- Self-hosting: administrators are offered a short, optional “Thanks for
+  hosting Loomkeep” survey once, about three days in. Nothing is sent until
+  they click Send, and the dialog shows what goes (see Telemetry in the docs).
 
 ### Changed
 

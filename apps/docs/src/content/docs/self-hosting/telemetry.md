@@ -42,6 +42,36 @@ whose they are.
   `TELEMETRY_ENABLED=false` in `.env`. The update check then reads the
   version from a public file on GitHub instead, sending nothing.
 - `UPDATE_CHECK_ENABLED=false` turns off the update check itself: the
-  instance then makes no request of its own to loomkeep.app or GitHub.
+  instance then makes no request of its own to loomkeep.app or GitHub, apart
+  from the survey below if an administrator chooses to send it.
 
 If loomkeep.app doesn't answer, the update check falls back to GitHub too.
+
+## The "Thanks for hosting" survey
+
+Separately from the update check, an administrator is offered a short
+survey about three days after the instance is first opened in Admin. It is
+asked once per instance, never on loomkeep.app, and it is optional: **Later**
+only keeps a reminder on the Admin home page, and **Don't offer it again**
+ends it.
+
+Nothing leaves your server until an administrator clicks **Send**, and
+the dialog lists what will be sent first (**What will be sent**):
+
+| Field                              | What it is                                                                            |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| Who it is for, where it runs       | Multiple-choice answers, each optional.                                               |
+| How you heard, why, what's tracked | Multiple-choice answers, each optional.                                               |
+| What is missing                    | Free text, 280 characters at most.                                                    |
+| E-mail                             | Optional, only to write back. Kept apart from the answers.                            |
+| Version and language               | Added automatically: the Loomkeep version and the administrator's interface language. |
+
+No instance id, domain, IP address, account or library figure goes with it,
+and the answers can't be tied to the update check's id. loomkeep.app keeps
+the answers with a date to the day, and deletes an e-mail address after
+12 months.
+
+The survey is a one-time, administrator-chosen message, not telemetry: it
+works even if **Count this instance** is off, and `UPDATE_CHECK_ENABLED=false`
+doesn't hide it. If your instance has no outbound access, sending fails and
+you can simply close it.
