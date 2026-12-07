@@ -46,6 +46,20 @@ export default defineConfig({
         },
       },
     ],
+    // Happy DOM currently emits an unhandled AbortError when Svelte cancels
+    // an animation. This is a known Web Animations API bug (happy-dom#2339).
+    // Filter only that specific error; other unhandled errors still fail tests.
+    onUnhandledError(error) {
+      const stack = error.stack ?? "";
+      if (
+        error.name === "AbortError" &&
+        error.message === "The animation was canceled." &&
+        stack.includes("happy-dom/lib/animation/Animation.js") &&
+        stack.includes("svelte/src/internal/client/dom/elements/transitions.js")
+      ) {
+        return false;
+      }
+    },
     coverage: {
       provider: "v8",
       reportsDirectory: "./coverage",
