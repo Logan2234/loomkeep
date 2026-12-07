@@ -283,8 +283,7 @@
           <!-- svelte-ignore a11y_autofocus -->
           <input
             id={inputId(service.providerId)}
-            class="placeholder:text-dim/60 h-full w-20 bg-transparent pr-1.5 pl-3 text-right text-sm font-semibold tabular-nums"
-            style:outline="none"
+            class="placeholder:text-dim/60 h-full w-20 bg-transparent pr-1.5 pl-3 text-right text-sm font-semibold tabular-nums outline-none!"
             inputmode="decimal"
             autocomplete="off"
             placeholder="0,00"
@@ -295,8 +294,7 @@
               if (event.key === "Escape") editing = null;
             }} />
           <select
-            class="text-dim hover:text-fg border-border h-5 cursor-pointer border-l bg-transparent pr-1 pl-2 text-xs transition-colors duration-150"
-            style:outline="none"
+            class="text-dim hover:text-fg border-border h-5 cursor-pointer border-l bg-transparent pr-1 pl-2 text-xs transition-colors duration-150 outline-none!"
             aria-label={m.settings_streaming_bilan_currency_label()}
             bind:value={draftCurrency}>
             {#each CURRENCIES as currency (currency)}
