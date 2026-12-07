@@ -77,7 +77,7 @@ export function regionCurrency(region: string): string {
 }
 
 /** Digits after the decimal point: 2 for EUR, 0 for JPY. */
-export function minorDigits(currency: string): number {
+function minorDigits(currency: string): number {
   return (
     new Intl.NumberFormat("en", {
       style: "currency",

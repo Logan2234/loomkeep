@@ -54,6 +54,7 @@ const EXPORTED = new Set([
   "UserOnboarding.user",
   "UserPreferences.user",
   "UserScore.user",
+  "UserSubscriptionPrice.user",
   "VisibilitySetting.user",
   "WebauthnCredential.user",
   "XpEntry.user",

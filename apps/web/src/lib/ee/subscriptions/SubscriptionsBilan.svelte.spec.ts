@@ -91,7 +91,7 @@ describe("SubscriptionsBilan", () => {
         HttpResponse.json(bilan({ amountMinor: 1349, currency: "EUR" })),
       ),
     );
-    renderWithQuery(SubscriptionsBilan);
+    renderWithQuery(SubscriptionsBilan, {});
 
     const locale = getLocale();
     expect(
@@ -140,7 +140,7 @@ describe("SubscriptionsBilan", () => {
       ),
     );
     const user = userEvent.setup();
-    renderWithQuery(SubscriptionsBilan);
+    renderWithQuery(SubscriptionsBilan, {});
 
     const label = m.settings_streaming_bilan_price_label({
       service: "Netflix",
@@ -244,7 +244,7 @@ describe("SubscriptionsBilan", () => {
         }),
       ),
     );
-    renderWithQuery(SubscriptionsBilan);
+    renderWithQuery(SubscriptionsBilan, {});
 
     expect(
       await screen.findByText(
@@ -265,7 +265,7 @@ describe("SubscriptionsBilan", () => {
       ),
     );
     const user = userEvent.setup();
-    const { container } = renderWithQuery(SubscriptionsBilan);
+    const { container } = renderWithQuery(SubscriptionsBilan, {});
 
     await screen.findByText("Netflix");
     // The bar is decoration for screen readers (the rows carry the figures),

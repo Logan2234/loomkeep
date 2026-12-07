@@ -4,7 +4,7 @@ import type {
 } from "./dto/subscriptions-bilan-response.dto";
 
 /** A service a pile title, or a recent viewing, is offered on. */
-export interface TitleOffer {
+interface TitleOffer {
   mediaItemId: string;
   providerId: number;
 }

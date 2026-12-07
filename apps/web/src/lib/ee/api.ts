@@ -32,12 +32,12 @@ export const setSubscriptionPrice = (
 ) =>
   typedRequest("/users/me/subscriptions/{providerId}/price", {
     method: "PUT",
-    params: { providerId },
+    params: { providerId: String(providerId) },
     body: price,
   });
 
 export const clearSubscriptionPrice = (providerId: number) =>
   typedRequest("/users/me/subscriptions/{providerId}/price", {
     method: "DELETE",
-    params: { providerId },
+    params: { providerId: String(providerId) },
   });
