@@ -1,0 +1,148 @@
+import type {
+  SubscriptionsBilanDto,
+  UserDto,
+} from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
+import { m } from "#lib/paraglide/messages.js";
+import { getLocale } from "#lib/paraglide/runtime.js";
+import { apiUrl, server } from "#lib/test/msw.js";
+import { renderWithQuery } from "#lib/test/render.js";
+import { formatHours, joinMeta } from "#lib/ui/format.js";
+import { screen, waitFor } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import SubscriptionsBilan from "./SubscriptionsBilan.svelte";
+import { formatMoney } from "./subscription-money.js";
+
+const NETFLIX = 8;
+const DISNEY = 337;
+const PRIME = 9;
+
+function bilan(
+  netflixPrice: SubscriptionsBilanDto["services"][number]["price"],
+) {
+  return {
+    region: "FR",
+    services: [
+      {
+        providerId: NETFLIX,
+        pileTitles: 14,
+        pileMinutes: 3600,
+        minutesLast30Days: 22 * 60,
+        lastWatchedAt: new Date(Date.now() - 4 * 86_400_000).toISOString(),
+        price: netflixPrice,
+      },
+      {
+        providerId: DISNEY,
+        pileTitles: 3,
+        pileMinutes: 1140,
+        minutesLast30Days: 0,
+        lastWatchedAt: null,
+        price: null,
+      },
+    ],
+    others: [{ providerId: PRIME, pileTitles: 6 }],
+    pendingTitles: 0,
+  } satisfies SubscriptionsBilanDto;
+}
+
+function stubCatalog() {
+  server.use(
+    http.get(apiUrl("/ee/status"), () => HttpResponse.json({ active: true })),
+    http.get(apiUrl("/media/watch-providers"), () =>
+      HttpResponse.json({
+        region: "FR",
+        regions: ["FR"],
+        providers: [
+          { id: NETFLIX, name: "Netflix", logoUrl: null },
+          { id: DISNEY, name: "Disney Plus", logoUrl: null },
+          { id: PRIME, name: "Prime Video", logoUrl: null },
+        ],
+      }),
+    ),
+  );
+}
+
+describe("SubscriptionsBilan", () => {
+  beforeEach(() => {
+    auth.user = {
+      watchRegion: "FR",
+      watchProviderIds: [NETFLIX, DISNEY],
+    } as unknown as UserDto;
+  });
+  afterEach(() => {
+    auth.user = null;
+  });
+
+  it("tells what each service costs an hour, and which ones lie idle", async () => {
+    stubCatalog();
+    server.use(
+      http.get(apiUrl("/users/me/subscriptions"), () =>
+        HttpResponse.json(bilan({ amountMinor: 1349, currency: "EUR" })),
+      ),
+    );
+    renderWithQuery(SubscriptionsBilan);
+
+    const locale = getLocale();
+    expect(
+      await screen.findByText(
+        joinMeta(
+          m.settings_streaming_bilan_pile({ count: 14 }),
+          m.settings_streaming_bilan_watched({ hours: formatHours(22 * 60) }),
+          m.settings_streaming_bilan_per_hour({
+            price: formatMoney(61, "EUR", locale),
+          }),
+        ),
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        joinMeta(
+          m.settings_streaming_bilan_pile({ count: 3 }),
+          m.settings_streaming_bilan_idle(),
+        ),
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        m.settings_streaming_bilan_others({
+          services: m.settings_streaming_bilan_other({
+            service: "Prime Video",
+            count: 6,
+          }),
+        }),
+      ),
+    ).toBeTruthy();
+  });
+
+  it("saves the monthly price typed in, in the country's currency", async () => {
+    stubCatalog();
+    let saved: unknown = null;
+    server.use(
+      http.get(apiUrl("/users/me/subscriptions"), () =>
+        HttpResponse.json(bilan(null)),
+      ),
+      http.put(
+        apiUrl(`/users/me/subscriptions/${NETFLIX}/price`),
+        async ({ request }) => {
+          saved = await request.json();
+          return new HttpResponse(null, { status: 204 });
+        },
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(SubscriptionsBilan);
+
+    const label = m.settings_streaming_bilan_price_label({
+      service: "Netflix",
+    });
+    await user.click(await screen.findByRole("button", { name: label }));
+    await user.type(screen.getByRole("textbox", { name: label }), "13,49");
+    await user.click(screen.getByRole("button", { name: m.common_save() }));
+
+    await waitFor(() =>
+      expect(saved).toEqual({ amountMinor: 1349, currency: "EUR" }),
+    );
+  });
+});

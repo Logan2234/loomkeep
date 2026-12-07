@@ -452,6 +452,15 @@ describe("LibraryBrowser", () => {
     });
   });
 
+  it("keeps to what the user's streaming services include, kept in the address", async () => {
+    visit("/app/media?services=mine");
+    const load = vi.fn(async () => pageOf([DUNE]));
+    renderBrowser(load, undefined, undefined, undefined, { domain: "MEDIA" });
+
+    expect(await screen.findByText(m.library_my_services_chip())).toBeTruthy();
+    expect(lastLoad(load)).toMatchObject({ onMyServices: true });
+  });
+
   it("lists only the works to give back once the filter is on", async () => {
     const load = vi.fn(async () => pageOf([DUNE], { total: 1 }));
     visit("/app/books?loan=BORROWED");
@@ -487,6 +496,7 @@ describe("LibraryBrowser", () => {
       statuses: ["READING"],
       favoritesOnly: true,
       loan: null,
+      onMyServices: false,
       // BOOKS' extra filter: "free to read online", off here.
       extra: false,
     });

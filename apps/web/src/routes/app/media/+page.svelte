@@ -198,6 +198,7 @@
       query: params.query,
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
+      onMyServices: params.onMyServices,
       statuses: params.statuses as MediaFilterStatus[],
       types: params.extra as MediaType[],
       sort: params.sort as MediaSortKey,
@@ -210,6 +211,7 @@
       query: params.query,
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
+      onMyServices: params.onMyServices,
       statuses: params.statuses as MediaFilterStatus[],
       types: params.extra as MediaType[],
     });

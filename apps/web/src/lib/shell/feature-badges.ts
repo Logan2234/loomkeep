@@ -1,6 +1,8 @@
 const NEW_BADGE_DAYS = 21;
 
 const SHIPPED = {
+  "my-services": "2026-12-07",
+  "subscriptions-bilan": "2026-12-07",
   "admin-announcement": "2026-12-06",
   "chat-quote-reply": "2026-12-05",
   "discussion-preview": "2026-12-05",

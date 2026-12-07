@@ -122,6 +122,9 @@ export const keys = {
   },
   ee: {
     status: () => ["ee", "status"] as const,
+    // The bilan follows the services and the country the user picked.
+    subscriptions: (region: string | null, providerIds: number[]) =>
+      ["ee", "subscriptions", region, providerIds] as const,
   },
   securityEvents: {
     all: () => ["security-events", "all"] as const,
@@ -252,6 +255,7 @@ export const keys = {
         statuses: string[];
         favoritesOnly: boolean;
         loan: string | null;
+        onMyServices: boolean;
         extra: unknown;
         sort: string;
         order: string;
@@ -266,6 +270,7 @@ export const keys = {
         statuses: string[];
         favoritesOnly: boolean;
         loan: string | null;
+        onMyServices: boolean;
         extra: unknown;
       },
     ) => ["library", "browse", domain, "pile", filters] as const,

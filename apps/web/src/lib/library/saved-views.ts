@@ -24,6 +24,7 @@ export function filtersToSearchParams(
   if (filters.platforms?.length)
     params.set("platform", filters.platforms.join(","));
   if (filters.freeToRead) params.set("free", "1");
+  if (filters.onMyServices) params.set("services", "mine");
 
   if (filters.sort && filters.sort !== defaultSort) {
     params.set("sort", filters.sort);

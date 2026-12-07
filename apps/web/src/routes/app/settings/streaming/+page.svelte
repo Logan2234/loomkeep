@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { WatchProviderDto } from "#lib/api/generated/contracts.js";
   import SettingsSection from "../components/SettingsSection.svelte";
+  import SubscriptionsBilan from "#lib/ee/subscriptions/SubscriptionsBilan.svelte";
 
   import { page } from "$app/state";
   import { getWatchProviderCatalog, updateMe } from "#lib/api/client.js";
@@ -131,6 +132,8 @@
 <SettingsSection slug="streaming">
   <div class="space-y-3">
     {#if videoOn}
+      <SubscriptionsBilan />
+
       <section
         id="streaming-region"
         use:flashAnchor={{ anchor: "streaming-region", hash: page.url.hash }}

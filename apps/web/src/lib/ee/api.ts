@@ -22,3 +22,22 @@ export const getArrToken = () => typedRequest("/users/me/arr-token");
 
 export const regenerateArrToken = () =>
   typedRequest("/users/me/arr-token/regenerate", { method: "POST" });
+
+/** The premium bilan of the user's streaming services. */
+export const getSubscriptions = () => typedRequest("/users/me/subscriptions");
+
+export const setSubscriptionPrice = (
+  providerId: number,
+  price: { amountMinor: number; currency: string },
+) =>
+  typedRequest("/users/me/subscriptions/{providerId}/price", {
+    method: "PUT",
+    params: { providerId },
+    body: price,
+  });
+
+export const clearSubscriptionPrice = (providerId: number) =>
+  typedRequest("/users/me/subscriptions/{providerId}/price", {
+    method: "DELETE",
+    params: { providerId },
+  });
