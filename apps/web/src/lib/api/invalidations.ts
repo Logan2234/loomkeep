@@ -63,6 +63,12 @@ export const invalidate = {
       ...(Object.keys(TRACKED) as TrackedDomain[]).map((d) => TRACKED[d]()),
     ),
   savedViews: () => of(keys.savedViews.all()),
+  /**
+   * The user's streaming services or their country changed: the library's
+   * "On my services" filter and the subscriptions bilan, both read on the
+   * server from the saved choice.
+   */
+  streamingServices: () => of(keys.library.all(), keys.ee.subscriptionsAll()),
   /** A work saved from a shared link: its domain, the library, every list. */
   quickAdd: (domainKey: QueryKey) =>
     of(domainKey, keys.library.all(), keys.lists.all()),

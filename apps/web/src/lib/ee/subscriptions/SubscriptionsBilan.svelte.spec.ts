@@ -5,12 +5,13 @@ import type {
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
+import BilanToggleHarness from "#lib/test/BilanToggleHarness.svelte";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { formatHours, joinMeta } from "#lib/ui/format.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { delay, http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import SubscriptionsBilan from "./SubscriptionsBilan.svelte";
 import { formatMoney } from "./subscription-money.js";
@@ -146,5 +147,33 @@ describe("SubscriptionsBilan", () => {
     await waitFor(() =>
       expect(saved).toEqual({ amountMinor: 1349, currency: "EUR" }),
     );
+  });
+
+  it("drops a service unpicked from the grid once the change is saved", async () => {
+    stubCatalog();
+    let mine = [NETFLIX, DISNEY];
+    server.use(
+      http.get(apiUrl("/users/me/subscriptions"), () => {
+        const full = bilan(null);
+        return HttpResponse.json({
+          ...full,
+          services: full.services.filter((s) => mine.includes(s.providerId)),
+        });
+      }),
+      http.patch(apiUrl("/users/me"), async ({ request }) => {
+        const body = (await request.json()) as { watchProviderIds: number[] };
+        await delay(50);
+        mine = body.watchProviderIds;
+        return HttpResponse.json({ ...auth.user, watchProviderIds: mine });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(BilanToggleHarness, { providerId: DISNEY });
+
+    await screen.findByText("Disney Plus");
+    await user.click(screen.getByRole("button", { name: "Toggle" }));
+
+    await waitFor(() => expect(screen.queryByText("Disney Plus")).toBeNull());
+    expect(screen.getByText("Netflix")).toBeTruthy();
   });
 });

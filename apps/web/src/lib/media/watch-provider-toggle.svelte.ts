@@ -1,4 +1,5 @@
 import { updateMe } from "#lib/api/client.js";
+import { invalidate } from "#lib/api/invalidations.js";
 import { createApiMutation } from "#lib/api/mutation.svelte.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 
@@ -13,6 +14,7 @@ export function createWatchProviderToggle() {
 
   const save = createApiMutation(() => ({
     mutate: (watchProviderIds: number[]) => updateMe({ watchProviderIds }),
+    invalidates: invalidate.streamingServices(),
     onSuccess: (_user, watchProviderIds) => {
       confirmed = watchProviderIds;
       if (queued && auth.user) auth.user.watchProviderIds = queued;
