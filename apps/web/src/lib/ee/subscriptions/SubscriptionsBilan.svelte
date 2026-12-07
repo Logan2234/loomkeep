@@ -26,6 +26,7 @@
     formatRelative,
     joinMeta,
   } from "#lib/ui/format.js";
+  import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { scale } from "svelte/transition";
   import { visibleOthers } from "./bilan-others.js";
@@ -210,7 +211,7 @@
 {#snippet row(service: SubscribedServiceDto, dimmed: boolean)}
   {@const isEditing = editing === service.providerId}
   <li
-    class="border-border grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-t py-3 md:grid-cols-[2.25rem_minmax(0,1fr)_10rem_8.5rem]">
+    class="border-border grid grid-cols-[2.25rem_minmax(0,1fr)_auto] items-center gap-x-3.5 gap-y-2 border-t py-3 md:grid-cols-[2.25rem_minmax(0,1fr)_12rem_9rem]">
     {@render logo(service.providerId, "h-9 w-9 rounded-lg")}
     <div class="min-w-0">
       <p
@@ -235,8 +236,10 @@
         ? 'col-span-full row-start-3 md:col-span-1 md:col-start-4 md:row-start-1'
         : 'col-start-3 row-start-1 md:col-start-4'}">
       {#if isEditing}
+        <!-- One field: the global focus ring would draw a box inside it, so
+             the field's own border shows the focus instead. -->
         <form
-          class="border-accent bg-bg inline-flex items-center gap-1 rounded-lg border py-0.5 pr-0.5 pl-2"
+          class="border-border focus-within:border-accent focus-within:ring-accent/25 bg-bg inline-flex h-9 items-center rounded-lg border transition-[border-color,box-shadow] duration-150 focus-within:ring-2"
           in:scale={{ start: 0.96, duration: reduced ? 0 : 180 }}
           onsubmit={(event) => {
             event.preventDefault();
@@ -250,9 +253,11 @@
           <!-- svelte-ignore a11y_autofocus -->
           <input
             id={inputId(service.providerId)}
-            class="w-20 bg-transparent text-right text-sm outline-none"
+            class="placeholder:text-dim/60 h-full w-20 bg-transparent pr-1.5 pl-3 text-right text-sm font-semibold tabular-nums"
+            style:outline="none"
             inputmode="decimal"
             autocomplete="off"
+            placeholder="0,00"
             autofocus
             aria-invalid={invalid}
             bind:value={draftAmount}
@@ -260,7 +265,8 @@
               if (event.key === "Escape") editing = null;
             }} />
           <select
-            class="text-dim bg-transparent text-sm outline-none"
+            class="text-dim hover:text-fg border-border h-5 cursor-pointer border-l bg-transparent pr-1 pl-2 text-xs transition-colors duration-150"
+            style:outline="none"
             aria-label={m.settings_streaming_bilan_currency_label()}
             bind:value={draftCurrency}>
             {#each CURRENCIES as currency (currency)}
@@ -269,9 +275,10 @@
           </select>
           <button
             type="submit"
-            class="btn btn-primary px-2.5 py-1 text-xs"
+            class="bg-accent text-accent-fg mr-1 grid h-7 w-7 place-items-center rounded-md transition-[filter,transform] duration-150 hover:brightness-110 active:scale-95 disabled:opacity-50 motion-reduce:transition-none"
+            aria-label={m.common_save()}
             disabled={saveMut.loading}>
-            {m.common_save()}
+            <Icon name="check" class="h-4 w-4" />
           </button>
         </form>
         {#if invalid}
@@ -333,7 +340,10 @@
       {#if totals.length > 0}
         <div class="mt-5 flex flex-wrap items-end gap-x-3.5 gap-y-1">
           <p
-            class="font-display text-4xl leading-none font-extrabold tracking-tight tabular-nums md:text-5xl">
+            class="font-display leading-none font-extrabold tracking-tight tabular-nums {totals.length >
+            1
+              ? 'text-2xl md:text-3xl'
+              : 'text-4xl md:text-5xl'}">
             {totals
               .map((t) => formatMoney(t.amountMinor, t.currency, locale))
               .join(" + ")}
