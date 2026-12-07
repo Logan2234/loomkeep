@@ -8,7 +8,7 @@ import { getLocale } from "#lib/paraglide/runtime.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { formatHours, joinMeta } from "#lib/ui/format.js";
-import { screen, waitFor } from "@testing-library/svelte";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -42,7 +42,10 @@ function bilan(
         price: { amountMinor: 999, currency: "EUR" },
       },
     ],
-    others: [{ providerId: PRIME, pileTitles: 6 }],
+    others: [
+      { providerId: 1796, pileTitles: 15 },
+      { providerId: PRIME, pileTitles: 6 },
+    ],
     pendingTitles: 0,
   } satisfies SubscriptionsBilanDto;
 }
@@ -86,37 +89,33 @@ describe("SubscriptionsBilan", () => {
 
     const locale = getLocale();
     expect(
-      await screen.findByText(
+      await screen.findByText(formatMoney(1349 + 999, "EUR", locale)),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
         joinMeta(
-          m.settings_streaming_bilan_pile({ count: 14 }),
-          m.settings_streaming_bilan_watched({ hours: formatHours(22 * 60) }),
+          m.settings_streaming_bilan_hours({ hours: formatHours(22 * 60) }),
           m.settings_streaming_bilan_per_hour({
             price: formatMoney(61, "EUR", locale),
           }),
         ),
       ),
     ).toBeTruthy();
+
+    const [watched, asleep, others] = screen.getAllByRole("list");
+    expect(within(watched).getByText("Netflix")).toBeTruthy();
     expect(
-      screen.getByText(
-        joinMeta(
-          m.settings_streaming_bilan_pile({ count: 3 }),
-          m.settings_streaming_bilan_idle(),
-          m.settings_streaming_bilan_price_for_nothing({
-            price: formatMoney(999, "EUR", locale),
-          }),
-        ),
+      screen.getByText(m.settings_streaming_bilan_reconsider()),
+    ).toBeTruthy();
+    expect(within(asleep).getByText("Disney Plus")).toBeTruthy();
+
+    expect(within(others).getByText("Prime Video")).toBeTruthy();
+    expect(
+      within(others).getByText(
+        m.settings_streaming_bilan_other_titles({ count: 6 }),
       ),
     ).toBeTruthy();
-    expect(
-      screen.getByText(
-        m.settings_streaming_bilan_others({
-          services: m.settings_streaming_bilan_other({
-            service: "Prime Video",
-            count: 6,
-          }),
-        }),
-      ),
-    ).toBeTruthy();
+    expect(screen.queryByText(/#1796/)).toBeNull();
   });
 
   it("saves the monthly price typed in, in the country's currency", async () => {
