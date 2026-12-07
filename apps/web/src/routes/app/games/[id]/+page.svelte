@@ -1,20 +1,16 @@
 <script lang="ts">
   import type { GameEntryDto } from "#lib/api/generated/contracts.js";
-  import ClampedText from "#lib/ui/ClampedText.svelte";
-  import { layout } from "#lib/shell/layout.svelte.js";
   import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import ClampedText from "#lib/ui/ClampedText.svelte";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
 
-  import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
-  import DetailsCard from "#lib/work/DetailsCard.svelte";
-  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
-  import { page } from "$app/state";
   import {
     ApiError,
     deleteGameEntry,
     getGameDetail,
-    getStoredGameDetail,
     getGameSaga,
+    getStoredGameDetail,
     updateGameEntry,
     upsertGameEntry,
   } from "#lib/api/client.js";
@@ -22,31 +18,35 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
-  import { toCarouselItems } from "#lib/ui/carousel.js";
-  import Banner from "#lib/ui/Banner.svelte";
-  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
-  import { appConfig } from "#lib/shell/config.svelte.js";
-  import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import GameLanguagePill from "#lib/games/GameLanguagePill.svelte";
   import GameSessionDock from "#lib/games/GameSessionDock.svelte";
+  import { goBack } from "#lib/shell/back-nav.svelte.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
+  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
+  import { toCarouselItems } from "#lib/ui/carousel.js";
+  import DetailsCard from "#lib/work/DetailsCard.svelte";
+  import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
+  import { page } from "$app/state";
 
-  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
+  import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
   import NoteField from "#lib/library/NoteField.svelte";
   import OwnershipField from "#lib/library/OwnershipField.svelte";
-  import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
+  import ProviderMark from "#lib/work/ProviderMark.svelte";
+  import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
   import WorkTrackingFold from "#lib/work/WorkTrackingFold.svelte";
-  import ProviderMark from "#lib/work/ProviderMark.svelte";
-  import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
 
-  import ServiceLinks from "#lib/work/ServiceLinks.svelte";
-  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import { gameWork } from "#lib/chat/work-search.js";
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
+  import ServiceLinks from "#lib/work/ServiceLinks.svelte";
+  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
 
   import { IGDB_API } from "#lib/constants/external-links.js";
   import {
@@ -59,25 +59,25 @@
     GAME_STATUS_META as STATUS_META,
     GAME_STATUS_ORDER as STATUS_ORDER,
   } from "#lib/constants/status-labels.js";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { joinMeta } from "#lib/ui/format.js";
   import { gameReleaseLabel } from "#lib/games/game-release.js";
-  import { releaseDigestOff } from "#lib/work/release-alerts.js";
-  import Tooltip from "#lib/ui/Tooltip.svelte";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { m } from "#lib/paraglide/messages.js";
+  import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
   import {
+    cycleAwareStatusCorrections,
     GAME_DIRECT_STATUS_TARGETS,
     statusCorrectionLabel,
-    cycleAwareStatusCorrections,
   } from "#lib/library/status-corrections.js";
+  import { m } from "#lib/paraglide/messages.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
+  import { joinMeta } from "#lib/ui/format.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { releaseDigestOff } from "#lib/work/release-alerts.js";
   import { isVagueGameRelease } from "@loomkeep/shared/rules";
   import { slide } from "svelte/transition";
+  import GamePlatformField from "./components/GamePlatformField.svelte";
   import GameSagaSection from "./components/GameSagaSection.svelte";
   import GameTimeToBeat from "./components/GameTimeToBeat.svelte";
-  import GamePlatformField from "./components/GamePlatformField.svelte";
 
   // IGDB is the only game source today; the web route carries just the id.
   const SOURCE = "igdb";
@@ -122,6 +122,21 @@
   const error = $derived(
     adultBlocked ? m.game_adult_restricted() : gameQuery.error,
   );
+
+  const entryTracking = createEntryTrackingMutations({
+    detailKey: () => detailKey,
+    detail: () => detail,
+    entryId: (): string | undefined => entry?.id,
+    upsert: (d) =>
+      upsertGameEntry({
+        source: d.source,
+        sourceId: d.sourceId,
+        status: "BACKLOG",
+      }),
+    update: (id, changes: Parameters<typeof updateGameEntry>[1]) =>
+      updateGameEntry(id, changes),
+    remove: (id) => deleteGameEntry(id),
+  });
 
   // The tracking mutations hide an entry while its removal can be undone.
   const entry = $derived.by(() => entryTracking.shown(detail?.entry));
@@ -183,20 +198,6 @@
     lightboxOpen = true;
   }
 
-  const entryTracking = createEntryTrackingMutations({
-    detailKey: () => detailKey,
-    detail: () => detail,
-    entryId: (): string | undefined => entry?.id,
-    upsert: (d) =>
-      upsertGameEntry({
-        source: d.source,
-        sourceId: d.sourceId,
-        status: "BACKLOG",
-      }),
-    update: (id, changes: Parameters<typeof updateGameEntry>[1]) =>
-      updateGameEntry(id, changes),
-    remove: (id) => deleteGameEntry(id),
-  });
   const { addMut, patchMut } = entryTracking;
 
   const releaseAlertsMut = createApiMutation(() => ({

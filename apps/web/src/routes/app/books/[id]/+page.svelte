@@ -1,13 +1,4 @@
 <script lang="ts">
-  import ClampedText from "#lib/ui/ClampedText.svelte";
-  import { layout } from "#lib/shell/layout.svelte.js";
-  import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
-  import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
-  import CreatorNames from "#lib/creators/CreatorNames.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import DetailsCard from "#lib/work/DetailsCard.svelte";
-  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
-  import { page } from "$app/state";
   import {
     deleteBookEntry,
     getBookDetail,
@@ -19,30 +10,39 @@
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import BookSagaSection from "./components/BookSagaSection.svelte";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
-  import { toCarouselItems } from "#lib/ui/carousel.js";
-  import Banner from "#lib/ui/Banner.svelte";
   import BookSessionDock from "#lib/books/BookSessionDock.svelte";
-  import Combobox from "#lib/ui/Combobox.svelte";
-  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
+  import CreatorNames from "#lib/creators/CreatorNames.svelte";
+  import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
+  import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
+  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import { toCarouselItems } from "#lib/ui/carousel.js";
+  import ClampedText from "#lib/ui/ClampedText.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
+  import DetailsCard from "#lib/work/DetailsCard.svelte";
+  import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
+  import { page } from "$app/state";
+  import BookSagaSection from "./components/BookSagaSection.svelte";
 
-  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
   import NoteField from "#lib/library/NoteField.svelte";
   import OwnershipField from "#lib/library/OwnershipField.svelte";
+  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
 
   import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
 
+  import { bookWork } from "#lib/chat/work-search.js";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
+  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
   import WorkTrackingFold from "#lib/work/WorkTrackingFold.svelte";
-  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
-  import { bookWork } from "#lib/chat/work-search.js";
-  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
 
   import {
     BOOK_OWNERSHIP_SOURCES,
@@ -55,13 +55,13 @@
     BOOK_STATUS_ORDER as STATUS_ORDER,
   } from "#lib/constants/status-labels.js";
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
-  import { joinMeta, compareText } from "#lib/ui/format.js";
-  import { m } from "#lib/paraglide/messages.js";
   import {
     BOOK_DIRECT_STATUS_TARGETS,
-    statusCorrectionLabel,
     cycleAwareStatusCorrections,
+    statusCorrectionLabel,
   } from "#lib/library/status-corrections.js";
+  import { m } from "#lib/paraglide/messages.js";
+  import { compareText, joinMeta } from "#lib/ui/format.js";
 
   // Open Library is the only book source today; the web route carries just
   // the work id (e.g. "OL893414W").
@@ -132,6 +132,23 @@
       .sort((a, b) => compareText(a.label, b.label)),
   ]);
 
+  const entryTracking = createEntryTrackingMutations({
+    detailKey: () => detailKey,
+    detail: () => detail,
+    entryId: (): string | undefined => entry?.id,
+    upsert: (d) =>
+      upsertBookEntry({
+        source: d.source,
+        sourceId: d.sourceId,
+        status: "TO_READ",
+        editionKey: d.editionKey,
+        referencePageCount: d.pageCount,
+      }),
+    update: (id, changes: Parameters<typeof updateBookEntry>[1]) =>
+      updateBookEntry(id, changes),
+    remove: (id) => deleteBookEntry(id),
+  });
+
   // The tracking mutations hide an entry while its removal can be undone.
   const entry = $derived.by(() => entryTracking.shown(detail?.entry));
 
@@ -162,22 +179,6 @@
         !!detail.isbn),
   );
 
-  const entryTracking = createEntryTrackingMutations({
-    detailKey: () => detailKey,
-    detail: () => detail,
-    entryId: (): string | undefined => entry?.id,
-    upsert: (d) =>
-      upsertBookEntry({
-        source: d.source,
-        sourceId: d.sourceId,
-        status: "TO_READ",
-        editionKey: d.editionKey,
-        referencePageCount: d.pageCount,
-      }),
-    update: (id, changes: Parameters<typeof updateBookEntry>[1]) =>
-      updateBookEntry(id, changes),
-    remove: (id) => deleteBookEntry(id),
-  });
   const { addMut, patchMut } = entryTracking;
 
   const saving = $derived(addMut.loading || patchMut.loading);

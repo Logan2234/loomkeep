@@ -1,14 +1,7 @@
 <script lang="ts">
-  import { fade } from "svelte/transition";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
+  import { fade } from "svelte/transition";
 
-  import DetailsCard from "#lib/work/DetailsCard.svelte";
-  import ServiceLinks from "#lib/work/ServiceLinks.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { auth } from "#lib/auth/auth.svelte.js";
-  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
-  import { page } from "$app/state";
   import {
     deleteMusicEntry,
     getMusicDetail,
@@ -18,27 +11,34 @@
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
-  import { toCarouselItems } from "#lib/ui/carousel.js";
-  import Banner from "#lib/ui/Banner.svelte";
-  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
-  import { appConfig } from "#lib/shell/config.svelte.js";
-  import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
-  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
-  import Lightbox from "#lib/ui/Lightbox.svelte";
-  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
+  import { auth } from "#lib/auth/auth.svelte.js";
   import NoteField from "#lib/library/NoteField.svelte";
   import OwnershipField from "#lib/library/OwnershipField.svelte";
+  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
+  import { goBack } from "#lib/shell/back-nav.svelte.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
+  import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
+  import Banner from "#lib/ui/Banner.svelte";
+  import { toCarouselItems } from "#lib/ui/carousel.js";
+  import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
+  import Lightbox from "#lib/ui/Lightbox.svelte";
+  import DetailsCard from "#lib/work/DetailsCard.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
+  import ServiceLinks from "#lib/work/ServiceLinks.svelte";
+  import { page } from "$app/state";
 
-  import SegmentedStatusControl from "#lib/library/SegmentedStatusControl.svelte";
+  import { musicWork } from "#lib/chat/work-search.js";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
+  import SegmentedStatusControl from "#lib/library/SegmentedStatusControl.svelte";
+  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
   import WorkTrackingFold from "#lib/work/WorkTrackingFold.svelte";
-  import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
-  import { musicWork } from "#lib/chat/work-search.js";
 
   import {
     MUSIC_OWNERSHIP_SOURCES,
@@ -51,8 +51,8 @@
     MUSIC_STATUS_ORDER as STATUS_ORDER,
   } from "#lib/constants/status-labels.js";
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
-  import { MONTH_YEAR_OPTIONS, formatDate, joinMeta } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { MONTH_YEAR_OPTIONS, formatDate, joinMeta } from "#lib/ui/format.js";
 
   // MusicBrainz is the only music source today; the web route carries just the id.
   const SOURCE = "musicbrainz";
@@ -82,6 +82,21 @@
   const work = $derived(detail ? musicWork(detail) : null);
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
+
+  const entryTracking = createEntryTrackingMutations({
+    detailKey: () => detailKey,
+    detail: () => detail,
+    entryId: (): string | undefined => entry?.id,
+    upsert: (d) =>
+      upsertMusicEntry({
+        source: d.source,
+        sourceId: d.sourceId,
+        status: "TO_LISTEN",
+      }),
+    update: (id, changes: Parameters<typeof updateMusicEntry>[1]) =>
+      updateMusicEntry(id, changes),
+    remove: (id) => deleteMusicEntry(id),
+  });
 
   // The tracking mutations hide an entry while its removal can be undone.
   const entry = $derived.by(() => entryTracking.shown(detail?.entry));
@@ -161,20 +176,6 @@
     return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
   }
 
-  const entryTracking = createEntryTrackingMutations({
-    detailKey: () => detailKey,
-    detail: () => detail,
-    entryId: (): string | undefined => entry?.id,
-    upsert: (d) =>
-      upsertMusicEntry({
-        source: d.source,
-        sourceId: d.sourceId,
-        status: "TO_LISTEN",
-      }),
-    update: (id, changes: Parameters<typeof updateMusicEntry>[1]) =>
-      updateMusicEntry(id, changes),
-    remove: (id) => deleteMusicEntry(id),
-  });
   const { addMut, patchMut } = entryTracking;
 
   const saving = $derived(addMut.loading || patchMut.loading);
