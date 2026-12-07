@@ -158,16 +158,19 @@ describe("SubscriptionsBilan", () => {
     stubCatalog();
     let mine = [NETFLIX, DISNEY];
     server.use(
-      http.get(apiUrl("/users/me/subscriptions"), () => {
+      // The bilan reads the saved services first and answers later, as the
+      // real one does: a save landing meanwhile must still be seen.
+      http.get(apiUrl("/users/me/subscriptions"), async () => {
+        const saved = [...mine];
+        await delay(100);
         const full = bilan(null);
         return HttpResponse.json({
           ...full,
-          services: full.services.filter((s) => mine.includes(s.providerId)),
+          services: full.services.filter((s) => saved.includes(s.providerId)),
         });
       }),
       http.patch(apiUrl("/users/me"), async ({ request }) => {
         const body = (await request.json()) as { watchProviderIds: number[] };
-        await delay(50);
         mine = body.watchProviderIds;
         return HttpResponse.json({ ...auth.user, watchProviderIds: mine });
       }),
@@ -180,6 +183,54 @@ describe("SubscriptionsBilan", () => {
 
     await waitFor(() => expect(screen.queryByText("Disney Plus")).toBeNull());
     expect(screen.getByText("Netflix")).toBeTruthy();
+  });
+
+  it("adds a service picked from the grid once the change is saved", async () => {
+    stubCatalog();
+    auth.user = {
+      watchRegion: "FR",
+      watchProviderIds: [NETFLIX],
+    } as unknown as UserDto;
+    let mine = [NETFLIX];
+    const prime = {
+      providerId: PRIME,
+      pileTitles: 6,
+      pileMinutes: 600,
+      minutesLast30Days: 120,
+      lastWatchedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+      price: null,
+    };
+    server.use(
+      http.get(apiUrl("/users/me/subscriptions"), async () => {
+        const saved = [...mine];
+        await delay(100);
+        const full = bilan(null);
+        return HttpResponse.json({
+          ...full,
+          services: [...full.services, prime].filter((s) =>
+            saved.includes(s.providerId),
+          ),
+          others: saved.includes(PRIME)
+            ? []
+            : [{ providerId: PRIME, pileTitles: 6 }],
+        });
+      }),
+      http.patch(apiUrl("/users/me"), async ({ request }) => {
+        const body = (await request.json()) as { watchProviderIds: number[] };
+        mine = body.watchProviderIds;
+        return HttpResponse.json({ ...auth.user, watchProviderIds: mine });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(BilanToggleHarness, { providerId: PRIME });
+
+    await screen.findByText("Netflix");
+    await user.click(screen.getByRole("button", { name: "Toggle" }));
+
+    await waitFor(() => {
+      const [watched] = screen.getAllByRole("list");
+      expect(within(watched).getByText("Prime Video")).toBeTruthy();
+    });
   });
 
   it("leaves out services the region doesn't offer, and says how many", async () => {
@@ -206,7 +257,7 @@ describe("SubscriptionsBilan", () => {
     expect(screen.queryByText("#7")).toBeNull();
   });
 
-  it("names a service's share of the total when its row is hovered", async () => {
+  it("names a service's share of the total when its part of the bar is hovered", async () => {
     stubCatalog();
     server.use(
       http.get(apiUrl("/users/me/subscriptions"), () =>
@@ -214,10 +265,15 @@ describe("SubscriptionsBilan", () => {
       ),
     );
     const user = userEvent.setup();
-    renderWithQuery(SubscriptionsBilan);
+    const { container } = renderWithQuery(SubscriptionsBilan);
 
-    const [watched] = await screen.findAllByRole("list");
-    await user.hover(within(watched).getByText("Netflix"));
+    await screen.findByText("Netflix");
+    // The bar is decoration for screen readers (the rows carry the figures),
+    // so its parts have no role to find them by.
+    const [netflixPart] = container.querySelectorAll(
+      '[aria-hidden="true"] > [role="presentation"]',
+    );
+    await user.hover(netflixPart);
 
     const locale = getLocale();
     expect(

@@ -123,9 +123,9 @@ export const keys = {
   ee: {
     status: () => ["ee", "status"] as const,
     // The bilan follows the services and the country the user picked.
-    subscriptionsAll: () => ["ee", "subscriptions"] as const,
-    subscriptions: (region: string | null, providerIds: number[]) =>
-      ["ee", "subscriptions", region, providerIds] as const,
+    // Not keyed by the services: they change on the grid before they're
+    // saved, and a fetch under the new key would read the old ones.
+    subscriptions: () => ["ee", "subscriptions"] as const,
   },
   securityEvents: {
     all: () => ["security-events", "all"] as const,

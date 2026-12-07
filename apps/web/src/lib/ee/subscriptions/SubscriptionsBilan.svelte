@@ -50,8 +50,7 @@
   const eeLock = useEeLock();
 
   const picked = $derived(auth.user?.watchRegion ?? null);
-  const providerIds = $derived(auth.user?.watchProviderIds ?? []);
-  const bilanKey = $derived(keys.ee.subscriptions(picked, providerIds));
+  const bilanKey = keys.ee.subscriptions();
 
   const bilanQuery = createApiQuery(() => ({
     key: bilanKey,
@@ -102,6 +101,9 @@
 
   // The service under the pointer, in its row or in the total's bar.
   let hovered = $state<number | null>(null);
+  // The bar names the service only when it's the one pointed at: under a
+  // hovered row's own name, the label would cover the first rows.
+  let hoveredInBar = $state(false);
 
   let colors = $state<Record<number, string | null>>({});
   $effect(() => {
@@ -244,9 +246,7 @@
     onfocusout={() => (hovered = null)}>
     {@render logo(service.providerId, "h-9 w-9 rounded-lg")}
     <div class="min-w-0">
-      <p
-        class="truncate font-semibold {dimmed ? 'text-dim' : ''}"
-        title={nameOf(service.providerId)}>
+      <p class="truncate font-semibold {dimmed ? 'text-dim' : ''}">
         {nameOf(service.providerId)}
       </p>
       <p class="text-dim text-micro">{rowMeta(service)}</p>
@@ -413,8 +413,14 @@
                 role="presentation"
                 class="relative block h-full transition-[flex-grow] duration-200"
                 style:flex-grow={amount}
-                onmouseenter={() => (hovered = service.providerId)}
-                onmouseleave={() => (hovered = null)}>
+                onmouseenter={() => {
+                  hovered = service.providerId;
+                  hoveredInBar = true;
+                }}
+                onmouseleave={() => {
+                  hovered = null;
+                  hoveredInBar = false;
+                }}>
                 <span
                   class="block h-full rounded-full transition-[transform,opacity,background-color] duration-200 motion-reduce:transition-none"
                   style:background-color={colorOf(service.providerId)}
@@ -422,9 +428,9 @@
                   style:transform={isHovered
                     ? "translateY(-3px) scaleY(1.5)"
                     : "none"}></span>
-                {#if isHovered}
+                {#if isHovered && hoveredInBar}
                   <span
-                    class="bg-surface-2 text-micro pointer-events-none absolute bottom-full mb-3 rounded-md px-2 py-0.5 font-semibold whitespace-nowrap shadow-lg {index ===
+                    class="bg-surface-2 border-border pointer-events-none absolute top-full z-10 mt-3 rounded-lg border px-2.5 py-1 text-sm font-semibold whitespace-nowrap shadow-lg {index ===
                     0
                       ? 'left-0'
                       : index === priced.length - 1
