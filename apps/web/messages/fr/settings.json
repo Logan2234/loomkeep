@@ -631,5 +631,6 @@
   "settings_streaming_bilan_reconsider": "À reconsidérer",
   "settings_streaming_bilan_reconsider_hint": "rien vu depuis plus de 2 mois",
   "settings_streaming_bilan_others_title": "Pas chez toi, mais dans ta pile",
-  "settings_streaming_bilan_other_titles": "{count} titres de ta pile"
+  "settings_streaming_bilan_other_titles": "{count} titres de ta pile",
+  "settings_streaming_bilan_elsewhere": "Services choisis qui ne sont pas proposés ici ({region}) : {count}. Ils reviennent si tu choisis à nouveau leur pays."
 }

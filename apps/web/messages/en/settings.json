@@ -631,5 +631,6 @@
   "settings_streaming_bilan_reconsider": "Worth reconsidering",
   "settings_streaming_bilan_reconsider_hint": "nothing watched for over 2 months",
   "settings_streaming_bilan_others_title": "Not yours, but in your pile",
-  "settings_streaming_bilan_other_titles": "{count} titles of your pile"
+  "settings_streaming_bilan_other_titles": "{count} titles of your pile",
+  "settings_streaming_bilan_elsewhere": "Services you picked that aren't offered in {region}: {count}. They come back if you pick their country again."
 }

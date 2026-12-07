@@ -631,5 +631,6 @@
   "settings_streaming_bilan_reconsider": "Da ripensare",
   "settings_streaming_bilan_reconsider_hint": "niente visto da più di 2 mesi",
   "settings_streaming_bilan_others_title": "Non ce l'hai, ma è nella tua pila",
-  "settings_streaming_bilan_other_titles": "{count} titoli della tua pila"
+  "settings_streaming_bilan_other_titles": "{count} titoli della tua pila",
+  "settings_streaming_bilan_elsewhere": "Servizi scelti che non sono offerti qui ({region}): {count}. Tornano se scegli di nuovo il loro paese."
 }

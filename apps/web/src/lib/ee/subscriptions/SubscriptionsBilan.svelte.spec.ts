@@ -8,7 +8,12 @@ import { getLocale } from "#lib/paraglide/runtime.js";
 import BilanToggleHarness from "#lib/test/BilanToggleHarness.svelte";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { formatHours, joinMeta } from "#lib/ui/format.js";
+import {
+  formatHours,
+  formatPercent,
+  formatRegion,
+  joinMeta,
+} from "#lib/ui/format.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { delay, http, HttpResponse } from "msw";
@@ -175,5 +180,54 @@ describe("SubscriptionsBilan", () => {
 
     await waitFor(() => expect(screen.queryByText("Disney Plus")).toBeNull());
     expect(screen.getByText("Netflix")).toBeTruthy();
+  });
+
+  it("leaves out services the region doesn't offer, and says how many", async () => {
+    stubCatalog();
+    const full = bilan(null);
+    server.use(
+      http.get(apiUrl("/users/me/subscriptions"), () =>
+        HttpResponse.json({
+          ...full,
+          services: [...full.services, { ...full.services[1], providerId: 7 }],
+        }),
+      ),
+    );
+    renderWithQuery(SubscriptionsBilan);
+
+    expect(
+      await screen.findByText(
+        m.settings_streaming_bilan_elsewhere({
+          count: 1,
+          region: formatRegion("FR"),
+        }),
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText("#7")).toBeNull();
+  });
+
+  it("names a service's share of the total when its row is hovered", async () => {
+    stubCatalog();
+    server.use(
+      http.get(apiUrl("/users/me/subscriptions"), () =>
+        HttpResponse.json(bilan({ amountMinor: 1001, currency: "EUR" })),
+      ),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(SubscriptionsBilan);
+
+    const [watched] = await screen.findAllByRole("list");
+    await user.hover(within(watched).getByText("Netflix"));
+
+    const locale = getLocale();
+    expect(
+      screen.getByText(
+        joinMeta(
+          "Netflix",
+          formatMoney(1001, "EUR", locale),
+          formatPercent(50, { maximumFractionDigits: 0 }, locale),
+        ),
+      ),
+    ).toBeTruthy();
   });
 });
