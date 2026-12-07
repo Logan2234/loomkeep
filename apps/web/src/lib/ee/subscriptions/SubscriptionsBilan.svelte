@@ -122,8 +122,10 @@
     }
   }
 
+  // Never watched isn't idle: the service may be newly picked, or its titles'
+  // offers not checked yet.
   function isIdle(service: SubscribedServiceDto): boolean {
-    if (!service.lastWatchedAt) return true;
+    if (!service.lastWatchedAt) return false;
     const days =
       (Date.now() - new Date(service.lastWatchedAt).getTime()) / 86_400_000;
     return days > IDLE_DAYS;
@@ -147,6 +149,11 @@
       price && perHour !== null
         ? m.settings_streaming_bilan_per_hour({
             price: formatMoney(perHour, price.currency, locale),
+          })
+        : null,
+      price && perHour === null
+        ? m.settings_streaming_bilan_price_for_nothing({
+            price: formatMoney(price.amountMinor, price.currency, locale),
           })
         : null,
     );

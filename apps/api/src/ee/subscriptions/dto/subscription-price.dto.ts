@@ -1,8 +1,9 @@
 import { Type } from "class-transformer";
 import { IsInt, Matches, Max, Min } from "class-validator";
 
-/** Far above any streaming plan, low enough to catch a typo in cents. */
-const MAX_AMOUNT_MINOR = 100_000;
+// A million units: room for a plan priced in rupiah or pesos (an Indonesian
+// Netflix plan is 18 600 000 minor units), still far from Int's limit.
+const MAX_AMOUNT_MINOR = 100_000_000;
 
 export class SetSubscriptionPriceBody {
   /**

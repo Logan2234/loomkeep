@@ -28,6 +28,13 @@ describe("filtersToSearchParams", () => {
     expect(filtersToSearchParams({ freeToRead: false }).toString()).toBe("");
   });
 
+  it("carries the video library's my-services filter as services=mine", () => {
+    expect(filtersToSearchParams({ onMyServices: true }).toString()).toBe(
+      "services=mine",
+    );
+    expect(filtersToSearchParams({ onMyServices: false }).toString()).toBe("");
+  });
+
   it("writes the same keys the library page reads", () => {
     expect(
       filtersToSearchParams({

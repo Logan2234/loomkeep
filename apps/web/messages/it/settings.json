@@ -626,5 +626,6 @@
   "settings_streaming_bilan_others": "Non ce l'hai: {services}",
   "settings_streaming_bilan_other": "{service} ({count} nella tua pila)",
   "settings_streaming_bilan_pending": "Titoli le cui offerte non sono ancora state verificate: {count}. Contano dopo il prossimo aggiornamento.",
-  "settings_streaming_bilan_footnote": "Ore contate sui titoli che ogni servizio offre oggi ({region}): non sappiamo dove li hai guardati davvero."
+  "settings_streaming_bilan_footnote": "Ore contate sui titoli che ogni servizio offre oggi ({region}): non sappiamo dove li hai guardati davvero.",
+  "settings_streaming_bilan_price_for_nothing": "{price} al mese per 0 h"
 }

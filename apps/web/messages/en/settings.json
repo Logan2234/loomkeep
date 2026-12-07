@@ -626,5 +626,6 @@
   "settings_streaming_bilan_others": "Not yours: {services}",
   "settings_streaming_bilan_other": "{service} ({count} in your pile)",
   "settings_streaming_bilan_pending": "Titles whose offers haven't been checked yet: {count}. They count after their next refresh.",
-  "settings_streaming_bilan_footnote": "Hours are counted on the titles each service offers today in {region}: we can't tell where you actually watched them."
+  "settings_streaming_bilan_footnote": "Hours are counted on the titles each service offers today in {region}: we can't tell where you actually watched them.",
+  "settings_streaming_bilan_price_for_nothing": "{price} a month for 0 h"
 }

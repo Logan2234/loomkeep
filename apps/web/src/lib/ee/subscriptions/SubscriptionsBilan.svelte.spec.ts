@@ -38,8 +38,8 @@ function bilan(
         pileTitles: 3,
         pileMinutes: 1140,
         minutesLast30Days: 0,
-        lastWatchedAt: null,
-        price: null,
+        lastWatchedAt: new Date(Date.now() - 97 * 86_400_000).toISOString(),
+        price: { amountMinor: 999, currency: "EUR" },
       },
     ],
     others: [{ providerId: PRIME, pileTitles: 6 }],
@@ -101,6 +101,9 @@ describe("SubscriptionsBilan", () => {
         joinMeta(
           m.settings_streaming_bilan_pile({ count: 3 }),
           m.settings_streaming_bilan_idle(),
+          m.settings_streaming_bilan_price_for_nothing({
+            price: formatMoney(999, "EUR", locale),
+          }),
         ),
       ),
     ).toBeTruthy();
