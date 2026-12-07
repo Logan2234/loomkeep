@@ -1,4 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
+import { MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
@@ -1271,6 +1272,11 @@ describe("MediaLibraryService.getPile", () => {
     const prisma = {
       mediaEntry: { findMany },
       episode: { findMany: episodeFindMany },
+      userPreferences: {
+        findUnique: vi
+          .fn()
+          .mockResolvedValue({ watchRegion: null, watchProviderIds: [8, 337] }),
+      },
       $queryRaw: vi.fn().mockResolvedValue([
         {
           mediaItemId: "media-severance",
@@ -1291,7 +1297,7 @@ describe("MediaLibraryService.getPile", () => {
       stubEvents(),
       {} as import("../lists/list.service").ListService,
     );
-    return { service, episodeFindMany };
+    return { service, episodeFindMany, findMany };
   }
 
   it("adds planned titles in full and the unwatched episodes of what's in progress", async () => {
@@ -1322,6 +1328,24 @@ describe("MediaLibraryService.getPile", () => {
     const pile = await service.getPile("user-1", { q: "arri" });
 
     expect(pile).toMatchObject({ amount: 110, entries: 1 });
+  });
+
+  it("keeps to the user's services, offered in the browser's country", async () => {
+    const { service, findMany } = makePileService();
+
+    await service.getPile("user-1", {
+      types: [MediaType.SERIES],
+      onMyServices: true,
+      acceptLanguage: "fr-BE,fr;q=0.9",
+    });
+
+    const [[query]] = findMany.mock.calls;
+    expect(query.where.mediaItem).toEqual({
+      type: { in: [MediaType.SERIES] },
+      streamingOffers: {
+        some: { region: "BE", providerId: { in: [8, 337] } },
+      },
+    });
   });
 });
 

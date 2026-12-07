@@ -40,6 +40,7 @@ function understoodFilters(
     types: domain === "MEDIA" ? filters.types : undefined,
     platforms: domain === "GAMES" ? filters.platforms : undefined,
     freeToRead: domain === "BOOKS" ? filters.freeToRead : undefined,
+    onMyServices: domain === "MEDIA" ? filters.onMyServices : undefined,
   };
   return toJsonInput(understood);
 }

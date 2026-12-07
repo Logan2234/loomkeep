@@ -45,6 +45,18 @@ const MEDIA_STATUS_SORT_ORDER: EntryStatus[] = [
  */
 export interface ListEntriesFilters extends SharedListEntriesFilters {
   types?: MediaType[];
+  /** Only the titles one of the user's streaming services includes. */
+  onMyServices?: boolean;
+  /** The request's Accept-Language: the country of the offers when the user picked none. */
+  acceptLanguage?: string;
+}
+
+/** One title of the pile and the minutes left on it. */
+export interface PileTitle {
+  mediaItemId: string;
+  amount: number;
+  /** A default length stood in for an unknown one. */
+  estimated: boolean;
 }
 
 /** What ranking and filtering a media entry read — a light slice of its DTO. */

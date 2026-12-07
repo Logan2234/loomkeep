@@ -16,6 +16,7 @@ import type {
 import { AppException } from "../common/app.exception";
 import { assertEntryOwnership } from "../work/entry-lifecycle.util";
 import { SagaCompletedEvent } from "../work/entry.events";
+import type { MyServices } from "./streaming-offers.util";
 import { resolveWatchRegion } from "./watch-region.util";
 
 import { PrismaService } from "../prisma/prisma.service";
@@ -600,5 +601,22 @@ export class MediaProgressService {
       }),
     );
     return resolveWatchRegion(user.watchRegion ?? undefined, acceptLanguage);
+  }
+
+  /** The user's streaming services, and the country whose offers count. */
+  async myServices(
+    userId: string,
+    acceptLanguage?: string,
+  ): Promise<MyServices> {
+    const user = preferencesOf(
+      await this.prisma.userPreferences.findUnique({
+        where: { userId },
+        select: { watchRegion: true, watchProviderIds: true },
+      }),
+    );
+    return {
+      region: resolveWatchRegion(user.watchRegion ?? undefined, acceptLanguage),
+      providerIds: user.watchProviderIds,
+    };
   }
 }

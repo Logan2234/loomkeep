@@ -361,6 +361,15 @@ export interface DataExportReadingGoal {
   updatedAt: string;
 }
 
+/** What the user said they pay each month for one streaming service. */
+export interface DataExportSubscriptionPrice {
+  /** TMDB watch provider id. */
+  providerId: number;
+  amountMinor: number;
+  currency: string;
+  updatedAt: string;
+}
+
 export interface DataExportImportRun {
   sourceId: string;
   status: string;
@@ -412,6 +421,7 @@ export interface UserDataExportDto {
   entitlement: DataExportEntitlement;
   subscriptions: DataExportSubscription[];
   readingGoals: DataExportReadingGoal[];
+  subscriptionPrices: DataExportSubscriptionPrice[];
   importRuns: DataExportImportRun[];
   /** With their ids: a home widget of `account.homeLayout` refers to one by it. */
   savedViews: SavedViewResponseDto[];

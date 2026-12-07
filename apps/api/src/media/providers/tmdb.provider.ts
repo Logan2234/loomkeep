@@ -401,7 +401,7 @@ export class TmdbProvider implements CatalogProvider {
     lang?: string,
   ): Promise<ProviderMediaDetails> {
     const movie = await this.get<TmdbMovieDetails>(`/movie/${sourceId}`, {
-      append_to_response: "external_ids,release_dates",
+      append_to_response: "external_ids,release_dates,watch/providers",
       language: regionalLocale(lang),
     });
 
@@ -413,7 +413,7 @@ export class TmdbProvider implements CatalogProvider {
     lang?: string,
   ): Promise<ProviderMediaDetails> {
     const tv = await this.get<TmdbTvDetails>(`/tv/${sourceId}`, {
-      append_to_response: "external_ids",
+      append_to_response: "external_ids,watch/providers",
       language: regionalLocale(lang),
     });
 

@@ -51,6 +51,11 @@ history from before it was started.
 - Self-hosting: administrators are offered a short, optional “Thanks for
   hosting Loomkeep” survey once, about three days in. Nothing is sent until
   they click Send, and the dialog shows what goes (see Telemetry in the docs).
+- Library and pile: a “On my services” filter keeps the titles included in
+  the streaming services you picked, in your country.
+- Premium: Settings › My services reviews your subscriptions: what each one
+  brings to your pile, the hours you watch on it and, once you type its
+  monthly price, what an hour costs you.
 
 ### Changed
 

@@ -29,6 +29,8 @@ export interface ListLibraryFilters {
   /** Includes the synthetic "DORMANT" and "GHOST" statuses alongside real `EntryStatus` values. */
   statuses?: MediaFilterStatus[];
   types?: MediaType[];
+  /** Only the titles one of the user's streaming services includes. */
+  onMyServices?: boolean;
   sort?: MediaSortKey;
   order?: SortOrder;
   page?: number;
@@ -69,6 +71,7 @@ export function listLibrary(filters: ListLibraryFilters = {}) {
       loan: filters.loan,
       status: filters.statuses,
       type: filters.types,
+      services: filters.onMyServices ? "mine" : undefined,
       sort: filters.sort,
       order: filters.order,
       page: pageParam(filters.page),
@@ -86,6 +89,7 @@ export function getLibraryPile(filters: ListLibraryFilters = {}) {
       loan: filters.loan,
       status: filters.statuses,
       type: filters.types,
+      services: filters.onMyServices ? "mine" : undefined,
     },
   });
 }

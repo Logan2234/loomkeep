@@ -15,6 +15,8 @@ import { LicenseService } from "./licensing/license.service";
 import { ActivityFeedController } from "./social/activity-feed.controller";
 import { ActivityFeedService } from "./social/activity-feed.service";
 import { AdvancedStatsService } from "./stats/advanced-stats.service";
+import { SubscriptionsController } from "./subscriptions/subscriptions.controller";
+import { SubscriptionsService } from "./subscriptions/subscriptions.service";
 
 /**
  * Everything under `ee/` is licensed under LICENSE-EE, not the AGPL. The
@@ -34,6 +36,7 @@ import { AdvancedStatsService } from "./stats/advanced-stats.service";
     CalendarFeedController,
     ArrFeedController,
     ActivityFeedController,
+    SubscriptionsController,
   ],
   providers: [
     LicenseService,
@@ -42,6 +45,7 @@ import { AdvancedStatsService } from "./stats/advanced-stats.service";
     ArrFeedService,
     AdvancedStatsService,
     ActivityFeedService,
+    SubscriptionsService,
   ],
 })
 export class EeModule {}

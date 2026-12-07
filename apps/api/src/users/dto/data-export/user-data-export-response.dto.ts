@@ -37,6 +37,7 @@ import { DataExportReviewVoteResponseDto } from "./data-export-review-vote-respo
 import { DataExportSecurityEventResponseDto } from "./data-export-security-event-response.dto";
 import { DataExportSessionResponseDto } from "./data-export-session-response.dto";
 import { DataExportSessionTimerResponseDto } from "./data-export-session-timer-response.dto";
+import { DataExportSubscriptionPriceResponseDto } from "./data-export-subscription-price-response.dto";
 import { DataExportSubscriptionResponseDto } from "./data-export-subscription-response.dto";
 import { DataExportVisibilitySettingResponseDto } from "./data-export-visibility-setting-response.dto";
 import { DataExportWatchResponseDto } from "./data-export-watch-response.dto";
@@ -153,6 +154,9 @@ export class UserDataExportResponseDto implements UserDataExportDto {
 
   /** Yearly reading goals. */
   readingGoals!: DataExportReadingGoalResponseDto[];
+
+  /** What the account said it pays each month for its streaming services. */
+  subscriptionPrices!: DataExportSubscriptionPriceResponseDto[];
 
   /** Imports run. */
   importRuns!: DataExportImportRunResponseDto[];

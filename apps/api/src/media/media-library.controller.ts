@@ -72,6 +72,8 @@ export class MediaLibraryController {
     @Query("limit") limit?: string,
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
+    @Query("services") services?: string,
+    @Headers("accept-language") acceptLanguage?: string,
   ): Promise<PagedResult<LibraryEntryResponseDto>> {
     return this.libraryService.listEntries(user.sub, {
       ...parseListEntriesQuery({
@@ -86,6 +88,8 @@ export class MediaLibraryController {
         loan,
       }),
       types: toQueryArray(type) as MediaType[],
+      onMyServices: services === "mine",
+      acceptLanguage,
     });
   }
 
@@ -100,10 +104,14 @@ export class MediaLibraryController {
     @Query("type") type?: string | string[],
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
+    @Query("services") services?: string,
+    @Headers("accept-language") acceptLanguage?: string,
   ): Promise<PileSummaryResponseDto> {
     return this.libraryService.getPile(user.sub, {
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
       types: toQueryArray(type) as MediaType[],
+      onMyServices: services === "mine",
+      acceptLanguage,
     });
   }
 
@@ -181,8 +189,9 @@ export class MediaLibraryController {
   async bulkUpdate(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkUpdateEntriesBody,
+    @Headers("accept-language") acceptLanguage?: string,
   ): Promise<BulkEntriesResultResponseDto> {
-    return this.libraryService.bulkUpdate(user.sub, dto);
+    return this.libraryService.bulkUpdate(user.sub, dto, acceptLanguage);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -191,8 +200,9 @@ export class MediaLibraryController {
   async bulkDelete(
     @CurrentUser() user: JwtPayload,
     @Body() dto: BulkEntriesTargetBody,
+    @Headers("accept-language") acceptLanguage?: string,
   ): Promise<BulkEntriesResultResponseDto> {
-    return this.libraryService.bulkDelete(user.sub, dto);
+    return this.libraryService.bulkDelete(user.sub, dto, acceptLanguage);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

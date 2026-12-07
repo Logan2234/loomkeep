@@ -307,5 +307,9 @@
   "library_loan_borrowed_hint": "Borrowed from someone",
   "calendar_subscription_title": "Upcoming releases",
   "calendar_feed_rss_label": "RSS link",
-  "calendar_feed_atom_label": "Atom link"
+  "calendar_feed_atom_label": "Atom link",
+  "library_my_services": "On my services",
+  "library_my_services_chip": "My services",
+  "library_my_services_hint": "Included in a streaming service you picked, in your country",
+  "library_my_services_none_hint": "Pick your services in Settings › My services first"
 }
