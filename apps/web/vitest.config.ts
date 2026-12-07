@@ -59,6 +59,7 @@ export default defineConfig({
       ) {
         return false;
       }
+      return true;
     },
     coverage: {
       provider: "v8",
