@@ -65,6 +65,11 @@ export class SavedViewFiltersBody {
   @IsBoolean()
   freeToRead?: boolean;
 
+  /** MEDIA only: titles one of the user's streaming services includes. */
+  @IsOptional()
+  @IsBoolean()
+  onMyServices?: boolean;
+
   @IsOptional()
   @IsString()
   @MaxLength(KEY_LENGTH)
@@ -141,6 +146,12 @@ export class SavedViewFiltersResponseDto {
    * @example true
    */
   freeToRead?: boolean;
+
+  /**
+   * Only titles one of the user's streaming services includes.
+   * @example true
+   */
+  onMyServices?: boolean;
 
   /**
    * The list's sort key.

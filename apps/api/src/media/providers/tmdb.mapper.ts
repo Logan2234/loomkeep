@@ -29,6 +29,7 @@ import type {
   ProviderExternalId,
   ProviderMediaDetails,
   ProviderSeason,
+  ProviderStreamingOffer,
 } from "./provider.types";
 
 // TMDB's terms forbid using its API as an image host — never download/cache
@@ -98,6 +99,7 @@ export interface TmdbMovieDetails extends TmdbMovieResult {
   belongs_to_collection?: { id: number } | null;
   origin_country?: string[];
   production_countries?: { iso_3166_1: string }[];
+  "watch/providers"?: TmdbWatchProviders;
 }
 
 export interface TmdbCollection {
@@ -115,6 +117,7 @@ export interface TmdbTvDetails extends TmdbTvResult {
   external_ids?: TmdbExternalIds;
   seasons?: { season_number: number; name?: string | null }[];
   production_countries?: { iso_3166_1: string }[];
+  "watch/providers"?: TmdbWatchProviders;
 }
 
 interface TmdbCrewMember {
@@ -186,6 +189,8 @@ export interface TmdbWatchProvider {
   display_priority?: number;
 }
 
+type TmdbWatchProviders = { results?: Record<string, TmdbWatchRegion> };
+
 interface TmdbWatchRegion {
   link?: string;
   flatrate?: TmdbWatchProvider[];
@@ -220,7 +225,7 @@ export interface TmdbExtras {
   // TV only (append_to_response=content_ratings).
   content_ratings?: { results?: TmdbContentRatingsResult[] };
   recommendations?: { results?: (TmdbMovieResult | TmdbTvResult)[] };
-  "watch/providers"?: { results?: Record<string, TmdbWatchRegion> };
+  "watch/providers"?: TmdbWatchProviders;
   external_ids?: { imdb_id?: string | null };
   images?: { backdrops?: { file_path: string }[] };
 }
@@ -386,6 +391,7 @@ export function toMovieDetails(movie: TmdbMovieDetails): ProviderMediaDetails {
     originCountries: originCountries(movie),
     externalIds: toExternalIds(String(movie.id), movie.external_ids),
     seasons: [],
+    streamingOffers: toStreamingOffers(movie["watch/providers"]),
   };
 }
 
@@ -406,7 +412,27 @@ export function toTvDetails(
     originCountries: originCountries(tv),
     externalIds: toExternalIds(String(tv.id), tv.external_ids),
     seasons,
+    streamingOffers: toStreamingOffers(tv["watch/providers"]),
   };
+}
+
+/**
+ * The services that include the title (subscription, free, with ads) in
+ * each country, one entry per country and service. Undefined when the
+ * response carried no `watch/providers` at all, which isn't "no offer".
+ */
+export function toStreamingOffers(
+  providers: TmdbWatchProviders | undefined,
+): ProviderStreamingOffer[] | undefined {
+  if (!providers) return undefined;
+  return Object.entries(providers.results ?? {}).flatMap(([region, offers]) => {
+    const ids = new Set(
+      [offers.flatrate, offers.free, offers.ads].flatMap(
+        (list) => list?.map((p) => p.provider_id) ?? [],
+      ),
+    );
+    return [...ids].map((providerId) => ({ region, providerId }));
+  });
 }
 
 /**

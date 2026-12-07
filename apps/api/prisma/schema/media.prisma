@@ -44,17 +44,40 @@ model MediaItem {
   // Last failed background refresh: keeps the item out of the refresh
   // job for one cycle (see notFailedSince), cleared by the next sync.
   syncFailedAt      DateTime?
+  // When its streaming offers (MediaStreamingOffer) were last read from the
+  // source. Null until the first sync after offers were introduced: "not
+  // known yet", which a title with no offer at all must not be mistaken for.
+  offersSyncedAt    DateTime?
   createdAt         DateTime       @default(now())
   updatedAt         DateTime       @updatedAt
 
-  externalIds  MediaExternalId[]
-  seasons      Season[]
-  entries      MediaEntry[]
-  translations MediaItemTranslation[]
-  workTarget   WorkTarget?
+  externalIds     MediaExternalId[]
+  seasons         Season[]
+  entries         MediaEntry[]
+  translations    MediaItemTranslation[]
+  workTarget      WorkTarget?
+  streamingOffers MediaStreamingOffer[]
 
   @@index([lastSyncedAt])
   @@index([sagaKey])
+}
+
+// A service that includes a title in a country, with a subscription, for
+// free or with ads (TMDB's watch providers, from JustWatch), refreshed with
+// the item. Rent and buy are left out: kept to answer "what can I watch with
+// what I already have", for the library's "On my services" filter and the
+// subscriptions bilan. One row per country, so a filter is a plain join.
+model MediaStreamingOffer {
+  mediaItemId String
+  // ISO 3166-1 alpha-2, like UserPreferences.watchRegion.
+  region      String
+  // TMDB watch provider id, like UserPreferences.watchProviderIds.
+  providerId  Int
+
+  mediaItem MediaItem @relation(fields: [mediaItemId], references: [id], onDelete: Cascade)
+
+  @@id([mediaItemId, region, providerId])
+  @@index([region, providerId])
 }
 
 // A saga a tracked work belongs to: a TMDB collection of films (see

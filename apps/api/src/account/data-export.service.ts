@@ -67,6 +67,7 @@ export class DataExportService {
       readingGoalRows,
       importRunRows,
       savedViewRows,
+      subscriptionPriceRows,
     ] = await Promise.all([
       this.registry.exportEntries(userId),
       this.prisma.notification.findMany({
@@ -196,6 +197,10 @@ export class DataExportService {
       this.prisma.savedView.findMany({
         where: { userId },
         orderBy: { createdAt: "asc" },
+      }),
+      this.prisma.userSubscriptionPrice.findMany({
+        where: { userId },
+        orderBy: { providerId: "asc" },
       }),
     ]);
 
@@ -591,6 +596,12 @@ export class DataExportService {
         target: g.target,
         createdAt: g.createdAt.toISOString(),
         updatedAt: g.updatedAt.toISOString(),
+      })),
+      subscriptionPrices: subscriptionPriceRows.map((p) => ({
+        providerId: p.providerId,
+        amountMinor: p.amountMinor,
+        currency: p.currency,
+        updatedAt: p.updatedAt.toISOString(),
       })),
       importRuns: importRunRows.map((i) => ({
         sourceId: i.sourceId,

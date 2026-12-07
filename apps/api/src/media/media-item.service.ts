@@ -28,6 +28,7 @@ import type {
   ProviderEpisode,
   ProviderMediaDetails,
   ProviderSeason,
+  ProviderStreamingOffer,
 } from "./providers/provider.types";
 import { TmdbProvider } from "./providers/tmdb.provider";
 import { SagaSyncService } from "./saga-sync.service";
@@ -524,6 +525,9 @@ export class MediaItemService {
         ...this.baseFields(details),
         type: type,
         canonicalSource: source,
+        streamingOffers: details.streamingOffers?.length
+          ? { createMany: { data: details.streamingOffers } }
+          : undefined,
         externalIds: {
           create: details.externalIds.map((ext) => ({
             source: ext.source,
@@ -561,6 +565,7 @@ export class MediaItemService {
       where: { id: mediaItemId },
       data: fields,
     });
+    await this.replaceStreamingOffers(mediaItemId, details.streamingOffers);
 
     for (const ext of details.externalIds) {
       await this.prisma.mediaExternalId.upsert({
@@ -741,9 +746,24 @@ export class MediaItemService {
       originCountries: details.originCountries,
       runtimeMin: details.runtimeMin,
       isAdult: details.summary.isAdult,
+      ...(details.streamingOffers ? { offersSyncedAt: new Date() } : {}),
       lastSyncedAt: new Date(),
       syncFailedAt: null,
     };
+  }
+
+  /** A source that said nothing about offers leaves the stored ones be. */
+  private async replaceStreamingOffers(
+    mediaItemId: string,
+    offers: ProviderStreamingOffer[] | undefined,
+  ): Promise<void> {
+    if (!offers) return;
+    await this.prisma.$transaction([
+      this.prisma.mediaStreamingOffer.deleteMany({ where: { mediaItemId } }),
+      this.prisma.mediaStreamingOffer.createMany({
+        data: offers.map((offer) => ({ mediaItemId, ...offer })),
+      }),
+    ]);
   }
 
   private translationFields(details: ProviderMediaDetails): MediaTranslation {

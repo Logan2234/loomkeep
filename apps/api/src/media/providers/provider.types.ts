@@ -58,6 +58,19 @@ export interface ProviderMediaDetails {
    * be read isn't one the source withdrew.
    */
   allSeasonsRead?: boolean;
+  /**
+   * Where the title is included in a subscription, free or with ads, in
+   * every country the source covers. Undefined when the source doesn't say,
+   * which leaves the stored offers as they are.
+   */
+  streamingOffers?: ProviderStreamingOffer[];
+}
+
+export interface ProviderStreamingOffer {
+  /** ISO 3166-1 alpha-2. */
+  region: string;
+  /** TMDB watch provider id. */
+  providerId: number;
 }
 
 export interface CatalogProvider {

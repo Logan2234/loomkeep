@@ -197,6 +197,7 @@ model User {
   consent                    UserConsent?
   onboarding                 UserOnboarding?
   urlTokens                  UserUrlToken?
+  subscriptionPrices         UserSubscriptionPrice[]
   avatarImage                UserAvatar?
   invitation                 Invitation?            @relation("InvitedVia", fields: [invitationId], references: [id], onDelete: SetNull)
   invitationsCreated         Invitation[]           @relation("InvitationsCreated")
@@ -327,6 +328,25 @@ model UserOnboarding {
 
   // Admin stats group accounts by how they heard of Loomkeep.
   @@index([acquisitionSource])
+}
+
+// What the user pays each month for one of their streaming services, typed
+// in the premium subscriptions bilan (ee/subscriptions), which writes it
+// through users/user-subscription-price.writer.ts. Its own currency: the
+// country of the offers can follow the browser, the price shouldn't.
+model UserSubscriptionPrice {
+  userId      String
+  // TMDB watch provider id, one of UserPreferences.watchProviderIds when set.
+  providerId  Int
+  // In the currency's minor unit (cents).
+  amountMinor Int
+  // ISO 4217, "EUR".
+  currency    String
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, providerId])
 }
 
 // Opaque secrets for public URLs that can't send an Authorization header.

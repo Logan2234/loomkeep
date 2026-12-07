@@ -68,6 +68,7 @@ import type { BulkUpdateEntriesBody } from "./dto/bulk-update-entries.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
 import { UpsertEntryDto } from "./dto/upsert-entry.dto";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
+import { offeredBy } from "./streaming-offers.util";
 
 import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import type {
@@ -83,6 +84,7 @@ import {
   materializedProgress,
   MEDIA_ROW_SELECT,
   MediaRow,
+  type PileTitle,
 } from "./media-entries.util";
 import { MediaEpisodesService } from "./media-episodes.service";
 import { MediaProgressService } from "./media-progress.service";
@@ -206,7 +208,11 @@ export class MediaLibraryService {
     userId: string,
     filters: ListEntriesFilters,
   ): Promise<PagedResult<LibraryEntryResponseDto>> {
-    const { rows, keep } = this.filteredRows(userId, filters);
+    const { rows, keep } = this.filteredRows(
+      userId,
+      filters,
+      await this.servicesWhere(userId, filters),
+    );
 
     return listEntryPage(filters, {
       sortKeys: MEDIA_SORT_KEYS,
@@ -258,7 +264,30 @@ export class MediaLibraryService {
     userId: string,
     filters: ListEntriesFilters,
   ): Promise<PileSummaryResponseDto> {
-    const { rows, keep } = this.filteredRows(userId, filters);
+    return summarizePile(
+      "MINUTES",
+      await this.pileItems(
+        userId,
+        filters,
+        await this.servicesWhere(userId, filters),
+      ),
+    );
+  }
+
+  /**
+   * Each title of the whole pile, with the minutes left on it: what the
+   * subscriptions bilan splits by service. Same rules as `getPile`.
+   */
+  pileTitles(userId: string): Promise<PileTitle[]> {
+    return this.pileItems(userId, {}, undefined);
+  }
+
+  private async pileItems(
+    userId: string,
+    filters: ListEntriesFilters,
+    offered: Prisma.MediaItemWhereInput | undefined,
+  ): Promise<PileTitle[]> {
+    const { rows, keep } = this.filteredRows(userId, filters, offered);
     const pileIds = (await rows("recent"))
       .filter(
         (row) =>
@@ -299,27 +328,37 @@ export class MediaLibraryService {
       else episodesByMedia.set(id, [episode]);
     }
 
-    return summarizePile(
-      "MINUTES",
-      entries.map(({ mediaItemId, mediaItem }) => {
-        if (mediaItem.type === MediaType.MOVIE) {
-          return {
-            amount: runtimeFor(mediaItem.type, mediaItem.runtimeMin),
-            estimated: !isRuntimeKnown(null, mediaItem.runtimeMin),
-          };
-        }
-
-        const left = episodesByMedia.get(mediaItemId) ?? [];
-        const remaining = episodesTimeLeft(
-          mediaItem.type,
-          mediaItem.runtimeMin,
-          left,
-        );
+    return entries.map(({ mediaItemId, mediaItem }) => {
+      if (mediaItem.type === MediaType.MOVIE) {
         return {
-          amount: remaining.minutes,
-          estimated: remaining.estimated,
+          mediaItemId,
+          amount: runtimeFor(mediaItem.type, mediaItem.runtimeMin),
+          estimated: !isRuntimeKnown(null, mediaItem.runtimeMin),
         };
-      }),
+      }
+
+      const left = episodesByMedia.get(mediaItemId) ?? [];
+      const remaining = episodesTimeLeft(
+        mediaItem.type,
+        mediaItem.runtimeMin,
+        left,
+      );
+      return {
+        mediaItemId,
+        amount: remaining.minutes,
+        estimated: remaining.estimated,
+      };
+    });
+  }
+
+  /** "On my services": the titles one of the user's services includes. */
+  private async servicesWhere(
+    userId: string,
+    filters: ListEntriesFilters,
+  ): Promise<Prisma.MediaItemWhereInput | undefined> {
+    if (!filters.onMyServices) return undefined;
+    return offeredBy(
+      await this.progress.myServices(userId, filters.acceptLanguage),
     );
   }
 
@@ -330,10 +369,14 @@ export class MediaLibraryService {
   async bulkUpdate(
     userId: string,
     dto: BulkUpdateEntriesBody,
+    acceptLanguage?: string,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
     const entries = await this.prisma.mediaEntry.findMany({
-      where: { userId, id: { in: await this.bulkTargetIds(userId, dto) } },
+      where: {
+        userId,
+        id: { in: await this.bulkTargetIds(userId, dto, acceptLanguage) },
+      },
       orderBy: RECENTLY_UPDATED_FIRST,
       select: {
         id: true,
@@ -390,10 +433,11 @@ export class MediaLibraryService {
   async bulkDelete(
     userId: string,
     target: BulkEntriesTargetBody,
+    acceptLanguage?: string,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
     return applyToEntries(
-      await this.bulkTargetIds(userId, target),
+      await this.bulkTargetIds(userId, target, acceptLanguage),
       async (id) => {
         await this.deleteEntry(userId, id);
         return true;
@@ -405,6 +449,7 @@ export class MediaLibraryService {
   private async bulkTargetIds(
     userId: string,
     target: BulkEntriesTargetBody,
+    acceptLanguage: string | undefined,
   ): Promise<string[]> {
     if (!target.filters) {
       const owned = await this.prisma.mediaEntry.findMany({
@@ -414,7 +459,12 @@ export class MediaLibraryService {
       return owned.map((e) => e.id);
     }
 
-    const { rows, keep } = this.filteredRows(userId, target.filters);
+    const filters = { ...target.filters, acceptLanguage };
+    const { rows, keep } = this.filteredRows(
+      userId,
+      filters,
+      await this.servicesWhere(userId, filters),
+    );
     return (await rows("recent")).filter(keep).map((row) => row.id);
   }
 
@@ -425,16 +475,21 @@ export class MediaLibraryService {
    * what SQL couldn't — shared by the list and the pile so the header's
    * figure always covers exactly what the list shows.
    */
-  private filteredRows(userId: string, filters: ListEntriesFilters) {
+  private filteredRows(
+    userId: string,
+    filters: ListEntriesFilters,
+    offered: Prisma.MediaItemWhereInput | undefined,
+  ) {
     const q = searchTerm(filters)?.toLowerCase();
+    const byType =
+      filters.types && filters.types.length > 0
+        ? { type: { in: filters.types } }
+        : undefined;
     const where: Prisma.MediaEntryWhereInput = {
       userId,
       favorite: filters.favorite ? true : undefined,
       ...loanWhere(filters.loan),
-      mediaItem:
-        filters.types && filters.types.length > 0
-          ? { type: { in: filters.types } }
-          : undefined,
+      mediaItem: byType || offered ? { ...byType, ...offered } : undefined,
     };
     const statuses = filters.statuses ?? [];
 
