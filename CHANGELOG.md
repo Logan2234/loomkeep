@@ -56,6 +56,8 @@ history from before it was started.
 - Premium: Settings › My services reviews your subscriptions: what each one
   brings to your pile, the hours you watch on it and, once you type its
   monthly price, what an hour costs you.
+- Search: before you type, shelves show what's new and popular on your
+  streaming services, what's in cinemas and what's trending this week.
 
 ### Changed
 

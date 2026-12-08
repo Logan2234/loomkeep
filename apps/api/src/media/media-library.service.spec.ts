@@ -1250,7 +1250,10 @@ describe("MediaLibraryService.getPile", () => {
       "media-dune": 155,
     };
     const findMany = vi.fn(
-      (args: { where: { id?: { in: string[] } }; select: object }) => {
+      (args: {
+        where: { id?: { in: string[] }; mediaItem?: unknown };
+        select: object;
+      }) => {
         if (!args.where.id) return Promise.resolve(rows);
         return Promise.resolve(
           rows

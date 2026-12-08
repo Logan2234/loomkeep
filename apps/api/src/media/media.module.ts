@@ -7,6 +7,7 @@ import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { MediaCatalogController } from "./media-catalog.controller";
 import { MediaDetailService } from "./media-detail.service";
+import { MediaDiscoverService } from "./media-discover.service";
 import { MediaDomainAdapter } from "./media-domain.adapter";
 import { MediaEpisodesService } from "./media-episodes.service";
 import { MediaItemService } from "./media-item.service";
@@ -48,6 +49,7 @@ import { SagaSyncService } from "./saga-sync.service";
     MediaEpisodesService,
     MediaDetailService,
     MediaSagaService,
+    MediaDiscoverService,
   ],
   // The providers are exported for import reconciliation (TVDB → TMDB for TV
   // Time, MAL titles → TMDB).

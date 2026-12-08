@@ -100,6 +100,23 @@ const PREMIERE_TTL_MS = 6 * 60 * 60 * 1000;
 const PREMIERE_MAX_PAGES = 3;
 const GALLERY_CACHE_SIZE = 500;
 
+// The search page's discovery shelves. A page is cached per service and
+// region, not per user, so people sharing a service share its pages.
+const DISCOVER_RECENT_DAYS = 90;
+const DISCOVER_TTL_MS = 6 * 60 * 60 * 1000;
+const DISCOVER_CACHE_SIZE = 2000;
+// What counts as "on my services", the same offers as the library filter.
+const SUBSCRIPTION_OFFERS = "flatrate|free|ads";
+// Kids, news, reality, soap, talk.
+const NON_FICTION_TV_GENRES = "10762,10763,10764,10766,10767";
+
+/** A title of a discovery shelf, with TMDB's popularity to merge lists by. */
+type RankedSummary = MediaSummaryResponseDto & { popularity: number };
+export interface DiscoverPage {
+  items: RankedSummary[];
+  hasMore: boolean;
+}
+
 // The Academy's definition of a short film.
 const SHORT_FILM_MAX_MINUTES = 40;
 // 20 films a page: past 100 shorts the rest stay listed as works.
@@ -131,6 +148,11 @@ export class TmdbProvider implements CatalogProvider {
   private readonly premieres = new Map<
     string,
     { fetchedAt: number; items: PremiereResponseDto[] }
+  >();
+
+  private readonly discoverPages = new Map<
+    string,
+    { fetchedAt: number; page: DiscoverPage }
   >();
 
   constructor(
@@ -800,6 +822,145 @@ export class TmdbProvider implements CatalogProvider {
     return premieres;
   }
 
+  /**
+   * One page of what a service includes in its subscription in a region:
+   * titles released over the last {@link DISCOVER_RECENT_DAYS} days, or the
+   * older catalogue. TMDB doesn't date a title's arrival on a service, so
+   * "recent" means released recently; for series, a new series, since a new
+   * season would bring back every long-running show still airing.
+   */
+  async discoverOnService(
+    kind: "movie" | "tv",
+    providerId: number,
+    region: string,
+    window: "recent" | "older",
+    page: number,
+    lang?: string,
+    now = new Date(),
+  ): Promise<DiscoverPage> {
+    const language = regionalLocale(lang);
+    const cutoff = utcDateKey(
+      new Date(now.getTime() - DISCOVER_RECENT_DAYS * DAY_MS),
+    );
+    const today = utcDateKey(now);
+    const dateField =
+      kind === "movie" ? "primary_release_date" : "first_air_date";
+    const key = `service|${kind}|${providerId}|${region}|${window}|${language}|${today}|${page}`;
+
+    return this.cachedDiscover(key, now, async () => {
+      const data = await this.get<
+        TmdbDiscoverPage<TmdbMovieResult | TmdbTvResult>
+      >(`/discover/${kind}`, {
+        watch_region: region,
+        with_watch_providers: String(providerId),
+        with_watch_monetization_types: SUBSCRIPTION_OFFERS,
+        ...(window === "recent"
+          ? { [`${dateField}.gte`]: cutoff, [`${dateField}.lte`]: today }
+          : // The older catalogue sorted by popularity is led by obscure
+            // titles a few votes push up: ask for a known one.
+            { [`${dateField}.lte`]: cutoff, "vote_count.gte": "50" }),
+        // Scripted and miniseries, as for the premieres; TMDB still files
+        // wrestling or a children's show as scripted, hence the genres.
+        ...(kind === "tv"
+          ? { with_type: "2|4", without_genres: NON_FICTION_TV_GENRES }
+          : {}),
+        sort_by: "popularity.desc",
+        include_adult: "false",
+        language,
+        page: String(page),
+      });
+      return {
+        items: data.results.map((r) =>
+          ranked(
+            kind === "movie"
+              ? toMovieSummary(r as TmdbMovieResult)
+              : toTvSummary(r as TmdbTvResult),
+            r.popularity,
+          ),
+        ),
+        hasMore: page < data.total_pages,
+      };
+    });
+  }
+
+  /** Films in cinemas in a region this week. */
+  async nowPlaying(
+    region: string,
+    page: number,
+    lang?: string,
+    now = new Date(),
+  ): Promise<DiscoverPage> {
+    const language = regionalLocale(lang);
+    const key = `cinema|${region}|${language}|${page}`;
+
+    return this.cachedDiscover(key, now, async () => {
+      const data = await this.get<TmdbDiscoverPage<TmdbMovieResult>>(
+        "/movie/now_playing",
+        { region, language, page: String(page) },
+      );
+      return {
+        items: data.results.map((r) => ranked(toMovieSummary(r), r.popularity)),
+        hasMore: page < data.total_pages,
+      };
+    });
+  }
+
+  /** This week's trending films and series, people and adult titles left out. */
+  async trendingPage(
+    page: number,
+    lang?: string,
+    now = new Date(),
+  ): Promise<DiscoverPage> {
+    const language = regionalLocale(lang);
+    const key = `trending|${language}|${page}`;
+
+    return this.cachedDiscover(key, now, async () => {
+      const data = await this.get<
+        TmdbDiscoverPage<
+          (TmdbMovieResult | TmdbTvResult) & { media_type?: string }
+        >
+      >("/trending/all/week", { language, page: String(page) });
+      return {
+        items: data.results.flatMap((r) => {
+          if (r.media_type === "movie" && !(r as TmdbMovieResult).adult) {
+            return [ranked(toMovieSummary(r as TmdbMovieResult), r.popularity)];
+          }
+
+          if (r.media_type === "tv") {
+            return [ranked(toTvSummary(r as TmdbTvResult), r.popularity)];
+          }
+
+          return [];
+        }),
+        hasMore: page < data.total_pages,
+      };
+    });
+  }
+
+  private async cachedDiscover(
+    key: string,
+    now: Date,
+    load: () => Promise<DiscoverPage>,
+  ): Promise<DiscoverPage> {
+    const cached = this.discoverPages.get(key);
+
+    if (cached && now.getTime() - cached.fetchedAt < DISCOVER_TTL_MS) {
+      return cached.page;
+    }
+
+    const page = await load();
+
+    // Oldest first: a Map iterates in insertion order.
+    if (this.discoverPages.size >= DISCOVER_CACHE_SIZE) {
+      const oldest = this.discoverPages.keys().next().value;
+      if (oldest !== undefined) this.discoverPages.delete(oldest);
+    }
+
+    this.discoverPages.delete(key);
+    this.discoverPages.set(key, { fetchedAt: now.getTime(), page });
+    return page;
+  }
+
   /** This week's trending films and series, adult titles left out. */
   async trendingPosters(): Promise<string[]> {
     const pages = await Promise.all(
@@ -845,6 +1006,13 @@ export class TmdbProvider implements CatalogProvider {
       { notFoundMessage: "Media not found on TMDB" },
     );
   }
+}
+
+function ranked(
+  summary: MediaSummaryResponseDto,
+  popularity: number | undefined,
+): RankedSummary {
+  return { ...summary, popularity: popularity ?? 0 };
 }
 
 // Oldest first; a film with no date yet is an announcement and goes last.

@@ -1,6 +1,9 @@
 import type { MediaType } from "@loomkeep/shared/enums";
 import { getLocale } from "../paraglide/runtime.js";
+import type { DiscoverDto } from "./generated/contracts";
 import { typedRequest } from "./generated/typed-request";
+
+export type DiscoverShelf = DiscoverDto["shelves"][number];
 
 /** Covers for the sign-in page's backdrop, public. */
 export const getShowcase = () => typedRequest("/showcase");
@@ -50,6 +53,16 @@ export const getSeasonImages = (sourceId: string, season: number) =>
 /** Series premiering over the next eight weeks, soonest first. */
 export const getPremieres = () =>
   typedRequest("/media/premieres", { query: { lang: getLocale() } });
+
+/** Which discovery shelves the search page shows, and for which country. */
+export const getDiscover = () => typedRequest("/media/discover");
+
+/** One page of a discovery shelf (20 titles a page, from TMDB). */
+export const getDiscoverShelf = (shelf: DiscoverShelf, page = 1) =>
+  typedRequest("/media/discover/{shelf}", {
+    params: { shelf },
+    query: { lang: getLocale(), page: page > 1 ? page : undefined },
+  });
 
 export const getWatchProviderCatalog = (region: string | undefined) =>
   typedRequest("/media/watch-providers", { query: { region } });

@@ -12,9 +12,12 @@ describe("MediaCatalogController.search", () => {
       allowsAdultContent: vi.fn().mockResolvedValue(allowAdult),
     } as unknown as AgeGateService;
 
-    return new MediaCatalogController({} as MediaItemService, ageGate, {
-      searchPage,
-    } as never);
+    return new MediaCatalogController(
+      {} as MediaItemService,
+      ageGate,
+      { searchPage } as never,
+      {} as never,
+    );
   }
 
   it("answers an empty page rather than failing when TMDB is down", async () => {
@@ -70,5 +73,72 @@ describe("MediaCatalogController.search", () => {
 
     expect(searchPage).toHaveBeenCalledWith("x", "ANIME", 2, undefined);
     expect(result.hasMore).toBe(true);
+  });
+});
+
+describe("MediaCatalogController.getDiscoverShelf", () => {
+  function makeController(shelf: Mock, allowAdult = false) {
+    const ageGate = {
+      allowsAdultContent: vi.fn().mockResolvedValue(allowAdult),
+    } as unknown as AgeGateService;
+    return new MediaCatalogController(
+      {} as MediaItemService,
+      ageGate,
+      {} as never,
+      { shelf } as never,
+    );
+  }
+
+  it("refuses a shelf it doesn't know", async () => {
+    const shelf = vi.fn();
+
+    await expect(
+      makeController(shelf).getDiscoverShelf(user, "NEW", {}),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(shelf).not.toHaveBeenCalled();
+  });
+
+  it("strips 18+ titles for an account that didn't opt in", async () => {
+    const shelf = vi.fn().mockResolvedValue({
+      items: [
+        { sourceId: "1", isAdult: true },
+        { sourceId: "2", isAdult: false },
+      ],
+      hasMore: true,
+    });
+
+    const result = await makeController(shelf).getDiscoverShelf(
+      user,
+      "trending",
+      { page: 3, lang: "fr" },
+      "fr-BE",
+    );
+
+    expect(shelf).toHaveBeenCalledWith("user-1", "trending", 3, "fr", "fr-BE");
+    expect(result).toEqual({
+      items: [{ sourceId: "2", isAdult: false }],
+      hasMore: true,
+    });
+  });
+});
+
+describe("MediaCatalogController.getDiscover", () => {
+  it("answers the user's shelves for their browser's country", async () => {
+    const shelves = vi.fn().mockResolvedValue({
+      region: "BE",
+      hasServices: false,
+      shelves: ["cinema", "trending"],
+    });
+    const controller = new MediaCatalogController(
+      {} as MediaItemService,
+      {} as AgeGateService,
+      {} as never,
+      { shelves } as never,
+    );
+
+    const result = await controller.getDiscover(user, "fr-BE");
+
+    expect(shelves).toHaveBeenCalledWith("user-1", "fr-BE");
+    expect(result.shelves).toEqual(["cinema", "trending"]);
   });
 });

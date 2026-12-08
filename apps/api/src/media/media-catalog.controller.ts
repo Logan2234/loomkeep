@@ -22,6 +22,12 @@ import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { DomainGated } from "../users/domain-gate.guard";
 import { CastDetailResponseDto } from "./dto/cast-detail-response.dto";
+import { DiscoverItemResponseDto } from "./dto/discover-item-response.dto";
+import { DiscoverQueryDto } from "./dto/discover-query.dto";
+import {
+  DISCOVER_SHELVES,
+  DiscoverResponseDto,
+} from "./dto/discover-response.dto";
 import { EpisodeMediaResponseDto } from "./dto/episode-media-response.dto";
 import { MediaExtrasResponseDto } from "./dto/media-extras-response.dto";
 import { MediaSummaryResponseDto } from "./dto/media-summary-response.dto";
@@ -29,6 +35,7 @@ import { PremiereResponseDto } from "./dto/premiere-response.dto";
 import { SearchQueryDto } from "./dto/search-query.dto";
 import { SeasonImagesResponseDto } from "./dto/season-images-response.dto";
 import { WatchProviderCatalogResponseDto } from "./dto/watch-provider-catalog-response.dto";
+import { MediaDiscoverService } from "./media-discover.service";
 import { MediaItemService } from "./media-item.service";
 import { TmdbProvider } from "./providers/tmdb.provider";
 import { rankBySearchRelevance } from "./search-ranking";
@@ -43,6 +50,7 @@ export class MediaCatalogController {
     private readonly mediaItemService: MediaItemService,
     private readonly ageGate: AgeGateService,
     private readonly tmdb: TmdbProvider,
+    private readonly discover: MediaDiscoverService,
   ) {}
 
   /**
@@ -76,6 +84,44 @@ export class MediaCatalogController {
     @Query("lang") lang?: string,
   ): Promise<PremiereResponseDto[]> {
     return this.tmdb.listPremieres(safeLang(lang));
+  }
+
+  /** The discovery shelves the search page shows while its field is empty. */
+  @Get("discover")
+  @ApiOkResponse({ type: DiscoverResponseDto })
+  async getDiscover(
+    @CurrentUser() user: JwtPayload,
+    @Headers("accept-language") acceptLanguage?: string,
+  ): Promise<DiscoverResponseDto> {
+    return this.discover.shelves(user.sub, acceptLanguage);
+  }
+
+  /**
+   * One page of a discovery shelf. Registered before MediaController's
+   * `:type/:id`, which would otherwise take the path.
+   */
+  @Get("discover/:shelf")
+  @ApiOkResponse({ type: PagedResponseDto(DiscoverItemResponseDto) })
+  async getDiscoverShelf(
+    @CurrentUser() user: JwtPayload,
+    @Param("shelf") shelfParam: string,
+    @Query() query: DiscoverQueryDto,
+    @Headers("accept-language") acceptLanguage?: string,
+  ): Promise<PagedResult<DiscoverItemResponseDto>> {
+    const shelf = parseEnumParam(shelfParam, DISCOVER_SHELVES, "shelf", {
+      caseSensitive: true,
+    });
+    const [page, allowAdult] = await Promise.all([
+      this.discover.shelf(
+        user.sub,
+        shelf,
+        query.page ?? 1,
+        safeLang(query.lang),
+        acceptLanguage,
+      ),
+      this.ageGate.allowsAdultContent(user.sub),
+    ]);
+    return { ...page, items: filterAdultContent(page.items, allowAdult) };
   }
 
   /**

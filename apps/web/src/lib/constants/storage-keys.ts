@@ -17,6 +17,7 @@ export const STORAGE_KEYS = {
   passkeySuggested: "lk-passkey-suggested",
   openInAppDismissed: "lk-open-in-app-dismissed",
   musicEarlyAccessDismissed: "lk-music-early-access-dismissed",
+  discoverInviteDismissed: "lk-discover-invite-dismissed",
   nativePushToken: "lk-native-push-token",
   libraryView: (domain: SavedViewDomain) =>
     `lk-library-view-${domain.toLowerCase()}`,
