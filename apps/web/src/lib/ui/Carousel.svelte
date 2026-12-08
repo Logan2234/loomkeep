@@ -189,7 +189,7 @@
 </script>
 
 {#if items.length > 0}
-  <div class="group relative {wrapClass}">
+  <div class="group/carousel relative {wrapClass}">
     <!-- Drag-to-pan is a progressive enhancement over native scroll/touch;
          the strip's content (links/buttons) stays independently reachable. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -222,7 +222,7 @@
       <button
         type="button"
         aria-label={m.common_previous()}
-        class="border-border bg-bg/90 hover:bg-surface-2 absolute top-1/2 left-2 -translate-y-1/2 rounded-full border p-1.5 opacity-0 shadow-md backdrop-blur transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+        class="border-border bg-bg/90 hover:bg-surface-2 absolute top-1/2 left-2 -translate-y-1/2 rounded-full border p-1.5 opacity-0 shadow-md backdrop-blur transition-opacity group-focus-within/carousel:opacity-100 group-hover/carousel:opacity-100 focus-visible:opacity-100"
         onclick={() => scrollByPage(-1)}>
         <Icon name="chevron-left" class="h-4 w-4" />
       </button>
@@ -231,7 +231,7 @@
       <button
         type="button"
         aria-label={m.common_next()}
-        class="border-border bg-bg/90 hover:bg-surface-2 absolute top-1/2 right-2 -translate-y-1/2 rounded-full border p-1.5 opacity-0 shadow-md backdrop-blur transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100"
+        class="border-border bg-bg/90 hover:bg-surface-2 absolute top-1/2 right-2 -translate-y-1/2 rounded-full border p-1.5 opacity-0 shadow-md backdrop-blur transition-opacity group-focus-within/carousel:opacity-100 group-hover/carousel:opacity-100 focus-visible:opacity-100"
         onclick={() => scrollByPage(1)}>
         <Icon name="chevron-right" class="h-4 w-4" />
       </button>
