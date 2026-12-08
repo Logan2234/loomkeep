@@ -121,6 +121,7 @@ describe("Search page discovery shelves", () => {
   afterEach(() => {
     auth.user = null;
     appConfig.domains = Object.values(Domain);
+    localStorage.clear();
   });
 
   it("fills the empty search with the four shelves, and leaves them once a search starts", async () => {
@@ -173,6 +174,31 @@ describe("Search page discovery shelves", () => {
     ).toBeTruthy();
     expect(
       screen.queryByRole("heading", { name: m.search_discover_new_title() }),
+    ).toBeNull();
+  });
+
+  it("lets the services invite be closed for good, keeping the shelves", async () => {
+    serve(false);
+    visit("/app/search");
+    const first = renderWithQuery(SearchPage, {});
+
+    await fireEvent.click(
+      await screen.findByRole("button", { name: m.common_close() }),
+    );
+
+    expect(
+      screen.queryByRole("heading", { name: m.search_discover_invite_title() }),
+    ).toBeNull();
+    first.unmount();
+
+    renderWithQuery(SearchPage, {});
+    expect(
+      await screen.findByRole("heading", {
+        name: m.search_discover_trending_title(),
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: m.search_discover_invite_title() }),
     ).toBeNull();
   });
 
