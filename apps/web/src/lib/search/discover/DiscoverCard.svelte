@@ -22,10 +22,10 @@
   );
 </script>
 
-<div class="group relative {cls}">
+<div class="group/card relative {cls}">
   <a {href} class="block" aria-label={item.title}>
     <div
-      class="card group-hover:border-accent overflow-hidden transition-[transform,border-color] duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none">
+      class="card group-hover/card:border-accent overflow-hidden transition-[transform,border-color] duration-150 group-hover/card:-translate-y-0.5 motion-reduce:transition-none">
       <Poster
         src={item.coverUrl}
         title={item.title}
@@ -65,7 +65,7 @@
       onclick={onadd}
       title={m.search_result_add()}
       aria-label={m.search_result_add()}
-      class="bg-surface/80 absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full backdrop-blur-sm transition-opacity md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
+      class="bg-surface/80 absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full backdrop-blur-sm transition-opacity md:opacity-0 md:group-hover/card:opacity-100 md:focus-visible:opacity-100">
       <Icon name="plus" class="h-4 w-4" />
     </button>
   {/if}
