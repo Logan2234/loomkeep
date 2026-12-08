@@ -450,17 +450,15 @@
     onRemove={entryTracking.remove}
     onShare={() => (sharing = true)}>
     {#snippet socialActions()}
-      <div class="flex items-center gap-2.5">
-        {#if appConfig.socialEnabled && detail.commentTargetId}
-          <CommentsPanel
-            targetType="MEDIA"
-            targetId={detail.commentTargetId}
-            title={detail.title}
-            canParticipate={!!entry}
-            revealSpoilersByDefault={entry?.status === "COMPLETED"}
-            compact />
-        {/if}
-      </div>
+      {#if appConfig.socialEnabled && detail.commentTargetId}
+        <CommentsPanel
+          targetType="MEDIA"
+          targetId={detail.commentTargetId}
+          title={detail.title}
+          canParticipate={!!entry}
+          revealSpoilersByDefault={entry?.status === "COMPLETED"}
+          compact />
+      {/if}
     {/snippet}
   </ActionBar>
 

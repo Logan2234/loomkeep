@@ -32,7 +32,7 @@
   import ReviewFormModal from "./ReviewFormModal.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import { useQueryClient } from "@tanstack/svelte-query";
-  import { untrack, type Snippet } from "svelte";
+  import { untrack } from "svelte";
 
   // Always-visible review section for a work's detail page: a community
   // summary, the viewer's own review (add/edit via the shared modal) and
@@ -47,7 +47,6 @@
     workMeta,
     workImageUrl,
     compact = false,
-    actions,
   }: {
     targetType: WorkTargetType;
     targetId: string;
@@ -57,7 +56,6 @@
     /** Forwarded to the review modal's thumbnail. */
     workImageUrl?: string | null;
     compact?: boolean;
-    actions?: Snippet;
   } = $props();
 
   // Below this, an average and a histogram say less than the cards do.
@@ -112,6 +110,9 @@
   const myBucket = $derived(myReview ? Math.round(myReview.rating) : null);
   const shownOthers = $derived(arrangeReviews(othersReviews, arrangement));
   const showMineInList = $derived(!!myReview && arrangement !== "friends");
+  const mineCardShown = $derived(
+    !!myReview && (showMineInList || !appConfig.socialEnabled),
+  );
 
   const ARRANGEMENTS: { value: ReviewArrangement; label: () => string }[] = [
     { value: "useful", label: m.reviews_sort_useful },
@@ -183,10 +184,8 @@
       {/if}
     </h2>
     <div class="flex shrink-0 items-center gap-1">
-      {#if actions}
-        {@render actions()}
-      {/if}
-      {#if mine.loaded}
+      <!-- My review's own card carries "Edit"; this one is for when it's absent. -->
+      {#if mine.loaded && !mineCardShown}
         <button class="btn btn-ghost btn-sm" onclick={() => (editing = true)}>
           {myReview ? m.common_edit() : m.common_add()}
         </button>
@@ -263,7 +262,7 @@
       </div>
     {/if}
 
-    {#if myReview && (showMineInList || !appConfig.socialEnabled)}
+    {#if myReview && mineCardShown}
       <ReviewCard review={myReview} mine onEdit={() => (editing = true)} />
     {/if}
 

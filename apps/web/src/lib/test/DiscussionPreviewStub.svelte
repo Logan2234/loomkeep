@@ -5,6 +5,6 @@
   }: { targetId: string; canParticipate: boolean } = $props();
 </script>
 
-<div data-testid="comments" data-can-participate={canParticipate}>
+<div data-testid="discussion" data-can-participate={canParticipate}>
   {targetId}
 </div>

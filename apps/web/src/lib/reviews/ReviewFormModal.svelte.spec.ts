@@ -232,4 +232,33 @@ describe("ReviewFormModal", () => {
       m.reviews_rating_unrated(),
     );
   });
+
+  it("lists the earlier versions of a review once asked for", async () => {
+    server.use(
+      http.get(apiUrl(`${REVIEW_PATH}/revisions`), () =>
+        HttpResponse.json([
+          { rating: 7.5, text: "Better", createdAt: "2026-11-24T10:00:00Z" },
+          { rating: 6.5, text: null, createdAt: "2026-11-24T09:00:00Z" },
+        ]),
+      ),
+    );
+    const { user } = renderModal({
+      rating: 7.5,
+      text: "Better",
+      visibility: "FRIENDS",
+    });
+
+    const toggle = await screen.findByRole("button", {
+      name: m.reviews_revisions_link({ count: 2 }),
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("V1")).toBeNull();
+
+    await user.click(toggle);
+
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText("V2")).toBeTruthy();
+    expect(screen.getByText("V1")).toBeTruthy();
+    expect(screen.getByText(m.reviews_no_text())).toBeTruthy();
+  });
 });
