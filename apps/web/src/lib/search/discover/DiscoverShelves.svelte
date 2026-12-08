@@ -33,10 +33,10 @@
   <div class="flex flex-col gap-8">
     {#if !discover.hasServices && !inviteDismissed}
       <section
-        class="card relative flex flex-wrap items-center justify-between gap-x-5 gap-y-3 p-5 pr-12">
+        class="card relative flex flex-wrap items-center justify-between gap-x-5 gap-y-3 p-5 pr-10">
         <button
           type="button"
-          class="btn btn-ghost absolute top-2 right-2"
+          class="text-dim hover:text-fg absolute top-2 right-2 rounded p-1 transition-colors"
           aria-label={m.common_close()}
           onclick={dismissInvite}>
           <Icon name="x" class="h-4 w-4" />
