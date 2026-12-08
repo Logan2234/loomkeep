@@ -1,7 +1,6 @@
 <script lang="ts">
   import { appConfig } from "#lib/shell/config.svelte.js";
   import ReviewsSection from "../reviews/ReviewsSection.svelte";
-  import CommentsPanel from "../comments/CommentsPanel.svelte";
   import DiscussionPreview from "../comments/DiscussionPreview.svelte";
   let {
     targetType,
@@ -24,16 +23,6 @@
   } = $props();
 </script>
 
-{#snippet comments()}
-  {#if appConfig.socialEnabled && commentTargetId}
-    <CommentsPanel
-      {targetType}
-      targetId={commentTargetId}
-      {title}
-      {canParticipate} />
-  {/if}
-{/snippet}
-
 {#if appConfig.socialEnabled && commentTargetId}
   <DiscussionPreview
     {targetType}
@@ -49,11 +38,5 @@
     targetId={reviewTargetId}
     workTitle={title}
     workMeta={meta}
-    workImageUrl={imageUrl}>
-    {#snippet actions()}
-      {@render comments()}
-    {/snippet}
-  </ReviewsSection>
-{:else}
-  {@render comments()}
+    workImageUrl={imageUrl} />
 {/if}

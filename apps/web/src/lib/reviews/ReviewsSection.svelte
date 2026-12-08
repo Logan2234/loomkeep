@@ -32,7 +32,7 @@
   import ReviewFormModal from "./ReviewFormModal.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import { useQueryClient } from "@tanstack/svelte-query";
-  import { untrack, type Snippet } from "svelte";
+  import { untrack } from "svelte";
 
   // Always-visible review section for a work's detail page: a community
   // summary, the viewer's own review (add/edit via the shared modal) and
@@ -47,7 +47,6 @@
     workMeta,
     workImageUrl,
     compact = false,
-    actions,
   }: {
     targetType: WorkTargetType;
     targetId: string;
@@ -57,7 +56,6 @@
     /** Forwarded to the review modal's thumbnail. */
     workImageUrl?: string | null;
     compact?: boolean;
-    actions?: Snippet;
   } = $props();
 
   // Below this, an average and a histogram say less than the cards do.
@@ -183,9 +181,6 @@
       {/if}
     </h2>
     <div class="flex shrink-0 items-center gap-1">
-      {#if actions}
-        {@render actions()}
-      {/if}
       {#if mine.loaded}
         <button class="btn btn-ghost btn-sm" onclick={() => (editing = true)}>
           {myReview ? m.common_edit() : m.common_add()}

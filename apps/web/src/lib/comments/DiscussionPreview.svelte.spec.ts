@@ -89,6 +89,22 @@ afterEach(() => {
 });
 
 describe("DiscussionPreview", () => {
+  it("holds its place with a loader until the discussion answers", async () => {
+    server.use(
+      http.get(apiUrl("/comments/MEDIA/m1/count"), () => new Promise(() => {})),
+      http.get(apiUrl("/comments/MEDIA/m1"), () => new Promise(() => {})),
+    );
+    renderPreview();
+
+    expect(
+      await screen.findByRole("heading", {
+        name: new RegExp(m.comments_discussion()),
+      }),
+    ).toBeTruthy();
+    expect(screen.getByRole("status")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBe(null);
+  });
+
   it("shows three comments, hidden until tapped while the work isn't finished", async () => {
     discussion([
       comment("0", { deleted: true, text: null }),

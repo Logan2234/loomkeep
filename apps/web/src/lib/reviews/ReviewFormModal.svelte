@@ -29,7 +29,10 @@
   } from "@loomkeep/shared/enums";
   import { REVIEW_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
   import { onDestroy, untrack } from "svelte";
+  import { slide } from "svelte/transition";
+  import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";
+  import { prefersReducedMotion } from "../ui/motion.js";
   import Poster from "../work/Poster.svelte";
   import RatingSlider from "./RatingSlider.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
@@ -112,6 +115,7 @@
   let formSpoiler = $state(initial.spoilerTag);
   let formVisibility = $state<ReviewVisibility>(initial.visibility);
   let showRevisions = $state(false);
+  const reduced = prefersReducedMotion();
 
   let pendingTextSave: ReturnType<typeof setTimeout> | null = null;
 
@@ -285,24 +289,54 @@
       </div>
     {/if}
 
-    {#if showRevisions}
-      <ul class="border-border space-y-2 border-l pl-3">
-        {#each revisions as rev, i (i)}
-          <li class="text-dim text-xs">
-            <div class="flex items-center gap-2">
-              <span class="timecode text-fg">
-                V{revisions.length - i} · {formatRating(rev.rating)}/10
-              </span>
-              <span>{formatDate(rev.createdAt, DATE_MEDIUM_OPTIONS)}</span>
-            </div>
-            {#if rev.text}
-              <p class="mt-0.5 text-sm italic">« {rev.text} »</p>
-            {:else}
-              <p class="mt-0.5 italic opacity-60">{m.reviews_no_text()}</p>
-            {/if}
-          </li>
-        {/each}
-      </ul>
+    {#if review && revisions.length > 1}
+      <div>
+        <button
+          type="button"
+          class="btn border-border text-dim hover:text-fg hover:bg-surface-2 w-full border border-dashed"
+          aria-expanded={showRevisions}
+          aria-controls="review-revisions"
+          onclick={() => (showRevisions = !showRevisions)}>
+          {m.reviews_revisions_link({ count: revisions.length })}
+          <Icon
+            name="chevron-down"
+            class="h-4 w-4 transition-transform duration-200 motion-reduce:transition-none {showRevisions
+              ? 'rotate-180'
+              : ''}" />
+        </button>
+        {#if showRevisions}
+          <div
+            id="review-revisions"
+            class="pt-2"
+            transition:slide={{ duration: reduced ? 0 : 200 }}>
+            <ul
+              class="border-border divide-border max-h-64 divide-y overflow-y-auto rounded-xl border">
+              {#each revisions as rev, i (i)}
+                <li class="flex flex-col gap-1 px-3 py-2.5">
+                  <div class="flex items-center gap-2 text-xs">
+                    <span class="timecode text-fg font-semibold">
+                      V{revisions.length - i}
+                    </span>
+                    <span class="timecode text-accent">
+                      {formatRating(rev.rating)}/10
+                    </span>
+                    <span class="text-dim ml-auto">
+                      {formatDate(rev.createdAt, DATE_MEDIUM_OPTIONS)}
+                    </span>
+                  </div>
+                  {#if rev.text}
+                    <p class="text-dim text-sm italic">« {rev.text} »</p>
+                  {:else}
+                    <p class="text-dim text-sm italic opacity-60">
+                      {m.reviews_no_text()}
+                    </p>
+                  {/if}
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+      </div>
     {/if}
 
     {#if error}
@@ -313,20 +347,9 @@
   {#snippet actions()}
     <div class="flex items-center gap-2">
       {#if review}
-        <button
-          class="btn-text hover:text-danger px-1.5 py-1 text-[0.8rem]"
-          disabled={busy}
-          onclick={doDelete}>
+        <button class="btn btn-danger" disabled={busy} onclick={doDelete}>
           {m.common_delete()}
         </button>
-        {#if revisions.length > 1}
-          <button
-            class="btn-text px-1.5 py-1 text-[0.8rem]"
-            aria-expanded={showRevisions}
-            onclick={() => (showRevisions = !showRevisions)}>
-            {m.reviews_revisions_link({ count: revisions.length })}
-          </button>
-        {/if}
       {/if}
       <span class="flex-1"></span>
       <button class="btn btn-ghost" disabled={busy} onclick={cancel}>

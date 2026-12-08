@@ -67,6 +67,11 @@ history from before it was started.
   landing page's comparator and questions. Members get a link to write to you
   (`MAIL_SUPPORT_ADDRESS`), donation links are kept to administrators, and Admin ›
   Services folds away the optional services you haven't set up.
+- Work pages: the discussion button no longer repeats next to the reviews'
+  "Add"/"Edit" button; the discussion section and the page header remain. The
+  discussion section shows a placeholder while it loads.
+- Reviews: "Delete" is now a red button, and the earlier versions of a review
+  unfold as a list under a dashed "N versions" button.
 
 ### Fixed
 

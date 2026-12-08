@@ -1,6 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
-  let { targetId, actions }: { targetId: string; actions?: Snippet } = $props();
+  let { targetId }: { targetId: string } = $props();
 </script>
 
-<div data-testid="reviews">{targetId}{@render actions?.()}</div>
+<div data-testid="reviews">{targetId}</div>
