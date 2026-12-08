@@ -121,3 +121,24 @@ describe("MediaCatalogController.getDiscoverShelf", () => {
     });
   });
 });
+
+describe("MediaCatalogController.getDiscover", () => {
+  it("answers the user's shelves for their browser's country", async () => {
+    const shelves = vi.fn().mockResolvedValue({
+      region: "BE",
+      hasServices: false,
+      shelves: ["cinema", "trending"],
+    });
+    const controller = new MediaCatalogController(
+      {} as MediaItemService,
+      {} as AgeGateService,
+      {} as never,
+      { shelves } as never,
+    );
+
+    const result = await controller.getDiscover(user, "fr-BE");
+
+    expect(shelves).toHaveBeenCalledWith("user-1", "fr-BE");
+    expect(result.shelves).toEqual(["cinema", "trending"]);
+  });
+});

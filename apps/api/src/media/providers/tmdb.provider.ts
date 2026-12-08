@@ -102,7 +102,7 @@ const GALLERY_CACHE_SIZE = 500;
 
 // The search page's discovery shelves. A page is cached per service and
 // region, not per user, so people sharing a service share its pages.
-export const DISCOVER_RECENT_DAYS = 90;
+const DISCOVER_RECENT_DAYS = 90;
 const DISCOVER_TTL_MS = 6 * 60 * 60 * 1000;
 const DISCOVER_CACHE_SIZE = 2000;
 // What counts as "on my services", the same offers as the library filter.
@@ -111,7 +111,7 @@ const SUBSCRIPTION_OFFERS = "flatrate|free|ads";
 const NON_FICTION_TV_GENRES = "10762,10763,10764,10766,10767";
 
 /** A title of a discovery shelf, with TMDB's popularity to merge lists by. */
-export type RankedSummary = MediaSummaryResponseDto & { popularity: number };
+type RankedSummary = MediaSummaryResponseDto & { popularity: number };
 export interface DiscoverPage {
   items: RankedSummary[];
   hasMore: boolean;
