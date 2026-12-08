@@ -1413,6 +1413,116 @@ describe("TmdbProvider", () => {
     });
   });
 
+  describe("discovery shelves", () => {
+    const page = (results: unknown[], total_pages = 1) => ({
+      page: 1,
+      results,
+      total_pages,
+      total_results: results.length,
+    });
+    const now = new Date("2026-12-08T10:00:00Z");
+
+    it("asks a service for its recent subscription titles, and caches the page", async () => {
+      const fetchMock = mockFetchByUrl({
+        "/discover/movie": page(
+          [{ id: 7, title: "Film", release_date: "2026-11-20", popularity: 3 }],
+          2,
+        ),
+      });
+
+      const result = await provider.discoverOnService(
+        "movie",
+        8,
+        "FR",
+        "recent",
+        1,
+        "fr",
+        now,
+      );
+      await provider.discoverOnService(
+        "movie",
+        8,
+        "FR",
+        "recent",
+        1,
+        "fr",
+        now,
+      );
+
+      const url = new URL(String(fetchMock.mock.calls[0][0]));
+      expect(url.searchParams.get("watch_region")).toBe("FR");
+      expect(url.searchParams.get("with_watch_providers")).toBe("8");
+      expect(url.searchParams.get("with_watch_monetization_types")).toBe(
+        "flatrate|free|ads",
+      );
+      expect(url.searchParams.get("primary_release_date.gte")).toBe(
+        "2026-09-09",
+      );
+      expect(url.searchParams.get("primary_release_date.lte")).toBe(
+        "2026-12-08",
+      );
+      expect(result).toEqual({
+        items: [
+          expect.objectContaining({
+            sourceId: "7",
+            type: MediaType.MOVIE,
+            popularity: 3,
+          }),
+        ],
+        hasMore: true,
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it("takes new fiction series for recent, and known older titles otherwise", async () => {
+      const fetchMock = mockFetchByUrl({ "/discover/tv": page([]) });
+
+      await provider.discoverOnService("tv", 8, "FR", "recent", 1, "fr", now);
+      await provider.discoverOnService("tv", 8, "FR", "older", 1, "fr", now);
+
+      const recent = new URL(String(fetchMock.mock.calls[0][0]));
+      expect(recent.searchParams.get("first_air_date.gte")).toBe("2026-09-09");
+      expect(recent.searchParams.get("with_type")).toBe("2|4");
+      // Wrestling and children's shows TMDB files as scripted.
+      expect(recent.searchParams.get("without_genres")).toBe(
+        "10762,10763,10764,10766,10767",
+      );
+      const older = new URL(String(fetchMock.mock.calls[1][0]));
+      expect(older.searchParams.get("first_air_date.lte")).toBe("2026-09-09");
+      expect(older.searchParams.get("first_air_date.gte")).toBeNull();
+      expect(older.searchParams.get("vote_count.gte")).toBe("50");
+    });
+
+    it("keeps only films and series from the trending list, no adult film", async () => {
+      mockFetchByUrl({
+        "/trending/all/week": page([
+          { id: 1, media_type: "movie", title: "Film" },
+          { id: 2, media_type: "tv", name: "Show" },
+          { id: 3, media_type: "person", name: "Actor" },
+          { id: 4, media_type: "movie", title: "X", adult: true },
+        ]),
+      });
+
+      const result = await provider.trendingPage(1, "fr", now);
+
+      expect(result.items.map((i) => [i.sourceId, i.type])).toEqual([
+        ["1", MediaType.MOVIE],
+        ["2", MediaType.SERIES],
+      ]);
+      expect(result.hasMore).toBe(false);
+    });
+
+    it("asks for the films in cinemas of the region", async () => {
+      const fetchMock = mockFetchByUrl({ "/movie/now_playing": page([]) });
+
+      await provider.nowPlaying("BE", 2, "fr", now);
+
+      const url = new URL(String(fetchMock.mock.calls[0][0]));
+      expect(url.searchParams.get("region")).toBe("BE");
+      expect(url.searchParams.get("page")).toBe("2");
+    });
+  });
+
   describe("studio pages", () => {
     const movie = (id: number, title: string, votes: number) => ({
       id,

@@ -68,6 +68,7 @@ export interface TmdbMovieResult {
   adult?: boolean;
   genre_ids?: number[];
   original_language?: string;
+  popularity?: number;
 }
 
 export interface TmdbTvResult {
@@ -81,6 +82,7 @@ export interface TmdbTvResult {
   genres?: { id?: number; name: string }[];
   original_language?: string;
   origin_country?: string[];
+  popularity?: number;
 }
 
 interface TmdbExternalIds {

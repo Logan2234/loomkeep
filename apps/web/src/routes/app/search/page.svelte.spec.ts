@@ -1,9 +1,11 @@
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, waitFor } from "@testing-library/svelte";
+import { Domain } from "@loomkeep/shared/enums";
+import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SearchPage from "./+page.svelte";
@@ -62,5 +64,152 @@ describe("Search page", () => {
 
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(scanNatively).not.toHaveBeenCalled();
+  });
+});
+
+describe("Search page discovery shelves", () => {
+  const item = (sourceId: string, title: string, provider: unknown = null) => ({
+    source: "TMDB",
+    sourceId,
+    type: "MOVIE",
+    title,
+    year: 2026,
+    coverUrl: null,
+    isAdult: false,
+    provider,
+  });
+  let discoverCalls = 0;
+
+  function serve(hasServices: boolean) {
+    discoverCalls = 0;
+    server.use(
+      http.get(apiUrl("/media/discover"), () => {
+        discoverCalls++;
+        return HttpResponse.json({
+          region: "FR",
+          hasServices,
+          shelves: hasServices
+            ? ["new", "popular", "cinema", "trending"]
+            : ["cinema", "trending"],
+        });
+      }),
+      http.get(apiUrl("/media/discover/:shelf"), ({ params }) =>
+        HttpResponse.json({
+          items: [
+            params.shelf === "new"
+              ? item("1", "Salt Road", {
+                  id: 8,
+                  name: "Netflix",
+                  logoUrl: "https://image.tmdb.org/n.png",
+                })
+              : item(`${params.shelf}-1`, `Title ${params.shelf}`),
+          ],
+          hasMore: false,
+        }),
+      ),
+      http.get(apiUrl("/media/tracked"), () => HttpResponse.json([])),
+      http.get(apiUrl("/*"), () => HttpResponse.json([])),
+    );
+  }
+
+  beforeEach(() => {
+    auth.user = {
+      id: "user-1",
+      enabledDomains: ["MEDIA", "BOOKS"],
+    } as unknown as typeof auth.user;
+  });
+  afterEach(() => {
+    auth.user = null;
+    appConfig.domains = Object.values(Domain);
+  });
+
+  it("fills the empty search with the four shelves, and leaves them once a search starts", async () => {
+    serve(true);
+    visit("/app/search");
+    renderWithQuery(SearchPage, {});
+
+    for (const title of [
+      m.search_discover_new_title(),
+      m.search_discover_popular_title(),
+      m.search_discover_cinema_title(),
+      m.search_discover_trending_title(),
+    ]) {
+      expect(await screen.findByRole("heading", { name: title })).toBeTruthy();
+    }
+
+    expect(await screen.findByAltText("Netflix")).toBeTruthy();
+    expect(
+      screen
+        .getAllByRole("link", { name: m.search_see_all() })[0]
+        .getAttribute("href"),
+    ).toBe("/app/media/discover/new");
+    expect(screen.queryByText(m.search_discover_invite_title())).toBeNull();
+
+    await fireEvent.input(screen.getByRole("searchbox"), {
+      target: { value: "dune" },
+    });
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("heading", { name: m.search_discover_new_title() }),
+      ).toBeNull(),
+    );
+  });
+
+  it("invites to pick services, and keeps the cinema and trending shelves, without any", async () => {
+    serve(false);
+    visit("/app/search");
+    renderWithQuery(SearchPage, {});
+
+    expect(
+      await screen.findByRole("heading", {
+        name: m.search_discover_invite_title(),
+      }),
+    ).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", {
+        name: m.search_discover_trending_title(),
+      }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("heading", { name: m.search_discover_new_title() }),
+    ).toBeNull();
+  });
+
+  it("shows nothing and asks nothing when the user turned video off", async () => {
+    serve(true);
+    auth.user = {
+      id: "user-1",
+      enabledDomains: ["BOOKS", "GAMES"],
+    } as unknown as typeof auth.user;
+    visit("/app/search");
+    renderWithQuery(SearchPage, {});
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(discoverCalls).toBe(0);
+    expect(
+      screen.queryByRole("heading", {
+        name: m.search_discover_trending_title(),
+      }),
+    ).toBeNull();
+  });
+
+  it("shows nothing and asks nothing when the instance doesn't offer video", async () => {
+    serve(true);
+    appConfig.domains = [Domain.BOOKS, Domain.GAMES];
+    visit("/app/search");
+    renderWithQuery(SearchPage, {});
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(discoverCalls).toBe(0);
+  });
+
+  it("keeps the shelves off the other domains' tabs", async () => {
+    serve(true);
+    visit("/app/search?type=BOOKS");
+    renderWithQuery(SearchPage, {});
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(discoverCalls).toBe(0);
   });
 });

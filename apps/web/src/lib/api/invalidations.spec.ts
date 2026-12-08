@@ -34,3 +34,13 @@ describe("invalidate.all", () => {
     ).toEqual([keys.lists.editable(), keys.sessionTimer.current()]);
   });
 });
+
+describe("invalidate.streamingServices", () => {
+  // The discovery shelves aren't keyed by the services (an optimistic list
+  // in the key races the save), so a save must refetch them.
+  it("refreshes the search page's discovery shelves", () => {
+    expect(invalidate.streamingServices()).toEqual(
+      expect.arrayContaining([keys.catalog.discover()]),
+    );
+  });
+});

@@ -23,6 +23,7 @@
   import MediaSearchPanel from "#lib/search/MediaSearchPanel.svelte";
   import MusicSearchPanel from "#lib/search/MusicSearchPanel.svelte";
   import UnifiedSearchPanel from "#lib/search/UnifiedSearchPanel.svelte";
+  import DiscoverShelves from "#lib/search/discover/DiscoverShelves.svelte";
   import QuickAddPanel from "#lib/library/QuickAddPanel.svelte";
   import SearchSelectionBar from "#lib/search/SearchSelectionBar.svelte";
   import ScanIsbnModal from "#lib/books/ScanIsbnModal.svelte";
@@ -99,6 +100,15 @@
   // Planned domains show a "coming soon" placeholder instead of a search panel.
   const comingSoon = $derived(
     domain !== ALL && (DOMAINS[domain].comingSoon ?? false),
+  );
+
+  // The empty search shows what's new to watch (CAT-03): only on the tabs
+  // that search films and series, and only while the video domain is on,
+  // for the instance and for the user.
+  const showDiscover = $derived(
+    !query.trim() &&
+      (domain === ALL || domain === Domain.MEDIA) &&
+      isDomainEnabled(Domain.MEDIA),
   );
 
   // If the active domain gets disabled (or was never enabled), fall back to the
@@ -426,36 +436,41 @@
     </div>
   </div>
 
-  {#if !query.trim() && !comingSoon && recent.length > 0}
-    <section>
-      <h2 class="text-dim mb-2.5 text-sm font-semibold">
-        {m.search_recent_title()}
-      </h2>
-      <ul class="flex flex-wrap gap-2">
-        {#each recent as term (term)}
-          <li
-            class="recent-term"
-            animate:flip={{ duration: reducedMotion ? 0 : 180 }}
-            out:scale={{ duration: reducedMotion ? 0 : 120, start: 0.9 }}>
-            <button
-              type="button"
-              class="recent-term-pick"
-              onclick={() => (query = term)}>
-              <Icon name="search" class="text-dim h-3.5 w-3.5 shrink-0" />
-              <span class="truncate">{term}</span>
-            </button>
-            <button
-              type="button"
-              class="recent-term-forget"
-              aria-label={m.search_recent_remove({ term })}
-              title={m.search_recent_remove({ term })}
-              onclick={() => (recent = forgetSearch(term))}>
-              <Icon name="x" class="h-3.5 w-3.5" />
-            </button>
-          </li>
-        {/each}
-      </ul>
-    </section>
+  {#if !query.trim() && !comingSoon && (recent.length > 0 || showDiscover)}
+    {#if recent.length > 0}
+      <section class={showDiscover ? "mb-8" : ""}>
+        <h2 class="text-dim mb-2.5 text-sm font-semibold">
+          {m.search_recent_title()}
+        </h2>
+        <ul class="flex flex-wrap gap-2">
+          {#each recent as term (term)}
+            <li
+              class="recent-term"
+              animate:flip={{ duration: reducedMotion ? 0 : 180 }}
+              out:scale={{ duration: reducedMotion ? 0 : 120, start: 0.9 }}>
+              <button
+                type="button"
+                class="recent-term-pick"
+                onclick={() => (query = term)}>
+                <Icon name="search" class="text-dim h-3.5 w-3.5 shrink-0" />
+                <span class="truncate">{term}</span>
+              </button>
+              <button
+                type="button"
+                class="recent-term-forget"
+                aria-label={m.search_recent_remove({ term })}
+                title={m.search_recent_remove({ term })}
+                onclick={() => (recent = forgetSearch(term))}>
+                <Icon name="x" class="h-3.5 w-3.5" />
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {/if}
+    {#if showDiscover}
+      <DiscoverShelves />
+    {/if}
   {:else if pastedLink && pastedWork}
     {#key pastedHref}
       <div class="max-w-xl">

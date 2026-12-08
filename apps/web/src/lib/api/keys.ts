@@ -289,6 +289,14 @@ export const keys = {
       ["catalog", "cast-detail", source, personId] as const,
     watchProviders: (region: string | null) =>
       ["catalog", "watch-providers", region] as const,
+    // Not keyed by the user's services, like the subscriptions bilan:
+    // invalidated after a save instead (invalidate.streamingServices).
+    discover: () => ["catalog", "discover"] as const,
+    discoverShelf: (shelf: string) =>
+      ["catalog", "discover", "shelf", shelf] as const,
+    // Its "see all" page: every page so far, a shape of its own.
+    discoverShelfPages: (shelf: string) =>
+      ["catalog", "discover", "pages", shelf] as const,
   },
   creators: {
     person: (source: string, id: string) =>
