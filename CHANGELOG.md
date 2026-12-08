@@ -70,6 +70,8 @@ history from before it was started.
 - Work pages: the discussion button no longer repeats next to the reviews'
   "Add"/"Edit" button; the discussion section and the page header remain. The
   discussion section shows a placeholder while it loads.
+- Reviews: once you have written one, "Edit" is on its card only; the
+  header's button is there to add it.
 - Reviews: "Delete" is now a red button, and the earlier versions of a review
   unfold as a list under a dashed "N versions" button.
 
