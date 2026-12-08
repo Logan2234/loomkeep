@@ -10,7 +10,7 @@ const prime = { id: 119, name: "Prime Video", logoUrl: "p.png" };
 const title = (
   sourceId: string,
   popularity: number,
-  type = MediaType.MOVIE,
+  type: MediaType = MediaType.MOVIE,
 ) => ({
   source: CatalogSource.TMDB,
   sourceId,
