@@ -1428,6 +1428,31 @@ describe("IgdbProvider", () => {
       expect(body).not.toContain("themes !=");
     });
 
+    it("maps a bare company to nulls, without asking for games it has none of", async () => {
+      const fetch = mockFetchByUrl({
+        "id.twitch.tv": TOKEN_RESPONSE,
+        "/companies": [{ id: 5, name: "Tiny Studio", country: 999 }],
+      });
+
+      const { page, gameIds } = await provider.getCompanyPage("5", true);
+
+      expect(page).toMatchObject({
+        logoUrl: null,
+        description: null,
+        country: null,
+        homepage: null,
+        parent: null,
+        foundedYear: null,
+        developedCount: 0,
+        publishedCount: 0,
+        knownFor: [],
+      });
+      expect(gameIds).toEqual({ DEVELOPED: [], PUBLISHED: [] });
+      expect(
+        fetch.mock.calls.some(([url]) => String(url).includes("/games")),
+      ).toBe(false);
+    });
+
     it("answers a typed 404 for a company IGDB doesn't know", async () => {
       mockFetchByUrl({
         "id.twitch.tv": TOKEN_RESPONSE,
