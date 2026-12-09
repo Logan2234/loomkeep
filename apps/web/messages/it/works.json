@@ -485,5 +485,9 @@
   "game_version_kind_remaster": "Remaster",
   "game_version_kind_expanded": "Versione ampliata",
   "game_version_kind_standalone": "Espansione autonoma",
-  "game_version_kind_fork": "Variante"
+  "game_version_kind_fork": "Variante",
+  "game_search_via_addon": "Contiene {title}",
+  "game_search_via_edition": "Edizione: {title}",
+  "game_search_via_port": "Port: {title}",
+  "game_search_via_compilation": "In «{title}»"
 }

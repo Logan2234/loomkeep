@@ -36,6 +36,18 @@ export const GAME_VERSION_KINDS = [
 ] as const;
 export type GameVersionKind = (typeof GAME_VERSION_KINDS)[number];
 
+/**
+ * Why a search shows a game it wasn't asked by name: one of its add-ons,
+ * editions or ports matched, or a compilation that contains it.
+ */
+export const GAME_SEARCH_VIA_KINDS = [
+  "ADDON",
+  "EDITION",
+  "PORT",
+  "COMPILATION",
+] as const;
+export type GameSearchViaKind = (typeof GAME_SEARCH_VIA_KINDS)[number];
+
 export const GAME_SORT_KEYS = [
   "added",
   "title",

@@ -4,18 +4,9 @@
   import type { GameVersionDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import Poster from "#lib/work/Poster.svelte";
-  import type { GameVersionKind } from "@loomkeep/shared/contracts";
+  import { versionKindLabel } from "#lib/games/game-kinds.js";
 
   let { versions }: { versions: GameVersionDto[] } = $props();
-
-  const KIND_LABEL: Record<GameVersionKind, () => string> = {
-    ORIGINAL: () => m.game_version_kind_original(),
-    REMAKE: () => m.game_version_kind_remake(),
-    REMASTER: () => m.game_version_kind_remaster(),
-    EXPANDED: () => m.game_version_kind_expanded(),
-    STANDALONE_EXPANSION: () => m.game_version_kind_standalone(),
-    FORK: () => m.game_version_kind_fork(),
-  };
 </script>
 
 {#if versions.length > 0}
@@ -39,8 +30,9 @@
               {version.title}
             </p>
             <p class="text-dim text-micro">
-              {KIND_LABEL[version.kind]()}{#if version.year}&nbsp;·&nbsp;<span
-                  class="timecode">
+              {versionKindLabel(
+                version.kind,
+              )}{#if version.year}&nbsp;·&nbsp;<span class="timecode">
                   {version.year}
                 </span>{/if}
             </p>
