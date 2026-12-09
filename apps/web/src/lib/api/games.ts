@@ -2,6 +2,7 @@ import type {
   BulkEntriesTargetBody,
   BulkUpdateGameEntriesBody,
   CreateGameSessionDto,
+  SetGameEntryAddonDto,
   UpdateGameEntryDto,
   UpdateGameSessionDto,
   UpsertGameEntryDto,
@@ -124,6 +125,30 @@ export const deleteGameSession = (sessionId: string): Promise<void> =>
   typedRequest("/games/sessions/{id}", {
     method: "DELETE",
     params: { id: sessionId },
+  });
+
+/** The add-ons of a library game the player owns (CRE-10). */
+export const getGameAddons = (entryId: string) =>
+  typedRequest("/games/entries/{id}/addons", { params: { id: entryId } });
+
+export const setGameAddon = (
+  entryId: string,
+  sourceId: string,
+  body: SetGameEntryAddonDto,
+) =>
+  typedRequest("/games/entries/{id}/addons/{sourceId}", {
+    method: "PUT",
+    params: { id: entryId, sourceId },
+    body,
+  });
+
+export const removeGameAddon = (
+  entryId: string,
+  sourceId: string,
+): Promise<void> =>
+  typedRequest("/games/entries/{id}/addons/{sourceId}", {
+    method: "DELETE",
+    params: { id: entryId, sourceId },
   });
 
 export const bulkUpdateGameEntries = (body: BulkUpdateGameEntriesBody) =>

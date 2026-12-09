@@ -18,6 +18,24 @@ export const GAME_STORES = [
 ] as const;
 export type GameStore = (typeof GAME_STORES)[number];
 
+/**
+ * Content of a game, shown on its page and never tracked alone (CRE-10).
+ * A pack (skins, items) can be owned but not finished.
+ */
+export const GAME_ADDON_KINDS = ["EXPANSION", "DLC", "PACK"] as const;
+export type GameAddonKind = (typeof GAME_ADDON_KINDS)[number];
+
+/** A separate game tied to this one: its original, or a remake of it… */
+export const GAME_VERSION_KINDS = [
+  "ORIGINAL",
+  "REMAKE",
+  "REMASTER",
+  "EXPANDED",
+  "STANDALONE_EXPANSION",
+  "FORK",
+] as const;
+export type GameVersionKind = (typeof GAME_VERSION_KINDS)[number];
+
 export const GAME_SORT_KEYS = [
   "added",
   "title",

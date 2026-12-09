@@ -41,6 +41,8 @@ export interface DataExportGameEntry {
     finishedAt: string | null;
     trackedMinutes: number;
   }[];
+  /** Expansions, DLCs and packs of the game the player owns. */
+  addons: { sourceId: string; title: string; finished: boolean }[];
   sessions: {
     playthroughNumber: number | null;
     durationMinutes: number;

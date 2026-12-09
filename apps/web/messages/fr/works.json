@@ -468,5 +468,22 @@
   "game_languages_subtitles": "Sous-titres",
   "game_languages_audio": "Voix",
   "game_languages_source": "D'après IGDB.",
-  "music_early_access_banner": "La musique est en accès anticipé : elle peut être lente et il manque encore des choses. Merci de ta patience."
+  "music_early_access_banner": "La musique est en accès anticipé : elle peut être lente et il manque encore des choses. Merci de ta patience.",
+  "game_addons_title": "Extensions et DLC",
+  "game_addon_kind_expansion": "Extension",
+  "game_addon_kind_dlc": "DLC",
+  "game_addon_kind_pack": "Pack",
+  "game_addon_owned": "Je l’ai",
+  "game_addon_owned_label": "J’ai {title}",
+  "game_addon_finished": "Terminé",
+  "game_addon_finished_label": "{title} terminé",
+  "game_addon_release_year": "Sortie en {year}",
+  "game_addons_show_more": "Voir les {count} autres",
+  "game_versions_title": "Autres versions",
+  "game_version_kind_original": "Original",
+  "game_version_kind_remake": "Remake",
+  "game_version_kind_remaster": "Remaster",
+  "game_version_kind_expanded": "Version enrichie",
+  "game_version_kind_standalone": "Extension autonome",
+  "game_version_kind_fork": "Variante"
 }

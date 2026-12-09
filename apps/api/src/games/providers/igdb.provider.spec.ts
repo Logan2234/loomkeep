@@ -2,7 +2,7 @@ import { ConfigService } from "@nestjs/config";
 import { vi, type Mock } from "vitest";
 import { mockFetchByUrl as routedFetch } from "../../test-utils/mock-fetch";
 import { providerHttp } from "../../test-utils/stubs";
-import { IgdbProvider } from "./igdb.provider";
+import { addonTitle, IgdbProvider } from "./igdb.provider";
 
 // Node defines global fetch lazily, which confuses vi.spyOn on restore;
 // plain assignment + manual restore is more reliable.
@@ -290,6 +290,8 @@ describe("IgdbProvider", () => {
       playerPerspectives: [],
       franchiseGames: [],
       franchiseName: null,
+      addons: [],
+      otherVersions: [],
       franchiseRefs: [],
       ratings: [],
       externalIds: [{ source: "IGDB", externalId: "1020" }],
@@ -782,6 +784,204 @@ describe("IgdbProvider", () => {
     expect(details.franchiseGames).toHaveLength(15);
     expect(details.franchiseGames.map((g) => g.sourceId)).not.toContain("1020");
     expect(details.franchiseGames.map((g) => g.sourceId)).toContain("9999");
+  });
+
+  describe("add-ons and other versions (CRE-10)", () => {
+    // The details query asks for one id; the related query for the games
+    // pointing at it. Answered by body, since both hit /games.
+    function mockDetailsAndRelated(game: object, related: object[]) {
+      const bodies: string[] = [];
+      global.fetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
+        const body = String(init?.body ?? "");
+        bodies.push(body);
+        const json = String(url).includes("id.twitch.tv")
+          ? TOKEN_RESPONSE
+          : String(url).includes("/game_time_to_beats")
+            ? []
+            : body.includes("parent_game =")
+              ? related
+              : [game];
+        return new Response(JSON.stringify(json), { status: 200 });
+      }) as unknown as typeof fetch;
+      return bodies;
+    }
+
+    it("lists a game's add-ons by kind, named without the game's title", async () => {
+      const bodies = mockDetailsAndRelated(
+        { id: 1942, name: "The Witcher 3: Wild Hunt", game_type: 0 },
+        [
+          {
+            id: 170450,
+            name: "The Witcher 3: Wild Hunt - New Quest 'Fool's Gold'",
+            game_type: 1,
+            parent_game: 1942,
+            first_release_date: 1433808000,
+          },
+          {
+            id: 12503,
+            name: "The Witcher 3: Wild Hunt - Hearts of Stone",
+            game_type: 2,
+            parent_game: 1942,
+            first_release_date: 1444608000,
+          },
+          {
+            id: 900,
+            name: "Wolf Armor Pack",
+            game_type: 13,
+            parent_game: 1942,
+          },
+          {
+            id: 403150,
+            name: "The Witcher 3: Wild Hunt - Songs of the Past",
+            game_type: 2,
+            parent_game: 1942,
+            release_dates: [{ date: 4102444800, date_format: 2 }],
+          },
+        ],
+      );
+
+      const details = await provider.getDetails("1942");
+
+      expect(details.addons.map((a) => [a.title, a.kind, a.upcoming])).toEqual([
+        ["Hearts of Stone", "EXPANSION", false],
+        ["Songs of the Past", "EXPANSION", true],
+        ["New Quest 'Fool's Gold'", "DLC", false],
+        ["Wolf Armor Pack", "PACK", false],
+      ]);
+      expect(details.otherVersions).toEqual([]);
+      // Editions (Game of the Year…) are never listed.
+      expect(bodies.find((b) => b.includes("parent_game ="))).toContain(
+        "version_parent = null",
+      );
+    });
+
+    it("links a remake to its original and the original's other versions, both ways", async () => {
+      const bodies = mockDetailsAndRelated(
+        { id: 132181, name: "Resident Evil 4", game_type: 8, parent_game: 974 },
+        [
+          {
+            id: 172560,
+            name: "Resident Evil 4 VR",
+            game_type: 8,
+            parent_game: 974,
+          },
+          {
+            id: 266717,
+            name: "Resident Evil 4: Separate Ways",
+            game_type: 2,
+            parent_game: 132181,
+          },
+          { id: 974, name: "Resident Evil 4", game_type: 0 },
+          // The original's own add-on belongs on the original's page.
+          {
+            id: 555,
+            name: "Resident Evil 4: Bonus",
+            game_type: 1,
+            parent_game: 974,
+          },
+        ],
+      );
+
+      const details = await provider.getDetails("132181");
+
+      expect(bodies.find((b) => b.includes("parent_game ="))).toContain(
+        "(parent_game = 132181 | id = 974 | parent_game = 974)",
+      );
+      expect(details.otherVersions.map((v) => [v.sourceId, v.kind])).toEqual([
+        ["974", "ORIGINAL"],
+        ["172560", "REMAKE"],
+      ]);
+      expect(details.addons.map((a) => a.title)).toEqual(["Separate Ways"]);
+    });
+
+    it("lists an original's remakes and remasters, never a sibling main game", async () => {
+      mockDetailsAndRelated(
+        { id: 472, name: "The Elder Scrolls V: Skyrim", game_type: 0 },
+        [
+          {
+            id: 19457,
+            name: "The Elder Scrolls V: Skyrim - Special Edition",
+            game_type: 9,
+            parent_game: 472,
+          },
+          {
+            id: 165192,
+            name: "The Elder Scrolls V: Skyrim - Anniversary Edition",
+            game_type: 0,
+            parent_game: 472,
+          },
+        ],
+      );
+
+      const details = await provider.getDetails("472");
+
+      expect(details.otherVersions.map((v) => [v.sourceId, v.kind])).toEqual([
+        ["19457", "REMASTER"],
+      ]);
+    });
+
+    it("keeps add-ons, editions and updates out of the franchise and similar games", async () => {
+      mockDetailsAndRelated(
+        {
+          id: 1877,
+          name: "Cyberpunk 2077",
+          franchises: [
+            {
+              name: "Cyberpunk",
+              games: [
+                {
+                  id: 215769,
+                  name: "Cyberpunk 2077: Phantom Liberty",
+                  game_type: 2,
+                },
+                {
+                  id: 263463,
+                  name: "Cyberpunk 2077: 2.0 Update",
+                  game_type: 14,
+                },
+                {
+                  id: 277807,
+                  name: "Cyberpunk 2077: Ultimate Edition",
+                  game_type: 3,
+                  version_parent: 1877,
+                },
+                { id: 300000, name: "Cyberpunk 2", game_type: 0 },
+                { id: 5000, name: "Cyberpunk 2020" },
+              ],
+            },
+          ],
+          similar_games: [
+            { id: 1942, name: "The Witcher 3: Wild Hunt", game_type: 0 },
+            {
+              id: 22439,
+              name: "The Witcher 3: GOTY",
+              game_type: 0,
+              version_parent: 1942,
+            },
+          ],
+        },
+        [],
+      );
+
+      const details = await provider.getDetails("1877");
+
+      expect(details.franchiseGames.map((g) => g.title)).toEqual([
+        "Cyberpunk 2",
+        "Cyberpunk 2020",
+      ]);
+      expect(details.similarGames.map((g) => g.sourceId)).toEqual(["1942"]);
+    });
+
+    it("strips the game's title from an add-on's name only when it leads it", () => {
+      expect(
+        addonTitle("Cyberpunk 2077", "Cyberpunk 2077: Phantom Liberty"),
+      ).toBe("Phantom Liberty");
+      expect(
+        addonTitle("Resident Evil 4", "Resident Evil 4 – Separate Ways"),
+      ).toBe("Separate Ways");
+      expect(addonTitle("Hades", "Supergiant Pack")).toBe("Supergiant Pack");
+      expect(addonTitle("Doom", "Doom")).toBe("Doom");
+    });
   });
 
   it("throws when IGDB returns no game for an id", async () => {

@@ -5,6 +5,7 @@ import { JobsModule } from "../jobs/jobs.module";
 import { ListsModule } from "../lists/lists.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
+import { GameEntryAddonService } from "./game-entry-addon.service";
 import { GameItemService } from "./game-item.service";
 import { GameLibraryService } from "./game-library.service";
 import { GameSagaService } from "./game-saga.service";
@@ -27,6 +28,7 @@ import { IgdbProvider } from "./providers/igdb.provider";
   controllers: [GamesController],
   providers: [
     GamesDomainAdapter,
+    GameEntryAddonService,
     GameItemService,
     GameLibraryService,
     GameSagaService,

@@ -198,6 +198,8 @@ export class GameItemService {
       playerPerspectives: details.playerPerspectives,
       franchiseGames: details.franchiseGames,
       franchiseName: details.franchiseName,
+      addons: details.addons,
+      otherVersions: details.otherVersions,
       franchiseRefs: details.franchiseRefs,
       ratings: details.ratings,
       storyline: details.storyline,

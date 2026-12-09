@@ -45,6 +45,8 @@ function detail(id: string, adult = false): ProviderGameDetails {
     playerPerspectives: [],
     franchiseGames: [],
     franchiseName: null,
+    addons: [],
+    otherVersions: [],
     franchiseRefs: [],
     ratings: [],
     externalIds: [{ source: GameSource.IGDB, externalId: id }],

@@ -39,6 +39,7 @@ import {
   StoredGameDetailResponseDto,
 } from "./dto/game-detail-response.dto";
 import { GameEntryResponseDto } from "./dto/game-entry-response.dto";
+import { GameEntryAddonResponseDto } from "./dto/game-related-response.dto";
 import {
   GameSagaLookupResponseDto,
   LibraryGameSagasResponseDto,
@@ -48,9 +49,11 @@ import {
   GameSessionMutationResponseDto,
   GameSessionSummaryResponseDto,
 } from "./dto/game-session-response.dto";
+import { SetGameEntryAddonDto } from "./dto/set-game-entry-addon.dto";
 import { UpdateGameEntryDto } from "./dto/update-game-entry.dto";
 import { UpdateGameSessionDto } from "./dto/update-game-session.dto";
 import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
+import { GameEntryAddonService } from "./game-entry-addon.service";
 import { GameItemService } from "./game-item.service";
 import { GameLibraryService } from "./game-library.service";
 import { GameSagaService } from "./game-saga.service";
@@ -65,6 +68,7 @@ export class GamesController {
     private readonly gameSessionService: GameSessionService,
     private readonly ageGate: AgeGateService,
     private readonly gameSagaService: GameSagaService,
+    private readonly gameEntryAddonService: GameEntryAddonService,
   ) {}
 
   /**
@@ -115,6 +119,39 @@ export class GamesController {
     @Body() dto: CreateGameSessionDto,
   ): Promise<GameSessionMutationResponseDto> {
     return this.gameSessionService.create(user.sub, entryId, dto);
+  }
+
+  /** The add-ons of the entry's game the player owns (CRE-10). */
+  @Get("entries/:id/addons")
+  @ApiOkResponse({ type: [GameEntryAddonResponseDto] })
+  listAddons(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+  ): Promise<GameEntryAddonResponseDto[]> {
+    return this.gameEntryAddonService.list(user.sub, entryId);
+  }
+
+  /** Marks an add-on owned, and finished or not. */
+  @Put("entries/:id/addons/:sourceId")
+  @ApiOkResponse({ type: GameEntryAddonResponseDto })
+  setAddon(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+    @Param("sourceId") sourceId: string,
+    @Body() dto: SetGameEntryAddonDto,
+  ): Promise<GameEntryAddonResponseDto> {
+    return this.gameEntryAddonService.set(user.sub, entryId, sourceId, dto);
+  }
+
+  /** The player no longer owns this add-on. */
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete("entries/:id/addons/:sourceId")
+  async removeAddon(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+    @Param("sourceId") sourceId: string,
+  ): Promise<void> {
+    await this.gameEntryAddonService.remove(user.sub, entryId, sourceId);
   }
 
   @Patch("sessions/:id")
