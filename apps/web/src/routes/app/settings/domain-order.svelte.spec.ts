@@ -26,7 +26,11 @@ it("orders enabled privacy domains including planned ones", async () => {
   appConfig.socialEnabled = true;
   server.use(
     http.get(apiUrl("/social/me/privacy"), () =>
-      HttpResponse.json({ profileAccess: "PUBLIC", settings: [] }),
+      HttpResponse.json({
+        profileAccess: "PUBLIC",
+        settings: [],
+        previewAudiences: ["STRANGER"],
+      }),
     ),
   );
   renderWithQuery(PrivacySection, {});

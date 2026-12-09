@@ -146,7 +146,9 @@ export const keys = {
     editable: () => ["lists", "editable"] as const,
     membership: (targetType: string, targetId: string) =>
       ["lists", "membership", targetType, targetId] as const,
-    forUser: (username: string) => ["lists", "for-user", username] as const,
+    // `view` keeps a profile preview's answers apart from the owner's own.
+    forUser: (username: string, view = "self") =>
+      ["lists", "for-user", username, view] as const,
     members: (listId: string) => ["lists", "members", listId] as const,
     memberCandidates: (listId: string) =>
       ["lists", "member-candidates", listId] as const,
@@ -232,14 +234,20 @@ export const keys = {
     workFriends: (targetType: string, targetId: string) =>
       ["social", "work-friends", targetType, targetId] as const,
   },
+  // `view` keeps a profile preview's answers apart from the owner's own.
   profile: {
-    activity: (username: string) => ["profile", "activity", username] as const,
+    activity: (username: string, view = "self") =>
+      ["profile", "activity", username, view] as const,
     myReviews: () => ["profile", "my-reviews"] as const,
-    detail: (username: string) => ["profile", "detail", username] as const,
-    figures: (username: string, year: number) =>
-      ["profile", "figures", username, year] as const,
-    connections: (username: string, kind: "followers" | "following") =>
-      ["profile", "connections", username, kind] as const,
+    detail: (username: string, view = "self") =>
+      ["profile", "detail", username, view] as const,
+    figures: (username: string, year: number, view = "self") =>
+      ["profile", "figures", username, view, year] as const,
+    connections: (
+      username: string,
+      kind: "followers" | "following",
+      view = "self",
+    ) => ["profile", "connections", username, kind, view] as const,
   },
   library: {
     all: () => ["library"] as const,

@@ -9,6 +9,7 @@
     activityRating,
   } from "#lib/social/activity-phrase.js";
   import { getUserActivity } from "#lib/api/client.js";
+  import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Avatar from "#lib/ui/Avatar.svelte";
@@ -25,7 +26,12 @@
   let {
     username,
     selfManage = false,
-  }: { username: string; selfManage?: boolean } = $props();
+    preview,
+  }: {
+    username: string;
+    selfManage?: boolean;
+    preview?: ProfilePreviewAudience;
+  } = $props();
 
   const eeLock = useEeLock();
   const feedLocked = $derived(eeLock.locked);
@@ -36,8 +42,8 @@
     number,
     ActivityEventDto
   >(() => ({
-    key: keys.profile.activity(username),
-    fetch: (page) => getUserActivity(username, page),
+    key: keys.profile.activity(username, preview),
+    fetch: (page) => getUserActivity(username, page, preview),
     getPageItems: (page) => page.items,
     initialPageParam: 1,
     getNextPageParam: (last, allPages) =>

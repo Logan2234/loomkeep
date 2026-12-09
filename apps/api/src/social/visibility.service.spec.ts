@@ -1,5 +1,10 @@
-import { ProfileAccess, VisibilityAudience } from "@loomkeep/shared/enums";
+import {
+  ProfileAccess,
+  ProfilePreviewAudience,
+  VisibilityAudience,
+} from "@loomkeep/shared/enums";
 import { vi, type Mock } from "vitest";
+import { runInRequestContext } from "../common/request-context";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { BlockService } from "./block.service";
 import { VisibilityService } from "./visibility.service";
@@ -215,5 +220,70 @@ describe("VisibilityService.getRelation for an admin viewer", () => {
     const { service } = make({});
 
     expect((await service.getRelation(VIEWER, TARGET)).isAdmin).toBe(false);
+  });
+});
+
+describe("VisibilityService.getRelation in a profile preview", () => {
+  const self = (profileAccess: ProfileAccess) => ({
+    id: VIEWER,
+    profileAccess,
+  });
+  const asPreview = <T>(
+    profilePreview: ProfilePreviewAudience,
+    fn: () => Promise<T>,
+  ) => runInRequestContext({ ip: "127.0.0.1", profilePreview }, fn);
+
+  it("shows the owner their own profile as a stranger sees it", async () => {
+    const { service } = make({ viewerRole: "ADMIN" });
+
+    const relation = await asPreview(ProfilePreviewAudience.STRANGER, () =>
+      service.getRelation(VIEWER, self(ProfileAccess.PUBLIC)),
+    );
+
+    expect(relation).toMatchObject({
+      isSelf: false,
+      following: false,
+      isFriend: false,
+      isAdmin: false,
+    });
+  });
+
+  it("shows it as a friend sees it, on a public or a private profile", async () => {
+    const { service } = make({});
+
+    for (const access of [ProfileAccess.PUBLIC, ProfileAccess.PRIVATE]) {
+      const relation = await asPreview(ProfilePreviewAudience.FRIEND, () =>
+        service.getRelation(VIEWER, self(access)),
+      );
+      expect(relation).toMatchObject({ isSelf: false, isFriend: true });
+    }
+  });
+
+  it("treats everyone else as a stranger meanwhile, as the previewed audience may be", async () => {
+    const { service } = make({
+      outgoing: { status: "ACCEPTED" },
+      incoming: { status: "ACCEPTED" },
+    });
+
+    const relation = await asPreview(ProfilePreviewAudience.FRIEND, () =>
+      service.getRelation(VIEWER, TARGET),
+    );
+
+    expect(relation.isFriend).toBe(false);
+  });
+
+  it("still answers the owner as themselves in the relationship it sends back", async () => {
+    const { service } = make({});
+
+    const relation = await asPreview(ProfilePreviewAudience.STRANGER, () =>
+      service.getRelation(VIEWER, self(ProfileAccess.PUBLIC)),
+    );
+
+    expect(service.toRelationshipDto(relation)).toMatchObject({
+      isSelf: true,
+      following: false,
+      followsYou: false,
+      isFriend: false,
+    });
   });
 });

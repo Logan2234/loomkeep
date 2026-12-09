@@ -1,3 +1,4 @@
+import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
 import { request } from "../core";
 import type { paths } from "./schema";
 
@@ -93,6 +94,7 @@ type RequestOptions<P extends WebPath, Verb extends keyof ReverseMethodMap> = {
   /** Set to false for auth endpoints. */
   withAuth?: boolean;
   timeoutMs?: number;
+  profilePreview?: ProfilePreviewAudience;
 } & QueryOption<QueryOf<P, Verb>>;
 
 type ParamsOption<P extends WebPath> = keyof PathParams<P> extends never

@@ -4,7 +4,11 @@ import type {
   UpdateListBody,
 } from "#lib/api/generated/contracts.js";
 import type { ListItemTargetType } from "@loomkeep/shared/contracts";
-import type { ReportCategory, ReportMotif } from "@loomkeep/shared/enums";
+import type {
+  ProfilePreviewAudience,
+  ReportCategory,
+  ReportMotif,
+} from "@loomkeep/shared/enums";
 import { typedRequest } from "./generated/typed-request";
 
 /** Lists the user can add items to — owned, or edit access via a collaborator grant. */
@@ -131,5 +135,11 @@ export const reportList = (
   });
 
 /** A user's lists visible to the viewer (social-gated). */
-export const getUserLists = (username: string) =>
-  typedRequest("/lists/user/{username}", { params: { username } });
+export const getUserLists = (
+  username: string,
+  profilePreview?: ProfilePreviewAudience,
+) =>
+  typedRequest("/lists/user/{username}", {
+    params: { username },
+    profilePreview,
+  });

@@ -2,6 +2,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getProfileFigures } from "#lib/api/stats.js";
+  import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
   import { auth } from "#lib/auth/auth.svelte.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
   import ProfileSectionHeading from "#lib/profile/ProfileSectionHeading.svelte";
@@ -20,7 +21,10 @@
   // « En chiffres » (PRV-05): « Mon année »'s counters, or the same over the
   // whole library. The API leaves out each domain the viewer may not see,
   // as the library section below does with its counts.
-  let { username }: { username: string } = $props();
+  let {
+    username,
+    preview,
+  }: { username: string; preview?: ProfilePreviewAudience } = $props();
 
   // The viewer's own calendar year, as on the home widget.
   const year = new Date().getFullYear();
@@ -31,8 +35,8 @@
   ] as const;
 
   const figuresQuery = createApiQuery(() => ({
-    key: keys.profile.figures(username, year),
-    fetch: () => getProfileFigures(username, year),
+    key: keys.profile.figures(username, year, preview),
+    fetch: () => getProfileFigures(username, year, preview),
   }));
 
   // In the viewer's own domain order, as everywhere else on the profile.
