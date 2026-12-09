@@ -48,7 +48,6 @@ function renderHeader(
       ...rel,
     },
     selfManage,
-    publicView: false,
     busy: false,
     followLabel: rel.following
       ? m.profile_follow_following()

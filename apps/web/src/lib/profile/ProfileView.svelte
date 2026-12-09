@@ -381,7 +381,6 @@
         {profile}
         {rel}
         {selfManage}
-        {publicView}
         {busy}
         {followLabel}
         {ghostCantFollow}
