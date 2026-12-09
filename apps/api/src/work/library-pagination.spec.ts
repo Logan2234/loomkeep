@@ -19,7 +19,14 @@ describe("library pagination boundaries", () => {
       service,
       controllers: [
         new BooksController(null!, service as never, null!, null!, null!),
-        new GamesController(null!, service as never, null!, null!, null!),
+        new GamesController(
+          null!,
+          service as never,
+          null!,
+          null!,
+          null!,
+          null!,
+        ),
         new MusicController(null!, service as never),
       ],
       media: new MediaLibraryController(service as never, null!, null!),
@@ -85,6 +92,7 @@ describe("library pagination boundaries", () => {
       null!,
       null!,
       sessions as never,
+      null!,
       null!,
       null!,
     );
