@@ -6,7 +6,12 @@ import type {
   GameLanguageResponseDto,
   GameStoreLinkResponseDto,
 } from "../dto/game-detail-response.dto";
+import type {
+  GameAddonResponseDto,
+  GameVersionResponseDto,
+} from "../dto/game-related-response.dto";
 import type { GameSagaMemberResponseDto } from "../dto/game-saga-response.dto";
+import type { GameSearchResultResponseDto } from "../dto/game-search-response.dto";
 import type { GameSummaryResponseDto } from "../dto/game-summary-response.dto";
 import type { GameTimeToBeatResponseDto } from "../dto/game-time-to-beat-response.dto";
 
@@ -36,6 +41,8 @@ export interface ProviderGameDetails {
   franchiseGames: GameSummaryResponseDto[];
   /** Name of the first franchise this game belongs to, when known. */
   franchiseName: string | null;
+  addons: GameAddonResponseDto[];
+  otherVersions: GameVersionResponseDto[];
   franchiseRefs: CreatorRefResponseDto[];
   /** IGDB's own user rating + critic aggregate, when known. */
   ratings: RatingResponseDto[];
@@ -62,6 +69,6 @@ export interface ProviderGameSaga {
 
 export interface GameCatalogProvider {
   readonly source: GameSource;
-  search(query: string): Promise<GameSummaryResponseDto[]>;
+  search(query: string): Promise<GameSearchResultResponseDto[]>;
   getDetails(sourceId: string): Promise<ProviderGameDetails>;
 }

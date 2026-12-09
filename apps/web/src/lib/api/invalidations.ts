@@ -89,6 +89,8 @@ export const invalidate = {
       keys.feed.all(),
     ),
   sessionTimer: () => of(keys.sessionTimer.current()),
+  /** The add-ons a player ticked on a game's page. */
+  gameAddons: (entryId: string) => of(keys.games.addons(entryId)),
 
   // Lists
   lists: () => of(keys.lists.editable()),

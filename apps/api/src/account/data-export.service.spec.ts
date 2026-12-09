@@ -151,6 +151,7 @@ describe("DataExportService.buildExport", () => {
             trackedMinutes: 0,
           },
         ],
+        addons: [],
         sessions: [
           {
             durationMinutes: 45,
@@ -719,6 +720,14 @@ describe("DataExportService.buildExport", () => {
             trackedMinutes: 90,
           },
         ],
+        addons: [
+          {
+            sourceId: "552030",
+            title: "Hades II Soundtrack",
+            finished: false,
+            createdAt: new Date("2026-02-02T00:00:00.000Z"),
+          },
+        ],
         sessions: [],
       },
     ]);
@@ -813,6 +822,9 @@ describe("DataExportService.buildExport", () => {
     ]);
     // `replays` keeps its meaning: completed cycles beyond the first.
     expect(data.games[0].replays).toEqual([]);
+    expect(data.games[0].addons).toEqual([
+      { sourceId: "552030", title: "Hades II Soundtrack", finished: false },
+    ]);
     expect(data.books[0].readings).toEqual([
       {
         number: 1,

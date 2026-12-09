@@ -35,6 +35,12 @@ history from before it was started.
 
 - Privacy: see your profile as a stranger or as a friend sees it, from
   Settings › Privacy. Only the views that actually differ are offered.
+- Games: a game's page lists its expansions, DLCs and packs, where you tick
+  the ones you own and the ones you finished, and links its other versions
+  (original, remake, remaster). Add-ons and editions leave "In the franchise".
+- Games: searching an expansion, an edition or a port finds its game, and a
+  compilation shows the games it contains; a Steam import brings a port or an
+  edition in as its game.
 - Self-hosting and loomkeep.app: announce a maintenance or an incident from
   Admin › Communications › Banner, with a preview, a display window and a
   link, instead of through an Unleash flag.

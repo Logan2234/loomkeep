@@ -25,6 +25,7 @@
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import { IGDB_API } from "#lib/constants/external-links.js";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+  import { searchViaLabel, versionKindLabel } from "#lib/games/game-kinds.js";
   import { m } from "#lib/paraglide/messages.js";
   import { SvelteMap } from "svelte/reactivity";
 
@@ -165,8 +166,14 @@
             </span>
             <span class="timecode text-xs">
               {m.game_type()}{#if game.year}
-                &nbsp;· {game.year}{/if}
+                &nbsp;· {game.year}{/if}{#if game.kind}
+                &nbsp;· {versionKindLabel(game.kind)}{/if}
             </span>
+            {#each game.via as via (via.kind + via.title)}
+              <span class="text-accent text-xs leading-snug font-semibold">
+                {searchViaLabel(via)}
+              </span>
+            {/each}
           </div>
           {#if entry}
             <span

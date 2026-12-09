@@ -82,6 +82,7 @@ export class GamesDomainAdapter implements DomainAdapter<"GAMES"> {
         gameItem: { include: { externalIds: true } },
         ...LOAN_INCLUDE,
         playthroughs: { orderBy: { number: "asc" } },
+        addons: { orderBy: { createdAt: "asc" } },
         sessions: {
           orderBy: { occurredAt: "asc" },
           include: { playthrough: { select: { number: true } } },
@@ -127,6 +128,11 @@ export class GamesDomainAdapter implements DomainAdapter<"GAMES"> {
           startedAt: playthrough.startedAt?.toISOString() ?? null,
           finishedAt: playthrough.finishedAt?.toISOString() ?? null,
           trackedMinutes: playthrough.trackedMinutes,
+        })),
+        addons: entry.addons.map((addon) => ({
+          sourceId: addon.sourceId,
+          title: addon.title,
+          finished: addon.finished,
         })),
         sessions: entry.sessions.map((session) => ({
           durationMinutes: session.durationMinutes,

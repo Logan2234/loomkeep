@@ -75,9 +75,11 @@
   import { releaseDigestOff } from "#lib/work/release-alerts.js";
   import { isVagueGameRelease } from "@loomkeep/shared/rules";
   import { slide } from "svelte/transition";
+  import GameAddonsSection from "./components/GameAddonsSection.svelte";
   import GamePlatformField from "./components/GamePlatformField.svelte";
   import GameSagaSection from "./components/GameSagaSection.svelte";
   import GameTimeToBeat from "./components/GameTimeToBeat.svelte";
+  import GameVersionsSection from "./components/GameVersionsSection.svelte";
 
   // IGDB is the only game source today; the web route carries just the id.
   const SOURCE = "igdb";
@@ -150,8 +152,12 @@
     enabled: !!id,
     keepPreviousData: true,
   }));
-  const sagaIds = $derived(
-    new Set(sagaQuery.data?.members.map((x) => x.sourceId)),
+  // Games the page already shows in a block of their own.
+  const shownIds = $derived(
+    new Set([
+      ...(sagaQuery.data?.members.map((x) => x.sourceId) ?? []),
+      ...(detail?.otherVersions.map((x) => x.sourceId) ?? []),
+    ]),
   );
   const upcoming = $derived(!!detail?.upcoming);
   // With no release summary on, the reminder would change nothing.
@@ -488,11 +494,17 @@
         </WorkTrackingFold>
       {/if}
 
+      {#if !upcoming}
+        <GameAddonsSection addons={detail.addons} entryId={entry?.id ?? null} />
+      {/if}
+
       {#if hasSidePanels}
         <div class="mt-8 md:hidden">
           {@render sidePanels()}
         </div>
       {/if}
+
+      <GameVersionsSection versions={detail.otherVersions} />
 
       {#if sagaQuery.data}
         <GameSagaSection
@@ -507,7 +519,7 @@
           ? m.game_franchise_title({ name: detail.franchiseName })
           : m.game_same_franchise()}
         items={toCarouselItems(
-          detail.franchiseGames.filter((g) => !sagaIds.has(g.sourceId)),
+          detail.franchiseGames.filter((g) => !shownIds.has(g.sourceId)),
           "/app/games",
         )} />
 

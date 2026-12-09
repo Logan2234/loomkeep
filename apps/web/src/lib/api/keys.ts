@@ -60,6 +60,7 @@ export const keys = {
     sessionsRoot: (entryId: string) => ["games", "sessions", entryId] as const,
     sessions: (entryId: string, page = 1) =>
       ["games", "sessions", entryId, page] as const,
+    addons: (entryId: string) => ["games", "addons", entryId] as const,
   },
   music: {
     toListen: (sort: string) => ["music", "to-listen", sort] as const,

@@ -2,7 +2,7 @@ import { ConfigService } from "@nestjs/config";
 import { vi, type Mock } from "vitest";
 import { mockFetchByUrl as routedFetch } from "../../test-utils/mock-fetch";
 import { providerHttp } from "../../test-utils/stubs";
-import { IgdbProvider } from "./igdb.provider";
+import { addonTitle, IgdbProvider } from "./igdb.provider";
 
 // Node defines global fetch lazily, which confuses vi.spyOn on restore;
 // plain assignment + manual restore is more reliable.
@@ -116,6 +116,8 @@ describe("IgdbProvider", () => {
         coverUrl:
           "https://images.igdb.com/igdb/image/upload/t_cover_big/co1r7f.jpg",
         isAdult: false,
+        kind: null,
+        via: [],
       },
       {
         source: "IGDB",
@@ -124,6 +126,8 @@ describe("IgdbProvider", () => {
         year: null,
         coverUrl: null,
         isAdult: true,
+        kind: null,
+        via: [],
       },
     ]);
   });
@@ -145,6 +149,8 @@ describe("IgdbProvider", () => {
         year: null,
         coverUrl: null,
         isAdult: false,
+        kind: null,
+        via: [],
       },
     ]);
     const gamesCall = fetchMock.mock.calls.find(([url]) =>
@@ -179,6 +185,8 @@ describe("IgdbProvider", () => {
         year: null,
         coverUrl: null,
         isAdult: false,
+        kind: null,
+        via: [],
       },
     ]);
     const gamesCall = fetchMock.mock.calls.find(([url]) =>
@@ -290,6 +298,8 @@ describe("IgdbProvider", () => {
       playerPerspectives: [],
       franchiseGames: [],
       franchiseName: null,
+      addons: [],
+      otherVersions: [],
       franchiseRefs: [],
       ratings: [],
       externalIds: [{ source: "IGDB", externalId: "1020" }],
@@ -782,6 +792,383 @@ describe("IgdbProvider", () => {
     expect(details.franchiseGames).toHaveLength(15);
     expect(details.franchiseGames.map((g) => g.sourceId)).not.toContain("1020");
     expect(details.franchiseGames.map((g) => g.sourceId)).toContain("9999");
+  });
+
+  describe("search and Steam signposting (CRE-10)", () => {
+    // Every /games query is answered by body: the search's hits, a lookup by
+    // id from `catalog`, or a compilation's members.
+    function mockCatalog(opts: {
+      hits?: object[];
+      catalog?: { id: number }[];
+      steam?: { game: number; uid: string }[];
+    }) {
+      const bodies: string[] = [];
+      global.fetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
+        const body = String(init?.body ?? "");
+        bodies.push(body);
+        let json: unknown;
+
+        if (String(url).includes("id.twitch.tv")) json = TOKEN_RESPONSE;
+        else if (String(url).includes("/external_games")) json = opts.steam;
+        else if (body.startsWith("search ")) json = opts.hits;
+        else {
+          const bundles = /bundles = \(([\d,]+)\)/.exec(body);
+          const ids = /where id = \(([\d,]+)\)/.exec(body);
+          const wanted = (m: RegExpExecArray) => m[1].split(",").map(Number);
+          json = (opts.catalog ?? []).filter((g) =>
+            bundles
+              ? (g as { bundles?: number[] }).bundles?.some((b) =>
+                  wanted(bundles).includes(b),
+                )
+              : ids && wanted(ids).includes(g.id),
+          );
+        }
+
+        return new Response(JSON.stringify(json), { status: 200 });
+      }) as unknown as typeof fetch;
+      return bodies;
+    }
+
+    const shape = (r: { sourceId: string; kind: unknown; via: unknown }) => [
+      r.sourceId,
+      r.kind,
+      r.via,
+    ];
+
+    it("shows an add-on's game, saying the add-on matched", async () => {
+      mockCatalog({
+        hits: [
+          {
+            id: 215769,
+            name: "Cyberpunk 2077: Phantom Liberty",
+            game_type: 2,
+            parent_game: 1877,
+          },
+        ],
+        catalog: [{ id: 1877, name: "Cyberpunk 2077", game_type: 0 } as never],
+      });
+
+      const results = await provider.search("phantom liberty");
+
+      expect(results.map(shape)).toEqual([
+        ["1877", null, [{ kind: "ADDON", title: "Phantom Liberty" }]],
+      ]);
+    });
+
+    it("folds editions and add-ons into their game, and opens a compilation into its games", async () => {
+      const bodies = mockCatalog({
+        hits: [
+          { id: 1942, name: "The Witcher 3: Wild Hunt", game_type: 0 },
+          {
+            id: 141472,
+            name: "The Witcher 3: Wild Hunt + Dark Souls III",
+            game_type: 3,
+          },
+          {
+            id: 22439,
+            name: "The Witcher 3: Wild Hunt - Game of the Year Edition",
+            game_type: 3,
+            version_parent: 1942,
+          },
+          {
+            id: 13166,
+            name: "The Witcher 3: Wild Hunt - Blood and Wine",
+            game_type: 2,
+            parent_game: 1942,
+          },
+          {
+            id: 372654,
+            name: "The Witcher 3: Wild Hunt - Complete Edition: 10th Anniversary Edition",
+            game_type: 0,
+            version_parent: 119402,
+          },
+        ],
+        catalog: [
+          { id: 119402, game_type: 3, version_parent: 1942 } as never,
+          {
+            id: 1942,
+            name: "The Witcher 3: Wild Hunt",
+            bundles: [22439, 141472],
+          } as never,
+          { id: 11133, name: "Dark Souls III", bundles: [141472] } as never,
+        ],
+      });
+
+      const results = await provider.search("witcher 3");
+
+      expect(results.map(shape)).toEqual([
+        ["1942", null, []],
+        [
+          "11133",
+          null,
+          [
+            {
+              kind: "COMPILATION",
+              title: "The Witcher 3: Wild Hunt + Dark Souls III",
+            },
+          ],
+        ],
+      ]);
+      expect(bodies.find((b) => b.startsWith("search "))).toContain(
+        "where game_type != (5,6,7,14) | version_parent != null",
+      );
+    });
+
+    it("climbs a port of a port to its game, and labels a remake", async () => {
+      mockCatalog({
+        hits: [
+          {
+            id: 132181,
+            name: "Resident Evil 4",
+            game_type: 8,
+            parent_game: 974,
+          },
+          {
+            id: 227780,
+            name: "Resident Evil 4: Zeebo Edition",
+            game_type: 11,
+            parent_game: 130004,
+          },
+        ],
+        catalog: [
+          { id: 130004, game_type: 11, parent_game: 974 } as never,
+          { id: 974, name: "Resident Evil 4", game_type: 0 } as never,
+        ],
+      });
+
+      const results = await provider.search("resident evil 4");
+
+      expect(results.map(shape)).toEqual([
+        ["132181", "REMAKE", []],
+        ["974", null, [{ kind: "PORT", title: "Zeebo Edition" }]],
+      ]);
+    });
+
+    it("imports a Steam port or edition as the game it belongs to", async () => {
+      mockCatalog({
+        steam: [
+          { game: 37088, uid: "611670" },
+          { game: 1942, uid: "292030" },
+          { game: 22439, uid: "499450" },
+        ],
+        catalog: [
+          { id: 37088, game_type: 11, parent_game: 472 } as never,
+          { id: 472, game_type: 0 } as never,
+          { id: 1942, game_type: 0 } as never,
+          { id: 22439, game_type: 3, version_parent: 1942 } as never,
+        ],
+      });
+
+      const byAppId = await provider.matchSteamAppIds([
+        "611670",
+        "292030",
+        "499450",
+      ]);
+
+      expect(Object.fromEntries(byAppId)).toEqual({
+        "611670": "472",
+        "292030": "1942",
+        "499450": "1942",
+      });
+    });
+  });
+
+  describe("add-ons and other versions (CRE-10)", () => {
+    // The details query asks for one id; the related query for the games
+    // pointing at it. Answered by body, since both hit /games.
+    function mockDetailsAndRelated(game: object, related: object[]) {
+      const bodies: string[] = [];
+      global.fetch = vi.fn(async (url: string | URL, init?: RequestInit) => {
+        const body = String(init?.body ?? "");
+        bodies.push(body);
+        const json = String(url).includes("id.twitch.tv")
+          ? TOKEN_RESPONSE
+          : String(url).includes("/game_time_to_beats")
+            ? []
+            : body.includes("parent_game =")
+              ? related
+              : [game];
+        return new Response(JSON.stringify(json), { status: 200 });
+      }) as unknown as typeof fetch;
+      return bodies;
+    }
+
+    it("lists a game's add-ons by kind, named without the game's title", async () => {
+      const bodies = mockDetailsAndRelated(
+        { id: 1942, name: "The Witcher 3: Wild Hunt", game_type: 0 },
+        [
+          {
+            id: 170450,
+            name: "The Witcher 3: Wild Hunt - New Quest 'Fool's Gold'",
+            game_type: 1,
+            parent_game: 1942,
+            first_release_date: 1433808000,
+          },
+          {
+            id: 12503,
+            name: "The Witcher 3: Wild Hunt - Hearts of Stone",
+            game_type: 2,
+            parent_game: 1942,
+            first_release_date: 1444608000,
+          },
+          {
+            id: 900,
+            name: "Wolf Armor Pack",
+            game_type: 13,
+            parent_game: 1942,
+          },
+          {
+            id: 403150,
+            name: "The Witcher 3: Wild Hunt - Songs of the Past",
+            game_type: 2,
+            parent_game: 1942,
+            release_dates: [{ date: 4102444800, date_format: 2 }],
+          },
+        ],
+      );
+
+      const details = await provider.getDetails("1942");
+
+      expect(details.addons.map((a) => [a.title, a.kind, a.upcoming])).toEqual([
+        ["Hearts of Stone", "EXPANSION", false],
+        ["Songs of the Past", "EXPANSION", true],
+        ["New Quest 'Fool's Gold'", "DLC", false],
+        ["Wolf Armor Pack", "PACK", false],
+      ]);
+      expect(details.otherVersions).toEqual([]);
+      // Editions (Game of the Year…) are never listed.
+      expect(bodies.find((b) => b.includes("parent_game ="))).toContain(
+        "version_parent = null",
+      );
+    });
+
+    it("links a remake to its original and the original's other versions, both ways", async () => {
+      const bodies = mockDetailsAndRelated(
+        { id: 132181, name: "Resident Evil 4", game_type: 8, parent_game: 974 },
+        [
+          {
+            id: 172560,
+            name: "Resident Evil 4 VR",
+            game_type: 8,
+            parent_game: 974,
+          },
+          {
+            id: 266717,
+            name: "Resident Evil 4: Separate Ways",
+            game_type: 2,
+            parent_game: 132181,
+          },
+          { id: 974, name: "Resident Evil 4", game_type: 0 },
+          // The original's own add-on belongs on the original's page.
+          {
+            id: 555,
+            name: "Resident Evil 4: Bonus",
+            game_type: 1,
+            parent_game: 974,
+          },
+        ],
+      );
+
+      const details = await provider.getDetails("132181");
+
+      expect(bodies.find((b) => b.includes("parent_game ="))).toContain(
+        "(parent_game = 132181 | id = 974 | parent_game = 974)",
+      );
+      expect(details.otherVersions.map((v) => [v.sourceId, v.kind])).toEqual([
+        ["974", "ORIGINAL"],
+        ["172560", "REMAKE"],
+      ]);
+      expect(details.addons.map((a) => a.title)).toEqual(["Separate Ways"]);
+    });
+
+    it("lists an original's remakes and remasters, never a sibling main game", async () => {
+      mockDetailsAndRelated(
+        { id: 472, name: "The Elder Scrolls V: Skyrim", game_type: 0 },
+        [
+          {
+            id: 19457,
+            name: "The Elder Scrolls V: Skyrim - Special Edition",
+            game_type: 9,
+            parent_game: 472,
+          },
+          {
+            id: 165192,
+            name: "The Elder Scrolls V: Skyrim - Anniversary Edition",
+            game_type: 0,
+            parent_game: 472,
+          },
+        ],
+      );
+
+      const details = await provider.getDetails("472");
+
+      expect(details.otherVersions.map((v) => [v.sourceId, v.kind])).toEqual([
+        ["19457", "REMASTER"],
+      ]);
+    });
+
+    it("keeps add-ons, editions and updates out of the franchise and similar games", async () => {
+      mockDetailsAndRelated(
+        {
+          id: 1877,
+          name: "Cyberpunk 2077",
+          franchises: [
+            {
+              name: "Cyberpunk",
+              games: [
+                {
+                  id: 215769,
+                  name: "Cyberpunk 2077: Phantom Liberty",
+                  game_type: 2,
+                },
+                {
+                  id: 263463,
+                  name: "Cyberpunk 2077: 2.0 Update",
+                  game_type: 14,
+                },
+                {
+                  id: 277807,
+                  name: "Cyberpunk 2077: Ultimate Edition",
+                  game_type: 3,
+                  version_parent: 1877,
+                },
+                { id: 300000, name: "Cyberpunk 2", game_type: 0 },
+                { id: 5000, name: "Cyberpunk 2020" },
+              ],
+            },
+          ],
+          similar_games: [
+            { id: 1942, name: "The Witcher 3: Wild Hunt", game_type: 0 },
+            {
+              id: 22439,
+              name: "The Witcher 3: GOTY",
+              game_type: 0,
+              version_parent: 1942,
+            },
+          ],
+        },
+        [],
+      );
+
+      const details = await provider.getDetails("1877");
+
+      expect(details.franchiseGames.map((g) => g.title)).toEqual([
+        "Cyberpunk 2",
+        "Cyberpunk 2020",
+      ]);
+      expect(details.similarGames.map((g) => g.sourceId)).toEqual(["1942"]);
+    });
+
+    it("strips the game's title from an add-on's name only when it leads it", () => {
+      expect(
+        addonTitle("Cyberpunk 2077", "Cyberpunk 2077: Phantom Liberty"),
+      ).toBe("Phantom Liberty");
+      expect(
+        addonTitle("Resident Evil 4", "Resident Evil 4 – Separate Ways"),
+      ).toBe("Separate Ways");
+      expect(addonTitle("Hades", "Supergiant Pack")).toBe("Supergiant Pack");
+      expect(addonTitle("Doom", "Doom")).toBe("Doom");
+    });
   });
 
   it("throws when IGDB returns no game for an id", async () => {

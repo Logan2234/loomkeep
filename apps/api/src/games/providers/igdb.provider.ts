@@ -1,5 +1,10 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { CreatorSource } from "@loomkeep/shared/contracts";
+import {
+  CreatorSource,
+  type GameAddonKind,
+  type GameSearchViaKind,
+  type GameVersionKind,
+} from "@loomkeep/shared/contracts";
 import { GameSource, ReleaseDatePrecision } from "@loomkeep/shared/enums";
 import { isGameUpcoming } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -14,6 +19,14 @@ import {
   ProviderHttpService,
 } from "../../quota/provider-http.service";
 import type { GameLanguageResponseDto } from "../dto/game-detail-response.dto";
+import type {
+  GameAddonResponseDto,
+  GameVersionResponseDto,
+} from "../dto/game-related-response.dto";
+import type {
+  GameSearchResultResponseDto,
+  GameSearchViaResponseDto,
+} from "../dto/game-search-response.dto";
 import type { GameSummaryResponseDto } from "../dto/game-summary-response.dto";
 import type { GameTimeToBeatResponseDto } from "../dto/game-time-to-beat-response.dto";
 import type {
@@ -62,6 +75,41 @@ interface IgdbCollectionMembership {
 const MAIN_GAME_MEMBERSHIP = 1;
 // A base game, not a DLC, remaster, port or bundle.
 const MAIN_GAME_TYPE = 0;
+// IGDB `game_type`s split by what Loomkeep makes of them (CRE-10): content
+// shown on its game's page only, and games with a page of their own that the
+// page of the game they derive from links to. The rest (bundles, ports, mods,
+// episodes, seasons, updates) never shows.
+const ADDON_KINDS: Partial<Record<number, GameAddonKind>> = {
+  1: "DLC",
+  2: "EXPANSION",
+  13: "PACK",
+};
+const VERSION_KINDS: Partial<Record<number, GameVersionKind>> = {
+  [MAIN_GAME_TYPE]: "ORIGINAL",
+  4: "STANDALONE_EXPANSION",
+  8: "REMAKE",
+  9: "REMASTER",
+  10: "EXPANDED",
+  12: "FORK",
+};
+const ADDON_ORDER: GameAddonKind[] = ["EXPANSION", "DLC", "PACK"];
+const BUNDLE_GAME_TYPE = 3;
+const PORT_GAME_TYPE = 11;
+// Mods, episodes, seasons and updates. An edition IGDB mistyped as one of
+// them (Sekiro GOTY is an "update") still has its `version_parent`.
+const HIDDEN_GAME_TYPES = "5,6,7,14";
+const ROUTE_FIELDS =
+  "name, cover.image_id, first_release_date, themes, game_type, parent_game, version_parent";
+// Editions of editions and ports of ports exist (RE4 Zeebo is a port of the
+// mobile port): a few hops reach the tracked game, more means a loop.
+const MAX_ROUTE_HOPS = 4;
+const MAX_VIA_PER_RESULT = 2;
+const RELATED_GAME_TYPES = [
+  ...Object.keys(ADDON_KINDS),
+  ...Object.keys(VERSION_KINDS),
+].join(",");
+const RELATED_FIELDS =
+  "name, cover.image_id, first_release_date, release_dates.date, release_dates.date_format, game_type, parent_game, themes";
 const SAGA_GAME_FIELDS =
   "game.name, game.cover.image_id, game.first_release_date, game.game_type, game.themes, game.release_dates.date, game.release_dates.date_format";
 
@@ -130,6 +178,12 @@ interface IgdbGame {
   first_release_date?: number; // Unix seconds.
   release_dates?: IgdbReleaseDate[];
   game_type?: number;
+  // An id unless expanded: the game a DLC, remake or port derives from.
+  parent_game?: number;
+  // Set on an edition (Game of the Year, Deluxe…) of another game.
+  version_parent?: number;
+  // The compilations and editions that contain this game.
+  bundles?: number[];
   cover?: IgdbImage;
   artworks?: IgdbImage[];
   screenshots?: IgdbImage[];
@@ -218,7 +272,7 @@ export class IgdbProvider implements GameCatalogProvider {
   private static readonly SUMMARY_FIELDS =
     "name, cover.image_id, first_release_date, themes";
 
-  async search(query: string): Promise<GameSummaryResponseDto[]> {
+  async search(query: string): Promise<GameSearchResultResponseDto[]> {
     const studio = IgdbProvider.STUDIO_PREFIX.exec(query)?.[1];
 
     if (studio) {
@@ -242,14 +296,114 @@ export class IgdbProvider implements GameCatalogProvider {
     // Apicalypse strings are double-quoted; drop quotes from user input so they
     // cannot break out of the search literal.
     const safeQuery = query.replace(/"/g, "");
-    // game_type = 0 keeps only base games (IGDB deprecated the old `category`
-    // field; filtering on it silently returns nothing). Excludes DLC, bundles,
-    // editions… so the searched title isn't buried under its re-releases.
-    const games = await this.query<IgdbGame[]>(
+    // Every type but the hidden ones (IGDB deprecated the old `category`
+    // field; filtering on it silently returns nothing): "phantom liberty" or
+    // "witcher 3 goty" must find the game they belong to.
+    const hits = await this.query<IgdbGame[]>(
       "/games",
-      `search "${safeQuery}"; fields ${IgdbProvider.SUMMARY_FIELDS}; where game_type = 0; limit 20;`,
+      `search "${safeQuery}"; fields ${ROUTE_FIELDS}; where game_type != (${HIDDEN_GAME_TYPES}) | version_parent != null; limit 30;`,
     );
-    return games.map((g) => this.toSummary(g));
+    return this.signpost(hits);
+  }
+
+  /**
+   * Search hits as the games Loomkeep tracks (CRE-10): an add-on, edition or
+   * port shows its game, a compilation the games it contains, each game once
+   * and in the order IGDB ranked whatever led to it.
+   */
+  private async signpost(
+    hits: IgdbGame[],
+  ): Promise<GameSearchResultResponseDto[]> {
+    const known = new Map(hits.map((g) => [g.id, g]));
+    const compilations = hits.filter(isCompilation);
+    const routed = hits.filter((g) => !isCompilation(g));
+    const baseOf = await this.routeToBase(
+      known,
+      routed.map((g) => g.id),
+    );
+    const results = new Map<number, GameSearchResultResponseDto>();
+    // Found by its own name: what else matched for it goes unsaid.
+    const direct = new Set<number>();
+
+    const add = (base: IgdbGame, via: GameSearchViaResponseDto | null) => {
+      if (!hasOwnPage(base)) return;
+      let result = results.get(base.id);
+
+      if (!result) {
+        result = {
+          ...this.toSummary(base),
+          kind: ownVersionKind(base),
+          via: [],
+        };
+        results.set(base.id, result);
+      }
+
+      if (!via) direct.add(base.id);
+      else if (result.via.length < MAX_VIA_PER_RESULT) result.via.push(via);
+    };
+
+    for (const hit of routed) {
+      const base = known.get(baseOf.get(hit.id) ?? hit.id);
+      if (!base) continue;
+      add(base, base === hit ? null : viaFor(hit, base));
+    }
+
+    if (compilations.length > 0) {
+      const members = await this.query<IgdbGame[]>(
+        "/games",
+        `fields ${ROUTE_FIELDS}, bundles; where bundles = (${compilations.map((c) => c.id).join(",")}); limit 100;`,
+      );
+
+      for (const compilation of compilations) {
+        for (const member of members) {
+          if (results.has(member.id)) continue;
+          if (!member.bundles?.includes(compilation.id)) continue;
+          add(member, { kind: "COMPILATION", title: compilation.name });
+        }
+      }
+    }
+
+    return [...results.values()].map((result) =>
+      direct.has(Number(result.sourceId)) ? { ...result, via: [] } : result,
+    );
+  }
+
+  /**
+   * The game each id stands for once editions, ports and add-ons are
+   * followed up (CRE-10), fetching the steps `known` lacks. An id whose
+   * chain can't be climbed maps to the last game reached.
+   */
+  private async routeToBase(
+    known: Map<number, IgdbGame>,
+    ids: number[],
+  ): Promise<Map<number, number>> {
+    const climb = (id: number): number => {
+      let current = id;
+
+      for (let hop = 0; hop < MAX_ROUTE_HOPS; hop++) {
+        const game = known.get(current);
+        const up = game ? routeUp(game) : null;
+        if (up === null) return current;
+        current = up;
+      }
+
+      return current;
+    };
+
+    for (let round = 0; round <= MAX_ROUTE_HOPS; round++) {
+      const missing = [...new Set(ids.map(climb))].filter(
+        (id) => !known.has(id),
+      );
+      if (missing.length === 0) break;
+      const rows = await this.query<IgdbGame[]>(
+        "/games",
+        `fields ${ROUTE_FIELDS}; where id = (${missing.join(",")}); limit 500;`,
+      );
+      if (rows.length === 0) break;
+      for (const row of rows) known.set(row.id, row);
+    }
+
+    return new Map(ids.map((id) => [id, climb(id)]));
   }
 
   /**
@@ -271,7 +425,7 @@ export class IgdbProvider implements GameCatalogProvider {
     entityPath: string,
     name: string,
     gameWhereField: string,
-  ): Promise<GameSummaryResponseDto[]> {
+  ): Promise<GameSearchResultResponseDto[]> {
     const safeName = name.replace(/"/g, "");
     const matches = await this.query<{ id: number }[]>(
       entityPath,
@@ -284,15 +438,15 @@ export class IgdbProvider implements GameCatalogProvider {
       "/games",
       `fields ${IgdbProvider.SUMMARY_FIELDS}; where game_type = 0 & ${gameWhereField} = (${ids}); sort rating desc; limit 20;`,
     );
-    return games.map((g) => this.toSummary(g));
+    return games.map((g) => ({ ...this.toSummary(g), kind: null, via: [] }));
   }
 
   private static readonly DETAIL_FIELDS =
-    "name, slug, summary, storyline, first_release_date, release_dates.date, release_dates.date_format, cover.image_id, artworks.image_id, screenshots.image_id, genres.name, platforms.name, themes, websites.url, websites.category, websites.type, external_games.url, language_supports.language.locale, language_supports.language_support_type.name, " +
-    "similar_games.name, similar_games.cover.image_id, similar_games.first_release_date, similar_games.themes, " +
+    "name, slug, summary, storyline, game_type, parent_game, first_release_date, release_dates.date, release_dates.date_format, cover.image_id, artworks.image_id, screenshots.image_id, genres.name, platforms.name, themes, websites.url, websites.category, websites.type, external_games.url, language_supports.language.locale, language_supports.language_support_type.name, " +
+    "similar_games.name, similar_games.cover.image_id, similar_games.first_release_date, similar_games.themes, similar_games.game_type, similar_games.version_parent, " +
     "involved_companies.company.id, involved_companies.company.name, involved_companies.developer, involved_companies.publisher, " +
     "game_modes.name, player_perspectives.name, " +
-    "franchises.id, franchises.name, franchises.games.name, franchises.games.cover.image_id, franchises.games.first_release_date, franchises.games.themes, " +
+    "franchises.id, franchises.name, franchises.games.name, franchises.games.cover.image_id, franchises.games.first_release_date, franchises.games.themes, franchises.games.game_type, franchises.games.version_parent, " +
     "videos.video_id, videos.name, age_ratings.rating_cover_url, " +
     "multiplayer_modes.campaigncoop, multiplayer_modes.onlinecoop, multiplayer_modes.offlinecoop, multiplayer_modes.splitscreen, multiplayer_modes.lancoop, " +
     "rating, rating_count, aggregated_rating, aggregated_rating_count";
@@ -334,7 +488,70 @@ export class IgdbProvider implements GameCatalogProvider {
     }
 
     const timesToBeat = await this.timesToBeat([id]);
-    return this.toDetails(game, timesToBeat.get(id) ?? null);
+    return {
+      ...this.toDetails(game, timesToBeat.get(id) ?? null),
+      ...(await this.relatedGames(game)),
+    };
+  }
+
+  /**
+   * The game's add-ons, and the games tied to it: its own remakes, remasters…
+   * and, for a remake, its original and the original's other versions. One
+   * query: the add-ons and versions all point at the game or its original
+   * through `parent_game`. Editions (`version_parent`) are left out.
+   */
+  private async relatedGames(
+    game: IgdbGame,
+  ): Promise<Pick<ProviderGameDetails, "addons" | "otherVersions">> {
+    const type = game.game_type ?? MAIN_GAME_TYPE;
+    const original =
+      type !== MAIN_GAME_TYPE && VERSION_KINDS[type]
+        ? game.parent_game
+        : undefined;
+    const tied = original
+      ? `parent_game = ${game.id} | id = ${original} | parent_game = ${original}`
+      : `parent_game = ${game.id}`;
+    const rows = await this.query<IgdbGame[]>(
+      "/games",
+      `fields ${RELATED_FIELDS}; where (${tied}) & game_type = (${RELATED_GAME_TYPES}) & version_parent = null & id != ${game.id}; sort first_release_date asc; limit 100;`,
+    );
+    const addons: GameAddonResponseDto[] = [];
+    const otherVersions: GameVersionResponseDto[] = [];
+
+    for (const row of rows) {
+      const rowType = row.game_type ?? MAIN_GAME_TYPE;
+      const addonKind = ADDON_KINDS[rowType];
+      const versionKind = VERSION_KINDS[rowType];
+
+      if (addonKind && row.parent_game === game.id) {
+        const summary = this.toSummary(row);
+        const { releaseDate, releaseDatePrecision } = firstRelease(row);
+        addons.push({
+          sourceId: summary.sourceId,
+          title: addonTitle(game.name, row.name),
+          kind: addonKind,
+          year: summary.year,
+          coverUrl: summary.coverUrl,
+          upcoming: isGameUpcoming(
+            releaseDate?.slice(0, 10) ?? null,
+            releaseDatePrecision,
+          ),
+        });
+      } else if (
+        versionKind &&
+        (row.id === original || rowType !== MAIN_GAME_TYPE)
+      ) {
+        otherVersions.push({ ...this.toSummary(row), kind: versionKind });
+      }
+    }
+
+    addons.sort(
+      (a, b) => ADDON_ORDER.indexOf(a.kind) - ADDON_ORDER.indexOf(b.kind),
+    );
+    otherVersions.sort(
+      (a, b) => Number(b.kind === "ORIGINAL") - Number(a.kind === "ORIGINAL"),
+    );
+    return { addons, otherVersions };
   }
 
   /**
@@ -400,6 +617,19 @@ export class IgdbProvider implements GameCatalogProvider {
       }
     }
 
+    // Skyrim VR and The Witcher 3 GOTY have their own appids: they import as
+    // the game they are a port or an edition of (CRE-10).
+    const known = new Map<number, IgdbGame>();
+    const baseOf = await this.routeToBase(
+      known,
+      [...new Set(byAppId.values())].map(Number),
+    );
+
+    for (const [appId, igdbId] of byAppId) {
+      const base = known.get(baseOf.get(Number(igdbId)) ?? Number(igdbId));
+      if (base && hasOwnPage(base)) byAppId.set(appId, String(base.id));
+    }
+
     return byAppId;
   }
 
@@ -451,6 +681,7 @@ export class IgdbProvider implements GameCatalogProvider {
         ...(game.external_games ?? []).flatMap((e) => (e.url ? [e.url] : [])),
       ]),
       similarGames: (game.similar_games ?? [])
+        .filter(hasOwnPage)
         .slice(0, MAX_SIMILAR_GAMES)
         .map((g) => this.toSummary(g)),
       developers: developerRefs.map((c) => c.name),
@@ -461,6 +692,8 @@ export class IgdbProvider implements GameCatalogProvider {
       playerPerspectives: game.player_perspectives?.map((p) => p.name) ?? [],
       franchiseGames: this.franchiseGames(game),
       franchiseName: game.franchises?.[0]?.name ?? null,
+      addons: [],
+      otherVersions: [],
       franchiseRefs: uniqueRefs(game.franchises ?? []),
       ratings: toRatings(game),
       externalIds: [{ source: GameSource.IGDB, externalId: String(game.id) }],
@@ -484,7 +717,7 @@ export class IgdbProvider implements GameCatalogProvider {
 
     for (const franchise of game.franchises ?? []) {
       for (const mate of franchise.games ?? []) {
-        if (seen.has(mate.id)) continue;
+        if (seen.has(mate.id) || !hasOwnPage(mate)) continue;
         seen.add(mate.id);
         games.push(this.toSummary(mate));
       }
@@ -844,6 +1077,61 @@ function uniqueRefs(
 }
 
 /** Whether a raw id is a plausible IGDB/Steam numeric id, safe to interpolate. */
+/**
+ * A game with a page of its own: not an add-on, edition, port or update.
+ * Nested games read without `game_type` (older rows) count as games.
+ */
+function isCompilation(game: IgdbGame): boolean {
+  return (
+    game.game_type === BUNDLE_GAME_TYPE && game.version_parent === undefined
+  );
+}
+
+/** The game an edition, port or add-on belongs to; null for any other. */
+function routeUp(game: IgdbGame): number | null {
+  if (game.version_parent !== undefined) return game.version_parent;
+  const type = game.game_type ?? MAIN_GAME_TYPE;
+
+  if (type === PORT_GAME_TYPE || ADDON_KINDS[type] !== undefined) {
+    return game.parent_game ?? null;
+  }
+
+  return null;
+}
+
+function viaFor(hit: IgdbGame, base: IgdbGame): GameSearchViaResponseDto {
+  const kind: GameSearchViaKind =
+    hit.version_parent !== undefined
+      ? "EDITION"
+      : hit.game_type === PORT_GAME_TYPE
+        ? "PORT"
+        : "ADDON";
+  return { kind, title: addonTitle(base.name, hit.name) };
+}
+
+/** Remake, remaster…: null for an original game, which needs no label. */
+function ownVersionKind(game: IgdbGame): GameVersionKind | null {
+  const kind = VERSION_KINDS[game.game_type ?? MAIN_GAME_TYPE];
+  return kind === undefined || kind === "ORIGINAL" ? null : kind;
+}
+
+function hasOwnPage(game: IgdbGame): boolean {
+  return (
+    game.version_parent === undefined &&
+    VERSION_KINDS[game.game_type ?? MAIN_GAME_TYPE] !== undefined
+  );
+}
+
+/** "The Witcher 3: Wild Hunt - Blood and Wine" on its game's page: "Blood and Wine". */
+export function addonTitle(gameTitle: string, addonName: string): string {
+  if (!addonName.startsWith(gameTitle)) return addonName;
+  const rest = addonName
+    .slice(gameTitle.length)
+    .replace(/^\s*[:\-–—]\s*/, "")
+    .trim();
+  return rest || addonName;
+}
+
 function isIgdbId(id: string): boolean {
   return /^\d+$/.test(id);
 }

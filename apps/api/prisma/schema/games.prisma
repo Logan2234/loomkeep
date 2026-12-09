@@ -144,6 +144,7 @@ model GameEntry {
   // with it (docs/adr/0003-data-model.md).
   gameItem      GameItem          @relation(fields: [gameItemId], references: [id], onDelete: Restrict)
   playthroughs  GamePlaythrough[]
+  addons        GameEntryAddon[]
   sessions      GameSession[]
   sessionTimers SessionTimer[]
   loans         Loan[]
@@ -151,6 +152,25 @@ model GameEntry {
   @@unique([userId, gameItemId])
   // "Who tracks this work" (see MediaEntry).
   @@index([gameItemId])
+}
+
+// An expansion, DLC or pack of the entry's game that the player owns: the row
+// existing is "owned". Add-ons are never tracked alone (CRE-10); which ones a
+// game has is read live from IGDB, only the player's own state is kept here.
+model GameEntryAddon {
+  id          String   @id @default(cuid())
+  gameEntryId String
+  // The add-on's IGDB id.
+  sourceId    String
+  // Its name when ticked, so the account export reads without IGDB.
+  title       String
+  finished    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  gameEntry GameEntry @relation(fields: [gameEntryId], references: [id], onDelete: Cascade)
+
+  @@unique([gameEntryId, sourceId])
 }
 
 model GameSession {

@@ -811,6 +811,10 @@ export class GameLibraryService {
       details.franchiseGames,
       allowAdult,
     );
+    details.otherVersions = filterAdultContent(
+      details.otherVersions,
+      allowAdult,
+    );
 
     const ref = await this.prisma.gameExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },
@@ -877,6 +881,8 @@ export class GameLibraryService {
       playerPerspectives: [],
       franchiseGames: [],
       franchiseName: null,
+      addons: [],
+      otherVersions: [],
       franchiseRefs: [],
       ratings: [],
       storyline: null,

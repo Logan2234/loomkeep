@@ -114,6 +114,26 @@ export class DataExportPlaythroughResponseDto {
   trackedMinutes!: number;
 }
 
+export class DataExportGameAddonResponseDto {
+  /**
+   * The add-on's IGDB id.
+   * @example "13166"
+   */
+  sourceId!: string;
+
+  /**
+   * Its name when it was ticked.
+   * @example "Blood and Wine"
+   */
+  title!: string;
+
+  /**
+   * Marked as finished.
+   * @example true
+   */
+  finished!: boolean;
+}
+
 export class DataExportGameEntryResponseDto implements DataExportGameEntry {
   /** The game. */
   game!: DataExportGameEntryGameResponseDto;
@@ -225,4 +245,7 @@ export class DataExportGameEntryResponseDto implements DataExportGameEntry {
 
   /** Every playthrough, the first and the unfinished ones included. */
   playthroughs!: DataExportPlaythroughResponseDto[];
+
+  /** Expansions, DLCs and packs of the game the account owns. */
+  addons!: DataExportGameAddonResponseDto[];
 }

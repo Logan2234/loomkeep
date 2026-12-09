@@ -5,6 +5,10 @@ import { ApiProperty } from "@nestjs/swagger";
 import { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import { GameEntryResponseDto } from "./game-entry-response.dto";
+import {
+  GameAddonResponseDto,
+  GameVersionResponseDto,
+} from "./game-related-response.dto";
 import { GameSummaryResponseDto } from "./game-summary-response.dto";
 import { GameTimeToBeatResponseDto } from "./game-time-to-beat-response.dto";
 
@@ -87,6 +91,12 @@ export class GameDetailResponseDto {
 
   /** Name of the first franchise this game belongs to, when known. */
   franchiseName!: string | null;
+
+  /** Its expansions, DLCs and packs, which have no page of their own. */
+  addons!: GameAddonResponseDto[];
+
+  /** Its original, remakes, remasters and standalone expansions. */
+  otherVersions!: GameVersionResponseDto[];
 
   /** Every franchise the game belongs to, linkable to its page. */
   franchiseRefs!: CreatorRefResponseDto[];
