@@ -601,6 +601,21 @@ export type VisibilityFacet =
   (typeof VisibilityFacet)[keyof typeof VisibilityFacet];
 
 /**
+ * Whom the owner of a profile can preview it as, sent in
+ * PROFILE_PREVIEW_HEADER. There is no "follower" view: a follower who isn't
+ * a friend sees what a stranger sees.
+ */
+export const ProfilePreviewAudience = {
+  STRANGER: "STRANGER",
+  FRIEND: "FRIEND",
+} as const;
+
+export type ProfilePreviewAudience =
+  (typeof ProfilePreviewAudience)[keyof typeof ProfilePreviewAudience];
+
+export const PROFILE_PREVIEW_HEADER = "X-Profile-Preview";
+
+/**
  * State of a directed follow. A follow of a PUBLIC profile is ACCEPTED at once;
  * a follow of a PRIVATE profile is PENDING until the followee approves it.
  */

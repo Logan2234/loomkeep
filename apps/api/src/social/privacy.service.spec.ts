@@ -93,3 +93,63 @@ describe("PrivacyService.updateSettings — Figurant switch cleanup", () => {
     expect(listUpdateMany).not.toHaveBeenCalled();
   });
 });
+
+describe("PrivacyService.getSettings — profile preview audiences", () => {
+  function setup(options: {
+    access: "PUBLIC" | "PRIVATE" | "GHOST";
+    audience?: "PUBLIC" | "FRIENDS";
+    friendsLists?: number;
+    friendsReviews?: number;
+  }) {
+    const prisma = {
+      user: {
+        findUniqueOrThrow: vi.fn().mockResolvedValue({
+          profileAccess: options.access,
+          enabledDomains: ["MEDIA", "GAMES"],
+        }),
+      },
+      list: { count: vi.fn().mockResolvedValue(options.friendsLists ?? 0) },
+      review: {
+        count: vi.fn().mockResolvedValue(options.friendsReviews ?? 0),
+      },
+    } as unknown as PrismaService;
+    const visibility = {
+      getSettingsMap: vi.fn().mockResolvedValue(new Map()),
+      audienceFor: vi.fn((_map: unknown, domain: string) =>
+        // A domain the user turned off keeps the FRIENDS default: it never
+        // shows on the profile, so it must not count.
+        domain === "BOOKS" ? "FRIENDS" : (options.audience ?? "PUBLIC"),
+      ),
+    } as unknown as VisibilityService;
+    return new PrivacyService(prisma, visibility);
+  }
+
+  it("offers no preview to a Figurant, whom nobody sees", async () => {
+    const settings = await setup({ access: "GHOST" }).getSettings("u1");
+    expect(settings.previewAudiences).toEqual([]);
+  });
+
+  it("offers a stranger and a friend on a private profile", async () => {
+    const settings = await setup({ access: "PRIVATE" }).getSettings("u1");
+    expect(settings.previewAudiences).toEqual(["STRANGER", "FRIEND"]);
+  });
+
+  it("offers only a stranger on a public profile with nothing kept for friends", async () => {
+    const settings = await setup({ access: "PUBLIC" }).getSettings("u1");
+    expect(settings.previewAudiences).toEqual(["STRANGER"]);
+  });
+
+  it("offers a friend too once a shown domain, a list or a review is kept for friends", async () => {
+    for (const options of [
+      { audience: "FRIENDS" as const },
+      { friendsLists: 1 },
+      { friendsReviews: 2 },
+    ]) {
+      const settings = await setup({
+        access: "PUBLIC",
+        ...options,
+      }).getSettings("u1");
+      expect(settings.previewAudiences).toEqual(["STRANGER", "FRIEND"]);
+    }
+  });
+});

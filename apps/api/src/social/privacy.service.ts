@@ -1,4 +1,8 @@
-import { ProfileAccess } from "@loomkeep/shared/enums";
+import {
+  ProfileAccess,
+  ProfilePreviewAudience,
+  VisibilityAudience,
+} from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { makeOwnedListsPrivate } from "../lists/list.writer";
@@ -23,7 +27,7 @@ export class PrivacyService {
     const [user, map] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
-        select: { profileAccess: true },
+        select: { profileAccess: true, enabledDomains: true },
       }),
       this.visibility.getSettingsMap(userId),
     ]);
@@ -40,7 +44,51 @@ export class PrivacyService {
       }
     }
 
-    return { profileAccess: user.profileAccess as ProfileAccess, settings };
+    const profileAccess = user.profileAccess as ProfileAccess;
+    const shownDomains = new Set(user.enabledDomains);
+    const friendsOnlyFacet = settings.some(
+      (s) =>
+        shownDomains.has(s.domain) && s.audience === VisibilityAudience.FRIENDS,
+    );
+
+    return {
+      profileAccess,
+      settings,
+      previewAudiences: await this.previewAudiences(
+        userId,
+        profileAccess,
+        friendsOnlyFacet,
+      ),
+    };
+  }
+
+  /**
+   * The audiences whose view of the profile differs. A follower who isn't a
+   * friend sees what a stranger sees, so they never get a view of their own;
+   * on a public profile a friend only sees more once something is kept for
+   * friends.
+   */
+  private async previewAudiences(
+    userId: string,
+    access: ProfileAccess,
+    friendsOnlyFacet: boolean,
+  ): Promise<ProfilePreviewAudience[]> {
+    const { STRANGER, FRIEND } = ProfilePreviewAudience;
+    if (access === ProfileAccess.GHOST) return [];
+
+    if (access === ProfileAccess.PRIVATE || friendsOnlyFacet) {
+      return [STRANGER, FRIEND];
+    }
+
+    const [friendsLists, friendsReviews] = await Promise.all([
+      this.prisma.list.count({
+        where: { userId, visibility: VisibilityAudience.FRIENDS },
+      }),
+      this.prisma.review.count({
+        where: { userId, visibility: VisibilityAudience.FRIENDS },
+      }),
+    ]);
+    return friendsLists + friendsReviews > 0 ? [STRANGER, FRIEND] : [STRANGER];
   }
 
   /**

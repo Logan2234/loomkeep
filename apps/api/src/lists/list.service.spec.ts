@@ -265,8 +265,14 @@ describe("ListService.listForUser — editor lists on a profile", () => {
       list: { findMany: listFindMany },
     } as unknown as PrismaService;
     const visibility = {
-      getRelation: vi.fn((_viewerId: string, target: { id: string }) =>
-        Promise.resolve(relationByOwnerId[target.id] ?? relation()),
+      getRelation: vi.fn((viewerId: string, target: { id: string }) =>
+        Promise.resolve(
+          relationByOwnerId[target.id] ??
+            relation({
+              isSelf: viewerId === target.id,
+              isFriend: viewerId === target.id,
+            }),
+        ),
       ),
     } as unknown as VisibilityService;
     const svc = new ListService(
@@ -292,6 +298,16 @@ describe("ListService.listForUser — editor lists on a profile", () => {
   it("gates an editor list by the real owner's visibility, not the profile's", async () => {
     const { svc } = make({ "real-owner": relation() }); // stranger, not a friend
     const out = await svc.listForUser("stranger", "profile-user");
+    expect(out.map((l) => l.id)).toEqual(["own-1"]);
+  });
+
+  it("filters the owner's own view too when they preview it as a stranger", async () => {
+    // What getRelation answers the owner under a profile preview.
+    const { svc } = make({
+      "profile-user": relation({ preview: "STRANGER" }),
+      "real-owner": relation(),
+    });
+    const out = await svc.listForUser("profile-user", "profile-user");
     expect(out.map((l) => l.id)).toEqual(["own-1"]);
   });
 });

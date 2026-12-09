@@ -22,7 +22,6 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import AvatarLightbox from "#lib/ui/AvatarLightbox.svelte";
-  import Banner from "#lib/ui/Banner.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import EditAvatarModal from "#lib/profile/EditAvatarModal.svelte";
   import EditProfileModal from "#lib/profile/EditProfileModal.svelte";
@@ -33,6 +32,7 @@
   import ProfileHeader from "#lib/profile/ProfileHeader.svelte";
   import ProfileLibrarySection from "#lib/profile/ProfileLibrarySection.svelte";
   import ProfileListsSection from "#lib/profile/ProfileListsSection.svelte";
+  import ProfilePreviewBar from "#lib/profile/ProfilePreviewBar.svelte";
   import ProfileReviews from "#lib/profile/ProfileReviews.svelte";
   import ReportModal from "#lib/reports/ReportModal.svelte";
   import ScanProfileModal from "#lib/profile/ScanProfileModal.svelte";
@@ -48,6 +48,7 @@
   import { profileUsernameFromQr } from "#lib/share/scan-codes.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { goto } from "$app/navigation";
+  import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
   import { useQueryClient } from "@tanstack/svelte-query";
   import LevelCard from "../gamification/LevelCard.svelte";
   import XpHistoryModal from "../gamification/XpHistoryModal.svelte";
@@ -56,11 +57,21 @@
   // Shared body for both /u/[username] (any profile, including your own —
   // read-only there even for yourself) and /profile (your own, with the
   // self-management actions). Same data either way; `publicView` is what
-  // tells them apart when `rel.isSelf` is true.
+  // tells them apart when `rel.isSelf` is true. On your own /u/[username],
+  // `previewAudiences` turns it into a preview: the API answers as `preview`
+  // would see the profile.
   let {
     username,
     publicView = false,
-  }: { username: string; publicView?: boolean } = $props();
+    preview,
+    previewAudiences,
+  }: {
+    username: string;
+    publicView?: boolean;
+    preview?: ProfilePreviewAudience;
+    previewAudiences?: ProfilePreviewAudience[];
+  } = $props();
+  const view = $derived(preview ?? "self");
 
   const queryClient = useQueryClient();
 
@@ -74,11 +85,11 @@
   const isOwnProfile = $derived(auth.user?.username === username);
 
   const profileQuery = createApiQuery(() => ({
-    key: keys.profile.detail(username),
+    key: keys.profile.detail(username, view),
     fetch: () =>
       isOwnProfile && !appConfig.socialEnabled
         ? getMyProfile()
-        : getProfile(username),
+        : getProfile(username, preview),
     onError: (err) => {
       notFound = err instanceof ApiError && err.status === 404;
     },
@@ -98,8 +109,8 @@
   // Shared/public lists visible to the viewer — social-gated (own-visibility
   // per list, see ListService.listForUser), so only fetched when enabled.
   const listsQuery = createApiQuery(() => ({
-    key: keys.lists.forUser(username),
-    fetch: () => getUserLists(username),
+    key: keys.lists.forUser(username, view),
+    fetch: () => getUserLists(username, preview),
     enabled: appConfig.socialEnabled,
   }));
   const lists = $derived(listsQuery.data ?? []);
@@ -282,6 +293,12 @@
 </script>
 
 <div class="mx-auto max-w-5xl px-5 py-6 md:px-8 md:py-10">
+  {#if previewAudiences && preview}
+    <ProfilePreviewBar
+      {username}
+      audiences={previewAudiences}
+      current={preview} />
+  {/if}
   {#if loading}
     <div class="card p-6">
       <div class="flex items-center gap-4">
@@ -335,10 +352,10 @@
       <p class="text-dim max-w-sm text-sm leading-relaxed">
         {m.profile_locked_message({ name: profile.displayName })}
       </p>
-      {#if rel && !rel.isSelf}
+      {#if rel && (!rel.isSelf || preview)}
         <button
           class="btn {rel.requested ? 'btn-ghost' : 'btn-primary'}"
-          disabled={busy}
+          disabled={busy || !!preview}
           onclick={toggleFollow}>
           {rel.requested
             ? m.profile_follow_cancel_request()
@@ -347,12 +364,6 @@
       {/if}
     </section>
   {:else}
-    {#if rel?.isSelf && publicView}
-      <Banner variant="info" class="mb-4">
-        {m.profile_public_view_banner()}
-      </Banner>
-    {/if}
-
     <!-- Identity + progression, side by side: two cards of matching chrome
          rather than one card that grows to swallow the other. No
          items-start — the row stretches both to the taller card's height
@@ -370,7 +381,6 @@
         {profile}
         {rel}
         {selfManage}
-        {publicView}
         {busy}
         {followLabel}
         {ghostCantFollow}
@@ -408,7 +418,7 @@
            sit beside it, in the level card's column. -->
       <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_358px] lg:gap-7">
         <ProfileLibrarySection domains={profile.domains} {selfManage} />
-        <ProfileFiguresSection username={profile.username} />
+        <ProfileFiguresSection username={profile.username} {preview} />
       </div>
 
       {#if appConfig.socialEnabled && listTiles.length > 0}
@@ -425,7 +435,7 @@
         <ProfileReviews />
       {/if}
 
-      <ProfileActivity username={profile.username} {selfManage} />
+      <ProfileActivity username={profile.username} {selfManage} {preview} />
     </div>
 
     <p class="text-dim mt-8 text-xs">
@@ -442,6 +452,7 @@
 {#if connectionsKind}
   <ProfileConnectionsModal
     {username}
+    {preview}
     kind={connectionsKind}
     followerCount={profile?.followerCount ?? 0}
     followingCount={profile?.followingCount ?? 0}

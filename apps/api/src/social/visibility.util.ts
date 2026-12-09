@@ -1,5 +1,6 @@
 import {
   ProfileAccess,
+  type ProfilePreviewAudience,
   type ReviewVisibility,
   VisibilityAudience,
 } from "@loomkeep/shared/enums";
@@ -25,6 +26,8 @@ export interface ViewerRelation {
   blockedByTarget: boolean;
   /** Viewer is an admin: every rule below lets them through. */
   isAdmin: boolean;
+  /** The owner previewing their own profile as this audience. */
+  preview?: ProfilePreviewAudience;
 }
 
 /** Audience assumed when a user hasn't set a VisibilitySetting for a facet. */

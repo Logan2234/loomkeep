@@ -1,3 +1,7 @@
+import {
+  PROFILE_PREVIEW_HEADER,
+  ProfilePreviewAudience,
+} from "@loomkeep/shared/enums";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { AsyncLocalStorage } from "node:async_hooks";
 
@@ -5,6 +9,11 @@ interface RequestContext {
   /** The client's address, as resolved by Fastify's `trustProxy` setting. */
   ip: string;
   userAgent?: string;
+  /**
+   * The audience the signed-in user asked to see their own profile as.
+   * `VisibilityService.getRelation` applies it to their own profile only.
+   */
+  profilePreview?: ProfilePreviewAudience;
 }
 
 const storage = new AsyncLocalStorage<RequestContext>();
@@ -25,7 +34,13 @@ export function registerRequestContext(app: NestFastifyApplication): void {
     .getInstance()
     .addHook("preHandler", (request, _reply, done) => {
       storage.run(
-        { ip: request.ip, userAgent: request.headers["user-agent"] },
+        {
+          ip: request.ip,
+          userAgent: request.headers["user-agent"],
+          profilePreview: parseProfilePreview(
+            request.headers[PROFILE_PREVIEW_HEADER.toLowerCase()],
+          ),
+        },
         done,
       );
     });
@@ -34,4 +49,18 @@ export function registerRequestContext(app: NestFastifyApplication): void {
 /** The request being handled, or undefined outside one (a cron job, a test). */
 export function currentRequest(): RequestContext | undefined {
   return storage.getStore();
+}
+
+/** Runs `fn` as if handling a request with this context (tests). */
+export function runInRequestContext<T>(
+  context: RequestContext,
+  fn: () => T,
+): T {
+  return storage.run(context, fn);
+}
+
+function parseProfilePreview(
+  value: string | string[] | undefined,
+): ProfilePreviewAudience | undefined {
+  return Object.values(ProfilePreviewAudience).find((v) => v === value);
 }

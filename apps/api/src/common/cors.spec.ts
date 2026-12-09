@@ -18,7 +18,7 @@ describe("corsOptionsFor", () => {
       expect(corsOptionsFor(url, WEB)).toMatchObject({
         origin: WEB,
         credentials: true,
-        allowedHeaders: ["Content-Type"],
+        allowedHeaders: ["Content-Type", "X-Profile-Preview"],
       });
     }
   });

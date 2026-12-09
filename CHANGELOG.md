@@ -33,6 +33,8 @@ history from before it was started.
 
 ### Added
 
+- Privacy: see your profile as a stranger or as a friend sees it, from
+  Settings › Privacy. Only the views that actually differ are offered.
 - Self-hosting and loomkeep.app: announce a maintenance or an incident from
   Admin › Communications › Banner, with a preview, a display window and a
   link, instead of through an Unleash flag.
@@ -77,6 +79,8 @@ history from before it was started.
 
 ### Fixed
 
+- Your own public profile page no longer shows your private lists and
+  friends-only sections while claiming to be what others see.
 - West of Greenwich, the calendar no longer shows an episode on the day before it
   airs: season and episode air dates are now plain calendar days.
 - Omnivore, the genre and the decade achievements now unlock as soon as you add

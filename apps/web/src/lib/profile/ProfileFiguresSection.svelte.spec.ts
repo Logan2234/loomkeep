@@ -6,6 +6,7 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { PROFILE_PREVIEW_HEADER } from "@loomkeep/shared/enums";
 import { screen } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -57,6 +58,24 @@ describe("ProfileFiguresSection", () => {
 
     expect(section.textContent).toContain("611");
     expect(section.textContent).not.toContain("38 ");
+  });
+
+  it("asks for the previewed audience's figures in a profile preview", async () => {
+    auth.user = { enabledDomains: ["MEDIA", "BOOKS"] } as unknown as UserDto;
+    const previews: (string | null)[] = [];
+    server.use(
+      http.get(apiUrl("/stats/profiles/:username/figures"), ({ request }) => {
+        previews.push(request.headers.get(PROFILE_PREVIEW_HEADER));
+        return HttpResponse.json(FIGURES);
+      }),
+    );
+    renderWithQuery(ProfileFiguresSection, {
+      username: "camille",
+      preview: "FRIEND",
+    });
+
+    await screen.findByRole("region", { name: m.profile_figures_title() });
+    expect(previews).toEqual(["FRIEND"]);
   });
 
   it("stays out of the way when no domain can be shown", async () => {

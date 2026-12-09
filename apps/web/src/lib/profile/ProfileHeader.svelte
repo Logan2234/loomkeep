@@ -22,7 +22,6 @@
     profile,
     rel,
     selfManage,
-    publicView,
     busy,
     followLabel,
     ghostCantFollow,
@@ -40,7 +39,6 @@
     profile: SocialProfileDto;
     rel: RelationshipDto | null;
     selfManage: boolean | undefined;
-    publicView: boolean;
     busy: boolean;
     followLabel: string;
     ghostCantFollow: boolean;
@@ -332,13 +330,6 @@
           {/snippet}
         </Dropdown>
       </div>
-    {:else if rel?.isSelf && publicView}
-      <a
-        href="/app/profile"
-        class="border-border text-dim hover:bg-surface-2 hover:text-fg flex shrink-0 items-center gap-1.5 self-start rounded-full border px-3 py-1.5 text-xs font-bold">
-        <Icon name="chevron-left" class="h-3.5 w-3.5" />
-        {m.profile_back_to_own()}
-      </a>
     {/if}
   </div>
 </section>

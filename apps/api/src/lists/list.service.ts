@@ -393,12 +393,14 @@ export class ListService {
       }),
     ]);
 
-    const isOwnProfile = user.id === viewerId;
+    // From the relation, not the ids: an owner previewing their profile as
+    // someone else must see it filtered like that someone.
+    const relation = await this.visibility.getRelation(viewerId, user);
+    const isOwnProfile = relation.isSelf;
     let visibleOwn = ownRows;
     let visibleEditor = editorRows;
 
     if (!isOwnProfile) {
-      const relation = await this.visibility.getRelation(viewerId, user);
       visibleOwn = ownRows.filter((r) =>
         resolveOwnVisibility(
           r.visibility as ListVisibility,

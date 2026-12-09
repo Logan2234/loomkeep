@@ -1,3 +1,4 @@
+import { PROFILE_PREVIEW_HEADER } from "@loomkeep/shared/enums";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { RATE_LIMIT_HEADERS } from "./rate-limit-headers";
 
@@ -38,7 +39,7 @@ export function corsOptionsFor(
   return {
     origin: webOrigins,
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-    allowedHeaders: ["Content-Type"],
+    allowedHeaders: ["Content-Type", PROFILE_PREVIEW_HEADER],
     optionsSuccessStatus: 204,
     maxAge: 3600,
     credentials: true,

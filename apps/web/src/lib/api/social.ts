@@ -7,6 +7,7 @@ import type {
   PagedResult,
 } from "@loomkeep/shared/contracts";
 import type {
+  ProfilePreviewAudience,
   ReportCategory,
   ReportMotif,
   ReportProfilePart,
@@ -20,8 +21,14 @@ export const getPersonalInvitation = () => typedRequest("/users/me/invitation");
 export const renewPersonalInvitation = () =>
   typedRequest("/users/me/invitation/renew", { method: "POST" });
 
-export const getProfile = (username: string) =>
-  typedRequest("/social/users/{username}", { params: { username } });
+export const getProfile = (
+  username: string,
+  profilePreview?: ProfilePreviewAudience,
+) =>
+  typedRequest("/social/users/{username}", {
+    params: { username },
+    profilePreview,
+  });
 
 /**
  * Your own profile, served by the users module rather than the social one:
@@ -97,14 +104,22 @@ export const rejectFollowRequest = (id: string): Promise<void> =>
     params: { id },
   });
 
-export const getUserFollowers = (username: string) =>
+export const getUserFollowers = (
+  username: string,
+  profilePreview?: ProfilePreviewAudience,
+) =>
   typedRequest("/social/users/{username}/followers", {
     params: { username },
+    profilePreview,
   });
 
-export const getUserFollowing = (username: string) =>
+export const getUserFollowing = (
+  username: string,
+  profilePreview?: ProfilePreviewAudience,
+) =>
   typedRequest("/social/users/{username}/following", {
     params: { username },
+    profilePreview,
   });
 
 export const getPrivacySettings = () => typedRequest("/social/me/privacy");

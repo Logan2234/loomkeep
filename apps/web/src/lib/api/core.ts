@@ -2,6 +2,10 @@ import * as env from "$app/env/public";
 import type { ApiErrorBody } from "@loomkeep/shared/catalog";
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { PagedResult } from "@loomkeep/shared/contracts";
+import {
+  PROFILE_PREVIEW_HEADER,
+  type ProfilePreviewAudience,
+} from "@loomkeep/shared/enums";
 import * as Sentry from "@sentry/sveltekit";
 import { auth } from "../auth/auth.svelte";
 import { reauth, reauthReason } from "../auth/reauth.svelte";
@@ -40,6 +44,8 @@ interface RequestOptions {
   file?: { data: Blob; contentType: string };
   /** Reads the answer as a file instead of JSON. */
   asBlob?: boolean;
+  /** Reads the signed-in user's own profile as this audience sees it. */
+  profilePreview?: ProfilePreviewAudience;
 }
 
 // A server that accepts the connection and never answers would otherwise
@@ -57,6 +63,10 @@ export async function request<T>(
   const headers: Record<string, string> = {
     "Accept-Language": getLocale(),
   };
+
+  if (options.profilePreview) {
+    headers[PROFILE_PREVIEW_HEADER] = options.profilePreview;
+  }
 
   if (options.file) {
     headers["Content-Type"] = options.file.contentType;

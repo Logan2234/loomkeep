@@ -21,6 +21,7 @@
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
+  import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flip } from "svelte/animate";
   import { SvelteSet } from "svelte/reactivity";
@@ -36,8 +37,10 @@
     followingCount,
     manage,
     onClose,
+    preview,
   }: {
     username: string;
+    preview?: ProfilePreviewAudience;
     kind: Kind;
     followerCount: number;
     followingCount: number;
@@ -55,15 +58,16 @@
   // Removed followers stay hidden, not removed, while their undo toast shows.
   const removedFollowerIds = new SvelteSet<string>();
 
-  const listKey = (which: Kind) => keys.profile.connections(username, which);
+  const listKey = (which: Kind) =>
+    keys.profile.connections(username, which, preview);
 
   const followersQuery = createApiQuery(() => ({
     key: listKey("followers"),
-    fetch: () => getUserFollowers(username),
+    fetch: () => getUserFollowers(username, preview),
   }));
   const followingQuery = createApiQuery(() => ({
     key: listKey("following"),
-    fetch: () => getUserFollowing(username),
+    fetch: () => getUserFollowing(username, preview),
   }));
 
   const activeQuery = $derived(

@@ -16,6 +16,9 @@
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
   import GhostSwitchModal from "#lib/profile/GhostSwitchModal.svelte";
+  import { profilePreviewHref } from "#lib/profile/profile-preview.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import Modal from "#lib/ui/Modal.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import Switch from "#lib/ui/Switch.svelte";
@@ -34,6 +37,7 @@
     Domain,
     type ListVisibility,
     ProfileAccess,
+    type ProfilePreviewAudience,
     type ReviewVisibility,
     VisibilityAudience,
     VisibilityFacet,
@@ -41,6 +45,11 @@
   import { useQueryClient } from "@tanstack/svelte-query";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
   import SettingRow from "./SettingRow.svelte";
+
+  const PREVIEW_LABEL: Record<ProfilePreviewAudience, () => string> = {
+    STRANGER: m.profile_preview_stranger,
+    FRIEND: m.profile_preview_friend,
+  };
 
   let showModesModal = $state(false);
   let confirmingGhost = $state(false);
@@ -226,12 +235,20 @@
       <div>
         <p class="font-semibold">{m.settings_profile_visibility()}</p>
         <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          {#if auth.user?.username}
-            <a
-              href={`/app/u/${auth.user.username}`}
-              class="text-accent hover:text-accent/80 font-semibold underline underline-offset-4 transition-colors duration-150">
-              {m.settings_privacy_view_public_profile()}
-            </a>
+          {#if settings.previewAudiences.length === 0}
+            <span class="text-dim">{m.settings_privacy_preview_nobody()}</span>
+          {:else if auth.user?.username}
+            <span class="text-dim inline-flex items-center gap-1.5">
+              {m.settings_privacy_preview_as()}
+              {#if isFeatureNew("profile-preview")}<NewBadge />{/if}
+            </span>
+            {#each settings.previewAudiences as audience (audience)}
+              <a
+                href={profilePreviewHref(auth.user.username, audience)}
+                class="border-accent/40 text-accent hover:bg-accent/10 rounded-full border px-2.5 py-0.5 font-semibold transition-colors duration-150">
+                {PREVIEW_LABEL[audience]()}
+              </a>
+            {/each}
           {/if}
           <button
             type="button"
