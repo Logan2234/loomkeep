@@ -25,7 +25,7 @@
 
 {#each refs as ref, i (`${ref.source}:${ref.id}`)}
   {@const href = hrefOf(ref)}
-  {@const comma = i < refs.length - 1 ? "," : ""}
+  {@const comma = i < refs.length - 1 ? ", " : ""}
   {#if href}
     <span>
       <a
