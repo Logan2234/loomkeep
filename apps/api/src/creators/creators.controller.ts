@@ -1,5 +1,6 @@
 import {
   CreatorSource,
+  GameCompanyRole,
   PagedResult,
   StudioKind,
   StudioWorkOrder,
@@ -13,6 +14,7 @@ import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { safeLang } from "../common/locale.util";
 import { parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
+import { COMPANY_GAMES_PAGE } from "../games/providers/igdb.provider";
 import { DomainGateService } from "../users/domain-gate.service";
 import { CreatorService } from "./creator.service";
 import {
@@ -50,7 +52,7 @@ export class CreatorsController {
     return this.creators.getPerson(user.sub, source, id, safeLang(lang));
   }
 
-  /** A production company: identity and how many films and series it made. */
+  /** A production company (TMDB) or a game company (IGDB): identity and how many works it made. */
   @Get(":source/company/:id")
   @ApiOkResponse({ type: StudioPageResponseDto })
   getCompany(
@@ -62,26 +64,44 @@ export class CreatorsController {
     return this.studio(user, StudioKind.COMPANY, source, id, lang);
   }
 
-  /** A production company's films or series, a page at a time. */
+  /**
+   * A production company's films or series (`type`), or the games a game
+   * company developed or published (`role`), a page at a time.
+   */
   @Get(":source/company/:id/works")
   @ApiOkResponse({ type: PagedResponseDto(CreatorWorkResponseDto) })
-  getCompanyWorks(
+  async getCompanyWorks(
     @CurrentUser() user: JwtPayload,
     @Param("source") source: string,
     @Param("id") id: string,
-    @Query("type") type: string,
+    @Query("type") type?: string,
+    @Query("role") role?: string,
     @Query("order") order?: string,
     @Query("page") page?: string,
     @Query("lang") lang?: string,
   ): Promise<PagedResult<CreatorWorkResponseDto>> {
-    return this.studioWorks(
-      user,
-      StudioKind.COMPANY,
-      source,
-      id,
-      { type, order, page },
-      lang,
-    );
+    if (this.parseSource(source) !== CreatorSource.IGDB) {
+      return this.studioWorks(
+        user,
+        StudioKind.COMPANY,
+        source,
+        id,
+        { type, order, page },
+        lang,
+      );
+    }
+
+    const query = {
+      role: parseEnumParam(
+        role ?? "",
+        Object.values(GameCompanyRole),
+        "company role",
+      ),
+      order: parseOrder(order),
+      page: parsePageQuery(page, undefined, COMPANY_GAMES_PAGE).page,
+    };
+    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
+    return this.creators.getGameCompanyGames(user.sub, id, query);
   }
 
   /** A network: identity and how many series it aired. */
@@ -103,7 +123,7 @@ export class CreatorsController {
     @CurrentUser() user: JwtPayload,
     @Param("source") source: string,
     @Param("id") id: string,
-    @Query("type") type: string,
+    @Query("type") type?: string,
     @Query("order") order?: string,
     @Query("page") page?: string,
     @Query("lang") lang?: string,
@@ -126,7 +146,10 @@ export class CreatorsController {
     lang?: string,
   ): Promise<StudioPageResponseDto> {
     const source = this.parseSource(sourceParam);
-    await this.domainGate.assertEnabled(user.sub, Domain.MEDIA);
+    await this.domainGate.assertEnabled(
+      user.sub,
+      source === CreatorSource.IGDB ? Domain.GAMES : Domain.MEDIA,
+    );
     return this.creators.getStudio(user.sub, source, kind, id, safeLang(lang));
   }
 
@@ -135,7 +158,7 @@ export class CreatorsController {
     kind: StudioKind,
     sourceParam: string,
     id: string,
-    query: { type: string; order?: string; page?: string },
+    query: { type?: string; order?: string; page?: string },
     lang?: string,
   ): Promise<PagedResult<CreatorWorkResponseDto>> {
     const source = this.parseSource(sourceParam);
@@ -144,12 +167,7 @@ export class CreatorsController {
       [MediaType.MOVIE, MediaType.SERIES],
       "media type",
     );
-    const order = parseEnumParam(
-      query.order ?? StudioWorkOrder.KNOWN,
-      Object.values(StudioWorkOrder),
-      "order",
-      { caseSensitive: true },
-    );
+    const order = parseOrder(query.order);
     // Discover serves 20 titles a page: only the page number is the caller's.
     const { page } = parsePageQuery(query.page, undefined, 20);
     await this.domainGate.assertEnabled(user.sub, Domain.MEDIA);
@@ -171,4 +189,13 @@ export class CreatorsController {
       { caseSensitive: true },
     );
   }
+}
+
+function parseOrder(order?: string): StudioWorkOrder {
+  return parseEnumParam(
+    order ?? StudioWorkOrder.KNOWN,
+    Object.values(StudioWorkOrder),
+    "order",
+    { caseSensitive: true },
+  );
 }

@@ -1325,4 +1325,118 @@ describe("IgdbProvider", () => {
       expect(fetch).not.toHaveBeenCalled();
     });
   });
+
+  describe("game company page", () => {
+    const COMPANY = {
+      id: 1012,
+      name: "FromSoftware",
+      description: " A Tokyo studio. ",
+      logo: { image_id: "cl1" },
+      country: 392,
+      start_date: 531187200,
+      parent: { id: 9, name: "Kadokawa Corporation" },
+      websites: [
+        { url: "https://x.com/fromsoftware", type: 5 },
+        { url: "https://www.fromsoftware.jp", type: 1 },
+      ],
+      developed: [1, 2],
+      published: [3],
+    };
+
+    // Counts answer in call order: the developed list is counted first.
+    function companyFetch(counts: { developed: number; published: number }) {
+      const countBodies: string[] = [];
+      const json = (body: unknown) =>
+        new Response(JSON.stringify(body), { status: 200 });
+      const fetch = vi.fn(
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (url.includes("id.twitch.tv")) return json(TOKEN_RESPONSE);
+          if (url.includes("/companies")) return json([COMPANY]);
+
+          if (url.includes("/games/count")) {
+            countBodies.push(String(init?.body));
+            return json({
+              count:
+                countBodies.length === 1 ? counts.developed : counts.published,
+            });
+          }
+
+          return json([
+            { id: 2, name: "Elden Ring", game_type: 0 },
+            { id: 1, name: "Demon's Souls", game_type: 8 },
+          ]);
+        },
+      );
+      global.fetch = fetch as unknown as typeof global.fetch;
+      return { countBodies, fetch };
+    }
+
+    it("maps the company: country letters, founding year, parent and both counts", async () => {
+      companyFetch({ developed: 2, published: 1 });
+
+      const { page, gameIds } = await provider.getCompanyPage("1012", true);
+
+      expect(page).toMatchObject({
+        source: "igdb",
+        kind: "COMPANY",
+        id: "1012",
+        name: "FromSoftware",
+        description: "A Tokyo studio.",
+        logoUrl: "https://images.igdb.com/igdb/image/upload/t_logo_med/cl1.png",
+        country: "JP",
+        foundedYear: 1986,
+        homepage: "https://www.fromsoftware.jp",
+        parent: { source: "igdb", id: "9", name: "Kadokawa Corporation" },
+        developedCount: 2,
+        publishedCount: 1,
+        movieCount: 0,
+        seriesCount: 0,
+      });
+      expect(page.knownFor.map((w) => [w.title, w.versionKind])).toEqual([
+        ["Elden Ring", null],
+        ["Demon's Souls", "REMAKE"],
+      ]);
+      expect(page.knownFor[0]).toMatchObject({ domain: "GAMES", type: null });
+      expect(gameIds).toEqual({ DEVELOPED: [1, 2], PUBLISHED: [3] });
+    });
+
+    it("counts only games with a page of their own, adult ones left out unless allowed", async () => {
+      const { countBodies } = companyFetch({ developed: 2, published: 1 });
+
+      await provider.getCompanyPage("1012", false);
+
+      expect(countBodies[0]).toContain("where id = (1,2)");
+      expect(countBodies[0]).toContain("game_type = (0,4,8,9,10,12)");
+      expect(countBodies[0]).toContain("version_parent = null");
+      expect(countBodies[0]).toContain("themes != (42)");
+    });
+
+    it("pages through a company's games in the asked order", async () => {
+      const { fetch } = companyFetch({ developed: 0, published: 0 });
+
+      await provider.getCompanyGames(
+        [5, 6, 7],
+        "newest",
+        { offset: 40, limit: 20 },
+        true,
+      );
+
+      const body = String(fetch.mock.calls.at(-1)?.[1]?.body);
+      expect(body).toContain("sort first_release_date desc");
+      expect(body).toContain("limit 20; offset 40;");
+      expect(body).not.toContain("themes !=");
+    });
+
+    it("answers a typed 404 for a company IGDB doesn't know", async () => {
+      mockFetchByUrl({
+        "id.twitch.tv": TOKEN_RESPONSE,
+        "/companies": [],
+      });
+
+      await expect(provider.getCompanyPage("99", true)).rejects.toMatchObject({
+        status: 404,
+      });
+    });
+  });
 });

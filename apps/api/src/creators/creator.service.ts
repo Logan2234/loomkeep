@@ -1,16 +1,26 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type {
+  GameCompanyRole,
   PagedResult,
-  StudioKind,
   StudioWorkOrder,
 } from "@loomkeep/shared/contracts";
-import { CreatorSource } from "@loomkeep/shared/contracts";
-import type { BookStatus, EntryStatus } from "@loomkeep/shared/enums";
+import { CreatorSource, StudioKind } from "@loomkeep/shared/contracts";
+import type {
+  BookStatus,
+  EntryStatus,
+  GameStatus,
+} from "@loomkeep/shared/enums";
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
 import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { AppException } from "../common/app.exception";
+import { GameSagaService } from "../games/game-saga.service";
+import {
+  COMPANY_GAMES_PAGE,
+  IgdbProvider,
+  type ProviderGameCompany,
+} from "../games/providers/igdb.provider";
 import { MediaProgressService } from "../media/media-progress.service";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { AgeGateService } from "../users/age-gate.service";
@@ -37,8 +47,10 @@ export class CreatorService {
   constructor(
     private readonly tmdb: TmdbProvider,
     private readonly openLibrary: OpenLibraryProvider,
+    private readonly igdb: IgdbProvider,
     private readonly library: MediaProgressService,
     private readonly bookSagas: BookSagaService,
+    private readonly gameSagas: GameSagaService,
     private readonly ageGate: AgeGateService,
   ) {}
 
@@ -123,9 +135,20 @@ export class CreatorService {
     id: string,
     lang?: string,
   ): Promise<StudioPageResponseDto> {
-    assertStudioSource(source);
-    const page = await this.cached(`studio:${kind}:${id}:${lang ?? ""}`, () =>
-      this.tmdb.getStudioPage(kind, id, lang),
+    assertStudio(source, kind);
+
+    if (source === CreatorSource.IGDB) {
+      const allowAdult = await this.ageGate.allowsAdultContent(userId);
+      const { page } = await this.gameCompany(id, allowAdult);
+      return {
+        ...page,
+        knownFor: await this.withGameStatuses(userId, page.knownFor),
+      };
+    }
+
+    const page = await this.cached(
+      `studio:${source}:${kind}:${id}:${lang ?? ""}`,
+      () => this.tmdb.getStudioPage(kind, id, lang),
     );
     return {
       ...page,
@@ -142,16 +165,71 @@ export class CreatorService {
     query: { type: MediaType; order: StudioWorkOrder; page: number },
     lang?: string,
   ): Promise<PagedResult<CreatorWorkResponseDto>> {
-    assertStudioSource(source);
+    assertStudio(source, kind);
     const { type, order, page } = query;
     const result = await this.cached(
-      `works:${kind}:${id}:${type}:${order}:${page}:${lang ?? ""}`,
+      `works:${source}:${kind}:${id}:${type}:${order}:${page}:${lang ?? ""}`,
       () => this.tmdb.getStudioWorks(kind, id, type, order, page, lang),
     );
     return {
       ...result,
       items: await this.withMediaStatuses(userId, result.items),
     };
+  }
+
+  /** One page of the games an IGDB company developed or published, with the viewer's statuses. */
+  async getGameCompanyGames(
+    userId: string,
+    id: string,
+    query: { role: GameCompanyRole; order: StudioWorkOrder; page: number },
+  ): Promise<PagedResult<CreatorWorkResponseDto>> {
+    const { role, order, page } = query;
+    const allowAdult = await this.ageGate.allowsAdultContent(userId);
+    const company = await this.gameCompany(id, allowAdult);
+    const total =
+      role === "DEVELOPED"
+        ? company.page.developedCount
+        : company.page.publishedCount;
+    const offset = (page - 1) * COMPANY_GAMES_PAGE;
+    const items = await this.cached(
+      `works:igdb:${id}:${role}:${order}:${page}:${allowAdult}`,
+      () =>
+        this.igdb.getCompanyGames(
+          company.gameIds[role],
+          order,
+          { offset, limit: COMPANY_GAMES_PAGE },
+          allowAdult,
+        ),
+    );
+    return {
+      items: await this.withGameStatuses(userId, items),
+      hasMore: offset + items.length < total,
+      total,
+    };
+  }
+
+  // IGDB filters adult games itself, so each variant of the list is cached.
+  private gameCompany(
+    id: string,
+    allowAdult: boolean,
+  ): Promise<ProviderGameCompany> {
+    return this.cached(`studio:igdb:${id}:${allowAdult}`, () =>
+      this.igdb.getCompanyPage(id, allowAdult),
+    );
+  }
+
+  private async withGameStatuses(
+    userId: string,
+    works: CreatorWorkResponseDto[],
+  ): Promise<CreatorWorkResponseDto[]> {
+    const statuses = await this.gameSagas.statusesBySourceId(
+      userId,
+      works.map((w) => w.sourceId),
+    );
+    return works.map((work) => ({
+      ...work,
+      status: statuses.get(work.sourceId) ?? null,
+    }));
   }
 
   private async withMediaStatuses(
@@ -194,7 +272,7 @@ function withStatuses(
   allowAdult: boolean,
   statusOf: (
     work: CreatorWorkResponseDto,
-  ) => EntryStatus | BookStatus | undefined,
+  ) => EntryStatus | BookStatus | GameStatus | undefined,
 ): PersonPageResponseDto {
   return {
     ...page,
@@ -209,9 +287,13 @@ function withStatuses(
   };
 }
 
-/** Production companies and networks come from TMDB only. */
-function assertStudioSource(source: CreatorSource): void {
-  if (source !== CreatorSource.TMDB) {
+/** Production companies and networks come from TMDB, game companies from IGDB. */
+function assertStudio(source: CreatorSource, kind: StudioKind): void {
+  const known =
+    source === CreatorSource.TMDB ||
+    (source === CreatorSource.IGDB && kind === StudioKind.COMPANY);
+
+  if (!known) {
     throw new AppException(
       HttpStatus.BAD_REQUEST,
       ErrorCode.CatalogNoPersonDetails,

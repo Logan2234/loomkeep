@@ -1,10 +1,15 @@
 <script lang="ts">
-  // A production company's or a network's page: who it is, then its films
-  // and series 20 at a time, each with the viewer's status. No "in my
-  // library" filter: the catalogue comes from TMDB a page at a time, and the
-  // library stores no studio to filter on.
+  // A production company's, a network's or a game company's page: who it
+  // is, then its films and series (or the games it developed and published)
+  // 20 at a time, each with the viewer's status. No "in my library" filter:
+  // the catalogue comes from the source a page at a time, and the library
+  // stores no studio to filter on.
   import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
-  import { getStudioPage, getStudioWorks } from "#lib/api/client.js";
+  import {
+    getStudioPage,
+    getStudioWorks,
+    type StudioTab,
+  } from "#lib/api/client.js";
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -24,11 +29,12 @@
   import Tabs from "#lib/ui/Tabs.svelte";
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
+  import { versionKindLabel } from "#lib/games/game-kinds.js";
   import { studioHref, workHref } from "#lib/creators/creator-href.js";
   import { formatRegion, joinMeta } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { EntryStatus } from "@loomkeep/shared/enums";
+  import type { EntryStatus, GameStatus } from "@loomkeep/shared/enums";
   import type {
     CreatorSource,
     PagedResult,
@@ -44,7 +50,6 @@
     id,
   }: { kind: StudioKind; source: CreatorSource; id: string } = $props();
 
-  type WorkType = "MOVIE" | "SERIES";
   const ORDER_OPTIONS = [
     { label: m.creator_order_known(), value: "known" },
     { label: m.creator_order_newest(), value: "newest" },
@@ -59,27 +64,33 @@
   }));
   const studio = $derived(studioQuery.data);
 
-  let chosenType = $state<WorkType | null>(null);
+  const isGames = $derived(source === "igdb");
+  let chosenType = $state<StudioTab | null>(null);
   let order = $state<StudioWorkOrder>("known");
 
   const types = $derived(
-    studio
-      ? (
-          [
-            ["MOVIE", studio.movieCount],
-            ["SERIES", studio.seriesCount],
-          ] as const
-        ).filter(([, count]) => count > 0)
-      : [],
+    !studio
+      ? []
+      : (
+          (isGames
+            ? [
+                ["DEVELOPED", studio.developedCount],
+                ["PUBLISHED", studio.publishedCount],
+              ]
+            : [
+                ["MOVIE", studio.movieCount],
+                ["SERIES", studio.seriesCount],
+              ]) as [StudioTab, number][]
+        ).filter(([, count]) => count > 0),
   );
-  const type = $derived<WorkType>(
-    chosenType ?? (types[0]?.[0] as WorkType | undefined) ?? "SERIES",
+  const type = $derived<StudioTab>(
+    chosenType ?? types[0]?.[0] ?? (isGames ? "DEVELOPED" : "SERIES"),
   );
 
   const worksQuery = createApiInfiniteQuery(() => ({
     key: keys.creators.studioWorks(kind, source, id, type, order),
     fetch: (page: number) =>
-      getStudioWorks(kind, source, id, { type, order, page }),
+      getStudioWorks(kind, source, id, { tab: type, order, page }),
     getPageItems: (page: PagedResult<CreatorWorkDto>) => page.items,
     initialPageParam: 1,
     getNextPageParam: (
@@ -92,8 +103,27 @@
   const works = $derived(worksQuery.data);
   const total = $derived(worksQuery.pages[0]?.total ?? 0);
 
-  const typeLabel = (t: WorkType) =>
-    t === "MOVIE" ? m.media_movies() : m.media_series_plural();
+  const TAB_LABEL: Record<StudioTab, () => string> = {
+    MOVIE: () => m.media_movies(),
+    SERIES: () => m.media_series_plural(),
+    DEVELOPED: () => m.creator_games_developed(),
+    PUBLISHED: () => m.creator_games_published(),
+  };
+  const countLabel = (t: StudioTab, count: number) =>
+    ({
+      MOVIE: () => m.creator_count_movies({ count }),
+      SERIES: () => m.creator_count_series({ count }),
+      DEVELOPED: () => m.creator_count_developed({ count }),
+      PUBLISHED: () => m.creator_count_published({ count }),
+    })[t]();
+  const kindLabel = $derived(
+    isGames
+      ? m.creator_studio_game_company()
+      : kind === "NETWORK"
+        ? m.creator_studio_network()
+        : m.creator_studio_company(),
+  );
+  const home = $derived(isGames ? "/app/games" : "/app/media");
   const parentHref = $derived(
     studio?.parent ? studioHref("COMPANY", studio.parent) : null,
   );
@@ -127,7 +157,13 @@
               src={work.coverUrl}
               title={work.title}>
               {#snippet badge()}
-                {#if work.status}
+                {#if work.status && isGames}
+                  <TrackingStatusBadge
+                    domain="GAMES"
+                    status={work.status as GameStatus}
+                    onImage
+                    compact />
+                {:else if work.status}
                   <TrackingStatusBadge
                     domain="MEDIA"
                     status={work.status as EntryStatus}
@@ -142,6 +178,12 @@
               {/snippet}
               {#snippet meta()}
                 <span class="text-dim text-micro">{work.year ?? "—"}</span>
+                {#if work.versionKind}
+                  <span class="text-dim text-micro">&nbsp;·&nbsp;</span><span
+                    class="text-accent text-micro font-semibold">
+                    {versionKindLabel(work.versionKind)}
+                  </span>
+                {/if}
               {/snippet}
             </PosterCard>
           </div>
@@ -162,13 +204,13 @@
 {#if studioQuery.error}
   <div class="mx-auto max-w-5xl px-5 py-6 md:px-8">
     <Banner variant="error">{studioQuery.error}</Banner>
-    <a href="/app/media" onclick={goBack} class="btn btn-ghost mt-4">
+    <a href={home} onclick={goBack} class="btn btn-ghost mt-4">
       ← {m.common_back()}
     </a>
   </div>
 {:else if studio}
   <div class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8">
-    <PageHeader title={studio.name} back="/app/media" backInHistory />
+    <PageHeader title={studio.name} back={home} backInHistory />
 
     <div
       class="md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-x-10">
@@ -190,16 +232,15 @@
           {/if}
         </div>
         <div class="flex min-w-0 flex-col gap-1.5">
-          <p class="text-dim text-sm">
-            {kind === "NETWORK"
-              ? m.creator_studio_network()
-              : m.creator_studio_company()}
-          </p>
-          {#if studio.headquarters || studio.country}
+          <p class="text-dim text-sm">{kindLabel}</p>
+          {#if studio.headquarters || studio.country || studio.foundedYear}
             <p class="timecode text-xs">
               {joinMeta(
                 studio.headquarters,
                 studio.country ? formatRegion(studio.country) : null,
+                studio.foundedYear
+                  ? m.creator_founded_in({ year: studio.foundedYear })
+                  : null,
               )}
             </p>
           {/if}
@@ -223,7 +264,7 @@
         </div>
       </div>
 
-      {#if studio.headquarters || studio.country || studio.parent}
+      {#if studio.headquarters || studio.country || studio.foundedYear || studio.parent}
         <aside class="mt-6 md:mt-0">
           <DetailsCard>
             {#if studio.headquarters}
@@ -236,6 +277,12 @@
               <div>
                 <dt class="timecode text-xs">{m.creator_country()}</dt>
                 <dd class="mt-0.5 text-sm">{formatRegion(studio.country)}</dd>
+              </div>
+            {/if}
+            {#if studio.foundedYear}
+              <div>
+                <dt class="timecode text-xs">{m.creator_founded()}</dt>
+                <dd class="mt-0.5 text-sm">{studio.foundedYear}</dd>
               </div>
             {/if}
             {#if studio.parent}
@@ -268,10 +315,10 @@
         <Tabs
           tabs={types.map(([t, count]) => ({
             value: t,
-            label: `${typeLabel(t)} · ${count}`,
+            label: `${TAB_LABEL[t]()} · ${count}`,
           }))}
           current={type}
-          onSelect={(t) => (chosenType = t as WorkType)}
+          onSelect={(t) => (chosenType = t as StudioTab)}
           label={m.creator_work_type()}
           idPrefix="studio-type" />
         <TabPanels current={type} idPrefix="studio-type">
@@ -279,9 +326,7 @@
         </TabPanels>
       {:else if types.length === 1}
         <p class="timecode text-dim text-xs">
-          {type === "MOVIE"
-            ? m.creator_count_movies({ count: studio.movieCount })
-            : m.creator_count_series({ count: studio.seriesCount })}
+          {countLabel(types[0][0], types[0][1])}
         </p>
         {@render grid()}
       {:else}
@@ -291,10 +336,10 @@
 
     <p class="text-dim text-micro mt-8 flex items-center gap-1.5">
       <ProviderMark
-        brand="tmdb"
+        brand={isGames ? "igdb" : "tmdb"}
         decorative
         class="h-3 w-3 shrink-0 opacity-70" />
-      {m.datasource_tmdb_notice()}
+      {isGames ? m.datasource_igdb_notice() : m.datasource_tmdb_notice()}
     </p>
   </div>
 {:else}

@@ -34,6 +34,7 @@ const work = (
   kind: "WORK",
   editionCount: null,
   series: null,
+  versionKind: null,
   status: null,
   ...extra,
 });
@@ -51,6 +52,9 @@ const a24: StudioPageDto = {
   parent: null,
   movieCount: 177,
   seriesCount: 48,
+  developedCount: 0,
+  publishedCount: 0,
+  foundedYear: null,
   knownFor: [],
 };
 
@@ -127,6 +131,9 @@ describe("StudioPage", () => {
           name: "HBO",
           movieCount: 0,
           seriesCount: 382,
+          developedCount: 0,
+          publishedCount: 0,
+          foundedYear: null,
         }),
       ),
       http.get(apiUrl("/creators/tmdb/network/49/works"), () =>
@@ -146,5 +153,80 @@ describe("StudioPage", () => {
     expect(
       screen.getByText(m.creator_count_series({ count: 382 })),
     ).toBeTruthy();
+  });
+
+  it("lists a game company's developed games, then its published ones, each with its version kind", async () => {
+    const roles: (string | null)[] = [];
+    server.use(
+      http.get(apiUrl("/creators/igdb/company/1012"), () =>
+        HttpResponse.json({
+          ...a24,
+          source: "igdb",
+          id: "1012",
+          name: "FromSoftware",
+          headquarters: null,
+          country: "JP",
+          movieCount: 0,
+          seriesCount: 0,
+          developedCount: 103,
+          publishedCount: 74,
+          foundedYear: 1986,
+          parent: { source: "igdb", id: "9", name: "Kadokawa Corporation" },
+        } satisfies StudioPageDto),
+      ),
+      http.get(apiUrl("/creators/igdb/company/1012/works"), ({ request }) => {
+        const role = new URL(request.url).searchParams.get("role");
+        roles.push(role);
+        const game = (sourceId: string, title: string, extra = {}) =>
+          work(sourceId, title, { domain: "GAMES", type: null, ...extra });
+        return HttpResponse.json({
+          items:
+            role === "DEVELOPED"
+              ? [
+                  game("119133", "Elden Ring", { status: "COMPLETED" }),
+                  game("1336", "Dark Souls Remastered", {
+                    versionKind: "REMASTER",
+                  }),
+                ]
+              : [game("2155", "Echo Night")],
+          hasMore: false,
+          total: role === "DEVELOPED" ? 103 : 74,
+        });
+      }),
+    );
+    const user = userEvent.setup();
+    renderWithQuery(StudioPage, {
+      kind: "COMPANY",
+      source: "igdb",
+      id: "1012",
+    });
+
+    expect(
+      await screen.findByText(m.creator_studio_game_company()),
+    ).toBeTruthy();
+    expect(screen.getByText(m.creator_founded())).toBeTruthy();
+    expect(
+      (await screen.findByRole("link", { name: "Elden Ring" })).getAttribute(
+        "href",
+      ),
+    ).toBe("/app/games/119133");
+    expect(screen.getByText(m.game_version_kind_remaster())).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: "Kadokawa Corporation" })
+        .getAttribute("href"),
+    ).toBe("/app/studios/igdb/9");
+
+    await user.click(
+      screen.getByRole("tab", {
+        name: `${m.creator_games_published()} · 74`,
+      }),
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Echo Night" }),
+    ).toBeTruthy();
+    expect(roles).toEqual(["DEVELOPED", "PUBLISHED"]);
+    expect(screen.getByText(m.datasource_igdb_notice())).toBeTruthy();
   });
 });

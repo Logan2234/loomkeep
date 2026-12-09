@@ -29,6 +29,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import { toCarouselItems } from "#lib/ui/carousel.js";
+  import CreatorNames from "#lib/creators/CreatorNames.svelte";
   import DetailsCard from "#lib/work/DetailsCard.svelte";
   import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
   import { page } from "$app/state";
@@ -626,7 +627,10 @@
         <div>
           <dt class="timecode text-xs">{m.media_developer()}</dt>
           <dd class="mt-0.5 text-sm">
-            {detail.developers.join(", ")}
+            <CreatorNames
+              refs={detail.developerRefs}
+              studio="COMPANY"
+              newBadge={isFeatureNew("game-studios")} />
           </dd>
         </div>
       {/if}
@@ -634,7 +638,7 @@
         <div>
           <dt class="timecode text-xs">{m.media_publisher()}</dt>
           <dd class="mt-0.5 text-sm">
-            {detail.publishers.join(", ")}
+            <CreatorNames refs={detail.publisherRefs} studio="COMPANY" />
           </dd>
         </div>
       {/if}

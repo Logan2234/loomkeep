@@ -4,6 +4,8 @@ import { MediaType } from "@loomkeep/shared/enums";
 import { vi } from "vitest";
 import type { BookSagaService } from "../books/book-saga.service";
 import type { OpenLibraryProvider } from "../books/providers/open-library.provider";
+import type { GameSagaService } from "../games/game-saga.service";
+import type { IgdbProvider } from "../games/providers/igdb.provider";
 import type { MediaProgressService } from "../media/media-progress.service";
 import type { TmdbProvider } from "../media/providers/tmdb.provider";
 import type { AgeGateService } from "../users/age-gate.service";
@@ -33,6 +35,7 @@ function work(
     kind: CreatorCreditKind.WORK,
     editionCount: null,
     series: null,
+    versionKind: null,
     status: null,
     ...overrides,
   };
@@ -90,14 +93,40 @@ function setup(person: PersonPageResponseDto, allowAdult = false) {
       .fn()
       .mockResolvedValue(new Map([["OL45804W", "READ"]])),
   };
+  // A big publisher: 1,822 games with a page of their own.
+  const igdb = {
+    getCompanyPage: vi.fn().mockResolvedValue({
+      page: {
+        source: "igdb",
+        kind: "COMPANY",
+        id: "70",
+        name: "Nintendo",
+        developedCount: 600,
+        publishedCount: 1822,
+        knownFor: [work({ domain: "GAMES", type: null, sourceId: "7346" })],
+      },
+      gameIds: { DEVELOPED: [7346], PUBLISHED: [7346, 1029] },
+    }),
+    getCompanyGames: vi.fn(async () => [
+      work({ domain: "GAMES", type: null, sourceId: "7346" }),
+      work({ domain: "GAMES", type: null, sourceId: "1029" }),
+    ]),
+  };
+  const gameSagas = {
+    statusesBySourceId: vi
+      .fn()
+      .mockResolvedValue(new Map([["7346", "COMPLETED"]])),
+  };
   const service = new CreatorService(
     tmdb as unknown as TmdbProvider,
     openLibrary as unknown as OpenLibraryProvider,
+    igdb as unknown as IgdbProvider,
     library as unknown as MediaProgressService,
     bookSagas as unknown as BookSagaService,
+    gameSagas as unknown as GameSagaService,
     ageGate as unknown as AgeGateService,
   );
-  return { service, tmdb, library, openLibrary, bookSagas };
+  return { service, tmdb, igdb, library, openLibrary, bookSagas, ageGate };
 }
 
 describe("CreatorService.getPerson", () => {
@@ -221,14 +250,55 @@ describe("CreatorService.getPerson", () => {
     expect(tmdb.getStudioWorks).toHaveBeenCalledTimes(2);
   });
 
-  it("gives a studio's best-known titles the viewer's statuses, and only from TMDB", async () => {
+  it("gives a studio's best-known titles the viewer's statuses; IGDB has companies but no networks", async () => {
     const { service } = setup(page([]));
 
     const hbo = await service.getStudio("u1", "tmdb", "NETWORK", "49", "fr");
+    const nintendo = await service.getStudio("u1", "igdb", "COMPANY", "70");
 
     expect(hbo.knownFor.map((w) => w.status)).toEqual(["WATCHING"]);
+    expect(nintendo.knownFor.map((w) => w.status)).toEqual(["COMPLETED"]);
     await expect(
-      service.getStudio("u1", "igdb", "COMPANY", "21"),
+      service.getStudio("u1", "igdb", "NETWORK", "21"),
     ).rejects.toMatchObject({ code: ErrorCode.CatalogNoPersonDetails });
+  });
+
+  it("pages through a big publisher's games from its cached company, with the viewer's statuses", async () => {
+    const { service, igdb } = setup(page([]));
+    const query = { role: "PUBLISHED" as const, order: "known" as const };
+
+    const first = await service.getGameCompanyGames("u1", "70", {
+      ...query,
+      page: 1,
+    });
+    const last = await service.getGameCompanyGames("u1", "70", {
+      ...query,
+      page: 92,
+    });
+
+    expect(first).toMatchObject({ total: 1822, hasMore: true });
+    expect(first.items.map((w) => w.status)).toEqual(["COMPLETED", null]);
+    // 91 full pages, then the last two games: nothing after them.
+    expect(last).toMatchObject({ total: 1822, hasMore: false });
+    expect(igdb.getCompanyGames).toHaveBeenLastCalledWith(
+      [7346, 1029],
+      "known",
+      { offset: 1820, limit: 20 },
+      false,
+    );
+    expect(igdb.getCompanyPage).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps an adult-allowed company list apart from the filtered one", async () => {
+    const { service, igdb, ageGate } = setup(page([]));
+
+    await service.getStudio("u1", "igdb", "COMPANY", "70");
+    ageGate.allowsAdultContent.mockResolvedValue(true);
+    await service.getStudio("u2", "igdb", "COMPANY", "70");
+
+    expect(igdb.getCompanyPage.mock.calls).toEqual([
+      ["70", false],
+      ["70", true],
+    ]);
   });
 });

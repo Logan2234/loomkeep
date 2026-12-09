@@ -1,5 +1,6 @@
 import type {
   CreatorSource,
+  GameCompanyRole,
   StudioKind,
   StudioWorkOrder,
 } from "@loomkeep/shared/contracts";
@@ -13,7 +14,7 @@ export const getPersonPage = (source: CreatorSource, id: string) =>
     query: { lang: getLocale() },
   });
 
-/** A production company's or a network's page: identity, counts, best known titles. */
+/** A production company's, a network's or a game company's page: identity, counts, best known titles. */
 export const getStudioPage = (
   kind: StudioKind,
   source: CreatorSource,
@@ -29,16 +30,25 @@ export const getStudioPage = (
         query: { lang: getLocale() },
       });
 
-/** One page of a studio's films or series, 20 at a time. */
+/** A studio's films or series, or the games a game company developed or published. */
+export type StudioTab = "MOVIE" | "SERIES" | GameCompanyRole;
+
+/** One page of a studio tab's works, 20 at a time. */
 export const getStudioWorks = (
   kind: StudioKind,
   source: CreatorSource,
   id: string,
-  query: { type: "MOVIE" | "SERIES"; order: StudioWorkOrder; page: number },
+  query: { tab: StudioTab; order: StudioWorkOrder; page: number },
 ) => {
+  const { tab, order, page } = query;
   const options = {
     params: { source, id },
-    query: { ...query, page: String(query.page), lang: getLocale() },
+    query: {
+      ...(tab === "MOVIE" || tab === "SERIES" ? { type: tab } : { role: tab }),
+      order,
+      page: String(page),
+      lang: getLocale(),
+    },
   };
   return kind === "NETWORK"
     ? typedRequest("/creators/{source}/network/{id}/works", options)

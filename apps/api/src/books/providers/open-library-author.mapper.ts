@@ -183,6 +183,7 @@ function toWork(
     kind,
     editionCount: doc.edition_count ?? 0,
     series: seriesOf(doc),
+    versionKind: null,
     status: null,
   };
 }

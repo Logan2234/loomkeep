@@ -2,11 +2,14 @@ import {
   CreatorCreditKind,
   CreatorGroupKey,
   CreatorSource,
+  GAME_VERSION_KINDS,
+  type GameVersionKind,
 } from "@loomkeep/shared/contracts";
 import {
   BookStatus,
   Domain,
   EntryStatus,
+  GameStatus,
   MediaType,
 } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
@@ -24,11 +27,11 @@ export class CreatorSeriesRefResponseDto {
  * group ("Screenplay" and "Story" both sit under Writing).
  */
 export class CreatorWorkResponseDto {
-  /** MEDIA for a TMDB person's works, BOOKS for an author's. */
-  @ApiProperty({ enum: [Domain.MEDIA, Domain.BOOKS] })
-  domain!: "MEDIA" | "BOOKS";
+  /** MEDIA for a TMDB person's works, BOOKS for an author's, GAMES for an IGDB company's. */
+  @ApiProperty({ enum: [Domain.MEDIA, Domain.BOOKS, Domain.GAMES] })
+  domain!: "MEDIA" | "BOOKS" | "GAMES";
 
-  /** MOVIE or SERIES for a TMDB person; null for a book. */
+  /** MOVIE or SERIES for a TMDB person; null for a book or a game. */
   @ApiProperty({ enum: MediaType, nullable: true })
   type!: MediaType | null;
 
@@ -64,16 +67,25 @@ export class CreatorWorkResponseDto {
 
   /** The book's series and its place in it, when the source knows one. */
   series!: CreatorSeriesRefResponseDto | null;
-  // A film's or a book's: the two status sets share most values.
+
+  /** Remake, remaster…, for a game; null for an original game and any other work. */
+  @ApiProperty({ enum: GAME_VERSION_KINDS, nullable: true })
+  versionKind!: GameVersionKind | null;
+
+  // A film's, a book's or a game's: the status sets share most values.
   @ApiProperty({
     enum: [
-      ...new Set([...Object.values(EntryStatus), ...Object.values(BookStatus)]),
+      ...new Set([
+        ...Object.values(EntryStatus),
+        ...Object.values(BookStatus),
+        ...Object.values(GameStatus),
+      ]),
     ],
     nullable: true,
   })
 
   /** The viewer's status for the work; null when it's not in their library. */
-  status!: EntryStatus | BookStatus | null;
+  status!: EntryStatus | BookStatus | GameStatus | null;
 }
 
 export class CreatorGroupResponseDto {
