@@ -1,7 +1,7 @@
 import type { GameAddonKind } from "@loomkeep/shared/contracts";
 
 /** Up to this many add-ons show unfolded; past it, only the expansions. */
-export const ADDONS_SHOWN = 5;
+const ADDONS_SHOWN = 5;
 
 /**
  * The add-ons shown at first, and those behind "see more": a long list keeps
