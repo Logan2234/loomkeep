@@ -1509,6 +1509,22 @@ describe("IgdbProvider", () => {
       expect(bodies[1]).toContain("themes != (42)");
     });
 
+    it("counts nothing for a franchise IGDB lists no game in", async () => {
+      mockFetchByUrl({
+        "id.twitch.tv": TOKEN_RESPONSE,
+        "/franchises": [{ id: 7, name: "Empty" }],
+      });
+
+      const { page, gameIds } = await provider.getFranchisePage("7", true);
+
+      expect(page).toMatchObject({
+        gameCount: 0,
+        coverUrl: null,
+        knownFor: [],
+      });
+      expect(gameIds).toEqual([]);
+    });
+
     it("answers a typed 404 for a franchise IGDB doesn't know", async () => {
       mockFetchByUrl({
         "id.twitch.tv": TOKEN_RESPONSE,
