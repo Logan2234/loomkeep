@@ -300,8 +300,10 @@ export class ActivityService {
 
   /**
    * Each item's reactions, keyed by the event they're written to. A run cut
-   * by a page boundary anchors on its oldest event on this page, so a binge
-   * straddling two pages splits its reactions: accepted, binges rarely do.
+   * by a page boundary anchors on its oldest event on this page, and the home
+   * feed cuts a run wherever another actor's event lands in it while the
+   * profile doesn't: in both cases a binge's reactions can split between two
+   * entries. Accepted, binges rarely straddle either.
    */
   private async reactionSummaries(
     viewerId: string,

@@ -4,7 +4,13 @@ import { layout } from "#lib/shell/layout.svelte.js";
 import QueryHarness from "#lib/test/QueryHarness.svelte";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { QueryClient } from "@tanstack/svelte-query";
-import { render, screen, waitFor, within } from "@testing-library/svelte";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -103,6 +109,56 @@ describe("activity reactions", () => {
       expect(calls).toEqual([{ method: "DELETE", body: null }]),
     );
     expect(within(chips).getByRole("button", { name: /😮 1/ })).toBeTruthy();
+  });
+
+  it("opens the wheel on a long press, and closes it once an emote is picked", async () => {
+    layout.compact = true;
+    const { container } = show(activity());
+    const card = container.querySelector("li")!;
+
+    await fireEvent.pointerDown(card, {
+      pointerType: "touch",
+      clientX: 10,
+      clientY: 10,
+    });
+    const wheel = await screen.findByRole(
+      "group",
+      { name: m.common_react() },
+      { timeout: 1500 },
+    );
+    await fireEvent.pointerUp(card, { pointerType: "touch" });
+    await userEvent.click(within(wheel).getByRole("button", { name: "❤️" }));
+
+    await waitFor(() =>
+      expect(calls).toEqual([{ method: "POST", body: { emote: "LOVE" } }]),
+    );
+    expect(screen.queryByRole("group", { name: m.common_react() })).toBeNull();
+    expect(screen.queryByRole("button", { name: m.common_close() })).toBeNull();
+  });
+
+  it("lists who reacted to your own activity, each linked to their profile", async () => {
+    server.use(
+      http.get(apiUrl("/social/activity/e9/reactors"), () =>
+        HttpResponse.json([
+          {
+            emote: "WOW",
+            user: {
+              id: "u1",
+              username: "karim",
+              displayName: "Karim",
+              profileAccess: "PUBLIC",
+              avatarUrl: null,
+            },
+          },
+        ]),
+      ),
+    );
+    show(activity({ canReact: false }));
+
+    await userEvent.click(screen.getByRole("button", { name: /😮/ }));
+
+    const link = await screen.findByRole("link", { name: /Karim/ });
+    expect(link.getAttribute("href")).toBe("/app/u/karim");
   });
 
   it("shows your own activity's reactions without a bar to add one", () => {

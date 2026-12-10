@@ -47,26 +47,19 @@ export class ActivityReactionService {
         ErrorCode.SocialCannotReactSelf,
       );
 
+    // Looked up only to tell a first reaction, which notifies, from a
+    // change; the write is an upsert so two quick taps don't collide.
     const existing = await this.prisma.activityReaction.findUnique({
       where: { eventId_userId: { eventId, userId } },
-      select: { emote: true },
+      select: { id: true },
     });
 
-    if (existing) {
-      if (existing.emote !== emote) {
-        await this.prisma.activityReaction.update({
-          where: { eventId_userId: { eventId, userId } },
-          data: { emote },
-        });
-      }
-
-      return;
-    }
-
-    await this.prisma.activityReaction.create({
-      data: { eventId, userId, emote },
+    await this.prisma.activityReaction.upsert({
+      where: { eventId_userId: { eventId, userId } },
+      update: { emote },
+      create: { eventId, userId, emote },
     });
-    await this.notifyAuthor(event, userId, emote);
+    if (!existing) await this.notifyAuthor(event, userId, emote);
   }
 
   async unreact(userId: string, eventId: string): Promise<void> {

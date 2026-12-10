@@ -68,7 +68,9 @@
         keys.chat.conversation(conversation.id),
         conversation,
       );
-      chatDrafts.set(conversation.id, `${location.origin}${event.href} `);
+      if (!chatDrafts.get(conversation.id)) {
+        chatDrafts.set(conversation.id, `${location.origin}${event.href} `);
+      }
       chat.show(conversation.id);
     },
     errorToast: true,

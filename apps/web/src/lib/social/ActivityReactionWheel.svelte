@@ -65,7 +65,7 @@
     class="absolute inset-0 bg-black/35"
     aria-label={m.common_close()}
     onclick={close}
-    transition:fade={{ duration: reduced ? 0 : 150 }}></button>
+    in:fade={{ duration: reduced ? 0 : 150 }}></button>
 
   <div
     bind:this={wheel}
@@ -73,7 +73,7 @@
     style="top: {wheelTop}px"
     role="group"
     aria-label={m.common_react()}
-    transition:scale={{ duration: reduced ? 0 : 180, start: 0.85 }}>
+    in:scale={{ duration: reduced ? 0 : 180, start: 0.85 }}>
     {#each ACTIVITY_EMOTES as emote (emote)}
       <button
         type="button"
@@ -92,7 +92,7 @@
       class="border-border bg-surface text-fg absolute left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[0.8125rem] font-bold whitespace-nowrap shadow-lg"
       style="top: {replyTop}px"
       onclick={onreply}
-      transition:scale={{ duration: reduced ? 0 : 180, start: 0.85 }}>
+      in:scale={{ duration: reduced ? 0 : 180, start: 0.85 }}>
       <Icon name="message" class="h-4 w-4" />
       {m.activity_reply_privately()}
     </button>

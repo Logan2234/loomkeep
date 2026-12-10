@@ -40,8 +40,7 @@ function make(
     activityReaction: {
       findUnique: vi.fn().mockResolvedValue(options.existing ?? null),
       findMany: vi.fn().mockResolvedValue(options.reactions ?? []),
-      create: vi.fn().mockResolvedValue({}),
-      update: vi.fn().mockResolvedValue({}),
+      upsert: vi.fn().mockResolvedValue({}),
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
     user: {
@@ -100,7 +99,7 @@ describe("ActivityReactionService.react", () => {
     await expect(service.react(VIEWER, "e1", "LOVE")).rejects.toMatchObject({
       code: ErrorCode.SocialActivityNotFound,
     });
-    expect(prisma.activityReaction.create).not.toHaveBeenCalled();
+    expect(prisma.activityReaction.upsert).not.toHaveBeenCalled();
   });
 
   it("tells the author of a new reaction, grouped per activity", async () => {
@@ -114,9 +113,11 @@ describe("ActivityReactionService.react", () => {
 
     await service.react(VIEWER, "e1", "LOVE");
 
-    expect(prisma.activityReaction.create).toHaveBeenCalledWith({
-      data: { eventId: "e1", userId: VIEWER, emote: "LOVE" },
-    });
+    expect(prisma.activityReaction.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: { eventId: "e1", userId: VIEWER, emote: "LOVE" },
+      }),
+    );
     const [input] = (notifications.createOrGroup as Mock).mock.calls[0];
     expect(input).toMatchObject({
       userId: AUTHOR,
@@ -143,10 +144,9 @@ describe("ActivityReactionService.react", () => {
 
     await service.react(VIEWER, "e1", "LOVE");
 
-    expect(prisma.activityReaction.update).toHaveBeenCalledWith(
-      expect.objectContaining({ data: { emote: "LOVE" } }),
+    expect(prisma.activityReaction.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({ update: { emote: "LOVE" } }),
     );
-    expect(prisma.activityReaction.create).not.toHaveBeenCalled();
     expect(notifications.createOrGroup).not.toHaveBeenCalled();
   });
 
