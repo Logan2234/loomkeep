@@ -2,7 +2,6 @@
   import { type AlertChannel } from "@loomkeep/shared/catalog";
 
   import type { AlertKey } from "@loomkeep/shared/catalog";
-  import type { FeatureBadgeKey } from "#lib/shell/feature-badges.js";
 
   export interface AlertGroupRows {
     /** Left out for a matrix short enough to need no sections. */
@@ -11,7 +10,6 @@
       key: AlertKey;
       label: string;
       hint?: string;
-      newBadgeKey?: FeatureBadgeKey;
     }[];
   }
 </script>
@@ -21,9 +19,7 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import Switch from "#lib/ui/Switch.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import {
@@ -129,9 +125,6 @@
               scope="row"
               class="py-3 pr-2 text-left font-normal">
               {alert.label}
-              {#if alert.newBadgeKey && isFeatureNew(alert.newBadgeKey)}
-                <NewBadge />
-              {/if}
               {#if alert.hint}
                 <span class="text-dim block text-xs">{alert.hint}</span>
               {/if}

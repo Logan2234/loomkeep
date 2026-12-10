@@ -27,7 +27,7 @@ closed/merged events), not by this session waiting around. Don't `ScheduleWakeup
 
 - Follow this repo's [CLAUDE.md](../../../CLAUDE.md): branch off `main`, respect the monorepo conventions
   (`pnpm build:package` after any `packages/shared` change, i18n via `paraglide`/`m()`, the "Nouveau" badge
-  for user-visible features, etc.).
+  for headline features only, see `apps/web/CLAUDE.md`, etc.).
 - Write the test(s) the change needs per the usual bug/feature discipline. Let `pre-commit`/`pre-push` hooks
   handle lint/format/typecheck — don't duplicate them manually mid-flight.
 - Bump the version + changelog (`CHANGELOG.md` and, if user-facing, the Quackback changelog) only if this

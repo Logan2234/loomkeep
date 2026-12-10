@@ -3,7 +3,6 @@
 
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { adminFilterHref } from "#lib/shell/url-params.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import TabPanels from "#lib/ui/TabPanels.svelte";
@@ -17,12 +16,8 @@
   const tabs = [
     { value: "email", label: m.common_email() },
     { value: "push", label: m.admin_communications_push() },
-    {
-      value: "announcement",
-      label: m.admin_communications_announcement(),
-      isNew: isFeatureNew("admin-announcement"),
-    },
-  ] satisfies (SelectOption<Tab> & { isNew?: boolean })[];
+    { value: "announcement", label: m.admin_communications_announcement() },
+  ] satisfies SelectOption<Tab>[];
   const TABS: readonly Tab[] = ["email", "push", "announcement"];
   const tab = $derived<Tab>(
     TABS.find((value) => value === page.url.searchParams.get("tab")) ?? "email",

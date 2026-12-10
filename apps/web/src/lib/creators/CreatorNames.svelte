@@ -5,18 +5,14 @@
   import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
   import { creatorHref, studioHref } from "#lib/creators/creator-href.js";
   import type { StudioKind } from "@loomkeep/shared/contracts";
-  import NewBadge from "../premium/NewBadge.svelte";
 
   let {
     refs,
     studio,
-    newBadge = false,
   }: {
     refs: CreatorRefDto[];
     /** Production companies or networks rather than people. */
     studio?: StudioKind;
-    /** A "New" badge after the last name. */
-    newBadge?: boolean;
   } = $props();
 
   const hrefOf = (ref: CreatorRefDto) =>
@@ -39,6 +35,3 @@
     <span>{ref.name}{comma}</span>
   {/if}
 {/each}
-{#if newBadge && refs.some((ref) => hrefOf(ref))}
-  <NewBadge />
-{/if}

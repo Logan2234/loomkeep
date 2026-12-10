@@ -1,8 +1,6 @@
 <script lang="ts">
   import { API_URL } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getCalendarToken, regenerateCalendarToken } from "../api";
   import FeedLink from "../feeds/FeedLink.svelte";
@@ -39,7 +37,6 @@
         <div>
           <h3 class="flex items-center gap-2 font-semibold">
             {m.calendar_premieres_feed_title()}
-            {#if isFeatureNew("premieres")}<NewBadge />{/if}
           </h3>
           <p class="text-dim mt-1 text-sm">
             {m.calendar_premieres_feed_description()}

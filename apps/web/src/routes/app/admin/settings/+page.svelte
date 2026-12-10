@@ -16,15 +16,10 @@
   import Banner from "#lib/ui/Banner.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import Switch from "#lib/ui/Switch.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { DOCS_URL } from "#lib/constants/external-links.js";
-  import {
-    isFeatureNew,
-    type FeatureBadgeKey,
-  } from "#lib/shell/feature-badges.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { Domain } from "@loomkeep/shared/enums";
@@ -142,7 +137,6 @@
     key: ToggleKey;
     label: string;
     hint: string;
-    badge?: FeatureBadgeKey;
   }[] = [
     {
       key: "socialEnabled",
@@ -173,7 +167,6 @@
       key: "telemetryEnabled",
       label: m.admin_settings_telemetry(),
       hint: m.admin_settings_telemetry_hint(),
-      badge: "instance-count",
     },
     ...(hosted
       ? []
@@ -264,17 +257,11 @@
   {/each}
 {/snippet}
 
-{#snippet toggleRow(
-  key: ToggleKey,
-  label: string,
-  hint: string,
-  badge?: FeatureBadgeKey,
-)}
+{#snippet toggleRow(key: ToggleKey, label: string, hint: string)}
   <div class="flex items-start gap-4 p-4">
     <div class="min-w-0 flex-1">
       <p class="font-semibold">
         {label}
-        {#if badge && isFeatureNew(badge)}<NewBadge />{/if}
       </p>
       <p class="text-dim text-sm">{hint}</p>
       {@render locked(key)}
@@ -325,12 +312,7 @@
       </div>
       <div class="card divide-border divide-y overflow-hidden">
         {#each FEATURES as feature (feature.key)}
-          {@render toggleRow(
-            feature.key,
-            feature.label,
-            feature.hint,
-            feature.badge,
-          )}
+          {@render toggleRow(feature.key, feature.label, feature.hint)}
         {/each}
       </div>
     </section>
@@ -340,7 +322,6 @@
         <div>
           <h2 class="font-display text-lg font-bold">
             {m.admin_settings_identity()}
-            {#if isFeatureNew("instance-identity")}<NewBadge />{/if}
           </h2>
           <p class="text-dim text-sm">{m.admin_settings_identity_hint()}</p>
         </div>
@@ -371,7 +352,6 @@
       <div>
         <h2 class="font-display text-lg font-bold">
           {m.common_domains()}
-          {#if isFeatureNew("instance-domains")}<NewBadge />{/if}
         </h2>
         <p class="text-dim text-sm">{m.admin_settings_domains_hint()}</p>
       </div>

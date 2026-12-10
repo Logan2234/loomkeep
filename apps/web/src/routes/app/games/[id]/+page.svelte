@@ -68,8 +68,6 @@
     statusCorrectionLabel,
   } from "#lib/library/status-corrections.js";
   import { m } from "#lib/paraglide/messages.js";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { joinMeta } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -627,10 +625,7 @@
         <div>
           <dt class="timecode text-xs">{m.media_developer()}</dt>
           <dd class="mt-0.5 text-sm">
-            <CreatorNames
-              refs={detail.developerRefs}
-              studio="COMPANY"
-              newBadge={isFeatureNew("game-studios")} />
+            <CreatorNames refs={detail.developerRefs} studio="COMPANY" />
           </dd>
         </div>
       {/if}
@@ -669,7 +664,6 @@
         <div>
           <dt class="timecode text-xs">
             {m.game_where_to_play()}
-            {#if isFeatureNew("game-stores")}<NewBadge />{/if}
           </dt>
           <dd class="mt-1.5">
             <ServiceLinks

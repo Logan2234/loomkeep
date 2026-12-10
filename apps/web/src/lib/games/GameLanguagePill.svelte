@@ -7,10 +7,8 @@
   } from "#lib/games/game-languages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";
-  import NewBadge from "../premium/NewBadge.svelte";
 
   // Whether a game exists in the viewer's language, in the hero next to its
   // platforms; a tap lists every language IGDB knows, with what it covers.
@@ -42,7 +40,6 @@
         ? m.game_language_text({ language })
         : m.game_language_none({ language })}
   </button>
-  {#if isFeatureNew("game-languages")}<NewBadge />{/if}
 {/if}
 
 {#if open}

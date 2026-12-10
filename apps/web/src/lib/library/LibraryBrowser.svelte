@@ -102,7 +102,6 @@
     type LibraryViewMode,
   } from "#lib/library/library-view.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { pileHeaderLabel } from "#lib/library/pile.js";
@@ -1265,7 +1264,6 @@
         key: "loan-lent",
         label: m.library_loan_lent(),
         hint: m.library_loan_lent_hint(),
-        isNew: isFeatureNew("loans"),
         checked: loan === "LENT",
         onChange: (next: boolean) => (loan = next ? "LENT" : null),
       },
@@ -1273,7 +1271,6 @@
         key: "loan-borrowed",
         label: m.library_loan_borrowed(),
         hint: m.library_loan_borrowed_hint(),
-        isNew: isFeatureNew("loans"),
         checked: loan === "BORROWED",
         onChange: (next: boolean) => (loan = next ? "BORROWED" : null),
       },
@@ -1283,7 +1280,6 @@
               key: "free-to-read",
               label: m.library_free_to_read(),
               hint: m.library_free_to_read_hint(),
-              isNew: isFeatureNew("free-to-read"),
               checked: freeToRead,
               onChange: (next: boolean) => (freeToRead = next),
             },
@@ -1298,7 +1294,6 @@
                 (auth.user?.watchProviderIds.length ?? 0) > 0
                   ? m.library_my_services_hint()
                   : m.library_my_services_none_hint(),
-              isNew: isFeatureNew("my-services"),
               checked: onMyServices,
               onChange: (next: boolean) => (onMyServices = next),
             },

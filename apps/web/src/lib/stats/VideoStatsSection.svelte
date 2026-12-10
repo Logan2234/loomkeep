@@ -12,8 +12,6 @@
   import { getVideoSeries, getVideoStats } from "#lib/api/stats.js";
   import { type MediaType } from "@loomkeep/shared/enums";
   import { type WatchStaleness } from "@loomkeep/shared/contracts";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import PremiumTeaser from "../premium/PremiumTeaser.svelte";
   import CountryMap from "./CountryMap.svelte";
   import RankBars from "./RankBars.svelte";
@@ -173,7 +171,6 @@
           class="panel-head flex items-baseline justify-between gap-2 md:mb-2">
           <h3 class="font-display flex items-center gap-2 text-lg font-bold">
             {m.stats_video_countries()}
-            {#if isFeatureNew("country-map")}<NewBadge />{/if}
           </h3>
           <span class="timecode">
             {video.countries.length === 1

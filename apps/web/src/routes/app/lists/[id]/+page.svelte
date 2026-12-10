@@ -45,8 +45,6 @@
   import { RealtimeCommand } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import ListItemNoteModal from "./components/ListItemNoteModal.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import ArrFeedModal from "#lib/ee/arr/ArrFeedModal.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import { dndzone } from "svelte-dnd-action";
@@ -540,7 +538,6 @@
                 }}>
                 <Icon name="download" class="h-4 w-4" />
                 {m.settings_arr_send()}
-                {#if isFeatureNew("arr-feeds")}<NewBadge />{/if}
               </button>
             {/snippet}
           </Dropdown>

@@ -11,9 +11,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { goto } from "$app/navigation";
@@ -145,7 +143,6 @@
             onclick={() => (inviting = true)}>
             <Icon name="user-plus" class="h-5 w-5" />
           </button>
-          {#if isFeatureNew("invite-link")}<NewBadge />{/if}
         {/if}
         {#if chat.tab === "friends"}
           <button
