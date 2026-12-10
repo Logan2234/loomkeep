@@ -61,7 +61,7 @@
 
 {#snippet itemShare(reached: number, total: number)}
   {#if total === 0}
-    <span class="text-dim">—</span>
+    <span class="timecode text-dim text-sm">0</span>
   {:else}
     <span class="timecode text-sm whitespace-nowrap">
       {m.settings_data_overview_reached({

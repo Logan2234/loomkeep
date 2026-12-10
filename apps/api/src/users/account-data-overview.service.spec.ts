@@ -131,11 +131,13 @@ describe("AccountDataOverviewService", () => {
       access: "GHOST",
       settings: [{ domain: "MEDIA", facet: "LIBRARY", audience: "PUBLIC" }],
       reviews: [{ visibility: "FRIENDS", count: 2 }],
+      lists: [{ visibility: "PUBLIC", count: 1 }],
     });
 
     const { shared } = await service.overview("u1");
 
     expect(shared.profile).toEqual({ members: "NONE", friends: "NONE" });
+    expect(shared.lists).toEqual({ total: 1, members: 0, friends: 0 });
     expect(shared.library[0]).toMatchObject({ members: false, friends: false });
     expect(shared.reviews).toEqual({ total: 2, members: 2, friends: 2 });
     expect(shared.pseudonymous).toBe(true);
