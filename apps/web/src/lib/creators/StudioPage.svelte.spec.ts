@@ -13,6 +13,25 @@ import StudioPage from "./StudioPage.svelte";
 
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
+// happy-dom's IntersectionObserver never reports an intersection, so the
+// infinite-scroll sentinel is driven by hand.
+let intersect: (() => void) | null = null;
+class FakeIntersectionObserver {
+  constructor(private callback: IntersectionObserverCallback) {}
+  observe() {
+    intersect = () =>
+      this.callback(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      );
+  }
+
+  disconnect() {
+    intersect = null;
+  }
+}
+vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+
 const work = (
   sourceId: string,
   title: string,
@@ -89,7 +108,6 @@ describe("StudioPage", () => {
         );
       }),
     );
-    const user = userEvent.setup();
     renderWithQuery(StudioPage, {
       kind: "COMPANY",
       source: "tmdb",
@@ -108,17 +126,14 @@ describe("StudioPage", () => {
     expect(requests[0].get("type")).toBe("MOVIE");
     expect(requests[0].get("order")).toBe("known");
 
-    await user.click(
-      screen.getByRole("button", {
-        name: new RegExp(m.creator_load_more({ shown: 2, total: 177 })),
-      }),
-    );
+    intersect?.();
 
     expect(
       await screen.findByRole("link", { name: "The Lighthouse" }),
     ).toBeTruthy();
     expect(requests.at(-1)?.get("page")).toBe("2");
-    expect(screen.queryByRole("button", { name: /177/ })).toBeNull();
+    // The last page is in: the sentinel is gone.
+    expect(intersect).toBeNull();
   });
 
   it("shows a network's series without tabs", async () => {

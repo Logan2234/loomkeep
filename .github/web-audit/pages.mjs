@@ -24,6 +24,7 @@ const EXCLUDED = {
   // TMDB and IGDB need API keys the ephemeral stack doesn't have.
   "/app/media/[type]/[id]": "TMDB key",
   "/app/studios/[source]/[id]": "TMDB or IGDB key",
+  "/app/franchises/[source]/[id]": "IGDB key",
   "/app/networks/[source]/[id]": "TMDB key",
   "/app/games/[id]": "IGDB key",
   "/app/messages/[id]":

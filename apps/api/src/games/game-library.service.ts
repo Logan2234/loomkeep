@@ -807,10 +807,10 @@ export class GameLibraryService {
     this.ageGate.assertAdultAllowed(details.isAdult, allowAdult);
 
     details.similarGames = filterAdultContent(details.similarGames, allowAdult);
-    details.franchiseGames = filterAdultContent(
-      details.franchiseGames,
-      allowAdult,
-    );
+    details.franchises = details.franchises.map((franchise) => ({
+      ...franchise,
+      games: filterAdultContent(franchise.games, allowAdult),
+    }));
     details.otherVersions = filterAdultContent(
       details.otherVersions,
       allowAdult,
@@ -879,11 +879,9 @@ export class GameLibraryService {
       publisherRefs: [],
       gameModes: [],
       playerPerspectives: [],
-      franchiseGames: [],
-      franchiseName: null,
       addons: [],
       otherVersions: [],
-      franchiseRefs: [],
+      franchises: [],
       ratings: [],
       storyline: null,
       trailerVideoId: null,

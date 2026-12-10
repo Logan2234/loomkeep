@@ -17,13 +17,15 @@ import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { AppException } from "../common/app.exception";
 import { GameSagaService } from "../games/game-saga.service";
 import {
-  COMPANY_GAMES_PAGE,
   IgdbProvider,
+  LISTED_GAMES_PAGE,
   type ProviderGameCompany,
+  type ProviderGameFranchise,
 } from "../games/providers/igdb.provider";
 import { MediaProgressService } from "../media/media-progress.service";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { AgeGateService } from "../users/age-gate.service";
+import type { FranchisePageResponseDto } from "./dto/franchise-page-response.dto";
 import type {
   CreatorWorkResponseDto,
   PersonPageResponseDto,
@@ -190,14 +192,14 @@ export class CreatorService {
       role === "DEVELOPED"
         ? company.page.developedCount
         : company.page.publishedCount;
-    const offset = (page - 1) * COMPANY_GAMES_PAGE;
+    const offset = (page - 1) * LISTED_GAMES_PAGE;
     const items = await this.cached(
       `works:igdb:${id}:${role}:${order}:${page}:${allowAdult}`,
       () =>
-        this.igdb.getCompanyGames(
+        this.igdb.getGamesByIds(
           company.gameIds[role],
           order,
-          { offset, limit: COMPANY_GAMES_PAGE },
+          { offset, limit: LISTED_GAMES_PAGE },
           allowAdult,
         ),
     );
@@ -206,6 +208,59 @@ export class CreatorService {
       hasMore: offset + items.length < total,
       total,
     };
+  }
+
+  /** A game franchise's identity and its best known games, with the viewer's statuses. */
+  async getFranchise(
+    userId: string,
+    source: CreatorSource,
+    id: string,
+  ): Promise<FranchisePageResponseDto> {
+    assertFranchiseSource(source);
+    const allowAdult = await this.ageGate.allowsAdultContent(userId);
+    const { page } = await this.gameFranchise(id, allowAdult);
+    return {
+      ...page,
+      knownFor: await this.withGameStatuses(userId, page.knownFor),
+    };
+  }
+
+  /** One page of a game franchise's games, with the viewer's statuses. */
+  async getFranchiseGames(
+    userId: string,
+    source: CreatorSource,
+    id: string,
+    query: { order: StudioWorkOrder; page: number },
+  ): Promise<PagedResult<CreatorWorkResponseDto>> {
+    assertFranchiseSource(source);
+    const { order, page } = query;
+    const allowAdult = await this.ageGate.allowsAdultContent(userId);
+    const franchise = await this.gameFranchise(id, allowAdult);
+    const offset = (page - 1) * LISTED_GAMES_PAGE;
+    const items = await this.cached(
+      `franchise-games:igdb:${id}:${order}:${page}:${allowAdult}`,
+      () =>
+        this.igdb.getGamesByIds(
+          franchise.gameIds,
+          order,
+          { offset, limit: LISTED_GAMES_PAGE },
+          allowAdult,
+        ),
+    );
+    return {
+      items: await this.withGameStatuses(userId, items),
+      hasMore: offset + items.length < franchise.page.gameCount,
+      total: franchise.page.gameCount,
+    };
+  }
+
+  private gameFranchise(
+    id: string,
+    allowAdult: boolean,
+  ): Promise<ProviderGameFranchise> {
+    return this.cached(`franchise:igdb:${id}:${allowAdult}`, () =>
+      this.igdb.getFranchisePage(id, allowAdult),
+    );
   }
 
   // IGDB filters adult games itself, so each variant of the list is cached.
@@ -299,6 +354,18 @@ function assertStudio(source: CreatorSource, kind: StudioKind): void {
       ErrorCode.CatalogNoPersonDetails,
       { source },
       `${source} has no studio page`,
+    );
+  }
+}
+
+/** Game franchises come from IGDB only. */
+function assertFranchiseSource(source: CreatorSource): void {
+  if (source !== CreatorSource.IGDB) {
+    throw new AppException(
+      HttpStatus.BAD_REQUEST,
+      ErrorCode.CatalogNoPersonDetails,
+      { source },
+      `${source} has no franchise page`,
     );
   }
 }

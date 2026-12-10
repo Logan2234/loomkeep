@@ -13,6 +13,7 @@
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { inView } from "#lib/actions/inView.js";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import ClampedText from "#lib/ui/ClampedText.svelte";
@@ -20,21 +21,17 @@
   import DetailsCard from "#lib/work/DetailsCard.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import PosterCard from "#lib/work/PosterCard.svelte";
   import PosterGrid from "#lib/work/PosterGrid.svelte";
   import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
-  import SeeMore from "#lib/ui/SeeMore.svelte";
   import TabPanels from "#lib/ui/TabPanels.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
-  import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
+  import CreatorWorkCard from "#lib/creators/CreatorWorkCard.svelte";
   import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
-  import { versionKindLabel } from "#lib/games/game-kinds.js";
-  import { studioHref, workHref } from "#lib/creators/creator-href.js";
+  import { studioHref } from "#lib/creators/creator-href.js";
   import { formatRegion, joinMeta } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { EntryStatus, GameStatus } from "@loomkeep/shared/enums";
   import type {
     CreatorSource,
     PagedResult,
@@ -101,7 +98,6 @@
     keepPreviousData: true,
   }));
   const works = $derived(worksQuery.data);
-  const total = $derived(worksQuery.pages[0]?.total ?? 0);
 
   const TAB_LABEL: Record<StudioTab, () => string> = {
     MOVIE: () => m.media_movies(),
@@ -152,51 +148,22 @@
             animate:flip={{ duration: reduced ? 0 : 250 }}
             in:fade|global={{ duration: reduced ? 0 : 150 }}
             out:fade={{ duration: reduced ? 0 : 100 }}>
-            <PosterCard
-              href={workHref(work)}
-              src={work.coverUrl}
-              title={work.title}>
-              {#snippet badge()}
-                {#if work.status && isGames}
-                  <TrackingStatusBadge
-                    domain="GAMES"
-                    status={work.status as GameStatus}
-                    onImage
-                    compact />
-                {:else if work.status}
-                  <TrackingStatusBadge
-                    domain="MEDIA"
-                    status={work.status as EntryStatus}
-                    onImage
-                    compact />
-                {:else if work.upcoming}
-                  <span
-                    class="rounded-full bg-black/70 px-1.5 py-0.5 text-[0.6rem] font-bold text-white">
-                    {m.media_saga_upcoming()}
-                  </span>
-                {/if}
-              {/snippet}
-              {#snippet meta()}
-                <span class="text-dim text-micro">{work.year ?? "—"}</span>
-                {#if work.versionKind}
-                  <span class="text-dim text-micro">&nbsp;·&nbsp;</span><span
-                    class="text-accent text-micro font-semibold">
-                    {versionKindLabel(work.versionKind)}
-                  </span>
-                {/if}
-              {/snippet}
-            </PosterCard>
+            <CreatorWorkCard {work} />
           </div>
         {/each}
       </PosterGrid>
     </div>
-    {#if worksQuery.hasNextPage}
-      <SeeMore
-        expanded={false}
-        onclick={() => worksQuery.fetchNextPage()}
-        more={m.creator_load_more({ shown: works.length, total })}
-        ruled
-        class="mt-5" />
+    {#if worksQuery.isFetchingNextPage}
+      <div class="mt-5"><PosterGridSkeleton size="small" count={6} /></div>
+    {:else if worksQuery.hasNextPage}
+      <div
+        aria-hidden="true"
+        class="h-px"
+        use:inView={{
+          onEnter: () => worksQuery.fetchNextPage(),
+          rootMargin: "400px",
+        }}>
+      </div>
     {/if}
   {/if}
 {/snippet}

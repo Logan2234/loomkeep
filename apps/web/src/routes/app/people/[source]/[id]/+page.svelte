@@ -66,7 +66,6 @@
     OMNIBUS: m.creator_kind_omnibus,
   };
   const MENTIONS_SHOWN = 6;
-  const SERIES_SHOWN = 8;
   const reduced = prefersReducedMotion();
 
   const source = $derived((page.params.source ?? "") as CreatorSource);
@@ -96,7 +95,6 @@
   // Open Library's first-publication years are often wrong: an author's
   // books open on the most published ones instead.
   const order = $derived(chosenOrder ?? (isAuthor ? "known" : "newest"));
-  let openSeries = $state<Record<string, boolean>>({});
   let mentionKind = $state<CreatorCreditKind | null>(null);
   let allMentions = $state(false);
 
@@ -237,29 +235,7 @@
         {block.name}
         <span class="timecode text-dim ml-1 text-xs">{block.works.length}</span>
       </h2>
-      {@render workGrid(block.works.slice(0, SERIES_SHOWN), true)}
-      {#if block.works.length > SERIES_SHOWN}
-        {#if openSeries[block.key]}
-          <div
-            class="pt-4"
-            transition:slide={{
-              duration: reduced ? 0 : 260,
-              easing: cubicOut,
-            }}>
-            {@render workGrid(block.works.slice(SERIES_SHOWN), true)}
-          </div>
-        {/if}
-        <SeeMore
-          expanded={!!openSeries[block.key]}
-          onclick={() =>
-            (openSeries = {
-              ...openSeries,
-              [block.key]: !openSeries[block.key],
-            })}
-          more={m.creator_mentions_all({ count: block.works.length })}
-          ruled
-          class="mt-3" />
-      {/if}
+      {@render workGrid(block.works, true)}
     </section>
   {/each}
   {#if shelves.others.length > 0}
