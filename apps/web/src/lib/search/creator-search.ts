@@ -10,7 +10,7 @@ import { formatRegion, joinMeta } from "#lib/ui/format.js";
 import { Domain } from "@loomkeep/shared/enums";
 
 /** Cards the search shows at most in its creators row. */
-export const CREATOR_ROW_SIZE = 6;
+const CREATOR_ROW_SIZE = 6;
 
 /** "@villeneuve": people only, no works. */
 const PEOPLE_PREFIX = "@";
