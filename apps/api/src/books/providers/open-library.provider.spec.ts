@@ -91,6 +91,36 @@ describe("OpenLibraryProvider", () => {
     expect(results).toEqual([HOBBIT_SUMMARY]);
   });
 
+  it("finds authors by name, with their best-known work", async () => {
+    const fn = mockFetch({
+      numFound: 2,
+      docs: [
+        {
+          key: "OL19981A",
+          name: "Stephen King",
+          work_count: 669,
+          top_work: "Carrie",
+        },
+        { key: "OL7829294A", name: "Stephen King", work_count: 72 },
+      ],
+    });
+
+    const authors = await providerWith().searchAuthors("stephen king");
+
+    expect(calledUrl(fn)).toContain("/search/authors.json?q=stephen+king");
+    expect(authors).toEqual([
+      {
+        id: "OL19981A",
+        name: "Stephen King",
+        photoUrl:
+          "https://covers.openlibrary.org/a/olid/OL19981A-M.jpg?default=false",
+        workCount: 669,
+        topWork: "Carrie",
+      },
+      expect.objectContaining({ id: "OL7829294A", topWork: null }),
+    ]);
+  });
+
   it("falls back to a generic User-Agent when no contact is configured", async () => {
     const fn = mockFetch({ numFound: 0 });
 

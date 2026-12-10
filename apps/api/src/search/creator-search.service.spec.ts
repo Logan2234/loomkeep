@@ -1,0 +1,78 @@
+import { Domain } from "@loomkeep/shared/enums";
+import { describe, expect, it, vi } from "vitest";
+import type { OpenLibraryProvider } from "../books/providers/open-library.provider";
+import type { IgdbProvider } from "../games/providers/igdb.provider";
+import type { TmdbProvider } from "../media/providers/tmdb.provider";
+import type { DomainGateService } from "../users/domain-gate.service";
+import { CreatorSearchService } from "./creator-search.service";
+
+function setup(enabled: Domain[]) {
+  const tmdb = {
+    searchPeople: vi.fn().mockResolvedValue([
+      {
+        id: "137427",
+        name: "Denis Villeneuve",
+        photoUrl: null,
+        role: "DIRECTING",
+        knownFor: [],
+        popularity: 5.7,
+      },
+    ]),
+    searchCompanies: vi.fn().mockResolvedValue([]),
+  };
+  const igdb = {
+    searchCompanies: vi.fn().mockResolvedValue([]),
+    searchFranchises: vi.fn().mockResolvedValue([]),
+  };
+  const openLibrary = {
+    searchAuthors: vi.fn().mockRejectedValue(new Error("down")),
+  };
+  const gate = { getEnabledDomains: vi.fn().mockResolvedValue(enabled) };
+  const service = new CreatorSearchService(
+    tmdb as unknown as TmdbProvider,
+    igdb as unknown as IgdbProvider,
+    openLibrary as unknown as OpenLibraryProvider,
+    gate as unknown as DomainGateService,
+  );
+  return { service, tmdb, igdb, openLibrary };
+}
+
+describe("CreatorSearchService", () => {
+  it("asks only the catalogues of the viewer's enabled domains", async () => {
+    const { service, tmdb, igdb, openLibrary } = setup([
+      Domain.MEDIA,
+      Domain.BOOKS,
+    ]);
+
+    const result = await service.search("u1", " villeneuve ", {
+      scope: "all",
+    });
+
+    expect(tmdb.searchPeople).toHaveBeenCalledWith("villeneuve", undefined);
+    expect(tmdb.searchCompanies).toHaveBeenCalledWith("villeneuve");
+    expect(openLibrary.searchAuthors).toHaveBeenCalled();
+    expect(igdb.searchCompanies).not.toHaveBeenCalled();
+    expect(igdb.searchFranchises).not.toHaveBeenCalled();
+    // A failed catalogue only leaves its creators out.
+    expect(result.items.map((h) => h.name)).toEqual(["Denis Villeneuve"]);
+  });
+
+  it("asks no studio or franchise when searching for people", async () => {
+    const { service, tmdb, igdb } = setup([Domain.MEDIA, Domain.GAMES]);
+
+    await service.search("u1", "villeneuve", { scope: "people" });
+
+    expect(tmdb.searchPeople).toHaveBeenCalled();
+    expect(tmdb.searchCompanies).not.toHaveBeenCalled();
+    expect(igdb.searchCompanies).not.toHaveBeenCalled();
+  });
+
+  it("answers the same query again from memory", async () => {
+    const { service, tmdb } = setup([Domain.MEDIA]);
+
+    await service.search("u1", "Villeneuve", { scope: "all" });
+    await service.search("u2", "villeneuve", { scope: "all" });
+
+    expect(tmdb.searchPeople).toHaveBeenCalledTimes(1);
+  });
+});

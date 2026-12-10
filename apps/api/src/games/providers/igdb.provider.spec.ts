@@ -1536,4 +1536,53 @@ describe("IgdbProvider", () => {
       );
     });
   });
+
+  describe("name search", () => {
+    it("lists companies by how many games they worked on", async () => {
+      mockFetchByUrl({
+        "id.twitch.tv": TOKEN_RESPONSE,
+        "/companies": [
+          { id: 2850, name: "Nintendo of America", published: [1, 2] },
+          {
+            id: 70,
+            name: "Nintendo",
+            logo: { image_id: "nlogo" },
+            country: 392,
+            developed: [1, 2, 3],
+            published: [4, 5, 6],
+          },
+        ],
+      });
+
+      const companies = await provider.searchCompanies('nin"tendo');
+
+      expect(companies).toEqual([
+        {
+          id: "70",
+          name: "Nintendo",
+          logoUrl:
+            "https://images.igdb.com/igdb/image/upload/t_logo_med/nlogo.png",
+          country: "JP",
+          developed: 3,
+          published: 3,
+        },
+        expect.objectContaining({ id: "2850", developed: 0, published: 2 }),
+      ]);
+    });
+
+    it("lists franchises largest first", async () => {
+      mockFetchByUrl({
+        "id.twitch.tv": TOKEN_RESPONSE,
+        "/franchises": [
+          { id: 24, name: "Mario Bros." },
+          { id: 845, name: "Mario", games: [1, 2, 3] },
+        ],
+      });
+
+      expect(await provider.searchFranchises("mario")).toEqual([
+        { id: "845", name: "Mario", gameCount: 3 },
+        { id: "24", name: "Mario Bros.", gameCount: 0 },
+      ]);
+    });
+  });
 });

@@ -649,6 +649,73 @@ const GROUP_ORDER: CreatorGroupKey[] = Object.values(CreatorGroupKey);
 const departmentGroup = (department: string | undefined): CreatorGroupKey =>
   (department && TMDB_DEPARTMENTS[department]) || CreatorGroupKey.CREW;
 
+/** One `/search/person` result. */
+export interface TmdbPersonSearchResult {
+  id: number;
+  name: string;
+  profile_path?: string | null;
+  known_for_department?: string | null;
+  popularity?: number;
+  known_for?: { title?: string; name?: string }[];
+}
+
+/** One `/search/company` result. */
+export interface TmdbCompanySearchResult {
+  id: number;
+  name: string;
+  logo_path?: string | null;
+  origin_country?: string | null;
+}
+
+/** A person found by name, with what tells namesakes apart. */
+export interface TmdbPersonMatch {
+  id: string;
+  name: string;
+  photoUrl: string | null;
+  role: CreatorGroupKey | null;
+  knownFor: string[];
+  /** TMDB's popularity score: how well known the person is. */
+  popularity: number;
+}
+
+/** A production company found by name. */
+export interface TmdbCompanyMatch {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  /** ISO 3166-1 alpha-2. */
+  country: string | null;
+}
+
+const MATCH_KNOWN_FOR = 2;
+
+export function toPersonMatch(p: TmdbPersonSearchResult): TmdbPersonMatch {
+  return {
+    id: String(p.id),
+    name: p.name,
+    photoUrl: p.profile_path
+      ? tmdbImage(p.profile_path, IMAGE_SIZE.profile)
+      : null,
+    role: p.known_for_department
+      ? departmentGroup(p.known_for_department)
+      : null,
+    knownFor: (p.known_for ?? [])
+      .map((work) => (work.title ?? work.name ?? "").trim())
+      .filter(Boolean)
+      .slice(0, MATCH_KNOWN_FOR),
+    popularity: p.popularity ?? 0,
+  };
+}
+
+export function toCompanyMatch(c: TmdbCompanySearchResult): TmdbCompanyMatch {
+  return {
+    id: String(c.id),
+    name: c.name,
+    logoUrl: c.logo_path ? tmdbImage(c.logo_path, IMAGE_SIZE.logo) : null,
+    country: c.origin_country || null,
+  };
+}
+
 /**
  * A person's page with every credit TMDB lists, short films and appearances
  * as themselves included: how to present those is the page's call. Library
