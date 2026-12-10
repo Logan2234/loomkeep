@@ -296,11 +296,9 @@ describe("IgdbProvider", () => {
       publisherRefs: [],
       gameModes: [],
       playerPerspectives: [],
-      franchiseGames: [],
-      franchiseName: null,
       addons: [],
       otherVersions: [],
-      franchiseRefs: [],
+      franchises: [],
       ratings: [],
       externalIds: [{ source: "IGDB", externalId: "1020" }],
       storyline: null,
@@ -628,7 +626,7 @@ describe("IgdbProvider", () => {
           id: 1020,
           name: "Grand Theft Auto V",
           storyline: "Three criminals plan the ultimate heist.",
-          franchises: [{ name: "GTA", games: [] }],
+          franchises: [{ id: 6, name: "GTA", games: [] }],
         },
       ],
     });
@@ -636,7 +634,7 @@ describe("IgdbProvider", () => {
     const details = await provider.getDetails("1020");
 
     expect(details.storyline).toBe("Three criminals plan the ultimate heist.");
-    expect(details.franchiseName).toBe("GTA");
+    expect(details.franchises.map((f) => f.name)).toEqual(["GTA"]);
   });
 
   it("maps screenshots to urls, capped at 12", async () => {
@@ -729,10 +727,9 @@ describe("IgdbProvider", () => {
 
     const details = await provider.getDetails("1022");
 
-    expect(details.franchiseName).toBe("The Legend of Zelda");
-    expect(details.franchiseRefs).toEqual([
-      { source: "igdb", id: "596", name: "The Legend of Zelda" },
-      { source: "igdb", id: "824", name: "Warriors" },
+    expect(details.franchises).toEqual([
+      { source: "igdb", id: "596", name: "The Legend of Zelda", games: [] },
+      { source: "igdb", id: "824", name: "Warriors", games: [] },
     ]);
   });
 
@@ -755,10 +752,11 @@ describe("IgdbProvider", () => {
     expect(details.playerPerspectives).toEqual(["Third person"]);
   });
 
-  it("maps franchise games, excluding itself and deduping across franchises, uncapped", async () => {
-    const gtaGames = Array.from({ length: 14 }, (_, i) => ({
+  it("gives each franchise its own best known games, itself left out, at most 20", async () => {
+    const gtaGames = Array.from({ length: 24 }, (_, i) => ({
       id: 3000 + i,
       name: `GTA ${i}`,
+      total_rating_count: i,
     }));
     mockFetchByUrl({
       "id.twitch.tv": TOKEN_RESPONSE,
@@ -767,13 +765,13 @@ describe("IgdbProvider", () => {
           id: 1020,
           name: "Grand Theft Auto V",
           franchises: [
-            // Includes the game itself (1020) and one overlap with the 2nd
-            // franchise (3000) — both must be excluded/deduped.
             {
+              id: 6,
               name: "GTA",
               games: [{ id: 1020, name: "Grand Theft Auto V" }, ...gtaGames],
             },
             {
+              id: 9,
               name: "Rockstar Universe",
               games: [
                 { id: 3000, name: "GTA 0" },
@@ -787,11 +785,12 @@ describe("IgdbProvider", () => {
 
     const details = await provider.getDetails("1020");
 
-    // 14 unique GTA entries + Red Dead Redemption; the self-reference and the
-    // GTA 0 / id 3000 overlap between franchises are both excluded once.
-    expect(details.franchiseGames).toHaveLength(15);
-    expect(details.franchiseGames.map((g) => g.sourceId)).not.toContain("1020");
-    expect(details.franchiseGames.map((g) => g.sourceId)).toContain("9999");
+    const [gta, rockstar] = details.franchises;
+    expect(gta.games).toHaveLength(20);
+    expect(gta.games[0].title).toBe("GTA 23");
+    expect(gta.games.map((g) => g.sourceId)).not.toContain("1020");
+    // A game in two franchises shows in both: each carousel is its franchise.
+    expect(rockstar.games.map((g) => g.sourceId)).toEqual(["3000", "9999"]);
   });
 
   describe("search and Steam signposting (CRE-10)", () => {
@@ -1114,6 +1113,7 @@ describe("IgdbProvider", () => {
           name: "Cyberpunk 2077",
           franchises: [
             {
+              id: 1,
               name: "Cyberpunk",
               games: [
                 {
@@ -1152,7 +1152,7 @@ describe("IgdbProvider", () => {
 
       const details = await provider.getDetails("1877");
 
-      expect(details.franchiseGames.map((g) => g.title)).toEqual([
+      expect(details.franchises[0].games.map((g) => g.title)).toEqual([
         "Cyberpunk 2",
         "Cyberpunk 2020",
       ]);
@@ -1415,7 +1415,7 @@ describe("IgdbProvider", () => {
     it("pages through a company's games in the asked order", async () => {
       const { fetch } = companyFetch({ developed: 0, published: 0 });
 
-      await provider.getCompanyGames(
+      await provider.getGamesByIds(
         [5, 6, 7],
         "newest",
         { offset: 40, limit: 20 },
@@ -1462,6 +1462,62 @@ describe("IgdbProvider", () => {
       await expect(provider.getCompanyPage("99", true)).rejects.toMatchObject({
         status: 404,
       });
+    });
+  });
+
+  describe("game franchise page", () => {
+    it("counts a franchise's games with a page of their own and takes its best known cover", async () => {
+      const bodies: string[] = [];
+      global.fetch = vi.fn(
+        async (input: RequestInfo | URL, init?: RequestInit) => {
+          const url = String(input);
+          const json = (body: unknown) =>
+            new Response(JSON.stringify(body), { status: 200 });
+          if (url.includes("id.twitch.tv")) return json(TOKEN_RESPONSE);
+          bodies.push(String(init?.body));
+
+          if (url.includes("/franchises")) {
+            return json([
+              { id: 596, name: "The Legend of Zelda", games: [1, 2, 3] },
+            ]);
+          }
+
+          if (url.includes("/games/count")) return json({ count: 2 });
+          return json([
+            { id: 2, name: "Tingle", game_type: 0 },
+            { id: 1, name: "Breath of the Wild", cover: { image_id: "bw" } },
+          ]);
+        },
+      ) as unknown as typeof global.fetch;
+
+      const { page, gameIds } = await provider.getFranchisePage("596", false);
+
+      expect(page).toMatchObject({
+        source: "igdb",
+        id: "596",
+        name: "The Legend of Zelda",
+        gameCount: 2,
+        coverUrl:
+          "https://images.igdb.com/igdb/image/upload/t_cover_big/bw.jpg",
+      });
+      expect(page.knownFor.map((w) => w.title)).toEqual([
+        "Tingle",
+        "Breath of the Wild",
+      ]);
+      expect(gameIds).toEqual([1, 2, 3]);
+      expect(bodies[1]).toContain("where id = (1,2,3)");
+      expect(bodies[1]).toContain("themes != (42)");
+    });
+
+    it("answers a typed 404 for a franchise IGDB doesn't know", async () => {
+      mockFetchByUrl({
+        "id.twitch.tv": TOKEN_RESPONSE,
+        "/franchises": [],
+      });
+
+      await expect(provider.getFranchisePage("99", true)).rejects.toMatchObject(
+        { status: 404, code: "catalog.franchise_not_found" },
+      );
     });
   });
 });

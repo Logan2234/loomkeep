@@ -28,6 +28,12 @@ export class GameLanguageResponseDto {
   audio!: boolean;
 }
 
+/** A franchise a game belongs to, linkable to its page, with its other games. */
+export class GameFranchiseResponseDto extends CreatorRefResponseDto {
+  /** Its other games with a page of their own, most rated first, at most 20. */
+  games!: GameSummaryResponseDto[];
+}
+
 export class GameDetailResponseDto {
   // See game-summary-response.dto.ts: single-member enum, needs an explicit hint.
   @ApiProperty({ enum: GameSource })
@@ -86,20 +92,14 @@ export class GameDetailResponseDto {
   /** First/third person, VR… */
   playerPerspectives!: string[];
 
-  /** Other games from the same franchise(s), excluding this one. */
-  franchiseGames!: GameSummaryResponseDto[];
-
-  /** Name of the first franchise this game belongs to, when known. */
-  franchiseName!: string | null;
-
   /** Its expansions, DLCs and packs, which have no page of their own. */
   addons!: GameAddonResponseDto[];
 
   /** Its original, remakes, remasters and standalone expansions. */
   otherVersions!: GameVersionResponseDto[];
 
-  /** Every franchise the game belongs to, linkable to its page. */
-  franchiseRefs!: CreatorRefResponseDto[];
+  /** Every franchise the game belongs to, with its other games. */
+  franchises!: GameFranchiseResponseDto[];
 
   /** IGDB's own user rating + critic aggregate, when known. */
   ratings!: RatingResponseDto[];

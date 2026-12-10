@@ -107,7 +107,18 @@ function setup(person: PersonPageResponseDto, allowAdult = false) {
       },
       gameIds: { DEVELOPED: [7346], PUBLISHED: [7346, 1029] },
     }),
-    getCompanyGames: vi.fn(async () => [
+    getFranchisePage: vi.fn().mockResolvedValue({
+      page: {
+        source: "igdb",
+        id: "596",
+        name: "The Legend of Zelda",
+        coverUrl: null,
+        gameCount: 22,
+        knownFor: [work({ domain: "GAMES", type: null, sourceId: "7346" })],
+      },
+      gameIds: [7346, 1029],
+    }),
+    getGamesByIds: vi.fn(async () => [
       work({ domain: "GAMES", type: null, sourceId: "7346" }),
       work({ domain: "GAMES", type: null, sourceId: "1029" }),
     ]),
@@ -280,7 +291,7 @@ describe("CreatorService.getPerson", () => {
     expect(first.items.map((w) => w.status)).toEqual(["COMPLETED", null]);
     // 91 full pages, then the last two games: nothing after them.
     expect(last).toMatchObject({ total: 1822, hasMore: false });
-    expect(igdb.getCompanyGames).toHaveBeenLastCalledWith(
+    expect(igdb.getGamesByIds).toHaveBeenLastCalledWith(
       [7346, 1029],
       "known",
       { offset: 1820, limit: 20 },
@@ -300,5 +311,29 @@ describe("CreatorService.getPerson", () => {
       ["70", false],
       ["70", true],
     ]);
+  });
+
+  it("pages through a franchise's games with the viewer's statuses, from IGDB only", async () => {
+    const { service, igdb } = setup(page([]));
+
+    const zelda = await service.getFranchise("u1", "igdb", "596");
+    const second = await service.getFranchiseGames("u1", "igdb", "596", {
+      order: "newest",
+      page: 2,
+    });
+
+    expect(zelda.knownFor.map((w) => w.status)).toEqual(["COMPLETED"]);
+    // 20 on the first page, then the last two of 22.
+    expect(second).toMatchObject({ total: 22, hasMore: false });
+    expect(igdb.getGamesByIds).toHaveBeenLastCalledWith(
+      [7346, 1029],
+      "newest",
+      { offset: 20, limit: 20 },
+      false,
+    );
+    expect(igdb.getFranchisePage).toHaveBeenCalledTimes(1);
+    await expect(
+      service.getFranchise("u1", "tmdb", "596"),
+    ).rejects.toMatchObject({ code: ErrorCode.CatalogNoPersonDetails });
   });
 });

@@ -20,6 +20,7 @@ import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
 import { fetchJson } from "../../common/http.util";
+import type { FranchisePageResponseDto } from "../../creators/dto/franchise-page-response.dto";
 import type { CreatorWorkResponseDto } from "../../creators/dto/person-page-response.dto";
 import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
 import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
@@ -28,7 +29,10 @@ import {
   type ProviderHttpClient,
   ProviderHttpService,
 } from "../../quota/provider-http.service";
-import type { GameLanguageResponseDto } from "../dto/game-detail-response.dto";
+import type {
+  GameFranchiseResponseDto,
+  GameLanguageResponseDto,
+} from "../dto/game-detail-response.dto";
 import type {
   GameAddonResponseDto,
   GameVersionResponseDto,
@@ -123,12 +127,13 @@ const RELATED_FIELDS =
   "name, cover.image_id, first_release_date, release_dates.date, release_dates.date_format, game_type, parent_game, themes";
 const COMPANY_FIELDS =
   "name, description, logo.image_id, country, start_date, parent.name, websites.url, websites.category, websites.type, developed, published";
-const COMPANY_GAME_FIELDS =
+const LISTED_GAME_FIELDS =
   "name, cover.image_id, first_release_date, game_type, themes, release_dates.date, release_dates.date_format";
-const COMPANY_KNOWN_FOR = 4;
-export const COMPANY_GAMES_PAGE = 20;
+const KNOWN_FOR_COUNT = 4;
+export const LISTED_GAMES_PAGE = 20;
+const FRANCHISE_CAROUSEL_SIZE = 20;
 // Games IGDB hasn't dated or rated sort last in every order.
-const COMPANY_GAME_SORT: Record<StudioWorkOrder, string> = {
+const LISTED_GAME_SORT: Record<StudioWorkOrder, string> = {
   known: "total_rating_count desc",
   newest: "first_release_date desc",
   oldest: "first_release_date asc",
@@ -230,6 +235,8 @@ interface IgdbGame {
   aggregated_rating?: number;
   rating_count?: number;
   aggregated_rating_count?: number;
+  // How many ratings, user and critic: how known the game is.
+  total_rating_count?: number;
 }
 
 interface IgdbCompany {
@@ -243,6 +250,18 @@ interface IgdbCompany {
   websites?: IgdbWebsite[];
   developed?: number[];
   published?: number[];
+}
+
+interface IgdbFranchisePage {
+  id: number;
+  name: string;
+  games?: number[];
+}
+
+/** An IGDB franchise's page, and the ids of its games to page through. */
+export interface ProviderGameFranchise {
+  page: FranchisePageResponseDto;
+  gameIds: number[];
 }
 
 /** An IGDB company's page, and the ids of every game it worked on to page through. */
@@ -488,7 +507,7 @@ export class IgdbProvider implements GameCatalogProvider {
     "similar_games.name, similar_games.cover.image_id, similar_games.first_release_date, similar_games.themes, similar_games.game_type, similar_games.version_parent, " +
     "involved_companies.company.id, involved_companies.company.name, involved_companies.developer, involved_companies.publisher, " +
     "game_modes.name, player_perspectives.name, " +
-    "franchises.id, franchises.name, franchises.games.name, franchises.games.cover.image_id, franchises.games.first_release_date, franchises.games.themes, franchises.games.game_type, franchises.games.version_parent, " +
+    "franchises.id, franchises.name, franchises.games.name, franchises.games.cover.image_id, franchises.games.first_release_date, franchises.games.themes, franchises.games.game_type, franchises.games.version_parent, franchises.games.total_rating_count, " +
     "videos.video_id, videos.name, age_ratings.rating_cover_url, " +
     "multiplayer_modes.campaigncoop, multiplayer_modes.onlinecoop, multiplayer_modes.offlinecoop, multiplayer_modes.splitscreen, multiplayer_modes.lancoop, " +
     "rating, rating_count, aggregated_rating, aggregated_rating_count";
@@ -732,11 +751,9 @@ export class IgdbProvider implements GameCatalogProvider {
       publisherRefs,
       gameModes: game.game_modes?.map((m) => m.name) ?? [],
       playerPerspectives: game.player_perspectives?.map((p) => p.name) ?? [],
-      franchiseGames: this.franchiseGames(game),
-      franchiseName: game.franchises?.[0]?.name ?? null,
       addons: [],
       otherVersions: [],
-      franchiseRefs: uniqueRefs(game.franchises ?? []),
+      franchises: this.franchisesOf(game),
       ratings: toRatings(game),
       externalIds: [{ source: GameSource.IGDB, externalId: String(game.id) }],
       storyline: game.storyline ?? null,
@@ -748,24 +765,23 @@ export class IgdbProvider implements GameCatalogProvider {
   }
 
   /**
-   * Games from the same franchise(s), across all franchises the game belongs
-   * to, excluding itself and de-duplicated (a game can appear in more than
-   * one franchise's list). Uncapped — franchise rosters are small enough
-   * (tens of entries at most) that showing all of them is cheap.
+   * Each franchise the game belongs to, with its best known other games.
+   * Capped: Mario's has hundreds, which its own page lists.
    */
-  private franchiseGames(game: IgdbGame): GameSummaryResponseDto[] {
-    const seen = new Set<number>([game.id]);
-    const games: GameSummaryResponseDto[] = [];
-
-    for (const franchise of game.franchises ?? []) {
-      for (const mate of franchise.games ?? []) {
-        if (seen.has(mate.id) || !hasOwnPage(mate)) continue;
-        seen.add(mate.id);
-        games.push(this.toSummary(mate));
-      }
-    }
-
-    return games;
+  private franchisesOf(game: IgdbGame): GameFranchiseResponseDto[] {
+    return uniqueRefs(game.franchises ?? []).map((ref) => {
+      const franchise = game.franchises!.find((f) => String(f.id) === ref.id);
+      return {
+        ...ref,
+        games: (franchise?.games ?? [])
+          .filter((mate) => mate.id !== game.id && hasOwnPage(mate))
+          .sort(
+            (a, b) => (b.total_rating_count ?? 0) - (a.total_rating_count ?? 0),
+          )
+          .slice(0, FRANCHISE_CAROUSEL_SIZE)
+          .map((mate) => this.toSummary(mate)),
+      };
+    });
   }
 
   private toSummary(game: IgdbGame): GameSummaryResponseDto {
@@ -866,15 +882,15 @@ export class IgdbProvider implements GameCatalogProvider {
         : (
             await this.query<{ count: number }>(
               "/games/count",
-              `${companyGamesFilter(ids, allowAdult)};`,
+              `${ownPageGamesFilter(ids, allowAdult)};`,
             )
           ).count;
     const developedCount = await count(gameIds.DEVELOPED);
     const publishedCount = await count(gameIds.PUBLISHED);
-    const knownFor = await this.getCompanyGames(
+    const knownFor = await this.getGamesByIds(
       developedCount > 0 ? gameIds.DEVELOPED : gameIds.PUBLISHED,
       "known",
-      { offset: 0, limit: COMPANY_KNOWN_FOR },
+      { offset: 0, limit: KNOWN_FOR_COUNT },
       allowAdult,
     );
 
@@ -918,8 +934,63 @@ export class IgdbProvider implements GameCatalogProvider {
     };
   }
 
-  /** A slice of a company's games that have a page of their own. */
-  async getCompanyGames(
+  /**
+   * A franchise's name, how many of its games have a page of their own, and
+   * the most rated of them. Adult games are left out unless allowed.
+   */
+  async getFranchisePage(
+    id: string,
+    allowAdult: boolean,
+  ): Promise<ProviderGameFranchise> {
+    const [franchise] = isIgdbId(id)
+      ? await this.query<IgdbFranchisePage[]>(
+          "/franchises",
+          `fields name, games; where id = ${id};`,
+        )
+      : [];
+
+    if (!franchise) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.CatalogFranchiseNotFound,
+        undefined,
+        `Franchise not found on IGDB: ${id}`,
+      );
+    }
+
+    const gameIds = franchise.games ?? [];
+    const gameCount =
+      gameIds.length === 0
+        ? 0
+        : (
+            await this.query<{ count: number }>(
+              "/games/count",
+              `${ownPageGamesFilter(gameIds, allowAdult)};`,
+            )
+          ).count;
+    const knownFor = await this.getGamesByIds(
+      gameIds,
+      "known",
+      { offset: 0, limit: KNOWN_FOR_COUNT },
+      allowAdult,
+    );
+
+    return {
+      gameIds,
+      page: {
+        source: CreatorSource.IGDB,
+        id: String(franchise.id),
+        name: franchise.name,
+        // IGDB has no picture of a franchise: its best known game's cover stands in.
+        coverUrl: knownFor.find((game) => game.coverUrl)?.coverUrl ?? null,
+        gameCount,
+        knownFor,
+      },
+    };
+  }
+
+  /** A slice of the given games that have a page of their own. */
+  async getGamesByIds(
     ids: number[],
     order: StudioWorkOrder,
     slice: { offset: number; limit: number },
@@ -928,7 +999,7 @@ export class IgdbProvider implements GameCatalogProvider {
     if (ids.length === 0) return [];
     const games = await this.query<IgdbGame[]>(
       "/games",
-      `fields ${COMPANY_GAME_FIELDS}; ${companyGamesFilter(ids, allowAdult)}; sort ${COMPANY_GAME_SORT[order]}; limit ${slice.limit}; offset ${slice.offset};`,
+      `fields ${LISTED_GAME_FIELDS}; ${ownPageGamesFilter(ids, allowAdult)}; sort ${LISTED_GAME_SORT[order]}; limit ${slice.limit}; offset ${slice.offset};`,
     );
     return games.map((game) => this.toCompanyWork(game));
   }
@@ -1286,7 +1357,7 @@ function ownVersionKind(game: IgdbGame): GameVersionKind | null {
 }
 
 // The same games `hasOwnPage` keeps: no DLC, edition, port or mod.
-function companyGamesFilter(ids: number[], allowAdult: boolean): string {
+function ownPageGamesFilter(ids: number[], allowAdult: boolean): string {
   const adult = allowAdult ? "" : ` & themes != (${EROTIC_THEME_ID})`;
   return `where id = (${ids.join(",")}) & game_type = (${Object.keys(VERSION_KINDS).join(",")}) & version_parent = null${adult}`;
 }

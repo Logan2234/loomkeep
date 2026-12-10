@@ -70,6 +70,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import { franchiseHref } from "#lib/creators/creator-href.js";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { joinMeta } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -515,14 +516,19 @@
           entryStatus={entry?.status ?? null} />
       {/if}
 
-      <RelatedCarousel
-        title={detail.franchiseName
-          ? m.game_franchise_title({ name: detail.franchiseName })
-          : m.game_same_franchise()}
-        items={toCarouselItems(
-          detail.franchiseGames.filter((g) => !shownIds.has(g.sourceId)),
-          "/app/games",
-        )} />
+      {#each detail.franchises as franchise (franchise.id)}
+        <RelatedCarousel
+          title={m.game_franchise_title({ name: franchise.name })}
+          items={toCarouselItems(
+            franchise.games.filter((g) => !shownIds.has(g.sourceId)),
+            "/app/games",
+          )}
+          more={{
+            href: franchiseHref(franchise),
+            label: m.game_franchise_see_all(),
+            isNew: isFeatureNew("game-franchises"),
+          }} />
+      {/each}
 
       <RelatedCarousel
         title={m.media_similar_titles()}

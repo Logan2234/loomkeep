@@ -13,6 +13,8 @@ function setup() {
     getPerson: vi.fn().mockResolvedValue({}),
     getStudio: vi.fn().mockResolvedValue({}),
     getStudioWorks: vi.fn().mockResolvedValue({ items: [], hasMore: false }),
+    getFranchise: vi.fn().mockResolvedValue({}),
+    getFranchiseGames: vi.fn().mockResolvedValue({ items: [], hasMore: false }),
     getGameCompanyGames: vi
       .fn()
       .mockResolvedValue({ items: [], hasMore: false }),
@@ -114,5 +116,24 @@ describe("CreatorsController", () => {
       controller.getCompanyWorks(user, "igdb", "70", "MOVIE"),
     ).rejects.toMatchObject({ code: ErrorCode.InvalidParam });
     expect(creators.getStudioWorks).not.toHaveBeenCalled();
+  });
+
+  it("reads a franchise's games with their order and page, gated on Games", async () => {
+    const { controller, creators, domainGate } = setup();
+
+    await controller.getFranchise(user, "IGDB", "596");
+    await controller.getFranchiseGames(user, "igdb", "596", "oldest", "3");
+
+    expect(domainGate.assertEnabled.mock.calls.map(([, d]) => d)).toEqual([
+      "GAMES",
+      "GAMES",
+    ]);
+    expect(creators.getFranchise).toHaveBeenCalledWith("u1", "igdb", "596");
+    expect(creators.getFranchiseGames).toHaveBeenCalledWith(
+      "u1",
+      "igdb",
+      "596",
+      { order: "oldest", page: 3 },
+    );
   });
 });

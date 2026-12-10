@@ -31,7 +31,7 @@ const details: ProviderGameDetails = {
   publishers: [],
   gameModes: [],
   playerPerspectives: [],
-  franchiseGames: [],
+  franchises: [],
   ratings: [],
   externalIds: [{ source: "IGDB", externalId: "42" }],
   timeToBeat: null,
