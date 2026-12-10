@@ -1,20 +1,54 @@
 <script lang="ts">
+  import { tick, type Snippet } from "svelte";
   import Carousel from "../ui/Carousel.svelte";
   import Poster from "./Poster.svelte";
 
   let {
     title,
     items,
+    more,
+    heading,
   }: {
     title: string;
+    /** Replaces the heading; `title` still names the carousel. */
+    heading?: Snippet;
     items: { key: string; href: string; cover: string | null; title: string }[];
+    /** A link to the page listing them all. */
+    more?: { href: string; label: string };
   } = $props();
+
+  let carousel = $state<{ scrollToStart: () => void }>();
+  // Other items, as when another franchise is picked, start from the left.
+  $effect(() => {
+    void items;
+    void tick().then(() => carousel?.scrollToStart());
+  });
 </script>
 
 {#if items.length > 0}
   <section class="mt-10">
-    <h2 class="font-display mb-3 text-xl font-bold">{title}</h2>
-    <Carousel {items} keyOf={(item) => item.key} label={title}>
+    {#if more}
+      <div
+        class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        {#if heading}
+          {@render heading()}
+        {:else}
+          <h2 class="font-display text-xl font-bold">{title}</h2>
+        {/if}
+        <a
+          href={more.href}
+          class="text-accent shrink-0 text-sm font-semibold underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
+          {more.label} ›
+        </a>
+      </div>
+    {:else}
+      <h2 class="font-display mb-3 text-xl font-bold">{title}</h2>
+    {/if}
+    <Carousel
+      bind:this={carousel}
+      {items}
+      keyOf={(item) => item.key}
+      label={title}>
       {#snippet card(item)}
         <a href={item.href} class="block w-28 sm:w-32">
           <div class="card hover:border-accent transition-colors">

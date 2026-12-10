@@ -14,9 +14,10 @@ import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { safeLang } from "../common/locale.util";
 import { parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
-import { COMPANY_GAMES_PAGE } from "../games/providers/igdb.provider";
+import { LISTED_GAMES_PAGE } from "../games/providers/igdb.provider";
 import { DomainGateService } from "../users/domain-gate.service";
 import { CreatorService } from "./creator.service";
+import { FranchisePageResponseDto } from "./dto/franchise-page-response.dto";
 import {
   CreatorWorkResponseDto,
   PersonPageResponseDto,
@@ -98,7 +99,7 @@ export class CreatorsController {
         "company role",
       ),
       order: parseOrder(order),
-      page: parsePageQuery(page, undefined, COMPANY_GAMES_PAGE).page,
+      page: parsePageQuery(page, undefined, LISTED_GAMES_PAGE).page,
     };
     await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
     return this.creators.getGameCompanyGames(user.sub, id, query);
@@ -136,6 +137,38 @@ export class CreatorsController {
       { type, order, page },
       lang,
     );
+  }
+
+  /** A game franchise: its name and how many games it has. */
+  @Get(":source/franchise/:id")
+  @ApiOkResponse({ type: FranchisePageResponseDto })
+  async getFranchise(
+    @CurrentUser() user: JwtPayload,
+    @Param("source") source: string,
+    @Param("id") id: string,
+  ): Promise<FranchisePageResponseDto> {
+    const parsed = this.parseSource(source);
+    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
+    return this.creators.getFranchise(user.sub, parsed, id);
+  }
+
+  /** A game franchise's games, a page at a time. */
+  @Get(":source/franchise/:id/works")
+  @ApiOkResponse({ type: PagedResponseDto(CreatorWorkResponseDto) })
+  async getFranchiseGames(
+    @CurrentUser() user: JwtPayload,
+    @Param("source") source: string,
+    @Param("id") id: string,
+    @Query("order") order?: string,
+    @Query("page") page?: string,
+  ): Promise<PagedResult<CreatorWorkResponseDto>> {
+    const parsed = this.parseSource(source);
+    const query = {
+      order: parseOrder(order),
+      page: parsePageQuery(page, undefined, LISTED_GAMES_PAGE).page,
+    };
+    await this.domainGate.assertEnabled(user.sub, Domain.GAMES);
+    return this.creators.getFranchiseGames(user.sub, parsed, id, query);
   }
 
   private async studio(

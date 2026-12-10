@@ -80,6 +80,7 @@
   import GamePlatformField from "./components/GamePlatformField.svelte";
   import GameSagaSection from "./components/GameSagaSection.svelte";
   import GameTimeToBeat from "./components/GameTimeToBeat.svelte";
+  import GameFranchiseCarousel from "./components/GameFranchiseCarousel.svelte";
   import GameVersionsSection from "./components/GameVersionsSection.svelte";
 
   // IGDB is the only game source today; the web route carries just the id.
@@ -515,14 +516,12 @@
           entryStatus={entry?.status ?? null} />
       {/if}
 
-      <RelatedCarousel
-        title={detail.franchiseName
-          ? m.game_franchise_title({ name: detail.franchiseName })
-          : m.game_same_franchise()}
-        items={toCarouselItems(
-          detail.franchiseGames.filter((g) => !shownIds.has(g.sourceId)),
-          "/app/games",
-        )} />
+      {#key detail.sourceId}
+        <GameFranchiseCarousel
+          title={detail.title}
+          franchises={detail.franchises}
+          hiddenIds={shownIds} />
+      {/key}
 
       <RelatedCarousel
         title={m.media_similar_titles()}

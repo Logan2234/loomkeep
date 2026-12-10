@@ -3,6 +3,7 @@ import type { ProviderExternalId } from "../../common/provider-external-id";
 import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import type {
+  GameFranchiseResponseDto,
   GameLanguageResponseDto,
   GameStoreLinkResponseDto,
 } from "../dto/game-detail-response.dto";
@@ -37,13 +38,9 @@ export interface ProviderGameDetails {
   publisherRefs: CreatorRefResponseDto[];
   gameModes: string[];
   playerPerspectives: string[];
-  /** Other games from the same franchise(s), excluding this one. */
-  franchiseGames: GameSummaryResponseDto[];
-  /** Name of the first franchise this game belongs to, when known. */
-  franchiseName: string | null;
   addons: GameAddonResponseDto[];
   otherVersions: GameVersionResponseDto[];
-  franchiseRefs: CreatorRefResponseDto[];
+  franchises: GameFranchiseResponseDto[];
   /** IGDB's own user rating + critic aggregate, when known. */
   ratings: RatingResponseDto[];
   externalIds: ProviderExternalId<GameSource>[];

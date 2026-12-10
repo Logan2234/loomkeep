@@ -54,3 +54,20 @@ export const getStudioWorks = (
     ? typedRequest("/creators/{source}/network/{id}/works", options)
     : typedRequest("/creators/{source}/company/{id}/works", options);
 };
+
+/** A game franchise's page: its name, game count and best known games. */
+export const getFranchisePage = (source: CreatorSource, id: string) =>
+  typedRequest("/creators/{source}/franchise/{id}", {
+    params: { source, id },
+  });
+
+/** One page of a game franchise's games, 20 at a time. */
+export const getFranchiseWorks = (
+  source: CreatorSource,
+  id: string,
+  query: { order: StudioWorkOrder; page: number },
+) =>
+  typedRequest("/creators/{source}/franchise/{id}/works", {
+    params: { source, id },
+    query: { order: query.order, page: String(query.page) },
+  });

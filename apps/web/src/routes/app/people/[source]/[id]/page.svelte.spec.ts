@@ -242,7 +242,7 @@ describe("Person page", () => {
     expect(screen.getByText("Talk Show 1")).toBeTruthy();
   });
 
-  it("shows an author's series in reading order, then their best-known books", async () => {
+  it("shows an author's series whole and in reading order, then their best-known books", async () => {
     route.params = { source: "openlibrary", id: "OL25712A" };
     const book = (
       sourceId: string,
@@ -279,6 +279,11 @@ describe("Person page", () => {
               key: "WRITING",
               works: [
                 book("OL1W", "Mortimer", 61, { series: discworld(4) }),
+                ...[5, 6, 7, 8, 9, 10, 11, 12].map((position) =>
+                  book(`OL${position}0W`, `Discworld ${position}`, 10, {
+                    series: discworld(position),
+                  }),
+                ),
                 book("OL2W", "La huitième couleur", 93, {
                   series: discworld(1),
                   status: "READ",
@@ -299,7 +304,17 @@ describe("Person page", () => {
       within(series.parentElement!)
         .getAllByRole("link")
         .map((link) => link.getAttribute("aria-label")),
-    ).toEqual(["La huitième couleur", "Mortimer"]);
+    ).toEqual([
+      "La huitième couleur",
+      "Mortimer",
+      ...[5, 6, 7, 8, 9, 10, 11, 12].map((position) => `Discworld ${position}`),
+    ]);
+    // A long series shows whole, with no fold to open.
+    expect(
+      within(series.parentElement!).queryByRole("button", {
+        name: m.creator_mentions_all({ count: 10 }),
+      }),
+    ).toBeNull();
     expect(screen.queryByRole("tablist")).toBeNull();
 
     const others = screen.getByRole("heading", {

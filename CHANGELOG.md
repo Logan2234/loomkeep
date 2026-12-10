@@ -33,6 +33,8 @@ history from before it was started.
 
 ### Added
 
+- Games: a franchise has its own page listing all its games. On a game in
+  several franchises, pick which one its "In the franchise" row shows.
 - Games: a game's developer and publisher open their company's page, with
   its country, founding year, parent company and the games it developed or
   published, each with your status.

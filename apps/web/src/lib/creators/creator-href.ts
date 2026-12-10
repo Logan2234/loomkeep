@@ -36,6 +36,11 @@ export function studioHref(
   return `/app/${route}/tmdb/${id}`;
 }
 
+/** A game franchise's page. */
+export function franchiseHref(ref: Pick<CreatorRefDto, "source" | "id">) {
+  return `/app/franchises/${ref.source}/${encodeURIComponent(ref.id)}`;
+}
+
 /** The page of a work listed on a creator's page: a book's, a game's, or a film's or series'. */
 export function workHref(work: CreatorWorkDto): string {
   if (work.domain === "BOOKS") return `/app/books/${work.sourceId}`;

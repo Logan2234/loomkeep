@@ -320,6 +320,10 @@ export const keys = {
       order: string,
     ) =>
       ["creators", "studio", kind, source, id, "works", type, order] as const,
+    franchise: (source: string, id: string) =>
+      ["creators", "franchise", source, id] as const,
+    franchiseWorks: (source: string, id: string, order: string) =>
+      ["creators", "franchise", source, id, "works", order] as const,
   },
   admin: {
     overview: () => ["admin", "overview"] as const,
