@@ -53,7 +53,7 @@
         loading="lazy"
         onerror={() => (brokenCovers = [...brokenCovers, url])}
         class="franchise-cover"
-        style:--tilt="{tilt}deg" />
+        style:--tilt={`${tilt}deg`} />
     {/each}
   </span>
 {:else if hit.kind === "FRANCHISE"}
