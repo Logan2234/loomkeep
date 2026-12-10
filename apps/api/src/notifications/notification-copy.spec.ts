@@ -31,6 +31,15 @@ describe("notificationCopy", () => {
     );
   });
 
+  it("names the emote and the work of an activity reaction, in every locale", () => {
+    for (const locale of Locale) {
+      const { activityReaction } = notificationCopy(locale);
+
+      expect(activityReaction.body("❤️", "Dune")).toMatch(/❤️.*Dune/);
+      expect(activityReaction.grouped(3, "Dune")).toMatch(/3.*Dune/);
+    }
+  });
+
   it("words the paused-works push by what's there to say", () => {
     const { pausedReminderPush } = notificationCopy("fr");
 

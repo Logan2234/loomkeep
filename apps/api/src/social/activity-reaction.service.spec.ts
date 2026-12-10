@@ -168,6 +168,35 @@ describe("ActivityReactionService.react", () => {
   });
 });
 
+describe("ActivityReactionService regrouping and taking back", () => {
+  it("rewords an unread entry from the whole tally", async () => {
+    const { service, notifications } = make({
+      reactions: [
+        { emote: "LOVE", user: user(VIEWER) },
+        { emote: "WOW", user: user("karim") },
+      ],
+    });
+
+    await service.react(VIEWER, "e1", "LOVE");
+
+    const [, regroup] = (notifications.createOrGroup as Mock).mock.calls[0];
+    expect(regroup(5)).toMatchObject({
+      body: expect.stringContaining("2"),
+      data: expect.objectContaining({ total: 2 }),
+    });
+  });
+
+  it("takes back only the viewer's own reaction", async () => {
+    const { service, prisma } = make();
+
+    await service.unreact(VIEWER, "e1");
+
+    expect(prisma.activityReaction.deleteMany).toHaveBeenCalledWith({
+      where: { eventId: "e1", userId: VIEWER },
+    });
+  });
+});
+
 describe("ActivityReactionService.reactors", () => {
   it("leaves out members blocked either way", async () => {
     const { service } = make({

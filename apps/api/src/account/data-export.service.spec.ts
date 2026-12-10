@@ -294,6 +294,28 @@ describe("DataExportService.buildExport", () => {
     ]);
   });
 
+  it("includes reactions left on others' activity", async () => {
+    const { service, prisma } = makeService();
+    (prisma.user.findUnique as Mock).mockResolvedValue(makeUser());
+    (prisma.activityReaction.findMany as Mock).mockResolvedValue([
+      {
+        eventId: "event-1",
+        emote: "LOVE",
+        createdAt: new Date("2026-12-01T00:00:00.000Z"),
+      },
+    ]);
+
+    const result = await service.buildExport("user-1");
+
+    expect(result.activityReactions).toEqual([
+      {
+        eventId: "event-1",
+        emote: "LOVE",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
+    ]);
+  });
+
   it("includes review text and its edit history, with the target title resolved", async () => {
     const { service, prisma } = makeService();
     (prisma.user.findUnique as Mock).mockResolvedValue(makeUser());
