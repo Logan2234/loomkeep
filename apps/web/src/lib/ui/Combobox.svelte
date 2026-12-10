@@ -262,7 +262,11 @@
           toggle(e);
         }
       }}>
-      <span class={inline ? "" : "truncate"}>{triggerText}</span>
+      {#if inline}
+        <span>{triggerText}</span>
+      {:else}
+        <span class="truncate">{triggerText}</span>
+      {/if}
       <Icon
         name="chevron-right"
         class="{inline
