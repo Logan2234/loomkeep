@@ -619,6 +619,33 @@ export class OpenLibraryProvider implements BookCatalogProvider {
    * An author's page: who they are, their books (series and all), and how
    * many rare publications were left out. See `toAuthorPage` for the rules.
    */
+  /**
+   * Authors whose name matches, in Open Library's order. Each author record
+   * stands apart: one writer can have several (Stephen King has two, of 669
+   * and 72 works).
+   */
+  async searchAuthors(query: string): Promise<OpenLibraryAuthorMatch[]> {
+    const params = new URLSearchParams({
+      q: query,
+      limit: String(AUTHOR_MATCH_LIMIT),
+      fields: "key,name,work_count,top_work",
+    });
+    const data = await this.get<{ docs?: OpenLibraryAuthorDoc[] }>(
+      `/search/authors.json?${params.toString()}`,
+    );
+    return (data.docs ?? [])
+      .filter((doc) => AUTHOR_KEY.test(doc.key))
+      .map((doc) => ({
+        id: doc.key,
+        name: doc.name,
+        // `default=false`: a 404 instead of a blank placeholder, so the web
+        // falls back to initials.
+        photoUrl: `https://covers.openlibrary.org/a/olid/${doc.key}-M.jpg?default=false`,
+        workCount: doc.work_count ?? 0,
+        topWork: doc.top_work?.trim() || null,
+      }));
+  }
+
   async getAuthorPage(
     id: string,
     lang: string = DEFAULT_LANG,
@@ -707,6 +734,25 @@ export class OpenLibraryProvider implements BookCatalogProvider {
       { notFoundMessage },
     );
   }
+}
+
+const AUTHOR_MATCH_LIMIT = 10;
+
+/** One `/search/authors.json` result. */
+interface OpenLibraryAuthorDoc {
+  key: string;
+  name: string;
+  work_count?: number;
+  top_work?: string;
+}
+
+/** An author found by name. */
+export interface OpenLibraryAuthorMatch {
+  id: string;
+  name: string;
+  photoUrl: string;
+  workCount: number;
+  topWork: string | null;
 }
 
 // Merged works can chain (A → B → C). Bounded so a cycle can't spin forever.

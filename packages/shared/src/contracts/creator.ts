@@ -53,6 +53,16 @@ export const CreatorCreditKind = {
 export type CreatorCreditKind =
   (typeof CreatorCreditKind)[keyof typeof CreatorCreditKind];
 
+/** What a search hit for a creator opens: a person's, a studio's or a franchise's page. */
+export const CreatorSearchKind = {
+  PERSON: "PERSON",
+  STUDIO: "STUDIO",
+  FRANCHISE: "FRANCHISE",
+} as const;
+
+export type CreatorSearchKind =
+  (typeof CreatorSearchKind)[keyof typeof CreatorSearchKind];
+
 /** A production company, or a network that airs series. TMDB keeps them apart: their ids overlap. */
 export const StudioKind = {
   COMPANY: "COMPANY",

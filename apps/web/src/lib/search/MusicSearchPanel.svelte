@@ -34,10 +34,13 @@
     query,
     limit,
     onResults,
+    onSettled,
   }: {
     query: string;
     limit?: number;
     onResults?: (count: number) => void;
+    /** Once the search answered: how many results it found. */
+    onSettled?: (count: number) => void;
   } = $props();
 
   // `query` (raw) drives the input; `queryFilter` (debounced) drives the
@@ -70,6 +73,10 @@
 
   $effect(() => {
     onResults?.(results.length);
+  });
+
+  $effect(() => {
+    if (queryFilter && !searchQuery.loading) onSettled?.(results.length);
   });
 
   // Albums already in the library, keyed by source id → their entry, so a

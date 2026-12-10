@@ -218,6 +218,8 @@ export const keys = {
     all: () => ["search"] as const,
     works: (query: string, scope: "local" | "all") =>
       ["search", "works", scope, query] as const,
+    creators: (query: string, scope: "all" | "people") =>
+      ["search", "creators", scope, query] as const,
   },
   notifications: {
     /** Prefix of everything the bell and the notifications page show. */

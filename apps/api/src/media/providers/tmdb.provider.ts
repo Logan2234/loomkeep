@@ -39,11 +39,13 @@ import {
   isTmdbAnime,
   tmdbPosterUrl,
   toCastDetail,
+  toCompanyMatch,
   toEpisodeMedia,
   toExtras,
   toMovieDetails,
   toMovieSagaMember,
   toMovieSummary,
+  toPersonMatch,
   toPersonPage,
   toPremiere,
   toSeasonImages,
@@ -54,6 +56,8 @@ import {
   toTvSummary,
   toWatchProviders,
   type TmdbCollection,
+  type TmdbCompanyMatch,
+  type TmdbCompanySearchResult,
   type TmdbDiscoverPage,
   type TmdbEpisodeMedia,
   type TmdbExtras,
@@ -61,6 +65,8 @@ import {
   type TmdbMovieDetails,
   type TmdbMovieResult,
   type TmdbPersonDetails,
+  type TmdbPersonMatch,
+  type TmdbPersonSearchResult,
   type TmdbPremiereResult,
   type TmdbSeasonDetails,
   type TmdbSeasonImages,
@@ -277,6 +283,27 @@ export class TmdbProvider implements CatalogProvider {
       ],
       hasMore: movies.results.length > 0 || series.results.length > 0,
     };
+  }
+
+  /** People whose name matches, in TMDB's order; adult performers left out. */
+  async searchPeople(query: string, lang?: string): Promise<TmdbPersonMatch[]> {
+    const data = await this.get<{ results: TmdbPersonSearchResult[] }>(
+      "/search/person",
+      { query, include_adult: "false", language: regionalLocale(lang) },
+    );
+    return data.results.map(toPersonMatch);
+  }
+
+  /**
+   * Production companies whose name matches. TMDB doesn't rank them by how
+   * known they are: "warner" lists "ware\ner" before Warner Bros.
+   */
+  async searchCompanies(query: string): Promise<TmdbCompanyMatch[]> {
+    const data = await this.get<{ results: TmdbCompanySearchResult[] }>(
+      "/search/company",
+      { query },
+    );
+    return data.results.map(toCompanyMatch);
   }
 
   async getDetails(

@@ -132,6 +132,12 @@ const LISTED_GAME_FIELDS =
 const KNOWN_FOR_COUNT = 4;
 export const LISTED_GAMES_PAGE = 20;
 const FRANCHISE_CAROUSEL_SIZE = 20;
+// IGDB has no picture of a franchise: its most rated games' covers stand in,
+// for the largest ones found, the only ones likely shown.
+const COVERED_FRANCHISES = 4;
+const FRANCHISE_COVERS = 3;
+// Companies or franchises a name search reads, before sorting them by size.
+const NAME_MATCH_LIMIT = 50;
 // Games IGDB hasn't dated or rated sort last in every order.
 const LISTED_GAME_SORT: Record<StudioWorkOrder, string> = {
   known: "total_rating_count desc",
@@ -256,6 +262,26 @@ interface IgdbFranchisePage {
   id: number;
   name: string;
   games?: number[];
+}
+
+/** A company found by name, with how many games it developed and published. */
+export interface IgdbCompanyMatch {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+  /** ISO 3166-1 alpha-2. */
+  country: string | null;
+  developed: number;
+  published: number;
+}
+
+/** A franchise found by name, with how many games IGDB files under it. */
+export interface IgdbFranchiseMatch {
+  id: string;
+  name: string;
+  gameCount: number;
+  /** Its most rated games' covers, most rated first; only the largest have them. */
+  coverUrls: string[];
 }
 
 /** An IGDB franchise's page, and the ids of its games to page through. */
@@ -465,6 +491,85 @@ export class IgdbProvider implements GameCatalogProvider {
     }
 
     return new Map(ids.map((id) => [id, climb(id)]));
+  }
+
+  /**
+   * Companies whose name holds the query, the most prolific first. Neither
+   * `/companies` nor `/franchises` takes IGDB's `search` (see
+   * {@link resolveThenFilterGames}), and a filter has no relevance order:
+   * "nintendo" also matches Nintendo of Europe and 46 other companies.
+   */
+  async searchCompanies(query: string): Promise<IgdbCompanyMatch[]> {
+    const companies = await this.query<IgdbCompany[]>(
+      "/companies",
+      `fields name, logo.image_id, country, developed, published; where name ~ *"${query.replace(/["\\]/g, "")}"*; limit ${NAME_MATCH_LIMIT};`,
+    );
+    return companies
+      .map((company) => ({
+        id: String(company.id),
+        name: company.name,
+        logoUrl: company.logo
+          ? `${IMG}/t_logo_med/${company.logo.image_id}.png`
+          : null,
+        country:
+          company.country !== undefined
+            ? alpha2FromIsoNumeric(company.country)
+            : null,
+        developed: company.developed?.length ?? 0,
+        published: company.published?.length ?? 0,
+      }))
+      .sort((a, b) => b.developed + b.published - (a.developed + a.published));
+  }
+
+  /** Franchises whose name holds the query, the largest first. */
+  async searchFranchises(query: string): Promise<IgdbFranchiseMatch[]> {
+    const franchises = await this.query<IgdbFranchisePage[]>(
+      "/franchises",
+      `fields name, games; where name ~ *"${query.replace(/["\\]/g, "")}"*; limit ${NAME_MATCH_LIMIT};`,
+    );
+    const largest = [...franchises]
+      .sort((a, b) => (b.games?.length ?? 0) - (a.games?.length ?? 0))
+      .slice(0, COVERED_FRANCHISES);
+    const covers = await this.franchiseCovers(largest);
+
+    return franchises
+      .map((franchise) => ({
+        id: String(franchise.id),
+        name: franchise.name,
+        gameCount: franchise.games?.length ?? 0,
+        coverUrls: covers.get(franchise.id) ?? [],
+      }))
+      .sort((a, b) => b.gameCount - a.gameCount);
+  }
+
+  /** Each franchise's most rated games' covers, in one call for them all. */
+  private async franchiseCovers(
+    franchises: IgdbFranchisePage[],
+  ): Promise<Map<number, string[]>> {
+    const ids = [...new Set(franchises.flatMap((f) => f.games ?? []))];
+    if (ids.length === 0) return new Map();
+
+    const games = await this.query<
+      { id: number; cover?: { image_id: string } }[]
+    >(
+      "/games",
+      `fields cover.image_id; ${ownPageGamesFilter(ids, false)} & cover != null; sort total_rating_count desc; limit 500;`,
+    );
+    return new Map(
+      franchises.map((franchise) => {
+        const own = new Set(franchise.games);
+        return [
+          franchise.id,
+          games
+            .flatMap((game) =>
+              own.has(game.id) && game.cover
+                ? [`${IMG}/t_cover_small/${game.cover.image_id}.jpg`]
+                : [],
+            )
+            .slice(0, FRANCHISE_COVERS),
+        ];
+      }),
+    );
   }
 
   /**

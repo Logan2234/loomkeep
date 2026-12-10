@@ -30,10 +30,13 @@
     query,
     order,
     onseeall,
+    onSettled,
   }: {
     query: string;
     order: Domain[];
     onseeall: (domain: Domain) => void;
+    /** Once the catalogues answered: how many works were found. */
+    onSettled?: (count: number) => void;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -41,6 +44,12 @@
   const list = $derived(
     search.enabled ? shelves(order, search.answer, search.settled) : [],
   );
+
+  $effect(() => {
+    if (search.enabled && search.settled) {
+      onSettled?.(search.answer?.items.length ?? 0);
+    }
+  });
 
   const selection = getSearchSelection();
 

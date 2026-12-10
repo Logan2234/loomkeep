@@ -42,11 +42,14 @@
     query,
     limit,
     onResults,
+    onSettled,
     type,
   }: {
     query: string;
     limit?: number;
     onResults?: (count: number) => void;
+    /** Once the search answered: how many results it found. */
+    onSettled?: (count: number) => void;
     type?: MediaType;
   } = $props();
 
@@ -104,6 +107,10 @@
 
   $effect(() => {
     onResults?.(results.length);
+  });
+
+  $effect(() => {
+    if (queryFilter && !searchQuery.loading) onSettled?.(results.length);
   });
 
   // Titles already in the library, keyed by catalogue identity, so results can

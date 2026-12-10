@@ -35,6 +35,7 @@
     CreatorSource,
   } from "@loomkeep/shared/contracts";
   import { workHref } from "#lib/creators/creator-href.js";
+  import { GROUP_LABELS } from "#lib/creators/group-labels.js";
   import { lifeYears } from "#lib/creators/life-years.js";
   import {
     bySeries,
@@ -44,18 +45,6 @@
     type WorkOrder,
     type WorkTypeFilter,
   } from "./person-page";
-
-  const GROUP_LABELS: Record<CreatorGroupKey, () => string> = {
-    DIRECTING: m.creator_group_directing,
-    WRITING: m.creator_group_writing,
-    PRODUCTION: m.creator_group_production,
-    SOUND: m.creator_group_sound,
-    CAMERA: m.creator_group_camera,
-    EDITING: m.creator_group_editing,
-    ART: m.creator_group_art,
-    CREW: m.creator_group_crew,
-    ACTING: m.creator_group_acting,
-  };
 
   const MENTION_LABELS: Partial<Record<CreatorCreditKind, () => string>> = {
     TV_APPEARANCE: m.creator_kind_tv_appearance,
