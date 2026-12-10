@@ -51,6 +51,7 @@ function make(
     relation?: ViewerRelation;
     actorAccess?: ProfileAccess;
     enabledDomains?: string[];
+    reactions?: { eventId: string; userId: string; emote: string }[];
   } = {},
 ) {
   const prisma = {
@@ -59,6 +60,41 @@ function make(
       create: vi.fn().mockResolvedValue({}),
     },
     follow: { findMany: vi.fn().mockResolvedValue(options.follows ?? []) },
+    activityReaction: {
+      groupBy: vi.fn(
+        async ({ where }: { where: { eventId: { in: string[] } } }) => {
+          const counts = new Map<
+            string,
+            { eventId: string; emote: string; _count: { _all: number } }
+          >();
+
+          for (const r of options.reactions ?? []) {
+            if (!where.eventId.in.includes(r.eventId)) continue;
+            const key = `${r.eventId}:${r.emote}`;
+            const row = counts.get(key) ?? {
+              eventId: r.eventId,
+              emote: r.emote,
+              _count: { _all: 0 },
+            };
+            row._count._all += 1;
+            counts.set(key, row);
+          }
+
+          return [...counts.values()];
+        },
+      ),
+      findMany: vi.fn(
+        async ({
+          where,
+        }: {
+          where: { eventId: { in: string[] }; userId: string };
+        }) =>
+          (options.reactions ?? []).filter(
+            (r) =>
+              where.eventId.in.includes(r.eventId) && r.userId === where.userId,
+          ),
+      ),
+    },
     user: {
       findUnique: vi.fn().mockResolvedValue({
         id: ACTOR,
@@ -247,6 +283,60 @@ describe("ActivityService feed building", () => {
 
     expect(feed.items).toHaveLength(1);
     expect(feed.items[0].count).toBe(3);
+  });
+
+  it("anchors a binge's reactions on its oldest event, which outlives the next episode", async () => {
+    const reactions = [
+      { eventId: "e3", userId: VIEWER, emote: "LOVE" },
+      { eventId: "e3", userId: "someone", emote: "LOVE" },
+      { eventId: "e3", userId: "other", emote: "WOW" },
+    ];
+    const before = make({
+      events: [eventRow({ id: "e2" }), eventRow({ id: "e3" })],
+      reactions,
+    });
+    const after = make({
+      events: [
+        eventRow({ id: "e1" }),
+        eventRow({ id: "e2" }),
+        eventRow({ id: "e3" }),
+      ],
+      reactions,
+    });
+
+    const [was, now] = await Promise.all([
+      before.service.profileTimeline(VIEWER, target),
+      after.service.profileTimeline(VIEWER, target),
+    ]);
+
+    for (const feed of [was, now]) {
+      expect(feed.items[0].reactions).toMatchObject({
+        eventId: "e3",
+        counts: [
+          { emote: "LOVE", count: 2 },
+          { emote: "WOW", count: 1 },
+        ],
+        mine: "LOVE",
+        canReact: true,
+      });
+    }
+  });
+
+  it("lets the viewer see reactions on their own activity, never add one", async () => {
+    const { service } = make({
+      events: [eventRow({ userId: VIEWER })],
+      relation: relation({ isSelf: true }),
+    });
+
+    const feed = await service.profileTimeline(VIEWER, {
+      id: VIEWER,
+      profileAccess: ProfileAccess.PUBLIC,
+    });
+
+    expect(feed.items[0].reactions).toMatchObject({
+      canReact: false,
+      canReply: false,
+    });
   });
 
   it("keeps events on different targets apart", async () => {

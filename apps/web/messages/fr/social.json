@@ -512,5 +512,9 @@
   "report_target_message": "Message",
   "profile_figures_title": "En chiffres",
   "profile_figures_period": "Période des chiffres",
-  "profile_figures_all_time": "Depuis le début"
+  "profile_figures_all_time": "Depuis le début",
+  "activity_reply_privately": "Répondre en privé",
+  "activity_reactors_title": "Réactions",
+  "activity_reactors_all": "Toutes",
+  "activity_reactors_more": "et {count} de plus"
 }

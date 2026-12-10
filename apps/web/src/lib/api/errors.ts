@@ -267,6 +267,9 @@ const MESSAGES = {
   [ErrorCode.SocialFeatureDisabled]: () => m.apierr_social_feature_disabled(),
   [ErrorCode.SocialActivityFeedUnavailable]: () =>
     m.apierr_social_activity_feed_unavailable(),
+  [ErrorCode.SocialActivityNotFound]: () =>
+    m.apierr_social_activity_not_found(),
+  [ErrorCode.SocialCannotReactSelf]: () => m.apierr_social_cannot_react_self(),
   [ErrorCode.StatsRatingOrDecadeOnly]: () =>
     m.apierr_stats_rating_or_decade_only(),
   [ErrorCode.StatsInvalidRating]: () => m.apierr_stats_invalid_rating(),

@@ -235,11 +235,14 @@ export const keys = {
     followRequests: () => ["social", "follow-requests"] as const,
     blockedUsers: () => ["social", "blocked-users"] as const,
     invitation: () => ["social", "invitation"] as const,
+    activityReactors: (eventId: string) =>
+      ["social", "activity-reactors", eventId] as const,
     workFriends: (targetType: string, targetId: string) =>
       ["social", "work-friends", targetType, targetId] as const,
   },
   // `view` keeps a profile preview's answers apart from the owner's own.
   profile: {
+    allActivity: () => ["profile", "activity"] as const,
     activity: (username: string, view = "self") =>
       ["profile", "activity", username, view] as const,
     myReviews: () => ["profile", "my-reviews"] as const,

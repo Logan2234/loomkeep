@@ -76,6 +76,34 @@ describe("notification view", () => {
     );
   });
 
+  it("names who reacted to an activity, two at most, and tallies the emotes", () => {
+    const reacted = (total: number) =>
+      notificationView(
+        notification("ACTIVITY_REACTION", {
+          ...alice,
+          reactors: [{ displayName: "Alice" }, { displayName: "Karim" }],
+          total,
+          emotes: { LOVE: 2, WOW: 1 },
+          workTitle: "Dune",
+          activityType: "FINISHED",
+        }),
+      );
+    const activity = `${m.activity_finished()} Dune`;
+
+    expect(reacted(1).text).toBe(m.notif_activity_reaction_one({ activity }));
+    expect(reacted(2).text).toBe(
+      m.notif_activity_reaction_two({ activity, other: "Karim" }),
+    );
+    expect(reacted(3).actor?.name).toBe("Alice, Karim");
+    expect(reacted(3).text).toBe(
+      m.notif_activity_reaction_others_one({ activity }),
+    );
+    expect(reacted(5).text).toBe(
+      m.notif_activity_reaction_others_many({ activity, count: "3" }),
+    );
+    expect(reacted(3).body).toBe("❤️ 2 · 😮 1");
+  });
+
   it("names the list someone made you an editor of", () => {
     expect(
       notificationView(

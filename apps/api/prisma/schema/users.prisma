@@ -167,6 +167,7 @@ model User {
   reviews                    Review[]
   reviewVotes                ReviewVote[]
   activityEvents             ActivityEvent[]
+  activityReactions          ActivityReaction[]
   comments                   Comment[]
   commentReactions           CommentReaction[]
   commentMentions            CommentMention[]

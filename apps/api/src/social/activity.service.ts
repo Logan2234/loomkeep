@@ -7,6 +7,7 @@ import {
   VisibilityFacet,
   type ActivityType,
   type Domain,
+  type Emote,
   type ListVisibility,
   type ProfileAccess,
   type ReviewVisibility,
@@ -29,6 +30,8 @@ import { avatarUrl } from "../users/avatar.util";
 import { DomainGateService } from "../users/domain-gate.service";
 import type { ActivityActorResponseDto } from "./dto/activity-actor-response.dto";
 import type { ActivityEventResponseDto } from "./dto/activity-event-response.dto";
+import type { ActivityReactionsResponseDto } from "./dto/activity-reactions-response.dto";
+import { ACTIVITY_EMOTES } from "./dto/react-activity.dto";
 import { VisibilityService } from "./visibility.service";
 import {
   resolveFacet,
@@ -72,6 +75,8 @@ type EventRow = {
   sourceId?: string | null;
   createdAt: Date;
 };
+
+type AggregatedRow = EventRow & { count: number; anchorId: string };
 
 export const FEED_PAGE_SIZE = 30;
 
@@ -255,6 +260,7 @@ export class ActivityService {
 
     const actors = await this.actors(page.map((e) => e.userId));
     const aggregated = aggregate(page);
+    const reactions = await this.reactionSummaries(viewerId, aggregated);
 
     const items: ActivityEventResponseDto[] = aggregated.map((e) => ({
       id: e.id,
@@ -273,9 +279,102 @@ export class ActivityService {
         avatarUrl: null,
       },
       count: e.count,
+      reactions: reactions.get(e.anchorId)!,
     }));
 
     return { items, hasMore };
+  }
+
+  /** The event behind `eventId` when the viewer may see it, else null. */
+  async visibleEvent(
+    viewerId: string,
+    eventId: string,
+  ): Promise<EventRow | null> {
+    const row = await this.prisma.activityEvent.findUnique({
+      where: { id: eventId },
+    });
+    if (!row) return null;
+    const [kept] = await this.filterVisible(viewerId, [row]);
+    return kept ?? null;
+  }
+
+  /**
+   * Each item's reactions, keyed by the event they're written to. A run cut
+   * by a page boundary anchors on its oldest event on this page, so a binge
+   * straddling two pages splits its reactions: accepted, binges rarely do.
+   */
+  private async reactionSummaries(
+    viewerId: string,
+    items: { anchorId: string; userId: string }[],
+  ): Promise<Map<string, ActivityReactionsResponseDto>> {
+    const ids = items.map((i) => i.anchorId);
+    const actorIds = [...new Set(items.map((i) => i.userId))].filter(
+      (id) => id !== viewerId,
+    );
+
+    const [counts, mine, friends] = await Promise.all([
+      ids.length
+        ? this.prisma.activityReaction.groupBy({
+            by: ["eventId", "emote"],
+            where: { eventId: { in: ids } },
+            _count: { _all: true },
+          })
+        : [],
+      ids.length
+        ? this.prisma.activityReaction.findMany({
+            where: { eventId: { in: ids }, userId: viewerId },
+            select: { eventId: true, emote: true },
+          })
+        : [],
+      this.messageableFriends(viewerId, actorIds),
+    ]);
+
+    const mineBy = new Map(mine.map((r) => [r.eventId, r.emote as Emote]));
+    const out = new Map<string, ActivityReactionsResponseDto>();
+
+    for (const item of items) {
+      const own = item.userId === viewerId;
+      out.set(item.anchorId, {
+        eventId: item.anchorId,
+        counts: ACTIVITY_EMOTES.flatMap((emote) => {
+          const row = counts.find(
+            (c) => c.eventId === item.anchorId && c.emote === emote,
+          );
+          return row ? [{ emote, count: row._count._all }] : [];
+        }),
+        mine: mineBy.get(item.anchorId) ?? null,
+        canReact: !own,
+        canReply: !own && friends.has(item.userId),
+      });
+    }
+
+    return out;
+  }
+
+  /**
+   * Actors the viewer may write to privately: a mutual follow, as the
+   * profile's Message button requires, and never a Figurant.
+   */
+  private async messageableFriends(
+    viewerId: string,
+    actorIds: string[],
+  ): Promise<Set<string>> {
+    if (actorIds.length === 0) return new Set();
+    const follows = await this.prisma.follow.findMany({
+      where: {
+        followerId: viewerId,
+        followeeId: { in: actorIds },
+        status: "ACCEPTED",
+        followee: {
+          profileAccess: { not: "GHOST" },
+          following: {
+            some: { followeeId: viewerId, status: "ACCEPTED" },
+          },
+        },
+      },
+      select: { followeeId: true },
+    });
+    return new Set(follows.map((f) => f.followeeId));
   }
 
   /**
@@ -635,10 +734,12 @@ export class ActivityService {
 
 /**
  * Collapses consecutive same-type events on the same target into one,
- * counted — a PROGRESS binge or several LIST_ITEM_ADDED in a row.
+ * counted — a PROGRESS binge or several LIST_ITEM_ADDED in a row. The run
+ * shows its newest event and anchors its reactions on its oldest, which
+ * stays put while the run grows.
  */
-function aggregate(rows: EventRow[]): (EventRow & { count: number })[] {
-  const out: (EventRow & { count: number })[] = [];
+function aggregate(rows: EventRow[]): AggregatedRow[] {
+  const out: AggregatedRow[] = [];
 
   for (const row of rows) {
     const last = out[out.length - 1];
@@ -651,10 +752,11 @@ function aggregate(rows: EventRow[]): (EventRow & { count: number })[] {
       last.targetId === row.targetId
     ) {
       last.count += 1;
+      last.anchorId = row.id;
       continue;
     }
 
-    out.push({ ...row, count: 1 });
+    out.push({ ...row, count: 1, anchorId: row.id });
   }
 
   return out;

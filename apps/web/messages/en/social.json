@@ -512,5 +512,9 @@
   "report_target_message": "Message",
   "profile_figures_title": "In figures",
   "profile_figures_period": "Period of the figures",
-  "profile_figures_all_time": "All time"
+  "profile_figures_all_time": "All time",
+  "activity_reply_privately": "Reply privately",
+  "activity_reactors_title": "Reactions",
+  "activity_reactors_all": "All",
+  "activity_reactors_more": "and {count} more"
 }

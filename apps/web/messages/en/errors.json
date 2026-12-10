@@ -260,5 +260,7 @@
   "apierr_admin_survey_already_answered": "This instance has already answered the survey.",
   "apierr_admin_survey_not_sent": "Couldn't reach loomkeep.app. Try again later: your answers are kept in the window.",
   "apierr_admin_surveys_not_received": "This instance doesn't receive surveys.",
-  "apierr_admin_announcement_invalid": "This announcement can't be published: check its dates, its text and its link."
+  "apierr_admin_announcement_invalid": "This announcement can't be published: check its dates, its text and its link.",
+  "apierr_social_activity_not_found": "This activity no longer exists.",
+  "apierr_social_cannot_react_self": "You can't react to your own activity."
 }

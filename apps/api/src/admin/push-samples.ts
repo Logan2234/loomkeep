@@ -110,6 +110,13 @@ const SAMPLES: Partial<
     tag: "chat:sample",
     buttons: ["reply", "markRead"],
   }),
+  ACTIVITY_REACTION: (copy, context) => ({
+    ...person(context),
+    title: ACTOR,
+    body: copy.activityReaction.body("❤️", context.work.title),
+    url: "/app",
+    buttons: ["markRead"],
+  }),
   COMMENT_REACTIONS: (copy, context) => ({
     title: copy.commentReactions.title,
     body: copy.commentReactions.body(10),

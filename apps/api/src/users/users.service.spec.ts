@@ -807,6 +807,7 @@ describe("UsersService — deletionSummary", () => {
       block: { count: vi.fn().mockResolvedValue(0) },
       reviewVote: { count: vi.fn().mockResolvedValue(0) },
       commentReaction: { count: vi.fn().mockResolvedValue(0) },
+      activityReaction: { count: vi.fn().mockResolvedValue(0) },
       notification: { count: vi.fn().mockResolvedValue(0) },
       activityEvent: { count: vi.fn().mockResolvedValue(0) },
       userAchievement: { count: vi.fn().mockResolvedValue(0) },

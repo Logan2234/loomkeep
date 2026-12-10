@@ -717,5 +717,7 @@
   "settings_data_overview_fate_kept": "Kept without your identity",
   "settings_data_overview_fate_kept_hint": "legal obligations",
   "settings_data_overview_fate_kept_security": "Security log, up to 1 year",
-  "settings_data_overview_fate_kept_moderation": "Moderation decisions"
+  "settings_data_overview_fate_kept_moderation": "Moderation decisions",
+  "settings_alert_activity_reactions": "Reactions to your activity",
+  "settings_alert_activity_reactions_hint": "Grouped per activity until you read them."
 }

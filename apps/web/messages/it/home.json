@@ -414,5 +414,9 @@
   "home_my_year_books_detail": "{pages} pagine",
   "home_my_year_music_one": "album ascoltato",
   "home_my_year_music_many": "album ascoltati",
-  "home_my_year_empty": "Attiva un dominio per vedere il tuo anno."
+  "home_my_year_empty": "Attiva un dominio per vedere il tuo anno.",
+  "notif_activity_reaction_one": "ha reagito alla tua attività “{activity}”",
+  "notif_activity_reaction_two": "e {other} hanno reagito alla tua attività “{activity}”",
+  "notif_activity_reaction_others_one": "e un'altra persona hanno reagito alla tua attività “{activity}”",
+  "notif_activity_reaction_others_many": "e altre {count} persone hanno reagito alla tua attività “{activity}”"
 }

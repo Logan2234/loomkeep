@@ -33,6 +33,9 @@ history from before it was started.
 
 ### Added
 
+- Social: react to a friend's activity in the feed, the home widget or their
+  profile (hover on a computer; hold, or double-tap for a heart, on a phone).
+  You're told of reactions to yours, grouped per activity.
 - Privacy: "What Loomkeep knows about me", in Settings › Export, sums up who
   sees each part of your account, what admins can see, how long data is kept
   and what's left after you delete your account.
