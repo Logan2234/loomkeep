@@ -32,7 +32,7 @@ const SOURCE_DOMAIN = {
 } as const;
 
 /** The domain whose catalogue found the creator. */
-export function creatorDomain(hit: CreatorSearchHitDto) {
+export function creatorDomain(hit: Pick<CreatorSearchHitDto, "source">) {
   return SOURCE_DOMAIN[hit.source];
 }
 
