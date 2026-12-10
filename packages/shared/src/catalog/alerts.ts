@@ -115,6 +115,14 @@ export const ALERTS = {
     push: "off",
     audience: "social",
   },
+  // Every reaction, folded into one unread entry per activity: only the
+  // first of a group pushes.
+  ACTIVITY_REACTION: {
+    group: AlertGroup.ACTIVITY,
+    bell: "always",
+    push: "on",
+    audience: "social",
+  },
 
   // Releases: kept out of the bell, which the calendar and "Up next" cover.
   NEW_EPISODE: {

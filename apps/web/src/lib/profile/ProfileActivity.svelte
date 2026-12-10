@@ -20,6 +20,8 @@
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import ActivityFeedSubscribeModal from "#lib/ee/social/ActivityFeedSubscribeModal.svelte";
+  import ActivityReactable from "#lib/social/ActivityReactable.svelte";
+  import ActivityReactionChips from "#lib/social/ActivityReactionChips.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type { PagedResult } from "@loomkeep/shared/contracts";
 
@@ -81,68 +83,73 @@
       {#each activity.data as event (event.id)}
         {@const rating = activityRating(event)}
         {@const hue = activityTargetHue(event.targetType)}
-        <li class="relative flex items-center gap-3 py-2.5">
-          <a
-            href="/app/u/{event.actor.username}"
-            class="border-bg absolute -left-10.5 h-7 w-7 overflow-hidden rounded-full border-2">
-            <Avatar
-              seed={event.actor.username}
-              url={event.actor.avatarUrl}
-              size={28} />
-          </a>
+        <ActivityReactable
+          {event}
+          class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5">
+          {#snippet children(reactions)}
+            <a
+              href="/app/u/{event.actor.username}"
+              class="border-bg absolute -left-8.5 h-7 w-7 overflow-hidden rounded-full border-2">
+              <Avatar
+                seed={event.actor.username}
+                url={event.actor.avatarUrl}
+                size={28} />
+            </a>
 
-          <div class="min-w-0 flex-1">
-            <p class="text-sm leading-snug wrap-anywhere">
-              <a
-                href="/app/u/{event.actor.username}"
-                class="btn-text text-fg hover:text-accent text-sm">
-                {event.actor.displayName}
-              </a>
-              <span class="text-dim">{activityPhrase(event)}</span>
-              {#if event.href}
+            <div class="min-w-0 flex-1">
+              <p class="text-sm leading-snug wrap-anywhere">
                 <a
-                  href={event.href}
+                  href="/app/u/{event.actor.username}"
                   class="btn-text text-fg hover:text-accent text-sm">
-                  {event.title}
+                  {event.actor.displayName}
                 </a>
-              {:else}
-                <span class="font-medium">{event.title}</span>
-              {/if}
-            </p>
-            <p class="text-dim mt-0.5 flex items-center gap-2 text-xs">
-              {#if rating !== null}
-                <span class="text-accent font-mono font-bold tabular-nums">
-                  {formatRating(rating)}/10
-                </span>
-                <span aria-hidden="true">·</span>
-              {/if}
-              <RelativeTime iso={event.createdAt} class="timecode" />
-            </p>
-          </div>
-
-          {#snippet eventCoverFallback()}
-            <div
-              class="h-14 w-10 shrink-0 rounded-md"
-              style="background: linear-gradient(155deg, color-mix(in srgb, {hue} 55%, var(--surface-2)), color-mix(in srgb, {hue} 10%, var(--surface-2)))"
-              aria-hidden="true">
+                <span class="text-dim">{activityPhrase(event)}</span>
+                {#if event.href}
+                  <a
+                    href={event.href}
+                    class="btn-text text-fg hover:text-accent text-sm">
+                    {event.title}
+                  </a>
+                {:else}
+                  <span class="font-medium">{event.title}</span>
+                {/if}
+              </p>
+              <p class="text-dim mt-0.5 flex items-center gap-2 text-xs">
+                {#if rating !== null}
+                  <span class="text-accent font-mono font-bold tabular-nums">
+                    {formatRating(rating)}/10
+                  </span>
+                  <span aria-hidden="true">·</span>
+                {/if}
+                <RelativeTime iso={event.createdAt} class="timecode" />
+              </p>
+              <ActivityReactionChips {reactions} class="mt-1.5" />
             </div>
+
+            {#snippet eventCoverFallback()}
+              <div
+                class="h-14 w-10 shrink-0 rounded-md"
+                style="background: linear-gradient(155deg, color-mix(in srgb, {hue} 55%, var(--surface-2)), color-mix(in srgb, {hue} 10%, var(--surface-2)))"
+                aria-hidden="true">
+              </div>
+            {/snippet}
+            {#if event.imageUrl}
+              <svelte:element
+                this={event.href ? "a" : "div"}
+                href={event.href ?? undefined}
+                class="shrink-0">
+                <Poster
+                  src={event.imageUrl}
+                  title={event.title}
+                  alt=""
+                  caption={false}
+                  containerClass="h-14 w-10"
+                  class="h-14 w-10 rounded-md object-cover"
+                  fallback={eventCoverFallback} />
+              </svelte:element>
+            {:else}{@render eventCoverFallback()}{/if}
           {/snippet}
-          {#if event.imageUrl}
-            <svelte:element
-              this={event.href ? "a" : "div"}
-              href={event.href ?? undefined}
-              class="shrink-0">
-              <Poster
-                src={event.imageUrl}
-                title={event.title}
-                alt=""
-                caption={false}
-                containerClass="h-14 w-10"
-                class="h-14 w-10 rounded-md object-cover"
-                fallback={eventCoverFallback} />
-            </svelte:element>
-          {:else}{@render eventCoverFallback()}{/if}
-        </li>
+        </ActivityReactable>
       {/each}
     </ul>
     {#if activity.hasNextPage}

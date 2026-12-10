@@ -14,6 +14,7 @@ const LABELS: Partial<Record<AlertKey, () => string>> = {
   COMMENT_MENTION: m.settings_alert_comment_mention,
   COMMENT_REACTIONS: m.settings_alert_comment_reactions,
   REVIEW_VOTES: m.settings_alert_review_votes,
+  ACTIVITY_REACTION: m.settings_alert_activity_reactions,
   FOLLOW_REQUEST: m.settings_alert_follow_request,
   FOLLOW: m.settings_alert_follow,
   FOLLOW_ACCEPTED: m.settings_alert_follow_accepted,

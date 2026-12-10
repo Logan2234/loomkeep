@@ -51,6 +51,7 @@ function makeService() {
     reviewVote: { findMany: vi.fn().mockResolvedValue([]) },
     comment: { findMany: vi.fn().mockResolvedValue([]) },
     commentReaction: { findMany: vi.fn().mockResolvedValue([]) },
+    activityReaction: { findMany: vi.fn().mockResolvedValue([]) },
     conversationMember: { findMany: vi.fn().mockResolvedValue([]) },
     list: { findMany: vi.fn().mockResolvedValue([]) },
     listMember: { findMany: vi.fn().mockResolvedValue([]) },
@@ -290,6 +291,28 @@ describe("DataExportService.buildExport", () => {
 
     expect(result.notifications).toEqual([
       expect.objectContaining({ title: "Show", body: "S1E2 · Pilot" }),
+    ]);
+  });
+
+  it("includes reactions left on others' activity", async () => {
+    const { service, prisma } = makeService();
+    (prisma.user.findUnique as Mock).mockResolvedValue(makeUser());
+    (prisma.activityReaction.findMany as Mock).mockResolvedValue([
+      {
+        eventId: "event-1",
+        emote: "LOVE",
+        createdAt: new Date("2026-12-01T00:00:00.000Z"),
+      },
+    ]);
+
+    const result = await service.buildExport("user-1");
+
+    expect(result.activityReactions).toEqual([
+      {
+        eventId: "event-1",
+        emote: "LOVE",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
     ]);
   });
 

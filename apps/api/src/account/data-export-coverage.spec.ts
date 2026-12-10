@@ -8,6 +8,7 @@ import { Prisma } from "@prisma/client";
  */
 const EXPORTED = new Set([
   "ActivityEvent.user",
+  "ActivityReaction.user",
   "ApiKey.user",
   "Block.blocker",
   "BookEntry.user",

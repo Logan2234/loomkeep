@@ -1,6 +1,7 @@
 import type { ActivityDomain, ActivityLevel } from "@loomkeep/shared/contracts";
 import type { ActivityType } from "@loomkeep/shared/enums";
 import { ActivityActorResponseDto } from "./activity-actor-response.dto";
+import { ActivityReactionsResponseDto } from "./activity-reactions-response.dto";
 
 export class ActivityEventResponseDto {
   id!: string;
@@ -28,4 +29,6 @@ export class ActivityEventResponseDto {
    * a binge). 1 for a standalone event; >1 for an aggregated PROGRESS run.
    */
   count!: number;
+
+  reactions!: ActivityReactionsResponseDto;
 }

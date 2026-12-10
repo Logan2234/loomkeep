@@ -260,5 +260,7 @@
   "apierr_admin_survey_already_answered": "Cette instance a déjà répondu au sondage.",
   "apierr_admin_survey_not_sent": "Impossible de joindre loomkeep.app. Réessaie plus tard : tes réponses sont conservées dans la fenêtre.",
   "apierr_admin_surveys_not_received": "Cette instance ne reçoit pas les sondages.",
-  "apierr_admin_announcement_invalid": "Cette annonce ne peut pas être publiée : vérifiez ses dates, son texte et son lien."
+  "apierr_admin_announcement_invalid": "Cette annonce ne peut pas être publiée : vérifiez ses dates, son texte et son lien.",
+  "apierr_social_activity_not_found": "Cette activité n'existe plus.",
+  "apierr_social_cannot_react_self": "Tu ne peux pas réagir à ta propre activité."
 }

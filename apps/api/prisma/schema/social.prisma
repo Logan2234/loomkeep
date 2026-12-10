@@ -132,6 +132,8 @@ model ActivityEvent {
   work WorkTarget? @relation(fields: [workType, targetId], references: [type, targetId], onDelete: Cascade)
   list List?       @relation(fields: [listId], references: [id], onDelete: Cascade)
 
+  reactions ActivityReaction[]
+
   // Profile timeline: one user's events, newest first. The home feed (followed
   // users' homeFeed events, newest first) has its own partial index on
   // (userId, createdAt) WHERE "homeFeed", written in SQL in the migration
@@ -140,4 +142,23 @@ model ActivityEvent {
   @@index([sourceType, sourceId])
   @@index([workType, targetId])
   @@index([listId])
+}
+
+// One member's reaction to someone's activity event. An aggregated run (a
+// binge) carries its reactions on its oldest event, which stays put while
+// the run grows.
+model ActivityReaction {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  emote     Emote
+  createdAt DateTime @default(now())
+
+  event ActivityEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  // The unique leads with the other key: without this, deleting an account
+  // scans the whole table for its cascade.
+  @@index([userId])
 }

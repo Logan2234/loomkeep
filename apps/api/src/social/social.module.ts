@@ -5,6 +5,7 @@ import { GamificationModule } from "../gamification/gamification.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { ReportsModule } from "../reports/reports.module";
 import { UserGatesModule } from "../users/user-gates.module";
+import { ActivityReactionService } from "./activity-reaction.service";
 import { ActivityService } from "./activity.service";
 import { BlockService } from "./block.service";
 import { EntryActivityListener } from "./entry-activity.listener";
@@ -49,6 +50,7 @@ import { WorkFriendsService } from "./work-friends.service";
     ProfileService,
     PrivacyService,
     ActivityService,
+    ActivityReactionService,
     LeaderboardService,
     WorkFriendsService,
     InvitationFollowListener,

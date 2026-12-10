@@ -106,6 +106,12 @@ export const NotificationType = {
   COMMENT_MENTION: "COMMENT_MENTION",
   /** Your comment crossed the reaction notification threshold. */
   COMMENT_REACTIONS: "COMMENT_REACTIONS",
+  /**
+   * Members reacted to one of your activity events, grouped while unread.
+   * `data.workTitle`, `data.activityType`, `data.reactors` (latest first),
+   * `data.total`, `data.emotes`.
+   */
+  ACTIVITY_REACTION: "ACTIVITY_REACTION",
   /** Someone added you as an editor on one of their lists. */
   LIST_MEMBER_ADDED: "LIST_MEMBER_ADDED",
   /** Someone else added a work to a list you own or edit. */

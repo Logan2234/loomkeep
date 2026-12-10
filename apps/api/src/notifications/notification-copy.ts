@@ -105,6 +105,12 @@ const COPY = {
     },
     listItemsAdded: (count: number, listTitle: string) =>
       `a ajouté ${count} titres à « ${listTitle} »`,
+    activityReaction: {
+      body: (emote: string, title: string) =>
+        `a réagi ${emote} à ton activité sur « ${title} »`,
+      grouped: (total: number, title: string) =>
+        `${total} réactions à ton activité sur « ${title} »`,
+    },
     invitationAccepted: "a rejoint Loomkeep grâce à ton invitation",
     reviewVotes: {
       title: "Ta critique est appréciée",
@@ -272,6 +278,12 @@ const COPY = {
     },
     listItemsAdded: (count: number, listTitle: string) =>
       `added ${count} titles to “${listTitle}”`,
+    activityReaction: {
+      body: (emote: string, title: string) =>
+        `reacted ${emote} to your activity on “${title}”`,
+      grouped: (total: number, title: string) =>
+        `${total} reactions to your activity on “${title}”`,
+    },
     invitationAccepted: "joined Loomkeep through your invitation",
     reviewVotes: {
       title: "People like your review",
@@ -440,6 +452,12 @@ const COPY = {
     },
     listItemsAdded: (count: number, listTitle: string) =>
       `ha aggiunto ${count} titoli a “${listTitle}”`,
+    activityReaction: {
+      body: (emote: string, title: string) =>
+        `ha reagito ${emote} alla tua attività su “${title}”`,
+      grouped: (total: number, title: string) =>
+        `${total} reazioni alla tua attività su “${title}”`,
+    },
     invitationAccepted: "si è unito a Loomkeep grazie al tuo invito",
     reviewVotes: {
       title: "La tua recensione piace",
@@ -579,6 +597,10 @@ export interface NotificationCopy {
     commentMention: (actor: string) => string;
   };
   listItemsAdded: (count: number, listTitle: string) => string;
+  activityReaction: {
+    body: (emote: string, title: string) => string;
+    grouped: (total: number, title: string) => string;
+  };
   invitationAccepted: string;
   reviewVotes: { title: string; body: (count: number) => string };
   importFinished: {

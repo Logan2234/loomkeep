@@ -3,6 +3,7 @@ import type { UserDataExportDto } from "../../../account/data-export.types";
 import { SavedViewResponseDto } from "../../../saved-views/dto/saved-view.dto";
 import { UserResponseDto } from "../user-response.dto";
 import { DataExportAccountRecordResponseDto } from "./data-export-account-record-response.dto";
+import { DataExportActivityReactionResponseDto } from "./data-export-activity-reaction-response.dto";
 import { DataExportActivityResponseDto } from "./data-export-activity-response.dto";
 import { DataExportApiKeyResponseDto } from "./data-export-api-key-response.dto";
 import { DataExportBlockResponseDto } from "./data-export-block-response.dto";
@@ -115,6 +116,9 @@ export class UserDataExportResponseDto implements UserDataExportDto {
 
   /** Reactions to comments. */
   commentReactions!: DataExportCommentReactionResponseDto[];
+
+  /** Reactions to other members' activity. */
+  activityReactions!: DataExportActivityReactionResponseDto[];
 
   /** Private conversations, with the messages sent and received in each. */
   conversations!: DataExportConversationResponseDto[];

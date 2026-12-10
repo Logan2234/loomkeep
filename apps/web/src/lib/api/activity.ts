@@ -1,4 +1,8 @@
-import type { Domain, ProfilePreviewAudience } from "@loomkeep/shared/enums";
+import type {
+  Domain,
+  Emote,
+  ProfilePreviewAudience,
+} from "@loomkeep/shared/enums";
 import { typedRequest } from "./generated/typed-request";
 
 /** `domain` narrows the feed to one of the viewer's enabled domains. */
@@ -18,3 +22,23 @@ export function getUserActivity(
     profilePreview,
   });
 }
+
+/** `eventId` is the item's `reactions.eventId`, not its `id`. */
+export const reactToActivity = (
+  eventId: string,
+  emote: Exclude<Emote, "DISLIKE">,
+) =>
+  typedRequest("/social/activity/{id}/react", {
+    method: "POST",
+    params: { id: eventId },
+    body: { emote },
+  });
+
+export const unreactToActivity = (eventId: string) =>
+  typedRequest("/social/activity/{id}/react", {
+    method: "DELETE",
+    params: { id: eventId },
+  });
+
+export const getActivityReactors = (eventId: string) =>
+  typedRequest("/social/activity/{id}/reactors", { params: { id: eventId } });

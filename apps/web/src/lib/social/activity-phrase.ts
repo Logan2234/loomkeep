@@ -7,7 +7,9 @@ import { m } from "#lib/paraglide/messages.js";
  * preview) and the profile page's own timeline presentation, so the two
  * never drift on wording.
  */
-export function activityPhrase(e: ActivityEventDto): string {
+export function activityPhrase(
+  e: Pick<ActivityEventDto, "type" | "domain" | "data" | "count">,
+): string {
   switch (e.type) {
     case "ADDED":
       return m.activity_added();

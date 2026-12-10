@@ -51,6 +51,7 @@ export class DataExportService {
       reviewVoteRows,
       commentRows,
       commentReactionRows,
+      activityReactionRows,
       conversationRows,
       listRows,
       listMemberRows,
@@ -89,6 +90,10 @@ export class DataExportService {
         orderBy: { createdAt: "asc" },
       }),
       this.prisma.commentReaction.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
+      }),
+      this.prisma.activityReaction.findMany({
         where: { userId },
         orderBy: { createdAt: "asc" },
       }),
@@ -471,6 +476,11 @@ export class DataExportService {
       })),
       commentReactions: commentReactionRows.map((r) => ({
         commentId: r.commentId,
+        emote: r.emote,
+        createdAt: r.createdAt.toISOString(),
+      })),
+      activityReactions: activityReactionRows.map((r) => ({
+        eventId: r.eventId,
         emote: r.emote,
         createdAt: r.createdAt.toISOString(),
       })),

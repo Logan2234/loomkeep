@@ -74,6 +74,12 @@ export interface DataExportComment {
   updatedAt: string;
 }
 
+export interface DataExportActivityReaction {
+  eventId: string;
+  emote: Emote;
+  createdAt: string;
+}
+
 export interface DataExportCommentReaction {
   commentId: string;
   emote: Emote;
@@ -405,6 +411,7 @@ export interface UserDataExportDto {
   reviewVotes: DataExportReviewVote[];
   comments: DataExportComment[];
   commentReactions: DataExportCommentReaction[];
+  activityReactions: DataExportActivityReaction[];
   conversations: DataExportConversation[];
   lists: DataExportList[];
   listMemberships: DataExportListMembership[];

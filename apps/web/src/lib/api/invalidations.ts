@@ -129,6 +129,8 @@ export const invalidate = {
   blockedUsers: () => of(keys.social.blockedUsers()),
   profile: (username: string) => of(keys.profile.detail(username)),
   myReviews: () => of(keys.profile.myReviews()),
+  /** Every list an activity shows in: the feed, the home widget, profiles. */
+  activityReactions: () => of(keys.feed.all(), keys.profile.allActivity()),
 
   // Gamification
   achievements: () => of(keys.gamification.achievements()),

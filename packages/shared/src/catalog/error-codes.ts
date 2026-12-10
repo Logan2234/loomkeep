@@ -190,6 +190,8 @@ export const ErrorCode = {
   SocialCannotBlockSelf: "social.cannot_block_self",
   SocialFeatureDisabled: "social.feature_disabled",
   SocialActivityFeedUnavailable: "social.activity_feed_unavailable",
+  SocialActivityNotFound: "social.activity_not_found",
+  SocialCannotReactSelf: "social.cannot_react_self",
 
   // stats
   StatsRatingOrDecadeOnly: "stats.rating_or_decade_only",

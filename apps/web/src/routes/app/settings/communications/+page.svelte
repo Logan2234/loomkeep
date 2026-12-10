@@ -188,6 +188,11 @@
                 count: REVIEW_VOTE_NOTIFY_THRESHOLD,
               }),
             },
+            {
+              key: "ACTIVITY_REACTION",
+              label: m.settings_alert_activity_reactions(),
+              hint: m.settings_alert_activity_reactions_hint(),
+            },
           ]),
         },
         {

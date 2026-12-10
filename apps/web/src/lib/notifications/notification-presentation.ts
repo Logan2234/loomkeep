@@ -1,12 +1,19 @@
 import type { NotificationDto } from "#lib/api/generated/contracts.js";
+import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
 import { m } from "#lib/paraglide/messages.js";
+import { activityPhrase } from "#lib/social/activity-phrase.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { formatNumber } from "#lib/ui/format.js";
 import {
   IMPORT_SOURCE_NAMES,
   type ImportSource,
 } from "@loomkeep/shared/contracts";
-import { ModerationMeasure, NotificationType } from "@loomkeep/shared/enums";
+import {
+  type ActivityType,
+  type Emote,
+  ModerationMeasure,
+  NotificationType,
+} from "@loomkeep/shared/enums";
 
 export interface NotificationView {
   /** Whoever caused it: shown as their avatar, their name leading the line. */
@@ -114,6 +121,50 @@ export function notificationView(n: NotificationDto): NotificationView {
           ? m.notif_reaction_one({ count: formatNumber(count) })
           : m.notif_reactions_many({ count: formatNumber(count) }),
       );
+    }
+
+    case NotificationType.ACTIVITY_REACTION: {
+      const phrase = activityPhrase({
+        type: (str(d.activityType) ?? "") as ActivityType,
+        domain: "MEDIA",
+        data: {},
+        count: 1,
+      });
+      const activity = work ? `${phrase} ${work}` : phrase;
+      const reactors = Array.isArray(d.reactors)
+        ? (d.reactors as { displayName?: unknown }[])
+        : [];
+      const second = str(reactors[1]?.displayName);
+      const others = num(d.total, 1) - 1;
+      // Two names lead the line from the third reactor on: "Julie, Karim and
+      // 1 other".
+      const named = others >= 2 && second;
+      const text =
+        others === 0
+          ? m.notif_activity_reaction_one({ activity })
+          : others === 1
+            ? m.notif_activity_reaction_two({ activity, other: second ?? "" })
+            : others - (named ? 1 : 0) === 1
+              ? m.notif_activity_reaction_others_one({ activity })
+              : m.notif_activity_reaction_others_many({
+                  activity,
+                  count: formatNumber(others - (named ? 1 : 0)),
+                });
+      const emotes =
+        d.emotes && typeof d.emotes === "object"
+          ? Object.entries(d.emotes as Record<string, unknown>)
+              .map(
+                ([emote, count]) =>
+                  `${COMMENT_EMOTE_DISPLAY[emote as Emote] ?? ""} ${formatNumber(num(count, 0))}`,
+              )
+              .join(" · ")
+          : null;
+      const lead = str(d.actorDisplayName) ?? n.title;
+      const names = named ? `${lead}, ${second}` : lead;
+      // A Figurant has a pseudonym but no profile to link: no actor.
+      return actor
+        ? { ...by("heart", text, emotes), actor: { ...actor, name: names } }
+        : by("heart", `${names} ${text}`, emotes);
     }
 
     case NotificationType.REVIEW_VOTES:

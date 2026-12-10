@@ -26,10 +26,13 @@ import { parseEnumParam } from "../common/parse-enum-param.util";
 import { REPORT_THROTTLE } from "../common/throttle.constants";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
+import { ActivityReactionService } from "./activity-reaction.service";
 import { ActivityService, FEED_PAGE_SIZE } from "./activity.service";
 import { ActivityEventResponseDto } from "./dto/activity-event-response.dto";
+import { ActivityReactorResponseDto } from "./dto/activity-reactor-response.dto";
 import { ConnectionResponseDto } from "./dto/connection-response.dto";
 import { FollowRequestResponseDto } from "./dto/follow-request-response.dto";
+import { ReactActivityBody } from "./dto/react-activity.dto";
 import { RelationshipResponseDto } from "./dto/relationship-response.dto";
 import { SocialProfileResponseDto } from "./dto/social-profile-response.dto";
 import { WorkFriendsResponseDto } from "./dto/work-friends-response.dto";
@@ -53,6 +56,7 @@ export class SocialController {
     private readonly follow: FollowService,
     private readonly profiles: ProfileService,
     private readonly activity: ActivityService,
+    private readonly activityReactions: ActivityReactionService,
     private readonly reports: ReportService,
     private readonly workFriendsService: WorkFriendsService,
   ) {}
@@ -96,6 +100,37 @@ export class SocialController {
     if (!target) return { items: [], hasMore: false };
     const parsed = parsePageQuery(page, limit, FEED_PAGE_SIZE);
     return this.activity.profileTimeline(user.sub, target, parsed);
+  }
+
+  /**
+   * Reacts to an activity, replacing the viewer's earlier reaction. `id` is
+   * the item's `reactions.eventId`.
+   */
+  @Post("activity/:id/react")
+  reactToActivity(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") id: string,
+    @Body() body: ReactActivityBody,
+  ): Promise<void> {
+    return this.activityReactions.react(user.sub, id, body.emote);
+  }
+
+  @Delete("activity/:id/react")
+  unreactToActivity(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") id: string,
+  ): Promise<void> {
+    return this.activityReactions.unreact(user.sub, id);
+  }
+
+  /** Who reacted to an activity, latest first. */
+  @Get("activity/:id/reactors")
+  @ApiOkResponse({ type: [ActivityReactorResponseDto] })
+  activityReactors(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") id: string,
+  ): Promise<ActivityReactorResponseDto[]> {
+    return this.activityReactions.reactors(user.sub, id);
   }
 
   /** The friends who track a work, for its page: progress and rating. */
