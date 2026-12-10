@@ -104,15 +104,16 @@ describe("rankCreators", () => {
       {
         ...none,
         franchises: [
-          { id: "845", name: "Mario", gameCount: 950 },
-          { id: "2685", name: "Mario Kart", gameCount: 6 },
-          { id: "24", name: "Mario Bros.", gameCount: 0 },
+          { id: "845", name: "Mario", gameCount: 950, coverUrls: ["odyssey"] },
+          { id: "2685", name: "Mario Kart", gameCount: 6, coverUrls: [] },
+          { id: "24", name: "Mario Bros.", gameCount: 0, coverUrls: [] },
         ],
       },
       "all",
     );
 
     expect(names(hits)).toEqual(["Mario", "Mario Kart", "Mario Bros. (weak)"]);
+    expect(hits[0].covers).toEqual(["odyssey"]);
   });
 
   it("puts an exact name first, then people, then studios, leaving small ones out", () => {
@@ -189,7 +190,9 @@ describe("rankCreators", () => {
           person("3", "Kevin Smith", 0.4),
         ],
         authors: [author("OL2A", "Zadie Smith", 140)],
-        franchises: [{ id: "9", name: "Smith Saga", gameCount: 4 }],
+        franchises: [
+          { id: "9", name: "Smith Saga", gameCount: 4, coverUrls: [] },
+        ],
       },
       "people",
     );
@@ -218,7 +221,12 @@ describe("rankCreators", () => {
           },
         ],
         franchises: [
-          { id: "596", name: "The Legend of Zelda", gameCount: 170 },
+          {
+            id: "596",
+            name: "The Legend of Zelda",
+            gameCount: 170,
+            coverUrls: [],
+          },
         ],
       },
       "all",

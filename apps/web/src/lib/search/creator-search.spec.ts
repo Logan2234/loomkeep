@@ -15,6 +15,7 @@ const hit = (over: Partial<CreatorSearchHitDto>): CreatorSearchHitDto => ({
   kind: "PERSON",
   name: "Someone",
   imageUrl: null,
+  covers: [],
   role: null,
   knownFor: [],
   country: null,

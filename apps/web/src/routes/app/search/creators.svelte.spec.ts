@@ -21,6 +21,7 @@ const creator = (
   id: "1",
   kind: "PERSON",
   imageUrl: null,
+  covers: [],
   role: null,
   knownFor: [],
   country: null,
@@ -44,6 +45,17 @@ const FROMSOFTWARE = creator({
   developer: true,
   publisher: true,
   country: "JP",
+});
+const ZELDA = creator({
+  source: "igdb",
+  id: "596",
+  kind: "FRANCHISE",
+  name: "The Legend of Zelda",
+  covers: [
+    "https://img/botw.jpg",
+    "https://img/totk.jpg",
+    "https://img/oot.jpg",
+  ],
 });
 const GILLES = creator({
   id: "763390",
@@ -110,7 +122,7 @@ describe("Search page creators", () => {
   });
 
   it("keeps a domain tab to its own catalogue's creators", async () => {
-    serve([VILLENEUVE, FROMSOFTWARE], []);
+    serve([VILLENEUVE, FROMSOFTWARE, ZELDA], []);
     visit("/app/search?query=fromsoftware&type=GAMES");
     renderWithQuery(SearchPage, {});
 
@@ -123,6 +135,16 @@ describe("Search page creators", () => {
         .getAttribute("href"),
     ).toBe("/app/studios/igdb/1012");
     expect(within(row).queryByText("Denis Villeneuve")).toBeNull();
+    const franchise = within(row).getByRole("link", {
+      name: /The Legend of Zelda/,
+    });
+    expect(
+      [...franchise.querySelectorAll("img")].map((img) => img.src),
+    ).toEqual([
+      "https://img/oot.jpg",
+      "https://img/totk.jpg",
+      "https://img/botw.jpg",
+    ]);
   });
 
   it("offers the creators that match less well when no work matches", async () => {

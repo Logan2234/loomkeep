@@ -42,6 +42,7 @@ const fold = (value: string) =>
 
 const blank = {
   imageUrl: null,
+  covers: [],
   role: null,
   knownFor: [],
   country: null,
@@ -139,6 +140,7 @@ export function rankCreators(
     id: f.id,
     kind: CreatorSearchKind.FRANCHISE,
     name: f.name,
+    covers: f.coverUrls,
     strong: f.gameCount >= MIN_FRANCHISE_GAMES,
   }));
 

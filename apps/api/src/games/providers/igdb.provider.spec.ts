@@ -1570,18 +1570,33 @@ describe("IgdbProvider", () => {
       ]);
     });
 
-    it("lists franchises largest first", async () => {
+    it("lists franchises largest first, with their most rated games' covers", async () => {
       mockFetchByUrl({
         "id.twitch.tv": TOKEN_RESPONSE,
         "/franchises": [
           { id: 24, name: "Mario Bros." },
-          { id: 845, name: "Mario", games: [1, 2, 3] },
+          { id: 845, name: "Mario", games: [1, 2, 3, 4, 5] },
+        ],
+        "/games": [
+          { id: 2, cover: { image_id: "odyssey" } },
+          { id: 9, cover: { image_id: "elsewhere" } },
+          { id: 1, cover: { image_id: "galaxy" } },
+          { id: 4, cover: { image_id: "sunshine" } },
+          { id: 5, cover: { image_id: "kart" } },
         ],
       });
 
       expect(await provider.searchFranchises("mario")).toEqual([
-        { id: "845", name: "Mario", gameCount: 3 },
-        { id: "24", name: "Mario Bros.", gameCount: 0 },
+        {
+          id: "845",
+          name: "Mario",
+          gameCount: 5,
+          coverUrls: ["odyssey", "galaxy", "sunshine"].map(
+            (id) =>
+              `https://images.igdb.com/igdb/image/upload/t_cover_small/${id}.jpg`,
+          ),
+        },
+        { id: "24", name: "Mario Bros.", gameCount: 0, coverUrls: [] },
       ]);
     });
   });
