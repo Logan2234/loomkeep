@@ -157,7 +157,7 @@
                     {m.settings_data_overview_col_members()}
                   </th>
                   <th scope="col" class="px-2 py-2 text-center text-sm">
-                    {m.settings_data_overview_col_friends()}
+                    {m.common_friends()}
                   </th>
                   <th scope="col" class="hidden md:table-cell">
                     <span class="sr-only">
@@ -250,7 +250,7 @@
                     "f",
                   )}{/snippet}
                 {@render row(
-                  m.settings_data_overview_row_lists(),
+                  m.common_lists(),
                   null,
                   shared.lists.total,
                   listsMembers,
@@ -259,7 +259,7 @@
 
                 {#snippet always()}{@render seen(true)}{/snippet}
                 {@render row(
-                  m.settings_data_overview_row_comments(),
+                  m.common_comments(),
                   shared.pseudonymous
                     ? m.settings_data_overview_pseudonym_hint()
                     : m.settings_data_overview_row_comments_hint(),
@@ -336,7 +336,7 @@
             overview.private.goalsAndViews,
           )}
           {@render countRow(
-            m.settings_data_overview_private_notifications(),
+            m.common_notifications(),
             overview.private.notifications,
           )}
           {@render countRow(
@@ -473,7 +473,7 @@
                 </span>
               </li>
               <li class="flex justify-between gap-2">
-                {m.settings_data_overview_row_comments()}
+                {m.common_comments()}
                 <span class="timecode">
                   {formatNumber(overview.leaving.comments)}
                 </span>
