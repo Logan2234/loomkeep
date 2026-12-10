@@ -34,8 +34,13 @@ identity and motion: [DESIGN.md](DESIGN.md).
 - Every string through `m()`; a key's prefix picks its catalog file
   (`settings_`, `admin_`…, `src/catalogs.spec.ts`), in `en`, `fr` and `it`.
 - Check the mobile viewport on every UI change, and ship its transitions.
-- A shipped user-facing feature gets a "Nouveau" badge in
-  `src/lib/shell/feature-badges.ts`.
+- A "Nouveau" badge is for a headline feature: a new capability with its own
+  entry point (page, nav item, tab) or a whole new section (a settings
+  section or subsection, a block of a page) that took real work and would open
+  a release's notes. A filter, toggle, option, pill or extra inside an existing
+  section gets none (the changelog covers it). One badge per feature, on its
+  entry point or section title, registered in
+  `src/lib/shell/feature-badges.ts` (21 days). Unsure: no badge.
 - The installed APK can be releases behind: reach a native plugin only
   through `src/lib/native/`, whose wrappers check
   `Capacitor.isPluginAvailable()`. A new plugin goes in `apps/web` and

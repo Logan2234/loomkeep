@@ -15,11 +15,9 @@
   import NoteField from "#lib/library/NoteField.svelte";
   import OwnershipField from "#lib/library/OwnershipField.svelte";
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
   import Banner from "#lib/ui/Banner.svelte";
@@ -439,7 +437,6 @@
         <div>
           <dt class="timecode text-xs">
             {m.music_listen_on()}
-            {#if isFeatureNew("listen-links")}<NewBadge />{/if}
           </dt>
           <dd class="mt-1.5"><ServiceLinks links={listenLinks} /></dd>
         </div>

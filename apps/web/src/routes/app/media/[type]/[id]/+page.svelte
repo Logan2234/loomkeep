@@ -39,7 +39,6 @@
   import OwnershipField from "#lib/library/OwnershipField.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import CreatorNames from "#lib/creators/CreatorNames.svelte";
   import { mediaCompletionEstimate } from "#lib/media/media-completion-estimate.js";
   import { tapFeedback } from "#lib/native/haptics.js";
@@ -627,22 +626,15 @@
       </div>
     {/snippet}
     {#snippet directorNames()}
-      <CreatorNames
-        refs={extras?.directorRefs ?? []}
-        newBadge={isFeatureNew("creator-pages")} />
+      <CreatorNames refs={extras?.directorRefs ?? []} />
     {/snippet}
     {#snippet networkNames()}
-      <CreatorNames
-        refs={extras?.networkRefs ?? []}
-        studio="NETWORK"
-        newBadge={isFeatureNew("studio-pages")} />
+      <CreatorNames refs={extras?.networkRefs ?? []} studio="NETWORK" />
     {/snippet}
     {#snippet companyNames()}
       <CreatorNames
         refs={extras?.productionCompanyRefs ?? []}
-        studio="COMPANY"
-        newBadge={isFeatureNew("studio-pages") &&
-          (extras?.networkRefs.length ?? 0) === 0} />
+        studio="COMPANY" />
     {/snippet}
     {#snippet detailsCard()}
       {#if extras && (extras.directors.length > 0 || extras.networkRefs.length > 0 || extras.productionCompanyRefs.length > 0)}

@@ -26,7 +26,6 @@
   import Avatar from "#lib/ui/Avatar.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import TabPanels from "#lib/ui/TabPanels.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
@@ -34,7 +33,6 @@
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import { formatDate, formatNumber, formatRelative } from "#lib/ui/format.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { Domain } from "@loomkeep/shared/enums";
@@ -501,7 +499,6 @@
                 class="border-border text-dim border-b text-left text-xs font-semibold uppercase">
                 <th class="px-4 py-2.5">
                   {m.common_account()}
-                  {#if isFeatureNew("admin-user-page")}<NewBadge />{/if}
                 </th>
                 {#snippet sortHeader(key: AdminUserSort, label: string)}
                   <th

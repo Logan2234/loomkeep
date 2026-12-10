@@ -1,33 +1,17 @@
 const NEW_BADGE_DAYS = 21;
 
 const SHIPPED = {
-  "profile-preview": "2026-12-09",
   "game-addons": "2026-12-09",
-  "game-studios": "2026-12-09",
-  "my-services": "2026-12-07",
   "subscriptions-bilan": "2026-12-07",
   "admin-announcement": "2026-12-06",
-  "chat-quote-reply": "2026-12-05",
   "discussion-preview": "2026-12-05",
   "instance-identity": "2026-12-05",
   "profile-figures": "2026-11-27",
-  "invite-link": "2026-11-25",
   "country-map": "2026-11-25",
   "arr-feeds": "2026-11-25",
-  loans: "2026-11-24",
-  "game-languages": "2026-11-24",
   "upgrade-notes": "2026-11-24",
-  "game-stores": "2026-11-23",
   "listen-links": "2026-11-23",
-  "episode-ratings": "2026-11-23",
   "instance-domains": "2026-11-22",
-  "admin-user-page": "2026-11-22",
-  "free-to-read": "2026-11-22",
-  premieres: "2026-11-19",
-  "instance-count": "2026-11-19",
-  "admin-import-alert": "2026-11-18",
-  "studio-pages": "2026-11-17",
-  "creator-pages": "2026-11-10",
 };
 
 export type FeatureBadgeKey = keyof typeof SHIPPED;

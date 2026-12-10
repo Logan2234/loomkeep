@@ -14,7 +14,6 @@
   import Drawer from "../ui/Drawer.svelte";
   import Icon from "../ui/Icon.svelte";
   import LibraryDisplayPicker from "./LibraryDisplayPicker.svelte";
-  import NewBadge from "../premium/NewBadge.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import SidePanel from "../ui/SidePanel.svelte";
   import Switch from "../ui/Switch.svelte";
@@ -58,7 +57,6 @@
       key: string;
       label: string;
       hint?: string;
-      isNew?: boolean;
       checked: boolean;
       onChange: (next: boolean) => void;
     }[];
@@ -167,7 +165,6 @@
         <span class="flex flex-col">
           <span class="flex items-center gap-2 font-medium">
             {item.label}
-            {#if item.isNew}<NewBadge />{/if}
           </span>
           {#if item.hint}
             <span class="text-dim text-xs">{item.hint}</span>

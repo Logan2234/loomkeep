@@ -15,7 +15,6 @@
   import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
@@ -471,9 +470,7 @@
         <div>
           <dt class="timecode text-xs">{m.book_author()}</dt>
           <dd class="mt-0.5 flex flex-wrap gap-x-1.5 text-sm font-semibold">
-            <CreatorNames
-              refs={detail.authorRefs}
-              newBadge={isFeatureNew("creator-pages")} />
+            <CreatorNames refs={detail.authorRefs} />
           </dd>
         </div>
       {/if}

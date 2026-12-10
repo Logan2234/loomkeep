@@ -10,7 +10,6 @@
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import CalendarSubscribeModal from "#lib/ee/calendar/CalendarSubscribeModal.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import MyCalendarView from "./components/MyCalendarView.svelte";
@@ -24,13 +23,9 @@
   // Both views live on this one page, so switching slides the tab's underline
   // and cross-fades the content; the query keeps a view linkable.
   type View = "mine" | "premieres";
-  const viewTabs: { value: View; label: string; isNew?: boolean }[] = [
+  const viewTabs: { value: View; label: string }[] = [
     { value: "mine", label: m.calendar_view_mine() },
-    {
-      value: "premieres",
-      label: m.calendar_view_premieres(),
-      isNew: isFeatureNew("premieres"),
-    },
+    { value: "premieres", label: m.calendar_view_premieres() },
   ];
   const view = $derived<View>(
     page.url.searchParams.get("view") === "premieres" ? "premieres" : "mine",

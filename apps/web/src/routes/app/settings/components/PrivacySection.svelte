@@ -17,8 +17,6 @@
   import Combobox from "#lib/ui/Combobox.svelte";
   import GhostSwitchModal from "#lib/profile/GhostSwitchModal.svelte";
   import { profilePreviewHref } from "#lib/profile/profile-preview.js";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import Modal from "#lib/ui/Modal.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import Switch from "#lib/ui/Switch.svelte";
@@ -240,7 +238,6 @@
           {:else if auth.user?.username}
             <span class="text-dim inline-flex items-center gap-1.5">
               {m.settings_privacy_preview_as()}
-              {#if isFeatureNew("profile-preview")}<NewBadge />{/if}
             </span>
             {#each settings.previewAudiences as audience (audience)}
               <a

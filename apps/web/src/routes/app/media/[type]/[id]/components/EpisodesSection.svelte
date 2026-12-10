@@ -27,9 +27,7 @@
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import Modal from "#lib/ui/Modal.svelte";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import ReviewsSection from "#lib/reviews/ReviewsSection.svelte";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { formatNumber } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { tapFeedback } from "#lib/native/haptics.js";
@@ -734,7 +732,6 @@
         </button>
       {/each}
     </span>
-    {#if isFeatureNew("episode-ratings")}<NewBadge />{/if}
   {/if}
 </h2>
 

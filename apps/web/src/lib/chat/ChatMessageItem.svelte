@@ -18,9 +18,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { isJumboEmoji } from "#lib/chat/emoji.js";
   import { tapFeedback } from "#lib/native/haptics.js";
-  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { layout } from "#lib/shell/layout.svelte.js";
-  import NewBadge from "#lib/premium/NewBadge.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -201,9 +199,6 @@
       }}>
       <Icon name="reply" class="h-4 w-4" />
       {m.common_reply()}
-      {#if isFeatureNew("chat-quote-reply")}
-        <NewBadge />
-      {/if}
     </button>
   {/if}
   {#if message.mine && writable && message.text}
