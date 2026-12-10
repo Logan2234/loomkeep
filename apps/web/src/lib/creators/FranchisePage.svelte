@@ -7,13 +7,13 @@
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { inView } from "#lib/actions/inView.js";
   import CreatorWorkCard from "#lib/creators/CreatorWorkCard.svelte";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import SeeMore from "#lib/ui/SeeMore.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Poster from "#lib/work/Poster.svelte";
   import PosterGrid from "#lib/work/PosterGrid.svelte";
@@ -117,16 +117,17 @@
             {/each}
           </PosterGrid>
         </div>
-        {#if worksQuery.hasNextPage}
-          <SeeMore
-            expanded={false}
-            onclick={() => worksQuery.fetchNextPage()}
-            more={m.creator_load_more({
-              shown: works.length,
-              total: franchise.gameCount,
-            })}
-            ruled
-            class="mt-5" />
+        {#if worksQuery.isFetchingNextPage}
+          <div class="mt-5"><PosterGridSkeleton size="small" count={6} /></div>
+        {:else if worksQuery.hasNextPage}
+          <div
+            aria-hidden="true"
+            class="h-px"
+            use:inView={{
+              onEnter: () => worksQuery.fetchNextPage(),
+              rootMargin: "400px",
+            }}>
+          </div>
         {/if}
       {/if}
     {/if}

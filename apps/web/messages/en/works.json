@@ -75,7 +75,6 @@
   "creator_headquarters": "Headquarters",
   "creator_country": "Country",
   "creator_parent": "Parent company",
-  "creator_load_more": "Load more · {shown} of {total}",
   "creator_production": "Production",
   "creator_network": "Network",
   "creator_networks": "Networks",

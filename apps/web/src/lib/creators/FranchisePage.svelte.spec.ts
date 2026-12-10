@@ -6,12 +6,30 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
-import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import FranchisePage from "./FranchisePage.svelte";
 
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
+
+// happy-dom's IntersectionObserver never reports an intersection, so the
+// infinite-scroll sentinel is driven by hand.
+let intersect: (() => void) | null = null;
+class FakeIntersectionObserver {
+  constructor(private callback: IntersectionObserverCallback) {}
+  observe() {
+    intersect = () =>
+      this.callback(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        this as unknown as IntersectionObserver,
+      );
+  }
+
+  disconnect() {
+    intersect = null;
+  }
+}
+vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
 
 const game = (
   sourceId: string,
@@ -76,7 +94,6 @@ describe("FranchisePage", () => {
         );
       }),
     );
-    const user = userEvent.setup();
     renderWithQuery(FranchisePage, { source: "igdb", id: "596" });
 
     expect(
@@ -91,16 +108,13 @@ describe("FranchisePage", () => {
     expect(screen.getByText(m.game_version_kind_remake())).toBeTruthy();
     expect(requests[0].get("order")).toBe("known");
 
-    await user.click(
-      screen.getByRole("button", {
-        name: new RegExp(m.creator_load_more({ shown: 2, total: 80 })),
-      }),
-    );
+    intersect?.();
 
     expect(
       await screen.findByRole("link", { name: "Ocarina of Time" }),
     ).toBeTruthy();
     expect(requests.at(-1)?.get("page")).toBe("2");
+    expect(intersect).toBeNull();
   });
 
   it("says when IGDB doesn't know the franchise", async () => {

@@ -13,6 +13,7 @@
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { inView } from "#lib/actions/inView.js";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import ClampedText from "#lib/ui/ClampedText.svelte";
@@ -23,7 +24,6 @@
   import PosterGrid from "#lib/work/PosterGrid.svelte";
   import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
-  import SeeMore from "#lib/ui/SeeMore.svelte";
   import TabPanels from "#lib/ui/TabPanels.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
   import CreatorWorkCard from "#lib/creators/CreatorWorkCard.svelte";
@@ -98,7 +98,6 @@
     keepPreviousData: true,
   }));
   const works = $derived(worksQuery.data);
-  const total = $derived(worksQuery.pages[0]?.total ?? 0);
 
   const TAB_LABEL: Record<StudioTab, () => string> = {
     MOVIE: () => m.media_movies(),
@@ -154,13 +153,17 @@
         {/each}
       </PosterGrid>
     </div>
-    {#if worksQuery.hasNextPage}
-      <SeeMore
-        expanded={false}
-        onclick={() => worksQuery.fetchNextPage()}
-        more={m.creator_load_more({ shown: works.length, total })}
-        ruled
-        class="mt-5" />
+    {#if worksQuery.isFetchingNextPage}
+      <div class="mt-5"><PosterGridSkeleton size="small" count={6} /></div>
+    {:else if worksQuery.hasNextPage}
+      <div
+        aria-hidden="true"
+        class="h-px"
+        use:inView={{
+          onEnter: () => worksQuery.fetchNextPage(),
+          rootMargin: "400px",
+        }}>
+      </div>
     {/if}
   {/if}
 {/snippet}
