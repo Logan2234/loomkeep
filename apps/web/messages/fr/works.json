@@ -243,6 +243,7 @@
   "ownership_streaming": "Streaming",
   "game_franchise_title": "Dans la franchise {name}",
   "game_franchise_see_all": "Voir toute la franchise",
+  "game_franchise_in": "Dans la franchise",
   "media_catch_up_message": "Tu as {count} épisode(s) non vu(s) avant celui-ci.",
   "media_comments_title": "Commentaires · {target}",
   "media_review_title": "Critique · {target}",

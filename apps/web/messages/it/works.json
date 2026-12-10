@@ -243,6 +243,7 @@
   "ownership_streaming": "Streaming",
   "game_franchise_title": "Nel franchise {name}",
   "game_franchise_see_all": "Vedi tutto il franchise",
+  "game_franchise_in": "Nel franchise",
   "media_catch_up_message": "Hai {count} episodio/i non visto/i prima di questo.",
   "media_comments_title": "Commenti · {target}",
   "media_review_title": "Recensione · {target}",

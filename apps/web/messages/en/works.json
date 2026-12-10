@@ -243,6 +243,7 @@
   "ownership_streaming": "Streaming",
   "game_franchise_title": "In the {name} franchise",
   "game_franchise_see_all": "See the whole franchise",
+  "game_franchise_in": "In the franchise",
   "media_catch_up_message": "You have {count} unwatched episode(s) before this one.",
   "media_comments_title": "Comments · {target}",
   "media_review_title": "Review · {target}",

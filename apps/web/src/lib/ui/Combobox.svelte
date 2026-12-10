@@ -30,6 +30,7 @@
     hasMore = false,
     name,
     disabled = false,
+    inline = false,
     onSearch,
     onLoadMore,
     onChange,
@@ -49,6 +50,8 @@
     hasMore?: boolean;
     name?: string;
     disabled?: boolean;
+    /** A discreet trigger that sits in running text or a heading. */
+    inline?: boolean;
     /** Enables server-side filtering instead of filtering `options` locally. */
     onSearch?: (query: string) => void;
     onLoadMore?: () => void;
@@ -237,10 +240,13 @@
     <button
       type="button"
       role={searchable ? undefined : "combobox"}
-      class="relative inline-flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40 {multiselect &&
-      values.length > 0
-        ? 'border-accent text-accent'
-        : 'border-border text-dim hover:text-fg'}"
+      class={inline
+        ? "decoration-dim/50 hover:text-accent inline-flex max-w-full items-center gap-1 text-left underline underline-offset-4 transition-colors hover:decoration-current"
+        : `relative inline-flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40 ${
+            multiselect && values.length > 0
+              ? "border-accent text-accent"
+              : "border-border text-dim hover:text-fg"
+          }`}
       aria-haspopup="listbox"
       aria-expanded={open}
       aria-controls={open ? listboxId : undefined}
@@ -256,10 +262,12 @@
           toggle(e);
         }
       }}>
-      <span class="truncate">{triggerText}</span>
+      <span class={inline ? "" : "truncate"}>{triggerText}</span>
       <Icon
         name="chevron-right"
-        class="h-3.5 w-3.5 transition-transform {open
+        class="{inline
+          ? 'h-4 w-4 shrink-0'
+          : 'h-3.5 w-3.5'} transition-transform {open
           ? 'rotate-270'
           : 'rotate-90'}" />
     </button>

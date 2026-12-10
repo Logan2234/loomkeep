@@ -70,7 +70,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { franchiseHref } from "#lib/creators/creator-href.js";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { joinMeta } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -81,6 +80,7 @@
   import GamePlatformField from "./components/GamePlatformField.svelte";
   import GameSagaSection from "./components/GameSagaSection.svelte";
   import GameTimeToBeat from "./components/GameTimeToBeat.svelte";
+  import GameFranchiseCarousel from "./components/GameFranchiseCarousel.svelte";
   import GameVersionsSection from "./components/GameVersionsSection.svelte";
 
   // IGDB is the only game source today; the web route carries just the id.
@@ -516,19 +516,12 @@
           entryStatus={entry?.status ?? null} />
       {/if}
 
-      {#each detail.franchises as franchise (franchise.id)}
-        <RelatedCarousel
-          title={m.game_franchise_title({ name: franchise.name })}
-          items={toCarouselItems(
-            franchise.games.filter((g) => !shownIds.has(g.sourceId)),
-            "/app/games",
-          )}
-          more={{
-            href: franchiseHref(franchise),
-            label: m.game_franchise_see_all(),
-            isNew: isFeatureNew("game-franchises"),
-          }} />
-      {/each}
+      {#key detail.sourceId}
+        <GameFranchiseCarousel
+          title={detail.title}
+          franchises={detail.franchises}
+          hiddenIds={shownIds} />
+      {/key}
 
       <RelatedCarousel
         title={m.media_similar_titles()}
