@@ -18,6 +18,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { createListenServiceToggle } from "#lib/music/listen-service-toggle.svelte.js";
   import { createWatchProviderToggle } from "#lib/media/watch-provider-toggle.svelte.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import ServiceMark from "#lib/work/ServiceMark.svelte";
   import { SERVICE_BRANDS } from "#lib/work/service-brands.js";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
@@ -245,6 +247,7 @@
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <p class="font-semibold">
             {m.settings_streaming_music_title()}
+            {#if isFeatureNew("listen-links")}<NewBadge />{/if}
           </p>
           <span class="timecode text-xs">{countLabel(myListen.size)}</span>
         </div>

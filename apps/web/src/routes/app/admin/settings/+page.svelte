@@ -16,10 +16,12 @@
   import Banner from "#lib/ui/Banner.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import Switch from "#lib/ui/Switch.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { DOCS_URL } from "#lib/constants/external-links.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { Domain } from "@loomkeep/shared/enums";
@@ -322,6 +324,7 @@
         <div>
           <h2 class="font-display text-lg font-bold">
             {m.admin_settings_identity()}
+            {#if isFeatureNew("instance-identity")}<NewBadge />{/if}
           </h2>
           <p class="text-dim text-sm">{m.admin_settings_identity_hint()}</p>
         </div>
@@ -352,6 +355,7 @@
       <div>
         <h2 class="font-display text-lg font-bold">
           {m.common_domains()}
+          {#if isFeatureNew("instance-domains")}<NewBadge />{/if}
         </h2>
         <p class="text-dim text-sm">{m.admin_settings_domains_hint()}</p>
       </div>

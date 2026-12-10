@@ -3,6 +3,15 @@ const NEW_BADGE_DAYS = 21;
 const SHIPPED = {
   "game-addons": "2026-12-09",
   "subscriptions-bilan": "2026-12-07",
+  "admin-announcement": "2026-12-06",
+  "discussion-preview": "2026-12-05",
+  "instance-identity": "2026-12-05",
+  "profile-figures": "2026-11-27",
+  "country-map": "2026-11-25",
+  "arr-feeds": "2026-11-25",
+  "upgrade-notes": "2026-11-24",
+  "listen-links": "2026-11-23",
+  "instance-domains": "2026-11-22",
 };
 
 export type FeatureBadgeKey = keyof typeof SHIPPED;

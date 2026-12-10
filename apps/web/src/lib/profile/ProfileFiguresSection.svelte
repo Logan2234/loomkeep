@@ -4,12 +4,14 @@
   import { getProfileFigures } from "#lib/api/stats.js";
   import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
   import { auth } from "#lib/auth/auth.svelte.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
   import ProfileSectionHeading from "#lib/profile/ProfileSectionHeading.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import {
     isDomainEnabled,
     orderedDomains,
   } from "#lib/work/domain-availability.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { formatNumber } from "#lib/ui/format.js";
   import { figureLines } from "#lib/home/figure-lines.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -56,6 +58,10 @@
   <section aria-label={m.profile_figures_title()}>
     <ProfileSectionHeading label={m.profile_figures_title()}>
       {#snippet action()}
+        <!-- A phone's heading has no room for both badge and switch. -->
+        {#if isFeatureNew("profile-figures")}
+          <span class="max-sm:hidden"><NewBadge /></span>
+        {/if}
         <div
           role="group"
           aria-label={m.profile_figures_period()}

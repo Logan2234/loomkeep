@@ -13,6 +13,8 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { CHANGELOG_URL } from "#lib/constants/external-links.js";
   import { formatDateTime, formatTime } from "#lib/ui/format.js";
   import { inlineSegments } from "#lib/ui/markdown-inline.js";
@@ -135,6 +137,7 @@
                 ? 'text-warning'
                 : ''}">
               {m.admin_update_notes_title()}
+              {#if isFeatureNew("upgrade-notes")}<NewBadge />{/if}
             </h3>
             <p class="text-dim text-sm">
               {noteCount > 0

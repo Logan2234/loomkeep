@@ -9,6 +9,8 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import { chatPreview } from "#lib/chat/chat-markdown.js";
   import { m } from "#lib/paraglide/messages.js";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -81,6 +83,9 @@
           {m.comments_discussion()}
           {#if count > 0}
             <span class="timecode text-dim text-sm tabular-nums">{count}</span>
+          {/if}
+          {#if isFeatureNew("discussion-preview")}
+            <NewBadge />
           {/if}
         </h2>
 
