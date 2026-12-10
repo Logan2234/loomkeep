@@ -43,7 +43,12 @@ function makeController() {
     cancelWithToken: vi.fn(),
   } as unknown as ScheduledDeletionService;
   return {
-    controller: new UsersController(users, {} as never, scheduledDeletions),
+    controller: new UsersController(
+      users,
+      {} as never,
+      scheduledDeletions,
+      {} as never,
+    ),
     users,
     scheduledDeletions,
   };

@@ -3,6 +3,8 @@
 
   import SettingsSection from "../components/SettingsSection.svelte";
   import MigrationExportCard from "./MigrationExportCard.svelte";
+  import SettingsLinkRow from "../components/SettingsLinkRow.svelte";
+  import { sectionHref } from "../nav";
 
   import { page } from "$app/state";
   import { exportMyData, exportMyDataCsv } from "#lib/api/client.js";
@@ -131,4 +133,22 @@
 
     <MigrationExportCard />
   </div>
+
+  <p class="timecode text-micro mt-6 mb-2 block tracking-[0.14em] uppercase">
+    {m.settings_go_further()}
+  </p>
+  <ul class="inset-card divide-border divide-y">
+    <li>
+      <SettingsLinkRow icon="eye" href={sectionHref("export/what-we-know")}>
+        <span class="min-w-0 flex-1">
+          <span class="block font-semibold">
+            {m.settings_data_overview_title()}
+          </span>
+          <span class="text-dim block truncate text-sm">
+            {m.settings_data_overview_link_description()}
+          </span>
+        </span>
+      </SettingsLinkRow>
+    </li>
+  </ul>
 </SettingsSection>

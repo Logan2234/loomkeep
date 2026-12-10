@@ -1059,6 +1059,30 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = SETTINGS_GROUPS.flatMap(
 /** Pages nested under a section, reached from it rather than from the rail. */
 const SETTINGS_SUBPAGES: SettingsSectionDef[] = [
   {
+    slug: "export/what-we-know",
+    get label() {
+      return m.settings_data_overview_title();
+    },
+    icon: "eye",
+    get description() {
+      return m.settings_data_overview_subtitle();
+    },
+    parent: "export",
+    newBadgeKey: "data-overview",
+    keywords: [
+      "donnees",
+      "data",
+      "rgpd",
+      "gdpr",
+      "confidentialite",
+      "privacy",
+      "retention",
+      "conservation",
+      "admin",
+    ],
+    entries: [],
+  },
+  {
     slug: "security/devices",
     get label() {
       return m.settings_sessions_title();

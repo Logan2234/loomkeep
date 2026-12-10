@@ -32,6 +32,8 @@ import {
 } from "../common/throttle.constants";
 import type { EntitlementDto } from "../entitlements/entitlement.types";
 import { SocialProfileResponseDto } from "../social/dto/social-profile-response.dto";
+import { AccountDataOverviewService } from "./account-data-overview.service";
+import { AccountDataOverviewResponseDto } from "./dto/account-data-overview-response.dto";
 import { AccountDeletionScheduleResponseDto } from "./dto/account-deletion-schedule-response.dto";
 import { AccountDeletionSummaryResponseDto } from "./dto/account-deletion-summary-response.dto";
 import {
@@ -65,6 +67,7 @@ export class UsersController {
     private readonly users: UsersService,
     private readonly migrationExport: MigrationExportService,
     private readonly scheduledDeletions: ScheduledDeletionService,
+    private readonly dataOverview: AccountDataOverviewService,
   ) {}
 
   @Get("me")
@@ -357,6 +360,15 @@ export class UsersController {
     @CurrentUser() payload: JwtPayload,
   ): Promise<AccountDeletionSummaryResponseDto> {
     return this.users.deletionSummary(payload.sub);
+  }
+
+  /** "What Loomkeep knows about me": the account's data and who sees it. */
+  @Get("me/data-overview")
+  @ApiOkResponse({ type: AccountDataOverviewResponseDto })
+  dataOverviewOf(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<AccountDataOverviewResponseDto> {
+    return this.dataOverview.overview(payload.sub);
   }
 
   /**
