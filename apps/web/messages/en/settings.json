@@ -721,7 +721,5 @@
   "settings_data_overview_fate_kept": "Kept without your identity",
   "settings_data_overview_fate_kept_hint": "legal obligations",
   "settings_data_overview_fate_kept_security": "Security log, up to 1 year",
-  "settings_data_overview_fate_kept_moderation": "Moderation decisions",
-  "settings_data_overview_footer": "The details, legal bases and your rights are in the",
-  "settings_data_overview_footer_link": "privacy policy"
+  "settings_data_overview_fate_kept_moderation": "Moderation decisions"
 }

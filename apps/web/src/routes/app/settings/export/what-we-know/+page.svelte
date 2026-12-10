@@ -13,7 +13,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
-  import { legalDocumentUrls } from "#lib/shell/legal-documents.js";
   import Banner from "#lib/ui/Banner.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import { formatNumber } from "#lib/ui/format.js";
@@ -30,7 +29,6 @@
   const overview = $derived(overviewQuery.data);
 
   const shownDomains = $derived<Domain[]>(auth.user?.enabledDomains ?? []);
-  const privacyUrl = $derived(legalDocumentUrls().privacy);
   const reduced = prefersReducedMotion();
 
   function domainNames(group: ReachGroup): string {
@@ -518,17 +516,6 @@
           </div>
         </div>
       </section>
-
-      {#if privacyUrl}
-        <p class="text-dim text-sm">
-          {m.settings_data_overview_footer()}
-          <a
-            href={privacyUrl}
-            class="text-accent font-semibold underline-offset-2 transition-colors hover:underline">
-            {m.settings_data_overview_footer_link()}
-          </a>.
-        </p>
-      {/if}
     </div>
   {/if}
 </SettingsSection>

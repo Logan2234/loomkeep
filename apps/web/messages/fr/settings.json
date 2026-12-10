@@ -721,7 +721,5 @@
   "settings_data_overview_fate_kept": "Gardé sans ton identité",
   "settings_data_overview_fate_kept_hint": "obligations légales",
   "settings_data_overview_fate_kept_security": "Journal de sécurité, jusqu'à 1 an",
-  "settings_data_overview_fate_kept_moderation": "Décisions de modération",
-  "settings_data_overview_footer": "Le détail, les bases légales et tes droits sont dans la",
-  "settings_data_overview_footer_link": "politique de confidentialité"
+  "settings_data_overview_fate_kept_moderation": "Décisions de modération"
 }
