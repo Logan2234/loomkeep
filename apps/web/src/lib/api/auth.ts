@@ -1,4 +1,5 @@
 import type {
+  AccountDataOverviewDto,
   AccountDeletionScheduleDto,
   AccountDeletionSummaryDto,
   ChangeEmailDto,
@@ -354,6 +355,9 @@ export const exportForGoodreads = (withReviews: boolean) =>
 
 const _getWidgetToken = (): Promise<WidgetTokenDto> =>
   typedRequest("/users/me/widget-token");
+
+export const getAccountDataOverview = (): Promise<AccountDataOverviewDto> =>
+  typedRequest("/users/me/data-overview");
 
 export const getAccountDeletionSummary =
   (): Promise<AccountDeletionSummaryDto> =>

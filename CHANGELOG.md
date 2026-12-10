@@ -33,6 +33,9 @@ history from before it was started.
 
 ### Added
 
+- Privacy: "What Loomkeep knows about me", in Settings › Export, sums up who
+  sees each part of your account, what admins can see, how long data is kept
+  and what's left after you delete your account.
 - Search: people, studios and game franchises whose name you type show above
   the results; start with @ to search people only. The search's Studio,
   Franchise and Author filters are gone: their pages list everything.

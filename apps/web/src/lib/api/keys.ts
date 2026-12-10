@@ -106,6 +106,7 @@ export const keys = {
   },
   account: {
     deletionSummary: () => ["account", "deletion-summary"] as const,
+    dataOverview: () => ["account", "data-overview"] as const,
   },
   mfa: {
     status: () => ["mfa", "status"] as const,

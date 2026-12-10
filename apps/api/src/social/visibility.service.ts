@@ -35,7 +35,7 @@ const NO_RELATION = (
  * The owner of a profile seen as `audience` sees it: a stranger, or a friend
  * (mutual follow on a public profile, approved follower on a private one).
  */
-function previewRelation(
+export function previewRelation(
   audience: ProfilePreviewAudience,
   access: ProfileAccess,
 ): ViewerRelation {

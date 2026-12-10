@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { ScheduledDeletionService } from "../account/scheduled-deletion.service";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { fakeReply } from "../test-utils/fake-reply";
+import type { AccountDataOverviewService } from "./account-data-overview.service";
 import { UsersController } from "./users.controller";
 import type { UsersService } from "./users.service";
 
@@ -42,10 +43,19 @@ function makeController() {
     cancel: vi.fn(),
     cancelWithToken: vi.fn(),
   } as unknown as ScheduledDeletionService;
+  const dataOverview = {
+    overview: vi.fn(),
+  } as unknown as AccountDataOverviewService;
   return {
-    controller: new UsersController(users, {} as never, scheduledDeletions),
+    controller: new UsersController(
+      users,
+      {} as never,
+      scheduledDeletions,
+      dataOverview,
+    ),
     users,
     scheduledDeletions,
+    dataOverview,
   };
 }
 
@@ -161,6 +171,12 @@ describe("UsersController — delegation to UsersService", () => {
     const { controller, users } = makeController();
     void controller.deletionSummary(payload);
     expect(users.deletionSummary).toHaveBeenCalledWith(userId);
+  });
+
+  it("dataOverviewOf", () => {
+    const { controller, dataOverview } = makeController();
+    void controller.dataOverviewOf(payload);
+    expect(dataOverview.overview).toHaveBeenCalledWith(userId);
   });
 
   it("scheduleDeletion", () => {
