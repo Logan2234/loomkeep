@@ -1,34 +1,72 @@
 const KEY = "lk-recent-searches";
 const MAX = 6;
 
-export function readRecentSearches(): string[] {
+/** A creator opened from the search, kept to reopen in one tap. */
+export interface RecentCreator {
+  href: string;
+  name: string;
+  kind: "PERSON" | "STUDIO" | "FRANCHISE";
+  imageUrl: string | null;
+  source: "tmdb" | "igdb" | "openlibrary";
+}
+
+/** A term searched, or a creator opened. */
+export type RecentSearch = string | RecentCreator;
+
+/** What tells two recent searches apart. */
+export const recentKey = (item: RecentSearch) =>
+  typeof item === "string" ? item.toLowerCase() : item.href;
+
+function isRecent(value: unknown): value is RecentSearch {
+  if (typeof value === "string") return true;
+  const creator = value as Partial<RecentCreator> | null;
+  return (
+    typeof creator?.href === "string" &&
+    creator.href.startsWith("/app/") &&
+    typeof creator.name === "string"
+  );
+}
+
+export function readRecentSearches(): RecentSearch[] {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    return Array.isArray(stored) ? stored.slice(0, MAX) : [];
+    return Array.isArray(stored) ? stored.filter(isRecent).slice(0, MAX) : [];
   } catch {
     return [];
   }
 }
 
-function save(terms: string[]): string[] {
+function save(items: RecentSearch[]): RecentSearch[] {
   try {
-    localStorage.setItem(KEY, JSON.stringify(terms));
+    localStorage.setItem(KEY, JSON.stringify(items));
   } catch {
     // Only a convenience: the list just doesn't outlive this page.
   }
 
-  return terms;
+  return items;
 }
 
-/** Newest first, a term searched again moving back to the top. */
-export function rememberSearch(term: string): string[] {
-  const trimmed = term.trim();
+/** Newest first, one searched or opened again moving back to the top. */
+function remember(item: RecentSearch): RecentSearch[] {
   const others = readRecentSearches().filter(
-    (t) => t.toLowerCase() !== trimmed.toLowerCase(),
+    (other) => recentKey(other) !== recentKey(item),
   );
-  return save(trimmed ? [trimmed, ...others].slice(0, MAX) : others);
+  return save([item, ...others].slice(0, MAX));
 }
 
-export function forgetSearch(term: string): string[] {
-  return save(readRecentSearches().filter((t) => t !== term));
+export function rememberSearch(term: string): RecentSearch[] {
+  const trimmed = term.trim();
+  return trimmed ? remember(trimmed) : readRecentSearches();
+}
+
+export function rememberCreator(creator: RecentCreator): RecentSearch[] {
+  return remember(creator);
+}
+
+export function forgetSearch(item: RecentSearch): RecentSearch[] {
+  return save(
+    readRecentSearches().filter(
+      (other) => recentKey(other) !== recentKey(item),
+    ),
+  );
 }

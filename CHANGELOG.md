@@ -33,6 +33,9 @@ history from before it was started.
 
 ### Added
 
+- Search: people, studios and game franchises whose name you type show above
+  the results; start with @ to search people only. The search's Studio,
+  Franchise and Author filters are gone: their pages list everything.
 - Games: a franchise has its own page listing all its games. On a game in
   several franchises, pick which one its "In the franchise" row shows.
 - Games: a game's developer and publisher open their company's page, with

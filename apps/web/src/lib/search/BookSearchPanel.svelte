@@ -36,20 +36,21 @@
     query,
     limit,
     onResults,
+    onSettled,
     mode = "title",
   }: {
     query: string;
     limit?: number;
     onResults?: (count: number) => void;
-    mode?: "title" | "author" | "isbn";
+    /** Once the search answered: how many results it found. */
+    onSettled?: (count: number) => void;
+    mode?: "title" | "isbn";
   } = $props();
 
   // `query`/`mode` (raw) drive the input; `queryFilter` (debounced) is the
   // formatted string that actually drives the fetch — same split as
-  // LibraryBrowser/MediaSearchPanel. Open Library's Solr parses `author:"…"`
-  // and `isbn:…` as field-scoped queries; wrapping the free-text query this
-  // way is real upstream syntax, not something this app invents (compare
-  // IgdbProvider's `studio:`/`genre:`, which IGDB doesn't understand itself).
+  // LibraryBrowser/MediaSearchPanel. Open Library's Solr parses `isbn:…` as a
+  // field-scoped query: real upstream syntax, not something this app invents.
   // A key-based query already discards a stale in-flight response on its own
   // once the key moves on, so there's no manual staleness guard to maintain.
   let queryFilter = $state("");
@@ -64,9 +65,7 @@
       queryFilter = "";
       return;
     }
-    if (mode === "author") {
-      debouncedQueryFilter.call(`author:"${q.replace(/"/g, "")}"`);
-    } else if (mode === "isbn") {
+    if (mode === "isbn") {
       // ISBNs are typed/scanned with dashes or spaces ("978-2-07-036822-8");
       // Solr's isbn field is indexed as the bare digit string.
       const digits = q.replace(/[^0-9Xx]/g, "");
@@ -93,6 +92,10 @@
 
   $effect(() => {
     onResults?.(results.length);
+  });
+
+  $effect(() => {
+    if (queryFilter && !searchQuery.loading) onSettled?.(results.length);
   });
 
   // Books already in the library, keyed by source id → their entry, so a search

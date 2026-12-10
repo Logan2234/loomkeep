@@ -10,3 +10,12 @@ export const searchWorks = (query: string, scope: "local" | "all") =>
   typedRequest("/search/works", {
     query: { q: query, scope, lang: getLocale() },
   });
+
+/**
+ * People, studios and franchises whose name matches, strong matches first.
+ * `people`: only people, more of each.
+ */
+export const searchCreators = (query: string, scope: "all" | "people") =>
+  typedRequest("/search/creators", {
+    query: { q: query, scope, lang: getLocale() },
+  });

@@ -1,6 +1,7 @@
 const NEW_BADGE_DAYS = 21;
 
 const SHIPPED = {
+  "creator-search": "2026-12-10",
   "game-addons": "2026-12-09",
   "subscriptions-bilan": "2026-12-07",
   "admin-announcement": "2026-12-06",

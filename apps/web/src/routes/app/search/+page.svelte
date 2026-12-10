@@ -2,11 +2,23 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { flip } from "svelte/animate";
   import { scale } from "svelte/transition";
+  import type { CreatorSearchHitDto } from "#lib/api/generated/contracts.js";
   import {
     forgetSearch,
     readRecentSearches,
+    recentKey,
+    rememberCreator,
     rememberSearch,
+    type RecentSearch,
   } from "#lib/search/recent-searches.js";
+  import CreatorAvatar from "#lib/search/CreatorAvatar.svelte";
+  import CreatorRow from "#lib/search/CreatorRow.svelte";
+  import {
+    creatorHitHref,
+    parseCreatorQuery,
+    rowCreators,
+  } from "#lib/search/creator-search.js";
+  import { createCreatorSearch } from "#lib/search/creator-search.svelte.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { MEDIA_TYPE_OPTIONS } from "#lib/constants/media-types.js";
   import { enumParam } from "#lib/shell/url-params.js";
@@ -151,7 +163,7 @@
     untrack(() => selection.exit());
   });
 
-  let recent = $state(readRecentSearches());
+  let recent = $state<RecentSearch[]>(readRecentSearches());
   const reducedMotion = prefersReducedMotion();
 
   // Results come as you type, so a term counts once it's been acted on, not
@@ -184,41 +196,80 @@
     { label: m.common_all(), value: undefined },
     ...MEDIA_TYPE_OPTIONS,
   ];
-  type BookMode = "title" | "author" | "isbn";
+  type BookMode = "title" | "isbn";
   const BOOK_MODE_OPTIONS: SelectOption<BookMode>[] = [
     { label: m.common_title(), value: "title" },
-    { label: m.book_author(), value: "author" },
     { label: m.book_isbn(), value: "isbn" },
-  ];
-  type GameMode = "title" | "studio" | "franchise";
-  const GAME_MODE_OPTIONS: SelectOption<GameMode>[] = [
-    { label: m.common_title(), value: "title" },
-    { label: m.media_studio(), value: "studio" },
-    { label: m.game_franchise(), value: "franchise" },
   ];
 
   let mediaType = $state<MediaType | undefined>(undefined);
   let bookMode = $state<BookMode>("title");
-  let gameMode = $state<GameMode>("title");
   let filterOpen = $state(false);
   let filterBtnEl = $state<HTMLButtonElement | null>(null);
   let filterMenuEl = $state<HTMLDivElement | null>(null);
 
   const hasFilter = $derived(
-    domain === Domain.MEDIA ||
-      domain === Domain.BOOKS ||
-      domain === Domain.GAMES,
+    domain === Domain.MEDIA || domain === Domain.BOOKS,
   );
   const filterLabel = $derived(
     domain === Domain.MEDIA
       ? (TYPE_OPTIONS.find((o) => o.value === mediaType)?.label ??
           m.common_all())
-      : domain === Domain.BOOKS
-        ? (BOOK_MODE_OPTIONS.find((o) => o.value === bookMode)?.label ??
-          m.common_title())
-        : (GAME_MODE_OPTIONS.find((o) => o.value === gameMode)?.label ??
+      : (BOOK_MODE_OPTIONS.find((o) => o.value === bookMode)?.label ??
           m.common_title()),
   );
+
+  // People, studios and franchises (CRE-09): one answer for every tab, each
+  // keeping its own domain's. "@name" searches only people, without works.
+  const peopleMode = $derived(parseCreatorQuery(query).people);
+  const creators = createCreatorSearch(
+    () => query,
+    () =>
+      !pastedLink &&
+      !comingSoon &&
+      !(domain === Domain.BOOKS && bookMode === "isbn"),
+  );
+
+  // How many works the panel found for the query as typed now; null until it
+  // answers. The creators row waits for it, so the two land together and a
+  // query with no work can offer the creators that match less well.
+  const typed = $derived(query.trim());
+  let worksSettled = $state<number | null>(null);
+  $effect(() => {
+    void typed;
+    void domain;
+    void mediaType;
+    void bookMode;
+    untrack(() => (worksSettled = null));
+  });
+
+  const creatorRow = $derived.by(() => {
+    const hits = creators.hits;
+    if (!hits || worksSettled === null) return null;
+    const strong = rowCreators(hits, domain, true);
+    if (strong.length > 0) {
+      return { title: m.search_creators_title(), hits: strong };
+    }
+    const near = worksSettled === 0 ? rowCreators(hits, domain, false) : [];
+    return near.length > 0
+      ? { title: m.search_creators_near(), hits: near }
+      : null;
+  });
+  const people = $derived(
+    creators.hits
+      ? rowCreators(creators.hits, domain, false, Number.POSITIVE_INFINITY)
+      : undefined,
+  );
+
+  function openCreator(hit: CreatorSearchHitDto) {
+    recent = rememberCreator({
+      href: creatorHitHref(hit),
+      name: hit.name,
+      kind: hit.kind,
+      imageUrl: hit.imageUrl,
+      source: hit.source,
+    });
+  }
 
   function closeFilter() {
     filterOpen = false;
@@ -405,19 +456,6 @@
                     {opt.label}
                   </button>
                 {/each}
-              {:else if domain === Domain.GAMES}
-                {#each GAME_MODE_OPTIONS as opt (opt.label)}
-                  <button
-                    type="button"
-                    class="guichet-filter-option"
-                    class:guichet-filter-option-active={gameMode === opt.value}
-                    onclick={() => {
-                      gameMode = opt.value;
-                      closeFilter();
-                    }}>
-                    {opt.label}
-                  </button>
-                {/each}
               {/if}
             </div>
           {/if}
@@ -443,24 +481,35 @@
           {m.search_recent_title()}
         </h2>
         <ul class="flex flex-wrap gap-2">
-          {#each recent as term (term)}
+          {#each recent as item (recentKey(item))}
+            {@const label = typeof item === "string" ? item : item.name}
             <li
               class="recent-term"
               animate:flip={{ duration: reducedMotion ? 0 : 180 }}
               out:scale={{ duration: reducedMotion ? 0 : 120, start: 0.9 }}>
-              <button
-                type="button"
-                class="recent-term-pick"
-                onclick={() => (query = term)}>
-                <Icon name="search" class="text-dim h-3.5 w-3.5 shrink-0" />
-                <span class="truncate">{term}</span>
-              </button>
+              {#if typeof item === "string"}
+                <button
+                  type="button"
+                  class="recent-term-pick"
+                  onclick={() => (query = item)}>
+                  <Icon name="search" class="text-dim h-3.5 w-3.5 shrink-0" />
+                  <span class="truncate">{item}</span>
+                </button>
+              {:else}
+                <a
+                  href={item.href}
+                  class="recent-term-pick"
+                  onclick={() => (recent = rememberCreator(item))}>
+                  <CreatorAvatar hit={item} size="sm" />
+                  <span class="truncate">{item.name}</span>
+                </a>
+              {/if}
               <button
                 type="button"
                 class="recent-term-forget"
-                aria-label={m.search_recent_remove({ term })}
-                title={m.search_recent_remove({ term })}
-                onclick={() => (recent = forgetSearch(term))}>
+                aria-label={m.search_recent_remove({ term: label })}
+                title={m.search_recent_remove({ term: label })}
+                onclick={() => (recent = forgetSearch(item))}>
                 <Icon name="x" class="h-3.5 w-3.5" />
               </button>
             </li>
@@ -499,22 +548,54 @@
         {m.search_coming_soon_desc()}
       </p>
     </EmptyState>
+  {:else if peopleMode}
+    {#if people && people.length > 0}
+      <CreatorRow
+        hits={people}
+        title={m.search_creators_people()}
+        onopen={openCreator} />
+    {:else if people}
+      <EmptyState art="search" title={m.search_creators_people_empty()} />
+    {:else if creators.loading}
+      <div class="grid gap-1.5 md:grid-cols-3" aria-busy="true">
+        <div class="skeleton h-16 rounded-xl"></div>
+        <div class="skeleton h-16 rounded-xl"></div>
+        <div class="skeleton h-16 rounded-xl"></div>
+      </div>
+    {/if}
   {:else}
+    {#if creatorRow}
+      <CreatorRow
+        hits={creatorRow.hits}
+        title={creatorRow.title}
+        onopen={openCreator} />
+    {/if}
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div onclick={rememberOnOpen}>
       {#if domain === ALL}
         <UnifiedSearchPanel
           {query}
           order={enabledTabs.map(([d]) => d)}
-          onseeall={(d) => (domain = d)} />
+          onseeall={(d) => (domain = d)}
+          onSettled={(count) => (worksSettled = count)} />
       {:else if domain === Domain.MEDIA}
-        <MediaSearchPanel {query} type={mediaType} />
+        <MediaSearchPanel
+          {query}
+          type={mediaType}
+          onSettled={(count) => (worksSettled = count)} />
       {:else if domain === Domain.GAMES}
-        <GameSearchPanel {query} mode={gameMode} />
+        <GameSearchPanel
+          {query}
+          onSettled={(count) => (worksSettled = count)} />
       {:else if domain === Domain.BOOKS}
-        <BookSearchPanel {query} mode={bookMode} />
+        <BookSearchPanel
+          {query}
+          mode={bookMode}
+          onSettled={(count) => (worksSettled = count)} />
       {:else if domain === Domain.MUSIC}
-        <MusicSearchPanel {query} />
+        <MusicSearchPanel
+          {query}
+          onSettled={(count) => (worksSettled = count)} />
       {/if}
     </div>
   {/if}
