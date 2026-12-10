@@ -70,3 +70,12 @@ export const StudioWorkOrder = {
 
 export type StudioWorkOrder =
   (typeof StudioWorkOrder)[keyof typeof StudioWorkOrder];
+
+/** An IGDB company's games: those it developed, or those it published. */
+export const GameCompanyRole = {
+  DEVELOPED: "DEVELOPED",
+  PUBLISHED: "PUBLISHED",
+} as const;
+
+export type GameCompanyRole =
+  (typeof GameCompanyRole)[keyof typeof GameCompanyRole];

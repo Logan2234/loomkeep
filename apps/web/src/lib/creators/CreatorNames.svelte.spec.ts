@@ -21,8 +21,9 @@ describe("CreatorNames", () => {
       screen.getByRole("link", { name: "Neil Druckmann" }).getAttribute("href"),
     ).toBe("/app/people/tmdb/1234567");
     expect(screen.getAllByText(m.common_new())).toHaveLength(1);
+    // Spaced in any parent: the game page's is a plain block, not a flex row.
     expect(container.textContent).toContain(
-      `Craig Mazin,Neil Druckmann ${m.common_new()}`,
+      `Craig Mazin, Neil Druckmann ${m.common_new()}`,
     );
   });
 

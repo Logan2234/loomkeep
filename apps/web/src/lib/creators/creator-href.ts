@@ -20,18 +20,25 @@ export function creatorHref(
     : null;
 }
 
-/** A production company's or a network's page: TMDB keeps them apart. */
+/** A production company's, a network's or a game company's page: TMDB keeps the first two apart. */
 export function studioHref(
   kind: StudioKind,
   ref: Pick<CreatorRefDto, "source" | "id">,
 ): string | null {
+  const id = encodeURIComponent(ref.id);
+
+  if (ref.source === "igdb") {
+    return kind === "COMPANY" ? `/app/studios/igdb/${id}` : null;
+  }
+
   if (ref.source !== "tmdb") return null;
   const route = kind === "NETWORK" ? "networks" : "studios";
-  return `/app/${route}/tmdb/${encodeURIComponent(ref.id)}`;
+  return `/app/${route}/tmdb/${id}`;
 }
 
-/** The page of a work listed on a creator's page: a book's, or a film's or series'. */
-export const workHref = (work: CreatorWorkDto) =>
-  work.domain === "BOOKS"
-    ? `/app/books/${work.sourceId}`
-    : `/app/media/${work.type?.toLowerCase()}/${work.sourceId}`;
+/** The page of a work listed on a creator's page: a book's, a game's, or a film's or series'. */
+export function workHref(work: CreatorWorkDto): string {
+  if (work.domain === "BOOKS") return `/app/books/${work.sourceId}`;
+  if (work.domain === "GAMES") return `/app/games/${work.sourceId}`;
+  return `/app/media/${work.type?.toLowerCase()}/${work.sourceId}`;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creatorHref, studioHref } from "./creator-href";
+import { creatorHref, studioHref, workHref } from "./creator-href";
 
 describe("creatorHref", () => {
   it("links a TMDB person or an Open Library author to their page", () => {
@@ -25,6 +25,24 @@ describe("studioHref", () => {
     expect(studioHref("NETWORK", { source: "tmdb", id: "49" })).toBe(
       "/app/networks/tmdb/49",
     );
-    expect(studioHref("COMPANY", { source: "igdb", id: "21" })).toBeNull();
+  });
+
+  it("links an IGDB game company to its page; IGDB has no networks", () => {
+    expect(studioHref("COMPANY", { source: "igdb", id: "1012" })).toBe(
+      "/app/studios/igdb/1012",
+    );
+    expect(studioHref("NETWORK", { source: "igdb", id: "1012" })).toBeNull();
+  });
+});
+
+describe("workHref", () => {
+  it("sends a game listed on a company page to the game's page", () => {
+    expect(
+      workHref({
+        domain: "GAMES",
+        type: null,
+        sourceId: "119133",
+      } as Parameters<typeof workHref>[0]),
+    ).toBe("/app/games/119133");
   });
 });

@@ -27,6 +27,7 @@ const work = (
   kind: "WORK",
   editionCount: null,
   series: null,
+  versionKind: null,
   status: null,
   ...extra,
 });

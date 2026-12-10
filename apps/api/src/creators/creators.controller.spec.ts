@@ -13,6 +13,9 @@ function setup() {
     getPerson: vi.fn().mockResolvedValue({}),
     getStudio: vi.fn().mockResolvedValue({}),
     getStudioWorks: vi.fn().mockResolvedValue({ items: [], hasMore: false }),
+    getGameCompanyGames: vi
+      .fn()
+      .mockResolvedValue({ items: [], hasMore: false }),
   };
   const domainGate = { assertEnabled: vi.fn().mockResolvedValue(undefined) };
   const controller = new CreatorsController(
@@ -72,7 +75,43 @@ describe("CreatorsController", () => {
       controller.getCompanyWorks(user, "tmdb", "41077", "ANIME"),
     ).rejects.toMatchObject({ code: ErrorCode.InvalidParam });
     await expect(
-      controller.getCompanyWorks(user, "tmdb", "41077", "MOVIE", "popular"),
+      controller.getCompanyWorks(
+        user,
+        "tmdb",
+        "41077",
+        "MOVIE",
+        undefined,
+        "popular",
+      ),
+    ).rejects.toMatchObject({ code: ErrorCode.InvalidParam });
+    expect(creators.getStudioWorks).not.toHaveBeenCalled();
+  });
+
+  it("reads an IGDB company's games by role, gated on Games", async () => {
+    const { controller, creators, domainGate } = setup();
+
+    await controller.getCompany(user, "igdb", "70");
+    await controller.getCompanyWorks(
+      user,
+      "igdb",
+      "70",
+      undefined,
+      "PUBLISHED",
+      "oldest",
+      "2",
+    );
+
+    expect(domainGate.assertEnabled.mock.calls.map(([, d]) => d)).toEqual([
+      "GAMES",
+      "GAMES",
+    ]);
+    expect(creators.getGameCompanyGames).toHaveBeenCalledWith("u1", "70", {
+      role: "PUBLISHED",
+      order: "oldest",
+      page: 2,
+    });
+    await expect(
+      controller.getCompanyWorks(user, "igdb", "70", "MOVIE"),
     ).rejects.toMatchObject({ code: ErrorCode.InvalidParam });
     expect(creators.getStudioWorks).not.toHaveBeenCalled();
   });

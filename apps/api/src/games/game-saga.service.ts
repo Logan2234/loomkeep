@@ -306,7 +306,7 @@ export class GameSagaService {
     return works === null ? null : { title: saga.title, works };
   }
 
-  private async statusesBySourceId(
+  async statusesBySourceId(
     userId: string,
     sourceIds: string[],
   ): Promise<Map<string, GameStatus>> {

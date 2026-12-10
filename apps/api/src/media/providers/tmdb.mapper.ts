@@ -765,6 +765,7 @@ function toCreatorWork(
     upcoming: !releaseDate || releaseDate > today,
     kind: CreatorCreditKind.WORK,
     editionCount: null,
+    versionKind: null,
     series: null,
     status: null,
   };
@@ -987,6 +988,9 @@ export function toStudioPage(
       : null,
     movieCount: counts.movies,
     seriesCount: counts.series,
+    developedCount: 0,
+    publishedCount: 0,
+    foundedYear: null,
     knownFor,
   };
 }

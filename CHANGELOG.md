@@ -33,6 +33,9 @@ history from before it was started.
 
 ### Added
 
+- Games: a game's developer and publisher open their company's page, with
+  its country, founding year, parent company and the games it developed or
+  published, each with your status.
 - Privacy: see your profile as a stranger or as a friend sees it, from
   Settings › Privacy. Only the views that actually differ are offered.
 - Games: a game's page lists its expansions, DLCs and packs, where you tick

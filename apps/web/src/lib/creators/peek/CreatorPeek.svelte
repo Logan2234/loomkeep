@@ -73,7 +73,9 @@
     shown?.studio === "NETWORK"
       ? m.creator_studio_network()
       : shown?.studio === "COMPANY"
-        ? m.creator_studio_company()
+        ? shown.ref.source === "igdb"
+          ? m.creator_studio_game_company()
+          : m.creator_studio_company()
         : shown?.role,
   );
   const meta = $derived(
@@ -90,6 +92,12 @@
               : null,
             studio.seriesCount
               ? m.creator_count_series({ count: studio.seriesCount })
+              : null,
+            studio.developedCount
+              ? m.creator_count_developed({ count: studio.developedCount })
+              : null,
+            studio.publishedCount
+              ? m.creator_count_published({ count: studio.publishedCount })
               : null,
           )
         : null,

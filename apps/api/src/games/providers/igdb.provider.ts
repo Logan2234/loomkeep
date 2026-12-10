@@ -1,17 +1,27 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
+  CreatorCreditKind,
   CreatorSource,
   type GameAddonKind,
+  GameCompanyRole,
   type GameSearchViaKind,
   type GameVersionKind,
+  StudioKind,
+  type StudioWorkOrder,
 } from "@loomkeep/shared/contracts";
-import { GameSource, ReleaseDatePrecision } from "@loomkeep/shared/enums";
+import {
+  Domain,
+  GameSource,
+  ReleaseDatePrecision,
+} from "@loomkeep/shared/enums";
 import { isGameUpcoming } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
 import { fetchJson } from "../../common/http.util";
+import type { CreatorWorkResponseDto } from "../../creators/dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
 import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
@@ -35,6 +45,7 @@ import type {
   ProviderGameSaga,
 } from "./game-provider.types";
 import { gameStoreLinks } from "./game-stores";
+import { alpha2FromIsoNumeric } from "./iso-country";
 
 export const IGDB_OAUTH_URL = "https://id.twitch.tv/oauth2/token";
 const API_URL = "https://api.igdb.com/v4";
@@ -110,6 +121,18 @@ const RELATED_GAME_TYPES = [
 ].join(",");
 const RELATED_FIELDS =
   "name, cover.image_id, first_release_date, release_dates.date, release_dates.date_format, game_type, parent_game, themes";
+const COMPANY_FIELDS =
+  "name, description, logo.image_id, country, start_date, parent.name, websites.url, websites.category, websites.type, developed, published";
+const COMPANY_GAME_FIELDS =
+  "name, cover.image_id, first_release_date, game_type, themes, release_dates.date, release_dates.date_format";
+const COMPANY_KNOWN_FOR = 4;
+export const COMPANY_GAMES_PAGE = 20;
+// Games IGDB hasn't dated or rated sort last in every order.
+const COMPANY_GAME_SORT: Record<StudioWorkOrder, string> = {
+  known: "total_rating_count desc",
+  newest: "first_release_date desc",
+  oldest: "first_release_date asc",
+};
 const SAGA_GAME_FIELDS =
   "game.name, game.cover.image_id, game.first_release_date, game.game_type, game.themes, game.release_dates.date, game.release_dates.date_format";
 
@@ -207,6 +230,25 @@ interface IgdbGame {
   aggregated_rating?: number;
   rating_count?: number;
   aggregated_rating_count?: number;
+}
+
+interface IgdbCompany {
+  id: number;
+  name: string;
+  description?: string;
+  logo?: IgdbImage;
+  country?: number; // ISO 3166-1 numeric.
+  start_date?: number; // Unix seconds.
+  parent?: { id: number; name: string };
+  websites?: IgdbWebsite[];
+  developed?: number[];
+  published?: number[];
+}
+
+/** An IGDB company's page, and the ids of every game it worked on to page through. */
+export interface ProviderGameCompany {
+  page: StudioPageResponseDto;
+  gameIds: Record<GameCompanyRole, number[]>;
 }
 
 // One row per game on `/game_time_to_beats`, times in seconds. A separate
@@ -789,6 +831,134 @@ export class IgdbProvider implements GameCatalogProvider {
     return { key: `IGDB:${best.id}`, title: best.title, members };
   }
 
+  /**
+   * A company's identity, with how many of the games it developed and
+   * published have a page of their own, and its most rated ones (developed
+   * first). Adult games are left out of the counts unless allowed.
+   */
+  async getCompanyPage(
+    id: string,
+    allowAdult: boolean,
+  ): Promise<ProviderGameCompany> {
+    const [company] = isIgdbId(id)
+      ? await this.query<IgdbCompany[]>(
+          "/companies",
+          `fields ${COMPANY_FIELDS}; where id = ${id};`,
+        )
+      : [];
+
+    if (!company) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.CatalogStudioNotFound,
+        undefined,
+        `Company not found on IGDB: ${id}`,
+      );
+    }
+
+    const gameIds = {
+      [GameCompanyRole.DEVELOPED]: company.developed ?? [],
+      [GameCompanyRole.PUBLISHED]: company.published ?? [],
+    };
+    const count = async (ids: number[]) =>
+      ids.length === 0
+        ? 0
+        : (
+            await this.query<{ count: number }>(
+              "/games/count",
+              `${companyGamesFilter(ids, allowAdult)};`,
+            )
+          ).count;
+    const developedCount = await count(gameIds.DEVELOPED);
+    const publishedCount = await count(gameIds.PUBLISHED);
+    const knownFor = await this.getCompanyGames(
+      developedCount > 0 ? gameIds.DEVELOPED : gameIds.PUBLISHED,
+      "known",
+      { offset: 0, limit: COMPANY_KNOWN_FOR },
+      allowAdult,
+    );
+
+    return {
+      gameIds,
+      page: {
+        source: CreatorSource.IGDB,
+        kind: StudioKind.COMPANY,
+        id: String(company.id),
+        name: company.name,
+        // PNG keeps the logo's transparency.
+        logoUrl: company.logo
+          ? `${IMG}/t_logo_med/${company.logo.image_id}.png`
+          : null,
+        description: company.description?.trim() || null,
+        headquarters: null,
+        country:
+          company.country !== undefined
+            ? alpha2FromIsoNumeric(company.country)
+            : null,
+        homepage:
+          company.websites?.find((w) => w.category === 1 || w.type === 1)
+            ?.url ?? null,
+        parent: company.parent
+          ? {
+              source: CreatorSource.IGDB,
+              id: String(company.parent.id),
+              name: company.parent.name,
+            }
+          : null,
+        movieCount: 0,
+        seriesCount: 0,
+        developedCount,
+        publishedCount,
+        foundedYear:
+          company.start_date !== undefined
+            ? new Date(company.start_date * 1000).getUTCFullYear()
+            : null,
+        knownFor,
+      },
+    };
+  }
+
+  /** A slice of a company's games that have a page of their own. */
+  async getCompanyGames(
+    ids: number[],
+    order: StudioWorkOrder,
+    slice: { offset: number; limit: number },
+    allowAdult: boolean,
+  ): Promise<CreatorWorkResponseDto[]> {
+    if (ids.length === 0) return [];
+    const games = await this.query<IgdbGame[]>(
+      "/games",
+      `fields ${COMPANY_GAME_FIELDS}; ${companyGamesFilter(ids, allowAdult)}; sort ${COMPANY_GAME_SORT[order]}; limit ${slice.limit}; offset ${slice.offset};`,
+    );
+    return games.map((game) => this.toCompanyWork(game));
+  }
+
+  private toCompanyWork(game: IgdbGame): CreatorWorkResponseDto {
+    const summary = this.toSummary(game);
+    const release = firstRelease(game);
+    const releaseDate = release.releaseDate?.slice(0, 10) ?? null;
+    return {
+      domain: Domain.GAMES,
+      type: null,
+      sourceId: summary.sourceId,
+      title: summary.title,
+      year: summary.year,
+      releaseDate,
+      coverUrl: summary.coverUrl,
+      isAdult: summary.isAdult,
+      jobs: [],
+      character: null,
+      episodeCount: null,
+      genreIds: [],
+      upcoming: isGameUpcoming(releaseDate, release.releaseDatePrecision),
+      kind: CreatorCreditKind.WORK,
+      editionCount: null,
+      series: null,
+      versionKind: ownVersionKind(game),
+      status: null,
+    };
+  }
+
   /** POST an Apicalypse query to an IGDB endpoint with a valid access token. */
   private async query<T>(path: string, body: string): Promise<T> {
     const headers: Record<string, string> = {
@@ -1113,6 +1283,12 @@ function viaFor(hit: IgdbGame, base: IgdbGame): GameSearchViaResponseDto {
 function ownVersionKind(game: IgdbGame): GameVersionKind | null {
   const kind = VERSION_KINDS[game.game_type ?? MAIN_GAME_TYPE];
   return kind === undefined || kind === "ORIGINAL" ? null : kind;
+}
+
+// The same games `hasOwnPage` keeps: no DLC, edition, port or mod.
+function companyGamesFilter(ids: number[], allowAdult: boolean): string {
+  const adult = allowAdult ? "" : ` & themes != (${EROTIC_THEME_ID})`;
+  return `where id = (${ids.join(",")}) & game_type = (${Object.keys(VERSION_KINDS).join(",")}) & version_parent = null${adult}`;
 }
 
 function hasOwnPage(game: IgdbGame): boolean {
