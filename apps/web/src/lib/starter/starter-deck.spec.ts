@@ -3,8 +3,8 @@ import { dominant, thumbnail } from "./poster-tint";
 import { nextTierLot, tierOf } from "./starter-deck";
 
 describe("tierOf", () => {
-  it("frames the lots in bronze from 3, silver from 5, gold from 10", () => {
-    expect([1, 2, 3, 4, 5, 9, 10, 40].map(tierOf)).toEqual([
+  it("frames the lots in bronze from 3, silver from 5, gold from 10, platinum from 20", () => {
+    expect([1, 2, 3, 4, 5, 9, 10, 19, 20, 40].map(tierOf)).toEqual([
       null,
       null,
       "bronze",
@@ -13,14 +13,17 @@ describe("tierOf", () => {
       "silver",
       "gold",
       "gold",
+      "platinum",
+      "platinum",
     ]);
   });
 
-  it("names the lot of the next frame, none past gold", () => {
+  it("names the lot of the next frame, none past platinum", () => {
     expect(nextTierLot(1)).toBe(3);
     expect(nextTierLot(3)).toBe(5);
     expect(nextTierLot(7)).toBe(10);
-    expect(nextTierLot(10)).toBeNull();
+    expect(nextTierLot(10)).toBe(20);
+    expect(nextTierLot(20)).toBeNull();
   });
 });
 

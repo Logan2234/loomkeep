@@ -15,6 +15,7 @@
   import { fireConfetti } from "#lib/onboarding/onboarding-celebration.svelte.js";
   import { successFeedback } from "#lib/native/haptics.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { deckSoundOn, setDeckSound } from "#lib/ui/deck-sound.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -219,10 +220,18 @@
   }
 
   const FRAME: Record<StarterTier, string> = {
-    bronze: "ring-[#C98A4B] bg-[#C98A4B]",
-    silver: "ring-[#CBD3DE] bg-[#CBD3DE]",
-    gold: "ring-[#F5C84A] bg-[#F5C84A]",
+    bronze: "bg-[#C98A4B]",
+    silver: "bg-[#CBD3DE]",
+    gold: "bg-[#F5C84A]",
+    platinum: "platinum",
   };
+
+  let sound = $state(deckSoundOn());
+
+  function toggleSound() {
+    sound = !sound;
+    setDeckSound(sound);
+  }
 
   async function finish() {
     await writes;
@@ -233,6 +242,7 @@
 
   function nextTierHint(at: number): string {
     const next = tierOf(at);
+    if (next === "platinum") return m.starter_next_platinum({ lot: at });
     if (next === "gold") return m.starter_next_gold({ lot: at });
     if (next === "silver") return m.starter_next_silver({ lot: at });
     return m.starter_next_bronze({ lot: at });
@@ -315,6 +325,15 @@
       <span class="timecode text-dim text-xs">
         {String(answered).padStart(2, "0")} / {current.length}
       </span>
+      <button
+        type="button"
+        class="text-dim hover:text-fg -m-1.5 grid h-7 w-7 place-items-center rounded-full transition-colors duration-150"
+        aria-pressed={sound}
+        aria-label={sound ? m.starter_sound_off() : m.starter_sound_on()}
+        title={sound ? m.starter_sound_off() : m.starter_sound_on()}
+        onclick={toggleSound}>
+        <Icon name={sound ? "volume" : "volume-off"} class="h-4 w-4" />
+      </button>
     </div>
   {/if}
 
@@ -348,20 +367,25 @@
         {#snippet card(work)}
           <div
             class="bg-surface-2 relative h-full w-full {tier
-              ? `rounded-3xl ring-4 ring-inset ${FRAME[tier]}`
+              ? `rounded-3xl p-1 ${FRAME[tier]}`
               : ''}">
             {#if work.coverUrl}
               <img
                 src={work.coverUrl}
                 alt=""
                 class="h-full w-full object-cover {tier
-                  ? 'rounded-3xl p-1'
+                  ? 'rounded-[1.25rem]'
                   : ''}"
                 draggable="false" />
             {:else}
               <div
-                class="from-accent/40 to-surface h-full w-full bg-linear-to-br">
+                class="from-accent/40 to-surface h-full w-full bg-linear-to-br {tier
+                  ? 'rounded-[1.25rem]'
+                  : ''}">
               </div>
+            {/if}
+            {#if tier === "platinum"}
+              <span aria-hidden="true" class="sheen"></span>
             {/if}
             {#if tier}
               <span
@@ -532,6 +556,53 @@
 {/snippet}
 
 <style>
+  /* The last frame: a slowly turning rainbow foil, livelier under the mouse. */
+  @property --iris {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+  }
+
+  .platinum,
+  .sheen {
+    background: conic-gradient(
+      from var(--iris),
+      #eef2f8,
+      #ffb8e8,
+      #b8eaff,
+      #c9ffb8,
+      #fff0b8,
+      #eef2f8
+    );
+    animation: iris 9s linear infinite;
+  }
+
+  .sheen {
+    position: absolute;
+    inset: 0.25rem;
+    border-radius: 1.25rem;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+    opacity: 0.22;
+    animation-direction: reverse;
+    transition: opacity 300ms;
+  }
+
+  .platinum:hover,
+  .platinum:hover .sheen {
+    animation-duration: 2.5s;
+  }
+
+  .platinum:hover .sheen {
+    opacity: 0.5;
+  }
+
+  @keyframes iris {
+    to {
+      --iris: 360deg;
+    }
+  }
+
   .tab-count {
     display: inline-block;
     animation: count-pop 350ms cubic-bezier(0.2, 0.9, 0.3, 1.6);
@@ -590,7 +661,9 @@
 
   @media (prefers-reduced-motion: reduce) {
     .tab-count,
-    .frame {
+    .frame,
+    .platinum,
+    .sheen {
       animation: none;
     }
   }

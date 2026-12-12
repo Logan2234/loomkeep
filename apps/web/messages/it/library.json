@@ -372,5 +372,12 @@
   "starter_rank_books_gold": "Topo di biblioteca",
   "starter_next_bronze": "Cornice di bronzo al lotto {lot}",
   "starter_next_silver": "Cornice d'argento al lotto {lot}",
-  "starter_next_gold": "Cornice d'oro al lotto {lot}"
+  "starter_next_gold": "Cornice d'oro al lotto {lot}",
+  "starter_tier_platinum": "Platino",
+  "starter_rank_media_platinum": "Proiezionista",
+  "starter_rank_games_platinum": "Gran maestro",
+  "starter_rank_books_platinum": "Biblioteca vivente",
+  "starter_next_platinum": "Cornice di platino al lotto {lot}",
+  "starter_sound_on": "Attiva i suoni",
+  "starter_sound_off": "Disattiva i suoni"
 }

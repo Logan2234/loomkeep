@@ -25,6 +25,7 @@
 
 <script lang="ts" generics="T">
   import { successFeedback, tapFeedback } from "#lib/native/haptics.js";
+  import { playStamp } from "#lib/ui/deck-sound.js";
   import { burst } from "#lib/ui/swipe-particles.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -164,6 +165,7 @@
 
     if (held) successFeedback();
     else tapFeedback();
+    playStamp();
     const topCard = () =>
       root?.querySelector("[data-top]")?.getBoundingClientRect() ?? null;
     history = [...history, { item, action: action.id }];

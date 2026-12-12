@@ -372,5 +372,12 @@
   "starter_rank_books_gold": "Rat de bibliothèque",
   "starter_next_bronze": "Cadre bronze au lot {lot}",
   "starter_next_silver": "Cadre argent au lot {lot}",
-  "starter_next_gold": "Cadre or au lot {lot}"
+  "starter_next_gold": "Cadre or au lot {lot}",
+  "starter_tier_platinum": "Platine",
+  "starter_rank_media_platinum": "Projectionniste",
+  "starter_rank_games_platinum": "Grand maître",
+  "starter_rank_books_platinum": "Bibliothèque vivante",
+  "starter_next_platinum": "Cadre platine au lot {lot}",
+  "starter_sound_on": "Activer les sons",
+  "starter_sound_off": "Couper les sons"
 }

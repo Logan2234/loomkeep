@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playShuffle } from "#lib/ui/deck-sound.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
 
   let { ondone }: { ondone: () => void } = $props();
@@ -16,6 +17,7 @@
     )
       return ondone();
     let stopped = false;
+    playShuffle();
     const riffle = () =>
       Promise.all(
         backs.map((back, i) => {

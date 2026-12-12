@@ -372,5 +372,12 @@
   "starter_rank_books_gold": "Bookworm",
   "starter_next_bronze": "Bronze frame at batch {lot}",
   "starter_next_silver": "Silver frame at batch {lot}",
-  "starter_next_gold": "Gold frame at batch {lot}"
+  "starter_next_gold": "Gold frame at batch {lot}",
+  "starter_tier_platinum": "Platinum",
+  "starter_rank_media_platinum": "Projectionist",
+  "starter_rank_games_platinum": "Grandmaster",
+  "starter_rank_books_platinum": "Living library",
+  "starter_next_platinum": "Platinum frame at batch {lot}",
+  "starter_sound_on": "Turn sounds on",
+  "starter_sound_off": "Turn sounds off"
 }

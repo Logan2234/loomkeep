@@ -134,9 +134,10 @@ export function kindLabel(kind: StarterCardKind): string {
 }
 
 /** The frame a lot's cards wear, from the lots of the domain played before. */
-export type StarterTier = "bronze" | "silver" | "gold";
+export type StarterTier = "bronze" | "silver" | "gold" | "platinum";
 
 const TIERS: [number, StarterTier][] = [
+  [20, "platinum"],
   [10, "gold"],
   [5, "silver"],
   [3, "bronze"],
@@ -147,7 +148,7 @@ export function tierOf(lot: number): StarterTier | null {
   return TIERS.find(([from]) => lot >= from)?.[1] ?? null;
 }
 
-/** The lot number at which the next frame comes, or null past gold. */
+/** The lot number at which the next frame comes, or null past platinum. */
 export function nextTierLot(lot: number): number | null {
   const ahead = TIERS.map(([from]) => from).filter((from) => from > lot);
   return ahead.length ? Math.min(...ahead) : null;
@@ -157,9 +158,10 @@ const TIER_LABEL: Record<StarterTier, () => string> = {
   bronze: m.starter_tier_bronze,
   silver: m.starter_tier_silver,
   gold: m.starter_tier_gold,
+  platinum: m.starter_tier_platinum,
 };
 
-/** "Bronze", "Silver", "Gold". */
+/** "Bronze", "Silver", "Gold", "Platinum". */
 export function tierLabel(tier: StarterTier): string {
   return TIER_LABEL[tier]();
 }
@@ -169,16 +171,19 @@ const RANK: Record<StarterDomain, Record<StarterTier, () => string>> = {
     bronze: m.starter_rank_media_bronze,
     silver: m.starter_rank_media_silver,
     gold: m.starter_rank_media_gold,
+    platinum: m.starter_rank_media_platinum,
   },
   GAMES: {
     bronze: m.starter_rank_games_bronze,
     silver: m.starter_rank_games_silver,
     gold: m.starter_rank_games_gold,
+    platinum: m.starter_rank_games_platinum,
   },
   BOOKS: {
     bronze: m.starter_rank_books_bronze,
     silver: m.starter_rank_books_silver,
     gold: m.starter_rank_books_gold,
+    platinum: m.starter_rank_books_platinum,
   },
 };
 
