@@ -92,6 +92,16 @@ describe("activity reactions", () => {
     ).toBeTruthy();
   });
 
+  it("lets go of the hover bar's focus once an emote is clicked, so the bar closes", async () => {
+    show(activity());
+    const bar = screen.getByRole("group", { name: m.common_react() });
+    const love = within(bar).getByRole("button", { name: "❤️" });
+
+    await userEvent.click(love);
+
+    expect(document.activeElement).not.toBe(love);
+  });
+
   it("takes a reaction back when its chip is pressed again", async () => {
     show(
       activity({

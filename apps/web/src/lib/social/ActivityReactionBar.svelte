@@ -31,7 +31,12 @@
         ? 'bg-accent/15 ring-accent ring-[1.5px] ring-inset'
         : ''}"
       aria-pressed={mine === emote}
-      onclick={() => reactions.toggle(emote)}>
+      onclick={(e) => {
+        reactions.toggle(emote);
+        // The bar stays open while focus is inside the card; a pointer click
+        // leaves focus on the button, so release it (keyboard keeps its place).
+        if (e.detail > 0) e.currentTarget.blur();
+      }}>
       {COMMENT_EMOTE_DISPLAY[emote]}
     </button>
   {/each}
