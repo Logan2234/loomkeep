@@ -258,6 +258,22 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
             ],
           },
           {
+            id: "member-search",
+            get label() {
+              return m.settings_privacy_discoverable();
+            },
+            keywords: [
+              "recherche",
+              "trouver",
+              "membres",
+              "suggestions",
+              "search",
+              "find",
+              "members",
+              "discoverable",
+            ],
+          },
+          {
             id: "review-visibility",
             get label() {
               return m.settings_privacy_default_reviews();

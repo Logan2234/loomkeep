@@ -23,7 +23,10 @@ import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
-import { REPORT_THROTTLE } from "../common/throttle.constants";
+import {
+  REPORT_THROTTLE,
+  WORK_SEARCH_THROTTLE,
+} from "../common/throttle.constants";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
 import { ActivityReactionService } from "./activity-reaction.service";
@@ -32,11 +35,14 @@ import { ActivityEventResponseDto } from "./dto/activity-event-response.dto";
 import { ActivityReactorResponseDto } from "./dto/activity-reactor-response.dto";
 import { ConnectionResponseDto } from "./dto/connection-response.dto";
 import { FollowRequestResponseDto } from "./dto/follow-request-response.dto";
+import { MemberResponseDto } from "./dto/member-response.dto";
+import { MemberSuggestionsResponseDto } from "./dto/member-suggestions-response.dto";
 import { ReactActivityBody } from "./dto/react-activity.dto";
 import { RelationshipResponseDto } from "./dto/relationship-response.dto";
 import { SocialProfileResponseDto } from "./dto/social-profile-response.dto";
 import { WorkFriendsResponseDto } from "./dto/work-friends-response.dto";
 import { FollowService } from "./follow.service";
+import { MemberService } from "./member.service";
 import { ProfileService } from "./profile.service";
 import { SocialFeatureGuard } from "./social-feature.guard";
 import { WorkFriendsService } from "./work-friends.service";
@@ -59,6 +65,7 @@ export class SocialController {
     private readonly activityReactions: ActivityReactionService,
     private readonly reports: ReportService,
     private readonly workFriendsService: WorkFriendsService,
+    private readonly members: MemberService,
   ) {}
 
   /**
@@ -146,6 +153,26 @@ export class SocialController {
       parseEnumParam<ListItemTargetType>(type, WORK_TYPES, "type"),
       id,
     );
+  }
+
+  /** Members by display name or username, for the search's Members tab. */
+  @Get("members")
+  @Throttle(WORK_SEARCH_THROTTLE)
+  @ApiOkResponse({ type: MemberResponseDto, isArray: true })
+  searchMembers(
+    @CurrentUser() user: JwtPayload,
+    @Query("q") query = "",
+  ): Promise<MemberResponseDto[]> {
+    return this.members.search(user.sub, query);
+  }
+
+  /** Who the viewer may know, for the Members tab before typing and the feed. */
+  @Get("members/suggestions")
+  @ApiOkResponse({ type: MemberSuggestionsResponseDto })
+  memberSuggestions(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<MemberSuggestionsResponseDto> {
+    return this.members.suggestions(user.sub);
   }
 
   @Get("requests")

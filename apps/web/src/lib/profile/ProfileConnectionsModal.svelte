@@ -141,7 +141,10 @@
         ? unfollowUser(user.username)
         : followUser(user.username),
     onSuccess: (relationship, user) => applyRelationship(user.id, relationship),
-    invalidates: invalidate.profile(username),
+    invalidates: invalidate.all(
+      invalidate.profile(username),
+      invalidate.members(),
+    ),
     errorToast: true,
   }));
 

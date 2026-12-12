@@ -94,6 +94,19 @@ describe("PrivacyService.updateSettings — Figurant switch cleanup", () => {
   });
 });
 
+describe("PrivacyService.updateSettings — member search", () => {
+  it("saves whether the member search finds the account", async () => {
+    const { svc, userUpdate } = make();
+
+    await svc.updateSettings("u1", { discoverable: false });
+
+    expect(userUpdate).toHaveBeenCalledWith({
+      where: { id: "u1" },
+      data: { discoverable: false },
+    });
+  });
+});
+
 describe("PrivacyService.getSettings — profile preview audiences", () => {
   function setup(options: {
     access: "PUBLIC" | "PRIVATE" | "GHOST";

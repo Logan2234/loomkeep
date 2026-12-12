@@ -4,6 +4,9 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { createMemberSearch } from "#lib/social/member-search.svelte.js";
+  import MemberRow from "#lib/social/MemberRow.svelte";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -37,6 +40,18 @@
     fetch: () => getChatFriends(query),
     keepPreviousData: true,
   }));
+
+  // Writing takes a friend; the other members found are a follow away from
+  // becoming one (SOC-01). An admin's search already finds everyone.
+  const members = createMemberSearch(
+    () => query,
+    () => appConfig.socialEnabled && !auth.isAdmin,
+  );
+  const others = $derived.by(() => {
+    if (auth.isAdmin || !members.members) return [];
+    const friendIds = new Set((friendsQuery.data ?? []).map((f) => f.id));
+    return members.members.filter((member) => !friendIds.has(member.id));
+  });
 
   const openMut = createApiMutation(() => ({
     mutate: (username: string) => openConversation(username),
@@ -82,28 +97,47 @@
   </p>
 </div>
 
-<ul class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-  {#each friendsQuery.data ?? [] as friend (friend.id)}
-    <li>
-      <button
-        type="button"
-        class="hover:bg-surface-2 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors duration-150"
-        disabled={openMut.loading}
-        onclick={() => openMut.mutate(friend.username)}>
-        <Avatar seed={friend.username} url={friend.avatarUrl} size={40} />
-        <span class="min-w-0">
-          <span class="block truncate font-semibold">{friend.displayName}</span>
-          <span class="text-dim block truncate text-xs">
-            @{friend.username}
+<div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+  {#if others.length > 0}
+    <h3 class="text-dim px-3 pt-2 pb-1 text-xs font-semibold">
+      {m.members_your_friends()}
+    </h3>
+  {/if}
+  <ul>
+    {#each friendsQuery.data ?? [] as friend (friend.id)}
+      <li>
+        <button
+          type="button"
+          class="hover:bg-surface-2 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors duration-150"
+          disabled={openMut.loading}
+          onclick={() => openMut.mutate(friend.username)}>
+          <Avatar seed={friend.username} url={friend.avatarUrl} size={40} />
+          <span class="min-w-0">
+            <span class="block truncate font-semibold">
+              {friend.displayName}
+            </span>
+            <span class="text-dim block truncate text-xs">
+              @{friend.username}
+            </span>
           </span>
-        </span>
-      </button>
-    </li>
-  {:else}
-    {#if !friendsQuery.loading}
-      <li class="text-dim px-3 py-6 text-center text-sm">
-        {query ? m.common_no_results() : m.chat_no_friends()}
+        </button>
       </li>
-    {/if}
-  {/each}
-</ul>
+    {:else}
+      {#if !friendsQuery.loading && others.length === 0}
+        <li class="text-dim px-3 py-6 text-center text-sm">
+          {query ? m.common_no_results() : m.chat_no_friends()}
+        </li>
+      {/if}
+    {/each}
+  </ul>
+  {#if others.length > 0}
+    <h3 class="text-dim px-3 pt-4 pb-1 text-xs font-semibold">
+      {m.members_others()}
+    </h3>
+    <ul>
+      {#each others as member (member.id)}
+        <li><MemberRow {member} /></li>
+      {/each}
+    </ul>
+  {/if}
+</div>

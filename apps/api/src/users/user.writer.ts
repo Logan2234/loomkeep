@@ -38,6 +38,15 @@ export function saveProfileAccess(
   });
 }
 
+/** Whether the member search finds the account, from social's privacy settings. */
+export function saveDiscoverable(
+  prisma: Prisma.TransactionClient,
+  userId: string,
+  discoverable: boolean,
+) {
+  return prisma.user.update({ where: { id: userId }, data: { discoverable } });
+}
+
 /** An admin changes an account's role. */
 export function saveRole(
   prisma: Prisma.TransactionClient,

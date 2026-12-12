@@ -235,6 +235,9 @@ export const keys = {
     followRequests: () => ["social", "follow-requests"] as const,
     blockedUsers: () => ["social", "blocked-users"] as const,
     invitation: () => ["social", "invitation"] as const,
+    members: () => ["social", "members"] as const,
+    memberSearch: (q: string) => ["social", "members", "search", q] as const,
+    memberSuggestions: () => ["social", "members", "suggestions"] as const,
     activityReactors: (eventId: string) =>
       ["social", "activity-reactors", eventId] as const,
     workFriends: (targetType: string, targetId: string) =>

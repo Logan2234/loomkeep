@@ -125,6 +125,12 @@ export class UserResponseDto {
   profileAccess!: ProfileAccess;
 
   /**
+   * Off: only friends find the account in the member search.
+   * @example true
+   */
+  discoverable!: boolean;
+
+  /**
    * Interface language.
    * @example "fr"
    */
