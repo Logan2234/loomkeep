@@ -41,6 +41,8 @@ export function starterActions(domain: StarterDomain): SwipeAction[] {
       icon: "check",
       tone: "success",
       holdLabel: m.starter_hold_favorite(),
+      holdStamp: m.starter_favorite_stamp(),
+      holdIcon: "star",
     },
     {
       id: "WANT",
@@ -100,6 +102,17 @@ export function nextDomain(
 ): StarterDomain | null {
   if (domains.length < 2) return null;
   return domains[(domains.indexOf(domain) + 1) % domains.length];
+}
+
+const ANOTHER: Record<StarterDomain, () => string> = {
+  MEDIA: m.starter_another_media,
+  GAMES: m.starter_another_games,
+  BOOKS: m.starter_another_books,
+};
+
+/** "Another batch of games": the recap's main button. */
+export function anotherLabel(domain: StarterDomain): string {
+  return ANOTHER[domain]();
 }
 
 /** "Move on to games": the recap's button to the next domain. */

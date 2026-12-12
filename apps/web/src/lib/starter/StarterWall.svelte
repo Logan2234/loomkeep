@@ -14,13 +14,14 @@
   import { fireConfetti } from "#lib/onboarding/onboarding-celebration.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import RollingNumber from "#lib/ui/RollingNumber.svelte";
   import SwipeDeck from "#lib/ui/SwipeDeck.svelte";
+  import StarterCardBack from "./StarterCardBack.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { fade, scale } from "svelte/transition";
   import {
+    anotherLabel,
     kindLabel,
     moveToLabel,
     nextDomain,
@@ -154,13 +155,15 @@
     onfinish();
   }
 
+  const KEYS = { left: "←", up: "↑", right: "→", back: "⌫" };
+
   const coarse =
     typeof matchMedia !== "undefined" &&
     matchMedia("(pointer: coarse)").matches;
 
   function celebrate(node: HTMLElement) {
     if (!prefersReducedMotion() && answered > 0) {
-      fireConfetti(node.getBoundingClientRect().top);
+      fireConfetti(node.getBoundingClientRect().top, { burst: true });
     }
   }
 </script>
@@ -187,7 +190,7 @@
     </div>
   {/if}
 
-  {#if current && current.length > 0}
+  {#if current && answered < current.length}
     <div class="mb-3 flex items-center gap-3">
       <div class="bg-surface-2 h-1 flex-1 overflow-hidden rounded-full">
         <div
@@ -220,6 +223,9 @@
         undoLabel={m.starter_undo()}
         ondecide={decide}
         onundo={takeBack}>
+        {#snippet back(work)}
+          <StarterCardBack {work} />
+        {/snippet}
         {#snippet card(work)}
           <div class="bg-surface-2 relative h-full w-full">
             {#if work.coverUrl}
@@ -289,15 +295,14 @@
             <p class="text-dim max-w-xs text-sm">{m.starter_done_desc()}</p>
             <div class="flex w-full flex-col gap-2.5">
               <button type="button" class="btn btn-primary" onclick={another}>
-                {m.starter_another()}
+                {anotherLabel(domain)}
               </button>
               {#if following}
                 <button
                   type="button"
-                  class="btn btn-ghost"
+                  class="btn bg-surface hover:bg-surface-2 transition-colors duration-150"
                   onclick={() => moveTo(following)}>
                   {moveToLabel(following)}
-                  <Icon name="arrow-right" class="h-4 w-4" />
                 </button>
               {/if}
               <button
@@ -314,8 +319,37 @@
   </div>
 
   {#if current && answered < current.length}
-    <p class="text-dim pt-2 text-center text-xs">
-      {coarse ? m.starter_hint_touch() : m.starter_hint_keys()}
-    </p>
+    {#if coarse}
+      <p class="text-dim pt-2 text-center text-xs">{m.starter_hint_touch()}</p>
+    {:else}
+      <p
+        class="text-dim flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 text-xs">
+        <span class="inline-flex items-center gap-1">
+          {@render kbd(KEYS.left)}{@render kbd(KEYS.up)}{@render kbd(
+            KEYS.right,
+          )}
+          <span class="ml-0.5">{m.starter_hint_answer()}</span>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          {@render kbd(m.starter_key_shift())}+{@render kbd(KEYS.right)}
+          <span class="ml-0.5">{m.starter_hint_favorite()}</span>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          {@render kbd(m.starter_key_space())}
+          <span class="ml-0.5">{m.starter_hint_flip()}</span>
+        </span>
+        <span class="inline-flex items-center gap-1">
+          {@render kbd(KEYS.back)}
+          <span class="ml-0.5">{m.starter_hint_undo()}</span>
+        </span>
+      </p>
+    {/if}
   {/if}
 </div>
+
+{#snippet kbd(key: string)}
+  <kbd
+    class="border-border bg-surface-2 text-fg inline-grid h-6 min-w-6 place-items-center rounded-md border px-1.5 font-sans text-[0.7rem] shadow-[inset_0_-2px_0_var(--color-border)]">
+    {key}
+  </kbd>
+{/snippet}

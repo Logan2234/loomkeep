@@ -104,7 +104,7 @@ describe("StarterService", () => {
 
     const { cards } = await service.deck("me", "MEDIA");
 
-    expect(cards).toHaveLength(20);
+    expect(cards).toHaveLength(10);
     expect(cards.slice(0, 5).map((c) => c.kind)).toEqual([
       "MOVIE",
       "SERIES",
@@ -122,7 +122,7 @@ describe("StarterService", () => {
 
     const { cards } = await service.deck("me", "MEDIA");
 
-    expect(cards).toHaveLength(20);
+    expect(cards).toHaveLength(10);
     expect(cards.filter((c) => c.kind === "ANIME")).toHaveLength(1);
   });
 

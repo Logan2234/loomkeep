@@ -40,9 +40,11 @@ function profileTarget(): DOMRect | null {
 /**
  * Two confetti cannons in the bottom corners, fired steeply upwards so the
  * confetti peaks around `peakY` (the card's top) then rains down across the
- * screen, over the card, and out at the bottom.
+ * screen, over the card, and out at the bottom. `burst` adds a third cannon
+ * in the middle, fans the corners wider and lets the paper fall faster: a
+ * short reward rather than the welcome's slow send-off.
  */
-export function fireConfetti(peakY: number) {
+export function fireConfetti(peakY: number, { burst = false } = {}) {
   const canvas = document.createElement("canvas");
   const ratio = window.devicePixelRatio || 1;
   canvas.width = innerWidth * ratio;
@@ -55,15 +57,23 @@ export function fireConfetti(peakY: number) {
 
   const GRAVITY = 0.32;
   const startY = innerHeight + 10;
-  const bits = Array.from({ length: 220 }, (_, i) => {
-    const fromLeft = i % 2 === 0;
-    // 64° to 80° above the horizontal, mirrored on the right.
-    const angle = ((64 + Math.random() * 16) * Math.PI) / 180;
+  const maxFall = burst ? 5.5 : 3.2;
+  const bits = Array.from({ length: burst ? 320 : 220 }, (_, i) => {
+    const cannon = burst ? i % 3 : i % 2;
+    const middle = burst && cannon === 2;
+    const fromLeft = cannon === 0;
+    // 64° to 80° above the horizontal (52° to 82° for a burst), mirrored on
+    // the right; the middle cannon sprays either side of straight up.
+    const low = burst ? 52 : 64;
+    const angle = middle
+      ? ((70 + Math.random() * 20) * Math.PI) / 180
+      : ((low + Math.random() * (82 - low)) * Math.PI) / 180;
     const rise = Math.max(120, startY - peakY + (Math.random() - 0.5) * 120);
     const vy = -Math.sqrt(2 * GRAVITY * rise);
-    const vx = (Math.abs(vy) / Math.tan(angle)) * (fromLeft ? 1 : -1);
+    const side = middle ? (Math.random() < 0.5 ? -1 : 1) : fromLeft ? 1 : -1;
+    const vx = (Math.abs(vy) / Math.tan(angle)) * side;
     return {
-      x: fromLeft ? -10 : innerWidth + 10,
+      x: middle ? innerWidth / 2 : fromLeft ? -10 : innerWidth + 10,
       y: startY,
       vx,
       vy,
@@ -93,7 +103,7 @@ export function fireConfetti(peakY: number) {
         bit.vy += GRAVITY;
       } else {
         // Past the peak: paper flutters down, drifting sideways.
-        bit.vy = Math.min(bit.vy + GRAVITY * 0.35, 3.2);
+        bit.vy = Math.min(bit.vy + GRAVITY * (burst ? 0.6 : 0.35), maxFall);
         bit.vx *= 0.97;
         bit.sway += 0.08;
         bit.x += Math.sin(bit.sway) * 0.9;

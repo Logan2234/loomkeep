@@ -33,7 +33,7 @@ const ACTIONS: SwipeAction[] = [
   },
 ];
 
-function renderDeck() {
+function renderDeck({ withBack = false } = {}) {
   const ondecide = vi.fn();
   const onundo = vi.fn();
   renderWithQuery(SwipeDeck<string>, {
@@ -46,6 +46,13 @@ function renderDeck() {
       render: () => `<p>${item()}</p>`,
     })),
     done: createRawSnippet(() => ({ render: () => "<p>All sorted</p>" })),
+    ...(withBack
+      ? {
+          back: createRawSnippet((item: () => string) => ({
+            render: () => `<p>About ${item()}</p>`,
+          })),
+        }
+      : {}),
     ondecide,
     onundo,
   });
@@ -84,5 +91,17 @@ describe("SwipeDeck", () => {
 
     expect(outside.mock.calls.some(([e]) => !e.defaultPrevented)).toBe(false);
     window.removeEventListener("keydown", outside);
+  });
+
+  it("turns the card over on Space, and back on the next card", async () => {
+    const { ondecide } = renderDeck({ withBack: true });
+    expect(screen.queryByText("About Dune")).toBeNull();
+
+    await userEvent.keyboard(" ");
+    expect(await screen.findByText("About Dune")).toBeTruthy();
+
+    await userEvent.keyboard("{ArrowLeft}");
+    await waitFor(() => expect(ondecide).toHaveBeenCalled());
+    await waitFor(() => expect(screen.queryByText(/^About/)).toBeNull());
   });
 });

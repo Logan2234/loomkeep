@@ -292,7 +292,9 @@ describe("starter step", () => {
       },
     );
 
-    expect(await screen.findByText("01 / 1")).toBeTruthy();
+    expect(
+      await screen.findByRole("heading", { name: m.starter_done_title() }),
+    ).toBeTruthy();
     expect(step()).toBe(before);
   });
 });

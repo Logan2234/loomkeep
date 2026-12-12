@@ -42,3 +42,11 @@ const KEY_DIRECTION: Record<string, SwipeDirection> = {
 export function keyDirection(key: string): SwipeDirection | null {
   return KEY_DIRECTION[key] ?? null;
 }
+
+/** Below this travel, in pixels, letting go of a card is a tap, not a drag. */
+const TAP_SLOP = 6;
+
+/** Whether a press that moved this far was a tap (to flip the card). */
+export function isTap(dx: number, dy: number): boolean {
+  return Math.hypot(dx, dy) < TAP_SLOP;
+}

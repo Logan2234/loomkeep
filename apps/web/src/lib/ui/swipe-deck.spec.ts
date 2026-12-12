@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { heading, headingStrength, keyDirection, thrownTo } from "./swipe-deck";
+import {
+  heading,
+  headingStrength,
+  isTap,
+  keyDirection,
+  thrownTo,
+} from "./swipe-deck";
 
 describe("thrownTo", () => {
   it("throws a card far enough to a side or up", () => {
@@ -32,5 +38,12 @@ describe("keyDirection", () => {
   it("maps the arrows to a throw", () => {
     expect(keyDirection("ArrowUp")).toBe("up");
     expect(keyDirection("ArrowDown")).toBeNull();
+  });
+});
+
+describe("isTap", () => {
+  it("tells a tap from the start of a drag", () => {
+    expect(isTap(2, 3)).toBe(true);
+    expect(isTap(8, 0)).toBe(false);
   });
 });

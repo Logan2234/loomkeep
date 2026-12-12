@@ -98,7 +98,7 @@ describe("StarterWall", () => {
     expect(screen.getByText(m.starter_tally_want_media())).toBeTruthy();
 
     await userEvent.click(
-      screen.getByRole("button", { name: m.starter_another() }),
+      screen.getByRole("button", { name: m.starter_another_media() }),
     );
     expect(await screen.findByText("Inception 2")).toBeTruthy();
     expect(deck.lots()).toBe(2);
