@@ -719,5 +719,7 @@
   "settings_data_overview_fate_kept_security": "Journal de sécurité, jusqu'à 1 an",
   "settings_data_overview_fate_kept_moderation": "Décisions de modération",
   "settings_alert_activity_reactions": "Réactions à tes activités",
-  "settings_alert_activity_reactions_hint": "Regroupées par activité tant que tu ne les as pas lues."
+  "settings_alert_activity_reactions_hint": "Regroupées par activité tant que tu ne les as pas lues.",
+  "settings_privacy_discoverable": "Apparaître dans la recherche",
+  "settings_privacy_discoverable_desc": "Désactivé, seuls tes amis te trouvent, et tu ne figures plus dans les suggestions."
 }

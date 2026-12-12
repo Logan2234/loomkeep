@@ -63,10 +63,17 @@
   import { isPastedLink } from "#lib/share/share-link.js";
   import { Domain, type MediaType } from "@loomkeep/shared/enums";
   import { untrack } from "svelte";
+  import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { isFeatureNew } from "#lib/shell/feature-badges.js";
+  import MemberSearchPanel from "#lib/social/MemberSearchPanel.svelte";
+  import MembersShelf from "#lib/social/MembersShelf.svelte";
 
   // The "Tout" tab: every domain at once, by shelves (UnifiedSearchPanel).
   const ALL = "ALL";
-  type Tab = Domain | typeof ALL;
+  // Other members (SOC-01), last, while social features are on.
+  const MEMBERS = "MEMBERS";
+  type Tab = Domain | typeof ALL | typeof MEMBERS;
 
   // Only the domains the user keeps enabled are searchable (mirrors the nav;
   // the API enforces the same gate on the search endpoints), in the order
@@ -77,12 +84,17 @@
       .map((d) => [d, DOMAINS[d]] as const),
   );
   const hasAllTab = $derived(enabledTabs.length > 1);
+  const hasMembersTab = $derived(appConfig.socialEnabled);
+  const showTabs = $derived(hasAllTab || hasMembersTab);
 
   // `type` preselects the domain tab (e.g. linked from a library page's
   // "Chercher un jeu" / empty-search-preview "Voir plus"), same idea as
   // `query` prefilling the search box. Without one, every domain at once.
-  const initialDomain =
-    enumParam(page.url.searchParams, "type", DOMAIN_IDS, null) ?? ALL;
+  function linkedTab(params: Pick<URLSearchParams, "get">): Tab | null {
+    if (params.get("type") === MEMBERS) return MEMBERS;
+    return enumParam(params, "type", DOMAIN_IDS, null);
+  }
+  const initialDomain = linkedTab(page.url.searchParams) ?? ALL;
 
   let query = $state(page.url.searchParams.get("query") ?? "");
   let domain = $state<Tab>(initialDomain);
@@ -90,7 +102,9 @@
   const placeholder = $derived(
     domain === ALL
       ? m.search_placeholder_all()
-      : m.search_placeholder({ domain: DOMAINS[domain].searchHint }),
+      : domain === MEMBERS
+        ? m.members_placeholder()
+        : m.search_placeholder({ domain: DOMAINS[domain].searchHint }),
   );
 
   const pastedLink = $derived(isPastedLink(query) ? query.trim() : null);
@@ -111,7 +125,9 @@
 
   // Planned domains show a "coming soon" placeholder instead of a search panel.
   const comingSoon = $derived(
-    domain !== ALL && (DOMAINS[domain].comingSoon ?? false),
+    domain !== ALL &&
+      domain !== MEMBERS &&
+      (DOMAINS[domain].comingSoon ?? false),
   );
 
   // The empty search shows what's new to watch (CAT-03): only on the tabs
@@ -127,7 +143,12 @@
   // first enabled one so the panel below always matches a visible tab — and
   // with a single domain, "Tout" would only repeat it.
   $effect(() => {
-    const stale = domain === ALL ? !hasAllTab : !isDomainEnabled(domain);
+    const stale =
+      domain === ALL
+        ? !hasAllTab
+        : domain === MEMBERS
+          ? !hasMembersTab
+          : !isDomainEnabled(domain);
     if (stale && enabledTabs.length > 0) {
       domain = enabledTabs[0][0];
     }
@@ -182,9 +203,13 @@
       (event.currentTarget as HTMLInputElement).blur();
       return;
     }
-    if (event.key === "Tab" && hasAllTab) {
+    if (event.key === "Tab" && showTabs) {
       event.preventDefault();
-      const ids: Tab[] = [ALL, ...enabledTabs.map(([d]) => d)];
+      const ids: Tab[] = [
+        ...(hasAllTab ? [ALL as Tab] : []),
+        ...enabledTabs.map(([d]) => d),
+        ...(hasMembersTab ? [MEMBERS as Tab] : []),
+      ];
       const i = ids.indexOf(domain);
       domain = ids[(i + (event.shiftKey ? -1 : 1) + ids.length) % ids.length];
     }
@@ -227,6 +252,7 @@
     () =>
       !pastedLink &&
       !comingSoon &&
+      domain !== MEMBERS &&
       !(domain === Domain.BOOKS && bookMode === "isbn"),
   );
 
@@ -245,7 +271,7 @@
 
   const creatorRow = $derived.by(() => {
     const hits = creators.hits;
-    if (!hits || worksSettled === null) return null;
+    if (!hits || worksSettled === null || domain === MEMBERS) return null;
     const strong = rowCreators(hits, domain, true);
     if (strong.length > 0) {
       return { title: m.search_creators_title(), hits: strong };
@@ -256,7 +282,7 @@
       : null;
   });
   const people = $derived(
-    creators.hits
+    creators.hits && domain !== MEMBERS
       ? rowCreators(creators.hits, domain, false, Number.POSITIVE_INFINITY)
       : undefined,
   );
@@ -338,7 +364,7 @@
   // A new link while the page is open (the Android widget's categories): the
   // page stays mounted, so `initialDomain` alone wouldn't see it.
   $effect(() => {
-    const linked = enumParam(page.url.searchParams, "type", DOMAIN_IDS, null);
+    const linked = linkedTab(page.url.searchParams);
     if (linked) untrack(() => (domain = linked));
   });
 
@@ -365,17 +391,19 @@
 
   <div
     class="guichet mb-5"
-    style={`--domain-accent: ${domain === ALL ? "var(--accent)" : DOMAINS[domain].accent}`}>
-    {#if hasAllTab}
+    style={`--domain-accent: ${domain === ALL || domain === MEMBERS ? "var(--accent)" : DOMAINS[domain].accent}`}>
+    {#if showTabs}
       <div class="guichet-tabs no-scrollbar">
-        <button
-          type="button"
-          class="guichet-tab"
-          class:guichet-tab-active={domain === ALL}
-          onclick={() => (domain = ALL)}>
-          <Icon name="search" class="h-3.5 w-3.5" />
-          {m.search_tab_all()}
-        </button>
+        {#if hasAllTab}
+          <button
+            type="button"
+            class="guichet-tab"
+            class:guichet-tab-active={domain === ALL}
+            onclick={() => (domain = ALL)}>
+            <Icon name="search" class="h-3.5 w-3.5" />
+            {m.search_tab_all()}
+          </button>
+        {/if}
         {#each enabledTabs as tab (tab[0])}
           <button
             type="button"
@@ -389,10 +417,23 @@
             {/if}
           </button>
         {/each}
+        {#if hasMembersTab}
+          <button
+            type="button"
+            class="guichet-tab"
+            class:guichet-tab-active={domain === MEMBERS}
+            onclick={() => (domain = MEMBERS)}>
+            <Icon name="users" class="h-3.5 w-3.5" />
+            {m.members_title()}
+            {#if isFeatureNew("member-search")}
+              <NewBadge />
+            {/if}
+          </button>
+        {/if}
       </div>
     {/if}
 
-    <div class="guichet-bar" class:guichet-bar-solo={!hasAllTab}>
+    <div class="guichet-bar" class:guichet-bar-solo={!showTabs}>
       <Icon name="search" class="text-dim h-5 w-5 shrink-0" />
       <div class="guichet-input-wrap">
         <input
@@ -406,7 +447,7 @@
           onkeydown={handleSearchKeydown}
           class="guichet-input" />
 
-        {#if hasAllTab}
+        {#if showTabs}
           <!-- Overlaid, not a flex sibling — as a real layout child it would
                steal width (and thus click area) from the input even while
                invisible, leaving a dead zone that doesn't focus it. -->
@@ -474,7 +515,9 @@
     </div>
   </div>
 
-  {#if !query.trim() && !comingSoon && (recent.length > 0 || showDiscover)}
+  {#if domain === MEMBERS}
+    <MemberSearchPanel {query} />
+  {:else if !query.trim() && !comingSoon && (recent.length > 0 || showDiscover)}
     {#if recent.length > 0}
       <section class={showDiscover ? "mb-8" : ""}>
         <h2 class="text-dim mb-2.5 text-sm font-semibold">
@@ -563,6 +606,9 @@
         <div class="skeleton h-16 rounded-xl"></div>
       </div>
     {/if}
+    {#if domain === ALL && hasMembersTab}
+      <MembersShelf {query} onshowall={() => (domain = MEMBERS)} />
+    {/if}
   {:else}
     {#if creatorRow}
       <CreatorRow
@@ -578,6 +624,9 @@
           order={enabledTabs.map(([d]) => d)}
           onseeall={(d) => (domain = d)}
           onSettled={(count) => (worksSettled = count)} />
+        {#if hasMembersTab}
+          <MembersShelf {query} onshowall={() => (domain = MEMBERS)} />
+        {/if}
       {:else if domain === Domain.MEDIA}
         <MediaSearchPanel
           {query}

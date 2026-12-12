@@ -7,7 +7,7 @@ import { Injectable } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { makeOwnedListsPrivate } from "../lists/list.writer";
 import { PrismaService } from "../prisma/prisma.service";
-import { saveProfileAccess } from "../users/user.writer";
+import { saveDiscoverable, saveProfileAccess } from "../users/user.writer";
 import type { GhostSwitchImpactResponseDto } from "./dto/ghost-switch-impact-response.dto";
 import type { UpdateVisibilitySettingsBody } from "./dto/update-visibility.dto";
 import type { VisibilitySettingItemResponseDto } from "./dto/visibility-setting-item-response.dto";
@@ -27,7 +27,11 @@ export class PrivacyService {
     const [user, map] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
-        select: { profileAccess: true, enabledDomains: true },
+        select: {
+          profileAccess: true,
+          discoverable: true,
+          enabledDomains: true,
+        },
       }),
       this.visibility.getSettingsMap(userId),
     ]);
@@ -53,6 +57,7 @@ export class PrivacyService {
 
     return {
       profileAccess,
+      discoverable: user.discoverable,
       settings,
       previewAudiences: await this.previewAudiences(
         userId,
@@ -123,6 +128,10 @@ export class PrivacyService {
 
     if (dto.profileAccess) {
       ops.push(saveProfileAccess(this.prisma, userId, dto.profileAccess));
+    }
+
+    if (dto.discoverable !== undefined) {
+      ops.push(saveDiscoverable(this.prisma, userId, dto.discoverable));
     }
 
     // Applying the Figurant matrix immediately: they can't be followed, and

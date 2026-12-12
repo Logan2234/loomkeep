@@ -87,6 +87,13 @@ export const reportUser = (
     body: report,
   });
 
+/** Members by display name or username (SOC-01); empty under two characters. */
+export const searchMembers = (q: string) =>
+  typedRequest("/social/members", { query: { q } });
+
+export const getMemberSuggestions = () =>
+  typedRequest("/social/members/suggestions");
+
 export const getFollowRequests = () => typedRequest("/social/requests");
 
 export const getBlockedUsers = (page: number) =>

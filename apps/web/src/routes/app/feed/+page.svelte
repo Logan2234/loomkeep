@@ -11,6 +11,8 @@
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import ActivityItem from "#lib/social/ActivityItem.svelte";
+  import MemberSuggestionStrip from "#lib/social/MemberSuggestionStrip.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
@@ -26,6 +28,9 @@
   import type { PagedResult } from "@loomkeep/shared/contracts";
 
   type Tab = "ALL" | Domain;
+
+  // A few activities in, so the strip doesn't push the feed itself away.
+  const SUGGESTIONS_AFTER = 3;
 
   const domainTabs = $derived(
     orderedDomains(auth.user?.domainOrder).filter(isDomainEnabled),
@@ -75,7 +80,18 @@
     backInHistory
     backOnPhoneOnly
     icon="users"
-    title={m.common_activity_feed()} />
+    title={m.common_activity_feed()}>
+    {#snippet actions()}
+      <a
+        href="/app/search?type=MEMBERS"
+        class="group/find btn btn-ghost shrink-0">
+        <Icon
+          name="user-plus"
+          class="h-4 w-4 transition-[scale] duration-150 group-hover/find:scale-110 motion-reduce:transition-none" />
+        {m.members_find_friends()}
+      </a>
+    {/snippet}
+  </PageHeader>
 
   {#if domainTabs.length > 1}
     <Tabs
@@ -96,14 +112,17 @@
     {:else if feed.data.length === 0}
       <EmptyState art="people" title={m.feed_empty_title()}>
         <p class="text-sm">{m.feed_empty_body()}</p>
-        <a href="/app/profile" class="btn btn-ghost mt-3">
-          {m.feed_share_profile()}
-        </a>
       </EmptyState>
+      <MemberSuggestionStrip />
     {:else}
       <ul class="flex flex-col gap-2">
-        {#each feed.data as event (event.id)}
+        {#each feed.data as event, i (event.id)}
           <ActivityItem {event} />
+          {#if !domain && i === Math.min(SUGGESTIONS_AFTER, feed.data.length) - 1}
+            <li class="list-none">
+              <MemberSuggestionStrip />
+            </li>
+          {/if}
         {/each}
       </ul>
 

@@ -61,7 +61,6 @@ function renderHeader(
     onOpenAvatarModal: vi.fn(),
     onOpenEditProfile: vi.fn(),
     onOpenShareModal: vi.fn(),
-    onOpenScanModal: vi.fn(),
     onOpenConnections: vi.fn(),
   });
   return onUnfriend;

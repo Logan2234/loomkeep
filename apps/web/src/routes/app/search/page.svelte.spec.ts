@@ -57,6 +57,38 @@ describe("Search page", () => {
     await waitFor(() => expect(active(m.common_Books())).toBe(true));
   });
 
+  it("adds a Members tab while social features are on, linked from the feed", async () => {
+    appConfig.socialEnabled = true;
+    server.use(
+      http.get(apiUrl("/social/members/suggestions"), () =>
+        HttpResponse.json({ friendsOfFriends: [], followers: [] }),
+      ),
+    );
+    visit("/app/search?type=MEMBERS");
+
+    renderWithQuery(SearchPage, {});
+
+    const tab = await screen.findByRole("button", {
+      name: new RegExp(m.members_title()),
+    });
+    expect(tab.classList.contains("guichet-tab-active")).toBe(true);
+    expect(
+      screen.getByRole("searchbox", { name: m.members_placeholder() }),
+    ).toBeTruthy();
+    appConfig.socialEnabled = false;
+  });
+
+  it("has no Members tab while social features are off", async () => {
+    visit("/app/search");
+
+    renderWithQuery(SearchPage, {});
+
+    await screen.findByRole("button", { name: m.common_Games() });
+    expect(
+      screen.queryByRole("button", { name: m.members_title() }),
+    ).toBeNull();
+  });
+
   it("doesn't scan on an ordinary visit", async () => {
     visit("/app/search?type=BOOKS");
 

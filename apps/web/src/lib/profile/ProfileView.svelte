@@ -16,6 +16,7 @@
     unfollowUser,
   } from "#lib/api/client.js";
   import { ApiError } from "#lib/api/core.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -35,19 +36,10 @@
   import ProfilePreviewBar from "#lib/profile/ProfilePreviewBar.svelte";
   import ProfileReviews from "#lib/profile/ProfileReviews.svelte";
   import ReportModal from "#lib/reports/ReportModal.svelte";
-  import ScanProfileModal from "#lib/profile/ScanProfileModal.svelte";
   import ShareProfileModal from "#lib/profile/ShareProfileModal.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { formatDate, MONTH_YEAR_OPTIONS } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import {
-    BarcodeFormat,
-    isNativeScanAvailable,
-    scanNatively,
-  } from "#lib/native/scan.js";
-  import { profileUsernameFromQr } from "#lib/share/scan-codes.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
-  import { goto } from "$app/navigation";
   import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
   import { useQueryClient } from "@tanstack/svelte-query";
   import LevelCard from "../gamification/LevelCard.svelte";
@@ -189,6 +181,7 @@
         ? unfollowUser(profile!.username)
         : followUser(profile!.username),
     onSuccess: applyRelationship,
+    invalidates: invalidate.members(),
   }));
 
   let confirmBlock = $state(false);
@@ -198,6 +191,7 @@
   const unblockMut = createApiMutation(() => ({
     mutate: () => unblockUser(profile!.username),
     onSuccess: applyRelationship,
+    invalidates: invalidate.members(),
   }));
 
   const blockMut = createApiMutation(() => ({
@@ -206,6 +200,7 @@
       applyRelationship(next);
       confirmBlock = false;
     },
+    invalidates: invalidate.members(),
   }));
 
   const busy = $derived(
@@ -243,27 +238,6 @@
   }
 
   let shareModalOpen = $state(false);
-  let scanModalOpen = $state(false);
-
-  async function scanProfile() {
-    if (!isNativeScanAvailable()) {
-      scanModalOpen = true;
-      return;
-    }
-
-    let code: string | null;
-    try {
-      code = await scanNatively(BarcodeFormat.QrCode);
-    } catch {
-      toast.error(m.scan_unavailable());
-      return;
-    }
-    if (code === null) return;
-
-    const username = profileUsernameFromQr(code, location.origin);
-    if (username) await goto(`/app/u/${username}`);
-    else toast.error(m.scan_profile_invalid_code());
-  }
   let avatarModalOpen = $state(false);
   let editProfileModalOpen = $state(false);
   let xpHistoryOpen = $state(false);
@@ -392,7 +366,6 @@
         onOpenAvatarModal={() => (avatarModalOpen = true)}
         onOpenEditProfile={() => (editProfileModalOpen = true)}
         onOpenShareModal={() => (shareModalOpen = true)}
-        onOpenScanModal={scanProfile}
         onOpenConnections={openConnections} />
       {#if appConfig.gamificationEnabled && xp !== null}
         <aside class="card self-start p-5 md:p-6">
@@ -504,10 +477,6 @@
     username={profile.username}
     displayName={profile.displayName}
     onclose={() => (shareModalOpen = false)} />
-{/if}
-
-{#if scanModalOpen}
-  <ScanProfileModal onclose={() => (scanModalOpen = false)} />
 {/if}
 
 {#if avatarModalOpen && profile}

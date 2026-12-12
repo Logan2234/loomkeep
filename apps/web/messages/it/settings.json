@@ -719,5 +719,7 @@
   "settings_data_overview_fate_kept_security": "Registro di sicurezza, fino a 1 anno",
   "settings_data_overview_fate_kept_moderation": "Decisioni di moderazione",
   "settings_alert_activity_reactions": "Reazioni alle tue attività",
-  "settings_alert_activity_reactions_hint": "Raggruppate per attività finché non le leggi."
+  "settings_alert_activity_reactions_hint": "Raggruppate per attività finché non le leggi.",
+  "settings_privacy_discoverable": "Comparire nella ricerca",
+  "settings_privacy_discoverable_desc": "Se disattivato, solo i tuoi amici ti trovano e non compari più nei suggerimenti."
 }

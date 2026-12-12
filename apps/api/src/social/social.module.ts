@@ -14,6 +14,7 @@ import { InvitationFollowListener } from "./invitation-follow.listener";
 import { LeaderboardController } from "./leaderboard/leaderboard.controller";
 import { LeaderboardService } from "./leaderboard/leaderboard.service";
 import { MediaActivityListener } from "./media-activity.listener";
+import { MemberService } from "./member.service";
 import { PersonalInvitationController } from "./personal-invitation.controller";
 import { PrivacyController } from "./privacy.controller";
 import { PrivacyService } from "./privacy.service";
@@ -51,6 +52,7 @@ import { WorkFriendsService } from "./work-friends.service";
     PrivacyService,
     ActivityService,
     ActivityReactionService,
+    MemberService,
     LeaderboardService,
     WorkFriendsService,
     InvitationFollowListener,

@@ -94,6 +94,9 @@ model User {
   // default (nothing exposed to the public without an accepted follow). The
   // per-domain/facet audiences live in VisibilitySetting.
   profileAccess           ProfileAccess          @default(PRIVATE)
+  // Off: only friends find this account in the member search, and it is
+  // never suggested (SOC-01). A Figurant is never found either way.
+  discoverable            Boolean                @default(true)
   // Operational permission level (gates /admin). Separate axis from the paid
   // tier (see UserEntitlement below): an admin isn't "the highest tier".
   role                    Role                   @default(USER)

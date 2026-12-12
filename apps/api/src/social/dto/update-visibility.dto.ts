@@ -9,7 +9,13 @@ import {
   VisibilityFacet as VisibilityFacetEnum,
 } from "@loomkeep/shared/enums";
 import { Type } from "class-transformer";
-import { IsArray, IsIn, IsOptional, ValidateNested } from "class-validator";
+import {
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsOptional,
+  ValidateNested,
+} from "class-validator";
 
 class VisibilitySettingItem {
   @IsIn(Object.values(DomainEnum))
@@ -27,6 +33,11 @@ export class UpdateVisibilitySettingsBody {
   @IsOptional()
   @IsIn(Object.values(ProfileAccessEnum))
   profileAccess?: ProfileAccess;
+
+  /** Off: only friends find the account in the member search. */
+  @IsOptional()
+  @IsBoolean()
+  discoverable?: boolean;
 
   @IsOptional()
   @IsArray()

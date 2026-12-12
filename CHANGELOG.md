@@ -33,6 +33,10 @@ history from before it was started.
 
 ### Added
 
+- Social: find other members in the search's new Members tab, by name or
+  username, with friends of your friends suggested; the feed suggests some too.
+  Settings › Privacy can keep you out of it, except for your friends. The QR
+  scanner moved there from your profile.
 - Social: react to a friend's activity in the feed, the home widget or their
   profile (hover on a computer; hold, or double-tap for a heart, on a phone).
   You're told of reactions to yours, grouped per activity.

@@ -82,6 +82,12 @@
     errorToast: true,
   }));
 
+  const discoverableMut = createApiMutation(() => ({
+    mutate: (discoverable: boolean) => updatePrivacySettings({ discoverable }),
+    onSuccess: patchSettings,
+    errorToast: true,
+  }));
+
   // Consequential + immediate (followers removed, lists downgraded) — show
   // live counts and require confirmation before applying the GHOST switch.
   const ghostImpactMut = createApiMutation(() => ({
@@ -267,6 +273,20 @@
     </div>
 
     {#if settings.profileAccess !== ProfileAccess.GHOST}
+      <div class="border-border mb-6 border-b pb-5">
+        <SettingRow
+          anchor="member-search"
+          label={m.settings_privacy_discoverable()}
+          description={m.settings_privacy_discoverable_desc()}
+          mutation={discoverableMut}>
+          {#snippet control()}
+            <Switch
+              label={m.settings_privacy_discoverable()}
+              checked={settings.discoverable}
+              onChange={(value) => discoverableMut.mutate(value)} />
+          {/snippet}
+        </SettingRow>
+      </div>
       <div class="overflow-x-auto">
         <table class="w-full max-w-xl text-sm">
           <thead>
