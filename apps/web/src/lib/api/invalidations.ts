@@ -128,6 +128,8 @@ export const invalidate = {
   personalInvitation: () => of(keys.social.invitation()),
   blockedUsers: () => of(keys.social.blockedUsers()),
   profile: (username: string) => of(keys.profile.detail(username)),
+  /** A follow or a block changes who the member search and suggestions show, and how. */
+  members: () => of(keys.social.members()),
   myReviews: () => of(keys.profile.myReviews()),
   /** Every list an activity shows in: the feed, the home widget, profiles. */
   activityReactions: () => of(keys.feed.all(), keys.profile.allActivity()),

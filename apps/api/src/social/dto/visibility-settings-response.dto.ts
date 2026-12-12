@@ -9,6 +9,9 @@ import { VisibilitySettingItemResponseDto } from "./visibility-setting-item-resp
 export class VisibilitySettingsResponseDto {
   profileAccess!: ProfileAccess;
 
+  /** Off: only friends find the account in the member search, and it is never suggested. */
+  discoverable!: boolean;
+
   /** Resolved for every domain × facet, defaults included. */
   settings!: VisibilitySettingItemResponseDto[];
 

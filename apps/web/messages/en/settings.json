@@ -719,5 +719,7 @@
   "settings_data_overview_fate_kept_security": "Security log, up to 1 year",
   "settings_data_overview_fate_kept_moderation": "Moderation decisions",
   "settings_alert_activity_reactions": "Reactions to your activity",
-  "settings_alert_activity_reactions_hint": "Grouped per activity until you read them."
+  "settings_alert_activity_reactions_hint": "Grouped per activity until you read them.",
+  "settings_privacy_discoverable": "Appear in the member search",
+  "settings_privacy_discoverable_desc": "Off, only your friends find you, and you no longer appear in suggestions."
 }

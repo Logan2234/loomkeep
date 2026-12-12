@@ -1442,6 +1442,7 @@ export function toUserDto(user: UserForDto): UserResponseDto {
     defaultListVisibility:
       prefs.defaultListVisibility as UserResponseDto["defaultListVisibility"],
     profileAccess: user.profileAccess as UserResponseDto["profileAccess"],
+    discoverable: user.discoverable,
     locale: user.locale as Locale,
     createdAt: user.createdAt.toISOString(),
     avatarUrl: avatarUrl(user),

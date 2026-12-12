@@ -33,7 +33,6 @@
     onOpenAvatarModal,
     onOpenEditProfile,
     onOpenShareModal,
-    onOpenScanModal,
     onOpenConnections,
   }: {
     profile: SocialProfileDto;
@@ -51,7 +50,6 @@
     onOpenAvatarModal: () => void;
     onOpenEditProfile: () => void;
     onOpenShareModal: () => void;
-    onOpenScanModal: () => void;
     onOpenConnections: (kind: "followers" | "following") => void;
   } = $props();
 
@@ -226,14 +224,6 @@
             onclick={onOpenShareModal}>
             <Icon name="share" class="h-4 w-4" />
             <span class="truncate">{m.common_share()}</span>
-          </button>
-          <button
-            type="button"
-            class="btn-icon-bordered sm:hidden"
-            title={m.scan_profile_title()}
-            aria-label={m.scan_profile_title()}
-            onclick={onOpenScanModal}>
-            <Icon name="camera" class="h-4 w-4" />
           </button>
           <a
             href="/app/settings"
