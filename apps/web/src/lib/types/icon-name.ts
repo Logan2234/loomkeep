@@ -77,6 +77,8 @@ export type IconName =
   | "divider-horizontal"
   | "divider-vertical"
   | "hourglass"
+  | "volume"
+  | "volume-off"
   | "timer"
   | "mask"
   | "ghost"

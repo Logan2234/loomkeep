@@ -33,6 +33,11 @@ history from before it was started.
 
 ### Added
 
+- Library: fill it in a few swipes. Ten well-known films, series, games or
+  books at a time: seen, to watch or not seen, hold for a favourite, tap a
+  card for its synopsis. Every few batches earn the cards a bronze, silver,
+  gold, then iridescent platinum frame; sounds can be turned on. Offered after the domains at sign-up, then from the home
+  page and an empty library.
 - Social: find other members in the search's new Members tab, by name or
   username, with friends of your friends suggested; the feed suggests some too.
   Settings › Privacy can keep you out of it, except for your friends. The QR

@@ -52,6 +52,7 @@ import { SearchModule } from "./search/search.module";
 import { SessionTimerModule } from "./session-timer/session-timer.module";
 import { ShowcaseModule } from "./showcase/showcase.module";
 import { SocialModule } from "./social/social.module";
+import { StarterModule } from "./starter/starter.module";
 import { StatsModule } from "./stats/stats.module";
 import { UsersModule } from "./users/users.module";
 
@@ -109,6 +110,7 @@ import { UsersModule } from "./users/users.module";
     ListsModule,
     ListWorksModule,
     SavedViewsModule,
+    StarterModule,
     SearchModule,
     SessionTimerModule,
     StatsModule,

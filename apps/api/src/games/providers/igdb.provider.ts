@@ -1180,6 +1180,23 @@ export class IgdbProvider implements GameCatalogProvider {
     );
   }
 
+  /**
+   * The most rated base games of all time, adult ones left out: what a
+   * newcomer has most likely played, for the starter deck (UX-09).
+   */
+  async mostRatedGames(
+    offset: number,
+    limit: number,
+  ): Promise<GameSummaryResponseDto[]> {
+    const games = await this.query<IgdbGame[]>(
+      "/games",
+      `fields name, cover.image_id, first_release_date, themes; where game_type = 0 & cover != null; sort total_rating_count desc; limit ${limit}; offset ${offset};`,
+    );
+    return games
+      .map((game) => this.toSummary(game))
+      .filter((game) => !game.isAdult);
+  }
+
   /** Cached Twitch app-access token, fetched (or refreshed) on demand. */
   private async accessToken(): Promise<string> {
     if (this.token && this.token.expiresAt - TOKEN_SKEW_MS > Date.now()) {

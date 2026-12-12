@@ -85,7 +85,7 @@ describe("replaying the welcome tour", () => {
     );
     auth.user = { ...USER };
     onboardingReplay.active = true;
-    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "4");
+    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "5");
 
     renderWithQuery(OnboardingWizard, {});
     const [open] = screen.getAllByRole("button", {
@@ -139,7 +139,7 @@ describe("profile step", () => {
       }),
     );
     auth.user = { ...USER };
-    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "2");
+    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "3");
 
     renderWithQuery(OnboardingWizard, {});
     const field = screen.getByRole("textbox");
@@ -152,7 +152,7 @@ describe("profile step", () => {
     await vi.waitFor(() =>
       expect(
         screen.getByRole("progressbar").getAttribute("aria-valuenow"),
-      ).toBe("4"),
+      ).toBe("5"),
     );
   });
 });
@@ -161,7 +161,7 @@ describe("how did you hear of us", () => {
   function openDoneStep(user: Partial<UserDto> = {}) {
     stubSideRequests();
     auth.user = { ...USER, ...user };
-    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "4");
+    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "5");
     renderWithQuery(OnboardingWizard, {});
   }
 
@@ -250,5 +250,55 @@ describe("how did you hear of us", () => {
     expect(
       screen.queryByRole("heading", { name: m.onboarding_acquisition_title() }),
     ).toBeNull();
+  });
+});
+
+describe("starter step", () => {
+  it("leaves the arrows to the deck instead of changing step", async () => {
+    stubSideRequests();
+    server.use(
+      http.get(apiUrl("/starter/MEDIA"), () =>
+        HttpResponse.json({
+          cards: [
+            {
+              kind: "MOVIE",
+              sourceId: "1",
+              title: "Inception",
+              year: 2010,
+              coverUrl: null,
+              creator: null,
+            },
+          ],
+          lotsFinished: 0,
+        }),
+      ),
+      http.post(apiUrl("/starter/MEDIA/lots"), () =>
+        HttpResponse.json({ lotsFinished: 1 }),
+      ),
+      http.post(
+        apiUrl("/starter/answers"),
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    auth.user = { ...USER };
+    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "2");
+
+    renderWithQuery(OnboardingWizard, {});
+    await screen.findByText("Inception");
+    const step = () =>
+      screen.getByRole("progressbar").getAttribute("aria-valuenow");
+    const before = step();
+
+    await fireEvent.keyDown(
+      screen.getByRole("group", { name: m.starter_title() }),
+      {
+        key: "ArrowRight",
+      },
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: m.starter_done_title() }),
+    ).toBeTruthy();
+    expect(step()).toBe(before);
   });
 });

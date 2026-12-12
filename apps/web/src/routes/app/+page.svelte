@@ -7,6 +7,7 @@
   import HomeStatPills from "#lib/home/HomeStatPills.svelte";
   import PhoneHome from "#lib/home/PhoneHome.svelte";
   import OnboardingCard from "#lib/onboarding/OnboardingCard.svelte";
+  import StarterEntryCard from "#lib/starter/StarterEntryCard.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { GITHUB_REPO_URL } from "#lib/constants/external-links.js";
@@ -48,6 +49,8 @@
     {#if appConfig.gamificationEnabled}<HomeStatPills />{/if}
     <div data-welcome-land><OnboardingCard /></div>
   {/if}
+
+  <StarterEntryCard />
 
   {#if layout.compact}<PhoneHome />{:else}<HomeGrid {widgets} />{/if}
 

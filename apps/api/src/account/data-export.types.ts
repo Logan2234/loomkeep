@@ -280,6 +280,19 @@ export interface DataExportSession {
   expiresAt: string;
 }
 
+/** A work swiped "not seen" on the starter deck (UX-09), never dealt again. */
+export interface DataExportStarterSkip {
+  kind: string;
+  sourceId: string;
+  createdAt: string;
+}
+
+/** How many starter deck lots of a domain the user played to the end. */
+export interface DataExportStarterLots {
+  domain: string;
+  finished: number;
+}
+
 /** A shared list whose notifications are muted. */
 export interface DataExportListMute {
   listTitle: string;
@@ -432,6 +445,8 @@ export interface UserDataExportDto {
   importRuns: DataExportImportRun[];
   /** With their ids: a home widget of `account.homeLayout` refers to one by it. */
   savedViews: SavedViewResponseDto[];
+  starterSkips: DataExportStarterSkip[];
+  starterLots: DataExportStarterLots[];
   activity: DataExportActivity[];
   progression: DataExportProgression;
   apiKeys: DataExportApiKey[];

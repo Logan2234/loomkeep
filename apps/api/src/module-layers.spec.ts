@@ -81,6 +81,7 @@ const LAYERS = [
       "contact/contact.module",
       "chat/chat-api.module",
       "import/import.module",
+      "starter/starter.module",
       "public-api/public-api.module",
       "home-screen-widgets/home-screen-widgets.module",
       "notification-actions/notification-actions.module",

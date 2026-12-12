@@ -64,6 +64,18 @@ export const invalidate = {
     ),
   savedViews: () => of(keys.savedViews.all()),
   /**
+   * A starter deck card answered (UX-09): every screen showing the library,
+   * the "already tracked" flags and the first steps it may tick.
+   */
+  starterAnswer: () =>
+    of(
+      keys.library.all(),
+      keys.home.all(),
+      keys.stats.all(),
+      keys.gamification.onboarding(),
+      ...(Object.keys(TRACKED) as TrackedDomain[]).map((d) => TRACKED[d]()),
+    ),
+  /**
    * The user's streaming services or their country changed: the library's
    * "On my services" filter and the subscriptions bilan, both read on the
    * server from the saved choice.

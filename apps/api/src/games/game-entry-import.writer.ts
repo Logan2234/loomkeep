@@ -39,4 +39,25 @@ export class GameEntryImportWriter {
       },
     });
   }
+
+  /**
+   * A game answered on the starter deck (UX-09): only its status and whether
+   * it is a favourite, an entry the user already has left as it is.
+   */
+  async addGame(
+    userId: string,
+    gameItemId: string,
+    game: { status: GameStatus; favorite: boolean },
+  ): Promise<void> {
+    await this.prisma.gameEntry.upsert({
+      where: { userId_gameItemId: { userId, gameItemId } },
+      update: {},
+      create: { userId, gameItemId, ...game },
+    });
+  }
+
+  /** Drops the user's entry of one game; its playthroughs and sessions cascade. */
+  async removeTitle(userId: string, gameItemId: string): Promise<void> {
+    await this.prisma.gameEntry.deleteMany({ where: { userId, gameItemId } });
+  }
 }

@@ -77,6 +77,8 @@ function makeService() {
     readingGoal: { findMany: vi.fn().mockResolvedValue([]) },
     importRun: { findMany: vi.fn().mockResolvedValue([]) },
     savedView: { findMany: vi.fn().mockResolvedValue([]) },
+    starterSkip: { findMany: vi.fn().mockResolvedValue([]) },
+    starterLot: { findMany: vi.fn().mockResolvedValue([]) },
     userSubscriptionPrice: { findMany: vi.fn().mockResolvedValue([]) },
     mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
     gameItem: { findMany: vi.fn().mockResolvedValue([]) },

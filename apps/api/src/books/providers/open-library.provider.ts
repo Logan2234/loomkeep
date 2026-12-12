@@ -263,6 +263,24 @@ export class OpenLibraryProvider implements BookCatalogProvider {
     return data.map((doc) => this.toSummary(doc));
   }
 
+  /**
+   * The books Open Library readers most often marked as read: the classics a
+   * newcomer has most likely read, for the starter deck (UX-09).
+   */
+  async mostReadPage(
+    page: number,
+    limit: number,
+    lang?: string,
+  ): Promise<BookSummaryResponseDto[]> {
+    const data = await this.searchDocs("*:*", limit, {
+      sort: "already_read",
+      fields: lang ? SEARCH_FIELDS_WITH_EDITIONS : undefined,
+      lang,
+      page,
+    });
+    return data.map((doc) => this.toSummary(doc));
+  }
+
   async searchByIsbn(isbn: string): Promise<BookSummaryResponseDto | null> {
     const [doc] = await this.searchDocs(`isbn:${isbn}`, 1);
     return doc ? this.toSummary(doc) : null;
@@ -677,7 +695,12 @@ export class OpenLibraryProvider implements BookCatalogProvider {
   private async searchDocs(
     query: string,
     limit: number,
-    options: { sort?: string; fields?: string; lang?: string } = {},
+    options: {
+      sort?: string;
+      fields?: string;
+      lang?: string;
+      page?: number;
+    } = {},
   ): Promise<OpenLibraryDoc[]> {
     const params = new URLSearchParams({
       q: query,
@@ -686,6 +709,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
     });
     if (options.sort) params.set("sort", options.sort);
     if (options.lang) params.set("lang", options.lang);
+    if (options.page) params.set("page", String(options.page));
 
     const data = await this.get<OpenLibrarySearchResponse>(
       `/search.json?${params}`,

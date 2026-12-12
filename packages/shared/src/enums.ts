@@ -24,6 +24,18 @@ export const Domain = {
 
 export type Domain = (typeof Domain)[keyof typeof Domain];
 
+/** A card of the starter deck (UX-09): the kind of work it deals. */
+export const StarterCardKind = {
+  MOVIE: "MOVIE",
+  SERIES: "SERIES",
+  ANIME: "ANIME",
+  GAME: "GAME",
+  BOOK: "BOOK",
+} as const;
+
+export type StarterCardKind =
+  (typeof StarterCardKind)[keyof typeof StarterCardKind];
+
 /**
  * Early-access domains, gated behind premium regardless of the user's own
  * `enabledDomains` toggle — see docs/adr/0001-open-core-agpl.md. Shared so

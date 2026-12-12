@@ -1,0 +1,34 @@
+enum StarterCardKind {
+  MOVIE
+  SERIES
+  ANIME
+  GAME
+  BOOK
+}
+
+// A card of the starter deck (UX-09) the user swiped "not seen": never dealt
+// again, on any device. A card swiped "seen" or "to watch" needs no row, it
+// is in the library and the deck leaves out what the library holds.
+model StarterSkip {
+  userId    String
+  kind      StarterCardKind
+  sourceId  String
+  createdAt DateTime        @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind, sourceId])
+}
+
+// How many lots of a domain the user played to the end: the cards' frame
+// (bronze, silver, gold) and the recap's title grow with it, on any device.
+model StarterLot {
+  userId    String
+  domain    Domain
+  finished  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, domain])
+}

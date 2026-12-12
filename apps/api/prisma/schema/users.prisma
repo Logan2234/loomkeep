@@ -183,6 +183,8 @@ model User {
   reportsReceived            Report[]               @relation("ReportsReceived")
   lists                      List[]
   savedViews                 SavedView[]
+  starterSkips               StarterSkip[]
+  starterLots                StarterLot[]
   listMemberships            ListMember[]
   listItemsAdded             ListItem[]
   listNotificationMutes      ListNotificationMute[]
