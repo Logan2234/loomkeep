@@ -38,7 +38,7 @@
 
 <ul
   class="grid gap-2 md:max-w-md"
-  style:grid-template-columns="repeat({shortcuts.length}, minmax(0, 1fr))">
+  style:grid-template-columns={`repeat(${shortcuts.length}, minmax(0, 1fr))`}>
   {#each shortcuts as shortcut (shortcut.icon)}
     <li>
       <button
