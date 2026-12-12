@@ -5,7 +5,6 @@
   import { formatDate, MONTH_YEAR_OPTIONS } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { ProfileAccess } from "@loomkeep/shared/enums";
-  import type { Snippet } from "svelte";
   import { createMemberFollow } from "./member-follow.svelte.js";
   import {
     MEMBER_BUTTON_TONE,
@@ -17,14 +16,9 @@
   let {
     member,
     showFollowedSince = false,
-    action: customAction,
-    onnavigate,
   }: {
     member: MemberDto;
     showFollowedSince?: boolean;
-    /** Replaces the follow button (Messages' "Write" for an admin). */
-    action?: Snippet;
-    onnavigate?: () => void;
   } = $props();
 
   const action = $derived(memberAction(member));
@@ -46,8 +40,7 @@
   class="group/member hover:bg-surface-2 flex items-center gap-3 rounded-xl px-3 py-2 transition-colors duration-150">
   <a
     href="/app/u/{member.username}"
-    class="flex min-w-0 flex-1 items-center gap-3"
-    onclick={onnavigate}>
+    class="flex min-w-0 flex-1 items-center gap-3">
     <Avatar seed={member.username} url={member.avatarUrl} size={40} />
     <span class="min-w-0">
       <span class="flex items-center gap-1.5">
@@ -77,13 +70,8 @@
     </span>
   </a>
 
-  {#if customAction}
-    {@render customAction()}
-  {:else if action === "profile"}
-    <a
-      href="/app/u/{member.username}"
-      class="btn btn-ghost btn-sm shrink-0"
-      onclick={onnavigate}>
+  {#if action === "profile"}
+    <a href="/app/u/{member.username}" class="btn btn-ghost btn-sm shrink-0">
       {m.members_profile()}
     </a>
   {:else}

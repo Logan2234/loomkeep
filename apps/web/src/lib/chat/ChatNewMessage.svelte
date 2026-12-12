@@ -98,7 +98,7 @@
 </div>
 
 <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-  {#if others.length > 0}
+  {#if others.length > 0 && (friendsQuery.data ?? []).length > 0}
     <h3 class="text-dim px-3 pt-2 pb-1 text-xs font-semibold">
       {m.members_your_friends()}
     </h3>
