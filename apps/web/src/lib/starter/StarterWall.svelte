@@ -438,6 +438,7 @@
           {#if tierUp && earned && !crowned}
             <StarterTierUp
               cover={answers.at(-1)?.card.coverUrl ?? null}
+              tier={earned}
               frame={FRAME[earned]}
               label={tierLabel(earned)}
               ondone={() => (crowned = true)} />
