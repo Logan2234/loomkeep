@@ -40,6 +40,9 @@
   // svelte-ignore state_referenced_locally
   let domain = $state<StarterDomain>(initialDomain);
   let lot = $state(1);
+  // Every deal is a new key, even back on a domain already played: the
+  // cached lot would hand out works answered since.
+  let deal = $state(0);
   // Each lot is kept as first dealt: a refetch (the window refocused) would
   // deal other works under the user's thumb.
   let cards = $state<StarterCardDto[] | null>(null);
@@ -52,14 +55,23 @@
     BOOKS: 0,
   });
 
+  // One write at a time: an undo always lands after the answer it takes back.
+  let writes: Promise<unknown> = Promise.resolve();
+  const queued = <T,>(write: () => Promise<T>) => {
+    const next = writes.then(write, write);
+    writes = next.catch(() => undefined);
+    return next;
+  };
+
   $effect.pre(() => {
     if (!domains.includes(domain) && domains.length) domain = domains[0];
   });
 
-  const deckKey = $derived(`${domain}:${lot}`);
+  const deckKey = $derived(`${domain}:${deal}`);
   const deck = createApiQuery(() => ({
-    key: keys.starter.deck(domain, lot),
-    fetch: () => getStarterDeck(domain),
+    key: keys.starter.deck(domain, deal),
+    // After the pending writes, or the server deals their works again.
+    fetch: () => writes.then(() => getStarterDeck(domain)),
     enabled: domains.includes(domain),
   }));
 
@@ -76,19 +88,13 @@
   const actions = $derived(starterActions(domain));
   const following = $derived(nextDomain(domain, domains));
 
-  // One write at a time: an undo always lands after the answer it takes back.
-  let writes: Promise<unknown> = Promise.resolve();
-  const queued = <T,>(write: () => Promise<T>) => {
-    const next = writes.then(write, write);
-    writes = next.catch(() => undefined);
-    return next;
-  };
-
   const answer = createApiMutation(() => ({
     mutate: (args: {
       card: StarterCardDto;
       answer: StarterAnswer;
       favorite: boolean;
+      // Tells the same answer given again after an undo from a double tap.
+      turn: number;
     }) =>
       queued(() =>
         answerStarterCard({
@@ -110,11 +116,18 @@
     errorToast: true,
   }));
 
+  let turn = 0;
+
   function decide(card: StarterCardDto, action: string, held: boolean) {
     const kind = action as StarterAnswer;
     tally = tallied(tally, kind, 1);
     if (kind !== "SKIP") added[domain]++;
-    answer.mutate({ card, answer: kind, favorite: held && kind === "SEEN" });
+    answer.mutate({
+      card,
+      answer: kind,
+      favorite: held && kind === "SEEN",
+      turn: turn++,
+    });
   }
 
   function takeBack(card: StarterCardDto, action: string) {
@@ -126,11 +139,19 @@
 
   function another() {
     lot++;
+    deal++;
   }
 
   function moveTo(next: StarterDomain) {
+    if (next === domain) return;
     domain = next;
     lot = 1;
+    deal++;
+  }
+
+  async function finish() {
+    await writes;
+    onfinish();
   }
 
   const coarse =
@@ -282,7 +303,7 @@
               <button
                 type="button"
                 class="text-dim hover:text-fg self-center text-sm underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current"
-                onclick={onfinish}>
+                onclick={finish}>
                 {m.starter_finish()}
               </button>
             </div>

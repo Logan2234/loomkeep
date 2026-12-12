@@ -17,10 +17,15 @@ const card = (sourceId: string, title: string): StarterCardDto => ({
   creator: null,
 });
 
-function stubDeck() {
+function stubDeck({ slowAnswers = false } = {}) {
   const writes: { path: string; body: unknown }[] = [];
   let lots = 0;
   server.use(
+    http.get(apiUrl("/starter/GAMES"), () =>
+      HttpResponse.json({
+        cards: [{ ...card("g1", "Portal"), kind: "GAME" }],
+      }),
+    ),
     http.get(apiUrl("/starter/MEDIA"), () => {
       lots++;
       return HttpResponse.json({
@@ -31,6 +36,7 @@ function stubDeck() {
       });
     }),
     http.post(apiUrl("/starter/answers"), async ({ request }) => {
+      if (slowAnswers) await new Promise((r) => setTimeout(r, 150));
       writes.push({ path: "answer", body: await request.json() });
       return new HttpResponse(null, { status: 204 });
     }),
@@ -107,5 +113,39 @@ describe("StarterWall", () => {
       await screen.findByRole("button", { name: m.starter_finish() }),
     );
     expect(onfinish).toHaveBeenCalled();
+  });
+
+  it("deals a fresh lot when the user comes back to a domain", async () => {
+    const deck = stubDeck();
+    renderWithQuery(StarterWall, { onfinish: vi.fn() });
+
+    await screen.findByText("Inception 1");
+    await userEvent.click(screen.getByRole("tab", { name: m.common_Games() }));
+    await screen.findByText("Portal");
+    await userEvent.click(screen.getByRole("tab", { name: m.common_Media() }));
+
+    expect(await screen.findByText("Inception 2")).toBeTruthy();
+    expect(deck.lots()).toBe(2);
+  });
+
+  it("sends an answer again after taking it back, while the first is in flight", async () => {
+    const { writes } = stubDeck({ slowAnswers: true });
+    renderWithQuery(StarterWall, { onfinish: vi.fn() });
+
+    await screen.findByText("Inception 1");
+    const seen = () =>
+      screen.getByRole("button", { name: new RegExp(m.starter_seen_media()) });
+    await userEvent.click(seen());
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.starter_undo() }),
+    );
+    await screen.findByText("00 / 2");
+    await userEvent.click(seen());
+
+    await waitFor(
+      () =>
+        expect(writes.map((w) => w.path)).toEqual(["answer", "undo", "answer"]),
+      { timeout: 2000 },
+    );
   });
 });

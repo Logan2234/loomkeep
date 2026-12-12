@@ -339,7 +339,7 @@
   "starter_undo": "Undo the last one",
   "starter_lot": "Batch {lot} · {domain}",
   "starter_done_title": "Your library is taking shape",
-  "starter_done_desc": "It's all in your library already. Keep going, or pick up later from the home page.",
+  "starter_done_desc": "What you've seen or want to see joins your library. Keep going, or pick up later from the home page.",
   "starter_another": "Another batch",
   "starter_finish": "I'm done for now",
   "starter_empty_title": "Nothing left to deal here",

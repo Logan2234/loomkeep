@@ -252,3 +252,47 @@ describe("how did you hear of us", () => {
     ).toBeNull();
   });
 });
+
+describe("starter step", () => {
+  it("leaves the arrows to the deck instead of changing step", async () => {
+    stubSideRequests();
+    server.use(
+      http.get(apiUrl("/starter/MEDIA"), () =>
+        HttpResponse.json({
+          cards: [
+            {
+              kind: "MOVIE",
+              sourceId: "1",
+              title: "Inception",
+              year: 2010,
+              coverUrl: null,
+              creator: null,
+            },
+          ],
+        }),
+      ),
+      http.post(
+        apiUrl("/starter/answers"),
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    auth.user = { ...USER };
+    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "2");
+
+    renderWithQuery(OnboardingWizard, {});
+    await screen.findByText("Inception");
+    const step = () =>
+      screen.getByRole("progressbar").getAttribute("aria-valuenow");
+    const before = step();
+
+    await fireEvent.keyDown(
+      screen.getByRole("group", { name: m.starter_title() }),
+      {
+        key: "ArrowRight",
+      },
+    );
+
+    expect(await screen.findByText("01 / 1")).toBeTruthy();
+    expect(step()).toBe(before);
+  });
+});

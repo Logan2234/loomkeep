@@ -1,0 +1,88 @@
+import { renderWithQuery } from "#lib/test/render.js";
+import { screen, waitFor } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
+import { createRawSnippet } from "svelte";
+import { describe, expect, it, vi } from "vitest";
+import SwipeDeck, { type SwipeAction } from "./SwipeDeck.svelte";
+
+const ACTIONS: SwipeAction[] = [
+  {
+    id: "keep",
+    direction: "right",
+    label: "Keep",
+    stamp: "Keep",
+    icon: "check",
+    tone: "success",
+    holdLabel: "hold to pin",
+  },
+  {
+    id: "later",
+    direction: "up",
+    label: "Later",
+    stamp: "Later",
+    icon: "hourglass",
+    tone: "accent",
+  },
+  {
+    id: "drop",
+    direction: "left",
+    label: "Drop",
+    stamp: "Drop",
+    icon: "x",
+    tone: "dim",
+  },
+];
+
+function renderDeck() {
+  const ondecide = vi.fn();
+  const onundo = vi.fn();
+  renderWithQuery(SwipeDeck<string>, {
+    items: ["Dune", "Alien"],
+    key: (item: string) => item,
+    actions: ACTIONS,
+    label: "Sort",
+    undoLabel: "Undo",
+    card: createRawSnippet((item: () => string) => ({
+      render: () => `<p>${item()}</p>`,
+    })),
+    done: createRawSnippet(() => ({ render: () => "<p>All sorted</p>" })),
+    ondecide,
+    onundo,
+  });
+  return { ondecide, onundo };
+}
+
+describe("SwipeDeck", () => {
+  it("answers from the arrows, Shift holding, Backspace taking back", async () => {
+    const { ondecide, onundo } = renderDeck();
+    expect(document.activeElement).toBe(
+      screen.getByRole("group", { name: "Sort" }),
+    );
+
+    await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
+    await waitFor(() =>
+      expect(ondecide).toHaveBeenCalledWith("Dune", "keep", true),
+    );
+
+    await userEvent.keyboard("{ArrowUp}");
+    await waitFor(() =>
+      expect(ondecide).toHaveBeenLastCalledWith("Alien", "later", false),
+    );
+    expect(await screen.findByText("All sorted")).toBeTruthy();
+
+    await userEvent.keyboard("{Backspace}");
+    await waitFor(() => expect(onundo).toHaveBeenCalledWith("Alien", "later"));
+    expect(await screen.findByText("Alien")).toBeTruthy();
+  });
+
+  it("keeps the arrows from reaching a handler around it", async () => {
+    const outside = vi.fn();
+    window.addEventListener("keydown", outside);
+    renderDeck();
+
+    await userEvent.keyboard("{ArrowLeft}");
+
+    expect(outside.mock.calls.some(([e]) => !e.defaultPrevented)).toBe(false);
+    window.removeEventListener("keydown", outside);
+  });
+});

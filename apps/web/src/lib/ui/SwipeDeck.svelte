@@ -65,6 +65,8 @@
   // Ready for the arrows at once, without the user clicking into it first.
   $effect(() => root?.focus({ preventScroll: true }));
 
+  const FLY_PROPERTIES = "transform, opacity";
+
   let index = $state(0);
   let history = $state<{ item: T; action: string }[]>([]);
   let drag = $state({ x: 0, y: 0, active: false });
@@ -248,7 +250,7 @@
             class:ease-in={!!flying}
             style:transform={topTransform()}
             style:opacity={flying ? 0 : 1}
-            style:transition-property="transform, opacity"
+            style:transition-property={FLY_PROPERTIES}
             role="presentation"
             onpointerdown={onPointerDown}
             onpointermove={onPointerMove}
