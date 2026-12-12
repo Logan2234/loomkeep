@@ -62,7 +62,9 @@
       alt=""
       width={size}
       height={size}
-      class="h-full w-full object-cover" />
+      class="h-full w-full object-cover"
+      loading="lazy"
+      decoding="async" />
   {:else}
     <svg
       viewBox="-0.4 -0.4 5.8 5.8"

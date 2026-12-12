@@ -11,18 +11,15 @@
   import ChatLauncher from "#lib/chat/ChatLauncher.svelte";
   import CreatorPeek from "#lib/creators/peek/CreatorPeek.svelte";
   import ChatRealtime from "#lib/chat/ChatRealtime.svelte";
-  import ChatSheet from "#lib/chat/ChatSheet.svelte";
   import DeletionScheduledBanner from "#lib/shell/DeletionScheduledBanner.svelte";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import BrandMark from "#lib/ui/BrandMark.svelte";
   import NotificationBell from "#lib/notifications/NotificationBell.svelte";
   import OnboardingWidget from "#lib/onboarding/OnboardingWidget.svelte";
-  import OnboardingWizard from "#lib/onboarding/OnboardingWizard.svelte";
   import { ELEVATED_SIDE_PANEL_BACKDROP_Z_INDEX } from "#lib/ui/overlay-layers.js";
   import { onboardingReplay } from "#lib/onboarding/onboarding-replay.svelte.js";
   import RealtimeConnection from "#lib/shell/RealtimeConnection.svelte";
-  import ReauthModal from "#lib/auth/ReauthModal.svelte";
   import DesktopSidebar from "#lib/shell/sidebars/DesktopSidebar.svelte";
   import SkipLink from "#lib/shell/SkipLink.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
@@ -30,7 +27,6 @@
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import ProgrammeBoardDesktop from "#lib/ee/nav/ProgrammeBoardDesktop.svelte";
   import ProjectorDockDesktop from "#lib/ee/nav/ProjectorDockDesktop.svelte";
-  import TermsReacceptance from "#lib/auth/TermsReacceptance.svelte";
   import WidgetIdentify from "#lib/widgets/WidgetIdentify.svelte";
   import { navStyle } from "#lib/shell/nav-style.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -133,7 +129,9 @@
     {#if !layout.compact}
       <ChatLauncher />
     {:else if chat.open}
-      <ChatSheet />
+      {#await import("#lib/chat/ChatSheet.svelte") then { default: ChatSheet }}
+        <ChatSheet />
+      {/await}
     {/if}
   {/if}
 
@@ -164,7 +162,9 @@
   {/if}
 
   {#if needsTermsReacceptance}
-    <TermsReacceptance />
+    {#await import("#lib/auth/TermsReacceptance.svelte") then { default: TermsReacceptance }}
+      <TermsReacceptance />
+    {/await}
   {:else if !auth.user?.onboardedAt || onboardingReplay.active}
     <!-- Below the modals, so the avatar editor opens over it. -->
     <div
@@ -175,11 +175,15 @@
       aria-label={m.common_welcome()}
       use:scrollLock
       transition:fade={{ duration: 200 }}>
-      <OnboardingWizard />
+      {#await import("#lib/onboarding/OnboardingWizard.svelte") then { default: OnboardingWizard }}
+        <OnboardingWizard />
+      {/await}
     </div>
   {/if}
 
   {#if reauth.reason}
-    <ReauthModal reason={reauth.reason} />
+    {#await import("#lib/auth/ReauthModal.svelte") then { default: ReauthModal }}
+      <ReauthModal reason={reauth.reason} />
+    {/await}
   {/if}
 {/if}

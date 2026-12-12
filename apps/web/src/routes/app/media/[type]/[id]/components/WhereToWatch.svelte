@@ -75,7 +75,8 @@
         src={provider.logoUrl}
         alt=""
         loading="lazy"
-        class="h-full w-full object-cover" />
+        class="h-full w-full object-cover"
+        decoding="async" />
     {:else}
       <span class="text-dim text-micro font-bold">
         {provider.name.slice(0, 2)}

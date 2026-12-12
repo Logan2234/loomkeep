@@ -355,7 +355,9 @@
               <img
                 src={item.coverUrl}
                 alt=""
-                class="h-14 w-10 shrink-0 rounded object-cover" />
+                class="h-14 w-10 shrink-0 rounded object-cover"
+                loading="lazy"
+                decoding="async" />
             {:else}
               <div
                 class="bg-surface-2 text-dim flex h-14 w-10 shrink-0 items-center justify-center rounded">
@@ -459,7 +461,9 @@
               <img
                 src={detail.coverUrl}
                 alt=""
-                class="h-24 w-16 shrink-0 rounded object-cover shadow-sm" />
+                class="h-24 w-16 shrink-0 rounded object-cover shadow-sm"
+                loading="lazy"
+                decoding="async" />
             {:else}
               <div
                 class="bg-surface-2 text-dim flex h-24 w-16 shrink-0 items-center justify-center rounded">

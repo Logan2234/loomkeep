@@ -23,7 +23,8 @@
           src={images[i]}
           alt=""
           loading="lazy"
-          class="h-full min-h-0 w-full object-cover" />
+          class="h-full min-h-0 w-full object-cover"
+          decoding="async" />
       {:else}
         <div class="bg-surface-2"></div>
       {/if}

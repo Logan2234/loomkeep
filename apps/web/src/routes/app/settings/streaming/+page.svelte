@@ -124,7 +124,8 @@
           src={provider.logoUrl}
           alt=""
           loading="lazy"
-          class="h-full w-full object-cover" />
+          class="h-full w-full object-cover"
+          decoding="async" />
       {/if}
     </span>
     <span class="w-full truncate">{provider.name}</span>

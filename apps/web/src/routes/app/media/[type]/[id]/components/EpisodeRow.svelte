@@ -130,7 +130,8 @@
           src={episode.stillUrl}
           alt=""
           loading="lazy"
-          class="h-full w-full object-cover" />
+          class="h-full w-full object-cover"
+          decoding="async" />
       {:else}
         <span class="text-dim/60 absolute inset-0 grid place-items-center">
           <Icon name="tv" class="h-6 w-6" />

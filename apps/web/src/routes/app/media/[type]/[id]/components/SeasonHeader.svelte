@@ -69,13 +69,17 @@
       <img
         src={season.coverUrl}
         alt=""
-        class="w-full object-cover transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none" />
+        class="w-full object-cover transition-transform duration-200 ease-out group-hover:scale-105 motion-reduce:transition-none"
+        loading="lazy"
+        decoding="async" />
     </button>
   {:else if season.coverUrl}
     <img
       src={season.coverUrl}
       alt=""
-      class="row-span-2 w-full self-start rounded-lg object-cover sm:col-start-1 sm:row-span-4 sm:row-start-1" />
+      class="row-span-2 w-full self-start rounded-lg object-cover sm:col-start-1 sm:row-span-4 sm:row-start-1"
+      loading="lazy"
+      decoding="async" />
   {:else}
     <span
       class="bg-surface-2 row-span-2 aspect-[2/3] w-full self-start rounded-lg sm:col-start-1 sm:row-span-4 sm:row-start-1"
