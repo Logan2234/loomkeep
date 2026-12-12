@@ -33,7 +33,7 @@ const ACTIONS: SwipeAction[] = [
   },
 ];
 
-function renderDeck({ withBack = false } = {}) {
+function renderDeck({ withBack = false, foil = false } = {}) {
   const ondecide = vi.fn();
   const onundo = vi.fn();
   renderWithQuery(SwipeDeck<string>, {
@@ -53,6 +53,7 @@ function renderDeck({ withBack = false } = {}) {
           })),
         }
       : {}),
+    foil,
     ondecide,
     onundo,
   });
@@ -126,5 +127,33 @@ describe("SwipeDeck", () => {
         ["Alien", "later"],
       ],
     );
+  });
+
+  it("leans a foil card with the phone", async () => {
+    document.documentElement.classList.remove("a11y-reduce-motion");
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("coarse"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+
+    try {
+      renderDeck({ foil: true });
+      const lean = (beta: number, gamma: number) =>
+        window.dispatchEvent(
+          Object.assign(new Event("deviceorientation"), { beta, gamma }),
+        );
+
+      lean(40, 0);
+      lean(52.5, -12.5);
+
+      const top = document.querySelector("[data-top] > div") as HTMLElement;
+      await waitFor(() =>
+        expect(top.style.transform).toBe("rotateY(-3.5deg) rotateX(-3.5deg)"),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      document.documentElement.classList.add("a11y-reduce-motion");
+    }
   });
 });
