@@ -126,6 +126,22 @@ describe("Starter deck (e2e)", () => {
     ).toEqual({ status: "PLANNED" });
   });
 
+  it("counts the lots played to the end, per domain", async () => {
+    for (const expected of [1, 2]) {
+      const res = await request(http)
+        .post("/api/starter/MEDIA/lots")
+        .set("Cookie", cookie)
+        .expect(201);
+      expect(res.body).toEqual({ lotsFinished: expected });
+    }
+
+    const deck = await request(http)
+      .get("/api/starter/MEDIA")
+      .set("Cookie", cookie)
+      .expect(200);
+    expect(deck.body.lotsFinished).toBe(2);
+  });
+
   it("refuses a domain the user turned off", async () => {
     await request(http)
       .get("/api/starter/GAMES")

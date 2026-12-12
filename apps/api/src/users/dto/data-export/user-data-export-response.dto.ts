@@ -38,6 +38,7 @@ import { DataExportReviewVoteResponseDto } from "./data-export-review-vote-respo
 import { DataExportSecurityEventResponseDto } from "./data-export-security-event-response.dto";
 import { DataExportSessionResponseDto } from "./data-export-session-response.dto";
 import { DataExportSessionTimerResponseDto } from "./data-export-session-timer-response.dto";
+import { DataExportStarterLotsResponseDto } from "./data-export-starter-lots-response.dto";
 import { DataExportStarterSkipResponseDto } from "./data-export-starter-skip-response.dto";
 import { DataExportSubscriptionPriceResponseDto } from "./data-export-subscription-price-response.dto";
 import { DataExportSubscriptionResponseDto } from "./data-export-subscription-response.dto";
@@ -171,6 +172,9 @@ export class UserDataExportResponseDto implements UserDataExportDto {
 
   /** Works swiped "not seen" on the starter deck, never dealt again. */
   starterSkips!: DataExportStarterSkipResponseDto[];
+
+  /** Starter deck lots played to the end, per domain. */
+  starterLots!: DataExportStarterLotsResponseDto[];
 
   /** The account's activity feed. */
   activity!: DataExportActivityResponseDto[];

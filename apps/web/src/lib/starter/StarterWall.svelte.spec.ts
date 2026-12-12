@@ -24,6 +24,7 @@ function stubDeck({ slowAnswers = false } = {}) {
     http.get(apiUrl("/starter/GAMES"), () =>
       HttpResponse.json({
         cards: [{ ...card("g1", "Portal"), kind: "GAME" }],
+        lotsFinished: 0,
       }),
     ),
     http.get(apiUrl("/starter/MEDIA"), () => {
@@ -33,12 +34,17 @@ function stubDeck({ slowAnswers = false } = {}) {
           card(`${lots}1`, `Inception ${lots}`),
           card(`${lots}2`, "Parasite"),
         ],
+        lotsFinished: lots === 1 ? 0 : 4,
       });
     }),
     http.post(apiUrl("/starter/answers"), async ({ request }) => {
       if (slowAnswers) await new Promise((r) => setTimeout(r, 150));
       writes.push({ path: "answer", body: await request.json() });
       return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(apiUrl("/starter/MEDIA/lots"), () => {
+      writes.push({ path: "lot", body: null });
+      return HttpResponse.json({ lotsFinished: 1 });
     }),
     http.post(apiUrl("/starter/answers/undo"), async ({ request }) => {
       writes.push({ path: "undo", body: await request.json() });
@@ -96,6 +102,10 @@ describe("StarterWall", () => {
       await screen.findByRole("heading", { name: m.starter_done_title() }),
     ).toBeTruthy();
     expect(screen.getByText(m.starter_tally_want_media())).toBeTruthy();
+    expect(screen.getByText(m.starter_next_bronze({ lot: 3 }))).toBeTruthy();
+    await waitFor(() =>
+      expect(deck.writes.map((w) => w.path)).toContain("lot"),
+    );
 
     await userEvent.click(
       screen.getByRole("button", { name: m.starter_another_media() }),
@@ -109,6 +119,12 @@ describe("StarterWall", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: m.starter_skip_media() }),
     );
+    // The fifth lot of the domain wears the silver frame.
+    expect(
+      await screen.findByRole("heading", {
+        name: m.starter_rank_media_silver(),
+      }),
+    ).toBeTruthy();
     await userEvent.click(
       await screen.findByRole("button", { name: m.starter_finish() }),
     );

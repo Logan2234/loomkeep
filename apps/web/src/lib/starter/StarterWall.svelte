@@ -6,6 +6,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import {
     answerStarterCard,
+    finishStarterLot,
     getStarterDeck,
     undoStarterCard,
     type StarterDomain,
@@ -15,10 +16,14 @@
   import { successFeedback } from "#lib/native/haptics.js";
   import { m } from "#lib/paraglide/messages.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import RollingNumber from "#lib/ui/RollingNumber.svelte";
   import SwipeDeck from "#lib/ui/SwipeDeck.svelte";
+  import { flyTo } from "./fly-to";
+  import { posterTint } from "./poster-tint";
   import StarterCardBack from "./StarterCardBack.svelte";
+  import StarterShuffle from "./StarterShuffle.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { fade, scale } from "svelte/transition";
   import {
@@ -26,11 +31,15 @@
     kindLabel,
     moveToLabel,
     nextDomain,
+    nextTierLot,
+    rankLabel,
     STARTER_DOMAINS,
     starterActions,
-    tallied,
     tallyLabel,
+    tierLabel,
+    tierOf,
     type StarterAnswer,
+    type StarterTier,
   } from "./starter-deck";
 
   let {
@@ -50,7 +59,6 @@
   const domains = $derived(STARTER_DOMAINS.filter(isDomainEnabled));
   // svelte-ignore state_referenced_locally
   let domain = $state<StarterDomain>(initialDomain);
-  let lot = $state(1);
   // Every deal is a new key, even back on a domain already played: the
   // cached lot would hand out works answered since.
   let deal = $state(0);
@@ -58,8 +66,18 @@
   // deal other works under the user's thumb.
   let cards = $state<StarterCardDto[] | null>(null);
   let dealt = $state("");
-  const ZERO = { SEEN: 0, WANT: 0, SKIP: 0 };
-  let tally = $state<Record<StarterAnswer, number>>({ ...ZERO });
+  let answers = $state<{ card: StarterCardDto; kind: StarterAnswer }[]>([]);
+  // Lots of the domain played to the end before this one, as dealt.
+  let lotsBefore = $state(0);
+  let shuffling = $state(false);
+  let tint = $state<string | null>(null);
+  let tabs = $state<Partial<Record<StarterDomain, HTMLElement>>>({});
+  // Bumped as a "+1" lands on a tab, to bounce its count.
+  let landed = $state<Record<StarterDomain, number>>({
+    MEDIA: 0,
+    GAMES: 0,
+    BOOKS: 0,
+  });
   let added = $state<Record<StarterDomain, number>>({
     MEDIA: 0,
     GAMES: 0,
@@ -89,14 +107,40 @@
   $effect(() => {
     if (deck.data && dealt !== deckKey) {
       cards = deck.data.cards;
+      lotsBefore = deck.data.lotsFinished;
       dealt = deckKey;
-      tally = { ...ZERO };
+      answers = [];
     }
   });
 
   const current = $derived(dealt === deckKey ? cards : null);
-  const answered = $derived(tally.SEEN + tally.WANT + tally.SKIP);
+  const answered = $derived(answers.length);
+  const tally = $derived({
+    SEEN: answers.filter((a) => a.kind === "SEEN").length,
+    WANT: answers.filter((a) => a.kind === "WANT").length,
+    SKIP: answers.filter((a) => a.kind === "SKIP").length,
+  });
   const cover = $derived(current?.[answered]?.coverUrl ?? null);
+  const lot = $derived(lotsBefore + 1);
+  const tier = $derived(tierOf(lot));
+  const nextTier = $derived(nextTierLot(lot));
+
+  $effect(() => {
+    const url = cover;
+    if (!url) return;
+    void posterTint(url).then((found) => {
+      if (url === cover) tint = found;
+    });
+  });
+
+  // A lot played to the end counts toward the domain's next frame.
+  let counted = "";
+  $effect(() => {
+    if (current?.length && answered === current.length && counted !== dealt) {
+      counted = dealt;
+      lotFinished.mutate(domain);
+    }
+  });
   const actions = $derived(starterActions(domain));
   const following = $derived(nextDomain(domain, domains));
 
@@ -128,12 +172,26 @@
     errorToast: true,
   }));
 
+  const lotFinished = createApiMutation(() => ({
+    mutate: (d: StarterDomain) => queued(() => finishStarterLot(d)),
+  }));
+
   let turn = 0;
 
-  function decide(card: StarterCardDto, action: string, held: boolean) {
+  function decide(
+    card: StarterCardDto,
+    action: string,
+    held: boolean,
+    from: DOMRect | null,
+  ) {
     const kind = action as StarterAnswer;
-    tally = tallied(tally, kind, 1);
-    if (kind !== "SKIP") added[domain]++;
+    answers = [...answers, { card, kind }];
+    if (kind !== "SKIP") {
+      added[domain]++;
+      const tab = tabs[domain];
+      const d = domain;
+      if (from && tab) void flyTo(from, tab, "+1").then(() => landed[d]++);
+    }
     answer.mutate({
       card,
       answer: kind,
@@ -144,22 +202,27 @@
 
   function takeBack(card: StarterCardDto, action: string) {
     const kind = action as StarterAnswer;
-    tally = tallied(tally, kind, -1);
+    answers = answers.slice(0, -1);
     if (kind !== "SKIP") added[domain] = Math.max(0, added[domain] - 1);
     undo.mutate(card);
   }
 
   function another() {
-    lot++;
+    shuffling = true;
     deal++;
   }
 
   function moveTo(next: StarterDomain) {
     if (next === domain) return;
     domain = next;
-    lot = 1;
     deal++;
   }
+
+  const FRAME: Record<StarterTier, string> = {
+    bronze: "ring-[#C98A4B] bg-[#C98A4B]",
+    silver: "ring-[#CBD3DE] bg-[#CBD3DE]",
+    gold: "ring-[#F5C84A] bg-[#F5C84A]",
+  };
 
   async function finish() {
     await writes;
@@ -167,6 +230,13 @@
   }
 
   const KEYS = { left: "←", up: "↑", right: "→", back: "⌫" };
+
+  function nextTierHint(at: number): string {
+    const next = tierOf(at);
+    if (next === "gold") return m.starter_next_gold({ lot: at });
+    if (next === "silver") return m.starter_next_silver({ lot: at });
+    return m.starter_next_bronze({ lot: at });
+  }
 
   const coarse =
     typeof matchMedia !== "undefined" &&
@@ -197,6 +267,7 @@
 {/if}
 
 <div
+  style:--deck-tint={tint ?? undefined}
   class="flex h-full min-h-0 flex-col {aside
     ? 'md:grid md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-[auto_auto_1fr] md:gap-x-10'
     : ''}">
@@ -206,6 +277,7 @@
       role="tablist">
       {#each domains as d (d)}
         <button
+          bind:this={tabs[d]}
           type="button"
           role="tab"
           aria-selected={d === domain}
@@ -216,7 +288,11 @@
           onclick={() => moveTo(d)}>
           {DOMAINS[d].label}
           {#if added[d] > 0}
-            <span class="timecode text-xs opacity-80">{added[d]}</span>
+            {#key landed[d]}
+              <span class="tab-count timecode text-xs opacity-80">
+                {added[d]}
+              </span>
+            {/key}
           {/if}
         </button>
       {/each}
@@ -230,8 +306,10 @@
         : ''}">
       <div class="bg-surface-2 h-1 flex-1 overflow-hidden rounded-full">
         <div
-          class="bg-accent h-full rounded-full transition-[width] duration-200 ease-out motion-reduce:transition-none"
-          style:width={`${(answered / current.length) * 100}%`}>
+          class="bg-accent h-full rounded-full transition-[width,background-color,box-shadow] duration-300 ease-out motion-reduce:transition-none"
+          style:width={`${(answered / current.length) * 100}%`}
+          style:background-color={tint ?? undefined}
+          style:box-shadow={tint ? `0 0 12px ${tint}` : undefined}>
         </div>
       </div>
       <span class="timecode text-dim text-xs">
@@ -244,7 +322,9 @@
     class="min-h-0 flex-1 {aside
       ? 'md:col-start-1 md:row-span-3 md:row-start-1'
       : ''}">
-    {#if current === null}
+    {#if shuffling}
+      <StarterShuffle ondone={() => (shuffling = false)} />
+    {:else if current === null}
       <div
         class="bg-surface-2 mx-auto h-full w-full animate-pulse rounded-3xl"
         aria-busy="true">
@@ -266,20 +346,33 @@
           <StarterCardBack {work} />
         {/snippet}
         {#snippet card(work)}
-          <div class="bg-surface-2 relative h-full w-full">
+          <div
+            class="bg-surface-2 relative h-full w-full {tier
+              ? `rounded-3xl ring-4 ring-inset ${FRAME[tier]}`
+              : ''}">
             {#if work.coverUrl}
               <img
                 src={work.coverUrl}
                 alt=""
-                class="h-full w-full object-cover"
+                class="h-full w-full object-cover {tier
+                  ? 'rounded-3xl p-1'
+                  : ''}"
                 draggable="false" />
             {:else}
               <div
                 class="from-accent/40 to-surface h-full w-full bg-linear-to-br">
               </div>
             {/if}
+            {#if tier}
+              <span
+                class="timecode absolute top-3.5 left-3.5 rounded-full px-2 py-0.5 text-[0.65rem] font-bold tracking-wider text-black uppercase {FRAME[
+                  tier
+                ]}">
+                {tierLabel(tier)}
+              </span>
+            {/if}
             <div
-              class="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/85 to-transparent px-5 pt-20 pb-5 text-white">
+              class="absolute inset-x-0 bottom-0 rounded-b-3xl bg-linear-to-t from-black/85 to-transparent px-5 pt-20 pb-5 text-white">
               <span
                 class="mr-1.5 rounded-full bg-white/20 px-2 py-0.5 text-[0.6rem] font-bold tracking-wider uppercase">
                 {kindLabel(work.kind)}
@@ -299,26 +392,65 @@
         {/snippet}
         {#snippet done()}
           <div
-            class="flex h-full flex-col items-center justify-center gap-5 text-center"
+            class="flex h-full flex-col items-center justify-center gap-4 text-center"
             in:fade={{ duration: prefersReducedMotion() ? 0 : 200 }}
             use:celebrate>
             <span class="timecode text-dim text-xs uppercase">
               {m.starter_lot({ lot, domain: DOMAINS[domain].label })}
             </span>
-            <h2 class="font-display text-2xl font-extrabold">
-              {m.starter_done_title()}
-            </h2>
+            <!-- The lot on a strip of film, frame by frame. -->
+            <div class="film relative w-full rounded-lg px-2 py-3.5">
+              <div class="grid grid-cols-10 gap-1">
+                {#each answers as { card, kind }, i (`${card.kind}:${card.sourceId}`)}
+                  <div
+                    class="frame bg-surface-2 relative aspect-[2/3] overflow-hidden rounded-sm"
+                    class:skipped={kind === "SKIP"}
+                    style:animation-delay={`${i * 90}ms`}>
+                    {#if card.coverUrl}
+                      <img
+                        src={card.coverUrl}
+                        alt=""
+                        class="h-full w-full object-cover" />
+                    {/if}
+                    {#if kind === "WANT"}
+                      <span
+                        class="text-accent absolute right-0.5 bottom-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-black/70">
+                        <Icon name="hourglass" class="h-2.5 w-2.5" />
+                      </span>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            </div>
+            <div class="flex flex-col items-center gap-1">
+              {#if tier}
+                <span
+                  class="timecode rounded-full px-2 py-0.5 text-[0.65rem] font-bold tracking-wider text-black uppercase {FRAME[
+                    tier
+                  ]}">
+                  {tierLabel(tier)}
+                </span>
+              {/if}
+              <h2 class="font-display text-2xl font-extrabold">
+                {tier ? rankLabel(domain, tier) : m.starter_done_title()}
+              </h2>
+              {#if nextTier}
+                <span class="timecode text-dim text-xs uppercase">
+                  {nextTierHint(nextTier)}
+                </span>
+              {/if}
+            </div>
             <div class="grid w-full grid-cols-3 gap-2.5">
               {#each ["SEEN", "WANT", "SKIP"] as const as kind, i (kind)}
                 <div
-                  class="bg-surface rounded-2xl px-1.5 py-3.5"
+                  class="bg-surface rounded-2xl px-1.5 py-3"
                   in:scale={{
                     start: 0.95,
                     delay: i * 80,
                     duration: prefersReducedMotion() ? 0 : 250,
                   }}>
                   <span
-                    class="timecode block text-3xl font-bold {kind === 'SEEN'
+                    class="timecode block text-2xl font-bold {kind === 'SEEN'
                       ? 'text-success'
                       : kind === 'WANT'
                         ? 'text-accent'
@@ -331,7 +463,6 @@
                 </div>
               {/each}
             </div>
-            <p class="text-dim max-w-xs text-sm">{m.starter_done_desc()}</p>
             <div class="flex w-full flex-col gap-2.5">
               <button type="button" class="btn btn-primary" onclick={another}>
                 {anotherLabel(domain)}
@@ -399,3 +530,68 @@
     {key}
   </kbd>
 {/snippet}
+
+<style>
+  .tab-count {
+    display: inline-block;
+    animation: count-pop 350ms cubic-bezier(0.2, 0.9, 0.3, 1.6);
+  }
+
+  @keyframes count-pop {
+    40% {
+      scale: 1.7;
+    }
+  }
+
+  /* Sprocket holes along both edges, as on a strip of film. */
+  .film {
+    background: #07080a;
+  }
+
+  .film::before,
+  .film::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 6px;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent 0 5px,
+      var(--color-border) 5px 11px,
+      transparent 11px 16px
+    );
+  }
+
+  .film::before {
+    top: 4px;
+  }
+
+  .film::after {
+    bottom: 4px;
+  }
+
+  .frame {
+    animation: land 450ms cubic-bezier(0.2, 0.9, 0.3, 1.5) backwards;
+  }
+
+  .frame.skipped {
+    filter: grayscale(1) brightness(0.5);
+    scale: 0.86;
+  }
+
+  @keyframes land {
+    from {
+      translate: 60px 0;
+      scale: 0.6;
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab-count,
+    .frame {
+      animation: none;
+    }
+  }
+</style>

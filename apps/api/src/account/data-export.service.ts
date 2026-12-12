@@ -70,6 +70,7 @@ export class DataExportService {
       savedViewRows,
       subscriptionPriceRows,
       starterSkipRows,
+      starterLotRows,
     ] = await Promise.all([
       this.registry.exportEntries(userId),
       this.prisma.notification.findMany({
@@ -211,6 +212,10 @@ export class DataExportService {
       this.prisma.starterSkip.findMany({
         where: { userId },
         orderBy: { createdAt: "asc" },
+      }),
+      this.prisma.starterLot.findMany({
+        where: { userId },
+        orderBy: { domain: "asc" },
       }),
     ]);
 
@@ -640,6 +645,10 @@ export class DataExportService {
         kind: skip.kind,
         sourceId: skip.sourceId,
         createdAt: skip.createdAt.toISOString(),
+      })),
+      starterLots: starterLotRows.map((lots) => ({
+        domain: lots.domain,
+        finished: lots.finished,
       })),
       activity: activityRows.map((event) => ({
         type: event.type,

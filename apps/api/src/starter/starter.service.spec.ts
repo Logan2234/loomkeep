@@ -24,6 +24,7 @@ function make(options: {
     authors: ["Author"],
   });
   const prisma = {
+    starterLot: { findUnique: vi.fn().mockResolvedValue(null) },
     starterSkip: {
       findMany: vi.fn().mockResolvedValue(options.skips ?? []),
       createMany: vi.fn(),

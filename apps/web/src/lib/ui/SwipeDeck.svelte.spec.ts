@@ -68,12 +68,22 @@ describe("SwipeDeck", () => {
 
     await userEvent.keyboard("{Shift>}{ArrowRight}{/Shift}");
     await waitFor(() =>
-      expect(ondecide).toHaveBeenCalledWith("Dune", "keep", true),
+      expect(ondecide).toHaveBeenCalledWith(
+        "Dune",
+        "keep",
+        true,
+        expect.anything(),
+      ),
     );
 
     await userEvent.keyboard("{ArrowUp}");
     await waitFor(() =>
-      expect(ondecide).toHaveBeenLastCalledWith("Alien", "later", false),
+      expect(ondecide).toHaveBeenLastCalledWith(
+        "Alien",
+        "later",
+        false,
+        expect.anything(),
+      ),
     );
     expect(await screen.findByText("All sorted")).toBeTruthy();
 

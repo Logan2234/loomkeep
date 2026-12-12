@@ -133,11 +133,56 @@ export function kindLabel(kind: StarterCardKind): string {
   return KIND[kind]();
 }
 
-/** One more answer of a kind in the lot's tally. */
-export function tallied(
-  tally: Record<StarterAnswer, number>,
-  answer: StarterAnswer,
-  by: 1 | -1,
-): Record<StarterAnswer, number> {
-  return { ...tally, [answer]: Math.max(0, tally[answer] + by) };
+/** The frame a lot's cards wear, from the lots of the domain played before. */
+export type StarterTier = "bronze" | "silver" | "gold";
+
+const TIERS: [number, StarterTier][] = [
+  [10, "gold"],
+  [5, "silver"],
+  [3, "bronze"],
+];
+
+/** The frame of lot number `lot` (counted from 1), if it has one yet. */
+export function tierOf(lot: number): StarterTier | null {
+  return TIERS.find(([from]) => lot >= from)?.[1] ?? null;
+}
+
+/** The lot number at which the next frame comes, or null past gold. */
+export function nextTierLot(lot: number): number | null {
+  const ahead = TIERS.map(([from]) => from).filter((from) => from > lot);
+  return ahead.length ? Math.min(...ahead) : null;
+}
+
+const TIER_LABEL: Record<StarterTier, () => string> = {
+  bronze: m.starter_tier_bronze,
+  silver: m.starter_tier_silver,
+  gold: m.starter_tier_gold,
+};
+
+/** "Bronze", "Silver", "Gold". */
+export function tierLabel(tier: StarterTier): string {
+  return TIER_LABEL[tier]();
+}
+
+const RANK: Record<StarterDomain, Record<StarterTier, () => string>> = {
+  MEDIA: {
+    bronze: m.starter_rank_media_bronze,
+    silver: m.starter_rank_media_silver,
+    gold: m.starter_rank_media_gold,
+  },
+  GAMES: {
+    bronze: m.starter_rank_games_bronze,
+    silver: m.starter_rank_games_silver,
+    gold: m.starter_rank_games_gold,
+  },
+  BOOKS: {
+    bronze: m.starter_rank_books_bronze,
+    silver: m.starter_rank_books_silver,
+    gold: m.starter_rank_books_gold,
+  },
+};
+
+/** The recap's title for a frame: "Regular", "Connoisseur", "Film buff"… */
+export function rankLabel(domain: StarterDomain, tier: StarterTier): string {
+  return RANK[domain][tier]();
 }

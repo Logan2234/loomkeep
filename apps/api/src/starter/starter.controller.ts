@@ -18,6 +18,7 @@ import {
 import { safeLang } from "../common/locale.util";
 import { StarterAnswerBody, StarterCardBody } from "./dto/starter-answer.dto";
 import { StarterDeckResponseDto } from "./dto/starter-deck-response.dto";
+import { StarterLotsResponseDto } from "./dto/starter-lots-response.dto";
 import { StarterService } from "./starter.service";
 
 const DECK_DOMAINS = {
@@ -26,7 +27,7 @@ const DECK_DOMAINS = {
   BOOKS: Domain.BOOKS,
 } as const;
 
-/** The starter deck (UX-09): best-known works to answer, twenty at a time. */
+/** The starter deck (UX-09): best-known works to answer, ten at a time. */
 @Controller("starter")
 export class StarterController {
   constructor(private readonly starter: StarterService) {}
@@ -40,6 +41,16 @@ export class StarterController {
     @Query("lang") lang?: string,
   ): Promise<StarterDeckResponseDto> {
     return this.starter.deck(user.sub, domain, safeLang(lang));
+  }
+
+  @Post(":domain/lots")
+  @ApiOkResponse({ type: StarterLotsResponseDto })
+  async finishLot(
+    @CurrentUser() user: JwtPayload,
+    @Param("domain", new ParseEnumPipe(DECK_DOMAINS))
+    domain: (typeof DECK_DOMAINS)[keyof typeof DECK_DOMAINS],
+  ): Promise<StarterLotsResponseDto> {
+    return { lotsFinished: await this.starter.finishLot(user.sub, domain) };
   }
 
   @Post("answers")

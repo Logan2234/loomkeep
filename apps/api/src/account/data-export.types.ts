@@ -287,6 +287,12 @@ export interface DataExportStarterSkip {
   createdAt: string;
 }
 
+/** How many starter deck lots of a domain the user played to the end. */
+export interface DataExportStarterLots {
+  domain: string;
+  finished: number;
+}
+
 /** A shared list whose notifications are muted. */
 export interface DataExportListMute {
   listTitle: string;
@@ -440,6 +446,7 @@ export interface UserDataExportDto {
   /** With their ids: a home widget of `account.homeLayout` refers to one by it. */
   savedViews: SavedViewResponseDto[];
   starterSkips: DataExportStarterSkip[];
+  starterLots: DataExportStarterLots[];
   activity: DataExportActivity[];
   progression: DataExportProgression;
   apiKeys: DataExportApiKey[];

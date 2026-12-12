@@ -43,6 +43,7 @@ const EXPORTED = new Set([
   "Review.user",
   "ReviewVote.user",
   "SavedView.user",
+  "StarterLot.user",
   "StarterSkip.user",
   "SecurityEvent.user",
   "SessionTimer.user",

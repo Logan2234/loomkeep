@@ -59,7 +59,7 @@ const keyOf = (card: { kind: string; sourceId: string }) =>
   `${card.kind}:${card.sourceId}`;
 
 /**
- * The starter deck (UX-09): the best-known works of a domain, twenty at a
+ * The starter deck (UX-09): the best-known works of a domain, ten at a
  * time, each answered seen, to watch or not seen. Answers go through the
  * imports' writers, so like an imported row they publish nothing: no XP, no
  * activity in friends' feeds, no notification.
@@ -94,10 +94,16 @@ export class StarterService {
     lang?: string,
   ): Promise<StarterDeckResponseDto> {
     await this.domains.assertEnabled(userId, domain);
-    const answered = await this.answeredKeys(userId, domain);
+    const [answered, lots] = await Promise.all([
+      this.answeredKeys(userId, domain),
+      this.prisma.starterLot.findUnique({
+        where: { userId_domain: { userId, domain } },
+      }),
+    ]);
+    const lotsFinished = lots?.finished ?? 0;
 
     if (domain === Domain.MEDIA) {
-      return { cards: await this.videoLot(answered, lang) };
+      return { cards: await this.videoLot(answered, lang), lotsFinished };
     }
 
     const page =
@@ -127,7 +133,19 @@ export class StarterService {
 
     return {
       cards: await collect(page, STARTER_LOT_SIZE, answered),
+      lotsFinished,
     };
+  }
+
+  /** Counts a lot played to the end; returns how many the domain has now. */
+  async finishLot(userId: string, domain: DeckDomain): Promise<number> {
+    await this.domains.assertEnabled(userId, domain);
+    const lots = await this.prisma.starterLot.upsert({
+      where: { userId_domain: { userId, domain } },
+      create: { userId, domain, finished: 1 },
+      update: { finished: { increment: 1 } },
+    });
+    return lots.finished;
   }
 
   async answer(userId: string, body: StarterAnswerBody): Promise<void> {

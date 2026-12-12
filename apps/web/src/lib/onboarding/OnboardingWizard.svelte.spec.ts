@@ -269,7 +269,11 @@ describe("starter step", () => {
               creator: null,
             },
           ],
+          lotsFinished: 0,
         }),
+      ),
+      http.post(apiUrl("/starter/MEDIA/lots"), () =>
+        HttpResponse.json({ lotsFinished: 1 }),
       ),
       http.post(
         apiUrl("/starter/answers"),
