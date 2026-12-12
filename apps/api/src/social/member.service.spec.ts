@@ -189,6 +189,12 @@ describe("MemberService.search", () => {
     });
   });
 
+  it("answers nobody when no name matches", async () => {
+    const service = make([user(ME), user("julie")], []);
+
+    expect(await service.search(ME, "zzq")).toEqual([]);
+  });
+
   it("waits for two characters", async () => {
     const service = make([user(ME), user("j")], []);
 
@@ -243,6 +249,23 @@ describe("MemberService.suggestions", () => {
 
     expect(friendsOfFriends.map((m) => m.id)).toEqual(["julie"]);
     expect(friendsOfFriends[0].mutualNames).toEqual(["Max"]);
+  });
+
+  it("ranks the suggestions by mutual friends", async () => {
+    const service = make(
+      [user(ME), user("max"), user("lea"), user("anna"), user("zoe")],
+      [
+        ...friends(ME, "max"),
+        ...friends(ME, "lea"),
+        ...friends("anna", "max"),
+        ...friends("zoe", "max"),
+        ...friends("zoe", "lea"),
+      ],
+    );
+
+    const { friendsOfFriends } = await service.suggestions(ME);
+
+    expect(friendsOfFriends.map((m) => m.id)).toEqual(["zoe", "anna"]);
   });
 
   it("lists followers not followed back, newest first", async () => {

@@ -10,7 +10,7 @@ import type { MemberResponseDto } from "./dto/member-response.dto";
 import type { MemberSuggestionsResponseDto } from "./dto/member-suggestions-response.dto";
 import { FollowService } from "./follow.service";
 
-export const MEMBER_QUERY_MIN_LENGTH = 2;
+const MEMBER_QUERY_MIN_LENGTH = 2;
 const SEARCH_LIMIT = 20;
 // Matches beyond the first ones, ranked by mutual friends before the cut.
 const SEARCH_POOL = 60;
