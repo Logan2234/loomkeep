@@ -107,6 +107,8 @@ describe("StarterWall", () => {
       expect(deck.writes.map((w) => w.path)).toContain("lot"),
     );
 
+    // The next lot is on its way before the user asks for it.
+    await waitFor(() => expect(deck.lots()).toBe(2));
     await userEvent.click(
       screen.getByRole("button", { name: m.starter_another_media() }),
     );

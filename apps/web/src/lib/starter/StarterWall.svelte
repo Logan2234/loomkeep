@@ -27,6 +27,7 @@
   import StarterShuffle from "./StarterShuffle.svelte";
   import StarterTierUp from "./StarterTierUp.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
+  import { useQueryClient } from "@tanstack/svelte-query";
   import { fade, scale } from "svelte/transition";
   import {
     anotherLabel,
@@ -104,6 +105,8 @@
     // After the pending writes, or the server deals their works again.
     fetch: () => writes.then(() => getStarterDeck(domain)),
     enabled: domains.includes(domain),
+    // A lot is dealt once: a refetch would be thrown away.
+    staleTime: Infinity,
   }));
 
   $effect(() => {
@@ -188,8 +191,18 @@
     errorToast: true,
   }));
 
+  const queryClient = useQueryClient();
   const lotFinished = createApiMutation(() => ({
     mutate: (d: StarterDomain) => queued(() => finishStarterLot(d)),
+    // Books and games are slow to deal: the next lot is fetched while the
+    // recap shows, once the lot is counted so it wears the right frame.
+    onSuccess: (_, d) => {
+      if (d !== domain) return;
+      void queryClient.prefetchQuery({
+        queryKey: keys.starter.deck(d, deal + 1),
+        queryFn: () => writes.then(() => getStarterDeck(d)),
+      });
+    },
   }));
 
   let turn = 0;
