@@ -6,6 +6,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import StarterWall from "#lib/starter/StarterWall.svelte";
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
 
@@ -20,14 +21,19 @@
   });
 </script>
 
-<div class="mx-auto flex max-w-2xl flex-col px-4 py-6 md:py-8">
+<!-- The page is exactly the screen: the deck grows into whatever the header
+     and the keys leave, and the keys sit at its foot. -->
+<div
+  class="mx-auto flex max-w-2xl flex-col px-4 pt-6 pb-4 md:pt-8 {layout.compact
+    ? 'h-[calc(100dvh-env(safe-area-inset-top)-var(--bottom-bar-space))]'
+    : 'h-dvh'}">
   <PageHeader
     back="/app"
     backInHistory
     icon="sparkles"
     title={m.starter_title()}
     subtitle={m.starter_lead()} />
-  <div class="mx-auto h-[min(74dvh,40rem)] w-full max-w-md">
+  <div class="min-h-0 w-full flex-1">
     <StarterWall {initialDomain} backdrop onfinish={() => goto("/app")} />
   </div>
 </div>

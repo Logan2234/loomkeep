@@ -12,6 +12,21 @@
 
   let { work }: { work: StarterCardDto } = $props();
 
+  // Slow enough to read along: about a line every two seconds.
+  const ROLL_MS_PER_PX = 85;
+  let hidden = $state(0);
+
+  function measure(box: HTMLElement) {
+    const update = () => {
+      const text = box.firstElementChild as HTMLElement | null;
+      hidden = Math.max(0, (text?.offsetHeight ?? 0) - box.clientHeight);
+    };
+    const observer = new ResizeObserver(update);
+    observer.observe(box);
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
+    return { destroy: () => observer.disconnect() };
+  }
+
   // The detail pages' own queries: flipping warms the work's page.
   const game = createApiQuery(() => ({
     key: keys.games.detail("igdb", work.sourceId),
@@ -62,7 +77,7 @@
   });
 </script>
 
-<div class="flex h-full flex-col gap-2.5 p-4 text-left sm:p-5">
+<div class="back flex h-full flex-col gap-2.5 p-4 text-left sm:p-5">
   <div>
     <span class="text-dim text-[0.65rem] font-bold tracking-wider uppercase">
       {kindLabel(work.kind)}
@@ -88,11 +103,16 @@
         {/each}
       </div>
     {/if}
-    <!-- As much of the synopsis as the card holds, fading out at its foot. -->
-    <p
-      class="text-dim min-h-0 flex-1 overflow-hidden mask-b-from-75% text-sm leading-relaxed">
-      {back.overview || m.starter_no_overview()}
-    </p>
+    <!-- As much of the synopsis as the card holds, fading out at its foot;
+         under the mouse, the rest rolls up like a teleprompter. -->
+    <div
+      class="overview text-dim min-h-0 flex-1 overflow-hidden text-sm leading-relaxed"
+      class:cut={hidden > 0}
+      style:--hidden={`${hidden}px`}
+      style:--roll={`${Math.round(hidden * ROLL_MS_PER_PX)}ms`}
+      use:measure>
+      <p>{back.overview || m.starter_no_overview()}</p>
+    </div>
   {:else if query.error}
     <p class="text-dim text-sm">{m.starter_no_overview()}</p>
   {:else}
@@ -105,3 +125,29 @@
     </div>
   {/if}
 </div>
+
+<style>
+  .overview.cut {
+    mask-image: linear-gradient(#000 75%, transparent);
+  }
+
+  .overview p {
+    transition: translate 400ms ease-out;
+  }
+
+  /* A beat to start reading, then the hidden part rolls into view. */
+  .back:hover .overview.cut p {
+    translate: 0 calc(var(--hidden) * -1 - 1.5rem);
+    transition: translate var(--roll) linear 800ms;
+  }
+
+  .back:hover .overview.cut {
+    mask-image: linear-gradient(transparent, #000 12%, #000 82%, transparent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .back:hover .overview.cut p {
+      translate: none;
+    }
+  }
+</style>

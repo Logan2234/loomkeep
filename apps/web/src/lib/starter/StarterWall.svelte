@@ -564,7 +564,7 @@
       </p>
     {:else}
       <p
-        class="text-dim flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 text-xs {aside
+        class="text-dim flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pt-3 text-xs [&>span]:whitespace-nowrap {aside
           ? 'md:col-start-2 md:row-start-3 md:flex-col md:items-start md:justify-start md:gap-y-2.5'
           : ''}">
         <span class="inline-flex items-center gap-1">
