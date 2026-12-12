@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { successFeedback } from "#lib/native/haptics.js";
   import { playChime } from "#lib/ui/deck-sound.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
 
@@ -21,7 +22,10 @@
 
   $effect(() => {
     if (prefersReducedMotion()) return ondone();
-    const chime = setTimeout(playChime, ASSEMBLE_MS);
+    const chime = setTimeout(() => {
+      playChime();
+      successFeedback();
+    }, ASSEMBLE_MS);
     const done = setTimeout(ondone, ASSEMBLE_MS + HOLD_MS);
     return () => {
       clearTimeout(chime);

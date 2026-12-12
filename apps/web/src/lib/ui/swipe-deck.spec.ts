@@ -4,6 +4,7 @@ import {
   headingStrength,
   isTap,
   keyDirection,
+  leanTilt,
   thrownTo,
 } from "./swipe-deck";
 
@@ -45,5 +46,18 @@ describe("isTap", () => {
   it("tells a tap from the start of a drag", () => {
     expect(isTap(2, 3)).toBe(true);
     expect(isTap(8, 0)).toBe(false);
+  });
+});
+
+describe("leanTilt", () => {
+  const rest = { beta: 40, gamma: 0 };
+
+  it("centres the sheen as the phone was first held", () => {
+    expect(leanTilt(40, 0, rest)).toEqual({ x: 0.5, y: 0.5 });
+  });
+
+  it("follows the lean, up to a full tilt", () => {
+    expect(leanTilt(52.5, -12.5, rest)).toEqual({ x: 0.25, y: 0.75 });
+    expect(leanTilt(90, 60, rest)).toEqual({ x: 1, y: 1 });
   });
 });
