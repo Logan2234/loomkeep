@@ -45,7 +45,9 @@
         <img
           src={item.provider.logoUrl}
           alt={item.provider.name}
-          class="h-full w-full object-cover" />
+          class="h-full w-full object-cover"
+          loading="lazy"
+          decoding="async" />
       {:else}
         <span class="sr-only">{item.provider.name}</span>
       {/if}

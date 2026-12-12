@@ -80,7 +80,8 @@
               src={entry.imageUrl}
               alt=""
               loading="lazy"
-              class="bg-surface-2 h-14 w-10 shrink-0 rounded object-cover" />
+              class="bg-surface-2 h-14 w-10 shrink-0 rounded object-cover"
+              decoding="async" />
           {:else}
             <div class="bg-surface-2 h-14 w-10 shrink-0 rounded"></div>
           {/if}

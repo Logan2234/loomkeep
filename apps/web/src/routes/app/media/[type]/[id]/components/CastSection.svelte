@@ -51,7 +51,8 @@
         src={c.photoUrl}
         alt={c.name}
         loading="lazy"
-        class="h-full w-full object-cover" />
+        class="h-full w-full object-cover"
+        decoding="async" />
     {/if}
   </div>
   <p

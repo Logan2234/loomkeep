@@ -51,7 +51,8 @@
       {draggable}
       loading="lazy"
       onerror={() => (failed = true)}
-      class="bg-surface-2 aspect-2/3 w-full object-cover {cls}" />
+      class="bg-surface-2 aspect-2/3 w-full object-cover {cls}"
+      decoding="async" />
   {:else if fallback}
     {@render fallback()}
   {:else}

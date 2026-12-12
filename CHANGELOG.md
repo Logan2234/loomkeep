@@ -87,6 +87,8 @@ history from before it was started.
 
 ### Changed
 
+- Performance: the app opens a little faster, and pages full of pictures
+  load and scroll more smoothly.
 - Self-hosting: what only serves loomkeep.app is gone from your instance: the
   newsletter, its status page, per-account premium, retention statistics, the
   question asked of whoever deletes their account and the

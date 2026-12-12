@@ -54,7 +54,9 @@
       <img
         src={offer.provider.logoUrl}
         alt=""
-        class="h-7 w-7 rounded-lg object-cover" />
+        class="h-7 w-7 rounded-lg object-cover"
+        loading="lazy"
+        decoding="async" />
     {:else}
       <span class="bg-surface-2 h-7 w-7 rounded-lg"></span>
     {/if}

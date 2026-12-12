@@ -53,7 +53,8 @@
         loading="lazy"
         onerror={() => (brokenCovers = [...brokenCovers, url])}
         class="franchise-cover"
-        style:--tilt={`${tilt}deg`} />
+        style:--tilt={`${tilt}deg`}
+        decoding="async" />
     {/each}
   </span>
 {:else if hit.kind === "FRANCHISE"}
@@ -71,7 +72,8 @@
       alt=""
       loading="lazy"
       onerror={() => (broken = true)}
-      class="person-photo h-full w-full object-cover" />
+      class="person-photo h-full w-full object-cover"
+      decoding="async" />
   </span>
 {:else if hit.imageUrl && !broken}
   <img
@@ -79,7 +81,8 @@
     alt=""
     loading="lazy"
     onerror={() => (broken = true)}
-    class="avatar-tilt shrink-0 bg-white object-contain p-1 {box} {shape}" />
+    class="avatar-tilt shrink-0 bg-white object-contain p-1 {box} {shape}"
+    decoding="async" />
 {:else}
   <span
     class="{hit.kind === 'PERSON'

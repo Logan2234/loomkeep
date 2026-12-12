@@ -772,7 +772,8 @@
                 src={match.coverUrl}
                 alt=""
                 loading="lazy"
-                class="h-full w-full object-cover" />
+                class="h-full w-full object-cover"
+                decoding="async" />
             {/if}
           </div>
           <div class="min-w-0 flex-1">
