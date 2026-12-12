@@ -16,6 +16,12 @@
   } = $props();
 
   const mine = $derived(reactions.current.mine);
+
+  // The bar stays open while focus is inside the card; a pointer click leaves
+  // focus on the button, so release it (a keyboard press, detail 0, keeps it).
+  function releasePointerFocus(e: MouseEvent & { currentTarget: HTMLElement }) {
+    if (e.detail > 0) e.currentTarget.blur();
+  }
 </script>
 
 <!-- Inside the card: the home widget's list scrolls and would clip it above. -->
@@ -33,9 +39,7 @@
       aria-pressed={mine === emote}
       onclick={(e) => {
         reactions.toggle(emote);
-        // The bar stays open while focus is inside the card; a pointer click
-        // leaves focus on the button, so release it (keyboard keeps its place).
-        if (e.detail > 0) e.currentTarget.blur();
+        releasePointerFocus(e);
       }}>
       {COMMENT_EMOTE_DISPLAY[emote]}
     </button>
@@ -45,7 +49,10 @@
     <button
       type="button"
       class="text-dim hover:text-fg flex h-8 items-center gap-1 rounded-full px-2.5 text-[0.8125rem] font-bold transition-colors duration-150"
-      onclick={onreply}>
+      onclick={(e) => {
+        onreply();
+        releasePointerFocus(e);
+      }}>
       <Icon name="message" class="h-3.5 w-3.5" />
       {m.common_reply()}
     </button>

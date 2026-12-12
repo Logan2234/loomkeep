@@ -1,5 +1,6 @@
 import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { layout } from "#lib/shell/layout.svelte.js";
 import QueryHarness from "#lib/test/QueryHarness.svelte";
 import { apiUrl, server } from "#lib/test/msw.js";
@@ -100,6 +101,32 @@ describe("activity reactions", () => {
     await userEvent.click(love);
 
     expect(document.activeElement).not.toBe(love);
+  });
+
+  it("keeps the focus on an emote pressed with the keyboard", async () => {
+    show(activity());
+    const bar = screen.getByRole("group", { name: m.common_react() });
+    const love = within(bar).getByRole("button", { name: "❤️" });
+
+    love.focus();
+    await userEvent.keyboard("{Enter}");
+
+    expect(document.activeElement).toBe(love);
+  });
+
+  it("lets go of the hover bar's focus once reply is clicked, so the bar closes", async () => {
+    appConfig.chatEnabled = true;
+    server.use(
+      http.post(apiUrl("/chat/conversations"), () => new HttpResponse(null)),
+    );
+    show(activity({ canReply: true }));
+    const bar = screen.getByRole("group", { name: m.common_react() });
+    const reply = within(bar).getByRole("button", { name: m.common_reply() });
+
+    await userEvent.click(reply);
+
+    expect(document.activeElement).not.toBe(reply);
+    appConfig.chatEnabled = false;
   });
 
   it("takes a reaction back when its chip is pressed again", async () => {
