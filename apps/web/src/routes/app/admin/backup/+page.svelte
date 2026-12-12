@@ -360,7 +360,7 @@
         <strong class="text-fg">{pendingFile.name}</strong>
         ({formatBytes(pendingFile.size)})
       </p>
-      <p class="text-dim mt-3 text-sm">
+      <p id="restore-confirmation" class="text-dim mt-3 text-sm">
         {m.admin_backup_overwrite_intro()}
         <strong>{m.admin_backup_overwrite_all()}</strong>
         {m.admin_backup_overwrite_warning()}
@@ -372,6 +372,7 @@
       <input
         type="text"
         name="confirmation"
+        aria-labelledby="restore-confirmation"
         bind:value={confirmText}
         disabled={restoreMut.loading}
         placeholder={CONFIRM_PHRASE}

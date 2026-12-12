@@ -54,7 +54,7 @@
       <strong class="text-fg">{displayName}</strong>
       {m.admin_users_delete_warning()}
     </p>
-    <p class="text-dim mt-3 text-sm">
+    <p id="delete-user-confirmation" class="text-dim mt-3 text-sm">
       {m.admin_users_confirm_type()}
       <code
         class="bg-surface-2 text-fg rounded px-1.5 py-0.5 text-xs font-bold">
@@ -65,6 +65,7 @@
     <input
       type="text"
       name="confirmation"
+      aria-labelledby="delete-user-confirmation"
       bind:value={confirmText}
       disabled={busy}
       placeholder={username}
