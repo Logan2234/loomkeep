@@ -288,6 +288,10 @@ export const ErrorCode = {
   ImportArchiveUnreadable: "import.archive_unreadable",
   ImportArchiveMissingFiles: "import.archive_missing_files",
   ImportArchiveMalformed: "import.archive_malformed",
+  /** A CSV import lacks a required column (`params.column`). */
+  ImportCsvMissingColumn: "import.csv_missing_column",
+  /** A cell of a CSV import can't be read (`params.line`, `params.column`, `params.value`). */
+  ImportCsvInvalidValue: "import.csv_invalid_value",
 
   // gamification
   GamificationAchievementNotFound: "gamification.achievement_not_found",

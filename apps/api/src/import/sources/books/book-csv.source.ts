@@ -1,5 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { ImportSource } from "@loomkeep/shared/contracts";
+import { REVIEW_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import type { BookOwnershipStatus, BookSource } from "@loomkeep/shared/enums";
 import { BookStatus, Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import assert from "node:assert/strict";
@@ -52,6 +53,8 @@ export interface ParsedCsvBookRow {
   finishedAt: string | null;
   ownershipStatus: BookOwnershipStatus;
   readCount: number;
+  /** Review text written with the rating; dropped without one. */
+  review?: string | null;
 }
 
 /** A resolved row: its parse data, the catalogue match, and how it resolved. */
@@ -318,13 +321,26 @@ export abstract class BookCsvSource<
     // The rating now lives in Review (the single source of truth). One the
     // user already gave stays, as for media.
     if (row.rating !== null && !(await this.hasRating(userId, bookItem.id))) {
-      await this.reviews.setRating(
-        userId,
-        WorkTargetType.BOOK,
-        bookItem.id,
-        row.rating,
-        { imported: true },
-      );
+      if (row.review) {
+        await this.reviews.upsert(
+          userId,
+          WorkTargetType.BOOK,
+          bookItem.id,
+          {
+            rating: row.rating,
+            text: row.review.slice(0, REVIEW_TEXT_MAX_LENGTH),
+          },
+          { imported: true },
+        );
+      } else {
+        await this.reviews.setRating(
+          userId,
+          WorkTargetType.BOOK,
+          bookItem.id,
+          row.rating,
+          { imported: true },
+        );
+      }
     }
 
     if (!existing && status !== "TO_READ") {

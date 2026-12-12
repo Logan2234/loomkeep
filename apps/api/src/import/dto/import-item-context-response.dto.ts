@@ -67,11 +67,20 @@ class MovieImportContextResponseDto {
   status?: EntryStatus | null;
 }
 
+class AlbumImportContextResponseDto {
+  @ApiProperty({ enum: ["album"] })
+  kind!: "album";
+
+  year!: number | null;
+  rating!: number | null;
+}
+
 export const IMPORT_ITEM_CONTEXT_MODELS = [
   BookImportContextResponseDto,
   GameImportContextResponseDto,
   SeriesImportContextResponseDto,
   MovieImportContextResponseDto,
+  AlbumImportContextResponseDto,
 ] as const;
 
 /** What the source says about an item, by kind (rating, playtime, progress…). */
@@ -79,4 +88,5 @@ export type ImportItemContext =
   | BookImportContextResponseDto
   | GameImportContextResponseDto
   | SeriesImportContextResponseDto
-  | MovieImportContextResponseDto;
+  | MovieImportContextResponseDto
+  | AlbumImportContextResponseDto;

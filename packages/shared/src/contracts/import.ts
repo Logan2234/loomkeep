@@ -25,7 +25,8 @@ export type ImportSource =
   | "bookwyrm"
   | "opml"
   | "spotify"
-  | "boardgamegeek";
+  | "boardgamegeek"
+  | "csv";
 
 /** Each source's own name, for text the API writes (a finished-import alert). */
 export const IMPORT_SOURCE_NAMES: Record<ImportSource, string> = {
@@ -46,6 +47,7 @@ export const IMPORT_SOURCE_NAMES: Record<ImportSource, string> = {
   opml: "OPML",
   spotify: "Spotify",
   boardgamegeek: "BoardGameGeek",
+  csv: "CSV",
 };
 
 export type ImportReportTileId =
@@ -53,6 +55,7 @@ export type ImportReportTileId =
   | GameStatus
   | "books"
   | "games"
+  | "albums"
   | "series"
   | "movies"
   | "episodes"

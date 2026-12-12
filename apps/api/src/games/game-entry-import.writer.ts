@@ -41,13 +41,20 @@ export class GameEntryImportWriter {
   }
 
   /**
-   * A game answered on the starter deck (UX-09): only its status and whether
-   * it is a favourite, an entry the user already has left as it is.
+   * A game answered on the starter deck (UX-09) or a row of a CSV import:
+   * its status, whether it is a favourite, and what the row adds. An entry
+   * the user already has is left as it is.
    */
   async addGame(
     userId: string,
     gameItemId: string,
-    game: { status: GameStatus; favorite: boolean },
+    game: {
+      status: GameStatus;
+      favorite: boolean;
+      notes?: string | null;
+      startedAt?: Date | null;
+      finishedAt?: Date | null;
+    },
   ): Promise<void> {
     await this.prisma.gameEntry.upsert({
       where: { userId_gameItemId: { userId, gameItemId } },
