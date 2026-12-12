@@ -19,7 +19,10 @@ describe("Member search (e2e)", () => {
   const username: Record<string, string> = {};
   const QUERY = "e2e-members";
 
-  async function signUp(key: string, profileAccess = ProfileAccess.PUBLIC) {
+  async function signUp(
+    key: string,
+    profileAccess: ProfileAccess = ProfileAccess.PUBLIC,
+  ) {
     const registered = await request(http)
       .post("/api/auth/register")
       .send(e2eUser(`${QUERY}-${key}`))

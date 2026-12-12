@@ -61,7 +61,10 @@ function matchValue(value: unknown, cond: unknown): boolean {
   throw new Error(`unsupported condition ${JSON.stringify(cond)}`);
 }
 
-function matches(row: Record<string, unknown>, where: Record<string, unknown>) {
+function matches(
+  row: Record<string, unknown>,
+  where: Record<string, unknown>,
+): boolean {
   return Object.entries(where).every(([key, cond]) => {
     if (key === "AND") {
       return (cond as Record<string, unknown>[]).every((w) => matches(row, w));
