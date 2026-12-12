@@ -42,7 +42,7 @@ function profileTarget(): DOMRect | null {
  * confetti peaks around `peakY` (the card's top) then rains down across the
  * screen, over the card, and out at the bottom.
  */
-function cannons(peakY: number) {
+export function fireConfetti(peakY: number) {
   const canvas = document.createElement("canvas");
   const ratio = window.devicePixelRatio || 1;
   canvas.width = innerWidth * ratio;
@@ -205,7 +205,7 @@ export async function celebrateWelcome(card: HTMLElement): Promise<void> {
     fill: "forwards",
   }).finished;
 
-  cannons(innerHeight / 2 - (from.height * scale) / 2);
+  fireConfetti(innerHeight / 2 - (from.height * scale) / 2);
   await pause(550);
 
   // The tear: two copies clipped along a ragged line at the stub's edge.

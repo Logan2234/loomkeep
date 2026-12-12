@@ -421,4 +421,7 @@ export const keys = {
     reportsSummary: () => ["admin", "reports-summary"] as const,
   },
   transparency: (year: number | undefined) => ["transparency", year] as const,
+  starter: {
+    deck: (domain: string, lot: number) => ["starter", domain, lot] as const,
+  },
 } as const;

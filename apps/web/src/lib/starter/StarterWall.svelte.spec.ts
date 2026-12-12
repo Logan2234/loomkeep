@@ -1,0 +1,111 @@
+import type { StarterCardDto } from "#lib/api/generated/contracts.js";
+import { m } from "#lib/paraglide/messages.js";
+import { apiUrl, server } from "#lib/test/msw.js";
+import { renderWithQuery } from "#lib/test/render.js";
+import { screen, waitFor } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { describe, expect, it, vi } from "vitest";
+import StarterWall from "./StarterWall.svelte";
+
+const card = (sourceId: string, title: string): StarterCardDto => ({
+  kind: "MOVIE",
+  sourceId,
+  title,
+  year: 2010,
+  coverUrl: null,
+  creator: null,
+});
+
+function stubDeck() {
+  const writes: { path: string; body: unknown }[] = [];
+  let lots = 0;
+  server.use(
+    http.get(apiUrl("/starter/MEDIA"), () => {
+      lots++;
+      return HttpResponse.json({
+        cards: [
+          card(`${lots}1`, `Inception ${lots}`),
+          card(`${lots}2`, "Parasite"),
+        ],
+      });
+    }),
+    http.post(apiUrl("/starter/answers"), async ({ request }) => {
+      writes.push({ path: "answer", body: await request.json() });
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(apiUrl("/starter/answers/undo"), async ({ request }) => {
+      writes.push({ path: "undo", body: await request.json() });
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+  return { writes, lots: () => lots };
+}
+
+describe("StarterWall", () => {
+  it("adds a work seen, then takes it back after the answer landed", async () => {
+    const { writes } = stubDeck();
+    renderWithQuery(StarterWall, { onfinish: vi.fn() });
+
+    expect(await screen.findByText("Inception 1")).toBeTruthy();
+    await userEvent.click(
+      screen.getByRole("button", { name: new RegExp(m.starter_seen_media()) }),
+    );
+    expect(await screen.findByText("01 / 2")).toBeTruthy();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.starter_undo() }),
+    );
+
+    await waitFor(() =>
+      expect(writes).toEqual([
+        {
+          path: "answer",
+          body: {
+            kind: "MOVIE",
+            sourceId: "11",
+            answer: "SEEN",
+            favorite: false,
+          },
+        },
+        { path: "undo", body: { kind: "MOVIE", sourceId: "11" } },
+      ]),
+    );
+  });
+
+  it("sums up the lot, then deals another", async () => {
+    const deck = stubDeck();
+    const onfinish = vi.fn();
+    renderWithQuery(StarterWall, { onfinish });
+
+    await screen.findByText("Inception 1");
+    await userEvent.click(
+      screen.getByRole("button", { name: m.starter_want_media() }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.starter_skip_media() }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: m.starter_done_title() }),
+    ).toBeTruthy();
+    expect(screen.getByText(m.starter_tally_want_media())).toBeTruthy();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: m.starter_another() }),
+    );
+    expect(await screen.findByText("Inception 2")).toBeTruthy();
+    expect(deck.lots()).toBe(2);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: m.starter_want_media() }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.starter_skip_media() }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.starter_finish() }),
+    );
+    expect(onfinish).toHaveBeenCalled();
+  });
+});

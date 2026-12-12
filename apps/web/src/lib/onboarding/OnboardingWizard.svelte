@@ -48,6 +48,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { ACCESS } from "#lib/social/privacy-options.js";
+  import { STARTER_DOMAINS } from "#lib/starter/starter-deck.js";
+  import StarterWall from "#lib/starter/StarterWall.svelte";
   import {
     disablePush,
     enablePush,
@@ -81,13 +83,20 @@
     { id: Domain.MUSIC, example: m.common_albums },
   ];
 
-  const STEPS = [
+  // The starter deck only for a domain it can deal from (UX-09).
+  const MAX_STEPS = 6;
+  const STEPS = $derived([
     { id: "welcome", label: m.common_welcome() },
     { id: "domains", label: m.common_domains() },
+    ...((auth.user?.enabledDomains ?? []).some((id) =>
+      (STARTER_DOMAINS as Domain[]).includes(id),
+    )
+      ? [{ id: "starter", label: m.onboarding_step_starter() }]
+      : []),
     { id: "profile", label: m.onboarding_step_profile() },
     { id: "settings", label: m.common_settings() },
     { id: "done", label: m.onboarding_step_done() },
-  ];
+  ]);
 
   // Survives the full-page reload that a language change triggers (setLocale
   // navigates/reloads by design — see AppearanceSection) so switching FR/EN
@@ -99,7 +108,7 @@
     const n = Number(
       readSessionStorage(STEP_STORAGE_KEY, LEGACY_STORAGE_KEYS.onboardingStep),
     );
-    return Number.isInteger(n) && n >= 0 && n < STEPS.length ? n : 0;
+    return Number.isInteger(n) && n >= 0 && n < MAX_STEPS ? n : 0;
   }
 
   let activeIndex = $state(readStoredStep());
@@ -108,7 +117,7 @@
     if (browser) writeSessionStorage(STEP_STORAGE_KEY, String(activeIndex));
   });
 
-  const stepId = $derived(STEPS[activeIndex].id);
+  const stepId = $derived(STEPS[Math.min(activeIndex, STEPS.length - 1)].id);
   const reduced = prefersReducedMotion();
   const queryClient = useQueryClient();
 
@@ -718,6 +727,11 @@
           <span class="text-dim text-xs md:text-sm">{example()}</span>
         </button>
       {/each}
+    </div>
+  {:else if stepId === "starter"}
+    {@render title(m.starter_entry_title(), m.starter_lead())}
+    <div class="h-[min(62dvh,36rem)] w-full max-w-sm">
+      <StarterWall onfinish={() => activeIndex++} />
     </div>
   {:else if stepId === "profile"}
     {@render title(m.onboarding_profile_title(), m.onboarding_profile_intro())}

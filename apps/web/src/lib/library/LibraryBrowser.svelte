@@ -69,6 +69,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
+  import { STARTER_DOMAINS } from "#lib/starter/starter-deck.js";
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import LibraryBulkBar from "#lib/library/LibraryBulkBar.svelte";
@@ -1118,6 +1119,11 @@
             <a href="/app/settings/import" class="btn btn-ghost">
               {m.library_empty_import()}
             </a>
+            {#if (STARTER_DOMAINS as string[]).includes(domain)}
+              <a href={`/app/starter?domain=${domain}`} class="btn btn-ghost">
+                {m.starter_entry_action()}
+              </a>
+            {/if}
           </div>
         {:else if narrowedUnpicked && !hasQuery && !hasPanelFilters}
           <!-- Everything here is done: nothing to clear, only pills to pick. -->

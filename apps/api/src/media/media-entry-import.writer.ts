@@ -203,4 +203,25 @@ export class MediaEntryImportWriter {
     });
     return count;
   }
+
+  /**
+   * One undated watch of each episode the user has none of: a whole series
+   * seen at some unknown time (the starter deck's "seen", UX-09).
+   */
+  async watchEpisodesOnce(userId: string, episodeIds: string[]): Promise<void> {
+    const watched = new Set(
+      (
+        await this.prisma.episodeWatch.findMany({
+          where: { userId, episodeId: { in: episodeIds } },
+          select: { episodeId: true },
+        })
+      ).map((w) => w.episodeId),
+    );
+
+    await this.prisma.episodeWatch.createMany({
+      data: episodeIds
+        .filter((episodeId) => !watched.has(episodeId))
+        .map((episodeId) => ({ userId, episodeId, watchedAt: null })),
+    });
+  }
 }

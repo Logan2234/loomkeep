@@ -85,7 +85,7 @@ describe("replaying the welcome tour", () => {
     );
     auth.user = { ...USER };
     onboardingReplay.active = true;
-    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "4");
+    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "5");
 
     renderWithQuery(OnboardingWizard, {});
     const [open] = screen.getAllByRole("button", {
@@ -139,7 +139,7 @@ describe("profile step", () => {
       }),
     );
     auth.user = { ...USER };
-    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "2");
+    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "3");
 
     renderWithQuery(OnboardingWizard, {});
     const field = screen.getByRole("textbox");
@@ -152,7 +152,7 @@ describe("profile step", () => {
     await vi.waitFor(() =>
       expect(
         screen.getByRole("progressbar").getAttribute("aria-valuenow"),
-      ).toBe("4"),
+      ).toBe("5"),
     );
   });
 });
@@ -161,7 +161,7 @@ describe("how did you hear of us", () => {
   function openDoneStep(user: Partial<UserDto> = {}) {
     stubSideRequests();
     auth.user = { ...USER, ...user };
-    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "4");
+    sessionStorage.setItem(STORAGE_KEYS.onboardingStep, "5");
     renderWithQuery(OnboardingWizard, {});
   }
 

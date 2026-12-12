@@ -37,6 +37,7 @@ import type {
 } from "./provider.types";
 import {
   isTmdbAnime,
+  TMDB_ANIMATION_GENRE_ID,
   tmdbPosterUrl,
   toCastDetail,
   toCompanyMatch,
@@ -927,6 +928,56 @@ export class TmdbProvider implements CatalogProvider {
       );
       return {
         items: data.results.map((r) => ranked(toMovieSummary(r), r.popularity)),
+        hasMore: page < data.total_pages,
+      };
+    });
+  }
+
+  /**
+   * The best-known titles of all time, by number of votes: what a newcomer
+   * has most likely seen, for the starter deck (UX-09). Series leave out
+   * anime, which have their own pile so they don't drown in it or vanish.
+   */
+  async mostVotedPage(
+    kind: "movie" | "series" | "anime",
+    page: number,
+    lang?: string,
+    now = new Date(),
+  ): Promise<DiscoverPage> {
+    const language = regionalLocale(lang);
+    const key = `most-voted|${kind}|${language}|${page}`;
+
+    return this.cachedDiscover(key, now, async () => {
+      const data = await this.get<
+        TmdbDiscoverPage<TmdbMovieResult | TmdbTvResult>
+      >(`/discover/${kind === "movie" ? "movie" : "tv"}`, {
+        ...(kind === "anime"
+          ? {
+              with_genres: String(TMDB_ANIMATION_GENRE_ID),
+              with_original_language: "ja",
+            }
+          : {}),
+        ...(kind === "series"
+          ? { with_type: "2|4", without_genres: NON_FICTION_TV_GENRES }
+          : {}),
+        sort_by: "vote_count.desc",
+        include_adult: "false",
+        language,
+        page: String(page),
+      });
+      const items = data.results.map((r) =>
+        ranked(
+          kind === "movie"
+            ? toMovieSummary(r as TmdbMovieResult)
+            : toTvSummary(r as TmdbTvResult),
+          r.popularity,
+        ),
+      );
+      return {
+        items:
+          kind === "series"
+            ? items.filter((item) => item.type === MediaType.SERIES)
+            : items.filter((item) => !item.isAdult),
         hasMore: page < data.total_pages,
       };
     });

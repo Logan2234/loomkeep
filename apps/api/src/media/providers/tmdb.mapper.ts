@@ -306,7 +306,7 @@ export function toMovieSagaMember(
   };
 }
 
-const TMDB_ANIMATION_GENRE_ID = 16;
+export const TMDB_ANIMATION_GENRE_ID = 16;
 
 /**
  * TMDB has no notion of anime: a Japanese animation is one, the rule Trakt

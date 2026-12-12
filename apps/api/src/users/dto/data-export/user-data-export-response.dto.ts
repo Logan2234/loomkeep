@@ -38,6 +38,7 @@ import { DataExportReviewVoteResponseDto } from "./data-export-review-vote-respo
 import { DataExportSecurityEventResponseDto } from "./data-export-security-event-response.dto";
 import { DataExportSessionResponseDto } from "./data-export-session-response.dto";
 import { DataExportSessionTimerResponseDto } from "./data-export-session-timer-response.dto";
+import { DataExportStarterSkipResponseDto } from "./data-export-starter-skip-response.dto";
 import { DataExportSubscriptionPriceResponseDto } from "./data-export-subscription-price-response.dto";
 import { DataExportSubscriptionResponseDto } from "./data-export-subscription-response.dto";
 import { DataExportVisibilitySettingResponseDto } from "./data-export-visibility-setting-response.dto";
@@ -167,6 +168,9 @@ export class UserDataExportResponseDto implements UserDataExportDto {
 
   /** Saved library views. */
   savedViews!: SavedViewResponseDto[];
+
+  /** Works swiped "not seen" on the starter deck, never dealt again. */
+  starterSkips!: DataExportStarterSkipResponseDto[];
 
   /** The account's activity feed. */
   activity!: DataExportActivityResponseDto[];

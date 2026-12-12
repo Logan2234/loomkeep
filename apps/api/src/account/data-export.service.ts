@@ -69,6 +69,7 @@ export class DataExportService {
       importRunRows,
       savedViewRows,
       subscriptionPriceRows,
+      starterSkipRows,
     ] = await Promise.all([
       this.registry.exportEntries(userId),
       this.prisma.notification.findMany({
@@ -206,6 +207,10 @@ export class DataExportService {
       this.prisma.userSubscriptionPrice.findMany({
         where: { userId },
         orderBy: { providerId: "asc" },
+      }),
+      this.prisma.starterSkip.findMany({
+        where: { userId },
+        orderBy: { createdAt: "asc" },
       }),
     ]);
 
@@ -630,6 +635,11 @@ export class DataExportService {
         filters: v.filters as SavedViewFiltersResponseDto,
         createdAt: v.createdAt.toISOString(),
         updatedAt: v.updatedAt.toISOString(),
+      })),
+      starterSkips: starterSkipRows.map((skip) => ({
+        kind: skip.kind,
+        sourceId: skip.sourceId,
+        createdAt: skip.createdAt.toISOString(),
       })),
       activity: activityRows.map((event) => ({
         type: event.type,
