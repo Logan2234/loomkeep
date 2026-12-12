@@ -24,10 +24,10 @@
 </script>
 
 <script lang="ts" generics="T">
-  import { tapFeedback } from "#lib/native/haptics.js";
+  import { successFeedback, tapFeedback } from "#lib/native/haptics.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
   import {
     heading,
     headingStrength,
@@ -73,6 +73,7 @@
   $effect(() => root?.focus({ preventScroll: true }));
 
   const MOVE_PROPERTIES = "transform, opacity, filter";
+  const TURNED = "rotateY(180deg)";
 
   let index = $state(0);
   let history = $state<{ item: T; action: string }[]>([]);
@@ -86,11 +87,18 @@
   let returning = $state<SwipeDirection | null>(null);
   let holding = $state<string | null>(null);
 
-  // A new lot starts over.
+  // A new lot starts over, dealt from below; the first one shows, by a
+  // nudge of its top card, that cards move.
+  let dealing = $state(false);
+  let lots = $state(0);
   $effect.pre(() => {
     void items;
     index = 0;
     history = [];
+    dealing = true;
+    lots = untrack(() => lots) + 1;
+    const settle = setTimeout(() => (dealing = false), 1000);
+    return () => clearTimeout(settle);
   });
 
   $effect.pre(() => {
@@ -132,7 +140,8 @@
     const item = items[index];
     if (!action || item === undefined || flying) return;
 
-    if (held) tapFeedback();
+    if (held) successFeedback();
+    else tapFeedback();
     history = [...history, { item, action: action.id }];
     ondecide(item, action.id, held);
     flying = { direction, held };
@@ -259,6 +268,12 @@
     return toward === action.direction ? "plain" : null;
   }
 
+  // The back cards land first; the nudge waits for the top one to settle.
+  function dealDelay(depth: number, nudge: boolean): string {
+    const landing = (visible.length - 1 - depth) * 110;
+    return nudge ? `${landing}ms, ${landing + 700}ms` : `${landing}ms`;
+  }
+
   function cardTransform(depth: number): string {
     if (depth === 0) return topTransform();
     return `translateY(${depth * 14}px) scale(${1 - depth * 0.05})`;
@@ -276,7 +291,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <div
   bind:this={root}
-  class="flex h-full min-h-0 flex-col outline-none focus-visible:outline-none"
+  class="deck flex h-full min-h-0 flex-col"
   role="group"
   aria-label={label}
   tabindex="-1"
@@ -312,26 +327,35 @@
               ? () => (drag = { x: 0, y: 0, active: false })
               : undefined}>
             <div
-              class="relative h-full w-full transition-transform duration-500 ease-out transform-3d motion-reduce:transition-none"
-              style:transform={top && flipped ? "rotateY(180deg)" : "none"}>
+              class="h-full w-full"
+              class:deal={dealing}
+              class:nudge={dealing && top && lots === 1}
+              style:animation-delay={dealing
+                ? dealDelay(depth, top && lots === 1)
+                : undefined}
+              style:--deal-tilt={`${(depth - 1) * 7}deg`}>
               <div
-                class="absolute inset-0 overflow-hidden rounded-3xl shadow-xl backface-hidden">
-                {@render card(item)}
-                {#if back && top}
-                  <span
-                    aria-hidden="true"
-                    class="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm">
-                    <Icon name="info" class="h-4 w-4" />
-                  </span>
+                class="relative h-full w-full transition-transform duration-500 ease-out transform-3d motion-reduce:transition-none"
+                style:transform={top && flipped ? TURNED : "none"}>
+                <div
+                  class="absolute inset-0 overflow-hidden rounded-3xl shadow-xl backface-hidden">
+                  {@render card(item)}
+                  {#if back && top}
+                    <span
+                      aria-hidden="true"
+                      class="absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-black/35 text-white backdrop-blur-sm">
+                      <Icon name="info" class="h-4 w-4" />
+                    </span>
+                  {/if}
+                </div>
+                {#if back && top && turned}
+                  <div
+                    class="bg-surface absolute inset-0 overflow-hidden rounded-3xl shadow-xl backface-hidden"
+                    style:transform={TURNED}>
+                    {@render back(item)}
+                  </div>
                 {/if}
               </div>
-              {#if back && top && turned}
-                <div
-                  class="bg-surface absolute inset-0 overflow-hidden rounded-3xl shadow-xl backface-hidden"
-                  style:transform="rotateY(180deg)">
-                  {@render back(item)}
-                </div>
-              {/if}
             </div>
             {#if top}
               {#each actions as action (action.id)}
@@ -408,6 +432,37 @@
 </div>
 
 <style>
+  /* Focused on mount so the arrows answer at once, not by the keyboard: the
+     global focus ring would frame the whole deck. Its buttons keep theirs. */
+  .deck:focus-visible {
+    outline: none;
+  }
+
+  .deal {
+    animation: deal 520ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards;
+  }
+
+  .deal.nudge {
+    animation:
+      deal 520ms cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards,
+      nudge 1100ms ease-in-out;
+  }
+
+  @keyframes deal {
+    from {
+      transform: translateY(115%) rotate(var(--deal-tilt));
+      opacity: 0;
+    }
+  }
+
+  @keyframes nudge {
+    25% {
+      transform: translateX(-22px) rotate(-4deg);
+    }
+    60% {
+      transform: translateX(22px) rotate(4deg);
+    }
+  }
   .hold-ring {
     animation: hold 450ms linear forwards;
   }

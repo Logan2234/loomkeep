@@ -41,8 +41,7 @@ function profileTarget(): DOMRect | null {
  * Two confetti cannons in the bottom corners, fired steeply upwards so the
  * confetti peaks around `peakY` (the card's top) then rains down across the
  * screen, over the card, and out at the bottom. `burst` adds a third cannon
- * in the middle, fans the corners wider and lets the paper fall faster: a
- * short reward rather than the welcome's slow send-off.
+ * in the middle and fans the corners wider, to fill the screen.
  */
 export function fireConfetti(peakY: number, { burst = false } = {}) {
   const canvas = document.createElement("canvas");
@@ -57,7 +56,6 @@ export function fireConfetti(peakY: number, { burst = false } = {}) {
 
   const GRAVITY = 0.32;
   const startY = innerHeight + 10;
-  const maxFall = burst ? 5.5 : 3.2;
   const bits = Array.from({ length: burst ? 320 : 220 }, (_, i) => {
     const cannon = burst ? i % 3 : i % 2;
     const middle = burst && cannon === 2;
@@ -103,7 +101,7 @@ export function fireConfetti(peakY: number, { burst = false } = {}) {
         bit.vy += GRAVITY;
       } else {
         // Past the peak: paper flutters down, drifting sideways.
-        bit.vy = Math.min(bit.vy + GRAVITY * (burst ? 0.6 : 0.35), maxFall);
+        bit.vy = Math.min(bit.vy + GRAVITY * 0.35, 3.2);
         bit.vx *= 0.97;
         bit.sway += 0.08;
         bit.x += Math.sin(bit.sway) * 0.9;

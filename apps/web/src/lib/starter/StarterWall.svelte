@@ -12,6 +12,7 @@
   } from "#lib/api/starter.js";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { fireConfetti } from "#lib/onboarding/onboarding-celebration.svelte.js";
+  import { successFeedback } from "#lib/native/haptics.js";
   import { m } from "#lib/paraglide/messages.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -34,8 +35,14 @@
 
   let {
     initialDomain = "MEDIA",
+    backdrop = false,
     onfinish,
-  }: { initialDomain?: StarterDomain; onfinish: () => void } = $props();
+  }: {
+    initialDomain?: StarterDomain;
+    /** Blur the top card's cover behind the whole page. */
+    backdrop?: boolean;
+    onfinish: () => void;
+  } = $props();
 
   const domains = $derived(STARTER_DOMAINS.filter(isDomainEnabled));
   // svelte-ignore state_referenced_locally
@@ -86,6 +93,7 @@
 
   const current = $derived(dealt === deckKey ? cards : null);
   const answered = $derived(tally.SEEN + tally.WANT + tally.SKIP);
+  const cover = $derived(current?.[answered]?.coverUrl ?? null);
   const actions = $derived(starterActions(domain));
   const following = $derived(nextDomain(domain, domains));
 
@@ -162,11 +170,28 @@
     matchMedia("(pointer: coarse)").matches;
 
   function celebrate(node: HTMLElement) {
-    if (!prefersReducedMotion() && answered > 0) {
+    if (answered === 0) return;
+    successFeedback();
+    if (!prefersReducedMotion()) {
       fireConfetti(node.getBoundingClientRect().top, { burst: true });
     }
   }
 </script>
+
+{#if backdrop && cover}
+  <!-- The top card's cover, blurred behind the page: it shifts with each card. -->
+  {#key cover}
+    <div
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      transition:fade={{ duration: prefersReducedMotion() ? 0 : 500 }}>
+      <img
+        src={cover}
+        alt=""
+        class="h-full w-full scale-125 object-cover opacity-25 blur-3xl saturate-150" />
+    </div>
+  {/key}
+{/if}
 
 <div class="flex h-full min-h-0 flex-col">
   {#if domains.length > 1}

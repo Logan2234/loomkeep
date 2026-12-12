@@ -20,14 +20,14 @@
   });
 </script>
 
-<div class="mx-auto flex max-w-md flex-col px-4 py-6 md:py-8">
+<div class="mx-auto flex max-w-2xl flex-col px-4 py-6 md:py-8">
   <PageHeader
     back="/app"
     backInHistory
     icon="sparkles"
     title={m.starter_title()}
     subtitle={m.starter_lead()} />
-  <div class="h-[min(74dvh,40rem)]">
-    <StarterWall {initialDomain} onfinish={() => goto("/app")} />
+  <div class="mx-auto h-[min(74dvh,40rem)] w-full max-w-md">
+    <StarterWall {initialDomain} backdrop onfinish={() => goto("/app")} />
   </div>
 </div>
