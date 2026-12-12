@@ -62,14 +62,14 @@
   });
 </script>
 
-<div class="flex h-full flex-col gap-3 p-5 text-left">
+<div class="flex h-full flex-col gap-2.5 p-4 text-left sm:p-5">
   <div>
-    <span class="text-dim text-xs font-bold tracking-wider uppercase">
+    <span class="text-dim text-[0.65rem] font-bold tracking-wider uppercase">
       {kindLabel(work.kind)}
       {#if work.year}· {work.year}{/if}
       {#if back?.extra}· {back.extra}{/if}
     </span>
-    <p class="font-display mt-1 text-xl leading-tight font-extrabold">
+    <p class="font-display mt-1 text-lg leading-tight font-extrabold">
       {work.title}
     </p>
     {#if work.creator}
@@ -81,13 +81,16 @@
     {#if back.genres.length}
       <div class="flex flex-wrap gap-1.5">
         {#each back.genres.slice(0, 3) as genre (genre)}
-          <span class="bg-surface-2 rounded-full px-2.5 py-0.5 text-xs">
+          <span
+            class="bg-surface-2 rounded-full px-2 py-0.5 text-[0.7rem] whitespace-nowrap">
             {genre}
           </span>
         {/each}
       </div>
     {/if}
-    <p class="text-dim line-clamp-[12] text-sm leading-relaxed">
+    <!-- As much of the synopsis as the card holds, fading out at its foot. -->
+    <p
+      class="text-dim min-h-0 flex-1 overflow-hidden mask-b-from-75% text-sm leading-relaxed">
       {back.overview || m.starter_no_overview()}
     </p>
   {:else if query.error}

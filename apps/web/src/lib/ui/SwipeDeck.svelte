@@ -387,9 +387,9 @@
           {#if i === 0}
             <button
               type="button"
-              class="bg-surface ring-border text-dim hover:text-fg absolute -bottom-1 -left-12 grid h-9 w-9 place-items-center rounded-full ring-1 transition-[color,opacity,translate] duration-150 ease-out hover:-translate-y-0.5 disabled:opacity-0 motion-reduce:transition-none"
+              class="bg-surface ring-border text-dim hover:text-fg absolute -bottom-1 -left-12 grid h-9 w-9 place-items-center rounded-full ring-1 transition-[color,opacity,translate] duration-150 ease-out hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-0 motion-reduce:transition-none"
               aria-label={undoLabel}
-              title={undoLabel}
+              title={history.length ? undoLabel : undefined}
               disabled={history.length === 0}
               onclick={undo}>
               <Icon name="reply" class="h-4 w-4" />

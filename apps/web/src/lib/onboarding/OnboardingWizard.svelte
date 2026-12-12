@@ -730,8 +730,9 @@
     </div>
   {:else if stepId === "starter"}
     {@render title(m.starter_entry_title(), m.starter_lead())}
-    <div class="h-[min(62dvh,36rem)] w-full max-w-sm">
-      <StarterWall onfinish={() => activeIndex++} />
+    <div
+      class="h-[min(62dvh,36rem)] w-full max-w-sm md:h-[min(64dvh,40rem)] md:max-w-3xl">
+      <StarterWall aside onfinish={() => activeIndex++} />
     </div>
   {:else if stepId === "profile"}
     {@render title(m.onboarding_profile_title(), m.onboarding_profile_intro())}

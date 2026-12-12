@@ -36,11 +36,14 @@
   let {
     initialDomain = "MEDIA",
     backdrop = false,
+    aside = false,
     onfinish,
   }: {
     initialDomain?: StarterDomain;
     /** Blur the top card's cover behind the whole page. */
     backdrop?: boolean;
+    /** From `md` up, tabs, progress and keys in a column beside the deck. */
+    aside?: boolean;
     onfinish: () => void;
   } = $props();
 
@@ -193,9 +196,14 @@
   {/key}
 {/if}
 
-<div class="flex h-full min-h-0 flex-col">
+<div
+  class="flex h-full min-h-0 flex-col {aside
+    ? 'md:grid md:grid-cols-[minmax(0,1fr)_15rem] md:grid-rows-[auto_auto_1fr] md:gap-x-10'
+    : ''}">
   {#if domains.length > 1}
-    <div class="mb-3 flex gap-2" role="tablist">
+    <div
+      class="mb-3 flex gap-2 {aside ? 'md:col-start-2 md:flex-col' : ''}"
+      role="tablist">
       {#each domains as d (d)}
         <button
           type="button"
@@ -216,7 +224,10 @@
   {/if}
 
   {#if current && answered < current.length}
-    <div class="mb-3 flex items-center gap-3">
+    <div
+      class="mb-3 flex items-center gap-3 {aside
+        ? 'md:col-start-2 md:row-start-2'
+        : ''}">
       <div class="bg-surface-2 h-1 flex-1 overflow-hidden rounded-full">
         <div
           class="bg-accent h-full rounded-full transition-[width] duration-200 ease-out motion-reduce:transition-none"
@@ -229,7 +240,10 @@
     </div>
   {/if}
 
-  <div class="min-h-0 flex-1">
+  <div
+    class="min-h-0 flex-1 {aside
+      ? 'md:col-start-1 md:row-span-3 md:row-start-1'
+      : ''}">
     {#if current === null}
       <div
         class="bg-surface-2 mx-auto h-full w-full animate-pulse rounded-3xl"
@@ -345,10 +359,17 @@
 
   {#if current && answered < current.length}
     {#if coarse}
-      <p class="text-dim pt-2 text-center text-xs">{m.starter_hint_touch()}</p>
+      <p
+        class="text-dim pt-2 text-center text-xs {aside
+          ? 'md:col-start-2 md:row-start-3 md:text-left'
+          : ''}">
+        {m.starter_hint_touch()}
+      </p>
     {:else}
       <p
-        class="text-dim flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 text-xs">
+        class="text-dim flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-3 text-xs {aside
+          ? 'md:col-start-2 md:row-start-3 md:flex-col md:items-start md:justify-start md:gap-y-2.5'
+          : ''}">
         <span class="inline-flex items-center gap-1">
           {@render kbd(KEYS.left)}{@render kbd(KEYS.up)}{@render kbd(
             KEYS.right,
