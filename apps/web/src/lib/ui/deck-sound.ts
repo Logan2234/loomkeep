@@ -49,6 +49,23 @@ export function playStamp(): void {
   noise(ctx, now, 0.03, { type: "bandpass", frequency: 2400, Q: 2 }, 0.15);
 }
 
+/** A small bell: a rare card shows itself, a frame is earned. */
+export function playChime(): void {
+  const ctx = audio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  [1318.5, 1975.5, 2637].forEach((frequency, i) => {
+    const at = now + i * 0.07;
+    const tone = new OscillatorNode(ctx, { type: "sine", frequency });
+    const gain = new GainNode(ctx, { gain: 0 });
+    gain.gain.linearRampToValueAtTime(0.12, at + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.9);
+    tone.connect(gain).connect(ctx.destination);
+    tone.start(at);
+    tone.stop(at + 0.95);
+  });
+}
+
 /** Cards riffled together: a run of soft flicks. */
 export function playShuffle(): void {
   const ctx = audio();

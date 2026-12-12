@@ -15,7 +15,7 @@
   import { fireConfetti } from "#lib/onboarding/onboarding-celebration.svelte.js";
   import { successFeedback } from "#lib/native/haptics.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { deckSoundOn, setDeckSound } from "#lib/ui/deck-sound.js";
+  import { deckSoundOn, playChime, setDeckSound } from "#lib/ui/deck-sound.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -25,6 +25,7 @@
   import { posterTint } from "./poster-tint";
   import StarterCardBack from "./StarterCardBack.svelte";
   import StarterShuffle from "./StarterShuffle.svelte";
+  import StarterTierUp from "./StarterTierUp.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { fade, scale } from "svelte/transition";
   import {
@@ -111,6 +112,7 @@
       lotsBefore = deck.data.lotsFinished;
       dealt = deckKey;
       answers = [];
+      crowned = false;
     }
   });
 
@@ -124,7 +126,20 @@
   const cover = $derived(current?.[answered]?.coverUrl ?? null);
   const lot = $derived(lotsBefore + 1);
   const tier = $derived(tierOf(lot));
-  const nextTier = $derived(nextTierLot(lot));
+  // What finishing this lot earns: the frame the next one wears.
+  const earned = $derived(tierOf(lot + 1));
+  const nextTier = $derived(nextTierLot(lot + 1));
+  const tierUp = $derived(earned !== null && earned !== tier);
+  let crowned = $state(false);
+  // A platinum card rings once, the first time the mouse comes over it.
+  const rung = new Set<string>();
+
+  function ring(work: StarterCardDto, event: PointerEvent) {
+    const id = `${work.kind}:${work.sourceId}`;
+    if (event.pointerType !== "mouse" || rung.has(id)) return;
+    rung.add(id);
+    playChime();
+  }
 
   $effect(() => {
     const url = cover;
@@ -359,6 +374,7 @@
         {actions}
         label={m.starter_title()}
         undoLabel={m.starter_undo()}
+        foil={tier === "platinum"}
         ondecide={decide}
         onundo={takeBack}>
         {#snippet back(work)}
@@ -368,7 +384,11 @@
           <div
             class="bg-surface-2 relative h-full w-full {tier
               ? `rounded-3xl p-1 ${FRAME[tier]}`
-              : ''}">
+              : ''}"
+            role="presentation"
+            onpointerenter={tier === "platinum"
+              ? (event) => ring(work, event)
+              : undefined}>
             {#if work.coverUrl}
               <img
                 src={work.coverUrl}
@@ -415,98 +435,106 @@
           </div>
         {/snippet}
         {#snippet done()}
-          <div
-            class="flex h-full flex-col items-center justify-center-safe gap-4 overflow-y-auto text-center"
-            in:fade={{ duration: prefersReducedMotion() ? 0 : 200 }}
-            use:celebrate>
-            <span class="timecode text-dim text-xs uppercase">
-              {m.starter_lot({ lot, domain: DOMAINS[domain].label })}
-            </span>
-            <!-- The lot on a strip of film, frame by frame. -->
-            <div class="film relative w-full rounded-lg px-2 py-3.5">
-              <div class="grid grid-cols-10 gap-1">
-                {#each answers as { card, kind }, i (`${card.kind}:${card.sourceId}`)}
+          {#if tierUp && earned && !crowned}
+            <StarterTierUp
+              cover={answers.at(-1)?.card.coverUrl ?? null}
+              frame={FRAME[earned]}
+              label={tierLabel(earned)}
+              ondone={() => (crowned = true)} />
+          {:else}
+            <div
+              class="flex h-full flex-col items-center justify-center-safe gap-4 overflow-y-auto text-center"
+              in:fade={{ duration: prefersReducedMotion() ? 0 : 200 }}
+              use:celebrate>
+              <span class="timecode text-dim text-xs uppercase">
+                {m.starter_lot({ lot, domain: DOMAINS[domain].label })}
+              </span>
+              <!-- The lot on a strip of film, frame by frame. -->
+              <div class="film relative w-full rounded-lg px-2 py-3.5">
+                <div class="grid grid-cols-10 gap-1">
+                  {#each answers as { card, kind }, i (`${card.kind}:${card.sourceId}`)}
+                    <div
+                      class="frame bg-surface-2 relative aspect-[2/3] overflow-hidden rounded-sm"
+                      class:skipped={kind === "SKIP"}
+                      style:animation-delay={`${i * 90}ms`}>
+                      {#if card.coverUrl}
+                        <img
+                          src={card.coverUrl}
+                          alt=""
+                          class="h-full w-full object-cover" />
+                      {/if}
+                      {#if kind === "WANT"}
+                        <span
+                          class="text-accent absolute right-0.5 bottom-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-black/70">
+                          <Icon name="hourglass" class="h-2.5 w-2.5" />
+                        </span>
+                      {/if}
+                    </div>
+                  {/each}
+                </div>
+              </div>
+              <div class="flex flex-col items-center gap-1">
+                {#if earned}
+                  <span
+                    class="timecode rounded-full px-2 py-0.5 text-[0.65rem] font-bold tracking-wider text-black uppercase {FRAME[
+                      earned
+                    ]}">
+                    {tierLabel(earned)}
+                  </span>
+                {/if}
+                <h2 class="font-display text-2xl font-extrabold">
+                  {earned ? rankLabel(domain, earned) : m.starter_done_title()}
+                </h2>
+                {#if nextTier}
+                  <span class="timecode text-dim text-xs uppercase">
+                    {nextTierHint(nextTier)}
+                  </span>
+                {/if}
+              </div>
+              <div class="grid w-full grid-cols-3 gap-2.5">
+                {#each ["SEEN", "WANT", "SKIP"] as const as kind, i (kind)}
                   <div
-                    class="frame bg-surface-2 relative aspect-[2/3] overflow-hidden rounded-sm"
-                    class:skipped={kind === "SKIP"}
-                    style:animation-delay={`${i * 90}ms`}>
-                    {#if card.coverUrl}
-                      <img
-                        src={card.coverUrl}
-                        alt=""
-                        class="h-full w-full object-cover" />
-                    {/if}
-                    {#if kind === "WANT"}
-                      <span
-                        class="text-accent absolute right-0.5 bottom-0.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-black/70">
-                        <Icon name="hourglass" class="h-2.5 w-2.5" />
-                      </span>
-                    {/if}
+                    class="bg-surface rounded-2xl px-1.5 py-3"
+                    in:scale={{
+                      start: 0.95,
+                      delay: i * 80,
+                      duration: prefersReducedMotion() ? 0 : 250,
+                    }}>
+                    <span
+                      class="timecode block text-2xl font-bold {kind === 'SEEN'
+                        ? 'text-success'
+                        : kind === 'WANT'
+                          ? 'text-accent'
+                          : ''}">
+                      <RollingNumber value={tally[kind]} />
+                    </span>
+                    <span class="text-dim text-sm">
+                      {tallyLabel(domain, kind)}
+                    </span>
                   </div>
                 {/each}
               </div>
-            </div>
-            <div class="flex flex-col items-center gap-1">
-              {#if tier}
-                <span
-                  class="timecode rounded-full px-2 py-0.5 text-[0.65rem] font-bold tracking-wider text-black uppercase {FRAME[
-                    tier
-                  ]}">
-                  {tierLabel(tier)}
-                </span>
-              {/if}
-              <h2 class="font-display text-2xl font-extrabold">
-                {tier ? rankLabel(domain, tier) : m.starter_done_title()}
-              </h2>
-              {#if nextTier}
-                <span class="timecode text-dim text-xs uppercase">
-                  {nextTierHint(nextTier)}
-                </span>
-              {/if}
-            </div>
-            <div class="grid w-full grid-cols-3 gap-2.5">
-              {#each ["SEEN", "WANT", "SKIP"] as const as kind, i (kind)}
-                <div
-                  class="bg-surface rounded-2xl px-1.5 py-3"
-                  in:scale={{
-                    start: 0.95,
-                    delay: i * 80,
-                    duration: prefersReducedMotion() ? 0 : 250,
-                  }}>
-                  <span
-                    class="timecode block text-2xl font-bold {kind === 'SEEN'
-                      ? 'text-success'
-                      : kind === 'WANT'
-                        ? 'text-accent'
-                        : ''}">
-                    <RollingNumber value={tally[kind]} />
-                  </span>
-                  <span class="text-dim text-sm">
-                    {tallyLabel(domain, kind)}
-                  </span>
-                </div>
-              {/each}
-            </div>
-            <div class="flex w-full flex-col gap-2.5">
-              <button type="button" class="btn btn-primary" onclick={another}>
-                {anotherLabel(domain)}
-              </button>
-              {#if following}
+              <div class="flex w-full flex-col gap-2.5">
+                <button type="button" class="btn btn-primary" onclick={another}>
+                  {anotherLabel(domain)}
+                </button>
+                {#if following}
+                  <button
+                    type="button"
+                    class="btn bg-surface hover:bg-surface-2 transition-colors duration-150"
+                    onclick={() => moveTo(following)}>
+                    {moveToLabel(following)}
+                  </button>
+                {/if}
                 <button
                   type="button"
-                  class="btn bg-surface hover:bg-surface-2 transition-colors duration-150"
-                  onclick={() => moveTo(following)}>
-                  {moveToLabel(following)}
+                  class="text-dim hover:text-fg self-center text-sm underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current"
+                  onclick={finish}>
+                  {m.starter_finish()}
                 </button>
-              {/if}
-              <button
-                type="button"
-                class="text-dim hover:text-fg self-center text-sm underline decoration-transparent underline-offset-4 transition-colors duration-150 hover:decoration-current"
-                onclick={finish}>
-                {m.starter_finish()}
-              </button>
+              </div>
             </div>
-          </div>
+          {/if}
         {/snippet}
       </SwipeDeck>
     {/if}
@@ -563,7 +591,7 @@
     initial-value: 0deg;
   }
 
-  .platinum,
+  :global(.platinum),
   .sheen {
     background: conic-gradient(
       from var(--iris),
@@ -574,7 +602,7 @@
       #fff0b8,
       #eef2f8
     );
-    animation: iris 9s linear infinite;
+    animation: starter-iris 9s linear infinite;
   }
 
   .sheen {
@@ -588,16 +616,16 @@
     transition: opacity 300ms;
   }
 
-  .platinum:hover,
-  .platinum:hover .sheen {
+  :global(.platinum:hover),
+  :global(.platinum:hover) .sheen {
     animation-duration: 2.5s;
   }
 
-  .platinum:hover .sheen {
+  :global(.platinum:hover) .sheen {
     opacity: 0.5;
   }
 
-  @keyframes iris {
+  @keyframes -global-starter-iris {
     to {
       --iris: 360deg;
     }
@@ -662,7 +690,7 @@
   @media (prefers-reduced-motion: reduce) {
     .tab-count,
     .frame,
-    .platinum,
+    :global(.platinum),
     .sheen {
       animation: none;
     }

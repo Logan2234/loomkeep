@@ -17,7 +17,7 @@ const card = (sourceId: string, title: string): StarterCardDto => ({
   creator: null,
 });
 
-function stubDeck({ slowAnswers = false } = {}) {
+function stubDeck({ slowAnswers = false, finished = [0, 4] } = {}) {
   const writes: { path: string; body: unknown }[] = [];
   let lots = 0;
   server.use(
@@ -34,7 +34,7 @@ function stubDeck({ slowAnswers = false } = {}) {
           card(`${lots}1`, `Inception ${lots}`),
           card(`${lots}2`, "Parasite"),
         ],
-        lotsFinished: lots === 1 ? 0 : 4,
+        lotsFinished: finished[Math.min(lots, finished.length) - 1],
       });
     }),
     http.post(apiUrl("/starter/answers"), async ({ request }) => {
@@ -163,5 +163,24 @@ describe("StarterWall", () => {
         expect(writes.map((w) => w.path)).toEqual(["answer", "undo", "answer"]),
       { timeout: 2000 },
     );
+  });
+
+  it("names the frame a lot earns in its recap", async () => {
+    stubDeck({ finished: [1] });
+    renderWithQuery(StarterWall, { onfinish: vi.fn() });
+
+    await screen.findByText("Inception 1");
+    await userEvent.click(
+      screen.getByRole("button", { name: m.starter_skip_media() }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.starter_skip_media() }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: m.starter_rank_media_bronze(),
+      }),
+    ).toBeTruthy();
   });
 });
