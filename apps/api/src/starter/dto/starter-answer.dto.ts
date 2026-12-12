@@ -11,7 +11,7 @@ import {
   MaxLength,
 } from "class-validator";
 
-export const STARTER_ANSWERS = ["SEEN", "WANT", "SKIP"] as const;
+const STARTER_ANSWERS = ["SEEN", "WANT", "SKIP"] as const;
 export type StarterAnswer = (typeof STARTER_ANSWERS)[number];
 
 /** A card of the starter deck, by its catalogue id. */

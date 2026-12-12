@@ -28,7 +28,7 @@ import type {
 import type { StarterCardResponseDto } from "./dto/starter-card-response.dto";
 import type { StarterDeckResponseDto } from "./dto/starter-deck-response.dto";
 
-export const STARTER_LOT_SIZE = 20;
+const STARTER_LOT_SIZE = 20;
 /** How far down a catalogue's ranking a lot may look for unanswered works. */
 const MAX_PAGES = 10;
 const PAGE_SIZE = 50;
