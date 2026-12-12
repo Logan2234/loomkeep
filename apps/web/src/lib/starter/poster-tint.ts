@@ -16,6 +16,19 @@ export function posterTint(url: string): Promise<string | null> {
   return tint;
 }
 
+/**
+ * The poster's smallest size, enough for 16 pixels. Being another address
+ * also matters: the card's <img> fetched the full one without CORS, and that
+ * cached copy, lacking the header, would taint the canvas.
+ */
+export function thumbnail(url: string): string {
+  const small = url
+    .replace(/\/t\/p\/w\d+\//, "/t/p/w92/")
+    .replace(/\/t_cover_big\//, "/t_thumb/")
+    .replace(/-[ML]\.jpg$/, "-S.jpg");
+  return small !== url ? small : `${url}${url.includes("?") ? "&" : "?"}tint`;
+}
+
 function readTint(url: string): Promise<string | null> {
   return new Promise((resolve) => {
     const image = new Image();
@@ -35,9 +48,7 @@ function readTint(url: string): Promise<string | null> {
       }
     };
 
-    // The card's <img> already fetched it without CORS: a cached copy lacks
-    // the header and taints the canvas, so this read asks for its own.
-    image.src = `${url}${url.includes("?") ? "&" : "?"}tint`;
+    image.src = thumbnail(url);
   });
 }
 

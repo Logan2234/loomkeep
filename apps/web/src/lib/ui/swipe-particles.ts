@@ -15,6 +15,9 @@ interface Bit {
   color: string;
 }
 
+/** Room around the card, in pixels, for the particles to fly out into. */
+const MARGIN = 140;
+
 const SPARKS = ["#5BD6A0", "#B6F5D6", "#2FBF83"];
 const SAND = ["#F5B841", "#E7A12A", "#FFD98A"];
 const DUST = "#9AA0AE";
@@ -30,23 +33,28 @@ export function burst(
   tone: ParticleTone,
 ) {
   if (prefersReducedMotion()) return;
+  // Only the card and some room around it: a phone redraws far less.
+  const box = {
+    left: rect.left - MARGIN,
+    top: rect.top - MARGIN,
+    width: rect.width + MARGIN * 2,
+    height: rect.height + MARGIN * 2,
+  };
   const canvas = document.createElement("canvas");
   const ratio = window.devicePixelRatio || 1;
-  canvas.width = innerWidth * ratio;
-  canvas.height = innerHeight * ratio;
+  canvas.width = box.width * ratio;
+  canvas.height = box.height * ratio;
   canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = `position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:${MODAL_Z_INDEX + 1}`;
+  canvas.style.cssText = `position:fixed;left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;pointer-events:none;z-index:${MODAL_Z_INDEX + 1}`;
   document.body.appendChild(canvas);
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas.remove();
   ctx.scale(ratio, ratio);
 
   const side = direction === "left" ? -1 : direction === "right" ? 1 : 0;
-  const cx = rect.left + rect.width / 2 + (side * rect.width) / 3;
+  const cx = MARGIN + rect.width / 2 + (side * rect.width) / 3;
   const cy =
-    direction === "up"
-      ? rect.top + rect.height * 0.2
-      : rect.top + rect.height / 2;
+    direction === "up" ? MARGIN + rect.height * 0.2 : MARGIN + rect.height / 2;
   const count = tone === "dim" ? 22 : 38;
   const bits: Bit[] = Array.from({ length: count }, (_, i) => {
     const spread = (Math.random() - 0.5) * rect.height * 0.6;
@@ -87,7 +95,7 @@ export function burst(
   });
 
   const frame = () => {
-    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.clearRect(0, 0, box.width, box.height);
     let alive = false;
 
     for (const bit of bits) {

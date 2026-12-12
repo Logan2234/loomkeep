@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dominant } from "./poster-tint";
+import { dominant, thumbnail } from "./poster-tint";
 import { nextTierLot, tierOf } from "./starter-deck";
 
 describe("tierOf", () => {
@@ -36,5 +36,25 @@ describe("dominant", () => {
 
   it("has nothing to say of a grey poster", () => {
     expect(dominant(pixels([128, 128, 128], [20, 20, 20]))).toBeNull();
+  });
+});
+
+describe("thumbnail", () => {
+  it("asks each catalogue for its smallest poster", () => {
+    expect(thumbnail("https://image.tmdb.org/t/p/w500/a.jpg")).toBe(
+      "https://image.tmdb.org/t/p/w92/a.jpg",
+    );
+    expect(
+      thumbnail("https://images.igdb.com/igdb/image/upload/t_cover_big/c.jpg"),
+    ).toBe("https://images.igdb.com/igdb/image/upload/t_thumb/c.jpg");
+    expect(thumbnail("https://covers.openlibrary.org/b/id/1-M.jpg")).toBe(
+      "https://covers.openlibrary.org/b/id/1-S.jpg",
+    );
+  });
+
+  it("falls back to its own address for any other host", () => {
+    expect(thumbnail("https://example.org/p.jpg")).toBe(
+      "https://example.org/p.jpg?tint",
+    );
   });
 });

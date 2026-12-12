@@ -392,7 +392,7 @@
         {/snippet}
         {#snippet done()}
           <div
-            class="flex h-full flex-col items-center justify-center gap-4 text-center"
+            class="flex h-full flex-col items-center justify-center-safe gap-4 overflow-y-auto text-center"
             in:fade={{ duration: prefersReducedMotion() ? 0 : 200 }}
             use:celebrate>
             <span class="timecode text-dim text-xs uppercase">

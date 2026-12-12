@@ -152,10 +152,15 @@
     return "none";
   }
 
+  // Ends the throw in progress at once: a quick tapper's next answer is
+  // never lost waiting for the last card to finish flying.
+  let land: (() => void) | null = null;
+
   function decide(direction: SwipeDirection, held = false) {
+    land?.();
     const action = byDirection.get(direction);
     const item = items[index];
-    if (!action || item === undefined || flying || slamming) return;
+    if (!action || item === undefined) return;
 
     if (held) successFeedback();
     else tapFeedback();
@@ -167,28 +172,34 @@
     drag = { ...drag, active: false };
     tilt = null;
     const still = prefersReducedMotion();
-    setTimeout(
+    let flight: ReturnType<typeof setTimeout> | undefined;
+    const slam = setTimeout(
       () => {
         const from = topCard();
         if (from) burst(direction, from, action.tone);
         slamming = null;
         flying = { direction, held };
         drag = { x: 0, y: 0, active: false };
-        setTimeout(
-          () => {
-            flying = null;
-            index++;
-          },
-          still ? 0 : FLY_MS,
-        );
+        flight = setTimeout(finish, still ? 0 : FLY_MS);
       },
       still ? 0 : SLAM_MS,
     );
+    function finish() {
+      clearTimeout(slam);
+      clearTimeout(flight);
+      slamming = null;
+      flying = null;
+      drag = { x: 0, y: 0, active: false };
+      index++;
+      land = null;
+    }
+    land = finish;
   }
 
   function undo() {
+    land?.();
     const last = history.at(-1);
-    if (!last || flying || slamming) return;
+    if (!last) return;
     const direction =
       actions.find((action) => action.id === last.action)?.direction ?? null;
     history = history.slice(0, -1);

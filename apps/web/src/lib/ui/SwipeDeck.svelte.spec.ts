@@ -114,4 +114,17 @@ describe("SwipeDeck", () => {
     await waitFor(() => expect(ondecide).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText(/^About/)).toBeNull());
   });
+
+  it("keeps every answer of a quick tapper, the last throw cut short", async () => {
+    const { ondecide } = renderDeck();
+
+    await userEvent.keyboard("{ArrowLeft}{ArrowUp}");
+
+    expect(ondecide.mock.calls.map(([item, action]) => [item, action])).toEqual(
+      [
+        ["Dune", "drop"],
+        ["Alien", "later"],
+      ],
+    );
+  });
 });
