@@ -331,6 +331,16 @@ const MESSAGES = {
   [ErrorCode.ImportArchiveMissingFiles]: () =>
     m.apierr_import_archive_missing_files(),
   [ErrorCode.ImportArchiveMalformed]: () => m.apierr_import_archive_malformed(),
+  [ErrorCode.ImportCsvMissingColumn]: (err) =>
+    m.apierr_import_csv_missing_column({
+      column: String(err.params?.column ?? ""),
+    }),
+  [ErrorCode.ImportCsvInvalidValue]: (err) =>
+    m.apierr_import_csv_invalid_value({
+      line: String(err.params?.line ?? ""),
+      column: String(err.params?.column ?? ""),
+      value: String(err.params?.value ?? ""),
+    }),
   [ErrorCode.LibrarySessionTimerAlreadyRunning]: () =>
     m.apierr_library_session_timer_already_running(),
   [ErrorCode.LibrarySessionTimerNotFound]: () =>

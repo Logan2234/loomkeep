@@ -33,6 +33,10 @@ history from before it was started.
 
 ### Added
 
+- Import: bring films, series, anime, games, books and albums from one
+  spreadsheet (Notion, Google Sheets, Excel) in Loomkeep's own CSV format,
+  with statuses, ratings, dates, notes, reviews and lists. Settings › Import ›
+  CSV hands out the template.
 - Library: fill it in a few swipes. Ten well-known films, series, games or
   books at a time: seen, to watch or not seen, hold for a favourite, tap a
   card for its synopsis. Every few batches earn the cards a bronze, silver,

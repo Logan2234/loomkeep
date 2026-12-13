@@ -7,6 +7,7 @@ import { GamificationModule } from "../gamification/gamification.module";
 import { ListsModule } from "../lists/lists.module";
 import { MailModule } from "../mail/mail.module";
 import { MediaModule } from "../media/media.module";
+import { MusicModule } from "../music/music.module";
 import { AdminAlertModule } from "../notifications/admin-alert.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { ReviewsModule } from "../reviews/reviews.module";
@@ -18,6 +19,7 @@ import { ImportController } from "./import.controller";
 import { BabelioImportSource } from "./sources/books/babelio.source";
 import { GoodreadsImportSource } from "./sources/books/goodreads.source";
 import { StoryGraphImportSource } from "./sources/books/storygraph.source";
+import { CsvImportSource } from "./sources/csv/csv.source";
 import { ImdbImportSource } from "./sources/imdb/imdb.source";
 import { LetterboxdImportSource } from "./sources/letterboxd/letterboxd.source";
 import { MediaMatchResolver } from "./sources/media/media-match-resolver";
@@ -39,6 +41,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
   imports: [
     MediaModule,
     BooksModule,
+    MusicModule,
     GamesModule,
     UserGatesModule,
     ReviewsModule,
@@ -67,6 +70,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
     GoodreadsImportSource,
     BabelioImportSource,
     SteamImportSource,
+    CsvImportSource,
     {
       provide: IMPORT_SOURCES,
       useFactory: (...sources: ImportReq[]) => sources,
@@ -81,6 +85,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
         GoodreadsImportSource,
         BabelioImportSource,
         SteamImportSource,
+        CsvImportSource,
       ],
     },
   ],

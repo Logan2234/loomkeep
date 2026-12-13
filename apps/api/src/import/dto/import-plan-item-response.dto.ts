@@ -1,3 +1,4 @@
+import type { Domain, MediaType } from "@loomkeep/shared/enums";
 import { ApiExtraModels, ApiProperty, getSchemaPath } from "@nestjs/swagger";
 import type { ImportItemContext } from "./import-item-context-response.dto";
 import { IMPORT_ITEM_CONTEXT_MODELS } from "./import-item-context-response.dto";
@@ -39,6 +40,15 @@ export class ImportPlanItemResponseDto {
    * (TV Time derives status from watch progress at commit).
    */
   defaultStatus!: string | null;
+
+  /**
+   * Which catalogue this item's manual search hits, when it isn't the plan's
+   * (a CSV mixing films, books, games and albums).
+   */
+  searchDomain?: Domain;
+
+  /** The media type this item's manual search keeps to, if any. */
+  searchMediaType?: MediaType;
 
   /** Resolution failed on an API error (rate limit/outage), not a real miss. */
   apiError?: boolean;

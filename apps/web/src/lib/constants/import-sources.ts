@@ -257,6 +257,28 @@ export const IMPORTS_DEFINITION = {
       return m.import_source_books_description();
     },
   },
+  csv: {
+    comingSoon: false,
+    // Its rows span every domain: the import page lists it on its own, above
+    // the domains, and this one only picks the wizard's defaults.
+    domain: Domain.MEDIA,
+    label: IMPORT_SOURCE_NAMES.csv,
+    get description() {
+      return m.import_source_csv_description();
+    },
+    href: "/app/settings/import/csv",
+    input: { type: "csv", accept: ".csv,.tsv,text/csv" },
+    noun: {
+      get one() {
+        return m.common_work();
+      },
+      get many() {
+        return m.common_works();
+      },
+    },
+    guide: `${DOCS_URL}/guide/imports/csv/`,
+    newBadgeKey: "csv-import",
+  },
   bookwyrm: {
     comingSoon: true,
     domain: Domain.BOOKS,

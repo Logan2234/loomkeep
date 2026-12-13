@@ -508,6 +508,11 @@ export abstract class MediaImportSource<
         show.status ?? "PLANNED",
         show,
       );
+
+      if (show.watchAllAired && status === "COMPLETED") {
+        await this.watchAiredEpisodes(userId, media.id);
+      }
+
       await this.writeSeasonAndEpisodeRatings(userId, media.id, show);
       if (status === "PLANNED") tally.showsWatchlist++;
       else tally.showsImported++;
@@ -564,6 +569,25 @@ export abstract class MediaImportSource<
     await this.writeSeasonAndEpisodeRatings(userId, index.mediaItemId, show);
     if (status === "PLANNED") tally.showsWatchlist++;
     else tally.showsImported++;
+  }
+
+  /** One undated watch of every aired episode outside the specials. */
+  private async watchAiredEpisodes(
+    userId: string,
+    mediaItemId: string,
+  ): Promise<void> {
+    const aired = await this.prisma.episode.findMany({
+      where: {
+        season: { mediaItemId, number: { gt: 0 } },
+        // As a bulk "completed": an undated episode counts as aired.
+        OR: [{ airDate: null }, { airDate: { lte: new Date() } }],
+      },
+      select: { id: true },
+    });
+    await this.entryWriter.watchEpisodesOnce(
+      userId,
+      aired.map((episode) => episode.id),
+    );
   }
 
   /**
@@ -894,6 +918,7 @@ export abstract class MediaImportSource<
       WorkTargetType.MEDIA,
       ref.mediaItemId,
       show.rating,
+      show.review,
     );
     return status;
   }
@@ -924,7 +949,7 @@ function isUnreleased(error: unknown): boolean {
 }
 
 /** Stable per-item id carried through analyze → review → commit. */
-function showKey(show: ImportShow): string {
+export function showKey(show: ImportShow): string {
   const { tvdb, tmdb, imdb, anilist } = show.externalIds;
   if (tvdb) return `tvdb:${tvdb}`;
   if (tmdb) return `tmdb:${tmdb}`;
@@ -933,7 +958,7 @@ function showKey(show: ImportShow): string {
   return `show:${show.title.toLowerCase()}`;
 }
 
-function movieKey(
+export function movieKey(
   movie: Pick<ImportMovie, "title" | "year" | "externalIds">,
 ): string {
   const { tmdb, imdb } = movie.externalIds;

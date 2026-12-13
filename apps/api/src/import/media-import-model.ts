@@ -48,6 +48,8 @@ export interface ImportShow {
   episodes: ImportWatchedEpisode[];
   /** The source's own 1-10 rating, when it has one. */
   rating?: number | null;
+  /** Review body written with the rating; dropped without one. */
+  review?: string | null;
   /** Per-season 1-10 ratings, written as Reviews targeting the season. */
   seasonRatings?: { season: number; rating: number }[];
   /**
@@ -64,6 +66,11 @@ export interface ImportShow {
   finishedAt?: Date | null;
   /** Private source note, if the source exports one. */
   notes?: string | null;
+  /**
+   * Completed with no episode listed means every aired episode was seen (a
+   * CSV row): each gets one undated watch, as the starter deck does.
+   */
+  watchAllAired?: boolean;
   /** When the user added it on the source — becomes the entry's creation date. */
   addedAt?: Date | null;
   /** Ownership metadata when the source has a meaningful equivalent. */

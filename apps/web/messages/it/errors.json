@@ -80,6 +80,8 @@
   "apierr_import_archive_unreadable": "Impossibile leggere l'archivio.",
   "apierr_import_archive_missing_files": "Nell'archivio mancano dei file necessari.",
   "apierr_import_archive_malformed": "Impossibile leggere l'archivio, uno dei suoi file non è valido.",
+  "apierr_import_csv_missing_column": "Il file non ha la colonna «{column}». Parti dal modello: la sua prima riga nomina tutte le colonne.",
+  "apierr_import_csv_invalid_value": "Riga {line}, colonna «{column}»: «{value}» non è leggibile. Correggila e trascina di nuovo il file.",
   "apierr_gamification_achievement_not_found": "Impossibile trovare questo obiettivo.",
   "apierr_gamification_feature_disabled": "Questa funzione non è disponibile su questa istanza.",
   "apierr_gamification_badge_secret": "Un obiettivo segreto non può essere messo in vetrina.",

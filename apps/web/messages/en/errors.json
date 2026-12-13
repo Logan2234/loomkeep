@@ -80,6 +80,8 @@
   "apierr_import_archive_unreadable": "The archive couldn't be read.",
   "apierr_import_archive_missing_files": "The archive is missing required files.",
   "apierr_import_archive_malformed": "The archive couldn't be read, one of its files is malformed.",
+  "apierr_import_csv_missing_column": "The file has no “{column}” column. Start from the template: its first line names every column.",
+  "apierr_import_csv_invalid_value": "Line {line}, column “{column}”: “{value}” can't be read. Fix it and drop the file again.",
   "apierr_gamification_achievement_not_found": "This achievement could not be found.",
   "apierr_gamification_feature_disabled": "This feature isn't available on this instance.",
   "apierr_gamification_badge_secret": "A secret achievement can't be equipped.",

@@ -67,11 +67,25 @@ class MovieImportContextResponseDto {
   status?: EntryStatus | null;
 }
 
+/** A row of Loomkeep's own CSV: what the file states, nothing more. */
+class CsvRowImportContextResponseDto {
+  @ApiProperty({ enum: ["row"] })
+  kind!: "row";
+
+  year!: number | null;
+
+  @ApiProperty({ enum: ["planned", "in_progress", "completed", "dropped"] })
+  status!: "planned" | "in_progress" | "completed" | "dropped";
+
+  rating!: number | null;
+}
+
 export const IMPORT_ITEM_CONTEXT_MODELS = [
   BookImportContextResponseDto,
   GameImportContextResponseDto,
   SeriesImportContextResponseDto,
   MovieImportContextResponseDto,
+  CsvRowImportContextResponseDto,
 ] as const;
 
 /** What the source says about an item, by kind (rating, playtime, progress…). */
@@ -79,4 +93,5 @@ export type ImportItemContext =
   | BookImportContextResponseDto
   | GameImportContextResponseDto
   | SeriesImportContextResponseDto
-  | MovieImportContextResponseDto;
+  | MovieImportContextResponseDto
+  | CsvRowImportContextResponseDto;

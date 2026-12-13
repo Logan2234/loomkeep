@@ -289,4 +289,69 @@ describe("ImportWizard", () => {
       screen.getByRole("button", { name: m.common_analyze() }),
     ).toBeTruthy();
   });
+
+  it("searches each item of a mixed file in its own catalogue", async () => {
+    const plan: ImportPlanDto = {
+      groups: [
+        {
+          id: "albums",
+          items: [
+            {
+              key: "a|0",
+              title: "Kid A",
+              sourceTitle: "Kid A",
+              context: {
+                kind: "row",
+                year: 2000,
+                status: "completed",
+                rating: null,
+              },
+              coverUrl: null,
+              match: null,
+              include: false,
+              alreadyInLibrary: false,
+              defaultStatus: null,
+              searchDomain: Domain.MUSIC,
+            },
+          ],
+        },
+      ],
+      counts: { total: 1, matched: 0, unresolved: 1, apiErrors: 0 },
+      // The plan's own catalogue is the films', not the album's.
+      searchDomain: Domain.MEDIA,
+    };
+    serveImport(job("analysis", { plan }));
+    server.use(
+      http.get(apiUrl("/music/search"), () =>
+        HttpResponse.json({
+          results: [
+            {
+              source: "MUSICBRAINZ",
+              sourceId: "mb1",
+              title: "Kid A",
+              artists: ["Radiohead"],
+              year: 2000,
+              coverUrl: null,
+            },
+          ],
+        }),
+      ),
+    );
+    const user = await analyzeExport();
+    await screen.findByText("Kid A");
+
+    await user.click(screen.getByRole("button", { name: m.import_match() }));
+    await user.click(
+      screen.getByRole("button", { name: m.common_search_action() }),
+    );
+    await user.click(await screen.findByRole("button", { name: /Kid A/ }));
+    await user.click(
+      screen.getByRole("button", { name: m.common_import_action() }),
+    );
+
+    await screen.findByText(m.import_completed_title());
+    expect(commitBody?.overrides).toEqual({
+      "a|0": { source: "MUSICBRAINZ", sourceId: "mb1" },
+    });
+  });
 });

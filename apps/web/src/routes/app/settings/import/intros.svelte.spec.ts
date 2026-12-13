@@ -4,6 +4,7 @@ import { screen } from "@testing-library/svelte";
 import type { Component } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import BabelioPage from "./babelio/+page.svelte";
+import CsvPage from "./csv/+page.svelte";
 import GoodreadsPage from "./goodreads/+page.svelte";
 import ImdbPage from "./imdb/+page.svelte";
 import LetterboxdPage from "./letterboxd/+page.svelte";
@@ -87,5 +88,15 @@ describe("import intros", () => {
         .queryAllByRole("link")
         .filter((a) => /tvtime/.test(a.getAttribute("href") ?? "")),
     ).toEqual([]);
+  });
+
+  // Loomkeep's own format has no export page to link to: its template is.
+  it("CSV offers its template instead of a link", async () => {
+    renderWithQuery(CsvPage, {});
+
+    expect(screen.getByText(m.settings_import_csv_hint())).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: m.settings_import_csv_template() }),
+    ).toBeTruthy();
   });
 });

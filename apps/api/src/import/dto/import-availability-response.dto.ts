@@ -16,4 +16,5 @@ export class ImportAvailabilityResponseDto {
   opml?: boolean;
   spotify?: boolean;
   boardgamegeek?: boolean;
+  csv?: boolean;
 }

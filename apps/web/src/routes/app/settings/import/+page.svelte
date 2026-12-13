@@ -29,6 +29,7 @@
 
   const groups = Object.entries(IMPORTS_DEFINITION).reduce(
     (prev, [importType, descriptor]) => {
+      if (importType === "csv") return prev;
       if (!prev[descriptor.domain]) {
         prev[descriptor.domain] = [];
       }
@@ -124,6 +125,12 @@
   {/if}
 
   <div class="flex flex-col gap-8">
+    <section>
+      <p class="timecode mb-3 flex items-center gap-2 text-xs uppercase">
+        {m.settings_import_any_domain()}
+      </p>
+      {@render sourceCard({ ...IMPORTS_DEFINITION.csv, type: "csv" }, null)}
+    </section>
     {#each orderedGroups as { domain, sources } (domain)}
       {#if isDomainEnabled(domain)}
         <section>
@@ -132,55 +139,7 @@
           </p>
           <div class="flex flex-col gap-2">
             {#each sources as source (source.label)}
-              {@const available =
-                !source.comingSoon && availability[source.type] !== false}
-              {#if !source.comingSoon && available}
-                <a
-                  id={`import-source-${source.type}`}
-                  use:flashAnchor={{
-                    anchor: `import-source-${source.type}`,
-                    hash: page.url.hash,
-                  }}
-                  href={source.href}
-                  class="border-border bg-bg hover:border-accent hover:bg-surface-2 flex items-center gap-3 rounded-lg border p-4 transition-colors">
-                  {@render sourceMark(source.type, domain, "text-accent")}
-                  <span class="flex-1">
-                    <span class="flex items-center gap-2 font-semibold">
-                      {source.label}
-                      {#if source.newBadgeKey && isFeatureNew(source.newBadgeKey)}
-                        <NewBadge />
-                      {/if}
-                    </span>
-                    <span class="text-dim text-sm">{source.description}</span>
-                  </span>
-                  <Icon name="chevron-right" class="text-dim h-5 w-5" />
-                </a>
-              {:else}
-                <div
-                  id={`import-source-${source.type}`}
-                  use:flashAnchor={{
-                    anchor: `import-source-${source.type}`,
-                    hash: page.url.hash,
-                  }}
-                  class="border-border bg-bg flex items-center gap-3 rounded-lg border p-4 opacity-60">
-                  {@render sourceMark(source.type, domain, "text-dim")}
-                  <span class="flex-1">
-                    <span class="flex items-center gap-2 font-semibold">
-                      {source.label}
-                      {#if source.newBadgeKey && isFeatureNew(source.newBadgeKey)}
-                        <NewBadge />
-                      {/if}
-                    </span>
-                    <span class="text-dim text-sm">{source.description}</span>
-                  </span>
-                  <span
-                    class="bg-surface-2 text-dim rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                    {source.comingSoon
-                      ? m.common_coming_soon()
-                      : m.common_unavailable()}
-                  </span>
-                </div>
-              {/if}
+              {@render sourceCard(source, domain)}
             {/each}
           </div>
         </section>
@@ -189,11 +148,65 @@
   </div>
 </SettingsSection>
 
-{#snippet sourceMark(type: ImportSource, domain: Domain, tone: string)}
+{#snippet sourceCard(
+  source: ImportSourceDescriptor & { type: ImportSource },
+  domain: Domain | null,
+)}
+  {@const available = !source.comingSoon && availability[source.type] !== false}
+  {#if !source.comingSoon && available}
+    <a
+      id={`import-source-${source.type}`}
+      use:flashAnchor={{
+        anchor: `import-source-${source.type}`,
+        hash: page.url.hash,
+      }}
+      href={source.href}
+      class="border-border bg-bg hover:border-accent hover:bg-surface-2 flex items-center gap-3 rounded-lg border p-4 transition-colors">
+      {@render sourceMark(source.type, domain, "text-accent")}
+      <span class="flex-1">
+        <span class="flex items-center gap-2 font-semibold">
+          {source.label}
+          {#if source.newBadgeKey && isFeatureNew(source.newBadgeKey)}
+            <NewBadge />
+          {/if}
+        </span>
+        <span class="text-dim text-sm">{source.description}</span>
+      </span>
+      <Icon name="chevron-right" class="text-dim h-5 w-5" />
+    </a>
+  {:else}
+    <div
+      id={`import-source-${source.type}`}
+      use:flashAnchor={{
+        anchor: `import-source-${source.type}`,
+        hash: page.url.hash,
+      }}
+      class="border-border bg-bg flex items-center gap-3 rounded-lg border p-4 opacity-60">
+      {@render sourceMark(source.type, domain, "text-dim")}
+      <span class="flex-1">
+        <span class="flex items-center gap-2 font-semibold">
+          {source.label}
+          {#if source.newBadgeKey && isFeatureNew(source.newBadgeKey)}
+            <NewBadge />
+          {/if}
+        </span>
+        <span class="text-dim text-sm">{source.description}</span>
+      </span>
+      <span
+        class="bg-surface-2 text-dim rounded-full px-2.5 py-0.5 text-xs font-semibold">
+        {source.comingSoon ? m.common_coming_soon() : m.common_unavailable()}
+      </span>
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet sourceMark(type: ImportSource, domain: Domain | null, tone: string)}
   {@const brand = IMPORT_SOURCE_BRANDS[type]}
   {#if brand}
     <ProviderMark {brand} decorative class="h-6 w-6 shrink-0" />
   {:else}
-    <Icon name={DOMAINS[domain].icon} class="{tone} h-6 w-6" />
+    <Icon
+      name={domain ? DOMAINS[domain].icon : "table"}
+      class="{tone} h-6 w-6" />
   {/if}
 {/snippet}

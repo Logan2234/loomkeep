@@ -23,6 +23,7 @@ const LABELS = {
   COMPLETED: () => m.library_status_completed(),
   books: () => m.common_Books(),
   games: () => m.common_Games(),
+  albums: () => m.common_albums(),
   series: () => m.media_series_plural(),
   movies: () => m.media_movies(),
   episodes: () => m.media_episodes(),
@@ -45,6 +46,13 @@ const LABELS = {
   | "listFilms",
   () => string
 >;
+
+const ROW_STATUS = {
+  planned: () => m.library_status_planned(),
+  in_progress: () => m.library_status_in_progress(),
+  completed: () => m.library_status_completed(),
+  dropped: () => m.library_status_dropped(),
+};
 
 // A series with no episode to count shows the status its source states (a
 // rated IMDb series is being watched), the watchlist otherwise.
@@ -168,6 +176,11 @@ export function importItemSubtitle(item: ImportPlanItemDto): string | null {
           m.import_viewing_count({ count: number(context.rewatches + 1) }),
         );
       if (context.status) parts.push(SERIES_STATUS[context.status]());
+      break;
+
+    case "row":
+      if (context.year !== null) parts.push(String(context.year));
+      parts.push(ROW_STATUS[context.status]());
       break;
   }
 
