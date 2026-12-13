@@ -26,6 +26,8 @@ interface ApiQueryOptions<T> {
   keepPreviousData?: boolean;
   /** Default: the global retry (queryClient.ts). */
   retry?: number;
+  /** Default: the global staleTime (queryClient.ts). */
+  staleTime?: number;
   /** Extra side effect on failure; the error is resolved either way. */
   onError?: (err: unknown) => void;
   /** Surface the error as a toast in addition to `error`. Default `false`. */
@@ -53,6 +55,7 @@ export function createApiQuery<T>(optionsFn: () => ApiQueryOptions<T>) {
           : (opts.refetchInterval ?? false),
       placeholderData: opts.keepPreviousData ? keepPreviousData : undefined,
       ...(opts.retry !== undefined ? { retry: opts.retry } : {}),
+      ...(opts.staleTime !== undefined ? { staleTime: opts.staleTime } : {}),
     };
   });
 

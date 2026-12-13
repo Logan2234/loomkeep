@@ -50,3 +50,20 @@ const TAP_SLOP = 6;
 export function isTap(dx: number, dy: number): boolean {
   return Math.hypot(dx, dy) < TAP_SLOP;
 }
+
+/** Degrees the phone leans, from how it was first held, for a full tilt. */
+const LEAN = 25;
+
+/**
+ * Where a foil card's sheen sits, 0 to 1 each way, from the phone's lean
+ * (`beta` forward, `gamma` sideways) since it was first held at `rest`.
+ */
+export function leanTilt(
+  beta: number,
+  gamma: number,
+  rest: { beta: number; gamma: number },
+): { x: number; y: number } {
+  const unit = (degrees: number) =>
+    Math.min(1, Math.max(0, 0.5 + degrees / (2 * LEAN)));
+  return { x: unit(gamma - rest.gamma), y: unit(beta - rest.beta) };
+}

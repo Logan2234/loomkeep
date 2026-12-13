@@ -35,6 +35,7 @@
     headingStrength,
     isTap,
     keyDirection,
+    leanTilt,
     thrownTo,
   } from "./swipe-deck";
 
@@ -47,6 +48,7 @@
     card,
     back,
     done,
+    foil = false,
     ondecide,
     onundo,
   }: {
@@ -61,6 +63,8 @@
     back?: Snippet<[T]>;
     /** Shown once every card is answered. */
     done: Snippet;
+    /** A rainbow in the top card's sheen under the mouse, for a rare card. */
+    foil?: boolean;
     /** Called at once: a throw never waits on the network. */
     /** `from` is where the card stood, for an effect to start from it. */
     ondecide: (
@@ -100,6 +104,31 @@
   // Where the mouse is over the top card, from 0 to 1 each way: it tilts
   // toward it, a sheen following.
   let tilt = $state<{ x: number; y: number } | null>(null);
+
+  // On a phone a foil card follows the device's lean instead. iOS sends no
+  // orientation until the user allows it: no prompt for a sheen, it stays
+  // flat there.
+  $effect(() => {
+    if (
+      !foil ||
+      prefersReducedMotion() ||
+      typeof window === "undefined" ||
+      !matchMedia("(pointer: coarse)").matches
+    )
+      return;
+    let rest: { beta: number; gamma: number } | null = null;
+    const lean = ({ beta, gamma }: DeviceOrientationEvent) => {
+      if (beta === null || gamma === null) return;
+      rest ??= { beta, gamma };
+      if (!drag.active && !slamming && !flying)
+        tilt = leanTilt(beta, gamma, rest);
+    };
+    window.addEventListener("deviceorientation", lean);
+    return () => {
+      window.removeEventListener("deviceorientation", lean);
+      tilt = null;
+    };
+  });
   let returning = $state<SwipeDirection | null>(null);
   let holding = $state<string | null>(null);
 
@@ -407,6 +436,7 @@
                     <span
                       aria-hidden="true"
                       class="glare pointer-events-none absolute inset-0"
+                      class:foil
                       style:--gx={`${tilt.x * 100}%`}
                       style:--gy={`${tilt.y * 100}%`}></span>
                   {/if}
@@ -534,11 +564,18 @@
     }
   }
 
-  /* A collectible card's sheen: a highlight and a faint rainbow under the
-     mouse. */
+  /* A highlight under the mouse, and a faint rainbow on a foil card. */
   .glare {
     mix-blend-mode: overlay;
     opacity: 0.5;
+    background: radial-gradient(
+      circle at var(--gx) var(--gy),
+      rgb(255 255 255 / 0.55),
+      transparent 45%
+    );
+  }
+
+  .glare.foil {
     background:
       radial-gradient(
         circle at var(--gx) var(--gy),
