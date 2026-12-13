@@ -7,7 +7,7 @@ import { wellFormedIsbn } from "../books/csv-field.util";
 /** What a row of Loomkeep's own CSV format describes. */
 export type CsvKind = "movie" | "series" | "anime" | "game" | "book" | "album";
 
-export type CsvStatus = "planned" | "in_progress" | "completed" | "dropped";
+type CsvStatus = "planned" | "in_progress" | "completed" | "dropped";
 
 export interface CsvRow {
   /** The row's line in the file, header being line 1. */
@@ -48,7 +48,7 @@ const STATUSES: readonly CsvStatus[] = [
 ];
 
 /** No user's library is this big; past it the file is not what it claims. */
-export const CSV_MAX_ROWS = 20_000;
+const CSV_MAX_ROWS = 20_000;
 
 /**
  * Parses Loomkeep's own import CSV: one row per work, its `type` column

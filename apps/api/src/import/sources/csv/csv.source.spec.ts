@@ -11,6 +11,37 @@ function setup() {
     list: { findMany: vi.fn().mockResolvedValue([]) },
     gameEntry: { upsert: vi.fn() },
     musicEntry: { upsert: vi.fn() },
+    bookExternalId: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue({ bookItemId: "book-1" }),
+    },
+    bookEntry: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findUnique: vi.fn().mockResolvedValue(null),
+      upsert: vi.fn().mockResolvedValue({ id: "entry-1" }),
+    },
+    bookReading: { createMany: vi.fn() },
+  };
+  const dune = {
+    source: "OPEN_LIBRARY",
+    sourceId: "OL1W",
+    title: "Dune",
+    year: 1965,
+    coverUrl: null,
+    isAdult: false,
+  };
+  const bookItems = {
+    resolveByIsbns: vi.fn().mockResolvedValue({
+      matches: new Map([["9780441172719", dune]]),
+      failedIsbns: [],
+    }),
+    resolve: vi.fn(),
+    providerFor: () => ({
+      getStoredDetails: vi
+        .fn()
+        .mockResolvedValue({ summary: dune, editionKey: null, pageCount: 600 }),
+    }),
+    persistDetails: vi.fn().mockResolvedValue({ id: "book-1" }),
   };
   const igdb = {
     search: vi.fn().mockResolvedValue([
@@ -61,7 +92,7 @@ function setup() {
     prisma as never,
     {} as never,
     {} as never,
-    {} as never,
+    bookItems as never,
     gameItems as never,
     igdb as never,
     {} as never,
@@ -70,7 +101,7 @@ function setup() {
     lists as never,
     { allowsAdultContent: vi.fn().mockResolvedValue(false) } as never,
     {
-      getEnabledDomains: vi.fn().mockResolvedValue(["GAMES", "MUSIC"]),
+      getEnabledDomains: vi.fn().mockResolvedValue(["GAMES", "MUSIC", "BOOKS"]),
     } as never,
   );
   return { source, prisma, igdb, musicItems, reviews, lists };
@@ -158,6 +189,60 @@ describe("CsvImportSource", () => {
     expect(report.tiles).toEqual([
       { id: "games", value: 1 },
       { id: "albums", value: 1 },
+      { id: "lists", value: 1 },
+    ]);
+  });
+
+  it("hands a book to the book importer with the row's status and review", async () => {
+    const { source, prisma, reviews, lists } = setup();
+    const rows = parseImportCsv(
+      [
+        "type,title,creator,isbn,status,rating,review,list",
+        "book,Dune,Frank Herbert,978-0-441-17271-9,in_progress,9,Spice,Shelf",
+      ].join("\n"),
+    );
+    const plan = await source.buildPlan("u1", rows, progress);
+
+    expect(plan.groups.map((group) => group.id)).toEqual(["books"]);
+    const [book] = plan.groups[0].items;
+    expect(book).toMatchObject({
+      key: "b|b0",
+      searchDomain: "BOOKS",
+      defaultStatus: null,
+      context: { kind: "row", status: "in_progress", rating: 9 },
+    });
+
+    const report = await source.commit(
+      "u1",
+      rows,
+      plan,
+      {
+        include: new Set([book.key]),
+        statuses: new Map(),
+        overrides: new Map(),
+        overwrite: false,
+      },
+      progress,
+    );
+
+    // No status sent from the review: the row's own stands.
+    expect(prisma.bookEntry.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ status: "READING" }),
+      }),
+    );
+    expect(reviews.upsert).toHaveBeenCalledWith(
+      "u1",
+      "BOOK",
+      "book-1",
+      { rating: 9, text: "Spice" },
+      { imported: true },
+    );
+    expect(lists.addImportedItems).toHaveBeenCalledWith("u1", "list-1", [
+      { targetType: "BOOK", targetId: "book-1", note: null },
+    ]);
+    expect(report.tiles).toEqual([
+      { id: "books", value: 1 },
       { id: "lists", value: 1 },
     ]);
   });
