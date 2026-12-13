@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+## 1.17.0 — Library import, social discovery and a self-hosting of its own
+
 ### Breaking changes
 
 - Self-hosting: your instance no longer serves loomkeep.app's legal pages or
@@ -34,108 +36,96 @@ history from before it was started.
 ### Added
 
 - Import: bring films, series, anime, games, books and albums from one
-  spreadsheet (Notion, Google Sheets, Excel) in Loomkeep's own CSV format,
-  with statuses, ratings, dates, notes, reviews and lists. Settings › Import ›
-  CSV hands out the template.
-- Library: fill it in a few swipes. Ten well-known films, series, games or
-  books at a time: seen, to watch or not seen, hold for a favourite, tap a
-  card for its synopsis. Every few batches earn the cards a bronze, silver,
-  gold, then iridescent platinum frame; sounds can be turned on. Offered after the domains at sign-up, then from the home
-  page and an empty library.
-- Social: find other members in the search's new Members tab, by name or
-  username, with friends of your friends suggested; the feed suggests some too.
-  Settings › Privacy can keep you out of it, except for your friends. The QR
-  scanner moved there from your profile.
+  spreadsheet in Loomkeep's own CSV format (statuses, ratings, dates, notes,
+  reviews, lists). Settings › Import › CSV hands out the template.
+- Library: starter deck to fill it in a few swipes, ten well-known titles at a
+  time, with a bronze, silver, gold then platinum frame earned every few
+  batches and optional sounds. Offered after the domains at sign-up, from the
+  home page and from an empty library.
+- Social: find members from a new Members tab in the search, with friends of
+  friends suggested (also in the feed). Settings › Privacy can opt you out,
+  except for your friends. The QR scanner moved there.
 - Social: react to a friend's activity in the feed, the home widget or their
-  profile (hover on a computer; hold, or double-tap for a heart, on a phone).
-  You're told of reactions to yours, grouped per activity.
-- Privacy: "What Loomkeep knows about me", in Settings › Export, sums up who
-  sees each part of your account, what admins can see, how long data is kept
-  and what's left after you delete your account.
-- Search: people, studios and game franchises whose name you type show above
-  the results; start with @ to search people only. The search's Studio,
-  Franchise and Author filters are gone: their pages list everything.
-- Games: a franchise has its own page listing all its games. On a game in
-  several franchises, pick which one its "In the franchise" row shows.
-- Games: a game's developer and publisher open their company's page, with
-  its country, founding year, parent company and the games it developed or
-  published, each with your status.
-- Privacy: see your profile as a stranger or as a friend sees it, from
-  Settings › Privacy. Only the views that actually differ are offered.
-- Games: a game's page lists its expansions, DLCs and packs, where you tick
-  the ones you own and the ones you finished, and links its other versions
-  (original, remake, remaster). Add-ons and editions leave "In the franchise".
-- Games: searching an expansion, an edition or a port finds its game, and a
-  compilation shows the games it contains; a Steam import brings a port or an
-  edition in as its game.
-- Self-hosting and loomkeep.app: announce a maintenance or an incident from
-  Admin › Communications › Banner, with a preview, a display window and a
-  link, instead of through an Unleash flag.
-- Undo: removing a title from your library, a rewatch, watched episodes, a
-  list or one of its titles, a review, a comment, a message, a follower or a
-  saved view no longer asks first; an "Undo" toast gives it back for a few
-  seconds. Admins get the same undo after confirming a moderation decision,
-  a backup deletion, a broadcast or a revoked invitation.
-- Messages: answer a message by quoting it (swipe it on a phone), and double
-  tap one to put a heart on it.
-- Work pages now show the last three comments of their discussion, blurred
-  until you've finished the work.
-- Self-hosting: give your instance its own name, welcome message and contact
-  address, send visitors straight to sign-in, and hand a forgotten password's
-  reset link over when e-mail isn't set up.
-- Self-hosting: administrators are offered a short, optional “Thanks for
-  hosting Loomkeep” survey once, about three days in. Nothing is sent until
-  they click Send, and the dialog shows what goes (see Telemetry in the docs).
-- Library and pile: a “On my services” filter keeps the titles included in
-  the streaming services you picked, in your country.
-- Premium: Settings › My services reviews your subscriptions: what each one
-  brings to your pile, the hours you watch on it and, once you type its
-  monthly price, what an hour costs you.
-- Search: before you type, shelves show what's new and popular on your
-  streaming services, what's in cinemas and what's trending this week.
+  profile; reactions to yours are notified, grouped per activity.
+- Messages: quote a message to answer it (swipe on a phone), and double tap
+  one to heart it.
+- Work pages show the last three comments of their discussion, blurred until
+  the work is finished.
+- Privacy: “What Loomkeep knows about me” in Settings › Export (who sees what,
+  what admins see, retention, what is left after deletion), and a preview of
+  your profile as a stranger or a friend from Settings › Privacy.
+- Search: people, studios and game franchises matching the query show above
+  the results; start with @ to search people only. The Studio, Franchise and
+  Author filters are gone, their pages list everything.
+- Search: before typing, shelves show what's new and popular on your streaming
+  services, what's in cinemas and what's trending.
+- Games: franchise pages; a pick of which franchise a game's “In the
+  franchise” row shows; company pages for developers and publishers (country,
+  founding year, parent company, games with your status).
+- Games: expansions, DLCs and packs listed on the game's page (tick owned and
+  finished), links to other versions (original, remake, remaster). Searching
+  an add-on, edition or port finds its game; a compilation lists its games; a
+  Steam import brings a port or edition in as its game.
+- Library and pile: an “On my services” filter keeps titles included in your
+  streaming services, in your country.
+- Premium: Settings › My services reviews your subscriptions: what each brings
+  to your pile, the hours watched and, with its monthly price, the cost of an
+  hour.
+- Undo: removing a title, a rewatch, watched episodes, a list or one of its
+  titles, a review, a comment, a message, a follower or a saved view no longer
+  asks first; an “Undo” toast gives it back for a few seconds. Admins get it
+  after a moderation decision, a backup deletion, a broadcast or a revoked
+  invitation.
+- Self-hosting and loomkeep.app: announce a maintenance or incident from
+  Admin › Communications › Banner (preview, display window, link) instead of
+  an Unleash flag.
+- Self-hosting: name your instance, set its welcome message and contact
+  address, send visitors straight to sign-in, and hand over a password reset
+  link when e-mail isn't set up.
+- Self-hosting: administrators are offered, once and about three days in, an
+  optional “Thanks for hosting Loomkeep” survey. Nothing is sent until they
+  click Send (see Telemetry in the docs).
 
 ### Changed
 
-- Performance: the app opens a little faster, and pages full of pictures
-  load and scroll more smoothly.
+- Performance: the app opens a little faster, and picture-heavy pages load and
+  scroll more smoothly.
 - Self-hosting: what only serves loomkeep.app is gone from your instance: the
-  newsletter, its status page, per-account premium, retention statistics, the
-  question asked of whoever deletes their account and the
-  landing page's comparator and questions. Members get a link to write to you
-  (`MAIL_SUPPORT_ADDRESS`), donation links are kept to administrators, and Admin ›
-  Services folds away the optional services you haven't set up.
+  newsletter and its status page, per-account premium, retention statistics,
+  the account-deletion question and the landing page's comparator and
+  questions. Members get a link to write to you (`MAIL_SUPPORT_ADDRESS`),
+  donation links are kept to administrators, and Admin › Services folds away
+  the optional services you haven't set up.
 - Work pages: the discussion button no longer repeats next to the reviews'
-  "Add"/"Edit" button; the discussion section and the page header remain. The
-  discussion section shows a placeholder while it loads.
-- Reviews: once you have written one, "Edit" is on its card only; the
-  header's button is there to add it.
-- Reviews: "Delete" is now a red button, and the earlier versions of a review
-  unfold as a list under a dashed "N versions" button.
+  “Add”/“Edit” button, and the discussion section shows a placeholder while
+  loading.
+- Reviews: “Edit” is on the review's card once written; “Delete” is a red
+  button and earlier versions unfold as a list under a dashed “N versions”
+  button.
 
 ### Fixed
 
-- Your own public profile page no longer shows your private lists and
-  friends-only sections while claiming to be what others see.
-- West of Greenwich, the calendar no longer shows an episode on the day before it
+- Your own public profile page no longer shows private lists and friends-only
+  sections while claiming to be what others see.
+- West of Greenwich, the calendar no longer shows an episode the day before it
   airs: season and episode air dates are now plain calendar days.
-- Omnivore, the genre and the decade achievements now unlock as soon as you add
-  the title that meets them, and an import unlocks what it earns right away,
-  instead of waiting for the nightly check.
-- An imported rating or review no longer posts to your friends' feed: an
-  export of 2 000 ratings showed up as 2 000 milestones at once.
+- The Omnivore, genre and decade achievements unlock as soon as you add the
+  title that meets them, and an import unlocks what it earns right away.
+- An imported rating or review no longer posts to your friends' feed.
 - A browser whose session expired stops receiving that account's push
-  notifications, so whoever signs in next on it no longer sees them.
-- Deleting an account now erases the notifications other members got about
-  it even after a username change, and the earlier versions of its reviews.
-- An episode or season TMDB withdraws is removed on the next refresh when
-  nobody watched, reviewed or commented on it: a series no longer stays
-  stuck below 100 %.
+  notifications.
+- Deleting an account also erases the notifications other members got about it
+  after a username change, and the earlier versions of its reviews.
+- An episode or season withdrawn by TMDB is removed on the next refresh when
+  nobody watched, reviewed or commented on it, so a series no longer stays
+  below 100 %.
+- The admin confirmation fields (user deletion, backup) are labelled for
+  screen readers.
 
 ### Security
 
 - After five wrong passwords on an account within 15 minutes, each new try
-  waits a little longer (1 s, 2 s, 4 s… up to 15 minutes), whatever the
-  address it comes from.
+  waits longer (1 s, 2 s, 4 s… up to 15 minutes), whatever the address.
 
 ## 1.16.0 — Anime on TMDB, loans and a safer self-hosting
 
