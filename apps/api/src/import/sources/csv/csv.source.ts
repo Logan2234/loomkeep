@@ -34,6 +34,7 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import { AgeGateService } from "../../../users/age-gate.service";
 import { DomainGateService } from "../../../users/domain-gate.service";
+import type { ImportItemContext } from "../../dto/import-item-context-response.dto";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type {
@@ -164,7 +165,11 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
         searchable(item, Domain.MEDIA, mediaSearchType(item)),
       ),
       ...prefixed(bookPlan, PREFIX.book).map((item) =>
-        searchable(item, Domain.BOOKS),
+        searchable(
+          // Its book context knows the rating only; the row says more.
+          { ...item, context: rowContext(parts.book[bookIndex(item)].row) },
+          Domain.BOOKS,
+        ),
       ),
       ...games,
       ...albums,
@@ -859,10 +864,7 @@ function planItem({
     key,
     title: match?.title ?? row.title,
     sourceTitle: row.title,
-    context:
-      domain === Domain.GAMES
-        ? { kind: "game", playtimeMinutes: 0, recentlyPlayed: false }
-        : { kind: "album", year: row.year, rating: row.rating },
+    context: rowContext(row),
     coverUrl: match?.coverUrl ?? null,
     match,
     include: match !== null,
@@ -907,19 +909,25 @@ function mediaSearchType(
   return item.context.kind === "movie" ? "MOVIE" : undefined;
 }
 
+function rowContext(row: CsvRow): ImportItemContext {
+  return {
+    kind: "row",
+    year: row.year,
+    status: row.status,
+    rating: row.rating,
+  };
+}
+
+/** A book item's position among the book rows, from its key `b|b{index}`. */
+function bookIndex(item: ImportPlanItemResponseDto): number {
+  return Number(item.key.slice(`${PREFIX.book}b`.length));
+}
+
 function groupOf(item: ImportPlanItemResponseDto): (typeof GROUPS)[number] {
-  switch (item.context.kind) {
-    case "movie":
-      return "movies";
-    case "series":
-      return "series";
-    case "game":
-      return "games";
-    case "book":
-      return "books";
-    case "album":
-      return "albums";
-  }
+  if (item.key.startsWith(PREFIX.book)) return "books";
+  if (item.key.startsWith(PREFIX.game)) return "games";
+  if (item.key.startsWith(PREFIX.album)) return "albums";
+  return item.context.kind === "movie" ? "movies" : "series";
 }
 
 /** A part's own plan, back under its importer's keys. */

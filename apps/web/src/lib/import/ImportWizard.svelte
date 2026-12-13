@@ -7,6 +7,7 @@
     ImportPlanDto,
     ImportPlanItemDto,
     MediaSummaryDto,
+    MusicSummaryDto,
   } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
@@ -21,6 +22,7 @@
     searchCatalog,
     searchGames,
   } from "#lib/api/client.js";
+  import { searchMusic } from "#lib/api/music.js";
   import { resolveApiError } from "#lib/api/errors.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -168,6 +170,8 @@
   const statuses = new SvelteMap<string, string>();
   const picked = new SvelteMap<string, ImportMatchDto>();
   let overwrite = $state(false);
+  // Steam resyncs its own counters; a CSV spans every domain, too wide to wipe.
+  const canOverwrite = $derived(source !== "steam" && source !== "csv");
 
   let searchKey = $state<string | null>(null);
   let searchQuery = $state("");
@@ -372,10 +376,26 @@
     coverUrl: g.coverUrl,
   });
 
+  const albumToMatch = (a: MusicSummaryDto): ImportMatchDto => ({
+    source: a.source,
+    sourceId: a.sourceId,
+    title: a.title,
+    year: a.year,
+    coverUrl: a.coverUrl,
+  });
+
+  // A file mixing domains (the CSV) names each item's own catalogue.
+  const searchedItem = $derived(
+    plan?.groups.flatMap((g) => g.items).find((it) => it.key === searchKey),
+  );
+
   const matchSearch = createApiQuery(() => {
     const q = submittedQuery.trim();
-    const domain = plan?.searchDomain ?? Domain.MEDIA;
-    const mediaType = plan?.searchMediaType;
+    const domain =
+      searchedItem?.searchDomain ?? plan?.searchDomain ?? Domain.MEDIA;
+    const mediaType = searchedItem?.searchDomain
+      ? searchedItem.searchMediaType
+      : plan?.searchMediaType;
     return {
       key: keys.import.matchSearch(domain, mediaType ?? null, q),
       fetch: async (): Promise<ImportMatchDto[]> => {
@@ -384,6 +404,9 @@
         }
         if (domain === Domain.GAMES) {
           return (await searchGames(q)).results.map(gameToMatch);
+        }
+        if (domain === Domain.MUSIC) {
+          return (await searchMusic(q)).results.map(albumToMatch);
         }
         return (await searchCatalog(q, mediaType)).items.map(mediaToMatch);
       },
@@ -411,7 +434,7 @@
 
   function commit() {
     if (!analyzeJobId || !plan || selectedCount === 0) return;
-    if (source !== "steam" && overwrite) {
+    if (canOverwrite && overwrite) {
       showOverwriteConfirm = true;
       return;
     }
@@ -438,7 +461,7 @@
           { source: m.source, sourceId: m.sourceId, type: m.type },
         ]),
       ),
-      overwrite: source === "steam" ? false : overwrite,
+      overwrite: canOverwrite && overwrite,
     });
   }
 
@@ -674,7 +697,7 @@
         </span>
       </p>
       <div class="flex items-center gap-3">
-        {#if source !== "steam"}
+        {#if canOverwrite}
           <label
             class="border-danger/30 bg-danger/5 text-danger flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium">
             <input

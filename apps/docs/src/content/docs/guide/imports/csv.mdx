@@ -1,0 +1,101 @@
+---
+title: CSV
+description: Any library, from a spreadsheet, in Loomkeep's own CSV format.
+sidebar:
+  order: 50
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+Kept your films, books or games in Notion, Google Sheets, Excel or an app
+Loomkeep has no import for? Write them as a CSV file in this format: one file
+holds every domain, one line per work.
+
+**What comes in:** each work with its status, rating, start and finish
+dates, private note and review, and the named lists you put it in.
+
+<Steps>
+
+1. In Loomkeep, open **Settings › Import › CSV** and download the template.
+2. Fill it in, or rename your own columns to match it (see
+   [from Notion or Google Sheets](#from-notion-or-google-sheets)).
+3. Drop the `.csv` on the same page, then review and import: see
+   [how an import works](/guide/imports/#how-an-import-works).
+
+</Steps>
+
+## Columns
+
+Only `type` and `title` are required; every other column can be left out or
+left empty. Header case doesn't matter, and `Started at` reads as
+`started_at`. Commas, semicolons (French Excel) and tabs all work as the
+separator.
+
+| Column           | What goes in it                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------- |
+| `type`           | `movie`, `series`, `anime`, `game`, `book` or `album`                                       |
+| `title`          | The work's title                                                                            |
+| `year`           | Its release year, to tell remakes and namesakes apart                                       |
+| `creator`        | A book's author or an album's artist: it sharpens the search                                |
+| `imdb_id`        | A film's or series' IMDb id (`tt0113277`)                                                   |
+| `tmdb_id`        | A film's or series' TMDB id                                                                 |
+| `igdb_id`        | A game's IGDB id                                                                            |
+| `isbn`           | A book's ISBN-10 or ISBN-13, hyphens allowed                                                |
+| `musicbrainz_id` | An album's MusicBrainz release-group id                                                     |
+| `status`         | `planned`, `in_progress`, `completed` or `dropped`; an album takes `planned` or `completed` |
+| `rating`         | From 0 to 10, in halves (`7.5` or `7,5`)                                                    |
+| `started_at`     | `YYYY-MM-DD`                                                                                |
+| `finished_at`    | `YYYY-MM-DD`                                                                                |
+| `private_note`   | A note only you see                                                                         |
+| `review`         | Your review, written with the rating (a review without a rating is dropped)                 |
+| `list`           | The name of a list to put the work in: lists are created, mixing domains if their works do  |
+
+An id finds the work for sure; without one, Loomkeep searches by title and
+year. A line with no `status` is `completed` if it has a rating or a finish
+date, `planned` otherwise.
+
+A line Loomkeep can't read (an unknown `type`, a rating of 11, a date written
+`02/03/2024`) stops the import before anything is written, and the message
+names its line and column.
+
+## Per domain
+
+```csv
+type,title,year,creator,imdb_id,tmdb_id,igdb_id,isbn,musicbrainz_id,status,rating,started_at,finished_at,private_note,review,list
+movie,Heat,1995,Michael Mann,tt0113277,,,,,completed,9,,2024-03-02,Seen twice,A perfect heist film.,Crime
+series,The Wire,2002,,,1438,,,,in_progress,,2025-01-10,,,,
+anime,Frieren,2023,,,,,,,planned,,,,,,
+game,Hades,2020,,,,113112,,,completed,8.5,,,,,
+book,Dune,1965,Frank Herbert,,,,9780441172719,,in_progress,,,,,,
+album,Kid A,2000,Radiohead,,,,,,completed,10,,,,,Best of
+```
+
+- **Films:** `completed` is one watch, on `finished_at` when there is one.
+- **Series and anime:** there is no progress column. `completed` marks every
+  aired episode watched; `in_progress` follows the series with no episode
+  watched yet, so you tick off where you are.
+- **Games:** matched on IGDB. The start and finish dates come in, play time
+  doesn't.
+- **Books:** matched on Open Library, by ISBN first.
+- **Albums:** matched on MusicBrainz, by title and artist.
+
+The CSV import only adds: a work you already track keeps what it has, and
+there is no **Overwrite my data** for it. A list whose name you already use
+is skipped, so importing the same file twice doesn't fill it twice.
+
+## From Notion or Google Sheets
+
+<Steps>
+
+1. Rename your columns to the names above, or add the missing ones. The
+   least you need is `type` and `title`.
+2. Write the `type` and `status` values in English, as listed above.
+3. Export:
+   - **Notion:** open the database's **•••** menu, **Export**, format
+     **Markdown & CSV**. Notion hands out a `.zip`: the `.csv` is inside.
+   - **Google Sheets:** **File › Download › Comma-separated values (.csv)**.
+     One sheet at a time: put every domain on the same sheet.
+   - **Excel:** **File › Save as › CSV UTF-8**. A plain "CSV" keeps
+     accented letters only on some systems.
+
+</Steps>
