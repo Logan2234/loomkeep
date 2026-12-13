@@ -602,6 +602,13 @@
       {/if}
     </section>
   {:else if phase === "review" && plan}
+    {#if plan.skippedLines}
+      <Banner variant="info" class="mb-4">
+        {plan.skippedLines === 1
+          ? m.import_skipped_line_domain_off()
+          : m.import_skipped_lines_domain_off({ count: plan.skippedLines })}
+      </Banner>
+    {/if}
     {#if plan.groups.length === 0}
       <EmptyState padding="py-12" class="mt-6 mb-24">
         {m.import_export_empty()}

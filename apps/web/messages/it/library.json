@@ -147,6 +147,8 @@
   "import_analyzing": "Analisi…",
   "import_committing": "Importazione…",
   "import_export_empty": "Niente da importare in questa esportazione.",
+  "import_skipped_line_domain_off": "1 riga esclusa: il suo dominio non è attivo sul tuo account (Impostazioni › Domini).",
+  "import_skipped_lines_domain_off": "{count} righe escluse: il loro dominio non è attivo sul tuo account (Impostazioni › Domini).",
   "import_all_matched": "È tutto abbinato.",
   "import_overwrite_data": "Sovrascrivi i miei dati",
   "import_completed_title": "Importazione completata",

@@ -193,6 +193,9 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       },
       searchDomain: Domain.MEDIA,
       ...(lists.length > 0 && { lists }),
+      ...(kept.length < rows.length && {
+        skippedLines: rows.length - kept.length,
+      }),
     };
   }
 

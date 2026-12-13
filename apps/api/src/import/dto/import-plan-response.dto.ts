@@ -31,4 +31,10 @@ export class ImportPlanResponseDto {
    * A list whose title the user already has is left out: the commit skips it.
    */
   lists?: ImportPlanListResponseDto[];
+
+  /**
+   * Lines left out because their domain is off for this user (a CSV mixing
+   * domains): they aren't items, so the review would not show them otherwise.
+   */
+  skippedLines?: number;
 }
