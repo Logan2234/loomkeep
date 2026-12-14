@@ -145,6 +145,15 @@ describe("folded line words", () => {
     );
   });
 
+  it("has words for an album being discovered or given up on", () => {
+    expect(didLabel("MUSIC", p({ status: "LISTENING" }))).toBe(
+      m.work_friends_did_music_active(),
+    );
+    expect(didLabel("MUSIC", p({ status: "DROPPED" }))).toBe(
+      m.work_friends_did_music_dropped(),
+    );
+  });
+
   it("names two, then counts the rest", () => {
     expect(namesLabel(["Léa"])).toBe("Léa");
     expect(namesLabel(["Léa", "Max"])).toBe(

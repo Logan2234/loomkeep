@@ -256,6 +256,7 @@ function musicDomain(id: string): QuickAddDomain {
     listType: "MUSIC",
     statuses: labeledOptions<MusicStatus>(MUSIC_STATUS_LABELS, [
       "TO_LISTEN",
+      "LISTENING",
       "LISTENED",
     ]),
     labels: MUSIC_STATUS_LABELS,

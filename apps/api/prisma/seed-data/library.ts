@@ -162,7 +162,7 @@ const LIBRARIES: Partial<Record<Username, Library>> = {
       ["inRainbows", MusicStatus.LISTENED, { end: 13 }],
       ["kindOfBlue", MusicStatus.TO_LISTEN],
       ["moonSafari", MusicStatus.LISTENED, { end: 3 }],
-      ["currents", MusicStatus.TO_LISTEN],
+      ["currents", MusicStatus.LISTENING],
     ],
   },
   "logan-perso": {

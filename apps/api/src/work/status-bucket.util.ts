@@ -52,12 +52,15 @@ export function bucketizeBookStatus(status: BookStatus): StatsStatusBucket {
   }
 }
 
-/** Music has no IN_PROGRESS/DROPPED state — a listen is a single-session event. */
 export function bucketizeMusicStatus(status: MusicStatus): StatsStatusBucket {
   switch (status) {
     case "TO_LISTEN":
       return "PLANNED";
+    case "LISTENING":
+      return "IN_PROGRESS";
     case "LISTENED":
       return "DONE";
+    case "DROPPED":
+      return "DROPPED";
   }
 }

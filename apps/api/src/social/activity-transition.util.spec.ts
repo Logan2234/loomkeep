@@ -39,6 +39,16 @@ describe("classifyStatusTransition", () => {
     });
   });
 
+  it("gives music the same milestones as the other domains", () => {
+    expect(classifyStatusTransition("MUSIC", "TO_LISTEN", "LISTENING")).toEqual(
+      { type: ActivityType.STARTED, homeFeed: true },
+    );
+    expect(classifyStatusTransition("MUSIC", "LISTENING", "DROPPED")).toEqual({
+      type: ActivityType.DROPPED,
+      homeFeed: false,
+    });
+  });
+
   it("WATCHING → UP_TO_DATE is a no-op (both 'completed' role)", () => {
     expect(classifyStatusTransition("MEDIA", "COMPLETED", "UP_TO_DATE")).toBe(
       null,

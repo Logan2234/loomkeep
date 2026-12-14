@@ -458,10 +458,7 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
           match.sourceId,
         );
         await this.musicWriter.addAlbum(userId, item.id, {
-          status:
-            row.status === "completed"
-              ? MusicStatus.LISTENED
-              : MusicStatus.TO_LISTEN,
+          status: MUSIC_STATUS[row.status],
           notes: row.privateNote,
           startedAt: toDate(row.startedAt),
           finishedAt: toDate(row.finishedAt),
@@ -833,6 +830,13 @@ const BOOK_STATUS = {
   in_progress: "READING",
   completed: "READ",
   dropped: "DROPPED",
+} as const;
+
+const MUSIC_STATUS = {
+  planned: MusicStatus.TO_LISTEN,
+  in_progress: MusicStatus.LISTENING,
+  completed: MusicStatus.LISTENED,
+  dropped: MusicStatus.DROPPED,
 } as const;
 
 const GAME_STATUS = {

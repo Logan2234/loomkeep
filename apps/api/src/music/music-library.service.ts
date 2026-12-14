@@ -82,7 +82,12 @@ type EntryWithAlbum = Prisma.MusicEntryGetPayload<{
   include: typeof ENTRY_INCLUDE;
 }>;
 
-const MUSIC_STATUS_SORT_ORDER = ["TO_LISTEN", "LISTENED"] as const;
+const MUSIC_STATUS_SORT_ORDER = [
+  "TO_LISTEN",
+  "LISTENING",
+  "LISTENED",
+  "DROPPED",
+] as const;
 
 /** What ranking an album entry reads — a light slice of its DTO. */
 type MusicRow = Pick<
@@ -211,7 +216,12 @@ export class MusicLibraryService {
 
     const before = await this.prisma.musicEntry.findUnique({
       where: { userId_musicItemId: { userId, musicItemId: musicItem.id } },
-      select: { status: true, favorite: true, finishedAt: true },
+      select: {
+        status: true,
+        favorite: true,
+        startedAt: true,
+        finishedAt: true,
+      },
     });
 
     const changes = {
@@ -222,6 +232,9 @@ export class MusicLibraryService {
       // "finished" sort and the year's stats read it.
       ...(dto.status === MusicStatus.LISTENED && !before?.finishedAt
         ? { finishedAt: new Date() }
+        : {}),
+      ...(dto.status === MusicStatus.LISTENING && !before?.startedAt
+        ? { startedAt: new Date() }
         : {}),
     };
     const entry = await retryAfterUniqueRace(() =>
@@ -458,7 +471,11 @@ export class MusicLibraryService {
         notes: dto.notes,
         favorite: dto.favorite,
         startedAt:
-          dto.startedAt === undefined ? undefined : toDateOrNull(dto.startedAt),
+          dto.startedAt === undefined
+            ? dto.status === MusicStatus.LISTENING && before?.startedAt === null
+              ? new Date()
+              : undefined
+            : toDateOrNull(dto.startedAt),
         finishedAt:
           dto.finishedAt === undefined
             ? dto.status === MusicStatus.LISTENED && before?.finishedAt === null

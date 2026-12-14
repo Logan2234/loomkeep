@@ -142,7 +142,9 @@ const DID: Record<WorkDomain, Partial<Record<StatusTone, () => string>>> = {
   },
   MUSIC: {
     done: m.work_friends_did_music_done,
+    active: m.work_friends_did_music_active,
     idle: m.work_friends_did_music_idle,
+    dropped: m.work_friends_did_music_dropped,
   },
 };
 

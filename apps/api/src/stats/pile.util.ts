@@ -13,7 +13,7 @@ export interface PileItem {
  */
 export const GAME_PILE_STATUSES = ["BACKLOG", "PLAYING"] as const;
 export const BOOK_PILE_STATUSES = ["TO_READ", "READING"] as const;
-export const MUSIC_PILE_STATUSES = ["TO_LISTEN"] as const;
+export const MUSIC_PILE_STATUSES = ["TO_LISTEN", "LISTENING"] as const;
 
 export function summarizePile(
   unit: PileSummaryResponseDto["unit"],

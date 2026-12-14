@@ -163,6 +163,40 @@ describe("MusicLibraryService finishedAt", () => {
 
     expect(update.mock.calls[0][0].data.finishedAt).toBeInstanceOf(Date);
   });
+
+  it("dates the start when an album goes to listening, keeping a date already set", async () => {
+    const started = new Date("2026-03-01T00:00:00.000Z");
+    const update = vi
+      .fn()
+      .mockResolvedValue({ ...makeRow(), status: "LISTENING" });
+    const findUnique = vi.fn().mockResolvedValue(makeRow());
+    const prisma = {
+      musicEntry: { findUnique, update },
+    } as unknown as PrismaService;
+    const service = new MusicLibraryService(
+      prisma,
+      {} as MusicItemService,
+      {
+        getRating: vi.fn().mockResolvedValue(null),
+        setRating: vi.fn(),
+      } as unknown as import("../reviews/review.service").ReviewService,
+      entryEventBus({ xp: stubXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+
+    await service.updateEntry("user-1", "entry-1", {
+      status: "LISTENING",
+    } as never);
+    expect(update.mock.calls[0][0].data.startedAt).toBeInstanceOf(Date);
+    expect(update.mock.calls[0][0].data.finishedAt).toBeUndefined();
+
+    findUnique.mockResolvedValue({ ...makeRow(), startedAt: started });
+    await service.updateEntry("user-1", "entry-1", {
+      status: "LISTENING",
+    } as never);
+    expect(update.mock.calls[1][0].data.startedAt).toBeUndefined();
+  });
 });
 
 describe("MusicLibraryService — XP wiring", () => {

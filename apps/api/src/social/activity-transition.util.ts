@@ -28,7 +28,9 @@ const STATUS_ROLE: Record<string, Record<string, StatusRole>> = {
   },
   MUSIC: {
     TO_LISTEN: "planned",
+    LISTENING: "started",
     LISTENED: "completed",
+    DROPPED: "dropped",
   },
 };
 
