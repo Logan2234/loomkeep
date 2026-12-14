@@ -13,6 +13,11 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Albums get the same four statuses as books and games: **Listening** for an
+  album you're still discovering, **Dropped** for one that didn't take. The
+  Music library now opens on what's left to listen to, and the CSV import
+  takes `in_progress` and `dropped` for albums.
+
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 
 ### Breaking changes

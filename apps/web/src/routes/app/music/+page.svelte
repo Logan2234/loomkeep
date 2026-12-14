@@ -26,6 +26,7 @@
     MUSIC_OWNERSHIP_STATUS_OPTIONS,
   } from "#lib/constants/ownership-sources.js";
   import {
+    LIBRARY_UNPICKED_STATUSES,
     MUSIC_STATUS_LABELS,
     MUSIC_STATUS_META,
     MUSIC_STATUS_ORDER,
@@ -176,6 +177,7 @@
   {loadPile}
   keyOf={(e) => e.id}
   statusOptions={STATUS_OPTIONS}
+  unpickedStatuses={LIBRARY_UNPICKED_STATUSES.MUSIC}
   sorts={SORTS}
   defaultSort="added"
   {itemView}

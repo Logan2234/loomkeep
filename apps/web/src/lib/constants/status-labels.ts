@@ -217,12 +217,23 @@ export const MUSIC_STATUS_LABELS: Record<MusicStatus, string> = {
   get TO_LISTEN() {
     return m.music_status_to_listen();
   },
+  get LISTENING() {
+    return m.music_status_listening();
+  },
   get LISTENED() {
     return m.music_status_listened();
   },
+  get DROPPED() {
+    return m.library_status_dropped();
+  },
 };
 
-export const MUSIC_STATUS_ORDER: MusicStatus[] = ["TO_LISTEN", "LISTENED"];
+export const MUSIC_STATUS_ORDER: MusicStatus[] = [
+  "TO_LISTEN",
+  "LISTENING",
+  "LISTENED",
+  "DROPPED",
+];
 
 export const MUSIC_STATUS_META: Record<
   MusicStatus,
@@ -234,11 +245,23 @@ export const MUSIC_STATUS_META: Record<
     },
     cls: "bg-surface-2 text-dim",
   },
+  LISTENING: {
+    get label() {
+      return m.music_status_listening();
+    },
+    cls: "bg-accent text-accent-fg",
+  },
   LISTENED: {
     get label() {
       return m.music_status_listened();
     },
     cls: "bg-success/15 text-success",
+  },
+  DROPPED: {
+    get label() {
+      return m.library_status_dropped();
+    },
+    cls: "border border-danger text-danger",
   },
 };
 
@@ -246,14 +269,22 @@ export const MUSIC_STATUS_DESC: Record<MusicStatus, string> = {
   get TO_LISTEN() {
     return m.music_status_to_listen_description();
   },
+  get LISTENING() {
+    return m.music_status_listening_description();
+  },
   get LISTENED() {
     return m.music_status_listened_description();
+  },
+  get DROPPED() {
+    return m.library_status_dropped_description();
   },
 };
 
 export const MUSIC_STATUS_SEG_ACTIVE: Record<MusicStatus, string> = {
   TO_LISTEN: "bg-surface text-fg shadow-sm",
+  LISTENING: "bg-accent text-accent-fg",
   LISTENED: "bg-success/20 text-success",
+  DROPPED: "text-danger shadow-[inset_0_0_0_1px_var(--color-danger)]",
 };
 
 export const MEDIA_STATUS_ORDER = [
@@ -274,8 +305,6 @@ export function mediaFilterLabel(status: MediaFilterStatus): string {
 /**
  * What a library's works view shows while no status pill is picked: what's
  * still ahead. The finished and dropped show once their own pill is picked.
- * Music has no "in progress" (an album is heard or not, and heard again), so
- * it shows everything.
  */
 export const LIBRARY_UNPICKED_STATUSES: Record<SavedViewDomain, string[]> = {
   MEDIA: [
@@ -291,5 +320,5 @@ export const LIBRARY_UNPICKED_STATUSES: Record<SavedViewDomain, string[]> = {
   BOOKS: ["TO_READ", "READING", SESSION_FILTER_PAUSED] satisfies (
     BookStatus | typeof SESSION_FILTER_PAUSED
   )[],
-  MUSIC: [],
+  MUSIC: ["TO_LISTEN", "LISTENING"] satisfies MusicStatus[],
 };

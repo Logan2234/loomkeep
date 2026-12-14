@@ -104,7 +104,6 @@ describe("parseImportCsv", () => {
       "finished_at",
       "2024-02-31",
     ],
-    ["type,title,status\nalbum,Kid A,in_progress", "status", "in_progress"],
     ["type,title,status\nmovie,Heat,watched", "status", "watched"],
     ["type,title,imdb_id\nmovie,Heat,113277", "imdb_id", "113277"],
     ["type,title,isbn\nbook,Dune,12345", "isbn", "12345"],
