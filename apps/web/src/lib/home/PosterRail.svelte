@@ -42,6 +42,7 @@
     meta,
     action,
     carousel = $bindable(),
+    square = false,
   }: {
     items: T[];
     keyOf: (item: T) => string;
@@ -64,6 +65,8 @@
     meta?: Snippet<[T]>;
     action?: Snippet<[T, "strip" | "row"]>;
     carousel?: { scrollToStart: () => void };
+    /** Album covers: square rather than a poster's 2:3. */
+    square?: boolean;
   } = $props();
 
   // The carousel shows page dots instead of arrows on a touch screen.
@@ -77,6 +80,7 @@
       stripMinWidth,
       touch,
       display,
+      square,
     }),
   );
 </script>
@@ -85,7 +89,7 @@
   {#if image}
     {@render image(item)}
   {:else}
-    <Poster src={entry.imageUrl} title={entry.title} alt="" />
+    <Poster src={entry.imageUrl} title={entry.title} alt="" {square} />
   {/if}
 {/snippet}
 
@@ -106,7 +110,9 @@
     <div class="space-y-2">
       {#each { length: layout.rows } as _, i (i)}
         <div class="flex h-12 items-center gap-3">
-          <div class="skeleton h-12 w-8 shrink-0 rounded-md"></div>
+          <div
+            class="skeleton h-12 {square ? 'w-12' : 'w-8'} shrink-0 rounded-md">
+          </div>
           <div class="min-w-0 flex-1">
             <div class="skeleton h-3 w-4/5 rounded"></div>
             <div class="skeleton mt-2 h-2 w-1/2 rounded"></div>
@@ -171,7 +177,10 @@
           this={entry.href ? "a" : "div"}
           href={entry.href ?? undefined}
           class="flex min-w-0 flex-1 items-center gap-3">
-          <div class="h-12 w-8 shrink-0 overflow-hidden rounded-md">
+          <div
+            class="h-12 {square
+              ? 'w-12'
+              : 'w-8'} shrink-0 overflow-hidden rounded-md">
             {@render cover(item, entry)}
           </div>
           <div class="min-w-0 flex-1">

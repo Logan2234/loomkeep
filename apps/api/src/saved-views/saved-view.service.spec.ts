@@ -110,6 +110,27 @@ describe("SavedViewService", () => {
     });
   });
 
+  it("keeps an album view's release types, and only there", async () => {
+    const { service } = makeService();
+
+    const albums = await service.create("user-1", {
+      name: "EP",
+      domain: "MUSIC",
+      filters: { statuses: ["LISTENING"], albumTypes: ["EP"] },
+    });
+    const games = await service.create("user-1", {
+      name: "Jeux",
+      domain: "GAMES",
+      filters: { albumTypes: ["EP"] },
+    });
+
+    expect(albums.filters).toEqual({
+      statuses: ["LISTENING"],
+      albumTypes: ["EP"],
+    });
+    expect(games.filters.albumTypes).toBeUndefined();
+  });
+
   it("keeps media's derived DORMANT and GHOST statuses and its types", async () => {
     const { service } = makeService();
 

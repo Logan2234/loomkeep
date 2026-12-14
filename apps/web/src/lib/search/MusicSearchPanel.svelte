@@ -118,7 +118,7 @@
   <PosterGrid>
     {#each { length: 10 } as _, i (i)}
       <div class="card flex flex-col">
-        <div class="skeleton aspect-2/3 w-full"></div>
+        <div class="skeleton aspect-square w-full"></div>
         <div class="flex flex-col gap-2 p-3">
           <div class="skeleton h-3.5 w-4/5 rounded"></div>
           <div class="skeleton h-3 w-1/2 rounded"></div>
@@ -145,7 +145,7 @@
             use:selectableWork={{ selection, href, tracked: !!entry }}
             class="absolute inset-0 z-1"
             aria-label={album.title}></a>
-          <Poster src={album.coverUrl} title={album.title} alt="" />
+          <Poster src={album.coverUrl} title={album.title} alt="" square />
           <div class="flex flex-1 flex-col gap-2 p-3">
             <span class="font-display text-sm leading-tight font-semibold">
               {album.title}

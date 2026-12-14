@@ -105,6 +105,7 @@
           ...filters,
           sort: filters.sort as MusicSortKey,
           statuses: filters.statuses as MusicStatus[] | undefined,
+          albumTypes: v.filters.albumTypes,
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
@@ -154,6 +155,7 @@
       {size}
       loading={viewsQuery.loading || cardsQuery.loading}
       emptyArt="list"
-      empty={m.home_saved_view_empty()} />
+      empty={m.home_saved_view_empty()}
+      square={view?.domain === "MUSIC"} />
   {/if}
 </WidgetShell>

@@ -8,6 +8,7 @@
   import { longpress } from "#lib/actions/longpress.js";
   import { inView } from "#lib/actions/inView.js";
 
+  import { ALBUM_TYPE_OPTIONS } from "#lib/constants/album-types.js";
   import { MEDIA_TYPE_OPTIONS } from "#lib/constants/media-types.js";
 
   import { TABLET_QUERY } from "#lib/constants/media-queries.js";
@@ -21,6 +22,7 @@
   import {
     LOAN_FILTERS,
     type LoanFilter,
+    type MusicAlbumType,
     type SortOrder,
   } from "@loomkeep/shared/contracts";
 
@@ -228,6 +230,13 @@
   let platforms = $state<string[]>(
     initialParams.get("platform")?.split(",").filter(Boolean) ?? [],
   );
+  // MUSIC's: the release types kept (Album, EP, Single…).
+  let albumTypes = $state<MusicAlbumType[]>(
+    (initialParams
+      .get("release")
+      ?.split(",")
+      .filter(Boolean) as MusicAlbumType[]) ?? [],
+  );
   let loan = $state<LoanFilter | null>(
     LOAN_FILTERS.find((value) => value === initialParams.get("loan")) ?? null,
   );
@@ -237,7 +246,13 @@
   let onMyServices = $state(initialParams.get("services") === "mine");
   // Each domain has at most one extra filter, opaque to the loaders.
   const extra = $derived(
-    domain === "GAMES" ? platforms : domain === "BOOKS" ? freeToRead : types,
+    domain === "GAMES"
+      ? platforms
+      : domain === "BOOKS"
+        ? freeToRead
+        : domain === "MUSIC"
+          ? albumTypes
+          : types,
   );
 
   const reduced = prefersReducedMotion();
@@ -293,6 +308,7 @@
     favorite: favoritesOnly,
     types,
     platforms,
+    albumTypes,
     freeToRead,
     onMyServices,
     sort,
@@ -305,6 +321,7 @@
     favoritesOnly = filters.favorite ?? false;
     types = filters.types ?? [];
     platforms = filters.platforms ?? [];
+    albumTypes = filters.albumTypes ?? [];
     freeToRead = filters.freeToRead ?? false;
     onMyServices = filters.onMyServices ?? false;
     // A sort this library no longer offers falls back to its default.
@@ -776,7 +793,8 @@
       onMyServices ||
       loan !== null ||
       types.length > 0 ||
-      platforms.length > 0,
+      platforms.length > 0 ||
+      albumTypes.length > 0,
   );
   const hasFilters = $derived(statuses.length > 0 || hasPanelFilters);
   // The pills of what the list shows unpicked first, then, past a divider,
@@ -830,6 +848,7 @@
     loan = null;
     types = [];
     platforms = [];
+    albumTypes = [];
   }
 
   function resetFilters() {
@@ -843,6 +862,7 @@
   const panelFilterCount = $derived(
     types.length +
       platforms.length +
+      albumTypes.length +
       (favoritesOnly ? 1 : 0) +
       (freeToRead ? 1 : 0) +
       (onMyServices ? 1 : 0) +
@@ -882,6 +902,13 @@
       label:
         platformOptions.find((o) => o.value === platform)?.label ?? platform,
       remove: () => (platforms = platforms.filter((p) => p !== platform)),
+    })),
+    ...albumTypes.map((albumType) => ({
+      key: `release-${albumType}`,
+      label:
+        ALBUM_TYPE_OPTIONS.find((o) => o.value === albumType)?.label ??
+        albumType,
+      remove: () => (albumTypes = albumTypes.filter((t) => t !== albumType)),
     })),
     ...(favoritesOnly
       ? [
@@ -1257,11 +1284,22 @@
       ? m.common_type()
       : domain === "GAMES"
         ? m.game_platform_filter()
-        : undefined}
-    extraOptions={domain === "GAMES" ? platformOptions : TYPE_OPTIONS}
-    extra={domain === "GAMES" ? platforms : types}
+        : domain === "MUSIC"
+          ? m.music_release_type()
+          : undefined}
+    extraOptions={domain === "GAMES"
+      ? platformOptions
+      : domain === "MUSIC"
+        ? ALBUM_TYPE_OPTIONS
+        : TYPE_OPTIONS}
+    extra={domain === "GAMES"
+      ? platforms
+      : domain === "MUSIC"
+        ? albumTypes
+        : types}
     onExtra={(values) => {
       if (domain === "GAMES") platforms = values;
+      else if (domain === "MUSIC") albumTypes = values as MusicAlbumType[];
       else types = values as MediaType[];
     }}
     bind:favoritesOnly

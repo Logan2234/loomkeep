@@ -54,7 +54,11 @@
           : ''} ease-[cubic-bezier(.34,1.56,.64,1)] group-active:scale-[0.95] group-active:duration-75 group-active:ease-out">
         <div
           class="transition-transform duration-300 group-hover:scale-[1.04] group-focus-visible:scale-[1.04]">
-          <Poster src={item.imageUrl} title={item.title} alt="" />
+          <Poster
+            src={item.imageUrl}
+            title={item.title}
+            alt=""
+            square={item.squareImage} />
         </div>
         <div
           class="absolute inset-0 flex flex-col justify-end gap-0.5 bg-linear-to-b from-transparent from-30% to-black/85 p-2 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100">

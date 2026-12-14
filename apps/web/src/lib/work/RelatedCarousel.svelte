@@ -8,6 +8,7 @@
     items,
     more,
     heading,
+    square = false,
   }: {
     title: string;
     /** Replaces the heading; `title` still names the carousel. */
@@ -15,6 +16,8 @@
     items: { key: string; href: string; cover: string | null; title: string }[];
     /** A link to the page listing them all. */
     more?: { href: string; label: string };
+    /** Album covers: square rather than a poster's 2:3. */
+    square?: boolean;
   } = $props();
 
   let carousel = $state<{ scrollToStart: () => void }>();
@@ -52,7 +55,7 @@
       {#snippet card(item)}
         <a href={item.href} class="block w-28 sm:w-32">
           <div class="card hover:border-accent transition-colors">
-            <Poster src={item.cover} title={item.title} alt="" />
+            <Poster src={item.cover} title={item.title} alt="" {square} />
           </div>
           <p class="mt-1.5 truncate text-xs font-semibold">{item.title}</p>
         </a>

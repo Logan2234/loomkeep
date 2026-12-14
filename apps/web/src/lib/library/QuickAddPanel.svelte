@@ -36,6 +36,7 @@
 
   const reduced = prefersReducedMotion();
   const domain = $derived(quickAddDomain(quickAddTarget(href)!));
+  const square = $derived(domain.listType === "MUSIC");
   const host = $derived.by(() => {
     try {
       return new URL(link).hostname.replace(/^www\./, "");
@@ -198,7 +199,11 @@
     <a class="btn btn-ghost self-start" {href}>{m.quick_add_open()}</a>
   {:else if !view}
     <div class="flex animate-pulse gap-4" aria-busy="true">
-      <div class="bg-surface-2 aspect-2/3 w-22 shrink-0 rounded-lg"></div>
+      <div
+        class="bg-surface-2 {square
+          ? 'aspect-square'
+          : 'aspect-2/3'} w-22 shrink-0 rounded-lg">
+      </div>
       <div class="flex flex-1 flex-col justify-end gap-2">
         <div class="bg-surface-2 h-5 w-3/4 rounded"></div>
         <div class="bg-surface-2 h-3 w-1/2 rounded"></div>
@@ -212,6 +217,7 @@
           title={view.title}
           alt=""
           caption={false}
+          {square}
           class="rounded-lg shadow-lg" />
       </div>
       <div class="min-w-0">
