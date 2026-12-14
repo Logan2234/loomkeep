@@ -59,6 +59,7 @@ export function posterLayout(
     stripMinWidth = 240,
     touch = false,
     display,
+    square = false,
   }: {
     meta?: number;
     action?: boolean;
@@ -66,6 +67,8 @@ export function posterLayout(
     touch?: boolean;
     /** The phone home's choice, which the size no longer decides. */
     display?: HomeWidgetDisplay;
+    /** Album covers: square rather than a poster's 2:3. */
+    square?: boolean;
   } = {},
 ): PosterLayout {
   if (
@@ -96,7 +99,9 @@ export function posterLayout(
   return {
     mode: "strip",
     posterHeight,
-    posterWidth: Math.round((posterHeight * 2) / 3) + POSTER_BORDER,
+    posterWidth:
+      (square ? posterHeight : Math.round((posterHeight * 2) / 3)) +
+      POSTER_BORDER,
     showMeta,
     showAction,
   };

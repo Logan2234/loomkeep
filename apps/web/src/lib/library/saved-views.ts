@@ -23,6 +23,8 @@ export function filtersToSearchParams(
   if (filters.types?.length) params.set("type", filters.types.join(","));
   if (filters.platforms?.length)
     params.set("platform", filters.platforms.join(","));
+  if (filters.albumTypes?.length)
+    params.set("release", filters.albumTypes.join(","));
   if (filters.freeToRead) params.set("free", "1");
   if (filters.onMyServices) params.set("services", "mine");
 
@@ -57,6 +59,7 @@ export function sameFilters(
         statuses: [...(f.statuses ?? [])].sort(),
         types: [...(f.types ?? [])].sort(),
         platforms: [...(f.platforms ?? [])].sort(),
+        albumTypes: [...(f.albumTypes ?? [])].sort(),
       },
       defaultSort,
     ).toString();

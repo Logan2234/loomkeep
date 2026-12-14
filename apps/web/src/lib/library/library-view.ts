@@ -98,6 +98,8 @@ export interface LibraryItemView {
   /** Type, authors or artists, shown under the title. */
   subtitle: string | null;
   imageUrl: string | null;
+  /** An album cover: square rather than a poster's 2:3. */
+  squareImage?: boolean;
   status: SelectOption & { cls: string };
   /** The ownership status value ("NONE" when unset), for its inline menu. */
   ownership: string;

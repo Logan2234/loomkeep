@@ -24,6 +24,8 @@ export interface ListMusicFilters {
   query?: string;
   favorite?: boolean;
   statuses?: MusicStatus[];
+  /** The release types kept (Album, EP, Single…). */
+  albumTypes?: string[];
   sort?: MusicSortKey;
   order?: SortOrder;
   page?: number;
@@ -37,6 +39,7 @@ export function listMusic(filters: ListMusicFilters = {}) {
       favorite: filters.favorite ? "true" : undefined,
       loan: filters.loan,
       status: filters.statuses,
+      type: filters.albumTypes,
       sort: filters.sort,
       order: filters.order,
       page: pageParam(filters.page),
@@ -53,6 +56,7 @@ export function getMusicPile(filters: ListMusicFilters = {}) {
       favorite: filters.favorite ? "true" : undefined,
       loan: filters.loan,
       status: filters.statuses,
+      type: filters.albumTypes,
     },
   });
 }

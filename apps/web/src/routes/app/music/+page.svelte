@@ -21,6 +21,7 @@
   import PosterCard from "#lib/work/PosterCard.svelte";
   import MusicSearchPanel from "#lib/search/MusicSearchPanel.svelte";
   import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
+  import { albumTypeLabel } from "#lib/constants/album-types.js";
   import {
     MUSIC_OWNERSHIP_SOURCES,
     MUSIC_OWNERSHIP_STATUS_OPTIONS,
@@ -45,7 +46,10 @@
   } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
   import { Domain, type MusicStatus } from "@loomkeep/shared/enums";
-  import { type MusicSortKey } from "@loomkeep/shared/contracts";
+  import {
+    type MusicAlbumType,
+    type MusicSortKey,
+  } from "@loomkeep/shared/contracts";
 
   const STATUS_OPTIONS = labeledOptions(
     MUSIC_STATUS_LABELS,
@@ -58,6 +62,8 @@
     { label: m.music_artist(), value: "artist" },
     { label: COMMON_LIBRARY_SORTS.rating, value: "rating" },
     { label: m.music_sort_listened(), value: "finished" },
+    { label: COMMON_LIBRARY_SORTS.started, value: "started" },
+    { label: m.music_sort_released(), value: "released" },
     { label: COMMON_LIBRARY_SORTS.status, value: "status" },
   ] satisfies SelectOption<MusicSortKey>[];
 
@@ -69,6 +75,7 @@
     title: entry.album.title,
     subtitle: entry.album.artists.join(", ") || null,
     imageUrl: entry.album.coverUrl,
+    squareImage: true,
     status: { value: entry.status, ...MUSIC_STATUS_META[entry.status] },
     ownership: entry.ownershipStatus,
     ownershipSource: entry.ownershipSource,
@@ -81,6 +88,13 @@
   const COLUMNS: LibraryColumn<MusicEntryDto>[] = [
     { key: "title", kind: "title", label: m.common_title(), sort: "title" },
     { key: "status", kind: "status", label: m.common_status(), sort: "status" },
+    {
+      key: "type",
+      kind: "text",
+      label: m.music_release_type(),
+      value: (e) =>
+        e.album.albumType ? albumTypeLabel(e.album.albumType) : null,
+    },
     {
       key: "rating",
       kind: "rating",
@@ -119,6 +133,7 @@
       key: "started",
       kind: "text",
       label: m.library_col_started(),
+      sort: "started",
       defaultHidden: true,
       value: (e) =>
         e.startedAt ? formatDate(e.startedAt, DATE_MEDIUM_OPTIONS) : null,
@@ -150,6 +165,7 @@
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
       statuses: params.statuses as MusicStatus[],
+      albumTypes: params.extra as MusicAlbumType[],
       sort: params.sort as MusicSortKey,
       order: params.order,
       page: params.page,
@@ -161,6 +177,7 @@
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
       statuses: params.statuses as MusicStatus[],
+      albumTypes: params.extra as MusicAlbumType[],
     });
 </script>
 
@@ -198,13 +215,27 @@
     entry: MusicEntryDto,
     onToggleFavorite: (next: boolean) => void,
   )}
+    {@const albumType = entry.album.albumType}
+    {#snippet typeBadge()}
+      <span
+        class="rounded-full bg-black/60 px-1.5 py-0.5 text-[0.6rem] font-bold text-white">
+        {albumTypeLabel(albumType!)}
+      </span>
+    {/snippet}
     <PosterCard
       href={`/app/music/${entry.album.sourceId}`}
       src={entry.album.coverUrl}
       title={entry.album.title}
       favorite={entry.favorite}
+      square
+      badge={albumType && albumType !== "Album" ? typeBadge : undefined}
       {onToggleFavorite}>
       {#snippet meta()}
+        {#if entry.album.artists.length > 0}
+          <span class="text-dim block truncate text-xs">
+            {entry.album.artists.join(", ")}
+          </span>
+        {/if}
         <span class="timecode text-[0.7rem]">
           {MUSIC_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
             · ★ {formatRating(entry.rating)}{/if}

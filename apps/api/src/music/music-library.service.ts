@@ -92,16 +92,26 @@ const MUSIC_STATUS_SORT_ORDER = [
 /** What ranking an album entry reads — a light slice of its DTO. */
 type MusicRow = Pick<
   MusicEntryResponseDto,
-  "id" | "status" | "rating" | "finishedAt" | "createdAt"
-> & { album: Pick<MusicItemResponseDto, "title" | "artists"> };
+  "id" | "status" | "rating" | "startedAt" | "finishedAt" | "createdAt"
+> & {
+  album: Pick<MusicItemResponseDto, "title" | "artists"> & {
+    releaseDate: string | null;
+  };
+};
+
+/** The shared list filters, plus the release types kept. */
+export interface MusicListFilters extends ListEntriesFilters {
+  albumTypes?: string[];
+}
 
 const MUSIC_ROW_SELECT = {
   id: true,
   musicItemId: true,
   status: true,
+  startedAt: true,
   finishedAt: true,
   createdAt: true,
-  musicItem: { select: { title: true, artists: true } },
+  musicItem: { select: { title: true, artists: true, releaseDate: true } },
 } satisfies Prisma.MusicEntrySelect;
 
 // The sorts on a stored column, which Postgres pages itself. Unset dates go
@@ -116,6 +126,21 @@ const MUSIC_SQL_SORTS: Partial<
   finished: (asc) => [
     {
       finishedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+    },
+  ],
+  started: (asc) => [
+    {
+      startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+    },
+  ],
+  released: (asc) => [
+    {
+      musicItem: {
+        releaseDate: {
+          sort: asc ? "asc" : "desc",
+          nulls: asc ? "first" : "last",
+        },
+      },
     },
   ],
 };
@@ -140,6 +165,10 @@ function compareMusicEntries(
       return (b.rating ?? -1) - (a.rating ?? -1);
     case "finished":
       return timeMs(b.finishedAt) - timeMs(a.finishedAt);
+    case "started":
+      return timeMs(b.startedAt) - timeMs(a.startedAt);
+    case "released":
+      return timeMs(b.album.releaseDate) - timeMs(a.album.releaseDate);
     case "status":
       return (
         MUSIC_STATUS_SORT_ORDER.indexOf(a.status) -
@@ -279,7 +308,7 @@ export class MusicLibraryService {
 
   async listEntries(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: MusicListFilters,
   ): Promise<PagedResult<MusicEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (musicItemIds: string[]) =>
@@ -317,9 +346,14 @@ export class MusicLibraryService {
           id: r.id,
           status: r.status,
           rating: ratings.get(r.musicItemId) ?? null,
+          startedAt: r.startedAt?.toISOString() ?? null,
           finishedAt: r.finishedAt?.toISOString() ?? null,
           createdAt: r.createdAt.toISOString(),
-          album: { title: r.musicItem.title, artists: r.musicItem.artists },
+          album: {
+            title: r.musicItem.title,
+            artists: r.musicItem.artists,
+            releaseDate: r.musicItem.releaseDate?.toISOString() ?? null,
+          },
         }));
       },
       load: async (ids) => {
@@ -342,7 +376,7 @@ export class MusicLibraryService {
    */
   async getPile(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: MusicListFilters,
   ): Promise<PileSummaryResponseDto> {
     const entries = await this.prisma.musicEntry.findMany({
       where: {
@@ -422,9 +456,12 @@ export class MusicLibraryService {
 
   private entryWhere(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: MusicListFilters,
   ): Prisma.MusicEntryWhereInput {
     const q = searchTerm(filters);
+    const albumTypes = filters.albumTypes?.length
+      ? { albumType: { in: filters.albumTypes } }
+      : {};
     return {
       userId,
       status:
@@ -433,7 +470,10 @@ export class MusicLibraryService {
           : undefined,
       favorite: filters.favorite ? true : undefined,
       ...loanWhere(filters.loan),
-      musicItem: q ? { title: titleContains(q) } : undefined,
+      musicItem:
+        q || filters.albumTypes?.length
+          ? { ...(q ? { title: titleContains(q) } : {}), ...albumTypes }
+          : undefined,
     };
   }
 
