@@ -217,10 +217,18 @@ describe("CsvImportSource", () => {
       progress,
     );
 
-    const statuses = prisma.musicEntry.upsert.mock.calls.map(
-      ([args]: [{ create: { status: string } }]) => args.create.status,
+    expect(prisma.musicEntry.upsert).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        create: expect.objectContaining({ status: "LISTENING" }),
+      }),
     );
-    expect(statuses).toEqual(["LISTENING", "DROPPED"]);
+    expect(prisma.musicEntry.upsert).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        create: expect.objectContaining({ status: "DROPPED" }),
+      }),
+    );
   });
 
   it("hands a book to the book importer with the row's status and review", async () => {
