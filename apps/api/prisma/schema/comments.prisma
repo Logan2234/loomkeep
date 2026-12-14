@@ -4,7 +4,7 @@
 // soft (text cleared, deletedAt set) so replies stay attached and readable —
 // hard-deleting a parent would orphan or lose the whole sub-thread.
 model Comment {
-  id             String         @id @default(cuid())
+  id             String            @id @default(cuid())
   targetType     WorkTargetType
   targetId       String
   // Nullable: account deletion detaches the author (SetNull) rather than
@@ -15,16 +15,16 @@ model Comment {
   text           String?
   // Author-set manual spoiler tag. The read model maps it directly to the
   // viewer-facing masking hint; there is no automatic progression-based gate.
-  spoilerTag     Boolean        @default(false)
+  spoilerTag     Boolean           @default(false)
   // Last time the text or spoiler flag changed; null if never edited.
   editedAt       DateTime?
   deletedAt      DateTime?
   // Set only by admin takedown (adminRemove) — distinguishes the tombstone
   // shown to readers ("supprimé par un administrateur" vs the author's own
   // "supprimé").
-  deletedByAdmin Boolean        @default(false)
-  createdAt      DateTime       @default(now())
-  updatedAt      DateTime       @updatedAt
+  deletedByAdmin Boolean           @default(false)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
 
   author    User?             @relation(fields: [authorId], references: [id], onDelete: SetNull)
   // Keeps its work from being deleted, tombstones included

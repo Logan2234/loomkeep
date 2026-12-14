@@ -57,12 +57,12 @@ model ListMember {
 // possible now (ListMember): reorder/update take an optimistic lock on
 // List.updatedAt (see ListService) rather than real-time sync.
 model ListItem {
-  id         String         @id @default(cuid())
+  id         String           @id @default(cuid())
   listId     String
   targetType WorkTargetType
   targetId   String
   position   Int
-  addedAt    DateTime       @default(now())
+  addedAt    DateTime         @default(now())
   // Who added it, shown on collaborative lists. Null once that account is
   // deleted; items that predate the column were attributed to the owner.
   addedById  String?

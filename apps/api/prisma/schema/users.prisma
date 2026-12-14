@@ -151,8 +151,8 @@ model User {
   mfaLoginChallenges         MfaLoginChallenge[]
   webauthnCredentials        WebauthnCredential[]
   webauthnChallenges         WebauthnChallenge[]
-  notifications              Notification[]          @relation("NotificationRecipient")
-  notificationsAbout         Notification[]          @relation("NotificationActor")
+  notifications              Notification[]             @relation("NotificationRecipient")
+  notificationsAbout         Notification[]             @relation("NotificationActor")
   pushSubscriptions          PushSubscription[]
   gameEntries                GameEntry[]
   bookEntries                BookEntry[]
@@ -163,10 +163,10 @@ model User {
   securityEvents             SecurityEvent[]
   importRuns                 ImportRun[]
   visibilitySettings         VisibilitySetting[]
-  following                  Follow[]                @relation("UserFollowing")
-  followers                  Follow[]                @relation("UserFollowers")
-  blocking                   Block[]                 @relation("UserBlocking")
-  blockedBy                  Block[]                 @relation("UserBlockedBy")
+  following                  Follow[]               @relation("UserFollowing")
+  followers                  Follow[]               @relation("UserFollowers")
+  blocking                   Block[]                @relation("UserBlocking")
+  blockedBy                  Block[]                @relation("UserBlockedBy")
   reviews                    Review[]
   reviewVotes                ReviewVote[]
   activityEvents             ActivityEvent[]
@@ -178,9 +178,9 @@ model User {
   commentThreadReads         CommentThreadRead[]
   messages                   Message[]
   messageReactions           MessageReaction[]
-  reportsFiled               Report[]                @relation("ReportsFiled")
-  reportsResolved            Report[]                @relation("ReportsResolved")
-  reportsReceived            Report[]                @relation("ReportsReceived")
+  reportsFiled               Report[]               @relation("ReportsFiled")
+  reportsResolved            Report[]               @relation("ReportsResolved")
+  reportsReceived            Report[]               @relation("ReportsReceived")
   lists                      List[]
   savedViews                 SavedView[]
   starterSkips               StarterSkip[]
@@ -188,8 +188,8 @@ model User {
   listMemberships            ListMember[]
   listItemsAdded             ListItem[]
   listNotificationMutes      ListNotificationMute[]
-  moderationDecisionsAgainst ModerationDecision[]    @relation("ModerationDecisionSubject")
-  moderationDecisionsMade    ModerationDecision[]    @relation("ModerationDecisionAdmin")
+  moderationDecisionsAgainst ModerationDecision[]   @relation("ModerationDecisionSubject")
+  moderationDecisionsMade    ModerationDecision[]   @relation("ModerationDecisionAdmin")
   entitlement                UserEntitlement?
   subscriptions              Subscription[]
   pollVotes                  MessagePollVote[]
@@ -205,8 +205,8 @@ model User {
   urlTokens                  UserUrlToken?
   subscriptionPrices         UserSubscriptionPrice[]
   avatarImage                UserAvatar?
-  invitation                 Invitation?             @relation("InvitedVia", fields: [invitationId], references: [id], onDelete: SetNull)
-  invitationsCreated         Invitation[]            @relation("InvitationsCreated")
+  invitation                 Invitation?            @relation("InvitedVia", fields: [invitationId], references: [id], onDelete: SetNull)
+  invitationsCreated         Invitation[]           @relation("InvitationsCreated")
 
   @@index([lastActiveAt])
   @@index([invitationId])
