@@ -98,6 +98,56 @@ describe("MusicLibraryService.deleteEntry", () => {
   });
 });
 
+describe("MusicLibraryService.listEntries", () => {
+  function setup() {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const prisma = {
+      musicEntry: { findMany, count: vi.fn().mockResolvedValue(0) },
+    } as unknown as PrismaService;
+    const service = new MusicLibraryService(
+      prisma,
+      {} as MusicItemService,
+      {
+        getRatings: vi.fn().mockResolvedValue(new Map()),
+      } as unknown as import("../reviews/review.service").ReviewService,
+      entryEventBus({ xp: stubXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+    return { service, findMany };
+  }
+
+  it("keeps only the release types asked for", async () => {
+    const { service, findMany } = setup();
+
+    await service.listEntries("user-1", { albumTypes: ["EP", "Single"] });
+
+    expect(findMany.mock.calls[0][0].where.musicItem).toEqual({
+      albumType: { in: ["EP", "Single"] },
+    });
+  });
+
+  it("sorts by start date, the never started last", async () => {
+    const { service, findMany } = setup();
+
+    await service.listEntries("user-1", { sort: "started" });
+
+    expect(findMany.mock.calls[0][0].orderBy[0]).toEqual({
+      startedAt: { sort: "desc", nulls: "last" },
+    });
+  });
+
+  it("sorts by release date, the undated last", async () => {
+    const { service, findMany } = setup();
+
+    await service.listEntries("user-1", { sort: "released" });
+
+    expect(findMany.mock.calls[0][0].orderBy[0]).toEqual({
+      musicItem: { releaseDate: { sort: "desc", nulls: "last" } },
+    });
+  });
+});
+
 describe("MusicLibraryService finishedAt", () => {
   it("dates an album when it's first marked listened, as games and books do", async () => {
     const upsert = vi

@@ -43,7 +43,12 @@
 <Drawer bind:this={drawer} {onclose} labelledby={titleId}>
   <div class="border-border flex items-center gap-3 border-b px-5 pb-3">
     <div class="w-10 shrink-0 overflow-hidden rounded-md">
-      <Poster src={item.imageUrl} title={item.title} alt="" caption={false} />
+      <Poster
+        src={item.imageUrl}
+        title={item.title}
+        alt=""
+        caption={false}
+        square={item.squareImage} />
     </div>
     <div class="min-w-0">
       <h2 id={titleId} class="truncate font-semibold">{item.title}</h2>

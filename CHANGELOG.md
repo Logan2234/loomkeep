@@ -17,6 +17,11 @@ history from before it was started.
   album you're still discovering, **Dropped** for one that didn't take. The
   Music library now opens on what's left to listen to, and the CSV import
   takes `in_progress` and `dropped` for albums.
+- Album covers are square in the Music library, search results, the album
+  page's carousel and artwork, quick add and the home widgets, instead of
+  being cut to a poster's shape. The library gets a release type filter
+  (album, EP, single…), an artist under each title, and sorts by start and
+  release date; the music widget shows the albums you're listening to first.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

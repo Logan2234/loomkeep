@@ -1,7 +1,7 @@
 <script lang="ts">
   import { type Snippet } from "svelte";
 
-  // 2:3 poster. Falls back to a deterministic gradient (stable per title) with
+  // 2:3 poster, or square for an album cover. Falls back to a deterministic gradient (stable per title) with
   // the title set in the display face, so a missing artwork still reads well.
   let {
     src = null,
@@ -13,6 +13,7 @@
     fallback,
     containerClass = "",
     draggable,
+    square = false,
   }: {
     src?: string | null;
     title: string;
@@ -27,7 +28,11 @@
     containerClass?: string;
     /** `false` for decorative posters the browser shouldn't let anyone drag out. */
     draggable?: boolean;
+    /** An album cover: square rather than a poster's 2:3. */
+    square?: boolean;
   } = $props();
+
+  const aspect = $derived(square ? "aspect-square" : "aspect-2/3");
 
   const resolvedAlt = $derived(alt ?? title);
   const hue = $derived(
@@ -51,7 +56,7 @@
       {draggable}
       loading="lazy"
       onerror={() => (failed = true)}
-      class="bg-surface-2 aspect-2/3 w-full object-cover {cls}"
+      class="bg-surface-2 {aspect} w-full object-cover {cls}"
       decoding="async" />
   {:else if fallback}
     {@render fallback()}
@@ -60,7 +65,7 @@
       role={resolvedAlt === "" ? undefined : "img"}
       aria-label={resolvedAlt || undefined}
       aria-hidden={resolvedAlt === "" ? "true" : undefined}
-      class="flex aspect-2/3 w-full items-end p-2 {cls}"
+      class="flex {aspect} w-full items-end p-2 {cls}"
       style="background: linear-gradient(150deg, hsl({hue} 32% 24%), hsl({(hue +
         40) %
         360} 34% 13%));">

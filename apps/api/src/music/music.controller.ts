@@ -20,6 +20,7 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { parseEnumParam } from "../common/parse-enum-param.util";
+import { toQueryArray } from "../common/query-array.util";
 import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { DomainGated } from "../users/domain-gate.guard";
 import {
@@ -80,8 +81,10 @@ export class MusicController {
     @Query("limit") limit?: string,
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
+    @Query("type") type?: string | string[],
   ): Promise<PagedResult<MusicEntryResponseDto>> {
     return this.musicLibraryService.listEntries(user.sub, {
+      albumTypes: toQueryArray(type),
       ...parseListEntriesQuery({
         q,
         favorite,
@@ -106,8 +109,10 @@ export class MusicController {
     @Query("status") status?: string | string[],
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
+    @Query("type") type?: string | string[],
   ): Promise<PileSummaryResponseDto> {
     return this.musicLibraryService.getPile(user.sub, {
+      albumTypes: toQueryArray(type),
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
     });
   }

@@ -575,6 +575,22 @@ describe("LibraryBrowser", () => {
     );
   });
 
+  it("filters albums by the release types picked, kept in the address", async () => {
+    visit("/app/music?release=EP");
+    const load = vi.fn(async () => pageOf([DUNE]));
+    renderBrowser(load, undefined, undefined, undefined, { domain: "MUSIC" });
+
+    await screen.findByText("Dune");
+    expect(lastLoad(load).extra).toEqual(["EP"]);
+
+    const panel = await openPanel();
+    await userEvent.click(
+      within(panel).getByRole("button", { name: m.music_album_type_single() }),
+    );
+
+    await waitFor(() => expect(lastLoad(load).extra).toEqual(["EP", "Single"]));
+  });
+
   it("refetches and keeps the address in sync when a filter changes", async () => {
     const load = vi.fn(async () => pageOf([DUNE]));
     renderBrowser(load);

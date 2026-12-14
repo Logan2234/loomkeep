@@ -369,7 +369,8 @@
                 <Poster
                   src={img.url}
                   title={`${detail.title} — ${img.type}`}
-                  alt="" />
+                  alt=""
+                  square />
               </button>
             {/each}
           </div>
@@ -378,7 +379,8 @@
 
       <RelatedCarousel
         title={m.music_same_artist()}
-        items={toCarouselItems(detail.sameArtistAlbums, "/app/music")} />
+        items={toCarouselItems(detail.sameArtistAlbums, "/app/music")}
+        square />
 
       <WorkSocialSection
         targetType="MUSIC"
