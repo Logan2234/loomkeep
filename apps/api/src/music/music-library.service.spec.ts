@@ -127,6 +127,30 @@ describe("MusicLibraryService.listEntries", () => {
     });
   });
 
+  it("combines a release type with a title search", async () => {
+    const { service, findMany } = setup();
+
+    await service.listEntries("user-1", { q: "dont", albumTypes: ["EP"] });
+
+    expect(findMany.mock.calls[0][0].where.musicItem).toMatchObject({
+      title: expect.anything(),
+      albumType: { in: ["EP"] },
+    });
+  });
+
+  it.each(["started", "released"] as const)(
+    "puts the undated first when sorting by %s in ascending order",
+    async (sort) => {
+      const { service, findMany } = setup();
+
+      await service.listEntries("user-1", { sort, order: "asc" });
+
+      expect(JSON.stringify(findMany.mock.calls[0][0].orderBy[0])).toContain(
+        '{"sort":"asc","nulls":"first"}',
+      );
+    },
+  );
+
   it("sorts by start date, the never started last", async () => {
     const { service, findMany } = setup();
 
