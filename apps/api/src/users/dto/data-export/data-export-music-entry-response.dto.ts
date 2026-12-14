@@ -123,4 +123,10 @@ export class DataExportMusicEntryResponseDto implements DataExportMusicEntry {
    * @example "2026-03-14T09:26:53.000Z"
    */
   createdAt!: string;
+
+  /**
+   * When each later listen happened.
+   * @example ["2026-05-02T20:00:00.000Z"]
+   */
+  relistens!: string[];
 }

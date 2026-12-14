@@ -3,7 +3,9 @@
   import { fade } from "svelte/transition";
 
   import {
+    addMusicRelisten,
     deleteMusicEntry,
+    deleteMusicRelisten,
     getMusicDetail,
     getStoredMusicDetail,
     updateMusicEntry,
@@ -32,7 +34,14 @@
 
   import { musicWork } from "#lib/chat/work-search.js";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
-  import SegmentedStatusControl from "#lib/library/SegmentedStatusControl.svelte";
+  import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
+  import {
+    getStatusCorrections,
+    MUSIC_DIRECT_STATUS_TARGETS,
+    statusCorrectionLabel,
+  } from "#lib/library/status-corrections.js";
+  import { albumTypeLabel } from "#lib/constants/album-types.js";
+  import MusicListens from "#lib/music/MusicListens.svelte";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
@@ -94,6 +103,9 @@
     update: (id, changes: Parameters<typeof updateMusicEntry>[1]) =>
       updateMusicEntry(id, changes),
     remove: (id) => deleteMusicEntry(id),
+    addReplay: (id) => addMusicRelisten(id),
+    removeReplay: (relistenId) => deleteMusicRelisten(relistenId),
+    replayRemovedMessage: m.music_relisten_removed_toast,
   });
 
   // The tracking mutations hide an entry while its removal can be undone.
@@ -174,9 +186,36 @@
     return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
   }
 
-  const { addMut, patchMut } = entryTracking;
+  const { addMut, patchMut, addReplayMut, removeReplayMut } = entryTracking;
 
-  const saving = $derived(addMut.loading || patchMut.loading);
+  const saving = $derived(
+    addMut.loading ||
+      patchMut.loading ||
+      addReplayMut.loading ||
+      removeReplayMut.loading,
+  );
+
+  let statusEditorOpen = $state(false);
+  const statusCorrections = $derived(
+    entry
+      ? getStatusCorrections(
+          STATUS_ORDER,
+          entry.status,
+          MUSIC_DIRECT_STATUS_TARGETS[entry.status],
+        )
+      : [],
+  );
+  const correctionLabel = $derived(
+    statusCorrectionLabel(statusCorrections, m.music_status_reset()),
+  );
+
+  function openStatusCorrection() {
+    if (statusCorrections.length === 1) {
+      patchMut.mutate({ status: statusCorrections[0]! });
+      return;
+    }
+    statusEditorOpen = true;
+  }
 </script>
 
 <svelte:head>
@@ -208,7 +247,7 @@
     {#snippet pills()}
       <span
         class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur">
-        {detail.albumType ?? m.music_album()}
+        {detail.albumType ? albumTypeLabel(detail.albumType) : m.music_album()}
       </span>
       {#if entry}
         <TrackingStatusBadge domain="MUSIC" status={entry.status} onImage />
@@ -251,11 +290,53 @@
   <WorkActionBar
     tracked={!!entry}
     status={entry ? STATUS_META[entry.status].label : undefined}
+    statusTone={entry?.status === "DROPPED"
+      ? "danger"
+      : entry?.status === "LISTENED"
+        ? "success"
+        : "accent"}
     {compact}
     title={detail.title}
     {saving}
     favorite={entry?.favorite}
     listTarget={entry ? { type: "MUSIC", id: entry.album.id } : undefined}
+    actions={!entry
+      ? []
+      : [
+          ...(entry.status === "LISTENING"
+            ? [
+                {
+                  label: m.music_status_mark_listened(),
+                  icon: "check" as const,
+                  onSelect: () => patchMut.mutate({ status: "LISTENED" }),
+                },
+                {
+                  label: m.music_status_drop(),
+                  icon: "archive" as const,
+                  onSelect: () => patchMut.mutate({ status: "DROPPED" }),
+                },
+              ]
+            : []),
+          ...(entry.status === "DROPPED"
+            ? [
+                {
+                  label: m.music_status_resume(),
+                  icon: "refresh" as const,
+                  onSelect: () => patchMut.mutate({ status: "LISTENING" }),
+                },
+              ]
+            : []),
+          ...(correctionLabel
+            ? [
+                {
+                  label: correctionLabel,
+                  icon: "edit" as const,
+                  separator: true,
+                  onSelect: openStatusCorrection,
+                },
+              ]
+            : []),
+        ]}
     onAdd={() => addMut.mutate()}
     onToggleFavorite={() =>
       entry && patchMut.mutate({ favorite: !entry.favorite })}
@@ -288,14 +369,17 @@
 
       {#if entry}
         <div class="mt-6 max-w-xl">
-          <SegmentedStatusControl
-            statuses={STATUS_ORDER}
-            current={entry.status}
-            disabled={saving}
-            meta={STATUS_META}
-            desc={STATUS_DESC}
-            activeClass={SEG_ACTIVE}
-            onSelect={(status) => patchMut.mutate({ status })} />
+          <MusicListens
+            entry={{
+              status: entry.status,
+              finishedAt: entry.finishedAt,
+              relistens: entryTracking.shownReplays(entry.relistens),
+            }}
+            {saving}
+            onListened={() => patchMut.mutate({ status: "LISTENED" })}
+            onListening={() => patchMut.mutate({ status: "LISTENING" })}
+            onRelisten={() => addReplayMut.mutate()}
+            onRemoveRelisten={entryTracking.removeReplay} />
         </div>
       {/if}
 
@@ -464,6 +548,21 @@
 
   {#if sharing && work}
     <ShareWorkModal {work} sendable={true} onclose={() => (sharing = false)} />
+  {/if}
+
+  {#if statusEditorOpen && entry}
+    <StatusCorrectionModal
+      onclose={() => (statusEditorOpen = false)}
+      statuses={statusCorrections}
+      current={entry.status}
+      disabled={saving}
+      meta={STATUS_META}
+      desc={STATUS_DESC}
+      activeClass={SEG_ACTIVE}
+      onSelect={(status) => {
+        statusEditorOpen = false;
+        patchMut.mutate({ status });
+      }} />
   {/if}
 
   {#if lightboxOpen && galleryImages.length > 0}

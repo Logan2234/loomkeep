@@ -12,6 +12,7 @@ export type AccountDeletionDeletedCategory =
   | "READING_GOALS"
   | "SESSION_TIMER"
   | "MUSIC"
+  | "MUSIC_RELISTENS"
   | "LISTS"
   | "LIST_MEMBERSHIPS"
   | "LIST_MUTES"

@@ -28,6 +28,7 @@ import {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
+import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
 import {
   MusicDetailResponseDto,
@@ -164,6 +165,26 @@ export class MusicController {
     @Body() dto: BulkEntriesTargetBody,
   ): Promise<BulkEntriesResultResponseDto> {
     return this.musicLibraryService.bulkDelete(user.sub, dto);
+  }
+
+  /** Logs a listen of an album beyond its first one. */
+  @Post("entries/:id/relistens")
+  @ApiOkResponse({ type: MusicEntryResponseDto })
+  addRelisten(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+    @Body() dto: AddAlbumRelistenDto,
+  ): Promise<MusicEntryResponseDto> {
+    return this.musicLibraryService.addRelisten(user.sub, entryId, dto);
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete("relistens/:id")
+  async deleteRelisten(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") relistenId: string,
+  ): Promise<void> {
+    await this.musicLibraryService.deleteRelisten(user.sub, relistenId);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

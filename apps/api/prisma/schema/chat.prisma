@@ -135,7 +135,7 @@ model MessageEmbed {
   year       Int?
   // 0: the work attached by hand (/reco, "Recommander"); 1 and up: links found
   // in the text, recomputed when the text is edited.
-  position   Int            @default(0)
+  position   Int             @default(0)
 
   message Message     @relation(fields: [messageId], references: [id], onDelete: Cascade)
   target  WorkTarget? @relation(fields: [targetType, targetId], references: [type, targetId], onDelete: SetNull)

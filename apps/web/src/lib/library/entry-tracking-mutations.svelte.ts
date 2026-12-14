@@ -16,9 +16,11 @@ interface EntryTrackingMutationsOptions<TDetail, TChanges> {
   /** Patches the tracked entry (status, notes, ownership, favorite…). */
   update: (entryId: string, changes: TChanges) => Promise<unknown>;
   remove: (entryId: string) => Promise<unknown>;
-  /** Records a rewatch/reread/replay. Omit for domains with no replay concept (e.g. music). */
+  /** Records a rewatch/reread/relisten. Omit for domains with no replay concept. */
   addReplay?: (entryId: string) => Promise<unknown>;
   removeReplay?: (replayId: string) => Promise<unknown>;
+  /** The undo toast once a replay is removed; a film's rewatch by default. */
+  replayRemovedMessage?: () => string;
 }
 
 /**
@@ -92,7 +94,7 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
   // Its date can't be typed back in: undoable, unlike recording one.
   function removeReplay(replayId: string) {
     deferUndoable({
-      message: m.media_rewatch_removed_toast(),
+      message: (opts.replayRemovedMessage ?? m.media_rewatch_removed_toast)(),
       hide: () => removedReplayIds.add(replayId),
       restore: () => removedReplayIds.delete(replayId),
       commit: () => removeReplayMut.mutate(replayId),

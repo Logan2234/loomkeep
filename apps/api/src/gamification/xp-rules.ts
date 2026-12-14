@@ -113,6 +113,14 @@ export const XP_RULES: Record<XpReason, XpRule> = {
     dailyCap: 10,
     socialGated: false,
   },
+  ALBUM_RELISTENED: {
+    reason: XpReason.ALBUM_RELISTENED,
+    // Half a first listen, as a replay pays half a first finish.
+    amount: 10,
+    sourceType: "MusicRelisten",
+    dailyCap: 5,
+    socialGated: false,
+  },
   WORK_ADDED: {
     reason: XpReason.WORK_ADDED,
     amount: 2,

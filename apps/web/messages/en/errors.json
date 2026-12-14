@@ -44,6 +44,7 @@
   "apierr_library_entry_not_found": "This item could not be found in your library.",
   "apierr_library_entry_forbidden": "This item belongs to another account.",
   "apierr_library_replay_not_movie": "Only movies can have replays, series/anime rewatches are tracked per episode.",
+  "apierr_library_relisten_not_listened": "Only an album you've listened to can be listened to again.",
   "apierr_library_replay_not_found": "This replay could not be found.",
   "apierr_library_saved_view_not_found": "This view no longer exists.",
   "apierr_library_bulk_invalid": "Pick some items and a single action to apply to them.",

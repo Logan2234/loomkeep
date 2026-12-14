@@ -22,6 +22,12 @@ history from before it was started.
   being cut to a poster's shape. The library gets a release type filter
   (album, EP, single…), an artist under each title, and sorts by start and
   release date; the music widget shows the albums you're listening to first.
+- Albums keep a dated history of listens: mark a first listen, then log each
+  relisten (worth half the XP) and remove one with an undo. The album page
+  follows the game page: status changes from the action bar's menu, with a
+  "Correct status" dialog, and the listens where the status switch was. Your
+  data export lists the relistens, and the public API's history shows them as
+  later listens.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

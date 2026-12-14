@@ -26,4 +26,5 @@ export interface DataExportMusicEntry {
   startedAt: string | null;
   finishedAt: string | null;
   createdAt: string;
+  relistens: string[];
 }

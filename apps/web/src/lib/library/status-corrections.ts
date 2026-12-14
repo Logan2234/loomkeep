@@ -1,5 +1,9 @@
 import { m } from "#lib/paraglide/messages.js";
-import type { BookStatus, GameStatus } from "@loomkeep/shared/enums";
+import type {
+  BookStatus,
+  GameStatus,
+  MusicStatus,
+} from "@loomkeep/shared/enums";
 
 export const BOOK_DIRECT_STATUS_TARGETS: Partial<
   Record<BookStatus, readonly BookStatus[]>
@@ -13,6 +17,13 @@ export const GAME_DIRECT_STATUS_TARGETS: Partial<
 > = {
   PLAYING: ["COMPLETED", "DROPPED"],
   DROPPED: ["PLAYING"],
+};
+
+export const MUSIC_DIRECT_STATUS_TARGETS: Partial<
+  Record<MusicStatus, readonly MusicStatus[]>
+> = {
+  LISTENING: ["LISTENED", "DROPPED"],
+  DROPPED: ["LISTENING"],
 };
 
 export function getStatusCorrections<T extends string>(

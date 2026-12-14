@@ -1,4 +1,5 @@
 import type { MusicOwnershipStatus, MusicStatus } from "@loomkeep/shared/enums";
+import { AlbumRelistenResponseDto } from "./album-relisten-response.dto";
 import { MusicItemResponseDto } from "./music-item-response.dto";
 
 export class MusicEntryResponseDto {
@@ -11,7 +12,11 @@ export class MusicEntryResponseDto {
   notes!: string | null;
   favorite!: boolean;
   startedAt!: string | null;
+  /** The first listen; the later ones are `relistens`. */
   finishedAt!: string | null;
+
+  /** The listens after the first one, most recent first. */
+  relistens!: AlbumRelistenResponseDto[];
 
   /** When the entry was added to the library (ISO). */
   createdAt!: string;

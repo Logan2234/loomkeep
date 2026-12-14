@@ -170,6 +170,7 @@
   "settings_delete_account_games": "Libreria giochi",
   "settings_delete_account_books": "Libreria libri",
   "settings_delete_account_music": "Libreria musica",
+  "settings_delete_account_music_relistens": "Riascolti di album",
   "settings_delete_account_lists": "Le tue liste senza altri editor",
   "settings_delete_account_follows": "Follow (follower e seguiti)",
   "settings_delete_account_blocks": "Utenti bloccati",

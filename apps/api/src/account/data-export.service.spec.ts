@@ -252,6 +252,7 @@ describe("DataExportService.buildExport", () => {
         startedAt: null,
         finishedAt: new Date("2026-02-10T00:00:00.000Z"),
         createdAt: new Date("2026-02-01T00:00:00.000Z"),
+        relistens: [{ finishedAt: new Date("2026-05-02T00:00:00.000Z") }],
         musicItem: {
           title: "Discovery",
           artists: ["Daft Punk"],
@@ -271,6 +272,7 @@ describe("DataExportService.buildExport", () => {
           sourceId: "mbid-1",
         }),
         status: "LISTENED",
+        relistens: ["2026-05-02T00:00:00.000Z"],
       }),
     ]);
   });

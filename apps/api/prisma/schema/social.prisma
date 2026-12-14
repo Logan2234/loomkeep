@@ -95,7 +95,7 @@ model Block {
 // four domain tables on every read. `data` carries kind-specific extras
 // (rating, episode code, aggregation count).
 model ActivityEvent {
-  id         String         @id @default(cuid())
+  id         String          @id @default(cuid())
   // The actor.
   userId     String
   // ActivityType: ADDED, STARTED, FINISHED, DROPPED, REWATCHED, PROGRESS,
@@ -112,21 +112,21 @@ model ActivityEvent {
   // (docs/adr/0003-data-model.md).
   workType   WorkTargetType?
   listId     String?
-  level      ActivityLevel  @default(WORK)
+  level      ActivityLevel   @default(WORK)
   // Whether this event surfaces on followers' home feed (matrix milestone).
-  homeFeed   Boolean        @default(false)
+  homeFeed   Boolean         @default(false)
   // Denormalised display snapshot of the target at emit time.
   title      String
   imageUrl   String?
   href       String?
   // Kind-specific extras: { rating } for REVIEWED, { seasonNumber, episodeNumber }
   // for PROGRESS, etc.
-  data       Json           @default("{}")
+  data       Json            @default("{}")
   // Optional link to the domain record projected into the feed. Session
   // edits/deletions use it to update or remove their projection explicitly.
   sourceType String?
   sourceId   String?
-  createdAt  DateTime       @default(now())
+  createdAt  DateTime        @default(now())
 
   user User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   work WorkTarget? @relation(fields: [workType, targetId], references: [type, targetId], onDelete: Cascade)

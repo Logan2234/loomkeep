@@ -210,25 +210,25 @@ model SeasonTranslation {
 }
 
 model Episode {
-  id            String    @id @default(cuid())
-  seasonId      String
-  number        Int
-  title         String?
-  airDate       DateTime? @db.Date
+  id          String    @id @default(cuid())
+  seasonId    String
+  number      Int
+  title       String?
+  airDate     DateTime? @db.Date
   // The episode's own length, when TMDB gives one. Stats fall back to
   // MediaItem.runtimeMin, then a per-type default, when null.
-  runtimeMin    Int?
+  runtimeMin  Int?
   // Default language (English) here; other locales in EpisodeTranslation.
-  overview      String?
+  overview    String?
   // TMDB still.
-  stillUrl      String?
+  stillUrl    String?
   // The source's own score (TMDB, /10) and its vote count; null when nobody
   // has voted yet.
-  voteAverage   Float?
-  voteCount     Int?
+  voteAverage Float?
+  voteCount   Int?
   // TMDB's "standard" / "mid_season" / "finale". A finale is flagged in the
   // calendar and the release digest.
-  episodeType   String?
+  episodeType String?
 
   season       Season               @relation(fields: [seasonId], references: [id], onDelete: Cascade)
   watches      EpisodeWatch[]

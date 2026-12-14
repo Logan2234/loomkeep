@@ -73,7 +73,7 @@ const TAG_GROUPS = [
 // Shown by Scalar next to each value of an enum made only of these.
 const ENUM_DESCRIPTIONS: Record<string, string> = {
   PLANNED: "Not started yet: planned, in the backlog, to read, to listen.",
-  IN_PROGRESS: "Under way: watching, playing, reading.",
+  IN_PROGRESS: "Under way: watching, playing, reading, listening.",
   DONE: "Finished: completed, up to date, read, listened.",
   DROPPED: "Given up.",
   EPISODE_WATCHED: "An episode seen.",
@@ -82,7 +82,7 @@ const ENUM_DESCRIPTIONS: Record<string, string> = {
   GAME_COMPLETED: "A playthrough finished.",
   BOOK_SESSION: "A reading session logged.",
   BOOK_FINISHED: "A reading finished.",
-  ALBUM_LISTENED: "An album listened to.",
+  ALBUM_LISTENED: "An album listened to, first listen or relisten.",
   MEDIA: "Films, series and anime.",
   GAMES: "Video games.",
   BOOKS: "Books.",

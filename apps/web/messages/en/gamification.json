@@ -217,6 +217,7 @@
   "gamification_xp_reason_book_replayed": "Book reread",
   "gamification_xp_reason_session_day_logged": "Session day",
   "gamification_xp_reason_album_listened": "Album listened to",
+  "gamification_xp_reason_album_relistened": "Album relistened to",
   "gamification_xp_reason_work_added": "Title added",
   "gamification_xp_reason_domain_started": "New domain",
   "gamification_xp_reason_work_rated": "Rating given",
