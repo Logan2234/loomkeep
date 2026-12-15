@@ -634,6 +634,51 @@ export class MusicLibraryService {
     return this.getEntry(userId, entryId);
   }
 
+  /**
+   * Takes back the first listen: the oldest relisten becomes the first one,
+   * or, with none, the album goes back to listen.
+   */
+  async removeFirstListen(
+    userId: string,
+    entryId: string,
+  ): Promise<MusicEntryResponseDto> {
+    const entry = await this.assertEntryOwnership(userId, entryId);
+
+    if (entry.status !== MusicStatus.LISTENED) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        ErrorCode.LibraryRelistenNotListened,
+      );
+    }
+
+    const oldest = await this.prisma.musicRelisten.findFirst({
+      where: { musicEntryId: entryId },
+      orderBy: { finishedAt: "asc" },
+      select: { id: true, finishedAt: true },
+    });
+
+    if (!oldest) {
+      return this.updateEntry(userId, entryId, {
+        status: MusicStatus.TO_LISTEN,
+        finishedAt: null,
+      });
+    }
+
+    // Revoked first, as deleteRelisten does: a retry then still reaches it.
+    await this.eventBus.emitAsync(
+      AlbumRelistenRemovedEvent.NAME,
+      new AlbumRelistenRemovedEvent(userId, oldest.id),
+    );
+    await this.prisma.$transaction([
+      this.prisma.musicEntry.update({
+        where: { id: entryId },
+        data: { finishedAt: oldest.finishedAt },
+      }),
+      this.prisma.musicRelisten.delete({ where: { id: oldest.id } }),
+    ]);
+    return this.getEntry(userId, entryId);
+  }
+
   async deleteRelisten(userId: string, relistenId: string): Promise<void> {
     await deleteOwnedReplay({
       userId,

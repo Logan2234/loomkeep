@@ -15,6 +15,7 @@
     onListening,
     onRelisten,
     onRemoveRelisten,
+    onRemoveFirstListen,
   }: {
     entry: {
       status: MusicStatus;
@@ -26,6 +27,8 @@
     onListening: () => void;
     onRelisten: () => void;
     onRemoveRelisten: (relistenId: string) => void;
+    /** The oldest relisten takes its place, or the album goes back to listen. */
+    onRemoveFirstListen: () => void;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -78,6 +81,14 @@
         <span class="timecode text-dim text-xs">
           {formatDate(entry.finishedAt)}
         </span>
+        <button
+          type="button"
+          class="btn-icon text-dim hover:text-danger transition-colors"
+          aria-label={m.music_delete_first_listen()}
+          disabled={saving}
+          onclick={onRemoveFirstListen}>
+          <Icon name="x" class="h-3.5 w-3.5" />
+        </button>
       </li>
       {#each relistens as relisten, i (relisten.id)}
         <li

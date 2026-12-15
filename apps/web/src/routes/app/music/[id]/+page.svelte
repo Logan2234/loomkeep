@@ -8,10 +8,14 @@
     deleteMusicRelisten,
     getMusicDetail,
     getStoredMusicDetail,
+    removeMusicFirstListen,
     updateMusicEntry,
     upsertMusicEntry,
   } from "#lib/api/client.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
+  import { createApiMutation } from "#lib/api/mutation.svelte.js";
+  import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import NoteField from "#lib/library/NoteField.svelte";
@@ -35,11 +39,7 @@
   import { musicWork } from "#lib/chat/work-search.js";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
   import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
-  import {
-    getStatusCorrections,
-    MUSIC_DIRECT_STATUS_TARGETS,
-    statusCorrectionLabel,
-  } from "#lib/library/status-corrections.js";
+  import { getStatusCorrections } from "#lib/library/status-corrections.js";
   import { albumTypeLabel } from "#lib/constants/album-types.js";
   import MusicListens from "#lib/music/MusicListens.svelte";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
@@ -188,34 +188,59 @@
 
   const { addMut, patchMut, addReplayMut, removeReplayMut } = entryTracking;
 
+  const removeFirstListenMut = createApiMutation(() => ({
+    mutate: (entryId: string) => removeMusicFirstListen(entryId),
+    onError: () => (firstListenHidden = false),
+    invalidates: invalidate.libraryEntry(detailKey),
+    errorToast: true,
+  }));
+
+  // Hidden while its removal can be undone: the oldest relisten shows as the
+  // first listen meanwhile, as the server will make it.
+  let firstListenHidden = $state(false);
+  // Shown again once the refreshed entry carries the new first listen.
+  $effect(() => {
+    void entry?.finishedAt;
+    void entry?.status;
+    firstListenHidden = false;
+  });
+
+  function removeFirstListen() {
+    const entryId = entry?.id;
+    if (!entryId) return;
+    deferUndoable({
+      message: m.music_first_listen_removed_toast(),
+      hide: () => (firstListenHidden = true),
+      restore: () => (firstListenHidden = false),
+      commit: () => removeFirstListenMut.mutate(entryId),
+    });
+  }
+
+  const listens = $derived.by(() => {
+    if (!entry) return null;
+    const relistens = entryTracking.shownReplays(entry.relistens);
+    if (!firstListenHidden)
+      return { status: entry.status, finishedAt: entry.finishedAt, relistens };
+    const oldest = relistens.at(-1);
+    return {
+      status: entry.status,
+      finishedAt: oldest?.finishedAt ?? null,
+      relistens: relistens.slice(0, -1),
+    };
+  });
+
   const saving = $derived(
     addMut.loading ||
       patchMut.loading ||
       addReplayMut.loading ||
-      removeReplayMut.loading,
+      removeReplayMut.loading ||
+      removeFirstListenMut.loading,
   );
 
   let statusEditorOpen = $state(false);
   const statusCorrections = $derived(
-    entry
-      ? getStatusCorrections(
-          STATUS_ORDER,
-          entry.status,
-          MUSIC_DIRECT_STATUS_TARGETS[entry.status],
-        )
-      : [],
+    entry ? getStatusCorrections(STATUS_ORDER, entry.status) : [],
   );
-  const correctionLabel = $derived(
-    statusCorrectionLabel(statusCorrections, m.music_status_reset()),
-  );
-
-  function openStatusCorrection() {
-    if (statusCorrections.length === 1) {
-      patchMut.mutate({ status: statusCorrections[0]! });
-      return;
-    }
-    statusEditorOpen = true;
-  }
 </script>
 
 <svelte:head>
@@ -303,36 +328,12 @@
     actions={!entry
       ? []
       : [
-          ...(entry.status === "LISTENING"
+          ...(statusCorrections.length > 0
             ? [
                 {
-                  label: m.music_status_mark_listened(),
-                  icon: "check" as const,
-                  onSelect: () => patchMut.mutate({ status: "LISTENED" }),
-                },
-                {
-                  label: m.music_status_drop(),
-                  icon: "archive" as const,
-                  onSelect: () => patchMut.mutate({ status: "DROPPED" }),
-                },
-              ]
-            : []),
-          ...(entry.status === "DROPPED"
-            ? [
-                {
-                  label: m.music_status_resume(),
-                  icon: "refresh" as const,
-                  onSelect: () => patchMut.mutate({ status: "LISTENING" }),
-                },
-              ]
-            : []),
-          ...(correctionLabel
-            ? [
-                {
-                  label: correctionLabel,
+                  label: m.tracking_correct_status(),
                   icon: "edit" as const,
-                  separator: true,
-                  onSelect: openStatusCorrection,
+                  onSelect: () => (statusEditorOpen = true),
                 },
               ]
             : []),
@@ -370,16 +371,13 @@
       {#if entry}
         <div class="mt-6 max-w-xl">
           <MusicListens
-            entry={{
-              status: entry.status,
-              finishedAt: entry.finishedAt,
-              relistens: entryTracking.shownReplays(entry.relistens),
-            }}
+            entry={listens!}
             {saving}
             onListened={() => patchMut.mutate({ status: "LISTENED" })}
             onListening={() => patchMut.mutate({ status: "LISTENING" })}
             onRelisten={() => addReplayMut.mutate()}
-            onRemoveRelisten={entryTracking.removeReplay} />
+            onRemoveRelisten={entryTracking.removeReplay}
+            onRemoveFirstListen={removeFirstListen} />
         </div>
       {/if}
 

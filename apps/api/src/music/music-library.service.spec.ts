@@ -155,6 +155,53 @@ describe("MusicLibraryService relistens", () => {
     expect(prisma.musicRelisten.create).not.toHaveBeenCalled();
   });
 
+  it("makes the oldest relisten the first listen when the first is removed", async () => {
+    const { service, prisma, emit } = setup();
+    const promoted = {
+      id: "relisten-1",
+      finishedAt: new Date("2026-05-01T00:00:00.000Z"),
+    };
+    Object.assign(prisma.musicRelisten, {
+      findFirst: vi.fn().mockResolvedValue(promoted),
+    });
+    Object.assign(prisma.musicEntry, { update: vi.fn().mockResolvedValue({}) });
+    Object.assign(prisma, {
+      $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
+    });
+
+    await service.removeFirstListen("user-1", "entry-1");
+
+    expect(prisma.musicEntry.update).toHaveBeenCalledWith({
+      where: { id: "entry-1" },
+      data: { finishedAt: promoted.finishedAt },
+    });
+    expect(prisma.musicRelisten.delete).toHaveBeenCalledWith({
+      where: { id: "relisten-1" },
+    });
+    expect(emit).toHaveBeenCalledWith(
+      "music.album-relisten-removed",
+      expect.objectContaining({ relistenId: "relisten-1" }),
+    );
+  });
+
+  it("puts an album listened once back to listen when its listen is removed", async () => {
+    const { service, prisma } = setup();
+    Object.assign(prisma.musicRelisten, {
+      findFirst: vi.fn().mockResolvedValue(null),
+    });
+    const update = vi
+      .fn()
+      .mockResolvedValue({ ...makeRow(), status: "TO_LISTEN" });
+    Object.assign(prisma.musicEntry, { update });
+
+    await service.removeFirstListen("user-1", "entry-1");
+
+    expect(update.mock.calls[0][0].data).toMatchObject({
+      status: "TO_LISTEN",
+      finishedAt: null,
+    });
+  });
+
   it("removes a relisten after taking its XP back", async () => {
     const { service, prisma, emit } = setup();
 

@@ -178,6 +178,16 @@ export class MusicController {
     return this.musicLibraryService.addRelisten(user.sub, entryId, dto);
   }
 
+  /** Takes back the first listen (the oldest relisten takes its place). */
+  @Delete("entries/:id/first-listen")
+  @ApiOkResponse({ type: MusicEntryResponseDto })
+  removeFirstListen(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+  ): Promise<MusicEntryResponseDto> {
+    return this.musicLibraryService.removeFirstListen(user.sub, entryId);
+  }
+
   @HttpCode(HttpStatus.NO_CONTENT)
   @Delete("relistens/:id")
   async deleteRelisten(

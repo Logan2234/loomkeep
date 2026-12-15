@@ -15,6 +15,7 @@ function setup(entry: {
     onListening: vi.fn(),
     onRelisten: vi.fn(),
     onRemoveRelisten: vi.fn(),
+    onRemoveFirstListen: vi.fn(),
   };
   render(MusicListens, { props: { entry, saving: false, ...handlers } });
   return handlers;
@@ -62,5 +63,18 @@ describe("MusicListens", () => {
     );
     expect(onRelisten).toHaveBeenCalledOnce();
     expect(onRemoveRelisten).toHaveBeenCalledExactlyOnceWith("r1");
+  });
+
+  it("removes the first listen too", async () => {
+    const { onRemoveFirstListen } = setup({
+      status: "LISTENED",
+      finishedAt: "2026-03-01T20:00:00.000Z",
+      relistens: [],
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: m.music_delete_first_listen() }),
+    );
+    expect(onRemoveFirstListen).toHaveBeenCalledOnce();
   });
 });

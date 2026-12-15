@@ -62,11 +62,7 @@
   } from "#lib/constants/status-labels.js";
   import { gameReleaseLabel } from "#lib/games/game-release.js";
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
-  import {
-    cycleAwareStatusCorrections,
-    GAME_DIRECT_STATUS_TARGETS,
-    statusCorrectionLabel,
-  } from "#lib/library/status-corrections.js";
+  import { cycleAwareStatusCorrections } from "#lib/library/status-corrections.js";
   import { m } from "#lib/paraglide/messages.js";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { joinMeta } from "#lib/ui/format.js";
@@ -225,24 +221,11 @@
       ? cycleAwareStatusCorrections(
           STATUS_ORDER,
           entry.status,
-          GAME_DIRECT_STATUS_TARGETS[entry.status],
           "BACKLOG",
           entry.playthroughs,
         )
       : [],
   );
-
-  const correctionLabel = $derived(
-    statusCorrectionLabel(statusCorrections, m.game_status_reset_backlog()),
-  );
-
-  function openStatusCorrection() {
-    if (statusCorrections.length === 1) {
-      patchMut.mutate({ status: statusCorrections[0]! });
-      return;
-    }
-    statusEditorOpen = true;
-  }
 </script>
 
 <svelte:head>
@@ -342,36 +325,12 @@
     actions={!entry || upcoming
       ? []
       : [
-          ...(entry.status === "PLAYING"
+          ...(statusCorrections.length > 0
             ? [
                 {
-                  label: m.game_status_mark_completed(),
-                  icon: "check" as const,
-                  onSelect: () => patchMut.mutate({ status: "COMPLETED" }),
-                },
-                {
-                  label: m.game_status_drop(),
-                  icon: "archive" as const,
-                  onSelect: () => patchMut.mutate({ status: "DROPPED" }),
-                },
-              ]
-            : []),
-          ...(entry.status === "DROPPED"
-            ? [
-                {
-                  label: m.game_status_resume(),
-                  icon: "refresh" as const,
-                  onSelect: () => patchMut.mutate({ status: "PLAYING" }),
-                },
-              ]
-            : []),
-          ...(correctionLabel
-            ? [
-                {
-                  label: correctionLabel,
+                  label: m.tracking_correct_status(),
                   icon: "edit" as const,
-                  separator: true,
-                  onSelect: openStatusCorrection,
+                  onSelect: () => (statusEditorOpen = true),
                 },
               ]
             : []),

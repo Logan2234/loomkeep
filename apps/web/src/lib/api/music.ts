@@ -107,3 +107,10 @@ export const deleteMusicRelisten = (relistenId: string): Promise<void> =>
     method: "DELETE",
     params: { id: relistenId },
   });
+
+/** Takes back the first listen: the oldest relisten takes its place. */
+export const removeMusicFirstListen = (entryId: string) =>
+  typedRequest("/music/entries/{id}/first-listen", {
+    method: "DELETE",
+    params: { id: entryId },
+  });
