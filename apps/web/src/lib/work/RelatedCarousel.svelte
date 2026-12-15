@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { m } from "#lib/paraglide/messages.js";
   import { tick, type Snippet } from "svelte";
   import Carousel from "../ui/Carousel.svelte";
   import Poster from "./Poster.svelte";
@@ -9,6 +10,7 @@
     more,
     heading,
     square = false,
+    loading = false,
   }: {
     title: string;
     /** Replaces the heading; `title` still names the carousel. */
@@ -18,6 +20,8 @@
     more?: { href: string; label: string };
     /** Album covers: square rather than a poster's 2:3. */
     square?: boolean;
+    /** Asked after the page: keeps the row's place until it answers. */
+    loading?: boolean;
   } = $props();
 
   let carousel = $state<{ scrollToStart: () => void }>();
@@ -28,7 +32,26 @@
   });
 </script>
 
-{#if items.length > 0}
+{#if loading && items.length === 0}
+  <section class="mt-10">
+    <h2 class="font-display mb-3 text-xl font-bold">{title}</h2>
+    <div role="status" aria-busy="true">
+      <span class="sr-only">{m.common_loading()}</span>
+      <div aria-hidden="true" class="flex gap-4 overflow-hidden">
+        {#each { length: 6 } as _, i (i)}
+          <div class="w-28 shrink-0 sm:w-32">
+            <div
+              class="skeleton w-full rounded-xl {square
+                ? 'aspect-square'
+                : 'aspect-[2/3]'}">
+            </div>
+            <div class="skeleton mt-1.5 h-3 w-4/5 rounded"></div>
+          </div>
+        {/each}
+      </div>
+    </div>
+  </section>
+{:else if items.length > 0}
   <section class="mt-10">
     {#if more}
       <div

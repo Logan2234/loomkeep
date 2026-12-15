@@ -7,6 +7,7 @@ import { makeConfig } from "../test-utils/stubs";
 import { MusicItemService } from "./music-item.service";
 import type { ProviderMusicDetails } from "./providers/music-provider.types";
 import type { MusicBrainzProvider } from "./providers/musicbrainz.provider";
+import type { WikipediaProvider } from "./providers/wikipedia.provider";
 
 const details: ProviderMusicDetails = {
   summary: {
@@ -23,6 +24,7 @@ const details: ProviderMusicDetails = {
   releaseDate: null,
   releaseDatePrecision: null,
   primaryArtistId: "artist-1",
+  wikidataId: "Q42",
   tags: [],
   disambiguation: null,
   externalLinks: [],
@@ -41,6 +43,7 @@ const jobRunsStub = {
 function makeService(overrides: {
   musicExternalId?: unknown;
   getDetails?: Mock;
+  summary?: Mock;
   staleItems?: { id: string }[];
 }) {
   const prisma = {
@@ -67,9 +70,13 @@ function makeService(overrides: {
   const musicBrainzProvider = {
     getDetails: overrides.getDetails ?? vi.fn().mockResolvedValue(details),
   } as unknown as MusicBrainzProvider;
+  const wikipedia = {
+    summary: overrides.summary ?? vi.fn().mockResolvedValue(null),
+  } as unknown as WikipediaProvider;
   const service = new MusicItemService(
     prisma,
     musicBrainzProvider,
+    wikipedia,
     jobRunsStub,
     makeConfig({}),
   );
@@ -169,6 +176,62 @@ describe("MusicItemService.getLiveDetails / getExtras", () => {
     await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
 
     expect(getDetails).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("MusicItemService.getWikipediaSummary", () => {
+  const summary = {
+    text: "An album.",
+    url: "https://en.wikipedia.org/wiki/A",
+    lang: "en",
+  };
+
+  it("reads the article once per language, a missing one included", async () => {
+    const fetchSummary = vi
+      .fn()
+      .mockResolvedValueOnce(summary)
+      .mockResolvedValueOnce(null);
+    const { service } = makeService({ summary: fetchSummary });
+
+    await service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en");
+    await service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en");
+    await service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "fr");
+    await expect(
+      service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "fr"),
+    ).resolves.toBeNull();
+
+    expect(fetchSummary).toHaveBeenCalledTimes(2);
+    expect(fetchSummary).toHaveBeenNthCalledWith(1, "Q42", "en");
+  });
+
+  it("answers none when Wikipedia fails, and asks again next time", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const fetchSummary = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValue(summary);
+    const { service } = makeService({ summary: fetchSummary });
+
+    await expect(
+      service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en"),
+    ).resolves.toBeNull();
+    await expect(
+      service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en"),
+    ).resolves.toEqual(summary);
+    vi.restoreAllMocks();
+  });
+
+  it("asks nothing of Wikipedia for an album without a Wikidata item", async () => {
+    const fetchSummary = vi.fn();
+    const { service } = makeService({
+      getDetails: vi.fn().mockResolvedValue({ ...details, wikidataId: null }),
+      summary: fetchSummary,
+    });
+
+    await expect(
+      service.getWikipediaSummary("MUSICBRAINZ", "mbid-42", "en"),
+    ).resolves.toBeNull();
+    expect(fetchSummary).not.toHaveBeenCalled();
   });
 });
 

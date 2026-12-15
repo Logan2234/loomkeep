@@ -44,7 +44,7 @@ export type BookAdvanced = Pick<
 >;
 export type MusicAdvanced = Pick<
   MusicStatsResponseDto,
-  "topArtists" | "releaseTypeSplit"
+  "topArtists" | "releaseTypeSplit" | "mostRelistened" | "relistenShare"
 >;
 
 /** What the core already loaded, so ee/ doesn't query it a second time. */
@@ -96,7 +96,14 @@ export interface BookInput {
 }
 
 export interface MusicInput {
-  entries: { artists: string[]; albumType: string | null }[];
+  entries: {
+    title: string;
+    artists: string[];
+    albumType: string | null;
+    /** LISTENED: its first listen counts, and each relisten after it. */
+    listened: boolean;
+    relistens: number;
+  }[];
 }
 
 /**
@@ -154,6 +161,8 @@ export const EMPTY_BOOK_ADVANCED: BookAdvanced = {
 export const EMPTY_MUSIC_ADVANCED: MusicAdvanced = {
   topArtists: [],
   releaseTypeSplit: [],
+  mostRelistened: [],
+  relistenShare: 0,
 };
 
 export function emptyVideoTemporal(): VideoTemporalResponseDto {

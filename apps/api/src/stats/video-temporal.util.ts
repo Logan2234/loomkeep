@@ -26,7 +26,7 @@ export function windowStart(period: StatsWindow, now: Date): Date | null {
 }
 
 /** "YYYY-MM" (UTC) — the key both monthly bucketings below group on. */
-function monthKey(d: Date): string {
+export function monthKey(d: Date): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
 }
 

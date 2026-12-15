@@ -150,7 +150,10 @@ describe("MusicBrainzProvider", () => {
           disambiguation: "2001 release",
           relations: [
             { type: "discogs", url: { resource: "https://discogs.com/1" } },
-            { type: "wikidata", url: { resource: "https://wikidata.org/1" } },
+            {
+              type: "wikidata",
+              url: { resource: "https://www.wikidata.org/wiki/Q202996" },
+            },
             {
               type: "purchase for download",
               url: {
@@ -264,12 +267,13 @@ describe("MusicBrainzProvider", () => {
       releaseDate: "2001-03-12T00:00:00.000Z",
       releaseDatePrecision: "day",
       primaryArtistId: "artist1",
+      wikidataId: "Q202996",
       externalIds: [{ source: "MUSICBRAINZ", externalId: "rg1" }],
       tags: ["french house", "dance"],
       disambiguation: "2001 release",
       externalLinks: [
         { label: "Discogs", url: "https://discogs.com/1" },
-        { label: "Wikidata", url: "https://wikidata.org/1" },
+        { label: "Wikidata", url: "https://www.wikidata.org/wiki/Q202996" },
       ],
       listenLinks: [
         {

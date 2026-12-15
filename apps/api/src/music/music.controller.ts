@@ -19,6 +19,7 @@ import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
+import { safeLang } from "../common/locale.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { toQueryArray } from "../common/query-array.util";
 import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
@@ -37,6 +38,7 @@ import {
 } from "./dto/music-detail-response.dto";
 import { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
 import { MusicSearchResponseDto } from "./dto/music-search-response.dto";
+import { MusicWikipediaResponseDto } from "./dto/music-wikipedia-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicItemService } from "./music-item.service";
@@ -235,6 +237,23 @@ export class MusicController {
       parseMusicSource(sourceParam),
       sourceId,
     );
+  }
+
+  /** The album's Wikipedia introduction, in the reader's language if any. */
+  @Get(":source/:sourceId/wikipedia")
+  @ApiOkResponse({ type: MusicWikipediaResponseDto })
+  async getMusicWikipedia(
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+    @Query("lang") lang?: string,
+  ): Promise<MusicWikipediaResponseDto> {
+    return {
+      summary: await this.musicItemService.getWikipediaSummary(
+        parseMusicSource(sourceParam),
+        sourceId,
+        safeLang(lang) ?? "en",
+      ),
+    };
   }
 
   /** Album detail page: catalogue metadata + the user's library state. */

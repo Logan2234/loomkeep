@@ -172,6 +172,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       releaseDate: toIsoDate(releaseGroup["first-release-date"]),
       releaseDatePrecision: datePrecision(releaseGroup["first-release-date"]),
       primaryArtistId,
+      wikidataId: wikidataIdFrom(releaseGroup),
       externalIds: [
         { source: MusicSource.MUSICBRAINZ, externalId: releaseGroup.id },
       ],
@@ -410,6 +411,13 @@ function listenLinksFrom(
   return LISTEN_SERVICES.flatMap((service) =>
     found.has(service) ? [{ service, url: found.get(service)! }] : [],
   );
+}
+
+function wikidataIdFrom(releaseGroup: MusicBrainzReleaseGroup): string | null {
+  const link = (releaseGroup.relations ?? []).find(
+    (r) => r.type === "wikidata",
+  );
+  return link?.url?.resource.match(/\/(Q\d+)$/)?.[1] ?? null;
 }
 
 function externalLinksFrom(

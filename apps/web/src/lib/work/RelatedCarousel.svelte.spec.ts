@@ -38,4 +38,17 @@ describe("RelatedCarousel", () => {
 
     expect(container.querySelector("section")).toBeNull();
   });
+
+  it("keeps its place with its title and a skeleton while loading", () => {
+    render(RelatedCarousel, {
+      title: "By the same artist",
+      items: [],
+      loading: true,
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "By the same artist" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("status").getAttribute("aria-busy")).toBe("true");
+  });
 });

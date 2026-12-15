@@ -8,14 +8,14 @@ hypothèse que le code faisait déjà partout.
 L'API tient plusieurs états dans la mémoire de son processus, sans rien
 partager entre deux répliques :
 
-| État                                   | Où                                    | Avec deux répliques                                                             |
-| -------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------- |
-| Jobs d'import (analyse, plan, commit)  | `ImportJobService.jobs` (`Map`)       | L'analyse faite sur l'une est introuvable depuis l'autre : import perdu.        |
-| Limites de débit (`ThrottlerModule`)   | stockage mémoire par défaut           | Chaque réplique compte de son côté : la limite effective double.                |
-| Temps réel (socket.io)                 | `EventsGateway`, sans adapter         | Un événement émis sur une réplique n'atteint pas les clients de l'autre.        |
-| Cache « session encore valide » (30 s) | `SessionCacheService` (`Map`)         | Une révocation n'évince que le cache local : l'autre réplique l'ignore 30 s.    |
-| Tâches planifiées (`@Cron`, 17 jobs)   | `@nestjs/schedule`, dans le processus | Chaque réplique lance chaque job : digests et e-mails envoyés deux fois.        |
-| Recherches et fiches musique (24 h)    | `MusicItemService` (`ExpiringCache`)  | Chaque réplique garde son cache : MusicBrainz est appelé une fois par réplique. |
+| État                                                   | Où                                    | Avec deux répliques                                                                            |
+| ------------------------------------------------------ | ------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Jobs d'import (analyse, plan, commit)                  | `ImportJobService.jobs` (`Map`)       | L'analyse faite sur l'une est introuvable depuis l'autre : import perdu.                       |
+| Limites de débit (`ThrottlerModule`)                   | stockage mémoire par défaut           | Chaque réplique compte de son côté : la limite effective double.                               |
+| Temps réel (socket.io)                                 | `EventsGateway`, sans adapter         | Un événement émis sur une réplique n'atteint pas les clients de l'autre.                       |
+| Cache « session encore valide » (30 s)                 | `SessionCacheService` (`Map`)         | Une révocation n'évince que le cache local : l'autre réplique l'ignore 30 s.                   |
+| Tâches planifiées (`@Cron`, 17 jobs)                   | `@nestjs/schedule`, dans le processus | Chaque réplique lance chaque job : digests et e-mails envoyés deux fois.                       |
+| Recherches, fiches et résumés Wikipédia musique (24 h) | `MusicItemService` (`ExpiringCache`)  | Chaque réplique garde son cache : MusicBrainz et Wikipédia sont appelés une fois par réplique. |
 
 Aucune doc ne le disait, alors qu'un auto-hébergeur peut faire
 `docker compose up --scale api=2` en une commande.

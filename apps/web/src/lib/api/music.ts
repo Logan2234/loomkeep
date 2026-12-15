@@ -72,6 +72,13 @@ export const getMusicDetail = (source: string, sourceId: string) =>
     params: { source: source.toLowerCase(), sourceId },
   });
 
+/** The album's Wikipedia introduction, in the reader's language if any. */
+export const getMusicWikipedia = (source: string, sourceId: string) =>
+  typedRequest("/music/{source}/{sourceId}/wikipedia", {
+    params: { source: source.toLowerCase(), sourceId },
+    query: { lang: getLocale() },
+  }).then((r) => r.summary);
+
 /** Same-artist albums and archived covers, below the fold of an album page. */
 export const getMusicExtras = (source: string, sourceId: string) =>
   typedRequest("/music/{source}/{sourceId}/extras", {

@@ -17,7 +17,10 @@ function makeServiceWith(prisma: unknown): StatsService {
 
 const MUSIC_ENTRY = {
   status: "LISTENED",
+  finishedAt: new Date("2026-03-10T20:00:00Z"),
+  relistens: [] as { finishedAt: Date }[],
   musicItem: {
+    title: "Moon Safari",
     artists: ["Air"],
     trackCount: 10,
     runtimeMin: 40,
@@ -35,6 +38,66 @@ function fakeSource(overrides: Partial<AdvancedStatsSource>) {
   return overrides as AdvancedStatsSource;
 }
 
+describe("StatsService.getMusicStats — listens", () => {
+  it("adds nothing for an album of unknown length, and tells ee/ which albums were listened", async () => {
+    const music = vi.fn().mockReturnValue(null);
+    const service = makeServiceWith({
+      musicEntry: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            ...MUSIC_ENTRY,
+            musicItem: { ...MUSIC_ENTRY.musicItem, runtimeMin: null },
+          },
+          {
+            ...MUSIC_ENTRY,
+            status: "TO_LISTEN",
+            finishedAt: null,
+            relistens: [{ finishedAt: new Date("2026-01-01T00:00:00Z") }],
+          },
+        ]),
+      },
+    });
+    service.setAdvancedStatsSource(fakeSource({ music }));
+
+    const dto = await service.getMusicStats("user-1", true);
+
+    expect(dto.listenDurationMin).toBe(0);
+    expect(music).toHaveBeenCalledWith({
+      entries: [
+        expect.objectContaining({ listened: true, relistens: 0 }),
+        expect.objectContaining({ listened: false, relistens: 0 }),
+      ],
+    });
+  });
+
+  it("counts every listen of an album: its duration and its month", async () => {
+    const service = makeServiceWith({
+      musicEntry: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            ...MUSIC_ENTRY,
+            relistens: [
+              { finishedAt: new Date("2026-03-20T20:00:00Z") },
+              { finishedAt: new Date("2026-05-01T08:00:00Z") },
+            ],
+          },
+          // Answered "listened" in the starter deck: no date, no month.
+          { ...MUSIC_ENTRY, finishedAt: null },
+          { ...MUSIC_ENTRY, status: "TO_LISTEN", finishedAt: null },
+        ]),
+      },
+    });
+
+    const dto = await service.getMusicStats("user-1", false);
+
+    expect(dto.listenDurationMin).toBe(40 * 3 + 40);
+    expect(dto.listensByMonth).toEqual([
+      { month: "2026-03", count: 2 },
+      { month: "2026-05", count: 1 },
+    ]);
+  });
+});
+
 // The advanced fields are computed by ee/stats (LICENSE-EE); the core only
 // decides whether to ask for them and what to serve when it can't.
 describe("StatsService — advanced statistics", () => {
@@ -47,6 +110,8 @@ describe("StatsService — advanced statistics", () => {
       distinctArtistsCount: 1,
       topArtists: [],
       releaseTypeSplit: [],
+      mostRelistened: [],
+      relistenShare: 0,
     });
   });
 
@@ -54,7 +119,14 @@ describe("StatsService — advanced statistics", () => {
     const service = musicService();
     const topArtists = [{ label: "Air", count: 1 }];
     service.setAdvancedStatsSource(
-      fakeSource({ music: () => ({ topArtists, releaseTypeSplit: [] }) }),
+      fakeSource({
+        music: () => ({
+          topArtists,
+          releaseTypeSplit: [],
+          mostRelistened: [],
+          relistenShare: 0,
+        }),
+      }),
     );
 
     const dto = await service.getMusicStats("user-1", true);
