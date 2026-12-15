@@ -24,7 +24,7 @@
 <!-- The page is exactly the screen: the deck grows into whatever the header
      and the keys leave, and the keys sit at its foot. -->
 <div
-  class="mx-auto flex max-w-2xl flex-col px-4 pt-6 pb-4 md:pt-8 {layout.compact
+  class="mx-auto flex max-w-md flex-col px-4 pt-6 pb-4 md:pt-8 {layout.compact
     ? 'h-[calc(100dvh-env(safe-area-inset-top)-var(--bottom-bar-space))]'
     : 'h-dvh'}">
   <PageHeader
