@@ -13,6 +13,9 @@ history from before it was started.
 
 ## [Unreleased]
 
+- An album page shows the introduction of its Wikipedia article, in your
+  language when there is one, with a link to the article and its licence; the
+  artist's other albums keep their place with a skeleton while they load.
 - Music stats count every listen: the listening time includes relistens, and
   new charts show your listens per month and per year. Premium adds the most
   relistened albums, the share of relistens, and ranks artists by listens.

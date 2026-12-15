@@ -15,6 +15,8 @@ export interface ProviderMusicDetails {
   releaseDatePrecision: "day" | "month" | "year" | null;
   /** The first credited artist, for {@link MusicCatalogProvider.getExtras}. */
   primaryArtistId: string | null;
+  /** The album's Wikidata item ("Q…"), the way to its Wikipedia article. */
+  wikidataId: string | null;
   externalIds: ProviderExternalId<MusicSource>[];
   tags: string[];
   disambiguation: string | null;

@@ -246,6 +246,7 @@
   "music_delete_first_listen": "Supprimer cette écoute",
   "music_first_listen_removed_toast": "Écoute supprimée.",
   "music_relisten_removed_toast": "Réécoute supprimée.",
+  "music_wikipedia_article": "Extrait de l'article Wikipédia",
   "music_listens_removed_toast": "{count} écoutes supprimées.",
   "music_listens_hint": "Tes écoutes et réécoutes apparaîtront ici après la première.",
   "music_album_type_album": "Album",

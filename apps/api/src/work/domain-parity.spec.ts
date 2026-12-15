@@ -191,6 +191,7 @@ const FIRST_TRACK: Record<
       new MusicItemService(
         prisma,
         provider("MUSICBRAINZ") as never,
+        {} as never,
         jobRuns,
         allDomainsConfig(),
       ).persistDetails("MUSICBRAINZ", providerDetails("MUSICBRAINZ") as never),
@@ -280,6 +281,7 @@ const STALE_TRACK: Record<
       new MusicItemService(
         prisma,
         { getDetails: vi.fn().mockRejectedValue(outage) } as never,
+        {} as never,
         jobRuns,
         allDomainsConfig(),
       ).upsertFromSource("MUSICBRAINZ", "42"),

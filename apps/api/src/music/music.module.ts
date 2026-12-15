@@ -10,6 +10,7 @@ import { MusicLibraryService } from "./music-library.service";
 import { MusicController } from "./music.controller";
 import { ListenBrainzProvider } from "./providers/listenbrainz.provider";
 import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
+import { WikipediaProvider } from "./providers/wikipedia.provider";
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
     MusicLibraryService,
     MusicBrainzProvider,
     ListenBrainzProvider,
+    WikipediaProvider,
   ],
   exports: [
     MusicDomainAdapter,

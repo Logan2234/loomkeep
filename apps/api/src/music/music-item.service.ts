@@ -31,6 +31,10 @@ import type {
   ProviderMusicDetails,
 } from "./providers/music-provider.types";
 import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
+import {
+  WikipediaProvider,
+  type WikipediaSummary,
+} from "./providers/wikipedia.provider";
 
 // A cached album referenced by users is refreshed at most once a day.
 
@@ -64,9 +68,16 @@ export class MusicItemService {
     LIVE_CACHE_MAX_ENTRIES,
   );
 
+  // By album and language; an album without an article is kept as null.
+  private readonly summaries = new ExpiringCache<WikipediaSummary | null>(
+    LIVE_CACHE_TTL_MS,
+    LIVE_CACHE_MAX_ENTRIES,
+  );
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly musicBrainzProvider: MusicBrainzProvider,
+    private readonly wikipedia: WikipediaProvider,
     private readonly jobRuns: JobRunService,
     private readonly config: ConfigService,
   ) {}
@@ -175,6 +186,29 @@ export class MusicItemService {
       tracks: details.tracks,
       totalDurationMs: details.totalDurationMs,
     };
+  }
+
+  /** The album's Wikipedia introduction in `lang`, else in English. */
+  async getWikipediaSummary(
+    source: MusicSource,
+    sourceId: string,
+    lang: string,
+  ): Promise<WikipediaSummary | null> {
+    const key = `${sourceId}:${lang}`;
+    const cached = this.summaries.get(key);
+    if (cached !== undefined) return cached;
+
+    const { wikidataId } = await this.liveDetails(sourceId);
+    if (!wikidataId) return null;
+
+    try {
+      const summary = await this.wikipedia.summary(wikidataId, lang);
+      this.summaries.set(key, summary);
+      return summary;
+    } catch (err) {
+      this.logger.warn(`Wikipedia summary of ${sourceId} unavailable`, err);
+      return null;
+    }
   }
 
   /** What an album page shows below the fold, once the page is on screen. */
