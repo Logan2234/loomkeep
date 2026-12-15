@@ -3,13 +3,19 @@
   import { fade } from "svelte/transition";
 
   import {
+    addMusicRelisten,
     deleteMusicEntry,
+    deleteMusicRelisten,
     getMusicDetail,
     getStoredMusicDetail,
+    removeMusicFirstListen,
     updateMusicEntry,
     upsertMusicEntry,
   } from "#lib/api/client.js";
+  import { resolveApiError } from "#lib/api/errors.js";
+  import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
+  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import NoteField from "#lib/library/NoteField.svelte";
@@ -29,10 +35,15 @@
   import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
   import ServiceLinks from "#lib/work/ServiceLinks.svelte";
   import { page } from "$app/state";
+  import { useQueryClient } from "@tanstack/svelte-query";
 
   import { musicWork } from "#lib/chat/work-search.js";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
-  import SegmentedStatusControl from "#lib/library/SegmentedStatusControl.svelte";
+  import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
+  import { getStatusCorrections } from "#lib/library/status-corrections.js";
+  import { albumTypeLabel } from "#lib/constants/album-types.js";
+  import MusicListens from "#lib/music/MusicListens.svelte";
+  import { createListenRemovals } from "#lib/music/listen-removals.svelte.js";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
@@ -81,6 +92,20 @@
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
 
+  const queryClient = useQueryClient();
+  // Any other change to the album waits for the listens being removed.
+  const listenRemovals = createListenRemovals({
+    removeRelisten: deleteMusicRelisten,
+    removeFirstListen: removeMusicFirstListen,
+    refresh: () =>
+      Promise.all(
+        invalidate
+          .libraryEntry(detailKey)
+          .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ),
+    onError: (err) => toast.error(resolveApiError(err)),
+  });
+
   const entryTracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
@@ -91,13 +116,26 @@
         sourceId: d.sourceId,
         status: "TO_LISTEN",
       }),
-    update: (id, changes: Parameters<typeof updateMusicEntry>[1]) =>
-      updateMusicEntry(id, changes),
-    remove: (id) => deleteMusicEntry(id),
+    update: async (id, changes: Parameters<typeof updateMusicEntry>[1]) => {
+      await listenRemovals.settle();
+      return updateMusicEntry(id, changes);
+    },
+    remove: async (id) => {
+      await listenRemovals.settle();
+      return deleteMusicEntry(id);
+    },
+    addReplay: async (id) => {
+      await listenRemovals.settle();
+      return addMusicRelisten(id);
+    },
   });
 
   // The tracking mutations hide an entry while its removal can be undone.
-  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
+  const trackedEntry = $derived.by(() => entryTracking.shown(detail?.entry));
+  // Shown as the server will leave it once the listens being removed are.
+  const entry = $derived(
+    trackedEntry ? listenRemovals.apply(trackedEntry) : null,
+  );
   const reviewMeta = $derived(
     detail ? joinMeta(detail.artists.join(", "), detail.year) : "",
   );
@@ -174,9 +212,19 @@
     return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
   }
 
-  const { addMut, patchMut } = entryTracking;
+  const { addMut, patchMut, addReplayMut } = entryTracking;
 
-  const saving = $derived(addMut.loading || patchMut.loading);
+  const saving = $derived(
+    addMut.loading ||
+      patchMut.loading ||
+      addReplayMut.loading ||
+      listenRemovals.busy,
+  );
+
+  let statusEditorOpen = $state(false);
+  const statusCorrections = $derived(
+    entry ? getStatusCorrections(STATUS_ORDER, entry.status) : [],
+  );
 </script>
 
 <svelte:head>
@@ -208,7 +256,7 @@
     {#snippet pills()}
       <span
         class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur">
-        {detail.albumType ?? m.music_album()}
+        {detail.albumType ? albumTypeLabel(detail.albumType) : m.music_album()}
       </span>
       {#if entry}
         <TrackingStatusBadge domain="MUSIC" status={entry.status} onImage />
@@ -251,11 +299,29 @@
   <WorkActionBar
     tracked={!!entry}
     status={entry ? STATUS_META[entry.status].label : undefined}
+    statusTone={entry?.status === "DROPPED"
+      ? "danger"
+      : entry?.status === "LISTENED"
+        ? "success"
+        : "accent"}
     {compact}
     title={detail.title}
     {saving}
     favorite={entry?.favorite}
     listTarget={entry ? { type: "MUSIC", id: entry.album.id } : undefined}
+    actions={!entry
+      ? []
+      : [
+          ...(statusCorrections.length > 0
+            ? [
+                {
+                  label: m.tracking_correct_status(),
+                  icon: "edit" as const,
+                  onSelect: () => (statusEditorOpen = true),
+                },
+              ]
+            : []),
+        ]}
     onAdd={() => addMut.mutate()}
     onToggleFavorite={() =>
       entry && patchMut.mutate({ favorite: !entry.favorite })}
@@ -288,14 +354,17 @@
 
       {#if entry}
         <div class="mt-6 max-w-xl">
-          <SegmentedStatusControl
-            statuses={STATUS_ORDER}
-            current={entry.status}
-            disabled={saving}
-            meta={STATUS_META}
-            desc={STATUS_DESC}
-            activeClass={SEG_ACTIVE}
-            onSelect={(status) => patchMut.mutate({ status })} />
+          <MusicListens
+            {entry}
+            {saving}
+            onListened={() => patchMut.mutate({ status: "LISTENED" })}
+            onListening={() => patchMut.mutate({ status: "LISTENING" })}
+            onRelisten={() => addReplayMut.mutate()}
+            onRemoveRelisten={(relistenId) =>
+              trackedEntry &&
+              listenRemovals.removeRelisten(trackedEntry, relistenId)}
+            onRemoveFirstListen={() =>
+              trackedEntry && listenRemovals.removeFirstListen(trackedEntry)} />
         </div>
       {/if}
 
@@ -464,6 +533,21 @@
 
   {#if sharing && work}
     <ShareWorkModal {work} sendable={true} onclose={() => (sharing = false)} />
+  {/if}
+
+  {#if statusEditorOpen && entry}
+    <StatusCorrectionModal
+      onclose={() => (statusEditorOpen = false)}
+      statuses={statusCorrections}
+      current={entry.status}
+      disabled={saving}
+      meta={STATUS_META}
+      desc={STATUS_DESC}
+      activeClass={SEG_ACTIVE}
+      onSelect={(status) => {
+        statusEditorOpen = false;
+        patchMut.mutate({ status });
+      }} />
   {/if}
 
   {#if lightboxOpen && galleryImages.length > 0}

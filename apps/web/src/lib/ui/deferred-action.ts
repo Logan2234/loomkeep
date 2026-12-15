@@ -27,6 +27,8 @@ export interface DeferredAction {
 export function deferUndoable(action: DeferredAction): {
   /** Takes the action back without "Undo", e.g. when the thing is re-added. */
   cancel: () => void;
+  /** Takes the action now, e.g. before a change that depends on it. */
+  flush: () => void;
 } {
   let undone = false;
   action.hide();
@@ -52,5 +54,6 @@ export function deferUndoable(action: DeferredAction): {
       undone = true;
       toast.dismiss(id);
     },
+    flush: () => toast.dismiss(id),
   };
 }

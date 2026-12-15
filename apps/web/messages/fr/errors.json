@@ -44,6 +44,7 @@
   "apierr_library_entry_not_found": "Cet élément est introuvable dans ta bibliothèque.",
   "apierr_library_entry_forbidden": "Cet élément appartient à un autre compte.",
   "apierr_library_replay_not_movie": "Seuls les films peuvent être revus, les séries et animes se suivent épisode par épisode.",
+  "apierr_library_relisten_not_listened": "Seul un album déjà écouté peut être réécouté.",
   "apierr_library_replay_not_found": "Ce revisionnage est introuvable.",
   "apierr_library_saved_view_not_found": "Cette vue n'existe plus.",
   "apierr_library_bulk_invalid": "Choisis des éléments et une seule action à leur appliquer.",

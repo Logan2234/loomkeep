@@ -8,6 +8,7 @@ import { EntryXpListener } from "./entry-xp.listener";
 import { GamificationController } from "./gamification.controller";
 import { MediaXpListener } from "./media-xp.listener";
 import { MilestoneXpListener } from "./milestone-xp.listener";
+import { MusicXpListener } from "./music-xp.listener";
 import { OnboardingController } from "./onboarding/onboarding.controller";
 import { OnboardingService } from "./onboarding/onboarding.service";
 import { SessionXpListener } from "./session-xp.listener";
@@ -37,6 +38,7 @@ import { XpService } from "./xp.service";
     TotpAchievementListener,
     EntryXpListener,
     MediaXpListener,
+    MusicXpListener,
     MilestoneXpListener,
     SessionXpListener,
   ],

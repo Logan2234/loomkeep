@@ -54,11 +54,7 @@
     BOOK_STATUS_ORDER as STATUS_ORDER,
   } from "#lib/constants/status-labels.js";
   import { createEntryTrackingMutations } from "#lib/library/entry-tracking-mutations.svelte.js";
-  import {
-    BOOK_DIRECT_STATUS_TARGETS,
-    cycleAwareStatusCorrections,
-    statusCorrectionLabel,
-  } from "#lib/library/status-corrections.js";
+  import { cycleAwareStatusCorrections } from "#lib/library/status-corrections.js";
   import { m } from "#lib/paraglide/messages.js";
   import { compareText, joinMeta } from "#lib/ui/format.js";
 
@@ -186,24 +182,11 @@
       ? cycleAwareStatusCorrections(
           STATUS_ORDER,
           entry.status,
-          BOOK_DIRECT_STATUS_TARGETS[entry.status],
           "TO_READ",
           entry.readings,
         )
       : [],
   );
-
-  const correctionLabel = $derived(
-    statusCorrectionLabel(statusCorrections, m.book_status_reset_to_read()),
-  );
-
-  function openStatusCorrection() {
-    if (statusCorrections.length === 1) {
-      patchMut.mutate({ status: statusCorrections[0]! });
-      return;
-    }
-    statusEditorOpen = true;
-  }
 
   let restoredEdition = $state(false);
   let editionSyncTarget = $state<string | null>(null);
@@ -318,36 +301,12 @@
     actions={!entry
       ? []
       : [
-          ...(entry.status === "READING"
+          ...(statusCorrections.length > 0
             ? [
                 {
-                  label: m.book_status_mark_read(),
-                  icon: "check" as const,
-                  onSelect: () => patchMut.mutate({ status: "READ" }),
-                },
-                {
-                  label: m.book_status_drop(),
-                  icon: "archive" as const,
-                  onSelect: () => patchMut.mutate({ status: "DROPPED" }),
-                },
-              ]
-            : []),
-          ...(entry.status === "DROPPED"
-            ? [
-                {
-                  label: m.book_status_resume(),
-                  icon: "refresh" as const,
-                  onSelect: () => patchMut.mutate({ status: "READING" }),
-                },
-              ]
-            : []),
-          ...(correctionLabel
-            ? [
-                {
-                  label: correctionLabel,
+                  label: m.tracking_correct_status(),
                   icon: "edit" as const,
-                  separator: true,
-                  onSelect: openStatusCorrection,
+                  onSelect: () => (statusEditorOpen = true),
                 },
               ]
             : []),

@@ -407,11 +407,16 @@ export class HomeStatsService {
           const albums = await this.prisma.musicEntry.findMany({
             where: {
               userId,
-              OR: [{ startedAt: within }, { finishedAt: within }],
+              OR: [
+                { startedAt: within },
+                { finishedAt: within },
+                { relistens: { some: { finishedAt: within } } },
+              ],
             },
             select: {
               startedAt: true,
               finishedAt: true,
+              relistens: { select: { finishedAt: true } },
               musicItem: {
                 select: {
                   title: true,
@@ -432,7 +437,7 @@ export class HomeStatsService {
               push,
               Domain.MUSIC,
               work,
-              { ...album, replays: [] },
+              { ...album, replays: album.relistens },
               inWindow,
             );
           }

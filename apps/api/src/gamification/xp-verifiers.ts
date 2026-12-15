@@ -245,6 +245,13 @@ export const XP_VERIFIERS: Partial<Record<XpReason, XpVerifier>> = {
     (entry) => entry.status === MusicStatus.LISTENED,
   ),
 
+  ALBUM_RELISTENED: byExistingRow((prisma, ids) =>
+    prisma.musicRelisten.findMany({
+      where: { id: { in: ids } },
+      select: { id: true },
+    }),
+  ),
+
   // `sourceType` is the domain-agnostic "Entry" (see xp-rules.ts). The id is
   // a cuid, globally
   // unique across tables, so checking all four is unambiguous. Four queries

@@ -48,6 +48,7 @@ export const SUBJECT_SOURCE_TYPES = [
   "BookEntry",
   "BookReading",
   "MusicEntry",
+  "MusicRelisten",
   "Entry",
   "Review",
   "ReviewVote",
@@ -222,6 +223,15 @@ async function workRefs(
           select: { id: true, musicItemId: true },
         }),
         (row) => work("MUSIC", row.musicItemId),
+      );
+
+    case "MusicRelisten":
+      return refs(
+        await prisma.musicRelisten.findMany({
+          where,
+          select: { id: true, musicEntry: { select: { musicItemId: true } } },
+        }),
+        (row) => work("MUSIC", row.musicEntry.musicItemId),
       );
 
     // WORK_ADDED is credited for whichever entry table the work went into.

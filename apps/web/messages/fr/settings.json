@@ -170,6 +170,7 @@
   "settings_delete_account_games": "Bibliothèque jeux",
   "settings_delete_account_books": "Bibliothèque livres",
   "settings_delete_account_music": "Bibliothèque musique",
+  "settings_delete_account_music_relistens": "Réécoutes d'albums",
   "settings_delete_account_lists": "Tes listes sans autre éditeur",
   "settings_delete_account_follows": "Abonnements (suivis et suiveurs)",
   "settings_delete_account_blocks": "Utilisateurs bloqués",

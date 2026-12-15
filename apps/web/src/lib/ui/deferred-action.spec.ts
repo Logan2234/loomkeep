@@ -47,4 +47,19 @@ describe("deferUndoable", () => {
 
     expect(calls).toEqual(["hide", "commit"]);
   });
+
+  it("calls the API at once when flushed, and only once", () => {
+    const calls: string[] = [];
+    const deferred = deferUndoable({
+      message: "Removed",
+      hide: () => calls.push("hide"),
+      restore: () => calls.push("restore"),
+      commit: () => calls.push("commit"),
+    });
+
+    deferred.flush();
+    vi.advanceTimersByTime(UNDO_MS);
+
+    expect(calls).toEqual(["hide", "commit"]);
+  });
 });

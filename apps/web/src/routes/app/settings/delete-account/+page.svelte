@@ -46,6 +46,7 @@
     READING_GOALS: m.settings_delete_account_reading_goals(),
     SESSION_TIMER: m.settings_delete_account_session_timer(),
     MUSIC: m.settings_delete_account_music(),
+    MUSIC_RELISTENS: m.settings_delete_account_music_relistens(),
     LISTS: m.settings_delete_account_lists(),
     LIST_MEMBERSHIPS: m.settings_delete_account_list_memberships(),
     LIST_MUTES: m.settings_delete_account_list_mutes(),
@@ -87,6 +88,7 @@
         "READING_GOALS",
         "SESSION_TIMER",
         "MUSIC",
+        "MUSIC_RELISTENS",
       ],
     },
     {

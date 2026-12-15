@@ -114,7 +114,7 @@ export class HistoryV1Service {
       MEDIA: [this.episodes(), this.firstViewings(), this.movieRewatches()],
       GAMES: [this.gameSessions(), this.playthroughs()],
       BOOKS: [this.readingSessions(), this.readings()],
-      MUSIC: [this.albums()],
+      MUSIC: [this.albums(), this.albumRelistens()],
     };
   }
 
@@ -525,7 +525,7 @@ export class HistoryV1Service {
     };
   }
 
-  /** Music has no replays: an album is listened once, when marked so. */
+  /** An album's first listen; the later ones are its relistens. */
   private albums(): HistorySource {
     const where = (scope: Scope): Prisma.MusicEntryWhereInput => ({
       id: scope.entryId,
@@ -553,9 +553,66 @@ export class HistoryV1Service {
             date: entry.finishedAt,
             entryId: entry.id,
             work: albumWork(withSourceId(entry.musicItem), this.webOrigin),
+            cycle: 1,
             durationMinutes: entry.musicItem.runtimeMin,
           }),
         );
+      },
+    };
+  }
+
+  /** Relistens come after the first listen, in the order they happened. */
+  private albumRelistens(): HistorySource {
+    const where = (scope: Scope): Prisma.MusicRelistenWhereInput => ({
+      musicEntryId: scope.entryId,
+      musicEntry: { userId: scope.userId },
+      finishedAt: scope.range && { gte: scope.range.gte, lt: scope.range.lt },
+    });
+
+    return {
+      count: (scope) =>
+        this.prisma.musicRelisten.count({ where: where(scope) }),
+      find: async (scope, take) => {
+        const relistens = await this.prisma.musicRelisten.findMany({
+          where: where(scope),
+          orderBy: [{ finishedAt: "desc" }, { id: "desc" }],
+          take,
+          select: {
+            id: true,
+            finishedAt: true,
+            musicEntryId: true,
+            musicEntry: { select: { musicItem: MUSIC_ITEM } },
+          },
+        });
+        const order = await this.prisma.musicRelisten.findMany({
+          where: {
+            musicEntryId: {
+              in: [...new Set(relistens.map((r) => r.musicEntryId))],
+            },
+          },
+          orderBy: [{ finishedAt: "asc" }, { id: "asc" }],
+          select: { id: true, musicEntryId: true },
+        });
+        const rank = new Map<string, number>();
+        const seen = new Map<string, number>();
+
+        for (const { id, musicEntryId } of order) {
+          const n = (seen.get(musicEntryId) ?? 0) + 1;
+          seen.set(musicEntryId, n);
+          rank.set(id, n);
+        }
+
+        return relistens.map((relisten) => {
+          const album = relisten.musicEntry.musicItem;
+          return this.event("ALBUM_LISTENED", {
+            id: relisten.id,
+            date: relisten.finishedAt,
+            entryId: relisten.musicEntryId,
+            work: albumWork(withSourceId(album), this.webOrigin),
+            cycle: (rank.get(relisten.id) ?? 0) + 1,
+            durationMinutes: album.runtimeMin,
+          });
+        });
       },
     };
   }
