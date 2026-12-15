@@ -9,6 +9,7 @@
     formatPercent,
     MONTH_SHORT_OPTIONS,
   } from "#lib/ui/format.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import PremiumTeaser from "../premium/PremiumTeaser.svelte";
   import HistogramBars from "./HistogramBars.svelte";
   import RankBars from "./RankBars.svelte";
@@ -36,19 +37,21 @@
 
   const hours = $derived(music ? Math.round(music.listenDurationMin / 60) : 0);
 
-  // The last twelve months, this one included, the empty ones too.
+  // The last twelve months (six on a phone, where twelve overflow), this
+  // one included, the empty ones too.
   const monthBars = $derived.by(() => {
     const counts = new Map(
       (music?.listensByMonth ?? []).map((b) => [b.month, b.count]),
     );
+    const months = layout.compact ? 6 : 12;
     const now = new Date();
-    return Array.from({ length: 12 }, (_, i) => {
+    return Array.from({ length: months }, (_, i) => {
       const month = new Date(
-        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1),
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (months - 1) + i, 1),
       );
       const key = month.toISOString().slice(0, 7);
       return {
-        label: formatDate(month.toISOString(), MONTH_SHORT_OPTIONS),
+        label: formatDate(`${key}-01`, MONTH_SHORT_OPTIONS),
         value: counts.get(key) ?? 0,
       };
     });
