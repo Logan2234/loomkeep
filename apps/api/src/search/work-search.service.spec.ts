@@ -30,6 +30,7 @@ const ALBUM: MusicSummaryResponseDto = {
   artists: ["Hans Zimmer"],
   year: 2021,
   coverUrl: null,
+  albumType: "Album",
 };
 
 /** Which item table a raw query reads, from its interpolated fragments. */
