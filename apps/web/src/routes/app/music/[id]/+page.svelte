@@ -460,6 +460,7 @@
           extrasQuery.data?.sameArtistAlbums ?? [],
           "/app/music",
         )}
+        loading={!extrasQuery.data && !extrasQuery.error && !musicQuery.error}
         square />
 
       <WorkSocialSection
