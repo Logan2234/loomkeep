@@ -31,6 +31,8 @@ export const STATUS_LOOKS: Record<
   },
   MUSIC: {
     TO_LISTEN: { tone: "idle", icon: "music" },
+    LISTENING: { tone: "active", icon: "play" },
     LISTENED: { tone: "done", icon: "check" },
+    DROPPED: { tone: "dropped", icon: "x" },
   },
 };

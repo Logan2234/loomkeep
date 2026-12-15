@@ -114,10 +114,7 @@ function parseRow(record: Map<string, string>, line: number): CsvRow {
     statusText ??
     (rating !== null || finishedAt !== null ? "completed" : "planned");
 
-  if (
-    !STATUSES.includes(status as CsvStatus) ||
-    (kind === "album" && status !== "planned" && status !== "completed")
-  ) {
+  if (!STATUSES.includes(status as CsvStatus)) {
     throw invalid(line, "status", cell("status") ?? "");
   }
 

@@ -13,6 +13,25 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Albums get the same four statuses as books and games: **Listening** for an
+  album you're still discovering, **Dropped** for one that didn't take. The
+  Music library now opens on what's left to listen to, and the CSV import
+  takes `in_progress` and `dropped` for albums.
+- Album covers are square in the Music library, search results, the album
+  page's carousel and artwork, quick add and the home widgets, instead of
+  being cut to a poster's shape. The library gets a release type filter
+  (album, EP, single…), an artist under each title, and sorts by start and
+  release date; the music widget shows the albums you're listening to first.
+- Albums keep a dated history of listens: mark a first listen, then log each
+  relisten (worth half the XP) and remove one with an undo. The album page
+  follows the game page: status changes from the action bar's menu, with a
+  "Correct status" dialog, and the listens where the status switch was. Your
+  data export lists the relistens, and the public API's history shows them as
+  later listens.
+- On an album, game or book page, the "…" menu now has a single "Correct
+  status" entry opening the dialog with every other status. An album's first
+  listen can be deleted too: its oldest relisten takes its place.
+
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 
 ### Breaking changes

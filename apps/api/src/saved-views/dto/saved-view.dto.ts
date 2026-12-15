@@ -1,12 +1,15 @@
 import {
   GAME_PLATFORM_MAX_LENGTH,
+  MUSIC_ALBUM_TYPES,
   SAVED_VIEW_DOMAINS,
   SAVED_VIEW_LIMITS,
   SORT_ORDERS,
+  type MusicAlbumType,
   type SavedViewDomain,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
 import { MediaType } from "@loomkeep/shared/enums";
+import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -59,6 +62,13 @@ export class SavedViewFiltersBody {
   @IsString({ each: true })
   @MaxLength(GAME_PLATFORM_MAX_LENGTH, { each: true })
   platforms?: string[];
+
+  /** MUSIC only: the release types kept (Album, EP, Single…). */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MUSIC_ALBUM_TYPES.length)
+  @IsIn(MUSIC_ALBUM_TYPES, { each: true })
+  albumTypes?: MusicAlbumType[];
 
   /** BOOKS only: books an edition of which anyone can read online for free. */
   @IsOptional()
@@ -140,6 +150,13 @@ export class SavedViewFiltersResponseDto {
    * @example ["Nintendo Switch"]
    */
   platforms?: string[];
+
+  /**
+   * Album release types kept.
+   * @example ["EP"]
+   */
+  @ApiProperty({ enum: MUSIC_ALBUM_TYPES, isArray: true, required: false })
+  albumTypes?: MusicAlbumType[];
 
   /**
    * Only books anyone can read online for free.

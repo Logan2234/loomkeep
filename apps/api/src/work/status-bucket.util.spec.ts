@@ -34,8 +34,10 @@ describe("bucketizeBookStatus", () => {
 });
 
 describe("bucketizeMusicStatus", () => {
-  it("maps the binary MusicStatus to the shared vocabulary", () => {
+  it("maps MusicStatus to the shared vocabulary", () => {
     expect(bucketizeMusicStatus("TO_LISTEN")).toBe("PLANNED");
+    expect(bucketizeMusicStatus("LISTENING")).toBe("IN_PROGRESS");
     expect(bucketizeMusicStatus("LISTENED")).toBe("DONE");
+    expect(bucketizeMusicStatus("DROPPED")).toBe("DROPPED");
   });
 });

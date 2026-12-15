@@ -1,3 +1,4 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   MUSIC_SORT_KEYS,
   type MusicSortKey,
@@ -12,7 +13,7 @@ import {
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 
-import { Injectable } from "@nestjs/common";
+import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type {
   MusicStatus as DbMusicStatus,
@@ -20,6 +21,7 @@ import type {
   MusicItem,
   Prisma,
 } from "@prisma/client";
+import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
@@ -44,6 +46,7 @@ import type {
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
+  deleteOwnedReplay,
   listEntryPage,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
@@ -64,6 +67,7 @@ import {
   EntryRemovedEvent,
   EntryStatusChangedEvent,
 } from "../work/entry.events";
+import type { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import type { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
 import type { MusicDetailResponseDto } from "./dto/music-detail-response.dto";
 import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
@@ -71,10 +75,15 @@ import type { MusicItemResponseDto } from "./dto/music-item-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicItemService } from "./music-item.service";
+import {
+  AlbumRelistenLoggedEvent,
+  AlbumRelistenRemovedEvent,
+} from "./music.events";
 
 // Entries always need the album + its external IDs (canonical sourceId).
 const ENTRY_INCLUDE = {
   musicItem: { include: { externalIds: true } },
+  relistens: { orderBy: { finishedAt: "desc" } },
   ...LOAN_INCLUDE,
 } satisfies Prisma.MusicEntryInclude;
 
@@ -82,21 +91,36 @@ type EntryWithAlbum = Prisma.MusicEntryGetPayload<{
   include: typeof ENTRY_INCLUDE;
 }>;
 
-const MUSIC_STATUS_SORT_ORDER = ["TO_LISTEN", "LISTENED"] as const;
+const MUSIC_STATUS_SORT_ORDER = [
+  "TO_LISTEN",
+  "LISTENING",
+  "LISTENED",
+  "DROPPED",
+] as const;
 
 /** What ranking an album entry reads — a light slice of its DTO. */
 type MusicRow = Pick<
   MusicEntryResponseDto,
-  "id" | "status" | "rating" | "finishedAt" | "createdAt"
-> & { album: Pick<MusicItemResponseDto, "title" | "artists"> };
+  "id" | "status" | "rating" | "startedAt" | "finishedAt" | "createdAt"
+> & {
+  album: Pick<MusicItemResponseDto, "title" | "artists"> & {
+    releaseDate: string | null;
+  };
+};
+
+/** The shared list filters, plus the release types kept. */
+export interface MusicListFilters extends ListEntriesFilters {
+  albumTypes?: string[];
+}
 
 const MUSIC_ROW_SELECT = {
   id: true,
   musicItemId: true,
   status: true,
+  startedAt: true,
   finishedAt: true,
   createdAt: true,
-  musicItem: { select: { title: true, artists: true } },
+  musicItem: { select: { title: true, artists: true, releaseDate: true } },
 } satisfies Prisma.MusicEntrySelect;
 
 // The sorts on a stored column, which Postgres pages itself. Unset dates go
@@ -111,6 +135,21 @@ const MUSIC_SQL_SORTS: Partial<
   finished: (asc) => [
     {
       finishedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+    },
+  ],
+  started: (asc) => [
+    {
+      startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+    },
+  ],
+  released: (asc) => [
+    {
+      musicItem: {
+        releaseDate: {
+          sort: asc ? "asc" : "desc",
+          nulls: asc ? "first" : "last",
+        },
+      },
     },
   ],
 };
@@ -135,6 +174,10 @@ function compareMusicEntries(
       return (b.rating ?? -1) - (a.rating ?? -1);
     case "finished":
       return timeMs(b.finishedAt) - timeMs(a.finishedAt);
+    case "started":
+      return timeMs(b.startedAt) - timeMs(a.startedAt);
+    case "released":
+      return timeMs(b.album.releaseDate) - timeMs(a.album.releaseDate);
     case "status":
       return (
         MUSIC_STATUS_SORT_ORDER.indexOf(a.status) -
@@ -211,7 +254,12 @@ export class MusicLibraryService {
 
     const before = await this.prisma.musicEntry.findUnique({
       where: { userId_musicItemId: { userId, musicItemId: musicItem.id } },
-      select: { status: true, favorite: true, finishedAt: true },
+      select: {
+        status: true,
+        favorite: true,
+        startedAt: true,
+        finishedAt: true,
+      },
     });
 
     const changes = {
@@ -222,6 +270,9 @@ export class MusicLibraryService {
       // "finished" sort and the year's stats read it.
       ...(dto.status === MusicStatus.LISTENED && !before?.finishedAt
         ? { finishedAt: new Date() }
+        : {}),
+      ...(dto.status === MusicStatus.LISTENING && !before?.startedAt
+        ? { startedAt: new Date() }
         : {}),
     };
     const entry = await retryAfterUniqueRace(() =>
@@ -266,7 +317,7 @@ export class MusicLibraryService {
 
   async listEntries(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: MusicListFilters,
   ): Promise<PagedResult<MusicEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (musicItemIds: string[]) =>
@@ -304,9 +355,14 @@ export class MusicLibraryService {
           id: r.id,
           status: r.status,
           rating: ratings.get(r.musicItemId) ?? null,
+          startedAt: r.startedAt?.toISOString() ?? null,
           finishedAt: r.finishedAt?.toISOString() ?? null,
           createdAt: r.createdAt.toISOString(),
-          album: { title: r.musicItem.title, artists: r.musicItem.artists },
+          album: {
+            title: r.musicItem.title,
+            artists: r.musicItem.artists,
+            releaseDate: r.musicItem.releaseDate?.toISOString() ?? null,
+          },
         }));
       },
       load: async (ids) => {
@@ -329,7 +385,7 @@ export class MusicLibraryService {
    */
   async getPile(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: MusicListFilters,
   ): Promise<PileSummaryResponseDto> {
     const entries = await this.prisma.musicEntry.findMany({
       where: {
@@ -409,9 +465,12 @@ export class MusicLibraryService {
 
   private entryWhere(
     userId: string,
-    filters: ListEntriesFilters,
+    filters: MusicListFilters,
   ): Prisma.MusicEntryWhereInput {
     const q = searchTerm(filters);
+    const albumTypes = filters.albumTypes?.length
+      ? { albumType: { in: filters.albumTypes } }
+      : {};
     return {
       userId,
       status:
@@ -420,7 +479,10 @@ export class MusicLibraryService {
           : undefined,
       favorite: filters.favorite ? true : undefined,
       ...loanWhere(filters.loan),
-      musicItem: q ? { title: titleContains(q) } : undefined,
+      musicItem:
+        q || filters.albumTypes?.length
+          ? { ...(q ? { title: titleContains(q) } : {}), ...albumTypes }
+          : undefined,
     };
   }
 
@@ -458,7 +520,11 @@ export class MusicLibraryService {
         notes: dto.notes,
         favorite: dto.favorite,
         startedAt:
-          dto.startedAt === undefined ? undefined : toDateOrNull(dto.startedAt),
+          dto.startedAt === undefined
+            ? dto.status === MusicStatus.LISTENING && before?.startedAt === null
+              ? new Date()
+              : undefined
+            : toDateOrNull(dto.startedAt),
         finishedAt:
           dto.finishedAt === undefined
             ? dto.status === MusicStatus.LISTENED && before?.finishedAt === null
@@ -512,6 +578,12 @@ export class MusicLibraryService {
       where: { userId, targetId: entry.musicItemId },
       select: { id: true },
     });
+    // Same again for its relistens: they cascade with the entry, and
+    // ALBUM_RELISTENED is anchored to each one, not to the entry.
+    const relistens = await this.prisma.musicRelisten.findMany({
+      where: { musicEntryId: entryId },
+      select: { id: true },
+    });
 
     await this.prisma.$transaction([
       ...polymorphicTargetCleanup(
@@ -527,9 +599,105 @@ export class MusicLibraryService {
       EntryRemovedEvent.NAME,
       new EntryRemovedEvent(userId, Domain.MUSIC, entryId, [
         { model: "MusicEntry", ids: [entryId] },
+        { model: "MusicRelisten", ids: relistens.map((r) => r.id) },
         { model: "Review", ids: reviews.map((r) => r.id) },
       ]),
     );
+  }
+
+  /** Logs a listen of an album beyond its first one. */
+  async addRelisten(
+    userId: string,
+    entryId: string,
+    dto: AddAlbumRelistenDto,
+  ): Promise<MusicEntryResponseDto> {
+    const entry = await this.assertEntryOwnership(userId, entryId);
+
+    if (entry.status !== MusicStatus.LISTENED) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        ErrorCode.LibraryRelistenNotListened,
+      );
+    }
+
+    const relisten = await this.prisma.musicRelisten.create({
+      data: {
+        musicEntryId: entryId,
+        finishedAt: dto.finishedAt ? new Date(dto.finishedAt) : undefined,
+      },
+    });
+    await this.eventBus.emitAsync(
+      AlbumRelistenLoggedEvent.NAME,
+      new AlbumRelistenLoggedEvent(userId, relisten.id),
+    );
+
+    return this.getEntry(userId, entryId);
+  }
+
+  /**
+   * Takes back the first listen: the oldest relisten becomes the first one,
+   * or, with none, the album goes back to listen.
+   */
+  async removeFirstListen(
+    userId: string,
+    entryId: string,
+  ): Promise<MusicEntryResponseDto> {
+    const entry = await this.assertEntryOwnership(userId, entryId);
+
+    if (entry.status !== MusicStatus.LISTENED) {
+      throw new AppException(
+        HttpStatus.BAD_REQUEST,
+        ErrorCode.LibraryRelistenNotListened,
+      );
+    }
+
+    const oldest = await this.prisma.musicRelisten.findFirst({
+      where: { musicEntryId: entryId },
+      orderBy: { finishedAt: "asc" },
+      select: { id: true, finishedAt: true },
+    });
+
+    if (!oldest) {
+      return this.updateEntry(userId, entryId, {
+        status: MusicStatus.TO_LISTEN,
+        finishedAt: null,
+      });
+    }
+
+    // Revoked first, as deleteRelisten does: a retry then still reaches it.
+    await this.eventBus.emitAsync(
+      AlbumRelistenRemovedEvent.NAME,
+      new AlbumRelistenRemovedEvent(userId, oldest.id),
+    );
+    await this.prisma.$transaction([
+      this.prisma.musicEntry.update({
+        where: { id: entryId },
+        data: { finishedAt: oldest.finishedAt },
+      }),
+      this.prisma.musicRelisten.delete({ where: { id: oldest.id } }),
+    ]);
+    return this.getEntry(userId, entryId);
+  }
+
+  async deleteRelisten(userId: string, relistenId: string): Promise<void> {
+    await deleteOwnedReplay({
+      userId,
+      replayId: relistenId,
+      revoke: () =>
+        this.eventBus.emitAsync(
+          AlbumRelistenRemovedEvent.NAME,
+          new AlbumRelistenRemovedEvent(userId, relistenId),
+        ),
+      findOwnerId: async () =>
+        (
+          await this.prisma.musicRelisten.findUnique({
+            where: { id: relistenId },
+            select: { musicEntry: { select: { userId: true } } },
+          })
+        )?.musicEntry.userId ?? null,
+      remove: () =>
+        this.prisma.musicRelisten.delete({ where: { id: relistenId } }),
+    });
   }
 
   /**
@@ -657,6 +825,10 @@ function toEntryDto(
     favorite: entry.favorite,
     startedAt: entry.startedAt?.toISOString() ?? null,
     finishedAt: entry.finishedAt?.toISOString() ?? null,
+    relistens: entry.relistens.map((relisten) => ({
+      id: relisten.id,
+      finishedAt: relisten.finishedAt.toISOString(),
+    })),
     createdAt: entry.createdAt.toISOString(),
     ownershipStatus: entry.ownershipStatus as MusicOwnershipStatus,
     ownershipSource: entry.ownershipSource,

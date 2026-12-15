@@ -10,8 +10,11 @@ describe("statusesFor", () => {
     ]);
   });
 
-  it("leaves a domain out when none of its statuses match", () => {
-    expect(statusesFor("MUSIC", ["IN_PROGRESS"])).toEqual([]);
+  it("finds an album in progress or dropped like any other work", () => {
+    expect(statusesFor("MUSIC", ["IN_PROGRESS", "DROPPED"])).toEqual([
+      "LISTENING",
+      "DROPPED",
+    ]);
   });
 
   it("applies no filter without phases", () => {

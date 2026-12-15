@@ -397,14 +397,15 @@ export const MusicSource = {
 export type MusicSource = (typeof MusicSource)[keyof typeof MusicSource];
 
 /**
- * Status of an album in a user's library. Deliberately binary (unlike
- * GameStatus/BookStatus): an album listen is a short, single-session event,
- * so there is no "in progress" or "dropped" state — just whether it's been
- * heard. TO_LISTEN doubles as the wishlist.
+ * Status of an album in a user's library, the same four steps as
+ * GameStatus/BookStatus: LISTENING is an album being discovered over several
+ * plays, DROPPED one that didn't take. TO_LISTEN doubles as the wishlist.
  */
 export const MusicStatus = {
   TO_LISTEN: "TO_LISTEN",
+  LISTENING: "LISTENING",
   LISTENED: "LISTENED",
+  DROPPED: "DROPPED",
 } as const;
 
 export type MusicStatus = (typeof MusicStatus)[keyof typeof MusicStatus];
@@ -890,6 +891,7 @@ export const XpReason = {
   BOOK_REPLAYED: "BOOK_REPLAYED",
   SESSION_DAY_LOGGED: "SESSION_DAY_LOGGED",
   ALBUM_LISTENED: "ALBUM_LISTENED",
+  ALBUM_RELISTENED: "ALBUM_RELISTENED",
   WORK_ADDED: "WORK_ADDED",
   DOMAIN_STARTED: "DOMAIN_STARTED",
   WORK_RATED: "WORK_RATED",

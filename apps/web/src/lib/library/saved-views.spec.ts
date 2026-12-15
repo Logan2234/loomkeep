@@ -50,6 +50,12 @@ describe("filtersToSearchParams", () => {
       "q=zelda&status=PLAYING%2CBACKLOG&fav=1&type=MOVIE&platform=Nintendo+Switch&sort=title&order=asc",
     );
   });
+
+  it("keeps an album view's release types under their own key", () => {
+    expect(
+      filtersToSearchParams({ albumTypes: ["EP", "Single"] }).toString(),
+    ).toBe("release=EP%2CSingle");
+  });
 });
 
 describe("sameFilters", () => {

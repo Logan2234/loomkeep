@@ -16,12 +16,16 @@
   const def = HOME_WIDGETS.musicToListen;
 
   const sort = $derived(widget.config?.sort ?? "recent");
+  // The albums being discovered first, as the shows in progress come before
+  // the movies to watch.
   const musicQuery = createApiQuery(() => ({
     key: keys.music.toListen(sort),
     fetch: () =>
-      listMusic({ statuses: ["TO_LISTEN"], sort: ENTRY_SORTS[sort] }).then(
-        (r) => r.items,
-      ),
+      Promise.all(
+        (["LISTENING", "TO_LISTEN"] as const).map((status) =>
+          listMusic({ statuses: [status], sort: ENTRY_SORTS[sort] }),
+        ),
+      ).then((pages) => pages.flatMap((page) => page.items)),
     enabled: !!auth.user,
   }));
 </script>
@@ -39,6 +43,7 @@
     })}
     {size}
     loading={musicQuery.loading}
+    square
     emptyArt="vinyl"
     empty={m.home_nothing_listening()} />
 </WidgetShell>

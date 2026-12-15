@@ -342,7 +342,7 @@ const ENTRY_XP_SOURCES: Record<CacheDomain, string[]> = {
   ],
   GAMES: ["Entry", "GamePlaythrough", "Review"],
   BOOKS: ["Entry", "BookReading", "Review"],
-  MUSIC: ["MusicEntry", "Entry", "Review"],
+  MUSIC: ["MusicEntry", "Entry", "MusicRelisten", "Review"],
 };
 
 /** XP sources an entry removal leaves alone, each for its own reason. */

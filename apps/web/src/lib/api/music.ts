@@ -24,6 +24,8 @@ export interface ListMusicFilters {
   query?: string;
   favorite?: boolean;
   statuses?: MusicStatus[];
+  /** The release types kept (Album, EP, Single…). */
+  albumTypes?: string[];
   sort?: MusicSortKey;
   order?: SortOrder;
   page?: number;
@@ -37,6 +39,7 @@ export function listMusic(filters: ListMusicFilters = {}) {
       favorite: filters.favorite ? "true" : undefined,
       loan: filters.loan,
       status: filters.statuses,
+      type: filters.albumTypes,
       sort: filters.sort,
       order: filters.order,
       page: pageParam(filters.page),
@@ -53,6 +56,7 @@ export function getMusicPile(filters: ListMusicFilters = {}) {
       favorite: filters.favorite ? "true" : undefined,
       loan: filters.loan,
       status: filters.statuses,
+      type: filters.albumTypes,
     },
   });
 }
@@ -89,3 +93,24 @@ export const bulkUpdateMusicEntries = (body: BulkUpdateMusicEntriesBody) =>
 
 export const bulkDeleteMusicEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/music/entries/bulk-delete", { method: "POST", body });
+
+/** Logs a listen of an album beyond its first one. */
+export const addMusicRelisten = (entryId: string) =>
+  typedRequest("/music/entries/{id}/relistens", {
+    method: "POST",
+    params: { id: entryId },
+    body: {},
+  });
+
+export const deleteMusicRelisten = (relistenId: string): Promise<void> =>
+  typedRequest("/music/relistens/{id}", {
+    method: "DELETE",
+    params: { id: relistenId },
+  });
+
+/** Takes back the first listen: the oldest relisten takes its place. */
+export const removeMusicFirstListen = (entryId: string) =>
+  typedRequest("/music/entries/{id}/first-listen", {
+    method: "DELETE",
+    params: { id: entryId },
+  });

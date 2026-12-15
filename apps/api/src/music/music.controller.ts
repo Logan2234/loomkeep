@@ -20,6 +20,7 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { parseEnumParam } from "../common/parse-enum-param.util";
+import { toQueryArray } from "../common/query-array.util";
 import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { DomainGated } from "../users/domain-gate.guard";
 import {
@@ -27,6 +28,7 @@ import {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
+import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
 import {
   MusicDetailResponseDto,
@@ -80,8 +82,10 @@ export class MusicController {
     @Query("limit") limit?: string,
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
+    @Query("type") type?: string | string[],
   ): Promise<PagedResult<MusicEntryResponseDto>> {
     return this.musicLibraryService.listEntries(user.sub, {
+      albumTypes: toQueryArray(type),
       ...parseListEntriesQuery({
         q,
         favorite,
@@ -106,8 +110,10 @@ export class MusicController {
     @Query("status") status?: string | string[],
     @Query("lang") lang?: string,
     @Query("loan") loan?: string,
+    @Query("type") type?: string | string[],
   ): Promise<PileSummaryResponseDto> {
     return this.musicLibraryService.getPile(user.sub, {
+      albumTypes: toQueryArray(type),
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
     });
   }
@@ -159,6 +165,36 @@ export class MusicController {
     @Body() dto: BulkEntriesTargetBody,
   ): Promise<BulkEntriesResultResponseDto> {
     return this.musicLibraryService.bulkDelete(user.sub, dto);
+  }
+
+  /** Logs a listen of an album beyond its first one. */
+  @Post("entries/:id/relistens")
+  @ApiOkResponse({ type: MusicEntryResponseDto })
+  addRelisten(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+    @Body() dto: AddAlbumRelistenDto,
+  ): Promise<MusicEntryResponseDto> {
+    return this.musicLibraryService.addRelisten(user.sub, entryId, dto);
+  }
+
+  /** Takes back the first listen (the oldest relisten takes its place). */
+  @Delete("entries/:id/first-listen")
+  @ApiOkResponse({ type: MusicEntryResponseDto })
+  removeFirstListen(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+  ): Promise<MusicEntryResponseDto> {
+    return this.musicLibraryService.removeFirstListen(user.sub, entryId);
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete("relistens/:id")
+  async deleteRelisten(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") relistenId: string,
+  ): Promise<void> {
+    await this.musicLibraryService.deleteRelisten(user.sub, relistenId);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

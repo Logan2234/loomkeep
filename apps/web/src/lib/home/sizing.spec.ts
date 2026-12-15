@@ -27,6 +27,13 @@ describe("posterLayout", () => {
     expect(short).toMatchObject({ showMeta: false, showAction: false });
   });
 
+  it("makes album covers as wide as they are tall", () => {
+    const layout = posterLayout({ width: 780, height: 250 }, { square: true });
+
+    if (layout.mode !== "strip") throw new Error("strip expected");
+    expect(layout.posterWidth).toBe(layout.posterHeight + 2);
+  });
+
   it("keeps room for the page dots on a touch screen", () => {
     const mouse = posterLayout({ width: 780, height: 250 });
     const touch = posterLayout({ width: 780, height: 250 }, { touch: true });

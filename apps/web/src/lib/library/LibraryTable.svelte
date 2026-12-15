@@ -356,7 +356,8 @@
                           src={item.imageUrl}
                           title={item.title}
                           alt=""
-                          caption={false} />
+                          caption={false}
+                          square={item.squareImage} />
                       </div>
                     {/if}
                     <div
@@ -472,7 +473,8 @@
               src={item.imageUrl}
               title={item.title}
               alt=""
-              caption={false} />
+              caption={false}
+              square={item.squareImage} />
           </div>
         {/if}
         <div class="min-w-0 flex-1">

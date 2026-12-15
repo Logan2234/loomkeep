@@ -193,6 +193,44 @@ describe("CsvImportSource", () => {
     ]);
   });
 
+  it("writes an album in progress or dropped with the matching status", async () => {
+    const { source, prisma } = setup();
+    const rows = parseImportCsv(
+      [
+        "type,title,creator,status",
+        "album,Kid A,Radiohead,in_progress",
+        "album,Amnesiac,Radiohead,dropped",
+      ].join("\n"),
+    );
+    const plan = await source.buildPlan("u1", rows, progress);
+
+    await source.commit(
+      "u1",
+      rows,
+      plan,
+      {
+        include: new Set(["a|0", "a|1"]),
+        statuses: new Map(),
+        overrides: new Map(),
+        overwrite: false,
+      },
+      progress,
+    );
+
+    expect(prisma.musicEntry.upsert).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        create: expect.objectContaining({ status: "LISTENING" }),
+      }),
+    );
+    expect(prisma.musicEntry.upsert).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        create: expect.objectContaining({ status: "DROPPED" }),
+      }),
+    );
+  });
+
   it("hands a book to the book importer with the row's status and review", async () => {
     const { source, prisma, reviews, lists } = setup();
     const rows = parseImportCsv(

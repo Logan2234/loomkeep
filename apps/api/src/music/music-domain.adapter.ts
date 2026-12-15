@@ -80,6 +80,7 @@ export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
       where: { userId },
       include: {
         musicItem: { include: { externalIds: true } },
+        relistens: { orderBy: { finishedAt: "asc" } },
         ...LOAN_INCLUDE,
       },
       orderBy: { createdAt: "asc" },
@@ -112,6 +113,9 @@ export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
         startedAt: entry.startedAt?.toISOString() ?? null,
         finishedAt: entry.finishedAt?.toISOString() ?? null,
         createdAt: entry.createdAt.toISOString(),
+        relistens: entry.relistens.map((relisten) =>
+          relisten.finishedAt.toISOString(),
+        ),
       })),
     };
   }

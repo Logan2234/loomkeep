@@ -19,6 +19,7 @@
     progress = null,
     badge,
     meta,
+    square = false,
   }: {
     href: string;
     src: string | null;
@@ -31,6 +32,8 @@
     /** Over the poster's top-left corner, e.g. the viewer's status. */
     badge?: Snippet;
     meta: Snippet;
+    /** An album cover: square rather than a poster's 2:3. */
+    square?: boolean;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -42,7 +45,7 @@
     aria-label={title}
     class="block rounded-lg transition-transform duration-200 ease-[cubic-bezier(.34,1.56,.64,1)] active:scale-[0.97] active:duration-75 active:ease-out md:group-hover:-translate-y-0.5">
     <div class="relative overflow-hidden rounded-lg">
-      <Poster {src} {title} alt="" />
+      <Poster {src} {title} alt="" {square} />
       {#if badge}
         <span class="absolute top-1.5 left-1.5">{@render badge()}</span>
       {/if}
