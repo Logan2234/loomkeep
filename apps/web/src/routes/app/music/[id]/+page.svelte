@@ -12,10 +12,10 @@
     updateMusicEntry,
     upsertMusicEntry,
   } from "#lib/api/client.js";
+  import { resolveApiError } from "#lib/api/errors.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import { deferUndoable } from "#lib/ui/deferred-action.js";
+  import { toast } from "#lib/ui/toast-store.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import NoteField from "#lib/library/NoteField.svelte";
@@ -35,6 +35,7 @@
   import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
   import ServiceLinks from "#lib/work/ServiceLinks.svelte";
   import { page } from "$app/state";
+  import { useQueryClient } from "@tanstack/svelte-query";
 
   import { musicWork } from "#lib/chat/work-search.js";
   import CommentsPanel from "#lib/comments/CommentsPanel.svelte";
@@ -42,6 +43,7 @@
   import { getStatusCorrections } from "#lib/library/status-corrections.js";
   import { albumTypeLabel } from "#lib/constants/album-types.js";
   import MusicListens from "#lib/music/MusicListens.svelte";
+  import { createListenRemovals } from "#lib/music/listen-removals.svelte.js";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
@@ -90,6 +92,20 @@
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
 
+  const queryClient = useQueryClient();
+  // Any other change to the album waits for the listens being removed.
+  const listenRemovals = createListenRemovals({
+    removeRelisten: deleteMusicRelisten,
+    removeFirstListen: removeMusicFirstListen,
+    refresh: () =>
+      Promise.all(
+        invalidate
+          .libraryEntry(detailKey)
+          .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ),
+    onError: (err) => toast.error(resolveApiError(err)),
+  });
+
   const entryTracking = createEntryTrackingMutations({
     detailKey: () => detailKey,
     detail: () => detail,
@@ -100,16 +116,26 @@
         sourceId: d.sourceId,
         status: "TO_LISTEN",
       }),
-    update: (id, changes: Parameters<typeof updateMusicEntry>[1]) =>
-      updateMusicEntry(id, changes),
-    remove: (id) => deleteMusicEntry(id),
-    addReplay: (id) => addMusicRelisten(id),
-    removeReplay: (relistenId) => deleteMusicRelisten(relistenId),
-    replayRemovedMessage: m.music_relisten_removed_toast,
+    update: async (id, changes: Parameters<typeof updateMusicEntry>[1]) => {
+      await listenRemovals.settle();
+      return updateMusicEntry(id, changes);
+    },
+    remove: async (id) => {
+      await listenRemovals.settle();
+      return deleteMusicEntry(id);
+    },
+    addReplay: async (id) => {
+      await listenRemovals.settle();
+      return addMusicRelisten(id);
+    },
   });
 
   // The tracking mutations hide an entry while its removal can be undone.
-  const entry = $derived.by(() => entryTracking.shown(detail?.entry));
+  const trackedEntry = $derived.by(() => entryTracking.shown(detail?.entry));
+  // Shown as the server will leave it once the listens being removed are.
+  const entry = $derived(
+    trackedEntry ? listenRemovals.apply(trackedEntry) : null,
+  );
   const reviewMeta = $derived(
     detail ? joinMeta(detail.artists.join(", "), detail.year) : "",
   );
@@ -186,55 +212,13 @@
     return hours > 0 ? `${hours} h ${minutes} min` : `${minutes} min`;
   }
 
-  const { addMut, patchMut, addReplayMut, removeReplayMut } = entryTracking;
-
-  const removeFirstListenMut = createApiMutation(() => ({
-    mutate: (entryId: string) => removeMusicFirstListen(entryId),
-    onError: () => (firstListenHidden = false),
-    invalidates: invalidate.libraryEntry(detailKey),
-    errorToast: true,
-  }));
-
-  // Hidden while its removal can be undone: the oldest relisten shows as the
-  // first listen meanwhile, as the server will make it.
-  let firstListenHidden = $state(false);
-  // Shown again once the refreshed entry carries the new first listen.
-  $effect(() => {
-    void entry?.finishedAt;
-    void entry?.status;
-    firstListenHidden = false;
-  });
-
-  function removeFirstListen() {
-    const entryId = entry?.id;
-    if (!entryId) return;
-    deferUndoable({
-      message: m.music_first_listen_removed_toast(),
-      hide: () => (firstListenHidden = true),
-      restore: () => (firstListenHidden = false),
-      commit: () => removeFirstListenMut.mutate(entryId),
-    });
-  }
-
-  const listens = $derived.by(() => {
-    if (!entry) return null;
-    const relistens = entryTracking.shownReplays(entry.relistens);
-    if (!firstListenHidden)
-      return { status: entry.status, finishedAt: entry.finishedAt, relistens };
-    const oldest = relistens.at(-1);
-    return {
-      status: entry.status,
-      finishedAt: oldest?.finishedAt ?? null,
-      relistens: relistens.slice(0, -1),
-    };
-  });
+  const { addMut, patchMut, addReplayMut } = entryTracking;
 
   const saving = $derived(
     addMut.loading ||
       patchMut.loading ||
       addReplayMut.loading ||
-      removeReplayMut.loading ||
-      removeFirstListenMut.loading,
+      listenRemovals.busy,
   );
 
   let statusEditorOpen = $state(false);
@@ -371,13 +355,16 @@
       {#if entry}
         <div class="mt-6 max-w-xl">
           <MusicListens
-            entry={listens!}
+            {entry}
             {saving}
             onListened={() => patchMut.mutate({ status: "LISTENED" })}
             onListening={() => patchMut.mutate({ status: "LISTENING" })}
             onRelisten={() => addReplayMut.mutate()}
-            onRemoveRelisten={entryTracking.removeReplay}
-            onRemoveFirstListen={removeFirstListen} />
+            onRemoveRelisten={(relistenId) =>
+              trackedEntry &&
+              listenRemovals.removeRelisten(trackedEntry, relistenId)}
+            onRemoveFirstListen={() =>
+              trackedEntry && listenRemovals.removeFirstListen(trackedEntry)} />
         </div>
       {/if}
 

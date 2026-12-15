@@ -246,6 +246,7 @@
   "music_delete_first_listen": "Delete this listen",
   "music_first_listen_removed_toast": "Listen deleted.",
   "music_relisten_removed_toast": "Relisten deleted.",
+  "music_listens_removed_toast": "{count} listens deleted.",
   "music_listens_hint": "Your listens and relistens will show here after the first one.",
   "music_album_type_album": "Album",
   "music_album_type_ep": "EP",

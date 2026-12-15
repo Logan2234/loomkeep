@@ -19,8 +19,6 @@ interface EntryTrackingMutationsOptions<TDetail, TChanges> {
   /** Records a rewatch/reread/relisten. Omit for domains with no replay concept. */
   addReplay?: (entryId: string) => Promise<unknown>;
   removeReplay?: (replayId: string) => Promise<unknown>;
-  /** The undo toast once a replay is removed; a film's rewatch by default. */
-  replayRemovedMessage?: () => string;
 }
 
 /**
@@ -94,7 +92,7 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
   // Its date can't be typed back in: undoable, unlike recording one.
   function removeReplay(replayId: string) {
     deferUndoable({
-      message: (opts.replayRemovedMessage ?? m.media_rewatch_removed_toast)(),
+      message: m.media_rewatch_removed_toast(),
       hide: () => removedReplayIds.add(replayId),
       restore: () => removedReplayIds.delete(replayId),
       commit: () => removeReplayMut.mutate(replayId),
