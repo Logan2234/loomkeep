@@ -71,8 +71,9 @@ model MusicEntry {
   // Keeps its work from being deleted: a cache purge never takes a library
   // with it (docs/adr/0003-data-model.md).
   musicItem MusicItem       @relation(fields: [musicItemId], references: [id], onDelete: Restrict)
-  loans     Loan[]
-  relistens MusicRelisten[]
+  loans          Loan[]
+  relistens      MusicRelisten[]
+  favoriteTracks MusicFavoriteTrack[]
 
   @@unique([userId, musicItemId])
   // "Who tracks this work" (see MediaEntry).
@@ -89,4 +90,19 @@ model MusicRelisten {
   musicEntry MusicEntry @relation(fields: [musicEntryId], references: [id], onDelete: Cascade)
 
   @@index([musicEntryId])
+}
+
+// A track starred on an album of the library (MUS-71): private, shown on the
+// album's track list only. Keyed by the MusicBrainz recording, the same on
+// every edition; the title is kept for the export.
+model MusicFavoriteTrack {
+  id           String   @id @default(cuid())
+  musicEntryId String
+  recordingId  String
+  title        String
+  createdAt    DateTime @default(now())
+
+  musicEntry MusicEntry @relation(fields: [musicEntryId], references: [id], onDelete: Cascade)
+
+  @@unique([musicEntryId, recordingId])
 }

@@ -27,4 +27,6 @@ export interface DataExportMusicEntry {
   finishedAt: string | null;
   createdAt: string;
   relistens: string[];
+  /** Titles of the tracks starred on the album. */
+  favoriteTracks: string[];
 }

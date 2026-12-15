@@ -68,6 +68,7 @@ import {
   EntryStatusChangedEvent,
 } from "../work/entry.events";
 import type { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
+import type { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
 import type { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
 import type { MusicDetailResponseDto } from "./dto/music-detail-response.dto";
 import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
@@ -84,6 +85,7 @@ import {
 const ENTRY_INCLUDE = {
   musicItem: { include: { externalIds: true } },
   relistens: { orderBy: { finishedAt: "desc" } },
+  favoriteTracks: { select: { recordingId: true } },
   ...LOAN_INCLUDE,
 } satisfies Prisma.MusicEntryInclude;
 
@@ -634,6 +636,34 @@ export class MusicLibraryService {
     return this.getEntry(userId, entryId);
   }
 
+  /** Stars a track of an album in the library; starring it again changes nothing. */
+  async addFavoriteTrack(
+    userId: string,
+    entryId: string,
+    recordingId: string,
+    dto: AddFavoriteTrackDto,
+  ): Promise<void> {
+    await this.assertEntryOwnership(userId, entryId);
+    await this.prisma.musicFavoriteTrack.upsert({
+      where: {
+        musicEntryId_recordingId: { musicEntryId: entryId, recordingId },
+      },
+      update: {},
+      create: { musicEntryId: entryId, recordingId, title: dto.title },
+    });
+  }
+
+  async removeFavoriteTrack(
+    userId: string,
+    entryId: string,
+    recordingId: string,
+  ): Promise<void> {
+    await this.assertEntryOwnership(userId, entryId);
+    await this.prisma.musicFavoriteTrack.deleteMany({
+      where: { musicEntryId: entryId, recordingId },
+    });
+  }
+
   /**
    * Takes back the first listen: the oldest relisten becomes the first one,
    * or, with none, the album goes back to listen.
@@ -827,6 +857,7 @@ function toEntryDto(
       id: relisten.id,
       finishedAt: relisten.finishedAt.toISOString(),
     })),
+    favoriteTrackIds: entry.favoriteTracks.map((track) => track.recordingId),
     createdAt: entry.createdAt.toISOString(),
     ownershipStatus: entry.ownershipStatus as MusicOwnershipStatus,
     ownershipSource: entry.ownershipSource,

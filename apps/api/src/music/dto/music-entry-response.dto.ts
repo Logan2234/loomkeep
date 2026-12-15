@@ -18,6 +18,9 @@ export class MusicEntryResponseDto {
   /** The listens after the first one, most recent first. */
   relistens!: AlbumRelistenResponseDto[];
 
+  /** MusicBrainz recording ids of the tracks starred on this album. Private. */
+  favoriteTrackIds!: string[];
+
   /** When the entry was added to the library (ISO). */
   createdAt!: string;
 

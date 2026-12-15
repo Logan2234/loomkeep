@@ -209,7 +209,12 @@ describe("MusicBrainzProvider", () => {
               media: [
                 {
                   tracks: [
-                    { position: 1, title: "One More Time", length: 320000 },
+                    {
+                      position: 1,
+                      title: "One More Time",
+                      length: 320000,
+                      recording: { id: "rec-1" },
+                    },
                     { position: 2, title: "Aerodynamic", length: 212000 },
                   ],
                 },
@@ -289,8 +294,18 @@ describe("MusicBrainzProvider", () => {
       label: "Virgin",
       catalogNumber: "7243 8496062 6",
       tracks: [
-        { position: 1, title: "One More Time", durationMs: 320000 },
-        { position: 2, title: "Aerodynamic", durationMs: 212000 },
+        {
+          position: 1,
+          title: "One More Time",
+          durationMs: 320000,
+          recordingId: "rec-1",
+        },
+        {
+          position: 2,
+          title: "Aerodynamic",
+          durationMs: 212000,
+          recordingId: null,
+        },
       ],
       totalDurationMs: 532000,
     });

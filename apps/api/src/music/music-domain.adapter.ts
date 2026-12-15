@@ -81,6 +81,7 @@ export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
       include: {
         musicItem: { include: { externalIds: true } },
         relistens: { orderBy: { finishedAt: "asc" } },
+        favoriteTracks: { orderBy: { createdAt: "asc" } },
         ...LOAN_INCLUDE,
       },
       orderBy: { createdAt: "asc" },
@@ -116,6 +117,7 @@ export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
         relistens: entry.relistens.map((relisten) =>
           relisten.finishedAt.toISOString(),
         ),
+        favoriteTracks: entry.favoriteTracks.map((track) => track.title),
       })),
     };
   }

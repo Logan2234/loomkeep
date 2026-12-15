@@ -253,6 +253,7 @@ describe("DataExportService.buildExport", () => {
         finishedAt: new Date("2026-02-10T00:00:00.000Z"),
         createdAt: new Date("2026-02-01T00:00:00.000Z"),
         relistens: [{ finishedAt: new Date("2026-05-02T00:00:00.000Z") }],
+        favoriteTracks: [{ title: "One More Time" }],
         musicItem: {
           title: "Discovery",
           artists: ["Daft Punk"],
@@ -273,6 +274,7 @@ describe("DataExportService.buildExport", () => {
         }),
         status: "LISTENED",
         relistens: ["2026-05-02T00:00:00.000Z"],
+        favoriteTracks: ["One More Time"],
       }),
     ]);
   });
