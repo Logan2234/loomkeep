@@ -252,6 +252,8 @@
   "gamification_bedside_book_description": "The same book read 3 times.",
   "gamification_comfort_game_name": "Comfort game",
   "gamification_comfort_game_description": "The same game finished 3 times.",
+  "gamification_repeat_album_name": "On repeat",
+  "gamification_repeat_album_description": "The same album listened to 3 times.",
   "gamification_xp_reason_saga_completed": "Saga completed",
   "gamification_xp_reason_reading_goal_reached": "Reading goal reached",
   "gamification_xp_history_goal": "{year} goal · {count} books",

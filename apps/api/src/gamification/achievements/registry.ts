@@ -21,6 +21,7 @@ export {
   checkCultFilm,
   checkFullCircle,
   checkPhoenix,
+  checkRepeatAlbum,
   checkWorthTheWait,
 } from "./checks/finishers";
 /** @public Compatibility exports retained for the existing registry import path. */

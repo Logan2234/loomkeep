@@ -43,6 +43,7 @@ import {
   checkPhoenix,
   checkPremiereSeance,
   checkProfileComplete,
+  checkRepeatAlbum,
   checkStandingOvation,
   checkStreakTier,
   checkWelcomeBack,
@@ -319,12 +320,43 @@ describe("checkStreakTier", () => {
       },
       gameSession: { findMany: vi.fn().mockResolvedValue([]) },
       bookSession: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicRelisten: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
     vi.setSystemTime(now);
     await expect(checkStreakTier(3)(prisma, "user-1")).resolves.toEqual({
       unlocked: true,
       progress: { current: 3, target: 3 },
+    });
+    vi.useRealTimers();
+  });
+
+  it("counts an album's listens and relistens as days of activity", async () => {
+    const prisma = {
+      episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
+      gameSession: { findMany: vi.fn().mockResolvedValue([]) },
+      bookSession: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            { finishedAt: new Date("2026-01-01T20:00:00Z") },
+          ]),
+      },
+      musicRelisten: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            { finishedAt: new Date("2026-01-02T20:00:00Z") },
+          ]),
+      },
+    } as unknown as PrismaService;
+
+    vi.setSystemTime(new Date("2026-01-02T22:00:00Z"));
+    await expect(checkStreakTier(2)(prisma, "user-1")).resolves.toEqual({
+      unlocked: true,
+      progress: { current: 2, target: 2 },
     });
     vi.useRealTimers();
   });
@@ -496,6 +528,27 @@ describe("checkNewYearFinish", () => {
       },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    } as unknown as PrismaService;
+
+    await expect(checkNewYearFinish(prisma, "user-1")).resolves.toEqual({
+      unlocked: true,
+    });
+  });
+
+  it("unlocks off an album first listened on January 1st", async () => {
+    const prisma = {
+      user: { findUnique: vi.fn().mockResolvedValue({ timezone: "UTC" }) },
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            { finishedAt: new Date("2026-01-01T10:00:00Z") },
+          ]),
+      },
     } as unknown as PrismaService;
 
     await expect(checkNewYearFinish(prisma, "user-1")).resolves.toEqual({
@@ -852,11 +905,39 @@ describe("checkFullCircle", () => {
       },
       gameEntry: { findFirst: vi.fn().mockResolvedValue(null) },
       bookEntry: { findFirst: vi.fn().mockResolvedValue(null) },
+      musicEntry: { findFirst: vi.fn().mockResolvedValue(null) },
       movieReplay: { findFirst: vi.fn().mockResolvedValue({ id: "replay-1" }) },
     } as unknown as PrismaService;
 
     await expect(checkFullCircle(prisma, "user-1")).resolves.toEqual({
       unlocked: true,
+    });
+  });
+
+  it("unlocks off a relisten of an album tracked first", async () => {
+    const musicRelistenFindFirst = vi.fn().mockResolvedValue({ id: "r1" });
+    const prisma = {
+      mediaEntry: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValue({ id: "m1", createdAt: new Date("2026-02-01") }),
+      },
+      gameEntry: { findFirst: vi.fn().mockResolvedValue(null) },
+      bookEntry: { findFirst: vi.fn().mockResolvedValue(null) },
+      musicEntry: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValue({ id: "a1", createdAt: new Date("2026-01-01") }),
+      },
+      musicRelisten: { findFirst: musicRelistenFindFirst },
+    } as unknown as PrismaService;
+
+    await expect(checkFullCircle(prisma, "user-1")).resolves.toEqual({
+      unlocked: true,
+    });
+    expect(musicRelistenFindFirst).toHaveBeenCalledWith({
+      where: { musicEntryId: "a1" },
+      select: { id: true },
     });
   });
 });
@@ -1190,7 +1271,29 @@ describe("checkWorthTheWait", () => {
       },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
     }) as unknown as PrismaService;
+
+  it("unlocks off an album listened a year or more after it was added", async () => {
+    const prisma = {
+      user: { findUnique: vi.fn().mockResolvedValue(SIGNED_UP) },
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            createdAt: new Date("2024-03-01T00:00:00Z"),
+            finishedAt: new Date("2025-03-02T00:00:00Z"),
+          },
+        ]),
+      },
+    } as unknown as PrismaService;
+
+    await expect(checkWorthTheWait(prisma, "user-1")).resolves.toEqual({
+      unlocked: true,
+    });
+  });
 
   it("unlocks off a work finished a year or more after it was added", async () => {
     await expect(
@@ -1252,6 +1355,23 @@ describe("the loyal trio", () => {
 
     await expect(checkComfortGame(prisma, "user-1")).resolves.toEqual({
       unlocked: true,
+    });
+  });
+
+  it("repeat_album: one album listened three times, i.e. two relistens", async () => {
+    const groupBy = vi.fn().mockResolvedValue([
+      { musicEntryId: "a1", _count: { _all: 1 } },
+      { musicEntryId: "a2", _count: { _all: 2 } },
+    ]);
+    const prisma = { musicRelisten: { groupBy } } as unknown as PrismaService;
+
+    await expect(checkRepeatAlbum(prisma, "user-1")).resolves.toEqual({
+      unlocked: true,
+    });
+    expect(groupBy).toHaveBeenCalledWith({
+      by: ["musicEntryId"],
+      where: { musicEntry: { userId: "user-1", status: "LISTENED" } },
+      _count: { _all: true },
     });
   });
 });

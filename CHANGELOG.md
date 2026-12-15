@@ -33,6 +33,10 @@ history from before it was started.
   listen can be deleted too: its oldest relisten takes its place.
 - Music search lists albums and EPs first and keeps singles behind a "Show
   singles" button; a result that isn't an album wears its type (EP, Single…).
+- A dated album listen or relisten now counts as a day of activity for your
+  streak, and albums count toward "Worth the wait", "Full circle" and the
+  January 1st finish. New achievement: **On repeat**, the same album listened
+  to 3 times.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

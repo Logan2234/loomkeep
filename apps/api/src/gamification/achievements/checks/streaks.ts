@@ -1,5 +1,6 @@
 import type { PrismaService } from "../../../prisma/prisma.service";
 
+import { activityDates } from "../../../stats/activity-dates";
 import { computeStreak } from "../../../stats/video-temporal.util";
 
 import type { AchievementCheckResult } from "../types";
@@ -14,34 +15,15 @@ export const checkNightOwl = checkHourWindow(2, 4);
 export const checkEarlyBird = checkHourWindow(5, 7);
 
 /**
- * Streak tiers reuse `computeStreak` from `stats/video-temporal.util.ts` — the
- * same cross-domain streak the profile already shows, so a
- * badge can never disagree with the number displayed next to it.
+ * Streak tiers read the profile's own activity days and `computeStreak`, so
+ * a badge can never disagree with the number displayed next to it.
  */
 export function checkStreakTier(target: number) {
   return async (
     prisma: PrismaService,
     userId: string,
   ): Promise<AchievementCheckResult> => {
-    const [watches, gameSessions, bookSessions] = await Promise.all([
-      prisma.episodeWatch.findMany({
-        where: { userId },
-        select: { watchedAt: true },
-      }),
-      prisma.gameSession.findMany({
-        where: { gameEntry: { userId } },
-        select: { occurredAt: true },
-      }),
-      prisma.bookSession.findMany({
-        where: { bookEntry: { userId } },
-        select: { occurredAt: true },
-      }),
-    ]);
-    const current = computeStreak([
-      ...knownWatchDates(watches),
-      ...gameSessions.map((session) => session.occurredAt),
-      ...bookSessions.map((session) => session.occurredAt),
-    ]);
+    const current = computeStreak(await activityDates(prisma, userId));
     return { unlocked: current >= target, progress: { current, target } };
   };
 }

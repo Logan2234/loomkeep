@@ -4,6 +4,7 @@ import {
   checkCultFilm,
   checkFullCircle,
   checkPhoenix,
+  checkRepeatAlbum,
   checkWorthTheWait,
 } from "./checks/finishers";
 import {
@@ -659,6 +660,12 @@ export const ACHIEVEMENTS: Record<string, AchievementDefinition> = {
     family: "ritual",
     xpAward: 50,
     check: checkComfortGame,
+  },
+  repeat_album: {
+    key: "repeat_album",
+    family: "ritual",
+    xpAward: 50,
+    check: checkRepeatAlbum,
   },
   anniversary: {
     key: "anniversary",

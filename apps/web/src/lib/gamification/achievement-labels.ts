@@ -54,6 +54,7 @@ const GROUP_ICON: Record<string, IconName> = {
   cult_film: "play",
   bedside_book: "book",
   comfort_game: "gamepad",
+  repeat_album: "music",
   decades: "hourglass",
   genres: "compass",
   omnivore: "sparkles",

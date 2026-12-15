@@ -117,7 +117,14 @@ export const ACHIEVEMENT_KEYS_BY_XP_REASON: Partial<
     "new_year_finish",
     "phoenix",
   ],
-  ALBUM_LISTENED: ["well_rounded"],
+  ALBUM_LISTENED: [
+    "well_rounded",
+    "worth_the_wait",
+    "new_year_finish",
+    "streak_bronze",
+    "streak_silver",
+    "streak_gold",
+  ],
 };
 
 // Non-XP live keys are evaluated by name rather than via
