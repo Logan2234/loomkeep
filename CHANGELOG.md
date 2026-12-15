@@ -37,6 +37,9 @@ history from before it was started.
   streak, and albums count toward "Worth the wait", "Full circle" and the
   January 1st finish. New achievement: **On repeat**, the same album listened
   to 3 times.
+- The starter deck gets a Music tab: the albums most listened to on
+  ListenBrainz, to answer listened, to listen or not listened, with the track
+  list on the back of each card.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

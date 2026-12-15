@@ -6,7 +6,12 @@ import type { StarterCardKind } from "@loomkeep/shared/enums";
 /** The starter deck's answers, as the API names them. */
 export type StarterAnswer = "SEEN" | "WANT" | "SKIP";
 
-export const STARTER_DOMAINS: StarterDomain[] = ["MEDIA", "GAMES", "BOOKS"];
+export const STARTER_DOMAINS: StarterDomain[] = [
+  "MEDIA",
+  "GAMES",
+  "BOOKS",
+  "MUSIC",
+];
 
 const WORDS: Record<
   StarterDomain,
@@ -26,6 +31,11 @@ const WORDS: Record<
     seen: m.starter_seen_books,
     want: m.starter_want_books,
     skip: m.starter_skip_books,
+  },
+  MUSIC: {
+    seen: m.starter_seen_music,
+    want: m.starter_want_music,
+    skip: m.starter_skip_music,
   },
 };
 
@@ -79,6 +89,11 @@ const TALLY: Record<StarterDomain, Record<StarterAnswer, () => string>> = {
     WANT: m.starter_tally_want_books,
     SKIP: m.starter_tally_skip_books,
   },
+  MUSIC: {
+    SEEN: m.starter_tally_seen_music,
+    WANT: m.starter_tally_want_music,
+    SKIP: m.starter_tally_skip_music,
+  },
 };
 
 /** The word under a count of the lot's recap: "seen", "to play"… */
@@ -90,6 +105,7 @@ const MOVE_TO: Record<StarterDomain, () => string> = {
   MEDIA: m.starter_move_to_media,
   GAMES: m.starter_move_to_games,
   BOOKS: m.starter_move_to_books,
+  MUSIC: m.starter_move_to_music,
 };
 
 /**
@@ -108,6 +124,7 @@ const ANOTHER: Record<StarterDomain, () => string> = {
   MEDIA: m.starter_another_media,
   GAMES: m.starter_another_games,
   BOOKS: m.starter_another_books,
+  MUSIC: m.starter_another_music,
 };
 
 /** "Another batch of games": the recap's main button. */
@@ -126,9 +143,10 @@ const KIND: Record<StarterCardKind, () => string> = {
   ANIME: m.media_anime_label,
   GAME: m.common_game,
   BOOK: m.common_book,
+  ALBUM: m.music_album,
 };
 
-/** The pill on a card: film, series, anime, game or book. */
+/** The pill on a card: film, series, anime, game, book or album. */
 export function kindLabel(kind: StarterCardKind): string {
   return KIND[kind]();
 }
@@ -184,6 +202,12 @@ const RANK: Record<StarterDomain, Record<StarterTier, () => string>> = {
     silver: m.starter_rank_books_silver,
     gold: m.starter_rank_books_gold,
     platinum: m.starter_rank_books_platinum,
+  },
+  MUSIC: {
+    bronze: m.starter_rank_music_bronze,
+    silver: m.starter_rank_music_silver,
+    gold: m.starter_rank_music_gold,
+    platinum: m.starter_rank_music_platinum,
   },
 };
 

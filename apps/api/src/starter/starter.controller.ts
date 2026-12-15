@@ -25,6 +25,7 @@ const DECK_DOMAINS = {
   MEDIA: Domain.MEDIA,
   GAMES: Domain.GAMES,
   BOOKS: Domain.BOOKS,
+  MUSIC: Domain.MUSIC,
 } as const;
 
 /** The starter deck (UX-09): best-known works to answer, ten at a time. */

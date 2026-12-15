@@ -9,6 +9,8 @@ function make(options: {
   anime?: Summary[];
   games?: Summary[];
   books?: Summary[];
+  albums?: Summary[];
+  trackedAlbums?: string[];
   skips?: { kind: string; sourceId: string }[];
 }) {
   const page = (items: Summary[] = []) =>
@@ -46,6 +48,15 @@ function make(options: {
       deleteMany: vi.fn(),
     },
     bookReading: { createMany: vi.fn() },
+    musicExternalId: {
+      findMany: vi
+        .fn()
+        .mockResolvedValue(
+          (options.trackedAlbums ?? []).map((externalId) => ({ externalId })),
+        ),
+      findUnique: vi.fn().mockResolvedValue({ musicItemId: "a1" }),
+    },
+    musicEntry: { upsert: vi.fn(), deleteMany: vi.fn() },
   };
   const tmdb = {
     mostVotedPage: vi.fn(async (kind: string, n: number) => {
@@ -67,11 +78,24 @@ function make(options: {
       n === 1 ? (options.books ?? []).map(card) : [],
     ),
   };
+  const listenBrainz = {
+    mostListenedAlbums: vi.fn(async (offset: number) =>
+      offset === 0
+        ? (options.albums ?? []).map((a) => ({
+            sourceId: a.sourceId,
+            title: a.title,
+            artist: "Artist",
+            coverUrl: "cover",
+          }))
+        : [],
+    ),
+  };
   const service = new StarterService(
     prisma as never,
     tmdb as never,
     igdb as never,
     openLibrary as never,
+    listenBrainz as never,
     {} as never,
     {
       upsertFromSource: vi.fn().mockResolvedValue({ id: "g1", isAdult: false }),
@@ -80,6 +104,9 @@ function make(options: {
       upsertFromSource: vi
         .fn()
         .mockResolvedValue({ id: "b1", isAdult: false, pageCount: 300 }),
+    } as never,
+    {
+      upsertFromSource: vi.fn().mockResolvedValue({ id: "a1" }),
     } as never,
     { assertEnabled: vi.fn() } as never,
     { allowsAdultContent: vi.fn(), assertAdultAllowed: vi.fn() } as never,
@@ -218,5 +245,69 @@ describe("StarterService", () => {
       where: { userId: "me", gameItemId: "g1" },
     });
     expect(prisma.bookEntry.deleteMany).toHaveBeenCalled();
+  });
+
+  it("deals the most listened albums the user doesn't track, by their artist", async () => {
+    const { service } = make({
+      albums: works("rg", "ALBUM", 3),
+      trackedAlbums: ["rg1"],
+    });
+
+    const { cards } = await service.deck("me", "MUSIC");
+
+    expect(cards).toEqual([
+      {
+        kind: "ALBUM",
+        sourceId: "rg0",
+        title: "rg0",
+        year: null,
+        coverUrl: "cover",
+        creator: "Artist",
+      },
+      expect.objectContaining({ sourceId: "rg2" }),
+    ]);
+  });
+
+  it("adds a listened album as a favourite, with no listen date", async () => {
+    const { service, prisma } = make({});
+
+    await service.answer("me", {
+      kind: "ALBUM",
+      sourceId: "rg1",
+      answer: "SEEN",
+      favorite: true,
+    });
+
+    expect(prisma.musicEntry.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          musicItemId: "a1",
+          status: "LISTENED",
+          favorite: true,
+          startedAt: null,
+          finishedAt: null,
+        }),
+      }),
+    );
+  });
+
+  it("adds an album to listen to, and takes it back", async () => {
+    const { service, prisma } = make({});
+
+    await service.answer("me", {
+      kind: "ALBUM",
+      sourceId: "rg1",
+      answer: "WANT",
+    });
+    await service.undo("me", { kind: "ALBUM", sourceId: "rg1" });
+
+    expect(prisma.musicEntry.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ status: "TO_LISTEN" }),
+      }),
+    );
+    expect(prisma.musicEntry.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "me", musicItemId: "a1" },
+    });
   });
 });

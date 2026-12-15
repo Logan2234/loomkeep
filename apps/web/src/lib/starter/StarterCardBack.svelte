@@ -2,6 +2,7 @@
   import { getBookDetail } from "#lib/api/books.js";
   import { getMediaDetail } from "#lib/api/catalog.js";
   import { getGameDetail } from "#lib/api/games.js";
+  import { getMusicDetail } from "#lib/api/music.js";
   import type { StarterCardDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -38,14 +39,28 @@
     fetch: () => getBookDetail("open_library", work.sourceId),
     enabled: work.kind === "BOOK",
   }));
+  const album = createApiQuery(() => ({
+    key: keys.music.detail("musicbrainz", work.sourceId),
+    fetch: () => getMusicDetail("musicbrainz", work.sourceId),
+    enabled: work.kind === "ALBUM",
+  }));
+  const isMedia = $derived(
+    work.kind !== "GAME" && work.kind !== "BOOK" && work.kind !== "ALBUM",
+  );
   const media = createApiQuery(() => ({
     key: keys.media.detail(work.kind, work.sourceId),
     fetch: () => getMediaDetail(work.kind as MediaType, work.sourceId),
-    enabled: work.kind !== "GAME" && work.kind !== "BOOK",
+    enabled: isMedia,
   }));
 
   const query = $derived(
-    work.kind === "GAME" ? game : work.kind === "BOOK" ? book : media,
+    work.kind === "GAME"
+      ? game
+      : work.kind === "BOOK"
+        ? book
+        : work.kind === "ALBUM"
+          ? album
+          : media,
   );
   const back = $derived.by(() => {
     if (game.data && work.kind === "GAME") {
@@ -64,7 +79,17 @@
           : null,
       };
     }
-    if (media.data && work.kind !== "GAME" && work.kind !== "BOOK") {
+    // An album has no synopsis: its track list reads in its place.
+    if (album.data && work.kind === "ALBUM") {
+      return {
+        overview: album.data.tracks.map((track) => track.title).join(" · "),
+        genres: album.data.genres,
+        extra: album.data.tracks.length
+          ? m.starter_tracks({ count: album.data.tracks.length })
+          : null,
+      };
+    }
+    if (media.data && isMedia) {
       return {
         overview: media.data.overview,
         genres: media.data.genres,

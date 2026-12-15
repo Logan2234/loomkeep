@@ -80,11 +80,13 @@
     MEDIA: 0,
     GAMES: 0,
     BOOKS: 0,
+    MUSIC: 0,
   });
   let added = $state<Record<StarterDomain, number>>({
     MEDIA: 0,
     GAMES: 0,
     BOOKS: 0,
+    MUSIC: 0,
   });
 
   // One write at a time: an undo always lands after the answer it takes back.
@@ -406,9 +408,9 @@
               <img
                 src={work.coverUrl}
                 alt=""
-                class="h-full w-full object-cover {tier
-                  ? 'rounded-[1.25rem]'
-                  : ''}"
+                class="h-full w-full {work.kind === 'ALBUM'
+                  ? 'object-contain object-top'
+                  : 'object-cover'} {tier ? 'rounded-[1.25rem]' : ''}"
                 draggable="false" />
             {:else}
               <div

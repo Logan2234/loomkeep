@@ -1,6 +1,13 @@
+import { m } from "#lib/paraglide/messages.js";
 import { describe, expect, it } from "vitest";
 import { dominant, thumbnail } from "./poster-tint";
-import { nextTierLot, tierOf } from "./starter-deck";
+import {
+  kindLabel,
+  nextDomain,
+  nextTierLot,
+  starterActions,
+  tierOf,
+} from "./starter-deck";
 
 describe("tierOf", () => {
   it("frames the lots in bronze from 3, silver from 5, gold from 10, platinum from 20", () => {
@@ -24,6 +31,18 @@ describe("tierOf", () => {
     expect(nextTierLot(7)).toBe(10);
     expect(nextTierLot(10)).toBe(20);
     expect(nextTierLot(20)).toBeNull();
+  });
+});
+
+describe("music in the starter deck", () => {
+  it("deals albums with listening words, after books", () => {
+    expect(starterActions("MUSIC").map((action) => action.label)).toEqual([
+      m.starter_seen_music(),
+      m.starter_want_music(),
+      m.starter_skip_music(),
+    ]);
+    expect(kindLabel("ALBUM")).toBe(m.music_album());
+    expect(nextDomain("BOOKS", ["MEDIA", "BOOKS", "MUSIC"])).toBe("MUSIC");
   });
 });
 
