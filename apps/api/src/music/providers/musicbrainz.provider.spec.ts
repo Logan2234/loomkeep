@@ -334,6 +334,22 @@ describe("MusicBrainzProvider", () => {
     ).resolves.toEqual({ sameArtistAlbums: [], extraCoverImages: [] });
   });
 
+  it("flags the extras as partial when the artist's albums fail or the archive answers garbage", async () => {
+    mockFetchByUrl([
+      [
+        "coverartarchive.org/release-group/rg1",
+        new Response("<html>", { status: 200 }),
+      ],
+      ["/release-group?artist=", new Response(null, { status: 404 })],
+    ]);
+
+    await expect(providerWith().getExtras("rg1", "artist1")).resolves.toEqual({
+      sameArtistAlbums: [],
+      extraCoverImages: [],
+      partial: true,
+    });
+  });
+
   it("flags the extras as partial when a source fails, not when it has none", async () => {
     mockFetchByUrl([
       [
