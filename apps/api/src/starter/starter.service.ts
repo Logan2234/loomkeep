@@ -4,6 +4,7 @@ import {
   CatalogSource,
   Domain,
   GameSource,
+  MusicSource,
   StarterCardKind,
   type MediaType,
 } from "@loomkeep/shared/enums";
@@ -18,6 +19,9 @@ import { IgdbProvider } from "../games/providers/igdb.provider";
 import { MediaEntryImportWriter } from "../media/media-entry-import.writer";
 import { MediaItemService } from "../media/media-item.service";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
+import { MusicEntryImportWriter } from "../music/music-entry-import.writer";
+import { MusicItemService } from "../music/music-item.service";
+import { ListenBrainzProvider } from "../music/providers/listenbrainz.provider";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { DomainGateService } from "../users/domain-gate.service";
@@ -45,7 +49,10 @@ const VIDEO_PATTERN: StarterCardKind[] = [
 ];
 
 type DeckDomain =
-  typeof Domain.MEDIA | typeof Domain.GAMES | typeof Domain.BOOKS;
+  | typeof Domain.MEDIA
+  | typeof Domain.GAMES
+  | typeof Domain.BOOKS
+  | typeof Domain.MUSIC;
 
 const DOMAIN_OF: Record<StarterCardKind, DeckDomain> = {
   MOVIE: Domain.MEDIA,
@@ -53,6 +60,7 @@ const DOMAIN_OF: Record<StarterCardKind, DeckDomain> = {
   ANIME: Domain.MEDIA,
   GAME: Domain.GAMES,
   BOOK: Domain.BOOKS,
+  ALBUM: Domain.MUSIC,
 };
 
 const keyOf = (card: { kind: string; sourceId: string }) =>
@@ -69,15 +77,18 @@ export class StarterService {
   private readonly mediaWriter: MediaEntryImportWriter;
   private readonly gameWriter: GameEntryImportWriter;
   private readonly bookWriter: BookEntryImportWriter;
+  private readonly musicWriter: MusicEntryImportWriter;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly tmdb: TmdbProvider,
     private readonly igdb: IgdbProvider,
     private readonly openLibrary: OpenLibraryProvider,
+    private readonly listenBrainz: ListenBrainzProvider,
     private readonly mediaItems: MediaItemService,
     private readonly gameItems: GameItemService,
     private readonly bookItems: BookItemService,
+    private readonly musicItems: MusicItemService,
     private readonly domains: DomainGateService,
     private readonly ageGate: AgeGateService,
     private readonly events: EventsGateway,
@@ -85,6 +96,7 @@ export class StarterService {
     this.mediaWriter = new MediaEntryImportWriter(prisma);
     this.gameWriter = new GameEntryImportWriter(prisma);
     this.bookWriter = new BookEntryImportWriter(prisma);
+    this.musicWriter = new MusicEntryImportWriter(prisma);
   }
 
   /** The next lot of a domain: works the user neither tracks nor skipped. */
@@ -106,35 +118,57 @@ export class StarterService {
       return { cards: await this.videoLot(answered, lang), lotsFinished };
     }
 
-    const page =
-      domain === Domain.GAMES
-        ? async (n: number) =>
-            (await this.igdb.mostRatedGames(n * PAGE_SIZE, PAGE_SIZE)).map(
-              (game): StarterCardResponseDto => ({
-                kind: StarterCardKind.GAME,
-                sourceId: game.sourceId,
-                title: game.title,
-                year: game.year,
-                coverUrl: game.coverUrl,
-                creator: null,
-              }),
-            )
-        : async (n: number) =>
-            (await this.openLibrary.mostReadPage(n + 1, PAGE_SIZE, lang)).map(
-              (book): StarterCardResponseDto => ({
-                kind: StarterCardKind.BOOK,
-                sourceId: book.sourceId,
-                title: book.title,
-                year: book.year,
-                coverUrl: book.coverUrl,
-                creator: book.authors[0] ?? null,
-              }),
-            );
+    const page = this.rankingPage(domain, lang);
 
     return {
       cards: await collect(page, STARTER_LOT_SIZE, answered),
       lotsFinished,
     };
+  }
+
+  /** A page of a domain's ranking of best-known works, as cards. */
+  private rankingPage(
+    domain: typeof Domain.GAMES | typeof Domain.BOOKS | typeof Domain.MUSIC,
+    lang?: string,
+  ): (n: number) => Promise<StarterCardResponseDto[]> {
+    switch (domain) {
+      case Domain.GAMES:
+        return async (n) =>
+          (await this.igdb.mostRatedGames(n * PAGE_SIZE, PAGE_SIZE)).map(
+            (game) => ({
+              kind: StarterCardKind.GAME,
+              sourceId: game.sourceId,
+              title: game.title,
+              year: game.year,
+              coverUrl: game.coverUrl,
+              creator: null,
+            }),
+          );
+      case Domain.BOOKS:
+        return async (n) =>
+          (await this.openLibrary.mostReadPage(n + 1, PAGE_SIZE, lang)).map(
+            (book) => ({
+              kind: StarterCardKind.BOOK,
+              sourceId: book.sourceId,
+              title: book.title,
+              year: book.year,
+              coverUrl: book.coverUrl,
+              creator: book.authors[0] ?? null,
+            }),
+          );
+      case Domain.MUSIC:
+        return async (n) =>
+          (
+            await this.listenBrainz.mostListenedAlbums(n * PAGE_SIZE, PAGE_SIZE)
+          ).map((album) => ({
+            kind: StarterCardKind.ALBUM,
+            sourceId: album.sourceId,
+            title: album.title,
+            year: null,
+            coverUrl: album.coverUrl,
+            creator: album.artist,
+          }));
+    }
   }
 
   /** Counts a lot played to the end; returns how many the domain has now. */
@@ -180,6 +214,9 @@ export class StarterService {
       case StarterCardKind.BOOK:
         await this.answerBook(userId, body.sourceId, seen, favorite);
         break;
+      case StarterCardKind.ALBUM:
+        await this.answerAlbum(userId, body.sourceId, seen, favorite);
+        break;
     }
 
     // "Add a title" and "mark one complete" are onboarding steps.
@@ -215,6 +252,16 @@ export class StarterService {
         },
       });
       if (ref) await this.bookWriter.removeTitle(userId, ref.bookItemId);
+    } else if (card.kind === StarterCardKind.ALBUM) {
+      const ref = await this.prisma.musicExternalId.findUnique({
+        where: {
+          source_externalId: {
+            source: MusicSource.MUSICBRAINZ,
+            externalId: card.sourceId,
+          },
+        },
+      });
+      if (ref) await this.musicWriter.removeTitle(userId, ref.musicItemId);
     } else {
       const ref = await this.prisma.mediaExternalId.findUnique({
         where: {
@@ -313,6 +360,20 @@ export class StarterService {
       for (const ref of tracked) {
         keys.add(
           keyOf({ kind: StarterCardKind.GAME, sourceId: ref.externalId }),
+        );
+      }
+    } else if (domain === Domain.MUSIC) {
+      const tracked = await this.prisma.musicExternalId.findMany({
+        where: {
+          source: MusicSource.MUSICBRAINZ,
+          musicItem: { entries: { some: { userId } } },
+        },
+        select: { externalId: true },
+      });
+
+      for (const ref of tracked) {
+        keys.add(
+          keyOf({ kind: StarterCardKind.ALBUM, sourceId: ref.externalId }),
         );
       }
     } else {
@@ -440,6 +501,27 @@ export class StarterService {
         },
       ]);
     }
+  }
+
+  // Undated, as a film answered seen: a swipe is no listen to count in a
+  // streak or on a calendar.
+  private async answerAlbum(
+    userId: string,
+    sourceId: string,
+    seen: boolean,
+    favorite: boolean,
+  ): Promise<void> {
+    const item = await this.musicItems.upsertFromSource(
+      MusicSource.MUSICBRAINZ,
+      sourceId,
+    );
+    await this.musicWriter.addAlbum(userId, item.id, {
+      status: seen ? "LISTENED" : "TO_LISTEN",
+      notes: null,
+      startedAt: null,
+      finishedAt: null,
+      favorite,
+    });
   }
 
   private async assertAgeAllowed(userId: string, isAdult: boolean) {

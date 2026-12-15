@@ -8,6 +8,7 @@ import { MusicDomainAdapter } from "./music-domain.adapter";
 import { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
 import { MusicController } from "./music.controller";
+import { ListenBrainzProvider } from "./providers/listenbrainz.provider";
 import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
 
 @Module({
@@ -24,12 +25,14 @@ import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
     MusicItemService,
     MusicLibraryService,
     MusicBrainzProvider,
+    ListenBrainzProvider,
   ],
   exports: [
     MusicDomainAdapter,
     MusicItemService,
     MusicLibraryService,
     MusicBrainzProvider,
+    ListenBrainzProvider,
   ],
 })
 export class MusicModule {}

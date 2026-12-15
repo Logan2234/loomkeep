@@ -50,6 +50,21 @@ export async function checkComfortGame(
   return { unlocked: playthroughs.some((p) => p._count._all >= LOYAL_TIMES) };
 }
 
+/** "repeat_album": one album listened LOYAL_TIMES times — its first listen plus relistens. */
+export async function checkRepeatAlbum(
+  prisma: PrismaService,
+  userId: string,
+): Promise<AchievementCheckResult> {
+  const relistens = await prisma.musicRelisten.groupBy({
+    by: ["musicEntryId"],
+    where: { musicEntry: { userId, status: "LISTENED" } },
+    _count: { _all: true },
+  });
+  return {
+    unlocked: relistens.some((r) => r._count._all >= LOYAL_TIMES - 1),
+  };
+}
+
 /** "worth_the_wait" (secret): a work finished a year or more after it was added. */
 export async function checkWorthTheWait(
   prisma: PrismaService,
@@ -62,12 +77,13 @@ export async function checkWorthTheWait(
   // finished entries and compare here.
   const where = { userId, finishedAt: { gte: user.createdAt } };
   const select = { createdAt: true, finishedAt: true };
-  const [media, games, books] = await Promise.all([
+  const [media, games, books, albums] = await Promise.all([
     prisma.mediaEntry.findMany({ where, select }),
     prisma.gameEntry.findMany({ where, select }),
     prisma.bookEntry.findMany({ where, select }),
+    prisma.musicEntry.findMany({ where, select }),
   ]);
-  const unlocked = [...media, ...games, ...books].some(
+  const unlocked = [...media, ...games, ...books, ...albums].some(
     (e) =>
       e.finishedAt !== null &&
       e.finishedAt.getTime() - e.createdAt.getTime() >= 365 * DAY_MS,
@@ -77,16 +93,17 @@ export async function checkWorthTheWait(
 
 /**
  * "full_circle": the very first title the user ever tracked (earliest
- * created, across MEDIA/GAMES/BOOKS) has a replay row. Series/anime aren't
- * included as a possible "first title" here — there's no "series refinished
- * a second time" signal in the data model beyond individual episode
- * rewatches, unlike movies/games/books which have a dedicated replay table.
+ * created, across MEDIA/GAMES/BOOKS/MUSIC) has a replay row. Series/anime
+ * aren't included as a possible "first title" here — there's no "series
+ * refinished a second time" signal in the data model beyond individual
+ * episode rewatches, unlike movies/games/books/albums which have a dedicated
+ * replay table.
  */
 export async function checkFullCircle(
   prisma: PrismaService,
   userId: string,
 ): Promise<AchievementCheckResult> {
-  const [firstMedia, firstGame, firstBook] = await Promise.all([
+  const [firstMedia, firstGame, firstBook, firstAlbum] = await Promise.all([
     prisma.mediaEntry.findFirst({
       where: { userId },
       orderBy: { createdAt: "asc" },
@@ -102,6 +119,11 @@ export async function checkFullCircle(
       orderBy: { createdAt: "asc" },
       select: { id: true, createdAt: true },
     }),
+    prisma.musicEntry.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "asc" },
+      select: { id: true, createdAt: true },
+    }),
   ]);
 
   const candidates = (
@@ -109,6 +131,7 @@ export async function checkFullCircle(
       firstMedia && { ...firstMedia, kind: "media" as const },
       firstGame && { ...firstGame, kind: "game" as const },
       firstBook && { ...firstBook, kind: "book" as const },
+      firstAlbum && { ...firstAlbum, kind: "album" as const },
     ] as const
   ).filter((c): c is NonNullable<typeof c> => !!c);
   if (candidates.length === 0) return { unlocked: false };
@@ -131,6 +154,14 @@ export async function checkFullCircle(
       select: { id: true },
     });
     return { unlocked: replay !== null };
+  }
+
+  if (first.kind === "album") {
+    const relisten = await prisma.musicRelisten.findFirst({
+      where: { musicEntryId: first.id },
+      select: { id: true },
+    });
+    return { unlocked: relisten !== null };
   }
 
   const replay = await prisma.bookReading.findFirst({

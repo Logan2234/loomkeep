@@ -113,10 +113,14 @@ describe("ProfileService.getProfile xp", () => {
       },
       gameEntry: { count: vi.fn().mockResolvedValue(0) },
       bookEntry: { count: vi.fn().mockResolvedValue(0) },
-      musicEntry: { count: vi.fn().mockResolvedValue(0) },
+      musicEntry: {
+        count: vi.fn().mockResolvedValue(0),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
       episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
       gameSession: { findMany: vi.fn().mockResolvedValue([]) },
       bookSession: { findMany: vi.fn().mockResolvedValue([]) },
+      musicRelisten: { findMany: vi.fn().mockResolvedValue([]) },
       userScore: {
         findUnique:
           opts.userScoreXp === undefined
@@ -226,10 +230,14 @@ describe("ProfileService.getProfile xp", () => {
       },
       gameEntry: { count: vi.fn().mockResolvedValue(0) },
       bookEntry: { count: vi.fn().mockResolvedValue(0) },
-      musicEntry: { count: vi.fn().mockResolvedValue(0) },
+      musicEntry: {
+        count: vi.fn().mockResolvedValue(0),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
       episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
       gameSession: { findMany: vi.fn().mockResolvedValue([]) },
       bookSession: { findMany: vi.fn().mockResolvedValue([]) },
+      musicRelisten: { findMany: vi.fn().mockResolvedValue([]) },
       userScore: { findUnique: vi.fn() },
     } as unknown as PrismaService;
     const visibility = {
@@ -276,6 +284,8 @@ describe("ProfileService.getProfile streak", () => {
         findMany: vi.fn().mockResolvedValue([{ occurredAt: today }]),
       },
       bookSession: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicRelisten: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
     const visibility = {

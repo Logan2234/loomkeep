@@ -31,6 +31,7 @@ export const StarterCardKind = {
   ANIME: "ANIME",
   GAME: "GAME",
   BOOK: "BOOK",
+  ALBUM: "ALBUM",
 } as const;
 
 export type StarterCardKind =

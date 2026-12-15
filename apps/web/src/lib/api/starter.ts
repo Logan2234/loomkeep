@@ -6,7 +6,7 @@ import { getLocale } from "#lib/paraglide/runtime.js";
 import { typedRequest } from "./generated/typed-request";
 
 /** The starter deck's domains (UX-09): those with a ranking of best-known works. */
-export type StarterDomain = "MEDIA" | "GAMES" | "BOOKS";
+export type StarterDomain = "MEDIA" | "GAMES" | "BOOKS" | "MUSIC";
 
 /** The next ten best-known works of a domain the user hasn't answered. */
 export const getStarterDeck = (domain: StarterDomain) =>

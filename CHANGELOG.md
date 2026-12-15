@@ -31,6 +31,15 @@ history from before it was started.
 - On an album, game or book page, the "…" menu now has a single "Correct
   status" entry opening the dialog with every other status. An album's first
   listen can be deleted too: its oldest relisten takes its place.
+- Music search lists albums and EPs first and keeps singles behind a "Show
+  singles" button; a result that isn't an album wears its type (EP, Single…).
+- A dated album listen or relisten now counts as a day of activity for your
+  streak, and albums count toward "Worth the wait", "Full circle" and the
+  January 1st finish. New achievement: **On repeat**, the same album listened
+  to 3 times.
+- The starter deck gets a Music tab: the albums most listened to on
+  ListenBrainz, to answer listened, to listen or not listened, with the track
+  list on the back of each card.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

@@ -17,4 +17,7 @@ export class MusicSummaryResponseDto {
   /** First release year, when known. */
   year!: number | null;
   coverUrl!: string | null;
+
+  /** Release-group primary type (Album/EP/Single…), when known. */
+  albumType!: string | null;
 }
