@@ -33,7 +33,10 @@ import type { BookStatsResponseDto } from "./dto/book-stats-response.dto";
 import type { DomainStatusBreakdownResponseDto } from "./dto/domain-status-breakdown-response.dto";
 import type { GameStatsResponseDto } from "./dto/game-stats-response.dto";
 import type { MusicStatsResponseDto } from "./dto/music-stats-response.dto";
-import type { SocialStatsResponseDto } from "./dto/social-stats-response.dto";
+import type {
+  MonthCountResponseDto,
+  SocialStatsResponseDto,
+} from "./dto/social-stats-response.dto";
 import type { StatsOverviewResponseDto } from "./dto/stats-overview-response.dto";
 import type { StatsWorkResponseDto } from "./dto/stats-work-response.dto";
 import type { VideoStatsResponseDto } from "./dto/video-stats-response.dto";
@@ -48,6 +51,7 @@ import {
   lastWatchedPerMediaItem,
   type TypeSplitInput,
 } from "./video-stats.util";
+import { monthKey } from "./video-temporal.util";
 
 /**
  * Whether a work belongs to the clicked bar. Exactly one of `rating`/`decade`
@@ -679,8 +683,11 @@ export class StatsService {
       where: { userId },
       select: {
         status: true,
+        finishedAt: true,
+        relistens: { select: { finishedAt: true } },
         musicItem: {
           select: {
+            title: true,
             artists: true,
             trackCount: true,
             runtimeMin: true,
@@ -690,11 +697,17 @@ export class StatsService {
       },
     });
 
+    // A listen is a LISTENED album's first listen, then each relisten.
     const listened = entries.filter((e) => e.status === "LISTENED");
     const listenDurationMin = listened.reduce(
-      (sum, e) => sum + (e.musicItem.runtimeMin ?? 0),
+      (sum, e) =>
+        sum + (e.musicItem.runtimeMin ?? 0) * (1 + e.relistens.length),
       0,
     );
+    const listenDates = listened.flatMap((e) => [
+      ...(e.finishedAt ? [e.finishedAt] : []),
+      ...e.relistens.map((r) => r.finishedAt),
+    ]);
     const totalTracks = entries.reduce(
       (sum, e) => sum + (e.musicItem.trackCount ?? 0),
       0,
@@ -702,14 +715,18 @@ export class StatsService {
     const advanced = premium
       ? this.advanced?.music({
           entries: entries.map((e) => ({
+            title: e.musicItem.title,
             artists: e.musicItem.artists,
             albumType: e.musicItem.albumType,
+            listened: e.status === "LISTENED",
+            relistens: e.status === "LISTENED" ? e.relistens.length : 0,
           })),
         })
       : null;
 
     return {
       listenDurationMin,
+      listensByMonth: countByMonth(listenDates),
       totalTracks,
       distinctArtistsCount: new Set(entries.flatMap((e) => e.musicItem.artists))
         .size,
@@ -740,4 +757,18 @@ export class StatsService {
     const advanced = premium ? await this.advanced?.social(userId) : null;
     return advanced ?? EMPTY_SOCIAL_STATS;
   }
+}
+
+/** Dates counted per UTC month, ascending, only months with one. */
+function countByMonth(dates: Date[]): MonthCountResponseDto[] {
+  const counts = new Map<string, number>();
+
+  for (const date of dates) {
+    const month = monthKey(date);
+    counts.set(month, (counts.get(month) ?? 0) + 1);
+  }
+
+  return [...counts]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([month, count]) => ({ month, count }));
 }

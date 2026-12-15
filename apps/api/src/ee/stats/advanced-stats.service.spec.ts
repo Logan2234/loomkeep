@@ -40,25 +40,46 @@ describe("AdvancedStatsService", () => {
     await expect(service.social("user-1")).resolves.toBeNull();
   });
 
-  it("ranks artists and release types, most frequent first", () => {
+  it("ranks artists by listens, the most relistened albums, and release types", () => {
     const { service } = makeService();
 
     expect(
       service.music({
         entries: [
-          { artists: ["Air", "Beck"], albumType: "Album" },
-          { artists: ["Air"], albumType: null },
+          {
+            title: "Odelay",
+            artists: ["Air", "Beck"],
+            albumType: "Album",
+            listened: true,
+            relistens: 0,
+          },
+          {
+            title: "Moon Safari",
+            artists: ["Air"],
+            albumType: null,
+            listened: true,
+            relistens: 3,
+          },
+          {
+            title: "Sea Change",
+            artists: ["Beck"],
+            albumType: "Album",
+            listened: false,
+            relistens: 0,
+          },
         ],
       }),
     ).toEqual({
       topArtists: [
-        { label: "Air", count: 2 },
+        { label: "Air", count: 5 },
         { label: "Beck", count: 1 },
       ],
       releaseTypeSplit: [
-        { label: "Album", count: 1 },
+        { label: "Album", count: 2 },
         { label: "Autre", count: 1 },
       ],
+      mostRelistened: [{ label: "Moon Safari", count: 3 }],
+      relistenShare: 3 / 5,
     });
   });
 

@@ -4,7 +4,13 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getMusicStats } from "#lib/api/stats.js";
+  import {
+    formatDate,
+    formatPercent,
+    MONTH_SHORT_OPTIONS,
+  } from "#lib/ui/format.js";
   import PremiumTeaser from "../premium/PremiumTeaser.svelte";
+  import HistogramBars from "./HistogramBars.svelte";
   import RankBars from "./RankBars.svelte";
   import StackedBar from "./StackedBar.svelte";
   import StatTile from "./StatTile.svelte";
@@ -29,6 +35,40 @@
   );
 
   const hours = $derived(music ? Math.round(music.listenDurationMin / 60) : 0);
+
+  // The last twelve months, this one included, the empty ones too.
+  const monthBars = $derived.by(() => {
+    const counts = new Map(
+      (music?.listensByMonth ?? []).map((b) => [b.month, b.count]),
+    );
+    const now = new Date();
+    return Array.from({ length: 12 }, (_, i) => {
+      const month = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 11 + i, 1),
+      );
+      const key = month.toISOString().slice(0, 7);
+      return {
+        label: formatDate(month.toISOString(), MONTH_SHORT_OPTIONS),
+        value: counts.get(key) ?? 0,
+      };
+    });
+  });
+
+  const yearBars = $derived.by(() => {
+    const counts = new Map<string, number>();
+    for (const b of music?.listensByMonth ?? []) {
+      const year = b.month.slice(0, 4);
+      counts.set(year, (counts.get(year) ?? 0) + b.count);
+    }
+    return [...counts].map(([label, value]) => ({ label, value }));
+  });
+
+  const relistenedItems = $derived(
+    (music?.mostRelistened ?? []).map((a) => ({
+      label: a.label,
+      value: a.count,
+    })),
+  );
 
   const artistItems = $derived(
     music
@@ -66,6 +106,33 @@
     <StatTile value={music.totalTracks} label={m.stats_music_total_tracks()} />
   </div>
 
+  <div class="mt-5 grid gap-5 md:grid-cols-2">
+    <section class="panel md:p-5">
+      <h3 class="panel-head font-display text-lg font-bold md:mb-4">
+        {m.stats_music_listens_by_month()}
+      </h3>
+      <div class="panel-body">
+        {#if yearBars.length > 0}
+          <HistogramBars bars={monthBars} />
+        {:else}
+          <p class="text-dim text-sm">{m.stats_music_no_listens()}</p>
+        {/if}
+      </div>
+    </section>
+    <section class="panel md:p-5">
+      <h3 class="panel-head font-display text-lg font-bold md:mb-4">
+        {m.stats_music_listens_by_year()}
+      </h3>
+      <div class="panel-body">
+        {#if yearBars.length > 0}
+          <HistogramBars bars={yearBars} />
+        {:else}
+          <p class="text-dim text-sm">{m.stats_music_no_listens()}</p>
+        {/if}
+      </div>
+    </section>
+  </div>
+
   <PremiumTeaser {locked} class="mt-5 block">
     <div class="grid gap-5 md:grid-cols-2">
       <section class="panel md:p-5">
@@ -78,6 +145,28 @@
           {:else}
             <p class="text-dim text-sm">{m.stats_music_no_artists()}</p>
           {/if}
+        </div>
+      </section>
+      <section class="panel md:p-5">
+        <h3 class="panel-head font-display text-lg font-bold md:mb-4">
+          {m.stats_music_most_relistened()}
+        </h3>
+        <div class="panel-body">
+          {#if relistenedItems.length > 0}
+            <RankBars items={relistenedItems} />
+          {:else}
+            <p class="text-dim text-sm">{m.stats_music_no_relistens()}</p>
+          {/if}
+        </div>
+      </section>
+      <section class="panel md:p-5">
+        <h3 class="panel-head font-display text-lg font-bold md:mb-4">
+          {m.stats_music_relisten_share()}
+        </h3>
+        <div class="panel-body">
+          <p class="timecode text-3xl font-bold">
+            {formatPercent(music.relistenShare * 100)}
+          </p>
         </div>
       </section>
       <section class="panel md:p-5">

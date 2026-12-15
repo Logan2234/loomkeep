@@ -240,21 +240,38 @@ export class AdvancedStatsService implements AdvancedStatsSource {
   music({ entries }: MusicInput): MusicAdvanced | null {
     if (!this.license.isActive()) return null;
 
-    const artistCounts = new Map<string, number>();
+    const artistListens = new Map<string, number>();
     const typeCounts = new Map<string, number>();
+    const relistened = new Map<string, number>();
+    let listens = 0;
+    let relistens = 0;
 
     for (const e of entries) {
-      for (const artist of e.artists) {
-        artistCounts.set(artist, (artistCounts.get(artist) ?? 0) + 1);
-      }
-
       const type = e.albumType ?? "Autre";
       typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1);
+      if (!e.listened) continue;
+
+      const albumListens = 1 + e.relistens;
+      listens += albumListens;
+      relistens += e.relistens;
+
+      for (const artist of e.artists) {
+        artistListens.set(
+          artist,
+          (artistListens.get(artist) ?? 0) + albumListens,
+        );
+      }
+
+      if (e.relistens > 0) {
+        relistened.set(e.title, (relistened.get(e.title) ?? 0) + e.relistens);
+      }
     }
 
     return {
-      topArtists: toRankedList(artistCounts),
+      topArtists: toRankedList(artistListens),
       releaseTypeSplit: toRankedList(typeCounts),
+      mostRelistened: toRankedList(relistened),
+      relistenShare: listens > 0 ? relistens / listens : 0,
     };
   }
 

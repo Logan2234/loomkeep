@@ -13,6 +13,9 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Music stats count every listen: the listening time includes relistens, and
+  new charts show your listens per month and per year. Premium adds the most
+  relistened albums, the share of relistens, and ranks artists by listens.
 - Music is faster: a search or an album page seen in the last day opens at
   once, and an album page no longer waits for its artist's other albums and
   extra artwork, which load just after.
