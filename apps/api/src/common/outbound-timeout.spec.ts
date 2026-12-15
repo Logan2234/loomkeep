@@ -161,7 +161,7 @@ describe("outbound request deadlines", () => {
         default:
           request = new MusicBrainzProvider(
             providerHttp(quota, config),
-          ).getDetails("album");
+          ).getExtras("album", null);
           break;
       }
 

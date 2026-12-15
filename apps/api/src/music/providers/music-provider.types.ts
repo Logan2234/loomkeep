@@ -13,8 +13,8 @@ export interface ProviderMusicDetails {
   trackCount: number | null;
   releaseDate: string | null;
   releaseDatePrecision: "day" | "month" | "year" | null;
-  /** Other albums by the primary artist, standing in for "similar titles". */
-  sameArtistAlbums: MusicSummaryResponseDto[];
+  /** The first credited artist, for {@link MusicCatalogProvider.getExtras}. */
+  primaryArtistId: string | null;
   externalIds: ProviderExternalId<MusicSource>[];
   tags: string[];
   disambiguation: string | null;
@@ -24,7 +24,6 @@ export interface ProviderMusicDetails {
   catalogNumber: string | null;
   tracks: MusicTrackResponseDto[];
   totalDurationMs: number | null;
-  extraCoverImages: { url: string; type: string }[];
   /**
    * The editions request failed: tracks, duration, label and listening links
    * are missing, so the copy must not pass for a fresh one.
@@ -32,8 +31,21 @@ export interface ProviderMusicDetails {
   partial?: boolean;
 }
 
+/** What an album page shows below the fold, fetched after the page itself. */
+export interface ProviderMusicExtras {
+  /** Other albums by the primary artist, standing in for "similar titles". */
+  sameArtistAlbums: MusicSummaryResponseDto[];
+  extraCoverImages: { url: string; type: string }[];
+  /** A source failed (rather than having nothing): not to be kept. */
+  partial?: boolean;
+}
+
 export interface MusicCatalogProvider {
   readonly source: MusicSource;
   search(query: string): Promise<MusicSummaryResponseDto[]>;
   getDetails(sourceId: string): Promise<ProviderMusicDetails>;
+  getExtras(
+    sourceId: string,
+    primaryArtistId: string | null,
+  ): Promise<ProviderMusicExtras>;
 }

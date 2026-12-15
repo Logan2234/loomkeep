@@ -68,6 +68,8 @@ export const keys = {
       ["music", "detail", source, sourceId] as const,
     stored: (source: string, sourceId: string) =>
       ["music", "stored", source, sourceId] as const,
+    extras: (source: string, sourceId: string) =>
+      ["music", "extras", source, sourceId] as const,
     tracked: () => ["music", "tracked"] as const,
     search: (query: string) => ["music", "search", query] as const,
   },

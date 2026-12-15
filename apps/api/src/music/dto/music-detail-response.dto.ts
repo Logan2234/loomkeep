@@ -51,9 +51,6 @@ export class MusicDetailResponseDto {
    */
   releaseDatePrecision!: "day" | "month" | "year" | null;
 
-  /** Other albums by the primary artist — stands in for "similar titles". */
-  sameArtistAlbums!: MusicSummaryResponseDto[];
-
   /** Folksonomy tags — distinct from `genres`. */
   tags!: string[];
 
@@ -78,12 +75,18 @@ export class MusicDetailResponseDto {
   /** Sum of known track durations, in milliseconds; null when none are known. */
   totalDurationMs!: number | null;
 
-  /** Cover art beyond the main front cover (back, booklet…). */
-  extraCoverImages!: { url: string; type: string }[];
-
   /** Cached work id when a public discussion can exist; null for a live-only item. */
   commentTargetId!: string | null;
   entry!: MusicEntryResponseDto | null;
+}
+
+/** What an album page shows below the fold, fetched after the page itself. */
+export class MusicExtrasResponseDto {
+  /** Other albums by the primary artist — stands in for "similar titles". */
+  sameArtistAlbums!: MusicSummaryResponseDto[];
+
+  /** Cover art beyond the main front cover (back, booklet…). */
+  extraCoverImages!: { url: string; type: string }[];
 }
 
 /** An album page's first paint, from the stored row (see StoredBookDetailResponseDto). */

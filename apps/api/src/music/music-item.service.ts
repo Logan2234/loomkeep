@@ -11,6 +11,7 @@ import {
   type RefreshOutcome,
   summarizeRefresh,
 } from "../common/catalog-sync.util";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
@@ -20,7 +21,10 @@ import {
   type JobSkipped,
 } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
-import type { MusicDetails } from "./dto/music-detail-response.dto";
+import type {
+  MusicDetails,
+  MusicExtrasResponseDto,
+} from "./dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import type {
   MusicCatalogProvider,
@@ -37,9 +41,28 @@ import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
 const BACKGROUND_SYNC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_REFRESHED_PER_RUN = 100;
 
+// MusicBrainz answers one request a second for the whole instance: a search,
+// an album page or its extras seen in the last day are answered from memory.
+const LIVE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const LIVE_CACHE_MAX_ENTRIES = 500;
+
 @Injectable()
 export class MusicItemService {
   private readonly logger = new Logger(MusicItemService.name);
+  private readonly searches = new ExpiringCache<MusicSummaryResponseDto[]>(
+    LIVE_CACHE_TTL_MS,
+    LIVE_CACHE_MAX_ENTRIES,
+  );
+
+  private readonly details = new ExpiringCache<ProviderMusicDetails>(
+    LIVE_CACHE_TTL_MS,
+    LIVE_CACHE_MAX_ENTRIES,
+  );
+
+  private readonly extras = new ExpiringCache<MusicExtrasResponseDto>(
+    LIVE_CACHE_TTL_MS,
+    LIVE_CACHE_MAX_ENTRIES,
+  );
 
   constructor(
     private readonly prisma: PrismaService,
@@ -106,18 +129,36 @@ export class MusicItemService {
   }
 
   async search(query: string): Promise<MusicSummaryResponseDto[]> {
-    return this.musicBrainzProvider.search(query).catch((err) => {
+    const key = query.trim().toLowerCase().replace(/\s+/g, " ");
+    const cached = this.searches.get(key);
+    if (cached) return cached;
+
+    try {
+      const results = await this.musicBrainzProvider.search(query);
+      this.searches.set(key, results);
+      return results;
+    } catch (err) {
       this.logger.warn("MusicBrainz search failed", err);
       return [];
-    });
+    }
   }
 
-  /** Live details straight from the provider — nothing is persisted. */
+  /** Live details from the provider, or from memory: nothing is persisted. */
+  private async liveDetails(sourceId: string): Promise<ProviderMusicDetails> {
+    const cached = this.details.get(sourceId);
+    if (cached) return cached;
+
+    const details = await this.providerFor().getDetails(sourceId);
+    // Without its editions the page lacks its tracks: the next visit retries.
+    if (!details.partial) this.details.set(sourceId, details);
+    return details;
+  }
+
   async getLiveDetails(
     source: MusicSource,
     sourceId: string,
   ): Promise<MusicDetails> {
-    const details = await this.providerFor().getDetails(sourceId);
+    const details = await this.liveDetails(sourceId);
     return {
       ...details.summary,
       genres: details.genres,
@@ -125,7 +166,6 @@ export class MusicItemService {
       trackCount: details.trackCount,
       releaseDate: details.releaseDate,
       releaseDatePrecision: details.releaseDatePrecision,
-      sameArtistAlbums: details.sameArtistAlbums,
       tags: details.tags,
       disambiguation: details.disambiguation,
       externalLinks: details.externalLinks,
@@ -134,8 +174,23 @@ export class MusicItemService {
       catalogNumber: details.catalogNumber,
       tracks: details.tracks,
       totalDurationMs: details.totalDurationMs,
-      extraCoverImages: details.extraCoverImages,
     };
+  }
+
+  /** What an album page shows below the fold, once the page is on screen. */
+  async getExtras(
+    source: MusicSource,
+    sourceId: string,
+  ): Promise<MusicExtrasResponseDto> {
+    const cached = this.extras.get(sourceId);
+    if (cached) return cached;
+
+    const { primaryArtistId } = await this.liveDetails(sourceId);
+    const { sameArtistAlbums, extraCoverImages, partial } =
+      await this.providerFor().getExtras(sourceId, primaryArtistId);
+    const extras = { sameArtistAlbums, extraCoverImages };
+    if (!partial) this.extras.set(sourceId, extras);
+    return extras;
   }
 
   /**
@@ -159,7 +214,7 @@ export class MusicItemService {
     let details: ProviderMusicDetails;
 
     try {
-      details = await this.providerFor().getDetails(sourceId);
+      details = await this.liveDetails(sourceId);
     } catch (err) {
       // A provider outage or rate limit mustn't block tracking a work the
       // cache already holds: the stale copy serves until the next refresh.

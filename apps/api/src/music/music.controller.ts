@@ -32,6 +32,7 @@ import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
 import {
   MusicDetailResponseDto,
+  MusicExtrasResponseDto,
   StoredMusicDetailResponseDto,
 } from "./dto/music-detail-response.dto";
 import { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
@@ -221,6 +222,19 @@ export class MusicController {
         sourceId,
       ),
     };
+  }
+
+  /** Below the fold of an album page: same-artist albums, archived covers. */
+  @Get(":source/:sourceId/extras")
+  @ApiOkResponse({ type: MusicExtrasResponseDto })
+  getMusicExtras(
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+  ): Promise<MusicExtrasResponseDto> {
+    return this.musicItemService.getExtras(
+      parseMusicSource(sourceParam),
+      sourceId,
+    );
   }
 
   /** Album detail page: catalogue metadata + the user's library state. */

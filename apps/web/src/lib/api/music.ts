@@ -72,6 +72,12 @@ export const getMusicDetail = (source: string, sourceId: string) =>
     params: { source: source.toLowerCase(), sourceId },
   });
 
+/** Same-artist albums and archived covers, below the fold of an album page. */
+export const getMusicExtras = (source: string, sourceId: string) =>
+  typedRequest("/music/{source}/{sourceId}/extras", {
+    params: { source: source.toLowerCase(), sourceId },
+  });
+
 export const upsertMusicEntry = (body: UpsertMusicEntryDto) =>
   typedRequest("/music", { method: "PUT", body });
 

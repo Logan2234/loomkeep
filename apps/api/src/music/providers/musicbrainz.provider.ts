@@ -14,6 +14,7 @@ import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto"
 import type {
   MusicCatalogProvider,
   ProviderMusicDetails,
+  ProviderMusicExtras,
 } from "./music-provider.types";
 
 export const MUSICBRAINZ_API_URL = "https://musicbrainz.org/ws/2";
@@ -148,11 +149,8 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       "Album not found on MusicBrainz",
     );
 
-    const primaryArtistId = releaseGroup["artist-credit"]?.[0]?.artist?.id;
-
-    // Cover Art Archive is a separate, unthrottled host — kick it off now and
-    // await it last so it overlaps with the throttled MusicBrainz calls below.
-    const extraCoverImagesPromise = this.extraCoverImages(releaseGroup.id);
+    const primaryArtistId =
+      releaseGroup["artist-credit"]?.[0]?.artist?.id ?? null;
 
     // Track listing, label and catalog number live on a release (a specific
     // edition), not the release-group — a deluxe edition/reissue can differ.
@@ -166,11 +164,6 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       .filter((d): d is number => d !== null);
     const labelInfo = release?.["label-info"]?.[0];
 
-    const sameArtistAlbums = await this.sameArtistAlbums(
-      releaseGroup.id,
-      primaryArtistId,
-    );
-
     return {
       summary: this.toSummary(releaseGroup),
       genres: (releaseGroup.genres ?? []).map((g) => g.name),
@@ -178,7 +171,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       trackCount: tracks.length > 0 ? tracks.length : null,
       releaseDate: toIsoDate(releaseGroup["first-release-date"]),
       releaseDatePrecision: datePrecision(releaseGroup["first-release-date"]),
-      sameArtistAlbums,
+      primaryArtistId,
       externalIds: [
         { source: MusicSource.MUSICBRAINZ, externalId: releaseGroup.id },
       ],
@@ -196,7 +189,6 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
         knownDurations.length > 0
           ? knownDurations.reduce((a, b) => a + b, 0)
           : null,
-      extraCoverImages: await extraCoverImagesPromise,
       ...(fetchedReleases === null ? { partial: true } : {}),
     };
   }
@@ -240,12 +232,12 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
 
   /**
    * Cover art beyond the main front cover (back, booklet…), from the Cover
-   * Art Archive. Best-effort: most albums have no archived extras, and some
-   * have none at all (404).
+   * Art Archive. Most albums have no archived extras, and some have none at
+   * all (404); null when the archive failed to answer.
    */
   private async extraCoverImages(
     releaseGroupId: string,
-  ): Promise<{ url: string; type: string }[]> {
+  ): Promise<{ url: string; type: string }[] | null> {
     const response = await fetch(
       `${COVER_ART_URL}/release-group/${releaseGroupId}`,
       {
@@ -253,22 +245,46 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
       },
     ).catch(() => null);
-    if (!response || !response.ok) return [];
+    if (response?.status === 404) return [];
+    if (!response?.ok) return null;
 
     const data = (await response.json().catch(() => null)) as {
       images?: { image: string; types?: string[] }[];
     } | null;
+    if (!data) return null;
 
     return (data?.images ?? [])
       .filter((img) => !(img.types ?? []).includes("Front"))
       .map((img) => ({ url: img.image, type: img.types?.[0] ?? "Autre" }));
   }
 
-  /** Other albums by the primary artist, excluding this one. */
+  /**
+   * Below the fold of an album page, so it can follow the page: the other
+   * albums of its artist (one throttled call) and the archived covers (Cover
+   * Art Archive, unthrottled, in parallel).
+   */
+  async getExtras(
+    sourceId: string,
+    primaryArtistId: string | null,
+  ): Promise<ProviderMusicExtras> {
+    const [sameArtistAlbums, extraCoverImages] = await Promise.all([
+      this.sameArtistAlbums(sourceId, primaryArtistId),
+      this.extraCoverImages(sourceId),
+    ]);
+    return {
+      sameArtistAlbums: sameArtistAlbums ?? [],
+      extraCoverImages: extraCoverImages ?? [],
+      ...(sameArtistAlbums === null || extraCoverImages === null
+        ? { partial: true }
+        : {}),
+    };
+  }
+
+  /** Other albums by the primary artist, excluding this one; null on failure. */
   private async sameArtistAlbums(
     excludeId: string,
-    artistId: string | undefined,
-  ): Promise<MusicSummaryResponseDto[]> {
+    artistId: string | null,
+  ): Promise<MusicSummaryResponseDto[] | null> {
     if (!artistId) return [];
 
     const params = new URLSearchParams({
@@ -281,7 +297,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
     const data = await this.get<MusicBrainzReleaseGroupSearch>(
       `/release-group?${params}`,
     ).catch(() => null);
-    if (!data) return [];
+    if (!data) return null;
 
     return (data["release-groups"] ?? [])
       .filter((rg) => rg.id !== excludeId)
