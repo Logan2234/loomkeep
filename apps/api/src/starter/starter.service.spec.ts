@@ -310,4 +310,16 @@ describe("StarterService", () => {
       where: { userId: "me", musicItemId: "a1" },
     });
   });
+
+  it("takes back a skipped album, which never reached the catalogue", async () => {
+    const { service, prisma } = make({});
+    prisma.musicExternalId.findUnique.mockResolvedValue(null);
+
+    await service.undo("me", { kind: "ALBUM", sourceId: "rg9" });
+
+    expect(prisma.starterSkip.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "me", kind: "ALBUM", sourceId: "rg9" },
+    });
+    expect(prisma.musicEntry.deleteMany).not.toHaveBeenCalled();
+  });
 });

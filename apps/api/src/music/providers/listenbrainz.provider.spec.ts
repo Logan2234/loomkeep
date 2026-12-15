@@ -62,7 +62,7 @@ describe("ListenBrainzProvider", () => {
 
   it("answers no album past the end of the ranking", async () => {
     mockFetchByUrl({
-      "/1/stats/sitewide/release-groups": { payload: { release_groups: [] } },
+      "/1/stats/sitewide/release-groups": {},
     });
 
     await expect(

@@ -342,6 +342,7 @@ describe("checkStreakTier", () => {
           .fn()
           .mockResolvedValue([
             { finishedAt: new Date("2026-01-01T20:00:00Z") },
+            { finishedAt: null },
           ]),
       },
       musicRelisten: {
@@ -938,6 +939,24 @@ describe("checkFullCircle", () => {
     expect(musicRelistenFindFirst).toHaveBeenCalledWith({
       where: { musicEntryId: "a1" },
       select: { id: true },
+    });
+  });
+
+  it("stays locked while the album tracked first was never relistened", async () => {
+    const prisma = {
+      mediaEntry: { findFirst: vi.fn().mockResolvedValue(null) },
+      gameEntry: { findFirst: vi.fn().mockResolvedValue(null) },
+      bookEntry: { findFirst: vi.fn().mockResolvedValue(null) },
+      musicEntry: {
+        findFirst: vi
+          .fn()
+          .mockResolvedValue({ id: "a1", createdAt: new Date("2026-01-01") }),
+      },
+      musicRelisten: { findFirst: vi.fn().mockResolvedValue(null) },
+    } as unknown as PrismaService;
+
+    await expect(checkFullCircle(prisma, "user-1")).resolves.toEqual({
+      unlocked: false,
     });
   });
 });
