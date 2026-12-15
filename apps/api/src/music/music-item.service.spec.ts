@@ -22,7 +22,7 @@ const details: ProviderMusicDetails = {
   trackCount: null,
   releaseDate: null,
   releaseDatePrecision: null,
-  sameArtistAlbums: [],
+  primaryArtistId: "artist-1",
   tags: [],
   disambiguation: null,
   externalLinks: [],
@@ -31,7 +31,6 @@ const details: ProviderMusicDetails = {
   catalogNumber: null,
   tracks: [],
   totalDurationMs: null,
-  extraCoverImages: [],
   externalIds: [{ source: "MUSICBRAINZ", externalId: "mbid-42" }],
 } as unknown as ProviderMusicDetails;
 
@@ -93,6 +92,83 @@ describe("MusicItemService.search", () => {
       expect.any(Error),
     );
     warn.mockRestore();
+  });
+
+  it("answers the same search again from memory, without MusicBrainz", async () => {
+    const { service, musicBrainzProvider } = makeService({});
+    const search = vi.fn().mockResolvedValue([details.summary]);
+    (musicBrainzProvider as unknown as { search: Mock }).search = search;
+
+    await service.search("OK  Computer");
+    await expect(service.search("ok computer")).resolves.toEqual([
+      details.summary,
+    ]);
+
+    expect(search).toHaveBeenCalledOnce();
+  });
+
+  it("asks MusicBrainz again after a failed search", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const { service, musicBrainzProvider } = makeService({});
+    const search = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValue([details.summary]);
+    (musicBrainzProvider as unknown as { search: Mock }).search = search;
+
+    await service.search("ok computer");
+    await expect(service.search("ok computer")).resolves.toEqual([
+      details.summary,
+    ]);
+    vi.restoreAllMocks();
+  });
+});
+
+describe("MusicItemService.getLiveDetails / getExtras", () => {
+  it("answers an album page again from memory, its extras included", async () => {
+    const { service, musicBrainzProvider } = makeService({});
+    const getExtras = vi
+      .fn()
+      .mockResolvedValue({ sameArtistAlbums: [], extraCoverImages: [] });
+    (musicBrainzProvider as unknown as { getExtras: Mock }).getExtras =
+      getExtras;
+
+    await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
+    await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
+    await service.getExtras("MUSICBRAINZ", "mbid-42");
+    await service.getExtras("MUSICBRAINZ", "mbid-42");
+
+    expect(musicBrainzProvider.getDetails).toHaveBeenCalledOnce();
+    expect(getExtras).toHaveBeenCalledExactlyOnceWith("mbid-42", "artist-1");
+  });
+
+  it("keeps no extras a source failed to give: the next visit asks again", async () => {
+    const { service, musicBrainzProvider } = makeService({});
+    const getExtras = vi.fn().mockResolvedValue({
+      sameArtistAlbums: [],
+      extraCoverImages: [],
+      partial: true,
+    });
+    (musicBrainzProvider as unknown as { getExtras: Mock }).getExtras =
+      getExtras;
+
+    await expect(service.getExtras("MUSICBRAINZ", "mbid-42")).resolves.toEqual({
+      sameArtistAlbums: [],
+      extraCoverImages: [],
+    });
+    await service.getExtras("MUSICBRAINZ", "mbid-42");
+
+    expect(getExtras).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps no partial copy: the next visit asks for the editions again", async () => {
+    const getDetails = vi.fn().mockResolvedValue({ ...details, partial: true });
+    const { service } = makeService({ getDetails });
+
+    await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
+    await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
+
+    expect(getDetails).toHaveBeenCalledTimes(2);
   });
 });
 

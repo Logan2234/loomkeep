@@ -13,6 +13,9 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Music is faster: a search or an album page seen in the last day opens at
+  once, and an album page no longer waits for its artist's other albums and
+  extra artwork, which load just after.
 - Albums get the same four statuses as books and games: **Listening** for an
   album you're still discovering, **Dropped** for one that didn't take. The
   Music library now opens on what's left to listen to, and the CSV import

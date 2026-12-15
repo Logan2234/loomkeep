@@ -7,6 +7,7 @@
     deleteMusicEntry,
     deleteMusicRelisten,
     getMusicDetail,
+    getMusicExtras,
     getStoredMusicDetail,
     removeMusicFirstListen,
     updateMusicEntry,
@@ -88,6 +89,13 @@
     enabled: !!id,
   }));
   const detail = $derived(musicQuery.data ?? storedQuery.data ?? undefined);
+  // Below the fold, asked once the page is on screen: it never delays it.
+  const extrasQuery = createApiQuery(() => ({
+    key: keys.music.extras(SOURCE, id),
+    fetch: () => getMusicExtras(SOURCE, id),
+    enabled: !!id && !!musicQuery.data,
+  }));
+  const extraCoverImages = $derived(extrasQuery.data?.extraCoverImages ?? []);
   const work = $derived(detail ? musicWork(detail) : null);
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
@@ -182,7 +190,7 @@
           detail.title,
           [
             { src: detail.coverUrl || null },
-            ...detail.extraCoverImages.map((image) => ({
+            ...extraCoverImages.map((image) => ({
               src: image.url,
               alt: `${detail.title} — ${image.type}`,
             })),
@@ -423,13 +431,13 @@
         </div>
       {/if}
 
-      {#if detail.extraCoverImages.length > 0}
+      {#if extraCoverImages.length > 0}
         <div class="mt-8">
           <h2 class="font-display mb-3 text-lg font-bold">
             {m.music_artwork()}
           </h2>
           <div class="flex flex-wrap gap-3">
-            {#each detail.extraCoverImages as img (img.url)}
+            {#each extraCoverImages as img (img.url)}
               <button
                 type="button"
                 class="border-border hover:border-accent w-20 shrink-0 overflow-hidden rounded-lg border shadow-sm transition-colors"
@@ -448,7 +456,10 @@
 
       <RelatedCarousel
         title={m.music_same_artist()}
-        items={toCarouselItems(detail.sameArtistAlbums, "/app/music")}
+        items={toCarouselItems(
+          extrasQuery.data?.sameArtistAlbums ?? [],
+          "/app/music",
+        )}
         square />
 
       <WorkSocialSection

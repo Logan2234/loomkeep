@@ -128,13 +128,13 @@ describe("MusicBrainzProvider", () => {
     });
   });
 
-  it("maps details including genres, album type, release date, tags, links, listening links, label/catalog, tracks and same-artist albums", async () => {
+  it("maps details including genres, album type, release date, tags, links, listening links, label/catalog and tracks, and the page's extras apart", async () => {
     const otherAlbums = Array.from({ length: 12 }, (_, i) => ({
       id: `other-${i}`,
       title: `Album ${i}`,
       "artist-credit": [{ name: "Daft Punk" }],
     }));
-    mockFetchByUrl([
+    const fn = mockFetchByUrl([
       [
         "/release-group/rg1?",
         {
@@ -263,7 +263,7 @@ describe("MusicBrainzProvider", () => {
       trackCount: 2,
       releaseDate: "2001-03-12T00:00:00.000Z",
       releaseDatePrecision: "day",
-      sameArtistAlbums: details.sameArtistAlbums,
+      primaryArtistId: "artist1",
       externalIds: [{ source: "MUSICBRAINZ", externalId: "rg1" }],
       tags: ["french house", "dance"],
       disambiguation: "2001 release",
@@ -289,15 +289,18 @@ describe("MusicBrainzProvider", () => {
         { position: 2, title: "Aerodynamic", durationMs: 212000 },
       ],
       totalDurationMs: 532000,
-      extraCoverImages: [
-        { url: "https://coverartarchive.org/rg1/back.jpg", type: "Back" },
-      ],
     });
-    expect(details.sameArtistAlbums).toHaveLength(10);
-    expect(details.sameArtistAlbums.map((a) => a.sourceId)).not.toContain(
-      "rg1",
-    );
-    expect(details.sameArtistAlbums[0]).toMatchObject({ sourceId: "other-0" });
+    // The page itself waits on two MusicBrainz calls, no more.
+    expect(fn).toHaveBeenCalledTimes(2);
+
+    const extras = await providerWith().getExtras("rg1", "artist1");
+
+    expect(extras.extraCoverImages).toEqual([
+      { url: "https://coverartarchive.org/rg1/back.jpg", type: "Back" },
+    ]);
+    expect(extras.sameArtistAlbums).toHaveLength(10);
+    expect(extras.sameArtistAlbums.map((a) => a.sourceId)).not.toContain("rg1");
+    expect(extras.sameArtistAlbums[0]).toMatchObject({ sourceId: "other-0" });
   });
 
   it("accepts a year-only release date and tolerates a release/cover-art-free album", async () => {
@@ -307,7 +310,10 @@ describe("MusicBrainzProvider", () => {
         { id: "rg1", title: "Old Album", "first-release-date": "1977" },
       ],
       ["/release?release-group=", { releases: [] }],
-      ["coverartarchive.org/release-group/rg1", null],
+      [
+        "coverartarchive.org/release-group/rg1",
+        new Response(null, { status: 404 }),
+      ],
       ["/release-group?artist=", { "release-groups": [] }],
     ]);
 
@@ -323,7 +329,25 @@ describe("MusicBrainzProvider", () => {
     expect(details.tags).toEqual([]);
     expect(details.disambiguation).toBeNull();
     expect(details.externalLinks).toEqual([]);
-    expect(details.extraCoverImages).toEqual([]);
+    await expect(
+      providerWith().getExtras("rg1", details.primaryArtistId),
+    ).resolves.toEqual({ sameArtistAlbums: [], extraCoverImages: [] });
+  });
+
+  it("flags the extras as partial when a source fails, not when it has none", async () => {
+    mockFetchByUrl([
+      [
+        "coverartarchive.org/release-group/rg1",
+        new Response(null, { status: 503 }),
+      ],
+      ["/release-group?artist=", { "release-groups": [] }],
+    ]);
+
+    await expect(providerWith().getExtras("rg1", "artist1")).resolves.toEqual({
+      sameArtistAlbums: [],
+      extraCoverImages: [],
+      partial: true,
+    });
   });
 
   it("flags the details as partial when the editions request fails", async () => {

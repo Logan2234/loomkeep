@@ -757,7 +757,6 @@ export class MusicLibraryService {
       trackCount: item.trackCount,
       releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
       releaseDatePrecision: null,
-      sameArtistAlbums: [],
       tags: [],
       disambiguation: null,
       externalLinks: [],
@@ -766,7 +765,6 @@ export class MusicLibraryService {
       catalogNumber: null,
       tracks: [],
       totalDurationMs: null,
-      extraCoverImages: [],
       commentTargetId: item.id,
       entry: await this.entryFor(userId, item.id),
     };
