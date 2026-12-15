@@ -313,7 +313,9 @@
     : ''}">
   {#if domains.length > 1}
     <div
-      class="mb-3 flex gap-2 {aside ? 'md:col-start-2 md:flex-col' : ''}"
+      class="mb-3 flex justify-center gap-2 {aside
+        ? 'md:col-start-2 md:flex-col md:justify-start'
+        : ''}"
       role="tablist">
       {#each domains as d (d)}
         <button
@@ -321,15 +323,21 @@
           type="button"
           role="tab"
           aria-selected={d === domain}
-          class="border-border flex flex-1 items-center justify-center gap-1.5 rounded-full border py-1.5 text-sm font-semibold transition-colors duration-150 {d ===
-          domain
+          title={DOMAINS[d].label}
+          class="border-border flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors duration-150 {aside
+            ? 'md:justify-start'
+            : ''} {d === domain
             ? 'bg-accent border-accent text-accent-fg'
             : 'text-dim hover:text-fg'}"
           onclick={() => moveTo(d)}>
-          {DOMAINS[d].label}
+          <Icon name={DOMAINS[d].icon} class="h-4 w-4" />
+          <!-- The onboarding's side column has room for the name. -->
+          <span class={aside ? "max-md:sr-only" : "sr-only"}>
+            {DOMAINS[d].label}
+          </span>
           {#if added[d] > 0}
             {#key landed[d]}
-              <span class="tab-count timecode text-xs opacity-80">
+              <span class="tab-count timecode text-xs text-current">
                 {added[d]}
               </span>
             {/key}
