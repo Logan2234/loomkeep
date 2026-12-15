@@ -31,6 +31,8 @@ history from before it was started.
 - On an album, game or book page, the "…" menu now has a single "Correct
   status" entry opening the dialog with every other status. An album's first
   listen can be deleted too: its oldest relisten takes its place.
+- Music search lists albums and EPs first and keeps singles behind a "Show
+  singles" button; a result that isn't an album wears its type (EP, Single…).
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

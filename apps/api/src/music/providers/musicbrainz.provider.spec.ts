@@ -89,7 +89,30 @@ describe("MusicBrainzProvider", () => {
         artists: ["Daft Punk"],
         year: 2001,
         coverUrl: "https://coverartarchive.org/release-group/rg1/front-250",
+        albumType: "Album",
       },
+    ]);
+  });
+
+  it("lists albums and EPs first, each group in MusicBrainz's order", async () => {
+    mockFetch({
+      "release-groups": [
+        { id: "single", title: "A", "primary-type": "Single" },
+        { id: "album", title: "B", "primary-type": "Album" },
+        { id: "untyped", title: "C" },
+        { id: "ep", title: "D", "primary-type": "EP" },
+        { id: "album2", title: "E", "primary-type": "Album" },
+      ],
+    });
+
+    const results = await providerWith().search("x");
+
+    expect(results.map((r) => r.sourceId)).toEqual([
+      "album",
+      "ep",
+      "album2",
+      "single",
+      "untyped",
     ]);
   });
 
@@ -233,6 +256,7 @@ describe("MusicBrainzProvider", () => {
         artists: ["Daft Punk"],
         year: 2001,
         coverUrl: "https://coverartarchive.org/release-group/rg1/front-250",
+        albumType: "Album",
       },
       genres: ["house", "electronic"],
       albumType: "Album",

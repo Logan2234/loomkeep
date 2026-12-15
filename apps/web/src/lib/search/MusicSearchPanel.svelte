@@ -23,6 +23,7 @@
   import Poster from "#lib/work/Poster.svelte";
   import PosterGrid from "#lib/work/PosterGrid.svelte";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+  import { albumTypeLabel } from "#lib/constants/album-types.js";
   import { m } from "#lib/paraglide/messages.js";
   import { SvelteMap } from "svelte/reactivity";
 
@@ -68,15 +69,25 @@
     enabled: !!queryFilter,
   }));
   const results = $derived(searchQuery.data ?? []);
-  const shown = $derived(limit ? results.slice(0, limit) : results);
+  // A listening journal logs records: singles only on request.
+  let showSingles = $state(false);
+  const singleCount = $derived(
+    results.filter((album) => album.albumType === "Single").length,
+  );
+  const listed = $derived(
+    showSingles
+      ? results
+      : results.filter((album) => album.albumType !== "Single"),
+  );
+  const shown = $derived(limit ? listed.slice(0, limit) : listed);
   const searched = $derived(!!queryFilter);
 
   $effect(() => {
-    onResults?.(results.length);
+    onResults?.(listed.length);
   });
 
   $effect(() => {
-    if (queryFilter && !searchQuery.loading) onSettled?.(results.length);
+    if (queryFilter && !searchQuery.loading) onSettled?.(listed.length);
   });
 
   // Albums already in the library, keyed by source id → their entry, so a
@@ -146,6 +157,12 @@
             class="absolute inset-0 z-1"
             aria-label={album.title}></a>
           <Poster src={album.coverUrl} title={album.title} alt="" square />
+          {#if album.albumType && album.albumType !== "Album"}
+            <span
+              class="absolute top-2 left-2 rounded-full bg-black/60 px-1.5 py-0.5 text-[0.6rem] font-bold text-white">
+              {albumTypeLabel(album.albumType)}
+            </span>
+          {/if}
           <div class="flex flex-1 flex-col gap-2 p-3">
             <span class="font-display text-sm leading-tight font-semibold">
               {album.title}
@@ -185,6 +202,14 @@
       {/each}
     </PosterGrid>
   </div>
+  {#if !limit && !showSingles && singleCount > 0}
+    <button
+      type="button"
+      class="btn btn-ghost border-border mt-4 border"
+      onclick={() => (showSingles = true)}>
+      {m.search_music_show_singles({ count: singleCount })}
+    </button>
+  {/if}
 {:else if !limit}
   {#if searched}
     <EmptyState art="search" title={m.search_music_empty()} />

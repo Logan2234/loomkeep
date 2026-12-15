@@ -126,7 +126,16 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
     const data = await this.get<MusicBrainzReleaseGroupSearch>(
       `/release-group/?${params}`,
     );
-    return (data["release-groups"] ?? []).map((rg) => this.toSummary(rg));
+    const summaries = (data["release-groups"] ?? []).map((rg) =>
+      this.toSummary(rg),
+    );
+    // What a listening journal logs first; singles and the rest follow.
+    const isRecord = (s: MusicSummaryResponseDto) =>
+      s.albumType === "Album" || s.albumType === "EP";
+    return [
+      ...summaries.filter(isRecord),
+      ...summaries.filter((s) => !isRecord(s)),
+    ];
   }
 
   async getDetails(sourceId: string): Promise<ProviderMusicDetails> {
@@ -295,6 +304,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       // image URLs. 404s on albums with no archived cover; the UI must
       // tolerate a broken image.
       coverUrl: `${COVER_ART_URL}/release-group/${releaseGroup.id}/front-250`,
+      albumType: releaseGroup["primary-type"] ?? null,
     };
   }
 

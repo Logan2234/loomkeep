@@ -109,6 +109,7 @@
   "search_media_hint": "Lance une recherche pour trouver un film, une série ou un animé.",
   "search_music_empty": "Aucun album trouvé.",
   "search_music_hint": "Lance une recherche pour trouver un album à ajouter.",
+  "search_music_show_singles": "Afficher les singles ({count})",
   "search_title_cta": "Chercher un titre",
   "search_link_title": "Tu as collé un lien",
   "search_link_body": "S'il vient de TMDB, IMDb, AniList, IGDB, Steam, Open Library, MusicBrainz ou de Loomkeep lui-même, Loomkeep ouvre la fiche correspondante.",
