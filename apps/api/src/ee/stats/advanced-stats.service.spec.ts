@@ -40,6 +40,24 @@ describe("AdvancedStatsService", () => {
     await expect(service.social("user-1")).resolves.toBeNull();
   });
 
+  it("answers no relisten share without a listen", () => {
+    const { service } = makeService();
+
+    expect(
+      service.music({
+        entries: [
+          {
+            title: "Sea Change",
+            artists: ["Beck"],
+            albumType: "Album",
+            listened: false,
+            relistens: 0,
+          },
+        ],
+      }),
+    ).toMatchObject({ topArtists: [], mostRelistened: [], relistenShare: 0 });
+  });
+
   it("ranks artists by listens, the most relistened albums, and release types", () => {
     const { service } = makeService();
 

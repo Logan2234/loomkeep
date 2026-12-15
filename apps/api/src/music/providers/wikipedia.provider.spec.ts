@@ -67,6 +67,14 @@ describe("WikipediaProvider", () => {
     ).resolves.toMatchObject({ lang: "en" });
   });
 
+  it("answers no summary for an item Wikidata doesn't know", async () => {
+    mockFetchByUrl([["wikidata.org/w/api.php", { entities: {} }]]);
+
+    await expect(
+      new WikipediaProvider(providerHttp()).summary("Q202996", "fr"),
+    ).resolves.toBeNull();
+  });
+
   it("answers no summary without an article or for a disambiguation page", async () => {
     mockFetchByUrl([["wikidata.org/w/api.php", sitelinks({})]]);
     await expect(

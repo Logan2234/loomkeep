@@ -39,6 +39,37 @@ function fakeSource(overrides: Partial<AdvancedStatsSource>) {
 }
 
 describe("StatsService.getMusicStats — listens", () => {
+  it("adds nothing for an album of unknown length, and tells ee/ which albums were listened", async () => {
+    const music = vi.fn().mockReturnValue(null);
+    const service = makeServiceWith({
+      musicEntry: {
+        findMany: vi.fn().mockResolvedValue([
+          {
+            ...MUSIC_ENTRY,
+            musicItem: { ...MUSIC_ENTRY.musicItem, runtimeMin: null },
+          },
+          {
+            ...MUSIC_ENTRY,
+            status: "TO_LISTEN",
+            finishedAt: null,
+            relistens: [{ finishedAt: new Date("2026-01-01T00:00:00Z") }],
+          },
+        ]),
+      },
+    });
+    service.setAdvancedStatsSource(fakeSource({ music }));
+
+    const dto = await service.getMusicStats("user-1", true);
+
+    expect(dto.listenDurationMin).toBe(0);
+    expect(music).toHaveBeenCalledWith({
+      entries: [
+        expect.objectContaining({ listened: true, relistens: 0 }),
+        expect.objectContaining({ listened: false, relistens: 0 }),
+      ],
+    });
+  });
+
   it("counts every listen of an album: its duration and its month", async () => {
     const service = makeServiceWith({
       musicEntry: {
