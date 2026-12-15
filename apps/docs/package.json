@@ -15,7 +15,7 @@
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
-    "@scalar/api-reference": "^1.87.0",
+    "@scalar/api-reference": "^1.87.1",
     "@scalar/astro": "^0.4.48",
     "astro": "^7.4.14",
     "starlight-links-validator": "^0.27.2",
