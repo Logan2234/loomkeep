@@ -93,3 +93,91 @@ describe("WikipediaProvider", () => {
     ).resolves.toBeNull();
   });
 });
+
+describe("WikipediaProvider.genres", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("names the album's Wikidata genres in English", async () => {
+    const genre = (id: string) => ({
+      mainsnak: { datavalue: { value: { id } } },
+    });
+    mockFetchByUrl([
+      [
+        "props=claims",
+        {
+          entities: {
+            Q202996: {
+              claims: { P136: [genre("Q11366"), genre("Q187760")] },
+            },
+          },
+        },
+      ],
+      [
+        "props=labels",
+        {
+          entities: {
+            Q11366: { labels: { en: { value: "alternative rock" } } },
+            Q187760: { labels: { en: { value: "art rock" } } },
+          },
+        },
+      ],
+    ]);
+
+    await expect(
+      new WikipediaProvider(providerHttp()).genres("Q202996"),
+    ).resolves.toEqual(["alternative rock", "art rock"]);
+  });
+
+  it("answers none, in one call, for an album Wikidata gives no genre", async () => {
+    const fn = mockFetchByUrl([
+      ["props=claims", { entities: { Q1: { claims: {} } } }],
+    ]);
+
+    await expect(
+      new WikipediaProvider(providerHttp()).genres("Q1"),
+    ).resolves.toEqual([]);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("WikipediaProvider.genres — gaps in Wikidata", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("skips a genre statement without a value, and a genre without an English name", async () => {
+    mockFetchByUrl([
+      [
+        "props=claims",
+        {
+          entities: {
+            Q1: {
+              claims: {
+                P136: [
+                  { mainsnak: {} },
+                  { mainsnak: { datavalue: { value: { id: "Q11366" } } } },
+                  { mainsnak: { datavalue: { value: { id: "Q999" } } } },
+                ],
+              },
+            },
+          },
+        },
+      ],
+      [
+        "props=labels",
+        {
+          entities: {
+            Q11366: { labels: { en: { value: "alternative rock" } } },
+            Q999: { labels: {} },
+          },
+        },
+      ],
+    ]);
+
+    await expect(
+      new WikipediaProvider(providerHttp()).genres("Q1"),
+    ).resolves.toEqual(["alternative rock"]);
+  });
+});

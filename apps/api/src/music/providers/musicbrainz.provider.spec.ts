@@ -128,7 +128,7 @@ describe("MusicBrainzProvider", () => {
     });
   });
 
-  it("maps details including genres, album type, release date, tags, links, listening links, label/catalog and tracks, and the page's extras apart", async () => {
+  it("maps details including album type, release date, links, listening links, label/catalog and tracks, and the page's extras apart", async () => {
     const otherAlbums = Array.from({ length: 12 }, (_, i) => ({
       id: `other-${i}`,
       title: `Album ${i}`,
@@ -266,7 +266,8 @@ describe("MusicBrainzProvider", () => {
         coverUrl: "https://coverartarchive.org/release-group/rg1/front-250",
         albumType: "Album",
       },
-      genres: ["house", "electronic"],
+      // MusicBrainz's genres and tags are non-commercial: never kept (MUS-15).
+      genres: null,
       albumType: "Album",
       trackCount: 2,
       releaseDate: "2001-03-12T00:00:00.000Z",
@@ -274,7 +275,6 @@ describe("MusicBrainzProvider", () => {
       primaryArtistId: "artist1",
       wikidataId: "Q202996",
       externalIds: [{ source: "MUSICBRAINZ", externalId: "rg1" }],
-      tags: ["french house", "dance"],
       disambiguation: "2001 release",
       externalLinks: [
         { label: "Discogs", url: "https://discogs.com/1" },
@@ -366,7 +366,6 @@ describe("MusicBrainzProvider", () => {
     expect(details.totalDurationMs).toBeNull();
     expect(details.label).toBeNull();
     expect(details.catalogNumber).toBeNull();
-    expect(details.tags).toEqual([]);
     expect(details.disambiguation).toBeNull();
     expect(details.externalLinks).toEqual([]);
     await expect(

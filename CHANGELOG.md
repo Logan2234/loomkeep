@@ -13,6 +13,9 @@ history from before it was started.
 
 ## [Unreleased]
 
+- An album's genres now come from Wikidata, and its MusicBrainz tags are no
+  longer shown: both were under a non-commercial licence. Albums Wikidata
+  gives no genre lose theirs at their next refresh.
 - Music searches and album pages read the local MusicBrainz catalog when the
   instance has one: searches no longer wait on MusicBrainz, and an album page
   asks it only for its track list. Albums added this way have no genres for

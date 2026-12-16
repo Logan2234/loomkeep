@@ -29,7 +29,6 @@ const details: ProviderMusicDetails = {
   releaseDatePrecision: null,
   primaryArtistId: "artist-1",
   wikidataId: "Q42",
-  tags: [],
   disambiguation: null,
   externalLinks: [],
   listenLinks: [],
@@ -48,6 +47,7 @@ function makeService(overrides: {
   musicExternalId?: unknown;
   getDetails?: Mock;
   summary?: Mock;
+  genres?: Mock;
   staleItems?: { id: string }[];
   local?: Partial<Record<keyof LocalMusicBrainzCatalog, Mock>>;
   provider?: Record<string, Mock>;
@@ -83,6 +83,7 @@ function makeService(overrides: {
   } as unknown as LocalMusicBrainzCatalog;
   const wikipedia = {
     summary: overrides.summary ?? vi.fn().mockResolvedValue(null),
+    genres: overrides.genres ?? vi.fn().mockResolvedValue([]),
   } as unknown as WikipediaProvider;
   const service = new MusicItemService(
     prisma,
@@ -506,5 +507,55 @@ describe("MusicItemService — local MusicBrainz catalog (ADR 0008)", () => {
 
     expect(sameArtistAlbums).toHaveBeenCalledWith("mbid-42", "artist-1");
     expect(extras).toEqual({ sameArtistAlbums: others, extraCoverImages: [] });
+  });
+});
+
+describe("MusicItemService — genres from Wikidata (MUS-15)", () => {
+  it("stores the album's Wikidata genres, not MusicBrainz's", async () => {
+    const getDetails = vi
+      .fn()
+      .mockResolvedValue({ ...details, genres: null, wikidataId: "Q42" });
+    const { service, prisma } = makeService({
+      getDetails,
+      genres: vi.fn().mockResolvedValue(["art rock"]),
+    });
+
+    await service.upsertFromSource("MUSICBRAINZ" as never, "mbid-42");
+
+    const data = (prisma.musicItem.create as Mock).mock.calls[0][0].data;
+    expect(data.genres).toEqual(["art rock"]);
+  });
+
+  it("stores no genre for an album without a Wikidata item", async () => {
+    const genres = vi.fn();
+    const { service, prisma } = makeService({
+      getDetails: vi
+        .fn()
+        .mockResolvedValue({ ...details, genres: null, wikidataId: null }),
+      genres,
+    });
+
+    await service.upsertFromSource("MUSICBRAINZ" as never, "mbid-42");
+
+    expect(
+      (prisma.musicItem.create as Mock).mock.calls[0][0].data.genres,
+    ).toEqual([]);
+    expect(genres).not.toHaveBeenCalled();
+  });
+
+  it("keeps the stored genres when Wikidata doesn't answer", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const { service, prisma } = makeService({
+      getDetails: vi
+        .fn()
+        .mockResolvedValue({ ...details, genres: null, wikidataId: "Q42" }),
+      genres: vi.fn().mockRejectedValue(new Error("down")),
+    });
+
+    await service.upsertFromSource("MUSICBRAINZ" as never, "mbid-42");
+
+    expect(
+      (prisma.musicItem.create as Mock).mock.calls[0][0].data,
+    ).not.toHaveProperty("genres");
   });
 });

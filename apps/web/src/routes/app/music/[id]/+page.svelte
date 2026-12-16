@@ -5,7 +5,7 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
-  import { fade, scale } from "svelte/transition";
+  import { scale } from "svelte/transition";
   import { SvelteMap } from "svelte/reactivity";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
@@ -81,8 +81,6 @@
   let lightboxIndex = $state(0);
 
   const id = $derived(page.params.id ?? "");
-  const TAGS_SHOWN = 5;
-  let tagsOpen = $state(false);
   const detailKey = $derived(keys.music.detail(SOURCE, id));
 
   const musicQuery = createApiQuery(() => ({
@@ -191,8 +189,7 @@
 
   const hasMeta = $derived(
     !!detail &&
-      (detail.tags.length > 0 ||
-        detail.externalLinks.length > 0 ||
+      (detail.externalLinks.length > 0 ||
         detail.listenLinks.length > 0 ||
         !!detail.label ||
         !!detail.catalogNumber),
@@ -584,28 +581,6 @@
         <div>
           <dt class="timecode text-xs">{m.music_catalog_number()}</dt>
           <dd class="mt-0.5 text-sm">{detail.catalogNumber}</dd>
-        </div>
-      {/if}
-      {#if detail && detail.tags.length > 0}
-        <div>
-          <dt class="timecode text-xs">{m.music_tags()}</dt>
-          <dd class="mt-1.5 flex flex-wrap gap-1.5">
-            {#each tagsOpen ? detail.tags : detail.tags.slice(0, TAGS_SHOWN) as tag (tag)}
-              <span
-                in:fade={{ duration: tagsOpen ? 150 : 0 }}
-                class="bg-surface-2 text-dim rounded-md px-2 py-0.5 text-xs">
-                {tag}
-              </span>
-            {/each}
-            {#if !tagsOpen && detail.tags.length > TAGS_SHOWN}
-              <button
-                type="button"
-                class="btn-text px-2"
-                onclick={() => (tagsOpen = true)}>
-                {m.common_view_all_count({ count: detail.tags.length })}
-              </button>
-            {/if}
-          </dd>
         </div>
       {/if}
       {#if listenLinks.length > 0}

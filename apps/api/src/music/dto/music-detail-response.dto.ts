@@ -32,7 +32,7 @@ export class MusicDetailResponseDto {
   year!: number | null;
   coverUrl!: string | null;
 
-  /** Tags/genres the source associates with the album. */
+  /** The album's genres, from Wikidata. */
   genres!: string[];
 
   /** Release-group primary type (Album/EP/Single/Compilation…), when known. */
@@ -50,9 +50,6 @@ export class MusicDetailResponseDto {
    * `releaseDate`. Display accordingly instead of implying false precision.
    */
   releaseDatePrecision!: "day" | "month" | "year" | null;
-
-  /** Folksonomy tags — distinct from `genres`. */
-  tags!: string[];
 
   /** Short clarifying text MusicBrainz stores for the release-group, if any. */
   disambiguation!: string | null;

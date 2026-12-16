@@ -188,6 +188,26 @@ export class MusicItemService {
    * call), or all of it from the API when the catalog can't answer.
    */
   private async fetchDetails(sourceId: string): Promise<ProviderMusicDetails> {
+    const details = await this.fetchAlbum(sourceId);
+    return { ...details, genres: await this.genresOf(details.wikidataId) };
+  }
+
+  /**
+   * From Wikidata (CC0): MusicBrainz's genres are non-commercial (MUS-15).
+   * Null when Wikidata doesn't answer, so the stored genres stay.
+   */
+  private async genresOf(wikidataId: string | null): Promise<string[] | null> {
+    if (!wikidataId) return [];
+
+    try {
+      return await this.wikipedia.genres(wikidataId);
+    } catch (err) {
+      this.logger.warn(`Wikidata genres of ${wikidataId} unavailable`, err);
+      return null;
+    }
+  }
+
+  private async fetchAlbum(sourceId: string): Promise<ProviderMusicDetails> {
     if (await this.localCatalog.isReady()) {
       const core = await this.localCatalog.getCore(sourceId).catch((err) => {
         this.logger.warn(`Local MusicBrainz album ${sourceId} unreadable`, err);
@@ -211,7 +231,6 @@ export class MusicItemService {
       trackCount: details.trackCount,
       releaseDate: details.releaseDate,
       releaseDatePrecision: details.releaseDatePrecision,
-      tags: details.tags,
       disambiguation: details.disambiguation,
       externalLinks: details.externalLinks,
       listenLinks: details.listenLinks,
@@ -421,7 +440,7 @@ export class MusicItemService {
       artists: details.summary.artists,
       coverUrl: details.summary.coverUrl,
       releaseDate: details.releaseDate ? new Date(details.releaseDate) : null,
-      // The local catalog can't tell genres: those stored stay.
+      // Wikidata didn't answer: the stored genres stay.
       ...(details.genres ? { genres: details.genres } : {}),
       albumType: details.albumType,
       // A partial fetch knows nothing of the tracks: what is stored stays,
