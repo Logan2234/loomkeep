@@ -14,6 +14,8 @@ import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto"
 import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
 import type {
   MusicCatalogProvider,
+  MusicUrlRelation,
+  ProviderMusicCore,
   ProviderMusicDetails,
   ProviderMusicExtras,
 } from "./music-provider.types";
@@ -129,16 +131,9 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
     const data = await this.get<MusicBrainzReleaseGroupSearch>(
       `/release-group/?${params}`,
     );
-    const summaries = (data["release-groups"] ?? []).map((rg) =>
-      this.toSummary(rg),
+    return recordsFirst(
+      (data["release-groups"] ?? []).map((rg) => this.toSummary(rg)),
     );
-    // What a listening journal logs first; singles and the rest follow.
-    const isRecord = (s: MusicSummaryResponseDto) =>
-      s.albumType === "Album" || s.albumType === "EP";
-    return [
-      ...summaries.filter(isRecord),
-      ...summaries.filter((s) => !isRecord(s)),
-    ];
   }
 
   async getDetails(sourceId: string): Promise<ProviderMusicDetails> {
@@ -150,13 +145,37 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       `/release-group/${encodeURIComponent(sourceId)}?${params}`,
       "Album not found on MusicBrainz",
     );
+    const urlRelations = (releaseGroup.relations ?? []).flatMap(toUrlRelation);
+    const date = releaseGroup["first-release-date"];
 
-    const primaryArtistId =
-      releaseGroup["artist-credit"]?.[0]?.artist?.id ?? null;
+    return this.withEditions({
+      summary: this.toSummary(releaseGroup),
+      genres: (releaseGroup.genres ?? []).map((g) => g.name),
+      albumType: releaseGroup["primary-type"] ?? null,
+      releaseDate: toIsoDate(date),
+      releaseDatePrecision: datePrecision(date),
+      primaryArtistId: releaseGroup["artist-credit"]?.[0]?.artist?.id ?? null,
+      wikidataId: wikidataIdFrom(urlRelations),
+      externalIds: [
+        { source: MusicSource.MUSICBRAINZ, externalId: releaseGroup.id },
+      ],
+      tags: (releaseGroup.tags ?? []).map((t) => t.name),
+      disambiguation: releaseGroup.disambiguation || null,
+      externalLinks: externalLinksFrom(urlRelations),
+      urlRelations,
+    });
+  }
 
+  /**
+   * Completes an album with what lives on its editions, from the API: one
+   * throttled call, whether the album itself came from the API or from the
+   * local catalog.
+   */
+  async withEditions(core: ProviderMusicCore): Promise<ProviderMusicDetails> {
+    const { urlRelations, ...album } = core;
     // Track listing, label and catalog number live on a release (a specific
     // edition), not the release-group — a deluxe edition/reissue can differ.
-    const fetchedReleases = await this.releases(releaseGroup.id);
+    const fetchedReleases = await this.releases(core.summary.sourceId);
     const releases = fetchedReleases ?? [];
     const release =
       releases.find((r) => r.status === "Official") ?? releases[0] ?? null;
@@ -167,23 +186,11 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
     const labelInfo = release?.["label-info"]?.[0];
 
     return {
-      summary: this.toSummary(releaseGroup),
-      genres: (releaseGroup.genres ?? []).map((g) => g.name),
-      albumType: releaseGroup["primary-type"] ?? null,
+      ...album,
       trackCount: tracks.length > 0 ? tracks.length : null,
-      releaseDate: toIsoDate(releaseGroup["first-release-date"]),
-      releaseDatePrecision: datePrecision(releaseGroup["first-release-date"]),
-      primaryArtistId,
-      wikidataId: wikidataIdFrom(releaseGroup),
-      externalIds: [
-        { source: MusicSource.MUSICBRAINZ, externalId: releaseGroup.id },
-      ],
-      tags: (releaseGroup.tags ?? []).map((t) => t.name),
-      disambiguation: releaseGroup.disambiguation || null,
-      externalLinks: externalLinksFrom(releaseGroup),
       listenLinks: listenLinksFrom([
-        ...(releaseGroup.relations ?? []),
-        ...releases.flatMap((r) => r.relations ?? []),
+        ...urlRelations,
+        ...releases.flatMap((r) => (r.relations ?? []).flatMap(toUrlRelation)),
       ]),
       label: labelInfo?.label?.name ?? null,
       catalogNumber: labelInfo?.["catalog-number"] ?? null,
@@ -238,7 +245,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
    * Art Archive. Most albums have no archived extras, and some have none at
    * all (404); null when the archive failed to answer.
    */
-  private async extraCoverImages(
+  async extraCoverImages(
     releaseGroupId: string,
   ): Promise<{ url: string; type: string }[] | null> {
     const response = await fetch(
@@ -319,10 +326,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
         (c) => c.artist?.name ?? c.name,
       ),
       year: parseYear(releaseGroup["first-release-date"]),
-      // Built directly, not verified — same approach as the other providers'
-      // image URLs. 404s on albums with no archived cover; the UI must
-      // tolerate a broken image.
-      coverUrl: `${COVER_ART_URL}/release-group/${releaseGroup.id}/front-250`,
+      coverUrl: coverUrlFor(releaseGroup.id),
       albumType: releaseGroup["primary-type"] ?? null,
     };
   }
@@ -341,13 +345,32 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
   }
 }
 
-function parseYear(date: string | undefined): number | null {
+/** What a listening journal logs first; singles and the rest follow. */
+export function recordsFirst(
+  summaries: MusicSummaryResponseDto[],
+): MusicSummaryResponseDto[] {
+  const isRecord = (s: MusicSummaryResponseDto) =>
+    s.albumType === "Album" || s.albumType === "EP";
+  return [
+    ...summaries.filter(isRecord),
+    ...summaries.filter((s) => !isRecord(s)),
+  ];
+}
+
+// Built directly, not verified — same approach as the other providers' image
+// URLs. 404s on albums with no archived cover; the UI must tolerate a broken
+// image.
+export function coverUrlFor(releaseGroupId: string): string {
+  return `${COVER_ART_URL}/release-group/${releaseGroupId}/front-250`;
+}
+
+export function parseYear(date: string | undefined): number | null {
   const year = Number(date?.slice(0, 4));
   return Number.isInteger(year) ? year : null;
 }
 
 /** MusicBrainz date strings are "YYYY", "YYYY-MM" or "YYYY-MM-DD" — reports which. */
-function datePrecision(
+export function datePrecision(
   date: string | undefined,
 ): "day" | "month" | "year" | null {
   if (!date) return null;
@@ -357,7 +380,7 @@ function datePrecision(
 }
 
 /** MusicBrainz dates can be year-only or year-month; both are kept, day/month default to 01. */
-function toIsoDate(date: string | undefined): string | null {
+export function toIsoDate(date: string | undefined): string | null {
   if (!date) return null;
   const padded = date.length === 4 ? `${date}-01-01` : date;
   const parsed = new Date(padded);
@@ -390,15 +413,19 @@ const LISTEN_HOSTS: Record<ListenService, RegExp> = {
   AMAZON_MUSIC: /^(music\.)?amazon\.[a-z.]+$|^www\.amazon\.[a-z.]+$/,
 };
 
+function toUrlRelation(relation: MusicBrainzRelation): MusicUrlRelation[] {
+  return relation.url?.resource
+    ? [{ type: relation.type, url: relation.url.resource }]
+    : [];
+}
+
 /** One link per listening service, in `LISTEN_SERVICES` order. */
 function listenLinksFrom(
-  relations: MusicBrainzRelation[],
+  relations: MusicUrlRelation[],
 ): ListenLinkResponseDto[] {
   const found = new Map<ListenService, string>();
 
-  for (const relation of relations) {
-    const url = relation.url?.resource;
-    if (!url) continue;
+  for (const { url } of relations) {
     let host: string;
 
     try {
@@ -416,20 +443,15 @@ function listenLinksFrom(
   );
 }
 
-function wikidataIdFrom(releaseGroup: MusicBrainzReleaseGroup): string | null {
-  const link = (releaseGroup.relations ?? []).find(
-    (r) => r.type === "wikidata",
-  );
-  return link?.url?.resource.match(/\/(Q\d+)$/)?.[1] ?? null;
+export function wikidataIdFrom(relations: MusicUrlRelation[]): string | null {
+  const link = relations.find((r) => r.type === "wikidata");
+  return link?.url.match(/\/(Q\d+)$/)?.[1] ?? null;
 }
 
-function externalLinksFrom(
-  releaseGroup: MusicBrainzReleaseGroup,
+export function externalLinksFrom(
+  relations: MusicUrlRelation[],
 ): { label: string; url: string }[] {
-  return (releaseGroup.relations ?? [])
-    .filter((r) => r.url?.resource && EXTERNAL_LINK_LABELS[r.type])
-    .map((r) => ({
-      label: EXTERNAL_LINK_LABELS[r.type],
-      url: r.url!.resource,
-    }));
+  return relations
+    .filter((r) => EXTERNAL_LINK_LABELS[r.type])
+    .map((r) => ({ label: EXTERNAL_LINK_LABELS[r.type], url: r.url }));
 }

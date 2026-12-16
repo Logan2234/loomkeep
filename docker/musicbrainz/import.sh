@@ -63,6 +63,8 @@ STEP="creating the catalog database"
 exists="$(psql -tA -d postgres -c "SELECT 1 FROM pg_database WHERE datname = '$CATALOG_DB'")"
 [ "$exists" = 1 ] || createdb "$CATALOG_DB"
 catalog <<'SQL'
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS unaccent;
 CREATE TABLE IF NOT EXISTS catalog_state (
   id int PRIMARY KEY DEFAULT 1 CHECK (id = 1),
   status text NOT NULL,
@@ -114,10 +116,9 @@ catalog <<'SQL'
 DROP TABLE IF EXISTS release_group, release_group_primary_type,
   release_group_secondary_type, release_group_secondary_type_join, artist,
   artist_credit, artist_credit_name, link, link_type, l_release_group_url, url,
-  release, release_country, release_unknown_country;
-CREATE TABLE release_group (
-  id int, gid uuid, name text, artist_credit int, type int, comment text,
-  first_release_year smallint, first_release_month smallint, first_release_day smallint
+  release_group_raw, release, release_country, release_unknown_country;
+CREATE UNLOGGED TABLE release_group_raw (
+  id int, gid uuid, name text, artist_credit int, type int, comment text
 );
 CREATE TABLE release_group_primary_type (id int, name text);
 CREATE TABLE release_group_secondary_type (id int, name text);
@@ -155,7 +156,7 @@ load() {
 
 cut -f4 mbdump/l_release_group_url >url.ids
 
-load release_group 1-6 "release_group (id, gid, name, artist_credit, type, comment)"
+load release_group 1-6 release_group_raw
 load release_group_primary_type 1,2
 load release_group_secondary_type 1,2
 load release_group_secondary_type_join 1,2
@@ -172,17 +173,29 @@ awk -F'\t' 'NR == FNR { keep[$1] = 1; next } keep[$1] { print $1 "\t" $3 }' \
   url.ids mbdump/url | catalog -c "\\copy url FROM STDIN"
 rm mbdump/url url.ids
 
-# The first release date is only published in the non-commercial derived
-# dump: it is the album's earliest dated edition, worked out here from
-# editions that are dropped right after.
+# Worked out here from the editions, dropped right after:
+# - the first release date, only published in the non-commercial derived
+#   dump: the album's earliest dated edition;
+# - its number of editions, which ranks search results: a well-known album
+#   has been reissued many times;
+# - the accent-free, lower-case "title artist" text that search matches.
 load release 1,5
 load release_country 1,3,4,5
 load release_unknown_country 1-4
-STEP="computing first release dates"
+STEP="building the albums table"
 catalog <<'SQL'
-UPDATE release_group rg
-SET first_release_year = d.year, first_release_month = d.month, first_release_day = d.day
-FROM (
+CREATE TABLE release_group AS
+SELECT rg.id, rg.gid, rg.name, rg.artist_credit, rg.type, rg.comment,
+       d.year AS first_release_year, d.month AS first_release_month,
+       d.day AS first_release_day,
+       coalesce(c.releases, 0) AS release_count,
+       lower(unaccent(rg.name || ' ' || ac.name)) AS search_text
+FROM release_group_raw rg
+JOIN artist_credit ac ON ac.id = rg.artist_credit
+LEFT JOIN (
+  SELECT release_group, count(*)::int AS releases FROM release GROUP BY release_group
+) c ON c.release_group = rg.id
+LEFT JOIN (
   SELECT DISTINCT ON (r.release_group) r.release_group, e.year, e.month, e.day
   FROM release r
   JOIN (
@@ -192,9 +205,8 @@ FROM (
   ) e ON e.release = r.id
   WHERE e.year IS NOT NULL
   ORDER BY r.release_group, e.year, e.month NULLS LAST, e.day NULLS LAST
-) d
-WHERE d.release_group = rg.id;
-DROP TABLE release, release_country, release_unknown_country;
+) d ON d.release_group = rg.id;
+DROP TABLE release_group_raw, release, release_country, release_unknown_country;
 SQL
 
 STEP="indexing"
@@ -203,6 +215,7 @@ SET maintenance_work_mem = '256MB';
 ALTER TABLE release_group ADD PRIMARY KEY (id);
 CREATE UNIQUE INDEX release_group_gid ON release_group (gid);
 CREATE INDEX release_group_artist_credit ON release_group (artist_credit);
+CREATE INDEX release_group_search ON release_group USING gin (search_text gin_trgm_ops);
 ALTER TABLE release_group_primary_type ADD PRIMARY KEY (id);
 ALTER TABLE release_group_secondary_type ADD PRIMARY KEY (id);
 ALTER TABLE release_group_secondary_type_join ADD PRIMARY KEY (release_group, secondary_type);

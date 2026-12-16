@@ -16,6 +16,7 @@ partager entre deux répliques :
 | Cache « session encore valide » (30 s)                 | `SessionCacheService` (`Map`)         | Une révocation n'évince que le cache local : l'autre réplique l'ignore 30 s.                   |
 | Tâches planifiées (`@Cron`, 17 jobs)                   | `@nestjs/schedule`, dans le processus | Chaque réplique lance chaque job : digests et e-mails envoyés deux fois.                       |
 | Recherches, fiches et résumés Wikipédia musique (24 h) | `MusicItemService` (`ExpiringCache`)  | Chaque réplique garde son cache : MusicBrainz et Wikipédia sont appelés une fois par réplique. |
+| Catalogue MusicBrainz local prêt ou non (1 min)        | `LocalMusicBrainzCatalog.ready`       | Chaque réplique remarque la fin d'un import à sa minute près : rien de plus.                   |
 
 Aucune doc ne le disait, alors qu'un auto-hébergeur peut faire
 `docker compose up --scale api=2` en une commande.

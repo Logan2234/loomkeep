@@ -44,6 +44,9 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-loomkeep}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-loomkeep}?schema=public
+      # Empty: the `musicbrainz` database next to it, when the optional
+      # import filled one (ADR 0008).
+      MUSICBRAINZ_DATABASE_URL: ${MUSICBRAINZ_DATABASE_URL:-}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env}
       MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:-}

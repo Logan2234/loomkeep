@@ -5,12 +5,15 @@ import type { MusicExternalLinkResponseDto } from "../dto/music-external-link-re
 import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
 import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
 
-/** Everything a provider knows about one album, in canonical form. */
-export interface ProviderMusicDetails {
+/**
+ * An album without its editions: what the MusicBrainz release group, or the
+ * local catalog (ADR 0008), knows on its own.
+ */
+export interface ProviderMusicCore {
   summary: MusicSummaryResponseDto;
-  genres: string[];
+  /** Null when the source can't tell (the local catalog has no genres). */
+  genres: string[] | null;
   albumType: string | null;
-  trackCount: number | null;
   releaseDate: string | null;
   releaseDatePrecision: "day" | "month" | "year" | null;
   /** The first credited artist, for {@link MusicCatalogProvider.getExtras}. */
@@ -21,6 +24,21 @@ export interface ProviderMusicDetails {
   tags: string[];
   disambiguation: string | null;
   externalLinks: MusicExternalLinkResponseDto[];
+  /** The album's own links, by MusicBrainz relationship type. */
+  urlRelations: MusicUrlRelation[];
+}
+
+export interface MusicUrlRelation {
+  type: string;
+  url: string;
+}
+
+/** Everything a provider knows about one album, in canonical form. */
+export interface ProviderMusicDetails extends Omit<
+  ProviderMusicCore,
+  "urlRelations"
+> {
+  trackCount: number | null;
   listenLinks: ListenLinkResponseDto[];
   label: string | null;
   catalogNumber: string | null;
