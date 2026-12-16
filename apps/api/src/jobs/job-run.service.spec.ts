@@ -1,8 +1,8 @@
 import type { SchedulerRegistry } from "@nestjs/schedule";
-import { vi, type Mock } from "vitest";
+import { afterEach, vi, type Mock } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { JobAlertService } from "./job-alert.service";
-import { JOB_KEYS } from "./job-keys";
+import { HOST_JOB_KEYS, JOB_KEYS } from "./job-keys";
 import type { JobLockService } from "./job-lock.service";
 import { JOB_SKIPPED, JobRunService } from "./job-run.service";
 
@@ -427,5 +427,65 @@ describe("JobRunService.record — another process holds the job", () => {
     expect(job).not.toHaveBeenCalled();
     expect(prisma.jobRun.create).not.toHaveBeenCalled();
     expect(alerts.jobRecovered).not.toHaveBeenCalled();
+  });
+});
+
+describe("JobRunService — jobs the host's cron runs", () => {
+  const run = (startedAt: string, status: "SUCCESS" | "FAILURE") => ({
+    id: `run-${startedAt}`,
+    jobKey: HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT,
+    startedAt: new Date(startedAt),
+    finishedAt: new Date(startedAt),
+    status,
+    summary: null,
+    error: null,
+  });
+
+  function listWith(runs: ReturnType<typeof run>[]) {
+    const { service, prisma } = makeService();
+    prisma.jobRun.findMany.mockImplementation(async (args) =>
+      args.where.jobKey === HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT ? runs : [],
+    );
+    return service.listJobs();
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it("lists them after the API's own jobs, flagged as the host's", async () => {
+    const jobs = await listWith([]);
+
+    expect(jobs.slice(-2).map((job) => [job.key, job.host])).toEqual([
+      [HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT, true],
+      [HOST_JOB_KEYS.BACKUP_OFFSITE, true],
+    ]);
+    expect(jobs.find((job) => job.key === JOB_KEYS.BACKUP)?.host).toBe(false);
+  });
+
+  it("marks the catalog import overdue two weeks after its last success", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-20T12:00:00Z") });
+
+    const jobs = await listWith([
+      run("2026-12-12T04:00:00Z", "FAILURE"),
+      run("2026-12-05T04:00:00Z", "SUCCESS"),
+    ]);
+
+    expect(
+      jobs.find((job) => job.key === HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT)
+        ?.overdueSince,
+    ).toBe("2026-12-19T04:00:00.000Z");
+  });
+
+  it("leaves a recent import, and one never set up, on time", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-20T12:00:00Z") });
+
+    const recent = await listWith([run("2026-12-13T04:00:00Z", "SUCCESS")]);
+    const never = await listWith([]);
+
+    for (const jobs of [recent, never]) {
+      expect(
+        jobs.find((job) => job.key === HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT)
+          ?.overdueSince,
+      ).toBeNull();
+    }
   });
 });

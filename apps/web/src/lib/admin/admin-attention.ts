@@ -16,6 +16,8 @@ export function adminAttentionData(
         (service.configured ? service.reachable === false : service.required),
     ) ?? [];
   const failed = jobs?.filter((job) => job.runs[0]?.status === "FAILURE") ?? [];
+  const overdueHost =
+    jobs?.filter((job) => job.host && job.overdueSince !== null) ?? [];
   const available =
     backups?.files.filter((file) => file.status === "AVAILABLE") ?? [];
   const latest = available.reduce<(typeof available)[number] | null>(
@@ -26,5 +28,5 @@ export function adminAttentionData(
   const anomalies =
     (backups?.files.filter((file) => file.status === "MISSING").length ?? 0) +
     (backups?.orphans.length ?? 0);
-  return { degraded, failed, available, latest, anomalies };
+  return { degraded, failed, overdueHost, available, latest, anomalies };
 }

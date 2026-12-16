@@ -20,7 +20,7 @@
   import { VISIBLE_ADMIN_NAV_GROUPS } from "#lib/constants/admin-nav.js";
   import { adminJobLabel } from "#lib/constants/admin-presentation.js";
   import { DOCS_URL, GITHUB_REPO_URL } from "#lib/constants/external-links.js";
-  import { formatNumber, formatRelative } from "#lib/ui/format.js";
+  import { formatDate, formatNumber, formatRelative } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
@@ -368,6 +368,16 @@
             detail={m.common_failure()}
             tone="danger" />
         </li>{/each}
+      {#each attention.overdueHost as job (job.key)}<li>
+          <AttentionLink
+            href={`/app/admin/jobs#job-${job.key}`}
+            icon="calendar"
+            title={adminJobLabel(job.key)}
+            detail={m.admin_jobs_overdue({
+              date: formatDate(job.overdueSince!),
+            })}
+            tone="warning" />
+        </li>{/each}
       {#if appConfig.socialEnabled && reportsPending.available && reportsPending.count > 0}<li>
           <AttentionLink
             href="/app/admin/reports?status=PENDING"
@@ -410,7 +420,7 @@
         role="status">
         {m.common_loading()}
       </p>
-    {:else if !attention.degraded.length && !attention.failed.length && !(appConfig.socialEnabled && reportsPending.count > 0) && !(backupsQuery.data && (attention.anomalies || !attention.latest)) && !adminUpdate.available && surveyState !== "row"}<p
+    {:else if !attention.degraded.length && !attention.failed.length && !attention.overdueHost.length && !(appConfig.socialEnabled && reportsPending.count > 0) && !(backupsQuery.data && (attention.anomalies || !attention.latest)) && !adminUpdate.available && surveyState !== "row"}<p
         class="text-dim text-sm">
         {m.admin_attention_empty()}
       </p>{/if}

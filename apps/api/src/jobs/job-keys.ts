@@ -23,6 +23,25 @@ export const JOB_KEYS = {
 export type JobKey = (typeof JOB_KEYS)[keyof typeof JOB_KEYS];
 
 /**
+ * Jobs the host's cron runs, outside the API (`docker/`). Each writes its own
+ * JobRun row when it ends, so Admin › Jobs shows them next to the API's.
+ */
+export const HOST_JOB_KEYS = {
+  MUSIC_CATALOG_IMPORT: "music.catalogImport",
+  BACKUP_OFFSITE: "backup.offsite",
+} as const;
+
+export type HostJobKey = (typeof HOST_JOB_KEYS)[keyof typeof HOST_JOB_KEYS];
+
+/**
+ * How long after its last success a host job is overdue. The weekly catalog
+ * import gets a week of slack: the live MusicBrainz API covers the gap.
+ */
+export const HOST_JOB_MAX_AGE_MS: Partial<Record<HostJobKey, number>> = {
+  [HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT]: 14 * 24 * 60 * 60 * 1000,
+};
+
+/**
  * env var holding this job's Healthchecks.io ping URL (the base one, without
  * a "/fail" suffix). Unset/empty = pinging is disabled for that job — see
  * JobRunService.ping.

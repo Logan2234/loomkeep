@@ -13,6 +13,10 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Self-hosting: an optional weekly import keeps a local copy of the
+  MusicBrainz catalog (about 4 GB, left out of backups). Admin › Jobs & tasks
+  now lists the server's own cron tasks, this import and the offsite backup,
+  with their last run; a stalled import shows on the admin home.
 - A member's profile keeps their name and counts on one line: the follow and
   message buttons sit below them. No Follow button on a Figurant's profile.
 - A starter card turned over on a computer keeps showing its description under

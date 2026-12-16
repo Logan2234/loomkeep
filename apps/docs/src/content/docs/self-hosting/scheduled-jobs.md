@@ -31,6 +31,17 @@ each job's recent runs and runs one by hand.
 To be alerted when a job stops running, see
 [Monitoring](/self-hosting/optional-services/monitoring/#scheduled-jobs).
 
+## Server tasks
+
+Two optional scripts run from the server's own cron, outside the API. Each
+writes its run into the database when it ends, so **Admin › Jobs & tasks**
+lists them under **Server tasks**: never run, it reads "Not set up".
+
+| Task                                                                              | Suggested cron                     | What it does                                                                                     |
+| --------------------------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [MusicBrainz catalog import](/self-hosting/catalogues/#local-musicbrainz-catalog) | Weekly, Thursday 4:30 a.m.         | Reloads the local MusicBrainz catalog. The admin home flags it two weeks after its last success. |
+| [Offsite backup](/self-hosting/upgrades-and-backups/#off-the-server)              | Daily, 4 a.m., after the app's own | Encrypts the databases and copies them off the server.                                           |
+
 ## Worth knowing
 
 **A job runs once at a time.** Each run takes a lock in the database, so a

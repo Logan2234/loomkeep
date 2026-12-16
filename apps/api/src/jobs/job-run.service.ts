@@ -7,7 +7,14 @@ import type { JobRunResponseDto } from "../admin/dto/job-run-response.dto";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { JobAlertService } from "./job-alert.service";
-import { JOB_HEALTHCHECK_ENV, JOB_KEYS, type JobKey } from "./job-keys";
+import {
+  HOST_JOB_KEYS,
+  HOST_JOB_MAX_AGE_MS,
+  JOB_HEALTHCHECK_ENV,
+  JOB_KEYS,
+  type HostJobKey,
+  type JobKey,
+} from "./job-keys";
 import { JobLockService } from "./job-lock.service";
 
 /** Runs kept per job — bounds the table on a self-host instance running for years. */
@@ -122,21 +129,37 @@ export class JobRunService {
 
   async listJobs(): Promise<JobResponseDto[]> {
     const keys = Object.values(JOB_KEYS);
-    const runsByKey = await Promise.all(
-      keys.map((key) =>
-        this.prisma.jobRun.findMany({
-          where: { jobKey: key },
-          orderBy: { startedAt: "desc" },
-          take: RUNS_KEPT_PER_JOB,
-        }),
-      ),
-    );
+    const hostKeys = Object.values(HOST_JOB_KEYS);
+    const [runsByKey, hostRunsByKey] = await Promise.all([
+      Promise.all(keys.map((key) => this.recentRuns(key))),
+      Promise.all(hostKeys.map((key) => this.recentRuns(key))),
+    ]);
 
-    return keys.map((key, i) => ({
-      key,
-      runs: runsByKey[i].map(toRunDto),
-      ...this.scheduleState(key, runsByKey[i][0]?.startedAt),
-    }));
+    return [
+      ...keys.map((key, i) => ({
+        key,
+        host: false,
+        runs: runsByKey[i].map(toRunDto),
+        ...this.scheduleState(key, runsByKey[i][0]?.startedAt),
+      })),
+      ...hostKeys.map((key, i) => ({
+        key,
+        host: true,
+        runs: hostRunsByKey[i].map(toRunDto),
+        runningSince: null,
+        timeZone: null,
+        nextRunAt: null,
+        overdueSince: hostOverdueSince(key, hostRunsByKey[i]),
+      })),
+    ];
+  }
+
+  private recentRuns(jobKey: string): Promise<JobRun[]> {
+    return this.prisma.jobRun.findMany({
+      where: { jobKey },
+      orderBy: { startedAt: "desc" },
+      take: RUNS_KEPT_PER_JOB,
+    });
   }
 
   private scheduleState(key: JobKey, lastStartedAt?: Date) {
@@ -217,6 +240,19 @@ export class JobRunService {
       });
     }
   }
+}
+
+/**
+ * The API can't see the host's crontab: a host job is overdue only once it
+ * has succeeded and then gone quiet for longer than its allowance. One never
+ * run is simply not set up, which is fine for an optional job.
+ */
+function hostOverdueSince(key: HostJobKey, runs: JobRun[]): string | null {
+  const maxAgeMs = HOST_JOB_MAX_AGE_MS[key];
+  const lastSuccess = runs.find((run) => run.status === "SUCCESS");
+  if (!maxAgeMs || !lastSuccess) return null;
+  const due = lastSuccess.startedAt.getTime() + maxAgeMs;
+  return due < Date.now() ? new Date(due).toISOString() : null;
 }
 
 function toRunDto(r: JobRun): JobRunResponseDto {

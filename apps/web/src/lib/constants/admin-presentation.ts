@@ -115,6 +115,8 @@ const JOB_LABELS = {
   "security.purge": () => m.admin_job_security_purge(),
   "invitations.purge": () => m.admin_job_invitations_purge(),
   "notifications.purge": () => m.admin_job_notifications_purge(),
+  "music.catalogImport": () => m.admin_job_music_catalog_import(),
+  "backup.offsite": () => m.admin_job_backup_offsite(),
 };
 
 export function adminJobLabel(key: string): string {
@@ -147,6 +149,8 @@ const JOB_DESCRIPTIONS = {
   "security.purge": () => m.admin_job_security_purge_description(),
   "invitations.purge": () => m.admin_job_invitations_purge_description(),
   "notifications.purge": () => m.admin_job_notifications_purge_description(),
+  "music.catalogImport": () => m.admin_job_music_catalog_import_description(),
+  "backup.offsite": () => m.admin_job_backup_offsite_description(),
 };
 
 export function adminJobDescription(key: string): string | null {
@@ -200,6 +204,9 @@ export function adminJobSchedule(key: string): string | null {
       return m.admin_job_daily_at({ time: "06:30" });
     case "notifications.purge":
       return m.admin_job_daily_at({ time: "07:00" });
+    case "music.catalogImport":
+    case "backup.offsite":
+      return m.admin_job_host_cron();
     default:
       return null;
   }

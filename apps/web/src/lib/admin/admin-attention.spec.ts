@@ -35,3 +35,18 @@ it("keeps unavailable inventory distinct from an empty successful inventory", ()
     adminAttentionData([], [], { files: [], orphans: [] }).available,
   ).toEqual([]);
 });
+it("flags a server task gone quiet, never one of the API's own late jobs", () => {
+  const jobs = [
+    {
+      key: "music.catalogImport",
+      host: true,
+      overdueSince: "2026-12-19",
+      runs: [],
+    },
+    { key: "backup.offsite", host: true, overdueSince: null, runs: [] },
+    { key: "backup.run", host: false, overdueSince: "2026-12-19", runs: [] },
+  ] as unknown as JobDto[];
+  expect(
+    adminAttentionData(null, jobs, null).overdueHost.map((job) => job.key),
+  ).toEqual(["music.catalogImport"]);
+});

@@ -108,3 +108,61 @@ it("shows compact job cards with server timing and only blocks the running job",
   ).toHaveLength(10);
   vi.unstubAllGlobals();
 });
+
+it("lists the server's cron tasks apart, without a run button, and says when one isn't set up", async () => {
+  vi.stubGlobal(
+    "IntersectionObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  const hostJob = (key: string, runs: object[]) => ({
+    key,
+    host: true,
+    runs,
+    timeZone: null,
+    nextRunAt: null,
+    overdueSince: null,
+    runningSince: null,
+  });
+  server.use(
+    http.get(apiUrl("/admin/jobs"), () =>
+      HttpResponse.json({
+        jobs: [
+          hostJob("music.catalogImport", [
+            {
+              id: "import",
+              jobKey: "music.catalogImport",
+              startedAt: "2026-12-17T04:30:00Z",
+              finishedAt: "2026-12-17T05:10:00Z",
+              status: "SUCCESS",
+              summary: "4712000 albums (20261216-002810)",
+              error: null,
+            },
+          ]),
+          hostJob("backup.offsite", []),
+        ],
+      }),
+    ),
+  );
+  renderWithQuery(Jobs, {});
+
+  const section = (
+    await screen.findByRole("heading", { name: m.admin_jobs_host_title() })
+  ).closest("section")!;
+  const imported = within(section)
+    .getByRole("heading", { name: m.admin_job_music_catalog_import() })
+    .closest("section")!;
+  expect(
+    within(imported).getByText("4712000 albums (20261216-002810)", {
+      exact: false,
+    }),
+  ).toBeTruthy();
+  expect(
+    within(section).getByText(m.admin_jobs_host_not_configured()),
+  ).toBeTruthy();
+  expect(
+    within(section).queryByRole("button", { name: m.admin_jobs_run_now() }),
+  ).toBeNull();
+});
