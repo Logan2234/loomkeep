@@ -67,7 +67,6 @@
   import BrandMark from "../ui/BrandMark.svelte";
   import EditAvatarModal from "../profile/EditAvatarModal.svelte";
   import GhostSwitchModal from "../profile/GhostSwitchModal.svelte";
-  import EarlyAccessBadge from "../premium/EarlyAccessBadge.svelte";
   import Icon from "../ui/Icon.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import Switch from "../ui/Switch.svelte";
@@ -721,9 +720,6 @@
           <span class="font-display text-xl font-extrabold md:text-2xl">
             {DOMAINS[id].label}
           </span>
-          {#if DOMAINS[id].earlyAccess}
-            <EarlyAccessBadge class="self-start" />
-          {/if}
           <span class="text-dim text-xs md:text-sm">{example()}</span>
         </button>
       {/each}
