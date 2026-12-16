@@ -30,6 +30,7 @@ import {
 } from "../work/dto/bulk-entries.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
+import { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
 import { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
 import {
   MusicDetailResponseDto,
@@ -179,6 +180,37 @@ export class MusicController {
     @Body() dto: AddAlbumRelistenDto,
   ): Promise<MusicEntryResponseDto> {
     return this.musicLibraryService.addRelisten(user.sub, entryId, dto);
+  }
+
+  /** Stars a track of an album in the library (private). */
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Put("entries/:id/favorite-tracks/:recordingId")
+  async addFavoriteTrack(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+    @Param("recordingId") recordingId: string,
+    @Body() dto: AddFavoriteTrackDto,
+  ): Promise<void> {
+    await this.musicLibraryService.addFavoriteTrack(
+      user.sub,
+      entryId,
+      recordingId,
+      dto,
+    );
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Delete("entries/:id/favorite-tracks/:recordingId")
+  async removeFavoriteTrack(
+    @CurrentUser() user: JwtPayload,
+    @Param("id") entryId: string,
+    @Param("recordingId") recordingId: string,
+  ): Promise<void> {
+    await this.musicLibraryService.removeFavoriteTrack(
+      user.sub,
+      entryId,
+      recordingId,
+    );
   }
 
   /** Takes back the first listen (the oldest relisten takes its place). */

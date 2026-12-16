@@ -129,4 +129,10 @@ export class DataExportMusicEntryResponseDto implements DataExportMusicEntry {
    * @example ["2026-05-02T20:00:00.000Z"]
    */
   relistens!: string[];
+
+  /**
+   * Titles of the tracks starred on the album.
+   * @example ["One More Time"]
+   */
+  favoriteTracks!: string[];
 }

@@ -11,6 +11,7 @@ import {
 } from "../../quota/provider-http.service";
 import type { ListenLinkResponseDto } from "../dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
+import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
 import type {
   MusicCatalogProvider,
   ProviderMusicDetails,
@@ -69,6 +70,7 @@ interface MusicBrainzTrack {
   title: string;
   /** Duration in milliseconds, when known. */
   length?: number;
+  recording?: { id: string };
 }
 
 interface MusicBrainzMedium {
@@ -364,12 +366,13 @@ function toIsoDate(date: string | undefined): string | null {
 
 function trackListFrom(
   release: MusicBrainzRelease | null,
-): { position: number; title: string; durationMs: number | null }[] {
+): MusicTrackResponseDto[] {
   const tracks = release?.media?.flatMap((m) => m.tracks ?? []) ?? [];
   return tracks.map((t) => ({
     position: t.position,
     title: t.title,
     durationMs: t.length ?? null,
+    recordingId: t.recording?.id ?? null,
   }));
 }
 

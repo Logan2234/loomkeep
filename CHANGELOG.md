@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Star your favourite tracks on an album in your library, right on its track
+  list. Private, and kept in your data export.
 - An album page shows the introduction of its Wikipedia article, in your
   language when there is one, with a link to the article and its licence; the
   artist's other albums keep their place with a skeleton while they load.

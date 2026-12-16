@@ -19,6 +19,7 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
     startedAt: null,
     finishedAt: overrides.finishedAt ?? null,
     relistens: [],
+    favoriteTracks: overrides.favoriteTracks ?? [],
     ownershipStatus: "NONE",
     loans: [],
     ownershipSource: null,
@@ -515,5 +516,86 @@ describe("MusicLibraryService — XP wiring", () => {
       "user-1",
       "onboarding-updated",
     );
+  });
+});
+
+describe("MusicLibraryService favorite tracks", () => {
+  function setup(entry = makeRow()) {
+    const prisma = {
+      musicEntry: { findUnique: vi.fn().mockResolvedValue(entry) },
+      musicFavoriteTrack: {
+        upsert: vi.fn().mockResolvedValue({}),
+        deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
+      },
+    } as unknown as PrismaService;
+    const service = new MusicLibraryService(
+      prisma,
+      {} as MusicItemService,
+      {
+        getRating: vi.fn().mockResolvedValue(null),
+      } as unknown as import("../reviews/review.service").ReviewService,
+      entryEventBus({ xp: stubXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+    return { service, prisma };
+  }
+
+  it("stars a track of an album in the library, once", async () => {
+    const { service, prisma } = setup();
+
+    await service.addFavoriteTrack("user-1", "entry-1", "rec-1", {
+      title: "One More Time",
+    });
+
+    expect(prisma.musicFavoriteTrack.upsert).toHaveBeenCalledWith({
+      where: {
+        musicEntryId_recordingId: {
+          musicEntryId: "entry-1",
+          recordingId: "rec-1",
+        },
+      },
+      update: {},
+      create: {
+        musicEntryId: "entry-1",
+        recordingId: "rec-1",
+        title: "One More Time",
+      },
+    });
+  });
+
+  it("unstars a track", async () => {
+    const { service, prisma } = setup();
+
+    await service.removeFavoriteTrack("user-1", "entry-1", "rec-1");
+
+    expect(prisma.musicFavoriteTrack.deleteMany).toHaveBeenCalledWith({
+      where: { musicEntryId: "entry-1", recordingId: "rec-1" },
+    });
+  });
+
+  it("refuses another user's album", async () => {
+    const { service, prisma } = setup(makeRow());
+    (
+      prisma.musicEntry.findUnique as ReturnType<typeof vi.fn>
+    ).mockResolvedValue({
+      ...makeRow(),
+      userId: "someone-else",
+    });
+
+    await expect(
+      service.addFavoriteTrack("user-1", "entry-1", "rec-1", { title: "x" }),
+    ).rejects.toBeDefined();
+    expect(prisma.musicFavoriteTrack.upsert).not.toHaveBeenCalled();
+  });
+
+  it("lists the starred recordings on the entry", async () => {
+    const { service } = setup(
+      makeRow({ favoriteTracks: [{ recordingId: "rec-1" }] }),
+    );
+
+    const entry = await service.getEntry("user-1", "entry-1");
+
+    expect(entry.favoriteTrackIds).toEqual(["rec-1"]);
   });
 });

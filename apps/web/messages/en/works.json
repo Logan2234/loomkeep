@@ -247,6 +247,7 @@
   "music_first_listen_removed_toast": "Listen deleted.",
   "music_relisten_removed_toast": "Relisten deleted.",
   "music_wikipedia_article": "From the Wikipedia article",
+  "music_star_track": "Star “{title}”",
   "music_listens_removed_toast": "{count} listens deleted.",
   "music_listens_hint": "Your listens and relistens will show here after the first one.",
   "music_album_type_album": "Album",

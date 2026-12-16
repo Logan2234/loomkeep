@@ -121,6 +121,24 @@ export const deleteMusicRelisten = (relistenId: string): Promise<void> =>
     params: { id: relistenId },
   });
 
+/** Stars or unstars a track of an album in the library (private). */
+export const setMusicFavoriteTrack = (
+  entryId: string,
+  recordingId: string,
+  title: string,
+  starred: boolean,
+): Promise<void> =>
+  starred
+    ? typedRequest("/music/entries/{id}/favorite-tracks/{recordingId}", {
+        method: "PUT",
+        params: { id: entryId, recordingId },
+        body: { title },
+      })
+    : typedRequest("/music/entries/{id}/favorite-tracks/{recordingId}", {
+        method: "DELETE",
+        params: { id: entryId, recordingId },
+      });
+
 /** Takes back the first listen: the oldest relisten takes its place. */
 export const removeMusicFirstListen = (entryId: string) =>
   typedRequest("/music/entries/{id}/first-listen", {

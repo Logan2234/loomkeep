@@ -1,9 +1,13 @@
 <script lang="ts">
+  import Icon from "#lib/ui/Icon.svelte";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
-  import { fade } from "svelte/transition";
+  import { fade, scale } from "svelte/transition";
+  import { SvelteMap } from "svelte/reactivity";
+  import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
   import {
     addMusicRelisten,
@@ -14,6 +18,7 @@
     getMusicWikipedia,
     getStoredMusicDetail,
     removeMusicFirstListen,
+    setMusicFavoriteTrack,
     updateMusicEntry,
     upsertMusicEntry,
   } from "#lib/api/client.js";
@@ -239,6 +244,35 @@
       listenRemovals.busy,
   );
 
+  // Shown as clicked at once; the server's list takes over on the refetch.
+  const starredNow = new SvelteMap<string, boolean>();
+  const starMut = createApiMutation(() => ({
+    mutate: (args: { recordingId: string; title: string; starred: boolean }) =>
+      setMusicFavoriteTrack(
+        entry!.id,
+        args.recordingId,
+        args.title,
+        args.starred,
+      ),
+    onError: (_err: unknown, args: { recordingId: string }) =>
+      starredNow.delete(args.recordingId),
+    invalidates: invalidate.libraryEntry(detailKey),
+    errorToast: true,
+  }));
+  function isStarred(recordingId: string): boolean {
+    return (
+      starredNow.get(recordingId) ??
+      entry?.favoriteTrackIds.includes(recordingId) ??
+      false
+    );
+  }
+  function toggleStar(recordingId: string, title: string) {
+    const starred = !isStarred(recordingId);
+    starredNow.set(recordingId, starred);
+    starMut.mutate({ recordingId, title, starred });
+  }
+
+  const reduced = prefersReducedMotion();
   let statusEditorOpen = $state(false);
   const statusCorrections = $derived(
     entry ? getStatusCorrections(STATUS_ORDER, entry.status) : [],
@@ -433,6 +467,28 @@
                   <span class="timecode shrink-0 text-xs">
                     {formatTrackDuration(track.durationMs)}
                   </span>
+                {/if}
+                {#if entry && track.recordingId}
+                  {@const recordingId = track.recordingId}
+                  {@const starred = isStarred(recordingId)}
+                  <button
+                    type="button"
+                    class="btn-icon -my-1 shrink-0 transition-colors {starred
+                      ? 'text-accent'
+                      : 'text-dim hover:text-fg'}"
+                    aria-pressed={starred}
+                    aria-label={m.music_star_track({ title: track.title })}
+                    onclick={() => toggleStar(recordingId, track.title)}>
+                    {#key starred}
+                      <span
+                        class="grid place-items-center"
+                        in:scale={{ duration: reduced ? 0 : 200, start: 0.5 }}>
+                        <Icon
+                          name="star"
+                          class="h-4 w-4 {starred ? 'fill-accent' : ''}" />
+                      </span>
+                    {/key}
+                  </button>
                 {/if}
               </li>
             {/each}
