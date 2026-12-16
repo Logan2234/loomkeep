@@ -1,5 +1,5 @@
 export class MusicTrackResponseDto {
-  /** 1-indexed position within its medium (resets per disc on multi-disc releases). */
+  /** 1-indexed position on the whole release, numbered on across discs. */
   position!: number;
   title!: string;
 

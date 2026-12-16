@@ -191,6 +191,7 @@ const FIRST_TRACK: Record<
       new MusicItemService(
         prisma,
         provider("MUSICBRAINZ") as never,
+        { isReady: async () => false } as never,
         {} as never,
         jobRuns,
         allDomainsConfig(),
@@ -281,6 +282,7 @@ const STALE_TRACK: Record<
       new MusicItemService(
         prisma,
         { getDetails: vi.fn().mockRejectedValue(outage) } as never,
+        { isReady: async () => false } as never,
         {} as never,
         jobRuns,
         allDomainsConfig(),

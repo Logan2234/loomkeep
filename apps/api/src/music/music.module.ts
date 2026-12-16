@@ -9,6 +9,7 @@ import { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
 import { MusicController } from "./music.controller";
 import { ListenBrainzProvider } from "./providers/listenbrainz.provider";
+import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
 import { WikipediaProvider } from "./providers/wikipedia.provider";
 
@@ -27,6 +28,7 @@ import { WikipediaProvider } from "./providers/wikipedia.provider";
     MusicLibraryService,
     MusicBrainzProvider,
     ListenBrainzProvider,
+    LocalMusicBrainzCatalog,
     WikipediaProvider,
   ],
   exports: [

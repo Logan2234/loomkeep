@@ -56,6 +56,8 @@ being reloaded.
 It needs about 4 GB of disk in Postgres, in a `musicbrainz` database next to
 `loomkeep`: the in-app and offsite backups leave it out, since an import
 rebuilds it. Only MusicBrainz's public-domain (CC0) data is imported.
+The API finds it on the same server as `DATABASE_URL`; set
+`MUSICBRAINZ_DATABASE_URL` only if it lives elsewhere.
 
 <Steps>
 

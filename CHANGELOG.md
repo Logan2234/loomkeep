@@ -13,6 +13,10 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Music searches and album pages read the local MusicBrainz catalog when the
+  instance has one: searches no longer wait on MusicBrainz, and an album page
+  asks it only for its track list. Albums added this way have no genres for
+  now.
 - Self-hosting: an optional weekly import keeps a local copy of the
   MusicBrainz catalog (about 4 GB, left out of backups). Admin › Jobs & tasks
   now lists the server's own cron tasks, this import and the offsite backup,

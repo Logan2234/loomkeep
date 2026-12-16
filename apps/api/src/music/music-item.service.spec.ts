@@ -5,7 +5,11 @@ import type { JobRunService } from "../jobs/job-run.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { makeConfig } from "../test-utils/stubs";
 import { MusicItemService } from "./music-item.service";
-import type { ProviderMusicDetails } from "./providers/music-provider.types";
+import type { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
+import type {
+  ProviderMusicCore,
+  ProviderMusicDetails,
+} from "./providers/music-provider.types";
 import type { MusicBrainzProvider } from "./providers/musicbrainz.provider";
 import type { WikipediaProvider } from "./providers/wikipedia.provider";
 
@@ -45,6 +49,8 @@ function makeService(overrides: {
   getDetails?: Mock;
   summary?: Mock;
   staleItems?: { id: string }[];
+  local?: Partial<Record<keyof LocalMusicBrainzCatalog, Mock>>;
+  provider?: Record<string, Mock>;
 }) {
   const prisma = {
     musicExternalId: {
@@ -69,13 +75,19 @@ function makeService(overrides: {
   } as unknown as PrismaService;
   const musicBrainzProvider = {
     getDetails: overrides.getDetails ?? vi.fn().mockResolvedValue(details),
+    ...overrides.provider,
   } as unknown as MusicBrainzProvider;
+  const local = {
+    isReady: vi.fn().mockResolvedValue(false),
+    ...overrides.local,
+  } as unknown as LocalMusicBrainzCatalog;
   const wikipedia = {
     summary: overrides.summary ?? vi.fn().mockResolvedValue(null),
   } as unknown as WikipediaProvider;
   const service = new MusicItemService(
     prisma,
     musicBrainzProvider,
+    local,
     wikipedia,
     jobRunsStub,
     makeConfig({}),
@@ -399,5 +411,100 @@ describe("MusicItemService.refreshStale", () => {
       where: { id: { in: ["a1", "a2"] } },
       data: { syncFailedAt: expect.any(Date) },
     });
+  });
+});
+
+describe("MusicItemService — local MusicBrainz catalog (ADR 0008)", () => {
+  const core: ProviderMusicCore = {
+    ...details,
+    genres: null,
+    urlRelations: [],
+  } as unknown as ProviderMusicCore;
+  const ready = (extra: Record<string, Mock> = {}) => ({
+    isReady: vi.fn().mockResolvedValue(true),
+    ...extra,
+  });
+
+  it("searches the local catalog when it is ready", async () => {
+    const found = [{ ...details.summary, title: "Local" }];
+    const apiSearch = vi.fn();
+    const { service } = makeService({
+      local: ready({ search: vi.fn().mockResolvedValue(found) }),
+      provider: { search: apiSearch },
+    });
+
+    expect(await service.search("local")).toEqual(found);
+    expect(apiSearch).not.toHaveBeenCalled();
+  });
+
+  it("searches the live API when the local catalog fails", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const live = [{ ...details.summary, title: "Live" }];
+    const { service } = makeService({
+      local: ready({ search: vi.fn().mockRejectedValue(new Error("down")) }),
+      provider: { search: vi.fn().mockResolvedValue(live) },
+    });
+
+    expect(await service.search("live")).toEqual(live);
+  });
+
+  it("reads the album locally and asks the API only for its editions", async () => {
+    const withEditions = vi.fn().mockResolvedValue(details);
+    const getDetails = vi.fn();
+    const { service } = makeService({
+      local: ready({ getCore: vi.fn().mockResolvedValue(core) }),
+      provider: { withEditions },
+      getDetails,
+    });
+
+    await service.getLiveDetails("MUSICBRAINZ" as never, "mbid-42");
+
+    expect(withEditions).toHaveBeenCalledWith(core);
+    expect(getDetails).not.toHaveBeenCalled();
+  });
+
+  it("asks the API for an album the local catalog doesn't know yet", async () => {
+    const getDetails = vi.fn().mockResolvedValue(details);
+    const { service } = makeService({
+      local: ready({ getCore: vi.fn().mockResolvedValue(null) }),
+      getDetails,
+    });
+
+    await service.getLiveDetails("MUSICBRAINZ" as never, "mbid-42");
+
+    expect(getDetails).toHaveBeenCalledWith("mbid-42");
+  });
+
+  it("keeps an album's stored genres when the local catalog can't tell them", async () => {
+    const { service, prisma } = makeService({});
+
+    await service.persistDetails("MUSICBRAINZ" as never, {
+      ...details,
+      genres: null,
+    });
+
+    const data = (prisma.musicItem.create as Mock).mock.calls[0][0].data;
+    expect(data).not.toHaveProperty("genres");
+  });
+
+  it("takes the artist's other albums locally, the covers from the archive", async () => {
+    const others = [{ ...details.summary, title: "Other" }];
+    const sameArtistAlbums = vi.fn().mockResolvedValue(others);
+    const extraCoverImages = vi.fn().mockResolvedValue([]);
+    const { service } = makeService({
+      local: ready({
+        getCore: vi.fn().mockResolvedValue(core),
+        sameArtistAlbums,
+      }),
+      provider: {
+        withEditions: vi.fn().mockResolvedValue(details),
+        extraCoverImages,
+      },
+    });
+
+    const extras = await service.getExtras("MUSICBRAINZ" as never, "mbid-42");
+
+    expect(sameArtistAlbums).toHaveBeenCalledWith("mbid-42", "artist-1");
+    expect(extras).toEqual({ sameArtistAlbums: others, extraCoverImages: [] });
   });
 });

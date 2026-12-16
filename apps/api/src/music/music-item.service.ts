@@ -26,6 +26,7 @@ import type {
   MusicExtrasResponseDto,
 } from "./dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
+import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {
   MusicCatalogProvider,
   ProviderMusicDetails,
@@ -77,6 +78,7 @@ export class MusicItemService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly musicBrainzProvider: MusicBrainzProvider,
+    private readonly localCatalog: LocalMusicBrainzCatalog,
     private readonly wikipedia: WikipediaProvider,
     private readonly jobRuns: JobRunService,
     private readonly config: ConfigService,
@@ -145,7 +147,9 @@ export class MusicItemService {
     if (cached) return cached;
 
     try {
-      const results = await this.musicBrainzProvider.search(query);
+      const results =
+        (await this.searchLocally(query)) ??
+        (await this.musicBrainzProvider.search(query));
       this.searches.set(key, results);
       return results;
     } catch (err) {
@@ -154,15 +158,45 @@ export class MusicItemService {
     }
   }
 
-  /** Live details from the provider, or from memory: nothing is persisted. */
+  /** Null when the local catalog can't answer: the live API does. */
+  private async searchLocally(
+    query: string,
+  ): Promise<MusicSummaryResponseDto[] | null> {
+    if (!(await this.localCatalog.isReady())) return null;
+
+    try {
+      return await this.localCatalog.search(query);
+    } catch (err) {
+      this.logger.warn("Local MusicBrainz search failed", err);
+      return null;
+    }
+  }
+
+  /** Live details, or from memory: nothing is persisted. */
   private async liveDetails(sourceId: string): Promise<ProviderMusicDetails> {
     const cached = this.details.get(sourceId);
     if (cached) return cached;
 
-    const details = await this.providerFor().getDetails(sourceId);
+    const details = await this.fetchDetails(sourceId);
     // Without its editions the page lacks its tracks: the next visit retries.
     if (!details.partial) this.details.set(sourceId, details);
     return details;
+  }
+
+  /**
+   * The album from the local catalog and its editions from the API (one
+   * call), or all of it from the API when the catalog can't answer.
+   */
+  private async fetchDetails(sourceId: string): Promise<ProviderMusicDetails> {
+    if (await this.localCatalog.isReady()) {
+      const core = await this.localCatalog.getCore(sourceId).catch((err) => {
+        this.logger.warn(`Local MusicBrainz album ${sourceId} unreadable`, err);
+        return null;
+      });
+      if (core) return this.musicBrainzProvider.withEditions(core);
+    }
+
+    return this.providerFor().getDetails(sourceId);
   }
 
   async getLiveDetails(
@@ -172,7 +206,7 @@ export class MusicItemService {
     const details = await this.liveDetails(sourceId);
     return {
       ...details.summary,
-      genres: details.genres,
+      genres: details.genres ?? [],
       albumType: details.albumType,
       trackCount: details.trackCount,
       releaseDate: details.releaseDate,
@@ -221,10 +255,28 @@ export class MusicItemService {
 
     const { primaryArtistId } = await this.liveDetails(sourceId);
     const { sameArtistAlbums, extraCoverImages, partial } =
-      await this.providerFor().getExtras(sourceId, primaryArtistId);
+      (await this.localExtras(sourceId, primaryArtistId)) ??
+      (await this.providerFor().getExtras(sourceId, primaryArtistId));
     const extras = { sameArtistAlbums, extraCoverImages };
     if (!partial) this.extras.set(sourceId, extras);
     return extras;
+  }
+
+  /** The artist's other albums from the local catalog; covers stay live. */
+  private async localExtras(sourceId: string, primaryArtistId: string | null) {
+    if (!primaryArtistId || !(await this.localCatalog.isReady())) return null;
+    const [sameArtistAlbums, extraCoverImages] = await Promise.all([
+      this.localCatalog
+        .sameArtistAlbums(sourceId, primaryArtistId)
+        .catch(() => null),
+      this.musicBrainzProvider.extraCoverImages(sourceId),
+    ]);
+    if (!sameArtistAlbums) return null;
+    return {
+      sameArtistAlbums,
+      extraCoverImages: extraCoverImages ?? [],
+      partial: extraCoverImages === null,
+    };
   }
 
   /**
@@ -317,7 +369,7 @@ export class MusicItemService {
       throw new Error(`Album ${musicItemId} has no ${item.canonicalSource} id`);
     }
 
-    const details = await this.providerFor().getDetails(sourceId);
+    const details = await this.fetchDetails(sourceId);
     return this.persistDetails(item.canonicalSource as MusicSource, details);
   }
 
@@ -369,7 +421,8 @@ export class MusicItemService {
       artists: details.summary.artists,
       coverUrl: details.summary.coverUrl,
       releaseDate: details.releaseDate ? new Date(details.releaseDate) : null,
-      genres: details.genres,
+      // The local catalog can't tell genres: those stored stay.
+      ...(details.genres ? { genres: details.genres } : {}),
       albumType: details.albumType,
       // A partial fetch knows nothing of the tracks: what is stored stays,
       // and the copy stays stale so the next visit tries again.

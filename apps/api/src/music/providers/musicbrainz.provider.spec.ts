@@ -322,6 +322,27 @@ describe("MusicBrainzProvider", () => {
     expect(extras.sameArtistAlbums[0]).toMatchObject({ sourceId: "other-0" });
   });
 
+  it("numbers a multi-disc album's tracks on from one disc to the next", async () => {
+    const disc = (titles: string[]) => ({
+      tracks: titles.map((title, i) => ({ position: i + 1, title })),
+    });
+    mockFetchByUrl([
+      ["/release-group/rg1?", { id: "rg1", title: "Double Album" }],
+      [
+        "/release?release-group=",
+        { releases: [{ id: "r1", media: [disc(["A", "B"]), disc(["C"])] }] },
+      ],
+    ]);
+
+    const details = await providerWith().getDetails("rg1");
+
+    expect(details.tracks.map((t) => [t.position, t.title])).toEqual([
+      [1, "A"],
+      [2, "B"],
+      [3, "C"],
+    ]);
+  });
+
   it("accepts a year-only release date and tolerates a release/cover-art-free album", async () => {
     mockFetchByUrl([
       [

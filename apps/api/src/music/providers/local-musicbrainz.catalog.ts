@@ -1,0 +1,227 @@
+import { MusicSource } from "@loomkeep/shared/enums";
+import { Injectable, Logger, OnModuleDestroy } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import { Pool } from "pg";
+import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
+import type {
+  MusicUrlRelation,
+  ProviderMusicCore,
+} from "./music-provider.types";
+import {
+  coverUrlFor,
+  datePrecision,
+  externalLinksFrom,
+  parseYear,
+  recordsFirst,
+  toIsoDate,
+  wikidataIdFrom,
+} from "./musicbrainz.provider";
+
+// A finished import is checked for once a minute, so a search never waits
+// on it; an import that starts is noticed within that minute.
+const READY_CHECK_TTL_MS = 60_000;
+// The live API answers when the local catalog is slow, as when it is absent.
+const QUERY_TIMEOUT_MS = 3_000;
+const SEARCH_LIMIT = 20;
+const MAX_SAME_ARTIST_ALBUMS = 10;
+const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface AlbumRow {
+  gid: string;
+  name: string;
+  artists: string[] | null;
+  type: string | null;
+  first_release_year: number | null;
+  first_release_month: number | null;
+  first_release_day: number | null;
+}
+
+const ALBUM_COLUMNS = `
+  rg.gid, rg.name, t.name AS type,
+  rg.first_release_year, rg.first_release_month, rg.first_release_day,
+  (SELECT array_agg(a.name ORDER BY acn.position)
+   FROM artist_credit_name acn JOIN artist a ON a.id = acn.artist
+   WHERE acn.artist_credit = rg.artist_credit) AS artists`;
+
+/**
+ * The local copy of MusicBrainz's CC0 core, in the `musicbrainz` database the
+ * weekly import fills (ADR 0008). Read first; the caller falls back on the
+ * live API while it is absent, being reloaded, or doesn't know an album.
+ */
+@Injectable()
+export class LocalMusicBrainzCatalog implements OnModuleDestroy {
+  private readonly logger = new Logger(LocalMusicBrainzCatalog.name);
+  private readonly pool: Pool;
+  private ready: { value: boolean; checkedAt: number } | null = null;
+
+  constructor(config: ConfigService) {
+    this.pool = new Pool({
+      connectionString: catalogUrl(config),
+      max: 4,
+      connectionTimeoutMillis: QUERY_TIMEOUT_MS,
+      query_timeout: QUERY_TIMEOUT_MS,
+    });
+    // An idle connection the server dropped must not take the API down.
+    this.pool.on("error", (err) =>
+      this.logger.warn(`Local MusicBrainz connection lost: ${err.message}`),
+    );
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.pool.end();
+  }
+
+  /** Whether a finished import is there to read. */
+  async isReady(): Promise<boolean> {
+    if (this.ready && Date.now() - this.ready.checkedAt < READY_CHECK_TTL_MS) {
+      return this.ready.value;
+    }
+
+    let value = false;
+
+    try {
+      const { rows } = await this.pool.query<{ status: string }>(
+        "SELECT status FROM catalog_state",
+      );
+      value = rows[0]?.status === "ready";
+    } catch {
+      // No `musicbrainz` database: the instance simply doesn't have one.
+    }
+
+    if (value !== this.ready?.value) {
+      this.logger.log(
+        value
+          ? "Local MusicBrainz catalog ready"
+          : "No local MusicBrainz catalog: using the live API",
+      );
+    }
+
+    this.ready = { value, checkedAt: Date.now() };
+    return value;
+  }
+
+  /**
+   * Albums whose "title artist" holds the query's words, accents and case
+   * aside. Equally close matches go by their number of editions: the
+   * well-known album first.
+   */
+  async search(query: string): Promise<MusicSummaryResponseDto[]> {
+    const { rows } = await this.pool.query<AlbumRow>(
+      `SELECT ${ALBUM_COLUMNS}
+       FROM release_group rg
+       LEFT JOIN release_group_primary_type t ON t.id = rg.type
+       WHERE lower(unaccent($1)) <% rg.search_text
+       ORDER BY word_similarity(lower(unaccent($1)), rg.search_text) DESC,
+                rg.release_count DESC
+       LIMIT ${SEARCH_LIMIT}`,
+      [query],
+    );
+    return recordsFirst(rows.map(toSummary));
+  }
+
+  /** The album without its editions, or null when the catalog doesn't know it. */
+  async getCore(sourceId: string): Promise<ProviderMusicCore | null> {
+    if (!MBID.test(sourceId)) return null;
+
+    const { rows } = await this.pool.query<
+      AlbumRow & { id: number; comment: string; primary_artist: string | null }
+    >(
+      `SELECT ${ALBUM_COLUMNS}, rg.id, rg.comment,
+         (SELECT a.gid FROM artist_credit_name acn JOIN artist a ON a.id = acn.artist
+          WHERE acn.artist_credit = rg.artist_credit
+          ORDER BY acn.position LIMIT 1) AS primary_artist
+       FROM release_group rg
+       LEFT JOIN release_group_primary_type t ON t.id = rg.type
+       WHERE rg.gid = $1`,
+      [sourceId],
+    );
+    const album = rows[0];
+    if (!album) return null;
+
+    const { rows: urlRelations } = await this.pool.query<MusicUrlRelation>(
+      `SELECT lt.name AS type, u.url
+       FROM l_release_group_url l
+       JOIN link k ON k.id = l.link
+       JOIN link_type lt ON lt.id = k.link_type
+       JOIN url u ON u.id = l.entity1
+       WHERE l.entity0 = $1`,
+      [album.id],
+    );
+    const date = dateOf(album);
+
+    return {
+      summary: toSummary(album),
+      genres: null,
+      albumType: album.type,
+      releaseDate: toIsoDate(date),
+      releaseDatePrecision: datePrecision(date),
+      primaryArtistId: album.primary_artist,
+      wikidataId: wikidataIdFrom(urlRelations),
+      externalIds: [{ source: MusicSource.MUSICBRAINZ, externalId: album.gid }],
+      tags: [],
+      disambiguation: album.comment || null,
+      externalLinks: externalLinksFrom(urlRelations),
+      urlRelations,
+    };
+  }
+
+  /** The artist's other albums, best known first. */
+  async sameArtistAlbums(
+    excludeId: string,
+    artistId: string,
+  ): Promise<MusicSummaryResponseDto[]> {
+    if (!MBID.test(artistId) || !MBID.test(excludeId)) return [];
+
+    const { rows } = await this.pool.query<AlbumRow>(
+      `SELECT ${ALBUM_COLUMNS}
+       FROM artist a
+       JOIN artist_credit_name credit ON credit.artist = a.id
+       JOIN release_group rg ON rg.artist_credit = credit.artist_credit
+       JOIN release_group_primary_type t ON t.id = rg.type
+       WHERE a.gid = $1 AND t.name = 'Album' AND rg.gid <> $2
+       ORDER BY rg.release_count DESC
+       LIMIT ${MAX_SAME_ARTIST_ALBUMS}`,
+      [artistId, excludeId],
+    );
+    return rows.map(toSummary);
+  }
+}
+
+/**
+ * `MUSICBRAINZ_DATABASE_URL`, else `DATABASE_URL` pointed at the
+ * `musicbrainz` database: the one the compose import fills, on the same
+ * server.
+ */
+function catalogUrl(config: ConfigService): string | undefined {
+  const explicit = config.get<string>("MUSICBRAINZ_DATABASE_URL");
+  if (explicit) return explicit;
+
+  const main = config.get<string>("DATABASE_URL");
+  if (!main) return undefined;
+  const url = new URL(main);
+  url.pathname = "/musicbrainz";
+  url.searchParams.delete("schema");
+  return url.toString();
+}
+
+/** "YYYY", "YYYY-MM" or "YYYY-MM-DD", the way the MusicBrainz API dates. */
+function dateOf(album: AlbumRow): string | undefined {
+  const { first_release_year: year, first_release_month: month } = album;
+  if (!year) return undefined;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  if (!month) return String(year).padStart(4, "0");
+  const day = album.first_release_day;
+  return `${String(year).padStart(4, "0")}-${pad(month)}${day ? `-${pad(day)}` : ""}`;
+}
+
+function toSummary(album: AlbumRow): MusicSummaryResponseDto {
+  return {
+    source: MusicSource.MUSICBRAINZ,
+    sourceId: album.gid,
+    title: album.name,
+    artists: album.artists ?? [],
+    year: parseYear(dateOf(album)),
+    coverUrl: coverUrlFor(album.gid),
+    albumType: album.type,
+  };
+}
