@@ -35,9 +35,10 @@ function renderHeader(
   rel: Partial<RelationshipDto>,
   onUnfriend = vi.fn(),
   selfManage = false,
+  profile = PROFILE,
 ) {
   renderWithQuery(ProfileHeader, {
-    profile: PROFILE,
+    profile,
     rel: {
       isSelf: false,
       following: true,
@@ -52,7 +53,6 @@ function renderHeader(
     followLabel: rel.following
       ? m.profile_follow_following()
       : m.common_follow(),
-    ghostCantFollow: false,
     onToggleFollow: vi.fn(),
     onUnfriend,
     onToggleBlock: vi.fn(),
@@ -73,6 +73,34 @@ describe("ProfileHeader", () => {
     expect(
       screen.getByRole("button", { name: m.common_follow() }),
     ).toBeTruthy();
+  });
+
+  // An admin sees a Figurant's profile in full, but the API refuses any
+  // follow towards one.
+  it("offers no follow on a Figurant's profile, even to an admin", () => {
+    auth.user = { id: "admin", role: "ADMIN" } as UserDto;
+    renderHeader({ following: false }, vi.fn(), false, {
+      ...PROFILE,
+      profileAccess: "GHOST",
+    });
+
+    expect(
+      screen.queryByRole("button", { name: m.common_follow() }),
+    ).toBeNull();
+    auth.user = null;
+  });
+
+  it("lets a Figurant follow public profiles only", () => {
+    auth.user = { id: "ghost", profileAccess: "GHOST" } as UserDto;
+    renderHeader({ following: false }, vi.fn(), false, {
+      ...PROFILE,
+      profileAccess: "PRIVATE",
+    });
+
+    expect(
+      screen.queryByRole("button", { name: m.common_follow() }),
+    ).toBeNull();
+    auth.user = null;
   });
 
   it("lets an admin write to someone who isn't a friend", () => {

@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- A member's profile keeps their name and counts on one line: the follow and
+  message buttons sit below them. No Follow button on a Figurant's profile.
 - Star your favourite tracks on an album in your library, right on its track
   list. Private, and kept in your data export.
 - An album page shows the introduction of its Wikipedia article, in your

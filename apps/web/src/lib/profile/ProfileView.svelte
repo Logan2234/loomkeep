@@ -142,15 +142,6 @@
       : m.common_follow();
   });
 
-  // A Figurant can only follow public profiles — hide the affordance rather
-  // than let them hit the backend's rejection on a private/other target.
-  let ghostCantFollow = $derived(
-    auth.user?.profileAccess === "GHOST" &&
-      profile?.profileAccess !== "PUBLIC" &&
-      !rel?.following &&
-      !rel?.requested,
-  );
-
   // Patches the cached profile in place with a fresh relationship — the
   // mutations below return it directly, so there's no need to refetch.
   function applyRelationship(next: RelationshipDto) {
@@ -357,7 +348,6 @@
         {selfManage}
         {busy}
         {followLabel}
-        {ghostCantFollow}
         onToggleFollow={toggleFollow}
         onUnfriend={() => (confirmUnfriend = true)}
         onToggleBlock={toggleBlock}
