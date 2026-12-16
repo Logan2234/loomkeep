@@ -138,3 +138,52 @@ describe("LocalMusicBrainzCatalog", () => {
     ]);
   });
 });
+
+describe("LocalMusicBrainzCatalog.getArtist", () => {
+  it("reads an artist, their dates and Wikidata item, and their release groups", async () => {
+    pg.query
+      .mockResolvedValueOnce({
+        rows: [
+          {
+            id: 1,
+            gid: DAFT_PUNK,
+            name: "Daft Punk",
+            type: "Group",
+            begin_date_year: 1993,
+            begin_date_month: null,
+            begin_date_day: null,
+            end_date_year: 2021,
+            end_date_month: 2,
+            end_date_day: 22,
+            wikidata: "https://www.wikidata.org/wiki/Q185828",
+          },
+        ],
+      })
+      .mockResolvedValueOnce({
+        rows: [{ ...discovery, release_count: 25, secondary_types: null }],
+      });
+
+    const artist = await makeCatalog().getArtist(DAFT_PUNK);
+
+    expect(artist).toMatchObject({
+      name: "Daft Punk",
+      type: "Group",
+      begin: "1993",
+      end: "2021-02-22",
+      wikidataId: "Q185828",
+      releaseGroups: [
+        {
+          summary: { title: "Discovery" },
+          secondaryTypes: [],
+          firstReleaseDate: "2001-02",
+          releaseCount: 25,
+        },
+      ],
+    });
+  });
+
+  it("knows no artist for an id that isn't a MusicBrainz id, without asking", async () => {
+    expect(await makeCatalog().getArtist("nope")).toBeNull();
+    expect(pg.query).not.toHaveBeenCalled();
+  });
+});

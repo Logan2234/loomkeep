@@ -454,3 +454,61 @@ describe("MusicBrainzProvider", () => {
     expect(fn).toHaveBeenCalledTimes(3);
   });
 });
+
+describe("MusicBrainzProvider.getArtist (no local catalog)", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("reads the artist and their release groups from the live API", async () => {
+    mockFetchByUrl([
+      [
+        "/artist/dp?",
+        {
+          id: "dp",
+          name: "Daft Punk",
+          type: "Group",
+          "life-span": { begin: "1993", end: "2021-02-22" },
+          relations: [
+            {
+              type: "wikidata",
+              url: { resource: "https://www.wikidata.org/wiki/Q185828" },
+            },
+          ],
+        },
+      ],
+      [
+        "/release-group?artist=dp",
+        {
+          "release-groups": [
+            {
+              id: "rg1",
+              title: "Alive 1997",
+              "primary-type": "Album",
+              "secondary-types": ["Live"],
+              "first-release-date": "2001-10-01",
+            },
+          ],
+        },
+      ],
+    ]);
+
+    const artist = await providerWith().getArtist("dp");
+
+    expect(artist).toMatchObject({
+      name: "Daft Punk",
+      type: "Group",
+      begin: "1993",
+      end: "2021-02-22",
+      wikidataId: "Q185828",
+      releaseGroups: [
+        {
+          summary: { sourceId: "rg1", title: "Alive 1997", albumType: "Album" },
+          secondaryTypes: ["Live"],
+          firstReleaseDate: "2001-10-01",
+          releaseCount: null,
+        },
+      ],
+    });
+  });
+});

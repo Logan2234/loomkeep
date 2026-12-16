@@ -198,6 +198,8 @@ export class WikipediaProvider {
 function textOf(html: string | undefined): string | null {
   const text = html
     ?.replace(/<[^>]*>/g, "")
+    // A stray bracket left by a tag cut short goes too: the text is shown as is.
+    .replace(/[<>]/g, "")
     .replace(/\s+/g, " ")
     .trim();
   return text || null;

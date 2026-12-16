@@ -254,3 +254,53 @@ describe("WikipediaProvider.image", () => {
     ).resolves.toBeNull();
   });
 });
+
+describe("WikipediaProvider.image — an author given as HTML", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("keeps the author's words only, brackets of a broken tag included", async () => {
+    mockFetchByUrl([
+      [
+        "props=claims",
+        {
+          entities: {
+            Q1: {
+              claims: {
+                P18: [{ mainsnak: { datavalue: { value: "A.jpg" } } }],
+              },
+            },
+          },
+        },
+      ],
+      [
+        "commons.wikimedia.org/w/api.php",
+        {
+          query: {
+            pages: [
+              {
+                imageinfo: [
+                  {
+                    thumburl: "https://upload.wikimedia.org/a.jpg",
+                    descriptionurl:
+                      "https://commons.wikimedia.org/wiki/File:A.jpg",
+                    extmetadata: {
+                      Artist: { value: '<b>Jane</b> <script x="1">Doe' },
+                      LicenseShortName: { value: "CC0" },
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    ]);
+
+    const image = await new WikipediaProvider(providerHttp()).image("Q1");
+
+    expect(image?.author).toBe("Jane Doe");
+    expect(image?.licenseUrl).toBeNull();
+  });
+});
