@@ -282,4 +282,28 @@ describe("rankCreators", () => {
       knownFor: ["Discovery"],
     });
   });
+
+  it("trusts the live API's score for an artist it can't count releases of", () => {
+    const fromApi = (id: string, name: string, score: number) => ({
+      id,
+      name,
+      releaseGroupCount: null,
+      score,
+      topReleaseGroup: null,
+    });
+    const hits = rankCreators(
+      "justice",
+      {
+        ...none,
+        artists: [
+          fromApi("j", "Justice", 100),
+          fromApi("jl", "Justice League", 70),
+        ],
+      },
+      "all",
+    );
+
+    expect(names(hits)).toEqual(["Justice", "Justice League (weak)"]);
+    expect(hits[0].knownFor).toEqual([]);
+  });
 });
