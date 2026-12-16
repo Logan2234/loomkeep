@@ -13,6 +13,10 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Self-hosting: an optional weekly import keeps a local copy of the
+  MusicBrainz catalog (about 4 GB, left out of backups). Admin › Jobs & tasks
+  now lists the server's own cron tasks, this import and the offsite backup,
+  with their last run; a stalled import shows on the admin home.
 - Star your favourite tracks on an album in your library, right on its track
   list. Private, and kept in your data export.
 - An album page shows the introduction of its Wikipedia article, in your

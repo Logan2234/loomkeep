@@ -49,13 +49,40 @@ R2_BUCKET="${R2_BUCKET:-$(env_value R2_BUCKET "$LOOMKEEP_ENV")}"
 HEALTHCHECKS_OFFSITE_BACKUP_URL="${HEALTHCHECKS_OFFSITE_BACKUP_URL:-$(env_value HEALTHCHECKS_OFFSITE_BACKUP_URL "$LOOMKEEP_ENV")}"
 
 WORKDIR="$(mktemp -d)"
+STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+DB_CONTAINER=""
+SUMMARY=""
+
+# One JobRun row in loomkeep per run, which Admin › Jobs shows next to the
+# API's own jobs. Best-effort: a database that is down is also why a backup
+# fails, and must not hide that failure.
+record_run() {
+  local status="$1" error="$2"
+  [ -n "$DB_CONTAINER" ] || return 0
+  docker exec -i -e PGPASSWORD="$POSTGRES_PASSWORD" "$DB_CONTAINER" \
+    psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -q -v ON_ERROR_STOP=1 \
+    -v started="$STARTED_AT" -v status="$status" \
+    -v summary="$SUMMARY" -v error="$error" >/dev/null <<'SQL' || true
+INSERT INTO "JobRun" (id, "jobKey", "startedAt", "finishedAt", status, summary, error)
+VALUES (gen_random_uuid()::text, 'backup.offsite', :'started'::timestamptz, now(),
+        :'status'::"RunStatus", NULLIF(:'summary', ''), NULLIF(:'error', ''));
+DELETE FROM "JobRun" WHERE "jobKey" = 'backup.offsite' AND id NOT IN (
+  SELECT id FROM "JobRun" WHERE "jobKey" = 'backup.offsite'
+  ORDER BY "startedAt" DESC LIMIT 50
+);
+SQL
+}
+
 # A failed run pings the check's /fail endpoint, so it alerts at once rather
 # than only once the schedule's grace period has run out.
 on_exit() {
   local status=$?
   rm -rf "$WORKDIR"
-  if [ "$status" -ne 0 ] && [ -n "$HEALTHCHECKS_OFFSITE_BACKUP_URL" ]; then
-    curl -fsS -m 10 "$HEALTHCHECKS_OFFSITE_BACKUP_URL/fail" >/dev/null || true
+  if [ "$status" -ne 0 ]; then
+    record_run FAILURE "Exited with status $status; see the cron log."
+    if [ -n "$HEALTHCHECKS_OFFSITE_BACKUP_URL" ]; then
+      curl -fsS -m 10 "$HEALTHCHECKS_OFFSITE_BACKUP_URL/fail" >/dev/null || true
+    fi
   fi
 }
 trap on_exit EXIT
@@ -158,6 +185,9 @@ if [ "$failures" -gt 0 ]; then
   echo "[$DATE] Uploaded what succeeded; $failures dump(s) failed." >&2
   exit 1
 fi
+
+SUMMARY="$(find "$WORKDIR" -type f | wc -l | tr -d ' ') file(s) to $DEST"
+record_run SUCCESS ""
 
 # Optional dead-man's-switch ping, silently skipped if unset.
 if [ -n "$HEALTHCHECKS_OFFSITE_BACKUP_URL" ]; then

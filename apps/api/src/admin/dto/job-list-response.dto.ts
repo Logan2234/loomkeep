@@ -8,6 +8,10 @@ import { JobRunResponseDto } from "./job-run-response.dto";
  */
 export class JobResponseDto {
   key!: string;
+
+  /** Run by the host's cron rather than the API: no schedule, no "run now". */
+  host!: boolean;
+
   runningSince!: string | null;
   timeZone!: string | null;
   nextRunAt!: string | null;

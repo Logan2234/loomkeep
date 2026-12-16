@@ -25,7 +25,8 @@ Mesuré le 16/12/2026 sur l'export du 15/12 (MUS-10), index compris :
 l'API MusicBrainz quand il manque ou ne connaît pas l'album.**
 
 - **Un plus, pas un prérequis.** L'instance hébergée l'active ; un
-  auto-hébergeur l'active s'il le veut, en suivant `docker/README.md`. Sans
+  auto-hébergeur l'active s'il le veut, en suivant la documentation
+  d'auto-hébergement (« Catalogue keys »). Sans
   lui, rien ne change : l'API en direct, puis le cache.
 - **Une base à part.** Le catalogue vit dans une base `musicbrainz`, dans le
   même serveur Postgres que `loomkeep`. Les deux sauvegardes (`BackupService`
@@ -37,7 +38,8 @@ l'API MusicBrainz quand il manque ou ne connaît pas l'album.**
 - **Le cœur CC0 seulement.** On ne télécharge jamais `mbdump-derived`. On
   garde `release_group` et ses types, `artist`, `artist_credit` et
   `artist_credit_name`, `link`, `link_type`, `l_release_group_url`, et de
-  `url` les seules adresses liées à un album. La date de première sortie
+  `url` les seules adresses liées à un album ; de chaque table, les seules
+  colonnes lues. La date de première sortie
   d'un album (que MusicBrainz ne publie que dans le dump dérivé) se calcule à
   l'import depuis les éditions (`release`, `release_country`,
   `release_unknown_country`) et reste en colonne de `release_group` ; les

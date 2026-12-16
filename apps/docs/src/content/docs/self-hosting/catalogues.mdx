@@ -3,6 +3,7 @@ title: Catalogue keys
 description: The API keys each catalogue and import needs, and where to get them.
 ---
 
+import { Steps } from "@astrojs/starlight/components";
 import BrandIcon from "../../../components/BrandIcon.astro";
 
 Loomkeep searches catalogues live and copies a title only once someone
@@ -43,6 +44,40 @@ address or a URL where they can reach you: it goes in the `User-Agent` of
 every call. Without it, Open Library allows one request per second instead
 of three, which slows book searches and imports, and the API warns about it
 at startup.
+
+### Local MusicBrainz catalog
+
+Optional. MusicBrainz's API answers one request a second for the whole
+instance; a local copy of its catalog answers album searches and pages
+without it. Loomkeep reads it first and falls back on the API for what it
+lacks (an album out this week, track lists) and whenever it is missing or
+being reloaded.
+
+It needs about 4 GB of disk in Postgres, in a `musicbrainz` database next to
+`loomkeep`: the in-app and offsite backups leave it out, since an import
+rebuilds it. Only MusicBrainz's public-domain (CC0) data is imported.
+
+<Steps>
+
+1. Run the first import by hand, from the repository's folder. It streams the
+   latest MusicBrainz export (about 7 GB) and takes from half an hour to an
+   hour:
+
+   ```sh
+   docker compose -f docker/docker-compose.yml --profile musicbrainz run --rm musicbrainz-import
+   ```
+
+2. Add it to the server's crontab (`crontab -e`) to reload it every week.
+   MusicBrainz publishes a new export on Wednesdays and Saturdays:
+
+   ```sh
+   30 4 * * 4 cd ~/loomkeep && docker compose -f docker/docker-compose.yml --profile musicbrainz run --rm musicbrainz-import >> /var/log/loomkeep-musicbrainz.log 2>&1
+   ```
+
+3. Check **Admin › Jobs & tasks › Server tasks**: the import shows its last
+   run and the number of albums loaded.
+
+</Steps>
 
 ## OMDb
 
