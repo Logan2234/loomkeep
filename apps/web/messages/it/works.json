@@ -294,6 +294,8 @@
   "work_friends_names_two": "{first} e {second}",
   "work_friends_names_more_one": "{first}, {second} e un altro",
   "work_friends_names_more_many": "{first}, {second} e altri {count}",
+  "work_friends_rating_label_one": "Media dei tuoi amici: {rating}/10, su 1 voto",
+  "work_friends_rating_label_many": "Media dei tuoi amici: {rating}/10, su {count} voti",
   "book_library_count_one": "{count} libro",
   "book_library_count_many": "{count} libri",
   "game_library_count_one": "{count} gioco",

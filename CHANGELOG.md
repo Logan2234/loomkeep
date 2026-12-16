@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- A work's page shows your friends' average rating beside the catalogue's,
+  with how many ratings it rests on, when they left one you may read.
 - Music is out of early access, and free: every account can turn it on, and
   its "Early access" badges and banner are gone.
 - An album's genres now come from Wikidata, and its MusicBrainz tags are no
