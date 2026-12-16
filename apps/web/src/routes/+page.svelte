@@ -33,8 +33,6 @@
     catalog: string;
     color: string | null;
     shipped: boolean;
-    /** Usable, but unfinished: shipped, yet never presented as on par. */
-    earlyAccess?: boolean;
   }[] = [
     {
       id: "video",
@@ -67,7 +65,6 @@
       catalog: "MusicBrainz",
       color: "var(--stat-music)",
       shipped: true,
-      earlyAccess: true,
     },
     {
       id: "podcasts",
@@ -283,9 +280,6 @@
   const pickedUnshipped = $derived(
     SALLES.filter((s) => picked.includes(s.id) && !s.shipped),
   );
-  const pickedEarlyAccess = $derived(
-    SALLES.filter((s) => picked.includes(s.id) && s.earlyAccess),
-  );
 
   const tabsLabel = $derived(
     stack.apps.length > 1
@@ -481,7 +475,7 @@
   <span
     class="timecode text-micro tracking-[0.16em] text-nowrap uppercase md:justify-self-end"
     style={salle.color ? `color: ${salle.color}` : undefined}>
-    {salle.catalog}{#if salle.earlyAccess}&nbsp;· {m.landing_comparator_early_access()}{/if}
+    {salle.catalog}
   </span>
 {/snippet}
 
@@ -762,14 +756,6 @@
                     : m.landing_comparator_unshipped_singular()}
                 </p>
               {/if}
-              {#if pickedEarlyAccess.length > 0}
-                <p class="text-dim mt-4 text-sm">
-                  <Icon
-                    name="warning"
-                    class="text-accent mr-1 inline h-3.5 w-3.5 shrink-0" />
-                  {m.landing_comparator_early_access_note()}
-                </p>
-              {/if}
               <div class="mt-6">
                 {@render primaryCta(
                   m.landing_comparator_cta(),
@@ -866,8 +852,7 @@
                         style={salle.shipped
                           ? `color: ${salle.color}; background: color-mix(in srgb, ${salle.color} 15%, transparent)`
                           : "color: var(--dim); border: 1px dashed var(--border)"}>
-                        {salle.label()}{#if !salle.shipped}&nbsp;· {m.landing_comparator_bientot()}{:else if salle.earlyAccess}&nbsp;·
-                          {m.landing_comparator_early_access()}{/if}
+                        {salle.label()}{#if !salle.shipped}&nbsp;· {m.landing_comparator_bientot()}{/if}
                       </span>
                     {/each}
                   </span>

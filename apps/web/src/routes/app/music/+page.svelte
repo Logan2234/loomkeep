@@ -16,11 +16,9 @@
     LibraryLoadParams,
     PileLoadParams,
   } from "#lib/library/LibraryBrowser.svelte";
-  import EarlyAccessBanner from "#lib/premium/EarlyAccessBanner.svelte";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
   import PosterCard from "#lib/work/PosterCard.svelte";
   import MusicSearchPanel from "#lib/search/MusicSearchPanel.svelte";
-  import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import { albumTypeLabel } from "#lib/constants/album-types.js";
   import {
     MUSIC_OWNERSHIP_SOURCES,
@@ -201,13 +199,6 @@
   columns={COLUMNS}
   bulk={BULK}
   {setFavorite}>
-  {#snippet notice()}
-    <EarlyAccessBanner
-      storageKey={STORAGE_KEYS.musicEarlyAccessDismissed}
-      class="mb-4 md:mb-6">
-      {m.music_early_access_banner()}
-    </EarlyAccessBanner>
-  {/snippet}
   {#snippet catalogPreview(query: string, onResults: (n: number) => void)}
     <MusicSearchPanel {query} limit={EMBEDDED_SEARCH_LIMIT} {onResults} />
   {/snippet}

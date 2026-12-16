@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Music is out of early access, and free: every account can turn it on, and
+  its "Early access" badges and banner are gone.
 - An album's genres now come from Wikidata, and its MusicBrainz tags are no
   longer shown: both were under a non-commercial licence. Albums Wikidata
   gives no genre lose theirs at their next refresh.

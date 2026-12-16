@@ -22,7 +22,7 @@ describe("isDomainEnabled", () => {
     appConfig.domains = Object.values(Domain);
     auth.isPremium = false;
     auth.user = {
-      enabledDomains: [Domain.MEDIA, Domain.MUSIC],
+      enabledDomains: [Domain.MEDIA, Domain.MUSIC, Domain.PODCASTS],
     } as never;
   });
 
@@ -47,8 +47,10 @@ describe("isDomainEnabled", () => {
       ((flag: string) => flag === "premium-features") as never,
     );
 
-    expect(isDomainEnabled(Domain.MUSIC)).toBe(false);
+    expect(isDomainEnabled(Domain.PODCASTS)).toBe(false);
     expect(isDomainEnabled(Domain.MEDIA)).toBe(true);
+    // Free since it left early access (MUS-60).
+    expect(isDomainEnabled(Domain.MUSIC)).toBe(true);
   });
 
   it("keeps that domain for a premium account", () => {
@@ -57,7 +59,7 @@ describe("isDomainEnabled", () => {
     );
     auth.isPremium = true;
 
-    expect(isDomainEnabled(Domain.MUSIC)).toBe(true);
+    expect(isDomainEnabled(Domain.PODCASTS)).toBe(true);
   });
 
   it("keeps everything enabled before the profile has loaded", () => {

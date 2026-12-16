@@ -38,13 +38,13 @@ export type StarterCardKind =
   (typeof StarterCardKind)[keyof typeof StarterCardKind];
 
 /**
- * Early-access domains, gated behind premium regardless of the user's own
- * `enabledDomains` toggle — see docs/adr/0001-open-core-agpl.md. Shared so
- * the API (DomainGateService, server-side enforcement) and the web (settings
- * UI lock/tooltip) agree on the same list.
+ * Domains gated behind premium regardless of the user's own `enabledDomains`
+ * toggle — see docs/adr/0001-open-core-agpl.md. Shared so the API
+ * (DomainGateService, server-side enforcement) and the web (settings UI
+ * lock/tooltip) agree on the same list. Music left it on coming out of early
+ * access (MUS-60).
  */
 export const PREMIUM_DOMAINS: readonly Domain[] = [
-  Domain.MUSIC,
   Domain.PODCASTS,
   Domain.BOARDGAMES,
 ];

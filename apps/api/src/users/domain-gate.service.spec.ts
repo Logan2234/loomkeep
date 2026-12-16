@@ -101,23 +101,30 @@ describe("DomainGateService", () => {
   });
 
   describe("premium-gated domains", () => {
-    it("allows a premium-gated domain for a premium user", async () => {
-      const service = makeService([Domain.MEDIA, Domain.MUSIC], [], true);
+    it("leaves music to a free user: out of early access, it is free (MUS-60)", async () => {
+      const service = makeService([Domain.MEDIA, Domain.MUSIC], [], false);
       await expect(
         service.assertEnabled("u1", Domain.MUSIC),
       ).resolves.toBeUndefined();
     });
 
-    it("throws 403 for a premium-gated domain the user enabled, but isn't premium", async () => {
-      const service = makeService([Domain.MEDIA, Domain.MUSIC], [], false);
+    it("allows a premium-gated domain for a premium user", async () => {
+      const service = makeService([Domain.MEDIA, Domain.PODCASTS], [], true);
       await expect(
-        service.assertEnabled("u1", Domain.MUSIC),
+        service.assertEnabled("u1", Domain.PODCASTS),
+      ).resolves.toBeUndefined();
+    });
+
+    it("throws 403 for a premium-gated domain the user enabled, but isn't premium", async () => {
+      const service = makeService([Domain.MEDIA, Domain.PODCASTS], [], false);
+      await expect(
+        service.assertEnabled("u1", Domain.PODCASTS),
       ).rejects.toBeInstanceOf(AppException);
     });
 
     it("excludes premium-gated domains from getEnabledDomains for a non-premium user", async () => {
       const service = makeService(
-        [Domain.MEDIA, Domain.MUSIC, Domain.BOOKS],
+        [Domain.MEDIA, Domain.PODCASTS, Domain.BOOKS],
         [],
         false,
       );
