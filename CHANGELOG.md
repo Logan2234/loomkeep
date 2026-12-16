@@ -17,6 +17,10 @@ history from before it was started.
   MusicBrainz catalog (about 4 GB, left out of backups). Admin › Jobs & tasks
   now lists the server's own cron tasks, this import and the offsite backup,
   with their last run; a stalled import shows on the admin home.
+- A member's profile keeps their name and counts on one line: the follow and
+  message buttons sit below them. No Follow button on a Figurant's profile.
+- A starter card turned over on a computer keeps showing its description under
+  the mouse, instead of its cover in a mirror.
 - Star your favourite tracks on an album in your library, right on its track
   list. Private, and kept in your data export.
 - An album page shows the introduction of its Wikipedia article, in your
