@@ -391,8 +391,9 @@ function trackListFrom(
   release: MusicBrainzRelease | null,
 ): MusicTrackResponseDto[] {
   const tracks = release?.media?.flatMap((m) => m.tracks ?? []) ?? [];
-  return tracks.map((t) => ({
-    position: t.position,
+  // Numbered on across discs: MusicBrainz restarts at 1 on each one.
+  return tracks.map((t, index) => ({
+    position: index + 1,
     title: t.title,
     durationMs: t.length ?? null,
     recordingId: t.recording?.id ?? null,
