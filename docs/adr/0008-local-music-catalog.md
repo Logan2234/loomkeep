@@ -38,9 +38,10 @@ l'API MusicBrainz quand il manque ou ne connaît pas l'album.**
   garde `release_group` et ses types, `artist`, `artist_credit` et
   `artist_credit_name`, `link`, `link_type`, `l_release_group_url`, et de
   `url` les seules adresses liées à un album. La date de première sortie
-  d'un album (qui est dans le dump dérivé) se calcule à l'import depuis les
-  éditions (`release`, `release_country`, `release_unknown_country`), qu'on
-  supprime ensuite.
+  d'un album (que MusicBrainz ne publie que dans le dump dérivé) se calcule à
+  l'import depuis les éditions (`release`, `release_country`,
+  `release_unknown_country`) et reste en colonne de `release_group` ; les
+  tables d'éditions, elles, sont supprimées une fois le calcul fait.
 - **Les pistes restent en direct.** Elles se lisent par l'API au premier
   affichage, puis par le cache de `MusicItemService`. Pochettes : Cover Art
   Archive en direct, comme aujourd'hui.
