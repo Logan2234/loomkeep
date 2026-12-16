@@ -1,4 +1,5 @@
 #!/bin/sh
+# shellcheck shell=busybox
 # Loads the CC0 core of the latest MusicBrainz export into the `musicbrainz`
 # database, next to `loomkeep` on the same server (ADR 0008). Run weekly by
 # the host's cron, through the compose service of the same name:
@@ -59,9 +60,8 @@ main() {
 apk add --no-cache --quiet curl tar bzip2
 
 STEP="creating the catalog database"
-if ! psql -tA -d postgres -c "SELECT 1 FROM pg_database WHERE datname = '$CATALOG_DB'" | grep -q 1; then
-  createdb "$CATALOG_DB"
-fi
+exists="$(psql -tA -d postgres -c "SELECT 1 FROM pg_database WHERE datname = '$CATALOG_DB'")"
+[ "$exists" = 1 ] || createdb "$CATALOG_DB"
 catalog <<'SQL'
 CREATE TABLE IF NOT EXISTS catalog_state (
   id int PRIMARY KEY DEFAULT 1 CHECK (id = 1),
