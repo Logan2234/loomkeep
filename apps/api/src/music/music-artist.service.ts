@@ -13,6 +13,7 @@ import type {
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {
   ArtistReleaseGroup,
+  MusicArtistMatch,
   ProviderMusicArtist,
 } from "./providers/music-provider.types";
 import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
@@ -89,6 +90,21 @@ export class MusicArtistService {
       groups,
       rareCount: 0,
     };
+  }
+
+  /** For the creator search: the local catalog, else the live API. */
+  async searchArtists(query: string): Promise<MusicArtistMatch[]> {
+    if (await this.localCatalog.isReady()) {
+      const local = await this.localCatalog
+        .searchArtists(query)
+        .catch((err) => {
+          this.logger.warn("Local MusicBrainz artist search failed", err);
+          return null;
+        });
+      if (local) return local;
+    }
+
+    return this.musicBrainz.searchArtists(query);
   }
 
   private async artist(artistId: string): Promise<ProviderMusicArtist> {

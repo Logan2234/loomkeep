@@ -86,6 +86,19 @@ describe("creatorHitLine", () => {
     ).toBe(`${m.creator_group_directing()} · Premier Contact, Dune`);
   });
 
+  it("names an artist and their best-known release, and opens their page (MUS-33)", () => {
+    const artist = hit({
+      source: "musicbrainz",
+      id: "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+      knownFor: ["Discovery"],
+    });
+
+    expect(creatorHitLine(artist)).toBe(`${m.creator_artist()} · Discovery`);
+    expect(creatorHitHref(artist)).toBe(
+      "/app/people/musicbrainz/056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+    );
+  });
+
   it("names an author's best-known book and a game company's trade", () => {
     expect(
       creatorHitLine(hit({ source: "openlibrary", knownFor: ["Carrie"] })),

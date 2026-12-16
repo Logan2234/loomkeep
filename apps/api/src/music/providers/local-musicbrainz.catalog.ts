@@ -6,6 +6,7 @@ import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto"
 import type {
   ArtistReleaseGroup,
   MusicArtistCredit,
+  MusicArtistMatch,
   MusicUrlRelation,
   ProviderMusicArtist,
   ProviderMusicCore,
@@ -30,6 +31,7 @@ const MAX_SAME_ARTIST_ALBUMS = 10;
 // An artist page's discography, best known first: Mozart or a prolific DJ
 // credit thousands of release groups, most of them obscure reissues.
 const MAX_ARTIST_RELEASE_GROUPS = 500;
+const ARTIST_MATCH_LIMIT = 10;
 const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface AlbumRow {
@@ -239,6 +241,35 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
         releaseCount: group.release_count,
       })),
     };
+  }
+
+  /** Artists whose name holds the query's words, the most released first. */
+  async searchArtists(query: string): Promise<MusicArtistMatch[]> {
+    const { rows } = await this.pool.query<{
+      gid: string;
+      name: string;
+      release_group_count: number;
+      top: string | null;
+    }>(
+      `SELECT a.gid, a.name, a.release_group_count,
+         (SELECT rg.name FROM release_group rg
+          WHERE rg.artist_credit IN
+            (SELECT artist_credit FROM artist_credit_name WHERE artist = a.id)
+          ORDER BY rg.release_count DESC LIMIT 1) AS top
+       FROM artist a
+       WHERE lower(unaccent($1)) <% a.search_name
+       ORDER BY word_similarity(lower(unaccent($1)), a.search_name) DESC,
+                a.release_group_count DESC
+       LIMIT ${ARTIST_MATCH_LIMIT}`,
+      [query],
+    );
+    return rows.map((row) => ({
+      id: row.gid,
+      name: row.name,
+      releaseGroupCount: row.release_group_count,
+      score: null,
+      topReleaseGroup: row.top,
+    }));
   }
 
   /** The artist's other albums, best known first. */

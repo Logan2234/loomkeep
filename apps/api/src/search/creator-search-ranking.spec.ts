@@ -7,6 +7,7 @@ const none: CreatorMatches = {
   authors: null,
   gameCompanies: null,
   franchises: null,
+  artists: null,
 };
 
 const person = (id: string, name: string, popularity: number) => ({
@@ -252,5 +253,32 @@ describe("rankCreators", () => {
       "Pixar Animation Studios",
       "Disney Enterprises (weak)",
     ]);
+  });
+
+  it("finds an artist, the one with most releases first, and keeps namesakes weak (MUS-33)", () => {
+    const artist = (id: string, name: string, releaseGroupCount: number) => ({
+      id,
+      name,
+      releaseGroupCount,
+      topReleaseGroup: releaseGroupCount > 1 ? "Discovery" : null,
+    });
+    const hits = rankCreators(
+      "daft punk",
+      {
+        ...none,
+        artists: [
+          artist("dp", "Daft Punk", 120),
+          artist("tribute", "Daft Punk Tribute Band", 2),
+        ],
+      },
+      "people",
+    );
+
+    expect(names(hits)).toEqual(["Daft Punk", "Daft Punk Tribute Band (weak)"]);
+    expect(hits[0]).toMatchObject({
+      source: "musicbrainz",
+      kind: "PERSON",
+      knownFor: ["Discovery"],
+    });
   });
 });

@@ -83,9 +83,11 @@ export function creatorHitLine(hit: CreatorSearchHitDto): string {
   const trade =
     hit.source === "openlibrary"
       ? m.book_author()
-      : hit.role
-        ? GROUP_LABELS[hit.role]()
-        : null;
+      : hit.source === "musicbrainz"
+        ? m.creator_artist()
+        : hit.role
+          ? GROUP_LABELS[hit.role]()
+          : null;
   return joinMeta(trade, known);
 }
 

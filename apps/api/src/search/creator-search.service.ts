@@ -4,6 +4,7 @@ import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { sleep } from "../common/async.util";
 import { IgdbProvider } from "../games/providers/igdb.provider";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
+import { MusicArtistService } from "../music/music-artist.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import {
   rankCreators,
@@ -25,7 +26,7 @@ const CACHE_MAX = 500;
 /**
  * People, studios and franchises whose name matches, from the catalogues of
  * the viewer's enabled domains: TMDB for video, IGDB for games, Open Library
- * for books.
+ * for books, MusicBrainz for music.
  */
 @Injectable()
 export class CreatorSearchService {
@@ -39,6 +40,7 @@ export class CreatorSearchService {
     private readonly igdb: IgdbProvider,
     private readonly openLibrary: OpenLibraryProvider,
     private readonly domainGate: DomainGateService,
+    private readonly musicArtists: MusicArtistService,
   ) {}
 
   async search(
@@ -62,7 +64,7 @@ export class CreatorSearchService {
           )
         : Promise.resolve(null);
 
-    const [tmdbPeople, studios, authors, gameCompanies, franchises] =
+    const [tmdbPeople, studios, authors, gameCompanies, franchises, artists] =
       await Promise.all([
         ask("tmdb-people", on(Domain.MEDIA), () =>
           this.tmdb.searchPeople(text, options.lang),
@@ -79,6 +81,9 @@ export class CreatorSearchService {
         ask("igdb-franchises", on(Domain.GAMES) && !people, () =>
           this.igdb.searchFranchises(text),
         ),
+        ask("mb-artists", on(Domain.MUSIC), () =>
+          this.musicArtists.searchArtists(text),
+        ),
       ]);
     const matches: CreatorMatches = {
       people: tmdbPeople,
@@ -86,6 +91,7 @@ export class CreatorSearchService {
       authors,
       gameCompanies,
       franchises,
+      artists,
     };
 
     return { items: rankCreators(text, matches, options.scope) };

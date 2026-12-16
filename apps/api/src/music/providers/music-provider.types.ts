@@ -73,6 +73,18 @@ export interface ProviderMusicArtist {
   releaseGroups: ArtistReleaseGroup[];
 }
 
+/** An artist whose name matched a creator search (MUS-33). */
+export interface MusicArtistMatch {
+  id: string;
+  name: string;
+  /** How many release groups credit them; null from the live API, which doesn't count them. */
+  releaseGroupCount: number | null;
+  /** The live API's relevance (0 to 100); null from the local catalog. */
+  score: number | null;
+  /** Their best known release group, to tell namesakes apart. */
+  topReleaseGroup: string | null;
+}
+
 export interface ArtistReleaseGroup {
   summary: MusicSummaryResponseDto;
   /** "Live", "Compilation", "Soundtrack"… */

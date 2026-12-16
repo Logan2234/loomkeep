@@ -13,6 +13,7 @@ import type { ListenLinkResponseDto } from "../dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
 import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
 import type {
+  MusicArtistMatch,
   MusicCatalogProvider,
   MusicUrlRelation,
   ProviderMusicArtist,
@@ -65,6 +66,10 @@ interface MusicBrainzArtist {
   type?: string | null;
   "life-span"?: { begin?: string | null; end?: string | null };
   relations?: MusicBrainzRelation[];
+}
+
+interface MusicBrainzArtistSearch {
+  artists?: (MusicBrainzArtist & { score?: number })[];
 }
 
 interface MusicBrainzReleaseGroupSearch {
@@ -281,6 +286,20 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
         releaseCount: null,
       })),
     };
+  }
+
+  /** Artists whose name matches, for an instance without the local catalog. */
+  async searchArtists(query: string): Promise<MusicArtistMatch[]> {
+    const data = await this.get<MusicBrainzArtistSearch>(
+      `/artist?${new URLSearchParams({ query, fmt: "json", limit: "10" })}`,
+    );
+    return (data.artists ?? []).map((artist) => ({
+      id: artist.id,
+      name: artist.name,
+      releaseGroupCount: null,
+      score: artist.score ?? null,
+      topReleaseGroup: null,
+    }));
   }
 
   /** The release group a release belongs to — album pages are keyed by it. */

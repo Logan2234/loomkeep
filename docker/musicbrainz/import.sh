@@ -118,14 +118,15 @@ DROP TABLE IF EXISTS release_group, release_group_primary_type,
   release_group_secondary_type, release_group_secondary_type_join, artist,
   artist_type, artist_credit, artist_credit_name, link, link_type,
   l_release_group_url, l_artist_url, url,
-  release_group_raw, release, release_country, release_unknown_country;
+  release_group_raw, artist_raw, release, release_country,
+  release_unknown_country;
 CREATE UNLOGGED TABLE release_group_raw (
   id int, gid uuid, name text, artist_credit int, type int, comment text
 );
 CREATE TABLE release_group_primary_type (id int, name text);
 CREATE TABLE release_group_secondary_type (id int, name text);
 CREATE TABLE release_group_secondary_type_join (release_group int, secondary_type int);
-CREATE TABLE artist (
+CREATE UNLOGGED TABLE artist_raw (
   id int, gid uuid, name text, sort_name text,
   begin_date_year smallint, begin_date_month smallint, begin_date_day smallint,
   end_date_year smallint, end_date_month smallint, end_date_day smallint,
@@ -164,7 +165,7 @@ load release_group 1-6 release_group_raw
 load release_group_primary_type 1,2
 load release_group_secondary_type 1,2
 load release_group_secondary_type_join 1,2
-load artist 1-11,14
+load artist 1-11,14 artist_raw
 load artist_type 1,2
 load artist_credit 1,2
 load artist_credit_name 1-5
@@ -225,6 +226,23 @@ LEFT JOIN (
 DROP TABLE release_group_raw, release, release_country, release_unknown_country;
 SQL
 
+STEP="building the artists table"
+# The artist search matches the accent-free, lower-case name, and ranks
+# namesakes by how many release groups credit them.
+catalog <<'SQL'
+CREATE TABLE artist AS
+SELECT a.*, lower(unaccent(a.name)) AS search_name,
+       coalesce(c.release_groups, 0) AS release_group_count
+FROM artist_raw a
+LEFT JOIN (
+  SELECT acn.artist, count(DISTINCT rg.id)::int AS release_groups
+  FROM artist_credit_name acn
+  JOIN release_group rg ON rg.artist_credit = acn.artist_credit
+  GROUP BY acn.artist
+) c ON c.artist = a.id;
+DROP TABLE artist_raw;
+SQL
+
 STEP="indexing"
 catalog <<'SQL'
 SET maintenance_work_mem = '256MB';
@@ -237,6 +255,7 @@ ALTER TABLE release_group_secondary_type ADD PRIMARY KEY (id);
 ALTER TABLE release_group_secondary_type_join ADD PRIMARY KEY (release_group, secondary_type);
 ALTER TABLE artist ADD PRIMARY KEY (id);
 CREATE UNIQUE INDEX artist_gid ON artist (gid);
+CREATE INDEX artist_search ON artist USING gin (search_name gin_trgm_ops);
 ALTER TABLE artist_type ADD PRIMARY KEY (id);
 CREATE INDEX l_artist_url_entity0 ON l_artist_url (entity0);
 ALTER TABLE artist_credit ADD PRIMARY KEY (id);
