@@ -11,6 +11,25 @@ interface WikidataSitelinks {
   entities?: Record<string, { sitelinks?: Record<string, { title: string }> }>;
 }
 
+interface WikidataClaims {
+  entities?: Record<
+    string,
+    {
+      claims?: Record<
+        string,
+        { mainsnak?: { datavalue?: { value?: { id?: string } } } }[]
+      >;
+    }
+  >;
+}
+
+interface WikidataLabels {
+  entities?: Record<string, { labels?: Record<string, { value: string }> }>;
+}
+
+// Wikidata's "genre" property.
+const GENRE_PROPERTY = "P136";
+
 interface WikipediaPageSummary {
   type?: string;
   extract?: string;
@@ -25,9 +44,10 @@ export interface WikipediaSummary {
 }
 
 /**
- * The introduction of an album's Wikipedia article, reached through its
- * Wikidata item: MusicBrainz has no description of its own. The text is
- * CC BY-SA, so whoever shows it credits the article.
+ * What an album's Wikidata item leads to: the introduction of its Wikipedia
+ * article, which MusicBrainz has no equivalent of (CC BY-SA, so whoever shows
+ * it credits the article), and its genres (CC0), MusicBrainz's own being
+ * under a non-commercial licence.
  */
 @Injectable()
 export class WikipediaProvider {
@@ -71,5 +91,36 @@ export class WikipediaProvider {
     if (page.type !== "standard" || !page.extract || !url) return null;
 
     return { text: page.extract, url, lang: articleLang };
+  }
+
+  /** In English, the language every album's genres are stored in. */
+  async genres(wikidataId: string): Promise<string[]> {
+    const claims = await this.client.fetchJson<WikidataClaims>(
+      `${WIKIDATA_API_URL}?${new URLSearchParams({
+        action: "wbgetentities",
+        ids: wikidataId,
+        props: "claims",
+        format: "json",
+      })}`,
+      {},
+    );
+    const ids = (
+      claims.entities?.[wikidataId]?.claims?.[GENRE_PROPERTY] ?? []
+    ).flatMap((claim) => claim.mainsnak?.datavalue?.value?.id ?? []);
+    if (ids.length === 0) return [];
+
+    const labels = await this.client.fetchJson<WikidataLabels>(
+      `${WIKIDATA_API_URL}?${new URLSearchParams({
+        action: "wbgetentities",
+        ids: ids.join("|"),
+        props: "labels",
+        languages: FALLBACK_LANG,
+        format: "json",
+      })}`,
+      {},
+    );
+    return ids.flatMap(
+      (id) => labels.entities?.[id]?.labels?.[FALLBACK_LANG]?.value ?? [],
+    );
   }
 }

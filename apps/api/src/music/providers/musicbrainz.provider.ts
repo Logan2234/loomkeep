@@ -38,14 +38,6 @@ interface MusicBrainzArtistCredit {
   artist?: { id: string; name: string };
 }
 
-interface MusicBrainzGenre {
-  name: string;
-}
-
-interface MusicBrainzTag {
-  name: string;
-}
-
 interface MusicBrainzRelation {
   type: string;
   url?: { resource: string };
@@ -57,8 +49,6 @@ interface MusicBrainzReleaseGroup {
   "primary-type"?: string;
   "first-release-date"?: string;
   "artist-credit"?: MusicBrainzArtistCredit[];
-  genres?: MusicBrainzGenre[];
-  tags?: MusicBrainzTag[];
   disambiguation?: string;
   relations?: MusicBrainzRelation[];
 }
@@ -138,7 +128,8 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
 
   async getDetails(sourceId: string): Promise<ProviderMusicDetails> {
     const params = new URLSearchParams({
-      inc: "artist-credits+genres+tags+url-rels",
+      // No genres nor tags: they are non-commercial data (MUS-15).
+      inc: "artist-credits+url-rels",
       fmt: "json",
     });
     const releaseGroup = await this.get<MusicBrainzReleaseGroup>(
@@ -150,7 +141,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
 
     return this.withEditions({
       summary: this.toSummary(releaseGroup),
-      genres: (releaseGroup.genres ?? []).map((g) => g.name),
+      genres: null,
       albumType: releaseGroup["primary-type"] ?? null,
       releaseDate: toIsoDate(date),
       releaseDatePrecision: datePrecision(date),
@@ -159,7 +150,6 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       externalIds: [
         { source: MusicSource.MUSICBRAINZ, externalId: releaseGroup.id },
       ],
-      tags: (releaseGroup.tags ?? []).map((t) => t.name),
       disambiguation: releaseGroup.disambiguation || null,
       externalLinks: externalLinksFrom(urlRelations),
       urlRelations,

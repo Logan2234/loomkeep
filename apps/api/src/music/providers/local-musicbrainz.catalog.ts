@@ -158,7 +158,6 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
       primaryArtistId: album.primary_artist,
       wikidataId: wikidataIdFrom(urlRelations),
       externalIds: [{ source: MusicSource.MUSICBRAINZ, externalId: album.gid }],
-      tags: [],
       disambiguation: album.comment || null,
       externalLinks: externalLinksFrom(urlRelations),
       urlRelations,

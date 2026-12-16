@@ -11,7 +11,7 @@ import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
  */
 export interface ProviderMusicCore {
   summary: MusicSummaryResponseDto;
-  /** Null when the source can't tell (the local catalog has no genres). */
+  /** From Wikidata (MUS-15); null while unknown, so the stored ones stay. */
   genres: string[] | null;
   albumType: string | null;
   releaseDate: string | null;
@@ -21,7 +21,6 @@ export interface ProviderMusicCore {
   /** The album's Wikidata item ("Q…"), the way to its Wikipedia article. */
   wikidataId: string | null;
   externalIds: ProviderExternalId<MusicSource>[];
-  tags: string[];
   disambiguation: string | null;
   externalLinks: MusicExternalLinkResponseDto[];
   /** The album's own links, by MusicBrainz relationship type. */

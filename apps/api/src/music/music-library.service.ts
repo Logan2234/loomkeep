@@ -787,7 +787,6 @@ export class MusicLibraryService {
       trackCount: item.trackCount,
       releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
       releaseDatePrecision: null,
-      tags: [],
       disambiguation: null,
       externalLinks: [],
       listenLinks: [],
