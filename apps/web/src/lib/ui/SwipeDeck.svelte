@@ -429,8 +429,11 @@
               <div
                 class="relative h-full w-full transition-transform duration-500 ease-out transform-3d motion-reduce:transition-none"
                 style:transform={top && flipped ? TURNED : "none"}>
+                <!-- Isolated: a blend inside (the glare, a card's sheen)
+                     would otherwise isolate the turning card above, which
+                     flattens its 3D and shows this face mirrored. -->
                 <div
-                  class="absolute inset-0 overflow-hidden rounded-3xl shadow-xl backface-hidden">
+                  class="absolute inset-0 isolate overflow-hidden rounded-3xl shadow-xl backface-hidden">
                   {@render card(item)}
                   {#if top && tilt}
                     <span
