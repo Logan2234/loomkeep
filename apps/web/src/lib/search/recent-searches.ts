@@ -1,3 +1,5 @@
+import type { CreatorSource } from "@loomkeep/shared/contracts";
+
 const KEY = "lk-recent-searches";
 const MAX = 6;
 
@@ -7,7 +9,7 @@ export interface RecentCreator {
   name: string;
   kind: "PERSON" | "STUDIO" | "FRANCHISE";
   imageUrl: string | null;
-  source: "tmdb" | "igdb" | "openlibrary";
+  source: CreatorSource;
 }
 
 /** A term searched, or a creator opened. */
