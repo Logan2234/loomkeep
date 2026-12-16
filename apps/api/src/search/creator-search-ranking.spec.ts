@@ -260,6 +260,7 @@ describe("rankCreators", () => {
       id,
       name,
       releaseGroupCount,
+      score: null,
       topReleaseGroup: releaseGroupCount > 1 ? "Discovery" : null,
     });
     const hits = rankCreators(
