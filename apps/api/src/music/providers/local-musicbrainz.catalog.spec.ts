@@ -29,7 +29,7 @@ const discovery = {
   artists: ["Daft Punk"],
   type: "Album",
   comment: "",
-  primary_artist: DAFT_PUNK,
+  credits: [{ id: DAFT_PUNK, name: "Daft Punk", sortName: "Daft Punk" }],
   first_release_year: 2001,
   first_release_month: 2,
   first_release_day: null,
@@ -105,6 +105,9 @@ describe("LocalMusicBrainzCatalog", () => {
       genres: null,
       releaseDatePrecision: "month",
       primaryArtistId: DAFT_PUNK,
+      artistCredits: [
+        { id: DAFT_PUNK, name: "Daft Punk", sortName: "Daft Punk" },
+      ],
       wikidataId: "Q1901313",
       externalLinks: [
         { label: "Wikidata", url: "https://www.wikidata.org/wiki/Q1901313" },

@@ -8,6 +8,8 @@ import type { GameSagaService } from "../games/game-saga.service";
 import type { IgdbProvider } from "../games/providers/igdb.provider";
 import type { MediaProgressService } from "../media/media-progress.service";
 import type { TmdbProvider } from "../media/providers/tmdb.provider";
+import type { MusicArtistService } from "../music/music-artist.service";
+import type { MusicLibraryService } from "../music/music-library.service";
 import type { AgeGateService } from "../users/age-gate.service";
 import { CreatorService } from "./creator.service";
 import type {
@@ -47,7 +49,10 @@ function page(works: CreatorWorkResponseDto[]): PersonPageResponseDto {
     id: "137427",
     name: "Denis Villeneuve",
     photoUrl: null,
+    photoCredit: null,
     description: null,
+    descriptionSource: null,
+    isGroup: false,
     birthday: null,
     deathday: null,
     placeOfBirth: null,
@@ -123,6 +128,26 @@ function setup(person: PersonPageResponseDto, allowAdult = false) {
       work({ domain: "GAMES", type: null, sourceId: "1029" }),
     ]),
   };
+  const musicArtists = {
+    getArtistPage: vi.fn().mockResolvedValue({
+      ...person,
+      source: "musicbrainz",
+      groups: [
+        {
+          key: "ALBUMS",
+          works: [
+            work({ domain: "MUSIC", type: null, sourceId: "discovery" }),
+            work({ domain: "MUSIC", type: null, sourceId: "homework" }),
+          ],
+        },
+      ],
+    }),
+  };
+  const musicLibrary = {
+    statusesBySourceId: vi
+      .fn()
+      .mockResolvedValue(new Map([["discovery", "LISTENED"]])),
+  };
   const gameSagas = {
     statusesBySourceId: vi
       .fn()
@@ -136,11 +161,42 @@ function setup(person: PersonPageResponseDto, allowAdult = false) {
     bookSagas as unknown as BookSagaService,
     gameSagas as unknown as GameSagaService,
     ageGate as unknown as AgeGateService,
+    musicArtists as unknown as MusicArtistService,
+    musicLibrary as unknown as MusicLibraryService,
   );
-  return { service, tmdb, igdb, library, openLibrary, bookSagas, ageGate };
+  return {
+    service,
+    tmdb,
+    igdb,
+    library,
+    openLibrary,
+    bookSagas,
+    ageGate,
+    musicArtists,
+  };
 }
 
 describe("CreatorService.getPerson", () => {
+  it("gives an artist's page with the viewer's status of each album (MUS-31)", async () => {
+    const { service, musicArtists } = setup(page([]));
+
+    const artist = await service.getPerson(
+      "user-1",
+      "musicbrainz",
+      "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+      "fr",
+    );
+
+    expect(musicArtists.getArtistPage).toHaveBeenCalledWith(
+      "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+      "fr",
+    );
+    expect(artist.groups[0].works.map((w) => [w.sourceId, w.status])).toEqual([
+      ["discovery", "LISTENED"],
+      ["homework", null],
+    ]);
+  });
+
   it("reads films and series statuses separately: their TMDB ids overlap", async () => {
     const { service, library } = setup(
       page([

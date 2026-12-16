@@ -11,6 +11,7 @@ import {
   EntryStatus,
   GameStatus,
   MediaType,
+  MusicStatus,
 } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
@@ -27,9 +28,11 @@ export class CreatorSeriesRefResponseDto {
  * group ("Screenplay" and "Story" both sit under Writing).
  */
 export class CreatorWorkResponseDto {
-  /** MEDIA for a TMDB person's works, BOOKS for an author's, GAMES for an IGDB company's. */
-  @ApiProperty({ enum: [Domain.MEDIA, Domain.BOOKS, Domain.GAMES] })
-  domain!: "MEDIA" | "BOOKS" | "GAMES";
+  /** MEDIA for a TMDB person's works, BOOKS for an author's, GAMES for an IGDB company's, MUSIC for an artist's albums. */
+  @ApiProperty({
+    enum: [Domain.MEDIA, Domain.BOOKS, Domain.GAMES, Domain.MUSIC],
+  })
+  domain!: "MEDIA" | "BOOKS" | "GAMES" | "MUSIC";
 
   /** MOVIE or SERIES for a TMDB person; null for a book or a game. */
   @ApiProperty({ enum: MediaType, nullable: true })
@@ -62,7 +65,7 @@ export class CreatorWorkResponseDto {
   @ApiProperty({ enum: CreatorCreditKind })
   kind!: CreatorCreditKind;
 
-  /** How many editions a book has: how widely it was published. Null for a film or series. */
+  /** How many editions a book or an album has: how widely it was published. Null for a film or series. */
   editionCount!: number | null;
 
   /** The book's series and its place in it, when the source knows one. */
@@ -79,13 +82,14 @@ export class CreatorWorkResponseDto {
         ...Object.values(EntryStatus),
         ...Object.values(BookStatus),
         ...Object.values(GameStatus),
+        ...Object.values(MusicStatus),
       ]),
     ],
     nullable: true,
   })
 
   /** The viewer's status for the work; null when it's not in their library. */
-  status!: EntryStatus | BookStatus | GameStatus | null;
+  status!: EntryStatus | BookStatus | GameStatus | MusicStatus | null;
 }
 
 export class CreatorGroupResponseDto {
@@ -94,6 +98,22 @@ export class CreatorGroupResponseDto {
 
   /** Oldest first; undated works last. */
   works!: CreatorWorkResponseDto[];
+}
+
+/** Who made a photo and under which licence, shown next to it (Wikimedia Commons). */
+export class PhotoCreditResponseDto {
+  author!: string | null;
+  license!: string;
+  licenseUrl!: string | null;
+
+  /** The photo's page, where its whole credit is. */
+  pageUrl!: string;
+}
+
+/** The article a biography is the introduction of, credited under it (Wikipedia, CC BY-SA). */
+export class DescriptionSourceResponseDto {
+  url!: string;
+  lang!: string;
 }
 
 /** A person's page: identity, then their works grouped by role. */
@@ -105,8 +125,17 @@ export class PersonPageResponseDto {
   name!: string;
   photoUrl!: string | null;
 
+  /** Null when the photo needs no credit beside it (TMDB's). */
+  photoCredit!: PhotoCreditResponseDto | null;
+
   /** Biography in the viewer's language when the source has it. */
   description!: string | null;
+
+  /** Null when the biography is the source's own. */
+  descriptionSource!: DescriptionSourceResponseDto | null;
+
+  /** A band, orchestra or choir: its dates are a formation and a split. */
+  isGroup!: boolean;
 
   /** ISO date of birth, or just its year ("1948") when that's all the source knows. */
   birthday!: string | null;

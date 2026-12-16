@@ -15,6 +15,7 @@ import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
 import type {
   MusicCatalogProvider,
   MusicUrlRelation,
+  ProviderMusicArtist,
   ProviderMusicCore,
   ProviderMusicDetails,
   ProviderMusicExtras,
@@ -28,6 +29,10 @@ const COVER_ART_URL = "https://coverartarchive.org";
 // throttle is shared across every user of the instance — not per-user.
 const MIN_REQUEST_INTERVAL_MS = 1050;
 
+// One browse page: an artist page without the local catalog shows their 100
+// first release groups, MusicBrainz's largest page.
+const ARTIST_RELEASE_GROUPS_PAGE = 100;
+
 // MusicBrainz has no "similar albums" endpoint; other release-groups by the
 // primary artist is the closest equivalent. Capped so the carousel stays a
 // quick browse, not an endless scroll.
@@ -35,7 +40,7 @@ const MAX_SAME_ARTIST_ALBUMS = 10;
 
 interface MusicBrainzArtistCredit {
   name: string;
-  artist?: { id: string; name: string };
+  artist?: { id: string; name: string; "sort-name"?: string };
 }
 
 interface MusicBrainzRelation {
@@ -47,9 +52,18 @@ interface MusicBrainzReleaseGroup {
   id: string;
   title: string;
   "primary-type"?: string;
+  "secondary-types"?: string[];
   "first-release-date"?: string;
   "artist-credit"?: MusicBrainzArtistCredit[];
   disambiguation?: string;
+  relations?: MusicBrainzRelation[];
+}
+
+interface MusicBrainzArtist {
+  id: string;
+  name: string;
+  type?: string | null;
+  "life-span"?: { begin?: string | null; end?: string | null };
   relations?: MusicBrainzRelation[];
 }
 
@@ -146,6 +160,18 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       releaseDate: toIsoDate(date),
       releaseDatePrecision: datePrecision(date),
       primaryArtistId: releaseGroup["artist-credit"]?.[0]?.artist?.id ?? null,
+      artistCredits: (releaseGroup["artist-credit"] ?? []).flatMap(
+        ({ artist }) =>
+          artist
+            ? [
+                {
+                  id: artist.id,
+                  name: artist.name,
+                  sortName: artist["sort-name"] ?? artist.name,
+                },
+              ]
+            : [],
+      ),
       wikidataId: wikidataIdFrom(urlRelations),
       externalIds: [
         { source: MusicSource.MUSICBRAINZ, externalId: releaseGroup.id },
@@ -219,6 +245,42 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       );
       return null;
     }
+  }
+
+  /**
+   * An artist and their release groups, for an instance without the local
+   * catalog: two throttled calls.
+   */
+  async getArtist(artistId: string): Promise<ProviderMusicArtist> {
+    const artist = await this.get<MusicBrainzArtist>(
+      `/artist/${encodeURIComponent(artistId)}?${new URLSearchParams({ inc: "url-rels", fmt: "json" })}`,
+      "Artist not found on MusicBrainz",
+    );
+    const browse = await this.get<MusicBrainzReleaseGroupSearch>(
+      `/release-group?${new URLSearchParams({
+        artist: artistId,
+        inc: "artist-credits",
+        fmt: "json",
+        limit: String(ARTIST_RELEASE_GROUPS_PAGE),
+      })}`,
+    );
+
+    return {
+      id: artist.id,
+      name: artist.name,
+      type: artist.type ?? null,
+      begin: artist["life-span"]?.begin ?? null,
+      end: artist["life-span"]?.end ?? null,
+      wikidataId: wikidataIdFrom(
+        (artist.relations ?? []).flatMap(toUrlRelation),
+      ),
+      releaseGroups: (browse["release-groups"] ?? []).map((rg) => ({
+        summary: this.toSummary(rg),
+        secondaryTypes: rg["secondary-types"] ?? [],
+        firstReleaseDate: rg["first-release-date"] || null,
+        releaseCount: null,
+      })),
+    };
   }
 
   /** The release group a release belongs to — album pages are keyed by it. */

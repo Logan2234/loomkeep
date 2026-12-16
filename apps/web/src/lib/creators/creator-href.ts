@@ -9,6 +9,7 @@ import type { CreatorSource, StudioKind } from "@loomkeep/shared/contracts";
 const SOURCES_WITH_PERSON_PAGE: ReadonlySet<CreatorSource> = new Set([
   "tmdb",
   "openlibrary",
+  "musicbrainz",
 ]);
 
 /** The only place a person page's URL is built; null when there's no page. */
@@ -45,5 +46,6 @@ export function franchiseHref(ref: Pick<CreatorRefDto, "source" | "id">) {
 export function workHref(work: CreatorWorkDto): string {
   if (work.domain === "BOOKS") return `/app/books/${work.sourceId}`;
   if (work.domain === "GAMES") return `/app/games/${work.sourceId}`;
+  if (work.domain === "MUSIC") return `/app/music/${work.sourceId}`;
   return `/app/media/${work.type?.toLowerCase()}/${work.sourceId}`;
 }

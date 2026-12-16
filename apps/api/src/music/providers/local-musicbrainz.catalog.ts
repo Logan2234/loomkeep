@@ -4,7 +4,10 @@ import { ConfigService } from "@nestjs/config";
 import { Pool } from "pg";
 import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
 import type {
+  ArtistReleaseGroup,
+  MusicArtistCredit,
   MusicUrlRelation,
+  ProviderMusicArtist,
   ProviderMusicCore,
 } from "./music-provider.types";
 import {
@@ -24,6 +27,9 @@ const READY_CHECK_TTL_MS = 60_000;
 const QUERY_TIMEOUT_MS = 3_000;
 const SEARCH_LIMIT = 20;
 const MAX_SAME_ARTIST_ALBUMS = 10;
+// An artist page's discography, best known first: Mozart or a prolific DJ
+// credit thousands of release groups, most of them obscure reissues.
+const MAX_ARTIST_RELEASE_GROUPS = 500;
 const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface AlbumRow {
@@ -124,12 +130,18 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
     if (!MBID.test(sourceId)) return null;
 
     const { rows } = await this.pool.query<
-      AlbumRow & { id: number; comment: string; primary_artist: string | null }
+      AlbumRow & {
+        id: number;
+        comment: string;
+        credits: MusicArtistCredit[] | null;
+      }
     >(
       `SELECT ${ALBUM_COLUMNS}, rg.id, rg.comment,
-         (SELECT a.gid FROM artist_credit_name acn JOIN artist a ON a.id = acn.artist
-          WHERE acn.artist_credit = rg.artist_credit
-          ORDER BY acn.position LIMIT 1) AS primary_artist
+         (SELECT json_agg(json_build_object(
+                   'id', a.gid, 'name', a.name, 'sortName', a.sort_name)
+                 ORDER BY acn.position)
+          FROM artist_credit_name acn JOIN artist a ON a.id = acn.artist
+          WHERE acn.artist_credit = rg.artist_credit) AS credits
        FROM release_group rg
        LEFT JOIN release_group_primary_type t ON t.id = rg.type
        WHERE rg.gid = $1`,
@@ -155,12 +167,77 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
       albumType: album.type,
       releaseDate: toIsoDate(date),
       releaseDatePrecision: datePrecision(date),
-      primaryArtistId: album.primary_artist,
+      primaryArtistId: album.credits?.[0]?.id ?? null,
+      artistCredits: album.credits ?? [],
       wikidataId: wikidataIdFrom(urlRelations),
       externalIds: [{ source: MusicSource.MUSICBRAINZ, externalId: album.gid }],
       disambiguation: album.comment || null,
       externalLinks: externalLinksFrom(urlRelations),
       urlRelations,
+    };
+  }
+
+  /**
+   * An artist and the release groups they're credited on, or null when the
+   * catalog doesn't know them.
+   */
+  async getArtist(artistId: string): Promise<ProviderMusicArtist | null> {
+    if (!MBID.test(artistId)) return null;
+
+    const { rows } = await this.pool.query<ArtistRow>(
+      `SELECT a.id, a.gid, a.name, t.name AS type,
+         a.begin_date_year, a.begin_date_month, a.begin_date_day,
+         a.end_date_year, a.end_date_month, a.end_date_day,
+         (SELECT u.url FROM l_artist_url l JOIN url u ON u.id = l.entity1
+          WHERE l.entity0 = a.id LIMIT 1) AS wikidata
+       FROM artist a
+       LEFT JOIN artist_type t ON t.id = a.type
+       WHERE a.gid = $1`,
+      [artistId],
+    );
+    const artist = rows[0];
+    if (!artist) return null;
+
+    const { rows: groups } = await this.pool.query<
+      AlbumRow & { release_count: number; secondary_types: string[] | null }
+    >(
+      `SELECT ${ALBUM_COLUMNS}, rg.release_count,
+         (SELECT array_agg(st.name)
+          FROM release_group_secondary_type_join j
+          JOIN release_group_secondary_type st ON st.id = j.secondary_type
+          WHERE j.release_group = rg.id) AS secondary_types
+       FROM release_group rg
+       LEFT JOIN release_group_primary_type t ON t.id = rg.type
+       WHERE rg.artist_credit IN
+         (SELECT artist_credit FROM artist_credit_name WHERE artist = $1)
+       ORDER BY rg.release_count DESC
+       LIMIT ${MAX_ARTIST_RELEASE_GROUPS}`,
+      [artist.id],
+    );
+
+    return {
+      id: artist.gid,
+      name: artist.name,
+      type: artist.type,
+      begin: datePart(
+        artist.begin_date_year,
+        artist.begin_date_month,
+        artist.begin_date_day,
+      ),
+      end: datePart(
+        artist.end_date_year,
+        artist.end_date_month,
+        artist.end_date_day,
+      ),
+      wikidataId: artist.wikidata
+        ? wikidataIdFrom([{ type: "wikidata", url: artist.wikidata }])
+        : null,
+      releaseGroups: groups.map((group): ArtistReleaseGroup => ({
+        summary: toSummary(group),
+        secondaryTypes: group.secondary_types ?? [],
+        firstReleaseDate: dateOf(group) ?? null,
+        releaseCount: group.release_count,
+      })),
     };
   }
 
@@ -186,6 +263,20 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
   }
 }
 
+interface ArtistRow {
+  id: number;
+  gid: string;
+  name: string;
+  type: string | null;
+  begin_date_year: number | null;
+  begin_date_month: number | null;
+  begin_date_day: number | null;
+  end_date_year: number | null;
+  end_date_month: number | null;
+  end_date_day: number | null;
+  wikidata: string | null;
+}
+
 /**
  * `MUSICBRAINZ_DATABASE_URL`, else `DATABASE_URL` pointed at the
  * `musicbrainz` database: the one the compose import fills, on the same
@@ -203,13 +294,25 @@ function catalogUrl(config: ConfigService): string | undefined {
   return url.toString();
 }
 
-/** "YYYY", "YYYY-MM" or "YYYY-MM-DD", the way the MusicBrainz API dates. */
 function dateOf(album: AlbumRow): string | undefined {
-  const { first_release_year: year, first_release_month: month } = album;
-  if (!year) return undefined;
+  return (
+    datePart(
+      album.first_release_year,
+      album.first_release_month,
+      album.first_release_day,
+    ) ?? undefined
+  );
+}
+
+/** "YYYY", "YYYY-MM" or "YYYY-MM-DD", the way the MusicBrainz API dates. */
+function datePart(
+  year: number | null,
+  month: number | null,
+  day: number | null,
+): string | null {
+  if (!year) return null;
   const pad = (n: number) => String(n).padStart(2, "0");
   if (!month) return String(year).padStart(4, "0");
-  const day = album.first_release_day;
   return `${String(year).padStart(4, "0")}-${pad(month)}${day ? `-${pad(day)}` : ""}`;
 }
 

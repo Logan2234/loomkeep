@@ -28,6 +28,7 @@ const details: ProviderMusicDetails = {
   releaseDate: null,
   releaseDatePrecision: null,
   primaryArtistId: "artist-1",
+  artistCredits: [{ id: "artist-1", name: "Someone", sortName: "Someone" }],
   wikidataId: "Q42",
   disambiguation: null,
   externalLinks: [],
@@ -557,5 +558,48 @@ describe("MusicItemService — genres from Wikidata (MUS-15)", () => {
     expect(
       (prisma.musicItem.create as Mock).mock.calls[0][0].data,
     ).not.toHaveProperty("genres");
+  });
+});
+
+describe("MusicItemService — an album's credited artists (MUS-30)", () => {
+  it("stores the artists a new album credits, in order", async () => {
+    const { service, prisma } = makeService({});
+
+    await service.persistDetails("MUSICBRAINZ" as never, details);
+
+    expect(
+      (prisma.musicItem.create as Mock).mock.calls[0][0].data.credits,
+    ).toEqual({
+      create: [
+        {
+          position: 0,
+          artistId: "artist-1",
+          name: "Someone",
+          sortName: "Someone",
+        },
+      ],
+    });
+  });
+
+  it("replaces a refreshed album's credits", async () => {
+    const { service, prisma } = makeService({
+      musicExternalId: { musicItemId: "item-1" },
+    });
+
+    await service.persistDetails("MUSICBRAINZ" as never, details);
+
+    expect(
+      (prisma.musicItem.update as Mock).mock.calls[0][0].data.credits,
+    ).toEqual({
+      deleteMany: {},
+      create: [
+        {
+          position: 0,
+          artistId: "artist-1",
+          name: "Someone",
+          sortName: "Someone",
+        },
+      ],
+    });
   });
 });

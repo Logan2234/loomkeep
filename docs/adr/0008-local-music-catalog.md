@@ -36,10 +36,11 @@ l'API MusicBrainz quand il manque ou ne connaît pas l'album.**
   `@prisma/adapter-pg` installe déjà et qu'`apps/api` déclare, à l'adresse `MUSICBRAINZ_DATABASE_URL`, par défaut
   celle de `DATABASE_URL` avec la base `musicbrainz`.
 - **Le cœur CC0 seulement.** On ne télécharge jamais `mbdump-derived`. On
-  garde `release_group` et ses types, `artist`, `artist_credit` et
-  `artist_credit_name`, `link`, `link_type`, `l_release_group_url`, et de
-  `url` les seules adresses liées à un album ; de chaque table, les seules
-  colonnes lues. La date de première sortie
+  garde `release_group` et ses types, `artist` et ses types, `artist_credit`
+  et `artist_credit_name`, `link`, `link_type`, `l_release_group_url`, de
+  `l_artist_url` les seuls liens Wikidata (photo et introduction de la page
+  artiste, MUS-31), et de `url` les seules adresses liées à un album ou à un
+  de ces liens ; de chaque table, les seules colonnes lues. La date de première sortie
   d'un album (que MusicBrainz ne publie que dans le dump dérivé) se calcule à
   l'import depuis les éditions (`release`, `release_country`,
   `release_unknown_country`) et reste en colonne de `release_group` ; les

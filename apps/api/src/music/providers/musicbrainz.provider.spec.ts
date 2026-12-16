@@ -273,6 +273,9 @@ describe("MusicBrainzProvider", () => {
       releaseDate: "2001-03-12T00:00:00.000Z",
       releaseDatePrecision: "day",
       primaryArtistId: "artist1",
+      artistCredits: [
+        { id: "artist1", name: "Daft Punk", sortName: "Daft Punk" },
+      ],
       wikidataId: "Q202996",
       externalIds: [{ source: "MUSICBRAINZ", externalId: "rg1" }],
       disambiguation: "2001 release",

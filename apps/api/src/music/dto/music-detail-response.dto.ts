@@ -4,6 +4,7 @@ import {
 } from "@loomkeep/shared/contracts";
 import { MusicSource } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
+import { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import { MusicEntryResponseDto } from "./music-entry-response.dto";
 import { MusicExternalLinkResponseDto } from "./music-external-link-response.dto";
 import { MusicSummaryResponseDto } from "./music-summary-response.dto";
@@ -29,6 +30,9 @@ export class MusicDetailResponseDto {
   sourceId!: string;
   title!: string;
   artists!: string[];
+
+  /** The credited artists, each opening their page. */
+  artistRefs!: CreatorRefResponseDto[];
   year!: number | null;
   coverUrl!: string | null;
 

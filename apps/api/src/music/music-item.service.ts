@@ -1,3 +1,4 @@
+import { CreatorSource } from "@loomkeep/shared/contracts";
 import type { MusicSource } from "@loomkeep/shared/enums";
 import { Domain } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
@@ -226,6 +227,7 @@ export class MusicItemService {
     const details = await this.liveDetails(sourceId);
     return {
       ...details.summary,
+      artistRefs: details.artistCredits.map(artistRef),
       genres: details.genres ?? [],
       albumType: details.albumType,
       trackCount: details.trackCount,
@@ -402,6 +404,7 @@ export class MusicItemService {
         // Stale from the start: the next visit fetches the missing tracks.
         ...(details.partial ? { lastSyncedAt: new Date(0) } : {}),
         canonicalSource: source,
+        credits: { create: creditRows(details) },
         externalIds: {
           create: details.externalIds.map((ext) => ({
             source: ext.source,
@@ -418,7 +421,10 @@ export class MusicItemService {
   ): Promise<MusicItem> {
     const item = await this.prisma.musicItem.update({
       where: { id: musicItemId },
-      data: this.baseFields(details),
+      data: {
+        ...this.baseFields(details),
+        credits: { deleteMany: {}, create: creditRows(details) },
+      },
     });
 
     for (const ext of details.externalIds) {
@@ -457,4 +463,21 @@ export class MusicItemService {
           }),
     };
   }
+}
+
+function creditRows(details: ProviderMusicDetails) {
+  return details.artistCredits.map((artist, position) => ({
+    position,
+    artistId: artist.id,
+    name: artist.name,
+    sortName: artist.sortName,
+  }));
+}
+
+function artistRef(artist: { id: string; name: string }) {
+  return {
+    source: CreatorSource.MUSICBRAINZ,
+    id: artist.id,
+    name: artist.name,
+  };
 }

@@ -11,24 +11,50 @@ interface WikidataSitelinks {
   entities?: Record<string, { sitelinks?: Record<string, { title: string }> }>;
 }
 
+type WikidataClaimValue = { id?: string } | string;
+
 interface WikidataClaims {
   entities?: Record<
     string,
     {
       claims?: Record<
         string,
-        { mainsnak?: { datavalue?: { value?: { id?: string } } } }[]
+        { mainsnak?: { datavalue?: { value?: WikidataClaimValue } } }[]
       >;
     }
   >;
+}
+
+interface CommonsImageInfo {
+  query?: {
+    pages?: {
+      imageinfo?: {
+        thumburl?: string;
+        descriptionurl?: string;
+        extmetadata?: Record<string, { value?: string } | undefined>;
+      }[];
+    }[];
+  };
+}
+
+/** A Commons picture, with what its licence asks to show next to it. */
+export interface CommonsImage {
+  url: string;
+  pageUrl: string;
+  author: string | null;
+  license: string;
+  licenseUrl: string | null;
 }
 
 interface WikidataLabels {
   entities?: Record<string, { labels?: Record<string, { value: string }> }>;
 }
 
-// Wikidata's "genre" property.
+// Wikidata's "genre" and "image" properties.
 const GENRE_PROPERTY = "P136";
+const IMAGE_PROPERTY = "P18";
+const COMMONS_API_URL = "https://commons.wikimedia.org/w/api.php";
+const IMAGE_WIDTH = 400;
 
 interface WikipediaPageSummary {
   type?: string;
@@ -95,18 +121,9 @@ export class WikipediaProvider {
 
   /** In English, the language every album's genres are stored in. */
   async genres(wikidataId: string): Promise<string[]> {
-    const claims = await this.client.fetchJson<WikidataClaims>(
-      `${WIKIDATA_API_URL}?${new URLSearchParams({
-        action: "wbgetentities",
-        ids: wikidataId,
-        props: "claims",
-        format: "json",
-      })}`,
-      {},
+    const ids = (await this.claimValues(wikidataId, GENRE_PROPERTY)).flatMap(
+      (value) => (typeof value === "object" && value.id ? [value.id] : []),
     );
-    const ids = (
-      claims.entities?.[wikidataId]?.claims?.[GENRE_PROPERTY] ?? []
-    ).flatMap((claim) => claim.mainsnak?.datavalue?.value?.id ?? []);
     if (ids.length === 0) return [];
 
     const labels = await this.client.fetchJson<WikidataLabels>(
@@ -123,4 +140,65 @@ export class WikipediaProvider {
       (id) => labels.entities?.[id]?.labels?.[FALLBACK_LANG]?.value ?? [],
     );
   }
+
+  /** The item's picture on Wikimedia Commons; null when it has none. */
+  async image(wikidataId: string): Promise<CommonsImage | null> {
+    const [file] = (await this.claimValues(wikidataId, IMAGE_PROPERTY)).filter(
+      (value): value is string => typeof value === "string",
+    );
+    if (!file) return null;
+
+    const data = await this.client.fetchJson<CommonsImageInfo>(
+      `${COMMONS_API_URL}?${new URLSearchParams({
+        action: "query",
+        titles: `File:${file}`,
+        prop: "imageinfo",
+        iiprop: "url|extmetadata",
+        iiurlwidth: String(IMAGE_WIDTH),
+        iiextmetadatafilter: "Artist|LicenseShortName|LicenseUrl",
+        format: "json",
+        formatversion: "2",
+      })}`,
+      {},
+    );
+    const info = data.query?.pages?.[0]?.imageinfo?.[0];
+    const meta = info?.extmetadata ?? {};
+    const license = meta.LicenseShortName?.value;
+    if (!info?.thumburl || !info.descriptionurl || !license) return null;
+
+    return {
+      url: info.thumburl,
+      pageUrl: info.descriptionurl,
+      // Commons gives the author as HTML, often a link to their user page.
+      author: textOf(meta.Artist?.value),
+      license,
+      licenseUrl: meta.LicenseUrl?.value ?? null,
+    };
+  }
+
+  private async claimValues(
+    wikidataId: string,
+    property: string,
+  ): Promise<WikidataClaimValue[]> {
+    const claims = await this.client.fetchJson<WikidataClaims>(
+      `${WIKIDATA_API_URL}?${new URLSearchParams({
+        action: "wbgetentities",
+        ids: wikidataId,
+        props: "claims",
+        format: "json",
+      })}`,
+      {},
+    );
+    return (claims.entities?.[wikidataId]?.claims?.[property] ?? []).flatMap(
+      (claim) => claim.mainsnak?.datavalue?.value ?? [],
+    );
+  }
+}
+
+function textOf(html: string | undefined): string | null {
+  const text = html
+    ?.replace(/<[^>]*>/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return text || null;
 }

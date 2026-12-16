@@ -1,5 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
+  CreatorSource,
   MUSIC_SORT_KEYS,
   type MusicSortKey,
   type PagedResult,
@@ -757,6 +758,42 @@ export class MusicLibraryService {
     };
   }
 
+  /** The viewer's status for each MusicBrainz album they track (an artist's page). */
+  async statusesBySourceId(
+    userId: string,
+    sourceIds: string[],
+  ): Promise<Map<string, DbMusicStatus>> {
+    if (sourceIds.length === 0) return new Map();
+    const entries = await this.prisma.musicEntry.findMany({
+      where: {
+        userId,
+        musicItem: {
+          externalIds: {
+            some: { source: "MUSICBRAINZ", externalId: { in: sourceIds } },
+          },
+        },
+      },
+      select: {
+        status: true,
+        musicItem: {
+          select: {
+            externalIds: {
+              where: { source: "MUSICBRAINZ" },
+              select: { externalId: true },
+            },
+          },
+        },
+      },
+    });
+    return new Map(
+      entries.flatMap((entry) =>
+        entry.musicItem.externalIds.map(
+          (ext) => [ext.externalId, entry.status] as const,
+        ),
+      ),
+    );
+  }
+
   /**
    * The page's first paint for an album the instance already stores, without
    * calling MusicBrainz (see BookLibraryService.getStoredBookDetail). The
@@ -770,7 +807,9 @@ export class MusicLibraryService {
   ): Promise<MusicDetailResponseDto | null> {
     const ref = await this.prisma.musicExternalId.findUnique({
       where: { source_externalId: { source, externalId: sourceId } },
-      include: { musicItem: true },
+      include: {
+        musicItem: { include: { credits: { orderBy: { position: "asc" } } } },
+      },
     });
     if (!ref) return null;
 
@@ -780,6 +819,11 @@ export class MusicLibraryService {
       sourceId,
       title: item.title,
       artists: item.artists,
+      artistRefs: item.credits.map((artist) => ({
+        source: CreatorSource.MUSICBRAINZ,
+        id: artist.artistId,
+        name: artist.name,
+      })),
       year: item.releaseDate?.getUTCFullYear() ?? null,
       coverUrl: item.coverUrl,
       genres: item.genres,

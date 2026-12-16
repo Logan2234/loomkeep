@@ -181,3 +181,76 @@ describe("WikipediaProvider.genres — gaps in Wikidata", () => {
     ).resolves.toEqual(["alternative rock"]);
   });
 });
+
+describe("WikipediaProvider.image", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("gives the item's Commons picture with its author and licence", async () => {
+    mockFetchByUrl([
+      [
+        "props=claims",
+        {
+          entities: {
+            Q185828: {
+              claims: {
+                P18: [
+                  {
+                    mainsnak: { datavalue: { value: "Daft Punk in 2013.jpg" } },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+      [
+        "commons.wikimedia.org/w/api.php",
+        {
+          query: {
+            pages: [
+              {
+                imageinfo: [
+                  {
+                    thumburl: "https://upload.wikimedia.org/daft-punk-400.jpg",
+                    descriptionurl:
+                      "https://commons.wikimedia.org/wiki/File:Daft_Punk_in_2013.jpg",
+                    extmetadata: {
+                      Artist: {
+                        value:
+                          '<a href="//commons.wikimedia.org/wiki/User:X">Sony Music</a>',
+                      },
+                      LicenseShortName: { value: "CC BY 4.0" },
+                      LicenseUrl: {
+                        value: "https://creativecommons.org/licenses/by/4.0",
+                      },
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+      ],
+    ]);
+
+    await expect(
+      new WikipediaProvider(providerHttp()).image("Q185828"),
+    ).resolves.toEqual({
+      url: "https://upload.wikimedia.org/daft-punk-400.jpg",
+      pageUrl: "https://commons.wikimedia.org/wiki/File:Daft_Punk_in_2013.jpg",
+      author: "Sony Music",
+      license: "CC BY 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0",
+    });
+  });
+
+  it("gives none for an item without a picture", async () => {
+    mockFetchByUrl([["props=claims", { entities: { Q1: { claims: {} } } }]]);
+
+    await expect(
+      new WikipediaProvider(providerHttp()).image("Q1"),
+    ).resolves.toBeNull();
+  });
+});
