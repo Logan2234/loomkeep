@@ -24,7 +24,6 @@
     selfManage,
     busy,
     followLabel,
-    ghostCantFollow,
     onToggleFollow,
     onUnfriend,
     onToggleBlock,
@@ -40,7 +39,6 @@
     selfManage: boolean | undefined;
     busy: boolean;
     followLabel: string;
-    ghostCantFollow: boolean;
     onToggleFollow: () => void;
     /** Unfollowing a friend, from the menu: it ends the friendship. */
     onUnfriend: () => void;
@@ -59,6 +57,18 @@
   // header to the menu — and ends a friendship when they follow back.
   const mutualFriends = $derived(
     !!rel && !rel.isSelf && rel.following && rel.followsYou,
+  );
+
+  // Hidden rather than left to the API's rejection: nobody can follow a
+  // Figurant (an admin still sees their profile in full), and a Figurant
+  // can only follow public profiles. A pending request stays cancellable.
+  const canFollow = $derived(
+    !!rel &&
+      !rel.following &&
+      (rel.requested ||
+        (profile.profileAccess !== "GHOST" &&
+          (auth.user?.profileAccess !== "GHOST" ||
+            profile.profileAccess === "PUBLIC"))),
   );
 
   // Messages go between accounts that follow each other; an admin can write
@@ -115,9 +125,10 @@
     style="background: radial-gradient(circle, var(--accent), transparent 70%)">
   </span>
 
-  <div
-    class="relative flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-    <div class="min-w-0 flex-1">
+  <!-- Actions sit under the counts, as on your own profile: beside the
+       identity they squeezed a long name and the counts onto two lines. -->
+  <div class="relative">
+    <div class="min-w-0">
       <div class="flex items-center gap-4">
         <div class="relative shrink-0">
           <button
@@ -237,13 +248,13 @@
     </div>
 
     {#if rel && !rel.isSelf}
-      <div class="flex shrink-0 items-center gap-2 md:justify-end">
+      <div class="mt-4 flex items-center gap-2">
         {#if rel.blocking}
           <button class="btn btn-ghost" disabled={busy} onclick={onToggleBlock}>
             {m.common_unblock()}
           </button>
         {:else}
-          {#if !ghostCantFollow && !rel.following}
+          {#if canFollow}
             <button
               class="btn grow md:grow-0 {rel.following || rel.requested
                 ? 'btn-ghost'

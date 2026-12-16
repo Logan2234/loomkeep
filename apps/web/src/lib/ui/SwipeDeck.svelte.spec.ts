@@ -116,6 +116,19 @@ describe("SwipeDeck", () => {
     await waitFor(() => expect(screen.queryByText(/^About/)).toBeNull());
   });
 
+  // A blend inside the face (the glare under the mouse, a card's own sheen)
+  // isolates the nearest stacking context: were it the turning card, its 3D
+  // would flatten and show the front mirrored instead of the back.
+  it("keeps the front face's blends from flattening the turned card", async () => {
+    renderDeck({ withBack: true });
+
+    await userEvent.keyboard(" ");
+    await screen.findByText("About Dune");
+
+    const front = screen.getAllByText("Dune")[0].closest(".backface-hidden");
+    expect(front?.classList.contains("isolate")).toBe(true);
+  });
+
   it("keeps every answer of a quick tapper, the last throw cut short", async () => {
     const { ondecide } = renderDeck();
 
