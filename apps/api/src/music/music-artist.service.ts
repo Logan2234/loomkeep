@@ -218,7 +218,7 @@ function oldestFirst(
   });
 }
 
-export function isStudioAlbum(group: ArtistReleaseGroup): boolean {
+function isStudioAlbum(group: ArtistReleaseGroup): boolean {
   return (
     group.summary.albumType === "Album" && group.secondaryTypes.length === 0
   );

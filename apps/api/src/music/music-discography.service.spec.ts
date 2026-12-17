@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { MusicArtistService } from "./music-artist.service";
@@ -126,5 +127,40 @@ describe("MusicDiscographyService.getLibraryArtists (MUS-32)", () => {
 
     expect(catalog).toBe(false);
     expect(artists[0]).toMatchObject({ name: "Daft Punk", studio: null });
+  });
+});
+
+describe("MusicDiscographyService — edge cases", () => {
+  it("shows no card for an album without a known artist", async () => {
+    const service = makeService();
+    const items = (
+      service as unknown as {
+        items: { getLiveDetails: ReturnType<typeof vi.fn> };
+      }
+    ).items;
+    items.getLiveDetails.mockResolvedValueOnce({ artistRefs: [] });
+
+    expect(await service.getDiscography("u1", "MUSICBRAINZ", "x")).toEqual({
+      artist: null,
+      albums: [],
+    });
+  });
+
+  it("gives no progress when the local catalog fails, rather than failing the view", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const service = makeService({
+      entries: [entry("discovery", "LISTENED", "2026-12-17")],
+    });
+    const local = (
+      service as unknown as {
+        localCatalog: { studioAlbumsOf: ReturnType<typeof vi.fn> };
+      }
+    ).localCatalog;
+    local.studioAlbumsOf.mockRejectedValueOnce(new Error("down"));
+
+    const { catalog, artists } = await service.getLibraryArtists("u1");
+
+    expect(catalog).toBe(false);
+    expect(artists[0].studio).toBeNull();
   });
 });

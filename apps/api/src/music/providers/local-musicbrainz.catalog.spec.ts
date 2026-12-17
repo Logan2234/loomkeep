@@ -212,3 +212,27 @@ describe("LocalMusicBrainzCatalog.searchArtists", () => {
     ]);
   });
 });
+
+describe("LocalMusicBrainzCatalog.studioAlbumsOf", () => {
+  it("groups studio albums by artist, in the order the query gives", async () => {
+    pg.query.mockResolvedValueOnce({
+      rows: [
+        { ...discovery, gid: "homework", name: "Homework", artist: DAFT_PUNK },
+        { ...discovery, artist: DAFT_PUNK },
+      ],
+    });
+
+    const albums = await makeCatalog().studioAlbumsOf([DAFT_PUNK, "nope"]);
+
+    expect(albums.get(DAFT_PUNK)?.map((a) => a.title)).toEqual([
+      "Homework",
+      "Discovery",
+    ]);
+    expect(pg.query.mock.calls[0][1]).toEqual([[DAFT_PUNK]]);
+  });
+
+  it("asks nothing without a valid artist id", async () => {
+    expect((await makeCatalog().studioAlbumsOf(["nope"])).size).toBe(0);
+    expect(pg.query).not.toHaveBeenCalled();
+  });
+});
