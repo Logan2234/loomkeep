@@ -17,7 +17,7 @@
 
   // Only `vue` changes: the library's filters in the address stay.
   function setView(next: "albums" | "artists") {
-    const params = new URLSearchParams(page.url.searchParams);
+    const params = new URLSearchParams(page.url.search);
     if (next === "artists") params.set("vue", "artistes");
     else params.delete("vue");
     const query = params.toString();
