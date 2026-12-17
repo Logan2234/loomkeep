@@ -44,3 +44,6 @@ Thumbs.db
 
 # Firebase config of the Android app, restored by ci.yml from a secret.
 apps/mobile/android/app/google-services.json
+
+# graphify output (local knowledge graph)
+graphify-out/
