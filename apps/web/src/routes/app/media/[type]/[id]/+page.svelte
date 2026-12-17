@@ -3,6 +3,7 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
 
+  import FriendsRatingChip from "#lib/social/FriendsRatingChip.svelte";
   import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
@@ -415,6 +416,12 @@
             overlay />
         {/if}
         <ExternalRatingChips ratings={extras?.ratings ?? []} overlay />
+        {#if appConfig.socialEnabled && detail.commentTargetId}
+          <FriendsRatingChip
+            targetType="MEDIA"
+            targetId={detail.commentTargetId}
+            overlay />
+        {/if}
       </div>
       {#if hasOmdbRatings}
         <a

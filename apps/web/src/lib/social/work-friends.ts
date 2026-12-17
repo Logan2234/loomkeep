@@ -196,3 +196,18 @@ export function toneCounts(
       : [];
   });
 }
+
+/**
+ * The friends' average rating and how many ratings it rests on, or null when
+ * none of them published a rating the viewer may read.
+ */
+export function friendsRating(
+  friends: { rating: number | null }[],
+): { average: number; count: number } | null {
+  const ratings = friends.flatMap((f) => (f.rating === null ? [] : [f.rating]));
+  if (ratings.length === 0) return null;
+  return {
+    average: ratings.reduce((sum, r) => sum + r, 0) / ratings.length,
+    count: ratings.length,
+  };
+}

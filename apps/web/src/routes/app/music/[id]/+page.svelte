@@ -32,6 +32,7 @@
   import NoteField from "#lib/library/NoteField.svelte";
   import OwnershipField from "#lib/library/OwnershipField.svelte";
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
+  import FriendsRatingChip from "#lib/social/FriendsRatingChip.svelte";
   import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -338,7 +339,7 @@
       {/if}
     </p>
     {#if entry}
-      <div class="mt-2.5 flex">
+      <div class="mt-2.5 flex flex-wrap gap-1.5">
         <MyRatingBadge
           targetType="MUSIC"
           targetId={entry.album.id}
@@ -346,6 +347,12 @@
           workMeta={reviewMeta}
           workImageUrl={detail.coverUrl}
           overlay />
+        {#if appConfig.socialEnabled && detail.commentTargetId}
+          <FriendsRatingChip
+            targetType="MUSIC"
+            targetId={detail.commentTargetId}
+            overlay />
+        {/if}
       </div>
     {/if}
   </WorkHero>

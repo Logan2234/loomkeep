@@ -6,6 +6,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { describe, expect, it } from "vitest";
 import {
   didLabel,
+  friendsRating,
   isAhead,
   lanes,
   namesLabel,
@@ -174,5 +175,18 @@ describe("folded line words", () => {
       ["done", 2],
       ["idle", 1],
     ]);
+  });
+});
+
+describe("friendsRating", () => {
+  it("averages only the ratings the viewer may read", () => {
+    expect(
+      friendsRating([{ rating: 8 }, { rating: null }, { rating: 7 }]),
+    ).toEqual({ average: 7.5, count: 2 });
+  });
+
+  it("is null when no friend left a readable rating", () => {
+    expect(friendsRating([{ rating: null }])).toBeNull();
+    expect(friendsRating([])).toBeNull();
   });
 });

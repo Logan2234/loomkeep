@@ -31,6 +31,7 @@
   import { toCarouselItems } from "#lib/ui/carousel.js";
   import CreatorNames from "#lib/creators/CreatorNames.svelte";
   import DetailsCard from "#lib/work/DetailsCard.svelte";
+  import FriendsRatingChip from "#lib/social/FriendsRatingChip.svelte";
   import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
   import { page } from "$app/state";
 
@@ -305,6 +306,12 @@
             overlay />
         {/if}
         <ExternalRatingChips ratings={detail.ratings} overlay />
+        {#if appConfig.socialEnabled && detail.commentTargetId}
+          <FriendsRatingChip
+            targetType="GAME"
+            targetId={detail.commentTargetId}
+            overlay />
+        {/if}
       </div>
     {/if}
   </WorkHero>
