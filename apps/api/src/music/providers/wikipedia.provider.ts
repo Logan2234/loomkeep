@@ -195,11 +195,17 @@ export class WikipediaProvider {
   }
 }
 
+/**
+ * The words of an HTML fragment: what follows each tag's closing bracket. No
+ * `<` survives, even from a tag cut short, which a tag-stripping pattern can't
+ * promise.
+ */
 function textOf(html: string | undefined): string | null {
   const text = html
-    ?.replace(/<[^>]*>/g, "")
-    // A stray bracket left by a tag cut short goes too: the text is shown as is.
-    .replace(/[<>]/g, "")
+    ?.split("<")
+    .map((part, i) => (i === 0 ? part : part.slice(part.indexOf(">") + 1)))
+    .join("")
+    .replace(/>/g, "")
     .replace(/\s+/g, " ")
     .trim();
   return text || null;
