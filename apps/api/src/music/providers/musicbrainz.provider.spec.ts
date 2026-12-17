@@ -512,3 +512,28 @@ describe("MusicBrainzProvider.getArtist (no local catalog)", () => {
     });
   });
 });
+
+describe("MusicBrainzProvider.searchArtists (no local catalog)", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("keeps the API's relevance score, as it counts no release", async () => {
+    mockFetchByUrl([
+      [
+        "/artist?query=",
+        { artists: [{ id: "dp", name: "Daft Punk", score: 100 }] },
+      ],
+    ]);
+
+    expect(await providerWith().searchArtists("daft punk")).toEqual([
+      {
+        id: "dp",
+        name: "Daft Punk",
+        releaseGroupCount: null,
+        score: 100,
+        topReleaseGroup: null,
+      },
+    ]);
+  });
+});

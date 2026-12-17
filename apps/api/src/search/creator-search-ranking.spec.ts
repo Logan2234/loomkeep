@@ -7,6 +7,7 @@ const none: CreatorMatches = {
   authors: null,
   gameCompanies: null,
   franchises: null,
+  artists: null,
 };
 
 const person = (id: string, name: string, popularity: number) => ({
@@ -252,5 +253,57 @@ describe("rankCreators", () => {
       "Pixar Animation Studios",
       "Disney Enterprises (weak)",
     ]);
+  });
+
+  it("finds an artist, the one with most releases first, and keeps namesakes weak (MUS-33)", () => {
+    const artist = (id: string, name: string, releaseGroupCount: number) => ({
+      id,
+      name,
+      releaseGroupCount,
+      score: null,
+      topReleaseGroup: releaseGroupCount > 1 ? "Discovery" : null,
+    });
+    const hits = rankCreators(
+      "daft punk",
+      {
+        ...none,
+        artists: [
+          artist("dp", "Daft Punk", 120),
+          artist("tribute", "Daft Punk Tribute Band", 2),
+        ],
+      },
+      "people",
+    );
+
+    expect(names(hits)).toEqual(["Daft Punk", "Daft Punk Tribute Band (weak)"]);
+    expect(hits[0]).toMatchObject({
+      source: "musicbrainz",
+      kind: "PERSON",
+      knownFor: ["Discovery"],
+    });
+  });
+
+  it("trusts the live API's score for an artist it can't count releases of", () => {
+    const fromApi = (id: string, name: string, score: number) => ({
+      id,
+      name,
+      releaseGroupCount: null,
+      score,
+      topReleaseGroup: null,
+    });
+    const hits = rankCreators(
+      "justice",
+      {
+        ...none,
+        artists: [
+          fromApi("j", "Justice", 100),
+          fromApi("jl", "Justice League", 70),
+        ],
+      },
+      "all",
+    );
+
+    expect(names(hits)).toEqual(["Justice", "Justice League (weak)"]);
+    expect(hits[0].knownFor).toEqual([]);
   });
 });

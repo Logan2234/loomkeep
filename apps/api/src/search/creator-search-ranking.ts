@@ -8,6 +8,7 @@ import type {
   TmdbCompanyMatch,
   TmdbPersonMatch,
 } from "../media/providers/tmdb.mapper";
+import type { MusicArtistMatch } from "../music/providers/music-provider.types";
 import type { CreatorSearchHitResponseDto } from "./dto/creator-search-response.dto";
 import { foldForSearch } from "./work-search-ranking";
 
@@ -18,6 +19,7 @@ export interface CreatorMatches {
   authors: OpenLibraryAuthorMatch[] | null;
   gameCompanies: IgdbCompanyMatch[] | null;
   franchises: IgdbFranchiseMatch[] | null;
+  artists: MusicArtistMatch[] | null;
 }
 
 export type CreatorSearchScope = "all" | "people";
@@ -29,6 +31,9 @@ const MIN_POPULARITY = 1;
 const MIN_AUTHOR_WORKS = 100;
 const MIN_COMPANY_GAMES = 10;
 const MIN_FRANCHISE_GAMES = 2;
+// "daft punk" also finds tribute bands of one or two releases.
+const MIN_ARTIST_RELEASE_GROUPS = 5;
+const MIN_ARTIST_SCORE = 95;
 
 /** Hits kept per source and kind, strong and weak apart. */
 const PER_GROUP = 2;
@@ -96,10 +101,25 @@ export function rankCreators(
     strong: a.workCount >= MIN_AUTHOR_WORKS && holdsQuery(a.name),
   }));
 
+  const artists: Hit[] = (matches.artists ?? []).map((a) => ({
+    ...blank,
+    source: CreatorSource.MUSICBRAINZ,
+    id: a.id,
+    kind: CreatorSearchKind.PERSON,
+    name: a.name,
+    knownFor: a.topReleaseGroup ? [a.topReleaseGroup] : [],
+    strong:
+      holdsQuery(a.name) &&
+      (a.releaseGroupCount !== null
+        ? a.releaseGroupCount >= MIN_ARTIST_RELEASE_GROUPS
+        : (a.score ?? 0) >= MIN_ARTIST_SCORE),
+  }));
+
   if (scope === "people") {
     return strongFirst([
       ...people.slice(0, PEOPLE_PER_SOURCE),
       ...authors.slice(0, PEOPLE_PER_SOURCE),
+      ...artists.slice(0, PEOPLE_PER_SOURCE),
     ]);
   }
 
@@ -144,7 +164,7 @@ export function rankCreators(
     strong: f.gameCount >= MIN_FRANCHISE_GAMES,
   }));
 
-  const groups = [people, authors, franchises, studios, gameCompanies];
+  const groups = [people, authors, artists, franchises, studios, gameCompanies];
   const kept = groups.flatMap((group) => [
     ...group.filter((hit) => hit.strong).slice(0, PER_GROUP),
     ...group.filter((hit) => !hit.strong).slice(0, PER_GROUP),

@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- The search finds artists too, in the "People and studios" row: typing a
+  band's name opens its page.
 - Artists have a page: their albums, EPs, live albums, compilations and
   singles with your status on each, their photo and their Wikipedia
   introduction. An album's artists link to it.

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import type { IgdbProvider } from "../games/providers/igdb.provider";
 import type { TmdbProvider } from "../media/providers/tmdb.provider";
+import type { MusicArtistService } from "../music/music-artist.service";
 import type { DomainGateService } from "../users/domain-gate.service";
 import { CreatorSearchService } from "./creator-search.service";
 
@@ -28,16 +29,43 @@ function setup(enabled: Domain[]) {
     searchAuthors: vi.fn().mockRejectedValue(new Error("down")),
   };
   const gate = { getEnabledDomains: vi.fn().mockResolvedValue(enabled) };
+  const musicArtists = {
+    searchArtists: vi.fn().mockResolvedValue([
+      {
+        id: "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+        name: "Daft Punk",
+        releaseGroupCount: 120,
+        score: null,
+        topReleaseGroup: "Discovery",
+      },
+    ]),
+  };
   const service = new CreatorSearchService(
     tmdb as unknown as TmdbProvider,
     igdb as unknown as IgdbProvider,
     openLibrary as unknown as OpenLibraryProvider,
     gate as unknown as DomainGateService,
+    musicArtists as unknown as MusicArtistService,
   );
-  return { service, tmdb, igdb, openLibrary };
+  return { service, tmdb, igdb, openLibrary, musicArtists };
 }
 
 describe("CreatorSearchService", () => {
+  it("finds artists when the viewer keeps music on, and only then (MUS-33)", async () => {
+    const withMusic = setup([Domain.MUSIC]);
+    const withoutMusic = setup([Domain.MEDIA]);
+
+    const found = await withMusic.service.search("u1", "daft punk", {
+      scope: "all",
+    });
+    await withoutMusic.service.search("u1", "daft punk", { scope: "all" });
+
+    expect(found.items.map((hit) => [hit.source, hit.name])).toEqual([
+      ["musicbrainz", "Daft Punk"],
+    ]);
+    expect(withoutMusic.musicArtists.searchArtists).not.toHaveBeenCalled();
+  });
+
   it("asks only the catalogues of the viewer's enabled domains", async () => {
     const { service, tmdb, igdb, openLibrary } = setup([
       Domain.MEDIA,

@@ -187,3 +187,28 @@ describe("LocalMusicBrainzCatalog.getArtist", () => {
     expect(pg.query).not.toHaveBeenCalled();
   });
 });
+
+describe("LocalMusicBrainzCatalog.searchArtists", () => {
+  it("gives each artist's release count and best known release group", async () => {
+    pg.query.mockResolvedValueOnce({
+      rows: [
+        {
+          gid: DAFT_PUNK,
+          name: "Daft Punk",
+          release_group_count: 120,
+          top: "Discovery",
+        },
+      ],
+    });
+
+    expect(await makeCatalog().searchArtists("daft punk")).toEqual([
+      {
+        id: DAFT_PUNK,
+        name: "Daft Punk",
+        releaseGroupCount: 120,
+        score: null,
+        topReleaseGroup: "Discovery",
+      },
+    ]);
+  });
+});

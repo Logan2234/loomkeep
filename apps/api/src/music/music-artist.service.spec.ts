@@ -125,3 +125,43 @@ describe("MusicArtistService.getArtistPage", () => {
     expect(live).toHaveBeenCalledWith(daftPunk.id);
   });
 });
+
+describe("MusicArtistService.searchArtists (MUS-33)", () => {
+  const match = (name: string) => ({
+    id: name,
+    name,
+    releaseGroupCount: 1,
+    score: null,
+    topReleaseGroup: null,
+  });
+
+  function searchService(ready: boolean, local: () => Promise<unknown>) {
+    const live = vi.fn().mockResolvedValue([match("Live")]);
+    const service = new MusicArtistService(
+      {
+        isReady: vi.fn().mockResolvedValue(ready),
+        searchArtists: vi.fn(local),
+      } as unknown as LocalMusicBrainzCatalog,
+      { searchArtists: live } as unknown as MusicBrainzProvider,
+      {} as WikipediaProvider,
+    );
+    return { service, live };
+  }
+
+  it("searches the local catalog when it is ready", async () => {
+    const { service, live } = searchService(true, async () => [match("Local")]);
+
+    expect((await service.searchArtists("daft"))[0].name).toBe("Local");
+    expect(live).not.toHaveBeenCalled();
+  });
+
+  it("asks the live API without a catalog, or when the catalog fails", async () => {
+    const absent = searchService(false, async () => []);
+    const failing = searchService(true, async () => {
+      throw new Error("down");
+    });
+
+    expect((await absent.service.searchArtists("daft"))[0].name).toBe("Live");
+    expect((await failing.service.searchArtists("daft"))[0].name).toBe("Live");
+  });
+});
