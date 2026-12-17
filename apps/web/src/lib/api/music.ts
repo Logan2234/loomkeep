@@ -91,6 +91,10 @@ export const getMusicDiscography = (source: string, sourceId: string) =>
     params: { source: source.toLowerCase(), sourceId },
   });
 
+/** The album a scanned disc's barcode belongs to, and the disc's format (MUS-70). */
+export const findMusicByBarcode = (code: string) =>
+  typedRequest("/music/barcode/{code}", { params: { code } });
+
 /** The library's artists and their progress (MUS-32). */
 export const getLibraryArtists = () => typedRequest("/music/artists");
 

@@ -79,6 +79,7 @@ interface MusicBrainzTrack {
 }
 
 interface MusicBrainzMedium {
+  format?: string | null;
   tracks?: MusicBrainzTrack[];
 }
 
@@ -298,6 +299,32 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
     }));
   }
 
+  /**
+   * The album a disc's barcode belongs to (MUS-70), and the format of its
+   * physical edition: a barcode often covers a digital edition too, which
+   * says nothing of the disc in hand.
+   */
+  async findByBarcode(
+    barcode: string,
+  ): Promise<{ releaseGroupId: string; format: string | null } | null> {
+    const data = await this.get<MusicBrainzReleaseSearch>(
+      `/release?${new URLSearchParams({
+        query: `barcode:${barcode}`,
+        fmt: "json",
+        limit: "10",
+      })}`,
+    );
+    const releases = (data.releases ?? []).filter((r) => r["release-group"]);
+    const physical = releases.find((r) => physicalFormatOf(r) !== null);
+    const release = physical ?? releases[0];
+    if (!release) return null;
+
+    return {
+      releaseGroupId: release["release-group"]!.id,
+      format: physical ? physicalFormatOf(physical) : null,
+    };
+  }
+
   /** The release group a release belongs to — album pages are keyed by it. */
   async releaseGroupIdForRelease(releaseId: string): Promise<string | null> {
     const params = new URLSearchParams({ inc: "release-groups", fmt: "json" });
@@ -382,6 +409,16 @@ export function recordsFirst(
 // image.
 export function coverUrlFor(releaseGroupId: string): string {
   return `${COVER_ART_URL}/release-group/${releaseGroupId}/front-250`;
+}
+
+/**
+ * "CD", "Vinyl", "Cassette"…: a release's first medium, its size dropped
+ * ("12\" Vinyl" is a vinyl); null for a digital one.
+ */
+function physicalFormatOf(release: MusicBrainzRelease): string | null {
+  const format = release.media?.[0]?.format?.trim();
+  if (!format || /digital/i.test(format)) return null;
+  return /vinyl/i.test(format) ? "Vinyl" : format;
 }
 
 export function parseYear(date: string | undefined): number | null {

@@ -1,10 +1,11 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { CreatorSource } from "@loomkeep/shared/contracts";
-import type { MusicSource } from "@loomkeep/shared/enums";
-import { Domain } from "@loomkeep/shared/enums";
-import { Injectable, Logger } from "@nestjs/common";
+import { Domain, MusicSource } from "@loomkeep/shared/enums";
+import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { MusicItem } from "@prisma/client";
+import { AppException } from "../common/app.exception";
 import {
   assertSomeRefreshed,
   isCatalogFresh,
@@ -22,6 +23,7 @@ import {
   type JobSkipped,
 } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
+import type { MusicBarcodeResponseDto } from "./dto/music-barcode-response.dto";
 import type {
   MusicDetails,
   MusicExtrasResponseDto,
@@ -157,6 +159,31 @@ export class MusicItemService {
       this.logger.warn("MusicBrainz search failed", err);
       return [];
     }
+  }
+
+  /**
+   * The album a scanned disc belongs to (MUS-70). EAN-8 to EAN-14, UPC
+   * included; anything else can't be a disc's code.
+   */
+  async findByBarcode(barcode: string): Promise<MusicBarcodeResponseDto> {
+    const match = /^\d{8,14}$/.test(barcode)
+      ? await this.musicBrainzProvider.findByBarcode(barcode)
+      : null;
+
+    if (!match) {
+      throw new AppException(
+        HttpStatus.NOT_FOUND,
+        ErrorCode.CatalogBarcodeNotFound,
+        undefined,
+        `No album for barcode ${barcode}`,
+      );
+    }
+
+    return {
+      source: MusicSource.MUSICBRAINZ,
+      sourceId: match.releaseGroupId,
+      format: match.format,
+    };
   }
 
   /** Null when the local catalog can't answer: the live API does. */

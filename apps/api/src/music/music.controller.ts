@@ -32,6 +32,7 @@ import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
 import { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
+import { MusicBarcodeResponseDto } from "./dto/music-barcode-response.dto";
 import {
   MusicDetailResponseDto,
   MusicExtrasResponseDto,
@@ -58,6 +59,13 @@ export class MusicController {
     private readonly musicLibraryService: MusicLibraryService,
     private readonly discography: MusicDiscographyService,
   ) {}
+
+  /** The album a scanned disc's barcode belongs to, with the disc's format (MUS-70). */
+  @Get("barcode/:code")
+  @ApiOkResponse({ type: MusicBarcodeResponseDto })
+  findByBarcode(@Param("code") code: string): Promise<MusicBarcodeResponseDto> {
+    return this.musicItemService.findByBarcode(code);
+  }
 
   /** The library's Artists view (MUS-32): every artist its albums credit, with their progress. */
   @Get("artists")

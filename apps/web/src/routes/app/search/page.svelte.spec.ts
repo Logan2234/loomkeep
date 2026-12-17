@@ -43,6 +43,32 @@ describe("Search page", () => {
     await waitFor(() => expect(scanNatively).toHaveBeenCalledTimes(1));
   });
 
+  it("leads a scanned disc to its album, with its format (MUS-70)", async () => {
+    auth.user = {
+      id: "user-1",
+      enabledDomains: ["MEDIA", "BOOKS", "MUSIC"],
+    } as unknown as typeof auth.user;
+    scanNatively.mockResolvedValueOnce("724384960650" as never);
+    server.use(
+      http.get(apiUrl("/music/barcode/724384960650"), () =>
+        HttpResponse.json({
+          source: "MUSICBRAINZ",
+          sourceId: "rg-discovery",
+          format: "CD",
+        }),
+      ),
+    );
+    visit("/app/search?type=MUSIC&scan=1");
+
+    renderWithQuery(SearchPage, {});
+
+    await waitFor(() =>
+      expect(goto).toHaveBeenCalledWith(
+        "/app/music/rg-discovery?scanned=1&format=CD",
+      ),
+    );
+  });
+
   it("follows the category of a new link while it's already open", async () => {
     visit("/app/search?type=GAMES");
     renderWithQuery(SearchPage, {});

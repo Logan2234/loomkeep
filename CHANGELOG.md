@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- On a phone, the search's Music tab scans a CD's, vinyl's or cassette's
+  barcode: it opens the album and offers to add it as owned, in its format.
 - An album page shows its artist's discography: their studio albums in
   order, your status on each and how many you've listened to, with one tap to
   add the next. It replaces the "Same artist" row. The music library gains an

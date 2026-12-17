@@ -135,6 +135,8 @@ const MESSAGES = {
   [ErrorCode.CatalogMediaTypeRequired]: () =>
     m.apierr_catalog_media_type_required(),
   [ErrorCode.CatalogItemNotFound]: () => m.apierr_catalog_item_not_found(),
+  [ErrorCode.CatalogBarcodeNotFound]: () =>
+    m.apierr_catalog_barcode_not_found(),
   [ErrorCode.CatalogPersonNotFound]: () => m.apierr_catalog_person_not_found(),
   [ErrorCode.CatalogStudioNotFound]: () => m.apierr_catalog_studio_not_found(),
   [ErrorCode.CatalogFranchiseNotFound]: () =>

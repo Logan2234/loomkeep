@@ -46,6 +46,7 @@
   import DetailsCard from "#lib/work/DetailsCard.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import ServiceLinks from "#lib/work/ServiceLinks.svelte";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { useQueryClient } from "@tanstack/svelte-query";
 
@@ -168,6 +169,34 @@
   const reviewMeta = $derived(
     detail ? joinMeta(detail.artists.join(", "), detail.year) : "",
   );
+
+  // Arrived from a scanned disc (MUS-70): offer to add it as owned, in its
+  // format, unless the library already says how it's owned.
+  const scannedFormat = $derived(page.url.searchParams.get("format"));
+  const scanOffer = $derived(
+    page.url.searchParams.has("scanned") &&
+      !!detail &&
+      (!entry || entry.ownershipStatus === "NONE"),
+  );
+  const ownMut = createApiMutation(() => ({
+    mutate: async () => {
+      const owned =
+        entry ??
+        (await upsertMusicEntry({
+          source: "MUSICBRAINZ",
+          sourceId: id,
+          status: "TO_LISTEN",
+        }));
+      return updateMusicEntry(owned.id, {
+        ownershipStatus: "PHYSICAL",
+        ownershipSource: scannedFormat,
+      });
+    },
+    invalidates: invalidate.libraryEntry(detailKey),
+    onSuccess: () =>
+      void goto(page.url.pathname, { replace: true, reset: false }),
+    errorToast: true,
+  }));
 
   // Precise release date, respecting the source's actual precision — a
   // year-only date must not be shown as if it were "1 janvier".
@@ -405,6 +434,31 @@
       {/if}
     {/snippet}
   </WorkActionBar>
+
+  {#if scanOffer}
+    <div class="mx-auto max-w-5xl px-5 pt-4 md:px-8">
+      <div
+        class="card flex flex-wrap items-center justify-between gap-3 p-4"
+        role="region"
+        aria-label={m.music_scanned_title()}>
+        <div>
+          <p class="font-semibold">{m.music_scanned_title()}</p>
+          <p class="text-dim text-sm">
+            {scannedFormat
+              ? m.music_scanned_detail({ format: scannedFormat })
+              : m.music_scanned_detail_plain()}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          disabled={ownMut.loading}
+          onclick={() => ownMut.mutate()}>
+          {m.music_scanned_add()}
+        </button>
+      </div>
+    </div>
+  {/if}
 
   <!-- Desktop: the work's details in a column beside the page, as before;
        a phone gets them right after "My tracking". -->

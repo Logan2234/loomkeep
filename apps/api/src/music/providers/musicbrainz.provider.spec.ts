@@ -500,3 +500,44 @@ describe("MusicBrainzProvider.searchArtists (no local catalog)", () => {
     ]);
   });
 });
+
+describe("MusicBrainzProvider.findByBarcode (MUS-70)", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("finds the album of a disc's barcode, with the physical edition's format", async () => {
+    const fn = mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        {
+          releases: [
+            {
+              id: "digital",
+              "release-group": { id: "rg-discovery" },
+              media: [{ format: "Digital Media" }],
+            },
+            {
+              id: "vinyl",
+              "release-group": { id: "rg-discovery" },
+              media: [{ format: '12" Vinyl' }, { format: '12" Vinyl' }],
+            },
+          ],
+        },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      { releaseGroupId: "rg-discovery", format: "Vinyl" },
+    );
+    expect(String(fn.mock.calls[0][0])).toContain("barcode%3A724384960650");
+  });
+
+  it("finds nothing for a barcode no edition carries", async () => {
+    mockFetchByUrl([["/release?query=barcode", { releases: [] }]]);
+
+    await expect(
+      providerWith().findByBarcode("0000000000000"),
+    ).resolves.toBeNull();
+  });
+});
