@@ -43,11 +43,7 @@ function makeService({
     statusesBySourceId: vi.fn().mockResolvedValue(statuses),
   } as unknown as MusicLibraryService;
   const artists = {
-    studioAlbums: vi
-      .fn()
-      .mockResolvedValue(
-        studio.map((summary) => ({ summary, secondaryTypes: [] })),
-      ),
+    studioAlbums: vi.fn().mockResolvedValue(studio),
   } as unknown as MusicArtistService;
   const local = {
     isReady: vi.fn().mockResolvedValue(ready),
@@ -162,5 +158,28 @@ describe("MusicDiscographyService — edge cases", () => {
 
     expect(catalog).toBe(false);
     expect(artists[0].studio).toBeNull();
+  });
+});
+
+describe("MusicDiscographyService.getLibraryArtists — credits", () => {
+  it("counts an artist once per album, and leaves Various Artists out", async () => {
+    const twice = entry("discovery", "LISTENED", "2026-12-17");
+    twice.musicItem.credits = [
+      ...twice.musicItem.credits,
+      ...twice.musicItem.credits,
+      {
+        artistId: "89ad4ac3-39f7-470e-963a-56509c546377",
+        name: "Various Artists",
+        sortName: "Various Artists",
+      },
+    ];
+    const service = makeService({ entries: [twice] });
+
+    const { artists } = await service.getLibraryArtists("u1");
+
+    expect(artists.map((a) => [a.name, a.inLibrary])).toEqual([
+      ["Daft Punk", 1],
+    ]);
+    expect(artists[0].coverUrls).toHaveLength(1);
   });
 });

@@ -11,6 +11,7 @@ import type {
   CreatorWorkResponseDto,
   PersonPageResponseDto,
 } from "../creators/dto/person-page-response.dto";
+import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {
   ArtistReleaseGroup,
@@ -47,10 +48,15 @@ const STUDIO_CACHE_MAX_ENTRIES = 500;
 @Injectable()
 export class MusicArtistService {
   private readonly logger = new Logger(MusicArtistService.name);
-  private readonly studio = new ExpiringCache<ArtistReleaseGroup[]>(
+  private readonly studio = new ExpiringCache<MusicSummaryResponseDto[]>(
     STUDIO_CACHE_TTL_MS,
     STUDIO_CACHE_MAX_ENTRIES,
   );
+
+  private readonly studioLoading = new Map<
+    string,
+    Promise<MusicSummaryResponseDto[]>
+  >();
 
   constructor(
     private readonly localCatalog: LocalMusicBrainzCatalog,
@@ -106,15 +112,50 @@ export class MusicArtistService {
    * The artist's studio albums, oldest first: no live, compilation,
    * soundtrack or remix album, as the discography card counts them.
    */
-  async studioAlbums(artistId: string): Promise<ArtistReleaseGroup[]> {
+  async studioAlbums(artistId: string): Promise<MusicSummaryResponseDto[]> {
     const cached = this.studio.get(artistId);
     if (cached) return cached;
 
-    const albums = sortedByDate(
-      (await this.artist(artistId)).releaseGroups.filter(isStudioAlbum),
-    );
-    this.studio.set(artistId, albums);
-    return albums;
+    // Visits arriving together share one lookup rather than each running it.
+    const pending =
+      this.studioLoading.get(artistId) ?? this.loadStudioAlbums(artistId);
+    this.studioLoading.set(artistId, pending);
+
+    try {
+      const albums = await pending;
+      this.studio.set(artistId, albums);
+      return albums;
+    } finally {
+      this.studioLoading.delete(artistId);
+    }
+  }
+
+  /**
+   * The catalog's own studio album query, uncapped, rather than the artist
+   * page's 500 best known release groups, which can leave albums out.
+   */
+  private async loadStudioAlbums(
+    artistId: string,
+  ): Promise<MusicSummaryResponseDto[]> {
+    if (await this.localCatalog.isReady()) {
+      const local = await this.localCatalog
+        .studioAlbumsOf([artistId])
+        .catch((err) => {
+          this.logger.warn(
+            `Local studio albums of ${artistId} unreadable`,
+            err,
+          );
+          return null;
+        });
+      const albums = local?.get(artistId);
+      if (albums) return albums;
+    }
+
+    return sortedByDate(
+      (await this.musicBrainz.getArtist(artistId)).releaseGroups.filter(
+        isStudioAlbum,
+      ),
+    ).map((group) => group.summary);
   }
 
   /** For the creator search: the local catalog, else the live API. */

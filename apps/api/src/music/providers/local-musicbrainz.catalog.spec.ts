@@ -236,3 +236,15 @@ describe("LocalMusicBrainzCatalog.studioAlbumsOf", () => {
     expect(pg.query).not.toHaveBeenCalled();
   });
 });
+
+describe("LocalMusicBrainzCatalog.studioAlbumsOf — a bounded answer", () => {
+  it("caps each artist's studio albums, however prolific", async () => {
+    pg.query.mockResolvedValueOnce({ rows: [] });
+
+    await makeCatalog().studioAlbumsOf([DAFT_PUNK]);
+
+    expect(String(pg.query.mock.calls[0][0])).toMatch(
+      /row_number\(\) OVER \(PARTITION BY a\.gid[\s\S]*<= 200/,
+    );
+  });
+});

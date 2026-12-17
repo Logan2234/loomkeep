@@ -14,6 +14,8 @@ import { MusicLibraryService } from "./music-library.service";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 
 const COVERS_SHOWN = 2;
+// MusicBrainz's special artist credited on compilations.
+const VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377";
 
 /**
  * How far the viewer is through their artists' studio albums (MUS-32): the
@@ -41,9 +43,7 @@ export class MusicDiscographyService {
       .artistRefs;
     if (!artist) return { artist: null, albums: [] };
 
-    const albums = (await this.artists.studioAlbums(artist.id)).map(
-      (album) => album.summary,
-    );
+    const albums = await this.artists.studioAlbums(artist.id);
     const statuses = await this.library.statusesBySourceId(
       userId,
       albums.map((album) => album.sourceId),
@@ -91,7 +91,18 @@ export class MusicDiscographyService {
         statuses.set(ext.externalId, entry.status as MusicStatus);
       }
 
+      const credited = new Set<string>();
+
       for (const credit of entry.musicItem.credits) {
+        // Once per album, whatever its credit repeats; never "Various
+        // Artists", whose catalog would be every compilation's.
+        if (
+          credited.has(credit.artistId) ||
+          credit.artistId === VARIOUS_ARTISTS
+        )
+          continue;
+        credited.add(credit.artistId);
+
         const artist = byArtist.get(credit.artistId) ?? {
           id: credit.artistId,
           name: credit.name,

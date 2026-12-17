@@ -15,10 +15,13 @@
 
   const view = $derived(musicView(page.url));
 
+  // Only `vue` changes: the library's filters in the address stay.
   function setView(next: "albums" | "artists") {
-    void goto(next === "artists" ? "?vue=artistes" : page.url.pathname, {
-      reset: false,
-    });
+    const params = new URLSearchParams(page.url.searchParams);
+    if (next === "artists") params.set("vue", "artistes");
+    else params.delete("vue");
+    const query = params.toString();
+    void goto(query ? `?${query}` : page.url.pathname, { reset: false });
   }
 </script>
 

@@ -167,24 +167,51 @@ describe("MusicArtistService.searchArtists (MUS-33)", () => {
 });
 
 describe("MusicArtistService.studioAlbums (MUS-32)", () => {
-  it("keeps plain albums only, oldest first, and reads the artist once a day", async () => {
+  const homework = group("homework", "Album", [], "1997-01-20").summary;
+
+  function studioService(ready: boolean) {
+    const studioAlbumsOf = vi.fn(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve(new Map([[daftPunk.id, [homework]]])), 0),
+        ),
+    );
     const getArtist = vi.fn().mockResolvedValue(daftPunk);
     const service = new MusicArtistService(
       {
-        isReady: vi.fn().mockResolvedValue(true),
-        getArtist,
+        isReady: vi.fn().mockResolvedValue(ready),
+        studioAlbumsOf,
       } as unknown as LocalMusicBrainzCatalog,
-      {} as MusicBrainzProvider,
+      { getArtist } as unknown as MusicBrainzProvider,
       {} as WikipediaProvider,
     );
+    return { service, studioAlbumsOf, getArtist };
+  }
 
-    const albums = await service.studioAlbums(daftPunk.id);
+  it("reads them with the catalog's studio album query, not the capped artist page", async () => {
+    const { service, studioAlbumsOf } = studioService(true);
+
+    expect(await service.studioAlbums(daftPunk.id)).toEqual([homework]);
+    expect(studioAlbumsOf).toHaveBeenCalledWith([daftPunk.id]);
+  });
+
+  it("asks once for simultaneous visits, then remembers the answer", async () => {
+    const { service, studioAlbumsOf } = studioService(true);
+
+    await Promise.all([
+      service.studioAlbums(daftPunk.id),
+      service.studioAlbums(daftPunk.id),
+    ]);
     await service.studioAlbums(daftPunk.id);
 
-    expect(albums.map((a) => a.summary.sourceId)).toEqual([
-      "homework",
-      "discovery",
-    ]);
-    expect(getArtist).toHaveBeenCalledOnce();
+    expect(studioAlbumsOf).toHaveBeenCalledOnce();
+  });
+
+  it("keeps plain albums of the live API's answer, oldest first, without the catalog", async () => {
+    const { service } = studioService(false);
+
+    expect(
+      (await service.studioAlbums(daftPunk.id)).map((a) => a.sourceId),
+    ).toEqual(["homework", "discovery"]);
   });
 });

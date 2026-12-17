@@ -18,7 +18,7 @@
     entryStatus,
   }: {
     discography: MusicDiscographyDto;
-    /** The card's query key, refetched once an album is added. */
+    /** The card's query key, refetched with the library once an album is added. */
     discographyKey: readonly unknown[];
     sourceId: string;
     /** The album on screen's live status, ahead of the card's own copy. */
@@ -41,7 +41,8 @@
         sourceId: albumId,
         status: "TO_LISTEN",
       }),
-    invalidates: invalidate.shown(discographyKey),
+    // The card and every screen showing the library: the album joined it.
+    invalidates: invalidate.libraryEntry(discographyKey),
     errorToast: true,
   }));
 </script>

@@ -31,6 +31,8 @@ const SEARCH_LIMIT = 20;
 // credit thousands of release groups, most of them obscure reissues.
 const MAX_ARTIST_RELEASE_GROUPS = 500;
 const ARTIST_MATCH_LIMIT = 10;
+// Per artist: a whole library's artists are read at once.
+const MAX_STUDIO_ALBUMS = 200;
 const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface AlbumRow {
@@ -255,17 +257,22 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
     if (ids.length === 0) return byArtist;
 
     const { rows } = await this.pool.query<AlbumRow & { artist: string }>(
-      `SELECT a.gid AS artist, ${ALBUM_COLUMNS}
-       FROM artist a
-       JOIN artist_credit_name credit ON credit.artist = a.id
-       JOIN release_group rg ON rg.artist_credit = credit.artist_credit
-       JOIN release_group_primary_type t ON t.id = rg.type
-       WHERE a.gid = ANY($1::uuid[]) AND t.name = 'Album' AND NOT rg.bootleg
-         AND NOT EXISTS (SELECT 1 FROM release_group_secondary_type_join j
-                         WHERE j.release_group = rg.id)
-       ORDER BY rg.first_release_year NULLS LAST,
-                rg.first_release_month NULLS LAST,
-                rg.first_release_day NULLS LAST`,
+      `SELECT * FROM (
+         SELECT a.gid AS artist, ${ALBUM_COLUMNS},
+           row_number() OVER (PARTITION BY a.gid
+             ORDER BY rg.first_release_year NULLS LAST,
+                      rg.first_release_month NULLS LAST,
+                      rg.first_release_day NULLS LAST) AS rank
+         FROM artist a
+         JOIN artist_credit_name credit ON credit.artist = a.id
+         JOIN release_group rg ON rg.artist_credit = credit.artist_credit
+         JOIN release_group_primary_type t ON t.id = rg.type
+         WHERE a.gid = ANY($1::uuid[]) AND t.name = 'Album' AND NOT rg.bootleg
+           AND NOT EXISTS (SELECT 1 FROM release_group_secondary_type_join j
+                           WHERE j.release_group = rg.id)
+       ) albums
+       WHERE rank <= ${MAX_STUDIO_ALBUMS}
+       ORDER BY rank`,
       [ids],
     );
 

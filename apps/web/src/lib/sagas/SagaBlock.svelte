@@ -88,7 +88,7 @@
     previousSeen = seen;
     if (before === undefined || before || !seen) return;
 
-    const next = members.find((x, i) => i > current && !x.seen);
+    const next = members.find((x, i) => i > current && !x.seen && !x.dropped);
     if (!next) return;
     const open = {
       label: m.media_saga_next_open(),
