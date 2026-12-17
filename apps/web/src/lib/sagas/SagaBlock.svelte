@@ -9,6 +9,7 @@
   import type { SagaMemberView } from "#lib/sagas/saga.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { cubicOut } from "svelte/easing";
+  import type { Snippet } from "svelte";
   import { fly, scale, slide } from "svelte/transition";
 
   // The saga on a work's page, whatever its domain: a reel of segments, then
@@ -23,6 +24,10 @@
     onAdd,
     addButton,
     addLabel,
+    kicker = m.media_saga_title(),
+    doneLabel = m.media_saga_done(),
+    square = false,
+    footer,
   }: {
     title: string;
     members: SagaMemberView[];
@@ -34,6 +39,14 @@
     /** The add button's text: the domain's to-do status. */
     addButton: string;
     addLabel: (title: string) => string;
+    /** The small line above the title: "Saga", "Discographie". */
+    kicker?: string;
+    /** Under the count: what the finished ones are. */
+    doneLabel?: string;
+    /** Album covers rather than posters. */
+    square?: boolean;
+    /** Below the list, as the artist page's link. */
+    footer?: Snippet;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -115,7 +128,8 @@
         src={member.coverUrl}
         title={member.title}
         alt=""
-        caption={false} />
+        caption={false}
+        {square} />
     </div>
     <div class="min-w-0">
       <p class="truncate font-semibold">
@@ -171,7 +185,7 @@
     <div class="flex items-end justify-between gap-4">
       <div class="min-w-0">
         <p class="timecode text-xs">
-          {m.media_saga_title()}
+          {kicker}
         </p>
         <h2 class="font-display text-xl font-bold text-balance">
           {title}
@@ -185,7 +199,7 @@
             </span>
           {/key}<span class="text-dim">/{released.length}</span>
         </span>
-        <span class="timecode block text-xs">{m.media_saga_done()}</span>
+        <span class="timecode block text-xs">{doneLabel}</span>
       </p>
     </div>
 
@@ -257,6 +271,7 @@
         more={m.media_saga_show_all({ count: members.length })}
         ruled />
     {/if}
+    {@render footer?.()}
   </section>
 {/if}
 

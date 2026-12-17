@@ -1,0 +1,168 @@
+import { type MusicSource, MusicStatus } from "@loomkeep/shared/enums";
+import { Injectable, Logger } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import type {
+  LibraryArtistResponseDto,
+  LibraryArtistsResponseDto,
+  MusicDiscographyAlbumResponseDto,
+  MusicDiscographyResponseDto,
+} from "./dto/music-discography-response.dto";
+import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
+import { MusicArtistService } from "./music-artist.service";
+import { MusicItemService } from "./music-item.service";
+import { MusicLibraryService } from "./music-library.service";
+import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
+
+const COVERS_SHOWN = 2;
+
+/**
+ * How far the viewer is through their artists' studio albums (MUS-32): the
+ * album page's discography card and the library's Artists view.
+ */
+@Injectable()
+export class MusicDiscographyService {
+  private readonly logger = new Logger(MusicDiscographyService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly items: MusicItemService,
+    private readonly library: MusicLibraryService,
+    private readonly artists: MusicArtistService,
+    private readonly localCatalog: LocalMusicBrainzCatalog,
+  ) {}
+
+  /** The album's first credited artist's studio albums, with the viewer's statuses. */
+  async getDiscography(
+    userId: string,
+    source: MusicSource,
+    sourceId: string,
+  ): Promise<MusicDiscographyResponseDto> {
+    const [artist] = (await this.items.getLiveDetails(source, sourceId))
+      .artistRefs;
+    if (!artist) return { artist: null, albums: [] };
+
+    const albums = (await this.artists.studioAlbums(artist.id)).map(
+      (album) => album.summary,
+    );
+    const statuses = await this.library.statusesBySourceId(
+      userId,
+      albums.map((album) => album.sourceId),
+    );
+    return {
+      artist,
+      albums: albums.map((album) =>
+        withStatus(album, statuses.get(album.sourceId)),
+      ),
+    };
+  }
+
+  /**
+   * Every artist the viewer's albums credit, latest touched first, with their
+   * progress through the studio albums the local catalog knows.
+   */
+  async getLibraryArtists(userId: string): Promise<LibraryArtistsResponseDto> {
+    const entries = await this.prisma.musicEntry.findMany({
+      where: { userId },
+      orderBy: { updatedAt: "desc" },
+      select: {
+        status: true,
+        updatedAt: true,
+        musicItem: {
+          select: {
+            coverUrl: true,
+            externalIds: {
+              where: { source: "MUSICBRAINZ" },
+              select: { externalId: true },
+            },
+            credits: {
+              orderBy: { position: "asc" },
+              select: { artistId: true, name: true, sortName: true },
+            },
+          },
+        },
+      },
+    });
+
+    const byArtist = new Map<string, LibraryArtistResponseDto>();
+    const statuses = new Map<string, MusicStatus>();
+
+    for (const entry of entries) {
+      for (const ext of entry.musicItem.externalIds) {
+        statuses.set(ext.externalId, entry.status as MusicStatus);
+      }
+
+      for (const credit of entry.musicItem.credits) {
+        const artist = byArtist.get(credit.artistId) ?? {
+          id: credit.artistId,
+          name: credit.name,
+          sortName: credit.sortName,
+          inLibrary: 0,
+          coverUrls: [],
+          lastActivityAt: entry.updatedAt.toISOString(),
+          studio: null,
+        };
+        artist.inLibrary += 1;
+
+        if (
+          entry.musicItem.coverUrl &&
+          artist.coverUrls.length < COVERS_SHOWN
+        ) {
+          artist.coverUrls.push(entry.musicItem.coverUrl);
+        }
+
+        byArtist.set(credit.artistId, artist);
+      }
+    }
+
+    const studio = await this.studioAlbumsOf([...byArtist.keys()]);
+
+    for (const artist of byArtist.values()) {
+      const albums = studio?.get(artist.id);
+      if (!albums) continue;
+      const withStatuses = albums.map((album) =>
+        withStatus(album, statuses.get(album.sourceId)),
+      );
+      artist.studio = {
+        total: albums.length,
+        listened: withStatuses.filter((a) => a.status === MusicStatus.LISTENED)
+          .length,
+        listening:
+          withStatuses.find((a) => a.status === MusicStatus.LISTENING) ?? null,
+        // The oldest one still ahead: neither heard, nor under way, nor dropped.
+        next:
+          withStatuses.find(
+            (a) => a.status === null || a.status === MusicStatus.TO_LISTEN,
+          ) ?? null,
+      };
+    }
+
+    return { catalog: studio !== null, artists: [...byArtist.values()] };
+  }
+
+  /** Null without the local catalog: the live API would take a call per artist. */
+  private async studioAlbumsOf(
+    artistIds: string[],
+  ): Promise<Map<string, MusicSummaryResponseDto[]> | null> {
+    if (!(await this.localCatalog.isReady())) return null;
+
+    try {
+      return await this.localCatalog.studioAlbumsOf(artistIds);
+    } catch (err) {
+      this.logger.warn("Local MusicBrainz studio albums unreadable", err);
+      return null;
+    }
+  }
+}
+
+function withStatus(
+  album: MusicSummaryResponseDto,
+  status: MusicStatus | undefined,
+): MusicDiscographyAlbumResponseDto {
+  return {
+    sourceId: album.sourceId,
+    title: album.title,
+    year: album.year,
+    coverUrl: album.coverUrl,
+    status: status ?? null,
+  };
+}

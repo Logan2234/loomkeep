@@ -15,6 +15,7 @@
     deleteMusicEntry,
     deleteMusicRelisten,
     getMusicDetail,
+    getMusicDiscography,
     getMusicExtras,
     getMusicWikipedia,
     getStoredMusicDetail,
@@ -26,6 +27,7 @@
   import { resolveApiError } from "#lib/api/errors.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
+  import MusicDiscographySection from "./components/MusicDiscographySection.svelte";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
@@ -39,12 +41,10 @@
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
   import Banner from "#lib/ui/Banner.svelte";
-  import { toCarouselItems } from "#lib/ui/carousel.js";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import DetailsCard from "#lib/work/DetailsCard.svelte";
   import Poster from "#lib/work/Poster.svelte";
-  import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
   import ServiceLinks from "#lib/work/ServiceLinks.svelte";
   import { page } from "$app/state";
   import { useQueryClient } from "@tanstack/svelte-query";
@@ -105,6 +105,12 @@
     enabled: !!id && !!musicQuery.data,
   }));
   const extraCoverImages = $derived(extrasQuery.data?.extraCoverImages ?? []);
+  const discographyKey = $derived(keys.library.musicDiscography(SOURCE, id));
+  const discographyQuery = createApiQuery(() => ({
+    key: discographyKey,
+    fetch: () => getMusicDiscography(SOURCE, id),
+    enabled: !!id && !!musicQuery.data,
+  }));
   const wikipediaQuery = createApiQuery(() => ({
     key: keys.music.wikipedia(SOURCE, id, getLocale()),
     fetch: () => getMusicWikipedia(SOURCE, id),
@@ -555,14 +561,13 @@
         </div>
       {/if}
 
-      <RelatedCarousel
-        title={m.music_same_artist()}
-        items={toCarouselItems(
-          extrasQuery.data?.sameArtistAlbums ?? [],
-          "/app/music",
-        )}
-        loading={!extrasQuery.data && !extrasQuery.error && !musicQuery.error}
-        square />
+      {#if discographyQuery.data}
+        <MusicDiscographySection
+          discography={discographyQuery.data}
+          {discographyKey}
+          sourceId={id}
+          entryStatus={entry?.status ?? null} />
+      {/if}
 
       <WorkSocialSection
         targetType="MUSIC"

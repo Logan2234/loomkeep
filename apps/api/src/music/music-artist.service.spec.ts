@@ -165,3 +165,26 @@ describe("MusicArtistService.searchArtists (MUS-33)", () => {
     expect((await failing.service.searchArtists("daft"))[0].name).toBe("Live");
   });
 });
+
+describe("MusicArtistService.studioAlbums (MUS-32)", () => {
+  it("keeps plain albums only, oldest first, and reads the artist once a day", async () => {
+    const getArtist = vi.fn().mockResolvedValue(daftPunk);
+    const service = new MusicArtistService(
+      {
+        isReady: vi.fn().mockResolvedValue(true),
+        getArtist,
+      } as unknown as LocalMusicBrainzCatalog,
+      {} as MusicBrainzProvider,
+      {} as WikipediaProvider,
+    );
+
+    const albums = await service.studioAlbums(daftPunk.id);
+    await service.studioAlbums(daftPunk.id);
+
+    expect(albums.map((a) => a.summary.sourceId)).toEqual([
+      "homework",
+      "discovery",
+    ]);
+    expect(getArtist).toHaveBeenCalledOnce();
+  });
+});

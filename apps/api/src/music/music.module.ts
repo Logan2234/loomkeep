@@ -5,6 +5,7 @@ import { ListsModule } from "../lists/lists.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { MusicArtistService } from "./music-artist.service";
+import { MusicDiscographyService } from "./music-discography.service";
 import { MusicDomainAdapter } from "./music-domain.adapter";
 import { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
@@ -28,6 +29,7 @@ import { WikipediaProvider } from "./providers/wikipedia.provider";
     MusicItemService,
     MusicLibraryService,
     MusicArtistService,
+    MusicDiscographyService,
     MusicBrainzProvider,
     ListenBrainzProvider,
     LocalMusicBrainzCatalog,

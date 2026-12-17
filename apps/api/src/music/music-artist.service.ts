@@ -5,6 +5,7 @@ import {
 } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import type {
   CreatorGroupResponseDto,
   CreatorWorkResponseDto,
@@ -34,6 +35,11 @@ const SPOKEN = new Set(["Interview", "Audiobook", "Audio drama", "Spokenword"]);
 
 const GROUP_ARTIST_TYPES = new Set(["Group", "Orchestra", "Choir"]);
 
+// An album page asks for its artist's studio albums on every visit: kept a
+// day, like the album pages themselves (ADR 0002).
+const STUDIO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const STUDIO_CACHE_MAX_ENTRIES = 500;
+
 /**
  * An artist's page (MUS-31): the local catalog first, the live API for an
  * artist it doesn't know, and their photo and introduction from Wikidata.
@@ -41,6 +47,10 @@ const GROUP_ARTIST_TYPES = new Set(["Group", "Orchestra", "Choir"]);
 @Injectable()
 export class MusicArtistService {
   private readonly logger = new Logger(MusicArtistService.name);
+  private readonly studio = new ExpiringCache<ArtistReleaseGroup[]>(
+    STUDIO_CACHE_TTL_MS,
+    STUDIO_CACHE_MAX_ENTRIES,
+  );
 
   constructor(
     private readonly localCatalog: LocalMusicBrainzCatalog,
@@ -90,6 +100,21 @@ export class MusicArtistService {
       groups,
       rareCount: 0,
     };
+  }
+
+  /**
+   * The artist's studio albums, oldest first: no live, compilation,
+   * soundtrack or remix album, as the discography card counts them.
+   */
+  async studioAlbums(artistId: string): Promise<ArtistReleaseGroup[]> {
+    const cached = this.studio.get(artistId);
+    if (cached) return cached;
+
+    const albums = sortedByDate(
+      (await this.artist(artistId)).releaseGroups.filter(isStudioAlbum),
+    );
+    this.studio.set(artistId, albums);
+    return albums;
   }
 
   /** For the creator search: the local catalog, else the live API. */
@@ -190,5 +215,21 @@ function oldestFirst(
     }
 
     return a.releaseDate.localeCompare(b.releaseDate);
+  });
+}
+
+export function isStudioAlbum(group: ArtistReleaseGroup): boolean {
+  return (
+    group.summary.albumType === "Album" && group.secondaryTypes.length === 0
+  );
+}
+
+function sortedByDate(groups: ArtistReleaseGroup[]): ArtistReleaseGroup[] {
+  return [...groups].sort((a, b) => {
+    if (!a.firstReleaseDate || !b.firstReleaseDate) {
+      return Number(!a.firstReleaseDate) - Number(!b.firstReleaseDate);
+    }
+
+    return a.firstReleaseDate.localeCompare(b.firstReleaseDate);
   });
 }
