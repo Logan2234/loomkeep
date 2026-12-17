@@ -5,11 +5,7 @@ import type {
   StudioWorkOrder,
 } from "@loomkeep/shared/contracts";
 import { CreatorSource, StudioKind } from "@loomkeep/shared/contracts";
-import type {
-  BookStatus,
-  EntryStatus,
-  GameStatus,
-} from "@loomkeep/shared/enums";
+import type { EntryStatus } from "@loomkeep/shared/enums";
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
@@ -24,6 +20,8 @@ import {
 } from "../games/providers/igdb.provider";
 import { MediaProgressService } from "../media/media-progress.service";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
+import { MusicArtistService } from "../music/music-artist.service";
+import { MusicLibraryService } from "../music/music-library.service";
 import { AgeGateService } from "../users/age-gate.service";
 import type { FranchisePageResponseDto } from "./dto/franchise-page-response.dto";
 import type {
@@ -54,6 +52,8 @@ export class CreatorService {
     private readonly bookSagas: BookSagaService,
     private readonly gameSagas: GameSagaService,
     private readonly ageGate: AgeGateService,
+    private readonly musicArtists: MusicArtistService,
+    private readonly musicLibrary: MusicLibraryService,
   ) {}
 
   async getPerson(
@@ -62,10 +62,7 @@ export class CreatorService {
     id: string,
     lang?: string,
   ): Promise<PersonPageResponseDto> {
-    if (
-      source !== CreatorSource.TMDB &&
-      source !== CreatorSource.OPEN_LIBRARY
-    ) {
+    if (source === CreatorSource.IGDB) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.CatalogNoPersonDetails,
@@ -83,6 +80,13 @@ export class CreatorService {
         ...new Set(allIds(() => true)),
       ]);
       return withStatuses(page, true, (work) => books.get(work.sourceId));
+    }
+
+    if (source === CreatorSource.MUSICBRAINZ) {
+      const albums = await this.musicLibrary.statusesBySourceId(userId, [
+        ...new Set(allIds(() => true)),
+      ]);
+      return withStatuses(page, true, (work) => albums.get(work.sourceId));
     }
 
     // TMDB films and series are separate id namespaces; a show is stored as
@@ -122,11 +126,16 @@ export class CreatorService {
     id: string,
     lang?: string,
   ): Promise<PersonPageResponseDto> {
-    return this.cached(`person:${source}:${id}:${lang ?? ""}`, () =>
-      source === CreatorSource.OPEN_LIBRARY
-        ? this.openLibrary.getAuthorPage(id, lang)
-        : this.tmdb.getPersonPage(id, lang),
-    );
+    return this.cached(`person:${source}:${id}:${lang ?? ""}`, () => {
+      switch (source) {
+        case CreatorSource.OPEN_LIBRARY:
+          return this.openLibrary.getAuthorPage(id, lang);
+        case CreatorSource.MUSICBRAINZ:
+          return this.musicArtists.getArtistPage(id, lang ?? "en");
+        default:
+          return this.tmdb.getPersonPage(id, lang);
+      }
+    });
   }
 
   /** A studio's identity, its most known titles with the viewer's statuses. */
@@ -327,7 +336,7 @@ function withStatuses(
   allowAdult: boolean,
   statusOf: (
     work: CreatorWorkResponseDto,
-  ) => EntryStatus | BookStatus | GameStatus | undefined,
+  ) => CreatorWorkResponseDto["status"] | undefined,
 ): PersonPageResponseDto {
   return {
     ...page,

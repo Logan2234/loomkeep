@@ -37,8 +37,27 @@ model MusicItem {
   externalIds MusicExternalId[]
   entries     MusicEntry[]
   workTarget  WorkTarget?
+  credits     MusicItemArtist[]
 
   @@index([lastSyncedAt])
+}
+
+// The artists an album credits, in order (MUS-30): what the library's artist
+// view and following an artist read across albums. Not an artist entity: an
+// artist's page reads the catalog live, like every creator page.
+model MusicItemArtist {
+  musicItemId String
+  position    Int
+  // The artist's MusicBrainz id.
+  artistId    String
+  name        String
+  // "Beatles, The": how an artist list sorts.
+  sortName    String
+
+  musicItem MusicItem @relation(fields: [musicItemId], references: [id], onDelete: Cascade)
+
+  @@id([musicItemId, position])
+  @@index([artistId])
 }
 
 model MusicExternalId {

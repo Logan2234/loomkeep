@@ -774,6 +774,9 @@ export function toPersonPage(
     photoUrl: p.profile_path
       ? tmdbImage(p.profile_path, IMAGE_SIZE.profileLarge)
       : null,
+    photoCredit: null,
+    descriptionSource: null,
+    isGroup: false,
     description: p.biography?.trim() || null,
     birthday: p.birthday || null,
     deathday: p.deathday || null,

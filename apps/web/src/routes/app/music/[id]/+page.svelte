@@ -2,6 +2,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
+  import CreatorNames from "#lib/creators/CreatorNames.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
@@ -312,7 +313,11 @@
         <TrackingStatusBadge domain="MUSIC" status={entry.status} onImage />
       {/if}
     {/snippet}
-    {#if detail.artists.length > 0}
+    {#if detail.artistRefs.length > 0}
+      <p class="font-display mt-1.5 font-semibold text-white/90">
+        <CreatorNames refs={detail.artistRefs} />
+      </p>
+    {:else if detail.artists.length > 0}
       <p class="font-display mt-1.5 font-semibold text-white/90">
         {detail.artists.join(", ")}
       </p>

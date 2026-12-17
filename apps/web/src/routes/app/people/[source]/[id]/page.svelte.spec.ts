@@ -58,7 +58,10 @@ const villeneuve: PersonPageDto = {
   id: "137427",
   name: "Denis Villeneuve",
   photoUrl: null,
+  photoCredit: null,
   description: "Cinéaste québécois.",
+  descriptionSource: null,
+  isGroup: false,
   birthday: "1967-10-03",
   deathday: null,
   placeOfBirth: "Bécancour, Québec, Canada",
@@ -340,5 +343,82 @@ describe("Person page", () => {
     expect(screen.getByText(m.creator_rare_count({ count: 132 }))).toBeTruthy();
     // A bare year, beside the portrait and in the details.
     expect(screen.getAllByText("1948")).toHaveLength(2);
+  });
+});
+
+describe("an artist's page (MUS-31)", () => {
+  it("presents a band with its formation, its credited photo and Wikipedia introduction, and albums by kind", async () => {
+    route.params = {
+      source: "musicbrainz",
+      id: "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+    };
+    const album = (sourceId: string, title: string) =>
+      work(sourceId, title, {
+        domain: "MUSIC",
+        type: null,
+        jobs: [],
+        coverUrl: `https://coverartarchive.org/release-group/${sourceId}/front-250`,
+      });
+    server.use(
+      http.get(apiUrl("/creators/musicbrainz/person/:id"), () =>
+        HttpResponse.json({
+          ...villeneuve,
+          source: "musicbrainz",
+          id: "056e4f3e-d505-4dad-8ec1-d04f521cbb56",
+          name: "Daft Punk",
+          photoUrl: "https://upload.wikimedia.org/daft-punk.jpg",
+          photoCredit: {
+            author: "Sony Music",
+            license: "CC BY 4.0",
+            licenseUrl: "https://creativecommons.org/licenses/by/4.0",
+            pageUrl: "https://commons.wikimedia.org/wiki/File:Daft_Punk.jpg",
+          },
+          description: "Daft Punk est un groupe français.",
+          descriptionSource: {
+            url: "https://fr.wikipedia.org/wiki/Daft_Punk",
+            lang: "fr",
+          },
+          isGroup: true,
+          birthday: "1993",
+          deathday: "2021-02-22",
+          placeOfBirth: null,
+          imdbId: null,
+          knownFor: "ALBUMS",
+          groups: [
+            {
+              key: "ALBUMS",
+              works: [
+                album("discovery", "Discovery"),
+                album("homework", "Homework"),
+              ],
+            },
+            { key: "SINGLES", works: [album("omt", "One More Time")] },
+          ],
+        } satisfies PersonPageDto),
+      ),
+    );
+
+    renderWithQuery(PersonPage, {});
+
+    expect(await screen.findByText(m.creator_band())).toBeTruthy();
+    expect(screen.getByText(m.creator_formed())).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", {
+          name: m.creator_photo_by({ author: "Sony Music" }),
+        })
+        .getAttribute("href"),
+    ).toBe("https://commons.wikimedia.org/wiki/File:Daft_Punk.jpg");
+    expect(
+      screen
+        .getAllByRole("link", { name: m.music_wikipedia_article() })[0]
+        .getAttribute("href"),
+    ).toBe("https://fr.wikipedia.org/wiki/Daft_Punk");
+    expect(
+      screen.getByRole("tab", { name: `${m.common_albums()} · 2` }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Discovery/ }).getAttribute("href"),
+    ).toBe("/app/music/discovery");
   });
 });

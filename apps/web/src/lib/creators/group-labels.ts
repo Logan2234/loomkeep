@@ -12,4 +12,9 @@ export const GROUP_LABELS: Record<CreatorGroupKey, () => string> = {
   ART: m.creator_group_art,
   CREW: m.creator_group_crew,
   ACTING: m.creator_group_acting,
+  ALBUMS: m.common_albums,
+  EPS: m.creator_group_eps,
+  LIVE: m.creator_group_live,
+  COMPILATIONS: m.creator_group_compilations,
+  SINGLES: m.creator_group_singles,
 };

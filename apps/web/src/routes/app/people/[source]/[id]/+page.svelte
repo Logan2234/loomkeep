@@ -28,7 +28,11 @@
   import SeeMore from "#lib/ui/SeeMore.svelte";
   import { cubicOut } from "svelte/easing";
   import { fade, slide } from "svelte/transition";
-  import type { BookStatus, EntryStatus } from "@loomkeep/shared/enums";
+  import type {
+    BookStatus,
+    EntryStatus,
+    MusicStatus,
+  } from "@loomkeep/shared/enums";
   import type {
     CreatorCreditKind,
     CreatorGroupKey,
@@ -60,9 +64,14 @@
   const source = $derived((page.params.source ?? "") as CreatorSource);
   const id = $derived(page.params.id ?? "");
   const isAuthor = $derived(source === "openlibrary");
-  const home = $derived(isAuthor ? "/app/books" : "/app/media");
+  const isArtist = $derived(source === "musicbrainz");
+  const home = $derived(
+    isAuthor ? "/app/books" : isArtist ? "/app/music" : "/app/media",
+  );
   const orderOptions = $derived([
-    ...(isAuthor ? [{ label: m.creator_order_known(), value: "known" }] : []),
+    ...(isAuthor || isArtist
+      ? [{ label: m.creator_order_known(), value: "known" }]
+      : []),
     { label: m.creator_order_newest(), value: "newest" },
     { label: m.creator_order_oldest(), value: "oldest" },
   ]);
@@ -135,6 +144,7 @@
 
   function credit(work: CreatorWorkDto): string {
     if (work.domain === "BOOKS") return editions(work.editionCount) ?? "";
+    if (work.domain === "MUSIC") return "";
     const role =
       group?.key === "ACTING" ? work.character : work.jobs.join(", ");
     return joinMeta(role, episodes(work));
@@ -152,9 +162,16 @@
         <PosterCard
           href={workHref(work)}
           src={work.coverUrl}
-          title={work.title}>
+          title={work.title}
+          square={work.domain === "MUSIC"}>
           {#snippet badge()}
-            {#if work.status && work.domain === "BOOKS"}
+            {#if work.status && work.domain === "MUSIC"}
+              <TrackingStatusBadge
+                domain="MUSIC"
+                status={work.status as MusicStatus}
+                onImage
+                compact />
+            {:else if work.status && work.domain === "BOOKS"}
               <TrackingStatusBadge
                 domain="BOOKS"
                 status={work.status as BookStatus}
@@ -282,6 +299,25 @@
   {#if isAuthor}
     <p class="text-dim text-micro mt-1 italic">{m.creator_bio_english()}</p>
   {/if}
+  {#if person?.descriptionSource}
+    <p class="text-dim mt-1 text-xs" lang={person.descriptionSource.lang}>
+      <a
+        href={person.descriptionSource.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
+        {m.music_wikipedia_article()}
+      </a>
+      ·
+      <a
+        href="https://creativecommons.org/licenses/by-sa/4.0/"
+        target="_blank"
+        rel="noopener noreferrer license"
+        class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
+        CC BY-SA 4.0
+      </a>
+    </p>
+  {/if}
 {/snippet}
 
 {#if personQuery.error}
@@ -299,12 +335,47 @@
       class="md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-x-10">
       <div
         class="grid min-w-0 grid-cols-[6rem_minmax(0,1fr)] gap-x-4 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-6">
-        <div class="overflow-hidden rounded-lg" data-detail-portrait>
-          <Poster src={person.photoUrl} title={person.name} alt={person.name} />
+        <div class="min-w-0">
+          <div class="overflow-hidden rounded-lg" data-detail-portrait>
+            <Poster
+              src={person.photoUrl}
+              title={person.name}
+              alt={person.name} />
+          </div>
+          {#if person.photoCredit}
+            {@const photo = person.photoCredit}
+            <p class="text-dim text-micro mt-1 leading-snug wrap-anywhere">
+              <a
+                href={photo.pageUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
+                {photo.author
+                  ? m.creator_photo_by({ author: photo.author })
+                  : m.creator_photo()}
+              </a>
+              ·
+              {#if photo.licenseUrl}
+                <a
+                  href={photo.licenseUrl}
+                  target="_blank"
+                  rel="noopener noreferrer license"
+                  class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
+                  {photo.license}
+                </a>
+              {:else}
+                {photo.license}
+              {/if}
+            </p>
+          {/if}
         </div>
         <div class="flex min-w-0 flex-col gap-1.5">
           {#if isAuthor}
             <p class="text-dim text-sm">{m.book_author()}</p>
+          {:else if isArtist}
+            <p class="text-dim text-sm">
+              {person.isGroup ? m.creator_band() : m.creator_artist()}
+            </p>
           {:else if person.knownFor}
             <p class="text-dim text-sm">
               {m.creator_known_for({ group: GROUP_LABELS[person.knownFor]() })}
@@ -359,13 +430,17 @@
           <DetailsCard>
             {#if person.birthday}
               <div>
-                <dt class="timecode text-xs">{m.creator_born()}</dt>
+                <dt class="timecode text-xs">
+                  {person.isGroup ? m.creator_formed() : m.creator_born()}
+                </dt>
                 <dd class="mt-0.5 text-sm">{personDate(person.birthday)}</dd>
               </div>
             {/if}
             {#if person.deathday}
               <div>
-                <dt class="timecode text-xs">{m.creator_died()}</dt>
+                <dt class="timecode text-xs">
+                  {person.isGroup ? m.creator_split() : m.creator_died()}
+                </dt>
                 <dd class="mt-0.5 text-sm">{personDate(person.deathday)}</dd>
               </div>
             {/if}

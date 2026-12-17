@@ -599,3 +599,45 @@ describe("MusicLibraryService favorite tracks", () => {
     expect(entry.favoriteTrackIds).toEqual(["rec-1"]);
   });
 });
+
+describe("MusicLibraryService.statusesBySourceId", () => {
+  it("gives the viewer's status of each MusicBrainz album they track", async () => {
+    const findMany = vi.fn().mockResolvedValue([
+      {
+        status: "LISTENED",
+        musicItem: { externalIds: [{ externalId: "discovery" }] },
+      },
+    ]);
+    const service = new MusicLibraryService(
+      { musicEntry: { findMany } } as unknown as PrismaService,
+      {} as MusicItemService,
+      {} as import("../reviews/review.service").ReviewService,
+      entryEventBus({ xp: stubXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+
+    const statuses = await service.statusesBySourceId("user-1", [
+      "discovery",
+      "homework",
+    ]);
+
+    expect([...statuses]).toEqual([["discovery", "LISTENED"]]);
+    expect(findMany.mock.calls[0][0].where).toMatchObject({ userId: "user-1" });
+  });
+
+  it("asks nothing for no album", async () => {
+    const findMany = vi.fn();
+    const service = new MusicLibraryService(
+      { musicEntry: { findMany } } as unknown as PrismaService,
+      {} as MusicItemService,
+      {} as import("../reviews/review.service").ReviewService,
+      entryEventBus({ xp: stubXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+
+    expect((await service.statusesBySourceId("user-1", [])).size).toBe(0);
+    expect(findMany).not.toHaveBeenCalled();
+  });
+});

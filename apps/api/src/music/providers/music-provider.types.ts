@@ -18,6 +18,8 @@ export interface ProviderMusicCore {
   releaseDatePrecision: "day" | "month" | "year" | null;
   /** The first credited artist, for {@link MusicCatalogProvider.getExtras}. */
   primaryArtistId: string | null;
+  /** Every credited artist, in order. */
+  artistCredits: MusicArtistCredit[];
   /** The album's Wikidata item ("Q…"), the way to its Wikipedia article. */
   wikidataId: string | null;
   externalIds: ProviderExternalId<MusicSource>[];
@@ -25,6 +27,13 @@ export interface ProviderMusicCore {
   externalLinks: MusicExternalLinkResponseDto[];
   /** The album's own links, by MusicBrainz relationship type. */
   urlRelations: MusicUrlRelation[];
+}
+
+export interface MusicArtistCredit {
+  /** The artist's MusicBrainz id. */
+  id: string;
+  name: string;
+  sortName: string;
 }
 
 export interface MusicUrlRelation {
@@ -48,6 +57,30 @@ export interface ProviderMusicDetails extends Omit<
    * are missing, so the copy must not pass for a fresh one.
    */
   partial?: boolean;
+}
+
+/** An artist and their release groups, for their page (MUS-31). */
+export interface ProviderMusicArtist {
+  id: string;
+  name: string;
+  /** "Group", "Person", "Orchestra"…, as MusicBrainz types artists. */
+  type: string | null;
+  /** "YYYY", "YYYY-MM" or "YYYY-MM-DD": birth or formation. */
+  begin: string | null;
+  /** Death or split. */
+  end: string | null;
+  wikidataId: string | null;
+  releaseGroups: ArtistReleaseGroup[];
+}
+
+export interface ArtistReleaseGroup {
+  summary: MusicSummaryResponseDto;
+  /** "Live", "Compilation", "Soundtrack"… */
+  secondaryTypes: string[];
+  /** "YYYY", "YYYY-MM" or "YYYY-MM-DD". */
+  firstReleaseDate: string | null;
+  /** How many editions: how known it is. Null when the source doesn't count them. */
+  releaseCount: number | null;
 }
 
 /** What an album page shows below the fold, fetched after the page itself. */

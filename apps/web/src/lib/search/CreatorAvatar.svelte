@@ -2,6 +2,7 @@
   import { DOMAINS } from "#lib/constants/domains.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { creatorDomain, creatorInitials } from "./creator-search";
+  import type { CreatorSource } from "@loomkeep/shared/contracts";
 
   // A person's photo, a studio's logo, a franchise's most rated games fanned
   // like a hand of cards, each moving its own way on the card's hover; initials when the catalogue has no picture (Open
@@ -15,7 +16,7 @@
       kind: "PERSON" | "STUDIO" | "FRANCHISE";
       imageUrl: string | null;
       covers?: string[];
-      source: "tmdb" | "igdb" | "openlibrary";
+      source: CreatorSource;
     };
     size?: "sm" | "md";
   } = $props();

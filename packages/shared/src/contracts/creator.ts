@@ -1,12 +1,14 @@
 /**
  * Catalogue a creator page reads from, as it appears in the page's URL
  * (`/app/people/tmdb/137427`). One closed list spanning every domain: a
- * person can be a TMDB credit, an IGDB company or an Open Library author.
+ * person can be a TMDB credit, an IGDB company, an Open Library author or a
+ * MusicBrainz artist.
  */
 export const CreatorSource = {
   TMDB: "tmdb",
   IGDB: "igdb",
   OPEN_LIBRARY: "openlibrary",
+  MUSICBRAINZ: "musicbrainz",
 } as const;
 
 export type CreatorSource = (typeof CreatorSource)[keyof typeof CreatorSource];
@@ -22,6 +24,12 @@ export const CreatorGroupKey = {
   ART: "ART",
   CREW: "CREW",
   ACTING: "ACTING",
+  // An artist's discography, by kind of release.
+  ALBUMS: "ALBUMS",
+  EPS: "EPS",
+  LIVE: "LIVE",
+  COMPILATIONS: "COMPILATIONS",
+  SINGLES: "SINGLES",
 } as const;
 
 export type CreatorGroupKey =

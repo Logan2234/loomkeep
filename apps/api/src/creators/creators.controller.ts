@@ -24,6 +24,14 @@ import {
 } from "./dto/person-page-response.dto";
 import { StudioPageResponseDto } from "./dto/studio-page-response.dto";
 
+/** The domain a person page belongs to, which the viewer must keep on. */
+const PERSON_DOMAIN: Record<CreatorSource, Domain> = {
+  [CreatorSource.TMDB]: Domain.MEDIA,
+  [CreatorSource.IGDB]: Domain.GAMES,
+  [CreatorSource.OPEN_LIBRARY]: Domain.BOOKS,
+  [CreatorSource.MUSICBRAINZ]: Domain.MUSIC,
+};
+
 @Controller("creators")
 export class CreatorsController {
   constructor(
@@ -46,10 +54,7 @@ export class CreatorsController {
       "creator source",
       { caseSensitive: true },
     );
-    await this.domainGate.assertEnabled(
-      user.sub,
-      source === CreatorSource.OPEN_LIBRARY ? Domain.BOOKS : Domain.MEDIA,
-    );
+    await this.domainGate.assertEnabled(user.sub, PERSON_DOMAIN[source]);
     return this.creators.getPerson(user.sub, source, id, safeLang(lang));
   }
 

@@ -29,6 +29,7 @@ const SOURCE_DOMAIN = {
   tmdb: Domain.MEDIA,
   igdb: Domain.GAMES,
   openlibrary: Domain.BOOKS,
+  musicbrainz: Domain.MUSIC,
 } as const;
 
 /** The domain whose catalogue found the creator. */

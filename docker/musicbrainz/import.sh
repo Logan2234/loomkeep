@@ -98,8 +98,9 @@ curl -fsSL "$EXPORT_BASE/$EXPORT/mbdump.tar.bz2" | tee archive.pipe |
   tar -xj SCHEMA_SEQUENCE \
     mbdump/release_group mbdump/release_group_primary_type \
     mbdump/release_group_secondary_type mbdump/release_group_secondary_type_join \
-    mbdump/artist mbdump/artist_credit mbdump/artist_credit_name \
-    mbdump/link mbdump/link_type mbdump/l_release_group_url mbdump/url \
+    mbdump/artist mbdump/artist_type mbdump/artist_credit mbdump/artist_credit_name \
+    mbdump/link mbdump/link_type mbdump/l_release_group_url mbdump/l_artist_url \
+    mbdump/url \
     mbdump/release mbdump/release_country mbdump/release_unknown_country
 wait "$HASHER"
 [ "$(cut -d' ' -f1 archive.sha256)" = "$EXPECTED_SHA" ] || {
@@ -115,7 +116,8 @@ STEP="emptying the catalog"
 catalog <<'SQL'
 DROP TABLE IF EXISTS release_group, release_group_primary_type,
   release_group_secondary_type, release_group_secondary_type_join, artist,
-  artist_credit, artist_credit_name, link, link_type, l_release_group_url, url,
+  artist_type, artist_credit, artist_credit_name, link, link_type,
+  l_release_group_url, l_artist_url, url,
   release_group_raw, release, release_country, release_unknown_country;
 CREATE UNLOGGED TABLE release_group_raw (
   id int, gid uuid, name text, artist_credit int, type int, comment text
@@ -129,6 +131,7 @@ CREATE TABLE artist (
   end_date_year smallint, end_date_month smallint, end_date_day smallint,
   type int, comment text
 );
+CREATE TABLE artist_type (id int, name text);
 CREATE TABLE artist_credit (id int, name text);
 CREATE TABLE artist_credit_name (
   artist_credit int, position smallint, artist int, name text, join_phrase text
@@ -138,6 +141,7 @@ CREATE TABLE link_type (
   id int, gid uuid, entity_type0 text, entity_type1 text, name text
 );
 CREATE TABLE l_release_group_url (link int, entity0 int, entity1 int);
+CREATE TABLE l_artist_url (link int, entity0 int, entity1 int);
 CREATE TABLE url (id int, url text);
 CREATE UNLOGGED TABLE release (id int, release_group int);
 CREATE UNLOGGED TABLE release_country (release int, year smallint, month smallint, day smallint);
@@ -161,11 +165,23 @@ load release_group_primary_type 1,2
 load release_group_secondary_type 1,2
 load release_group_secondary_type_join 1,2
 load artist 1-11,14
+load artist_type 1,2
 load artist_credit 1,2
 load artist_credit_name 1-5
 load link 1,2
 load link_type 1,4,5,6,7
 load l_release_group_url 2,3,4
+load l_artist_url 2,3,4
+
+STEP="keeping the artists' Wikidata links"
+# An artist's page reads only its Wikidata item (photo and Wikipedia
+# introduction): the rest of its links are dropped, and their URLs never loaded.
+catalog <<'SQL'
+DELETE FROM l_artist_url l
+USING link k, link_type lt
+WHERE k.id = l.link AND lt.id = k.link_type AND lt.name <> 'wikidata';
+SQL
+catalog -tA -c "SELECT entity1 FROM l_artist_url" >>url.ids
 
 STEP="loading url"
 # Of the ~5 GB of URLs, only those an album links to.
@@ -221,6 +237,8 @@ ALTER TABLE release_group_secondary_type ADD PRIMARY KEY (id);
 ALTER TABLE release_group_secondary_type_join ADD PRIMARY KEY (release_group, secondary_type);
 ALTER TABLE artist ADD PRIMARY KEY (id);
 CREATE UNIQUE INDEX artist_gid ON artist (gid);
+ALTER TABLE artist_type ADD PRIMARY KEY (id);
+CREATE INDEX l_artist_url_entity0 ON l_artist_url (entity0);
 ALTER TABLE artist_credit ADD PRIMARY KEY (id);
 ALTER TABLE artist_credit_name ADD PRIMARY KEY (artist_credit, position);
 CREATE INDEX artist_credit_name_artist ON artist_credit_name (artist);

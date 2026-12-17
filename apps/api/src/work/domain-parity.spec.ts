@@ -118,6 +118,7 @@ const providerDetails = (source: string) => ({
   platforms: [],
   ratings: [],
   tracks: [],
+  artistCredits: [],
   tags: [],
 });
 
@@ -610,6 +611,7 @@ describe.each(Object.keys(STORED_DETAIL) as Exclude<CacheDomain, "MEDIA">[])(
       title: "Stored title",
       authors: [],
       artists: [],
+      credits: [],
       genres: ["Drama"],
       platforms: [],
       coverUrl: null,
