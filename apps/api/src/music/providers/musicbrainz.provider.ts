@@ -412,12 +412,14 @@ export function coverUrlFor(releaseGroupId: string): string {
 }
 
 /**
- * "CD", "Vinyl", "Cassette"…: a release's first medium, its size dropped
- * ("12\" Vinyl" is a vinyl); null for a digital one.
+ * "CD", "Vinyl", "Cassette"…: a release's first physical medium, its size
+ * dropped ("12\" Vinyl" is a vinyl); null when every medium is digital.
  */
 function physicalFormatOf(release: MusicBrainzRelease): string | null {
-  const format = release.media?.[0]?.format?.trim();
-  if (!format || /digital/i.test(format)) return null;
+  const format = (release.media ?? [])
+    .map((medium) => medium.format?.trim())
+    .find((f): f is string => !!f && !/digital/i.test(f));
+  if (!format) return null;
   return /vinyl/i.test(format) ? "Vinyl" : format;
 }
 

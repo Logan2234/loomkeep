@@ -66,6 +66,12 @@
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
       });
+      // Closed while the permission prompt was open: the camera it just
+      // granted goes straight off.
+      if (stopped) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       videoEl.srcObject = stream;
       await videoEl.play();
       status = "scanning";

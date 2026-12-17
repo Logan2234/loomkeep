@@ -179,18 +179,22 @@
       (!entry || entry.ownershipStatus === "NONE"),
   );
   const ownMut = createApiMutation(() => ({
+    // One write either way, after any listen removal still pending, as every
+    // other change to the album waits for.
     mutate: async () => {
-      const owned =
-        entry ??
-        (await upsertMusicEntry({
-          source: "MUSICBRAINZ",
-          sourceId: id,
-          status: "TO_LISTEN",
-        }));
-      return updateMusicEntry(owned.id, {
-        ownershipStatus: "PHYSICAL",
+      await listenRemovals.settle();
+      const owned = {
+        ownershipStatus: "PHYSICAL" as const,
         ownershipSource: scannedFormat,
-      });
+      };
+      return entry
+        ? updateMusicEntry(entry.id, owned)
+        : upsertMusicEntry({
+            source: "MUSICBRAINZ",
+            sourceId: id,
+            status: "TO_LISTEN",
+            ...owned,
+          });
     },
     invalidates: invalidate.libraryEntry(detailKey),
     onSuccess: () =>

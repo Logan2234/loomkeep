@@ -552,7 +552,7 @@
           aria-label={domain === Domain.MUSIC
             ? m.scan_disc_title()
             : m.scan_isbn_title()}
-          disabled={discMut.loading}
+          disabled={domain === Domain.MUSIC && discMut.loading}
           onclick={domain === Domain.MUSIC ? scanDisc : scanIsbn}>
           <Icon name="camera" class="h-4 w-4" />
         </button>

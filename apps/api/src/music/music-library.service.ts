@@ -269,6 +269,8 @@ export class MusicLibraryService {
       status: dto.status,
       notes: dto.notes,
       favorite: dto.favorite,
+      ownershipStatus: dto.ownershipStatus,
+      ownershipSource: dto.ownershipSource,
       // Dated on first listen, as games and books are on completion: the
       // "finished" sort and the year's stats read it.
       ...(dto.status === MusicStatus.LISTENED && !before?.finishedAt

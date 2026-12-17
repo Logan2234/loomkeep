@@ -541,3 +541,48 @@ describe("MusicBrainzProvider.findByBarcode (MUS-70)", () => {
     ).resolves.toBeNull();
   });
 });
+
+describe("MusicBrainzProvider.findByBarcode — media", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("finds a disc among an edition's media, whatever comes first", async () => {
+    mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        {
+          releases: [
+            {
+              "release-group": { id: "rg" },
+              media: [{ format: "Digital Media" }, { format: "CD" }],
+            },
+          ],
+        },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      {
+        releaseGroupId: "rg",
+        format: "CD",
+      },
+    );
+  });
+
+  it("still finds the album of an edition listed without its media, format unknown", async () => {
+    mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        { releases: [{ "release-group": { id: "rg" } }] },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      {
+        releaseGroupId: "rg",
+        format: null,
+      },
+    );
+  });
+});
