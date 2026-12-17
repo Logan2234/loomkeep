@@ -52,13 +52,13 @@
     "@fontsource-variable/hanken-grotesk": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
     "@loomkeep/shared": "workspace:*",
-    "@sentry/sveltekit": "^11.24.0",
+    "@sentry/sveltekit": "^11.25.0",
     "@simplewebauthn/browser": "^14.2.0",
     "@tanstack/svelte-query": "^6.4.10",
     "qr-scanner": "^1.4.2",
     "qrcode": "^1.5.4",
     "socket.io-client": "^4.8.4",
-    "svelte-dnd-action": "^0.9.81",
+    "svelte-dnd-action": "^0.9.82",
     "unleash-proxy-client": "^3.8.3"
   },
   "devDependencies": {
