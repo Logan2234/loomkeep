@@ -37,9 +37,26 @@
     fetch: () => getLibraryArtists(),
   }));
 
-  // "beyonce" finds Beyoncé.
+  // "beyonce" finds Beyoncé, "malmo" Malmø: the letters NFD can't split
+  // (ø, ł, ß…) are spelled out by hand.
+  const UNSPLIT: Record<string, string> = {
+    ø: "o",
+    ł: "l",
+    đ: "d",
+    ð: "d",
+    þ: "th",
+    æ: "ae",
+    œ: "oe",
+    ß: "ss",
+    ı: "i",
+  };
   const fold = (value: string) =>
-    value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+    value
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .replace(/[øłđðþæœßı]/g, (c) => UNSPLIT[c])
+      .trim();
 
   let query = $state("");
   const artists = $derived(
@@ -165,7 +182,8 @@
           type="button"
           class="btn btn-ghost btn-sm"
           aria-label={m.music_discography_add_label({ title: next.title })}
-          disabled={addMut.loading}
+          disabled={addMut.loading &&
+            addMut.variables?.sourceId === next.sourceId}
           onclick={() => addMut.mutate(next)}>
           <Icon name="plus" class="h-3.5 w-3.5" />
           {m.music_status_to_listen()}

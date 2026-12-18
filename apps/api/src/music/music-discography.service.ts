@@ -87,8 +87,11 @@ export class MusicDiscographyService {
     const statuses = new Map<string, MusicStatus>();
 
     for (const entry of entries) {
+      // Latest touched first: an album held twice reads as its latest entry.
       for (const ext of entry.musicItem.externalIds) {
-        statuses.set(ext.externalId, entry.status as MusicStatus);
+        if (!statuses.has(ext.externalId)) {
+          statuses.set(ext.externalId, entry.status as MusicStatus);
+        }
       }
 
       const credited = new Set<string>();
@@ -116,7 +119,8 @@ export class MusicDiscographyService {
 
         if (
           entry.musicItem.coverUrl &&
-          artist.coverUrls.length < COVERS_SHOWN
+          artist.coverUrls.length < COVERS_SHOWN &&
+          !artist.coverUrls.includes(entry.musicItem.coverUrl)
         ) {
           artist.coverUrls.push(entry.musicItem.coverUrl);
         }

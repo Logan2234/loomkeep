@@ -244,7 +244,7 @@ describe("LocalMusicBrainzCatalog.studioAlbumsOf — a bounded answer", () => {
     await makeCatalog().studioAlbumsOf([DAFT_PUNK]);
 
     expect(String(pg.query.mock.calls[0][0])).toMatch(
-      /row_number\(\) OVER \(PARTITION BY a\.gid[\s\S]*<= 200/,
+      /row_number\(\) OVER \(PARTITION BY artist[\s\S]*<= 200/,
     );
   });
 });
@@ -261,10 +261,20 @@ describe("LocalMusicBrainzCatalog.studioAlbumsOf — one row per album", () => {
     const albums = await makeCatalog().studioAlbumsOf([DAFT_PUNK]);
 
     expect(albums.get(DAFT_PUNK)).toHaveLength(1);
-    // The credit is matched as a set: an artist named twice in it is
-    // one album, ranked once.
-    expect(String(pg.query.mock.calls[0][0])).toMatch(
-      /rg\.artist_credit IN\s*\(SELECT artist_credit FROM artist_credit_name/,
-    );
+    // An artist named twice in a credit is one album, ranked once.
+    expect(String(pg.query.mock.calls[0][0])).toContain("SELECT DISTINCT");
+  });
+});
+
+describe("LocalMusicBrainzCatalog.studioAlbumsOf — ranks before reading", () => {
+  it("reads the album columns only for the albums kept", async () => {
+    pg.query.mockResolvedValueOnce({ rows: [] });
+
+    await makeCatalog().studioAlbumsOf([DAFT_PUNK]);
+
+    const sql = String(pg.query.mock.calls[0][0]);
+    const ranking = sql.slice(sql.indexOf("FROM ("), sql.indexOf(") albums"));
+    expect(ranking).toContain("row_number()");
+    expect(ranking).not.toContain("array_agg");
   });
 });

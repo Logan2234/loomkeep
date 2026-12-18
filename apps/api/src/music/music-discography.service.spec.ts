@@ -183,3 +183,19 @@ describe("MusicDiscographyService.getLibraryArtists — credits", () => {
     expect(artists[0].coverUrls).toHaveLength(1);
   });
 });
+
+describe("MusicDiscographyService.getLibraryArtists — one album, two entries", () => {
+  it("reads the album's status from its latest entry and shows its cover once", async () => {
+    const service = makeService({
+      entries: [
+        entry("discovery", "LISTENED", "2026-12-17"),
+        entry("discovery", "TO_LISTEN", "2026-12-01"),
+      ],
+    });
+
+    const { artists } = await service.getLibraryArtists("u1");
+
+    expect(artists[0].studio?.listened).toBe(1);
+    expect(artists[0].coverUrls).toHaveLength(1);
+  });
+});

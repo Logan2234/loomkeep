@@ -116,4 +116,74 @@ describe("MusicArtistsView (MUS-32)", () => {
     expect(await screen.findByText(m.music_artists_no_catalog())).toBeTruthy();
     expect(screen.getByRole("link", { name: /Daft Punk/ })).toBeTruthy();
   });
+
+  it("finds a name by its plain letters, ø and ł included", async () => {
+    server.use(
+      http.get(apiUrl("/music/artists"), () =>
+        HttpResponse.json({
+          catalog: true,
+          artists: [
+            artist("Malmø Orkestra", null),
+            artist("Łona", null),
+            artist("Daft Punk", null),
+          ],
+        }),
+      ),
+    );
+    renderWithQuery(MusicArtistsView, { modeSwitch });
+    await screen.findByText("Daft Punk");
+    const search = screen.getByLabelText(m.library_filter_placeholder());
+
+    await userEvent.type(search, "malmo");
+    expect(screen.getByText("Malmø Orkestra")).toBeTruthy();
+    expect(screen.queryByText("Daft Punk")).toBeNull();
+
+    await userEvent.clear(search);
+    await userEvent.type(search, "lona");
+    expect(screen.getByText("Łona")).toBeTruthy();
+  });
+
+  it("keeps the other artists' add buttons free while one album is added", async () => {
+    server.use(
+      http.get(apiUrl("/music/artists"), () =>
+        HttpResponse.json({
+          catalog: true,
+          artists: [
+            ARTISTS.artists[0],
+            artist("Justice", {
+              total: 3,
+              listened: 1,
+              listening: null,
+              next: album("cross", "Cross", 2007),
+            }),
+          ],
+        }),
+      ),
+      http.put(apiUrl("/music"), () => new Promise<never>(() => {})),
+    );
+    renderWithQuery(MusicArtistsView, { modeSwitch });
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: m.music_discography_add_label({ title: "Human After All" }),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("button", {
+            name: m.music_discography_add_label({ title: "Human After All" }),
+          })
+          .hasAttribute("disabled"),
+      ).toBe(true),
+    );
+    expect(
+      screen
+        .getByRole("button", {
+          name: m.music_discography_add_label({ title: "Cross" }),
+        })
+        .hasAttribute("disabled"),
+    ).toBe(false);
+  });
 });

@@ -311,7 +311,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
     const groups: MusicBrainzReleaseGroup[] = [];
 
     for (let page = 0; page < MAX_ALBUM_PAGES; page++) {
-      const data = await this.get<MusicBrainzReleaseGroupSearch>(
+      const request = this.get<MusicBrainzReleaseGroupSearch>(
         `/release-group?${new URLSearchParams({
           artist: artistId,
           type: "album",
@@ -322,8 +322,15 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
           "release-group-status": "website-default",
         })}`,
       );
-      groups.push(...(data["release-groups"] ?? []));
-      if (groups.length >= (data["release-group-count"] ?? 0)) break;
+      // A later page failing leaves the albums already read, not none.
+      const data = page === 0 ? await request : await request.catch(() => null);
+      if (!data) break;
+
+      const found = data["release-groups"] ?? [];
+      groups.push(...found);
+      const total = data["release-group-count"] ?? Infinity;
+      if (found.length < ARTIST_RELEASE_GROUPS_PAGE || groups.length >= total)
+        break;
     }
 
     return groups
