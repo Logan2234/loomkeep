@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- An album's tracks unfold to show their credits: producers, vocals,
+  musicians and engineers, each linked to the artist's page.
 - The search finds artists too, in the "People and studios" row: typing a
   band's name opens its page.
 - Artists have a page: their albums, EPs, live albums, compilations and

@@ -603,3 +603,63 @@ describe("MusicItemService — an album's credited artists (MUS-30)", () => {
     });
   });
 });
+
+describe("MusicItemService.getTrackCredits (MUS-41)", () => {
+  const credits = [
+    {
+      recordingId: "rec-1",
+      credits: [
+        {
+          role: "PRODUCER" as const,
+          detail: null,
+          artists: [{ source: "musicbrainz" as const, id: "p", name: "P" }],
+        },
+      ],
+    },
+  ];
+
+  it("reads the credits of the edition whose tracks the page shows, once", async () => {
+    const trackCredits = vi.fn().mockResolvedValue(credits);
+    const { service } = makeService({
+      getDetails: vi.fn().mockResolvedValue({ ...details, releaseId: "rel-1" }),
+      provider: { trackCredits },
+    });
+
+    await service.getTrackCredits("MUSICBRAINZ", "mbid-42");
+    await expect(
+      service.getTrackCredits("MUSICBRAINZ", "mbid-42"),
+    ).resolves.toEqual(credits);
+
+    expect(trackCredits).toHaveBeenCalledExactlyOnceWith("rel-1");
+  });
+
+  it("answers none when MusicBrainz fails, and asks again next time", async () => {
+    vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+    const trackCredits = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValue(credits);
+    const { service } = makeService({
+      getDetails: vi.fn().mockResolvedValue({ ...details, releaseId: "rel-1" }),
+      provider: { trackCredits },
+    });
+
+    await expect(
+      service.getTrackCredits("MUSICBRAINZ", "mbid-42"),
+    ).resolves.toEqual([]);
+    await expect(
+      service.getTrackCredits("MUSICBRAINZ", "mbid-42"),
+    ).resolves.toEqual(credits);
+    vi.restoreAllMocks();
+  });
+
+  it("asks nothing when no edition is known", async () => {
+    const trackCredits = vi.fn();
+    const { service } = makeService({ provider: { trackCredits } });
+
+    await expect(
+      service.getTrackCredits("MUSICBRAINZ", "mbid-42"),
+    ).resolves.toEqual([]);
+    expect(trackCredits).not.toHaveBeenCalled();
+  });
+});

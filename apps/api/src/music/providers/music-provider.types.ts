@@ -51,6 +51,8 @@ export interface ProviderMusicDetails extends Omit<
   label: string | null;
   catalogNumber: string | null;
   tracks: MusicTrackResponseDto[];
+  /** The MusicBrainz edition `tracks` come from, for their credits (MUS-41). */
+  releaseId?: string | null;
   totalDurationMs: number | null;
   /**
    * The editions request failed: tracks, duration, label and listening links

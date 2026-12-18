@@ -32,3 +32,21 @@ export const MUSIC_ALBUM_TYPES = [
   "Other",
 ] as const;
 export type MusicAlbumType = (typeof MUSIC_ALBUM_TYPES)[number];
+
+/** A track's credited roles (MUS-41), in the order the album page lists them. */
+export const TRACK_CREDIT_ROLES = [
+  "PRODUCER",
+  "CO_PRODUCER",
+  "ARRANGER",
+  "REMIXER",
+  "VOCALS",
+  "INSTRUMENT",
+  "PERFORMER",
+  "PROGRAMMING",
+  "CONDUCTOR",
+  "RECORDING",
+  "MIX",
+  "ENGINEER",
+  "MASTERING",
+] as const;
+export type TrackCreditRole = (typeof TRACK_CREDIT_ROLES)[number];

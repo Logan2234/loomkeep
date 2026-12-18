@@ -1,6 +1,9 @@
 import {
+  CreatorSource,
   LISTEN_SERVICES,
   type ListenService,
+  TRACK_CREDIT_ROLES,
+  type TrackCreditRole,
 } from "@loomkeep/shared/contracts";
 import { MusicSource } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
@@ -11,6 +14,10 @@ import {
 } from "../../quota/provider-http.service";
 import type { ListenLinkResponseDto } from "../dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "../dto/music-summary-response.dto";
+import type {
+  TrackCreditResponseDto,
+  TrackCreditsResponseDto,
+} from "../dto/music-track-credits-response.dto";
 import type { MusicTrackResponseDto } from "../dto/music-track-response.dto";
 import type {
   MusicArtistMatch,
@@ -46,7 +53,10 @@ interface MusicBrainzArtistCredit {
 
 interface MusicBrainzRelation {
   type: string;
+  "target-type"?: string;
+  attributes?: string[];
   url?: { resource: string };
+  artist?: { id: string; name: string };
 }
 
 interface MusicBrainzReleaseGroup {
@@ -81,7 +91,7 @@ interface MusicBrainzTrack {
   title: string;
   /** Duration in milliseconds, when known. */
   length?: number;
-  recording?: { id: string };
+  recording?: { id: string; relations?: MusicBrainzRelation[] };
 }
 
 interface MusicBrainzMedium {
@@ -216,6 +226,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       label: labelInfo?.label?.name ?? null,
       catalogNumber: labelInfo?.["catalog-number"] ?? null,
       tracks,
+      releaseId: release?.id ?? null,
       totalDurationMs:
         knownDurations.length > 0
           ? knownDurations.reduce((a, b) => a + b, 0)
@@ -250,6 +261,27 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       );
       return null;
     }
+  }
+
+  /**
+   * Who plays, sings and produced each track of one edition (MUS-41): one
+   * throttled call, the recordings' relationships being on no other request.
+   */
+  async trackCredits(releaseId: string): Promise<TrackCreditsResponseDto[]> {
+    const release = await this.get<MusicBrainzRelease>(
+      `/release/${encodeURIComponent(releaseId)}?${new URLSearchParams({
+        inc: "recordings+recording-level-rels+artist-rels",
+        fmt: "json",
+      })}`,
+    );
+    return (release.media ?? [])
+      .flatMap((medium) => medium.tracks ?? [])
+      .flatMap(({ recording }) => {
+        const credits = trackCreditsFrom(recording?.relations ?? []);
+        return recording && credits.length > 0
+          ? [{ recordingId: recording.id, credits }]
+          : [];
+      });
   }
 
   /**
@@ -469,6 +501,93 @@ function trackListFrom(
     durationMs: t.length ?? null,
     recordingId: t.recording?.id ?? null,
   }));
+}
+
+// MusicBrainz's recording-artist relationship types we show, by role. The
+// rest (art direction, booking, "misc"…) are left out.
+const CREDIT_ROLES: Record<string, TrackCreditRole> = {
+  producer: "PRODUCER",
+  arranger: "ARRANGER",
+  "instrument arranger": "ARRANGER",
+  "vocal arranger": "ARRANGER",
+  orchestrator: "ARRANGER",
+  remixer: "REMIXER",
+  vocal: "VOCALS",
+  instrument: "INSTRUMENT",
+  performer: "PERFORMER",
+  "performing orchestra": "PERFORMER",
+  programming: "PROGRAMMING",
+  conductor: "CONDUCTOR",
+  "chorus master": "CONDUCTOR",
+  recording: "RECORDING",
+  mix: "MIX",
+  engineer: "ENGINEER",
+  sound: "ENGINEER",
+  audio: "ENGINEER",
+  editor: "ENGINEER",
+  mastering: "MASTERING",
+};
+
+// Attributes that qualify a credit rather than name an instrument or a voice.
+const CREDIT_QUALIFIERS = new Set([
+  "additional",
+  "assistant",
+  "associate",
+  "cameo",
+  "co",
+  "executive",
+  "guest",
+  "minor",
+  "solo",
+]);
+
+/**
+ * One credit per role and instrument (or kind of vocals), its artists merged,
+ * in `TRACK_CREDIT_ROLES` order: MusicBrainz files a band's guitar, say, as
+ * one relationship per member.
+ */
+export function trackCreditsFrom(
+  relations: MusicBrainzRelation[],
+): TrackCreditResponseDto[] {
+  const credits = new Map<string, TrackCreditResponseDto>();
+
+  for (const relation of relations) {
+    const role = creditRoleOf(relation);
+    if (!role || !relation.artist) continue;
+    const details = (relation.attributes ?? []).filter(
+      (attribute) => !CREDIT_QUALIFIERS.has(attribute),
+    );
+    // An arranger's or an engineer's attributes name what they worked on, not them.
+    const named = role === "INSTRUMENT" || role === "VOCALS";
+
+    for (const detail of named && details.length > 0 ? details : [null]) {
+      const key = `${role}:${detail ?? ""}`;
+      const credit = credits.get(key) ?? { role, detail, artists: [] };
+
+      if (!credit.artists.some((a) => a.id === relation.artist?.id)) {
+        credit.artists.push({
+          source: CreatorSource.MUSICBRAINZ,
+          id: relation.artist.id,
+          name: relation.artist.name,
+        });
+      }
+
+      credits.set(key, credit);
+    }
+  }
+
+  return [...credits.values()].sort(
+    (a, b) =>
+      TRACK_CREDIT_ROLES.indexOf(a.role) - TRACK_CREDIT_ROLES.indexOf(b.role),
+  );
+}
+
+function creditRoleOf(relation: MusicBrainzRelation): TrackCreditRole | null {
+  if (relation["target-type"] !== "artist") return null;
+  const role = CREDIT_ROLES[relation.type] ?? null;
+  return role === "PRODUCER" && relation.attributes?.includes("co")
+    ? "CO_PRODUCER"
+    : role;
 }
 
 // Matched on the link's host: MusicBrainz files the same service under
