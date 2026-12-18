@@ -186,4 +186,25 @@ describe("MusicArtistsView (MUS-32)", () => {
         .hasAttribute("disabled"),
     ).toBe(false);
   });
+
+  it("keeps the marks that change a non-Latin name", async () => {
+    server.use(
+      http.get(apiUrl("/music/artists"), () =>
+        HttpResponse.json({
+          catalog: true,
+          artists: [artist("がらくた", null), artist("からくり", null)],
+        }),
+      ),
+    );
+    renderWithQuery(MusicArtistsView, { modeSwitch });
+    await screen.findByText("がらくた");
+
+    await userEvent.type(
+      screen.getByLabelText(m.library_filter_placeholder()),
+      "から",
+    );
+
+    expect(screen.getByText("からくり")).toBeTruthy();
+    expect(screen.queryByText("がらくた")).toBeNull();
+  });
 });

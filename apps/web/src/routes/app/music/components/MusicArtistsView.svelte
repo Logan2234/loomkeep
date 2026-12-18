@@ -38,7 +38,8 @@
   }));
 
   // "beyonce" finds Beyoncé, "malmo" Malmø: the letters NFD can't split
-  // (ø, ł, ß…) are spelled out by hand.
+  // (ø, ł, ß…) are spelled out by hand. Only Latin accents go: a kana's
+  // voicing mark or an Indic vowel sign makes another name.
   const UNSPLIT: Record<string, string> = {
     ø: "o",
     ł: "l",
@@ -54,7 +55,7 @@
     value
       .toLowerCase()
       .normalize("NFD")
-      .replace(/\p{M}/gu, "")
+      .replace(/[\u0300-\u036f]/g, "")
       .replace(/[øłđðþæœßı]/g, (c) => UNSPLIT[c])
       .trim();
 
@@ -120,7 +121,7 @@
     role="listitem"
     class="group hover:bg-surface-2/60 relative grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 px-4 py-4 transition-colors sm:grid-cols-[5.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:px-5">
     <div class="relative h-14" aria-hidden="true">
-      {#each artist.coverUrls as cover, i (cover)}
+      {#each artist.coverUrls as cover, i (i)}
         <div
           class="absolute top-0 w-12 shadow-lg"
           style:left={`${i * 0.9}rem`}
