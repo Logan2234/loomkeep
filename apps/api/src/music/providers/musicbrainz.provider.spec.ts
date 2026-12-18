@@ -662,16 +662,18 @@ describe("MusicBrainzProvider.studioAlbums (no local catalog)", () => {
     const fn = mockFetchByUrl([
       [
         "offset=100",
-        { "release-group-count": 4, "release-groups": [rg("late", "2013")] },
+        { "release-group-count": 101, "release-groups": [rg("late", "2013")] },
       ],
       [
         "offset=0",
         {
-          "release-group-count": 4,
+          "release-group-count": 101,
           "release-groups": [
             rg("mid", "2001"),
-            rg("live", "1997", ["Live"]),
             rg("early", "1997"),
+            ...Array.from({ length: 98 }, (_, i) =>
+              rg(`live-${i}`, "1997", ["Live"]),
+            ),
           ],
         },
       ],
@@ -682,5 +684,50 @@ describe("MusicBrainzProvider.studioAlbums (no local catalog)", () => {
     expect(albums.map((a) => a.sourceId)).toEqual(["early", "mid", "late"]);
     expect(fn).toHaveBeenCalledTimes(2);
     expect(String(fn.mock.calls[0][0])).toContain("type=album");
+  });
+});
+
+describe("MusicBrainzProvider.studioAlbums — partial answers", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  const page = (ids: string[], count?: number) => ({
+    ...(count === undefined ? {} : { "release-group-count": count }),
+    "release-groups": ids.map((id, i) => ({
+      id,
+      title: id,
+      "primary-type": "Album",
+      "secondary-types": [],
+      "first-release-date": String(1990 + i),
+    })),
+  });
+  const hundred = (prefix: string) =>
+    Array.from({ length: 100 }, (_, i) => `${prefix}${i}`);
+
+  it("keeps reading full pages when the total is missing", async () => {
+    const fn = mockFetchByUrl([
+      ["offset=100", page(["last"])],
+      ["offset=0", page(hundred("a"))],
+    ]);
+
+    const albums = await providerWith().studioAlbums("dp");
+
+    expect(albums).toHaveLength(101);
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the pages already read when a later one fails", async () => {
+    global.fetch = vi.fn((url: string | URL | Request) =>
+      String(url).includes("offset=0")
+        ? Promise.resolve(
+            new Response(JSON.stringify(page(hundred("a"), 150)), {
+              status: 200,
+            }),
+          )
+        : Promise.resolve(new Response("", { status: 404 })),
+    ) as unknown as typeof fetch;
+
+    expect(await providerWith().studioAlbums("dp")).toHaveLength(100);
   });
 });
