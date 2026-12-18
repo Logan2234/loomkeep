@@ -174,6 +174,8 @@
     void query;
     void domain;
     debouncedSyncUrl.call();
+    // Once the page is left, a pending mirror would rewrite the next page's address.
+    return debouncedSyncUrl.cancel;
   });
 
   // Long press on a result (PRV-09). Other results mean another selection:
