@@ -5,7 +5,7 @@ import type {
 import { m } from "#lib/paraglide/messages.js";
 import type { TrackCreditRole } from "@loomkeep/shared/contracts";
 
-export interface CreditRow {
+interface CreditRow {
   label: string;
   artists: CreatorRefDto[];
 }
