@@ -319,13 +319,15 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       })}`,
     );
     const releases = (data.releases ?? []).filter((r) => r["release-group"]);
-    const physical = releases.find((r) => physicalFormatOf(r) !== null);
-    const release = physical ?? releases[0];
+    const release =
+      releases.find((r) => ownershipFormatOf(r) !== null) ??
+      releases.find((r) => !isDigitalOnly(r)) ??
+      releases[0];
     if (!release) return null;
 
     return {
       releaseGroupId: release["release-group"]!.id,
-      format: physical ? physicalFormatOf(physical) : null,
+      format: ownershipFormatOf(release),
     };
   }
 
@@ -450,15 +452,27 @@ export function coverUrlFor(releaseGroupId: string): string {
 }
 
 /**
- * "CD", "Vinyl", "Cassette"…: a release's first physical medium, its size
- * dropped ("12\" Vinyl" is a vinyl); null when every medium is digital.
+ * The library's code for a release's disc ("VINYL", "CD", "CASSETTE"), from
+ * MusicBrainz's many variants of each ("12\" Vinyl", "8cm CD", "SHM-CD"…);
+ * null for any other format, digital included.
  */
-function physicalFormatOf(release: MusicBrainzRelease): string | null {
-  const format = (release.media ?? [])
-    .map((medium) => medium.format?.trim())
-    .find((f): f is string => !!f && !/digital/i.test(f));
-  if (!format) return null;
-  return /vinyl/i.test(format) ? "Vinyl" : format;
+function ownershipFormatOf(release: MusicBrainzRelease): string | null {
+  for (const medium of release.media ?? []) {
+    const format = medium.format ?? "";
+    if (/vinyl/i.test(format)) return "VINYL";
+    if (/cassette/i.test(format)) return "CASSETTE";
+    if (/(^|[\s-])CD(-R)?$/i.test(format)) return "CD";
+  }
+
+  return null;
+}
+
+/** Every medium digital; a medium of unknown format may well be a disc. */
+function isDigitalOnly(release: MusicBrainzRelease): boolean {
+  const media = release.media ?? [];
+  return (
+    media.length > 0 && media.every((m) => /digital/i.test(m.format ?? ""))
+  );
 }
 
 export function parseYear(date: string | undefined): number | null {

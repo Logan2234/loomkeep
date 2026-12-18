@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   BOOK_OWNERSHIP_STATUS_OPTIONS,
   ownershipSourceLabel,
+  scannedDiscFormat,
 } from "./ownership-sources";
 
 describe("ownershipSourceLabel", () => {
@@ -18,5 +19,14 @@ describe("ownershipSourceLabel", () => {
     expect(
       ownershipText(BOOK_OWNERSHIP_STATUS_OPTIONS, "PHYSICAL", "HARDCOVER"),
     ).toBe(`${m.ownership_physical()} · ${m.ownership_format_hardcover()}`);
+  });
+});
+
+describe("scannedDiscFormat (MUS-70)", () => {
+  it("keeps a disc format the music library knows, and nothing else", () => {
+    expect(scannedDiscFormat("VINYL")).toBe("VINYL");
+    expect(scannedDiscFormat("Spotify")).toBeNull();
+    expect(scannedDiscFormat("<anything>")).toBeNull();
+    expect(scannedDiscFormat(null)).toBeNull();
   });
 });

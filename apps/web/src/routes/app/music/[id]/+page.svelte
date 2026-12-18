@@ -65,6 +65,8 @@
   import {
     MUSIC_OWNERSHIP_SOURCES,
     MUSIC_OWNERSHIP_STATUS_OPTIONS,
+    ownershipSourceLabel,
+    scannedDiscFormat,
   } from "#lib/constants/ownership-sources.js";
   import {
     MUSIC_STATUS_SEG_ACTIVE as SEG_ACTIVE,
@@ -172,7 +174,9 @@
 
   // Arrived from a scanned disc (MUS-70): offer to add it as owned, in its
   // format, unless the library already says how it's owned.
-  const scannedFormat = $derived(page.url.searchParams.get("format"));
+  const scannedFormat = $derived(
+    scannedDiscFormat(page.url.searchParams.get("format")),
+  );
   const scanOffer = $derived(
     page.url.searchParams.has("scanned") &&
       !!detail &&
@@ -182,6 +186,8 @@
     // One write either way, after any listen removal still pending, as every
     // other change to the album waits for.
     mutate: async () => {
+      // An album whose removal is still undoable is claimed back, not re-added.
+      entryTracking.keep();
       await listenRemovals.settle();
       const owned = {
         ownershipStatus: "PHYSICAL" as const,
@@ -449,7 +455,9 @@
           <p class="font-semibold">{m.music_scanned_title()}</p>
           <p class="text-dim text-sm">
             {scannedFormat
-              ? m.music_scanned_detail({ format: scannedFormat })
+              ? m.music_scanned_detail({
+                  format: ownershipSourceLabel(scannedFormat),
+                })
               : m.music_scanned_detail_plain()}
           </p>
         </div>

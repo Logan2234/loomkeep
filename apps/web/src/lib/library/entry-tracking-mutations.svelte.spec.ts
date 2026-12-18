@@ -50,4 +50,16 @@ describe("createEntryTrackingMutations, removing an entry", () => {
     await waitFor(() => expect(props.upsert).toHaveBeenCalled());
     expect(props.remove).not.toHaveBeenCalled();
   });
+
+  it("keeps an entry another change claims before the toast left (MUS-70's scan offer)", async () => {
+    const { props, user } = renderProbe();
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    const undo = toast.items.at(-1)!.id;
+    await user.click(screen.getByRole("button", { name: "Keep" }));
+
+    expect(toast.items.map((item) => item.id)).not.toContain(undo);
+    expect(screen.getByText("Tracked")).toBeTruthy();
+    expect(props.remove).not.toHaveBeenCalled();
+  });
 });

@@ -528,7 +528,7 @@ describe("MusicBrainzProvider.findByBarcode (MUS-70)", () => {
     ]);
 
     await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
-      { releaseGroupId: "rg-discovery", format: "Vinyl" },
+      { releaseGroupId: "rg-discovery", format: "VINYL" },
     );
     expect(String(fn.mock.calls[0][0])).toContain("barcode%3A724384960650");
   });
@@ -583,6 +583,65 @@ describe("MusicBrainzProvider.findByBarcode — media", () => {
         releaseGroupId: "rg",
         format: null,
       },
+    );
+  });
+});
+
+describe("MusicBrainzProvider.findByBarcode — editions without a format", () => {
+  it.each([
+    ['7" Vinyl', "VINYL"],
+    ["8cm CD", "CD"],
+    ["SHM-CD", "CD"],
+    ["Cassette", "CASSETTE"],
+    ["MiniDisc", null],
+  ])("reads a %s edition as the ownership format %s", async (raw, code) => {
+    mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        {
+          releases: [
+            {
+              id: "disc",
+              "release-group": { id: "rg" },
+              media: [{ format: raw }],
+            },
+          ],
+        },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      { releaseGroupId: "rg", format: code },
+    );
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("prefers an edition of unknown format to a digital one", async () => {
+    mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        {
+          releases: [
+            {
+              id: "digital",
+              "release-group": { id: "rg-digital" },
+              media: [{ format: "Digital Media" }],
+            },
+            {
+              id: "unknown",
+              "release-group": { id: "rg-disc" },
+              media: [{}],
+            },
+          ],
+        },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      { releaseGroupId: "rg-disc", format: null },
     );
   });
 });

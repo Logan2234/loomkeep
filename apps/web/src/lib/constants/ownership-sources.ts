@@ -168,6 +168,13 @@ export const MUSIC_OWNERSHIP_SOURCES: Record<string, string[]> = {
   STREAMING: ["Spotify", "Apple Music", "Deezer", "YouTube Music"],
 };
 
+/** A scanned disc's format from the page's URL, if the music library knows it. */
+export function scannedDiscFormat(format: string | null): string | null {
+  return format && MUSIC_OWNERSHIP_SOURCES.PHYSICAL.includes(format)
+    ? format
+    : null;
+}
+
 // A physical copy's format is kept in ownershipSource like a store's name,
 // but as a code: "Steam" reads the same in every language, "Paperback"
 // doesn't. Anything else there (a store, a typed value) shows as written.

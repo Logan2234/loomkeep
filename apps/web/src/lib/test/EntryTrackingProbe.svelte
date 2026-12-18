@@ -27,3 +27,4 @@
 <p>{shown ? "Tracked" : "Untracked"}</p>
 <button type="button" onclick={tracking.remove}>Remove</button>
 <button type="button" onclick={() => tracking.addMut.mutate()}>Add</button>
+<button type="button" onclick={tracking.keep}>Keep</button>

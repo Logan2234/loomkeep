@@ -36,11 +36,16 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
   let removedId = $state<string | null>(null);
   let pendingRemoval: { cancel: () => void } | null = null;
 
+  // Tracked again before the removal went out: it never goes out.
+  function keep() {
+    pendingRemoval?.cancel();
+    pendingRemoval = null;
+    removedId = null;
+  }
+
   const addMut = createApiMutation(() => ({
     mutate: () => {
-      // Tracked again before the removal went out: it never goes out.
-      pendingRemoval?.cancel();
-      removedId = null;
+      keep();
       return opts.upsert(opts.detail()!);
     },
     invalidates: invalidate.libraryEntry(opts.detailKey()),
@@ -103,6 +108,8 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
     addMut,
     patchMut,
     remove,
+    /** Cancels a removal still undoable, for a write that claims the entry. */
+    keep,
     /** The detail's entry, or none while its removal can still be undone. */
     shown<TEntry extends { id: string }>(
       entry: TEntry | null | undefined,

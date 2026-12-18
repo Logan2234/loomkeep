@@ -8,7 +8,7 @@ import {
 } from "@loomkeep/shared/contracts";
 import {
   Domain,
-  type MusicOwnershipStatus,
+  MusicOwnershipStatus,
   type MusicSource,
   MusicStatus,
   WorkTargetType,
@@ -262,6 +262,7 @@ export class MusicLibraryService {
         favorite: true,
         startedAt: true,
         finishedAt: true,
+        ownershipStatus: true,
       },
     });
 
@@ -270,7 +271,10 @@ export class MusicLibraryService {
       notes: dto.notes,
       favorite: dto.favorite,
       ownershipStatus: dto.ownershipStatus,
-      ownershipSource: dto.ownershipSource,
+      ownershipSource: ownershipSourceUpdate(
+        before?.ownershipStatus ?? MusicOwnershipStatus.NONE,
+        dto,
+      ),
       // Dated on first listen, as games and books are on completion: the
       // "finished" sort and the year's stats read it.
       ...(dto.status === MusicStatus.LISTENED && !before?.finishedAt

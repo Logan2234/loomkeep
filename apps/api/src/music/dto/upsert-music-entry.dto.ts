@@ -52,7 +52,7 @@ export class UpsertMusicEntryDto {
   @IsIn(Object.values(MusicOwnershipStatus))
   ownershipStatus?: MusicOwnershipStatus;
 
-  /** The disc's format ("CD", "Vinyl"…), or a service for a digital copy. */
+  /** The disc's format ("CD", "VINYL"…), or a service for a digital copy. */
   @IsOptional()
   @IsString()
   @MaxLength(OWNERSHIP_SOURCE_MAX_LENGTH)

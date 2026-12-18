@@ -38,18 +38,19 @@
 
   async function scanFrame(detector: BarcodeDetector) {
     if (stopped || !videoEl) return;
+    let isbn: string | undefined;
     try {
       const codes = await detector.detect(videoEl);
-      const isbn = codes.map((c) => c.rawValue).find(accept);
-      if (isbn) {
-        stop();
-        onclose();
-        ondetect(isbn);
-        return;
-      }
+      isbn = codes.map((c) => c.rawValue).find(accept);
     } catch {
       // Transient decode failures happen between frames (motion blur, no
       // code in view) — just keep scanning rather than surfacing an error.
+    }
+    if (isbn) {
+      stop();
+      onclose();
+      ondetect(isbn);
+      return;
     }
     frameHandle = requestAnimationFrame(() => scanFrame(detector));
   }
