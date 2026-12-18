@@ -1,6 +1,7 @@
 import { movieReleaseDates, movieReleaseInfo } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { addDays } from "../common/date.util";
+import { canonicalExternalId } from "../common/external-id.util";
 import { localDayOrUtc } from "../common/local-day.util";
 import { toGameItemDto } from "../games/game-item.mapper";
 import { toMediaItemDto } from "../media/media-item.mapper";
@@ -102,6 +103,7 @@ export class CalendarService {
       (episode) => ({
         mediaItem: toMediaItemDto(episode.season.mediaItem),
         game: null,
+        album: null,
         entryId: episode.season.mediaItem.entries[0].id,
         episodeAlertsMuted:
           episode.season.mediaItem.entries[0].episodeAlertsMuted,
@@ -116,6 +118,7 @@ export class CalendarService {
     );
     const movies = await this.moviesStillToRelease(userId, today);
     const gameEntries = await this.calendarGames(userId, today);
+    const albumEntries = await this.calendarAlbums(userId, today);
     const movieEntries: CalendarEntryResponseDto[] = movies.flatMap((entry) => {
       const region = resolveWatchRegion(
         watchRegion ?? entry.movieReleaseRegion ?? undefined,
@@ -132,6 +135,7 @@ export class CalendarService {
         {
           mediaItem: toMediaItemDto(entry.mediaItem),
           game: null,
+          album: null,
           entryId: entry.id,
           episodeAlertsMuted: !entry.movieReleaseReminderAt,
           episodesBehind: 0,
@@ -144,9 +148,12 @@ export class CalendarService {
         },
       ];
     });
-    return [...episodeEntries, ...movieEntries, ...gameEntries].sort((a, b) =>
-      a.airDate.localeCompare(b.airDate),
-    );
+    return [
+      ...episodeEntries,
+      ...movieEntries,
+      ...gameEntries,
+      ...albumEntries,
+    ].sort((a, b) => a.airDate.localeCompare(b.airDate));
   }
 
   /**
@@ -203,6 +210,7 @@ export class CalendarService {
     return entries.map((entry) => ({
       mediaItem: null,
       game: toGameItemDto(entry.gameItem),
+      album: null,
       entryId: entry.id,
       episodeAlertsMuted: !entry.releaseReminderAt,
       episodesBehind: 0,
@@ -213,6 +221,49 @@ export class CalendarService {
         entry.gameItem.releaseDatePrecision === "MONTH" ? "MONTH" : "DAY",
       // Non-null: guaranteed by the `gte` filter above.
       airDate: entry.gameItem.releaseDate!.toISOString(),
+    }));
+  }
+
+  /**
+   * Upcoming releases of the albums the user tracks (MUS-34), dated like
+   * games: to the day, or to the month on its 1st.
+   */
+  private async calendarAlbums(
+    userId: string,
+    today: string,
+  ): Promise<CalendarEntryResponseDto[]> {
+    const entries = await this.prisma.musicEntry.findMany({
+      where: {
+        userId,
+        status: { not: "DROPPED" },
+        user: { enabledDomains: { has: "MUSIC" } },
+        musicItem: {
+          releaseDatePrecision: { in: ["DAY", "MONTH"] },
+          releaseDate: { gte: new Date(`${today}T00:00:00.000Z`) },
+        },
+      },
+      include: { musicItem: { include: { externalIds: true } } },
+    });
+    return entries.map(({ id, releaseReminderAt, musicItem }) => ({
+      mediaItem: null,
+      game: null,
+      album: {
+        id: musicItem.id,
+        sourceId: canonicalExternalId(musicItem, musicItem.externalIds),
+        title: musicItem.title,
+        artists: musicItem.artists,
+        coverUrl: musicItem.coverUrl,
+      },
+      entryId: id,
+      episodeAlertsMuted: !releaseReminderAt,
+      episodesBehind: 0,
+      seasonNumber: null,
+      episodeNumber: null,
+      episodeTitle: null,
+      releasePrecision:
+        musicItem.releaseDatePrecision === "MONTH" ? "MONTH" : "DAY",
+      // Non-null: guaranteed by the `gte` filter above.
+      airDate: musicItem.releaseDate!.toISOString(),
     }));
   }
 

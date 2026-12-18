@@ -366,6 +366,8 @@
   "game_release_reminder_enabled_toast": "Rappel activé : le jeu rejoindra tes résumés de sortie.",
   "game_release_reminder_vague_hint": "Le rappel partira dès que la date sera connue au jour ou au mois.",
   "game_upcoming_tracking_hint": "Sessions, possession et statut seront disponibles à la sortie du jeu.",
+  "music_release_reminder_enabled_toast": "Rappel activé : l’album rejoindra tes résumés de sortie.",
+  "music_upcoming_tracking_hint": "Les écoutes, le statut et la note seront disponibles à la sortie de l’album.",
   "tracking_correct_status": "Corriger le statut",
   "tracking_correct_status_help": "Choisis où en est cette œuvre. Les sessions et les écoutes gardent leurs dates.",
   "game_platforms": "Plateformes",

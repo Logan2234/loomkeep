@@ -220,6 +220,7 @@ export const ErrorCode = {
   LibraryMovieNotReleased: "library.movie_not_released",
   LibraryAnimeNotAired: "library.anime_not_aired",
   LibraryGameNotReleased: "library.game_not_released",
+  LibraryAlbumNotReleased: "library.album_not_released",
   // A platform the game isn't listed on (GameItem.platforms).
   LibraryGamePlatformInvalid: "library.game_platform_invalid",
   LibraryReplayNotFound: "library.replay_not_found",

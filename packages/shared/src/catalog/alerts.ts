@@ -143,6 +143,12 @@ export const ALERTS = {
     email: "cadence",
     mailTemplate: "episodeDigest",
   },
+  NEW_ALBUM: {
+    group: AlertGroup.RELEASES,
+    push: "cadence",
+    email: "cadence",
+    mailTemplate: "episodeDigest",
+  },
   // In the bell too: nothing else surfaces an announcement, which neither
   // the calendar nor "Up next" can show before there's a date.
   SAGA_SEQUEL_ANNOUNCED: {
@@ -355,12 +361,14 @@ export type AlertKey = keyof typeof ALERTS;
 /**
  * The alerts Admin › Communications can send a sample push of: every one
  * with a push channel, the releases once (one digest carries episodes,
- * films and games), and the broadcast left to its own form.
+ * films, games and albums), and the broadcast left to its own form.
  */
 export const PUSH_SAMPLE_KEYS = (Object.keys(ALERTS) as AlertKey[]).filter(
   (key) =>
     "push" in ALERTS[key] &&
-    !(["NEW_MOVIE", "NEW_GAME", "ADMIN_BROADCAST"] as AlertKey[]).includes(key),
+    !(
+      ["NEW_MOVIE", "NEW_GAME", "NEW_ALBUM", "ADMIN_BROADCAST"] as AlertKey[]
+    ).includes(key),
 );
 
 /** One account's choices, only where it moved away from the default. */

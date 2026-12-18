@@ -65,7 +65,7 @@
     <string name="widget_search_books">Livres</string>
     <string name="widget_search_music">Musique</string>
     <string name="widget_media_off">Active les séries et films dans tes réglages pour utiliser ce widget</string>
-    <string name="widget_releases_off">Seuls les séries, films et jeux ont des sorties : active-les dans tes réglages</string>
+    <string name="widget_releases_off">Seuls les séries, films, jeux et albums ont des sorties : active-les dans tes réglages</string>
     <string name="widget_chrono_off">Les sessions concernent les jeux et les livres : active-les dans tes réglages</string>
     <string name="instance_link_title">Changer d\'instance ?</string>
     <string name="instance_link_message">Ce lien ouvre %1$s, une autre instance Loomkeep. Ne continue que si tu lui fais confiance.</string>

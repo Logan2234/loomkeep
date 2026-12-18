@@ -24,7 +24,7 @@ export interface HomeScreenWidgetShowDto {
 
 /** An upcoming release, for the « Sorties » widget. */
 export interface HomeScreenWidgetReleaseDto {
-  kind: "EPISODE" | "MOVIE" | "GAME";
+  kind: "EPISODE" | "MOVIE" | "GAME" | "ALBUM";
   title: string;
   coverUrl: string | null;
   path: string;
@@ -32,7 +32,7 @@ export interface HomeScreenWidgetReleaseDto {
   episodeNumber: number | null;
   /** ISO date; the widget tells today's releases from later ones itself, in the device's time zone. */
   airDate: string;
-  /** A game dated to a month sits on its 1st. */
+  /** A game or an album dated to a month sits on its 1st. */
   releasePrecision?: "DAY" | "MONTH";
 }
 
@@ -92,6 +92,9 @@ export const HOME_SCREEN_WIDGET_PARTS = [
   "timer",
   "progression",
   "added",
+  // Not a widget's own part: « Sorties » asks for it beside "releases" once
+  // it can draw an album. An older APK would show one as an episode.
+  "albumReleases",
 ] as const;
 export type HomeScreenWidgetPart = (typeof HOME_SCREEN_WIDGET_PARTS)[number];
 

@@ -48,7 +48,7 @@ class ReleasesWidget : GlanceAppWidget() {
                 when {
                     data == WidgetData.SignedOut -> WidgetMessage(R.string.widget_signed_out, style)
                     data == WidgetData.Offline -> WidgetMessage(R.string.widget_offline, style)
-                    (data as? WidgetData.Ready)?.feed?.allOff("MEDIA", "GAMES") == true -> WidgetMessage(R.string.widget_releases_off, style)
+                    (data as? WidgetData.Ready)?.feed?.allOff("MEDIA", "GAMES", "MUSIC") == true -> WidgetMessage(R.string.widget_releases_off, style)
                     releases.isEmpty() -> WidgetMessage(R.string.widget_releases_empty, style)
                     style == STYLE_LIST -> ReleaseTickets(releases, snapshot?.posters.orEmpty(), cells)
                     else -> ReleaseBands(releases, snapshot?.posters.orEmpty(), cells)
@@ -121,6 +121,7 @@ private fun WidgetRelease.time(context: Context): String? =
 private fun WidgetRelease.what(context: Context): String = when (kind) {
     "MOVIE" -> context.getString(R.string.widget_movie)
     "GAME" -> context.getString(R.string.widget_game)
+    "ALBUM" -> context.getString(R.string.widget_album)
     else -> "S%02dE%02d".format(Locale.ROOT, seasonNumber ?: 0, episodeNumber ?: 0)
 }
 

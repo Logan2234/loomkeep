@@ -15,6 +15,9 @@ history from before it was started.
 
 - On a phone, the search's Music tab scans a CD's, vinyl's or cassette's
   barcode: it opens the album and offers to add it as owned, in its format.
+- Albums still to come sit in the release calendar, its .ics feed and the
+  Android « Sorties » widget, and an album's bell tells you on release day
+  in your release summary. Listening to and rating one wait for its release.
 - An album page shows its artist's discography: their studio albums in
   order, your status on each and how many you've listened to, with one tap to
   add the next. It replaces the "Same artist" row. The music library gains an

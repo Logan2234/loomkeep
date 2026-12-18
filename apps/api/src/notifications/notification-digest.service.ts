@@ -50,7 +50,7 @@ function pushBody(
 
 /**
  * Delivers the "new episode" digest at each user's local hour, cadenced
- * independently per channel (email/push). Content is whatever `NEW_EPISODE` / `NEW_MOVIE` / `NEW_GAME`
+ * independently per channel (email/push). Content is whatever `NEW_EPISODE` / `NEW_MOVIE` / `NEW_GAME` / `NEW_ALBUM`
  * ledger rows (created by `NotificationService.scan()`) haven't been
  * digested yet on that channel — no date-window recomputation needed, just
  * `[channel]DigestedAt IS NULL`.
@@ -178,6 +178,7 @@ export class NotificationDigestService {
             NotificationType.NEW_EPISODE,
             NotificationType.NEW_MOVIE,
             NotificationType.NEW_GAME,
+            NotificationType.NEW_ALBUM,
           ],
         },
         ...(channel === "email"
@@ -232,12 +233,30 @@ export class NotificationDigestService {
             select: { gameItemId: true },
           });
     const activeGameIds = new Set(activeGames.map((e) => e.gameItemId));
+    const albumIds = pending.flatMap((n) =>
+      n.dedupeKey?.startsWith("album:") ? [n.dedupeKey.slice(6)] : [],
+    );
+    const activeAlbums =
+      albumIds.length === 0
+        ? []
+        : await this.prisma.musicEntry.findMany({
+            where: {
+              userId: user.id,
+              musicItemId: { in: albumIds },
+              releaseReminderAt: { not: null },
+              status: { not: "DROPPED" },
+            },
+            select: { musicItemId: true },
+          });
+    const activeAlbumIds = new Set(activeAlbums.map((e) => e.musicItemId));
     const deliverable = pending.filter((n) =>
       n.dedupeKey?.startsWith("movie:")
         ? activeMovieIds.has(n.dedupeKey.slice(6))
         : n.dedupeKey?.startsWith("game:")
           ? activeGameIds.has(n.dedupeKey.slice(5))
-          : !muted.has(episodeIdOf(n.dedupeKey)),
+          : n.dedupeKey?.startsWith("album:")
+            ? activeAlbumIds.has(n.dedupeKey.slice(6))
+            : !muted.has(episodeIdOf(n.dedupeKey)),
     );
 
     const now = new Date();
@@ -280,7 +299,8 @@ export class NotificationDigestService {
           deliverable.some(
             (n) =>
               n.dedupeKey?.startsWith("movie:") ||
-              n.dedupeKey?.startsWith("game:"),
+              n.dedupeKey?.startsWith("game:") ||
+              n.dedupeKey?.startsWith("album:"),
           ),
         ),
         url: items.length === 1 ? items[0].url : "/app/calendar",

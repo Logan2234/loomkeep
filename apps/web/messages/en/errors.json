@@ -229,6 +229,7 @@
   "apierr_admin_no_domain_left": "Turning this off would leave the instance without any domain.",
   "apierr_auth_account_suspended": "Your account is suspended.",
   "apierr_library_game_not_released": "This game has not been released yet. Status, sessions, ownership, ratings and reviews become available when it comes out.",
+  "apierr_library_album_not_released": "This album has not been released yet. Listens, the status and ratings become available when it comes out.",
   "apierr_library_game_platform_invalid": "This game isn't released on that platform.",
   "apierr_library_movie_not_released": "This movie has not been released yet. Tracking, ratings and reviews become available at its first public release.",
   "apierr_library_anime_not_aired": "This anime has not started airing yet. Tracking, ratings and reviews become available once it airs.",
