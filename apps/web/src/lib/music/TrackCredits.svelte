@@ -16,7 +16,7 @@
         {section.title}
       </h3>
       <dl
-        class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-4 gap-y-1.5">
+        class="grid grid-cols-[minmax(0,6rem)_minmax(0,1fr)] gap-x-4 gap-y-1.5 sm:grid-cols-[minmax(0,8rem)_minmax(0,1fr)]">
         {#each section.rows as row (row.label)}
           <dt class="text-dim">{row.label}</dt>
           <dd><CreatorNames refs={row.artists} /></dd>

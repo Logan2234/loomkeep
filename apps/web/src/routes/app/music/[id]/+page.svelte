@@ -545,7 +545,7 @@
                 </div>
                 {#if credits && creditsOpen}
                   <div
-                    class="pr-4 pb-4 pl-13"
+                    class="pr-4 pb-4 pl-4 sm:pl-13"
                     transition:slide={{ duration: reduced ? 0 : 200 }}>
                     <TrackCredits {credits} />
                   </div>
