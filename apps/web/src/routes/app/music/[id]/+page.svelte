@@ -7,8 +7,8 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
-  import { scale } from "svelte/transition";
-  import { SvelteMap } from "svelte/reactivity";
+  import { scale, slide } from "svelte/transition";
+  import { SvelteMap, SvelteSet } from "svelte/reactivity";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
   import {
@@ -18,6 +18,7 @@
     getMusicDetail,
     getMusicDiscography,
     getMusicExtras,
+    getMusicTrackCredits,
     getMusicWikipedia,
     getStoredMusicDetail,
     removeMusicFirstListen,
@@ -57,6 +58,7 @@
   import { getStatusCorrections } from "#lib/library/status-corrections.js";
   import { albumTypeLabel } from "#lib/constants/album-types.js";
   import MusicListens from "#lib/music/MusicListens.svelte";
+  import TrackCredits from "#lib/music/TrackCredits.svelte";
   import { createListenRemovals } from "#lib/music/listen-removals.svelte.js";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
@@ -123,6 +125,18 @@
     enabled: !!id && !!musicQuery.data,
   }));
   const wikipedia = $derived(wikipediaQuery.data ?? null);
+  const trackCreditsQuery = createApiQuery(() => ({
+    key: keys.music.trackCredits(SOURCE, id),
+    fetch: () => getMusicTrackCredits(SOURCE, id),
+    enabled: !!id && (musicQuery.data?.tracks.length ?? 0) > 0,
+  }));
+  const creditsByRecording = $derived(
+    new Map(
+      (trackCreditsQuery.data ?? []).map((t) => [t.recordingId, t.credits]),
+    ),
+  );
+  // By recording: several tracks can stay open to compare them.
+  const openCredits = new SvelteSet<string>();
   const work = $derived(detail ? musicWork(detail) : null);
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
@@ -566,37 +580,74 @@
           </div>
           <ol class="card divide-border divide-y">
             {#each detail.tracks as track (track.position)}
-              <li class="flex items-center gap-3 px-4 py-2.5 text-sm">
-                <span class="timecode text-dim w-6 shrink-0 text-right">
-                  {track.position}
-                </span>
-                <span class="min-w-0 flex-1 truncate">{track.title}</span>
-                {#if track.durationMs !== null}
-                  <span class="timecode shrink-0 text-xs">
-                    {formatTrackDuration(track.durationMs)}
+              {@const credits = track.recordingId
+                ? creditsByRecording.get(track.recordingId)
+                : undefined}
+              {@const creditsOpen =
+                !!track.recordingId && openCredits.has(track.recordingId)}
+              <li class="text-sm">
+                <div class="flex items-center gap-3 px-4 py-2.5">
+                  <span class="timecode text-dim w-6 shrink-0 text-right">
+                    {track.position}
                   </span>
-                {/if}
-                {#if entry && track.recordingId}
-                  {@const recordingId = track.recordingId}
-                  {@const starred = isStarred(recordingId)}
-                  <button
-                    type="button"
-                    class="btn-icon -my-1 shrink-0 transition-colors {starred
-                      ? 'text-accent'
-                      : 'text-dim hover:text-fg'}"
-                    aria-pressed={starred}
-                    aria-label={m.music_star_track({ title: track.title })}
-                    onclick={() => toggleStar(recordingId, track.title)}>
-                    {#key starred}
-                      <span
-                        class="grid place-items-center"
-                        in:scale={{ duration: reduced ? 0 : 200, start: 0.5 }}>
-                        <Icon
-                          name="star"
-                          class="h-4 w-4 {starred ? 'fill-accent' : ''}" />
-                      </span>
-                    {/key}
-                  </button>
+                  <span class="min-w-0 flex-1 truncate">{track.title}</span>
+                  {#if track.durationMs !== null}
+                    <span class="timecode shrink-0 text-xs">
+                      {formatTrackDuration(track.durationMs)}
+                    </span>
+                  {/if}
+                  {#if entry && track.recordingId}
+                    {@const recordingId = track.recordingId}
+                    {@const starred = isStarred(recordingId)}
+                    <button
+                      type="button"
+                      class="btn-icon -my-1 shrink-0 transition-colors {starred
+                        ? 'text-accent'
+                        : 'text-dim hover:text-fg'}"
+                      aria-pressed={starred}
+                      aria-label={m.music_star_track({ title: track.title })}
+                      onclick={() => toggleStar(recordingId, track.title)}>
+                      {#key starred}
+                        <span
+                          class="grid place-items-center"
+                          in:scale={{
+                            duration: reduced ? 0 : 200,
+                            start: 0.5,
+                          }}>
+                          <Icon
+                            name="star"
+                            class="h-4 w-4 {starred ? 'fill-accent' : ''}" />
+                        </span>
+                      {/key}
+                    </button>
+                  {/if}
+                  {#if credits && track.recordingId}
+                    {@const recordingId = track.recordingId}
+                    <button
+                      type="button"
+                      class="btn-icon -my-1 shrink-0 transition-colors {creditsOpen
+                        ? 'text-accent'
+                        : 'text-dim hover:text-fg'}"
+                      aria-expanded={creditsOpen}
+                      aria-label={m.music_track_credits({ title: track.title })}
+                      onclick={() =>
+                        openCredits.has(recordingId)
+                          ? openCredits.delete(recordingId)
+                          : openCredits.add(recordingId)}>
+                      <Icon
+                        name="chevron-down"
+                        class="h-4 w-4 transition-transform {creditsOpen
+                          ? 'rotate-180'
+                          : ''}" />
+                    </button>
+                  {/if}
+                </div>
+                {#if credits && creditsOpen}
+                  <div
+                    class="pr-4 pb-4 pl-4 sm:pl-13"
+                    transition:slide={{ duration: reduced ? 0 : 200 }}>
+                    <TrackCredits {credits} />
+                  </div>
                 {/if}
               </li>
             {/each}

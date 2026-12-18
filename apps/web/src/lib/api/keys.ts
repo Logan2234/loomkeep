@@ -72,6 +72,8 @@ export const keys = {
       ["music", "extras", source, sourceId] as const,
     wikipedia: (source: string, sourceId: string, lang: string) =>
       ["music", "wikipedia", source, sourceId, lang] as const,
+    trackCredits: (source: string, sourceId: string) =>
+      ["music", "track-credits", source, sourceId] as const,
     tracked: () => ["music", "tracked"] as const,
     search: (query: string) => ["music", "search", query] as const,
   },

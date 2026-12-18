@@ -44,6 +44,7 @@ import {
 } from "./dto/music-discography-response.dto";
 import { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
 import { MusicSearchResponseDto } from "./dto/music-search-response.dto";
+import { MusicTrackCreditsResponseDto } from "./dto/music-track-credits-response.dto";
 import { MusicWikipediaResponseDto } from "./dto/music-wikipedia-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
@@ -292,6 +293,21 @@ export class MusicController {
       parseMusicSource(sourceParam),
       sourceId,
     );
+  }
+
+  /** Each track's credits (MUS-41), asked once the page is on screen. */
+  @Get(":source/:sourceId/track-credits")
+  @ApiOkResponse({ type: MusicTrackCreditsResponseDto })
+  async getMusicTrackCredits(
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+  ): Promise<MusicTrackCreditsResponseDto> {
+    return {
+      tracks: await this.musicItemService.getTrackCredits(
+        parseMusicSource(sourceParam),
+        sourceId,
+      ),
+    };
   }
 
   /** An album page's discography card: its artist's studio albums, with the viewer's statuses. */
