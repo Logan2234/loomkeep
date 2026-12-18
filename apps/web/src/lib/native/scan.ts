@@ -19,12 +19,14 @@ export const isNativeScanAvailable = (): boolean =>
  * Google's screen holds the camera. Null when the person backs out.
  */
 export async function scanNatively(
-  format: BarcodeFormat,
+  format: BarcodeFormat | BarcodeFormat[],
 ): Promise<string | null> {
   await ensureScannerModule();
 
   try {
-    const { barcodes } = await BarcodeScanner.scan({ formats: [format] });
+    const { barcodes } = await BarcodeScanner.scan({
+      formats: Array.isArray(format) ? format : [format],
+    });
     return barcodes[0]?.rawValue ?? null;
   } catch (error) {
     if (error instanceof Error && error.message === "scan canceled.") {

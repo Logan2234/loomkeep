@@ -93,6 +93,7 @@ interface MusicBrainzTrack {
 }
 
 interface MusicBrainzMedium {
+  format?: string | null;
   tracks?: MusicBrainzTrack[];
 }
 
@@ -335,6 +336,34 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
   }
 
   /**
+   * The album a disc's barcode belongs to (MUS-70), and the format of its
+   * physical edition: a barcode often covers a digital edition too, which
+   * says nothing of the disc in hand.
+   */
+  async findByBarcode(
+    barcode: string,
+  ): Promise<{ releaseGroupId: string; format: string | null } | null> {
+    const data = await this.get<MusicBrainzReleaseSearch>(
+      `/release?${new URLSearchParams({
+        query: `barcode:${barcode}`,
+        fmt: "json",
+        limit: "10",
+      })}`,
+    );
+    const releases = (data.releases ?? []).filter((r) => r["release-group"]);
+    const release =
+      releases.find((r) => ownershipFormatOf(r) !== null) ??
+      releases.find((r) => !isDigitalOnly(r)) ??
+      releases[0];
+    if (!release) return null;
+
+    return {
+      releaseGroupId: release["release-group"]!.id,
+      format: ownershipFormatOf(release),
+    };
+  }
+
+  /**
    * An artist's studio albums (no secondary type), oldest first, for an
    * instance without the local catalog: their albums paged through, not the
    * artist page's first 100 release groups of every kind.
@@ -459,6 +488,30 @@ export function recordsFirst(
 // image.
 export function coverUrlFor(releaseGroupId: string): string {
   return `${COVER_ART_URL}/release-group/${releaseGroupId}/front-250`;
+}
+
+/**
+ * The library's code for a release's disc ("VINYL", "CD", "CASSETTE"), from
+ * MusicBrainz's many variants of each ("12\" Vinyl", "8cm CD", "SHM-CD"…);
+ * null for any other format, digital included.
+ */
+function ownershipFormatOf(release: MusicBrainzRelease): string | null {
+  for (const medium of release.media ?? []) {
+    const format = medium.format ?? "";
+    if (/vinyl/i.test(format)) return "VINYL";
+    if (/cassette/i.test(format)) return "CASSETTE";
+    if (/(^|[\s-])CD(-R)?$/i.test(format)) return "CD";
+  }
+
+  return null;
+}
+
+/** Every medium digital; a medium of unknown format may well be a disc. */
+function isDigitalOnly(release: MusicBrainzRelease): boolean {
+  const media = release.media ?? [];
+  return (
+    media.length > 0 && media.every((m) => /digital/i.test(m.format ?? ""))
+  );
 }
 
 export function parseYear(date: string | undefined): number | null {

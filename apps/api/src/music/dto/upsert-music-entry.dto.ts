@@ -1,5 +1,12 @@
-import { ENTRY_NOTES_MAX_LENGTH } from "@loomkeep/shared/contracts";
-import { MusicSource, MusicStatus } from "@loomkeep/shared/enums";
+import {
+  ENTRY_NOTES_MAX_LENGTH,
+  OWNERSHIP_SOURCE_MAX_LENGTH,
+} from "@loomkeep/shared/contracts";
+import {
+  MusicOwnershipStatus,
+  MusicSource,
+  MusicStatus,
+} from "@loomkeep/shared/enums";
 import {
   IsBoolean,
   IsIn,
@@ -39,4 +46,15 @@ export class UpsertMusicEntryDto {
   @IsOptional()
   @IsBoolean()
   favorite?: boolean;
+
+  /** How the album is owned: a scanned disc arrives owned (MUS-70). */
+  @IsOptional()
+  @IsIn(Object.values(MusicOwnershipStatus))
+  ownershipStatus?: MusicOwnershipStatus;
+
+  /** The disc's format ("CD", "VINYL"…), or a service for a digital copy. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(OWNERSHIP_SOURCE_MAX_LENGTH)
+  ownershipSource?: string | null;
 }

@@ -502,6 +502,151 @@ describe("MusicBrainzProvider.searchArtists (no local catalog)", () => {
   });
 });
 
+describe("MusicBrainzProvider.findByBarcode (MUS-70)", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("finds the album of a disc's barcode, with the physical edition's format", async () => {
+    const fn = mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        {
+          releases: [
+            {
+              id: "digital",
+              "release-group": { id: "rg-discovery" },
+              media: [{ format: "Digital Media" }],
+            },
+            {
+              id: "vinyl",
+              "release-group": { id: "rg-discovery" },
+              media: [{ format: '12" Vinyl' }, { format: '12" Vinyl' }],
+            },
+          ],
+        },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      { releaseGroupId: "rg-discovery", format: "VINYL" },
+    );
+    expect(String(fn.mock.calls[0][0])).toContain("barcode%3A724384960650");
+  });
+
+  it("finds nothing for a barcode no edition carries", async () => {
+    mockFetchByUrl([["/release?query=barcode", { releases: [] }]]);
+
+    await expect(
+      providerWith().findByBarcode("0000000000000"),
+    ).resolves.toBeNull();
+  });
+});
+
+describe("MusicBrainzProvider.findByBarcode — media", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("finds a disc among an edition's media, whatever comes first", async () => {
+    mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        {
+          releases: [
+            {
+              "release-group": { id: "rg" },
+              media: [{ format: "Digital Media" }, { format: "CD" }],
+            },
+          ],
+        },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      {
+        releaseGroupId: "rg",
+        format: "CD",
+      },
+    );
+  });
+
+  it("still finds the album of an edition listed without its media, format unknown", async () => {
+    mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        { releases: [{ "release-group": { id: "rg" } }] },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      {
+        releaseGroupId: "rg",
+        format: null,
+      },
+    );
+  });
+});
+
+describe("MusicBrainzProvider.findByBarcode — editions without a format", () => {
+  it.each([
+    ['7" Vinyl', "VINYL"],
+    ["8cm CD", "CD"],
+    ["SHM-CD", "CD"],
+    ["Cassette", "CASSETTE"],
+    ["MiniDisc", null],
+  ])("reads a %s edition as the ownership format %s", async (raw, code) => {
+    mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        {
+          releases: [
+            {
+              id: "disc",
+              "release-group": { id: "rg" },
+              media: [{ format: raw }],
+            },
+          ],
+        },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      { releaseGroupId: "rg", format: code },
+    );
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("prefers an edition of unknown format to a digital one", async () => {
+    mockFetchByUrl([
+      [
+        "/release?query=barcode",
+        {
+          releases: [
+            {
+              id: "digital",
+              "release-group": { id: "rg-digital" },
+              media: [{ format: "Digital Media" }],
+            },
+            {
+              id: "unknown",
+              "release-group": { id: "rg-disc" },
+              media: [{}],
+            },
+          ],
+        },
+      ],
+    ]);
+
+    await expect(providerWith().findByBarcode("724384960650")).resolves.toEqual(
+      { releaseGroupId: "rg-disc", format: null },
+    );
+  });
+});
+
 describe("trackCreditsFrom (MUS-41)", () => {
   const artist = (id: string) => ({ id, name: `Artist ${id}` });
   const ref = (id: string) => ({

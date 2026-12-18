@@ -54,6 +54,7 @@
   "apierr_catalog_no_person_details": "I dettagli delle persone non sono disponibili per questa fonte.",
   "apierr_catalog_media_type_required": "Il tipo di contenuto è obbligatorio.",
   "apierr_catalog_item_not_found": "Impossibile trovare questo elemento nel catalogo.",
+  "apierr_catalog_barcode_not_found": "Nessun album con questo codice a barre su MusicBrainz.",
   "apierr_catalog_person_not_found": "Impossibile trovare questa persona nel catalogo.",
   "apierr_catalog_studio_not_found": "Impossibile trovare questo studio nel catalogo.",
   "apierr_catalog_franchise_not_found": "Impossibile trovare questo franchise nel catalogo.",

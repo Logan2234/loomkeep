@@ -5,7 +5,7 @@ import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { Domain } from "@loomkeep/shared/enums";
-import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SearchPage from "./+page.svelte";
@@ -41,6 +41,51 @@ describe("Search page", () => {
     renderWithQuery(SearchPage, {});
 
     await waitFor(() => expect(scanNatively).toHaveBeenCalledTimes(1));
+  });
+
+  it("leads a scanned disc to its album, with its format (MUS-70)", async () => {
+    auth.user = {
+      id: "user-1",
+      enabledDomains: ["MEDIA", "BOOKS", "MUSIC"],
+    } as unknown as typeof auth.user;
+    scanNatively.mockResolvedValueOnce("724384960650" as never);
+    server.use(
+      http.get(apiUrl("/music/barcode/724384960650"), () =>
+        HttpResponse.json({
+          source: "MUSICBRAINZ",
+          sourceId: "rg-discovery",
+          format: "CD",
+        }),
+      ),
+    );
+    visit("/app/search?type=MUSIC&scan=1");
+
+    renderWithQuery(SearchPage, {});
+
+    await waitFor(() =>
+      expect(goto).toHaveBeenCalledWith(
+        "/app/music/rg-discovery?scanned=1&format=CD",
+      ),
+    );
+  });
+
+  it("starts no second disc scan while the scanner is open (MUS-70)", async () => {
+    auth.user = {
+      id: "user-1",
+      enabledDomains: ["MEDIA", "BOOKS", "MUSIC"],
+    } as unknown as typeof auth.user;
+    scanNatively.mockImplementationOnce(() => new Promise<never>(() => {}));
+    visit("/app/search?type=MUSIC");
+    renderWithQuery(SearchPage, {});
+    const scan = await screen.findByRole("button", {
+      name: m.scan_disc_title(),
+    });
+
+    await fireEvent.click(scan);
+    await fireEvent.click(scan);
+
+    expect(scanNatively).toHaveBeenCalledTimes(1);
+    expect(scan.hasAttribute("disabled")).toBe(true);
   });
 
   it("follows the category of a new link while it's already open", async () => {
@@ -151,6 +196,9 @@ describe("Search page discovery shelves", () => {
     } as unknown as typeof auth.user;
   });
   afterEach(() => {
+    // Unmounted first: a page still mounted reacts to the reset domains with
+    // a discovery request the next test would count.
+    cleanup();
     auth.user = null;
     appConfig.domains = Object.values(Domain);
     localStorage.clear();

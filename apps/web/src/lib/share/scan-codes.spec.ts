@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { isIsbnBarcode, profileUsernameFromQr } from "./scan-codes";
+import {
+  isDiscBarcode,
+  isIsbnBarcode,
+  profileUsernameFromQr,
+} from "./scan-codes";
 
 describe("isIsbnBarcode", () => {
   it("takes Bookland EAN-13 codes only", () => {
@@ -28,5 +32,16 @@ describe("profileUsernameFromQr", () => {
     ).toBeNull();
     expect(profileUsernameFromQr(`${origin}/app/search`, origin)).toBeNull();
     expect(profileUsernameFromQr("just text", origin)).toBeNull();
+  });
+});
+
+describe("isDiscBarcode (MUS-70)", () => {
+  it("takes a disc's EAN-13, UPC-A or EAN-8, whatever its prefix", () => {
+    expect(isDiscBarcode("0724384960650")).toBe(true);
+    expect(isDiscBarcode("724384960650")).toBe(true);
+    expect(isDiscBarcode("12345670")).toBe(true);
+    // The search tab tells a disc from a book, not the code.
+    expect(isDiscBarcode("9790230010059")).toBe(true);
+    expect(isDiscBarcode("12345")).toBe(false);
   });
 });

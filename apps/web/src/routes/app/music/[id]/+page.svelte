@@ -48,6 +48,7 @@
   import DetailsCard from "#lib/work/DetailsCard.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import ServiceLinks from "#lib/work/ServiceLinks.svelte";
+  import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { useQueryClient } from "@tanstack/svelte-query";
 
@@ -69,6 +70,8 @@
   import {
     MUSIC_OWNERSHIP_SOURCES,
     MUSIC_OWNERSHIP_STATUS_OPTIONS,
+    ownershipSourceLabel,
+    scannedDiscFormat,
   } from "#lib/constants/ownership-sources.js";
   import {
     MUSIC_STATUS_SEG_ACTIVE as SEG_ACTIVE,
@@ -185,6 +188,42 @@
   const reviewMeta = $derived(
     detail ? joinMeta(detail.artists.join(", "), detail.year) : "",
   );
+
+  // Arrived from a scanned disc (MUS-70): offer to add it as owned, in its
+  // format, unless the library already says how it's owned.
+  const scannedFormat = $derived(
+    scannedDiscFormat(page.url.searchParams.get("format")),
+  );
+  const scanOffer = $derived(
+    page.url.searchParams.has("scanned") &&
+      !!detail &&
+      (!entry || entry.ownershipStatus === "NONE"),
+  );
+  const ownMut = createApiMutation(() => ({
+    // One write either way, after any listen removal still pending, as every
+    // other change to the album waits for.
+    mutate: async () => {
+      // An album being removed is claimed back, or added anew once gone.
+      const kept = await entryTracking.keep();
+      await listenRemovals.settle();
+      const owned = {
+        ownershipStatus: "PHYSICAL" as const,
+        ownershipSource: scannedFormat,
+      };
+      return kept && entry
+        ? updateMusicEntry(entry.id, owned)
+        : upsertMusicEntry({
+            source: "MUSICBRAINZ",
+            sourceId: id,
+            status: "TO_LISTEN",
+            ...owned,
+          });
+    },
+    invalidates: invalidate.libraryEntry(detailKey),
+    onSuccess: () =>
+      void goto(page.url.pathname, { replace: true, reset: false }),
+    errorToast: true,
+  }));
 
   // Precise release date, respecting the source's actual precision — a
   // year-only date must not be shown as if it were "1 janvier".
@@ -442,6 +481,33 @@
       {/if}
     {/snippet}
   </WorkActionBar>
+
+  {#if scanOffer}
+    <div class="mx-auto max-w-5xl px-5 pt-4 md:px-8">
+      <div
+        class="card flex flex-wrap items-center justify-between gap-3 p-4"
+        role="region"
+        aria-label={m.music_scanned_title()}>
+        <div>
+          <p class="font-semibold">{m.music_scanned_title()}</p>
+          <p class="text-dim text-sm">
+            {scannedFormat
+              ? m.music_scanned_detail({
+                  format: ownershipSourceLabel(scannedFormat),
+                })
+              : m.music_scanned_detail_plain()}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          disabled={ownMut.loading}
+          onclick={() => ownMut.mutate()}>
+          {m.music_scanned_add()}
+        </button>
+      </div>
+    </div>
+  {/if}
 
   <!-- Desktop: the work's details in a column beside the page, as before;
        a phone gets them right after "My tracking". -->

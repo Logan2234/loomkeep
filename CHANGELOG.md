@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- On a phone, the search's Music tab scans a CD's, vinyl's or cassette's
+  barcode: it opens the album and offers to add it as owned, in its format.
 - An album's tracks unfold to show their credits: producers, vocals,
   musicians and engineers, each linked to the artist's page.
 - Albums still to come sit in the release calendar, its .ics feed and the

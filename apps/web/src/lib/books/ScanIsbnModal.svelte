@@ -12,10 +12,23 @@
   import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";
 
+  // Also a disc's barcode (MUS-70): the code it takes and its texts are
+  // the caller's, an ISBN's by default.
   let {
     onclose,
     ondetect,
-  }: { onclose: () => void; ondetect: (isbn: string) => void } = $props();
+    accept = isIsbnBarcode,
+    formats = ["ean_13"],
+    title = m.scan_isbn_title(),
+    hint = m.scan_isbn_hint(),
+  }: {
+    onclose: () => void;
+    ondetect: (code: string) => void;
+    accept?: (code: string) => boolean;
+    formats?: string[];
+    title?: string;
+    hint?: string;
+  } = $props();
 
   let videoEl: HTMLVideoElement | undefined = $state();
   let status = $state<"starting" | "scanning" | "denied" | "error">("starting");
@@ -25,18 +38,21 @@
 
   async function scanFrame(detector: BarcodeDetector) {
     if (stopped || !videoEl) return;
+    let isbn: string | undefined;
     try {
       const codes = await detector.detect(videoEl);
-      const isbn = codes.map((c) => c.rawValue).find(isIsbnBarcode);
-      if (isbn) {
-        stop();
-        onclose();
-        ondetect(isbn);
-        return;
-      }
+      isbn = codes.map((c) => c.rawValue).find(accept);
     } catch {
       // Transient decode failures happen between frames (motion blur, no
       // code in view) — just keep scanning rather than surfacing an error.
+    }
+    // Closed while this frame was decoding: what it read goes nowhere.
+    if (stopped) return;
+    if (isbn) {
+      stop();
+      onclose();
+      ondetect(isbn);
+      return;
     }
     frameHandle = requestAnimationFrame(() => scanFrame(detector));
   }
@@ -53,10 +69,16 @@
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
       });
+      // Closed while the permission prompt was open: the camera it just
+      // granted goes straight off.
+      if (stopped) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       videoEl.srcObject = stream;
       await videoEl.play();
       status = "scanning";
-      void scanFrame(new BarcodeDetector({ formats: ["ean_13"] }));
+      void scanFrame(new BarcodeDetector({ formats }));
     } catch {
       status = "denied";
     }
@@ -65,7 +87,7 @@
   onDestroy(stop);
 </script>
 
-<Modal title={m.scan_isbn_title()} {onclose}>
+<Modal {title} {onclose}>
   <div class="flex flex-col items-center gap-3">
     <div
       class="bg-surface-2 relative aspect-square w-full overflow-hidden rounded-xl">
@@ -91,7 +113,7 @@
     </div>
 
     <p class="text-dim max-w-xs text-center text-sm">
-      {m.scan_isbn_hint()}
+      {hint}
     </p>
   </div>
 </Modal>

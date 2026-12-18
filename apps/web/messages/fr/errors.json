@@ -54,6 +54,7 @@
   "apierr_catalog_no_person_details": "Le détail de cette personne n'est pas disponible pour cette source.",
   "apierr_catalog_media_type_required": "Le type de média est requis.",
   "apierr_catalog_item_not_found": "Cet élément est introuvable dans le catalogue.",
+  "apierr_catalog_barcode_not_found": "Aucun album avec ce code-barres sur MusicBrainz.",
   "apierr_catalog_person_not_found": "Cette personne est introuvable dans le catalogue.",
   "apierr_catalog_studio_not_found": "Ce studio est introuvable dans le catalogue.",
   "apierr_catalog_franchise_not_found": "Cette franchise est introuvable dans le catalogue.",

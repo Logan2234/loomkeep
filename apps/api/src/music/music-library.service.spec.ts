@@ -653,6 +653,84 @@ describe("MusicLibraryService.statusesBySourceId", () => {
   });
 });
 
+describe("MusicLibraryService.upsertEntry — owned from a scan (MUS-70)", () => {
+  it("adds an album already owned, in its format, in one write", async () => {
+    const upsert = vi.fn().mockResolvedValue(makeRow());
+    const service = new MusicLibraryService(
+      {
+        musicEntry: {
+          findUnique: vi.fn().mockResolvedValue(null),
+          upsert,
+          count: vi.fn().mockResolvedValue(2),
+        },
+      } as unknown as PrismaService,
+      {
+        upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
+      } as unknown as MusicItemService,
+      {
+        getRating: vi.fn().mockResolvedValue(null),
+        setRating: vi.fn(),
+      } as unknown as import("../reviews/review.service").ReviewService,
+      entryEventBus({ xp: stubXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+
+    await service.upsertEntry("user-1", {
+      source: "MUSICBRAINZ",
+      sourceId: "mbid-1",
+      status: "TO_LISTEN",
+      ownershipStatus: "PHYSICAL",
+      ownershipSource: "CD",
+    } as never);
+
+    expect(upsert.mock.calls[0][0].create).toMatchObject({
+      ownershipStatus: "PHYSICAL",
+      ownershipSource: "CD",
+    });
+  });
+
+  it("clears the source when an upsert leaves the album unowned or borrowed", async () => {
+    const upsert = vi.fn().mockResolvedValue(makeRow());
+    const service = new MusicLibraryService(
+      {
+        musicEntry: {
+          findUnique: vi.fn().mockResolvedValue({
+            status: "LISTENED",
+            favorite: false,
+            startedAt: null,
+            finishedAt: new Date(),
+            ownershipStatus: "PHYSICAL",
+          }),
+          upsert,
+        },
+      } as unknown as PrismaService,
+      {
+        upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
+      } as unknown as MusicItemService,
+      {
+        getRating: vi.fn().mockResolvedValue(null),
+        setRating: vi.fn(),
+      } as unknown as import("../reviews/review.service").ReviewService,
+      entryEventBus({ xp: stubXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+
+    await service.upsertEntry("user-1", {
+      source: "MUSICBRAINZ",
+      sourceId: "mbid-1",
+      ownershipStatus: "BORROWED",
+      ownershipSource: "CD",
+    } as never);
+
+    expect(upsert.mock.calls[0][0].update).toMatchObject({
+      ownershipStatus: "BORROWED",
+      ownershipSource: null,
+    });
+  });
+});
+
 describe("MusicLibraryService — an album still to come (MUS-34)", () => {
   const upcoming = {
     releaseDate: new Date("2099-03-12T00:00:00.000Z"),

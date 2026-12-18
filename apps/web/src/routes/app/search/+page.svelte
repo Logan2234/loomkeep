@@ -53,7 +53,9 @@
     isNativeScanAvailable,
     scanNatively,
   } from "#lib/native/scan.js";
-  import { isIsbnBarcode } from "#lib/share/scan-codes.js";
+  import { isDiscBarcode, isIsbnBarcode } from "#lib/share/scan-codes.js";
+  import { findMusicByBarcode } from "#lib/api/client.js";
+  import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { quickAddTarget } from "#lib/library/quick-add.js";
   import {
@@ -333,6 +335,8 @@
   // Chrome/Edge-only today; the trigger just doesn't render on browsers
   // without it rather than opening a scanner that can never decode anything.
   let scanOpen = $state(false);
+  // What the open scanner reads: a book's ISBN, or a disc's barcode (MUS-70).
+  let scanKind = $state<"isbn" | "disc">("isbn");
   const barcodeSupported =
     typeof window !== "undefined" &&
     (isNativeScanAvailable() || "BarcodeDetector" in window);
@@ -344,6 +348,7 @@
 
   async function scanIsbn() {
     if (!isNativeScanAvailable()) {
+      scanKind = "isbn";
       scanOpen = true;
       return;
     }
@@ -361,6 +366,49 @@
     else toast.error(m.scan_isbn_invalid_code());
   }
 
+  // A disc's barcode leads to its album's page, which offers to add it as
+  // owned, in its format.
+  const discMut = createApiMutation(() => ({
+    mutate: (code: string) => findMusicByBarcode(code),
+    onSuccess: (match) => {
+      const params = new URLSearchParams({ scanned: "1" });
+      if (match.format) params.set("format", match.format);
+      void goto(`/app/music/${match.sourceId}?${params}`);
+    },
+    errorToast: true,
+  }));
+
+  // The native scanner is open: another tap would start a second one.
+  let discScanning = $state(false);
+
+  async function scanDisc() {
+    if (!isNativeScanAvailable()) {
+      scanKind = "disc";
+      scanOpen = true;
+      return;
+    }
+    if (discScanning) return;
+
+    let code: string | null;
+    discScanning = true;
+    try {
+      code = await scanNatively([
+        BarcodeFormat.Ean13,
+        BarcodeFormat.UpcA,
+        BarcodeFormat.Ean8,
+      ]);
+    } catch {
+      toast.error(m.scan_unavailable());
+      return;
+    } finally {
+      discScanning = false;
+    }
+    if (code === null) return;
+
+    if (isDiscBarcode(code)) discMut.mutate(code);
+    else toast.error(m.scan_disc_invalid_code());
+  }
+
   // A new link while the page is open (the Android widget's categories): the
   // page stays mounted, so `initialDomain` alone wouldn't see it.
   $effect(() => {
@@ -373,9 +421,10 @@
   $effect(() => {
     if (!page.url.searchParams.has("scan") || !barcodeSupported) return;
     untrack(() => {
-      domain = "BOOKS";
+      // The widget opens on books, unless it links the music tab.
+      if (domain !== Domain.MUSIC) domain = "BOOKS";
       debouncedSyncUrl.call();
-      void scanIsbn();
+      void (domain === Domain.MUSIC ? scanDisc() : scanIsbn());
     });
   });
 </script>
@@ -503,12 +552,16 @@
         </div>
       {/if}
 
-      {#if domain === Domain.BOOKS && barcodeSupported && layout.compact}
+      {#if (domain === Domain.BOOKS || domain === Domain.MUSIC) && barcodeSupported && layout.compact}
         <button
           type="button"
           class="guichet-scan-btn"
-          aria-label={m.scan_isbn_title()}
-          onclick={scanIsbn}>
+          aria-label={domain === Domain.MUSIC
+            ? m.scan_disc_title()
+            : m.scan_isbn_title()}
+          disabled={domain === Domain.MUSIC &&
+            (discScanning || discMut.loading)}
+          onclick={domain === Domain.MUSIC ? scanDisc : scanIsbn}>
           <Icon name="camera" class="h-4 w-4" />
         </button>
       {/if}
@@ -664,7 +717,15 @@
   <SearchSelectionBar {selection} />
 {/if}
 
-{#if scanOpen}
+{#if scanOpen && scanKind === "disc"}
+  <ScanIsbnModal
+    onclose={() => (scanOpen = false)}
+    ondetect={(code) => discMut.mutate(code)}
+    accept={isDiscBarcode}
+    formats={["ean_13", "upc_a", "ean_8"]}
+    title={m.scan_disc_title()}
+    hint={m.scan_disc_hint()} />
+{:else if scanOpen}
   <ScanIsbnModal onclose={() => (scanOpen = false)} ondetect={onIsbnScanned} />
 {/if}
 

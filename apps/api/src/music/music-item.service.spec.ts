@@ -580,6 +580,34 @@ describe("MusicItemService — an album's credited artists (MUS-30)", () => {
   });
 });
 
+describe("MusicItemService.findByBarcode (MUS-70)", () => {
+  it("leads a disc's barcode to its album and format", async () => {
+    const findByBarcode = vi
+      .fn()
+      .mockResolvedValue({ releaseGroupId: "rg-discovery", format: "CD" });
+    const { service } = makeService({ provider: { findByBarcode } });
+
+    await expect(service.findByBarcode("724384960650")).resolves.toEqual({
+      source: "MUSICBRAINZ",
+      sourceId: "rg-discovery",
+      format: "CD",
+    });
+  });
+
+  it("answers the barcode error for an unknown code, and asks nothing for a malformed one", async () => {
+    const findByBarcode = vi.fn().mockResolvedValue(null);
+    const { service } = makeService({ provider: { findByBarcode } });
+
+    await expect(service.findByBarcode("0000000000000")).rejects.toMatchObject({
+      code: "catalog.barcode_not_found",
+    });
+    await expect(service.findByBarcode("not-a-code")).rejects.toMatchObject({
+      code: "catalog.barcode_not_found",
+    });
+    expect(findByBarcode).toHaveBeenCalledOnce();
+  });
+});
+
 describe("MusicItemService.getTrackCredits (MUS-41)", () => {
   const credits = [
     {
