@@ -91,6 +91,15 @@ export const getMusicExtras = (source: string, sourceId: string) =>
     params: { source: source.toLowerCase(), sourceId },
   });
 
+/** The album's artist's studio albums, with the viewer's statuses (MUS-32). */
+export const getMusicDiscography = (source: string, sourceId: string) =>
+  typedRequest("/music/{source}/{sourceId}/discography", {
+    params: { source: source.toLowerCase(), sourceId },
+  });
+
+/** The library's artists and their progress (MUS-32). */
+export const getLibraryArtists = () => typedRequest("/music/artists");
+
 export const upsertMusicEntry = (body: UpsertMusicEntryDto) =>
   typedRequest("/music", { method: "PUT", body });
 

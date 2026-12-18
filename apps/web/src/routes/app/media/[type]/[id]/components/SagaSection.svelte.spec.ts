@@ -180,4 +180,23 @@ describe("SagaSection", () => {
     toast.selectAction(offer.id, 1);
     expect(goto).toHaveBeenCalledWith("/app/media/anime/5");
   });
+
+  it("skips a work given up on when offering the next one", async () => {
+    serveSaga({
+      ...titans,
+      members: titans.members.map((member) =>
+        member.sourceId === "5" ? { ...member, status: "DROPPED" } : member,
+      ),
+    });
+
+    const props = renderSaga("WATCHING");
+    await screen.findByText("L'Attaque des Titans");
+
+    props.entryStatus = "COMPLETED";
+    flushSync();
+
+    expect(toast.items[0].message).toBe(
+      m.media_saga_next_toast({ title: "The Final Season Partie 2" }),
+    );
+  });
 });

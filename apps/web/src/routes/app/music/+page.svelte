@@ -19,6 +19,11 @@
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
   import PosterCard from "#lib/work/PosterCard.svelte";
   import MusicSearchPanel from "#lib/search/MusicSearchPanel.svelte";
+  import { page } from "$app/state";
+  import MusicViewSwitch, {
+    musicView,
+  } from "#lib/music/MusicViewSwitch.svelte";
+  import MusicArtistsView from "./components/MusicArtistsView.svelte";
   import { albumTypeLabel } from "#lib/constants/album-types.js";
   import {
     MUSIC_OWNERSHIP_SOURCES,
@@ -177,61 +182,74 @@
       statuses: params.statuses as MusicStatus[],
       albumTypes: params.extra as MusicAlbumType[],
     });
+
+  const view = $derived(musicView(page.url));
 </script>
 
-<LibraryBrowser
-  icon="music"
-  title={m.common_Music()}
-  subtitle={(n) =>
-    n === 1
-      ? m.music_library_count_one({ count: n })
-      : m.music_library_count_many({ count: n })}
-  noun={m.common_album()}
-  domain={Domain.MUSIC}
-  {load}
-  {loadPile}
-  keyOf={(e) => e.id}
-  statusOptions={STATUS_OPTIONS}
-  unpickedStatuses={LIBRARY_UNPICKED_STATUSES.MUSIC}
-  sorts={SORTS}
-  defaultSort="added"
-  {itemView}
-  columns={COLUMNS}
-  bulk={BULK}
-  {setFavorite}>
-  {#snippet catalogPreview(query: string, onResults: (n: number) => void)}
-    <MusicSearchPanel {query} limit={EMBEDDED_SEARCH_LIMIT} {onResults} />
-  {/snippet}
-  {#snippet card(
-    entry: MusicEntryDto,
-    onToggleFavorite: (next: boolean) => void,
-  )}
-    {@const albumType = entry.album.albumType}
-    {#snippet typeBadge()}
-      <span
-        class="rounded-full bg-black/60 px-1.5 py-0.5 text-[0.6rem] font-bold text-white">
-        {albumTypeLabel(albumType!)}
-      </span>
+{#snippet viewSwitch()}
+  <MusicViewSwitch />
+{/snippet}
+
+{#if view === "artists"}
+  <MusicArtistsView modeSwitch={viewSwitch} />
+{:else}
+  <LibraryBrowser
+    icon="music"
+    title={m.common_Music()}
+    subtitle={(n) =>
+      n === 1
+        ? m.music_library_count_one({ count: n })
+        : m.music_library_count_many({ count: n })}
+    noun={m.common_album()}
+    domain={Domain.MUSIC}
+    {load}
+    {loadPile}
+    keyOf={(e) => e.id}
+    statusOptions={STATUS_OPTIONS}
+    unpickedStatuses={LIBRARY_UNPICKED_STATUSES.MUSIC}
+    sorts={SORTS}
+    defaultSort="added"
+    {itemView}
+    columns={COLUMNS}
+    bulk={BULK}
+    {setFavorite}>
+    {#snippet headerActions()}
+      {@render viewSwitch()}
     {/snippet}
-    <PosterCard
-      href={`/app/music/${entry.album.sourceId}`}
-      src={entry.album.coverUrl}
-      title={entry.album.title}
-      favorite={entry.favorite}
-      square
-      badge={albumType && albumType !== "Album" ? typeBadge : undefined}
-      {onToggleFavorite}>
-      {#snippet meta()}
-        {#if entry.album.artists.length > 0}
-          <span class="text-dim block truncate text-xs">
-            {entry.album.artists.join(", ")}
-          </span>
-        {/if}
-        <span class="timecode text-[0.7rem]">
-          {MUSIC_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
-            · ★ {formatRating(entry.rating)}{/if}
+    {#snippet catalogPreview(query: string, onResults: (n: number) => void)}
+      <MusicSearchPanel {query} limit={EMBEDDED_SEARCH_LIMIT} {onResults} />
+    {/snippet}
+    {#snippet card(
+      entry: MusicEntryDto,
+      onToggleFavorite: (next: boolean) => void,
+    )}
+      {@const albumType = entry.album.albumType}
+      {#snippet typeBadge()}
+        <span
+          class="rounded-full bg-black/60 px-1.5 py-0.5 text-[0.6rem] font-bold text-white">
+          {albumTypeLabel(albumType!)}
         </span>
       {/snippet}
-    </PosterCard>
-  {/snippet}
-</LibraryBrowser>
+      <PosterCard
+        href={`/app/music/${entry.album.sourceId}`}
+        src={entry.album.coverUrl}
+        title={entry.album.title}
+        favorite={entry.favorite}
+        square
+        badge={albumType && albumType !== "Album" ? typeBadge : undefined}
+        {onToggleFavorite}>
+        {#snippet meta()}
+          {#if entry.album.artists.length > 0}
+            <span class="text-dim block truncate text-xs">
+              {entry.album.artists.join(", ")}
+            </span>
+          {/if}
+          <span class="timecode text-[0.7rem]">
+            {MUSIC_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
+              · ★ {formatRating(entry.rating)}{/if}
+          </span>
+        {/snippet}
+      </PosterCard>
+    {/snippet}
+  </LibraryBrowser>
+{/if}

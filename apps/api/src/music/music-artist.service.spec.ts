@@ -165,3 +165,52 @@ describe("MusicArtistService.searchArtists (MUS-33)", () => {
     expect((await failing.service.searchArtists("daft"))[0].name).toBe("Live");
   });
 });
+
+describe("MusicArtistService.studioAlbums (MUS-32)", () => {
+  const homework = group("homework", "Album", [], "1997-01-20").summary;
+
+  function studioService(ready: boolean) {
+    const studioAlbumsOf = vi.fn(
+      () =>
+        new Promise((resolve) =>
+          setTimeout(() => resolve(new Map([[daftPunk.id, [homework]]])), 0),
+        ),
+    );
+    const liveStudioAlbums = vi.fn().mockResolvedValue([homework]);
+    const service = new MusicArtistService(
+      {
+        isReady: vi.fn().mockResolvedValue(ready),
+        studioAlbumsOf,
+      } as unknown as LocalMusicBrainzCatalog,
+      { studioAlbums: liveStudioAlbums } as unknown as MusicBrainzProvider,
+      {} as WikipediaProvider,
+    );
+    return { service, studioAlbumsOf, liveStudioAlbums };
+  }
+
+  it("reads them with the catalog's studio album query, not the capped artist page", async () => {
+    const { service, studioAlbumsOf } = studioService(true);
+
+    expect(await service.studioAlbums(daftPunk.id)).toEqual([homework]);
+    expect(studioAlbumsOf).toHaveBeenCalledWith([daftPunk.id]);
+  });
+
+  it("asks once for simultaneous visits, then remembers the answer", async () => {
+    const { service, studioAlbumsOf } = studioService(true);
+
+    await Promise.all([
+      service.studioAlbums(daftPunk.id),
+      service.studioAlbums(daftPunk.id),
+    ]);
+    await service.studioAlbums(daftPunk.id);
+
+    expect(studioAlbumsOf).toHaveBeenCalledOnce();
+  });
+
+  it("asks the live API's paged albums without the catalog", async () => {
+    const { service, liveStudioAlbums } = studioService(false);
+
+    expect(await service.studioAlbums(daftPunk.id)).toEqual([homework]);
+    expect(liveStudioAlbums).toHaveBeenCalledWith(daftPunk.id);
+  });
+});

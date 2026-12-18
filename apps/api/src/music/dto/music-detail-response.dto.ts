@@ -7,7 +7,6 @@ import { ApiProperty } from "@nestjs/swagger";
 import { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import { MusicEntryResponseDto } from "./music-entry-response.dto";
 import { MusicExternalLinkResponseDto } from "./music-external-link-response.dto";
-import { MusicSummaryResponseDto } from "./music-summary-response.dto";
 import { MusicTrackResponseDto } from "./music-track-response.dto";
 
 export class ListenLinkResponseDto {
@@ -83,9 +82,6 @@ export class MusicDetailResponseDto {
 
 /** What an album page shows below the fold, fetched after the page itself. */
 export class MusicExtrasResponseDto {
-  /** Other albums by the primary artist — stands in for "similar titles". */
-  sameArtistAlbums!: MusicSummaryResponseDto[];
-
   /** Cover art beyond the main front cover (back, booklet…). */
   extraCoverImages!: { url: string; type: string }[];
 }

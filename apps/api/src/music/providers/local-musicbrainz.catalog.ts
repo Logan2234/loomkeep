@@ -27,11 +27,12 @@ const READY_CHECK_TTL_MS = 60_000;
 // The live API answers when the local catalog is slow, as when it is absent.
 const QUERY_TIMEOUT_MS = 3_000;
 const SEARCH_LIMIT = 20;
-const MAX_SAME_ARTIST_ALBUMS = 10;
 // An artist page's discography, best known first: Mozart or a prolific DJ
 // credit thousands of release groups, most of them obscure reissues.
 const MAX_ARTIST_RELEASE_GROUPS = 500;
 const ARTIST_MATCH_LIMIT = 10;
+// Per artist: a whole library's artists are read at once.
+const MAX_STUDIO_ALBUMS = 200;
 const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface AlbumRow {
@@ -212,6 +213,7 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
        LEFT JOIN release_group_primary_type t ON t.id = rg.type
        WHERE rg.artist_credit IN
          (SELECT artist_credit FROM artist_credit_name WHERE artist = $1)
+         AND NOT rg.bootleg
        ORDER BY rg.release_count DESC
        LIMIT ${MAX_ARTIST_RELEASE_GROUPS}`,
       [artist.id],
@@ -243,6 +245,61 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
     };
   }
 
+  /**
+   * Each artist's studio albums (no live, compilation, soundtrack or remix
+   * album, no bootleg), oldest first: one query for a whole library.
+   */
+  async studioAlbumsOf(
+    artistIds: string[],
+  ): Promise<Map<string, MusicSummaryResponseDto[]>> {
+    const ids = artistIds.filter((id) => MBID.test(id));
+    const byArtist = new Map<string, MusicSummaryResponseDto[]>();
+    if (ids.length === 0) return byArtist;
+
+    const { rows } = await this.pool.query<AlbumRow & { artist: string }>(
+      // Ranked on ids alone, the columns (and their credit subquery) read
+      // only for the albums kept. DISTINCT, not `IN (SELECT …)`: an artist
+      // named twice in a credit is one album, and the semi-join made Postgres
+      // sort the whole artist_credit_name table (seconds, not milliseconds).
+      `SELECT albums.artist, ${ALBUM_COLUMNS}
+       FROM (
+         SELECT artist, release_group,
+           row_number() OVER (PARTITION BY artist
+             ORDER BY year NULLS LAST, month NULLS LAST, day NULLS LAST) AS rank
+         FROM (
+           SELECT DISTINCT a.gid AS artist, rg.id AS release_group,
+             rg.first_release_year AS year, rg.first_release_month AS month,
+             rg.first_release_day AS day
+           FROM artist a
+           JOIN artist_credit_name credit ON credit.artist = a.id
+           JOIN release_group rg ON rg.artist_credit = credit.artist_credit
+           JOIN release_group_primary_type t ON t.id = rg.type
+           WHERE a.gid = ANY($1::uuid[]) AND t.name = 'Album' AND NOT rg.bootleg
+             AND NOT EXISTS (SELECT 1 FROM release_group_secondary_type_join j
+                             WHERE j.release_group = rg.id)
+         ) credited
+       ) albums
+       JOIN release_group rg ON rg.id = albums.release_group
+       JOIN release_group_primary_type t ON t.id = rg.type
+       WHERE albums.rank <= ${MAX_STUDIO_ALBUMS}
+       ORDER BY albums.rank`,
+      [ids],
+    );
+
+    const seen = new Set<string>();
+
+    for (const row of rows) {
+      const key = `${row.artist}:${row.gid}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const albums = byArtist.get(row.artist) ?? [];
+      albums.push(toSummary(row));
+      byArtist.set(row.artist, albums);
+    }
+
+    return byArtist;
+  }
+
   /** Artists whose name holds the query's words, the most released first. */
   async searchArtists(query: string): Promise<MusicArtistMatch[]> {
     const { rows } = await this.pool.query<{
@@ -270,27 +327,6 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
       score: null,
       topReleaseGroup: row.top,
     }));
-  }
-
-  /** The artist's other albums, best known first. */
-  async sameArtistAlbums(
-    excludeId: string,
-    artistId: string,
-  ): Promise<MusicSummaryResponseDto[]> {
-    if (!MBID.test(artistId) || !MBID.test(excludeId)) return [];
-
-    const { rows } = await this.pool.query<AlbumRow>(
-      `SELECT ${ALBUM_COLUMNS}
-       FROM artist a
-       JOIN artist_credit_name credit ON credit.artist = a.id
-       JOIN release_group rg ON rg.artist_credit = credit.artist_credit
-       JOIN release_group_primary_type t ON t.id = rg.type
-       WHERE a.gid = $1 AND t.name = 'Album' AND rg.gid <> $2
-       ORDER BY rg.release_count DESC
-       LIMIT ${MAX_SAME_ARTIST_ALBUMS}`,
-      [artistId, excludeId],
-    );
-    return rows.map(toSummary);
   }
 }
 

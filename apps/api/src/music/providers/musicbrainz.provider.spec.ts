@@ -128,12 +128,7 @@ describe("MusicBrainzProvider", () => {
     });
   });
 
-  it("maps details including album type, release date, links, listening links, label/catalog and tracks, and the page's extras apart", async () => {
-    const otherAlbums = Array.from({ length: 12 }, (_, i) => ({
-      id: `other-${i}`,
-      title: `Album ${i}`,
-      "artist-credit": [{ name: "Daft Punk" }],
-    }));
+  it("maps details including album type, release date, links, listening links, label/catalog and tracks, and the archived covers apart", async () => {
     const fn = mockFetchByUrl([
       [
         "/release-group/rg1?",
@@ -238,20 +233,6 @@ describe("MusicBrainzProvider", () => {
           ],
         },
       ],
-      [
-        "/release-group?artist=artist1",
-        {
-          // Browsing by artist also returns the album itself — must be excluded.
-          "release-groups": [
-            {
-              id: "rg1",
-              title: "Discovery",
-              "artist-credit": [{ name: "Daft Punk" }],
-            },
-            ...otherAlbums,
-          ],
-        },
-      ],
     ]);
 
     const details = await providerWith("me@example.com").getDetails("rg1");
@@ -316,14 +297,9 @@ describe("MusicBrainzProvider", () => {
     // The page itself waits on two MusicBrainz calls, no more.
     expect(fn).toHaveBeenCalledTimes(2);
 
-    const extras = await providerWith().getExtras("rg1", "artist1");
-
-    expect(extras.extraCoverImages).toEqual([
+    await expect(providerWith().extraCoverImages("rg1")).resolves.toEqual([
       { url: "https://coverartarchive.org/rg1/back.jpg", type: "Back" },
     ]);
-    expect(extras.sameArtistAlbums).toHaveLength(10);
-    expect(extras.sameArtistAlbums.map((a) => a.sourceId)).not.toContain("rg1");
-    expect(extras.sameArtistAlbums[0]).toMatchObject({ sourceId: "other-0" });
   });
 
   it("numbers a multi-disc album's tracks on from one disc to the next", async () => {
@@ -372,41 +348,23 @@ describe("MusicBrainzProvider", () => {
     expect(details.catalogNumber).toBeNull();
     expect(details.disambiguation).toBeNull();
     expect(details.externalLinks).toEqual([]);
-    await expect(
-      providerWith().getExtras("rg1", details.primaryArtistId),
-    ).resolves.toEqual({ sameArtistAlbums: [], extraCoverImages: [] });
+    await expect(providerWith().extraCoverImages("rg1")).resolves.toEqual([]);
   });
 
-  it("flags the extras as partial when the artist's albums fail or the archive answers garbage", async () => {
+  it("answers no archived cover as null when the archive fails or answers garbage", async () => {
     mockFetchByUrl([
       [
         "coverartarchive.org/release-group/rg1",
         new Response("<html>", { status: 200 }),
       ],
-      ["/release-group?artist=", new Response(null, { status: 404 })],
-    ]);
-
-    await expect(providerWith().getExtras("rg1", "artist1")).resolves.toEqual({
-      sameArtistAlbums: [],
-      extraCoverImages: [],
-      partial: true,
-    });
-  });
-
-  it("flags the extras as partial when a source fails, not when it has none", async () => {
-    mockFetchByUrl([
       [
-        "coverartarchive.org/release-group/rg1",
+        "coverartarchive.org/release-group/rg2",
         new Response(null, { status: 503 }),
       ],
-      ["/release-group?artist=", { "release-groups": [] }],
     ]);
 
-    await expect(providerWith().getExtras("rg1", "artist1")).resolves.toEqual({
-      sameArtistAlbums: [],
-      extraCoverImages: [],
-      partial: true,
-    });
+    await expect(providerWith().extraCoverImages("rg1")).resolves.toBeNull();
+    await expect(providerWith().extraCoverImages("rg2")).resolves.toBeNull();
   });
 
   it("flags the details as partial when the editions request fails", async () => {
@@ -462,7 +420,7 @@ describe("MusicBrainzProvider.getArtist (no local catalog)", () => {
   });
 
   it("reads the artist and their release groups from the live API", async () => {
-    mockFetchByUrl([
+    const fn = mockFetchByUrl([
       [
         "/artist/dp?",
         {
@@ -495,6 +453,11 @@ describe("MusicBrainzProvider.getArtist (no local catalog)", () => {
     ]);
 
     const artist = await providerWith().getArtist("dp");
+
+    // Bootlegs left out, as on the MusicBrainz website.
+    expect(String(fn.mock.calls[1][0])).toContain(
+      "release-group-status=website-default",
+    );
 
     expect(artist).toMatchObject({
       name: "Daft Punk",
@@ -680,5 +643,91 @@ describe("MusicBrainzProvider.trackCredits", () => {
     const url = String(fn.mock.calls[0][0]);
     expect(url).toContain("/release/rel-1?");
     expect(url).toContain("recording-level-rels");
+  });
+});
+
+describe("MusicBrainzProvider.studioAlbums (no local catalog)", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("pages through an artist's albums, keeping the plain ones oldest first", async () => {
+    const rg = (id: string, date: string, secondary: string[] = []) => ({
+      id,
+      title: id,
+      "primary-type": "Album",
+      "secondary-types": secondary,
+      "first-release-date": date,
+    });
+    const fn = mockFetchByUrl([
+      [
+        "offset=100",
+        { "release-group-count": 101, "release-groups": [rg("late", "2013")] },
+      ],
+      [
+        "offset=0",
+        {
+          "release-group-count": 101,
+          "release-groups": [
+            rg("mid", "2001"),
+            rg("early", "1997"),
+            ...Array.from({ length: 98 }, (_, i) =>
+              rg(`live-${i}`, "1997", ["Live"]),
+            ),
+          ],
+        },
+      ],
+    ]);
+
+    const albums = await providerWith().studioAlbums("dp");
+
+    expect(albums.map((a) => a.sourceId)).toEqual(["early", "mid", "late"]);
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(String(fn.mock.calls[0][0])).toContain("type=album");
+  });
+});
+
+describe("MusicBrainzProvider.studioAlbums — partial answers", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  const page = (ids: string[], count?: number) => ({
+    ...(count === undefined ? {} : { "release-group-count": count }),
+    "release-groups": ids.map((id, i) => ({
+      id,
+      title: id,
+      "primary-type": "Album",
+      "secondary-types": [],
+      "first-release-date": String(1990 + i),
+    })),
+  });
+  const hundred = (prefix: string) =>
+    Array.from({ length: 100 }, (_, i) => `${prefix}${i}`);
+
+  it("keeps reading full pages when the total is missing", async () => {
+    const fn = mockFetchByUrl([
+      ["offset=100", page(["last"])],
+      ["offset=0", page(hundred("a"))],
+    ]);
+
+    const albums = await providerWith().studioAlbums("dp");
+
+    expect(albums).toHaveLength(101);
+    expect(fn).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the pages already read when a later one fails", async () => {
+    global.fetch = vi.fn((url: string | URL | Request) =>
+      String(url).includes("offset=0")
+        ? Promise.resolve(
+            new Response(JSON.stringify(page(hundred("a"), 150)), {
+              status: 200,
+            }),
+          )
+        : Promise.resolve(new Response("", { status: 404 })),
+    ) as unknown as typeof fetch;
+
+    expect(await providerWith().studioAlbums("dp")).toHaveLength(100);
   });
 });

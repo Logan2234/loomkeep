@@ -16,7 +16,7 @@ export interface ProviderMusicCore {
   albumType: string | null;
   releaseDate: string | null;
   releaseDatePrecision: "day" | "month" | "year" | null;
-  /** The first credited artist, for {@link MusicCatalogProvider.getExtras}. */
+  /** The first credited artist, whose discography the album page shows. */
   primaryArtistId: string | null;
   /** Every credited artist, in order. */
   artistCredits: MusicArtistCredit[];
@@ -97,21 +97,8 @@ export interface ArtistReleaseGroup {
   releaseCount: number | null;
 }
 
-/** What an album page shows below the fold, fetched after the page itself. */
-export interface ProviderMusicExtras {
-  /** Other albums by the primary artist, standing in for "similar titles". */
-  sameArtistAlbums: MusicSummaryResponseDto[];
-  extraCoverImages: { url: string; type: string }[];
-  /** A source failed (rather than having nothing): not to be kept. */
-  partial?: boolean;
-}
-
 export interface MusicCatalogProvider {
   readonly source: MusicSource;
   search(query: string): Promise<MusicSummaryResponseDto[]>;
   getDetails(sourceId: string): Promise<ProviderMusicDetails>;
-  getExtras(
-    sourceId: string,
-    primaryArtistId: string | null,
-  ): Promise<ProviderMusicExtras>;
 }

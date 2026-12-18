@@ -15,6 +15,11 @@ history from before it was started.
 
 - An album's tracks unfold to show their credits: producers, vocals,
   musicians and engineers, each linked to the artist's page.
+- An album page shows its artist's discography: their studio albums in
+  order, your status on each and how many you've listened to, with one tap to
+  add the next. It replaces the "Same artist" row. The music library gains an
+  Artists view: how far you are through each artist, and what comes next.
+- An artist's page and discography leave bootlegs out.
 - The search finds artists too, in the "People and studios" row: typing a
   band's name opens its page.
 - Artists have a page: their albums, EPs, live albums, compilations and
