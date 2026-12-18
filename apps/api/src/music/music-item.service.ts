@@ -28,6 +28,7 @@ import type {
   MusicExtrasResponseDto,
 } from "./dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
+import type { TrackCreditsResponseDto } from "./dto/music-track-credits-response.dto";
 import { isAlbumUpcoming, toReleasePrecision } from "./music-release.util";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {
@@ -69,6 +70,11 @@ export class MusicItemService {
   );
 
   private readonly extras = new ExpiringCache<MusicExtrasResponseDto>(
+    LIVE_CACHE_TTL_MS,
+    LIVE_CACHE_MAX_ENTRIES,
+  );
+
+  private readonly trackCredits = new ExpiringCache<TrackCreditsResponseDto[]>(
     LIVE_CACHE_TTL_MS,
     LIVE_CACHE_MAX_ENTRIES,
   );
@@ -282,6 +288,30 @@ export class MusicItemService {
     } catch (err) {
       this.logger.warn(`Wikipedia summary of ${sourceId} unavailable`, err);
       return null;
+    }
+  }
+
+  /**
+   * Who plays, sings and produced each track, once the page is on screen:
+   * empty, and asked again next time, when MusicBrainz fails.
+   */
+  async getTrackCredits(
+    source: MusicSource,
+    sourceId: string,
+  ): Promise<TrackCreditsResponseDto[]> {
+    const cached = this.trackCredits.get(sourceId);
+    if (cached) return cached;
+
+    const { releaseId } = await this.liveDetails(sourceId);
+    if (!releaseId) return [];
+
+    try {
+      const credits = await this.musicBrainzProvider.trackCredits(releaseId);
+      this.trackCredits.set(sourceId, credits);
+      return credits;
+    } catch (err) {
+      this.logger.warn(`Track credits of ${sourceId} unavailable`, err);
+      return [];
     }
   }
 

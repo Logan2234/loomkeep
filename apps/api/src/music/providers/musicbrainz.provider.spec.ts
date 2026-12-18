@@ -2,7 +2,7 @@ import { Logger } from "@nestjs/common";
 import { vi, type Mock } from "vitest";
 import { mockFetchByUrl } from "../../test-utils/mock-fetch";
 import { providerHttp } from "../../test-utils/stubs";
-import { MusicBrainzProvider } from "./musicbrainz.provider";
+import { MusicBrainzProvider, trackCreditsFrom } from "./musicbrainz.provider";
 
 // Node defines global fetch lazily, which confuses vi.spyOn on restore;
 // plain assignment + manual restore is more reliable.
@@ -253,6 +253,7 @@ describe("MusicBrainzProvider", () => {
       trackCount: 2,
       releaseDate: "2001-03-12T00:00:00.000Z",
       releaseDatePrecision: "day",
+      releaseId: "release1",
       primaryArtistId: "artist1",
       artistCredits: [
         { id: "artist1", name: "Daft Punk", sortName: "Daft Punk" },
@@ -498,6 +499,150 @@ describe("MusicBrainzProvider.searchArtists (no local catalog)", () => {
         topReleaseGroup: null,
       },
     ]);
+  });
+});
+
+describe("trackCreditsFrom (MUS-41)", () => {
+  const artist = (id: string) => ({ id, name: `Artist ${id}` });
+  const ref = (id: string) => ({
+    source: "musicbrainz",
+    id,
+    name: `Artist ${id}`,
+  });
+
+  it("merges one role and instrument across artists, roles in display order", () => {
+    expect(
+      trackCreditsFrom([
+        { type: "mix", "target-type": "artist", artist: artist("m") },
+        {
+          type: "instrument",
+          "target-type": "artist",
+          attributes: ["guitar"],
+          artist: artist("a"),
+        },
+        {
+          type: "instrument",
+          "target-type": "artist",
+          attributes: ["guitar"],
+          artist: artist("b"),
+        },
+        { type: "producer", "target-type": "artist", artist: artist("p") },
+      ]),
+    ).toEqual([
+      { role: "PRODUCER", detail: null, artists: [ref("p")] },
+      { role: "INSTRUMENT", detail: "guitar", artists: [ref("a"), ref("b")] },
+      { role: "MIX", detail: null, artists: [ref("m")] },
+    ]);
+  });
+
+  it("gives each instrument its own credit and drops qualifiers", () => {
+    expect(
+      trackCreditsFrom([
+        {
+          type: "instrument",
+          "target-type": "artist",
+          attributes: ["guitar", "keyboard", "solo"],
+          artist: artist("a"),
+        },
+        {
+          type: "vocal",
+          "target-type": "artist",
+          attributes: ["lead vocals", "guest"],
+          artist: artist("v"),
+        },
+      ]),
+    ).toEqual([
+      { role: "VOCALS", detail: "lead vocals", artists: [ref("v")] },
+      { role: "INSTRUMENT", detail: "guitar", artists: [ref("a")] },
+      { role: "INSTRUMENT", detail: "keyboard", artists: [ref("a")] },
+    ]);
+  });
+
+  it("tells a co-producer apart and keeps an engineer's attributes out", () => {
+    expect(
+      trackCreditsFrom([
+        {
+          type: "producer",
+          "target-type": "artist",
+          attributes: ["co"],
+          artist: artist("c"),
+        },
+        {
+          type: "recording",
+          "target-type": "artist",
+          attributes: ["spoken vocals"],
+          artist: artist("r"),
+        },
+      ]),
+    ).toEqual([
+      { role: "CO_PRODUCER", detail: null, artists: [ref("c")] },
+      { role: "RECORDING", detail: null, artists: [ref("r")] },
+    ]);
+  });
+
+  it("leaves out unknown roles and relationships to anything but an artist", () => {
+    expect(
+      trackCreditsFrom([
+        { type: "art direction", "target-type": "artist", artist: artist("x") },
+        { type: "producer", "target-type": "label" },
+        { type: "free streaming", url: { resource: "https://a.example" } },
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe("MusicBrainzProvider.trackCredits", () => {
+  beforeEach(() => {
+    let now = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => (now += 5000));
+  });
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    vi.restoreAllMocks();
+  });
+
+  it("reads the edition's recordings, keeping only tracks that credit someone", async () => {
+    const fn = mockFetch({
+      id: "rel-1",
+      media: [
+        {
+          tracks: [
+            {
+              position: 1,
+              title: "Credited",
+              recording: {
+                id: "rec-1",
+                relations: [
+                  {
+                    type: "producer",
+                    "target-type": "artist",
+                    artist: { id: "p", name: "Producer" },
+                  },
+                ],
+              },
+            },
+            { position: 2, title: "Bare", recording: { id: "rec-2" } },
+          ],
+        },
+      ],
+    });
+
+    await expect(providerWith().trackCredits("rel-1")).resolves.toEqual([
+      {
+        recordingId: "rec-1",
+        credits: [
+          {
+            role: "PRODUCER",
+            detail: null,
+            artists: [{ source: "musicbrainz", id: "p", name: "Producer" }],
+          },
+        ],
+      },
+    ]);
+    const url = String(fn.mock.calls[0][0]);
+    expect(url).toContain("/release/rel-1?");
+    expect(url).toContain("recording-level-rels");
   });
 });
 

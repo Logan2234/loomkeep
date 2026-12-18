@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- An album's tracks unfold to show their credits: producers, vocals,
+  musicians and engineers, each linked to the artist's page.
 - Albums still to come sit in the release calendar, its .ics feed and the
   Android « Sorties » widget, and an album's bell tells you on release day
   in your release summary. Listening to and rating one wait for its release.
