@@ -500,3 +500,42 @@ describe("MusicBrainzProvider.searchArtists (no local catalog)", () => {
     ]);
   });
 });
+
+describe("MusicBrainzProvider.studioAlbums (no local catalog)", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("pages through an artist's albums, keeping the plain ones oldest first", async () => {
+    const rg = (id: string, date: string, secondary: string[] = []) => ({
+      id,
+      title: id,
+      "primary-type": "Album",
+      "secondary-types": secondary,
+      "first-release-date": date,
+    });
+    const fn = mockFetchByUrl([
+      [
+        "offset=100",
+        { "release-group-count": 4, "release-groups": [rg("late", "2013")] },
+      ],
+      [
+        "offset=0",
+        {
+          "release-group-count": 4,
+          "release-groups": [
+            rg("mid", "2001"),
+            rg("live", "1997", ["Live"]),
+            rg("early", "1997"),
+          ],
+        },
+      ],
+    ]);
+
+    const albums = await providerWith().studioAlbums("dp");
+
+    expect(albums.map((a) => a.sourceId)).toEqual(["early", "mid", "late"]);
+    expect(fn).toHaveBeenCalledTimes(2);
+    expect(String(fn.mock.calls[0][0])).toContain("type=album");
+  });
+});

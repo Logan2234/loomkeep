@@ -248,3 +248,23 @@ describe("LocalMusicBrainzCatalog.studioAlbumsOf — a bounded answer", () => {
     );
   });
 });
+
+describe("LocalMusicBrainzCatalog.studioAlbumsOf — one row per album", () => {
+  it("lists an album once when its credit names the artist twice", async () => {
+    pg.query.mockResolvedValueOnce({
+      rows: [
+        { ...discovery, artist: DAFT_PUNK },
+        { ...discovery, artist: DAFT_PUNK },
+      ],
+    });
+
+    const albums = await makeCatalog().studioAlbumsOf([DAFT_PUNK]);
+
+    expect(albums.get(DAFT_PUNK)).toHaveLength(1);
+    // The credit is matched as a set: an artist named twice in it is
+    // one album, ranked once.
+    expect(String(pg.query.mock.calls[0][0])).toMatch(
+      /rg\.artist_credit IN\s*\(SELECT artist_credit FROM artist_credit_name/,
+    );
+  });
+});

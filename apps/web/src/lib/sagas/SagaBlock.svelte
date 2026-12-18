@@ -86,7 +86,7 @@
     const seen = currentSeen;
     const before = previousSeen;
     previousSeen = seen;
-    if (before === undefined || before || !seen) return;
+    if (before === undefined || before || !seen || current < 0) return;
 
     const next = members.find((x, i) => i > current && !x.seen && !x.dropped);
     if (!next) return;

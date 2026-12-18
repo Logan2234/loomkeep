@@ -176,16 +176,16 @@ describe("MusicArtistService.studioAlbums (MUS-32)", () => {
           setTimeout(() => resolve(new Map([[daftPunk.id, [homework]]])), 0),
         ),
     );
-    const getArtist = vi.fn().mockResolvedValue(daftPunk);
+    const liveStudioAlbums = vi.fn().mockResolvedValue([homework]);
     const service = new MusicArtistService(
       {
         isReady: vi.fn().mockResolvedValue(ready),
         studioAlbumsOf,
       } as unknown as LocalMusicBrainzCatalog,
-      { getArtist } as unknown as MusicBrainzProvider,
+      { studioAlbums: liveStudioAlbums } as unknown as MusicBrainzProvider,
       {} as WikipediaProvider,
     );
-    return { service, studioAlbumsOf, getArtist };
+    return { service, studioAlbumsOf, liveStudioAlbums };
   }
 
   it("reads them with the catalog's studio album query, not the capped artist page", async () => {
@@ -207,11 +207,10 @@ describe("MusicArtistService.studioAlbums (MUS-32)", () => {
     expect(studioAlbumsOf).toHaveBeenCalledOnce();
   });
 
-  it("keeps plain albums of the live API's answer, oldest first, without the catalog", async () => {
-    const { service } = studioService(false);
+  it("asks the live API's paged albums without the catalog", async () => {
+    const { service, liveStudioAlbums } = studioService(false);
 
-    expect(
-      (await service.studioAlbums(daftPunk.id)).map((a) => a.sourceId),
-    ).toEqual(["homework", "discovery"]);
+    expect(await service.studioAlbums(daftPunk.id)).toEqual([homework]);
+    expect(liveStudioAlbums).toHaveBeenCalledWith(daftPunk.id);
   });
 });
