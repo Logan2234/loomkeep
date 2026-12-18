@@ -158,9 +158,8 @@ export class MusicDiscographyService {
   private async studioAlbumsOf(
     artistIds: string[],
   ): Promise<Map<string, MusicSummaryResponseDto[]> | null> {
-    if (!(await this.localCatalog.isReady())) return null;
-
     try {
+      if (!(await this.localCatalog.isReady())) return null;
       return await this.localCatalog.studioAlbumsOf(artistIds);
     } catch (err) {
       this.logger.warn("Local MusicBrainz studio albums unreadable", err);

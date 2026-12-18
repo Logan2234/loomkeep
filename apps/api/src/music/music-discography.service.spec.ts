@@ -28,7 +28,7 @@ const studio = [
 
 function makeService({
   entries = [] as unknown[],
-  ready = true,
+  ready = true as boolean | Error,
   statuses = new Map<string, string>(),
 } = {}) {
   const prisma = {
@@ -46,7 +46,10 @@ function makeService({
     studioAlbums: vi.fn().mockResolvedValue(studio),
   } as unknown as MusicArtistService;
   const local = {
-    isReady: vi.fn().mockResolvedValue(ready),
+    isReady:
+      ready instanceof Error
+        ? vi.fn().mockRejectedValue(ready)
+        : vi.fn().mockResolvedValue(ready),
     studioAlbumsOf: vi.fn().mockResolvedValue(new Map([[DAFT_PUNK, studio]])),
   } as unknown as LocalMusicBrainzCatalog;
   return new MusicDiscographyService(prisma, items, library, artists, local);
@@ -197,5 +200,19 @@ describe("MusicDiscographyService.getLibraryArtists — one album, two entries",
 
     expect(artists[0].studio?.listened).toBe(1);
     expect(artists[0].coverUrls).toHaveLength(1);
+  });
+});
+
+describe("MusicDiscographyService.getLibraryArtists — catalog check failing", () => {
+  it("still lists the artists, without progress", async () => {
+    const service = makeService({
+      ready: new Error("connection refused"),
+      entries: [entry("discovery", "LISTENED", "2026-12-17")],
+    });
+
+    const { catalog, artists } = await service.getLibraryArtists("u1");
+
+    expect(catalog).toBe(false);
+    expect(artists[0]).toMatchObject({ name: "Daft Punk", studio: null });
   });
 });
