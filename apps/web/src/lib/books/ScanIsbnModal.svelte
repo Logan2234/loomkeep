@@ -46,6 +46,8 @@
       // Transient decode failures happen between frames (motion blur, no
       // code in view) — just keep scanning rather than surfacing an error.
     }
+    // Closed while this frame was decoding: what it read goes nowhere.
+    if (stopped) return;
     if (isbn) {
       stop();
       onclose();

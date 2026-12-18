@@ -378,14 +378,19 @@
     errorToast: true,
   }));
 
+  // The native scanner is open: another tap would start a second one.
+  let discScanning = $state(false);
+
   async function scanDisc() {
     if (!isNativeScanAvailable()) {
       scanKind = "disc";
       scanOpen = true;
       return;
     }
+    if (discScanning) return;
 
     let code: string | null;
+    discScanning = true;
     try {
       code = await scanNatively([
         BarcodeFormat.Ean13,
@@ -395,6 +400,8 @@
     } catch {
       toast.error(m.scan_unavailable());
       return;
+    } finally {
+      discScanning = false;
     }
     if (code === null) return;
 
@@ -552,7 +559,8 @@
           aria-label={domain === Domain.MUSIC
             ? m.scan_disc_title()
             : m.scan_isbn_title()}
-          disabled={domain === Domain.MUSIC && discMut.loading}
+          disabled={domain === Domain.MUSIC &&
+            (discScanning || discMut.loading)}
           onclick={domain === Domain.MUSIC ? scanDisc : scanIsbn}>
           <Icon name="camera" class="h-4 w-4" />
         </button>

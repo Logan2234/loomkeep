@@ -3,6 +3,7 @@ import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
+import { flushSync } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 
 function renderProbe() {
@@ -61,5 +62,44 @@ describe("createEntryTrackingMutations, removing an entry", () => {
     expect(toast.items.map((item) => item.id)).not.toContain(undo);
     expect(screen.getByText("Tracked")).toBeTruthy();
     expect(props.remove).not.toHaveBeenCalled();
+  });
+
+  it("leaves another work's removal alone when this one is added", async () => {
+    const user = userEvent.setup();
+    const props = $state({
+      entry: { id: "e1" } as { id: string } | null,
+      work: "album-a",
+      remove: vi.fn(() => Promise.resolve()),
+      upsert: vi.fn(() => Promise.resolve()),
+    });
+    renderWithQuery(EntryTrackingProbe, props);
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    const undo = toast.items.at(-1)!.id;
+    props.work = "album-b";
+    props.entry = null;
+    flushSync();
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    expect(toast.items.map((item) => item.id)).toContain(undo);
+    toast.dismiss(undo);
+    await waitFor(() => expect(props.remove).toHaveBeenCalledWith("e1"));
+  });
+
+  it("adds an entry back only once its removal already sent has settled", async () => {
+    let removed!: () => void;
+    const { props, user } = renderProbe();
+    props.remove.mockImplementation(
+      () => new Promise<void>((resolve) => (removed = resolve)),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    toast.dismiss(toast.items.at(-1)!.id);
+    await waitFor(() => expect(props.remove).toHaveBeenCalled());
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    expect(props.upsert).not.toHaveBeenCalled();
+    removed();
+    await waitFor(() => expect(props.upsert).toHaveBeenCalled());
   });
 });

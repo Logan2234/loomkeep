@@ -5,16 +5,18 @@
 
   let {
     entry,
+    work = "probe",
     remove,
     upsert,
   }: {
     entry: { id: string } | null;
+    work?: string;
     remove: (entryId: string) => Promise<unknown>;
     upsert: () => Promise<unknown>;
   } = $props();
 
   const tracking = createEntryTrackingMutations({
-    detailKey: () => ["probe"],
+    detailKey: () => [work],
     detail: () => ({}),
     entryId: (): string | undefined => shown?.id,
     upsert: () => upsert(),

@@ -186,14 +186,14 @@
     // One write either way, after any listen removal still pending, as every
     // other change to the album waits for.
     mutate: async () => {
-      // An album whose removal is still undoable is claimed back, not re-added.
-      entryTracking.keep();
+      // An album being removed is claimed back, or added anew once gone.
+      const kept = await entryTracking.keep();
       await listenRemovals.settle();
       const owned = {
         ownershipStatus: "PHYSICAL" as const,
         ownershipSource: scannedFormat,
       };
-      return entry
+      return kept && entry
         ? updateMusicEntry(entry.id, owned)
         : upsertMusicEntry({
             source: "MUSICBRAINZ",

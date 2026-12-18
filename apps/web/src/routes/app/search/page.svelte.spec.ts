@@ -69,6 +69,25 @@ describe("Search page", () => {
     );
   });
 
+  it("starts no second disc scan while the scanner is open (MUS-70)", async () => {
+    auth.user = {
+      id: "user-1",
+      enabledDomains: ["MEDIA", "BOOKS", "MUSIC"],
+    } as unknown as typeof auth.user;
+    scanNatively.mockImplementationOnce(() => new Promise<never>(() => {}));
+    visit("/app/search?type=MUSIC");
+    renderWithQuery(SearchPage, {});
+    const scan = await screen.findByRole("button", {
+      name: m.scan_disc_title(),
+    });
+
+    await fireEvent.click(scan);
+    await fireEvent.click(scan);
+
+    expect(scanNatively).toHaveBeenCalledTimes(1);
+    expect(scan.hasAttribute("disabled")).toBe(true);
+  });
+
   it("follows the category of a new link while it's already open", async () => {
     visit("/app/search?type=GAMES");
     renderWithQuery(SearchPage, {});

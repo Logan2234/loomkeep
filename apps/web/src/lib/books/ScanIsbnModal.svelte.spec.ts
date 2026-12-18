@@ -25,4 +25,41 @@ describe("ScanIsbnModal", () => {
 
     await vi.waitFor(() => expect(stopTrack).toHaveBeenCalled());
   });
+
+  it("reports no code read by a frame still decoding when it was closed", async () => {
+    let decoded!: (codes: { rawValue: string }[]) => void;
+    const detect = vi.fn(
+      () =>
+        new Promise<{ rawValue: string }[]>((resolve) => (decoded = resolve)),
+    );
+    vi.stubGlobal(
+      "BarcodeDetector",
+      class {
+        detect = detect;
+      },
+    );
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      mediaDevices: {
+        getUserMedia: () =>
+          Promise.resolve(
+            Object.assign(new MediaStream(), { getTracks: () => [] }),
+          ),
+      },
+    });
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    const ondetect = vi.fn();
+
+    const { unmount } = render(ScanIsbnModal, {
+      onclose: vi.fn(),
+      ondetect,
+      accept: () => true,
+    });
+    await vi.waitFor(() => expect(detect).toHaveBeenCalled());
+    unmount();
+    decoded([{ rawValue: "0724384960650" }]);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(ondetect).not.toHaveBeenCalled();
+  });
 });
