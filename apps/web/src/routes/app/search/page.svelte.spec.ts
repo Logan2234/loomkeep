@@ -5,7 +5,7 @@ import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { Domain } from "@loomkeep/shared/enums";
-import { fireEvent, screen, waitFor } from "@testing-library/svelte";
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SearchPage from "./+page.svelte";
@@ -196,6 +196,9 @@ describe("Search page discovery shelves", () => {
     } as unknown as typeof auth.user;
   });
   afterEach(() => {
+    // Unmounted first: a page still mounted reacts to the reset domains with
+    // a discovery request the next test would count.
+    cleanup();
     auth.user = null;
     appConfig.domains = Object.values(Domain);
     localStorage.clear();
