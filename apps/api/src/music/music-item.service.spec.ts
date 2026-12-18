@@ -147,12 +147,10 @@ describe("MusicItemService.search", () => {
 
 describe("MusicItemService.getLiveDetails / getExtras", () => {
   it("answers an album page again from memory, its extras included", async () => {
-    const { service, musicBrainzProvider } = makeService({});
-    const getExtras = vi
-      .fn()
-      .mockResolvedValue({ sameArtistAlbums: [], extraCoverImages: [] });
-    (musicBrainzProvider as unknown as { getExtras: Mock }).getExtras =
-      getExtras;
+    const extraCoverImages = vi.fn().mockResolvedValue([]);
+    const { service, musicBrainzProvider } = makeService({
+      provider: { extraCoverImages },
+    });
 
     await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
     await service.getLiveDetails("MUSICBRAINZ", "mbid-42");
@@ -160,26 +158,19 @@ describe("MusicItemService.getLiveDetails / getExtras", () => {
     await service.getExtras("MUSICBRAINZ", "mbid-42");
 
     expect(musicBrainzProvider.getDetails).toHaveBeenCalledOnce();
-    expect(getExtras).toHaveBeenCalledExactlyOnceWith("mbid-42", "artist-1");
+    expect(extraCoverImages).toHaveBeenCalledExactlyOnceWith("mbid-42");
   });
 
   it("keeps no extras a source failed to give: the next visit asks again", async () => {
-    const { service, musicBrainzProvider } = makeService({});
-    const getExtras = vi.fn().mockResolvedValue({
-      sameArtistAlbums: [],
-      extraCoverImages: [],
-      partial: true,
-    });
-    (musicBrainzProvider as unknown as { getExtras: Mock }).getExtras =
-      getExtras;
+    const extraCoverImages = vi.fn().mockResolvedValue(null);
+    const { service } = makeService({ provider: { extraCoverImages } });
 
     await expect(service.getExtras("MUSICBRAINZ", "mbid-42")).resolves.toEqual({
-      sameArtistAlbums: [],
       extraCoverImages: [],
     });
     await service.getExtras("MUSICBRAINZ", "mbid-42");
 
-    expect(getExtras).toHaveBeenCalledTimes(2);
+    expect(extraCoverImages).toHaveBeenCalledTimes(2);
   });
 
   it("keeps no partial copy: the next visit asks for the editions again", async () => {
@@ -493,27 +484,6 @@ describe("MusicItemService — local MusicBrainz catalog (ADR 0008)", () => {
 
     const data = (prisma.musicItem.create as Mock).mock.calls[0][0].data;
     expect(data).not.toHaveProperty("genres");
-  });
-
-  it("takes the artist's other albums locally, the covers from the archive", async () => {
-    const others = [{ ...details.summary, title: "Other" }];
-    const sameArtistAlbums = vi.fn().mockResolvedValue(others);
-    const extraCoverImages = vi.fn().mockResolvedValue([]);
-    const { service } = makeService({
-      local: ready({
-        getCore: vi.fn().mockResolvedValue(core),
-        sameArtistAlbums,
-      }),
-      provider: {
-        withEditions: vi.fn().mockResolvedValue(details),
-        extraCoverImages,
-      },
-    });
-
-    const extras = await service.getExtras("MUSICBRAINZ" as never, "mbid-42");
-
-    expect(sameArtistAlbums).toHaveBeenCalledWith("mbid-42", "artist-1");
-    expect(extras).toEqual({ sameArtistAlbums: others, extraCoverImages: [] });
   });
 });
 

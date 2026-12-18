@@ -1,6 +1,7 @@
 import type {
   BookSagaMemberDto,
   GameSagaMemberDto,
+  MusicDiscographyAlbumDto,
   SagaMemberDto,
 } from "#lib/api/generated/contracts.js";
 import { gameReleaseLabel } from "#lib/games/game-release.js";
@@ -14,6 +15,7 @@ import type {
   BookStatus,
   EntryStatus,
   GameStatus,
+  MusicStatus,
 } from "@loomkeep/shared/enums";
 
 /**
@@ -39,6 +41,7 @@ export interface SagaMemberView {
     | { domain: "MEDIA"; status: EntryStatus }
     | { domain: "BOOKS"; status: BookStatus }
     | { domain: "GAMES"; status: GameStatus }
+    | { domain: "MUSIC"; status: MusicStatus }
     | null;
 }
 
@@ -180,4 +183,30 @@ export const gameSagaMember = (x: GameSagaMemberDto): SagaMemberView => ({
       ? "border-border border border-dashed"
       : "bg-surface-2",
   badge: x.status ? { domain: "GAMES", status: x.status } : null,
+});
+
+// ── Music ──
+
+const MUSIC_SEGMENT_COLORS: Record<MusicStatus, string> = {
+  LISTENED: "bg-success",
+  LISTENING: "bg-accent",
+  TO_LISTEN: "bg-dim/55",
+  DROPPED: "bg-danger",
+};
+
+/** A studio album of the discography card (MUS-32), drawn as a saga's member. */
+export const musicDiscographyMember = (
+  x: MusicDiscographyAlbumDto,
+): SagaMemberView => ({
+  id: x.sourceId,
+  title: x.title,
+  coverUrl: x.coverUrl,
+  href: `/app/music/${x.sourceId}`,
+  meta: x.year !== null ? String(x.year) : "",
+  position: null,
+  upcoming: false,
+  seen: x.status === "LISTENED",
+  dropped: x.status === "DROPPED",
+  segmentClass: x.status ? MUSIC_SEGMENT_COLORS[x.status] : "bg-surface-2",
+  badge: x.status ? { domain: "MUSIC", status: x.status } : null,
 });

@@ -293,30 +293,12 @@ export class MusicItemService {
     const cached = this.extras.get(sourceId);
     if (cached) return cached;
 
-    const { primaryArtistId } = await this.liveDetails(sourceId);
-    const { sameArtistAlbums, extraCoverImages, partial } =
-      (await this.localExtras(sourceId, primaryArtistId)) ??
-      (await this.providerFor().getExtras(sourceId, primaryArtistId));
-    const extras = { sameArtistAlbums, extraCoverImages };
-    if (!partial) this.extras.set(sourceId, extras);
+    const extraCoverImages =
+      await this.musicBrainzProvider.extraCoverImages(sourceId);
+    const extras = { extraCoverImages: extraCoverImages ?? [] };
+    // A failed archive is asked again next time, not remembered as empty.
+    if (extraCoverImages !== null) this.extras.set(sourceId, extras);
     return extras;
-  }
-
-  /** The artist's other albums from the local catalog; covers stay live. */
-  private async localExtras(sourceId: string, primaryArtistId: string | null) {
-    if (!primaryArtistId || !(await this.localCatalog.isReady())) return null;
-    const [sameArtistAlbums, extraCoverImages] = await Promise.all([
-      this.localCatalog
-        .sameArtistAlbums(sourceId, primaryArtistId)
-        .catch(() => null),
-      this.musicBrainzProvider.extraCoverImages(sourceId),
-    ]);
-    if (!sameArtistAlbums) return null;
-    return {
-      sameArtistAlbums,
-      extraCoverImages: extraCoverImages ?? [],
-      partial: extraCoverImages === null,
-    };
   }
 
   /**

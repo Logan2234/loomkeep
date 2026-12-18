@@ -16,6 +16,11 @@ history from before it was started.
 - Albums still to come sit in the release calendar, its .ics feed and the
   Android « Sorties » widget, and an album's bell tells you on release day
   in your release summary. Listening to and rating one wait for its release.
+- An album page shows its artist's discography: their studio albums in
+  order, your status on each and how many you've listened to, with one tap to
+  add the next. It replaces the "Same artist" row. The music library gains an
+  Artists view: how far you are through each artist, and what comes next.
+- An artist's page and discography leave bootlegs out.
 - The search finds artists too, in the "People and studios" row: typing a
   band's name opens its page.
 - Artists have a page: their albums, EPs, live albums, compilations and
