@@ -46,6 +46,8 @@ function formatTimestampUtc(date: Date): string {
 
 function eventSummary(entry: CalendarEntryResponseDto): string {
   if (entry.game) return entry.game.title;
+  if (entry.album)
+    return `${entry.album.artists.join(", ")} – ${entry.album.title}`;
   const title = entry.mediaItem?.title ?? "";
   if (entry.mediaItem?.type === "MOVIE") return title;
   return `${title} ${episodeCode(entry.seasonNumber, entry.episodeNumber)}`;
@@ -53,6 +55,7 @@ function eventSummary(entry: CalendarEntryResponseDto): string {
 
 function eventUid(entry: CalendarEntryResponseDto): string {
   if (entry.game) return `${entry.game.id}-game@loomkeep.app`;
+  if (entry.album) return `${entry.album.id}-album@loomkeep.app`;
   const id = entry.mediaItem?.id ?? "";
   return entry.mediaItem?.type === "MOVIE"
     ? `${id}-movie-${entry.releaseRegion}@loomkeep.app`
@@ -122,7 +125,7 @@ export function buildCalendarIcs(entries: CalendarEntryResponseDto[]): string {
       `DTSTART;VALUE=DATE:${formatDateOnly(start)}`,
     );
 
-    // A game dated to a month spans it, rather than claiming its 1st.
+    // A game or an album dated to a month spans it, rather than claiming its 1st.
     if (entry.releasePrecision === "MONTH") {
       const end = new Date(start);
       end.setUTCMonth(end.getUTCMonth() + 1);

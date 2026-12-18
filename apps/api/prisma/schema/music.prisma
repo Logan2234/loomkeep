@@ -18,6 +18,9 @@ model MusicItem {
   artists         String[]
   coverUrl        String?
   releaseDate     DateTime?      @db.Date
+  // DAY, MONTH or YEAR: MusicBrainz dates no closer. Null until the album's
+  // next sync.
+  releaseDatePrecision ReleaseDatePrecision?
   genres          String[]
   // Release-group primary type (Album/EP/Single/Compilation…), informational.
   albumType       String?
@@ -83,6 +86,9 @@ model MusicEntry {
   ownershipStatus OwnershipStatus @default(NONE)
   // Free-form detail for DIGITAL/STREAMING (e.g. "Spotify"); null otherwise.
   ownershipSource String?
+  // Set when the user asked to be told of the release (MUS-34); a release
+  // dated before it never alerts.
+  releaseReminderAt DateTime?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
 

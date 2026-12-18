@@ -12,6 +12,7 @@ import {
   type RefreshOutcome,
   summarizeRefresh,
 } from "../common/catalog-sync.util";
+import { startOfUtcDay } from "../common/date.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
@@ -28,6 +29,7 @@ import type {
 } from "./dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import type { TrackCreditsResponseDto } from "./dto/music-track-credits-response.dto";
+import { isAlbumUpcoming, toReleasePrecision } from "./music-release.util";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {
   MusicCatalogProvider,
@@ -46,6 +48,7 @@ import {
 // every search and import. One album at a time, 100 a run: under two minutes
 // of the provider's time every 6 hours.
 const BACKGROUND_SYNC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const UPCOMING_SYNC_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_REFRESHED_PER_RUN = 100;
 
 // MusicBrainz answers one request a second for the whole instance: a search,
@@ -108,11 +111,23 @@ export class MusicItemService {
 
   private async runRefreshStale(): Promise<RefreshOutcome> {
     const staleBefore = new Date(Date.now() - BACKGROUND_SYNC_TTL_MS);
+    const upcomingStaleBefore = new Date(Date.now() - UPCOMING_SYNC_TTL_MS);
     const items = await this.prisma.musicItem.findMany({
       where: {
-        lastSyncedAt: { lt: staleBefore },
+        AND: [
+          {
+            OR: [
+              { lastSyncedAt: { lt: staleBefore } },
+              // An announced album's date moves: its reminder must follow it.
+              {
+                lastSyncedAt: { lt: upcomingStaleBefore },
+                releaseDate: { gte: startOfUtcDay(new Date()) },
+              },
+            ],
+          },
+          notFailedSince(staleBefore),
+        ],
         entries: { some: {} },
-        ...notFailedSince(staleBefore),
       },
       orderBy: { lastSyncedAt: "asc" },
       take: MAX_REFRESHED_PER_RUN,
@@ -239,6 +254,10 @@ export class MusicItemService {
       trackCount: details.trackCount,
       releaseDate: details.releaseDate,
       releaseDatePrecision: details.releaseDatePrecision,
+      upcoming: isAlbumUpcoming({
+        releaseDate: details.releaseDate ? new Date(details.releaseDate) : null,
+        releaseDatePrecision: toReleasePrecision(details.releaseDatePrecision),
+      }),
       disambiguation: details.disambiguation,
       externalLinks: details.externalLinks,
       listenLinks: details.listenLinks,
@@ -458,6 +477,9 @@ export class MusicItemService {
       artists: details.summary.artists,
       coverUrl: details.summary.coverUrl,
       releaseDate: details.releaseDate ? new Date(details.releaseDate) : null,
+      releaseDatePrecision: details.releaseDate
+        ? toReleasePrecision(details.releaseDatePrecision)
+        : null,
       // Wikidata didn't answer: the stored genres stay.
       ...(details.genres ? { genres: details.genres } : {}),
       albumType: details.albumType,

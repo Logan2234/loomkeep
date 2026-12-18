@@ -27,6 +27,7 @@ function entry(
       sourceId: "1",
     },
     game: null,
+    album: null,
     entryId: "e1",
     episodeAlertsMuted: false,
     episodesBehind: 0,
@@ -111,6 +112,22 @@ describe("matchesFilter", () => {
   it("keeps only muted shows under the muted filter", () => {
     expect(matchesFilter(muted, "muted")).toBe(true);
     expect(matchesFilter(series, "muted")).toBe(false);
+  });
+
+  it("keeps only albums under the music filter", () => {
+    const album = entry(at(1), {
+      mediaItem: null,
+      album: {
+        id: "m1",
+        sourceId: "mbid-1",
+        title: "Discovery",
+        artists: ["Daft Punk"],
+        coverUrl: null,
+      },
+    });
+
+    expect(matchesFilter(album, "album")).toBe(true);
+    expect(matchesFilter(series, "album")).toBe(false);
   });
 });
 

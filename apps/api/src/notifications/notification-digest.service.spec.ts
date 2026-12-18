@@ -492,6 +492,7 @@ describe("NotificationDigestService.runDigests", () => {
               NotificationType.NEW_EPISODE,
               NotificationType.NEW_MOVIE,
               NotificationType.NEW_GAME,
+              NotificationType.NEW_ALBUM,
             ],
           },
           emailDigestedAt: null,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { MusicEntryDto } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
@@ -62,6 +63,8 @@
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
   import WorkTrackingFold from "#lib/work/WorkTrackingFold.svelte";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
+  import { releaseDigestOff } from "#lib/work/release-alerts.js";
 
   import {
     MUSIC_OWNERSHIP_SOURCES,
@@ -256,6 +259,21 @@
 
   const { addMut, patchMut, addReplayMut } = entryTracking;
 
+  // Like a game still to come (MUS-34): a reminder in place of the listens.
+  const upcoming = $derived(!!detail?.upcoming);
+  // With no release summary on, the reminder would change nothing.
+  const digestOff = $derived(releaseDigestOff());
+  const releaseAlertsMut = createApiMutation(() => ({
+    mutate: (enabled: boolean) =>
+      updateMusicEntry(entry!.id, { releaseAlertsEnabled: enabled }),
+    invalidates: invalidate.releaseReminder(detailKey),
+    successToast: (_, enabled) =>
+      enabled
+        ? m.music_release_reminder_enabled_toast()
+        : m.media_movie_reminder_disabled_toast(),
+    errorToast: true,
+  }));
+
   const saving = $derived(
     addMut.loading ||
       patchMut.loading ||
@@ -329,7 +347,12 @@
         class="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur">
         {detail.albumType ? albumTypeLabel(detail.albumType) : m.music_album()}
       </span>
-      {#if entry}
+      {#if upcoming}
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1 text-xs font-bold text-white backdrop-blur">
+          <Icon name="calendar" class="h-3.5 w-3.5" />{m.media_upcoming()}
+        </span>
+      {:else if entry}
         <TrackingStatusBadge domain="MUSIC" status={entry.status} onImage />
       {/if}
     {/snippet}
@@ -358,7 +381,7 @@
         {detail.genres.slice(0, 3).join(", ")}
       {/if}
     </p>
-    {#if entry}
+    {#if entry && !upcoming}
       <div class="mt-2.5 flex flex-wrap gap-1.5">
         <MyRatingBadge
           targetType="MUSIC"
@@ -390,7 +413,7 @@
     {saving}
     favorite={entry?.favorite}
     listTarget={entry ? { type: "MUSIC", id: entry.album.id } : undefined}
-    actions={!entry
+    actions={!entry || upcoming
       ? []
       : [
           ...(statusCorrections.length > 0
@@ -433,7 +456,11 @@
           revision={entry?.status ?? ""} />
       {/if}
 
-      {#if entry}
+      {#if entry && upcoming}
+        <div class="mt-6 max-w-xl">
+          {@render releaseReminder(entry)}
+        </div>
+      {:else if entry}
         <div class="mt-6 max-w-xl">
           <MusicListens
             {entry}
@@ -622,7 +649,7 @@
 
       <WorkSocialSection
         targetType="MUSIC"
-        reviewTargetId={entry?.album.id ?? null}
+        reviewTargetId={entry && !upcoming ? entry.album.id : null}
         commentTargetId={detail.commentTargetId}
         title={detail.title}
         meta={reviewMeta}
@@ -636,6 +663,65 @@
       </aside>
     {/if}
   </div>
+
+  {#snippet bellButton(entry: MusicEntryDto)}
+    <button
+      type="button"
+      class="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors disabled:opacity-50 {entry.releaseAlertsEnabled
+        ? 'bg-accent text-accent-fg'
+        : 'border-border text-dim hover:text-fg border'}"
+      disabled={saving || releaseAlertsMut.loading || digestOff}
+      aria-pressed={entry.releaseAlertsEnabled}
+      aria-label={entry.releaseAlertsEnabled
+        ? m.media_movie_reminder_cancel()
+        : m.media_movie_reminder_enable()}
+      title={digestOff
+        ? undefined
+        : entry.releaseAlertsEnabled
+          ? m.media_movie_reminder_cancel()
+          : m.media_movie_reminder_enable()}
+      onclick={() => releaseAlertsMut.mutate(!entry.releaseAlertsEnabled)}>
+      {#key entry.releaseAlertsEnabled}
+        <span
+          class="grid place-items-center"
+          in:scale={{ duration: reduced ? 0 : 200, start: 0.5 }}>
+          <Icon
+            name={entry.releaseAlertsEnabled ? "bell" : "bell-off"}
+            class="h-5 w-5" />
+        </span>
+      {/key}
+    </button>
+  {/snippet}
+
+  {#snippet releaseReminder(entry: MusicEntryDto)}
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center gap-3">
+        {#if digestOff}
+          <Tooltip
+            text={m.release_alerts_channels_off()}
+            class="inline-flex shrink-0">
+            {@render bellButton(entry)}
+          </Tooltip>
+        {:else}
+          {@render bellButton(entry)}
+        {/if}
+        <div class="min-w-0 text-sm">
+          <p class={digestOff ? "text-dim" : ""}>
+            {entry.releaseAlertsEnabled
+              ? m.media_movie_reminder_active()
+              : m.media_movie_reminder_enable()}
+          </p>
+          <!-- Dated to a year only: no day to go off on until MusicBrainz narrows it. -->
+          {#if entry.releaseAlertsEnabled && detail?.releaseDatePrecision === "year"}
+            <p class="text-dim text-xs">
+              {m.game_release_reminder_vague_hint()}
+            </p>
+          {/if}
+        </div>
+      </div>
+      <p class="text-dim text-xs">{m.music_upcoming_tracking_hint()}</p>
+    </div>
+  {/snippet}
 
   {#snippet detailsPanel()}
     <DetailsCard>

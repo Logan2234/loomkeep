@@ -92,6 +92,8 @@ const MESSAGES = {
     m.apierr_library_game_platform_invalid(),
   [ErrorCode.LibraryGameNotReleased]: () =>
     m.apierr_library_game_not_released(),
+  [ErrorCode.LibraryAlbumNotReleased]: () =>
+    m.apierr_library_album_not_released(),
   [ErrorCode.LibraryCalendarUnavailable]: () =>
     m.apierr_library_calendar_unavailable(),
   [ErrorCode.LibraryEpisodeNotFound]: () =>

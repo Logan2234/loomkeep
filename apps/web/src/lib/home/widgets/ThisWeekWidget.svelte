@@ -83,7 +83,11 @@
             href={calendarHref(e)}
             class="flex h-full min-h-14 items-center gap-3">
             <div class="w-8 shrink-0 overflow-hidden rounded-md">
-              <Poster src={calendarPoster(e)} title={calendarTitle(e)} alt="" />
+              <Poster
+                src={calendarPoster(e)}
+                title={calendarTitle(e)}
+                square={!!e.album}
+                alt="" />
             </div>
             <div class="min-w-0 flex-1">
               <p class="font-display truncate text-sm font-semibold">

@@ -54,6 +54,7 @@ describe("NotificationService.scanAll", () => {
       },
       sagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       mediaEntry: {
         findMany: vi
@@ -228,6 +229,7 @@ describe("NotificationService.scan", () => {
     const prisma = {
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       user: {
         findUnique: vi.fn().mockResolvedValue({
@@ -295,6 +297,7 @@ const BELL_TYPES = {
     NotificationType.NEW_EPISODE,
     NotificationType.NEW_MOVIE,
     NotificationType.NEW_GAME,
+    NotificationType.NEW_ALBUM,
     NotificationType.FOLLOW_REQUEST,
   ],
 };
@@ -550,6 +553,7 @@ describe("NotificationService.purge", () => {
             NotificationType.NEW_EPISODE,
             NotificationType.NEW_MOVIE,
             NotificationType.NEW_GAME,
+            NotificationType.NEW_ALBUM,
           ],
         },
         createdAt: { lt: new Date("2026-09-14T07:00:00Z") },

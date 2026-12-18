@@ -10,6 +10,7 @@
     getCalendar,
     updateGameEntry,
     updateLibraryEntry,
+    updateMusicEntry,
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -61,17 +62,22 @@
       title: string;
       movie: boolean;
       game: boolean;
+      album: boolean;
     }) =>
       args.game
         ? updateGameEntry(args.entryId, {
             releaseAlertsEnabled: !args.muted,
           }).then(() => undefined)
-        : updateLibraryEntry(
-            args.entryId,
-            args.movie
-              ? { movieReleaseAlertsEnabled: !args.muted }
-              : { episodeAlertsMuted: args.muted },
-          ).then(() => undefined),
+        : args.album
+          ? updateMusicEntry(args.entryId, {
+              releaseAlertsEnabled: !args.muted,
+            }).then(() => undefined)
+          : updateLibraryEntry(
+              args.entryId,
+              args.movie
+                ? { movieReleaseAlertsEnabled: !args.muted }
+                : { episodeAlertsMuted: args.muted },
+            ).then(() => undefined),
     onSuccess: (_, { entryId, muted }) =>
       queryClient.setQueryData<CalendarEntryDto[]>(
         keys.calendar.upcoming(),
@@ -80,13 +86,15 @@
             e.entryId === entryId ? { ...e, episodeAlertsMuted: muted } : e,
           ),
       ),
-    successToast: (_, { muted, title, movie, game }) =>
-      movie || game
+    successToast: (_, { muted, title, movie, game, album }) =>
+      movie || game || album
         ? muted
           ? m.media_movie_reminder_disabled_toast()
           : game
             ? m.game_release_reminder_enabled_toast()
-            : m.media_movie_reminder_enabled_toast()
+            : album
+              ? m.music_release_reminder_enabled_toast()
+              : m.media_movie_reminder_enabled_toast()
         : muted
           ? m.media_episode_alerts_muted_toast({ title })
           : m.media_episode_alerts_unmuted_toast({ title }),
@@ -100,6 +108,7 @@
       title: calendarTitle(e),
       movie: e.mediaItem?.type === "MOVIE",
       game: !!e.game,
+      album: !!e.album,
     });
   }
 
@@ -141,6 +150,14 @@
             {
               value: "game",
               label: `${m.common_Games()} (${showCount("game")})`,
+            },
+          ];
+        }
+        if (domain === "MUSIC" && showCount("album") > 0) {
+          return [
+            {
+              value: "album",
+              label: `${m.common_Music()} (${showCount("album")})`,
             },
           ];
         }
@@ -217,7 +234,11 @@
 {#snippet badges(e: CalendarEntryDto, behind: boolean)}
   <span
     class="border-border text-dim shrink-0 rounded-full border px-2 py-0.5 text-[0.65rem] font-semibold">
-    {e.mediaItem ? MEDIA_TYPE_LABEL[e.mediaItem.type] : m.game_type()}
+    {e.mediaItem
+      ? MEDIA_TYPE_LABEL[e.mediaItem.type]
+      : e.album
+        ? m.music_album()
+        : m.game_type()}
   </span>
   {#if e.seasonFinale}
     <span
@@ -362,6 +383,7 @@
                         <Poster
                           src={calendarPoster(e)}
                           title={calendarTitle(e)}
+                          square={!!e.album}
                           alt="" />
                       </div>
                       <div class="flex min-w-0 flex-1 flex-col gap-1">
@@ -418,6 +440,7 @@
                           <Poster
                             src={calendarPoster(e)}
                             title={calendarTitle(e)}
+                            square={!!e.album}
                             alt="" />
                         </div>
                         <div
@@ -465,6 +488,7 @@
                           <Poster
                             src={calendarPoster(e)}
                             title={calendarTitle(e)}
+                            square={!!e.album}
                             alt="" />
                         </div>
                         <div class="min-w-0 flex-1">

@@ -15,19 +15,22 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 object HomeScreenWidgets {
-    /** The part of the feed each widget reads (`?include=`). */
+    /**
+     * The parts of the feed each widget reads (`?include=`). « Sorties » asks
+     * for albums apart: an instance only sends them to an app that draws them.
+     */
     private val PARTS = mapOf(
-        ToWatchWidget::class.java to "toWatch",
-        ReleasesWidget::class.java to "releases",
-        ChronoWidget::class.java to "timer",
-        StreakWidget::class.java to "progression",
-        SearchWidget::class.java to "added",
+        ToWatchWidget::class.java to listOf("toWatch"),
+        ReleasesWidget::class.java to listOf("releases", "albumReleases"),
+        ChronoWidget::class.java to listOf("timer"),
+        StreakWidget::class.java to listOf("progression"),
+        SearchWidget::class.java to listOf("added"),
     )
 
     /** What the placed widgets read: none placed, no reason to ask the instance. */
     suspend fun parts(context: Context): Set<String> {
         val manager = GlanceAppWidgetManager(context)
-        return PARTS.filterKeys { manager.getGlanceIds(it).isNotEmpty() }.values.toSet()
+        return PARTS.filterKeys { manager.getGlanceIds(it).isNotEmpty() }.values.flatten().toSet()
     }
 
     suspend fun updateAll(context: Context) {

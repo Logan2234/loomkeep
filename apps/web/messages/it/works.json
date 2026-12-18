@@ -399,6 +399,8 @@
   "game_release_reminder_enabled_toast": "Promemoria attivato: il gioco entrerà nei tuoi riepiloghi delle uscite.",
   "game_release_reminder_vague_hint": "Il promemoria partirà non appena la data sarà nota al giorno o al mese.",
   "game_upcoming_tracking_hint": "Sessioni, possesso e stato saranno disponibili all’uscita del gioco.",
+  "music_release_reminder_enabled_toast": "Promemoria attivato: l’album entrerà nei tuoi riepiloghi delle uscite.",
+  "music_upcoming_tracking_hint": "Ascolti, stato e voto saranno disponibili all’uscita dell’album.",
   "tracking_correct_status": "Correggi lo stato",
   "tracking_correct_status_help": "Scegli a che punto è quest'opera. Le sessioni e gli ascolti mantengono le loro date.",
   "game_platforms": "Piattaforme",
