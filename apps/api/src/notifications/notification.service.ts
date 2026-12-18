@@ -64,6 +64,7 @@ const RELEASE_TYPES: NotificationType[] = [
   NotificationType.NEW_EPISODE,
   NotificationType.NEW_MOVIE,
   NotificationType.NEW_GAME,
+  NotificationType.NEW_ALBUM,
 ];
 /** Kinds excluded from the bell feed: releases (push/email only) and FOLLOW_REQUEST (superseded by the live, actionable `Follow` list). */
 const FEED_EXCLUDED_TYPES: NotificationType[] = [
@@ -167,9 +168,11 @@ export class NotificationService {
     // Alerts of a domain the instance no longer offers stop with it.
     const media = isDomainOffered(this.config, Domain.MEDIA);
     const games = isDomainOffered(this.config, Domain.GAMES);
+    const music = isDomainOffered(this.config, Domain.MUSIC);
     const moviesCreated =
       (media ? await this.scanMovies() : 0) +
       (games ? await this.scanGames() : 0) +
+      (music ? await this.scanAlbums() : 0) +
       (media ? await this.scanSagaSequels() : 0) +
       (games ? await this.scanGameSagaSequels() : 0);
     if (!media) return moviesCreated;
@@ -656,6 +659,74 @@ export class NotificationService {
     return created.count;
   }
 
+  /**
+   * Releases of the albums their listeners asked to be told about (MUS-34),
+   * on the day or, for an album dated to a month, on the 1st, like games.
+   */
+  private async scanAlbums(userId?: string): Promise<number> {
+    const now = new Date();
+    const since = sinceDaysAgo(now, WINDOW_DAYS);
+    const today = utcDateKey(now);
+    const entries = await this.prisma.musicEntry.findMany({
+      where: {
+        userId,
+        releaseReminderAt: { not: null },
+        status: { not: "DROPPED" },
+        musicItem: {
+          releaseDatePrecision: { in: ["DAY", "MONTH"] },
+          releaseDate: { gt: since, lte: now },
+        },
+        user: {
+          enabledDomains: { has: "MUSIC" },
+          preferences: {
+            OR: [
+              { notifyPush: { not: DigestCadence.DISABLED } },
+              { notifyEmail: { not: DigestCadence.DISABLED } },
+            ],
+          },
+        },
+      },
+      include: {
+        musicItem: { include: { externalIds: true } },
+        user: { select: { locale: true } },
+      },
+    });
+    const rows: Prisma.NotificationCreateManyInput[] = entries.flatMap(
+      (entry) => {
+        const { musicItem } = entry;
+        const day = gameReleaseAlertDay(
+          musicItem.releaseDate ? utcDateKey(musicItem.releaseDate) : null,
+          musicItem.releaseDatePrecision,
+        );
+        if (!day || day > today || day < utcDateKey(entry.releaseReminderAt!))
+          return [];
+        return [
+          {
+            userId: entry.userId,
+            type: NotificationType.NEW_ALBUM,
+            title: musicItem.title,
+            body: notificationCopy(entry.user.locale).albumRelease(
+              musicItem.artists.join(", "),
+              musicItem.releaseDatePrecision === "MONTH",
+            ),
+            url: `/app/music/${canonicalExternalId(musicItem, musicItem.externalIds)}`,
+            dedupeKey: `album:${entry.musicItemId}`,
+            data: {
+              airDate: `${day}T00:00:00.000Z`,
+              musicItemId: entry.musicItemId,
+            },
+          },
+        ];
+      },
+    );
+    if (rows.length === 0) return 0;
+    const created = await this.prisma.notification.createMany({
+      data: rows,
+      skipDuplicates: true,
+    });
+    return created.count;
+  }
+
   /** The ledger rows one user's newly-aired episodes turn into. */
   private episodeNotificationRows(
     userId: string,
@@ -701,10 +772,14 @@ export class NotificationService {
     }
 
     const gamesCreated =
-      user.enabledDomains.includes("GAMES") &&
+      (user.enabledDomains.includes("GAMES") &&
       isDomainOffered(this.config, Domain.GAMES)
         ? await this.scanGames(userId)
-        : 0;
+        : 0) +
+      (user.enabledDomains.includes("MUSIC") &&
+      isDomainOffered(this.config, Domain.MUSIC)
+        ? await this.scanAlbums(userId)
+        : 0);
 
     // Episode alerts belong to the MEDIA domain: a user who disabled it gets
     // none. Filtered here (not by hiding the feed) so other notification types

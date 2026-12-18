@@ -128,7 +128,9 @@ export class HomeScreenWidgetsService {
         ? this.calendar.getCalendar(userId, acceptLanguage).then((calendar) =>
             calendar
               .filter((entry) =>
-                enabled.has(entry.game ? Domain.GAMES : Domain.MEDIA),
+                entry.album
+                  ? parts.has("albumReleases") && enabled.has(Domain.MUSIC)
+                  : enabled.has(entry.game ? Domain.GAMES : Domain.MEDIA),
               )
               .slice(0, FEED_LENGTH)
               .map(toRelease),
@@ -447,6 +449,16 @@ function toRelease(
       title: entry.game.title,
       coverUrl: entry.game.coverUrl,
       path: `/app/games/${entry.game.sourceId}`,
+    };
+  }
+
+  if (entry.album) {
+    return {
+      ...common,
+      kind: "ALBUM",
+      title: entry.album.title,
+      coverUrl: entry.album.coverUrl,
+      path: `/app/music/${entry.album.sourceId}`,
     };
   }
 

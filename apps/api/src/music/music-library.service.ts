@@ -77,6 +77,7 @@ import type { MusicItemResponseDto } from "./dto/music-item-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicItemService } from "./music-item.service";
+import { assertAlbumReleased, isAlbumUpcoming } from "./music-release.util";
 import {
   AlbumRelistenLoggedEvent,
   AlbumRelistenRemovedEvent,
@@ -254,6 +255,13 @@ export class MusicLibraryService {
       dto.source,
       dto.sourceId,
     );
+
+    if (
+      (dto.status !== undefined && dto.status !== MusicStatus.TO_LISTEN) ||
+      (dto.rating !== null && dto.rating !== undefined)
+    ) {
+      await assertAlbumReleased(this.prisma, musicItem.id);
+    }
 
     const before = await this.prisma.musicEntry.findUnique({
       where: { userId_musicItemId: { userId, musicItemId: musicItem.id } },
@@ -516,6 +524,15 @@ export class MusicLibraryService {
   ): Promise<MusicEntryResponseDto> {
     const before = await this.assertEntryOwnership(userId, entryId);
 
+    if (
+      (dto.status !== undefined && dto.status !== MusicStatus.TO_LISTEN) ||
+      (dto.rating !== null && dto.rating !== undefined) ||
+      !!dto.startedAt ||
+      !!dto.finishedAt
+    ) {
+      await assertAlbumReleased(this.prisma, before.musicItemId);
+    }
+
     const entry = await this.prisma.musicEntry.update({
       where: { id: entryId },
       data: {
@@ -537,6 +554,12 @@ export class MusicLibraryService {
         ownershipStatus: dto.ownershipStatus,
         ownershipSource: ownershipSourceUpdate(before.ownershipStatus, dto),
         ...loanUpdate(before, dto),
+        releaseReminderAt:
+          dto.releaseAlertsEnabled === undefined
+            ? undefined
+            : dto.releaseAlertsEnabled
+              ? (before.releaseReminderAt ?? new Date())
+              : null,
       },
       include: ENTRY_INCLUDE,
     });
@@ -830,7 +853,14 @@ export class MusicLibraryService {
       albumType: item.albumType,
       trackCount: item.trackCount,
       releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
-      releaseDatePrecision: null,
+      releaseDatePrecision:
+        item.releaseDatePrecision === "DAY" ||
+        item.releaseDatePrecision === "MONTH" ||
+        item.releaseDatePrecision === "YEAR"
+          ? (item.releaseDatePrecision.toLowerCase() as
+              "day" | "month" | "year")
+          : null,
+      upcoming: isAlbumUpcoming(item),
       disambiguation: null,
       externalLinks: [],
       listenLinks: [],
@@ -906,5 +936,6 @@ function toEntryDto(
     ownershipSource: entry.ownershipSource,
     ...loanFields(entry),
     loanActive: isLoanActive(entry),
+    releaseAlertsEnabled: entry.releaseReminderAt !== null,
   };
 }

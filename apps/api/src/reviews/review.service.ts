@@ -24,6 +24,7 @@ import { toRatingStep } from "../common/rating-step.validator";
 import { assertGameReleased } from "../games/game-release.util";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 import { assertMediaReleased } from "../media/movie-release.util";
+import { assertAlbumReleased } from "../music/music-release.util";
 import { resolveWorkLink } from "../work/work-href.util";
 
 import type { MessageReviewResponseDto } from "../chat/dto/chat-response.dto";
@@ -403,6 +404,8 @@ export class ReviewService {
       await assertMediaReleased(this.prisma, targetId);
     if (targetType === WorkTargetType.GAME)
       await assertGameReleased(this.prisma, targetId);
+    if (targetType === WorkTargetType.MUSIC)
+      await assertAlbumReleased(this.prisma, targetId);
     const user = preferencesOf(
       await this.prisma.userPreferences.findUnique({
         where: { userId: userId },
@@ -1092,6 +1095,8 @@ export class ReviewService {
       await assertMediaReleased(this.prisma, targetId);
     if (rating !== null && targetType === WorkTargetType.GAME)
       await assertGameReleased(this.prisma, targetId);
+    if (rating !== null && targetType === WorkTargetType.MUSIC)
+      await assertAlbumReleased(this.prisma, targetId);
 
     if (rating === null) {
       // Looked up before the delete so revokeBySource still has the id to

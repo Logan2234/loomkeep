@@ -42,6 +42,7 @@ describe("movie release reminders", () => {
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       sagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       notification: { createMany },
     };
@@ -95,6 +96,7 @@ describe("movie release reminders", () => {
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       sagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       notification: { createMany },
     };
@@ -115,6 +117,7 @@ describe("movie release reminders", () => {
       episode: { findMany: vi.fn() },
       sagaMember: { findMany: vi.fn() },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       notification: { createMany: vi.fn() },
     };

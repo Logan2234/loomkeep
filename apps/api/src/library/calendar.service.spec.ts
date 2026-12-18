@@ -29,6 +29,7 @@ describe("local movie release calendar", () => {
       $queryRaw: vi.fn().mockResolvedValue([{ id: "e1" }]),
       mediaEntry: { findMany: vi.fn().mockResolvedValue([row]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       user: {
         findUniqueOrThrow: vi
           .fn()
@@ -75,6 +76,7 @@ describe("local movie release calendar", () => {
       $queryRaw: vi.fn().mockResolvedValue([]),
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: gameEntryFindMany },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       user: {
         findUniqueOrThrow: vi
           .fn()
@@ -109,6 +111,66 @@ describe("local movie release calendar", () => {
     );
   });
 
+  it("lists an album with a reminder-less entry muted, on its day (MUS-34)", async () => {
+    const musicEntryFindMany = vi.fn().mockResolvedValue([
+      {
+        id: "e3",
+        releaseReminderAt: null,
+        musicItem: {
+          id: "m1",
+          title: "Discovery",
+          artists: ["Daft Punk"],
+          coverUrl: null,
+          canonicalSource: "MUSICBRAINZ",
+          externalIds: [{ source: "MUSICBRAINZ", externalId: "mbid-1" }],
+          releaseDate: new Date("2099-03-12T00:00:00Z"),
+          releaseDatePrecision: "DAY",
+        },
+      },
+    ]);
+    const prisma = {
+      episode: { findMany: vi.fn().mockResolvedValue([]) },
+      $queryRaw: vi.fn().mockResolvedValue([]),
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: musicEntryFindMany },
+      user: {
+        findUniqueOrThrow: vi
+          .fn()
+          .mockResolvedValue({ timezone: "UTC", preferences: null }),
+      },
+    };
+    const service = new CalendarService(prisma as never);
+
+    expect(await service.getCalendar("u1")).toEqual([
+      expect.objectContaining({
+        mediaItem: null,
+        game: null,
+        album: {
+          id: "m1",
+          sourceId: "mbid-1",
+          title: "Discovery",
+          artists: ["Daft Punk"],
+          coverUrl: null,
+        },
+        entryId: "e3",
+        episodeAlertsMuted: true,
+        releasePrecision: "DAY",
+        airDate: "2099-03-12T00:00:00.000Z",
+      }),
+    ]);
+    expect(musicEntryFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          user: { enabledDomains: { has: "MUSIC" } },
+          musicItem: expect.objectContaining({
+            releaseDatePrecision: { in: ["DAY", "MONTH"] },
+          }),
+        }),
+      }),
+    );
+  });
+
   // Six months of episodes from the user's own day, not 60 episodes from the
   // server's: a few daily shows used to hide every later episode (audit
   // 2026-11-14, BUG-05). Air dates are calendar days, so the bounds are too:
@@ -126,6 +188,7 @@ describe("local movie release calendar", () => {
         $queryRaw: vi.fn().mockResolvedValue([]),
         mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
         gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+        musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
         user: {
           findUniqueOrThrow: vi
             .fn()
@@ -170,6 +233,7 @@ describe("local movie release calendar", () => {
       $queryRaw: vi.fn().mockResolvedValue([]),
       mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       user: {
         findUniqueOrThrow: vi
           .fn()
@@ -195,6 +259,7 @@ describe("local movie release calendar", () => {
       $queryRaw: vi.fn().mockResolvedValue([]),
       mediaEntry: { findMany },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
       user: {
         findUniqueOrThrow: vi.fn().mockResolvedValue({ preferences: null }),
       },

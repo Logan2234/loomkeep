@@ -23,6 +23,7 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
     ownershipStatus: "NONE",
     loans: [],
     ownershipSource: null,
+    releaseReminderAt: overrides.releaseReminderAt ?? null,
     createdAt: overrides.createdAt ?? new Date("2026-01-01T00:00:00.000Z"),
     updatedAt: new Date("2026-01-01T00:00:00.000Z"),
     musicItem: {
@@ -44,6 +45,7 @@ describe("MusicLibraryService.deleteEntry", () => {
     const musicEntryDelete = vi.fn().mockResolvedValue({});
 
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: {
         findUnique: vi.fn().mockResolvedValue({
           id: "entry-1",
@@ -104,6 +106,7 @@ describe("MusicLibraryService.deleteEntry", () => {
 describe("MusicLibraryService relistens", () => {
   function setup(entry = makeRow({ status: "LISTENED" })) {
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: { findUnique: vi.fn().mockResolvedValue(entry) },
       musicRelisten: {
         create: vi.fn().mockResolvedValue({ id: "relisten-1" }),
@@ -222,6 +225,7 @@ describe("MusicLibraryService.listEntries", () => {
   function setup() {
     const findMany = vi.fn().mockResolvedValue([]);
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: { findMany, count: vi.fn().mockResolvedValue(0) },
     } as unknown as PrismaService;
     const service = new MusicLibraryService(
@@ -298,6 +302,7 @@ describe("MusicLibraryService finishedAt", () => {
       .fn()
       .mockResolvedValue({ ...makeRow({ id: "e1" }), status: "LISTENED" });
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: {
         findUnique: vi.fn().mockResolvedValue(null),
         upsert,
@@ -332,6 +337,7 @@ describe("MusicLibraryService finishedAt", () => {
       .fn()
       .mockResolvedValue({ ...makeRow(), status: "LISTENED" });
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: {
         findUnique: vi.fn().mockResolvedValue(makeRow()),
         update,
@@ -364,6 +370,7 @@ describe("MusicLibraryService finishedAt", () => {
       .mockResolvedValue({ ...makeRow({ id: "e1" }), status: "LISTENING" });
     const findUnique = vi.fn().mockResolvedValue(null);
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: { findUnique, upsert, count: vi.fn().mockResolvedValue(1) },
     } as unknown as PrismaService;
     const service = new MusicLibraryService(
@@ -405,6 +412,7 @@ describe("MusicLibraryService finishedAt", () => {
       .mockResolvedValue({ ...makeRow(), status: "LISTENING" });
     const findUnique = vi.fn().mockResolvedValue(makeRow());
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: { findUnique, update },
     } as unknown as PrismaService;
     const service = new MusicLibraryService(
@@ -447,6 +455,7 @@ describe("MusicLibraryService — XP wiring", () => {
       .mockResolvedValue({ ...makeRow({ id: "e1" }), status: "LISTENED" });
     const count = vi.fn().mockResolvedValue(1);
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: { findUnique, upsert, count },
     } as unknown as PrismaService;
     const xp = stubXp();
@@ -483,6 +492,7 @@ describe("MusicLibraryService — XP wiring", () => {
       .mockResolvedValue({ ...makeRow({ id: "e1" }), status: "LISTENED" });
     const count = vi.fn().mockResolvedValue(1);
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: { findUnique, upsert, count },
     } as unknown as PrismaService;
     const xp = stubXp();
@@ -522,6 +532,7 @@ describe("MusicLibraryService — XP wiring", () => {
 describe("MusicLibraryService favorite tracks", () => {
   function setup(entry = makeRow()) {
     const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: { findUnique: vi.fn().mockResolvedValue(entry) },
       musicFavoriteTrack: {
         upsert: vi.fn().mockResolvedValue({}),
@@ -639,5 +650,91 @@ describe("MusicLibraryService.statusesBySourceId", () => {
 
     expect((await service.statusesBySourceId("user-1", [])).size).toBe(0);
     expect(findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("MusicLibraryService — an album still to come (MUS-34)", () => {
+  const upcoming = {
+    releaseDate: new Date("2099-03-12T00:00:00.000Z"),
+    releaseDatePrecision: "DAY",
+  };
+
+  function makeService(album: unknown = upcoming) {
+    const update = vi.fn((args: { data: Record<string, unknown> }) =>
+      Promise.resolve({ ...makeRow(), ...args.data }),
+    );
+    const upsert = vi.fn().mockResolvedValue(makeRow());
+    const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(album) },
+      musicEntry: {
+        findUnique: vi.fn().mockResolvedValue(makeRow()),
+        update,
+        upsert,
+        count: vi.fn().mockResolvedValue(1),
+      },
+    } as unknown as PrismaService;
+    const service = new MusicLibraryService(
+      prisma,
+      {
+        upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
+      } as unknown as MusicItemService,
+      {
+        getRating: vi.fn().mockResolvedValue(null),
+        setRating: vi.fn(),
+      } as unknown as import("../reviews/review.service").ReviewService,
+      entryEventBus({ xp: stubXp() }),
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+    return { service, update, upsert };
+  }
+
+  it("refuses a listen or a rating before the release", async () => {
+    const { service, update, upsert } = makeService();
+
+    await expect(
+      service.upsertEntry("user-1", {
+        source: "MUSICBRAINZ",
+        sourceId: "mbid-1",
+        status: "LISTENED",
+      } as never),
+    ).rejects.toMatchObject({ code: "library.album_not_released" });
+    await expect(
+      service.updateEntry("user-1", "entry-1", { rating: 8 } as never),
+    ).rejects.toMatchObject({ code: "library.album_not_released" });
+    expect(upsert).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("lets it wait in the pile and be owned, a pre-order", async () => {
+    const { service, upsert, update } = makeService();
+
+    await service.upsertEntry("user-1", {
+      source: "MUSICBRAINZ",
+      sourceId: "mbid-1",
+      status: "TO_LISTEN",
+    } as never);
+    await service.updateEntry("user-1", "entry-1", {
+      ownershipStatus: "PHYSICAL",
+    } as never);
+
+    expect(upsert).toHaveBeenCalledOnce();
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it("dates the reminder when it's turned on, keeps that date, and clears it", async () => {
+    const { service, update } = makeService();
+
+    const on = await service.updateEntry("user-1", "entry-1", {
+      releaseAlertsEnabled: true,
+    } as never);
+    expect(update.mock.calls[0][0].data.releaseReminderAt).toBeInstanceOf(Date);
+    expect(on.releaseAlertsEnabled).toBe(true);
+
+    const off = await service.updateEntry("user-1", "entry-1", {
+      releaseAlertsEnabled: false,
+    } as never);
+    expect(update.mock.calls[1][0].data.releaseReminderAt).toBeNull();
+    expect(off.releaseAlertsEnabled).toBe(false);
   });
 });

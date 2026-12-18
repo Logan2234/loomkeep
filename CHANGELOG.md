@@ -13,6 +13,9 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Albums still to come sit in the release calendar, its .ics feed and the
+  Android « Sorties » widget, and an album's bell tells you on release day
+  in your release summary. Listening to and rating one wait for its release.
 - The search finds artists too, in the "People and studios" row: typing a
   band's name opens its page.
 - Artists have a page: their albums, EPs, live albums, compilations and

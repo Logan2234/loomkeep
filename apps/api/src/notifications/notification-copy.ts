@@ -67,6 +67,10 @@ const COPY = {
       `${type === "cinema" ? "Sortie au cinéma" : "Sortie numérique"} · ${region}`,
     gameRelease: (thisMonth: boolean) =>
       thisMonth ? "Sortie prévue ce mois-ci" : "Sortie du jeu",
+    albumRelease: (artist: string, thisMonth: boolean) =>
+      thisMonth
+        ? `${artist} · sortie prévue ce mois-ci`
+        : `Nouvelle sortie de ${artist}`,
     seasonFinaleDigestPush: (
       period: DigestPeriod,
       show: string,
@@ -240,6 +244,8 @@ const COPY = {
       `${type === "cinema" ? "Cinema release" : "Digital release"} · ${region}`,
     gameRelease: (thisMonth: boolean) =>
       thisMonth ? "Due out this month" : "Game release",
+    albumRelease: (artist: string, thisMonth: boolean) =>
+      thisMonth ? `${artist} · due out this month` : `New release by ${artist}`,
     seasonFinaleDigestPush: (
       period: DigestPeriod,
       show: string,
@@ -414,6 +420,10 @@ const COPY = {
       `${type === "cinema" ? "Uscita al cinema" : "Uscita digitale"} · ${region}`,
     gameRelease: (thisMonth: boolean) =>
       thisMonth ? "In uscita questo mese" : "Uscita del gioco",
+    albumRelease: (artist: string, thisMonth: boolean) =>
+      thisMonth
+        ? `${artist} · in uscita questo mese`
+        : `Nuova uscita di ${artist}`,
     seasonFinaleDigestPush: (
       period: DigestPeriod,
       show: string,
@@ -592,6 +602,8 @@ export interface NotificationCopy {
   movieRelease: (type: "cinema" | "digital", region: string) => string;
   /** A game dated to a month alerts on its 1st, before the day is known. */
   gameRelease: (thisMonth: boolean) => string;
+  /** An album's release, by its credited artists. */
+  albumRelease: (artist: string, thisMonth: boolean) => string;
   pushTitle: {
     commentReply: (actor: string) => string;
     commentMention: (actor: string) => string;

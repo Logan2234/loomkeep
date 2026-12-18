@@ -30,6 +30,7 @@ it("shows local movie releases alongside episode codes in the home calendar", as
       sourceId: "1",
     },
     game: null,
+    album: null,
     entryId: "e1",
     episodeAlertsMuted: true,
     episodesBehind: 0,

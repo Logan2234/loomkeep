@@ -15,6 +15,7 @@ function entry(
       sourceId: "12345",
     },
     game: null,
+    album: null,
     entryId: "entry-1",
     episodeAlertsMuted: false,
     episodesBehind: 0,

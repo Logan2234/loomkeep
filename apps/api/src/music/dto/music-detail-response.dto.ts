@@ -55,6 +55,9 @@ export class MusicDetailResponseDto {
    */
   releaseDatePrecision!: "day" | "month" | "year" | null;
 
+  /** Not out yet: listening to it and rating it wait for its release. */
+  upcoming!: boolean;
+
   /** Short clarifying text MusicBrainz stores for the release-group, if any. */
   disambiguation!: string | null;
 

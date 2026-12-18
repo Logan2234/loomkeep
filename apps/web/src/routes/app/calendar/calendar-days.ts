@@ -2,7 +2,8 @@ import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { calendarDayIso } from "#lib/media/calendar-entry.js";
 import { localDateInput } from "#lib/ui/date.js";
 
-export type CalendarFilter = "series" | "anime" | "movie" | "game" | "muted";
+export type CalendarFilter =
+  "series" | "anime" | "movie" | "game" | "album" | "muted";
 
 /**
  * The chips the user turned on. None is everything; the kinds add up (series
@@ -30,6 +31,8 @@ export function matchesFilter(
       return entry.mediaItem?.type === "ANIME";
     case "game":
       return entry.game !== null;
+    case "album":
+      return entry.album !== null;
     case "muted":
       return entry.episodeAlertsMuted;
     default:

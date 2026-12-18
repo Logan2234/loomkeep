@@ -387,9 +387,15 @@ describe("MusicItemService.refreshStale", () => {
 
     const [[query]] = (prisma.musicItem.findMany as Mock).mock.calls;
     expect(query.where.entries).toEqual({ some: {} });
-    expect(query.where.lastSyncedAt.lt.getTime()).toBeLessThan(
+    const [stale, upcoming] = query.where.AND[0].OR;
+    expect(stale.lastSyncedAt.lt.getTime()).toBeLessThan(
       Date.now() - 6 * 24 * 60 * 60 * 1000,
     );
+    // An album still to come is refreshed daily: its date can move.
+    expect(upcoming.lastSyncedAt.lt.getTime()).toBeGreaterThan(
+      Date.now() - 2 * 24 * 60 * 60 * 1000,
+    );
+    expect(upcoming.releaseDate.gte).toBeInstanceOf(Date);
     expect(musicBrainzProvider.getDetails).toHaveBeenCalledWith("mbid-a1");
     expect(musicBrainzProvider.getDetails).toHaveBeenCalledWith("mbid-a2");
   });

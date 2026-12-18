@@ -75,4 +75,8 @@ export class UpdateMusicEntryDto {
   @IsOptional()
   @IsDateString({ strict: true })
   loanSince?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  releaseAlertsEnabled?: boolean;
 }
