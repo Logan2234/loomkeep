@@ -269,6 +269,10 @@ export const keys = {
     domainCounts: () => ["library", "domain-counts"] as const,
     watching: () => ["library", "watching"] as const,
     plannedMovies: () => ["library", "planned-movies"] as const,
+    // Under "library": a status changed anywhere refreshes them.
+    musicDiscography: (source: string, sourceId: string) =>
+      ["library", "music-discography", source, sourceId] as const,
+    musicArtists: () => ["library", "music-artists"] as const,
     sagas: (filters: object) => ["library", "sagas", filters] as const,
     dormant: () => ["library", "dormant"] as const,
     browse: (

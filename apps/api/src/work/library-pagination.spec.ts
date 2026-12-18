@@ -27,7 +27,7 @@ describe("library pagination boundaries", () => {
           null!,
           null!,
         ),
-        new MusicController(null!, service as never),
+        new MusicController(null!, service as never, null!),
       ],
       media: new MediaLibraryController(service as never, null!, null!),
     };

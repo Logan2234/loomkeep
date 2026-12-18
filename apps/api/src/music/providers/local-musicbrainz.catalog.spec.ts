@@ -212,3 +212,69 @@ describe("LocalMusicBrainzCatalog.searchArtists", () => {
     ]);
   });
 });
+
+describe("LocalMusicBrainzCatalog.studioAlbumsOf", () => {
+  it("groups studio albums by artist, in the order the query gives", async () => {
+    pg.query.mockResolvedValueOnce({
+      rows: [
+        { ...discovery, gid: "homework", name: "Homework", artist: DAFT_PUNK },
+        { ...discovery, artist: DAFT_PUNK },
+      ],
+    });
+
+    const albums = await makeCatalog().studioAlbumsOf([DAFT_PUNK, "nope"]);
+
+    expect(albums.get(DAFT_PUNK)?.map((a) => a.title)).toEqual([
+      "Homework",
+      "Discovery",
+    ]);
+    expect(pg.query.mock.calls[0][1]).toEqual([[DAFT_PUNK]]);
+  });
+
+  it("asks nothing without a valid artist id", async () => {
+    expect((await makeCatalog().studioAlbumsOf(["nope"])).size).toBe(0);
+    expect(pg.query).not.toHaveBeenCalled();
+  });
+});
+
+describe("LocalMusicBrainzCatalog.studioAlbumsOf — a bounded answer", () => {
+  it("caps each artist's studio albums, however prolific", async () => {
+    pg.query.mockResolvedValueOnce({ rows: [] });
+
+    await makeCatalog().studioAlbumsOf([DAFT_PUNK]);
+
+    expect(String(pg.query.mock.calls[0][0])).toMatch(
+      /row_number\(\) OVER \(PARTITION BY artist[\s\S]*<= 200/,
+    );
+  });
+});
+
+describe("LocalMusicBrainzCatalog.studioAlbumsOf — one row per album", () => {
+  it("lists an album once when its credit names the artist twice", async () => {
+    pg.query.mockResolvedValueOnce({
+      rows: [
+        { ...discovery, artist: DAFT_PUNK },
+        { ...discovery, artist: DAFT_PUNK },
+      ],
+    });
+
+    const albums = await makeCatalog().studioAlbumsOf([DAFT_PUNK]);
+
+    expect(albums.get(DAFT_PUNK)).toHaveLength(1);
+    // An artist named twice in a credit is one album, ranked once.
+    expect(String(pg.query.mock.calls[0][0])).toContain("SELECT DISTINCT");
+  });
+});
+
+describe("LocalMusicBrainzCatalog.studioAlbumsOf — ranks before reading", () => {
+  it("reads the album columns only for the albums kept", async () => {
+    pg.query.mockResolvedValueOnce({ rows: [] });
+
+    await makeCatalog().studioAlbumsOf([DAFT_PUNK]);
+
+    const sql = String(pg.query.mock.calls[0][0]);
+    const ranking = sql.slice(sql.indexOf("FROM ("), sql.indexOf(") albums"));
+    expect(ranking).toContain("row_number()");
+    expect(ranking).not.toContain("array_agg");
+  });
+});

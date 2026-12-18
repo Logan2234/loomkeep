@@ -161,7 +161,7 @@ describe("outbound request deadlines", () => {
         default:
           request = new MusicBrainzProvider(
             providerHttp(quota, config),
-          ).getExtras("album", null);
+          ).extraCoverImages("album");
           break;
       }
 
@@ -199,7 +199,7 @@ describe("outbound request deadlines", () => {
       } else if (source === "Healthchecks") {
         expect(outcome).toEqual({ value: "ok" });
       } else if (source === "Cover Art Archive") {
-        expect(outcome).toHaveProperty("value.extraCoverImages", []);
+        expect(outcome).toEqual({ value: null });
       } else {
         await vi.waitFor(() => expect(newsletterUpdate).toHaveBeenCalled());
       }

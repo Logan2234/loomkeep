@@ -37,11 +37,16 @@ import {
   MusicExtrasResponseDto,
   StoredMusicDetailResponseDto,
 } from "./dto/music-detail-response.dto";
+import {
+  LibraryArtistsResponseDto,
+  MusicDiscographyResponseDto,
+} from "./dto/music-discography-response.dto";
 import { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
 import { MusicSearchResponseDto } from "./dto/music-search-response.dto";
 import { MusicWikipediaResponseDto } from "./dto/music-wikipedia-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
+import { MusicDiscographyService } from "./music-discography.service";
 import { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
 
@@ -51,7 +56,17 @@ export class MusicController {
   constructor(
     private readonly musicItemService: MusicItemService,
     private readonly musicLibraryService: MusicLibraryService,
+    private readonly discography: MusicDiscographyService,
   ) {}
+
+  /** The library's Artists view (MUS-32): every artist its albums credit, with their progress. */
+  @Get("artists")
+  @ApiOkResponse({ type: LibraryArtistsResponseDto })
+  getLibraryArtists(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<LibraryArtistsResponseDto> {
+    return this.discography.getLibraryArtists(user.sub);
+  }
 
   /** Live catalogue search (MusicBrainz). */
   @Get("search")
@@ -258,7 +273,7 @@ export class MusicController {
     };
   }
 
-  /** Below the fold of an album page: same-artist albums, archived covers. */
+  /** Below the fold of an album page: archived covers. */
   @Get(":source/:sourceId/extras")
   @ApiOkResponse({ type: MusicExtrasResponseDto })
   getMusicExtras(
@@ -266,6 +281,21 @@ export class MusicController {
     @Param("sourceId") sourceId: string,
   ): Promise<MusicExtrasResponseDto> {
     return this.musicItemService.getExtras(
+      parseMusicSource(sourceParam),
+      sourceId,
+    );
+  }
+
+  /** An album page's discography card: its artist's studio albums, with the viewer's statuses. */
+  @Get(":source/:sourceId/discography")
+  @ApiOkResponse({ type: MusicDiscographyResponseDto })
+  getMusicDiscography(
+    @CurrentUser() user: JwtPayload,
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+  ): Promise<MusicDiscographyResponseDto> {
+    return this.discography.getDiscography(
+      user.sub,
       parseMusicSource(sourceParam),
       sourceId,
     );

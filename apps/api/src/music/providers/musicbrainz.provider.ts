@@ -19,7 +19,6 @@ import type {
   ProviderMusicArtist,
   ProviderMusicCore,
   ProviderMusicDetails,
-  ProviderMusicExtras,
 } from "./music-provider.types";
 
 export const MUSICBRAINZ_API_URL = "https://musicbrainz.org/ws/2";
@@ -33,11 +32,9 @@ const MIN_REQUEST_INTERVAL_MS = 1050;
 // One browse page: an artist page without the local catalog shows their 100
 // first release groups, MusicBrainz's largest page.
 const ARTIST_RELEASE_GROUPS_PAGE = 100;
-
-// MusicBrainz has no "similar albums" endpoint; other release-groups by the
-// primary artist is the closest equivalent. Capped so the carousel stays a
-// quick browse, not an endless scroll.
-const MAX_SAME_ARTIST_ALBUMS = 10;
+// An artist's albums, without the local catalog: up to three throttled
+// pages, enough for nearly every discography.
+const MAX_ALBUM_PAGES = 3;
 
 interface MusicBrainzArtistCredit {
   name: string;
@@ -73,6 +70,7 @@ interface MusicBrainzArtistSearch {
 }
 
 interface MusicBrainzReleaseGroupSearch {
+  "release-group-count"?: number;
   "release-groups"?: MusicBrainzReleaseGroup[];
 }
 
@@ -267,6 +265,8 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
         inc: "artist-credits",
         fmt: "json",
         limit: String(ARTIST_RELEASE_GROUPS_PAGE),
+        // Leaves out bootlegs, as the MusicBrainz website does.
+        "release-group-status": "website-default",
       })}`,
     );
 
@@ -300,6 +300,47 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       score: artist.score ?? null,
       topReleaseGroup: null,
     }));
+  }
+
+  /**
+   * An artist's studio albums (no secondary type), oldest first, for an
+   * instance without the local catalog: their albums paged through, not the
+   * artist page's first 100 release groups of every kind.
+   */
+  async studioAlbums(artistId: string): Promise<MusicSummaryResponseDto[]> {
+    const groups: MusicBrainzReleaseGroup[] = [];
+
+    for (let page = 0; page < MAX_ALBUM_PAGES; page++) {
+      const request = this.get<MusicBrainzReleaseGroupSearch>(
+        `/release-group?${new URLSearchParams({
+          artist: artistId,
+          type: "album",
+          inc: "artist-credits",
+          fmt: "json",
+          limit: String(ARTIST_RELEASE_GROUPS_PAGE),
+          offset: String(page * ARTIST_RELEASE_GROUPS_PAGE),
+          "release-group-status": "website-default",
+        })}`,
+      );
+      // A later page failing leaves the albums already read, not none.
+      const data = page === 0 ? await request : await request.catch(() => null);
+      if (!data) break;
+
+      const found = data["release-groups"] ?? [];
+      groups.push(...found);
+      const total = data["release-group-count"] ?? Infinity;
+      if (found.length < ARTIST_RELEASE_GROUPS_PAGE || groups.length >= total)
+        break;
+    }
+
+    return groups
+      .filter((rg) => (rg["secondary-types"] ?? []).length === 0)
+      .sort((a, b) => {
+        const [x, y] = [a["first-release-date"], b["first-release-date"]];
+        if (!x || !y) return Number(!x) - Number(!y);
+        return x.localeCompare(y);
+      })
+      .map((rg) => this.toSummary(rg));
   }
 
   /** The release group a release belongs to — album pages are keyed by it. */
@@ -337,53 +378,6 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
     return (data?.images ?? [])
       .filter((img) => !(img.types ?? []).includes("Front"))
       .map((img) => ({ url: img.image, type: img.types?.[0] ?? "Autre" }));
-  }
-
-  /**
-   * Below the fold of an album page, so it can follow the page: the other
-   * albums of its artist (one throttled call) and the archived covers (Cover
-   * Art Archive, unthrottled, in parallel).
-   */
-  async getExtras(
-    sourceId: string,
-    primaryArtistId: string | null,
-  ): Promise<ProviderMusicExtras> {
-    const [sameArtistAlbums, extraCoverImages] = await Promise.all([
-      this.sameArtistAlbums(sourceId, primaryArtistId),
-      this.extraCoverImages(sourceId),
-    ]);
-    return {
-      sameArtistAlbums: sameArtistAlbums ?? [],
-      extraCoverImages: extraCoverImages ?? [],
-      ...(sameArtistAlbums === null || extraCoverImages === null
-        ? { partial: true }
-        : {}),
-    };
-  }
-
-  /** Other albums by the primary artist, excluding this one; null on failure. */
-  private async sameArtistAlbums(
-    excludeId: string,
-    artistId: string | null,
-  ): Promise<MusicSummaryResponseDto[] | null> {
-    if (!artistId) return [];
-
-    const params = new URLSearchParams({
-      artist: artistId,
-      type: "album",
-      inc: "artist-credits",
-      fmt: "json",
-      limit: "25",
-    });
-    const data = await this.get<MusicBrainzReleaseGroupSearch>(
-      `/release-group?${params}`,
-    ).catch(() => null);
-    if (!data) return null;
-
-    return (data["release-groups"] ?? [])
-      .filter((rg) => rg.id !== excludeId)
-      .map((rg) => this.toSummary(rg))
-      .slice(0, MAX_SAME_ARTIST_ALBUMS);
   }
 
   private toSummary(
