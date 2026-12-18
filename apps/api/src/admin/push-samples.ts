@@ -129,7 +129,7 @@ const SAMPLES: Partial<
     url: context.work.url,
     buttons: ["markRead"],
   }),
-  // The release digest: one push for episodes, films and games alike.
+  // The release digest: one push for episodes, films, games and albums alike.
   NEW_EPISODE: (copy, context) => ({
     title: "Loomkeep",
     body: copy.episodeDigestPush("daily", [context.work.title])[0]!,

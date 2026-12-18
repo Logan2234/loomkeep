@@ -1,7 +1,19 @@
 import { GameItemResponseDto } from "../../games/dto/game-item-response.dto";
 import { MediaItemResponseDto } from "../../media/dto/media-item-response.dto";
 
-/** An upcoming episode, local movie release or game release from the user's library. */
+/** An album in the release calendar (MUS-34). */
+export class CalendarAlbumResponseDto {
+  /** The stored album's id. */
+  id!: string;
+
+  /** Its MusicBrainz release group: the album page's id. */
+  sourceId!: string;
+  title!: string;
+  artists!: string[];
+  coverUrl!: string | null;
+}
+
+/** An upcoming episode, local movie release, game or album release from the user's library. */
 export class CalendarEntryResponseDto {
   /** The show or movie; null for a game. */
   mediaItem!: MediaItemResponseDto | null;
@@ -9,10 +21,13 @@ export class CalendarEntryResponseDto {
   /** The game; null for a show or movie. */
   game!: GameItemResponseDto | null;
 
+  /** The album; null for anything else. */
+  album!: CalendarAlbumResponseDto | null;
+
   /** The user's library entry for the work — the target for muting its alerts. */
   entryId!: string;
 
-  /** Show-level mute; for movies and games, true means the user has not opted into a release reminder. */
+  /** Show-level mute; for movies, games and albums, true means the user has not opted into a release reminder. */
   episodeAlertsMuted!: boolean;
 
   /**
@@ -25,7 +40,7 @@ export class CalendarEntryResponseDto {
   releaseRegion?: string;
   releaseType?: "cinema" | "digital";
 
-  /** A game dated to a month sits on its 1st. */
+  /** A game or an album dated to a month sits on its 1st. */
   releasePrecision?: "DAY" | "MONTH";
   episodeTitle!: string | null;
 

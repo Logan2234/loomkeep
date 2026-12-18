@@ -36,6 +36,7 @@ function upcoming(
       sourceId: `src-${entryId}`,
     },
     game: null,
+    album: null,
     entryId,
     episodeAlertsMuted: false,
     episodesBehind: 0,
@@ -195,6 +196,52 @@ describe("calendar page", () => {
     await waitFor(() =>
       expect(gamePatches).toEqual([
         { id: "game-1", body: { releaseAlertsEnabled: true } },
+      ]),
+    );
+    expect(patched).toEqual([]);
+  });
+
+  it("lists an album by its artists and opts into its reminder on the music entry (MUS-34)", async () => {
+    const musicPatches: { id: string; body: unknown }[] = [];
+    server.use(
+      http.patch(apiUrl("/music/entries/:id"), async ({ request, params }) => {
+        musicPatches.push({
+          id: String(params.id),
+          body: await request.json(),
+        });
+        return HttpResponse.json({});
+      }),
+    );
+    serveCalendar([
+      upcoming("album-1", "Discovery", 0, 1, {
+        mediaItem: null,
+        album: {
+          id: "m1",
+          sourceId: "mbid-1",
+          title: "Discovery",
+          artists: ["Daft Punk"],
+          coverUrl: null,
+        },
+        seasonNumber: null,
+        episodeNumber: null,
+        episodeAlertsMuted: true,
+        releasePrecision: "DAY",
+      }),
+    ]);
+    renderWithQuery(CalendarPage, {});
+
+    const button = await screen.findByRole("button", {
+      name: m.media_movie_reminder_enable(),
+    });
+    expect(screen.getByText("Daft Punk")).toBeTruthy();
+    expect(screen.getByText(m.music_album())).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: /Discovery/ }).getAttribute("href"),
+    ).toBe("/app/music/mbid-1");
+    await userEvent.setup().click(button);
+    await waitFor(() =>
+      expect(musicPatches).toEqual([
+        { id: "album-1", body: { releaseAlertsEnabled: true } },
       ]),
     );
     expect(patched).toEqual([]);

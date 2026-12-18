@@ -25,6 +25,7 @@ function makeService(games: unknown[]) {
   const prisma = {
     mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
     gameEntry: { findMany: vi.fn().mockResolvedValue(games) },
+    musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
     gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
     sagaMember: { findMany: vi.fn().mockResolvedValue([]) },
     episode: { findMany: vi.fn().mockResolvedValue([]) },

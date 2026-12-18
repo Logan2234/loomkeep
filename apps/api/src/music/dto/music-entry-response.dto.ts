@@ -41,4 +41,7 @@ export class MusicEntryResponseDto {
 
   /** Since when the loan runs (YYYY-MM-DD). */
   loanSince!: string | null;
+
+  /** The user asked to be told when the album comes out. */
+  releaseAlertsEnabled!: boolean;
 }
