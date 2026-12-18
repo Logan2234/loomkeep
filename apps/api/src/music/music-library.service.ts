@@ -435,10 +435,21 @@ export class MusicLibraryService {
         favorite: true,
         ownershipStatus: true,
         ownershipSource: true,
+        musicItem: {
+          select: { releaseDate: true, releaseDatePrecision: true },
+        },
       },
     });
-    return applyBulkUpdate(
-      entries.map((e) => ({ ...e, itemId: e.musicItemId })),
+    // An unreleased album in the selection is passed over, not the whole
+    // batch failed on it (as games).
+    const held =
+      dto.status !== undefined && dto.status !== MusicStatus.TO_LISTEN
+        ? entries.filter((e) => isAlbumUpcoming(e.musicItem))
+        : [];
+    const result = await applyBulkUpdate(
+      entries
+        .filter((e) => !held.includes(e))
+        .map((e) => ({ ...e, itemId: e.musicItemId })),
       dto,
       {
         update: (id, patch) =>
@@ -447,6 +458,7 @@ export class MusicLibraryService {
           addToList(this.lists, userId, listId, "MUSIC", itemId),
       },
     );
+    return { ...result, skipped: result.skipped + held.length };
   }
 
   /** Removes every targeted entry, each through deleteEntry. */

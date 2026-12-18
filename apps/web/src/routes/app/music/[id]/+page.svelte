@@ -593,7 +593,7 @@
 
       <WorkSocialSection
         targetType="MUSIC"
-        reviewTargetId={entry?.album.id ?? null}
+        reviewTargetId={entry && !upcoming ? entry.album.id : null}
         commentTargetId={detail.commentTargetId}
         title={detail.title}
         meta={reviewMeta}

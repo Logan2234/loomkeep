@@ -668,6 +668,9 @@ describe("MusicLibraryService — an album still to come (MUS-34)", () => {
       musicItem: { findUnique: vi.fn().mockResolvedValue(album) },
       musicEntry: {
         findUnique: vi.fn().mockResolvedValue(makeRow()),
+        findMany: vi
+          .fn()
+          .mockResolvedValue([{ ...makeRow(), musicItem: album }]),
         update,
         upsert,
         count: vi.fn().mockResolvedValue(1),
@@ -720,6 +723,18 @@ describe("MusicLibraryService — an album still to come (MUS-34)", () => {
 
     expect(upsert).toHaveBeenCalledOnce();
     expect(update).toHaveBeenCalledOnce();
+  });
+
+  it("passes over an unreleased album in a bulk status change", async () => {
+    const { service, update } = makeService();
+
+    const result = await service.bulkUpdate("user-1", {
+      ids: ["entry-1"],
+      status: "LISTENED",
+    } as never);
+
+    expect(result).toEqual({ updated: 0, skipped: 1 });
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("dates the reminder when it's turned on, keeps that date, and clears it", async () => {

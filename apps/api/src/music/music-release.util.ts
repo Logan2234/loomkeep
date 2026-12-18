@@ -1,6 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type ReleaseDatePrecision } from "@loomkeep/shared/enums";
-import { gameReleaseAlertDay, isGameUpcoming } from "@loomkeep/shared/rules";
+import { isGameUpcoming } from "@loomkeep/shared/rules";
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import { utcDateKey } from "../common/date.util";
@@ -24,14 +24,6 @@ export function toReleasePrecision(
 /** Whether an album isn't out yet. */
 export function isAlbumUpcoming(album: DatedAlbum): boolean {
   return isGameUpcoming(
-    album.releaseDate ? utcDateKey(album.releaseDate) : null,
-    album.releaseDatePrecision,
-  );
-}
-
-/** The day its release reminder goes off; null while only its year is known. */
-export function albumReleaseAlertDay(album: DatedAlbum): string | null {
-  return gameReleaseAlertDay(
     album.releaseDate ? utcDateKey(album.releaseDate) : null,
     album.releaseDatePrecision,
   );
