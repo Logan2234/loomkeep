@@ -2,10 +2,12 @@ import type { MusicDiscographyDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { flushSync } from "svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import MusicDiscographySection from "./MusicDiscographySection.svelte";
 
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
@@ -39,7 +41,26 @@ const DISCOGRAPHY: MusicDiscographyDto = {
   ],
 };
 
+afterEach(() => {
+  for (const item of toast.items) toast.dismiss(item.id);
+});
+
 describe("MusicDiscographySection (MUS-32)", () => {
+  it("offers no next album when the one listened to is not a studio album", () => {
+    const props = $state({
+      discography: DISCOGRAPHY,
+      discographyKey: ["library", "music-discography", "MUSICBRAINZ", "alive"],
+      sourceId: "alive-1997",
+      entryStatus: "TO_LISTEN" as "TO_LISTEN" | "LISTENED",
+    });
+    renderWithQuery(MusicDiscographySection, props);
+
+    props.entryStatus = "LISTENED";
+    flushSync();
+
+    expect(toast.items).toHaveLength(0);
+  });
+
   it("shows the artist's studio albums as a saga, the album on screen counted with its live status", async () => {
     const added = vi.fn();
     server.use(

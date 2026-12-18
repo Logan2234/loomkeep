@@ -32,6 +32,9 @@ const MIN_REQUEST_INTERVAL_MS = 1050;
 // One browse page: an artist page without the local catalog shows their 100
 // first release groups, MusicBrainz's largest page.
 const ARTIST_RELEASE_GROUPS_PAGE = 100;
+// An artist's albums, without the local catalog: up to three throttled
+// pages, enough for nearly every discography.
+const MAX_ALBUM_PAGES = 3;
 
 interface MusicBrainzArtistCredit {
   name: string;
@@ -67,6 +70,7 @@ interface MusicBrainzArtistSearch {
 }
 
 interface MusicBrainzReleaseGroupSearch {
+  "release-group-count"?: number;
   "release-groups"?: MusicBrainzReleaseGroup[];
 }
 
@@ -323,6 +327,40 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
       releaseGroupId: release["release-group"]!.id,
       format: physical ? physicalFormatOf(physical) : null,
     };
+  }
+
+  /**
+   * An artist's studio albums (no secondary type), oldest first, for an
+   * instance without the local catalog: their albums paged through, not the
+   * artist page's first 100 release groups of every kind.
+   */
+  async studioAlbums(artistId: string): Promise<MusicSummaryResponseDto[]> {
+    const groups: MusicBrainzReleaseGroup[] = [];
+
+    for (let page = 0; page < MAX_ALBUM_PAGES; page++) {
+      const data = await this.get<MusicBrainzReleaseGroupSearch>(
+        `/release-group?${new URLSearchParams({
+          artist: artistId,
+          type: "album",
+          inc: "artist-credits",
+          fmt: "json",
+          limit: String(ARTIST_RELEASE_GROUPS_PAGE),
+          offset: String(page * ARTIST_RELEASE_GROUPS_PAGE),
+          "release-group-status": "website-default",
+        })}`,
+      );
+      groups.push(...(data["release-groups"] ?? []));
+      if (groups.length >= (data["release-group-count"] ?? 0)) break;
+    }
+
+    return groups
+      .filter((rg) => (rg["secondary-types"] ?? []).length === 0)
+      .sort((a, b) => {
+        const [x, y] = [a["first-release-date"], b["first-release-date"]];
+        if (!x || !y) return Number(!x) - Number(!y);
+        return x.localeCompare(y);
+      })
+      .map((rg) => this.toSummary(rg));
   }
 
   /** The release group a release belongs to — album pages are keyed by it. */

@@ -264,8 +264,8 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
                       rg.first_release_month NULLS LAST,
                       rg.first_release_day NULLS LAST) AS rank
          FROM artist a
-         JOIN artist_credit_name credit ON credit.artist = a.id
-         JOIN release_group rg ON rg.artist_credit = credit.artist_credit
+         JOIN release_group rg ON rg.artist_credit IN
+           (SELECT artist_credit FROM artist_credit_name WHERE artist = a.id)
          JOIN release_group_primary_type t ON t.id = rg.type
          WHERE a.gid = ANY($1::uuid[]) AND t.name = 'Album' AND NOT rg.bootleg
            AND NOT EXISTS (SELECT 1 FROM release_group_secondary_type_join j
@@ -276,11 +276,15 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
       [ids],
     );
 
+    const seen = new Set<string>();
+
     for (const row of rows) {
-      byArtist.set(row.artist, [
-        ...(byArtist.get(row.artist) ?? []),
-        toSummary(row),
-      ]);
+      const key = `${row.artist}:${row.gid}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const albums = byArtist.get(row.artist) ?? [];
+      albums.push(toSummary(row));
+      byArtist.set(row.artist, albums);
     }
 
     return byArtist;

@@ -151,11 +151,7 @@ export class MusicArtistService {
       if (albums) return albums;
     }
 
-    return sortedByDate(
-      (await this.musicBrainz.getArtist(artistId)).releaseGroups.filter(
-        isStudioAlbum,
-      ),
-    ).map((group) => group.summary);
+    return this.musicBrainz.studioAlbums(artistId);
   }
 
   /** For the creator search: the local catalog, else the live API. */
@@ -256,21 +252,5 @@ function oldestFirst(
     }
 
     return a.releaseDate.localeCompare(b.releaseDate);
-  });
-}
-
-function isStudioAlbum(group: ArtistReleaseGroup): boolean {
-  return (
-    group.summary.albumType === "Album" && group.secondaryTypes.length === 0
-  );
-}
-
-function sortedByDate(groups: ArtistReleaseGroup[]): ArtistReleaseGroup[] {
-  return [...groups].sort((a, b) => {
-    if (!a.firstReleaseDate || !b.firstReleaseDate) {
-      return Number(!a.firstReleaseDate) - Number(!b.firstReleaseDate);
-    }
-
-    return a.firstReleaseDate.localeCompare(b.firstReleaseDate);
   });
 }
