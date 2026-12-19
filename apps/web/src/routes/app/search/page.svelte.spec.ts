@@ -134,6 +134,16 @@ describe("Search page", () => {
     ).toBeNull();
   });
 
+  it("leaves the address alone once closed, a search still to mirror included", async () => {
+    visit("/app/search?type=BOOKS");
+    const { unmount } = renderWithQuery(SearchPage, {});
+
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(goto).not.toHaveBeenCalled();
+  });
+
   it("doesn't scan on an ordinary visit", async () => {
     visit("/app/search?type=BOOKS");
 
@@ -196,8 +206,8 @@ describe("Search page discovery shelves", () => {
     } as unknown as typeof auth.user;
   });
   afterEach(() => {
-    // Unmounted first: a page still mounted reacts to the reset domains with
-    // a discovery request the next test would count.
+    // Unmounted first: a page still mounted would react to the reset domains
+    // with a discovery request of its own.
     cleanup();
     auth.user = null;
     appConfig.domains = Object.values(Domain);
