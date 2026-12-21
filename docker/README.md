@@ -48,11 +48,13 @@ pushes it to GHCR as a referrer; it runs after `docker-tag`, outside
 once every check passed and the images are tagged (`deploy.yml`'s `deploy` job; a run
 whose commit is no longer `main`'s head leaves it to the newer one): it resets the checkout to that commit and runs
 `.github/deploy/vps-deploy.sh`. That script dumps the database (encrypted,
-the last 5 kept in `~/loomkeep-predeploy/`), pulls the commit's images, and
-waits for the healthchecks. When the new containers don't come up and no
+the last 5 kept in `~/loomkeep-predeploy/`), pulls the commit's images, puts
+up the maintenance page (`caddy-flags/maintenance`) while the containers are
+recreated, and waits for the healthchecks. When the new containers don't come up and no
 migration ran, it starts the previous images again; after a migration it
 leaves them stopped (old code on a newer schema) and the dump is the way
-back. Either way the job fails and ntfy alerts. Which override files run
+back, and the maintenance page stays up until the next successful deploy.
+Either way the job fails and ntfy alerts. Which override files run
 comes from `COMPOSE_FILE` in the VPS's own `.env`, not the workflow:
 turning a service on or off in production is editing that line.
 

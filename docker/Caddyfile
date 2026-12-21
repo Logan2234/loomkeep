@@ -77,6 +77,7 @@
 	# themselves being down.
 	#   touch ./caddy-flags/maintenance   # on
 	#   rm ./caddy-flags/maintenance      # off
+	# .github/deploy/vps-deploy.sh also puts it up while it recreates the containers.
 	root * /
 	@maintenance file /flags/maintenance
 	handle @maintenance {

@@ -8,6 +8,10 @@
 # never become healthy, a return to the previous images — unless a
 # migration already ran, since old code on a newer schema can be worse than
 # a failed deploy. Either way the job fails, so ntfy alerts.
+#
+# While the containers are recreated, Caddy shows the maintenance page
+# instead of raw 502s. It stays up when the api is left stopped, and the next
+# successful deploy takes it down.
 set -euo pipefail
 
 : "${DEPLOY_SHA:?DEPLOY_SHA must be set}"
@@ -48,11 +52,24 @@ if [ -n "$previous_tag" ]; then
 fi
 migrations_before=$(applied_migrations)
 
+# The flag is the caddy-flags bind mount of docker-compose.prod.yml. One an
+# admin put up by hand before the deploy is left for them to take down.
+MAINTENANCE_FLAG=docker/caddy-flags/maintenance
+maintenance_was_on=false
+[ -e "$MAINTENANCE_FLAG" ] && maintenance_was_on=true
+maintenance_off() {
+  if [ "$maintenance_was_on" = false ]; then
+    rm -f "$MAINTENANCE_FLAG"
+  fi
+}
+
 # Pins api/web to the images CI pushed for this commit (images.yml's
 # docker-push), not the floating `latest`. Also feeds the Homepage
 # "Version" widget, which reads GIT_SHA baked into the api image.
 export IMAGE_TAG="${DEPLOY_SHA:0:12}"
 docker compose pull
+
+touch "$MAINTENANCE_FLAG"
 
 # "port is already allocated" right after a previous deploy is a transient
 # Docker race: retried a few times. --remove-orphans drops services removed
@@ -129,6 +146,7 @@ caddy_config_stale() {
 }
 
 if start && healthy; then
+  maintenance_off
   if caddy_config_stale; then
     echo "Caddy's config changed: recreating it."
     docker compose up -d --no-deps --force-recreate caddy
@@ -161,6 +179,12 @@ elif [ "$migrations_after" != "$migrations_before" ] || migration_running; then
 else
   echo "No migration ran: returning to the previous images ($previous_tag)." >&2
   export IMAGE_TAG="$previous_tag"
-  start && healthy && echo "Back on $previous_tag." >&2
+  if start && healthy; then
+    maintenance_off
+    echo "Back on $previous_tag." >&2
+  fi
+fi
+if [ -e "$MAINTENANCE_FLAG" ] && [ "$maintenance_was_on" = false ]; then
+  echo "The maintenance page stays up; the next successful deploy takes it down, or: rm $MAINTENANCE_FLAG" >&2
 fi
 exit 1
