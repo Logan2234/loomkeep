@@ -21,6 +21,13 @@ history from before it was started.
 
 ### Other changes
 
+- A work's reviews load 20 at a time, with "Load more"; the average, the
+  spread and the sorts still count every review you may see.
+- Books whose Open Library subjects mark them as erotica are now hidden from
+  accounts without adult content, like 18+ films and games, and no game or
+  book flagged 18+ can be added by them from a search.
+- Security: the API refuses a signed-in write coming from another site,
+  including a sibling subdomain of the instance.
 - The installed app opened without a connection shows its reconnect screen,
   which retries on its own, instead of the browser's error page.
 - loomkeep.app shows its maintenance page during a deploy instead of errors.
