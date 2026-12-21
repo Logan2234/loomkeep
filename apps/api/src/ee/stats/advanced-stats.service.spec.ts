@@ -123,7 +123,7 @@ describe("AdvancedStatsService", () => {
           title: "Arrival",
           runtimeMin: 116,
           genres: ["Drama"],
-          href: "/media/movie/1",
+          href: "/app/media/movie/1",
           viewings: 2,
         },
       ],
@@ -133,7 +133,7 @@ describe("AdvancedStatsService", () => {
     expect(video?.longestFilm).toEqual({
       title: "Arrival",
       minutes: 116,
-      href: "/media/movie/1",
+      href: "/app/media/movie/1",
     });
   });
 

@@ -1448,3 +1448,54 @@ describe("ListService.addImportedItems", () => {
     );
   });
 });
+
+describe("ListService.resolveTargets — work links", () => {
+  it("links every domain under /app, like the search results", async () => {
+    const item = (id: string) => ({
+      id,
+      title: id,
+      coverUrl: null,
+      type: "SERIES",
+      canonicalSource: "IGDB",
+      externalIds: [{ source: "IGDB", externalId: "267011" }],
+    });
+    const findMany = () => vi.fn().mockResolvedValue([item("w1")]);
+    const prisma = {
+      mediaItem: { findMany: findMany() },
+      gameItem: { findMany: findMany() },
+      bookItem: { findMany: findMany() },
+      musicItem: { findMany: findMany() },
+    } as unknown as PrismaService;
+    const svc = new ListService(
+      prisma,
+      {} as VisibilityService,
+      { emit: vi.fn() } as unknown as ActivityService,
+      fakeConfig(),
+      fakeNotifications(),
+      stubXp(),
+      stubAchievements(),
+      stubEvents(),
+      stubFollow(),
+    );
+
+    const targets = await (
+      svc as unknown as {
+        resolveTargets: (
+          rows: { targetType: string; targetId: string }[],
+        ) => Promise<Map<string, { href: string | null }>>;
+      }
+    ).resolveTargets(
+      ["MEDIA", "GAME", "BOOK", "MUSIC"].map((targetType) => ({
+        targetType,
+        targetId: "w1",
+      })),
+    );
+
+    expect([...targets.values()].map((t) => t.href)).toEqual([
+      "/app/media/series/267011",
+      "/app/games/267011",
+      "/app/books/267011",
+      "/app/music/267011",
+    ]);
+  });
+});

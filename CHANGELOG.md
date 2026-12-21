@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- A work opened from a list, or from a stats card (longest and shortest
+  works), now lands on its page instead of a 404.
 - On a phone, the search's Music tab scans a CD's, vinyl's or cassette's
   barcode: it opens the album and offers to add it as owned, in its format.
 - An album's tracks unfold to show their credits: producers, vocals,

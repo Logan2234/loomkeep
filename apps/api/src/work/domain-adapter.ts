@@ -16,7 +16,7 @@ export interface LibraryRow {
   itemId: string;
   title: string;
   imageUrl: string | null;
-  /** Web route of the work, without the `/app` prefix. */
+  /** Web route of the work, `/app` included. */
   href: string;
 }
 
