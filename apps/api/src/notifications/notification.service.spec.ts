@@ -90,6 +90,15 @@ describe("NotificationService.scanAll", () => {
     return { service, prisma };
   }
 
+  it("still scans the episodes when another scan fails, then fails the run", async () => {
+    const { service, prisma } = makeService({});
+    (prisma.gameEntry.findMany as Mock).mockRejectedValue(new Error("locked"));
+
+    await expect(service.scanAll()).rejects.toThrow(/1 release scan/);
+
+    expect(prisma.notification.createMany).toHaveBeenCalledOnce();
+  });
+
   it("starts from the episodes, which do not grow with the user count", async () => {
     // The hourly sweep must not run one joined query per subscribed account.
     const { service, prisma } = makeService({});
@@ -771,10 +780,12 @@ describe("NotificationService.createOrGroup", () => {
   function makeService(existing: unknown) {
     const prisma = {
       notification: {
-        findUnique: vi.fn().mockResolvedValue(existing),
         update: vi.fn(),
-        createManyAndReturn: vi.fn(),
+        // The row exists: the insert is skipped as a duplicate.
+        createManyAndReturn: vi.fn().mockResolvedValue([]),
       },
+      $queryRaw: vi.fn().mockResolvedValue([existing]),
+      $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
       user: {
         findUnique: vi.fn().mockResolvedValue({
           locale: "en",
@@ -818,7 +829,6 @@ describe("NotificationService.createOrGroup", () => {
 
     await service.createOrGroup(added, regroup);
 
-    expect(prisma.notification.createManyAndReturn).not.toHaveBeenCalled();
     expect(prisma.notification.update).toHaveBeenCalledWith({
       where: { id: "n1" },
       data: {

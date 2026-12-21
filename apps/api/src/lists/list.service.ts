@@ -697,26 +697,29 @@ export class ListService {
     };
 
     // One unread entry per editor and list: a busy editor adding twenty
-    // titles shows up once, as "added 20 titles", not twenty times.
-    for (const recipient of recipients) {
-      const copy = notificationCopy(recipient.locale);
-      await this.notifications.createOrGroup(
-        {
-          userId: recipient.id,
-          type: NotificationType.LIST_ITEM_ADDED,
-          title: actor.displayName,
-          body: copy.listItemAdded(itemTitle, list.title),
-          url,
-          dedupeKey: `list-items:${list.id}:${actorId}`,
-          actorId,
-          data: { ...actorData, itemTitle },
-        },
-        (count) => ({
-          body: copy.listItemsAdded(count, list.title),
-          data: actorData,
-        }),
-      );
-    }
+    // titles shows up once, as "added 20 titles", not twenty times. Side by
+    // side, so the addition doesn't wait for each collaborator in turn.
+    await Promise.all(
+      recipients.map((recipient) => {
+        const copy = notificationCopy(recipient.locale);
+        return this.notifications.createOrGroup(
+          {
+            userId: recipient.id,
+            type: NotificationType.LIST_ITEM_ADDED,
+            title: actor.displayName,
+            body: copy.listItemAdded(itemTitle, list.title),
+            url,
+            dedupeKey: `list-items:${list.id}:${actorId}`,
+            actorId,
+            data: { ...actorData, itemTitle },
+          },
+          (count) => ({
+            body: copy.listItemsAdded(count, list.title),
+            data: actorData,
+          }),
+        );
+      }),
+    );
   }
 
   /** Sets or clears an item's note — anyone who may edit the list's items. */

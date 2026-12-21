@@ -22,6 +22,7 @@ import {
   type OpenLibraryAuthor,
   toAuthorPage,
 } from "./open-library-author.mapper";
+import { isAdultBySubjects } from "./open-library-maturity";
 import {
   coverUrl,
   description,
@@ -391,7 +392,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
           coverUrl:
             coverUrl(firstPositiveCover(editionDetail?.covers)) ??
             coverUrl(work.covers?.[0]),
-          isAdult: false,
+          isAdult: isAdultBySubjects(work.subjects),
         };
 
     // Links to the specific, concrete edition rather than the abstract work
@@ -740,8 +741,8 @@ export class OpenLibraryProvider implements BookCatalogProvider {
       coverUrl:
         coverUrl(firstPositiveCover(editionOverride?.covers)) ??
         coverUrl(doc.cover_i),
-      // Open Library carries no maturity rating — see BookSummaryResponseDto.isAdult.
-      isAdult: false,
+      // Every subject, not the first ten displaySubjects keeps.
+      isAdult: isAdultBySubjects(doc.subject),
     };
   }
 

@@ -1,3 +1,4 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { Domain } from "@loomkeep/shared/enums";
 import type { Type } from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
@@ -20,6 +21,7 @@ import { JOB_KEYS } from "../jobs/job-keys";
 import { MediaCatalogController } from "../media/media-catalog.controller";
 import { MediaItemService } from "../media/media-item.service";
 import { MediaLibraryController } from "../media/media-library.controller";
+import { MediaLibraryService } from "../media/media-library.service";
 import { MediaController } from "../media/media.controller";
 import { MusicItemService } from "../music/music-item.service";
 import { MusicLibraryService } from "../music/music-library.service";
@@ -28,6 +30,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import { mediaServices } from "../test-utils/media-services";
 import { allDomainsConfig, stubSagas } from "../test-utils/stubs";
+import { AgeGateService } from "../users/age-gate.service";
 import { DOMAIN_GATE, DomainGateGuard } from "../users/domain-gate.guard";
 
 /**
@@ -813,6 +816,76 @@ const UPSERT_ENTRY: Record<
       ).upsertEntry(USER, { source: "MUSICBRAINZ", sourceId: "42" } as never),
   },
 };
+
+/**
+ * Tracking an 18+ work straight from a search or an import: refused to an
+ * account that may not see it, before any write, in every domain that flags
+ * one (audit 2026-11-17, SEC-27; media since #680).
+ */
+const ADULT_ADD: Record<
+  Exclude<CacheDomain, "MUSIC">,
+  {
+    proto: object;
+    itemService: string;
+    entryModel: string;
+    add: (service: never) => Promise<unknown>;
+  }
+> = {
+  MEDIA: {
+    proto: MediaLibraryService.prototype,
+    itemService: "mediaItemService",
+    entryModel: "mediaEntry",
+    add: (s: MediaLibraryService) =>
+      s.upsertEntry(USER, {
+        source: "TMDB",
+        sourceId: "42",
+        type: "MOVIE",
+      } as never),
+  },
+  GAMES: {
+    proto: GameLibraryService.prototype,
+    itemService: "gameItemService",
+    entryModel: "gameEntry",
+    add: (s: GameLibraryService) =>
+      s.upsertEntry(USER, { source: "IGDB", sourceId: "42" } as never),
+  },
+  BOOKS: {
+    proto: BookLibraryService.prototype,
+    itemService: "bookItemService",
+    entryModel: "bookEntry",
+    add: (s: BookLibraryService) =>
+      s.upsertEntry(USER, { source: "OPEN_LIBRARY", sourceId: "42" } as never),
+  },
+};
+
+describe.each(Object.keys(ADULT_ADD) as Exclude<CacheDomain, "MUSIC">[])(
+  "%s add of an 18+ work",
+  (domain) => {
+    it("is refused to an account that can't see it, before any write", async () => {
+      const { proto, itemService, entryModel, add } = ADULT_ADD[domain];
+      const upsert = vi.fn();
+      const ageGate = Object.assign(Object.create(AgeGateService.prototype), {
+        allowsAdultContent: vi.fn().mockResolvedValue(false),
+      });
+      const service = Object.assign(Object.create(proto), {
+        prisma: prismaDouble({
+          [entryModel]: { findUnique: vi.fn(), upsert },
+        }),
+        [itemService]: {
+          upsertFromSource: vi
+            .fn()
+            .mockResolvedValue({ id: "item-1", type: "MOVIE", isAdult: true }),
+        },
+        ageGate,
+      });
+
+      await expect(add(service as never)).rejects.toMatchObject({
+        code: ErrorCode.UserAdultContentDisabled,
+      });
+      expect(upsert).not.toHaveBeenCalled();
+    });
+  },
+);
 
 describe.each(Object.keys(UPSERT_ENTRY) as CacheDomain[])(
   "%s concurrent add of the same work",
