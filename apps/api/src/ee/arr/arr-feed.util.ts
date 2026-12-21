@@ -18,6 +18,25 @@ export interface SonarrListItem {
   tvdbId: number;
 }
 
+/** An album's credited artist, by MusicBrainz id. */
+export interface ArrFeedArtist {
+  artistId: string;
+  name: string;
+}
+
+/**
+ * Lidarr's "Custom List" import list: a JSON array read by `MusicBrainzId`,
+ * an artist id. Lidarr follows artists, not albums.
+ */
+export interface LidarrListItem {
+  MusicBrainzId: string;
+  artistName: string;
+}
+
+// MusicBrainz's special artist credited on compilations: following it would
+// queue tens of thousands of unrelated albums.
+const VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377";
+
 const idOf = (item: ArrFeedItem, source: ExternalSource) =>
   item.externalIds.find((id) => id.source === source)?.externalId;
 
@@ -39,5 +58,14 @@ export function sonarrList(items: ArrFeedItem[]): SonarrListItem[] {
     return item.type !== "MOVIE" && Number.isInteger(tvdbId) && tvdbId > 0
       ? [{ title: item.title, tvdbId }]
       : [];
+  });
+}
+
+export function lidarrList(artists: ArrFeedArtist[]): LidarrListItem[] {
+  const seen = new Set<string>([VARIOUS_ARTISTS]);
+  return artists.flatMap(({ artistId, name }) => {
+    if (seen.has(artistId)) return [];
+    seen.add(artistId);
+    return [{ MusicBrainzId: artistId, artistName: name }];
   });
 }

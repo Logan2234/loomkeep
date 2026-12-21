@@ -1,7 +1,9 @@
 import { API_URL } from "#lib/api/client.js";
 import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { Domain } from "@loomkeep/shared/enums";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -17,7 +19,7 @@ function withToken() {
 }
 
 describe("ArrFeedModal", () => {
-  it("gives the pile's Radarr and Sonarr links", async () => {
+  it("gives the pile's Radarr, Sonarr and Lidarr links", async () => {
     withToken();
     renderWithQuery(ArrFeedModal, { onclose: () => {} });
 
@@ -27,7 +29,25 @@ describe("ArrFeedModal", () => {
     expect(
       screen.getByText(`${API_URL}/library/sonarr.json?token=tok`),
     ).toBeTruthy();
+    expect(
+      screen.getByText(`${API_URL}/library/lidarr.json?token=tok`),
+    ).toBeTruthy();
     expect(screen.getByText(m.settings_arr_pile_movies())).toBeTruthy();
+    expect(screen.getByText(m.settings_arr_pile_artists())).toBeTruthy();
+  });
+
+  it("leaves Lidarr out where music is off", async () => {
+    withToken();
+    appConfig.domains = [Domain.MEDIA];
+
+    try {
+      renderWithQuery(ArrFeedModal, { onclose: () => {} });
+
+      await screen.findByText(`${API_URL}/library/radarr.json?token=tok`);
+      expect(screen.queryByText(m.settings_arr_pile_artists())).toBeNull();
+    } finally {
+      appConfig.domains = Object.values(Domain);
+    }
   });
 
   it("copies a list's own Sonarr link", async () => {

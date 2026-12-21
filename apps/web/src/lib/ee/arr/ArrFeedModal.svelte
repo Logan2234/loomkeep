@@ -2,25 +2,27 @@
   import { API_URL } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isDomainEnabled } from "#lib/work/domain-availability.js";
+  import { Domain } from "@loomkeep/shared/enums";
   import { getArrToken, regenerateArrToken } from "../api";
   import FeedLink from "../feeds/FeedLink.svelte";
   import FeedLinksModal from "../feeds/FeedLinksModal.svelte";
 
-  // Import lists for Radarr and Sonarr (INT-09), from the pile or from one
-  // of the member's lists.
+  // Import lists for Radarr and Sonarr (INT-09) and Lidarr (MUS-72), from
+  // the pile or from one of the member's lists.
   let {
     list = null,
     onclose,
   }: { list?: { id: string; title: string } | null; onclose: () => void } =
     $props();
 
-  type Tool = "radarr" | "sonarr";
+  type Tool = "radarr" | "sonarr" | "lidarr";
   const feedUrl = (tool: Tool, token: string) =>
     list
       ? `${API_URL}/lists/${list.id}/${tool}.json?token=${token}`
       : `${API_URL}/library/${tool}.json?token=${token}`;
 
-  // Radarr and Sonarr's own menu labels: their UI is English-only.
+  // The tools' own menu labels: their UI is English-only.
   const feeds = $derived([
     {
       tool: "radarr" as const,
@@ -34,6 +36,18 @@
       title: list ? m.settings_arr_list_series() : m.settings_arr_pile_series(),
       path: ["Settings", "Import Lists", "+", "Custom List"],
     },
+    ...(isDomainEnabled(Domain.MUSIC)
+      ? [
+          {
+            tool: "lidarr" as const,
+            name: "Lidarr",
+            title: list
+              ? m.settings_arr_list_artists()
+              : m.settings_arr_pile_artists(),
+            path: ["Settings", "Import Lists", "+", "Custom List"],
+          },
+        ]
+      : []),
   ]);
 </script>
 

@@ -1,4 +1,9 @@
-import { radarrList, sonarrList, type ArrFeedItem } from "./arr-feed.util";
+import {
+  lidarrList,
+  radarrList,
+  sonarrList,
+  type ArrFeedItem,
+} from "./arr-feed.util";
 
 const ITEMS: ArrFeedItem[] = [
   {
@@ -45,5 +50,31 @@ describe("sonarrList", () => {
       { title: "Severance", tvdbId: 371980 },
       { title: "Frieren", tvdbId: 424536 },
     ]);
+  });
+});
+
+describe("lidarrList", () => {
+  it("sends each artist once, by MusicBrainz id, in order", () => {
+    expect(
+      lidarrList([
+        { artistId: "radiohead", name: "Radiohead" },
+        { artistId: "bjork", name: "Björk" },
+        { artistId: "radiohead", name: "Radiohead" },
+      ]),
+    ).toEqual([
+      { MusicBrainzId: "radiohead", artistName: "Radiohead" },
+      { MusicBrainzId: "bjork", artistName: "Björk" },
+    ]);
+  });
+
+  it("leaves out Various Artists, credited on compilations", () => {
+    expect(
+      lidarrList([
+        {
+          artistId: "89ad4ac3-39f7-470e-963a-56509c546377",
+          name: "Various Artists",
+        },
+      ]),
+    ).toEqual([]);
   });
 });

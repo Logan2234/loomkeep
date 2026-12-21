@@ -12,6 +12,8 @@ function makeService(user: { id: string } | null, premium = true) {
     mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
     list: { findFirst: vi.fn().mockResolvedValue(null) },
     mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
+    musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    musicItem: { findMany: vi.fn().mockResolvedValue([]) },
   };
   const entitlements = {
     isEffectivelyPremium: vi.fn().mockResolvedValue(premium),
@@ -100,5 +102,54 @@ describe("ArrFeedService", () => {
         where: { userId: "alice", status: "PLANNED" },
       }),
     );
+  });
+
+  it("feeds the artists of the pile's albums still to listen", async () => {
+    const { service, prisma } = makeService({ id: "alice" });
+    prisma.musicEntry.findMany.mockResolvedValue([
+      { musicItem: { credits: [{ artistId: "a1", name: "A" }] } },
+      {
+        musicItem: {
+          credits: [
+            { artistId: "b1", name: "B" },
+            { artistId: "c1", name: "C" },
+          ],
+        },
+      },
+    ]);
+
+    const artists = await service.pileArtists("tok");
+
+    expect(artists?.map((a) => a.artistId)).toEqual(["a1", "b1", "c1"]);
+    expect(prisma.musicEntry.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "alice", status: "TO_LISTEN" },
+      }),
+    );
+  });
+
+  it("feeds the artists of a list's albums, in the list's order", async () => {
+    const { service, prisma } = makeService({ id: "alice" });
+    prisma.list.findFirst.mockResolvedValue({
+      items: [{ targetId: "y" }, { targetId: "x" }],
+    });
+    prisma.musicItem.findMany.mockResolvedValue([
+      { id: "x", credits: [{ artistId: "x1", name: "X" }] },
+      { id: "y", credits: [{ artistId: "y1", name: "Y" }] },
+    ]);
+
+    const artists = await service.listArtists("tok", "list-1");
+
+    expect(artists?.map((a) => a.artistId)).toEqual(["y1", "x1"]);
+    expect(prisma.list.findFirst.mock.calls[0][0].select.items.where).toEqual({
+      targetType: "MUSIC",
+    });
+  });
+
+  it("serves no artists for someone else's list", async () => {
+    const { service, prisma } = makeService({ id: "alice" });
+
+    expect(await service.listArtists("tok", "bobs-list")).toBeNull();
+    expect(prisma.musicItem.findMany).not.toHaveBeenCalled();
   });
 });
