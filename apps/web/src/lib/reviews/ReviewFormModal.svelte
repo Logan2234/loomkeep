@@ -187,6 +187,7 @@
         spoilerTag: formSpoiler,
       }),
     coveredFields: ["rating", "text"],
+    invalidates: invalidate.reviewSummary(targetType, targetId),
     onSuccess: (updated) => {
       discardDraft();
       onSaved(updated);
@@ -205,7 +206,11 @@
       deleteReview(target.targetType, target.targetId),
     onError: (_err: unknown, target: ReviewTarget) => onRestored?.(target),
     // A library row shows its rating, which goes with the review.
-    invalidates: invalidate.all(invalidate.myReviews(), invalidate.library()),
+    invalidates: invalidate.all(
+      invalidate.myReviews(),
+      invalidate.library(),
+      invalidate.reviewSummary(targetType, targetId),
+    ),
     errorToast: true,
   }));
 

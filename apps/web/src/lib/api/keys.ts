@@ -177,8 +177,13 @@ export const keys = {
   reviews: {
     mine: (targetType: string, targetId: string) =>
       ["reviews", "mine", targetType, targetId] as const,
-    community: (targetType: string, targetId: string) =>
-      ["reviews", "community", targetType, targetId] as const,
+    /** Every sort of a target's community reviews, or one of them. */
+    community: (targetType: string, targetId: string, sort?: string) =>
+      sort
+        ? (["reviews", "community", targetType, targetId, sort] as const)
+        : (["reviews", "community", targetType, targetId] as const),
+    summary: (targetType: string, targetId: string) =>
+      ["reviews", "summary", targetType, targetId] as const,
     revisions: (targetType: string, targetId: string) =>
       ["reviews", "revisions", targetType, targetId] as const,
   },

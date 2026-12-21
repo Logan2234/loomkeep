@@ -1,11 +1,13 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
+  type PagedResult,
   REVIEW_TARGET_DOMAIN,
   REVIEW_VOTE_NOTIFY_THRESHOLD,
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
   NotificationType,
+  ProfileAccess,
   type ReviewVisibility,
   ReviewVoteValue,
   WorkTargetType,
@@ -50,6 +52,7 @@ import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
 import type { ReviewResponseDto } from "./dto/review-response.dto";
 import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
+import type { ReviewSummaryResponseDto } from "./dto/review-summary-response.dto";
 import type { ReviewTargetSummaryResponseDto } from "./dto/review-target-summary-response.dto";
 import type { UpsertReviewBody } from "./dto/upsert-review.dto";
 
@@ -84,6 +87,15 @@ const AUTHOR_SELECT = {
   // itself, not just its effect).
   preferences: { select: { hideProgression: true } },
 } satisfies Prisma.UserSelect;
+
+export type ReviewSort = "useful" | "recent" | "friends";
+
+interface VisibleReview {
+  id: string;
+  rating: number;
+  mine: boolean;
+  byFriend: boolean;
+}
 
 interface ReviewWriteOptions {
   /**
@@ -848,13 +860,6 @@ export class ReviewService {
   }
 
   /**
-   * Reviews others have written for a target, visible to the viewer. Social-
-   * gated at the controller. Filters by each author's relationship and the
-   * review's own audience; a Figurant's review is always reachable (their
-   * own audience choice doesn't apply — they have no friends by design) but
-   * shown under their derived pseudonym instead of their real identity.
-   */
-  /**
    * The review, when the viewer may see it by the rules of `listForTarget`
    * (audience, profile access, blocks). One they can't see answers 404, like
    * one that doesn't exist: voting on or reporting it would confirm it does.
@@ -890,85 +895,187 @@ export class ReviewService {
     return review;
   }
 
+  /**
+   * The reviews of a target the viewer may see, newest first, their own
+   * included: each author's relationship and the review's own audience
+   * decide. A Figurant's review is always reachable (their own audience
+   * choice doesn't apply — they have no friends by design) but never counts
+   * as a friend's: that would narrow the pseudonym down to the viewer's
+   * friend list. Only what sorting and the summary need is read here.
+   */
+  private async visibleReviews(
+    viewerId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+  ): Promise<VisibleReview[]> {
+    const rows = await this.prisma.review.findMany({
+      where: { targetType, targetId },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        rating: true,
+        visibility: true,
+        user: { select: { id: true, profileAccess: true } },
+      },
+    });
+    const relations = await this.visibility.getRelations(
+      viewerId,
+      rows.flatMap((r) => (r.user && r.user.id !== viewerId ? [r.user] : [])),
+    );
+
+    return rows.flatMap((row): VisibleReview[] => {
+      const base = { id: row.id, rating: row.rating };
+      // Deleted author: the review stays as anonymous content, with no
+      // relationship left to gate it on.
+      if (!row.user) return [{ ...base, mine: false, byFriend: false }];
+
+      if (row.user.id === viewerId) {
+        return [{ ...base, mine: true, byFriend: false }];
+      }
+
+      const relation = relations.get(row.user.id)!;
+
+      if (
+        !resolveReviewVisibility(
+          row.visibility,
+          row.user.profileAccess,
+          relation,
+        )
+      ) {
+        return [];
+      }
+
+      const byFriend =
+        relation.isFriend && row.user.profileAccess !== ProfileAccess.GHOST;
+      return [{ ...base, mine: false, byFriend }];
+    });
+  }
+
+  /**
+   * Others' reviews of a target, one page in the viewer's chosen order. The
+   * viewer's own review has its own route, so it is left out. Social-gated
+   * at the controller.
+   */
   async listForTarget(
     viewerId: string,
     targetType: WorkTargetType,
     targetId: string,
+    page: { sort: ReviewSort; skip: number; take: number },
+  ): Promise<PagedResult<ReviewResponseDto>> {
+    const others = (
+      await this.visibleReviews(viewerId, targetType, targetId)
+    ).filter((r) => !r.mine);
+    let ordered =
+      page.sort === "friends" ? others.filter((r) => r.byFriend) : others;
+    let votes: Map<string, { score: number; myVote: ReviewVoteValue | null }>;
+
+    if (page.sort === "useful") {
+      votes = await this.voteInfoBatch(
+        ordered.map((r) => r.id),
+        viewerId,
+      );
+      const score = (id: string) => votes.get(id)?.score ?? 0;
+      // A stable sort: equal scores keep the newest first.
+      ordered = [...ordered].sort((a, b) => score(b.id) - score(a.id));
+    }
+
+    const window = ordered.slice(page.skip, page.skip + page.take + 1);
+    const shown = window.slice(0, page.take);
+    votes ??= await this.voteInfoBatch(
+      shown.map((r) => r.id),
+      viewerId,
+    );
+
+    return {
+      items: await this.reviewDtos(
+        viewerId,
+        targetType,
+        targetId,
+        shown,
+        votes,
+      ),
+      hasMore: window.length > page.take,
+    };
+  }
+
+  /** The count, averages and spread of the reviews the viewer may see, theirs included. */
+  async summaryForTarget(
+    viewerId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+  ): Promise<ReviewSummaryResponseDto> {
+    const visible = await this.visibleReviews(viewerId, targetType, targetId);
+    const mean = (ratings: number[]) =>
+      ratings.length === 0
+        ? null
+        : ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
+    const distribution = Array<number>(11).fill(0);
+    for (const review of visible) distribution[Math.round(review.rating)]++;
+
+    return {
+      count: visible.length,
+      othersCount: visible.filter((r) => !r.mine).length,
+      average: mean(visible.map((r) => r.rating)),
+      friendsAverage: mean(
+        visible.filter((r) => r.byFriend).map((r) => r.rating),
+      ),
+      distribution,
+    };
+  }
+
+  /** Full DTOs for one page of visible reviews, in the page's order. */
+  private async reviewDtos(
+    viewerId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+    page: VisibleReview[],
+    votes: Map<string, { score: number; myVote: ReviewVoteValue | null }>,
   ): Promise<ReviewResponseDto[]> {
+    if (page.length === 0) return [];
     const rows = await this.prisma.review.findMany({
-      where: { targetType, targetId },
-      orderBy: { updatedAt: "desc" },
+      where: { id: { in: page.map((r) => r.id) } },
       include: { user: { select: AUTHOR_SELECT } },
     });
-
-    const authorIds = rows
-      .map((r) => r.user?.id)
-      .filter((id): id is string => !!id);
-    const uniqueAuthorIds = [...new Set(authorIds)];
-    const gamificationEnabled = isGamificationEnabled(this.config);
-    const [voteMap, xpMap] = await Promise.all([
-      this.voteInfoBatch(
-        rows.map((r) => r.id),
-        viewerId,
-      ),
-      fetchXpByUser(this.prisma, uniqueAuthorIds),
+    const rowById = new Map(rows.map((r) => [r.id, r]));
+    const authors = rows.flatMap((r) => (r.user ? [r.user] : []));
+    const xpMap = await fetchXpByUser(this.prisma, [
+      ...new Set(authors.map((a) => a.id)),
     ]);
     // Same rows AUTHOR_SELECT already fetched for profileAccess/anonymized —
     // reused here instead of a second query (see xp-lookup.util.ts's doc
     // comment on withXp).
     const hideProgressionByUser = new Map(
-      rows
-        .filter(
-          (r): r is typeof r & { user: NonNullable<typeof r.user> } => !!r.user,
-        )
-        .map((r) => [r.user.id, r.user.preferences?.hideProgression ?? false]),
+      authors.map((a) => [a.id, a.preferences?.hideProgression ?? false]),
     );
-    const votesFor = (id: string) =>
-      voteMap.get(id) ?? { score: 0, myVote: null };
-    const withBadges = (
-      author: UserSummaryResponseDto,
-    ): UserSummaryResponseDto =>
-      withXp(
-        author,
+    const gamificationEnabled = isGamificationEnabled(this.config);
+
+    return page.flatMap((visible) => {
+      const row = rowById.get(visible.id);
+      if (!row) return [];
+      const voteInfo = votes.get(row.id) ?? { score: 0, myVote: null };
+      if (!row.user) return [this.toDto(row, null, voteInfo)];
+
+      const shown = anonymizeAuthor(
+        toUserSummaryDto(row.user),
         viewerId,
-        xpMap,
-        gamificationEnabled,
-        hideProgressionByUser,
+        targetType,
+        targetId,
       );
-
-    const visible: ReviewResponseDto[] = [];
-
-    for (const row of rows) {
-      if (!row.user) {
-        // Deleted author: the review stays as anonymous content — no
-        // privacy relationship left to gate visibility on.
-        visible.push(this.toDto(row, null, votesFor(row.id)));
-        continue;
-      }
-
-      const author = toUserSummaryDto(row.user);
-
-      if (author.id === viewerId) {
-        visible.push(this.toDto(row, withBadges(author), votesFor(row.id)));
-        continue;
-      }
-
-      const relation = await this.visibility.getRelation(viewerId, author);
-
-      if (
-        resolveReviewVisibility(row.visibility, author.profileAccess, relation)
-      ) {
-        const shown = anonymizeAuthor(author, viewerId, targetType, targetId);
-        // A pseudonymous author must stay unlinkable — flagging them as a
-        // friend would narrow the pseudonym down to the viewer's friend list.
-        const byFriend = relation.isFriend && !shown.anonymized;
-        visible.push(
-          this.toDto(row, withBadges(shown), votesFor(row.id), byFriend),
-        );
-      }
-    }
-
-    return visible;
+      return [
+        this.toDto(
+          row,
+          withXp(
+            shown,
+            viewerId,
+            xpMap,
+            gamificationEnabled,
+            hideProgressionByUser,
+          ),
+          voteInfo,
+          visible.byFriend,
+        ),
+      ];
+    });
   }
 
   /**

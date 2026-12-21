@@ -63,11 +63,19 @@ function stubNotifications(): NotificationService {
   } as unknown as NotificationService;
 }
 
-function make(rows: unknown[], relations: Record<string, ViewerRelation>) {
+function make(
+  rows: unknown[],
+  relations: Record<string, ViewerRelation>,
+  votes: {
+    reviewId: string;
+    value: "UP" | "DOWN";
+    _count: { _all: number };
+  }[] = [],
+) {
   const prisma = {
     review: { findMany: vi.fn().mockResolvedValue(rows) },
     reviewVote: {
-      groupBy: vi.fn().mockResolvedValue([]),
+      groupBy: vi.fn().mockResolvedValue(votes),
       findMany: vi.fn().mockResolvedValue([]),
     },
     episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
@@ -76,6 +84,11 @@ function make(rows: unknown[], relations: Record<string, ViewerRelation>) {
   const visibility = {
     getRelation: vi.fn((_v: string, target: { id: string }) =>
       Promise.resolve(relations[target.id] ?? relation({})),
+    ),
+    getRelations: vi.fn((_v: string, targets: { id: string }[]) =>
+      Promise.resolve(
+        new Map(targets.map((t) => [t.id, relations[t.id] ?? relation({})])),
+      ),
     ),
   } as unknown as VisibilityService;
   const activity = { emit: vi.fn() } as unknown as ActivityService;
@@ -90,14 +103,96 @@ function make(rows: unknown[], relations: Record<string, ViewerRelation>) {
   );
 }
 
+const PAGE = { sort: "recent" as const, skip: 0, take: 20 };
+
+/** The page's reviews, for the tests that only look at visibility. */
+async function list(
+  svc: ReviewService,
+  page: Partial<typeof PAGE> | { sort: "useful" | "friends" } = {},
+) {
+  return (
+    await svc.listForTarget(VIEWER, "MEDIA" as never, "m1", {
+      ...PAGE,
+      ...page,
+    })
+  ).items;
+}
+
 describe("ReviewService.listForTarget", () => {
-  it("always includes the viewer's own review", async () => {
+  it("leaves the viewer's own review out: it has its own route", async () => {
     const svc = make(
-      [review("r", { id: VIEWER, profileAccess: "PRIVATE" }, "FRIENDS")],
+      [
+        review("mine", { id: VIEWER, profileAccess: "PRIVATE" }, "FRIENDS"),
+        review("other", { id: "a", profileAccess: "PUBLIC" }, "PUBLIC"),
+      ],
       {},
     );
-    const out = await svc.listForTarget(VIEWER, "MEDIA" as never, "m1");
-    expect(out.map((r) => r.id)).toEqual(["r"]);
+    expect((await list(svc)).map((r) => r.id)).toEqual(["other"]);
+  });
+
+  it("pages over the visible reviews only, so a hidden one never shortens a page", async () => {
+    const rows = [
+      review("r1", { id: "a", profileAccess: "PUBLIC" }, "PUBLIC"),
+      review("hidden", { id: "b", profileAccess: "PUBLIC" }, "FRIENDS"),
+      review("r2", { id: "c", profileAccess: "PUBLIC" }, "PUBLIC"),
+      review("r3", { id: "d", profileAccess: "PUBLIC" }, "PUBLIC"),
+    ];
+    const svc = make(rows, {});
+    const page = (skip: number) =>
+      svc.listForTarget(VIEWER, "MEDIA" as never, "m1", {
+        ...PAGE,
+        skip,
+        take: 2,
+      });
+
+    const first = await page(0);
+    expect(first.items.map((r) => r.id)).toEqual(["r1", "r2"]);
+    expect(first.hasMore).toBe(true);
+    const second = await page(2);
+    expect(second.items.map((r) => r.id)).toEqual(["r3"]);
+    expect(second.hasMore).toBe(false);
+  });
+
+  it("asks for every author's relationship at once", async () => {
+    const rows = [
+      review("r1", { id: "a", profileAccess: "PUBLIC" }, "PUBLIC"),
+      review("r2", { id: "b", profileAccess: "PUBLIC" }, "PUBLIC"),
+    ];
+    const svc = make(rows, {});
+    await list(svc);
+    const visibility = (svc as unknown as { visibility: VisibilityService })
+      .visibility;
+    expect(visibility.getRelations).toHaveBeenCalledOnce();
+    expect(visibility.getRelation).not.toHaveBeenCalled();
+  });
+
+  it("sorts by vote score, the newest first on a tie", async () => {
+    const rows = [
+      review("new", { id: "a", profileAccess: "PUBLIC" }, "PUBLIC"),
+      review("liked", { id: "b", profileAccess: "PUBLIC" }, "PUBLIC"),
+      review("old", { id: "c", profileAccess: "PUBLIC" }, "PUBLIC"),
+    ];
+    const svc = make(rows, {}, [
+      { reviewId: "liked", value: "UP", _count: { _all: 3 } },
+    ]);
+    const out = await list(svc, { sort: "useful" });
+    expect(out.map((r) => r.id)).toEqual(["liked", "new", "old"]);
+    expect(out[0].voteScore).toBe(3);
+  });
+
+  it("keeps only friends' reviews, never a pseudonymous one", async () => {
+    const rows = [
+      review("friend", { id: "a", profileAccess: "PUBLIC" }, "FRIENDS"),
+      review("stranger", { id: "b", profileAccess: "PUBLIC" }, "PUBLIC"),
+      review("ghost", { id: "g", profileAccess: "GHOST" }, "PUBLIC"),
+    ];
+    const svc = make(rows, {
+      a: relation({ following: true, followsYou: true, isFriend: true }),
+      g: relation({ isFriend: true }),
+    });
+    expect((await list(svc, { sort: "friends" })).map((r) => r.id)).toEqual([
+      "friend",
+    ]);
   });
 
   it("shows a GHOST author's review under their derived pseudonym", async () => {
@@ -105,7 +200,7 @@ describe("ReviewService.listForTarget", () => {
       [review("r", { id: "ghost", profileAccess: "GHOST" }, "FRIENDS")],
       {},
     );
-    const out = await svc.listForTarget(VIEWER, "MEDIA" as never, "m1");
+    const out = await list(svc);
     expect(out).toHaveLength(1);
     expect(out[0].author!.anonymized).toBe(true);
     expect(out[0].author!.username).toBe("");
@@ -117,9 +212,7 @@ describe("ReviewService.listForTarget", () => {
       [review("r", { id: "ghost", profileAccess: "GHOST" }, "PUBLIC")],
       { ghost: relation({ blockedByTarget: true }) },
     );
-    expect(
-      await svc.listForTarget(VIEWER, "MEDIA" as never, "m1"),
-    ).toHaveLength(0);
+    expect(await list(svc)).toHaveLength(0);
   });
 
   it("caps a PUBLIC review to friends when the author's profile is private", async () => {
@@ -128,37 +221,25 @@ describe("ReviewService.listForTarget", () => {
       review("priv", { id: "b", profileAccess: "PRIVATE" }, "PUBLIC"),
     ];
     const stranger = make(rows, { a: relation({}), b: relation({}) });
-    expect(
-      (await stranger.listForTarget(VIEWER, "MEDIA" as never, "m1")).map(
-        (r) => r.id,
-      ),
-    ).toEqual(["pub"]);
+    expect((await list(stranger)).map((r) => r.id)).toEqual(["pub"]);
     const follower = make(rows, {
       a: relation({}),
       b: relation({ following: true }),
     });
-    expect(
-      (await follower.listForTarget(VIEWER, "MEDIA" as never, "m1")).map(
-        (r) => r.id,
-      ),
-    ).toEqual(["pub", "priv"]);
+    expect((await list(follower)).map((r) => r.id)).toEqual(["pub", "priv"]);
   });
 
   it("shows a FRIENDS review only to a friend", async () => {
     const rows = [review("r", { id: "a", profileAccess: "PUBLIC" }, "FRIENDS")];
     const stranger = make(rows, { a: relation({ following: true }) }); // not mutual
-    expect(
-      await stranger.listForTarget(VIEWER, "MEDIA" as never, "m1"),
-    ).toHaveLength(0);
+    expect(await list(stranger)).toHaveLength(0);
     const friend = make(rows, {
       a: relation({ following: true, followsYou: true, isFriend: true }),
     });
-    expect(
-      await friend.listForTarget(VIEWER, "MEDIA" as never, "m1"),
-    ).toHaveLength(1);
+    expect(await list(friend)).toHaveLength(1);
   });
 
-  it("flags reviews written by a friend, never the viewer's own or a pseudonymous one", async () => {
+  it("flags reviews written by a friend, never a pseudonymous one", async () => {
     const rows = [
       review("mine", { id: VIEWER, profileAccess: "PUBLIC" }, "PUBLIC"),
       review("friend", { id: "a", profileAccess: "PUBLIC" }, "FRIENDS"),
@@ -169,9 +250,8 @@ describe("ReviewService.listForTarget", () => {
       a: relation({ following: true, followsYou: true, isFriend: true }),
       g: relation({ isFriend: true }),
     });
-    const out = await svc.listForTarget(VIEWER, "MEDIA" as never, "m1");
+    const out = await list(svc);
     expect(Object.fromEntries(out.map((r) => [r.id, r.byFriend]))).toEqual({
-      mine: false,
       friend: true,
       stranger: false,
       ghost: false,
@@ -184,16 +264,52 @@ describe("ReviewService.listForTarget", () => {
       spoilerTag: true,
     };
     const svc = make([row], {});
-    const [out] = await svc.listForTarget(VIEWER, "MEDIA" as never, "m1");
+    const [out] = await list(svc);
     expect(out.spoilerTag).toBe(true);
   });
 
   it("omits reviews when either side blocks", async () => {
     const rows = [review("r", { id: "a", profileAccess: "PUBLIC" }, "PUBLIC")];
     const svc = make(rows, { a: relation({ blockedByTarget: true }) });
-    expect(
-      await svc.listForTarget(VIEWER, "MEDIA" as never, "m1"),
-    ).toHaveLength(0);
+    expect(await list(svc)).toHaveLength(0);
+  });
+});
+
+describe("ReviewService.summaryForTarget", () => {
+  it("adds up the visible reviews, the viewer's own included", async () => {
+    const rows = [
+      {
+        ...review("mine", { id: VIEWER, profileAccess: "PUBLIC" }, "PUBLIC"),
+        rating: 6,
+      },
+      {
+        ...review("friend", { id: "a", profileAccess: "PUBLIC" }, "FRIENDS"),
+        rating: 9,
+      },
+      {
+        ...review("ghost", { id: "g", profileAccess: "GHOST" }, "PUBLIC"),
+        rating: 7,
+      },
+      {
+        ...review("hidden", { id: "b", profileAccess: "PUBLIC" }, "FRIENDS"),
+        rating: 1,
+      },
+    ];
+    const svc = make(rows, {
+      a: relation({ following: true, followsYou: true, isFriend: true }),
+      g: relation({ isFriend: true }),
+    });
+
+    const summary = await svc.summaryForTarget(VIEWER, "MEDIA" as never, "m1");
+
+    expect(summary).toMatchObject({
+      count: 3,
+      othersCount: 2,
+      average: (6 + 9 + 7) / 3,
+      friendsAverage: 9,
+    });
+    expect(summary.distribution[6]).toBe(1);
+    expect(summary.distribution[1]).toBe(0);
   });
 });
 

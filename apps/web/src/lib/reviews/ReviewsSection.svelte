@@ -1,25 +1,25 @@
 <script lang="ts">
-  import type { ReviewDto } from "#lib/api/generated/contracts.js";
+  import type {
+    PagedResponseReviewDto,
+    ReviewDto,
+  } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
+  import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
   import {
+    getReviewSummary,
     getReviewsForTarget,
     reportReview,
     unvoteReview,
     voteReview,
   } from "#lib/api/client.js";
+  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { auth } from "#lib/auth/auth.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { formatNumber } from "#lib/ui/format.js";
   import { createMyReview } from "#lib/reviews/my-review.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import {
-    arrangeReviews,
-    summarizeReviews,
-    type ReviewArrangement,
-  } from "#lib/reviews/review-community.js";
   import type {
     ReportCategory,
     ReportMotif,
@@ -31,8 +31,7 @@
   import ReviewCard from "./ReviewCard.svelte";
   import ReviewFormModal from "./ReviewFormModal.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
-  import { useQueryClient } from "@tanstack/svelte-query";
-  import { untrack } from "svelte";
+  import { useQueryClient, type InfiniteData } from "@tanstack/svelte-query";
 
   // Always-visible review section for a work's detail page: a community
   // summary, the viewer's own review (add/edit via the shared modal) and
@@ -66,49 +65,53 @@
   const mine = createMyReview(() => ({ targetType, targetId }));
   const myReview = $derived(mine.review);
 
-  const communityQuery = createApiQuery(() => ({
-    key: keys.reviews.community(targetType, targetId),
-    fetch: () => getReviewsForTarget(targetType, targetId),
+  type ReviewArrangement = "useful" | "recent" | "friends";
+  let arrangement = $state<ReviewArrangement>("useful");
+
+  // Others' reviews, a page at a time in the chosen order: the viewer's own
+  // has its own query, and the server leaves it out of these pages.
+  const communityQuery = createApiInfiniteQuery(() => ({
+    key: keys.reviews.community(targetType, targetId, arrangement),
+    fetch: (page: number) =>
+      getReviewsForTarget(targetType, targetId, { sort: arrangement, page }),
+    getPageItems: (page: PagedResponseReviewDto) => page.items,
+    initialPageParam: 1,
+    getNextPageParam: (
+      last: PagedResponseReviewDto,
+      all: PagedResponseReviewDto[],
+    ) => (last.hasMore ? all.length + 1 : undefined),
+    enabled: appConfig.socialEnabled,
+    keepPreviousData: true,
+  }));
+  const shownOthers = $derived(communityQuery.data);
+
+  // Counted server-side over every review the viewer may see, theirs
+  // included: the pages above only hold what has been loaded.
+  const summaryQuery = createApiQuery(() => ({
+    key: keys.reviews.summary(targetType, targetId),
+    fetch: () => getReviewSummary(targetType, targetId),
     enabled: appConfig.socialEnabled,
   }));
-  const allReviews = $derived(communityQuery.data ?? []);
-  const communityLoaded = $derived(!communityQuery.loading);
+  const summary = $derived(summaryQuery.data);
+  const othersCount = $derived(summary?.othersCount ?? 0);
+  const communityLoaded = $derived(!summaryQuery.loading);
 
   let editing = $state(false);
   let reportingId = $state<string | null>(null);
   const reportingSubject = $derived.by(() => {
-    const review = allReviews.find((r) => r.id === reportingId);
+    const review = shownOthers.find((r) => r.id === reportingId);
     if (!review) return undefined;
     return {
       title: review.author?.displayName ?? m.reviews_report_title(),
       detail: review.text,
     };
   });
-  let arrangement = $state<ReviewArrangement>("useful");
 
-  // `listForTarget` always includes the viewer's own review — keep the
-  // community list to everyone else so it isn't shown twice. The summary
-  // takes the viewer's review from its own query, which a save updates
-  // immediately, instead of the community copy fetched before it.
-  const othersReviews = $derived(
-    allReviews.filter((r) => r.author?.id !== auth.user?.id),
+  const showSummary = $derived(
+    !!summary && summary.count >= SUMMARY_MIN_REVIEWS,
   );
-  const ratedReviews = $derived(
-    myReview ? [myReview, ...othersReviews] : othersReviews,
-  );
-  // A vote rewrites the community cache without touching any rating, so the
-  // summary only recomputes when the ratings themselves change.
-  const ratingsKey = $derived(
-    ratedReviews.map((r) => `${r.rating}:${r.byFriend}`).join(","),
-  );
-  const summary = $derived.by(() => {
-    void ratingsKey;
-    return untrack(() => summarizeReviews(ratedReviews));
-  });
-  const showSummary = $derived(summary.count >= SUMMARY_MIN_REVIEWS);
-  const mostCommon = $derived(Math.max(...summary.distribution));
+  const mostCommon = $derived(Math.max(...(summary?.distribution ?? [0])));
   const myBucket = $derived(myReview ? Math.round(myReview.rating) : null);
-  const shownOthers = $derived(arrangeReviews(othersReviews, arrangement));
   const showMineInList = $derived(!!myReview && arrangement !== "friends");
   const mineCardShown = $derived(
     !!myReview && (showMineInList || !appConfig.socialEnabled),
@@ -136,14 +139,21 @@
       return { score, myVote };
     },
     onSuccess: (result, args) => {
-      queryClient.setQueryData(
-        keys.reviews.community(targetType, targetId),
-        (old: ReviewDto[] | undefined) =>
-          old?.map((r) =>
-            r.id === args.review.id
-              ? { ...r, voteScore: result.score, myVote: result.myVote }
-              : r,
-          ),
+      // Every loaded sort shows the card; it keeps its place until a refetch.
+      queryClient.setQueriesData<InfiniteData<PagedResponseReviewDto>>(
+        { queryKey: keys.reviews.community(targetType, targetId) },
+        (old) =>
+          old && {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              items: page.items.map((r) =>
+                r.id === args.review.id
+                  ? { ...r, voteScore: result.score, myVote: result.myVote }
+                  : r,
+              ),
+            })),
+          },
       );
     },
   }));
@@ -178,7 +188,7 @@
     <h2
       class="font-display flex min-w-0 flex-1 items-center gap-2 text-xl font-bold">
       {#if appConfig.socialEnabled}
-        {m.reviews_section_community_title({ count: othersReviews.length })}
+        {m.reviews_section_community_title({ count: othersCount })}
       {:else}
         {m.reviews_section_my_review_title()}
       {/if}
@@ -194,7 +204,7 @@
   </div>
 
   <div class="flex flex-col gap-2.5">
-    {#if appConfig.socialEnabled && showSummary}
+    {#if appConfig.socialEnabled && showSummary && summary}
       <div class="card grid grid-cols-[auto_1fr] items-center gap-4.5 p-4">
         <div class="flex flex-col items-start">
           <span
@@ -249,7 +259,7 @@
       </div>
     {/if}
 
-    {#if appConfig.socialEnabled && othersReviews.length > 0}
+    {#if appConfig.socialEnabled && othersCount > 0}
       <div class="max-w-full overflow-x-auto">
         <SegmentedControl
           label={m.reviews_sort_label()}
@@ -267,11 +277,11 @@
     {/if}
 
     {#if appConfig.socialEnabled}
-      {#if communityLoaded && othersReviews.length === 0}
+      {#if communityLoaded && othersCount === 0}
         <EmptyState compact art="star">
           {m.reviews_section_empty_community()}
         </EmptyState>
-      {:else if arrangement === "friends" && shownOthers.length === 0}
+      {:else if arrangement === "friends" && !communityQuery.loading && shownOthers.length === 0}
         <p class="text-dim text-sm">{m.reviews_filter_friends_empty()}</p>
       {:else}
         {#each shownOthers as review (review.id)}
@@ -282,6 +292,11 @@
             onVote={(value) => voteMut.mutate({ review, value })}
             onReport={() => (reportingId = review.id)} />
         {/each}
+        {#if communityQuery.hasNextPage}
+          <LoadMoreButton
+            query={communityQuery}
+            class="btn btn-ghost btn-sm self-center" />
+        {/if}
       {/if}
     {/if}
   </div>
