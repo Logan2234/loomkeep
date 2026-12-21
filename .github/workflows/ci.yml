@@ -226,7 +226,7 @@ jobs:
         # itself already passed or failed in its own step.
         continue-on-error: true
         if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: apps/web/eslint-results.sarif
           category: eslint-web
@@ -282,14 +282,14 @@ jobs:
       - name: Upload ESLint API results
         continue-on-error: true
         if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: apps/api/eslint-results.sarif
           category: eslint-api
       - name: Upload ESLint Packages results
         continue-on-error: true
         if: always()
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: packages/shared/eslint-results.sarif
           category: eslint-packages
@@ -429,7 +429,7 @@ jobs:
       - name: upload ${{ matrix.name }} scan
         continue-on-error: true
         if: needs.changes.outputs[matrix.name] == 'true'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-${{ matrix.name }}.sarif
           category: trivy-${{ matrix.name }}
@@ -557,7 +557,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # gradle-wrapper.jar is the one binary in the repository, and the build
       # runs it: this checks it against Gradle's published checksums.
-      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       # Whole workspace: the Capacitor CLI compiles capacitor.config.ts with
       # the root's TypeScript.
       - uses: ./.github/actions/setup
