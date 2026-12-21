@@ -291,6 +291,13 @@ export class BookLibraryService {
       dto.sourceId,
     );
 
+    // The detail page checks the catalogue's own flag, and so must
+    // tracking the work straight from a search or an import.
+    if (bookItem.isAdult) {
+      const allowAdult = await this.ageGate.allowsAdultContent(userId);
+      this.ageGate.assertAdultAllowed(true, allowAdult);
+    }
+
     const before = await this.prisma.bookEntry.findUnique({
       where: { userId_bookItemId: { userId, bookItemId: bookItem.id } },
       select: { status: true, favorite: true },

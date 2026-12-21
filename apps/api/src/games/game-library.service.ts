@@ -298,6 +298,13 @@ export class GameLibraryService {
       dto.sourceId,
     );
 
+    // The detail page checks the catalogue's own flag, and so must
+    // tracking the work straight from a search or an import.
+    if (gameItem.isAdult) {
+      const allowAdult = await this.ageGate.allowsAdultContent(userId);
+      this.ageGate.assertAdultAllowed(true, allowAdult);
+    }
+
     if (
       (dto.status !== undefined && dto.status !== GameStatus.BACKLOG) ||
       (dto.rating !== null && dto.rating !== undefined)
