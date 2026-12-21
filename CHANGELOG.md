@@ -13,6 +13,9 @@ history from before it was started.
 
 ## [Unreleased]
 
+- The installed app opened without a connection shows its reconnect screen,
+  which retries on its own, instead of the browser's error page.
+- loomkeep.app shows its maintenance page during a deploy instead of errors.
 - Music imports from ListenBrainz, by username or with its export ZIP for
   a longer history: the albums listened to in full come as listened, each
   sitting a dated listen; the ones only started come unticked.

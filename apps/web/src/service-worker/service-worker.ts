@@ -2,6 +2,12 @@
 import { version } from "$app/env";
 import { assets, immutable, prerendered } from "$app/manifest";
 import { cleanupOutdatedCaches, precacheAndRoute } from "workbox-precaching";
+import {
+  SHELL_CACHE_PREFIX,
+  isAppNavigation,
+  navigateOrShell,
+  storeShell,
+} from "./app-shell.js";
 
 declare let self: ServiceWorkerGlobalScope;
 
@@ -14,9 +20,45 @@ precacheAndRoute([
 ]);
 cleanupOutdatedCaches();
 
+const shellCache = `${SHELL_CACHE_PREFIX}${version}`;
+
+self.addEventListener("install", (event) => {
+  // A shell that can't be fetched only costs the offline fallback, not the
+  // update.
+  event.waitUntil(
+    caches
+      .open(shellCache)
+      .then((cache) => storeShell((url) => fetch(url), cache))
+      .catch(() => undefined),
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  if (!isAppNavigation(event.request)) return;
+  event.respondWith(
+    caches
+      .open(shellCache)
+      .then((cache) => navigateOrShell(event.request, fetch, cache)),
+  );
+});
+
 self.skipWaiting();
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    Promise.all([
+      self.clients.claim(),
+      // The previous build's shell points at assets this build removed.
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(
+            keys
+              .filter((k) => k.startsWith(SHELL_CACHE_PREFIX) && k !== shellCache)
+              .map((k) => caches.delete(k)),
+          ),
+        ),
+    ]),
+  );
 });
 
 interface PushPayload {
