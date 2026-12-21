@@ -46,6 +46,7 @@
   import { useQueryClient } from "@tanstack/svelte-query";
   import ListItemNoteModal from "./components/ListItemNoteModal.svelte";
   import ArrFeedModal from "#lib/ee/arr/ArrFeedModal.svelte";
+  import { arrDomains, arrToolNames } from "#lib/ee/arr/arr-tools.js";
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import { dndzone } from "svelte-dnd-action";
   import { SvelteSet } from "svelte/reactivity";
@@ -513,7 +514,7 @@
             {m.list_leave()}
           </button>
         {/if}
-        {#if isOwner && !eeLock.locked}
+        {#if isOwner && !eeLock.locked && (arrDomains().media || arrDomains().music)}
           <Dropdown placement="bottom-end" role="menu" class="min-w-52">
             {#snippet trigger({ open, toggle, onkeydown })}
               <button
@@ -537,7 +538,7 @@
                   sendingToArr = true;
                 }}>
                 <Icon name="download" class="h-4 w-4" />
-                {m.settings_arr_send()}
+                {m.settings_arr_send({ tools: arrToolNames("disjunction") })}
               </button>
             {/snippet}
           </Dropdown>

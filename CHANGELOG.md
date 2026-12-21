@@ -13,6 +13,8 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Lidarr (premium), next to Radarr and Sonarr: an import list with the
+  artists of your pile's albums to listen to, or of a list's albums.
 - Music imports from ListenBrainz, by username or with its export ZIP for
   a longer history: the albums listened to in full come as listened, each
   sitting a dated listen; the ones only started come unticked.
