@@ -15,7 +15,7 @@ export function laterCompletions(
   );
 }
 
-/** Web route of a cached item under its domain's prefix, without `/app`. */
+/** Web route of a cached item under its domain's prefix, inside `/app`. */
 export function itemHref(
   prefix: string,
   item: {
@@ -23,5 +23,5 @@ export function itemHref(
     externalIds: { source: string; externalId: string }[];
   },
 ): string {
-  return `/${prefix}/${canonicalExternalId(item, item.externalIds)}`;
+  return `/app/${prefix}/${canonicalExternalId(item, item.externalIds)}`;
 }
