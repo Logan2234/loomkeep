@@ -309,9 +309,15 @@
   ];
 
   const IMPORTS_TODO: { name: string; what: () => string }[] = [
+    { name: "TMDB", what: m.landing_import_todo_tmdb_what },
     { name: "Serializd", what: m.landing_import_todo_serializd_what },
     { name: "Last.fm", what: m.landing_import_todo_lastfm_what },
     { name: "RateYourMusic", what: m.landing_import_todo_rym_what },
+    { name: "Discogs", what: m.landing_import_todo_discogs_what },
+    { name: "ListenBrainz", what: m.landing_import_todo_listenbrainz_what },
+    { name: "Hardcover", what: m.landing_import_todo_hardcover_what },
+    { name: "Calibre", what: m.landing_import_todo_calibre_what },
+    { name: "Libib", what: m.common_library },
     { name: "BoardGameGeek", what: m.landing_import_todo_bgg_what },
   ];
 

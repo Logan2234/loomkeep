@@ -16,6 +16,7 @@ export type ImportSource =
   | "myanimelist"
   | "anilist"
   | "simkl"
+  | "tmdb"
   | "kitsu"
   | "steam"
   | "storygraph"
@@ -25,6 +26,14 @@ export type ImportSource =
   | "bookwyrm"
   | "opml"
   | "spotify"
+  | "serializd"
+  | "lastfm"
+  | "rateyourmusic"
+  | "discogs"
+  | "listenbrainz"
+  | "hardcover"
+  | "calibre"
+  | "libib"
   | "boardgamegeek"
   | "csv";
 
@@ -37,6 +46,7 @@ export const IMPORT_SOURCE_NAMES: Record<ImportSource, string> = {
   myanimelist: "MyAnimeList",
   anilist: "AniList",
   simkl: "Simkl",
+  tmdb: "TMDB",
   kitsu: "Kitsu",
   steam: "Steam",
   storygraph: "The StoryGraph",
@@ -46,6 +56,14 @@ export const IMPORT_SOURCE_NAMES: Record<ImportSource, string> = {
   bookwyrm: "Bookwyrm",
   opml: "OPML",
   spotify: "Spotify",
+  serializd: "Serializd",
+  lastfm: "Last.fm",
+  rateyourmusic: "RateYourMusic",
+  discogs: "Discogs",
+  listenbrainz: "ListenBrainz",
+  hardcover: "Hardcover",
+  calibre: "Calibre",
+  libib: "Libib",
   boardgamegeek: "BoardGameGeek",
   csv: "CSV",
 };

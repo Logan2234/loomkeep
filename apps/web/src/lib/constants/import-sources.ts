@@ -156,6 +156,14 @@ export const IMPORTS_DEFINITION = {
       },
     },
   },
+  tmdb: {
+    comingSoon: true,
+    domain: Domain.MEDIA,
+    label: IMPORT_SOURCE_NAMES.tmdb,
+    get description() {
+      return m.import_source_tmdb_description();
+    },
+  },
   kitsu: {
     comingSoon: true,
     domain: Domain.MEDIA,
@@ -301,6 +309,70 @@ export const IMPORTS_DEFINITION = {
     label: IMPORT_SOURCE_NAMES.spotify,
     get description() {
       return m.import_source_spotify_description();
+    },
+  },
+  serializd: {
+    comingSoon: true,
+    domain: Domain.MEDIA,
+    label: IMPORT_SOURCE_NAMES.serializd,
+    get description() {
+      return m.import_source_serializd_description();
+    },
+  },
+  lastfm: {
+    comingSoon: true,
+    domain: Domain.MUSIC,
+    label: IMPORT_SOURCE_NAMES.lastfm,
+    get description() {
+      return m.import_source_lastfm_description();
+    },
+  },
+  rateyourmusic: {
+    comingSoon: true,
+    domain: Domain.MUSIC,
+    label: IMPORT_SOURCE_NAMES.rateyourmusic,
+    get description() {
+      return m.import_source_rym_description();
+    },
+  },
+  discogs: {
+    comingSoon: true,
+    domain: Domain.MUSIC,
+    label: IMPORT_SOURCE_NAMES.discogs,
+    get description() {
+      return m.import_source_discogs_description();
+    },
+  },
+  listenbrainz: {
+    comingSoon: true,
+    domain: Domain.MUSIC,
+    label: IMPORT_SOURCE_NAMES.listenbrainz,
+    get description() {
+      return m.import_source_listenbrainz_description();
+    },
+  },
+  hardcover: {
+    comingSoon: true,
+    domain: Domain.BOOKS,
+    label: IMPORT_SOURCE_NAMES.hardcover,
+    get description() {
+      return m.import_source_books_csv_description();
+    },
+  },
+  calibre: {
+    comingSoon: true,
+    domain: Domain.BOOKS,
+    label: IMPORT_SOURCE_NAMES.calibre,
+    get description() {
+      return m.import_source_calibre_description();
+    },
+  },
+  libib: {
+    comingSoon: true,
+    domain: Domain.BOOKS,
+    label: IMPORT_SOURCE_NAMES.libib,
+    get description() {
+      return m.import_source_books_csv_description();
     },
   },
   boardgamegeek: {

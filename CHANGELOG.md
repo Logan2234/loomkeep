@@ -13,6 +13,9 @@ history from before it was started.
 
 ## [Unreleased]
 
+- Settings › Import lists, among the sources on their way, TMDB, Serializd,
+  Last.fm, RateYourMusic, Discogs, ListenBrainz, Hardcover, Calibre and Libib,
+  like the landing page and the docs.
 - A work opened from a list, or from a stats card (longest and shortest
   works), now lands on its page instead of a 404.
 - On a phone, the search's Music tab scans a CD's, vinyl's or cassette's
