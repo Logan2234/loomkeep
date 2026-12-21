@@ -780,10 +780,12 @@ describe("NotificationService.createOrGroup", () => {
   function makeService(existing: unknown) {
     const prisma = {
       notification: {
-        findUnique: vi.fn().mockResolvedValue(existing),
         update: vi.fn(),
-        createManyAndReturn: vi.fn(),
+        // The row exists: the insert is skipped as a duplicate.
+        createManyAndReturn: vi.fn().mockResolvedValue([]),
       },
+      $queryRaw: vi.fn().mockResolvedValue([existing]),
+      $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
       user: {
         findUnique: vi.fn().mockResolvedValue({
           locale: "en",
@@ -827,7 +829,6 @@ describe("NotificationService.createOrGroup", () => {
 
     await service.createOrGroup(added, regroup);
 
-    expect(prisma.notification.createManyAndReturn).not.toHaveBeenCalled();
     expect(prisma.notification.update).toHaveBeenCalledWith({
       where: { id: "n1" },
       data: {

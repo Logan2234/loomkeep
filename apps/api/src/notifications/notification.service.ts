@@ -934,48 +934,51 @@ export class NotificationService {
     input: CreateNotificationInput & { dedupeKey: string },
     regroup: (count: number) => Pick<CreateNotificationInput, "body" | "data">,
   ): Promise<void> {
-    const existing = await this.prisma.notification.findUnique({
-      where: {
-        userId_dedupeKey: { userId: input.userId, dedupeKey: input.dedupeKey },
-      },
-      select: { id: true, data: true, readAt: true },
-    });
+    // In one transaction, the row locked once it exists: two additions at
+    // the same time used to read the same count, or both try to create the
+    // row, and one of them went uncounted.
+    const { id, push } = await this.prisma.$transaction(async (tx) => {
+      const created = await this.createInTransaction(tx, input);
+      if (created) return { id: created, push: true };
 
-    if (!existing) {
-      await this.create(input);
-      return;
-    }
+      const [existing] = await tx.$queryRaw<
+        { id: string; data: Prisma.JsonValue; readAt: Date | null }[]
+      >`SELECT id, data, "readAt" FROM "Notification"
+        WHERE "userId" = ${input.userId} AND "dedupeKey" = ${input.dedupeKey}
+        FOR UPDATE`;
 
-    if (existing.readAt) {
-      await this.prisma.notification.update({
+      if (existing.readAt) {
+        await tx.notification.update({
+          where: { id: existing.id },
+          data: {
+            title: input.title,
+            body: input.body ?? null,
+            url: input.url ?? null,
+            data: toJsonInput(input.data ?? {}),
+            createdAt: new Date(),
+            readAt: null,
+          },
+        });
+        return { id: existing.id, push: true };
+      }
+
+      const previous = jsonObject(existing.data);
+      const count =
+        (typeof previous.count === "number" ? previous.count : 1) + 1;
+      const { body, data } = regroup(count);
+      await tx.notification.update({
         where: { id: existing.id },
         data: {
-          title: input.title,
-          body: input.body ?? null,
-          url: input.url ?? null,
-          data: toJsonInput(input.data ?? {}),
+          body: body ?? null,
+          data: toJsonInput({ ...(data ?? {}), count }),
           createdAt: new Date(),
-          readAt: null,
         },
       });
-      this.publishCreated(input.userId, input.type);
-      await this.pushIfWanted(input, existing.id);
-      return;
-    }
-
-    const previous = jsonObject(existing.data);
-    const count = (typeof previous.count === "number" ? previous.count : 1) + 1;
-    const { body, data } = regroup(count);
-
-    await this.prisma.notification.update({
-      where: { id: existing.id },
-      data: {
-        body: body ?? null,
-        data: toJsonInput({ ...(data ?? {}), count }),
-        createdAt: new Date(),
-      },
+      return { id: existing.id, push: false };
     });
+
     this.publishCreated(input.userId, input.type);
+    if (push) await this.pushIfWanted(input, id);
   }
 
   /** Pushes a new bell entry too, when the recipient chose to for its kind. */
