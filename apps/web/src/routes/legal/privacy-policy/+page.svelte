@@ -523,6 +523,11 @@
         la langue choisie ;
       </li>
       <li>
+        un cookie <code>lk-ui</code> (durée de vie : 400 jours), déposé uniquement
+        pour les comptes invités à essayer la nouvelle interface, pour l'afficher
+        aussi avant la connexion ;
+      </li>
+      <li>
         deux cookies de connexion <code>HttpOnly</code>, strictement
         nécessaires, non accessibles par JavaScript et supprimés à la
         déconnexion ;
