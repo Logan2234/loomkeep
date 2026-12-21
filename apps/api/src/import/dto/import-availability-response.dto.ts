@@ -6,6 +6,7 @@ export class ImportAvailabilityResponseDto {
   myanimelist?: boolean;
   anilist?: boolean;
   simkl?: boolean;
+  tmdb?: boolean;
   kitsu?: boolean;
   steam?: boolean;
   storygraph?: boolean;

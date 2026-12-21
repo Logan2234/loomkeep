@@ -767,6 +767,7 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
           "anilist",
           "simkl",
           "letterboxd",
+          "tmdb",
           "kitsu",
           "librarything",
           "bookwyrm",

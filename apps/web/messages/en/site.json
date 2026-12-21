@@ -106,6 +106,7 @@
   "landing_import_done_babelio_what": "Reads and ratings (CSV)",
   "landing_import_done_letterboxd_what": "Movies, diary and reviews",
   "landing_import_done_imdb_what": "Ratings, watchlist and lists",
+  "landing_import_todo_tmdb_what": "Ratings, watchlist and lists",
   "landing_import_todo_serializd_what": "Tracked shows",
   "landing_import_todo_lastfm_what": "Listening history",
   "landing_import_todo_rym_what": "Rated albums",

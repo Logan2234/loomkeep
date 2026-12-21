@@ -156,6 +156,14 @@ export const IMPORTS_DEFINITION = {
       },
     },
   },
+  tmdb: {
+    comingSoon: true,
+    domain: Domain.MEDIA,
+    label: IMPORT_SOURCE_NAMES.tmdb,
+    get description() {
+      return m.import_source_tmdb_description();
+    },
+  },
   kitsu: {
     comingSoon: true,
     domain: Domain.MEDIA,

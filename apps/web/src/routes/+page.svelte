@@ -309,6 +309,7 @@
   ];
 
   const IMPORTS_TODO: { name: string; what: () => string }[] = [
+    { name: "TMDB", what: m.landing_import_todo_tmdb_what },
     { name: "Serializd", what: m.landing_import_todo_serializd_what },
     { name: "Last.fm", what: m.landing_import_todo_lastfm_what },
     { name: "RateYourMusic", what: m.landing_import_todo_rym_what },

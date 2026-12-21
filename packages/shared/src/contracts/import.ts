@@ -16,6 +16,7 @@ export type ImportSource =
   | "myanimelist"
   | "anilist"
   | "simkl"
+  | "tmdb"
   | "kitsu"
   | "steam"
   | "storygraph"
@@ -37,6 +38,7 @@ export const IMPORT_SOURCE_NAMES: Record<ImportSource, string> = {
   myanimelist: "MyAnimeList",
   anilist: "AniList",
   simkl: "Simkl",
+  tmdb: "TMDB",
   kitsu: "Kitsu",
   steam: "Steam",
   storygraph: "The StoryGraph",
