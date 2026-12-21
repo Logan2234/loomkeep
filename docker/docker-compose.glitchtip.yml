@@ -39,12 +39,12 @@ x-glitchtip-environment: &glitchtip-environment
 
 services:
   glitchtip-valkey:
-    image: valkey/valkey:9.2.1-alpine
+    image: valkey/valkey:9.2.2-alpine
     restart: unless-stopped
     logging: *glitchtip-logging
 
   glitchtip:
-    image: glitchtip/glitchtip:7.0.0
+    image: glitchtip/glitchtip:7.0.1
     restart: unless-stopped
     logging: *glitchtip-logging
     environment:
