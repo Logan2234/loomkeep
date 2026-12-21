@@ -170,16 +170,13 @@ export class NotificationService {
     const media = isDomainOffered(this.config, Domain.MEDIA);
     const games = isDomainOffered(this.config, Domain.GAMES);
     const music = isDomainOffered(this.config, Domain.MUSIC);
-    const scans: [name: string, run: () => Promise<number>][] = [
-      ...(media ? [["movies", () => this.scanMovies()] as const] : []),
-      ...(games ? [["games", () => this.scanGames()] as const] : []),
-      ...(music ? [["albums", () => this.scanAlbums()] as const] : []),
-      ...(media ? [["sequels", () => this.scanSagaSequels()] as const] : []),
-      ...(games
-        ? [["game sequels", () => this.scanGameSagaSequels()] as const]
-        : []),
-      ...(media ? [["episodes", () => this.scanEpisodes()] as const] : []),
-    ];
+    const scans: [name: string, run: () => Promise<number>][] = [];
+    if (media) scans.push(["movies", () => this.scanMovies()]);
+    if (games) scans.push(["games", () => this.scanGames()]);
+    if (music) scans.push(["albums", () => this.scanAlbums()]);
+    if (media) scans.push(["sequels", () => this.scanSagaSequels()]);
+    if (games) scans.push(["game sequels", () => this.scanGameSagaSequels()]);
+    if (media) scans.push(["episodes", () => this.scanEpisodes()]);
     let created = 0;
     // One scan failing (a malformed row, a saga) used to stop the ones after
     // it, every hour, the episodes last: each runs, and the run still fails.
