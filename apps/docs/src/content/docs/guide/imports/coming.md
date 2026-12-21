@@ -15,7 +15,6 @@ These sources are planned. Each will get its own page once it ships.
 | Last.fm       | Music         | Listening history (scrobbles)                    |
 | RateYourMusic | Music         | Rated albums                                     |
 | Discogs       | Music         | Physical collection (CSV export)                 |
-| ListenBrainz  | Music         | Listening history                                |
 | Hardcover     | Books         | Library, statuses and ratings (CSV export)       |
 | Calibre       | Books         | Library and metadata (CSV catalog)               |
 | Libib         | Books         | Library (CSV export)                             |

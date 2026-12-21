@@ -207,6 +207,42 @@ export class MusicItemService {
     };
   }
 
+  /**
+   * The title and primary type of each album known to the local catalog,
+   * else to the albums already stored. Never the live API: an import asks for
+   * hundreds at once. An album neither knows is left out.
+   */
+  async albumTypes(
+    sourceIds: string[],
+  ): Promise<Map<string, { title: string; type: string | null }>> {
+    const known = (await this.localCatalog.isReady())
+      ? await this.localCatalog.albumTypes(sourceIds).catch((err) => {
+          this.logger.warn("Local MusicBrainz album types unreadable", err);
+          return new Map<string, { title: string; type: string | null }>();
+        })
+      : new Map<string, { title: string; type: string | null }>();
+
+    const missing = sourceIds.filter((id) => !known.has(id));
+    if (missing.length === 0) return known;
+
+    const stored = await this.prisma.musicExternalId.findMany({
+      where: { source: MusicSource.MUSICBRAINZ, externalId: { in: missing } },
+      select: {
+        externalId: true,
+        musicItem: { select: { title: true, albumType: true } },
+      },
+    });
+
+    for (const ref of stored) {
+      known.set(ref.externalId, {
+        title: ref.musicItem.title,
+        type: ref.musicItem.albumType,
+      });
+    }
+
+    return known;
+  }
+
   /** Null when the local catalog can't answer: the live API does. */
   private async searchLocally(
     query: string,

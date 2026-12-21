@@ -306,6 +306,7 @@
     { name: "Babelio", what: m.landing_import_done_babelio_what },
     { name: "Letterboxd", what: m.landing_import_done_letterboxd_what },
     { name: "IMDb", what: m.landing_import_done_imdb_what },
+    { name: "ListenBrainz", what: m.landing_import_done_listenbrainz_what },
   ];
 
   const IMPORTS_TODO: { name: string; what: () => string }[] = [
@@ -314,7 +315,6 @@
     { name: "Last.fm", what: m.landing_import_todo_lastfm_what },
     { name: "RateYourMusic", what: m.landing_import_todo_rym_what },
     { name: "Discogs", what: m.landing_import_todo_discogs_what },
-    { name: "ListenBrainz", what: m.landing_import_todo_listenbrainz_what },
     { name: "Hardcover", what: m.landing_import_todo_hardcover_what },
     { name: "Calibre", what: m.landing_import_todo_calibre_what },
     { name: "Libib", what: m.common_library },

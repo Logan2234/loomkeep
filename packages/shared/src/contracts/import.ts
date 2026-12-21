@@ -78,6 +78,8 @@ export type ImportReportTileId =
   | "movies"
   | "episodes"
   | "playtime"
+  /** Dated album listens written (ListenBrainz). */
+  | "listens"
   | "lists"
   /** Films of imported lists left out past the list limit (LIST_LIMITS.items). */
   | "listItemsOverLimit"

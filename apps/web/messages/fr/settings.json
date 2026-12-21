@@ -229,6 +229,8 @@
   "settings_import_storygraph_hint": "(Manage Account → Export StoryGraph Library) puis dépose le fichier .csv ici. On associe chaque livre au catalogue Open Library ; tu choisis ensuite quoi importer.",
   "settings_import_trakt_intro": "Exporte tes données depuis Trakt ↗",
   "settings_import_trakt_hint": "(Réglages → Data, c'est gratuit), puis dépose le fichier .zip ici. Tu tries collection par collection avant que quoi que ce soit soit écrit.",
+  "settings_import_listenbrainz_intro": "Demande ton export ListenBrainz ↗",
+  "settings_import_listenbrainz_hint": "pour tout ton historique, ou entre simplement ton pseudo : ses 10 000 dernières écoutes sont lues. Un album écouté d'une traite (5 titres à la suite, 3 pour un EP) arrive en Écouté, avec une écoute datée à chaque fois ; ceux que tu as seulement entamés arrivent décochés, en À écouter.",
   "settings_import_tvtime_hint": "TV Time a fermé le 15 juillet 2026. Si tu as récupéré ton archive gdpr-data.zip avant, tu peux toujours l'importer : dépose-la ici telle quelle, sans la décompresser. On l'analyse pour te laisser trier collection par collection avant d'écrire quoi que ce soit.",
   "settings_import_myanimelist_intro": "Exporte ta liste d'animes depuis MyAnimeList ↗",
   "settings_import_myanimelist_hint": "Télécharge l'export XML d'animes, puis dépose-le ici. Les titres sont associés par leur nom aux animés de TMDB avant que tu choisisses quoi importer.",
