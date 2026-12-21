@@ -8,6 +8,9 @@
 # PRE_MIGRATION_BACKUP=false turns it off. A dump that fails stops the start
 # before any migration runs.
 set -eu
+# The image's sh is busybox ash, which has it: a pg_dump that fails mid-pipe
+# must fail the dump, not just age.
+# shellcheck disable=SC3040
 set -o pipefail
 
 case "${PRE_MIGRATION_BACKUP:-true}" in
