@@ -13,6 +13,17 @@ history from before it was started.
 
 ## [Unreleased]
 
+### Breaking changes
+
+- A start with pending migrations now dumps the database first, into the
+  backups volume: keep room there. If the dump fails, the API stops before
+  migrating; `PRE_MIGRATION_BACKUP=false` starts without it.
+
+### Other changes
+
+- The installed app opened without a connection shows its reconnect screen,
+  which retries on its own, instead of the browser's error page.
+- loomkeep.app shows its maintenance page during a deploy instead of errors.
 - Lidarr (premium), next to Radarr and Sonarr: an import list with the
   artists of your pile's albums to listen to, or of a list's albums.
 - Music imports from ListenBrainz, by username or with its export ZIP for

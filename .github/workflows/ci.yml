@@ -37,6 +37,7 @@ jobs:
       # workflow itself).
       lint: ${{ steps.filter.outputs.api == 'true' || steps.filter.outputs.web == 'true' || steps.filter.outputs.root == 'true' }}
       docker: ${{ steps.filter.outputs.docker }}
+      migrations: ${{ steps.filter.outputs.migrations }}
       shell: ${{ steps.filter.outputs.shell }}
       # Also on every main commit while the version's release isn't
       # published: publish-release-apk needs this run's APK to publish it.
@@ -78,6 +79,9 @@ jobs:
               - '.nvmrc'
               - '.github/workflows/ci.yml'
               - '.github/actions/setup/**'
+            migrations:
+              - 'apps/api/prisma/migrations/**'
+              - '.github/workflows/ci.yml'
             docker:
               - 'docker/**'
               - '.github/workflows/ci.yml'
@@ -330,6 +334,45 @@ jobs:
           flags: api-e2e
           fail_ci_if_error: false
 
+  # The e2e suite migrates an empty schema, where an ADD COLUMN NOT NULL
+  # without a default, a backfill or a constraint added afterwards always
+  # passes. This one fills the database the way the previous commit leaves
+  # it (its migrations, then its own demo seed), then applies this commit's
+  # migrations over it: the path of an instance that updates.
+  migrations-on-data:
+    needs: changes
+    if: needs.changes.outputs.migrations == 'true' && github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: loomkeep
+          POSTGRES_PASSWORD: loomkeep
+          POSTGRES_DB: loomkeep
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://loomkeep:loomkeep@localhost:5432/loomkeep?schema=public
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.before }}
+      - uses: ./.github/actions/setup
+      - run: pnpm --filter @loomkeep/api exec prisma generate
+      - run: pnpm --filter @loomkeep/api exec prisma migrate deploy
+      - run: pnpm --filter @loomkeep/api exec prisma db seed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/setup
+        with:
+          build-shared: "false"
+      - run: pnpm --filter @loomkeep/api exec prisma migrate deploy
+
   knip:
     needs: [changes, openapi-artifact]
     if: needs.changes.outputs.lint == 'true'
@@ -496,6 +539,7 @@ jobs:
         lint-test-web,
         lint-test-api,
         e2e,
+        migrations-on-data,
         knip,
         images,
       ]
