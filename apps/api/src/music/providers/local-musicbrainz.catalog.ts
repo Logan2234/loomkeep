@@ -181,6 +181,32 @@ export class LocalMusicBrainzCatalog implements OnModuleDestroy {
   }
 
   /**
+   * The title and primary type (Album, EP, Single…) of each album the catalog
+   * knows, by MusicBrainz id: an import sorts a whole listening history at once.
+   */
+  async albumTypes(
+    sourceIds: string[],
+  ): Promise<Map<string, { title: string; type: string | null }>> {
+    const ids = sourceIds.filter((id) => MBID.test(id));
+    if (ids.length === 0) return new Map();
+
+    const { rows } = await this.pool.query<{
+      gid: string;
+      name: string;
+      type: string | null;
+    }>(
+      `SELECT rg.gid, rg.name, t.name AS type
+       FROM release_group rg
+       LEFT JOIN release_group_primary_type t ON t.id = rg.type
+       WHERE rg.gid = ANY($1::uuid[])`,
+      [ids],
+    );
+    return new Map(
+      rows.map((row) => [row.gid, { title: row.name, type: row.type }]),
+    );
+  }
+
+  /**
    * An artist and the release groups they're credited on, or null when the
    * catalog doesn't know them.
    */

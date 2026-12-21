@@ -170,8 +170,11 @@
   const statuses = new SvelteMap<string, string>();
   const picked = new SvelteMap<string, ImportMatchDto>();
   let overwrite = $state(false);
-  // Steam resyncs its own counters; a CSV spans every domain, too wide to wipe.
-  const canOverwrite = $derived(source !== "steam" && source !== "csv");
+  // Steam resyncs its own counters; a CSV spans every domain, too wide to wipe;
+  // a listening history only adds listens.
+  const canOverwrite = $derived(
+    source !== "steam" && source !== "csv" && source !== "listenbrainz",
+  );
 
   let searchKey = $state<string | null>(null);
   let searchQuery = $state("");
@@ -253,7 +256,7 @@
     fileError = null;
     jobError = null;
     inputValue = "";
-    if (descriptor.input.type === "zip") {
+    if (descriptor.input.type === "zip" || descriptor.input.orZip) {
       if (!file.name.toLowerCase().endsWith(".zip")) {
         fileError = m.import_zip_required();
         return;
@@ -321,8 +324,9 @@
       for (const it of g.items) {
         // Pre-check everything that can be imported (has an auto match); the
         // user unchecks what they don't want. Unmatched items stay off — their
-        // checkbox is disabled until a manual match is picked.
-        if (it.match) included.add(it.key);
+        // checkbox is disabled until a manual match is picked — and so do a
+        // group the source only suggests.
+        if (it.match && !g.unchecked) included.add(it.key);
         if (it.defaultStatus) statuses.set(it.key, it.defaultStatus);
       }
     }
@@ -574,9 +578,35 @@
         aria-label={m.common_identifier()}
         enterkeyhint="done"
         placeholder={descriptor.input.placeholder ?? m.common_identifier()}
-        bind:value={inputValue}
+        value={fileName ? "" : inputValue}
+        oninput={(e) => {
+          fileName = "";
+          inputValue = e.currentTarget.value;
+        }}
         onkeydown={(e) => e.key === "Enter" && analyze()}
         class="input w-full" />
+      {#if descriptor.input.orZip}
+        <label
+          class="border-border hover:border-accent hover:bg-surface-2 mt-3 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors {fileName
+            ? 'border-accent bg-surface-2'
+            : ''}">
+          <input
+            type="file"
+            name="file"
+            accept=".zip"
+            class="hidden"
+            onchange={onFile} />
+          <Icon name="archive" class="text-dim h-4 w-4 shrink-0" />
+          {#if fileName}
+            <span class="font-semibold">{fileName}</span>
+          {:else}
+            <span class="text-dim">{descriptor.input.orZip.label}</span>
+          {/if}
+        </label>
+      {/if}
+      {#if fileError}
+        <p class="text-danger mt-3 text-sm">{fileError}</p>
+      {/if}
     {/if}
 
     <div class="mt-5">
@@ -602,6 +632,14 @@
       {/if}
     </section>
   {:else if phase === "review" && plan}
+    {#if plan.historyLimit}
+      <Banner variant="info" class="mb-4">
+        {m.import_history_limit({ count: formatNumber(plan.historyLimit) })}
+        <button type="button" class="link-accent ml-1" onclick={reset}>
+          {m.import_send_export()}
+        </button>
+      </Banner>
+    {/if}
     {#if plan.skippedLines}
       <Banner variant="info" class="mb-4">
         {plan.skippedLines === 1

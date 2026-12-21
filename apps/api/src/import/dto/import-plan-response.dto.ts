@@ -37,4 +37,10 @@ export class ImportPlanResponseDto {
    * domains): they aren't items, so the review would not show them otherwise.
    */
   skippedLines?: number;
+
+  /**
+   * Set when the source read only this many of the most recent entries
+   * (ListenBrainz's API): the rest of the history needs the source's export.
+   */
+  historyLimit?: number;
 }

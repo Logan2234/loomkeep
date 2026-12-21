@@ -331,6 +331,8 @@ const MESSAGES = {
     m.apierr_import_steam_profile_not_found(),
   [ErrorCode.ImportSteamLibraryPrivate]: () =>
     m.apierr_import_steam_library_private(),
+  [ErrorCode.ImportListenBrainzUserNotFound]: () =>
+    m.apierr_import_listenbrainz_user_not_found(),
   [ErrorCode.ImportArchiveEmpty]: () => m.apierr_import_archive_empty(),
   [ErrorCode.ImportArchiveUnreadable]: () =>
     m.apierr_import_archive_unreadable(),

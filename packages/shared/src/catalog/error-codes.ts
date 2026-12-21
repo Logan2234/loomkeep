@@ -287,6 +287,7 @@ export const ErrorCode = {
   ImportSourceUnavailable: "import.source_unavailable",
   ImportSteamProfileNotFound: "import.steam_profile_not_found",
   ImportSteamLibraryPrivate: "import.steam_library_private",
+  ImportListenBrainzUserNotFound: "import.listenbrainz_user_not_found",
   ImportArchiveEmpty: "import.archive_empty",
   ImportArchiveUnreadable: "import.archive_unreadable",
   ImportArchiveMissingFiles: "import.archive_missing_files",

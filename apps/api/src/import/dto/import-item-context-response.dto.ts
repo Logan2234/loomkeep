@@ -1,7 +1,7 @@
 import { EntryStatus } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
-// An import item's context is a 4-branch discriminated union — each branch gets its
+// An import item's context is a discriminated union — each branch gets its
 // own class and the containing DTO composes them with @ApiExtraModels +
 // oneOf, same technique as auth/dto/login-response.dto.ts.
 
@@ -80,12 +80,27 @@ class CsvRowImportContextResponseDto {
   rating!: number | null;
 }
 
+/** An album from a listening history (ListenBrainz). */
+class AlbumImportContextResponseDto {
+  @ApiProperty({ enum: ["album"] })
+  kind!: "album";
+
+  artist!: string | null;
+
+  /** Sessions that went through the album: its dated listens. */
+  listens!: number;
+
+  /** Distinct tracks heard, all sessions together. */
+  tracksHeard!: number;
+}
+
 export const IMPORT_ITEM_CONTEXT_MODELS = [
   BookImportContextResponseDto,
   GameImportContextResponseDto,
   SeriesImportContextResponseDto,
   MovieImportContextResponseDto,
   CsvRowImportContextResponseDto,
+  AlbumImportContextResponseDto,
 ] as const;
 
 /** What the source says about an item, by kind (rating, playtime, progress…). */
@@ -94,4 +109,5 @@ export type ImportItemContext =
   | GameImportContextResponseDto
   | SeriesImportContextResponseDto
   | MovieImportContextResponseDto
-  | CsvRowImportContextResponseDto;
+  | CsvRowImportContextResponseDto
+  | AlbumImportContextResponseDto;

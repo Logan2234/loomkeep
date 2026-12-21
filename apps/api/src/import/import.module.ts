@@ -22,6 +22,7 @@ import { StoryGraphImportSource } from "./sources/books/storygraph.source";
 import { CsvImportSource } from "./sources/csv/csv.source";
 import { ImdbImportSource } from "./sources/imdb/imdb.source";
 import { LetterboxdImportSource } from "./sources/letterboxd/letterboxd.source";
+import { ListenBrainzImportSource } from "./sources/listenbrainz/listenbrainz.source";
 import { MediaMatchResolver } from "./sources/media/media-match-resolver";
 import { MyAnimeListMatchResolver } from "./sources/myanimelist/myanimelist-match-resolver";
 import { MyAnimeListImportSource } from "./sources/myanimelist/myanimelist.source";
@@ -70,6 +71,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
     GoodreadsImportSource,
     BabelioImportSource,
     SteamImportSource,
+    ListenBrainzImportSource,
     CsvImportSource,
     {
       provide: IMPORT_SOURCES,
@@ -85,6 +87,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
         GoodreadsImportSource,
         BabelioImportSource,
         SteamImportSource,
+        ListenBrainzImportSource,
         CsvImportSource,
       ],
     },

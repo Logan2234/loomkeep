@@ -20,6 +20,11 @@ export type AvailableImportSourceDescriptor = ImportSourceBase & {
      * a JSON array of `{ name, text }` — the name tells them apart.
      */
     multiple?: boolean;
+    /**
+     * A username source whose API reaches only part of the history: its
+     * export ZIP can be sent instead, under this label.
+     */
+    orZip?: { label: string };
   };
   noun: {
     one: string;

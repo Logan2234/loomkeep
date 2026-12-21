@@ -344,12 +344,33 @@ export const IMPORTS_DEFINITION = {
     },
   },
   listenbrainz: {
-    comingSoon: true,
+    comingSoon: false,
     domain: Domain.MUSIC,
     label: IMPORT_SOURCE_NAMES.listenbrainz,
     get description() {
       return m.import_source_listenbrainz_description();
     },
+    href: "/app/settings/import/listenbrainz",
+    input: {
+      type: "username",
+      get placeholder() {
+        return m.import_source_listenbrainz_placeholder();
+      },
+      orZip: {
+        get label() {
+          return m.import_source_listenbrainz_zip();
+        },
+      },
+    },
+    noun: {
+      get one() {
+        return m.common_album();
+      },
+      get many() {
+        return m.common_albums_lower();
+      },
+    },
+    guide: `${DOCS_URL}/guide/imports/listenbrainz/`,
   },
   hardcover: {
     comingSoon: true,

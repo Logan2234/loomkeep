@@ -71,6 +71,7 @@
   "apierr_import_source_unavailable": "La fonte di importazione è temporaneamente non disponibile, riprova tra poco.",
   "apierr_import_steam_profile_not_found": "Profilo Steam non trovato, controlla l'ID o l'URL del profilo.",
   "apierr_import_steam_library_private": "Libreria Steam inaccessibile: il profilo e i dettagli dei giochi devono essere pubblici.",
+  "apierr_import_listenbrainz_user_not_found": "ListenBrainz non conosce nessun utente con questo nome.",
   "apierr_library_session_not_found": "Questa sessione non esiste più.",
   "apierr_library_session_forbidden": "Questa sessione non ti appartiene.",
   "apierr_library_session_date_future": "La data di una sessione non può essere nel futuro.",
