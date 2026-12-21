@@ -26,6 +26,14 @@ export type ImportSource =
   | "bookwyrm"
   | "opml"
   | "spotify"
+  | "serializd"
+  | "lastfm"
+  | "rateyourmusic"
+  | "discogs"
+  | "listenbrainz"
+  | "hardcover"
+  | "calibre"
+  | "libib"
   | "boardgamegeek"
   | "csv";
 
@@ -48,6 +56,14 @@ export const IMPORT_SOURCE_NAMES: Record<ImportSource, string> = {
   bookwyrm: "Bookwyrm",
   opml: "OPML",
   spotify: "Spotify",
+  serializd: "Serializd",
+  lastfm: "Last.fm",
+  rateyourmusic: "RateYourMusic",
+  discogs: "Discogs",
+  listenbrainz: "ListenBrainz",
+  hardcover: "Hardcover",
+  calibre: "Calibre",
+  libib: "Libib",
   boardgamegeek: "BoardGameGeek",
   csv: "CSV",
 };

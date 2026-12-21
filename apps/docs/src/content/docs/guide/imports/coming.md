@@ -11,6 +11,14 @@ These sources are planned. Each will get its own page once it ships.
 | Source        | Domain        | What it will bring                               |
 | ------------- | ------------- | ------------------------------------------------ |
 | TMDB          | Films, series | Ratings, watchlist, favorites and lists          |
+| Serializd     | Series        | Watched shows and episodes                       |
+| Last.fm       | Music         | Listening history (scrobbles)                    |
+| RateYourMusic | Music         | Rated albums                                     |
+| Discogs       | Music         | Physical collection (CSV export)                 |
+| ListenBrainz  | Music         | Listening history                                |
+| Hardcover     | Books         | Library, statuses and ratings (CSV export)       |
+| Calibre       | Books         | Library and metadata (CSV catalog)               |
+| Libib         | Books         | Library (CSV export)                             |
 | Kitsu         | Anime         | Anime list, matched on TMDB                      |
 | LibraryThing  | Books         | Library and reading history                      |
 | BookWyrm      | Books         | Library and reading history                      |
