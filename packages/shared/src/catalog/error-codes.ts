@@ -51,6 +51,8 @@ export const ErrorCode = {
   AuthInvitationEmailMismatch: "auth.invitation_email_mismatch",
   AuthInvalidApiKey: "auth.invalid_api_key",
   AuthApiKeyForbidden: "auth.api_key_forbidden",
+  // A write with the session cookie from an origin other than the web app.
+  AuthOriginRefused: "auth.origin_refused",
 
   // api keys
   ApiKeyNotFound: "api_key.not_found",

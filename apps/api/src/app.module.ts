@@ -17,6 +17,7 @@ import { CommentsModule } from "./comments/comments.module";
 import { AllExceptionsFilter } from "./common/all-exceptions.filter";
 import { CommonModule } from "./common/common.module";
 import { loggerOptions } from "./common/logger.config";
+import { RequestOriginGuard } from "./common/request-origin.guard";
 import { RuntimeConfigModule } from "./config/config.module";
 import { validateEnv } from "./config/env.validation";
 import { ContactModule } from "./contact/contact.module";
@@ -129,6 +130,10 @@ import { UsersModule } from "./users/users.module";
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: RequestOriginGuard,
     },
     {
       provide: APP_GUARD,

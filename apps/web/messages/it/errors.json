@@ -220,6 +220,7 @@
   "apierr_admin_invitation_not_renewable": "Questo invito è stato revocato o già usato: creane uno nuovo.",
   "apierr_auth_invalid_api_key": "Chiave API non valida, scaduta o revocata.",
   "apierr_auth_api_key_forbidden": "Questa chiave API non ha accesso a questa risorsa.",
+  "apierr_auth_origin_refused": "Questa richiesta proveniva da un altro sito, quindi è stata rifiutata.",
   "apierr_api_key_not_found": "Questa chiave API non esiste più.",
   "apierr_api_key_limit_reached": "Hai raggiunto il numero massimo di chiavi API. Revocane una per crearne un'altra.",
   "apierr_api_key_expiry_in_past": "La data di scadenza deve essere nel futuro.",

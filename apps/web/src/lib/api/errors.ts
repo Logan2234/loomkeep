@@ -71,6 +71,7 @@ const MESSAGES = {
     m.apierr_auth_invitation_email_mismatch(),
   [ErrorCode.AuthInvalidApiKey]: () => m.apierr_auth_invalid_api_key(),
   [ErrorCode.AuthApiKeyForbidden]: () => m.apierr_auth_api_key_forbidden(),
+  [ErrorCode.AuthOriginRefused]: () => m.apierr_auth_origin_refused(),
   [ErrorCode.ApiKeyNotFound]: () => m.apierr_api_key_not_found(),
   [ErrorCode.ApiKeyLimitReached]: () => m.apierr_api_key_limit_reached(),
   [ErrorCode.ApiKeyExpiryInPast]: () => m.apierr_api_key_expiry_in_past(),
