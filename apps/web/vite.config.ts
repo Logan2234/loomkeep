@@ -28,6 +28,10 @@ export default defineConfig(() => ({
       },
       // adapter-node: the web app ships as a plain Node server, self-hostable in Docker.
       adapter: adapter(),
+      // Root-relative asset paths: the service worker answers every /app/…
+      // page with the one it kept for /app (src/service-worker/app-shell.ts),
+      // whose relative `./_app/…` would resolve one level too deep.
+      paths: { relative: false },
       // Enforced. SvelteKit nonces its own scripts and app.html's; every page
       // is rendered per request, so nonces work everywhere. The origins of an
       // instance's own integrations (API, Umami, GlitchTip, Unleash,

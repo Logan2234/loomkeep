@@ -14,18 +14,39 @@ Object.defineProperty(navigator, "serviceWorker", {
   configurable: true,
 });
 
+function setReadyState(state: DocumentReadyState): void {
+  Object.defineProperty(document, "readyState", {
+    value: state,
+    configurable: true,
+  });
+}
+
 afterEach(() => {
   vi.clearAllMocks();
   native.value = false;
+  setReadyState("complete");
 });
 
 describe("registerServiceWorker", () => {
   // Same registration as SvelteKit's own: the built worker is an ES module.
   it("registers the PWA worker as a module once the page has loaded", () => {
+    setReadyState("loading");
     registerServiceWorker();
     expect(serviceWorker.register).not.toHaveBeenCalled();
 
     window.dispatchEvent(new Event("load"));
+
+    expect(serviceWorker.register).toHaveBeenCalledWith("/service-worker.js", {
+      type: "module",
+    });
+  });
+
+  // hooks.client.ts runs after SvelteKit's dynamic imports, often after the
+  // page's load event: waiting for it then never registered the worker.
+  it("registers it right away when the page has already loaded", () => {
+    setReadyState("complete");
+
+    registerServiceWorker();
 
     expect(serviceWorker.register).toHaveBeenCalledWith("/service-worker.js", {
       type: "module",
