@@ -16,6 +16,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { formatNumber } from "#lib/ui/format.js";
   import { createMyReview } from "#lib/reviews/my-review.svelte.js";
