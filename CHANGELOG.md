@@ -24,6 +24,8 @@ history from before it was started.
 - The installed app opened without a connection shows its reconnect screen,
   which retries on its own, instead of the browser's error page.
 - loomkeep.app shows its maintenance page during a deploy instead of errors.
+- Lidarr (premium), next to Radarr and Sonarr: an import list with the
+  artists of your pile's albums to listen to, or of a list's albums.
 - Music imports from ListenBrainz, by username or with its export ZIP for
   a longer history: the albums listened to in full come as listened, each
   sitting a dated listen; the ones only started come unticked.

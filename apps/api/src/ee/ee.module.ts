@@ -5,6 +5,7 @@ import { MediaModule } from "../media/media.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { SocialModule } from "../social/social.module";
 import { StatsModule } from "../stats/stats.module";
+import { UserGatesModule } from "../users/user-gates.module";
 import { ArrFeedController } from "./arr/arr-feed.controller";
 import { ArrFeedService } from "./arr/arr-feed.service";
 import { CalendarFeedController } from "./calendar/calendar-feed.controller";
@@ -30,6 +31,7 @@ import { SubscriptionsService } from "./subscriptions/subscriptions.service";
     ReviewsModule,
     StatsModule,
     SocialModule,
+    UserGatesModule,
   ],
   controllers: [
     EeStatusController,
