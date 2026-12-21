@@ -3,7 +3,7 @@ import { MAX_EQUIPPED_BADGES, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { XpReason } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { Cron, CronExpression } from "@nestjs/schedule";
+import { Cron } from "@nestjs/schedule";
 import type { Prisma } from "@prisma/client";
 import { AppException } from "../../common/app.exception";
 import { sinceDaysAgo } from "../../common/date.util";
@@ -35,6 +35,8 @@ import {
  * exists, `evaluate()` never re-checks or removes it, unlike `XpService`'s
  * ledger. A trophy is not taken back when the underlying activity changes.
  */
+const SWEEP_CONCURRENCY = 4;
+
 @Injectable()
 export class AchievementService {
   private readonly logger = new Logger(AchievementService.name);
@@ -396,7 +398,9 @@ export class AchievementService {
    * Sundays sweep everyone: what moves without the member doing anything
    * (followers, years of membership, API-key-only use) waits a week at most.
    */
-  @Cron(CronExpression.EVERY_DAY_AT_5AM, {
+  // After the 4 a.m. XP reconciliation it reads, and clear of the 5 a.m.
+  // account jobs, which all used to start together.
+  @Cron("45 5 * * *", {
     name: JOB_KEYS.GAMIFICATION_ACHIEVEMENTS_SWEEP,
   })
   async runAchievementsSweepJob(): Promise<string | JobSkipped> {
@@ -425,6 +429,9 @@ export class AchievementService {
       {
         logger: this.logger,
         label: (user) => `Achievement sweep of ${user.id}`,
+        // Every account on Sundays: one at a time, that took as long as the
+        // instance had members.
+        concurrency: SWEEP_CONCURRENCY,
       },
     );
 
