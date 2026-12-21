@@ -209,6 +209,7 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
               "flux",
               "radarr",
               "sonarr",
+              "lidarr",
             ],
           },
         ],

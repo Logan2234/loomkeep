@@ -1,9 +1,14 @@
 import { vi } from "vitest";
 import type { EntitlementService } from "../../entitlements/entitlement.service";
 import type { PrismaService } from "../../prisma/prisma.service";
+import type { DomainGateService } from "../../users/domain-gate.service";
 import { ArrFeedService } from "./arr-feed.service";
 
-function makeService(user: { id: string } | null, premium = true) {
+function makeService(
+  user: { id: string } | null,
+  premium = true,
+  enabledDomains = ["MEDIA", "MUSIC"],
+) {
   const prisma = {
     userUrlToken: {
       findUnique: vi.fn().mockResolvedValue(user ? { userId: user.id } : null),
@@ -18,10 +23,14 @@ function makeService(user: { id: string } | null, premium = true) {
   const entitlements = {
     isEffectivelyPremium: vi.fn().mockResolvedValue(premium),
   };
+  const domains = {
+    getEnabledDomains: vi.fn().mockResolvedValue(enabledDomains),
+  };
   return {
     service: new ArrFeedService(
       prisma as unknown as PrismaService,
       entitlements as unknown as EntitlementService,
+      domains as unknown as DomainGateService,
     ),
     prisma,
   };
@@ -151,5 +160,21 @@ describe("ArrFeedService", () => {
 
     expect(await service.listArtists("tok", "bobs-list")).toBeNull();
     expect(prisma.musicItem.findMany).not.toHaveBeenCalled();
+  });
+
+  it("feeds Radarr and Sonarr nothing once films and series are off", async () => {
+    const { service, prisma } = makeService({ id: "alice" }, true, ["MUSIC"]);
+
+    expect(await service.pile("tok")).toBeNull();
+    expect(await service.list("tok", "list-1")).toBeNull();
+    expect(prisma.mediaEntry.findMany).not.toHaveBeenCalled();
+  });
+
+  it("feeds Lidarr nothing once music is off", async () => {
+    const { service, prisma } = makeService({ id: "alice" }, true, ["MEDIA"]);
+
+    expect(await service.pileArtists("tok")).toBeNull();
+    expect(await service.listArtists("tok", "list-1")).toBeNull();
+    expect(prisma.musicEntry.findMany).not.toHaveBeenCalled();
   });
 });

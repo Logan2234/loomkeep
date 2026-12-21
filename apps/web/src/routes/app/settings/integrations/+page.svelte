@@ -20,6 +20,7 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { DOCS_URL } from "#lib/constants/external-links.js";
   import ArrFeedModal from "#lib/ee/arr/ArrFeedModal.svelte";
+  import { arrDomains, arrToolNames } from "#lib/ee/arr/arr-tools.js";
   import CalendarSubscribeModal from "#lib/ee/calendar/CalendarSubscribeModal.svelte";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
@@ -84,14 +85,26 @@
           },
         ]
       : []),
-    {
-      id: "arr" as const,
-      icon: "download" as IconName,
-      label: m.settings_arr_row(),
-      formats: m.settings_arr_row_formats(),
-      isNew: isFeatureNew("arr-feeds"),
-    },
+    ...(arrDomains().media || arrDomains().music
+      ? [
+          {
+            id: "arr" as const,
+            icon: "download" as IconName,
+            label: arrToolNames(),
+            formats: arrFormats(),
+            isNew: isFeatureNew("arr-feeds"),
+          },
+        ]
+      : []),
   ]);
+
+  function arrFormats(): string {
+    const { media, music } = arrDomains();
+    if (media && music) return m.settings_arr_row_formats_all();
+    return music
+      ? m.settings_arr_row_formats_music()
+      : m.settings_arr_row_formats();
+  }
 </script>
 
 <SettingsSection slug="integrations">

@@ -34,9 +34,10 @@ describe("ArrFeedModal", () => {
     ).toBeTruthy();
     expect(screen.getByText(m.settings_arr_pile_movies())).toBeTruthy();
     expect(screen.getByText(m.settings_arr_pile_artists())).toBeTruthy();
+    expect(screen.getByText(m.settings_arr_pile_body_all())).toBeTruthy();
   });
 
-  it("leaves Lidarr out where music is off", async () => {
+  it("offers Radarr and Sonarr alone, and says so, where music is off", async () => {
     withToken();
     appConfig.domains = [Domain.MEDIA];
 
@@ -45,6 +46,29 @@ describe("ArrFeedModal", () => {
 
       await screen.findByText(`${API_URL}/library/radarr.json?token=tok`);
       expect(screen.queryByText(m.settings_arr_pile_artists())).toBeNull();
+      expect(screen.getByText(m.settings_arr_pile_body())).toBeTruthy();
+      expect(screen.queryByText(m.settings_arr_skipped_music())).toBeNull();
+      expect(
+        screen.getByRole("heading", { name: /Radarr/ }).textContent,
+      ).not.toMatch(/Lidarr/);
+    } finally {
+      appConfig.domains = Object.values(Domain);
+    }
+  });
+
+  it("offers Lidarr alone, and says so, where films and series are off", async () => {
+    withToken();
+    appConfig.domains = [Domain.MUSIC];
+
+    try {
+      renderWithQuery(ArrFeedModal, { onclose: () => {} });
+
+      await screen.findByText(`${API_URL}/library/lidarr.json?token=tok`);
+      expect(
+        screen.queryByText(`${API_URL}/library/radarr.json?token=tok`),
+      ).toBeNull();
+      expect(screen.getByText(m.settings_arr_pile_body_music())).toBeTruthy();
+      expect(screen.queryByText(m.settings_arr_skipped())).toBeNull();
     } finally {
       appConfig.domains = Object.values(Domain);
     }
@@ -92,7 +116,13 @@ describe("ArrFeedModal", () => {
     await user.click(
       screen.getByRole("button", { name: m.calendar_link_regenerate() }),
     );
-    expect(screen.getByText(m.settings_arr_regenerate_confirm())).toBeTruthy();
+    expect(
+      screen.getByText(
+        m.settings_arr_regenerate_confirm({
+          tools: "Radarr, Sonarr, and Lidarr",
+        }),
+      ),
+    ).toBeTruthy();
     await user.click(
       screen.getByRole("button", { name: m.common_regenerate() }),
     );

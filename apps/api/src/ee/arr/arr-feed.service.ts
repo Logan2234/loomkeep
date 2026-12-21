@@ -1,9 +1,11 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
+import { Domain } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
 import { randomToken } from "../../common/crypto.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { PrismaService } from "../../prisma/prisma.service";
+import { DomainGateService } from "../../users/domain-gate.service";
 import { saveUserUrlToken } from "../../users/user-url-token.writer";
 import type { ArrFeedArtist, ArrFeedItem } from "./arr-feed.util";
 import type { ArrTokenResponseDto } from "./dto/arr-token-response.dto";
@@ -29,11 +31,12 @@ export class ArrFeedService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementService,
+    private readonly domains: DomainGateService,
   ) {}
 
   /** The pile's "to watch" titles, oldest first; null for a bad token. */
   async pile(token: string): Promise<ArrFeedItem[] | null> {
-    const user = await this.premiumUserForToken(token);
+    const user = await this.premiumUserForToken(token, Domain.MEDIA);
     if (!user) return null;
 
     const entries = await this.prisma.mediaEntry.findMany({
@@ -49,7 +52,7 @@ export class ArrFeedService {
    * order; null for a bad token or someone else's list, which reads the same.
    */
   async list(token: string, listId: string): Promise<ArrFeedItem[] | null> {
-    const user = await this.premiumUserForToken(token);
+    const user = await this.premiumUserForToken(token, Domain.MEDIA);
     if (!user) return null;
 
     const list = await this.prisma.list.findFirst({
@@ -78,7 +81,7 @@ export class ArrFeedService {
 
   /** The artists of the pile's "to listen" albums, oldest album first. */
   async pileArtists(token: string): Promise<ArrFeedArtist[] | null> {
-    const user = await this.premiumUserForToken(token);
+    const user = await this.premiumUserForToken(token, Domain.MUSIC);
     if (!user) return null;
 
     const entries = await this.prisma.musicEntry.findMany({
@@ -94,7 +97,7 @@ export class ArrFeedService {
     token: string,
     listId: string,
   ): Promise<ArrFeedArtist[] | null> {
-    const user = await this.premiumUserForToken(token);
+    const user = await this.premiumUserForToken(token, Domain.MUSIC);
     if (!user) return null;
 
     const list = await this.prisma.list.findFirst({
@@ -143,11 +146,13 @@ export class ArrFeedService {
   }
 
   /**
-   * The premium check is repeated on every fetch, so a downgraded account's
-   * tools stop getting fed the moment its plan changes.
+   * The premium and domain checks are repeated on every fetch, so a tool
+   * stops getting fed the moment the plan changes or the member (or the
+   * instance) turns its domain off.
    */
   private async premiumUserForToken(
     token: string,
+    domain: Domain,
   ): Promise<{ id: string } | null> {
     const row = await this.prisma.userUrlToken.findUnique({
       where: { arrToken: token },
@@ -157,6 +162,9 @@ export class ArrFeedService {
     if (!row || !(await this.entitlements.isEffectivelyPremium(row.userId))) {
       return null;
     }
+
+    const enabled = await this.domains.getEnabledDomains(row.userId);
+    if (!enabled.includes(domain)) return null;
 
     return { id: row.userId };
   }
