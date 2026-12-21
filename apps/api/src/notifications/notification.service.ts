@@ -35,6 +35,7 @@ import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { markGameSagaMemberNotified } from "../games/game-saga-member.writer";
 import { isDomainOffered } from "../instance-settings/instance-domains";
+import { forEachIsolated } from "../jobs/for-each-isolated";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
@@ -169,13 +170,38 @@ export class NotificationService {
     const media = isDomainOffered(this.config, Domain.MEDIA);
     const games = isDomainOffered(this.config, Domain.GAMES);
     const music = isDomainOffered(this.config, Domain.MUSIC);
-    const moviesCreated =
-      (media ? await this.scanMovies() : 0) +
-      (games ? await this.scanGames() : 0) +
-      (music ? await this.scanAlbums() : 0) +
-      (media ? await this.scanSagaSequels() : 0) +
-      (games ? await this.scanGameSagaSequels() : 0);
-    if (!media) return moviesCreated;
+    const scans: [name: string, run: () => Promise<number>][] = [
+      ...(media ? [["movies", () => this.scanMovies()] as const] : []),
+      ...(games ? [["games", () => this.scanGames()] as const] : []),
+      ...(music ? [["albums", () => this.scanAlbums()] as const] : []),
+      ...(media ? [["sequels", () => this.scanSagaSequels()] as const] : []),
+      ...(games
+        ? [["game sequels", () => this.scanGameSagaSequels()] as const]
+        : []),
+      ...(media ? [["episodes", () => this.scanEpisodes()] as const] : []),
+    ];
+    let created = 0;
+    // One scan failing (a malformed row, a saga) used to stop the ones after
+    // it, every hour, the episodes last: each runs, and the run still fails.
+    const run = await forEachIsolated(
+      scans,
+      async ([, scan]) => {
+        created += await scan();
+      },
+      { logger: this.logger, label: ([name]) => `Release scan (${name})` },
+    );
+
+    if (run.failed > 0) {
+      throw new Error(
+        `${run.failed} release scan(s) failed, the others ran (${created} notification(s) created)`,
+      );
+    }
+
+    return created;
+  }
+
+  /** Episodes aired in the window, for everyone tracking their series. */
+  private async scanEpisodes(): Promise<number> {
     const now = new Date();
     const since = sinceDaysAgo(now, WINDOW_DAYS);
 
@@ -208,7 +234,7 @@ export class NotificationService {
 
     if (episodes.length === 0) {
       this.logger.debug("No episode aired in the window, nothing to scan");
-      return moviesCreated;
+      return 0;
     }
 
     // Who tracks those media — the digest and domain gates are the same ones
@@ -234,7 +260,7 @@ export class NotificationService {
 
     if (entries.length === 0) {
       this.logger.debug("No tracked entry for the aired episodes");
-      return moviesCreated;
+      return 0;
     }
 
     // Dedup is per (user, episode): keyed on dedupeKey alone, which is
@@ -303,7 +329,7 @@ export class NotificationService {
       this.logger.debug(
         `Scanned ${episodes.length} aired episode(s), nothing new`,
       );
-      return moviesCreated;
+      return 0;
     }
 
     await this.prisma.notification.createMany({
@@ -314,7 +340,7 @@ export class NotificationService {
       `Created ${rows.length} notification(s) across ${users.size} user(s)`,
     );
 
-    return rows.length + moviesCreated;
+    return rows.length;
   }
 
   /**
@@ -529,8 +555,21 @@ export class NotificationService {
           },
         },
       },
-      include: {
-        mediaItem: { include: { externalIds: true } },
+      // The window can't be filtered here: which release counts depends on
+      // each user's region, read from the JSON of every country's dates.
+      select: {
+        userId: true,
+        mediaItemId: true,
+        movieReleaseRegion: true,
+        movieReleaseReminderAt: true,
+        mediaItem: {
+          select: {
+            title: true,
+            status: true,
+            movieReleaseDates: true,
+            ...CANONICAL_EXTERNAL_ID_SELECT,
+          },
+        },
         user: {
           select: {
             locale: true,

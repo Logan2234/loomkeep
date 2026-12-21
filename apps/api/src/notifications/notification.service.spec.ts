@@ -90,6 +90,15 @@ describe("NotificationService.scanAll", () => {
     return { service, prisma };
   }
 
+  it("still scans the episodes when another scan fails, then fails the run", async () => {
+    const { service, prisma } = makeService({});
+    (prisma.gameEntry.findMany as Mock).mockRejectedValue(new Error("locked"));
+
+    await expect(service.scanAll()).rejects.toThrow(/1 release scan/);
+
+    expect(prisma.notification.createMany).toHaveBeenCalledOnce();
+  });
+
   it("starts from the episodes, which do not grow with the user count", async () => {
     // The hourly sweep must not run one joined query per subscribed account.
     const { service, prisma } = makeService({});
