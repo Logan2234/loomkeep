@@ -5,8 +5,12 @@ import { typedRequest } from "./generated/typed-request";
 
 export type DiscoverShelf = DiscoverDto["shelves"][number];
 
-/** Covers for the sign-in page's backdrop, public. */
-export const getShowcase = () => typedRequest("/showcase");
+/** Past this, a backdrop does better with its own fallback. */
+const SHOWCASE_TIMEOUT_MS = 5000;
+
+/** Covers for the backdrop of the landing and sign-in pages, public. */
+export const getShowcase = () =>
+  typedRequest("/showcase", { timeoutMs: SHOWCASE_TIMEOUT_MS });
 
 export function searchCatalog(query: string, type?: MediaType, page = 1) {
   return typedRequest("/media/search", {

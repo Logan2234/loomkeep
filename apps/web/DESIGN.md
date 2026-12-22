@@ -78,6 +78,9 @@ cookie and loads one version only. Sections in order: hero, playable demo,
 import, domains, "what if it stops", phone, questions, final call; a
 self-hosted instance drops the ones that speak for loomkeep.app.
 
+- The wall wears the sign-in wall's trending covers (`landing-wall.ts`), each in
+  the place of a work of the same catalog, so books and albums keep their share.
+  Without an answer, it shows the covers picked by hand.
 - The poster wall is lit by a projector that follows the mouse; still on a
   touch screen and under reduced motion. Scrims keep the text on a near-solid
   ground wherever the light goes.
