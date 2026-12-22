@@ -60,7 +60,10 @@ function makeService() {
     vi.fn<(args: { data: { episodeId: string }[] }) => void>();
   const prisma = {
     season: { findMany: vi.fn() },
-    review: { findUnique: vi.fn().mockResolvedValue(null) },
+    review: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     episode: { count: vi.fn() },
     episodeWatch: {
       count: vi.fn().mockResolvedValue(0),
@@ -93,6 +96,9 @@ function makeService() {
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
     importRun: { create: vi.fn(), upsert: vi.fn() },
+    importAnalysisCounter: {
+      upsert: vi.fn().mockResolvedValue({ count: 1 }),
+    },
     $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const mediaItemService = {
@@ -312,7 +318,11 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
       "500",
       "SERIES",
     );
-    expect(prisma.episodeWatch.createMany).toHaveBeenCalledTimes(2);
+    // Both watched episodes of the one series, in a single insert.
+    expect(prisma.episodeWatch.createMany).toHaveBeenCalledTimes(1);
+    expect(prisma.episodeWatch.createMany.mock.calls[0][0].data).toHaveLength(
+      2,
+    );
     const tile = (id: string) => job.report!.tiles.find((t) => t.id === id);
     expect(tile("series")!.value).toBe(1);
     expect(tile("episodes")!.value).toBe(2);

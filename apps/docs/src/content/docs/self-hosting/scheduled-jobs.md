@@ -27,6 +27,7 @@ each job's recent runs and runs one by hand.
 | Security log clean-up    | 6 a.m.        | Deletes security log entries older than a year, and sign-in codes and links that expired unused.                                                         | `HEALTHCHECKS_SECURITY_PURGE_URL`                  |
 | Invitations clean-up     | 6:30 a.m.     | Deletes invitations left unused for 30 days after they expired or were revoked.                                                                          | `HEALTHCHECKS_INVITATIONS_PURGE_URL`               |
 | Notifications clean-up   | 7 a.m.        | Deletes notifications read over 90 days ago, and new-release records once 30 days old.                                                                   | `HEALTHCHECKS_NOTIFICATIONS_PURGE_URL`             |
+| Activity clean-up        | 7:15 a.m.     | Deletes the "episode watched" events of the activity feeds once 2 years old; the watches stay in the library.                                            | `HEALTHCHECKS_ACTIVITY_PURGE_URL`                  |
 
 To be alerted when a job stops running, see
 [Monitoring](/self-hosting/optional-services/monitoring/#scheduled-jobs).

@@ -2,10 +2,12 @@ import { Module } from "@nestjs/common";
 import { AuthModule } from "../auth/auth.module";
 import { EventsModule } from "../events/events.module";
 import { GamificationModule } from "../gamification/gamification.module";
+import { JobsModule } from "../jobs/jobs.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { ReportsModule } from "../reports/reports.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { ActivityReactionService } from "./activity-reaction.service";
+import { ActivityRetentionService } from "./activity-retention.service";
 import { ActivityService } from "./activity.service";
 import { BlockService } from "./block.service";
 import { EntryActivityListener } from "./entry-activity.listener";
@@ -37,6 +39,7 @@ import { WorkFriendsService } from "./work-friends.service";
     EventsModule,
     UserGatesModule,
     ReportsModule,
+    JobsModule,
   ],
   controllers: [
     SocialController,
@@ -51,6 +54,7 @@ import { WorkFriendsService } from "./work-friends.service";
     ProfileService,
     PrivacyService,
     ActivityService,
+    ActivityRetentionService,
     ActivityReactionService,
     MemberService,
     LeaderboardService,
@@ -64,6 +68,7 @@ import { WorkFriendsService } from "./work-friends.service";
     BlockService,
     VisibilityService,
     ActivityService,
+    ActivityRetentionService,
     FollowService,
     ProfileService,
     WorkFriendsService,

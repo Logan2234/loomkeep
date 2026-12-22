@@ -25,6 +25,7 @@ function makeController() {
     { runReminders: vi.fn() } as never,
     { runPurgeJob: vi.fn() } as never,
     { runPurgeJob: vi.fn() } as never,
+    { runPurgeJob: vi.fn() } as never,
   );
   return { controller, scanAll };
 }

@@ -65,6 +65,8 @@ const EXPORTED = new Set([
 
 const LEFT_OUT: Record<string, string> = {
   "Block.blocked": "who blocked the account is theirs to keep",
+  "ImportAnalysisCounter.user":
+    "a daily count of import analyses, a rate limit rather than the member's data",
   "Invitation.createdBy": "invitations an administrator sent, not their data",
   "MfaLoginChallenge.user": "a sign-in in progress, gone within minutes",
   "MfaRecoveryCode.user": "credentials, never handed over",

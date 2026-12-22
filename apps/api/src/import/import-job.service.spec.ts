@@ -13,6 +13,8 @@ import type { ImportAlertService } from "./import-alert.service";
 import {
   ImportJobService,
   INTERRUPTED_IMPORT_ERROR,
+  MAX_ANALYSES_PER_DAY,
+  SHUTDOWN_DRAIN_MS,
 } from "./import-job.service";
 import type { ImportReq } from "./import-source";
 
@@ -25,6 +27,13 @@ function stubImportAlerts(): ImportAlertService {
     importFailed: vi.fn().mockResolvedValue(undefined),
   } as unknown as ImportAlertService;
 }
+
+/** Every analysis counts against the day (MAX_ANALYSES_PER_DAY): the first one, here. */
+const analysisCounter = () => ({
+  importAnalysisCounter: {
+    upsert: vi.fn().mockResolvedValue({ count: 1 }),
+  },
+});
 
 function fakeSource(id: ImportSource, requiredEnvKeys?: string[]): ImportReq {
   return {
@@ -57,7 +66,7 @@ describe("ImportJobService translatable failures", () => {
       });
     const service = new ImportJobService(
       [source],
-      {} as PrismaService,
+      analysisCounter() as unknown as PrismaService,
       {} as ConfigService,
       stubXp(),
       stubAchievements(),
@@ -105,7 +114,7 @@ describe("ImportJobService translatable failures", () => {
       source.buildPlan = vi.fn().mockRejectedValue(failure);
       const service = new ImportJobService(
         [source],
-        {} as PrismaService,
+        analysisCounter() as unknown as PrismaService,
         {} as ConfigService,
         stubXp(),
         stubAchievements(),
@@ -157,6 +166,7 @@ describe("ImportJobService.getAvailability", () => {
 describe("ImportJobService.startAnalyze — imports are free", () => {
   it("lets any account re-import into a domain it has already imported into", async () => {
     const prisma = {
+      ...analysisCounter(),
       importRun: {
         findFirst: vi
           .fn()
@@ -185,6 +195,7 @@ describe("ImportJobService.startAnalyze — imports are free", () => {
     const service = new ImportJobService(
       [source],
       {
+        ...analysisCounter(),
         importRun: { findFirst: vi.fn().mockResolvedValue(null) },
       } as unknown as PrismaService,
       {} as ConfigService,
@@ -652,6 +663,7 @@ describe("ImportJobService — retained payloads", () => {
     if (commitImpl) source.commit = commitImpl;
     if (parseInput) source.parseInput = parseInput;
     const prisma = {
+      ...analysisCounter(),
       importRun: {
         create: vi.fn().mockResolvedValue({}),
         findMany: vi.fn().mockResolvedValue([]),
@@ -936,5 +948,183 @@ describe("ImportJobService.getHistory", () => {
         take: 21,
       }),
     );
+  });
+});
+
+describe("ImportJobService shutdown drain", () => {
+  function makeDrainService(commitImpl: ImportReq["commit"]) {
+    const source = fakeSource("tvtime");
+    source.commit = commitImpl;
+    const importRunUpsert = vi.fn().mockResolvedValue({});
+    const prisma = {
+      importRun: {
+        create: vi.fn().mockResolvedValue({}),
+        upsert: importRunUpsert,
+      },
+    } as unknown as PrismaService;
+    const service = new ImportJobService(
+      [source],
+      prisma,
+      {} as ConfigService,
+      stubXp(),
+      stubAchievements(),
+      stubEvents(),
+      stubNotifications(),
+      stubImportAlerts(),
+    );
+    (service as unknown as { jobs: Map<string, unknown> }).jobs.set(
+      "analyzed-1",
+      {
+        id: "analyzed-1",
+        userId: "u1",
+        sourceId: "tvtime",
+        kind: "analyze",
+        status: "completed",
+        progress: { done: 0, total: 0 },
+        plan: { groups: [] },
+        report: null,
+        error: null,
+        errorCode: null,
+        startedAt: Date.now(),
+        finishedAt: Date.now(),
+        parsed: {},
+      },
+    );
+    return { service, importRunUpsert };
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("waits for a running commit to finish and be recorded before letting the app stop", async () => {
+    let finish!: () => void;
+    const { service, importRunUpsert } = makeDrainService(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ overwrite: false, tiles: [] });
+        }),
+    );
+    service.commit("u1", "tvtime", "analyzed-1", { include: [] } as never);
+    await vi.waitFor(() => expect(finish).toBeDefined());
+
+    let stopped = false;
+    const stopping = service.onModuleDestroy().then(() => {
+      stopped = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(stopped).toBe(false);
+
+    finish();
+    await stopping;
+    expect(importRunUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        update: expect.objectContaining({ status: "SUCCESS" }),
+      }),
+    );
+  });
+
+  it("refuses a new analysis or commit once the server is stopping", async () => {
+    const { service } = makeDrainService(async () => ({
+      overwrite: false,
+      tiles: [],
+    }));
+    await service.onModuleDestroy();
+
+    await expect(
+      service.startAnalyze("u2", "tvtime", { input: "" }),
+    ).rejects.toMatchObject({ code: ErrorCode.ImportServerRestarting });
+    expect(() =>
+      service.commit("u1", "tvtime", "analyzed-1", { include: [] } as never),
+    ).toThrow(
+      expect.objectContaining({ code: ErrorCode.ImportServerRestarting }),
+    );
+  });
+
+  it("gives up after the grace period and leaves the interrupted record alone", async () => {
+    vi.useFakeTimers();
+    let fail!: () => void;
+    const { service, importRunUpsert } = makeDrainService(
+      () =>
+        new Promise((_, reject) => {
+          fail = () => reject(new Error("Database connection closed"));
+        }),
+    );
+    service.commit("u1", "tvtime", "analyzed-1", { include: [] } as never);
+    await vi.waitFor(() => expect(fail).toBeDefined());
+
+    const stopping = service.onModuleDestroy();
+    await vi.advanceTimersByTimeAsync(SHUTDOWN_DRAIN_MS);
+    await stopping;
+
+    // Prisma is disconnected next: the commit then fails on its own, and
+    // its record must keep saying "interrupted".
+    fail();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(importRunUpsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("ImportJobService.startAnalyze daily limit", () => {
+  function makeCountedService(countAfter: number) {
+    const upsert = vi.fn().mockResolvedValue({ count: countAfter });
+    const source = fakeSource("tvtime");
+    source.buildPlan = vi.fn(() => new Promise<never>(() => undefined));
+    const service = new ImportJobService(
+      [source],
+      {
+        importAnalysisCounter: { upsert },
+      } as unknown as PrismaService,
+      {} as ConfigService,
+      stubXp(),
+      stubAchievements(),
+      stubEvents(),
+      stubNotifications(),
+      stubImportAlerts(),
+    );
+    return { service, source, upsert };
+  }
+
+  it("counts each analysis against the account's day", async () => {
+    const { service, upsert } = makeCountedService(1);
+
+    await service.startAnalyze("u1", "tvtime", { input: "" });
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId_day: {
+            userId: "u1",
+            day: new Date(new Date().toISOString().slice(0, 10)),
+          },
+        },
+        update: { count: { increment: 1 } },
+      }),
+    );
+  });
+
+  it("refuses the analysis past the daily limit, and frees the slot", async () => {
+    const { service } = makeCountedService(MAX_ANALYSES_PER_DAY + 1);
+
+    await expect(
+      service.startAnalyze("u1", "tvtime", { input: "" }),
+    ).rejects.toMatchObject({
+      code: ErrorCode.ImportDailyLimitReached,
+      params: { limit: MAX_ANALYSES_PER_DAY },
+    });
+    expect(service.listRunningImports()).toHaveLength(0);
+  });
+
+  it("does not count a file it could not read", async () => {
+    const { service, source, upsert } = makeCountedService(1);
+
+    source.parseInput = () => {
+      throw new Error("not a CSV");
+    };
+
+    await expect(
+      service.startAnalyze("u1", "tvtime", { input: "" }),
+    ).rejects.toMatchObject({ code: ErrorCode.ImportMalformedExport });
+    expect(upsert).not.toHaveBeenCalled();
   });
 });

@@ -6,6 +6,9 @@ import {
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
 
+/** Four bound parameters per watch row (its id included): well under 65,535. */
+const WATCH_INSERT_CHUNK = 5000;
+
 /** What an import merges into: the entry's current values, or null. */
 export type ImportedMediaEntryState = Awaited<
   ReturnType<MediaEntryImportWriter["findForMerge"]>
@@ -180,28 +183,52 @@ export class MediaEntryImportWriter {
   }
 
   /**
-   * One row per watch of an episode, once: an episode the user already has
-   * watches of is left alone. Returns how many were written.
+   * One row per watch of each episode of a series, once: an episode the user
+   * already has watches of is left alone, and so is an episode listed twice
+   * (the first wins). Returns how many were written.
    */
-  async addEpisodeWatches(
+  async addSeriesWatches(
     userId: string,
-    episodeId: string,
-    count: number,
-    watchedAt: Date | null,
+    watches: { episodeId: string; count: number; watchedAt: Date | null }[],
   ): Promise<number> {
-    const existing = await this.prisma.episodeWatch.count({
-      where: { userId, episodeId },
-    });
-    if (existing > 0) return 0; // Idempotent re-run.
+    if (watches.length === 0) return 0;
 
-    await this.prisma.episodeWatch.createMany({
-      data: Array.from({ length: count }, () => ({
-        userId,
-        episodeId,
-        watchedAt,
-      })),
-    });
-    return count;
+    const skipped = new Set(
+      (
+        await this.prisma.episodeWatch.findMany({
+          where: {
+            userId,
+            episodeId: { in: watches.map((w) => w.episodeId) },
+          },
+          distinct: ["episodeId"],
+          select: { episodeId: true },
+        })
+      ).map((w) => w.episodeId),
+    );
+    const rows: {
+      userId: string;
+      episodeId: string;
+      watchedAt: Date | null;
+    }[] = [];
+
+    for (const { episodeId, count, watchedAt } of watches) {
+      if (skipped.has(episodeId)) continue;
+      skipped.add(episodeId);
+
+      for (let i = 0; i < count; i++) {
+        rows.push({ userId, episodeId, watchedAt });
+      }
+    }
+
+    // A long series rewatched many times can exceed what one statement may
+    // bind (65,535 parameters in PostgreSQL).
+    for (let i = 0; i < rows.length; i += WATCH_INSERT_CHUNK) {
+      await this.prisma.episodeWatch.createMany({
+        data: rows.slice(i, i + WATCH_INSERT_CHUNK),
+      });
+    }
+
+    return rows.length;
   }
 
   /**

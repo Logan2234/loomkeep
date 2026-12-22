@@ -21,6 +21,15 @@ history from before it was started.
 
 ### Other changes
 
+- Stopping the API (a redeploy, `docker compose down`) now waits up to two
+  minutes for a running import to finish, instead of cutting it mid-way;
+  new imports are refused meanwhile.
+- An account can start 10 import analyses a day, and an export over 2
+  million CSV cells is refused with a clear message.
+- Importing a large TV history writes each series' episodes in one go,
+  much faster than one episode at a time.
+- "Episode watched" events older than 2 years leave the activity feeds
+  (daily, 7:15 a.m.); the watches stay in the library.
 - A work's reviews load 20 at a time, with "Load more"; the average, the
   spread and the sorts still count every review you may see.
 - Books whose Open Library subjects mark them as erotica are now hidden from

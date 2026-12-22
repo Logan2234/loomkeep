@@ -1,3 +1,17 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { HttpStatus } from "@nestjs/common";
+import { AppException } from "./app.exception";
+
+/**
+ * The most cells one CSV file may hold. The zip reader bounds bytes, not
+ * what parsing makes of them: 64 MB of one-character rows is tens of millions
+ * of arrays and strings, gigabytes of heap and seconds of a blocked event
+ * loop. Generous for a real export (a large TV Time history is a few hundred
+ * thousand cells); an export reads a fixed handful of files, so the bound
+ * per import is a few times this.
+ */
+export const MAX_CSV_CELLS = 2_000_000;
+
 // RFC 4180 CSV serialization: quotes any field containing a comma, quote or
 // newline, doubling embedded quotes. Rows are joined with CRLF per the spec.
 export function toCsv(rows: (string | number | null)[][]): string {
@@ -52,6 +66,19 @@ export function parseCsvRows(text: string, delimiter = ","): string[][] {
   let row: string[] = [];
   let field = "";
   let inQuotes = false;
+  let cells = 0;
+
+  const pushField = () => {
+    if (++cells > MAX_CSV_CELLS) {
+      throw new AppException(
+        HttpStatus.PAYLOAD_TOO_LARGE,
+        ErrorCode.ImportExportTooLarge,
+        { maxCells: MAX_CSV_CELLS },
+      );
+    }
+
+    row.push(field);
+  };
 
   for (let i = 0; i < text.length; i++) {
     const char = text[i];
@@ -74,12 +101,12 @@ export function parseCsvRows(text: string, delimiter = ","): string[][] {
     if (char === '"') {
       inQuotes = true;
     } else if (char === delimiter) {
-      row.push(field);
+      pushField();
       field = "";
     } else if (char === "\n" || char === "\r") {
       // Consume \r\n as a single break.
       if (char === "\r" && text[i + 1] === "\n") i++;
-      row.push(field);
+      pushField();
       rows.push(row);
       row = [];
       field = "";
@@ -90,7 +117,7 @@ export function parseCsvRows(text: string, delimiter = ","): string[][] {
 
   // Flush the last field/row when the file has no trailing newline.
   if (field !== "" || row.length > 0) {
-    row.push(field);
+    pushField();
     rows.push(row);
   }
 

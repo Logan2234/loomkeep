@@ -162,6 +162,7 @@ model User {
   emailChangeRequests        EmailChangeRequest[]
   securityEvents             SecurityEvent[]
   importRuns                 ImportRun[]
+  importAnalysisCounters     ImportAnalysisCounter[]
   visibilitySettings         VisibilitySetting[]
   following                  Follow[]               @relation("UserFollowing")
   followers                  Follow[]               @relation("UserFollowers")

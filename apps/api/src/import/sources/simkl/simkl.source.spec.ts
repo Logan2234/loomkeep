@@ -34,6 +34,9 @@ function makeService(env: Record<string, string> = {}) {
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
     importRun: { create: vi.fn(), upsert: vi.fn() },
+    importAnalysisCounter: {
+      upsert: vi.fn().mockResolvedValue({ count: 1 }),
+    },
     $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const mediaItemService = {
@@ -277,6 +280,95 @@ describe("SimklImportSource (via ImportJobService)", () => {
           userId: "u1",
           episodeId: "ep-1",
           watchedAt: new Date("2014-10-15T22:24:29.000Z"),
+        },
+      ],
+    });
+  });
+});
+
+describe("SimklImportSource commit writes", () => {
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("writes a series' episode watches in one pass, not one round-trip per episode", async () => {
+    const { service, prisma, tmdb } = makeService();
+    tmdb.getSeriesSummaryByTmdbId.mockResolvedValue({
+      source: "TMDB",
+      sourceId: "1396",
+      type: "SERIES",
+      title: "Breaking Bad",
+      year: 2008,
+      coverUrl: null,
+    });
+    prisma.season.findMany.mockResolvedValue([
+      {
+        number: 1,
+        episodes: [
+          { id: "ep-1", number: 1 },
+          { id: "ep-2", number: 2 },
+          { id: "ep-3", number: 3 },
+        ],
+      },
+    ]);
+    prisma.mediaExternalId.findUnique.mockResolvedValue({
+      mediaItemId: "media-1",
+    });
+    // ep-2 was already watched here: an import never adds to it.
+    prisma.episodeWatch.findMany.mockImplementation(
+      (args: { where: { episodeId?: unknown } }) =>
+        Promise.resolve(args.where.episodeId ? [{ episodeId: "ep-2" }] : []),
+    );
+
+    mockFetchByUrl({
+      "oauth/token": { access_token: "abc123" },
+      "sync/all-items": {
+        shows: [
+          {
+            status: "watching",
+            show: {
+              title: "Breaking Bad",
+              year: 2008,
+              ids: { simkl: 1, tmdb: "1396" },
+            },
+            seasons: [
+              {
+                number: 1,
+                episodes: [
+                  { number: 1, watched_at: "2014-10-15T22:24:29.000Z" },
+                  { number: 2, watched_at: "2014-10-16T22:24:29.000Z" },
+                  { number: 3, watched_at: "2014-10-17T22:24:29.000Z" },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    });
+
+    const analyzed = await service.startAnalyze("u1", "simkl", {
+      input: "the-oauth-code",
+    });
+    await runToEnd(service, "u1", analyzed.id);
+    const committed = service.commit("u1", "simkl", analyzed.id, {
+      include: ["tmdb:1396"],
+    });
+    const job = await runToEnd(service, "u1", committed.id);
+
+    expect(job.status).toBe("completed");
+    expect(prisma.episodeWatch.count).not.toHaveBeenCalled();
+    expect(prisma.episodeWatch.createMany).toHaveBeenCalledTimes(1);
+    expect(prisma.episodeWatch.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          userId: "u1",
+          episodeId: "ep-1",
+          watchedAt: new Date("2014-10-15T22:24:29.000Z"),
+        },
+        {
+          userId: "u1",
+          episodeId: "ep-3",
+          watchedAt: new Date("2014-10-17T22:24:29.000Z"),
         },
       ],
     });
