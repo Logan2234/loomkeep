@@ -2,6 +2,8 @@
 
 > Audit en lecture seule du 22 décembre 2026, sur le commit `ca0ee2f` (v1.17.0). Il remplace l'[audit d'octobre](archive/audit-refacto.md), archivé.
 >
+> **Depuis** : `main` est passé à `85e4edd` (#872, #873) pendant l'audit. Les trois P0 y sont toujours présents, revérifiés. Les actions groupées y avancent par lots de 100, avec un bouton « Arrêter » : cela limite les dégâts de BG-01 sans le corriger. Les numéros de ligne restent ceux de `ca0ee2f` et ont bougé dans les fichiers touchés par ces deux PR (`LibraryBrowser.svelte`, `mail.service.ts`, `auth.service.ts`, les quatre `*-library.service.ts`…).
+>
 > **Méthode** : détection mécanique (Knip, jscpd, longueur des fonctions, usage des exports), puis lecture du code. Chaque constat a été relu dans le code ; pour les longues listes de sites et les plages de découpe, les bornes citées ont été contrôlées, pas chaque ligne entre elles. Rien n'a été exécuté : les 🐛 sont établis **à la lecture**, pas reproduits. Selon le CLAUDE.md, chacun demande un test rouge avant correction.
 >
 > **Chemins** : `A/` = `apps/api/src/`, `W/` = `apps/web/src/`, `L/` = `apps/web/src/lib/`, `R/` = `apps/web/src/routes/app/`, `P/` = `packages/shared/src/`.
