@@ -22,6 +22,7 @@
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import LandingFooter from "./components/LandingFooter.svelte";
   import { LANDING_LIBRARY } from "./components/landing-mock-data";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   type Salle =
     "video" | "games" | "books" | "music" | "podcasts" | "boardgames";
@@ -521,7 +522,7 @@
         {#if appConfig.instanceName}
           {appConfig.instanceName}
         {:else}
-          {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+          <Wordmark />
         {/if}
       </a>
 

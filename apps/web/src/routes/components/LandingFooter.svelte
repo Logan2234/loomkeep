@@ -24,6 +24,7 @@
     type ProviderBrandKey,
   } from "#lib/work/provider-brands.js";
   import type { Locale } from "@loomkeep/shared/catalog";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   // The catalogues whose artwork the landing page shows. TMDB's API terms
   // require its notice wherever its data appears, signed out included.
@@ -209,7 +210,7 @@
         : 'md:grid-cols-[1.4fr_repeat(2,1fr)]'}">
       <div>
         <span class="font-display text-xl font-extrabold tracking-tight">
-          {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+          <Wordmark />
         </span>
         <p class="text-dim mt-3 max-w-xs text-sm">
           {m.landing_footer_tagline()}

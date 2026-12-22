@@ -5,11 +5,11 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { dealCovers } from "#lib/auth/auth-wall.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { m } from "#lib/paraglide/messages.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { fade, fly } from "svelte/transition";
   import BrandMark from "../ui/BrandMark.svelte";
   import LegalLinks from "./LegalLinks.svelte";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   // Mounted once by the (auth) layout: moving between sign-in, sign-up and
   // password pages keeps the wall drifting where it was, only the tagline and
@@ -97,7 +97,7 @@
       {#if appConfig.instanceName}
         {appConfig.instanceName}
       {:else}
-        {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+        <Wordmark />
       {/if}
     </span>
   </p>

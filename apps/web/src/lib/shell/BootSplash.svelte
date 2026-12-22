@@ -7,6 +7,7 @@
   import { Capacitor } from "@capacitor/core";
   import { m } from "#lib/paraglide/messages.js";
   import BrandMark from "../ui/BrandMark.svelte";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   let {
     message,
@@ -37,7 +38,7 @@
     role="status"
     aria-live="polite">
     <p class="font-display text-2xl font-extrabold tracking-tight">
-      {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+      <Wordmark />
     </p>
 
     <svg viewBox="0 0 100 100" class="boot-reel h-16 w-16" aria-hidden="true">

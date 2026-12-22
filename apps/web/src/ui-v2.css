@@ -1,0 +1,141 @@
+/* stylelint-disable at-rule-no-unknown */
+
+/* The V2 interface (see DESIGN.md), for the accounts on the `ui-v2` flag:
+   `data-ui="v2"` on <html>, set by lib/shell/ui-version.ts. Tokens and shared
+   classes are restyled here; a component's own utilities take a `v2:` variant.
+   At launch this file replaces the V1 values in app.css. */
+
+@custom-variant v2 (html[data-ui="v2"] &);
+
+/* `:where(.dark)` keeps both themes at the weight of the high-contrast rules
+   in app.css, which come later and must win. */
+html[data-ui="v2"] {
+  --bg: #f7f5f3;
+  --surface: #ffffff;
+  --surface-2: #ebe8e2;
+  --surface-2-hover: #dfdbd3;
+  --hover: #efece6;
+  --border: #dedad2;
+  --field: #8a8172;
+  --fg: #1c1712;
+  --soft: #4a4338;
+  --dim: #645c4e;
+  --accent: #7f5708;
+  --btn: #f5b841;
+  --btn-fg: #1a1406;
+  --btn-hover: #ffcb61;
+  --font-data: "Hanken Grotesk Variable", system-ui, sans-serif;
+
+  /* 13 / 15 / 16 / 20 / 28 / 44 px: `text-base` and `text-xl` already fit. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-3xl: 1.75rem;
+  --text-5xl: 2.75rem;
+}
+
+html[data-ui="v2"]:where(.dark) {
+  --bg: #0e0f13;
+  --surface: #15171d;
+  --surface-2: #23262f;
+  --surface-2-hover: #30343f;
+  --hover: #1a1c23;
+  --border: #2a2d37;
+  --field: #6d7282;
+  --fg: #f1efe9;
+  --soft: #c9ccd4;
+  --dim: #a3a8b5;
+  --accent: #f5b841;
+}
+
+html[data-ui="v2"].a11y-high-contrast {
+  --field: var(--border);
+  --soft: var(--fg);
+}
+
+html[data-ui="v2"] body {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The data voice is now the body font; code stays recognisable as code. */
+html[data-ui="v2"] :is(code, kbd, pre) {
+  font-family: ui-monospace, monospace;
+}
+
+@layer components {
+  html[data-ui="v2"] {
+    .btn {
+      @apply min-h-11 rounded-[10px] font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.96] active:brightness-100;
+    }
+
+    .btn-sm {
+      @apply min-h-0;
+    }
+
+    .btn-primary {
+      @apply hover:brightness-100;
+    }
+
+    .btn-ghost {
+      @apply bg-surface-2 border-transparent;
+    }
+
+    .btn-ghost::before {
+      content: none;
+    }
+
+    @media (hover: hover) {
+      .btn-primary:hover {
+        background: var(--btn-hover);
+        box-shadow: 0 8px 34px -8px
+          color-mix(in srgb, var(--btn) 65%, transparent);
+      }
+
+      .btn-ghost:hover {
+        background: var(--surface-2-hover);
+      }
+
+      .btn-danger:hover {
+        color: var(--bg);
+      }
+    }
+
+    .btn-icon {
+      @apply rounded-[10px];
+    }
+
+    .input {
+      @apply min-h-11 rounded-[10px];
+
+      border-color: var(--field);
+    }
+
+    /* Space separates blocks, not lines. */
+    &:not(.a11y-high-contrast) :is(.card, .panel, .inset-card) {
+      border-color: transparent;
+    }
+
+    .chip {
+      @apply rounded-[10px] border-transparent transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.96];
+
+      color: var(--soft);
+    }
+
+    .chip-on {
+      @apply bg-surface-2 text-fg;
+    }
+
+    @media (hover: hover) {
+      .chip:not(.chip-on):hover {
+        background: var(--hover);
+      }
+    }
+
+    .switch:not(.switch-on) {
+      border-color: var(--field);
+    }
+
+    .text-micro {
+      font-size: var(--text-xs);
+    }
+  }
+}

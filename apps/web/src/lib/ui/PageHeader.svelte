@@ -156,7 +156,7 @@
              whole row pushed the chevron and icon halfway down whenever the
              title wrapped to two lines. The slot keeps them centred on the
              first line at both text sizes. -->
-        <div class="flex items-start gap-2 text-3xl md:text-4xl">
+        <div class="v2:md:text-3xl flex items-start gap-2 text-3xl md:text-4xl">
           {#if backHref}{@render backLink("h-lh")}{/if}
           {#if brand}
             <span class="flex h-lh shrink-0 items-center">

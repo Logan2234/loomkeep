@@ -1,4 +1,64 @@
-# Visual identity — "Séance"
+# Visual identity
+
+Two interfaces ship side by side until the V2 is finished. The V2 replaces the
+V1 screen by screen, for the accounts on the `ui-v2` flag only; everything
+after its section describes the V1, still what everyone else sees.
+
+## V2 (in progress, flag `ui-v2`)
+
+**Concept:** dark first, clean and quiet; the posters give the light and the
+colour. No loom or weaving imagery.
+
+**Rules of the redesign**
+
+- A V2 screen keeps every function of its V1. Whatever adds, removes, moves or
+  renames something is listed and decided by Logan before it is coded.
+- The V1 must not change: check it when a shared component is touched.
+- Tokens and shared classes live in `src/ui-v2.css`. Inside a component, a
+  `v2:` utility restyles, and `v2:hidden` / `hidden v2:block` swap markup.
+- The flag can only follow the signed-in device: the docs, the icons and the
+  share image change for everyone on launch day.
+
+**Palette**: amber is the main action, progress and the active item, nothing
+else.
+
+| Token            | Dark                  | Light     | Use                                    |
+| ---------------- | --------------------- | --------- | -------------------------------------- |
+| `bg`             | `#0E0F13`             | `#F7F5F3` | page                                   |
+| `surface`        | `#15171D`             | `#FFFFFF` | block                                  |
+| `hover`          | `#1A1C23`             | `#EFECE6` | hovered row or chip, segmented track   |
+| `surface-2`      | `#23262F`             | `#EBE8E2` | secondary button, selected chip        |
+| `border`         | `#2A2D37`             | `#DEDAD2` | separator inside a block               |
+| `--field`        | `#6D7282`             | `#8A8172` | field and switch outline, 3:1 at least |
+| `fg`             | `#F1EFE9`             | `#1C1712` | text                                   |
+| `soft`           | `#C9CCD4`             | `#4A4338` | secondary text, unselected control     |
+| `dim`            | `#A3A8B5`             | `#645C4E` | metadata                               |
+| `accent`         | `#F5B841`             | `#7F5708` | progress, active item, link            |
+| `btn` / `btn-fg` | `#F5B841` / `#1A1406` | same      | main action                            |
+
+Success, danger, warning, the domain hues and the tiers are the V1's. A domain
+hue always comes with its icon and its name: games and books are too close for
+some colour-blind readers.
+
+**Type**: Bricolage Grotesque for titles, Hanken Grotesk for the rest, with
+tabular figures. No mono voice: `font-mono` and `.timecode` render in Hanken,
+only `code`, `kbd` and `pre` stay monospaced. Sizes are 13 (`text-xs`,
+`.text-micro`), 15 (`text-sm`), 16, 20 (`text-xl`), 28 (`text-3xl`) and 44 px
+(`text-5xl`); a redone screen uses no other, the landing's headline aside.
+Titles are in sentence case, never small capitals.
+
+**Shapes**: space separates blocks, not lines; a block gets a background when
+it can be moved or clicked. Radius 10px for controls, 44px high at least on
+their own (`.btn-sm` and `.btn-icon` extend their touch area instead).
+
+**Logo**: a poster beside a cover (`BrandMark`), and the name in one colour
+(`Wordmark`).
+
+**Motion**: what the V1 section says under "Motion", plus: a control shrinks to
+0.96 when pressed, the main button glows when hovered. An animation explains a
+change (progress, XP, a season finished) and never plays under reduced motion.
+
+# V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.
 Applies to the whole `apps/web` front. The semantic custom properties in

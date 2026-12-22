@@ -74,6 +74,7 @@
   import Wizard from "../ui/Wizard.svelte";
   import AcquisitionSourcePrompt from "./AcquisitionSourcePrompt.svelte";
   import { deriveStepViews, stepLabel } from "./onboarding-checklist";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   const PICKABLE_DOMAINS: { id: Domain; example: () => string }[] = [
     { id: Domain.MEDIA, example: m.onboarding_domain_media_example },
@@ -566,9 +567,7 @@
   <p
     class="font-display mb-10 ml-2.5 flex items-center gap-2 text-xl font-extrabold tracking-tight">
     <BrandMark class="h-6 w-6" />
-    <span>
-      {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
-    </span>
+    <Wordmark />
   </p>
 {/snippet}
 
@@ -645,11 +644,7 @@
           <p
             class="font-display absolute bottom-1.5 left-5 z-10 flex items-center gap-2 text-lg font-extrabold">
             <BrandMark class="h-5 w-5" />
-            <span>
-              {m.common_LOOM()}<span class="text-accent">
-                {m.common_KEEP()}
-              </span>
-            </span>
+            <Wordmark />
           </p>
         </div>
         {@render title(

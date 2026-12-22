@@ -4,6 +4,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   const token = page.url.searchParams.get("token") ?? "";
 
@@ -36,7 +37,7 @@
   <div class="w-full max-w-sm">
     <div class="mb-8 text-center">
       <p class="font-display text-3xl font-extrabold tracking-tight">
-        {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+        <Wordmark />
       </p>
     </div>
 

@@ -121,7 +121,7 @@
 
 <div
   bind:this={list}
-  class="no-scrollbar relative flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)] {className}"
+  class="no-scrollbar v2:shadow-none relative flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-border)] {className}"
   role="tablist"
   aria-label={label}>
   {#each tabs as tab (tab.value)}
