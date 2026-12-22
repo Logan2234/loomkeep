@@ -35,10 +35,13 @@ import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.
 import { MUSIC_PILE_STATUSES, summarizePile } from "../stats/pile.util";
 import {
   addToList,
+  afterCursor,
   applyBulkUpdate,
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
+  filterBatchQuery,
+  splitBatch,
 } from "../work/bulk-entries.util";
 import type {
   BulkEntriesResultResponseDto,
@@ -431,9 +434,11 @@ export class MusicLibraryService {
     dto: BulkUpdateMusicEntriesBody,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
-    const entries = await this.prisma.musicEntry.findMany({
+    const batchQuery = filterBatchQuery(dto);
+    const rows = await this.prisma.musicEntry.findMany({
       where: this.bulkWhere(userId, dto),
-      orderBy: RECENTLY_UPDATED_FIRST,
+      orderBy: batchQuery?.orderBy ?? RECENTLY_UPDATED_FIRST,
+      take: batchQuery?.take,
       select: {
         id: true,
         musicItemId: true,
@@ -446,6 +451,7 @@ export class MusicLibraryService {
         },
       },
     });
+    const { batch: entries, next } = splitBatch(rows, dto);
     // An unreleased album in the selection is passed over, not the whole
     // batch failed on it (as games).
     const held =
@@ -464,7 +470,7 @@ export class MusicLibraryService {
           addToList(this.lists, userId, listId, "MUSIC", itemId),
       },
     );
-    return { ...result, skipped: result.skipped + held.length };
+    return { ...result, skipped: result.skipped + held.length, next };
   }
 
   /** Removes every targeted entry, each through deleteEntry. */
@@ -473,14 +479,17 @@ export class MusicLibraryService {
     target: BulkEntriesTargetBody,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
-    const entries = await this.prisma.musicEntry.findMany({
+    const rows = await this.prisma.musicEntry.findMany({
       where: this.bulkWhere(userId, target),
+      ...filterBatchQuery(target),
       select: { id: true },
     });
-    return applyToEntries(entries, async (e) => {
+    const { batch, next } = splitBatch(rows, target);
+    const result = await applyToEntries(batch, async (e) => {
       await this.deleteEntry(userId, e.id);
       return true;
     });
+    return { ...result, next };
   }
 
   private bulkWhere(
@@ -488,7 +497,7 @@ export class MusicLibraryService {
     target: BulkEntriesTargetBody,
   ): Prisma.MusicEntryWhereInput {
     return target.filters
-      ? this.entryWhere(userId, target.filters)
+      ? { AND: [this.entryWhere(userId, target.filters), afterCursor(target)] }
       : { userId, id: { in: target.ids ?? [] } };
   }
 

@@ -1,6 +1,9 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import nodemailer, { Transporter } from "nodemailer";
+import type SMTPTransport from "nodemailer/lib/smtp-transport";
+import { AppException } from "../common/app.exception";
 import { resolveCopyLocale } from "../common/copy-locale.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
@@ -67,6 +70,34 @@ import {
 import { buildModerationDecision } from "./templates/moderation";
 import { buildNewsletter } from "./templates/newsletter";
 
+/**
+ * Waits before each retry of a temporary failure. Kept short: a code the user
+ * is waiting on still arrives within seconds, and a timeout (already 20 s of
+ * waiting) is never retried.
+ */
+const RETRY_DELAYS_MS = [1000, 3000];
+
+/** What a failed send leaves to report: no address, no server text. */
+export interface MailDeliveryFailure {
+  code?: string;
+  responseCode?: number;
+}
+
+/** A failure another attempt may get past: the connection, or an SMTP 4xx. */
+function isTemporary({ code, responseCode }: MailDeliveryFailure): boolean {
+  if (code === "ETIMEDOUT") return false;
+  if (responseCode !== undefined)
+    return responseCode >= 400 && responseCode < 500;
+  return code === "ECONNECTION" || code === "ESOCKET" || code === "EDNS";
+}
+
+/** The server took the message but not that address: nothing an operator can fix. */
+function isRecipientRefusal({ responseCode }: MailDeliveryFailure): boolean {
+  return (
+    responseCode !== undefined && responseCode >= 550 && responseCode <= 553
+  );
+}
+
 /** `support@example.com` from `Name <support@example.com>` (or a bare address). */
 function bareAddress(from: string): string {
   return /<([^>]+)>/.exec(from)?.[1]?.trim() ?? from.trim();
@@ -79,6 +110,13 @@ export class MailService {
 
   private readonly logger = new Logger(MailService.name);
   private readonly transporter: Transporter | null;
+  private readonly smtpOptions: SMTPTransport.Options | null;
+  /** The newsletter's pooled connections, opened by its first email. */
+  private bulkTransporter: Transporter | null = null;
+  private readonly failureListeners: ((
+    failure: MailDeliveryFailure,
+  ) => void)[] = [];
+
   private readonly from: string;
   private readonly webOrigin: string;
   /** Reads the env vars the admin page's settings give way to. */
@@ -116,7 +154,7 @@ export class MailService {
     if (SMTP_HOST && SMTP_USER && SMTP_PASS) {
       const port = Number(SMTP_PORT ?? 587);
       const secure = port === 465;
-      this.transporter = nodemailer.createTransport({
+      this.smtpOptions = {
         host: SMTP_HOST,
         port,
         secure,
@@ -130,7 +168,8 @@ export class MailService {
         greetingTimeout: 10_000,
         socketTimeout: 20_000,
         auth: { user: SMTP_USER, pass: SMTP_PASS },
-      });
+      };
+      this.transporter = nodemailer.createTransport(this.smtpOptions);
 
       if (!this.replyTo) {
         this.logger.warn(
@@ -141,6 +180,7 @@ export class MailService {
       // Self-host without SMTP configured: mail is a no-op, the rest of the
       // app still works (mirrors PushService's VAPID-less fallback).
       this.transporter = null;
+      this.smtpOptions = null;
       this.logger.warn("SMTP not configured — outgoing email is disabled");
     }
   }
@@ -260,15 +300,32 @@ export class MailService {
     return values;
   }
 
+  /**
+   * Subscribes to sends that failed for good on the server's side, not over
+   * one refused address. A subscription rather than an injected alert
+   * service: the alert module sends its own emails through this service.
+   */
+  onDeliveryFailed(listener: (failure: MailDeliveryFailure) => void): void {
+    this.failureListeners.push(listener);
+  }
+
+  /**
+   * `required`: the user is waiting on the link (an administrator sending
+   * it). Off for "forgot password", whose answer must not tell whether the
+   * address has an account.
+   */
   async sendPasswordResetLink(
     recipient: MailRecipient,
     token: string,
+    { required = false } = {},
   ): Promise<void> {
     const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
+    const mail = {
       to: recipient.email,
       ...buildPasswordResetLink(this.layout, locale, token),
-    });
+    };
+    if (required) await this.sendRequired(mail);
+    else await this.send(mail);
   }
 
   async sendPasswordChanged(
@@ -501,7 +558,7 @@ export class MailService {
     code: string,
   ): Promise<void> {
     const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
+    await this.sendRequired({
       to: recipient.email,
       ...buildEmailChangeCode(this.layout, locale, code),
     });
@@ -512,7 +569,7 @@ export class MailService {
     code: string,
   ): Promise<void> {
     const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
+    await this.sendRequired({
       to: recipient.email,
       ...buildMfaEmailCode(this.layout, locale, code),
     });
@@ -529,15 +586,19 @@ export class MailService {
     });
   }
 
+  /** `required` on a resend: at sign-up the answer stays the same either way. */
   async sendVerifyEmail(
     recipient: MailRecipient,
     token: string,
+    { required = false } = {},
   ): Promise<void> {
     const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
+    const mail = {
       to: recipient.email,
       ...buildVerifyEmail(this.layout, locale, token),
-    });
+    };
+    if (required) await this.sendRequired(mail);
+    else await this.send(mail);
   }
 
   /** A sign-up invitation (InvitationService) — `url` carries the raw token. */
@@ -660,55 +721,97 @@ export class MailService {
     contentPreview: string,
     contentHtml: string,
     unsubscribeToken: string,
-  ): Promise<void> {
-    await this.send({
-      to: recipient.email,
-      ...buildNewsletter(
-        this.layout,
-        resolveCopyLocale(recipient.locale),
-        title,
-        contentPreview,
-        contentHtml,
-        unsubscribeToken,
-      ),
-    });
+  ): Promise<boolean> {
+    if (!this.bulkTransporter && this.smtpOptions) {
+      // NewsletterService sends five at a time: as many reused connections,
+      // rather than one opened and closed per member.
+      this.bulkTransporter = nodemailer.createTransport({
+        ...this.smtpOptions,
+        pool: true,
+        maxConnections: 5,
+      });
+    }
+
+    return this.send(
+      {
+        to: recipient.email,
+        ...buildNewsletter(
+          this.layout,
+          resolveCopyLocale(recipient.locale),
+          title,
+          contentPreview,
+          contentHtml,
+          unsubscribeToken,
+        ),
+      },
+      this.bulkTransporter,
+    );
   }
 
-  private async send({
-    to,
-    subject,
-    text,
-    html,
-    replyTo,
-    headers,
-  }: SendArgs): Promise<boolean> {
-    if (!this.transporter) return false;
+  /** Ends a newsletter's pooled connections; the next one opens new ones. */
+  closeBulkTransport(): void {
+    this.bulkTransporter?.close();
+    this.bulkTransporter = null;
+  }
 
-    try {
-      this.quota.record("smtp");
-      await this.transporter.sendMail({
-        from: this.from,
-        to,
-        subject,
-        text,
-        html,
-        ...((replyTo ?? this.replyTo)
-          ? { replyTo: replyTo ?? this.replyTo }
-          : {}),
-        ...(headers ? { headers } : {}),
-      });
-      return true;
-    } catch (err) {
-      // Neither the recipient nor the SMTP server's text, which usually
-      // quotes the address: logs are kept 30 days and reach GlitchTip.
-      const { code, responseCode } = err as {
-        code?: string;
-        responseCode?: number;
-      };
-      this.logger.error(
-        `Failed to send "${subject}" (${code ?? "unknown"}${responseCode ? ` ${responseCode}` : ""})`,
+  /**
+   * For an email the user is waiting on: a configured server that couldn't
+   * take it is an error they see, so they can try again. Without SMTP the
+   * instance never sends any, and nothing changes.
+   */
+  private async sendRequired(args: SendArgs): Promise<void> {
+    if (this.transporter && !(await this.send(args))) {
+      throw new AppException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCode.MailSendFailed,
       );
-      return false;
+    }
+  }
+
+  private async send(
+    { to, subject, text, html, replyTo, headers }: SendArgs,
+    transporter = this.transporter,
+  ): Promise<boolean> {
+    if (!transporter) return false;
+
+    for (let attempt = 0; ; attempt++) {
+      try {
+        this.quota.record("smtp");
+        await transporter.sendMail({
+          from: this.from,
+          to,
+          subject,
+          text,
+          html,
+          ...((replyTo ?? this.replyTo)
+            ? { replyTo: replyTo ?? this.replyTo }
+            : {}),
+          ...(headers ? { headers } : {}),
+        });
+        return true;
+      } catch (err) {
+        // Neither the recipient nor the SMTP server's text, which usually
+        // quotes the address: logs are kept 30 days and reach GlitchTip.
+        const { code, responseCode } = err as MailDeliveryFailure;
+        const failure = { code, responseCode };
+
+        if (isTemporary(failure) && attempt < RETRY_DELAYS_MS.length) {
+          await new Promise((resolve) =>
+            setTimeout(resolve, RETRY_DELAYS_MS[attempt]),
+          );
+          continue;
+        }
+
+        this.logger.error(
+          `Failed to send "${subject}" (${code ?? "unknown"}${responseCode ? ` ${responseCode}` : ""})`,
+        );
+
+        if (!isRecipientRefusal(failure)) {
+          for (const listener of this.failureListeners) listener(failure);
+        }
+
+        return false;
+      }
     }
   }
 }

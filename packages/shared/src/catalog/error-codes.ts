@@ -154,6 +154,10 @@ export const ErrorCode = {
   ListMemberNotFriend: "lists.member_not_friend",
   ListMembershipNotFound: "lists.membership_not_found",
 
+  // mail
+  /** The mail server refused or couldn't take an email the user is waiting on. */
+  MailSendFailed: "mail.send_failed",
+
   // newsletter
   NewsletterWebhookInvalidPayload: "newsletter.webhook_invalid_payload",
   NewsletterInvalidUnsubscribeLink: "newsletter.invalid_unsubscribe_link",

@@ -444,6 +444,8 @@
   "admin_broadcast_result": "Invio completato — account: {accounts} · dispositivi raggiunti: {reached} · errori: {failed}",
   "admin_recipient_count_one": "{count} destinatario",
   "admin_recipient_count_many": "{count} destinatari",
+  "admin_newsletter_failed_count": "{count} non inviati",
+  "admin_newsletter_interrupted": "interrotto: il server di posta continuava a fallire",
   "admin_nav_reports_description": "Coda di moderazione dei commenti segnalati.",
   "admin_nav_newsletter_description": "Cronologia degli invii — attivati automaticamente quando le note di rilascio vengono pubblicate su Quackback.",
   "admin_nav_security_description": "Registro delle azioni sensibili (creazione/eliminazione di account, credenziali, accessi non riusciti).",

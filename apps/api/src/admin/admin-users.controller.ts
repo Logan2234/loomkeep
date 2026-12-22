@@ -626,7 +626,9 @@ export class AdminUsersController {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
     }
 
-    await this.authService.requestPasswordReset(user.email);
+    await this.authService.requestPasswordReset(user.email, {
+      required: true,
+    });
   }
 
   /**

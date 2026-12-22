@@ -29,6 +29,12 @@ export class BulkEntriesTargetBody {
   @ValidateNested()
   @Type(() => SavedViewFiltersBody)
   filters?: SavedViewFiltersBody;
+
+  /** With `filters`: the `next` of the previous call, to go on from there. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  after?: string;
 }
 
 /** What every domain's bulk update accepts besides its own `status` and `ownershipStatus`. */
@@ -55,4 +61,10 @@ export class BulkEntriesResultResponseDto {
 
   /** Already in that state, already in the list, or not applicable (e.g. a movie with nothing to mark). */
   skipped!: number;
+
+  /**
+   * With `filters`: more entries match, send it back as `after` to process
+   * the next batch. Null once every one was.
+   */
+  next!: string | null;
 }

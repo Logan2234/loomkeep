@@ -12,7 +12,11 @@ model NewsletterSend {
   // that predate these columns: the preview then fetches it from Quackback.
   contentPreview       String?
   contentHtml          String?
+  // Members the email reached; failedCount, those it couldn't be sent to.
   recipientCount       Int      @default(0)
+  failedCount          Int      @default(0)
+  // Stopped after too many failures in a row (the mail server down).
+  interrupted          Boolean  @default(false)
   sentAt               DateTime @default(now())
 
   @@index([sentAt])

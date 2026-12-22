@@ -280,6 +280,10 @@
           label: m.settings_alert_admin_import_failed(),
         },
         { key: "ADMIN_QUOTA", label: m.settings_alert_admin_quota() },
+        {
+          key: "ADMIN_MAIL_FAILED",
+          label: m.settings_alert_admin_mail_failed(),
+        },
         { key: "ADMIN_NEW_USER", label: m.settings_alert_admin_new_user() },
         {
           key: "ADMIN_UPDATE_AVAILABLE",

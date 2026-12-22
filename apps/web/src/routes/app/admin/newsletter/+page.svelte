@@ -152,6 +152,14 @@
               1
                 ? m.admin_recipient_count_one({ count: send.recipientCount })
                 : m.admin_recipient_count_many({ count: send.recipientCount })}
+              {#if send.failedCount > 0}
+                · {m.admin_newsletter_failed_count({ count: send.failedCount })}
+              {/if}
+              {#if send.interrupted}
+                · <span class="text-danger">
+                  {m.admin_newsletter_interrupted()}
+                </span>
+              {/if}
             </span>
             <span class="sr-only">— {m.admin_newsletter_preview_open()}</span>
           </button>

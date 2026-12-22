@@ -811,7 +811,7 @@ describe("MusicLibraryService — an album still to come (MUS-34)", () => {
       status: "LISTENED",
     } as never);
 
-    expect(result).toEqual({ updated: 0, skipped: 1 });
+    expect(result).toEqual({ updated: 0, skipped: 1, next: null });
     expect(update).not.toHaveBeenCalled();
   });
 

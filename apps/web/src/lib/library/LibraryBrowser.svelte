@@ -118,7 +118,9 @@
   } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
   import { useQueryClient, type InfiniteData } from "@tanstack/svelte-query";
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
+  import { runInBatches } from "#lib/library/bulk-batches.js";
+  import { formatNumber } from "#lib/ui/format.js";
   import { flip } from "svelte/animate";
   import { MediaQuery, SvelteSet } from "svelte/reactivity";
   import { fade, fly, scale, slide } from "svelte/transition";
@@ -529,14 +531,54 @@
       : { ids: [...selected] };
   }
 
-  function resultMessage(result: BulkEntriesResultDto): string {
+  function resultMessage(
+    result: Pick<BulkEntriesResultDto, "updated" | "skipped"> & {
+      stopped?: boolean;
+    },
+  ): string {
     const done =
       result.updated === 1
         ? m.library_bulk_done_one({ count: result.updated })
         : m.library_bulk_done_many({ count: result.updated });
-    return result.skipped > 0
-      ? `${done} · ${m.library_bulk_skipped({ count: result.skipped })}`
-      : done;
+    const parts = [done];
+    if (result.skipped > 0)
+      parts.push(m.library_bulk_skipped({ count: result.skipped }));
+    if (result.stopped) parts.push(m.library_bulk_stopped());
+    return parts.join(" · ");
+  }
+
+  // A target given by the filters runs a batch per call (the API caps it):
+  // its progress shows, and it can be stopped between two batches. Leaving
+  // the page stops it too.
+  let bulkRun = $state<{ done: number; total: number } | null>(null);
+  let bulkStopping = $state(false);
+  const bulkStop = { requested: false };
+  onDestroy(() => (bulkStop.requested = true));
+
+  async function inBatches<D extends BulkEntriesTargetBody>(
+    dto: D,
+    call: (dto: D) => Promise<BulkEntriesResultDto>,
+  ) {
+    const total = selectedCount;
+    bulkStop.requested = false;
+    bulkStopping = false;
+    if (dto.filters) bulkRun = { done: 0, total };
+
+    try {
+      return await runInBatches(dto, call, {
+        stop: bulkStop,
+        onProgress: (done) => {
+          if (bulkRun) bulkRun = { done, total };
+        },
+      });
+    } finally {
+      bulkRun = null;
+    }
+  }
+
+  function stopBulk() {
+    bulkStop.requested = true;
+    bulkStopping = true;
   }
 
   // The list's pages come from the query cache, not a deep $state: flipping
@@ -652,7 +694,7 @@
   };
 
   const bulkMut = createApiMutation(() => ({
-    mutate: (dto: BulkUpdateEntries) => bulk!.update(dto),
+    mutate: (dto: BulkUpdateEntries) => inBatches(dto, bulk!.update),
     invalidates: invalidate.library(),
     successToast: resultMessage,
     errorToast: true,
@@ -680,7 +722,7 @@
       // stay hidden until the refetch lands, or they would flash back in.
       commit: async () => {
         try {
-          await bulk!.remove(target);
+          await inBatches(target, bulk!.remove);
           await queryClient.invalidateQueries({ queryKey: keys.library.all() });
         } catch (err) {
           toast.error(resolveApiError(err));
@@ -1253,6 +1295,29 @@
 </div>
 
 <svelte:window onkeydown={onKeydown} />
+
+{#if bulkRun}
+  <div
+    class="pointer-events-none fixed inset-x-3 bottom-36 z-50 flex justify-center md:bottom-24">
+    <div
+      role="status"
+      class="border-border bg-surface text-fg pointer-events-auto flex items-center gap-3 rounded-2xl border py-1.5 pr-1.5 pl-4 shadow-2xl shadow-black/25">
+      <span class="font-mono text-sm font-bold tabular-nums">
+        {m.library_bulk_progress({
+          done: formatNumber(bulkRun.done),
+          total: formatNumber(bulkRun.total),
+        })}
+      </span>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        disabled={bulkStopping}
+        onclick={stopBulk}>
+        {bulkStopping ? m.library_bulk_stopping() : m.library_bulk_stop()}
+      </button>
+    </div>
+  </div>
+{/if}
 
 {#if bulk && selecting && selectedCount > 0}
   <LibraryBulkBar

@@ -1,5 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { RealtimeEvent } from "@loomkeep/shared/contracts";
+import { HttpStatus } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import type { EventEmitter2 } from "@nestjs/event-emitter";
 import type { JwtService } from "@nestjs/jwt";
@@ -1548,6 +1549,29 @@ describe("AuthService.requestPasswordReset timing", () => {
   });
 });
 
+describe("AuthService.requestPasswordReset for an administrator", () => {
+  it("waits for the email and reports a failed send", async () => {
+    const { service, prisma, mail } = makeService();
+    const user = makeUser();
+    (prisma.user.findUnique as Mock).mockResolvedValue(user);
+    (mail.sendPasswordResetLink as Mock).mockRejectedValue(
+      new AppException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCode.MailSendFailed,
+      ),
+    );
+
+    await expect(
+      service.requestPasswordReset(user.email, { required: true }),
+    ).rejects.toMatchObject({ code: ErrorCode.MailSendFailed });
+    expect(mail.sendPasswordResetLink).toHaveBeenCalledWith(
+      { email: user.email, locale: user.locale },
+      expect.any(String),
+      { required: true },
+    );
+  });
+});
+
 describe("AuthService.resetPassword", () => {
   it("throws AppException(auth.invalid_reset_token) when the token is unknown", async () => {
     const { service, prisma } = makeService();
@@ -1697,9 +1721,11 @@ describe("AuthService.resendVerificationEmail", () => {
         }),
       }),
     );
+    // An administrator or the member is waiting on it: a failed send shows.
     expect(mail.sendVerifyEmail).toHaveBeenCalledWith(
       { email: user.email, locale: user.locale },
       expect.any(String),
+      { required: true },
     );
   });
 });

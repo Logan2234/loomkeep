@@ -166,6 +166,10 @@ const COPY = {
         title: "Import en échec",
         body: `Un import ${source} a échoué.`,
       }),
+      mailFailed: () => ({
+        title: "E-mails en échec",
+        body: "Le serveur d'e-mail n'a pas pu envoyer un message malgré les nouvelles tentatives.",
+      }),
       quota: (provider: string, percent: number) => ({
         title: "Quota d'un catalogue",
         body: `${provider} a atteint ${percent} % de son quota du jour.`,
@@ -339,6 +343,10 @@ const COPY = {
       importFailed: (source: string) => ({
         title: "Import failed",
         body: `A ${source} import failed.`,
+      }),
+      mailFailed: () => ({
+        title: "Emails failing",
+        body: "The mail server couldn't send a message, even after retrying.",
       }),
       quota: (provider: string, percent: number) => ({
         title: "Catalogue quota",
@@ -519,6 +527,10 @@ const COPY = {
         title: "Importazione non riuscita",
         body: `Un'importazione ${source} non è riuscita.`,
       }),
+      mailFailed: () => ({
+        title: "E-mail non inviate",
+        body: "Il server di posta non è riuscito a inviare un messaggio, nemmeno riprovando.",
+      }),
       quota: (provider: string, percent: number) => ({
         title: "Quota di un catalogo",
         body: `${provider} ha raggiunto il ${percent}% della quota giornaliera.`,
@@ -637,6 +649,7 @@ export interface NotificationCopy {
     jobFailed: (job: string) => PushText;
     jobRecovered: (job: string) => PushText;
     importFailed: (source: string) => PushText;
+    mailFailed: () => PushText;
     quota: (provider: string, percent: number) => PushText;
     newUser: (name: string) => PushText;
     updateAvailable: (version: string) => PushText;

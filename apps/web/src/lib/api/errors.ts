@@ -237,6 +237,7 @@ const MESSAGES = {
   [ErrorCode.ListMemberNotFriend]: () => m.apierr_lists_member_not_friend(),
   [ErrorCode.ListMembershipNotFound]: () =>
     m.apierr_lists_membership_not_found(),
+  [ErrorCode.MailSendFailed]: () => m.apierr_mail_send_failed(),
   [ErrorCode.NewsletterWebhookInvalidPayload]: () =>
     m.apierr_newsletter_webhook_invalid_payload(),
   [ErrorCode.NewsletterInvalidUnsubscribeLink]: () =>
