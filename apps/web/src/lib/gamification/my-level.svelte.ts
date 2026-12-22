@@ -19,7 +19,8 @@ export function useMyLevel() {
 
   return {
     get level(): number | null {
-      return shown && query.data ? levelProgress(query.data.xp).level : null;
+      const xp = shown ? (query.data?.xp ?? null) : null;
+      return xp === null ? null : levelProgress(xp).level;
     },
   };
 }
