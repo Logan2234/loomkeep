@@ -1,3 +1,5 @@
+import { browser } from "$app/env";
+
 /** Also read by app.html before first paint, and by the server. */
 export const UI_VERSION_COOKIE = "lk-ui";
 const V2 = "v2";
@@ -22,4 +24,5 @@ export const isUiV2Cookie = (value: string | undefined): boolean =>
   value === V2;
 
 /** In the browser only: markup the server renders is swapped with `v2:`. */
-export const isUiV2 = (): boolean => document.documentElement.dataset.ui === V2;
+export const isUiV2 = (): boolean =>
+  browser && document.documentElement.dataset.ui === V2;

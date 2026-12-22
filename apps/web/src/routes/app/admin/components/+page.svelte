@@ -143,6 +143,8 @@
     "gear",
     "pin",
     "pin-filled",
+    "menu-expand",
+    "menu-collapse",
     "message",
     "flag",
     "reply",

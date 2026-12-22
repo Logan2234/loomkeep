@@ -151,6 +151,8 @@
   "settings_domain_last_required": "Almeno un dominio deve restare attivo.",
   "settings_nav_style_label": "Stile di navigazione",
   "settings_nav_style_description": "Cambia l'aspetto della barra laterale e della barra inferiore. \"Marquee\" è incluso; gli altri due sono per i membri premium.",
+  "settings_chat_bubble": "Pulsante dei messaggi",
+  "settings_chat_bubble_desc": "Il pulsante rotondo in basso a destra. Nascosto, Messaggi resta nel menu.",
   "settings_mobile_nav_bar_label": "Barra di navigazione mobile",
   "settings_mobile_nav_bar_description": "Scegli le schede attorno a Libreria in fondo allo schermo su questo telefono (da {min} a {max}, Libreria compresa) e il loro ordine. Libreria resta sempre al centro: è quella che apre i tuoi domini.",
   "settings_nav_always_centered": "sempre al centro",

@@ -80,8 +80,9 @@
 </nav>
 
 <style>
-  /* Sprocket holes on both edges of the filmstrip tray. */
-  .filmstrip {
+  /* Sprocket holes on both edges of the filmstrip tray. The V2 has none:
+     someone may only track books. */
+  :global(html:not([data-ui="v2"])) .filmstrip {
     background-image:
       radial-gradient(circle, var(--border) 1.1px, transparent 1.2px),
       radial-gradient(circle, var(--border) 1.1px, transparent 1.2px);

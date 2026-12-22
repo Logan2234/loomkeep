@@ -21,6 +21,7 @@
   import {
     resolveLibraryDomains,
     scrollUpOnReselect,
+    tabLabel,
     type MobileDestination,
   } from "#lib/shell/navigation.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -153,7 +154,8 @@
 {:else if domains.length > 1}
   <NavTab
     icon={current?.icon ?? "library"}
-    label={current?.label ?? m.common_library()}
+    label={current?.label ??
+      tabLabel({ id: "library", label: m.common_library() })}
     ariaLabel={current
       ? m.nav_library_current({ domain: current.label })
       : m.nav_library_choose()}

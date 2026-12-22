@@ -1,11 +1,16 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { delay, http, HttpResponse } from "msw";
+import { tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SALLES_V2 } from "./landing-content";
+import { LANDING_LIBRARY } from "./landing-mock-data";
 import LandingV2 from "./LandingV2.svelte";
 
 const instance = vi.hoisted(() => ({ hosted: true }));
@@ -24,6 +29,61 @@ afterEach(() => {
   auth.user = null;
   appConfig.instanceName = "";
   appConfig.welcomeMessage = "";
+});
+
+describe("landing V2 wall", () => {
+  const trending =
+    "https://images.igdb.com/igdb/image/upload/t_cover_big/x.jpg";
+  beforeEach(() => {
+    bootstrap.ready = true;
+  });
+  afterEach(() => {
+    bootstrap.ready = false;
+  });
+
+  const sources = (container: HTMLElement) =>
+    [...container.querySelectorAll("img")].map((img) => img.src);
+
+  it("wears the covers trending on the sign-in wall", async () => {
+    server.use(
+      http.get(apiUrl("/showcase"), () =>
+        HttpResponse.json({ posters: [trending] }),
+      ),
+    );
+    const { container } = renderWithQuery(LandingV2, {});
+
+    await waitFor(() => expect(sources(container)).toContain(trending));
+  });
+
+  it("doesn't lose them to the query cache emptied for a visitor", async () => {
+    bootstrap.ready = false;
+    server.use(
+      http.get(apiUrl("/showcase"), async () => {
+        await delay(50);
+        return HttpResponse.json({ posters: [trending] });
+      }),
+    );
+    const { client, container } = renderWithQuery(LandingV2, {});
+    await tick();
+    client.clear();
+    bootstrap.ready = true;
+
+    await waitFor(() => expect(sources(container)).toContain(trending));
+  });
+
+  it("falls back to its own covers when the API can't answer", async () => {
+    server.use(
+      http.get(
+        apiUrl("/showcase"),
+        () => new HttpResponse(null, { status: 503 }),
+      ),
+    );
+    const { container } = renderWithQuery(LandingV2, {});
+
+    await waitFor(() =>
+      expect(sources(container).length).toBeGreaterThan(LANDING_LIBRARY.length),
+    );
+  });
 });
 
 describe("landing V2 demo", () => {

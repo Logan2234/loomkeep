@@ -1,5 +1,9 @@
 <script lang="ts">
+  import { browser } from "$app/env";
   import { slide } from "svelte/transition";
+  import { getShowcase } from "#lib/api/client.js";
+  import { keys } from "#lib/api/keys.js";
+  import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import {
     ANDROID_APK_URL,
@@ -19,7 +23,7 @@
   import Wordmark from "#lib/ui/Wordmark.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { FAQ, MOBILE_FEATURES } from "./landing-content";
-  import { LANDING_LIBRARY } from "./landing-mock-data";
+  import { PENDING_WALL, trendingWall } from "./landing-wall";
   import LandingDemo from "./LandingDemo.svelte";
   import LandingDomains from "./LandingDomains.svelte";
   import LandingFooter from "./LandingFooter.svelte";
@@ -29,8 +33,22 @@
   // for loomkeep.app: the comparison, the promises and the questions.
   const hosted = isHostedInstance();
 
-  // Tilted, the wall needs more rows than the library fills.
-  const WALL = [...LANDING_LIBRARY, ...LANDING_LIBRARY.slice(0, 16)];
+  // The sign-in wall's covers: the same request, already answered when a
+  // visitor goes on to sign up.
+  const showcase = createApiQuery(() => ({
+    key: keys.showcase(),
+    fetch: getShowcase,
+    retry: 0,
+    // Not before the session is known: finding none empties the query cache,
+    // and an answer still on its way is lost with it. Never on the server
+    // either, where a query would fill a cache every visitor shares.
+    enabled: browser && bootstrap.ready,
+  }));
+  const wall = $derived(
+    browser && (showcase.data || showcase.error)
+      ? trendingWall(showcase.data?.posters ?? [])
+      : PENDING_WALL,
+  );
 
   // "What if it stops?" has its own section here.
   const QUESTIONS = FAQ.filter((item) => item.id !== "solo");
@@ -162,10 +180,11 @@
       <div
         class="absolute -inset-x-15 -inset-y-22 grid -rotate-4 grid-cols-4 content-start gap-3 select-none md:grid-cols-6 lg:grid-cols-8"
         aria-hidden="true">
-        {#each WALL as work, index (index)}
+        {#each wall as work, index (index)}
           <Poster
             src={work.cover}
             title={work.title}
+            caption={false}
             draggable={false}
             class="rounded-lg" />
         {/each}

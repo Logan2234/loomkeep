@@ -158,10 +158,10 @@
           <section class="mt-4 first:mt-2">
             <div class="mb-2.5 flex items-center gap-3">
               <span
-                class="timecode text-micro font-bold tracking-[0.14em] uppercase">
+                class="timecode text-micro v2:font-medium v2:tracking-normal v2:normal-case font-bold tracking-[0.14em] uppercase">
                 {group.label}
               </span>
-              <span class="bg-border h-px flex-1"></span>
+              <span class="bg-border v2:hidden h-px flex-1"></span>
             </div>
             <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
               {#each group.items as item (item.href)}
@@ -223,10 +223,10 @@
             <!-- Séance: section label as a timecode with a letterbox hairline. -->
             <div class="mb-1 flex items-center gap-3">
               <span
-                class="timecode text-micro font-bold tracking-[0.14em] uppercase">
+                class="timecode text-micro v2:font-medium v2:tracking-normal v2:normal-case font-bold tracking-[0.14em] uppercase">
                 {group.label}
               </span>
-              <span class="bg-border h-px flex-1"></span>
+              <span class="bg-border v2:hidden h-px flex-1"></span>
             </div>
             {#each group.items as item (item.id)}
               {@const active = item.match(page.url.pathname)}

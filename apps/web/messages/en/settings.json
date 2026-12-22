@@ -151,6 +151,8 @@
   "settings_domain_last_required": "At least one domain must stay active.",
   "settings_nav_style_label": "Navigation style",
   "settings_nav_style_description": "Change how the sidebar and bottom bar look. \"Marquee\" is included; the other two are for premium members.",
+  "settings_chat_bubble": "Messages bubble",
+  "settings_chat_bubble_desc": "The round button in the bottom-right corner. Hidden, Messages stays in the menu.",
   "settings_mobile_nav_bar_label": "Mobile navigation bar",
   "settings_mobile_nav_bar_description": "Choose the tabs around Library at the bottom of the screen on this phone ({min} to {max}, Library included) and their order. Library always stays at the centre: it opens your domains.",
   "settings_nav_always_centered": "always at the centre",

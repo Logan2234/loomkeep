@@ -8,6 +8,7 @@ import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
 
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { chatBubbleSettingShown } from "#lib/shell/corner-launchers.svelte.js";
 import { isHostedInstance } from "#lib/shell/hosted.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { Domain } from "@loomkeep/shared/enums";
@@ -518,6 +519,14 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
               "sidebar",
               "compact",
             ],
+          },
+          {
+            id: "chat-bubble",
+            get label() {
+              return m.settings_chat_bubble();
+            },
+            shown: chatBubbleSettingShown,
+            keywords: ["messages", "chat", "bulle", "bubble", "bouton"],
           },
           {
             id: "mobile-nav",

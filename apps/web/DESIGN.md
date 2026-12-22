@@ -78,6 +78,9 @@ cookie and loads one version only. Sections in order: hero, playable demo,
 import, domains, "what if it stops", phone, questions, final call; a
 self-hosted instance drops the ones that speak for loomkeep.app.
 
+- The wall wears the sign-in wall's trending covers (`landing-wall.ts`), each in
+  the place of a work of the same catalog, so books and albums keep their share.
+  Without an answer, it shows the covers picked by hand.
 - The poster wall is lit by a projector that follows the mouse; still on a
   touch screen and under reduced motion. Scrims keep the text on a near-solid
   ground wherever the light goes.
@@ -92,17 +95,23 @@ happened in plain words: no cinema vocabulary, someone may only track books.
 Its number is on an amber ticket (`ErrorTicket`): whole and "valid nowhere" for
 a 404, torn as the page arrives for any failure, which also offers a retry.
 
-**Menu** (decided 2026-12-22, to build):
+**Menu** (the V1 components, restyled with `v2:`):
 
 - Desktop: the menu blends into the page, without panel or rule. Section
   titles in sentence case ("Library", "Tracking"), "Activity feed" for the
   feed. The amber ground keeps sliding to the active item. Messages (with its
-  count) joins the list; the chat bubble stays, with a setting to hide it.
+  count) joins the list; the chat bubble stays, with a setting to hide it (kept
+  on the device). Hidden, it still shows beside an open panel, to close it.
 - Settings, Admin and the profile (name, level, sign out) stay at the bottom of
   the screen, apart from the list: they don't move when a domain is turned off.
-- Pinning, the first-steps pill, the floating bell and the three navigation
-  styles stay; the V2 menu takes the place of Marquee.
-- Phone: "Library" and "Profile" get short labels, the avatar stays. The active
+- The menu is open or folded, never unfolded by hovering. Its one button shows
+  under the pointer: in place of the logo when folded, right of the name when
+  open. The choice is kept on the device; without one, it starts open from
+  1024px. The settings, which have a column of their own, fold it.
+- The first-steps pill, the floating bell and the three navigation
+  styles stay; the V2 menu takes the place of Marquee. Dock sizes its buttons on
+  the height of the window, so seven domains still fit.
+- Phone: "Library" and "Profile" get short labels (`tabLabel`), the avatar stays. The active
   tab's amber disc, the menu handle and the edge tab (alerts and messages)
   don't change: icons beside a long page title don't fit.
 

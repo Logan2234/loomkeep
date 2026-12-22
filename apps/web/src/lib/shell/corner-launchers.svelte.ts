@@ -1,6 +1,10 @@
 import { auth } from "#lib/auth/auth.svelte.js";
+import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
 import { onboardingReplay } from "#lib/onboarding/onboarding-replay.svelte.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { isUiV2 } from "#lib/shell/ui-version.js";
+import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
 import * as env from "$app/env/public";
 
@@ -34,3 +38,28 @@ export function cornerLaunchersHidden(): boolean {
     onboardingReplay.active
   );
 }
+
+// Kept on the device, like the rest of the navigation's look.
+class ChatBubbleState {
+  hidden = $state(false);
+
+  init(): void {
+    this.hidden = readStorage(STORAGE_KEYS.chatBubbleHidden) === "true";
+  }
+
+  setHidden(hidden: boolean): void {
+    this.hidden = hidden;
+    writeStorage(STORAGE_KEYS.chatBubbleHidden, String(hidden));
+  }
+
+  /** The V1 menu has no Messages: without the bubble, nothing would lead there. */
+  get wanted(): boolean {
+    return !this.hidden || !isUiV2();
+  }
+}
+
+export const chatBubble = new ChatBubbleState();
+
+/** Offered where there is a bubble, and a menu that lists Messages without it. */
+export const chatBubbleSettingShown = (): boolean =>
+  isUiV2() && appConfig.chatEnabled && !layout.compact;
