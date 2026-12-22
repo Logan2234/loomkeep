@@ -26,6 +26,7 @@ import { NotificationService } from "../notifications/notification.service";
 import { PausedReminderService } from "../notifications/paused-reminder.service";
 import { ReportService } from "../reports/report.service";
 import { SecurityEventService } from "../security/security-event.service";
+import { ActivityRetentionService } from "../social/activity-retention.service";
 import { AdminOnly } from "./admin-only.decorator";
 import { BackupService } from "./backup.service";
 import { JobListResponseResponseDto } from "./dto/job-list-response.dto";
@@ -59,6 +60,7 @@ export class AdminJobsController {
     private readonly pausedReminders: PausedReminderService,
     private readonly securityEvents: SecurityEventService,
     private readonly invitations: InvitationService,
+    private readonly activityRetention: ActivityRetentionService,
   ) {}
 
   /** Every known scheduled job, with its recent run history. */
@@ -101,6 +103,7 @@ export class AdminJobsController {
       [JOB_KEYS.SECURITY_PURGE]: () => this.securityEvents.runPurgeJob(),
       [JOB_KEYS.INVITATIONS_PURGE]: () => this.invitations.runPurgeJob(),
       [JOB_KEYS.NOTIFICATIONS_PURGE]: () => this.notifications.runPurgeJob(),
+      [JOB_KEYS.ACTIVITY_PURGE]: () => this.activityRetention.runPurgeJob(),
     };
   }
 

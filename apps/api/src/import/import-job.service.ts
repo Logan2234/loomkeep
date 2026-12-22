@@ -10,10 +10,17 @@ import {
 import { Domain, NotificationType, XpReason } from "@loomkeep/shared/enums";
 import { toJsonInput } from "../common/json.util";
 
-import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomUUID } from "node:crypto";
 import { AppException } from "../common/app.exception";
+import { startOfUtcDay } from "../common/date.util";
 import { toPagedResult, type ParsedPage } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
@@ -53,6 +60,18 @@ const ANALYSIS_PAYLOAD_RETENTION_MS = 15 * 60 * 1000;
 const MAX_RETAINED_JOBS_PER_USER = 20;
 /** Caps how often a live progress push goes out during a hot tick loop (a large CSV can tick thousands of times). */
 const PROGRESS_EMIT_THROTTLE_MS = 250;
+/**
+ * How long a stopping server waits for running commits. Kept under the api
+ * service's `stop_grace_period` (docker-compose.yml, 2 minutes), so Prisma
+ * still disconnects cleanly before Docker kills the process.
+ */
+export const SHUTDOWN_DRAIN_MS = 110 * 1000;
+/**
+ * Analyses one account may start per UTC day, premium or not. One analysis
+ * resolves up to every title of an export on TMDB, whose rate limit the whole
+ * instance shares.
+ */
+export const MAX_ANALYSES_PER_DAY = 10;
 
 interface JobRecord {
   id: string;
@@ -90,10 +109,15 @@ export const INTERRUPTED_IMPORT_ERROR =
  * finish.
  */
 @Injectable()
-export class ImportJobService {
+export class ImportJobService implements OnModuleDestroy {
   private readonly logger = new Logger(ImportJobService.name);
   private readonly jobs = new Map<string, JobRecord>();
   private readonly sources: Map<ImportSource, ImportReq>;
+  /** Each running commit, settled once its final record is written. */
+  private readonly commitsInFlight = new Set<Promise<void>>();
+  private stopping = false;
+  /** Set when the drain gave up: a commit ending later must not touch its record. */
+  private abandoned = false;
 
   constructor(
     @Inject(IMPORT_SOURCES) sources: ImportReq[],
@@ -214,6 +238,7 @@ export class ImportJobService {
     sourceId: ImportSource,
     dto: AnalyzeImportDto,
   ): Promise<ImportJobResponseDto> {
+    this.assertNotStopping();
     this.pruneOldJobs();
     this.assertNoRunningJob(userId);
     this.pruneExcessJobs(userId);
@@ -245,6 +270,13 @@ export class ImportJobService {
       );
     }
 
+    try {
+      await this.countAnalysis(userId);
+    } catch (error) {
+      this.jobs.delete(job.id);
+      throw error;
+    }
+
     // Only the newest analysis can still be committed, so no older one needs
     // to keep its parse model alive. Released once the new file is read, not
     // before: a wrong file mustn't cost the analysis the user already
@@ -266,6 +298,7 @@ export class ImportJobService {
     jobId: string,
     dto: CommitImportDto,
   ): ImportJobResponseDto {
+    this.assertNotStopping();
     this.pruneOldJobs();
     this.assertNoRunningJob(userId);
     this.pruneExcessJobs(userId);
@@ -335,7 +368,7 @@ export class ImportJobService {
     this.jobs.set(job.id, job);
 
     const progress = this.progressFor(job);
-    void this.run(job, async () => {
+    const settled = this.run(job, async () => {
       await this.recordStart(userId, job, decisions.overwrite);
       job.report = await source.commit(
         userId,
@@ -345,6 +378,10 @@ export class ImportJobService {
         progress,
       );
     }).then(() => {
+      // The server stopped without it: its record already says
+      // "interrupted", which is what happened.
+      if (this.abandoned) return;
+
       // Only on success: a failed commit is still retryable from the same
       // analysis, so its payload has to survive.
       if (job.status === "completed") this.releasePayload(analyzed);
@@ -358,8 +395,37 @@ export class ImportJobService {
           job.recorded = true;
         });
     });
+    this.commitsInFlight.add(settled);
+    const forget = () => this.commitsInFlight.delete(settled);
+    settled.then(forget, forget);
 
     return toDto(job);
+  }
+
+  /**
+   * Every merge redeploys: a commit cut mid-way leaves a half-written
+   * library. Runs before Prisma disconnects (global modules are destroyed
+   * last), and the HTTP server still answers meanwhile, hence the refusal of
+   * new imports. Analyses are not waited for: they write nothing.
+   */
+  async onModuleDestroy(): Promise<void> {
+    this.stopping = true;
+    if (this.commitsInFlight.size === 0) return;
+
+    this.logger.log(
+      `Waiting for ${this.commitsInFlight.size} import(s) before shutting down`,
+    );
+    let timer: NodeJS.Timeout | undefined;
+    const timedOut = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(true), SHUTDOWN_DRAIN_MS);
+    });
+    const drained = Promise.allSettled(this.commitsInFlight).then(() => false);
+    this.abandoned = await Promise.race([drained, timedOut]);
+    clearTimeout(timer);
+
+    if (this.abandoned) {
+      this.logger.warn("Shutting down with imports still running");
+    }
   }
 
   /**
@@ -703,6 +769,34 @@ export class ImportJobService {
       if (job.finishedAt !== null && job.finishedAt < cutoff) {
         this.jobs.delete(id);
       }
+    }
+  }
+
+  /** Counted once the file reads: a wrong file costs no TMDB call. */
+  private async countAnalysis(userId: string): Promise<void> {
+    const day = startOfUtcDay(new Date());
+    const { count } = await this.prisma.importAnalysisCounter.upsert({
+      where: { userId_day: { userId, day } },
+      update: { count: { increment: 1 } },
+      create: { userId, day, count: 1 },
+      select: { count: true },
+    });
+
+    if (count > MAX_ANALYSES_PER_DAY) {
+      throw new AppException(
+        HttpStatus.TOO_MANY_REQUESTS,
+        ErrorCode.ImportDailyLimitReached,
+        { limit: MAX_ANALYSES_PER_DAY },
+      );
+    }
+  }
+
+  private assertNotStopping(): void {
+    if (this.stopping) {
+      throw new AppException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCode.ImportServerRestarting,
+      );
     }
   }
 

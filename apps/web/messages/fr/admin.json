@@ -829,6 +829,8 @@
   "admin_job_invitations_purge_description": "Supprime les invitations restées inutilisées 30 jours après leur expiration ou leur révocation.",
   "admin_job_notifications_purge": "Nettoyage des notifications",
   "admin_job_notifications_purge_description": "Supprime les notifications lues il y a plus de 90 jours, et les avis de sortie au bout de 30 jours.",
+  "admin_job_activity_purge": "Nettoyage de l'activité",
+  "admin_job_activity_purge_description": "Supprime des fils d'activité les événements « épisode vu » de plus de 2 ans. Les visionnages restent dans la bibliothèque.",
   "admin_template_deletion_scheduled": "Suppression programmée",
   "admin_template_deletion_reminder": "Rappel avant suppression",
   "admin_template_deletion_cancelled": "Suppression annulée par un admin",

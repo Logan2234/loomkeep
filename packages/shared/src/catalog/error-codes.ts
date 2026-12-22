@@ -285,6 +285,12 @@ export const ErrorCode = {
   ImportJobNoAnalysis: "import.job_no_analysis",
   ImportJobAlreadyRunning: "import.job_already_running",
   ImportInterrupted: "import.interrupted",
+  /** The server is shutting down for a restart: no new import starts until it is back. */
+  ImportServerRestarting: "import.server_restarting",
+  /** The export has more CSV cells than an import reads (`params.maxCells`). */
+  ImportExportTooLarge: "import.export_too_large",
+  /** The account has used its analyses for the day (`params.limit`). */
+  ImportDailyLimitReached: "import.daily_limit_reached",
   ImportUnknownSource: "import.unknown_source",
   ImportSourceUnavailable: "import.source_unavailable",
   ImportSteamProfileNotFound: "import.steam_profile_not_found",

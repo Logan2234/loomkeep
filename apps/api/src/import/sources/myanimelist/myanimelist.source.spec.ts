@@ -201,9 +201,11 @@ describe("MyAnimeList import", () => {
     expect(
       prisma.episodeWatch.createMany.mock.calls.map(([args]) => args.data),
     ).toEqual([
-      [{ userId: "u1", episodeId: "episode-1", watchedAt: null }],
-      [{ userId: "u1", episodeId: "episode-2", watchedAt: null }],
-      [{ userId: "u1", episodeId: "episode-3", watchedAt: null }],
+      [
+        { userId: "u1", episodeId: "episode-1", watchedAt: null },
+        { userId: "u1", episodeId: "episode-2", watchedAt: null },
+        { userId: "u1", episodeId: "episode-3", watchedAt: null },
+      ],
     ]);
     expect(prisma.mediaEntry.upsert).toHaveBeenCalledWith(
       expect.objectContaining({

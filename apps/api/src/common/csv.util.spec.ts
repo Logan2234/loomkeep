@@ -1,4 +1,5 @@
-import { parseCsv } from "./csv.util";
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { MAX_CSV_CELLS, parseCsv, parseCsvRows } from "./csv.util";
 
 describe("parseCsv", () => {
   it("parses a simple table into header-keyed records", () => {
@@ -44,5 +45,26 @@ describe("parseCsv byte-order mark", () => {
       parseCsv(`${bom}Title,Author
 Dune,Herbert`),
     ).toEqual([{ Title: "Dune", Author: "Herbert" }]);
+  });
+});
+
+describe("parseCsvRows cell cap", () => {
+  it("refuses a file with more cells than an import reads, before building them all", () => {
+    // Tiny rows are what a zip bomb inflates into: a few hundred KB
+    // compressed, tens of millions of rows once parsed.
+    const text = "a\n".repeat(MAX_CSV_CELLS + 1);
+
+    expect(() => parseCsvRows(text)).toThrow(
+      expect.objectContaining({
+        code: ErrorCode.ImportExportTooLarge,
+        params: { maxCells: MAX_CSV_CELLS },
+      }),
+    );
+  });
+
+  it("reads a file right at the cap", () => {
+    expect(parseCsvRows("a\n".repeat(MAX_CSV_CELLS))).toHaveLength(
+      MAX_CSV_CELLS,
+    );
   });
 });

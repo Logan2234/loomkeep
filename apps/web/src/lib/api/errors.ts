@@ -1,5 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
-import { formatRetryDelay } from "#lib/ui/format.js";
+import { formatNumber, formatRetryDelay } from "#lib/ui/format.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { LIST_LIMITS, SAVED_VIEW_LIMITS } from "@loomkeep/shared/contracts";
 import { ApiError } from "./core";
@@ -319,6 +319,15 @@ const MESSAGES = {
   [ErrorCode.ImportMalformedExport]: () => m.apierr_import_malformed_export(),
   [ErrorCode.ImportJobNotFound]: () => m.apierr_import_job_not_found(),
   [ErrorCode.ImportInterrupted]: () => m.apierr_import_interrupted(),
+  [ErrorCode.ImportServerRestarting]: () => m.apierr_import_server_restarting(),
+  [ErrorCode.ImportExportTooLarge]: (err) =>
+    m.apierr_import_export_too_large({
+      maxCells: formatNumber(Number(err.params?.maxCells ?? 0)),
+    }),
+  [ErrorCode.ImportDailyLimitReached]: (err) =>
+    m.apierr_import_daily_limit_reached({
+      limit: String(err.params?.limit ?? ""),
+    }),
   [ErrorCode.ImportJobForbidden]: () => m.apierr_import_job_forbidden(),
   [ErrorCode.ImportJobSourceMismatch]: () =>
     m.apierr_import_job_source_mismatch(),

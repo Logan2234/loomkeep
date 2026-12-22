@@ -525,24 +525,34 @@ export abstract class MediaImportSource<
       match.type,
     );
 
+    const watches: {
+      episodeId: string;
+      count: number;
+      watchedAt: Date | null;
+    }[] = [];
+    const ratings: { episodeId: string; rating: number }[] = [];
+
     for (const ep of show.episodes) {
       const episodeId = index.byKey.get(`${ep.season}|${ep.episode}`);
       if (episodeId === undefined) continue; // numbering gap — no target
-      tally.episodesCreated += await this.recordWatches(
-        userId,
+      // One row per watch: an export claiming millions (a corrupt or forged
+      // TV Time `cpt`) would otherwise be allocated in full and take the API down.
+      watches.push({
         episodeId,
-        ep.totalWatches,
-        ep.watchedAt,
-      );
-      // A rated episode keeps its own rating, apart from the show's
-      // (WorkTargetType.EPISODE).
-      await this.writeRating(
-        userId,
-        WorkTargetType.EPISODE,
-        episodeId,
-        ep.rating,
-      );
+        count: Math.min(ep.totalWatches, MAX_WATCHES_PER_EPISODE),
+        watchedAt: ep.watchedAt,
+      });
+
+      if (ep.rating !== null && ep.rating !== undefined) {
+        ratings.push({ episodeId, rating: ep.rating });
+      }
     }
+
+    tally.episodesCreated += await this.entryWriter.addSeriesWatches(
+      userId,
+      watches,
+    );
+    await this.writeEpisodeRatings(userId, ratings);
 
     // Progress counts every watch the user has, not only this run's: a
     // source rating a few episodes of a series already finished here must
@@ -724,6 +734,48 @@ export abstract class MediaImportSource<
     }
   }
 
+  /**
+   * A rated episode keeps its own rating, apart from the show's
+   * (WorkTargetType.EPISODE). The ones already rated here are read at once,
+   * not one lookup per episode.
+   */
+  private async writeEpisodeRatings(
+    userId: string,
+    ratings: { episodeId: string; rating: number }[],
+  ): Promise<void> {
+    if (ratings.length === 0) return;
+
+    const rated = new Set(
+      (
+        await this.prisma.review.findMany({
+          where: {
+            userId,
+            targetType: WorkTargetType.EPISODE,
+            targetId: { in: ratings.map((r) => r.episodeId) },
+          },
+          select: { targetId: true },
+        })
+      ).map((review) => review.targetId),
+    );
+
+    for (const { episodeId, rating } of ratings) {
+      if (rated.has(episodeId)) continue;
+      rated.add(episodeId);
+
+      try {
+        await this.reviews.setRating(
+          userId,
+          WorkTargetType.EPISODE,
+          episodeId,
+          rating,
+          { imported: true },
+        );
+      } catch (error) {
+        if (!isUnreleased(error)) throw error;
+      }
+    }
+  }
+
   /** A review row always carries a rating (`Review.rating` is mandatory). */
   private async hasRating(
     userId: string,
@@ -853,23 +905,6 @@ export abstract class MediaImportSource<
     }
 
     return { mediaItemId: media.id, byKey, totalRegular };
-  }
-
-  private async recordWatches(
-    userId: string,
-    episodeId: string,
-    totalWatches: number,
-    watchedAt: Date | null,
-  ): Promise<number> {
-    // One row per watch: an export claiming millions (a corrupt or forged
-    // TV Time `cpt`) would otherwise be allocated in full and take the API down.
-    totalWatches = Math.min(totalWatches, MAX_WATCHES_PER_EPISODE);
-    return this.entryWriter.addEpisodeWatches(
-      userId,
-      episodeId,
-      totalWatches,
-      watchedAt,
-    );
   }
 
   private async upsertSeriesEntry(

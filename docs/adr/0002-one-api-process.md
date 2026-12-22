@@ -14,7 +14,7 @@ partager entre deux répliques :
 | Limites de débit (`ThrottlerModule`)                   | stockage mémoire par défaut                   | Chaque réplique compte de son côté : la limite effective double.                               |
 | Temps réel (socket.io)                                 | `EventsGateway`, sans adapter                 | Un événement émis sur une réplique n'atteint pas les clients de l'autre.                       |
 | Cache « session encore valide » (30 s)                 | `SessionCacheService` (`Map`)                 | Une révocation n'évince que le cache local : l'autre réplique l'ignore 30 s.                   |
-| Tâches planifiées (`@Cron`, 17 jobs)                   | `@nestjs/schedule`, dans le processus         | Chaque réplique lance chaque job : digests et e-mails envoyés deux fois.                       |
+| Tâches planifiées (`@Cron`, 19 jobs)                   | `@nestjs/schedule`, dans le processus         | Chaque réplique lance chaque job : digests et e-mails envoyés deux fois.                       |
 | Recherches, fiches et résumés Wikipédia musique (24 h) | `MusicItemService` (`ExpiringCache`)          | Chaque réplique garde son cache : MusicBrainz et Wikipédia sont appelés une fois par réplique. |
 | Albums studio d'un artiste (24 h, carte Discographie)  | `MusicArtistService.studio` (`ExpiringCache`) | Chaque réplique garde son cache : le catalogue ou MusicBrainz est lu une fois par réplique.    |
 | Catalogue MusicBrainz local prêt ou non (1 min)        | `LocalMusicBrainzCatalog.ready`               | Chaque réplique remarque la fin d'un import à sa minute près : rien de plus.                   |

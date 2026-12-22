@@ -829,6 +829,8 @@
   "admin_job_invitations_purge_description": "Elimina gli inviti rimasti inutilizzati 30 giorni dopo la scadenza o la revoca.",
   "admin_job_notifications_purge": "Pulizia delle notifiche",
   "admin_job_notifications_purge_description": "Elimina le notifiche lette da più di 90 giorni, e gli avvisi di uscita dopo 30 giorni.",
+  "admin_job_activity_purge": "Pulizia dell'attività",
+  "admin_job_activity_purge_description": "Elimina dai feed di attività gli eventi « episodio visto » più vecchi di 2 anni. Le visioni restano nella libreria.",
   "admin_template_deletion_scheduled": "Eliminazione programmata",
   "admin_template_deletion_reminder": "Promemoria prima dell'eliminazione",
   "admin_template_deletion_cancelled": "Eliminazione annullata da un admin",

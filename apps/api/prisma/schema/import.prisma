@@ -34,3 +34,17 @@ model ImportRun {
   @@index([userId])
   @@index([startedAt])
 }
+
+// How many import analyses an account started on a UTC day: an analysis
+// writes nothing else, yet resolves every title against TMDB, whose key the
+// whole instance shares (ImportJobService.countAnalysis).
+model ImportAnalysisCounter {
+  userId String
+  // The UTC day (startOfUtcDay), a calendar day rather than an instant.
+  day    DateTime @db.Date
+  count  Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}

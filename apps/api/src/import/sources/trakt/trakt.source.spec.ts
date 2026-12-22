@@ -54,6 +54,9 @@ function makeService() {
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
     importRun: { create: vi.fn(), upsert: vi.fn() },
+    importAnalysisCounter: {
+      upsert: vi.fn().mockResolvedValue({ count: 1 }),
+    },
     $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const mediaItemService = {

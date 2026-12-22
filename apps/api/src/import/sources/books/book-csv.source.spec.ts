@@ -75,6 +75,9 @@ function setup(
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
     importRun: { create: vi.fn(), upsert: vi.fn() },
+    importAnalysisCounter: {
+      upsert: vi.fn().mockResolvedValue({ count: 1 }),
+    },
   };
   const ageGate = {
     allowsAdultContent: vi.fn().mockResolvedValue(overrides.allowAdult ?? true),

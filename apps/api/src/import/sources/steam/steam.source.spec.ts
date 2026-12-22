@@ -100,6 +100,9 @@ function build(over: Partial<Mocks> = {}): {
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
     importRun: { create: vi.fn(), upsert: vi.fn() },
+    importAnalysisCounter: {
+      upsert: vi.fn().mockResolvedValue({ count: 1 }),
+    },
   };
   const config = { getOrThrow: vi.fn().mockReturnValue("steam-key") };
   const quota = { record: vi.fn() };
