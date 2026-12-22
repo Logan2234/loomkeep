@@ -20,7 +20,7 @@ colour. No loom or weaving imagery.
 - The V1 must not change: check it when a shared component is touched.
 - Tokens and shared classes live in `src/ui-v2.css`. Inside a component, a
   `v2:` utility restyles, and `v2:hidden` / `hidden v2:block` swap markup.
-- The flag can only follow the signed-in device: the docs, the icons and the
+- The flag can only follow the signed-in device: the docs, the app icon and the
   share image change for everyone on launch day.
 
 **Palette**: amber is the main action, progress and the active item, nothing
@@ -55,6 +55,17 @@ Titles are in sentence case, never small capitals.
 it can be moved or clicked. Radius 10px for controls, 44px high at least on
 their own (`.btn-sm` and `.btn-icon` extend their touch area instead).
 
+**Icons** (`lib/ui/Icon.svelte`, both versions): one hand. A 24 px grid, a
+1.75 stroke with round ends, corners of 3 on a container and 1.6 on a bar, the
+drawing within 3 to 21. One icon per meaning: the crown is the leaderboard,
+the cup an achievement, the piece board games. The five shortcuts of the
+installed app (`static/shortcut-*.svg`, and their Android glyphs) repeat them.
+
+**Fields**: a text field, a checkbox and a radio answer the pointer (the outline
+brightens), the press (a box shrinks to 0.9, its tick springs in) and the focus.
+The focus ring hugs the border, so both share one curve; a button keeps a gap
+around its own, and a bare link gets 6px corners.
+
 **Logo**: a poster beside a cover (`BrandMark`), and the name in one colour
 (`Wordmark`).
 
@@ -74,12 +85,47 @@ self-hosted instance drops the ones that speak for loomkeep.app.
   the light of the poster it shows.
 - What an import brings or leaves behind repeats its guide in `apps/docs`.
 
-**Sign-in, errors, legal pages**: the sign-in wall stands still under the same
+**Sign-in, errors, legal pages**: the sign-in wall drifts slowly under the same
 projector (`lib/ui/projector.ts`), the form on `surface` beside it. A field's
 name sits above it, never in its placeholder (`AuthField`). An error says what
 happened in plain words: no cinema vocabulary, someone may only track books.
 Its number is on an amber ticket (`ErrorTicket`): whole and "valid nowhere" for
 a 404, torn as the page arrives for any failure, which also offers a retry.
+
+**Menu** (decided 2026-12-22, to build):
+
+- Desktop: the menu blends into the page, without panel or rule. Section
+  titles in sentence case ("Library", "Tracking"), "Activity feed" for the
+  feed. The amber ground keeps sliding to the active item. Messages (with its
+  count) joins the list; the chat bubble stays, with a setting to hide it.
+- Settings, Admin and the profile (name, level, sign out) stay at the bottom of
+  the screen, apart from the list: they don't move when a domain is turned off.
+- Pinning, the first-steps pill, the floating bell and the three navigation
+  styles stay; the V2 menu takes the place of Marquee.
+- Phone: "Library" and "Profile" get short labels, the avatar stays. The active
+  tab's amber disc, the menu handle and the edge tab (alerts and messages)
+  don't change: icons beside a long page title don't fit.
+
+**Home** (decided 2026-12-22, to build):
+
+- Blocks sit on the page without a frame; frames come back while customising.
+  Titles keep their icon and lose the domain prefix ("Games in progress"). A
+  quiet glow takes the colour of the featured poster.
+- "To watch" shows one large work and the others as thumbnails, or today's row
+  of posters: a display option of the block. The large work is the default of a
+  home never customised; a customised home keeps its row.
+- Level and streak: the seven days of the week, and "36 XP to go". No sentence
+  that nudges. The XP gained floats up on desktop too.
+- "What to watch tonight?" gains "Another idea"; the day's pick shows first.
+- Default blocks: the search stays on top, "A year ago" leaves, the version
+  number leaves the page; tonight's pick and music move to the right column,
+  quick links go last. Counts are written out ("Page 212 of 544").
+- Quick links keep an icon each: a list in one column, pills once the block is
+  wider. A custom link can pick its icon or an emoji.
+- Customising happens on the home itself, on both shells, saved as you go with
+  an undo. Dragging, resizing, the catalogue and block settings stay.
+- Phone: the level and streak pills, the first-steps card and the dots under a
+  row stay.
 
 # V1 — "Séance"
 

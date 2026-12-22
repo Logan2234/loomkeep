@@ -248,9 +248,14 @@
       linear-gradient(to bottom, var(--surface), transparent 22%);
   }
 
-  /* V2: the wall stands still, lit where the projector points. */
+  /* V2: lit where the projector points. Its larger covers would drift faster
+     at the same duration. */
   :global(html[data-ui="v2"]) .auth-row {
-    animation: none;
+    animation-duration: 170s;
+  }
+
+  :global(html[data-ui="v2"]) .auth-row-back {
+    animation-duration: 210s;
   }
 
   :global(html[data-ui="v2"]) .auth-screen .auth-wall {

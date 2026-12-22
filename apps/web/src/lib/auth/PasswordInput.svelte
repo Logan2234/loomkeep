@@ -48,7 +48,7 @@
     bind:value />
   <button
     type="button"
-    class="text-dim hover:text-fg absolute inset-y-0 right-0 flex w-9 items-center justify-center transition-colors"
+    class="text-dim hover:text-fg v2:inset-y-2 v2:right-2 v2:w-8 v2:rounded-md v2:hover:bg-surface-2 absolute inset-y-0 right-0 flex w-9 items-center justify-center transition-colors"
     aria-label={visible ? m.common_password_hide() : m.common_password_show()}
     onclick={() => (visible = !visible)}>
     <Icon name={visible ? "eye-off" : "eye"} class="h-4 w-4" />

@@ -30,6 +30,8 @@ history from before it was started.
   much faster than one episode at a time.
 - "Episode watched" events older than 2 years leave the activity feeds
   (daily, 7:15 a.m.); the watches stay in the library.
+- Icons are redrawn as one set: same line weight, same corners. The library is
+  now a shelf, board games a playing piece.
 - A work's reviews load 20 at a time, with "Load more"; the average, the
   spread and the sorts still count every review you may see.
 - Books whose Open Library subjects mark them as erotica are now hidden from
