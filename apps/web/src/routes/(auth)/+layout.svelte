@@ -6,6 +6,7 @@
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import AuthShell from "#lib/auth/AuthShell.svelte";
   import BootSplash from "#lib/shell/BootSplash.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { page } from "$app/state";
   import { untrack } from "svelte";
@@ -37,7 +38,9 @@
     page={page.url.pathname}
     tagline={page.url.pathname.startsWith("/register")
       ? m.auth_register_tagline()
-      : m.auth_login_tagline()}>
+      : isUiV2()
+        ? m.auth_login_v2_tagline()
+        : m.auth_login_tagline()}>
     {@render children()}
   </AuthShell>
 {:else}

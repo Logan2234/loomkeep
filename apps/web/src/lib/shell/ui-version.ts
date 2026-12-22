@@ -20,3 +20,6 @@ export function applyUiVersion(isV2: boolean): void {
 
 export const isUiV2Cookie = (value: string | undefined): boolean =>
   value === V2;
+
+/** In the browser only: markup the server renders is swapped with `v2:`. */
+export const isUiV2 = (): boolean => document.documentElement.dataset.ui === V2;

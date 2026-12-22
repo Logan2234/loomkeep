@@ -14,6 +14,7 @@
   import BrandMark from "#lib/ui/BrandMark.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { projector } from "#lib/ui/projector.js";
   import { theme } from "#lib/ui/theme.svelte.js";
   import Wordmark from "#lib/ui/Wordmark.svelte";
   import Poster from "#lib/work/Poster.svelte";
@@ -56,27 +57,12 @@
   ];
 
   let openFaq = $state<string | null>(null);
-  let beam = $state({ x: 66, y: 34 });
 
   // The signed-out buttons render right away; before /api/config answers we
   // assume registration is open, the common case, so nothing jumps in later.
   const showRegister = $derived(
     !bootstrap.ready || appConfig.registrationEnabled,
   );
-
-  // A finger scrolls the page: only a mouse carries the projector.
-  function projector(hero: HTMLElement) {
-    const aim = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse" || prefersReducedMotion()) return;
-      const rect = hero.getBoundingClientRect();
-      beam = {
-        x: ((event.clientX - rect.left) / rect.width) * 100,
-        y: ((event.clientY - rect.top) / rect.height) * 100,
-      };
-    };
-    hero.addEventListener("pointermove", aim);
-    return () => hero.removeEventListener("pointermove", aim);
-  }
 </script>
 
 {#snippet primaryCta(label: string, event: string)}
@@ -172,10 +158,7 @@
   </header>
 
   <main id="main" class="outline-none">
-    <section
-      {@attach projector}
-      class="relative overflow-hidden"
-      style="--beam-x: {beam.x}%; --beam-y: {beam.y}%">
+    <section {@attach projector} class="relative overflow-hidden">
       <div
         class="absolute -inset-x-15 -inset-y-22 grid -rotate-4 grid-cols-4 content-start gap-3 select-none md:grid-cols-6 lg:grid-cols-8"
         aria-hidden="true">
@@ -405,7 +388,7 @@
         transparent 66%
       ),
       radial-gradient(
-        circle 330px at var(--beam-x) var(--beam-y),
+        circle 330px at var(--beam-x, 66%) var(--beam-y, 34%),
         transparent 30%,
         color-mix(in srgb, var(--bg) 90%, transparent)
       );

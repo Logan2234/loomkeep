@@ -5,6 +5,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { dealCovers } from "#lib/auth/auth-wall.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { projector } from "#lib/ui/projector.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { fade, fly } from "svelte/transition";
   import BrandMark from "../ui/BrandMark.svelte";
@@ -115,10 +116,10 @@
               loading="lazy"
               decoding="async"
               draggable="false"
-              class="bg-surface-2 h-42 w-28 shrink-0 rounded-xl object-cover" />
+              class="bg-surface-2 v2:lg:h-60 v2:lg:w-40 v2:rounded-lg h-42 w-28 shrink-0 rounded-xl object-cover" />
           {:else}
             <span
-              class="h-42 w-28 shrink-0 rounded-xl"
+              class="v2:lg:h-60 v2:lg:w-40 v2:rounded-lg h-42 w-28 shrink-0 rounded-xl"
               style:background={cover.bg}></span>
           {/if}
         {/each}
@@ -144,7 +145,8 @@
   <!-- A wide screen gives the brand its own half; a phone goes straight to
        the form. -->
   <aside
-    class="bg-surface border-border relative hidden min-w-0 flex-1 flex-col justify-between overflow-hidden border-r p-14 lg:flex">
+    {@attach projector}
+    class="auth-screen bg-surface border-border v2:border-r-0 v2:bg-bg relative hidden min-w-0 flex-1 flex-col justify-between overflow-hidden border-r p-14 lg:flex">
     {@render wordmark("relative z-10 text-2xl")}
     {@render wall()}
     <div class="auth-scrim" aria-hidden="true"></div>
@@ -152,7 +154,7 @@
   </aside>
 
   <div
-    class="relative isolate flex min-h-svh w-full flex-col px-5 pt-12 pb-2 lg:w-[32.5rem] lg:shrink-0 lg:justify-center lg:px-16 lg:py-20">
+    class="v2:lg:bg-surface v2:lg:pb-28 relative isolate flex min-h-svh w-full flex-col px-5 pt-12 pb-2 lg:w-[32.5rem] lg:shrink-0 lg:justify-center lg:px-16 lg:py-20">
     {#if phoneWall}
       <div
         class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 overflow-hidden [mask-image:linear-gradient(#000_25%,transparent)] lg:hidden">
@@ -172,7 +174,7 @@
     {/if}
     <!-- Thumb-sized fields on a phone, as the rest of the app's forms. -->
     <div
-      class="grid flex-1 lg:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">
+      class="v2:lg:[&_.input]:bg-bg grid flex-1 lg:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">
       <!-- No exit: the page leaving would hold its height for a moment and
            shift everything around the one arriving. -->
       {#key page}
@@ -244,5 +246,34 @@
     background:
       linear-gradient(to top, var(--surface) 12%, transparent 55%),
       linear-gradient(to bottom, var(--surface), transparent 22%);
+  }
+
+  /* V2: the wall stands still, lit where the projector points. */
+  :global(html[data-ui="v2"]) .auth-row {
+    animation: none;
+  }
+
+  :global(html[data-ui="v2"]) .auth-screen .auth-wall {
+    opacity: 1;
+  }
+
+  :global(html[data-ui="v2"]) .auth-scrim {
+    background:
+      linear-gradient(
+        0deg,
+        var(--bg) 12%,
+        color-mix(in srgb, var(--bg) 85%, transparent) 28%,
+        transparent 50%
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--bg) 85%, transparent) 4rem,
+        transparent 9rem
+      ),
+      radial-gradient(
+        circle 300px at var(--beam-x, 58%) var(--beam-y, 40%),
+        transparent 30%,
+        color-mix(in srgb, var(--bg) 88%, transparent)
+      );
   }
 </style>

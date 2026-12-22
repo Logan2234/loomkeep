@@ -74,6 +74,11 @@ self-hosted instance drops the ones that speak for loomkeep.app.
   the light of the poster it shows.
 - What an import brings or leaves behind repeats its guide in `apps/docs`.
 
+**Sign-in, errors, legal pages**: the sign-in wall stands still under the same
+projector (`lib/ui/projector.ts`), the form on `surface` beside it. A field's
+name sits above it, never in its placeholder (`AuthField`). An error says what
+happened in plain words: no cinema vocabulary, someone may only track books.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

@@ -139,3 +139,13 @@ html[data-ui="v2"] :is(code, kbd, pre) {
     }
   }
 }
+
+html[data-ui="v2"] .legal-document {
+  h2 {
+    @apply mb-3 border-b-0 pb-0 text-xl;
+  }
+
+  h3 {
+    @apply mb-2 text-base;
+  }
+}
