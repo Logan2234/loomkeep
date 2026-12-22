@@ -44,6 +44,8 @@ export type IconName =
   | "manga"
   | "refresh"
   | "gear"
+  | "menu-expand"
+  | "menu-collapse"
   | "pin"
   | "pin-filled"
   | "forward"

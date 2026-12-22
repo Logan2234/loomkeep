@@ -26,13 +26,20 @@
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { browser } from "$app/env";
   import { navigating, page } from "$app/state";
-  import { type Snippet } from "svelte";
-  import { scale } from "svelte/transition";
+  import { tick, type Snippet } from "svelte";
+  import { fade, scale } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
 
+  const isV2 = isUiV2();
+  /** From here on, an open menu leaves the page enough room to start open. */
+  const ROOMY_PX = 1024;
+
+  // In the V2, "pinned" is simply open: hovering no longer unfolds the menu.
+  const storedPin = readStorage(STORAGE_KEYS.railPinned);
   let pinned = $state(
-    browser ? readStorage(STORAGE_KEYS.railPinned) === "true" : false,
+    storedPin === "true" ||
+      (isV2 && storedPin === null && innerWidth >= ROOMY_PX),
   );
   let hovered = $state(false);
 
@@ -48,11 +55,18 @@
   // it reads as two sidebars for one page. The pin is a stored preference, so
   // it isn't cleared — only ignored here, and hover still opens the rail.
   const inSettings = $derived(page.url.pathname.startsWith("/app/settings"));
-  let expanded = $derived((pinned && !inSettings) || hovered);
+  // The V2 has no hover to fall back on: its button opens the menu there too,
+  // until the settings are left.
+  let openedInSettings = $state(false);
+  $effect(() => {
+    if (!inSettings) openedInSettings = false;
+  });
+  let expanded = $derived(
+    (pinned && (!inSettings || openedInSettings)) || (hovered && !isV2),
+  );
 
   let { children }: { children: Snippet } = $props();
 
-  const isV2 = isUiV2();
   const chatUnread = useChatUnreadCount();
   const myLevel = useMyLevel();
   const reportsPending = useReportsPendingCount();
@@ -84,6 +98,17 @@
     if (browser) {
       writeStorage(STORAGE_KEYS.railPinned, pinned ? "true" : "false");
     }
+  }
+
+  let foldButton = $state<HTMLButtonElement | null>(null);
+
+  async function setOpen(open: boolean) {
+    pinned = open;
+    openedInSettings = open;
+    writeStorage(STORAGE_KEYS.railPinned, String(open));
+    // Folding swaps one button for the other: a keyboard stays on it.
+    await tick();
+    foldButton?.focus({ preventScroll: true });
   }
 
   // Scrollable nav: when the item list is taller than the viewport, the list
@@ -173,37 +198,80 @@
 
 <div class="flex min-h-svh">
   <aside
-    class="border-border bg-surface v2:border-transparent v2:bg-transparent sticky top-0 hidden h-svh shrink-0 flex-col overflow-hidden border-r px-3 py-3 transition-[width] duration-200 md:flex
+    class="group/menu border-border bg-surface v2:border-transparent v2:bg-transparent sticky top-0 hidden h-svh shrink-0 flex-col overflow-hidden border-r px-3 py-3 transition-[width] duration-200 md:flex
     {expanded ? 'w-60' : 'w-16'}"
     onmouseenter={() => (hovered = true)}
     onmouseleave={onRailLeave}>
-    <div class="mb-2 flex items-center justify-between overflow-hidden">
-      <a href="/app" class="flex min-w-0 items-center overflow-hidden">
-        <span
-          class="font-display text-accent grid h-10 w-10 shrink-0 place-items-center text-xl font-extrabold">
-          <span class="v2:hidden">L</span>
-          <BrandMark class="text-fg hidden h-6 w-6" />
-        </span>
+    {#if isV2}
+      <!-- Folded, the logo turns into the button that opens the menu once the
+           pointer is over it; a touch screen, without hover, always shows it. -->
+      <div class="mb-2 flex h-10 items-center justify-between overflow-hidden">
+        {#if expanded}
+          <a href="/app" class="flex min-w-0 items-center overflow-hidden">
+            <span class="grid h-10 w-10 shrink-0 place-items-center">
+              <BrandMark class="text-fg h-6 w-6" />
+            </span>
+            <span
+              class="font-display text-lg font-extrabold whitespace-nowrap"
+              in:fade={{ duration: reduced ? 0 : 150 }}>
+              {m.common_loomkeep()}
+            </span>
+          </a>
+          <button
+            bind:this={foldButton}
+            type="button"
+            onclick={() => setOpen(false)}
+            title={m.nav_collapse_menu()}
+            aria-label={m.nav_collapse_menu()}
+            class="text-dim hover:bg-surface-2 hover:text-fg grid h-10 w-10 shrink-0 place-items-center rounded-xl opacity-0 transition-[background-color,color,opacity] duration-150 group-hover/menu:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
+            <Icon name="menu-collapse" class="h-5 w-5" />
+          </button>
+        {:else}
+          <button
+            bind:this={foldButton}
+            type="button"
+            onclick={() => setOpen(true)}
+            title={m.nav_expand_menu()}
+            aria-label={m.nav_expand_menu()}
+            class="group/open text-dim hover:bg-surface-2 hover:text-fg relative grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors duration-150">
+            <BrandMark
+              class="text-fg h-6 w-6 transition-opacity duration-150 group-hover/menu:opacity-0 group-focus-visible/open:opacity-0 [@media(hover:none)]:opacity-0" />
+            <span
+              class="absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-hover/menu:opacity-100 group-focus-visible/open:opacity-100 [@media(hover:none)]:opacity-100">
+              <Icon name="menu-expand" class="h-5 w-5" />
+            </span>
+          </button>
+        {/if}
+      </div>
+    {:else}
+      <div class="mb-2 flex items-center justify-between overflow-hidden">
+        <a href="/app" class="flex min-w-0 items-center overflow-hidden">
+          <span
+            class="font-display text-accent grid h-10 w-10 shrink-0 place-items-center text-xl font-extrabold">
+            <span class="v2:hidden">L</span>
+            <BrandMark class="text-fg hidden h-6 w-6" />
+          </span>
 
-        <span
-          class="font-display text-lg font-extrabold whitespace-nowrap transition-opacity
-          {expanded ? 'opacity-100' : 'opacity-0'}">
-          {m.common_loomkeep()}
-        </span>
-      </a>
+          <span
+            class="font-display text-lg font-extrabold whitespace-nowrap transition-opacity
+            {expanded ? 'opacity-100' : 'opacity-0'}">
+            {m.common_loomkeep()}
+          </span>
+        </a>
 
-      {#if expanded}
-        <button
-          type="button"
-          onclick={togglePinned}
-          title={pinned ? m.nav_unpin_panel() : m.nav_pin_panel()}
-          aria-label={pinned ? m.nav_unpin_panel() : m.nav_pin_panel()}
-          aria-pressed={pinned}
-          class="hover:bg-surface-2 text-dim grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors">
-          <Icon name={pinned ? "pin-filled" : "pin"} class="h-4 w-4" />
-        </button>
-      {/if}
-    </div>
+        {#if expanded}
+          <button
+            type="button"
+            onclick={togglePinned}
+            title={pinned ? m.nav_unpin_panel() : m.nav_pin_panel()}
+            aria-label={pinned ? m.nav_unpin_panel() : m.nav_pin_panel()}
+            aria-pressed={pinned}
+            class="hover:bg-surface-2 text-dim grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors">
+            <Icon name={pinned ? "pin-filled" : "pin"} class="h-4 w-4" />
+          </button>
+        {/if}
+      </div>
+    {/if}
 
     <div class="relative flex min-h-0 flex-1 flex-col">
       <nav
@@ -416,7 +484,10 @@
       {/if}
 
       {#if !inAdmin}
-        <div class="my-1 flex w-full items-center gap-1 overflow-hidden">
+        <div
+          class="my-1 flex w-full gap-1 overflow-hidden {isV2 && !expanded
+            ? 'flex-col'
+            : 'items-center'}">
           <a
             href={profileHref}
             title={expanded ? undefined : auth.user?.displayName}
@@ -446,7 +517,7 @@
             </span>
           </a>
 
-          {#if expanded}
+          {#if expanded || isV2}
             <button
               type="button"
               onclick={signOut}

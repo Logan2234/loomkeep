@@ -8,7 +8,7 @@ import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, within } from "@testing-library/svelte";
+import { fireEvent, screen, within } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { createRawSnippet, tick } from "svelte";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -84,6 +84,46 @@ it("writes no level where the instance has no gamification", async () => {
 
   await screen.findByRole("link", { name: `${m.chat_title()} 4` });
   expect(screen.queryByText(m.gamification_level({ level: 1 }))).toBeNull();
+});
+
+it("stays folded under the pointer in the V2, until its button opens it", async () => {
+  applyUiVersion(true);
+  localStorage.setItem(STORAGE_KEYS.railPinned, "false");
+  const { container } = renderWithQuery(DesktopSidebar, { children });
+
+  await fireEvent.mouseEnter(container.querySelector("aside")!);
+  expect(screen.queryByText(m.common_library())).toBeNull();
+
+  await fireEvent.click(
+    screen.getByRole("button", { name: m.nav_expand_menu() }),
+  );
+  expect(screen.getByText(m.common_library())).toBeTruthy();
+  expect(localStorage.getItem(STORAGE_KEYS.railPinned)).toBe("true");
+
+  const collapse = screen.getByRole("button", { name: m.nav_collapse_menu() });
+  await vi.waitFor(() => expect(document.activeElement).toBe(collapse));
+  await fireEvent.click(collapse);
+  expect(screen.queryByText(m.common_library())).toBeNull();
+  expect(localStorage.getItem(STORAGE_KEYS.railPinned)).toBe("false");
+});
+
+it("folds in the V2's settings, where its button still opens it", async () => {
+  applyUiVersion(true);
+  visit("/app/settings");
+  renderWithQuery(DesktopSidebar, { children });
+
+  await fireEvent.click(
+    screen.getByRole("button", { name: m.nav_expand_menu() }),
+  );
+  expect(screen.getByText(m.common_library())).toBeTruthy();
+});
+
+it("still unfolds under the pointer in the V1", async () => {
+  localStorage.clear();
+  const { container } = renderWithQuery(DesktopSidebar, { children });
+
+  await fireEvent.mouseEnter(container.querySelector("aside")!);
+  expect(screen.getByText(m.nav_section_library())).toBeTruthy();
 });
 
 it("leaves the V1 as it was", async () => {

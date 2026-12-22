@@ -15,6 +15,8 @@
   "datasource_igdb_notice": "Games metadata is powered by IGDB.com",
   "nav_library_short": "Biblio",
   "nav_profile_short": "Profil",
+  "nav_expand_menu": "Déplier le menu",
+  "nav_collapse_menu": "Replier le menu",
   "nav_pin_panel": "Épingler le panneau ouvert",
   "nav_unpin_panel": "Désépingler le panneau",
   "nav_administration": "Administration",

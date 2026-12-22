@@ -104,7 +104,11 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   on the device). Hidden, it still shows beside an open panel, to close it.
 - Settings, Admin and the profile (name, level, sign out) stay at the bottom of
   the screen, apart from the list: they don't move when a domain is turned off.
-- Pinning, the first-steps pill, the floating bell and the three navigation
+- The menu is open or folded, never unfolded by hovering. Its one button shows
+  under the pointer: in place of the logo when folded, right of the name when
+  open. The choice is kept on the device; without one, it starts open from
+  1024px. The settings, which have a column of their own, fold it.
+- The first-steps pill, the floating bell and the three navigation
   styles stay; the V2 menu takes the place of Marquee. Dock sizes its buttons on
   the height of the window, so seven domains still fit.
 - Phone: "Library" and "Profile" get short labels (`tabLabel`), the avatar stays. The active
