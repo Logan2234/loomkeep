@@ -581,5 +581,9 @@
   "game_search_via_addon": "Contient {title}",
   "game_search_via_edition": "Édition : {title}",
   "game_search_via_port": "Portage : {title}",
-  "game_search_via_compilation": "Dans « {title} »"
+  "game_search_via_compilation": "Dans « {title} »",
+  "book_page_position": "Page {page} sur {total}",
+  "book_page_reached": "Page {page}",
+  "reading_goal_count_one": "{completed} livre sur {target}",
+  "reading_goal_count_many": "{completed} livres sur {target}"
 }
