@@ -4,6 +4,7 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
+  import ErrorTicket from "./components/ErrorTicket.svelte";
 
   const status = $derived(page.status);
   const isNotFound = $derived(status === 404);
@@ -34,9 +35,14 @@
 
 <main
   class="v2:flex hidden min-h-svh flex-col items-center justify-center px-6 py-16 text-center">
-  <p class="text-dim font-semibold">{m.common_error()} {status}</p>
+  <ErrorTicket
+    {status}
+    torn={!isNotFound}
+    caption={isNotFound
+      ? m.error_404_v2_caption()
+      : m.error_generic_v2_caption()} />
   <h1
-    class="font-display mt-2 max-w-xl text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
+    class="font-display mt-12 max-w-xl text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
     {isNotFound ? m.error_404_v2_title() : m.error_generic_v2_title()}
   </h1>
   <p class="text-soft mt-4 max-w-md text-balance">
@@ -45,6 +51,14 @@
   <div class="mt-8 flex flex-wrap justify-center gap-3">
     <a href={homeHref} class="btn btn-primary">{m.common_back_home()}</a>
     {@render searchLink()}
+    {#if !isNotFound}
+      <a
+        href={page.url.pathname + page.url.search}
+        data-sveltekit-reload
+        class="btn btn-ghost">
+        {m.common_retry()}
+      </a>
+    {/if}
   </div>
 </main>
 

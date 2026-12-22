@@ -78,6 +78,8 @@ self-hosted instance drops the ones that speak for loomkeep.app.
 projector (`lib/ui/projector.ts`), the form on `surface` beside it. A field's
 name sits above it, never in its placeholder (`AuthField`). An error says what
 happened in plain words: no cinema vocabulary, someone may only track books.
+Its number is on an amber ticket (`ErrorTicket`): whole and "valid nowhere" for
+a 404, torn as the page arrives for any failure, which also offers a retry.
 
 # V1 — "Séance"
 
