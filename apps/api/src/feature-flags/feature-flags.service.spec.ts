@@ -50,6 +50,18 @@ describe("FeatureFlagsService", () => {
     );
   });
 
+  it("passes the account on to the flags targeting some of them", () => {
+    const service = new FeatureFlagsService(
+      fakeConfig({ UNLEASH_API_URL: "http://unleash:4242/api" }),
+    );
+    service.onModuleInit();
+    const context = { userId: "user-1", email: "alice@example.com" };
+
+    service.isEnabled("ui-v2", false, context);
+
+    expect(fakeClient.isEnabled).toHaveBeenCalledWith("ui-v2", context, false);
+  });
+
   it("destroys the client on module destroy only when it was initialized", () => {
     const withUrl = new FeatureFlagsService(
       fakeConfig({ UNLEASH_API_URL: "http://unleash:4242/api" }),

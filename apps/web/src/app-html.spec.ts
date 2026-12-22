@@ -21,7 +21,11 @@ function boot({
   cookie?: string;
   languages: string[];
 }) {
-  const root = { lang: "", classList: { add: () => {} } };
+  const root = {
+    lang: "",
+    classList: { add: () => {} },
+    dataset: {} as { ui?: string },
+  };
   const manifest = { href: "" };
   const themeColor = { content: "" };
   runInNewContext(bootScript, {
@@ -35,7 +39,11 @@ function boot({
     localStorage: { getItem: () => null },
     matchMedia: () => ({ matches: false }),
   });
-  return { lang: root.lang, manifest: manifest.href };
+  return {
+    lang: root.lang,
+    manifest: manifest.href,
+    ui: root.dataset.ui,
+  };
 }
 
 describe("app.html boot script", () => {
@@ -57,5 +65,12 @@ describe("app.html boot script", () => {
 
   it("falls back to English for a language Loomkeep doesn't ship", () => {
     expect(boot({ languages: ["de-DE"] }).lang).toBe("en-US");
+  });
+
+  it("applies the V2 interface before first paint where it was remembered", () => {
+    const languages = ["en"];
+
+    expect(boot({ cookie: "a=1; lk-ui=v2", languages }).ui).toBe("v2");
+    expect(boot({ languages }).ui).toBeUndefined();
   });
 });

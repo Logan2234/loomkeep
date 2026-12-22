@@ -5,7 +5,7 @@ import {
   OnModuleInit,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { initialize, type Unleash } from "unleash-client";
+import { initialize, type Context, type Unleash } from "unleash-client";
 
 /**
  * Thin wrapper around the Unleash SDK, optional by design: when
@@ -44,10 +44,15 @@ export class FeatureFlagsService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * `fallback` applies while `name` doesn't exist yet in Unleash, or this
-   * deployment doesn't run Unleash at all.
+   * deployment doesn't run Unleash at all. `context` is the account a flag
+   * targeting some of them is evaluated for.
    */
-  isEnabled(name: string, fallback: boolean = false): boolean {
+  isEnabled(
+    name: string,
+    fallback: boolean = false,
+    context?: Context,
+  ): boolean {
     if (!this.client) return fallback;
-    return this.client.isEnabled(name, undefined, fallback);
+    return this.client.isEnabled(name, context, fallback);
   }
 }

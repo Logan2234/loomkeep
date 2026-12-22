@@ -47,6 +47,11 @@
       document.querySelector('link[rel="manifest"]').href =
         "/manifest.webmanifest?lang=" + locale;
 
+      // Keep in sync with lib/shell/ui-version.ts.
+      if (document.cookie.split("; ").includes("lk-ui=v2")) {
+        document.documentElement.dataset.ui = "v2";
+      }
+
       // Apply the saved (or system) theme before first paint to avoid a flash.
       try {
         // Keep these keys in sync with lib/constants/storage-keys.ts.

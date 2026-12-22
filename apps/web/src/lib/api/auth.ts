@@ -34,6 +34,7 @@ import {
 } from "@simplewebauthn/browser";
 import { auth } from "../auth/auth.svelte";
 import { getLocale, isLocale, setLocale } from "../paraglide/runtime.js";
+import { applyUiVersion } from "../shell/ui-version";
 import { removeStorage } from "../ui/local-storage";
 import { ApiError, LONG_REQUEST_TIMEOUT_MS } from "./core";
 import { openJson, typedRequest } from "./generated/typed-request";
@@ -72,8 +73,22 @@ export async function initAuth(): Promise<boolean> {
     return true;
   }
 
-  await loadEntitlement();
+  await loadAccess();
   return true;
+}
+
+/** What this account can see, awaited before a screen renders. */
+async function loadAccess(): Promise<void> {
+  await Promise.all([loadEntitlement(), loadUiVersion()]);
+}
+
+/** Best-effort: on failure the device keeps the version it last showed. */
+async function loadUiVersion(): Promise<void> {
+  try {
+    applyUiVersion((await typedRequest("/feature-flags/mine")).uiV2);
+  } catch {
+    // See above.
+  }
 }
 
 /** Best-effort: on failure `isPremium` stays false, the safe default. */
@@ -92,7 +107,7 @@ export async function register(body: RegisterDto): Promise<void> {
     withAuth: false,
   });
   auth.user = result.user;
-  await loadEntitlement();
+  await loadAccess();
 }
 
 export const forgotPassword = (email: string): Promise<void> =>
@@ -150,7 +165,7 @@ export async function login(
 
   if (!result.mfaRequired) {
     auth.user = result.user;
-    await loadEntitlement();
+    await loadAccess();
   }
 
   return result;
@@ -163,7 +178,7 @@ export async function verifyMfaLogin(body: MfaVerifyDto): Promise<void> {
     withAuth: false,
   });
   auth.user = result.user;
-  await loadEntitlement();
+  await loadAccess();
 }
 
 export const resendMfaEmailCode = (challengeId: string): Promise<void> =>
@@ -192,7 +207,7 @@ export async function verifyWebauthnMfaLogin(
     withAuth: false,
   });
   auth.user = result.user;
-  await loadEntitlement();
+  await loadAccess();
 }
 
 export async function loginWithPasskey(identifier: string): Promise<void> {
@@ -209,7 +224,7 @@ export async function loginWithPasskey(identifier: string): Promise<void> {
     withAuth: false,
   });
   auth.user = result.user;
-  await loadEntitlement();
+  await loadAccess();
 }
 
 export async function updateMe(body: UpdateUserDto): Promise<UserDto> {
