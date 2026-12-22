@@ -30,20 +30,22 @@
 <div
   role="img"
   aria-label="{m.common_error()} {status}"
-  class="ticket text-btn-fg flex"
+  class="ticket text-btn-fg"
   class:torn
   {@attach projector}>
-  <div class="paper pass flex flex-col items-center justify-center">
-    <span class="line">{m.common_loomkeep()}</span>
-    <span class="number font-display">{status}</span>
-    <span class="line">{caption}</span>
-  </div>
-  <div class="paper stub grid place-items-center">
-    <svg viewBox="0 0 40 90" preserveAspectRatio="none" fill="currentColor">
-      {#each BARS as [y, height] (y)}
-        <rect {y} width="40" {height} />
-      {/each}
-    </svg>
+  <div class="halves flex">
+    <div class="paper pass flex flex-col items-center justify-center">
+      <span class="line">{m.common_loomkeep()}</span>
+      <span class="number font-display">{status}</span>
+      <span class="line">{caption}</span>
+    </div>
+    <div class="paper stub grid place-items-center">
+      <svg viewBox="0 0 40 90" preserveAspectRatio="none" fill="currentColor">
+        {#each BARS as [y, height] (y)}
+          <rect {y} width="40" {height} />
+        {/each}
+      </svg>
+    </div>
   </div>
 </div>
 
@@ -74,25 +76,25 @@
       var(--btn);
   }
 
+  /* Punched through both halves at once: a notch each would leave a thread of
+     paper where they meet. */
+  .ticket:not(.torn) .halves {
+    mask:
+      radial-gradient(circle var(--notch) at 17em 0, #0000 98%, #000) top / 100%
+        51% no-repeat,
+      radial-gradient(circle var(--notch) at 17em 100%, #0000 98%, #000)
+        bottom / 100% 51% no-repeat;
+  }
+
   .pass {
     width: 17em;
     border-radius: 0.9em 0 0 0.9em;
-    mask:
-      radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) top / 100%
-        51% no-repeat,
-      radial-gradient(circle var(--notch) at 100% 100%, #0000 98%, #000)
-        bottom / 100% 51% no-repeat;
   }
 
   .stub {
     width: 5.25em;
     border-left: 0.18em dashed rgb(26 20 6 / 0.45);
     border-radius: 0 0.9em 0.9em 0;
-    mask:
-      radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) top / 100%
-        51% no-repeat,
-      radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) bottom /
-        100% 51% no-repeat;
   }
 
   .stub svg {
@@ -121,7 +123,6 @@
   /* Both edges are the same zigzag, so the halves fit before they part. */
   .torn .pass {
     --in: calc(100% - var(--tooth));
-    mask: none;
     clip-path: polygon(
       0 0,
       100% 0,
@@ -143,7 +144,6 @@
   .torn .stub {
     margin-left: calc(-1 * var(--tooth));
     border-left: 0;
-    mask: none;
     clip-path: polygon(
       var(--tooth) 0,
       100% 0,

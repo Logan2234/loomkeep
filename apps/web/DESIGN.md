@@ -61,6 +61,11 @@ drawing within 3 to 21. One icon per meaning: the crown is the leaderboard,
 the cup an achievement, the piece board games. The five shortcuts of the
 installed app (`static/shortcut-*.svg`, and their Android glyphs) repeat them.
 
+**Fields**: a text field, a checkbox and a radio answer the pointer (the outline
+brightens), the press (a box shrinks to 0.9, its tick springs in) and the focus.
+The focus ring hugs the border, so both share one curve; a button keeps a gap
+around its own, and a bare link gets 6px corners.
+
 **Logo**: a poster beside a cover (`BrandMark`), and the name in one colour
 (`Wordmark`).
 
@@ -80,7 +85,7 @@ self-hosted instance drops the ones that speak for loomkeep.app.
   the light of the poster it shows.
 - What an import brings or leaves behind repeats its guide in `apps/docs`.
 
-**Sign-in, errors, legal pages**: the sign-in wall stands still under the same
+**Sign-in, errors, legal pages**: the sign-in wall drifts slowly under the same
 projector (`lib/ui/projector.ts`), the form on `surface` beside it. A field's
 name sits above it, never in its placeholder (`AuthField`). An error says what
 happened in plain words: no cinema vocabulary, someone may only track books.
