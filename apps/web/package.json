@@ -54,7 +54,7 @@
     "@loomkeep/shared": "workspace:*",
     "@sentry/sveltekit": "^11.27.0",
     "@simplewebauthn/browser": "^14.2.0",
-    "@tanstack/svelte-query": "^6.4.11",
+    "@tanstack/svelte-query": "^6.4.12",
     "qr-scanner": "^1.4.2",
     "qrcode": "^1.5.4",
     "socket.io-client": "^4.8.4",
