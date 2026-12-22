@@ -1,4 +1,87 @@
-# Visual identity — "Séance"
+# Visual identity
+
+Two interfaces ship side by side until the V2 is finished. The V2 replaces the
+V1 screen by screen, for the accounts on the `ui-v2` flag only; everything
+after its section describes the V1, still what everyone else sees.
+
+## V2 (in progress, flag `ui-v2`)
+
+**Concept:** dark first, clean and quiet; the posters give the light and the
+colour. No loom or weaving imagery.
+
+**Rules of the redesign**
+
+- A V2 screen keeps every function of its V1. Whatever adds, removes, moves or
+  renames something is listed and decided by Logan before it is coded.
+- Nothing assumes four domains. Podcasts, board games and manga are coming: a
+  row of domains wraps, a table takes seven columns, a sentence doesn't list
+  or count them by hand. A planned domain shows its icon and its name in
+  `dim`, says it is planned, and gets its hue when it opens.
+- The V1 must not change: check it when a shared component is touched.
+- Tokens and shared classes live in `src/ui-v2.css`. Inside a component, a
+  `v2:` utility restyles, and `v2:hidden` / `hidden v2:block` swap markup.
+- The flag can only follow the signed-in device: the docs, the icons and the
+  share image change for everyone on launch day.
+
+**Palette**: amber is the main action, progress and the active item, nothing
+else.
+
+| Token            | Dark                  | Light     | Use                                    |
+| ---------------- | --------------------- | --------- | -------------------------------------- |
+| `bg`             | `#0E0F13`             | `#F7F5F3` | page                                   |
+| `surface`        | `#15171D`             | `#FFFFFF` | block                                  |
+| `hover`          | `#1A1C23`             | `#EFECE6` | hovered row or chip, segmented track   |
+| `surface-2`      | `#23262F`             | `#EBE8E2` | secondary button, selected chip        |
+| `border`         | `#2A2D37`             | `#DEDAD2` | separator inside a block               |
+| `--field`        | `#6D7282`             | `#8A8172` | field and switch outline, 3:1 at least |
+| `fg`             | `#F1EFE9`             | `#1C1712` | text                                   |
+| `soft`           | `#C9CCD4`             | `#4A4338` | secondary text, unselected control     |
+| `dim`            | `#A3A8B5`             | `#645C4E` | metadata                               |
+| `accent`         | `#F5B841`             | `#7F5708` | progress, active item, link            |
+| `btn` / `btn-fg` | `#F5B841` / `#1A1406` | same      | main action                            |
+
+Success, danger, warning, the domain hues and the tiers are the V1's. A domain
+hue always comes with its icon and its name: games and books are too close for
+some colour-blind readers.
+
+**Type**: Bricolage Grotesque for titles, Hanken Grotesk for the rest, with
+tabular figures. No mono voice: `font-mono` and `.timecode` render in Hanken,
+only `code`, `kbd` and `pre` stay monospaced. Sizes are 13 (`text-xs`,
+`.text-micro`), 15 (`text-sm`), 16, 20 (`text-xl`), 28 (`text-3xl`) and 44 px
+(`text-5xl`); a redone screen uses no other, the landing's headline aside.
+Titles are in sentence case, never small capitals.
+
+**Shapes**: space separates blocks, not lines; a block gets a background when
+it can be moved or clicked. Radius 10px for controls, 44px high at least on
+their own (`.btn-sm` and `.btn-icon` extend their touch area instead).
+
+**Logo**: a poster beside a cover (`BrandMark`), and the name in one colour
+(`Wordmark`).
+
+**Motion**: what the V1 section says under "Motion", plus: a control shrinks to
+0.96 when pressed, the main button glows when hovered. An animation explains a
+change (progress, XP, a season finished) and never plays under reduced motion.
+
+**Landing** (`routes/components/LandingV2.svelte`): the server reads the `lk-ui`
+cookie and loads one version only. Sections in order: hero, playable demo,
+import, domains, "what if it stops", phone, questions, final call; a
+self-hosted instance drops the ones that speak for loomkeep.app.
+
+- The poster wall is lit by a projector that follows the mouse; still on a
+  touch screen and under reduced motion. Scrims keep the text on a near-solid
+  ground wherever the light goes.
+- The demo gives the XP the app really gives (`landing-demo.ts`), and casts
+  the light of the poster it shows.
+- What an import brings or leaves behind repeats its guide in `apps/docs`.
+
+**Sign-in, errors, legal pages**: the sign-in wall stands still under the same
+projector (`lib/ui/projector.ts`), the form on `surface` beside it. A field's
+name sits above it, never in its placeholder (`AuthField`). An error says what
+happened in plain words: no cinema vocabulary, someone may only track books.
+Its number is on an amber ticket (`ErrorTicket`): whole and "valid nowhere" for
+a 404, torn as the page arrives for any failure, which also offers a retry.
+
+# V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.
 Applies to the whole `apps/web` front. The semantic custom properties in

@@ -155,6 +155,9 @@
     <circle cx="12" cy="12" r="1.1" fill="currentColor" stroke="none" />
     <circle cx="8.5" cy="15.5" r="1.1" fill="currentColor" stroke="none" />
     <circle cx="15.5" cy="15.5" r="1.1" fill="currentColor" stroke="none" />
+  {:else if name === "manga"}
+    <path d="M4 4h16v12h-8l-5 4v-4H4z" />
+    <path d="M12.5 4l-2 12M11.5 10H20" />
   {:else if name === "refresh"}
     <path d="M4 12a8 8 0 0 1 14-5.3L20 8" />
     <path d="M20 4v4h-4" />

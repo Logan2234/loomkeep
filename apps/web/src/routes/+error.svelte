@@ -1,23 +1,69 @@
 <script lang="ts">
+  import { browser } from "$app/env";
   import { page } from "$app/state";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import ErrorTicket from "./components/ErrorTicket.svelte";
 
   const status = $derived(page.status);
   const isNotFound = $derived(status === 404);
   // /app is guarded by its own layout (redirects to /login when signed out),
   // so this is safe to send everyone through — logged-out users land on
   // login instead of a dead end.
+  // The browser tab's title; the page itself is swapped with `v2:`, since the
+  // server renders it without knowing the version.
+  const tabTitle = $derived.by(() => {
+    if (browser && isUiV2()) {
+      return isNotFound ? m.error_404_v2_title() : m.error_generic_v2_title();
+    }
+
+    return isNotFound ? m.error_404_title() : m.error_generic_title();
+  });
   const homeHref = $derived(auth.isLoggedIn ? "/app" : "/");
 </script>
 
 <svelte:head>
-  <title
-    >{isNotFound ? m.error_404_title() : m.error_generic_title()} · {m.common_loomkeep()}</title>
+  <title>{tabTitle} · {m.common_loomkeep()}</title>
 </svelte:head>
 
+{#snippet searchLink()}
+  {#if isNotFound && auth.isLoggedIn}
+    <a href="/app/search" class="btn btn-ghost">{m.search_title_cta()}</a>
+  {/if}
+{/snippet}
+
+<main
+  class="v2:flex hidden min-h-svh flex-col items-center justify-center px-6 py-16 text-center">
+  <ErrorTicket
+    {status}
+    torn={!isNotFound}
+    caption={isNotFound
+      ? m.error_404_v2_caption()
+      : m.error_generic_v2_caption()} />
+  <h1
+    class="font-display mt-12 max-w-xl text-3xl leading-[1.08] font-extrabold tracking-tight text-balance md:text-5xl">
+    {isNotFound ? m.error_404_v2_title() : m.error_generic_v2_title()}
+  </h1>
+  <p class="text-soft mt-4 max-w-md text-balance">
+    {isNotFound ? m.error_404_v2_body() : m.error_generic_v2_body()}
+  </p>
+  <div class="mt-8 flex flex-wrap justify-center gap-3">
+    <a href={homeHref} class="btn btn-primary">{m.common_back_home()}</a>
+    {@render searchLink()}
+    {#if !isNotFound}
+      <a
+        href={page.url.pathname + page.url.search}
+        data-sveltekit-reload
+        class="btn btn-ghost">
+        {m.common_retry()}
+      </a>
+    {/if}
+  </div>
+</main>
+
 <div
-  class="relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6">
+  class="v2:hidden relative flex min-h-svh flex-col items-center justify-center overflow-hidden px-6">
   <!-- Letterbox hairlines: the "Séance" signature device, framing the void
        where a page should have been. -->
   <div class="border-border absolute inset-x-0 top-0 border-t"></div>
@@ -59,9 +105,7 @@
       <a href={homeHref} class="btn btn-primary">
         {isNotFound ? m.error_404_cta_home() : m.common_back_home()}
       </a>
-      {#if isNotFound && auth.isLoggedIn}
-        <a href="/app/search" class="btn btn-ghost">{m.search_title_cta()}</a>
-      {/if}
+      {@render searchLink()}
     </div>
   </div>
 </div>

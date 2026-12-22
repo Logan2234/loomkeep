@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AuthField from "#lib/auth/AuthField.svelte";
   import { forgotPassword } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import FieldError from "#lib/ui/FieldError.svelte";
@@ -24,7 +25,8 @@
 </svelte:head>
 
 <div class="flex flex-col gap-4">
-  <h1 class="font-display text-2xl font-bold">
+  <h1
+    class="font-display v2:mb-2 v2:text-3xl v2:font-extrabold v2:tracking-tight text-2xl font-bold">
     {m.auth_forgot_password_title()}
   </h1>
 
@@ -33,20 +35,25 @@
       {m.auth_forgot_password_body()}
     </p>
     <form onsubmit={submit} class="flex flex-col gap-4">
-      <input
-        type="email"
-        name="email"
-        autocomplete="email"
-        enterkeyhint="send"
-        aria-label={m.common_email()}
-        aria-invalid={submitMut.fieldErrors.email ? "true" : undefined}
-        aria-describedby={submitMut.fieldErrors.email
-          ? "forgot-password-email-error"
-          : undefined}
-        placeholder={m.common_email()}
-        bind:value={email}
-        required
-        class="input" />
+      <AuthField label={m.common_email()}>
+        {#snippet children(id)}
+          <input
+            {id}
+            type="email"
+            name="email"
+            autocomplete="email"
+            enterkeyhint="send"
+            aria-label={m.common_email()}
+            aria-invalid={submitMut.fieldErrors.email ? "true" : undefined}
+            aria-describedby={submitMut.fieldErrors.email
+              ? "forgot-password-email-error"
+              : undefined}
+            placeholder={m.common_email()}
+            bind:value={email}
+            required
+            class="input" />
+        {/snippet}
+      </AuthField>
       <FieldError
         id="forgot-password-email-error"
         message={submitMut.fieldErrors.email} />
