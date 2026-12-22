@@ -6,6 +6,8 @@ const TMDB = "https://image.tmdb.org/t/p/w342";
 const IGDB = "https://images.igdb.com/igdb/image/upload/t_cover_big";
 const covers = (wall: { cover: string | null }[]) =>
   wall.map((tile) => tile.cover);
+const hosts = (shown: (string | null)[]) =>
+  shown.flatMap((cover) => (cover ? [new URL(cover).host] : []));
 
 describe("trendingWall", () => {
   it("puts trending films and games in the places of films and games", () => {
@@ -25,8 +27,8 @@ describe("trendingWall", () => {
     const films = Array.from({ length: 60 }, (_, i) => `${TMDB}/${i}.jpg`);
     const shown = covers(trendingWall(films));
 
-    expect(shown.some((c) => c?.includes("covers.openlibrary.org"))).toBe(true);
-    expect(shown.some((c) => c?.includes("coverartarchive.org"))).toBe(true);
+    expect(hosts(shown)).toContain("covers.openlibrary.org");
+    expect(hosts(shown)).toContain("coverartarchive.org");
     expect(new Set(shown.filter((c) => c?.startsWith(TMDB))).size).toBe(
       shown.filter((c) => c?.startsWith(TMDB)).length,
     );
