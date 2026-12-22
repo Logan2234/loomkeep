@@ -37,6 +37,11 @@
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
+  import {
+    chatBubble,
+    chatBubbleSettingShown,
+  } from "#lib/shell/corner-launchers.svelte.js";
+  import Switch from "#lib/ui/Switch.svelte";
   import SettingRow from "./SettingRow.svelte";
   import { getLocale, setLocale } from "#lib/paraglide/runtime.js";
   import {
@@ -302,6 +307,22 @@
       {/each}
     </div>
   </section>
+
+  {#if chatBubbleSettingShown()}
+    <section class="inset-card p-5 md:p-6">
+      <SettingRow
+        anchor="chat-bubble"
+        label={m.settings_chat_bubble()}
+        description={m.settings_chat_bubble_desc()}>
+        {#snippet control()}
+          <Switch
+            label={m.settings_chat_bubble()}
+            checked={!chatBubble.hidden}
+            onChange={(shown) => chatBubble.setHidden(!shown)} />
+        {/snippet}
+      </SettingRow>
+    </section>
+  {/if}
 
   <!-- The bottom bar only exists on a phone, and is kept on this device. -->
   {#if layout.compact}

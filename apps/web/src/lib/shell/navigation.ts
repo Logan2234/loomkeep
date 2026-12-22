@@ -1,6 +1,7 @@
 import { DOMAINS } from "#lib/constants/domains.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { type FeatureBadgeKey } from "#lib/shell/feature-badges.js";
+import { isUiV2 } from "#lib/shell/ui-version.js";
 import { Domain } from "@loomkeep/shared/enums";
 import { auth } from "../auth/auth.svelte";
 import { m } from "../paraglide/messages.js";
@@ -24,6 +25,8 @@ interface NavItem {
   social?: boolean;
   /** Masqué tant que GAMIFICATION_ENABLED n'est pas activé sur le déploiement. */
   gamification?: boolean;
+  /** Hidden unless the menu asks for Messages (see `NavGateOptions.messages`). */
+  messages?: boolean;
   /** Key into feature-badges.ts — shows a "Nouveau" dot while its window is open. */
   newBadgeKey?: FeatureBadgeKey;
 }
@@ -32,6 +35,10 @@ export interface NavSection {
   label?: string;
   items: NavItem[];
 }
+
+export const MESSAGES_HREF = "/app/messages";
+
+const feedLabel = () => (isUiV2() ? m.common_activity_feed() : m.nav_feed());
 
 const NAVIGATION: NavSection[] = [
   {
@@ -56,7 +63,7 @@ const NAVIGATION: NavSection[] = [
   },
   {
     get label() {
-      return m.nav_section_library();
+      return isUiV2() ? m.common_library() : m.nav_section_library();
     },
     items: [
       {
@@ -140,11 +147,20 @@ const NAVIGATION: NavSection[] = [
       {
         href: "/app/feed",
         get label() {
-          return m.nav_feed();
+          return feedLabel();
         },
         icon: "activity",
         social: true,
         match: (p) => p.startsWith("/app/feed"),
+      },
+      {
+        href: MESSAGES_HREF,
+        get label() {
+          return m.chat_title();
+        },
+        icon: "message",
+        messages: true,
+        match: (p) => p.startsWith(MESSAGES_HREF),
       },
     ],
   },
@@ -154,13 +170,16 @@ interface NavGateOptions {
   isDomainEnabled: (domain: Domain) => boolean;
   socialEnabled: boolean;
   gamificationEnabled: boolean;
+  /** Lists Messages. Left out by the phone, whose edge tab carries it. */
+  messages?: boolean;
 }
 
 const isNavItemVisible = (item: NavItem, opts: NavGateOptions): boolean =>
   (!item.domain || opts.isDomainEnabled(item.domain)) &&
   (!item.anyDomain || item.anyDomain.some(opts.isDomainEnabled)) &&
   (!item.social || opts.socialEnabled) &&
-  (!item.gamification || opts.gamificationEnabled);
+  (!item.gamification || opts.gamificationEnabled) &&
+  (!item.messages || !!opts.messages);
 
 /**
  * Applies the user's domain display order (see settings' Domaines section)
@@ -391,7 +410,7 @@ const MOBILE_DESTINATIONS: Record<MobileNavId, MobileDestination> = {
     id: "feed",
     href: "/app/feed",
     get label() {
-      return m.nav_feed();
+      return feedLabel();
     },
     icon: "activity",
     social: true,
@@ -427,6 +446,17 @@ const MOBILE_DESTINATIONS: Record<MobileNavId, MobileDestination> = {
     match: (p) => p.startsWith("/app/admin"),
   },
 };
+
+/** The name under a tab of the bottom bar, where a long one doesn't fit. */
+export function tabLabel(
+  destination: Pick<MobileDestination, "id" | "label">,
+): string {
+  if (!isUiV2()) return destination.label;
+  if (destination.id === "library") return m.nav_library_short();
+  if (destination.id === "profile") return m.nav_profile_short();
+  if (destination.id === "feed") return m.nav_feed();
+  return destination.label;
+}
 
 /** How the menu sheet groups what the bar and the Library fan don't carry. */
 const MENU_GROUPS: { label: string; ids: MobileNavId[] }[] = [

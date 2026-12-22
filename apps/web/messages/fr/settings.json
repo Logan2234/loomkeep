@@ -151,6 +151,8 @@
   "settings_domain_last_required": "Au moins un domaine doit rester actif.",
   "settings_nav_style_label": "Style de navigation",
   "settings_nav_style_description": "Change la mise en forme du rail et de la barre du bas. « Marquee » est inclus ; les deux autres sont réservés aux comptes premium.",
+  "settings_chat_bubble": "Bulle de messages",
+  "settings_chat_bubble_desc": "Le bouton rond en bas à droite. Masqué, Messages reste dans le menu.",
   "settings_mobile_nav_bar_label": "Barre de navigation mobile",
   "settings_mobile_nav_bar_description": "Choisis les onglets autour de Bibliothèque en bas de l'écran sur ce téléphone ({min} à {max}, Bibliothèque comprise) et leur ordre. Bibliothèque reste toujours au centre : c'est elle qui ouvre tes domaines.",
   "settings_nav_always_centered": "toujours au centre",

@@ -13,6 +13,8 @@
   "notifications_push_error": "Notifications were denied or aren't available on this device.",
   "datasource_tmdb_notice": "This product uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.",
   "datasource_igdb_notice": "Games metadata is powered by IGDB.com",
+  "nav_library_short": "Library",
+  "nav_profile_short": "Profile",
   "nav_pin_panel": "Pin the panel open",
   "nav_unpin_panel": "Unpin the panel",
   "nav_administration": "Administration",

@@ -7,6 +7,7 @@ export const STORAGE_KEYS = {
   navStyle: "lk-nav-style",
   mobileNav: "lk-mobile-nav",
   edgeTab: "lk-edge-tab",
+  chatBubbleHidden: "lk-chat-bubble-hidden",
   railPinned: "lk-rail-pinned",
   lastKnownPrefix: "lk-last-known-",
   reviewDraftPrefix: "lk-review-draft-",

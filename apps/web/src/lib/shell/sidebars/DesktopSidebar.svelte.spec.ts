@@ -1,0 +1,99 @@
+import type { UserDto } from "#lib/api/generated/contracts.js";
+import { keys } from "#lib/api/keys.js";
+import { auth } from "#lib/auth/auth.svelte.js";
+import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
+import { m } from "#lib/paraglide/messages.js";
+import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
+import { apiUrl, server } from "#lib/test/msw.js";
+import { visit } from "#lib/test/navigation.svelte.js";
+import { renderWithQuery } from "#lib/test/render.js";
+import { screen, within } from "@testing-library/svelte";
+import { http, HttpResponse } from "msw";
+import { createRawSnippet, tick } from "svelte";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import DesktopSidebar from "./DesktopSidebar.svelte";
+
+vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
+vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
+
+const children = createRawSnippet(() => ({ render: () => "<p>page</p>" }));
+const listed = () =>
+  within(screen.getByRole("navigation"))
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"));
+
+beforeEach(() => {
+  visit("/app");
+  localStorage.setItem(STORAGE_KEYS.railPinned, "true");
+  auth.user = {
+    username: "logan",
+    displayName: "Logan",
+    enabledDomains: ["MEDIA", "BOOKS"],
+  } as UserDto;
+  Object.assign(appConfig, {
+    socialEnabled: true,
+    gamificationEnabled: true,
+    chatEnabled: true,
+  });
+  server.use(
+    http.get(apiUrl("/chat/unread"), () =>
+      HttpResponse.json({ count: 3, works: 1 }),
+    ),
+    http.get(apiUrl("/gamification/me"), () => HttpResponse.json({ xp: 0 })),
+  );
+});
+
+afterEach(() => {
+  applyUiVersion(false);
+  localStorage.clear();
+  Object.assign(appConfig, {
+    socialEnabled: false,
+    gamificationEnabled: false,
+    chatEnabled: false,
+  });
+});
+
+it("lists Messages with its unread count in the V2", async () => {
+  applyUiVersion(true);
+  renderWithQuery(DesktopSidebar, { children });
+
+  const messages = await screen.findByRole("link", {
+    name: `${m.chat_title()} 4`,
+  });
+  expect(messages.getAttribute("href")).toBe("/app/messages");
+});
+
+it("keeps settings and the account, with its level, apart from the V2's list", async () => {
+  applyUiVersion(true);
+  renderWithQuery(DesktopSidebar, { children });
+
+  expect(
+    await screen.findByText(m.gamification_level({ level: 1 })),
+  ).toBeTruthy();
+  const settings = screen.getByRole("link", { name: m.common_settings() });
+  expect(settings.getAttribute("href")).toBe("/app/settings");
+  expect(listed()).not.toContain("/app/settings");
+  expect(listed()).not.toContain("/app/profile");
+});
+
+it("writes no level where the instance has no gamification", async () => {
+  applyUiVersion(true);
+  appConfig.gamificationEnabled = false;
+  renderWithQuery(DesktopSidebar, { children });
+
+  await screen.findByRole("link", { name: `${m.chat_title()} 4` });
+  expect(screen.queryByText(m.gamification_level({ level: 1 }))).toBeNull();
+});
+
+it("leaves the V1 as it was", async () => {
+  const { client } = renderWithQuery(DesktopSidebar, { children });
+  // The home's level widget shares this entry.
+  client.setQueryData(keys.gamification.progression(), { xp: 0 });
+  await tick();
+
+  expect(listed()).not.toContain("/app/messages");
+  expect(screen.queryByRole("link", { name: m.common_settings() })).toBeNull();
+  expect(screen.getByText(m.nav_section_library())).toBeTruthy();
+  expect(screen.queryByText(m.gamification_level({ level: 1 }))).toBeNull();
+});
