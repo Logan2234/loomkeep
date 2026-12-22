@@ -56,29 +56,35 @@
   {:else}
     <form onsubmit={submit} class="flex flex-col gap-4">
       <AuthField label={m.common_new_password()}>
-        <PasswordInput
-          placeholder={m.common_new_password()}
-          name="newPassword"
-          ariaLabel={m.common_new_password()}
-          autocomplete="new-password"
-          enterkeyhint="next"
-          bind:value={newPassword}
-          minlength={PASSWORD_MIN_LENGTH}
-          maxlength={PASSWORD_MAX_LENGTH}
-          required />
+        {#snippet children(id)}
+          <PasswordInput
+            {id}
+            placeholder={m.common_new_password()}
+            name="newPassword"
+            ariaLabel={m.common_new_password()}
+            autocomplete="new-password"
+            enterkeyhint="next"
+            bind:value={newPassword}
+            minlength={PASSWORD_MIN_LENGTH}
+            maxlength={PASSWORD_MAX_LENGTH}
+            required />
+        {/snippet}
       </AuthField>
       <PasswordRequirements value={newPassword} />
       <AuthField label={m.auth_reset_password_confirm_placeholder()}>
-        <PasswordInput
-          placeholder={m.auth_reset_password_confirm_placeholder()}
-          name="confirmPassword"
-          ariaLabel={m.auth_reset_password_confirm_placeholder()}
-          autocomplete="new-password"
-          enterkeyhint="done"
-          bind:value={confirmPassword}
-          minlength={PASSWORD_MIN_LENGTH}
-          maxlength={PASSWORD_MAX_LENGTH}
-          required />
+        {#snippet children(id)}
+          <PasswordInput
+            {id}
+            placeholder={m.auth_reset_password_confirm_placeholder()}
+            name="confirmPassword"
+            ariaLabel={m.auth_reset_password_confirm_placeholder()}
+            autocomplete="new-password"
+            enterkeyhint="done"
+            bind:value={confirmPassword}
+            minlength={PASSWORD_MIN_LENGTH}
+            maxlength={PASSWORD_MAX_LENGTH}
+            required />
+        {/snippet}
       </AuthField>
       {#if error}<p class="text-danger text-sm">{error}</p>{/if}
       <button

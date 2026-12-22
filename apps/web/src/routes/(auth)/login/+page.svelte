@@ -285,34 +285,42 @@
           {m.auth_login_title()}
         </h1>
         <AuthField label={m.auth_login_identifier_placeholder()}>
-          <input
-            type="text"
-            name="identifier"
-            autocomplete="name"
-            autocapitalize="words"
-            enterkeyhint="next"
-            aria-label={m.auth_login_identifier_placeholder()}
-            aria-invalid={loginMut.fieldErrors.identifier ? "true" : undefined}
-            aria-describedby={loginMut.fieldErrors.identifier
-              ? "login-identifier-error"
-              : undefined}
-            placeholder={m.auth_login_identifier_placeholder()}
-            bind:value={identifier}
-            required
-            class="input" />
+          {#snippet children(id)}
+            <input
+              {id}
+              type="text"
+              name="identifier"
+              autocomplete="name"
+              autocapitalize="words"
+              enterkeyhint="next"
+              aria-label={m.auth_login_identifier_placeholder()}
+              aria-invalid={loginMut.fieldErrors.identifier
+                ? "true"
+                : undefined}
+              aria-describedby={loginMut.fieldErrors.identifier
+                ? "login-identifier-error"
+                : undefined}
+              placeholder={m.auth_login_identifier_placeholder()}
+              bind:value={identifier}
+              required
+              class="input" />
+          {/snippet}
         </AuthField>
         <FieldError
           id="login-identifier-error"
           message={loginMut.fieldErrors.identifier} />
         <AuthField label={m.common_password()}>
-          <PasswordInput
-            placeholder={m.common_password()}
-            name="password"
-            ariaLabel={m.common_password()}
-            autocomplete="current-password"
-            enterkeyhint="go"
-            bind:value={password}
-            required />
+          {#snippet children(id)}
+            <PasswordInput
+              {id}
+              placeholder={m.common_password()}
+              name="password"
+              ariaLabel={m.common_password()}
+              autocomplete="current-password"
+              enterkeyhint="go"
+              bind:value={password}
+              required />
+          {/snippet}
         </AuthField>
         <p class="text-dim -mt-2 text-right text-sm">
           <a href="/forgot-password" class="link-accent text-sm">

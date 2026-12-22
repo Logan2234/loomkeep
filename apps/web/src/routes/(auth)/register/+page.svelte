@@ -141,41 +141,49 @@
       <Banner variant="warning">{inviteQuery.error}</Banner>
     {/if}
     <AuthField label={m.common_username()}>
-      <input
-        type="text"
-        name="displayName"
-        minlength="1"
-        maxlength={USER_LIMITS.displayName}
-        aria-label={m.common_username()}
-        aria-invalid={registerMut.fieldErrors.displayName ? "true" : undefined}
-        aria-describedby={registerMut.fieldErrors.displayName
-          ? "register-display-name-error"
-          : undefined}
-        enterkeyhint="next"
-        placeholder={m.common_username()}
-        bind:value={displayName}
-        required
-        class="input" />
+      {#snippet children(id)}
+        <input
+          {id}
+          type="text"
+          name="displayName"
+          minlength="1"
+          maxlength={USER_LIMITS.displayName}
+          aria-label={m.common_username()}
+          aria-invalid={registerMut.fieldErrors.displayName
+            ? "true"
+            : undefined}
+          aria-describedby={registerMut.fieldErrors.displayName
+            ? "register-display-name-error"
+            : undefined}
+          enterkeyhint="next"
+          placeholder={m.common_username()}
+          bind:value={displayName}
+          required
+          class="input" />
+      {/snippet}
     </AuthField>
     <FieldError
       id="register-display-name-error"
       message={registerMut.fieldErrors.displayName} />
     <AuthField label={m.common_email()}>
-      <input
-        type="email"
-        name="email"
-        autocomplete="email"
-        aria-label={m.common_email()}
-        aria-invalid={registerMut.fieldErrors.email ? "true" : undefined}
-        aria-describedby={registerMut.fieldErrors.email
-          ? "register-email-error"
-          : undefined}
-        enterkeyhint="next"
-        placeholder={m.common_email()}
-        bind:value={email}
-        readonly={!!invite?.email}
-        required
-        class="input {invite?.email ? 'text-dim' : ''}" />
+      {#snippet children(id)}
+        <input
+          {id}
+          type="email"
+          name="email"
+          autocomplete="email"
+          aria-label={m.common_email()}
+          aria-invalid={registerMut.fieldErrors.email ? "true" : undefined}
+          aria-describedby={registerMut.fieldErrors.email
+            ? "register-email-error"
+            : undefined}
+          enterkeyhint="next"
+          placeholder={m.common_email()}
+          bind:value={email}
+          readonly={!!invite?.email}
+          required
+          class="input {invite?.email ? 'text-dim' : ''}" />
+      {/snippet}
     </AuthField>
     {#if invite?.email}
       <p class="text-dim -mt-2 flex items-center gap-1.5 text-xs">
@@ -187,16 +195,19 @@
       id="register-email-error"
       message={registerMut.fieldErrors.email} />
     <AuthField label={m.common_password()}>
-      <PasswordInput
-        placeholder={m.common_password()}
-        name="password"
-        ariaLabel={m.common_password()}
-        autocomplete="new-password"
-        enterkeyhint="done"
-        bind:value={password}
-        minlength={PASSWORD_MIN_LENGTH}
-        maxlength={PASSWORD_MAX_LENGTH}
-        required />
+      {#snippet children(id)}
+        <PasswordInput
+          {id}
+          placeholder={m.common_password()}
+          name="password"
+          ariaLabel={m.common_password()}
+          autocomplete="new-password"
+          enterkeyhint="done"
+          bind:value={password}
+          minlength={PASSWORD_MIN_LENGTH}
+          maxlength={PASSWORD_MAX_LENGTH}
+          required />
+      {/snippet}
     </AuthField>
     <PasswordRequirements value={password} />
     {#if turnstileSiteKey}

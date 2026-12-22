@@ -4,6 +4,7 @@
 
   let {
     value = $bindable(""),
+    id,
     placeholder,
     name,
     ariaLabel,
@@ -15,6 +16,7 @@
     class: extraClass = "",
   }: {
     value?: string;
+    id?: string;
     placeholder?: string;
     name?: string;
     ariaLabel?: string;
@@ -34,6 +36,7 @@
   <input
     type={visible ? "text" : "password"}
     class="input pr-10 {extraClass}"
+    {id}
     {name}
     aria-label={ariaLabel}
     {placeholder}

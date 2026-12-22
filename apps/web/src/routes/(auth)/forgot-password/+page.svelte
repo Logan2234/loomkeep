@@ -36,20 +36,23 @@
     </p>
     <form onsubmit={submit} class="flex flex-col gap-4">
       <AuthField label={m.common_email()}>
-        <input
-          type="email"
-          name="email"
-          autocomplete="email"
-          enterkeyhint="send"
-          aria-label={m.common_email()}
-          aria-invalid={submitMut.fieldErrors.email ? "true" : undefined}
-          aria-describedby={submitMut.fieldErrors.email
-            ? "forgot-password-email-error"
-            : undefined}
-          placeholder={m.common_email()}
-          bind:value={email}
-          required
-          class="input" />
+        {#snippet children(id)}
+          <input
+            {id}
+            type="email"
+            name="email"
+            autocomplete="email"
+            enterkeyhint="send"
+            aria-label={m.common_email()}
+            aria-invalid={submitMut.fieldErrors.email ? "true" : undefined}
+            aria-describedby={submitMut.fieldErrors.email
+              ? "forgot-password-email-error"
+              : undefined}
+            placeholder={m.common_email()}
+            bind:value={email}
+            required
+            class="input" />
+        {/snippet}
       </AuthField>
       <FieldError
         id="forgot-password-email-error"

@@ -3,15 +3,14 @@ import { createRawSnippet } from "svelte";
 import { describe, expect, it } from "vitest";
 import AuthField from "./AuthField.svelte";
 
-const children = createRawSnippet(() => ({
-  render: () => `<input class="input" placeholder="Email" />`,
+const children = createRawSnippet((id: () => string) => ({
+  render: () => `<div><input id="${id()}" /><button>Show</button></div>`,
 }));
 
 describe("AuthField", () => {
-  it("names its input with visible text, not the placeholder alone", () => {
-    render(AuthField, { label: "Email", children });
+  it("names its input, and nothing else beside it", () => {
+    render(AuthField, { label: "Password", children });
 
-    expect(screen.getByText("Email").tagName).toBe("SPAN");
-    expect(screen.getByLabelText("Email").tagName).toBe("INPUT");
+    expect(screen.getByLabelText("Password").tagName).toBe("INPUT");
   });
 });
