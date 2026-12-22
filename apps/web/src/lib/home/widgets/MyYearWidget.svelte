@@ -33,7 +33,7 @@
     <ul class="flex flex-col">
       {#each lines as line (line.domain)}
         <li
-          class="border-surface-2 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2.5 border-t py-2 first:border-t-0 first:pt-0">
+          class="border-surface-2 v2:border-t-0 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-2.5 border-t py-2 first:border-t-0 first:pt-0">
           <Icon
             name={DOMAINS[line.domain].icon}
             class="text-dim h-4 w-4 self-center" />

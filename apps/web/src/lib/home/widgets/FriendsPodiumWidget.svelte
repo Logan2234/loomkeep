@@ -106,7 +106,7 @@
       {/if}
     </div>
   {:else}
-    <div class="flex h-full items-center">
+    <div class="v2:items-start flex h-full items-center">
       <EmptyState compact art="trophy">
         {m.gamification_podium_empty()}
       </EmptyState>

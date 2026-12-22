@@ -2,6 +2,7 @@ import type {
   HomeLayoutBody,
   HomeWidgetBody,
 } from "#lib/api/generated/contracts.js";
+import { isUiV2 } from "#lib/shell/ui-version.js";
 import type { HomeWidgetType } from "@loomkeep/shared/contracts";
 import { HOME_GRID_COLUMNS } from "@loomkeep/shared/contracts";
 import { compact } from "./grid";
@@ -13,72 +14,121 @@ import {
   type HomeGate,
 } from "./widgets";
 
-// The default page: the search across the top, then a wide main column and a
-// narrow sidebar that never interleave.
-const MAIN_COLUMNS = 9;
-const SIDEBAR_COLUMNS = HOME_GRID_COLUMNS - MAIN_COLUMNS;
 const SEARCH_HEIGHT = 1;
 
-// Each main row shares the 9 columns between its widgets by weight, so a row
-// missing one (its domain turned off) lets the others fill it. "Il y a un an"
-// needs no domain: the third row is never empty, and "Ce soir ?" (6 columns
-// at most) never has to stretch over 9 alone.
-const MAIN_ROWS: { h: number; cells: [HomeWidgetType, number][] }[] = [
-  { h: 6, cells: [["toWatch", 1]] },
-  {
-    h: 5,
-    cells: [
-      ["gamesPlaying", 2],
-      ["booksReading", 1],
-    ],
-  },
-  {
-    h: 5,
-    cells: [
-      ["musicToListen", 1],
-      ["tonightPick", 1],
-      ["onThisDay", 1],
-    ],
-  },
-  { h: 6, cells: [["activity", 1]] },
-];
-const SIDEBAR: [HomeWidgetType, number][] = [
-  ["levelStreak", 3],
-  ["thisWeek", 5],
-  ["readingGoal", 3],
-  ["quickLinks", 6],
-];
+type Cell = [type: HomeWidgetType, size: number];
 
-const configFor = (type: HomeWidgetType): HomeWidgetBody["config"] =>
-  type === "quickLinks" ? { links: DEFAULT_QUICK_LINKS } : undefined;
+interface DefaultPage {
+  mainColumns: number;
+  /** Each row shares the main columns between its widgets by weight. */
+  rows: (gate: HomeGate) => { h: number; cells: Cell[] }[];
+  /** Stacked beside the rows, which they never interleave with. */
+  sidebar: Cell[];
+  /** Across the page, under both. */
+  footer?: Cell;
+  config: Partial<Record<HomeWidgetType, HomeWidgetBody["config"]>>;
+}
+
+// A row missing a widget (its domain turned off) lets the others fill it. "Il
+// y a un an" needs no domain: the third row is never empty, and "Ce soir ?" (6
+// columns at most) never has to stretch over 9 alone.
+const V1_PAGE: DefaultPage = {
+  mainColumns: 9,
+  rows: () => [
+    { h: 6, cells: [["toWatch", 1]] },
+    {
+      h: 5,
+      cells: [
+        ["gamesPlaying", 2],
+        ["booksReading", 1],
+      ],
+    },
+    {
+      h: 5,
+      cells: [
+        ["musicToListen", 1],
+        ["tonightPick", 1],
+        ["onThisDay", 1],
+      ],
+    },
+    { h: 6, cells: [["activity", 1]] },
+  ],
+  sidebar: [
+    ["levelStreak", 3],
+    ["thisWeek", 5],
+    ["readingGoal", 3],
+    ["quickLinks", 6],
+  ],
+  config: { quickLinks: { links: DEFAULT_QUICK_LINKS } },
+};
+
+const V2_PAGE: DefaultPage = {
+  mainColumns: 8,
+  // Without the activity of friends, the music fills the main column rather
+  // than leaving the sidebar far longer.
+  rows: (gate) => [
+    { h: 8, cells: [["toWatch", 1]] },
+    {
+      h: 5,
+      cells: [
+        ["gamesPlaying", 1],
+        ["booksReading", 1],
+      ],
+    },
+    gate.socialEnabled
+      ? { h: 7, cells: [["activity", 1]] }
+      : { h: 5, cells: [["musicToListen", 1]] },
+  ],
+  sidebar: [
+    ["levelStreak", 4],
+    ["thisWeek", 4],
+    ["tonightPick", 5],
+    ["readingGoal", 3],
+    ["musicToListen", 4],
+  ],
+  footer: ["quickLinks", 3],
+  config: {
+    toWatch: { display: "featured" },
+    quickLinks: { links: DEFAULT_QUICK_LINKS },
+  },
+};
 
 /**
- * The page a user gets until they edit it. Built, not stored: it follows the
+ * The page a user gets until they edit it: the search across the top, then a
+ * wide main column and a narrow sidebar. Built, not stored: it follows the
  * domains they turn on and off, and whatever the default becomes later.
  */
 export function defaultHomeLayout(gate: HomeGate): HomeWidgetBody[] {
-  const widgets: HomeWidgetBody[] = [
-    {
-      id: "quickSearch",
-      type: "quickSearch",
-      x: 0,
-      y: 0,
-      w: HOME_GRID_COLUMNS,
-      h: SEARCH_HEIGHT,
-    },
-  ];
+  const { mainColumns, rows, sidebar, footer, config } = isUiV2()
+    ? V2_PAGE
+    : V1_PAGE;
+  const widgets: HomeWidgetBody[] = [];
+
+  const place = (
+    type: HomeWidgetType,
+    cell: { x: number; y: number; w: number; h: number },
+  ) => {
+    widgets.push({
+      id: type,
+      type,
+      ...cell,
+      ...(config[type] ? { config: config[type] } : {}),
+    });
+  };
+
+  place("quickSearch", { x: 0, y: 0, w: HOME_GRID_COLUMNS, h: SEARCH_HEIGHT });
   let y = SEARCH_HEIGHT;
 
-  for (const row of MAIN_ROWS) {
+  for (const row of rows(gate)) {
     const cells = row.cells.filter(([type]) => isWidgetShown(type, gate));
     const total = cells.reduce((sum, [, weight]) => sum + weight, 0);
     let x = 0;
     cells.forEach(([type, weight], i) => {
       const w =
         i === cells.length - 1
-          ? MAIN_COLUMNS - x
-          : Math.round((MAIN_COLUMNS * weight) / total);
-      widgets.push({ id: type, type, x, y, w, h: row.h });
+          ? mainColumns - x
+          : Math.round((mainColumns * weight) / total);
+      place(type, { x, y, w, h: row.h });
       x += w;
     });
     if (cells.length > 0) y += row.h;
@@ -86,19 +136,21 @@ export function defaultHomeLayout(gate: HomeGate): HomeWidgetBody[] {
 
   let sideY = SEARCH_HEIGHT;
 
-  for (const [type, h] of SIDEBAR) {
+  for (const [type, h] of sidebar) {
     if (!isWidgetShown(type, gate)) continue;
-    const config = configFor(type);
-    widgets.push({
-      id: type,
-      type,
-      x: MAIN_COLUMNS,
+    if (widgets.some((widget) => widget.type === type)) continue;
+    place(type, {
+      x: mainColumns,
       y: sideY,
-      w: SIDEBAR_COLUMNS,
+      w: HOME_GRID_COLUMNS - mainColumns,
       h,
-      ...(config ? { config } : {}),
     });
     sideY += h;
+  }
+
+  if (footer) {
+    const [type, h] = footer;
+    place(type, { x: 0, y: Math.max(y, sideY), w: HOME_GRID_COLUMNS, h });
   }
 
   return widgets;

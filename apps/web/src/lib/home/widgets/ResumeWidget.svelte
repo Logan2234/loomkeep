@@ -2,6 +2,7 @@
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { useQueryClient } from "@tanstack/svelte-query";
 
+  import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
   import { listLibrary, watchEpisode } from "#lib/api/client.js";
@@ -58,6 +59,7 @@
         queryClient.invalidateQueries({ queryKey: keys.library.watching() }),
       ]);
     },
+    invalidates: invalidate.earnings(auth.user?.username ?? ""),
     onSuccess: tapFeedback,
     errorToast: true,
   }));
