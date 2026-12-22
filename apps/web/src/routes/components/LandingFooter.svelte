@@ -203,7 +203,7 @@
 </script>
 
 <footer class="border-border border-t">
-  <div class="mx-auto max-w-5xl px-5 pt-12 md:px-8">
+  <div class="v2:max-w-6xl v2:md:px-5 mx-auto max-w-5xl px-5 pt-12 md:px-8">
     <div
       class="grid gap-10 {hosted
         ? 'md:grid-cols-[1.4fr_repeat(3,1fr)]'
@@ -229,7 +229,8 @@
 
       {#each columns as column (column.title)}
         <nav aria-label={column.title}>
-          <p class="timecode text-micro tracking-[0.18em] uppercase">
+          <p
+            class="timecode v2:text-fg v2:text-sm v2:font-bold v2:tracking-normal v2:normal-case text-micro tracking-[0.18em] uppercase">
             {column.title}
           </p>
           <ul class="mt-4 flex flex-col gap-2.5">

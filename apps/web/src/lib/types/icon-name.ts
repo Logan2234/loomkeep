@@ -41,6 +41,7 @@ export type IconName =
   | "tv"
   | "podcast"
   | "boardgame"
+  | "manga"
   | "refresh"
   | "gear"
   | "pin"

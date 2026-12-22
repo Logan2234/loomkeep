@@ -13,6 +13,10 @@ colour. No loom or weaving imagery.
 
 - A V2 screen keeps every function of its V1. Whatever adds, removes, moves or
   renames something is listed and decided by Logan before it is coded.
+- Nothing assumes four domains. Podcasts, board games and manga are coming: a
+  row of domains wraps, a table takes seven columns, a sentence doesn't list
+  or count them by hand. A planned domain shows its icon and its name in
+  `dim`, says it is planned, and gets its hue when it opens.
 - The V1 must not change: check it when a shared component is touched.
 - Tokens and shared classes live in `src/ui-v2.css`. Inside a component, a
   `v2:` utility restyles, and `v2:hidden` / `hidden v2:block` swap markup.
@@ -57,6 +61,18 @@ their own (`.btn-sm` and `.btn-icon` extend their touch area instead).
 **Motion**: what the V1 section says under "Motion", plus: a control shrinks to
 0.96 when pressed, the main button glows when hovered. An animation explains a
 change (progress, XP, a season finished) and never plays under reduced motion.
+
+**Landing** (`routes/components/LandingV2.svelte`): the server reads the `lk-ui`
+cookie and loads one version only. Sections in order: hero, playable demo,
+import, domains, "what if it stops", phone, questions, final call; a
+self-hosted instance drops the ones that speak for loomkeep.app.
+
+- The poster wall is lit by a projector that follows the mouse; still on a
+  touch screen and under reduced motion. Scrims keep the text on a near-solid
+  ground wherever the light goes.
+- The demo gives the XP the app really gives (`landing-demo.ts`), and casts
+  the light of the poster it shows.
+- What an import brings or leaves behind repeats its guide in `apps/docs`.
 
 # V1 — "Séance"
 
