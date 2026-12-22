@@ -65,13 +65,17 @@
   );
 
   // A finger scrolls the page: only a mouse carries the projector.
-  function aim(event: PointerEvent & { currentTarget: HTMLElement }) {
-    if (event.pointerType !== "mouse" || prefersReducedMotion()) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    beam = {
-      x: ((event.clientX - rect.left) / rect.width) * 100,
-      y: ((event.clientY - rect.top) / rect.height) * 100,
+  function projector(hero: HTMLElement) {
+    const aim = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || prefersReducedMotion()) return;
+      const rect = hero.getBoundingClientRect();
+      beam = {
+        x: ((event.clientX - rect.left) / rect.width) * 100,
+        y: ((event.clientY - rect.top) / rect.height) * 100,
+      };
     };
+    hero.addEventListener("pointermove", aim);
+    return () => hero.removeEventListener("pointermove", aim);
   }
 </script>
 
@@ -169,7 +173,7 @@
 
   <main id="main" class="outline-none">
     <section
-      onpointermove={aim}
+      {@attach projector}
       class="relative overflow-hidden"
       style="--beam-x: {beam.x}%; --beam-y: {beam.y}%">
       <div

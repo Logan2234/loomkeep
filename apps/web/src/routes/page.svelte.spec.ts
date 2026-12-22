@@ -7,6 +7,7 @@ import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PageProps } from "./$types";
 import { load } from "./+page";
 import LandingPage from "./+page.svelte";
 
@@ -18,21 +19,21 @@ vi.mock("#lib/shell/hosted.js", () => ({
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
-const loadPage = async (uiV2: boolean) => {
-  const loaded = await load({ data: { uiV2 } } as Parameters<typeof load>[0]);
-  return loaded as { LandingV2: null };
+const loadProps = async (uiV2: boolean) => {
+  const data = await load({ data: { uiV2 } } as Parameters<typeof load>[0]);
+  return { data, params: {}, form: undefined } as PageProps;
 };
 
 describe("landing version", () => {
   it("shows the current page to everyone off the flag", async () => {
-    renderWithQuery(LandingPage, { data: await loadPage(false) });
+    renderWithQuery(LandingPage, await loadProps(false));
 
     expect(screen.getByText(m.landing_programme_title())).toBeTruthy();
     expect(screen.queryByText(m.landing_demo_title())).toBeNull();
   });
 
   it("shows the V2 to a device that saw it", async () => {
-    renderWithQuery(LandingPage, { data: await loadPage(true) });
+    renderWithQuery(LandingPage, await loadProps(true));
 
     expect(screen.getByText(m.landing_demo_title())).toBeTruthy();
     expect(screen.queryByText(m.landing_programme_title())).toBeNull();
@@ -40,8 +41,6 @@ describe("landing version", () => {
 });
 
 describe("landing of a private instance", () => {
-  const data = { LandingV2: null };
-
   beforeEach(() => {
     visit("/");
     instance.hosted = false;
@@ -57,7 +56,7 @@ describe("landing of a private instance", () => {
   });
 
   it("sends a visitor to sign-in, out of the history", async () => {
-    renderWithQuery(LandingPage, { data });
+    renderWithQuery(LandingPage, await loadProps(false));
 
     await waitFor(() =>
       expect(goto).toHaveBeenCalledWith("/login", { replace: true }),
@@ -67,7 +66,7 @@ describe("landing of a private instance", () => {
 
   it("leaves a member on the page", async () => {
     auth.user = { id: "u1" } as UserDto;
-    renderWithQuery(LandingPage, { data });
+    renderWithQuery(LandingPage, await loadProps(false));
 
     await Promise.resolve();
     expect(goto).not.toHaveBeenCalled();
@@ -75,7 +74,7 @@ describe("landing of a private instance", () => {
 
   it("keeps visitors unless the instance asks otherwise", async () => {
     appConfig.redirectVisitorsEnabled = false;
-    renderWithQuery(LandingPage, { data });
+    renderWithQuery(LandingPage, await loadProps(false));
 
     await Promise.resolve();
     expect(goto).not.toHaveBeenCalled();
