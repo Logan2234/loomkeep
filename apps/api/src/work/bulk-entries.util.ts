@@ -28,6 +28,42 @@ export interface BulkEntryPatch {
   ownershipSource?: string | null;
 }
 
+/**
+ * How many entries one call takes when the target is the filters: the app
+ * chains the calls, so no request walks a whole library (each entry is a
+ * full update, with its XP and activity) past the proxy's timeout.
+ */
+export const BULK_FILTER_BATCH = 100;
+
+/**
+ * The order and size of a filter-wide target's batch: by id, one row
+ * more than a batch to tell whether another follows. An explicit selection
+ * (capped by BULK_ENTRIES_MAX_IDS) is taken whole.
+ */
+export function filterBatchQuery(target: BulkEntriesTargetBody) {
+  return target.filters
+    ? { orderBy: { id: "asc" as const }, take: BULK_FILTER_BATCH + 1 }
+    : null;
+}
+
+/** The `where` that resumes a filter-wide target after its previous batch. */
+export function afterCursor(target: BulkEntriesTargetBody) {
+  return target.filters && target.after ? { id: { gt: target.after } } : {};
+}
+
+/** Cuts a filter-wide target's rows to one batch, and says where the next starts. */
+export function splitBatch<T extends { id: string }>(
+  rows: T[],
+  target: BulkEntriesTargetBody,
+): { batch: T[]; next: string | null } {
+  if (!target.filters || rows.length <= BULK_FILTER_BATCH) {
+    return { batch: rows, next: null };
+  }
+
+  const batch = rows.slice(0, BULK_FILTER_BATCH);
+  return { batch, next: batch[batch.length - 1].id };
+}
+
 /** Rejects a bulk request that doesn't name exactly one target. */
 export function assertBulkTarget(dto: BulkEntriesTargetBody): void {
   if ((dto.ids === undefined) === (dto.filters === undefined)) {
@@ -64,7 +100,7 @@ export function assertBulkUpdate(dto: BulkUpdateEntries): void {
 export async function applyToEntries<T>(
   entries: T[],
   apply: (entry: T) => Promise<boolean>,
-): Promise<BulkEntriesResultResponseDto> {
+): Promise<Omit<BulkEntriesResultResponseDto, "next">> {
   let updated = 0;
 
   for (const entry of entries) {
@@ -88,7 +124,7 @@ export function applyBulkUpdate(
     /** Replaces the plain status write (media derives its status from viewings). */
     setStatus?: (entry: BulkEntryRow, status: string) => Promise<boolean>;
   },
-): Promise<BulkEntriesResultResponseDto> {
+): Promise<Omit<BulkEntriesResultResponseDto, "next">> {
   return applyToEntries(entries, async (entry) => {
     if (dto.listId !== undefined)
       return ops.addToList(entry.itemId, dto.listId);

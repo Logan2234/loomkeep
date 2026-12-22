@@ -1,4 +1,8 @@
-import { ALERTS, type AlertDefinition } from "@loomkeep/shared/catalog";
+import {
+  ALERTS,
+  ErrorCode,
+  type AlertDefinition,
+} from "@loomkeep/shared/catalog";
 import { DEFAULT_INSTANCE_SETTINGS } from "@loomkeep/shared/contracts";
 import { Logger } from "@nestjs/common";
 import nodemailer from "nodemailer";
@@ -1064,6 +1068,157 @@ describe("MailService template gallery", () => {
         service.sendAccessibilityReport({ message: "x".repeat(30) }, "en"),
       ).resolves.toBe(false);
       expect(sendMail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("delivery failures", () => {
+    const smtpError = (code: string, responseCode?: number) =>
+      Object.assign(new Error(`${code} ${responseCode ?? ""}`), {
+        code,
+        responseCode,
+      });
+
+    function configuredService(sendMail: Mock) {
+      process.env.SMTP_HOST = "smtp.example.com";
+      process.env.SMTP_USER = "user";
+      process.env.SMTP_PASS = "pass";
+      (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
+      vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
+      return new MailService(quota);
+    }
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("retries a temporary failure twice, after 1 s then 3 s", async () => {
+      vi.useFakeTimers();
+      const sendMail = vi
+        .fn()
+        .mockRejectedValueOnce(smtpError("ECONNECTION"))
+        .mockRejectedValueOnce(smtpError("EENVELOPE", 451))
+        .mockResolvedValue({});
+      const service = configuredService(sendMail);
+
+      const sending = service.sendEmailChangeCode(
+        { email: "alice@example.com", locale: "en" },
+        "123456",
+      );
+      await vi.advanceTimersByTimeAsync(999);
+      expect(sendMail).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(sendMail).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(3000);
+      await expect(sending).resolves.toBeUndefined();
+      expect(sendMail).toHaveBeenCalledTimes(3);
+    });
+
+    it.each([
+      ["a timeout, which already waited", smtpError("ETIMEDOUT")],
+      ["a permanent refusal", smtpError("EENVELOPE", 550)],
+      ["a rejected login", smtpError("EAUTH", 535)],
+    ])("does not retry %s", async (_label, error) => {
+      const sendMail = vi.fn().mockRejectedValue(error);
+      const service = configuredService(sendMail);
+
+      await service.sendPasswordChanged({
+        email: "alice@example.com",
+        locale: "en",
+      });
+
+      expect(sendMail).toHaveBeenCalledTimes(1);
+    });
+
+    it("tells the user an email they wait on could not go out", async () => {
+      const service = configuredService(
+        vi.fn().mockRejectedValue(smtpError("EAUTH", 535)),
+      );
+      const recipient = { email: "alice@example.com", locale: "en" };
+
+      for (const send of [
+        () => service.sendEmailChangeCode(recipient, "123456"),
+        () => service.sendMfaEmailCode(recipient, "123456"),
+        () => service.sendVerifyEmail(recipient, "token", { required: true }),
+        () =>
+          service.sendPasswordResetLink(recipient, "token", { required: true }),
+      ]) {
+        await expect(send()).rejects.toMatchObject({
+          code: ErrorCode.MailSendFailed,
+        });
+      }
+    });
+
+    it("keeps the answer neutral where it would tell whether an address has an account", async () => {
+      const service = configuredService(
+        vi.fn().mockRejectedValue(smtpError("EAUTH", 535)),
+      );
+      const recipient = { email: "alice@example.com", locale: "en" };
+
+      await expect(
+        service.sendVerifyEmail(recipient, "token"),
+      ).resolves.toBeUndefined();
+      await expect(
+        service.sendPasswordResetLink(recipient, "token"),
+      ).resolves.toBeUndefined();
+    });
+
+    it("asks nothing of an instance without SMTP", async () => {
+      delete process.env.SMTP_HOST;
+      vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
+      const service = new MailService(quota);
+
+      await expect(
+        service.sendEmailChangeCode(
+          { email: "alice@example.com", locale: "en" },
+          "123456",
+        ),
+      ).resolves.toBeUndefined();
+    });
+
+    it("sends a newsletter over its own pool of five connections, closed once done", async () => {
+      const transactional = { sendMail: vi.fn().mockResolvedValue({}) };
+      const pooled = {
+        sendMail: vi.fn().mockResolvedValue({}),
+        close: vi.fn(),
+      };
+      process.env.SMTP_HOST = "smtp.example.com";
+      process.env.SMTP_USER = "user";
+      process.env.SMTP_PASS = "pass";
+      (nodemailer.createTransport as Mock)
+        .mockReturnValueOnce(transactional)
+        .mockReturnValueOnce(pooled);
+      const service = new MailService(quota);
+      const recipient = { email: "alice@example.com", locale: "en" };
+
+      await expect(
+        service.sendNewsletter(recipient, "1.3", "preview", "", "token"),
+      ).resolves.toBe(true);
+      await service.sendNewsletter(recipient, "1.3", "preview", "", "token");
+      service.closeBulkTransport();
+
+      expect(nodemailer.createTransport).toHaveBeenCalledTimes(2);
+      expect(nodemailer.createTransport).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pool: true, maxConnections: 5 }),
+      );
+      expect(pooled.sendMail).toHaveBeenCalledTimes(2);
+      expect(transactional.sendMail).not.toHaveBeenCalled();
+      expect(pooled.close).toHaveBeenCalled();
+    });
+
+    it("reports a server-side failure to its listeners, not a refused address", async () => {
+      const failures: unknown[] = [];
+      const sendMail = vi
+        .fn()
+        .mockRejectedValueOnce(smtpError("EAUTH", 535))
+        .mockRejectedValueOnce(smtpError("EENVELOPE", 550));
+      const service = configuredService(sendMail);
+      service.onDeliveryFailed((failure) => failures.push(failure));
+      const recipient = { email: "alice@example.com", locale: "en" };
+
+      await service.sendPasswordChanged(recipient);
+      await service.sendPasswordChanged(recipient);
+
+      expect(failures).toEqual([{ code: "EAUTH", responseCode: 535 }]);
     });
   });
 });

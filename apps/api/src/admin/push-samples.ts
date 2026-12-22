@@ -166,6 +166,10 @@ const SAMPLES: Partial<
     ...copy.adminAlerts.quota("TMDB", 90),
     url: "/app/admin/services",
   }),
+  ADMIN_MAIL_FAILED: (copy) => ({
+    ...copy.adminAlerts.mailFailed(),
+    url: "/app/admin/services",
+  }),
   ADMIN_NEW_USER: (copy) => ({
     ...copy.adminAlerts.newUser(ACTOR),
     url: "/app/admin/users",

@@ -328,7 +328,7 @@ describe("GameLibraryService — unreleased games", () => {
       status: "COMPLETED",
     });
 
-    expect(result).toEqual({ updated: 0, skipped: 1 });
+    expect(result).toEqual({ updated: 0, skipped: 1, next: null });
     expect(update).not.toHaveBeenCalled();
   });
 });

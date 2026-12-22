@@ -29,6 +29,7 @@ const LABELS: Partial<Record<AlertKey, () => string>> = {
   ADMIN_JOB_FAILED: m.settings_alert_admin_job_failed,
   ADMIN_IMPORT_FAILED: m.settings_alert_admin_import_failed,
   ADMIN_QUOTA: m.settings_alert_admin_quota,
+  ADMIN_MAIL_FAILED: m.settings_alert_admin_mail_failed,
   ADMIN_NEW_USER: m.settings_alert_admin_new_user,
   ADMIN_UPDATE_AVAILABLE: m.settings_alert_admin_update_available,
 };

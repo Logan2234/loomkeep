@@ -404,6 +404,7 @@ export class AuthService {
     await this.mail.sendVerifyEmail(
       { email: user.email, locale: user.locale },
       verifyToken,
+      { required: true },
     );
   }
 
@@ -1056,7 +1057,10 @@ export class AuthService {
    * match an account, so the controller's response shape doesn't leak which
    * emails are registered.
    */
-  async requestPasswordReset(email: string): Promise<void> {
+  async requestPasswordReset(
+    email: string,
+    { required = false } = {},
+  ): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) return;
 
@@ -1065,6 +1069,17 @@ export class AuthService {
       "PASSWORD_RESET",
       RESET_TOKEN_TTL_MINUTES * 60_000,
     );
+
+    // An administrator sending the link waits for it, and sees a failure.
+    if (required) {
+      await this.mail.sendPasswordResetLink(
+        { email: user.email, locale: user.locale },
+        token,
+        { required: true },
+      );
+      return;
+    }
+
     // Not awaited: the SMTP round-trip only happens for an existing account,
     // so waiting on it made the response time tell whether one exists.
     void this.mail

@@ -85,7 +85,7 @@ describe("Bulk completion of a series (e2e)", () => {
       .set("Cookie", cookie)
       .send({ ids: [entry.id], status: "COMPLETED" })
       .expect(200);
-    expect(body).toEqual({ updated: 1, skipped: 0 });
+    expect(body).toEqual({ updated: 1, skipped: 0, next: null });
 
     const watched = (
       await prisma.episodeWatch.findMany({

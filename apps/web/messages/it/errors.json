@@ -146,6 +146,7 @@
   "apierr_lists_member_not_friend": "Puoi aggiungere come editor solo i tuoi amici.",
   "apierr_gamification_xp_below_zero": "Questa modifica porterebbe gli XP di questo account sotto lo zero.",
   "apierr_lists_membership_not_found": "Impossibile trovare questo collaboratore.",
+  "apierr_mail_send_failed": "Non è stato possibile inviare l'e-mail. Riprova tra qualche minuto.",
   "apierr_newsletter_webhook_invalid_payload": "Richiesta non valida.",
   "apierr_newsletter_invalid_unsubscribe_link": "Questo link di disiscrizione non è valido.",
   "apierr_newsletter_webhook_unauthorized": "Richiesta non autorizzata.",

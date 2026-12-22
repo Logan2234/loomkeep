@@ -146,6 +146,7 @@
   "apierr_lists_member_not_friend": "Tu ne peux ajouter comme éditeurs que tes amis.",
   "apierr_gamification_xp_below_zero": "Cet ajustement ferait passer l'XP de ce compte sous zéro.",
   "apierr_lists_membership_not_found": "Cette collaboration est introuvable.",
+  "apierr_mail_send_failed": "L'e-mail n'a pas pu partir. Réessaie dans quelques minutes.",
   "apierr_newsletter_webhook_invalid_payload": "Requête invalide.",
   "apierr_newsletter_invalid_unsubscribe_link": "Ce lien de désabonnement est invalide.",
   "apierr_newsletter_webhook_unauthorized": "Requête non autorisée.",

@@ -770,6 +770,7 @@ describe("AdminUsersController.sendPasswordResetLink", () => {
 
     expect(authService.requestPasswordReset).toHaveBeenCalledWith(
       "alice@example.com",
+      { required: true },
     );
   });
 });

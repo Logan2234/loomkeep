@@ -336,6 +336,93 @@ describe("LibraryBrowser", () => {
     );
   });
 
+  it("runs a filter-wide action batch after batch, shows its progress, and stops when asked", async () => {
+    const user = userEvent.setup();
+    const bulk = bulkActions();
+    let finishFirst!: () => void;
+    bulk.update
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishFirst = () =>
+              resolve({ updated: 100, skipped: 0, next: "e100" });
+          }),
+      )
+      .mockResolvedValue({ updated: 100, skipped: 0, next: "e200" });
+    visit("/app/books?status=READING");
+    renderBrowser(
+      vi.fn(async () =>
+        pageOf([DUNE, HYPERION], { hasMore: true, total: 242 }),
+      ),
+      undefined,
+      bulk,
+    );
+    await screen.findByText("Dune");
+
+    await startSelecting(user);
+    await user.click(
+      screen.getByRole("button", { name: m.common_select_all() }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: m.library_select_matching({ count: 242 }),
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_status() }));
+    await user.click(screen.getByRole("menuitem", { name: "Read" }));
+
+    expect(
+      await screen.findByText(
+        m.library_bulk_progress({ done: "0", total: "242" }),
+      ),
+    ).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: m.library_bulk_stop() }),
+    );
+    finishFirst();
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: m.library_bulk_stopping() }),
+      ).toBeNull(),
+    );
+    expect(bulk.update).toHaveBeenCalledOnce();
+  });
+
+  it("chains the batches the API asks for", async () => {
+    const user = userEvent.setup();
+    const bulk = bulkActions();
+    bulk.update
+      .mockResolvedValueOnce({ updated: 100, skipped: 0, next: "e100" })
+      .mockResolvedValueOnce({ updated: 2, skipped: 0, next: null });
+    visit("/app/books?status=READING");
+    renderBrowser(
+      vi.fn(async () =>
+        pageOf([DUNE, HYPERION], { hasMore: true, total: 102 }),
+      ),
+      undefined,
+      bulk,
+    );
+    await screen.findByText("Dune");
+
+    await startSelecting(user);
+    await user.click(
+      screen.getByRole("button", { name: m.common_select_all() }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: m.library_select_matching({ count: 102 }),
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_status() }));
+    await user.click(screen.getByRole("menuitem", { name: "Read" }));
+
+    await waitFor(() => expect(bulk.update).toHaveBeenCalledTimes(2));
+    expect(bulk.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "READ", after: "e100" }),
+    );
+  });
+
   it("moves between entries with J/K and the arrows of the mode's axis", async () => {
     const user = userEvent.setup();
     renderBrowser(

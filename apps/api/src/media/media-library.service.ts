@@ -33,6 +33,7 @@ import {
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
+  splitBatch,
 } from "../work/bulk-entries.util";
 import {
   assertEntryOwnership,
@@ -372,11 +373,9 @@ export class MediaLibraryService {
     acceptLanguage?: string,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
+    const { ids, next } = await this.bulkTargetIds(userId, dto, acceptLanguage);
     const entries = await this.prisma.mediaEntry.findMany({
-      where: {
-        userId,
-        id: { in: await this.bulkTargetIds(userId, dto, acceptLanguage) },
-      },
+      where: { userId, id: { in: ids } },
       orderBy: RECENTLY_UPDATED_FIRST,
       select: {
         id: true,
@@ -390,7 +389,7 @@ export class MediaLibraryService {
     });
     const types = new Map(entries.map((e) => [e.id, e.mediaItem.type]));
 
-    return applyBulkUpdate(
+    const result = await applyBulkUpdate(
       entries.map((e) => ({
         id: e.id,
         itemId: e.mediaItemId,
@@ -427,6 +426,7 @@ export class MediaLibraryService {
         },
       },
     );
+    return { ...result, next };
   }
 
   /** Removes every targeted entry, each through deleteEntry. */
@@ -436,27 +436,33 @@ export class MediaLibraryService {
     acceptLanguage?: string,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
-    return applyToEntries(
-      await this.bulkTargetIds(userId, target, acceptLanguage),
-      async (id) => {
-        await this.deleteEntry(userId, id);
-        return true;
-      },
+    const { ids, next } = await this.bulkTargetIds(
+      userId,
+      target,
+      acceptLanguage,
     );
+    const result = await applyToEntries(ids, async (id) => {
+      await this.deleteEntry(userId, id);
+      return true;
+    });
+    return { ...result, next };
   }
 
-  /** The user's own picks, or every entry the list shows under the filters. */
+  /**
+   * The user's own picks, or one batch of the entries the list shows under
+   * the filters (see BULK_FILTER_BATCH), by id after `after`.
+   */
   private async bulkTargetIds(
     userId: string,
     target: BulkEntriesTargetBody,
     acceptLanguage: string | undefined,
-  ): Promise<string[]> {
+  ): Promise<{ ids: string[]; next: string | null }> {
     if (!target.filters) {
       const owned = await this.prisma.mediaEntry.findMany({
         where: { userId, id: { in: target.ids ?? [] } },
         select: { id: true },
       });
-      return owned.map((e) => e.id);
+      return { ids: owned.map((e) => e.id), next: null };
     }
 
     const filters = { ...target.filters, acceptLanguage };
@@ -465,7 +471,13 @@ export class MediaLibraryService {
       filters,
       await this.servicesWhere(userId, filters),
     );
-    return (await rows("recent")).filter(keep).map((row) => row.id);
+    const after = target.after;
+    const matching = (await rows("recent"))
+      .filter(keep)
+      .filter((row) => after === undefined || row.id > after)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const { batch, next } = splitBatch(matching, target);
+    return { ids: batch.map((row) => row.id), next };
   }
 
   /**

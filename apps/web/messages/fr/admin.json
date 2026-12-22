@@ -444,6 +444,8 @@
   "admin_broadcast_result": "Diffusion envoyée — comptes : {accounts} · appareils atteints : {reached} · échecs : {failed}",
   "admin_recipient_count_one": "{count} destinataire",
   "admin_recipient_count_many": "{count} destinataires",
+  "admin_newsletter_failed_count": "{count} en échec",
+  "admin_newsletter_interrupted": "interrompu : le serveur d'e-mail échouait",
   "admin_nav_reports_description": "File de modération des commentaires signalés.",
   "admin_nav_newsletter_description": "Historique des envois — déclenchés automatiquement à la publication d'une note de version sur Quackback.",
   "admin_nav_security_description": "Journal des actions sensibles (création/suppression de compte, identifiants, connexions échouées).",

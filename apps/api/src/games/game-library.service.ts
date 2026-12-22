@@ -23,10 +23,13 @@ import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
   addToList,
+  afterCursor,
   applyBulkUpdate,
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
+  filterBatchQuery,
+  splitBatch,
 } from "../work/bulk-entries.util";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
@@ -494,9 +497,11 @@ export class GameLibraryService {
     dto: BulkUpdateGameEntriesBody,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
-    const entries = await this.prisma.gameEntry.findMany({
+    const batchQuery = filterBatchQuery(dto);
+    const rows = await this.prisma.gameEntry.findMany({
       where: this.bulkWhere(userId, dto),
-      orderBy: RECENTLY_UPDATED_FIRST,
+      orderBy: batchQuery?.orderBy ?? RECENTLY_UPDATED_FIRST,
+      take: batchQuery?.take,
       select: {
         id: true,
         gameItemId: true,
@@ -509,6 +514,7 @@ export class GameLibraryService {
         },
       },
     });
+    const { batch: entries, next } = splitBatch(rows, dto);
     // An unreleased game in the selection is passed over, not the whole
     // batch failed on it.
     const waitsForRelease =
@@ -530,7 +536,7 @@ export class GameLibraryService {
           addToList(this.lists, userId, listId, "GAME", itemId),
       },
     );
-    return { ...result, skipped: result.skipped + held.length };
+    return { ...result, skipped: result.skipped + held.length, next };
   }
 
   /** Removes every targeted entry, each through deleteEntry. */
@@ -539,14 +545,17 @@ export class GameLibraryService {
     target: BulkEntriesTargetBody,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
-    const entries = await this.prisma.gameEntry.findMany({
+    const rows = await this.prisma.gameEntry.findMany({
       where: this.bulkWhere(userId, target),
+      ...filterBatchQuery(target),
       select: { id: true },
     });
-    return applyToEntries(entries, async (e) => {
+    const { batch, next } = splitBatch(rows, target);
+    const result = await applyToEntries(batch, async (e) => {
       await this.deleteEntry(userId, e.id);
       return true;
     });
+    return { ...result, next };
   }
 
   private bulkWhere(
@@ -554,7 +563,7 @@ export class GameLibraryService {
     target: BulkEntriesTargetBody,
   ): Prisma.GameEntryWhereInput {
     return target.filters
-      ? this.entryWhere(userId, target.filters)
+      ? { AND: [this.entryWhere(userId, target.filters), afterCursor(target)] }
       : { userId, id: { in: target.ids ?? [] } };
   }
 

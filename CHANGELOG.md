@@ -21,6 +21,15 @@ history from before it was started.
 
 ### Other changes
 
+- An email that fails for a temporary reason (connection, SMTP 4xx) is
+  retried twice. A sign-in or email-change code, a resent verification or an
+  administrator's reset link that still can't go out now shows an error
+  instead of a silent success; administrators get a push, at most hourly.
+- The newsletter goes out five at a time over reused connections, shows
+  what was sent and what failed in Admin › Newsletter, and stops after ten
+  failures in a row.
+- A bulk action on everything a library's filters match runs 100 entries at
+  a time, with its progress and a Stop button.
 - Stopping the API (a redeploy, `docker compose down`) now waits up to two
   minutes for a running import to finish, instead of cutting it mid-way;
   new imports are refused meanwhile.

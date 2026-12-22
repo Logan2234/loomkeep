@@ -331,6 +331,13 @@ export const ALERTS = {
     mailTemplate: "quotaAlert",
     audience: "admins",
   },
+  // The mail server failing to take an email after its retries. Push only,
+  // and on by default: an email about it would meet the same server.
+  ADMIN_MAIL_FAILED: {
+    group: AlertGroup.ADMIN,
+    push: "on",
+    audience: "admins",
+  },
   ADMIN_NEW_USER: {
     group: AlertGroup.ADMIN,
     email: "on",

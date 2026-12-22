@@ -1467,7 +1467,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
       ["e1", "e2", "e3"],
       new Set(),
     );
-    expect(result).toEqual({ updated: 2, skipped: 0 });
+    expect(result).toEqual({ updated: 2, skipped: 0, next: null });
   });
 
   it("skips a series with no regular episode", async () => {
@@ -1482,7 +1482,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
     });
 
     expect(markWatched).not.toHaveBeenCalled();
-    expect(result).toEqual({ updated: 0, skipped: 1 });
+    expect(result).toEqual({ updated: 0, skipped: 1, next: null });
   });
 
   it("leaves a series already caught up alone", async () => {
@@ -1497,7 +1497,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
     });
 
     expect(markWatched).not.toHaveBeenCalled();
-    expect(result).toEqual({ updated: 0, skipped: 1 });
+    expect(result).toEqual({ updated: 0, skipped: 1, next: null });
   });
 });
 
