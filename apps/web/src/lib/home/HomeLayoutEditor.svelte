@@ -1,8 +1,9 @@
 <script lang="ts">
   // The home page editor: the same widgets, with their data, on the same
   // grid — dragged by their grip, resized by their corner, removed, added
-  // from the catalog, set up when their kind has settings. Nothing reaches
-  // the page until "Enregistrer".
+  // from the catalog, set up when their kind has settings. In the settings
+  // (V1), nothing reaches the page until "Enregistrer"; on the home itself
+  // (V2), every change is saved at once and can be undone.
   //
   // On a screen too narrow for the page's own grid, the widgets become plain
   // tiles on a scaled-down plan of it: the page stacks them there anyway, so
@@ -20,6 +21,7 @@
   import { bottomRow, compact, moveItem, resizeItem } from "#lib/home/grid.js";
   import { currentHomeGate } from "#lib/home/gate.js";
   import { hiddenWidgets, resolveHomeLayout } from "#lib/home/layout.js";
+  import { LayoutAutosave } from "#lib/home/layout-autosave.svelte.js";
   import { DEFAULT_QUICK_LINKS } from "#lib/home/quick-links.js";
   import {
     HOME_GAP,
@@ -27,6 +29,7 @@
     HOME_ROW_HEIGHT,
     HOME_WIDGETS,
     isDivider,
+    isUntitled,
   } from "#lib/home/widgets.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -41,6 +44,14 @@
   import WidgetCatalogModal from "./WidgetCatalogModal.svelte";
   import WidgetConfigModal from "./WidgetConfigModal.svelte";
 
+  let {
+    ondone,
+  }: {
+    /** Customising on the home itself: leaves it, once everything is saved. */
+    ondone?: () => void;
+  } = $props();
+
+  const inPlace = $derived(!!ondone);
   const reduced = prefersReducedMotion();
   const gate = $derived(currentHomeGate());
 
@@ -52,11 +63,62 @@
   let saved = $state<HomeWidgetBody[]>(untrack(current));
   let draft = $state<HomeWidgetBody[]>(untrack(() => clone(saved)));
   const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
-  const usingDefault = $derived(!auth.user?.homeLayout && !dirty);
+  let isDefault = $state(untrack(() => !auth.user?.homeLayout));
+  const usingDefault = $derived(
+    inPlace ? isDefault : !auth.user?.homeLayout && !dirty,
+  );
   const full = $derived(draft.length >= HOME_LAYOUT_LIMITS.widgets);
   // Dividers only arrange the others: a page needs one real widget to save.
   const hasContent = $derived(draft.some((w) => !isDivider(w.type)));
   const placedTypes = $derived(new Set(draft.map((w) => w.type)));
+
+  // Widgets hidden by a disabled domain are written back untouched, so they
+  // return where they were once it's turned on again.
+  let hidden = $state.raw(
+    untrack(() => hiddenWidgets(auth.user?.homeLayout, gate)),
+  );
+
+  let announcement = $state("");
+
+  interface PageState {
+    widgets: HomeWidgetBody[];
+    hidden: HomeWidgetBody[];
+    /** The page nobody edited, which keeps following the enabled domains. */
+    isDefault: boolean;
+  }
+  const autosave = new LayoutAutosave<PageState>((page) => {
+    if (page.isDefault) return resetHomeLayout();
+    // The API refuses an empty page: it is saved once a widget comes back.
+    if (!page.widgets.some((w) => !isDivider(w.type))) return Promise.resolve();
+    return saveHomeLayout({ widgets: [...page.widgets, ...page.hidden] });
+  });
+  const pageState = (widgets = draft): PageState => ({
+    widgets: clone(widgets),
+    hidden,
+    isDefault,
+  });
+
+  /** Saves the page as it is now, `before` being what undoing returns to. */
+  function commit(before: PageState) {
+    if (!inPlace) return;
+    if (JSON.stringify(before.widgets) === JSON.stringify(draft)) return;
+    isDefault = false;
+    autosave.change(before, pageState());
+  }
+
+  function undo() {
+    const previous = autosave.undo();
+    if (!previous) return;
+    draft = clone(previous.widgets);
+    hidden = previous.hidden;
+    isDefault = previous.isDefault;
+    announcement = m.home_editor_undone();
+  }
+
+  async function done() {
+    await autosave.settled();
+    ondone?.();
+  }
 
   // Geometry. The plan keeps the page's proportions but not its sizes.
   let width = $state(0);
@@ -175,6 +237,7 @@
     if (!drag) return;
     active = null;
     cancelAnimationFrame(scrollFrame);
+    commit(pageState(drag.start));
     announcePosition(drag.id);
   }
 
@@ -215,6 +278,7 @@
     const arrow = ARROWS[event.key];
     if (!arrow) return;
     event.preventDefault();
+    const before = pageState();
     const [dx, dy] = arrow;
     if (resize) {
       const { min, max } = HOME_WIDGETS[widget.type];
@@ -244,10 +308,10 @@
         if (dx !== 0) break;
       }
     }
+    commit(before);
     announcePosition(widget.id);
   }
 
-  let announcement = $state("");
   function announcePosition(id: string) {
     const widget = draft.find((w) => w.id === id);
     if (!widget) return;
@@ -280,7 +344,9 @@
         ? { config: { links: DEFAULT_QUICK_LINKS } }
         : {}),
     };
+    const before = pageState();
     draft = compact([...draft, widget]);
+    commit(before);
     catalogOpen = false;
     announcement = m.home_editor_added({ name: def.title() });
     arrived = id;
@@ -296,19 +362,25 @@
   }
 
   function remove(widget: HomeWidgetBody) {
+    const before = pageState();
     draft = compact(draft.filter((w) => w.id !== widget.id));
+    commit(before);
     announcement = m.home_editor_removed({
       name: HOME_WIDGETS[widget.type].title(),
     });
   }
 
   function removeAll() {
+    const before = pageState();
     draft = [];
+    commit(before);
     announcement = m.home_editor_removed_all();
   }
 
   function applyConfig(id: string, config: HomeWidgetConfigBody) {
+    const before = pageState();
     draft = draft.map((w) => (w.id === id ? { ...w, config } : w));
+    commit(before);
   }
 
   const saveMut = createApiMutation(() => ({
@@ -330,13 +402,18 @@
     errorToast: true,
   }));
 
+  function reset() {
+    if (!inPlace) return resetMut.mutate();
+    const before = pageState();
+    draft = resolveHomeLayout(null, gate);
+    hidden = [];
+    isDefault = true;
+    autosave.change(before, pageState());
+    confirmingReset = false;
+  }
+
   function save() {
-    // Widgets hidden by a disabled domain are written back untouched, so
-    // they return where they were once it's turned on again.
-    saveMut.mutate([
-      ...clone(draft),
-      ...hiddenWidgets(auth.user?.homeLayout, gate),
-    ]);
+    saveMut.mutate([...clone(draft), ...hidden]);
   }
 
   // In the Android app, confirm() would open a native dialog with
@@ -345,7 +422,7 @@
   let leaveConfirmed = false;
 
   beforeNavigate(({ cancel, type, to }) => {
-    if (!dirty || leaveConfirmed) return;
+    if (inPlace || !dirty || leaveConfirmed) return;
     cancel();
     // Closing the tab: cancelling is what makes the browser ask.
     if (type === "leave" || !to) return;
@@ -397,6 +474,8 @@
       <span class="text-dim" in:fade={{ duration: reduced ? 0 : 150 }}>
         {m.home_editor_needs_widget()}
       </span>
+    {:else if inPlace}
+      <span class="text-dim">{m.home_editor_autosave()}</span>
     {:else if dirty}
       <span
         class="text-accent inline-flex items-center gap-1.5 font-semibold"
@@ -409,6 +488,15 @@
     {/if}
   </div>
 
+  {#if inPlace}
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm"
+      disabled={!autosave.canUndo}
+      onclick={undo}>
+      {m.common_undo()}
+    </button>
+  {/if}
   <button
     type="button"
     class="btn-text text-xs"
@@ -423,13 +511,27 @@
     onclick={removeAll}>
     {m.home_editor_remove_all()}
   </button>
-  <button
-    type="button"
-    class="btn btn-primary btn-sm"
-    disabled={!dirty || !hasContent || saveMut.loading}
-    onclick={save}>
-    {m.common_save()}
-  </button>
+  {#if inPlace}
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm"
+      disabled={full}
+      onclick={() => (catalogOpen = true)}>
+      <Icon name="plus" class="h-4 w-4" />
+      {m.home_editor_add()}
+    </button>
+    <button type="button" class="btn btn-primary btn-sm" onclick={done}>
+      {m.common_finish()}
+    </button>
+  {:else}
+    <button
+      type="button"
+      class="btn btn-primary btn-sm"
+      disabled={!dirty || !hasContent || saveMut.loading}
+      onclick={save}>
+      {m.common_save()}
+    </button>
+  {/if}
 </div>
 
 <div class="text-dim mb-4 space-y-1 text-xs">
@@ -447,7 +549,8 @@
 
 <p class="sr-only" aria-live="polite">{announcement}</p>
 
-<div bind:clientWidth={width}>
+<!-- 17px: as in HomeGrid, so nothing moves when the frames come back. -->
+<div bind:clientWidth={width} class="v2:-mx-[17px]">
   {#if width > 0}
     <div
       bind:this={canvas}
@@ -506,10 +609,10 @@
           <div
             class="relative h-full rounded-xl transition-[box-shadow,scale] duration-150 {lifted
               ? 'ring-accent scale-[1.015] shadow-2xl ring-2'
-              : 'group-hover:ring-accent/50 group-focus-within:ring-accent/70 ring-1 ring-transparent'} {arrived ===
-            widget.id
-              ? 'arrive'
-              : ''}"
+              : 'group-hover:ring-accent/50 group-focus-within:ring-accent/70 ring-1 ring-transparent'} {!lifted &&
+            !isUntitled(widget.type)
+              ? 'v2:bg-surface v2:shadow-[0_0_0_1px_var(--border)]'
+              : 'v2:bg-surface'} {arrived === widget.id ? 'arrive' : ''}"
             onanimationend={(e) => {
               if (e.target === e.currentTarget) arrived = null;
             }}>
@@ -665,7 +768,7 @@
     message={m.home_editor_reset_confirm()}
     confirmLabel={m.common_reset()}
     busy={resetMut.loading}
-    onConfirm={() => resetMut.mutate()}
+    onConfirm={reset}
     onCancel={() => (confirmingReset = false)} />
 {/if}
 
