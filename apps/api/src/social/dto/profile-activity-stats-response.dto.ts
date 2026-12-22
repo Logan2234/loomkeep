@@ -17,4 +17,12 @@ export class ProfileActivityStatsResponseDto {
    * day without the frontend re-deriving it.
    */
   streakSecuredToday!: boolean;
+
+  /**
+   * Whether each day of the current week, Monday first, has an activity, on
+   * the same UTC days as the streak. Only for the profile's owner, empty for
+   * anyone else: which days someone was active says more than a run of them.
+   * @example [true, true, false, false, false, false, false]
+   */
+  week!: boolean[];
 }

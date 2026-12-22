@@ -29,6 +29,17 @@ describe("HomeLayoutBody", () => {
     expect(errors).toEqual([]);
   });
 
+  it("accepts an icon or an emoji on a link, but nothing longer", async () => {
+    const link = (icon: string) =>
+      quickLinks([
+        { kind: "url", url: "https://example.com", label: "Site", icon },
+      ]);
+
+    expect(await errorsFor([link("tv")])).toEqual([]);
+    expect(await errorsFor([link("🎬")])).toEqual([]);
+    expect(await errorsFor([link("x".repeat(33))])).not.toEqual([]);
+  });
+
   // The address becomes an href on the home page.
   it("rejects a link that isn't http(s)", async () => {
     const errors = await errorsFor([

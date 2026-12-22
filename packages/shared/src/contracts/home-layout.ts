@@ -10,6 +10,7 @@ export const HOME_LAYOUT_LIMITS = {
   labelLength: 60,
   urlLength: 2048,
   noteLength: 1000,
+  linkIconLength: 32,
 } as const;
 
 /**
@@ -55,8 +56,11 @@ export const HOME_WIDGET_SORTS = [
 ] as const;
 export type HomeWidgetSort = (typeof HOME_WIDGET_SORTS)[number];
 
-/** How a works widget draws on a phone: a poster strip or rows. */
-export const HOME_WIDGET_DISPLAYS = ["posters", "rows"] as const;
+/**
+ * How a works widget draws: a poster strip, rows (phone home only), or one
+ * large work above the others (`toWatch` only).
+ */
+export const HOME_WIDGET_DISPLAYS = ["posters", "rows", "featured"] as const;
 export type HomeWidgetDisplay = (typeof HOME_WIDGET_DISPLAYS)[number];
 
 /**
