@@ -162,8 +162,8 @@ describe("LibraryBrowser", () => {
       statusOptions: [{ label: "Read", value: "READ" }],
       ownershipOptions: [{ label: "Physical", value: "PHYSICAL" }],
       ownershipSources: {},
-      update: vi.fn(async () => ({ updated: 1, skipped: 0 })),
-      remove: vi.fn(async () => ({ updated: 1, skipped: 0 })),
+      update: vi.fn(async () => ({ updated: 1, skipped: 0, next: null })),
+      remove: vi.fn(async () => ({ updated: 1, skipped: 0, next: null })),
     };
   }
 
