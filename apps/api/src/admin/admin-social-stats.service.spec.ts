@@ -120,3 +120,39 @@ describe("AdminSocialStatsService report figures", () => {
     expect(statuses).toContain(ReportStatus.DISMISSED);
   });
 });
+
+describe("AdminSocialStatsService.reportQueueSummary", () => {
+  it("counts the whole queue and ranks the reporters", async () => {
+    const { service, prisma } = make();
+    (prisma.report.count as Mock)
+      .mockResolvedValueOnce(2) // pending
+      .mockResolvedValueOnce(7) // resolved
+      .mockResolvedValueOnce(3); // dismissed
+    (prisma.report.findMany as Mock).mockResolvedValue([
+      {
+        createdAt: new Date("2026-07-01T00:00:00.000Z"),
+        resolvedAt: new Date("2026-07-01T04:00:00.000Z"),
+      },
+    ]);
+    (prisma.report.groupBy as Mock).mockResolvedValue([
+      { reporterId: "u1", _count: { _all: 8 } },
+      { reporterId: "u2", _count: { _all: 1 } },
+    ]);
+    (prisma.user.findMany as Mock).mockResolvedValue([
+      { id: "u1", username: "logan" },
+      { id: "u2", username: "mira" },
+    ]);
+
+    await expect(service.reportQueueSummary()).resolves.toEqual({
+      pending: 2,
+      resolved: 7,
+      dismissed: 3,
+      medianResolutionHours: 4,
+      foundedPercent: 70,
+      topReporters: [
+        { username: "logan", reports: 8 },
+        { username: "mira", reports: 1 },
+      ],
+    });
+  });
+});

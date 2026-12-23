@@ -93,5 +93,6 @@ NestJS + Prisma + PostgreSQL. Root rules: [../../CLAUDE.md](../../CLAUDE.md).
 - A flag read on the API takes a fallback, so an unconfigured Unleash never
   locks a feature out.
 - An email is a `build…()` in `src/mail/templates/<theme>.ts` drawn with
-  `MailLayout`, an entry in `mail-gallery.ts`, and a `send…()` on
-  `MailService`.
+  `MailLayout`, a line in `mail-templates.ts` and its sample in
+  `mail-gallery.ts`; `MailService.send(template, recipient, …)` sends it,
+  `sendRequired()` when the user is waiting on it.

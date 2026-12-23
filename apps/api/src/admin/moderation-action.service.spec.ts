@@ -8,7 +8,7 @@ import type { ModerationReasonBody } from "../reports/dto/moderation-reason.dto"
 import type { ModerationDecisionService } from "../reports/moderation-decision.service";
 import type { ReportService } from "../reports/report.service";
 import type { ReviewService } from "../reviews/review.service";
-import { AdminReportsController } from "./admin-reports.controller";
+import { ModerationActionService } from "./moderation-action.service";
 
 const REASON_BODY: ModerationReasonBody = {
   reasonText: "Insultes répétées envers un autre utilisateur.",
@@ -16,7 +16,7 @@ const REASON_BODY: ModerationReasonBody = {
   tosClause: "§7 — Règles de conduite",
 };
 
-function makeController(
+function makeService(
   overrides: {
     findReport?: Mock;
     adminRemove?: Mock;
@@ -66,13 +66,9 @@ function makeController(
           motif: "HARASSMENT_INSULTS",
           status: "PENDING",
         }),
-      count: vi.fn().mockResolvedValue(0),
-      findMany: vi.fn().mockResolvedValue([]),
-      groupBy: vi.fn().mockResolvedValue([]),
     },
     userAvatar: { deleteMany: vi.fn() },
     user: {
-      findMany: vi.fn().mockResolvedValue([]),
       update: vi.fn().mockResolvedValue({}),
       findUniqueOrThrow: vi.fn().mockResolvedValue({
         email: "author@example.com",
@@ -116,18 +112,18 @@ function makeController(
     adminRemove: vi.fn(),
     publishAdminRemoval: vi.fn(),
   } as unknown as ChatService;
-  const controller = new AdminReportsController(
+  const service = new ModerationActionService(
+    prisma,
     reports,
+    moderationDecisions,
     comments,
     reviews,
-    prisma,
-    moderationDecisions,
     lists,
-    auth,
     chat,
+    auth,
   );
   return {
-    controller,
+    service,
     reports,
     comments,
     reviews,
@@ -143,14 +139,14 @@ const DECISION = {
   decidedAt: new Date("2026-10-03T10:15:00Z"),
 };
 
-const ADMIN = { sub: "admin1" } as never;
+const ADMIN = "admin1";
 
-describe("AdminReportsController.takeDown", () => {
+describe("ModerationActionService.takeDown", () => {
   it("groups removal, decision and resolution in one transaction before delivering the notice", async () => {
-    const { controller, prisma, reports, comments, moderationDecisions } =
-      makeController();
+    const { service, prisma, reports, comments, moderationDecisions } =
+      makeService();
 
-    await controller.takeDown(ADMIN, "r1", REASON_BODY);
+    await service.takeDown(ADMIN, "r1", REASON_BODY);
 
     expect(prisma.$transaction).toHaveBeenCalledOnce();
     expect(comments.adminRemove).toHaveBeenCalledWith("c1", prisma);
@@ -171,10 +167,10 @@ describe("AdminReportsController.takeDown", () => {
   });
 
   it("persists the notice and commits the comment removal with the resolution", async () => {
-    const { controller, reports, comments, moderationDecisions, prisma } =
-      makeController();
+    const { service, reports, comments, moderationDecisions, prisma } =
+      makeService();
 
-    await controller.takeDown(ADMIN, "r1", REASON_BODY);
+    await service.takeDown(ADMIN, "r1", REASON_BODY);
 
     expect(comments.adminRemove).toHaveBeenCalledWith("c1", prisma);
     expect(
@@ -201,7 +197,7 @@ describe("AdminReportsController.takeDown", () => {
   });
 
   it("skips the notice when the comment's author account is already gone", async () => {
-    const { controller, moderationDecisions } = makeController({
+    const { service, moderationDecisions } = makeService({
       adminRemove: vi.fn().mockResolvedValue({
         authorId: null,
         text: "commentaire",
@@ -210,7 +206,7 @@ describe("AdminReportsController.takeDown", () => {
       }),
     });
 
-    await controller.takeDown(ADMIN, "r1", REASON_BODY);
+    await service.takeDown(ADMIN, "r1", REASON_BODY);
 
     expect(
       moderationDecisions.recordForReportInTransaction,
@@ -218,18 +214,17 @@ describe("AdminReportsController.takeDown", () => {
   });
 
   it("resolves without touching a comment for a non-COMMENT target", async () => {
-    const { controller, reports, comments, moderationDecisions } =
-      makeController({
-        findReport: vi.fn().mockResolvedValue({
-          targetType: "USER",
-          targetId: "u1",
-          category: null,
-          motif: null,
-          status: "PENDING",
-        }),
-      });
+    const { service, reports, comments, moderationDecisions } = makeService({
+      findReport: vi.fn().mockResolvedValue({
+        targetType: "USER",
+        targetId: "u1",
+        category: null,
+        motif: null,
+        status: "PENDING",
+      }),
+    });
 
-    await controller.takeDown(ADMIN, "r1", REASON_BODY);
+    await service.takeDown(ADMIN, "r1", REASON_BODY);
 
     expect(comments.adminRemove).not.toHaveBeenCalled();
     expect(
@@ -239,24 +234,18 @@ describe("AdminReportsController.takeDown", () => {
   });
 
   it("removes a reported review and records its rating and text as the snapshot", async () => {
-    const {
-      controller,
-      reports,
-      comments,
-      reviews,
-      moderationDecisions,
-      prisma,
-    } = makeController({
-      findReport: vi.fn().mockResolvedValue({
-        targetType: "REVIEW",
-        targetId: "rev1",
-        category: "MISLEADING_REVIEW",
-        motif: "MISLEADING_REVIEW_OFF_TOPIC",
-        status: "PENDING",
-      }),
-    });
+    const { service, reports, comments, reviews, moderationDecisions, prisma } =
+      makeService({
+        findReport: vi.fn().mockResolvedValue({
+          targetType: "REVIEW",
+          targetId: "rev1",
+          category: "MISLEADING_REVIEW",
+          motif: "MISLEADING_REVIEW_OFF_TOPIC",
+          status: "PENDING",
+        }),
+      });
 
-    await controller.takeDown(ADMIN, "r1", REASON_BODY);
+    await service.takeDown(ADMIN, "r1", REASON_BODY);
 
     expect(reviews.adminRemove).toHaveBeenCalledWith("rev1", prisma);
     expect(comments.adminRemove).not.toHaveBeenCalled();
@@ -277,7 +266,7 @@ describe("AdminReportsController.takeDown", () => {
   });
 
   it("snapshots a text-less review as its rating alone", async () => {
-    const { controller, moderationDecisions } = makeController({
+    const { service, moderationDecisions } = makeService({
       findReport: vi.fn().mockResolvedValue({
         targetType: "REVIEW",
         targetId: "rev1",
@@ -290,7 +279,7 @@ describe("AdminReportsController.takeDown", () => {
         .mockResolvedValue({ authorId: "author1", rating: 0, text: null }),
     });
 
-    await controller.takeDown(ADMIN, "r1", REASON_BODY);
+    await service.takeDown(ADMIN, "r1", REASON_BODY);
 
     expect(
       moderationDecisions.recordForReportInTransaction,
@@ -301,23 +290,22 @@ describe("AdminReportsController.takeDown", () => {
   });
 
   it("404s on an unknown report", async () => {
-    const { controller } = makeController({
+    const { service } = makeService({
       findReport: vi.fn().mockResolvedValue(null),
     });
 
     await expect(
-      controller.takeDown(ADMIN, "missing", REASON_BODY),
+      service.takeDown(ADMIN, "missing", REASON_BODY),
     ).rejects.toThrow();
   });
 
   it("does not publish or send when persisting the decision fails", async () => {
-    const { controller, reports, comments, moderationDecisions } =
-      makeController();
+    const { service, reports, comments, moderationDecisions } = makeService();
     vi.mocked(
       moderationDecisions.recordForReportInTransaction,
     ).mockRejectedValue(new Error("database unavailable"));
 
-    await expect(controller.takeDown(ADMIN, "r1", REASON_BODY)).rejects.toThrow(
+    await expect(service.takeDown(ADMIN, "r1", REASON_BODY)).rejects.toThrow(
       "database unavailable",
     );
     expect(comments.publishAdminRemoval).not.toHaveBeenCalled();
@@ -326,25 +314,25 @@ describe("AdminReportsController.takeDown", () => {
   });
 
   it("does not turn a committed takedown into an error when email dispatch fails", async () => {
-    const { controller, reports, moderationDecisions } = makeController();
+    const { service, reports, moderationDecisions } = makeService();
     vi.mocked(moderationDecisions.sendEmail).mockRejectedValue(
       new Error("SMTP unavailable"),
     );
 
     await expect(
-      controller.takeDown(ADMIN, "r1", REASON_BODY),
+      service.takeDown(ADMIN, "r1", REASON_BODY),
     ).resolves.toBeUndefined();
     expect(reports.publishResolution).toHaveBeenCalled();
   });
 
   it("returns after the commit without waiting for SMTP", async () => {
-    const { controller, moderationDecisions } = makeController();
+    const { service, moderationDecisions } = makeService();
     vi.mocked(moderationDecisions.sendEmail).mockImplementation(
       () => new Promise<void>(() => {}),
     );
 
     await expect(
-      controller.takeDown(ADMIN, "r1", REASON_BODY),
+      service.takeDown(ADMIN, "r1", REASON_BODY),
     ).resolves.toBeUndefined();
     expect(moderationDecisions.sendEmail).toHaveBeenCalledWith(
       expect.objectContaining({ reportId: "r1" }),
@@ -353,54 +341,16 @@ describe("AdminReportsController.takeDown", () => {
   });
 
   it("does not remove content for a report already resolved", async () => {
-    const { controller, comments } = makeController({
+    const { service, comments } = makeService({
       findReport: vi.fn().mockResolvedValue({ status: "RESOLVED" }),
     });
 
-    await expect(
-      controller.takeDown(ADMIN, "r1", REASON_BODY),
-    ).rejects.toThrow();
+    await expect(service.takeDown(ADMIN, "r1", REASON_BODY)).rejects.toThrow();
     expect(comments.adminRemove).not.toHaveBeenCalled();
   });
 });
 
-describe("AdminReportsController.summary", () => {
-  it("counts the whole queue and ranks the reporters", async () => {
-    const { controller, prisma } = makeController();
-    (prisma.report.count as Mock)
-      .mockResolvedValueOnce(2) // pending
-      .mockResolvedValueOnce(7) // resolved
-      .mockResolvedValueOnce(3); // dismissed
-    (prisma.report.findMany as Mock).mockResolvedValue([
-      {
-        createdAt: new Date("2026-07-01T00:00:00.000Z"),
-        resolvedAt: new Date("2026-07-01T04:00:00.000Z"),
-      },
-    ]);
-    (prisma.report.groupBy as Mock).mockResolvedValue([
-      { reporterId: "u1", _count: { _all: 8 } },
-      { reporterId: "u2", _count: { _all: 1 } },
-    ]);
-    (prisma.user.findMany as Mock).mockResolvedValue([
-      { id: "u1", username: "logan" },
-      { id: "u2", username: "mira" },
-    ]);
-
-    await expect(controller.summary()).resolves.toEqual({
-      pending: 2,
-      resolved: 7,
-      dismissed: 3,
-      medianResolutionHours: 4,
-      foundedPercent: 70,
-      topReporters: [
-        { username: "logan", reports: 8 },
-        { username: "mira", reports: 1 },
-      ],
-    });
-  });
-});
-
-describe("AdminReportsController.takeProfileMeasures", () => {
+describe("ModerationActionService.takeProfileMeasures", () => {
   const PROFILE_REPORT = vi.fn().mockResolvedValue({
     targetType: "USER",
     targetId: "u1",
@@ -410,7 +360,7 @@ describe("AdminReportsController.takeProfileMeasures", () => {
   });
 
   it("records one decision per measure, sends one notice and ends the sessions of a suspended account", async () => {
-    const { controller, prisma, moderationDecisions, auth } = makeController({
+    const { service, prisma, moderationDecisions, auth } = makeService({
       findReport: PROFILE_REPORT,
       findUniqueUser: vi
         .fn()
@@ -418,7 +368,7 @@ describe("AdminReportsController.takeProfileMeasures", () => {
     });
     const until = new Date(Date.now() + 7 * 86_400_000).toISOString();
 
-    await controller.takeProfileMeasures(ADMIN, "r1", {
+    await service.takeProfileMeasures(ADMIN, "r1", {
       ...REASON_BODY,
       removeAvatar: true,
       clearBio: true,
@@ -449,12 +399,12 @@ describe("AdminReportsController.takeProfileMeasures", () => {
   });
 
   it("refuses a suspension that would already be over", async () => {
-    const { controller, prisma } = makeController({
+    const { service, prisma } = makeService({
       findReport: PROFILE_REPORT,
     });
 
     await expect(
-      controller.takeProfileMeasures(ADMIN, "r1", {
+      service.takeProfileMeasures(ADMIN, "r1", {
         ...REASON_BODY,
         suspendUntil: new Date(Date.now() - 1000).toISOString(),
       }),
@@ -463,10 +413,10 @@ describe("AdminReportsController.takeProfileMeasures", () => {
   });
 
   it("won't apply profile measures to a report about something else", async () => {
-    const { controller, prisma } = makeController();
+    const { service, prisma } = makeService();
 
     await expect(
-      controller.takeProfileMeasures(ADMIN, "r1", {
+      service.takeProfileMeasures(ADMIN, "r1", {
         ...REASON_BODY,
         clearBio: true,
       }),
@@ -475,9 +425,9 @@ describe("AdminReportsController.takeProfileMeasures", () => {
   });
 });
 
-describe("AdminReportsController.removeList", () => {
+describe("ModerationActionService.removeList", () => {
   it("deletes the list and notifies its owner", async () => {
-    const { controller, lists, moderationDecisions, prisma } = makeController({
+    const { service, lists, moderationDecisions, prisma } = makeService({
       findReport: vi.fn().mockResolvedValue({
         targetType: "LIST",
         targetId: "l1",
@@ -487,7 +437,7 @@ describe("AdminReportsController.removeList", () => {
       }),
     });
 
-    await controller.removeList(ADMIN, "r1", REASON_BODY);
+    await service.removeList(ADMIN, "r1", REASON_BODY);
 
     expect(lists.adminRemove).toHaveBeenCalledWith("l1", prisma);
     const [, notices] = (

@@ -21,7 +21,7 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Prisma, Role } from "@prisma/client";
-import type { CommentReactionSummaryResponseDto } from "../comments/dto/comment-reaction-summary-response.dto";
+import { summarizeReactions } from "../comments/reaction-summary.util";
 import { AppException } from "../common/app.exception";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
@@ -38,7 +38,7 @@ import { BlockService } from "../social/block.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
-import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import { USER_SUMMARY_SELECT, userNameMatches } from "../users/user.queries";
 import type { WorkCard } from "./chat-work.service";
 import type {
   ConversationResponseDto,
@@ -347,14 +347,7 @@ export class ChatService {
         ...(searchesEveryone
           ? { id: { not: viewerId } }
           : this.friendOf(viewerId)),
-        ...(search
-          ? {
-              OR: [
-                { username: { contains: search, mode: "insensitive" } },
-                { displayName: { contains: search, mode: "insensitive" } },
-              ],
-            }
-          : {}),
+        ...(search ? { OR: userNameMatches(search) } : {}),
       },
       orderBy: { displayName: "asc" },
       take: CONVERSATION_PAGE_SIZE,
@@ -1635,17 +1628,7 @@ function toMessageDto(
   viewerId: string,
   cards: MessageCards,
 ): MessageResponseDto {
-  const counts = new Map<Emote, number>();
-  let myReaction: Emote | null = null;
-
-  for (const reaction of row.reactions) {
-    counts.set(reaction.emote, (counts.get(reaction.emote) ?? 0) + 1);
-    if (reaction.userId === viewerId) myReaction = reaction.emote;
-  }
-
-  const reactions: CommentReactionSummaryResponseDto[] = [...counts].map(
-    ([emote, count]) => ({ emote, count }),
-  );
+  const { reactions, myReaction } = summarizeReactions(row.reactions, viewerId);
   const command = row.deletedAt ? null : row.command;
   const reviewId = command?.reviewId;
   const listId = command?.listId;

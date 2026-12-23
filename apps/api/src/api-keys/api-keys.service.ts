@@ -86,7 +86,7 @@ export class ApiKeysService {
       userId,
       detail: name,
     });
-    await this.mail.sendApiKeyCreated(key.user, name, occurredAt);
+    await this.mail.send("apiKeyCreated", key.user, name, occurredAt);
 
     return { apiKey: toApiKeyDto(key), secret };
   }
@@ -99,12 +99,7 @@ export class ApiKeysService {
     await this.prisma.apiKey.deleteMany({ where: { userId } });
 
     for (const key of keys) {
-      this.auth.invalidate(key.id);
-      await this.security.record({
-        type: "API_KEY_REVOKED",
-        userId,
-        detail: key.name,
-      });
+      await this.recordRevoked(userId, key);
     }
   }
 
@@ -161,7 +156,13 @@ export class ApiKeysService {
       url: "/app/settings/integrations",
       data: { name: key.name, foundAt },
     });
-    await this.mail.sendApiKeyLeaked(key.user, key.name, foundAt, occurredAt);
+    await this.mail.send(
+      "apiKeyLeaked",
+      key.user,
+      key.name,
+      foundAt,
+      occurredAt,
+    );
     return true;
   }
 
@@ -176,7 +177,14 @@ export class ApiKeysService {
     }
 
     await this.prisma.apiKey.deleteMany({ where: { id, userId } });
-    this.auth.invalidate(id);
+    await this.recordRevoked(userId, { id, name: key.name });
+  }
+
+  private async recordRevoked(
+    userId: string,
+    key: { id: string; name: string },
+  ): Promise<void> {
+    this.auth.invalidate(key.id);
     await this.security.record({
       type: "API_KEY_REVOKED",
       userId,

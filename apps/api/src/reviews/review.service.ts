@@ -27,6 +27,7 @@ import { resolveWorkLink } from "../work/work-href.util";
 import { resolveTargetSummaries } from "./review-target.mapper";
 
 import type { MessageReviewResponseDto } from "../chat/dto/chat-response.dto";
+import { lockFor } from "../common/advisory-lock.util";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import {
   ACHIEVEMENT_KEYS_ON_REVIEW_VOTE_UP,
@@ -426,7 +427,7 @@ export class ReviewService {
     // review yet, and each record a revision and a feed event for it.
     const { row, existing, contentChanged } = await this.prisma.$transaction(
       async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext(${`${targetType}:${targetId}`}::text))`;
+        await lockFor(tx, userId, `${targetType}:${targetId}`);
         const existing = await tx.review.findUnique({
           where: {
             userId_targetType_targetId: { userId, targetType, targetId },

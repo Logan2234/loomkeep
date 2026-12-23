@@ -135,7 +135,8 @@ export class PausedReminderService {
 
         if (isAlertEnabled(prefs, "PAUSED_REMINDER", "email")) {
           await this.mail
-            .sendPausedReminder(
+            .send(
+              "pausedReminder",
               { email: user.email, locale: user.locale },
               items,
             )

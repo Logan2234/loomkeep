@@ -106,21 +106,7 @@ export class UsersService {
   }
 
   async getMe(userId: string): Promise<UserResponseDto> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: USER_DTO_INCLUDE,
-    });
-
-    if (!user) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.UserAccountNotFound,
-        undefined,
-        "User not found",
-      );
-    }
-
-    return toUserDto(user);
+    return toUserDto(await this.requireUser(userId));
   }
 
   /**
@@ -685,7 +671,8 @@ export class UsersService {
         },
       }),
     ]);
-    await this.mail.sendEmailChangeCode(
+    await this.mail.sendRequired(
+      "emailChangeCode",
       { email: dto.newEmail, locale: current.locale },
       code,
     );
@@ -764,12 +751,22 @@ export class UsersService {
       detail: `${current.email} → ${stored.newEmail}`,
       userAgent,
     });
-    await this.mail.sendEmailChanged(
-      current.email,
-      stored.newEmail,
-      current.locale,
-      occurredAt,
-    );
+    const { email: oldEmail, locale } = current;
+    const { newEmail } = stored;
+    await Promise.all([
+      this.mail.send(
+        "emailChangedOld",
+        { email: oldEmail, locale },
+        newEmail,
+        occurredAt,
+      ),
+      this.mail.send(
+        "emailChangedNew",
+        { email: newEmail, locale },
+        oldEmail,
+        occurredAt,
+      ),
+    ]);
     return toUserDto(user);
   }
 
@@ -812,7 +809,8 @@ export class UsersService {
       userId,
       userAgent,
     });
-    await this.mail.sendPasswordChanged(
+    await this.mail.send(
+      "passwordChanged",
       { email: current.email, locale: current.locale },
       await this.apiKeys.reviewAfterPasswordChange(userId),
       occurredAt,
@@ -1065,14 +1063,7 @@ export class UsersService {
     return toUserDto(user);
   }
 
-  /**
-   * Loads the account and re-confirms its password, which a password change
-   * still asks for itself on top of any recent confirmation.
-   */
-  private async requireVerifiedUser(
-    userId: string,
-    currentPassword: string,
-  ): Promise<User> {
+  private async requireUser(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: USER_DTO_INCLUDE,
@@ -1086,6 +1077,19 @@ export class UsersService {
         "User not found",
       );
     }
+
+    return user;
+  }
+
+  /**
+   * Loads the account and re-confirms its password, which a password change
+   * still asks for itself on top of any recent confirmation.
+   */
+  private async requireVerifiedUser(
+    userId: string,
+    currentPassword: string,
+  ): Promise<User> {
+    const user = await this.requireUser(userId);
 
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
       throw new AppException(

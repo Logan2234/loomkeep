@@ -284,7 +284,8 @@ export class NotificationDigestService {
       effective === DigestCadence.DAILY ? "daily" : "weekly";
 
     if (channel === "email") {
-      await this.mail.sendEpisodeDigest(
+      await this.mail.send(
+        "episodeDigest",
         { email: user.email, locale: user.locale },
         items,
         period,

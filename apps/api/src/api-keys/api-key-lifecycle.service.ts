@@ -72,7 +72,7 @@ export class ApiKeyLifecycleService {
       const lifetime = expiresAt.getTime() - key.createdAt.getTime();
 
       if (lifetime > API_KEY_EXPIRY_WARNING_DAYS * DAY_MS) {
-        await this.mail.sendApiKeyExpiring(key.user, key.name, expiresAt);
+        await this.mail.send("apiKeyExpiring", key.user, key.name, expiresAt);
         const copy = notificationCopy(key.user.locale).apiKeys;
         await this.notifications.create({
           userId: key.userId,

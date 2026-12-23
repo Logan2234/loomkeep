@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { ImportJobService } from "../import/import-job.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AdminImportsController } from "./admin-imports.controller";
+import { AdminImportsService } from "./admin-imports.service";
 
 function makeController() {
   const prisma = {
@@ -15,8 +16,10 @@ function makeController() {
   return {
     imports,
     controller: new AdminImportsController(
-      prisma as unknown as PrismaService,
-      imports as unknown as ImportJobService,
+      new AdminImportsService(
+        prisma as unknown as PrismaService,
+        imports as unknown as ImportJobService,
+      ),
     ),
     prisma,
   };

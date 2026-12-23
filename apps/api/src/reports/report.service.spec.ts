@@ -59,7 +59,7 @@ function make(
     musicItem: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   const mail = {
-    sendReportsDigest: vi.fn(),
+    send: vi.fn(),
   } as unknown as MailService;
   const jobRuns = {
     record: vi.fn((_key, fn) => fn()),
@@ -82,7 +82,7 @@ function make(
       notifications,
       events,
       new AdminAlertService(prisma, {
-        sendToUser: vi.fn(),
+        send: vi.fn(),
       } as unknown as PushService),
     ),
     prisma,
@@ -969,7 +969,7 @@ describe("ReportService.sendDailyDigest", () => {
     });
     const sent = await svc.sendDailyDigest();
     expect(sent).toBe(0);
-    expect(mail.sendReportsDigest).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("emails every admin the pending count", async () => {
@@ -987,11 +987,13 @@ describe("ReportService.sendDailyDigest", () => {
     expect(prisma.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { role: "ADMIN" } }),
     );
-    expect(mail.sendReportsDigest).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "reportsDigest",
       { email: "a@x.com", locale: "fr" },
       2,
     );
-    expect(mail.sendReportsDigest).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "reportsDigest",
       { email: "b@x.com", locale: "en" },
       2,
     );

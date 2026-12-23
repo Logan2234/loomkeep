@@ -24,6 +24,7 @@ import { AchievementService } from "../gamification/achievements/achievement.ser
 import { resolveTargetSummaries } from "../reviews/review-target.mapper";
 
 import type { MessageListResponseDto } from "../chat/dto/chat-response.dto";
+import { lockFor } from "../common/advisory-lock.util";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { ACHIEVEMENT_KEYS_ON_LIST_CREATED } from "../gamification/achievements/triggers";
 import { XpService } from "../gamification/xp.service";
@@ -570,7 +571,7 @@ export class ListService {
       // two editors adding at the same moment otherwise got the same one,
       // and a ranked list's order became arbitrary.
       row = await this.prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${listId}::text))`;
+        await lockFor(tx, listId);
 
         if (
           (await tx.listItem.count({ where: { listId } })) >= LIST_LIMITS.items
@@ -759,7 +760,7 @@ export class ListService {
   ): Promise<void> {
     await this.canEdit(userId, listId);
     await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${listId}::text))`;
+      await lockFor(tx, listId);
       const { count } = await tx.listItem.deleteMany({
         where: { id: itemId, listId },
       });
@@ -806,7 +807,7 @@ export class ListService {
     // Under the same per-list lock as addItem/removeItem, so the item set
     // checked below is still the one the positions are written over.
     await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${listId}::text))`;
+      await lockFor(tx, listId);
       const { count } = await tx.list.updateMany({
         where: { id: listId, updatedAt: new Date(expectedUpdatedAt) },
         data: { updatedAt: new Date() },

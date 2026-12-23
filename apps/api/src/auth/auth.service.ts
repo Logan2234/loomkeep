@@ -263,7 +263,7 @@ export class AuthService {
     }
 
     const recipient = { email: user.email, locale: user.locale };
-    await this.mail.sendWelcome(recipient, user.displayName);
+    await this.mail.send("welcome", recipient, user.displayName);
 
     if (!emailVerified) {
       const verifyToken = await this.issueUserToken(
@@ -271,7 +271,7 @@ export class AuthService {
         "EMAIL_VERIFICATION",
         VERIFY_TOKEN_TTL_HOURS * 60 * 60_000,
       );
-      await this.mail.sendVerifyEmail(recipient, verifyToken);
+      await this.mail.send("verifyEmail", recipient, verifyToken);
     }
 
     await this.security.record({
@@ -326,7 +326,8 @@ export class AuthService {
       }
 
       await this.adminAlerts.notify("ADMIN_NEW_USER", {
-        email: (admin) => this.mail.sendAdminNewUser(admin, user.displayName),
+        email: (admin) =>
+          this.mail.send("adminNewUser", admin, user.displayName),
         push: (copy) => ({
           ...copy.adminAlerts.newUser(user.displayName),
           url: "/app/admin/users",
@@ -401,10 +402,10 @@ export class AuthService {
       "EMAIL_VERIFICATION",
       VERIFY_TOKEN_TTL_HOURS * 60 * 60_000,
     );
-    await this.mail.sendVerifyEmail(
+    await this.mail.sendRequired(
+      "verifyEmail",
       { email: user.email, locale: user.locale },
       verifyToken,
-      { required: true },
     );
   }
 
@@ -516,7 +517,8 @@ export class AuthService {
       emailCodeExpiresAt = new Date(
         Date.now() + MFA_EMAIL_CODE_TTL_MINUTES * 60_000,
       );
-      await this.mail.sendMfaEmailCode(
+      await this.mail.sendRequired(
+        "mfaEmailCode",
         { email: user.email, locale: user.locale },
         code,
       );
@@ -575,7 +577,8 @@ export class AuthService {
         ),
       },
     });
-    await this.mail.sendMfaEmailCode(
+    await this.mail.sendRequired(
+      "mfaEmailCode",
       { email: challenge.user.email, locale: challenge.user.locale },
       code,
     );
@@ -833,7 +836,8 @@ export class AuthService {
         userId: promoted.id,
         userAgent,
       });
-      await this.mail.sendNewDeviceLogin(
+      await this.mail.send(
+        "newDeviceLogin",
         { email: promoted.email, locale: promoted.locale },
         deviceLabel(userAgent),
         ip ?? null,
@@ -1072,10 +1076,10 @@ export class AuthService {
 
     // An administrator sending the link waits for it, and sees a failure.
     if (required) {
-      await this.mail.sendPasswordResetLink(
+      await this.mail.sendRequired(
+        "passwordResetLink",
         { email: user.email, locale: user.locale },
         token,
-        { required: true },
       );
       return;
     }
@@ -1083,7 +1087,11 @@ export class AuthService {
     // Not awaited: the SMTP round-trip only happens for an existing account,
     // so waiting on it made the response time tell whether one exists.
     void this.mail
-      .sendPasswordResetLink({ email: user.email, locale: user.locale }, token)
+      .send(
+        "passwordResetLink",
+        { email: user.email, locale: user.locale },
+        token,
+      )
       .catch((err: unknown) =>
         this.logger.error("Password reset email failed", err),
       );
@@ -1187,7 +1195,8 @@ export class AuthService {
       userId: stored.userId,
       userAgent,
     });
-    await this.mail.sendPasswordChanged(
+    await this.mail.send(
+      "passwordChanged",
       { email: stored.user.email, locale: stored.user.locale },
       await this.apiKeys.reviewAfterPasswordChange(stored.userId),
       occurredAt,

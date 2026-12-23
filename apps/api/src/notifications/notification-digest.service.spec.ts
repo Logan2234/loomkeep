@@ -75,7 +75,7 @@ function makeService(opts: {
       .fn()
       .mockResolvedValue([{ userAgent: "Chrome", ok: true }]),
   } as unknown as PushService;
-  const mail = { sendEpisodeDigest: vi.fn() } as unknown as MailService;
+  const mail = { send: vi.fn() } as unknown as MailService;
   const entitlements = {
     isEffectivelyPremium: vi.fn().mockResolvedValue(isPremium),
   } as unknown as EntitlementService;
@@ -107,7 +107,8 @@ describe("NotificationDigestService.resolveEffectiveCadence", () => {
       activeMovieIds: ["m1"],
     });
     expect(await service.runDigests()).toBe(1);
-    expect(mail.sendEpisodeDigest).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "episodeDigest",
       expect.anything(),
       [
         expect.objectContaining({ title: "Severance" }),
@@ -122,7 +123,7 @@ describe("NotificationDigestService.resolveEffectiveCadence", () => {
       pending: [{ ...pendingRow, dedupeKey: "movie:m1" }],
     });
     expect(await service.runDigests()).toBe(0);
-    expect(mail.sendEpisodeDigest).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
     expect(prisma.notification.updateMany).toHaveBeenCalled();
   });
   it("keeps WEEKLY/DISABLED as-is regardless of premium", async () => {
@@ -161,7 +162,8 @@ describe("NotificationDigestService.runDigests", () => {
     const sent = await service.runDigests();
 
     expect(sent).toBe(1);
-    expect(mail.sendEpisodeDigest).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "episodeDigest",
       { email: "alice@example.com", locale: "en" },
       [
         {
@@ -247,7 +249,8 @@ describe("NotificationDigestService.runDigests", () => {
         body: "2 episodes came out in the last 7 days, including the season finale of Andor.",
       }),
     );
-    expect(mail.sendEpisodeDigest).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "episodeDigest",
       expect.anything(),
       [
         expect.objectContaining({ title: "Severance", seasonFinale: false }),
@@ -295,7 +298,7 @@ describe("NotificationDigestService.runDigests", () => {
     const sent = await service.runDigests();
 
     expect(sent).toBe(0);
-    expect(mail.sendEpisodeDigest).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
 
     vi.useRealTimers();
   });
@@ -311,7 +314,7 @@ describe("NotificationDigestService.runDigests", () => {
     const sent = await service.runDigests();
 
     expect(sent).toBe(0);
-    expect(mail.sendEpisodeDigest).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
 
     vi.useRealTimers();
   });
@@ -325,7 +328,7 @@ describe("NotificationDigestService.runDigests", () => {
       isPremium: false,
     });
     expect(await notDueService.runDigests()).toBe(0);
-    expect(notDueMail.sendEpisodeDigest).not.toHaveBeenCalled();
+    expect(notDueMail.send).not.toHaveBeenCalled();
 
     vi.setSystemTime(new Date("2026-08-24T07:00:00.000Z"));
     const { service: dueService, mail: dueMail } = makeService({
@@ -333,7 +336,8 @@ describe("NotificationDigestService.runDigests", () => {
       isPremium: false,
     });
     expect(await dueService.runDigests()).toBe(1);
-    expect(dueMail.sendEpisodeDigest).toHaveBeenCalledWith(
+    expect(dueMail.send).toHaveBeenCalledWith(
+      "episodeDigest",
       { email: "alice@example.com", locale: "en" },
       expect.any(Array),
       "weekly",
@@ -362,7 +366,8 @@ describe("NotificationDigestService.runDigests", () => {
     const sent = await service.runDigests();
 
     expect(sent).toBe(1);
-    expect(mail.sendEpisodeDigest).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "episodeDigest",
       expect.anything(),
       [expect.objectContaining({ title: "Severance" })],
       "weekly",
@@ -386,7 +391,7 @@ describe("NotificationDigestService.runDigests", () => {
     const sent = await service.runDigests();
 
     expect(sent).toBe(0);
-    expect(mail.sendEpisodeDigest).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
     expect(prisma.notification.updateMany).toHaveBeenCalledWith({
       where: { id: { in: ["n1"] } },
       data: { emailDigestedAt: monday9amParis },
@@ -403,7 +408,7 @@ describe("NotificationDigestService.runDigests", () => {
       notifyEmail: DigestCadence.WEEKLY,
       notifyPush: DigestCadence.WEEKLY,
     });
-    (mail.sendEpisodeDigest as ReturnType<typeof vi.fn>).mockRejectedValue(
+    (mail.send as ReturnType<typeof vi.fn>).mockRejectedValue(
       new Error("SMTP unavailable"),
     );
 

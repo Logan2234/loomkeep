@@ -33,7 +33,7 @@ function makeService() {
     forgetIps: vi.fn(),
   } as unknown as SecurityEventService;
 
-  const mail = { sendAccountDeleted: vi.fn() } as unknown as MailService;
+  const mail = { send: vi.fn() } as unknown as MailService;
 
   const auth = { revokeAllSessions: vi.fn() } as unknown as AuthService;
 
@@ -188,13 +188,14 @@ describe("AccountDeletionService.deleteAccount", () => {
     (prisma.user.delete as Mock).mockImplementation(async () => {
       calls.push("delete");
     });
-    (mail.sendAccountDeleted as Mock).mockImplementation(async () => {
+    (mail.send as Mock).mockImplementation(async () => {
       calls.push("mail");
     });
 
     await service.deleteAccount("user-1", "self", "Suppression demandée");
 
-    expect(mail.sendAccountDeleted).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "accountDeleted",
       { email: "alice@example.com", locale: "en" },
       "self",
     );

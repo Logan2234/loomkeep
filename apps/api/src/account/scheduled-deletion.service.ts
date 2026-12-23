@@ -79,7 +79,8 @@ export class ScheduledDeletionService {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
     }
 
-    await this.mail.sendAccountDeletionScheduled(
+    await this.mail.send(
+      "accountDeletionScheduled",
       { email: user.email, locale: user.locale },
       scheduledFor,
       token,
@@ -129,7 +130,7 @@ export class ScheduledDeletionService {
     }
 
     await this.clear({ id: userId });
-    await this.mail.sendAccountDeletionCancelled({
+    await this.mail.send("accountDeletionCancelled", {
       email: user.email,
       locale: user.locale,
     });
@@ -166,7 +167,8 @@ export class ScheduledDeletionService {
     const { succeeded: reminded } = await forEachIsolated(
       toRemind,
       async (user) => {
-        await this.mail.sendAccountDeletionReminder(
+        await this.mail.send(
+          "accountDeletionReminder",
           { email: user.email, locale: user.locale },
           user.deletionScheduledFor!,
         );

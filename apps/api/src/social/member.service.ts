@@ -4,7 +4,7 @@ import type { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { notSuspended } from "../users/suspension.util";
-import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import { USER_SUMMARY_SELECT, userNameMatches } from "../users/user.queries";
 import { BlockService } from "./block.service";
 import type { MemberResponseDto } from "./dto/member-response.dto";
 import type { MemberSuggestionsResponseDto } from "./dto/member-suggestions-response.dto";
@@ -42,10 +42,7 @@ export class MemberService {
 
     const friendIds = await this.follow.listFriendIds(viewerId);
     const matches: Prisma.UserWhereInput = {
-      OR: [
-        { username: { contains: text, mode: "insensitive" } },
-        { displayName: { contains: text, mode: "insensitive" } },
-      ],
+      OR: userNameMatches(text),
     };
     const [friends, others] = await Promise.all([
       this.findReachable(viewerId, {

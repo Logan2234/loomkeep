@@ -80,7 +80,8 @@ export class AccountDeletionService {
     // last time, after the account it belonged to is gone. Administrative
     // deletions already sent their moderation notice before reaching here.
     if (account && reason !== "admin") {
-      await this.mail.sendAccountDeleted(
+      await this.mail.send(
+        "accountDeleted",
         { email: account.email, locale: account.locale },
         reason,
       );
