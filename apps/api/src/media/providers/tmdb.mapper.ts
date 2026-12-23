@@ -627,7 +627,12 @@ export interface TmdbPersonSearchResult {
   profile_path?: string | null;
   known_for_department?: string | null;
   popularity?: number;
-  known_for?: { title?: string; name?: string }[];
+  known_for?: {
+    title?: string;
+    name?: string;
+    poster_path?: string | null;
+    adult?: boolean;
+  }[];
 }
 
 /** One `/search/company` result. */
@@ -645,6 +650,8 @@ export interface TmdbPersonMatch {
   photoUrl: string | null;
   role: CreatorGroupKey | null;
   knownFor: string[];
+  /** The posters of the titles they're known for, 18+ ones left out. */
+  coverUrls: string[];
   /** TMDB's popularity score: how well known the person is. */
   popularity: number;
 }
@@ -674,6 +681,11 @@ export function toPersonMatch(p: TmdbPersonSearchResult): TmdbPersonMatch {
       .map((work) => (work.title ?? work.name ?? "").trim())
       .filter(Boolean)
       .slice(0, MATCH_KNOWN_FOR),
+    coverUrls: (p.known_for ?? []).flatMap((work) =>
+      work.poster_path && !work.adult
+        ? [tmdbImage(work.poster_path, IMAGE_SIZE.poster)]
+        : [],
+    ),
     popularity: p.popularity ?? 0,
   };
 }

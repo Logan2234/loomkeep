@@ -93,6 +93,14 @@ describe("WorkSearchService", () => {
     expect(result.unavailable).toEqual([]);
   });
 
+  it("names an album's artists, and leaves a film without", async () => {
+    const { service } = setup();
+
+    const { items } = await service.search("u1", "dune", { catalogs: true });
+
+    expect(items.map((hit) => hit.by)).toEqual([null, "Hans Zimmer"]);
+  });
+
   it("keeps each domain's best works, however many another one has", async () => {
     const { service, tmdb } = setup({
       localMedia: Array.from({ length: 10 }, (_, i) => ({

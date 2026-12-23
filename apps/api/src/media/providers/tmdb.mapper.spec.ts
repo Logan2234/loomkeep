@@ -44,9 +44,9 @@ describe("toPersonMatch", () => {
         known_for_department: "Directing",
         popularity: 5.7,
         known_for: [
-          { title: "Premier Contact" },
-          { name: "Une série" },
-          { title: "Dune" },
+          { title: "Premier Contact", poster_path: "/pc.jpg" },
+          { name: "Une série", poster_path: null },
+          { title: "Dune", poster_path: "/d.jpg", adult: true },
         ],
       }),
     ).toEqual({
@@ -55,6 +55,7 @@ describe("toPersonMatch", () => {
       photoUrl: "https://image.tmdb.org/t/p/w185/dv.jpg",
       role: "DIRECTING",
       knownFor: ["Premier Contact", "Une série"],
+      coverUrls: ["https://image.tmdb.org/t/p/w500/pc.jpg"],
       popularity: 5.7,
     });
   });
