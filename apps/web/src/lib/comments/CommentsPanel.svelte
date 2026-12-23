@@ -9,10 +9,7 @@
   import { joinRealtimeRoom, onRealtimeEvent } from "#lib/realtime/socket.js";
   import { revealSpoilersOnOpen } from "#lib/work/spoiler-default.js";
   import { type WorkTargetType } from "@loomkeep/shared/enums";
-  import {
-    type CommentPresenceEvent,
-    RealtimeCommand,
-  } from "@loomkeep/shared/contracts";
+  import { RealtimeCommand } from "@loomkeep/shared/contracts";
   import { createQuery } from "@tanstack/svelte-query";
   import { onMount, type Snippet } from "svelte";
   import CommentThread from "./CommentThread.svelte";
@@ -88,14 +85,11 @@
         targetId,
       },
     );
-    const off = onRealtimeEvent<CommentPresenceEvent>(
-      "comment-presence",
-      (event) => {
-        if (event.targetType === targetType && event.targetId === targetId) {
-          peopleHere = event.count;
-        }
-      },
-    );
+    const off = onRealtimeEvent("comment-presence", (event) => {
+      if (event.targetType === targetType && event.targetId === targetId) {
+        peopleHere = event.count;
+      }
+    });
     return () => {
       off();
       leave();

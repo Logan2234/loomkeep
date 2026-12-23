@@ -1,10 +1,9 @@
 import { Controller, Get } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ApiOkResponse } from "@nestjs/swagger";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { Public } from "../auth/decorators/public.decorator";
 import { isRegistrationOpenFor } from "../auth/registration.config";
+import { appVersion } from "../common/app-version";
 import { isHardened } from "../common/hardening.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
@@ -35,8 +34,6 @@ export class PublicConfigController {
   @Get()
   @ApiOkResponse({ type: PublicConfigResponseDto })
   async get(): Promise<PublicConfigResponseDto> {
-    const raw = await readFile(join(__dirname, "../../package.json"), "utf-8");
-    const { version } = JSON.parse(raw) as { version: string };
     const hosted = isHostedConfig(this.config);
 
     return {
@@ -53,7 +50,7 @@ export class PublicConfigController {
       askAcquisitionSource: asksAcquisitionSource(this.config),
       domains: instanceDomains(this.config),
       adminMfaEnforced: isHardened((key) => this.config.get<string>(key)),
-      version,
+      version: await appVersion(),
       // Set at build time (see apps/api/Dockerfile) — "unknown" outside a
       // CI-built image (pnpm dev, or any docker compose run against a
       // locally-tagged image rather than one pulled from GHCR).

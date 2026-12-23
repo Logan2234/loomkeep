@@ -123,20 +123,11 @@
 
   $effect(() => {
     const offs = [
-      onRealtimeEvent<ChatMessageEvent<MessageDto>>(
-        RealtimeEvent.CHAT_MESSAGE,
-        onMessage,
-      ),
-      onRealtimeEvent<ChatReadEvent>(RealtimeEvent.CHAT_READ, onRead),
-      onRealtimeEvent<ChatTypingEvent>(RealtimeEvent.CHAT_TYPING, onTyping),
-      onRealtimeEvent<ChatWorkActivityEvent>(
-        RealtimeEvent.CHAT_WORK_ACTIVITY,
-        onWorkActivity,
-      ),
-      onRealtimeEvent<ChatPresenceEvent>(
-        RealtimeEvent.CHAT_PRESENCE,
-        onPresence,
-      ),
+      onRealtimeEvent(RealtimeEvent.CHAT_MESSAGE, onMessage),
+      onRealtimeEvent(RealtimeEvent.CHAT_READ, onRead),
+      onRealtimeEvent(RealtimeEvent.CHAT_TYPING, onTyping),
+      onRealtimeEvent(RealtimeEvent.CHAT_WORK_ACTIVITY, onWorkActivity),
+      onRealtimeEvent(RealtimeEvent.CHAT_PRESENCE, onPresence),
     ];
     // Whatever was said while the connection was down.
     const catchUp = () => {
