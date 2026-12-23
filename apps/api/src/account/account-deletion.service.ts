@@ -2,8 +2,9 @@ import { Injectable } from "@nestjs/common";
 import { AuthService } from "../auth/auth.service";
 import { forgetInvitationEmail } from "../auth/invitation.writer";
 import { ChatService } from "../chat/chat.service";
+import { ConversationService } from "../chat/conversation.service";
 import { forgetImportRunDetails } from "../import/import-run.writer";
-import { ListService } from "../lists/list.service";
+import { ListMemberService } from "../lists/list-member.service";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { forgetReviewRevisions } from "../reviews/review-revision.writer";
@@ -14,18 +15,19 @@ import { forgetSecurityEventDetails } from "../security/security-event.writer";
  * Single deletion path shared by self-service, administrative deletion and
  * InactiveAccountService's automatic purge — all need the same
  * cascade behavior (owned lists with editors are reassigned rather than
- * cascade-deleted, see ListService.reassignOwnedListsOnAccountDeletion), just
+ * cascade-deleted, see ListMemberService.reassignOwnedListsOnAccountDeletion), just
  * with a different SecurityEvent detail for traceability.
  */
 @Injectable()
 export class AccountDeletionService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly lists: ListService,
+    private readonly members: ListMemberService,
     private readonly security: SecurityEventService,
     private readonly mail: MailService,
     private readonly auth: AuthService,
     private readonly chat: ChatService,
+    private readonly conversations: ConversationService,
   ) {}
 
   async deleteAccount(
@@ -61,12 +63,12 @@ export class AccountDeletionService {
     await forgetImportRunDetails(this.prisma, userId);
     if (account) await forgetInvitationEmail(this.prisma, account.email);
 
-    await this.lists.reassignOwnedListsOnAccountDeletion(userId);
+    await this.members.reassignOwnedListsOnAccountDeletion(userId);
     await this.chat.eraseAuthor(userId);
     await forgetReviewRevisions(this.prisma, userId);
 
     await this.prisma.user.delete({ where: { id: userId } });
-    await this.chat.purgeEmptyConversations();
+    await this.conversations.purgeEmptyConversations();
 
     // Written only once the account is gone, with nothing pointing back at
     // it: a cancelled deletion leaves no trace in the departure figures.

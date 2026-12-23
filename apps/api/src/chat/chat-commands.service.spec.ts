@@ -11,6 +11,7 @@ import type { WorkFriendsService } from "../social/work-friends.service";
 import { ChatCommandsService } from "./chat-commands.service";
 import type { ChatWorkService, WorkCard } from "./chat-work.service";
 import type { ChatService } from "./chat.service";
+import { ConversationService } from "./conversation.service";
 
 // The pile's item ids, straight into a film's page.
 vi.mock("../work/work-href.util", () => ({
@@ -85,6 +86,7 @@ function setup({ leaVisible = true } = {}) {
   const service = new ChatCommandsService(
     prisma,
     chat,
+    chat as unknown as ConversationService,
     works,
     friends,
     follow,

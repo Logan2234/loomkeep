@@ -1,7 +1,7 @@
 import type { StatsDomain } from "@loomkeep/shared/contracts";
 import { STATS_DOMAINS, StatsStatusBucket } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
-import { BookLibraryService } from "../../books/book-library.service";
+import { ReadingGoalService } from "../../books/reading-goal.service";
 import { StatsService } from "../../stats/stats.service";
 import { DomainGateService } from "../../users/domain-gate.service";
 import type { ApiV1Phase } from "./api-v1.types";
@@ -15,7 +15,7 @@ const FREE_TIER = false;
 export class StatsV1Service {
   constructor(
     private readonly stats: StatsService,
-    private readonly books: BookLibraryService,
+    private readonly goals: ReadingGoalService,
     private readonly domainGate: DomainGateService,
   ) {}
 
@@ -30,7 +30,7 @@ export class StatsV1Service {
         has("MEDIA") ? this.stats.getVideoStats(userId, FREE_TIER) : null,
         has("GAMES") ? this.stats.getGameStats(userId, FREE_TIER) : null,
         has("BOOKS") ? this.stats.getBookStats(userId, FREE_TIER) : null,
-        has("BOOKS") ? this.books.getReadingGoal(userId, year) : null,
+        has("BOOKS") ? this.goals.getReadingGoal(userId, year) : null,
         has("MUSIC") ? this.stats.getMusicStats(userId, FREE_TIER) : null,
       ]);
 

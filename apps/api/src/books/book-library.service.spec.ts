@@ -13,6 +13,8 @@ import type { AgeGateService } from "../users/age-gate.service";
 import type { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
 import { BookMilestonesService } from "./book-milestones.service";
+import { BookReadingService } from "./book-reading.service";
+import { ReadingGoalService } from "./reading-goal.service";
 
 function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
   const id = (overrides.id as string) ?? "entry-1";
@@ -104,6 +106,17 @@ describe("BookLibraryService.deleteEntry", () => {
         }),
         stubSagas() as never,
       ),
+      new BookReadingService(
+        prisma,
+        entryEventBus({
+          xp,
+          activity: {
+            emit: vi.fn(),
+            deleteLinked,
+          } as unknown as import("../social/activity.service").ActivityService,
+          sessionXp: { refreshAfterDelete } as never,
+        }),
+      ),
     );
 
     await service.deleteEntry("user-1", "entry-1");
@@ -152,6 +165,10 @@ describe("BookLibraryService.getPile", () => {
         }),
         stubSagas() as never,
       ),
+      new BookReadingService(
+        { bookEntry: { findMany } } as unknown as PrismaService,
+        entryEventBus({ sessionXp: stubSessionXp() }),
+      ),
     );
 
     await service.getPile("user-1", { statuses: ["PAUSED"] });
@@ -187,6 +204,10 @@ describe("BookLibraryService free-to-read filter", () => {
           achievements: stubAchievements() as never,
         }),
         stubSagas() as never,
+      ),
+      new BookReadingService(
+        { bookEntry: { findMany } } as unknown as PrismaService,
+        entryEventBus({ sessionXp: stubSessionXp() }),
       ),
     );
 
@@ -269,6 +290,10 @@ describe("BookLibraryService — finishedAt sync", () => {
         }),
         stubSagas() as never,
       ),
+      new BookReadingService(
+        prisma,
+        entryEventBus({ activity, sessionXp: stubSessionXp() }),
+      ),
     );
 
     const result = await service.updateEntry("user-1", "e1", {
@@ -344,6 +369,10 @@ describe("BookLibraryService — finishedAt sync", () => {
         }),
         stubSagas() as never,
       ),
+      new BookReadingService(
+        prisma,
+        entryEventBus({ activity, sessionXp: stubSessionXp() }),
+      ),
     );
 
     const result = await service.updateEntry("user-1", "e1", {
@@ -356,7 +385,7 @@ describe("BookLibraryService — finishedAt sync", () => {
   });
 });
 
-describe("BookLibraryService reading goal", () => {
+describe("ReadingGoalService", () => {
   function makeGoalPrisma(overrides: {
     goal?: { target: number } | null;
     completedCount?: number;
@@ -387,14 +416,8 @@ describe("BookLibraryService reading goal", () => {
   }
 
   function makeGoalService(prisma: PrismaService) {
-    return new BookLibraryService(
+    return new ReadingGoalService(
       prisma,
-      {} as BookItemService,
-      {} as AgeGateService,
-      {} as import("../reviews/review.service").ReviewService,
-      entryEventBus({ sessionXp: stubSessionXp() }),
-      stubEvents(),
-      {} as import("../lists/list.service").ListService,
       new BookMilestonesService(
         prisma as never,
         entryEventBus({
@@ -528,6 +551,10 @@ describe("BookLibraryService — XP wiring", () => {
         }),
         stubSagas() as never,
       ),
+      new BookReadingService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
+      ),
     );
 
     await service.upsertEntry("user-1", {
@@ -573,6 +600,10 @@ describe("BookLibraryService — XP wiring", () => {
           achievements: stubAchievements() as never,
         }),
         stubSagas() as never,
+      ),
+      new BookReadingService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       ),
     );
 
@@ -705,6 +736,10 @@ describe("BookLibraryService — XP wiring", () => {
           achievements: stubAchievements() as never,
         }),
         sagas as never,
+      ),
+      new BookReadingService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       ),
     );
 

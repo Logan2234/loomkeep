@@ -4,6 +4,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 import { ReportsModule } from "../reports/reports.module";
 import { SocialModule } from "../social/social.module";
 import { UserGatesModule } from "../users/user-gates.module";
+import { ReviewVoteService } from "./review-vote.service";
 import { ReviewController } from "./review.controller";
 import { ReviewService } from "./review.service";
 
@@ -22,7 +23,7 @@ import { ReviewService } from "./review.service";
     NotificationsModule,
   ],
   controllers: [ReviewController],
-  providers: [ReviewService],
+  providers: [ReviewService, ReviewVoteService],
   exports: [ReviewService, SocialModule],
 })
 export class ReviewsModule {}

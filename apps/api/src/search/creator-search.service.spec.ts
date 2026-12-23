@@ -2,7 +2,7 @@ import { Domain } from "@loomkeep/shared/enums";
 import { describe, expect, it, vi } from "vitest";
 import type { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import type { IgdbProvider } from "../games/providers/igdb.provider";
-import type { TmdbProvider } from "../media/providers/tmdb.provider";
+import { TmdbCreatorProvider } from "../media/providers/tmdb-creator.provider";
 import type { MusicArtistService } from "../music/music-artist.service";
 import type { DomainGateService } from "../users/domain-gate.service";
 import { CreatorSearchService } from "./creator-search.service";
@@ -41,7 +41,7 @@ function setup(enabled: Domain[]) {
     ]),
   };
   const service = new CreatorSearchService(
-    tmdb as unknown as TmdbProvider,
+    tmdb as unknown as TmdbCreatorProvider,
     igdb as unknown as IgdbProvider,
     openLibrary as unknown as OpenLibraryProvider,
     gate as unknown as DomainGateService,

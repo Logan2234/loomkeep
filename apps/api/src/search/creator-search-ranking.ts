@@ -7,7 +7,7 @@ import type {
 import type {
   TmdbCompanyMatch,
   TmdbPersonMatch,
-} from "../media/providers/tmdb.mapper";
+} from "../media/providers/tmdb-creator.mapper";
 import type { MusicArtistMatch } from "../music/providers/music-provider.types";
 import type { CreatorSearchHitResponseDto } from "./dto/creator-search-response.dto";
 import { foldForSearch } from "./work-search-ranking";

@@ -21,6 +21,7 @@ import { isUniqueViolation } from "../common/prisma-error.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 import { resolveTargetSummaries } from "../reviews/review-target.mapper";
+import { userSummaryOf } from "../users/user-summary.queries";
 
 import type { MessageListResponseDto } from "../chat/dto/chat-response.dto";
 import { lockFor } from "../common/advisory-lock.util";
@@ -30,11 +31,9 @@ import { XpService } from "../gamification/xp.service";
 import { isSocialEnabled } from "../instance-settings/social.config";
 import { notificationCopy } from "../notifications/notification-copy";
 import { NotificationService } from "../notifications/notification.service";
-import { deleteNotificationByDedupeKey } from "../notifications/notification.writer";
 import { PrismaService } from "../prisma/prisma.service";
 import type { ReviewTargetSummaryResponseDto } from "../reviews/dto/review-target-summary-response.dto";
 import { ActivityService } from "../social/activity.service";
-import { FollowService } from "../social/follow.service";
 import { VisibilityService } from "../social/visibility.service";
 import { resolveOwnVisibility } from "../social/visibility.util";
 import { toUserSummaryDto } from "../users/avatar.util";
@@ -44,10 +43,10 @@ import type { AddListItemBody } from "./dto/add-list-item.dto";
 import type { CreateListBody } from "./dto/create-list.dto";
 import type { ListDetailResponseDto } from "./dto/list-detail-response.dto";
 import type { ListItemResponseDto } from "./dto/list-item-response.dto";
-import type { ListMemberResponseDto } from "./dto/list-member-response.dto";
 import type { ListResponseDto } from "./dto/list-response.dto";
 import type { MyListResponseDto } from "./dto/my-list-response.dto";
 import type { UpdateListBody } from "./dto/update-list.dto";
+import { ListAccessService } from "./list-access.service";
 
 /** How many items feed the collage preview (1 = full cover, 2-4 = quadrants). */
 const PREVIEW_ITEM_COUNT = 4;
@@ -63,7 +62,7 @@ export class ListService {
     private readonly xp: XpService,
     private readonly achievements: AchievementService,
     private readonly events: EventsGateway,
-    private readonly follow: FollowService,
+    private readonly access: ListAccessService,
   ) {}
 
   private toDto(row: List, author: UserSummaryResponseDto): ListResponseDto {
@@ -77,14 +76,6 @@ export class ListService {
       updatedAt: row.updatedAt.toISOString(),
       author,
     };
-  }
-
-  private async author(userId: string): Promise<UserSummaryResponseDto> {
-    const user = await this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: USER_SUMMARY_SELECT,
-    });
-    return toUserSummaryDto(user);
   }
 
   /** Creates a list. Not social-gated — managing your own lists always works. */
@@ -129,7 +120,7 @@ export class ListService {
     // create_list is one of the onboarding checklist's steps (OnboardingService).
     this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    return this.toDto(row, await this.author(userId));
+    return this.toDto(row, await userSummaryOf(this.prisma, userId));
   }
 
   /**
@@ -143,7 +134,7 @@ export class ListService {
     id: string,
     dto: UpdateListBody,
   ): Promise<ListResponseDto> {
-    const { row: existing, role } = await this.canEdit(userId, id);
+    const { row: existing, role } = await this.access.canEdit(userId, id);
     // Moderation takes items off a reported list (and adminRemove deletes
     // it); it never renames it or changes who can see it.
     if (role === "MODERATOR")
@@ -202,7 +193,7 @@ export class ListService {
     }
 
     this.events.emitToList(id, "list-updated");
-    return this.toDto(row, await this.author(existing.userId));
+    return this.toDto(row, await userSummaryOf(this.prisma, existing.userId));
   }
 
   async remove(userId: string, id: string): Promise<void> {
@@ -258,7 +249,7 @@ export class ListService {
    */
   async listEditable(userId: string): Promise<MyListResponseDto[]> {
     const rows = await this.prisma.list.findMany({
-      where: this.editableBy(userId),
+      where: this.access.editableBy(userId),
       orderBy: { updatedAt: "desc" },
       include: {
         items: { orderBy: { position: "asc" }, take: PREVIEW_ITEM_COUNT },
@@ -267,7 +258,9 @@ export class ListService {
     });
 
     const authorIds = [...new Set(rows.map((r) => r.userId))];
-    const authors = await Promise.all(authorIds.map((id) => this.author(id)));
+    const authors = await Promise.all(
+      authorIds.map((id) => userSummaryOf(this.prisma, id)),
+    );
     const authorById = new Map(authorIds.map((id, i) => [id, authors[i]]));
     const previews = await this.buildPreviews(rows);
 
@@ -292,7 +285,7 @@ export class ListService {
     userId: string,
     id: string,
   ): Promise<ListDetailResponseDto> {
-    const { role } = await this.canEdit(userId, id);
+    const { role } = await this.access.canEdit(userId, id);
     return this.detail(id, userId, role);
   }
 
@@ -414,7 +407,7 @@ export class ListService {
 
     const authorIds = [...new Set(rows.map((r) => r.userId))];
     const [authors, previews] = await Promise.all([
-      Promise.all(authorIds.map((id) => this.author(id))),
+      Promise.all(authorIds.map((id) => userSummaryOf(this.prisma, id))),
       this.buildPreviews(rows),
     ]);
     const authorById = new Map(authorIds.map((id, i) => [id, authors[i]]));
@@ -505,7 +498,7 @@ export class ListService {
       where: {
         targetType,
         targetId,
-        list: this.editableBy(userId),
+        list: this.access.editableBy(userId),
       },
       select: { id: true, listId: true },
     });
@@ -517,7 +510,7 @@ export class ListService {
     listId: string,
     dto: AddListItemBody,
   ): Promise<ListItemResponseDto> {
-    const { row: list, role } = await this.canEdit(userId, listId);
+    const { row: list, role } = await this.access.canEdit(userId, listId);
     // Moderation removes what a list shouldn't hold; it never adds to it.
     if (role === "MODERATOR")
       throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.ListForbidden);
@@ -664,7 +657,7 @@ export class ListService {
     });
     if (recipients.length === 0) return;
 
-    const actor = await this.author(actorId);
+    const actor = await userSummaryOf(this.prisma, actorId);
     const itemTitle = item.target?.title ?? null;
     const url = listPath(list.id);
     const actorData = {
@@ -706,7 +699,7 @@ export class ListService {
     itemId: string,
     note: string | null,
   ): Promise<ListItemResponseDto> {
-    const { role } = await this.canEdit(userId, listId);
+    const { role } = await this.access.canEdit(userId, listId);
     // Moderation removes; it doesn't write in someone else's list.
     if (role === "MODERATOR" && note?.trim())
       throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.ListForbidden);
@@ -733,7 +726,7 @@ export class ListService {
     listId: string,
     itemId: string,
   ): Promise<void> {
-    await this.canEdit(userId, listId);
+    await this.access.canEdit(userId, listId);
     await this.prisma.$transaction(async (tx) => {
       await lockFor(tx, listId);
       const { count } = await tx.listItem.deleteMany({
@@ -777,7 +770,7 @@ export class ListService {
     orderedItemIds: string[],
     expectedUpdatedAt: string,
   ): Promise<void> {
-    await this.canEdit(userId, listId);
+    await this.access.canEdit(userId, listId);
 
     // Under the same per-list lock as addItem/removeItem, so the item set
     // checked below is still the one the positions are written over.
@@ -827,291 +820,6 @@ export class ListService {
     this.events.emitToList(listId, "list-updated");
   }
 
-  /** Everyone with edit access to `id`, besides the owner — owner only. */
-  async listMembers(
-    userId: string,
-    id: string,
-  ): Promise<ListMemberResponseDto[]> {
-    await this.ownList(userId, id);
-    const rows = await this.prisma.listMember.findMany({
-      where: { listId: id },
-      orderBy: { createdAt: "asc" },
-      include: { user: { select: USER_SUMMARY_SELECT } },
-    });
-    return rows.map((r) => ({
-      user: toUserSummaryDto(r.user),
-      createdAt: r.createdAt.toISOString(),
-    }));
-  }
-
-  /**
-   * The owner's friends who don't edit this list yet — the only people they
-   * can add. Owner only.
-   */
-  async memberCandidates(
-    userId: string,
-    id: string,
-  ): Promise<UserSummaryResponseDto[]> {
-    await this.ownList(userId, id);
-    const [friendIds, members] = await Promise.all([
-      this.follow.listFriendIds(userId),
-      this.prisma.listMember.findMany({
-        where: { listId: id },
-        select: { userId: true },
-      }),
-    ]);
-    const editors = new Set(members.map((m) => m.userId));
-    const users = await this.prisma.user.findMany({
-      where: { id: { in: friendIds.filter((f) => !editors.has(f)) } },
-      select: USER_SUMMARY_SELECT,
-      orderBy: { displayName: "asc" },
-    });
-    return users.map(toUserSummaryDto);
-  }
-
-  /**
-   * Grants `username` edit access to the list — owner only, social-gated,
-   * and only for one of the owner's friends. Notifies the invited user
-   * in-app.
-   */
-  async addMember(
-    userId: string,
-    id: string,
-    username: string,
-  ): Promise<ListMemberResponseDto> {
-    const list = await this.ownList(userId, id);
-
-    const target = await this.prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: USER_SUMMARY_SELECT,
-    });
-    if (!target)
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-
-    if (target.id === userId) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        ErrorCode.ListCannotAddSelf,
-      );
-    }
-
-    const friendIds = await this.follow.listFriendIds(userId);
-
-    if (!friendIds.includes(target.id)) {
-      throw new AppException(
-        HttpStatus.FORBIDDEN,
-        ErrorCode.ListMemberNotFriend,
-      );
-    }
-
-    const existing = await this.prisma.listMember.findUnique({
-      where: { listId_userId: { listId: id, userId: target.id } },
-    });
-    if (existing)
-      throw new AppException(
-        HttpStatus.CONFLICT,
-        ErrorCode.ListMemberAlreadyEditor,
-      );
-
-    // The check above can lose to a concurrent add (double click): same answer.
-    const row = await this.prisma.listMember
-      .create({ data: { listId: id, userId: target.id } })
-      .catch((err: unknown) => {
-        if (!isUniqueViolation(err)) throw err;
-        throw new AppException(
-          HttpStatus.CONFLICT,
-          ErrorCode.ListMemberAlreadyEditor,
-        );
-      });
-
-    const owner = await this.author(userId);
-    const copy = await this.notifications.copyFor(target.id);
-    await this.notifications.create({
-      userId: target.id,
-      type: NotificationType.LIST_MEMBER_ADDED,
-      title: owner.displayName,
-      body: copy.listEditorAdded(list.title),
-      url: listPath(id),
-      dedupeKey: memberNotificationKey(id, target.id),
-      actorId: userId,
-      data: {
-        actorUsername: owner.username,
-        actorDisplayName: owner.displayName,
-        listTitle: list.title,
-      },
-    });
-
-    this.events.emitToList(id, "list-updated");
-    return {
-      user: toUserSummaryDto(target),
-      createdAt: row.createdAt.toISOString(),
-    };
-  }
-
-  /**
-   * Revokes edit access — the owner can remove anyone; an editor can only
-   * remove themselves (leave the list). Social-gated either way, since it
-   * only ever acts on a ListMember row.
-   */
-  async removeMember(
-    userId: string,
-    id: string,
-    memberUserId: string,
-  ): Promise<void> {
-    if (userId !== memberUserId) await this.ownList(userId, id);
-    const { count } = await this.prisma.listMember.deleteMany({
-      where: { listId: id, userId: memberUserId },
-    });
-    if (count === 0)
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.ListMembershipNotFound,
-      );
-    // A mute belongs to the membership: someone re-added later starts fresh.
-    await this.prisma.listNotificationMute.deleteMany({
-      where: { listId: id, userId: memberUserId },
-    });
-    // So does the "added as editor" notification: left in place, its dedupe
-    // key would swallow the one a later re-invitation sends.
-    await deleteNotificationByDedupeKey(
-      this.prisma,
-      memberUserId,
-      memberNotificationKey(id, memberUserId),
-    );
-    this.events.emitToList(id, "list-updated");
-    await this.events.evictFromList(id, memberUserId);
-  }
-
-  /** Turns this list's notifications off, or back on, for the caller. */
-  async setNotificationsMuted(
-    userId: string,
-    id: string,
-    muted: boolean,
-  ): Promise<void> {
-    await this.canEdit(userId, id);
-
-    if (muted) {
-      await this.prisma.listNotificationMute.createMany({
-        data: [{ listId: id, userId }],
-        skipDuplicates: true,
-      });
-    } else {
-      await this.prisma.listNotificationMute.deleteMany({
-        where: { listId: id, userId },
-      });
-    }
-  }
-
-  /**
-   * Called by account deletion, right before the `User` row is removed. A
-   * list with no editors just cascades away via the FK as before — but a
-   * list with at least one editor now survives: ownership passes to the
-   * earliest-added editor rather than silently destroying shared work the
-   * group built together. (Doesn't re-clamp visibility for a GHOST new
-   * owner — same as any other transfer, that only happens on an explicit
-   * `update()` call.)
-   */
-  async reassignOwnedListsOnAccountDeletion(userId: string): Promise<void> {
-    const rows = await this.prisma.list.findMany({
-      where: { userId },
-      select: {
-        id: true,
-        members: {
-          orderBy: { createdAt: "asc" },
-          take: 1,
-          select: { userId: true },
-        },
-      },
-    });
-
-    for (const row of rows) {
-      const newOwner = row.members[0];
-      if (!newOwner) continue;
-
-      await this.prisma.$transaction([
-        this.prisma.list.update({
-          where: { id: row.id },
-          data: { userId: newOwner.userId },
-        }),
-        this.prisma.listMember.delete({
-          where: {
-            listId_userId: { listId: row.id, userId: newOwner.userId },
-          },
-        }),
-      ]);
-    }
-  }
-
-  private async ownList(userId: string, id: string): Promise<List> {
-    const row = await this.prisma.list.findUnique({ where: { id } });
-    if (!row)
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ListNotFound);
-    if (row.userId !== userId)
-      throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.ListForbidden);
-    return row;
-  }
-
-  /**
-   * The lists `canEdit` lets this user edit, as a query: their own, and the
-   * ones they are a member of only while Social is on.
-   */
-  private editableBy(userId: string): Prisma.ListWhereInput {
-    return isSocialEnabled(this.config)
-      ? { OR: [{ userId }, { members: { some: { userId } } }] }
-      : { userId };
-  }
-
-  /**
-   * Owner, editor, or an admin moderating a reported list. Membership only
-   * grants access while Social is on — ListMember rows can only be created
-   * through the social-gated add-member endpoint, so this is a defensive
-   * check, not an active feature gate.
-   */
-  private async canEdit(
-    userId: string,
-    id: string,
-  ): Promise<{
-    row: List;
-    role: Extract<ListViewerRole, "OWNER" | "EDITOR" | "MODERATOR">;
-  }> {
-    const row = await this.prisma.list.findUnique({ where: { id } });
-    if (!row)
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ListNotFound);
-    if (row.userId === userId) return { row, role: "OWNER" };
-
-    if (isSocialEnabled(this.config)) {
-      const member = await this.prisma.listMember.findUnique({
-        where: { listId_userId: { listId: id, userId } },
-      });
-      if (member) return { row, role: "EDITOR" };
-    }
-
-    if (await this.isModeratorOf(userId, id)) return { row, role: "MODERATOR" };
-
-    throw new AppException(HttpStatus.FORBIDDEN, ErrorCode.ListForbidden);
-  }
-
-  /**
-   * Only while a report is pending: an admin gets no standing access to
-   * private lists, just enough to fix the one being moderated.
-   */
-  private async isModeratorOf(
-    userId: string,
-    listId: string,
-  ): Promise<boolean> {
-    const [user, report] = await Promise.all([
-      this.prisma.user.findUnique({
-        where: { id: userId },
-        select: { role: true },
-      }),
-      this.prisma.report.findFirst({
-        where: { targetType: "LIST", targetId: listId, status: "PENDING" },
-        select: { id: true },
-      }),
-    ]);
-    return user?.role === "ADMIN" && report !== null;
-  }
-
   private async detail(
     id: string,
     viewerId: string,
@@ -1133,7 +841,7 @@ export class ListService {
     const collaborative = isCollaborator && row.members.length > 0;
     const current = new Set([row.userId, ...row.members.map((m) => m.userId)]);
     const [author, targets, mute] = await Promise.all([
-      this.author(row.userId),
+      userSummaryOf(this.prisma, row.userId),
       resolveTargetSummaries(this.prisma, row.items),
       isCollaborator
         ? this.prisma.listNotificationMute.findUnique({
@@ -1198,6 +906,3 @@ export class ListService {
     return map;
   }
 }
-
-const memberNotificationKey = (listId: string, userId: string) =>
-  `list-member:${listId}:${userId}`;

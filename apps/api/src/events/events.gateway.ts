@@ -276,7 +276,7 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  /** Owner or editor only — the same audience ListService.canEdit grants write access to. */
+  /** Owner or editor only — the same audience ListAccessService.canEdit grants write access to. */
   @SubscribeMessage(RealtimeCommand.JOIN_LIST)
   async handleJoinList(
     @ConnectedSocket() client: Socket,
@@ -499,7 +499,7 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   /**
-   * Called wherever ListService.removeMember revokes edit access, so an
+   * Called wherever ListMemberService.removeMember revokes edit access, so an
    * already-open socket stops getting `list-updated` pushes for a list it
    * can no longer read — otherwise it would keep receiving them (harmless,
    * REST still 403/404s) until it happens to leave the room on its own.

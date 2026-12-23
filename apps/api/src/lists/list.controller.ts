@@ -42,12 +42,14 @@ import { MyListResponseDto } from "./dto/my-list-response.dto";
 import { ReorderListItemsBody } from "./dto/reorder-list-items.dto";
 import { UpdateListItemBody } from "./dto/update-list-item.dto";
 import { UpdateListBody } from "./dto/update-list.dto";
+import { ListMemberService } from "./list-member.service";
 import { ListService } from "./list.service";
 
 @Controller("lists")
 export class ListController {
   constructor(
     private readonly lists: ListService,
+    private readonly members: ListMemberService,
     private readonly reports: ReportService,
     private readonly domainGate: DomainGateService,
   ) {}
@@ -187,7 +189,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<ListMemberResponseDto[]> {
-    return this.lists.listMembers(user.sub, id);
+    return this.members.listMembers(user.sub, id);
   }
 
   /** The owner's friends who could still be added as editors. */
@@ -198,7 +200,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<UserSummaryResponseDto[]> {
-    return this.lists.memberCandidates(user.sub, id);
+    return this.members.memberCandidates(user.sub, id);
   }
 
   @Post(":id/members")
@@ -209,7 +211,7 @@ export class ListController {
     @Param("id") id: string,
     @Body() body: AddListMemberBody,
   ): Promise<ListMemberResponseDto> {
-    return this.lists.addMember(user.sub, id, body.username);
+    return this.members.addMember(user.sub, id, body.username);
   }
 
   @Delete(":id/members/:memberUserId")
@@ -219,7 +221,7 @@ export class ListController {
     @Param("id") id: string,
     @Param("memberUserId") memberUserId: string,
   ): Promise<void> {
-    return this.lists.removeMember(user.sub, id, memberUserId);
+    return this.members.removeMember(user.sub, id, memberUserId);
   }
 
   // Muting only means something on a list shared with editors, hence the
@@ -231,7 +233,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<void> {
-    return this.lists.setNotificationsMuted(user.sub, id, true);
+    return this.members.setNotificationsMuted(user.sub, id, true);
   }
 
   @Delete(":id/mute")
@@ -240,7 +242,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<void> {
-    return this.lists.setNotificationsMuted(user.sub, id, false);
+    return this.members.setNotificationsMuted(user.sub, id, false);
   }
 
   // Viewer-selected lists are social-gated and visibility-filtered.
