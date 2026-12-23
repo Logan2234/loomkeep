@@ -8,14 +8,13 @@ import {
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
-  type ListVisibility,
   NotificationType,
   XpReason,
 } from "@loomkeep/shared/enums";
 import { listPath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { Prisma } from "@prisma/client";
+import type { List, ListItem, Prisma } from "@prisma/client";
 import assert from "node:assert/strict";
 import { AppException } from "../common/app.exception";
 import { isUniqueViolation } from "../common/prisma-error.util";
@@ -53,26 +52,6 @@ import type { UpdateListBody } from "./dto/update-list.dto";
 /** How many items feed the collage preview (1 = full cover, 2-4 = quadrants). */
 const PREVIEW_ITEM_COUNT = 4;
 
-type ListRow = {
-  id: string;
-  userId: string;
-  title: string;
-  description: string | null;
-  kind: string;
-  visibility: string;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
-type ListItemRow = {
-  id: string;
-  targetType: string;
-  targetId: string;
-  position: number;
-  addedAt: Date;
-  note: string | null;
-};
-
 @Injectable()
 export class ListService {
   constructor(
@@ -87,13 +66,13 @@ export class ListService {
     private readonly follow: FollowService,
   ) {}
 
-  private toDto(row: ListRow, author: UserSummaryResponseDto): ListResponseDto {
+  private toDto(row: List, author: UserSummaryResponseDto): ListResponseDto {
     return {
       id: row.id,
       title: row.title,
       description: row.description,
-      kind: row.kind as ListResponseDto["kind"],
-      visibility: row.visibility as ListVisibility,
+      kind: row.kind,
+      visibility: row.visibility,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       author,
@@ -336,7 +315,7 @@ export class ListService {
     if (row.userId !== viewerId) {
       const relation = await this.visibility.getRelation(viewerId, row.user);
       const ok = resolveOwnVisibility(
-        row.visibility as ListVisibility,
+        row.visibility,
         row.user.profileAccess,
         relation,
       );
@@ -401,11 +380,7 @@ export class ListService {
 
     if (!isOwnProfile) {
       visibleOwn = ownRows.filter((r) =>
-        resolveOwnVisibility(
-          r.visibility as ListVisibility,
-          user.profileAccess,
-          relation,
-        ),
+        resolveOwnVisibility(r.visibility, user.profileAccess, relation),
       );
 
       const ownerRelations = new Map(
@@ -426,7 +401,7 @@ export class ListService {
           "Every editor list owner must have a resolved relation",
         );
         return resolveOwnVisibility(
-          r.visibility as ListVisibility,
+          r.visibility,
           r.user.profileAccess,
           relation,
         );
@@ -483,7 +458,7 @@ export class ListService {
         row.userId === viewerId ||
         row.members.length > 0 ||
         resolveOwnVisibility(
-          row.visibility as ListVisibility,
+          row.visibility,
           row.user.profileAccess,
           await this.visibility.getRelation(viewerId, row.user),
         )
@@ -502,8 +477,8 @@ export class ListService {
         {
           id: r.id,
           title: r.title,
-          kind: r.kind as MessageListResponseDto["kind"],
-          visibility: r.visibility as ListVisibility,
+          kind: r.kind,
+          visibility: r.visibility,
           itemCount: r._count.items,
           works: r.items.map((i) => {
             const target = targets.get(`${i.targetType}:${i.targetId}`);
@@ -663,7 +638,7 @@ export class ListService {
    * each one's LIST_ITEM_ADDED setting (see NotificationService).
    */
   private async notifyItemAdded(
-    list: ListRow,
+    list: List,
     actorId: string,
     item: ListItemResponseDto,
   ): Promise<void> {
@@ -1067,7 +1042,7 @@ export class ListService {
     }
   }
 
-  private async ownList(userId: string, id: string): Promise<ListRow> {
+  private async ownList(userId: string, id: string): Promise<List> {
     const row = await this.prisma.list.findUnique({ where: { id } });
     if (!row)
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ListNotFound);
@@ -1096,7 +1071,7 @@ export class ListService {
     userId: string,
     id: string,
   ): Promise<{
-    row: ListRow;
+    row: List;
     role: Extract<ListViewerRole, "OWNER" | "EDITOR" | "MODERATOR">;
   }> {
     const row = await this.prisma.list.findUnique({ where: { id } });
@@ -1186,7 +1161,7 @@ export class ListService {
   }
 
   private toItemDto(
-    row: ListItemRow,
+    row: ListItem,
     targets: Map<string, ReviewTargetSummaryResponseDto>,
   ): ListItemResponseDto {
     return {

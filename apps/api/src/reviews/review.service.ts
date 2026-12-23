@@ -15,7 +15,7 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Review } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { toRatingStep } from "../common/rating-step.validator";
@@ -62,20 +62,6 @@ interface CommunityRating {
 
 // How far past the threshold a burst of concurrent upvotes may land.
 const VOTE_NOTIFY_WINDOW = 5;
-
-/** Feed domain for a review target ("GAME" work lives in the GAMES domain…). */
-
-type ReviewRow = {
-  id: string;
-  targetType: string;
-  targetId: string;
-  rating: number;
-  text: string | null;
-  visibility: string;
-  spoilerTag: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-};
 
 const AUTHOR_SELECT = {
   ...USER_SUMMARY_SELECT,
@@ -139,18 +125,18 @@ export class ReviewService {
   }
 
   private toDto(
-    row: ReviewRow,
+    row: Review,
     author: UserSummaryResponseDto | null,
     votes: { score: number; myVote: ReviewVoteValue | null },
     byFriend = false,
   ): ReviewResponseDto {
     return {
       id: row.id,
-      targetType: row.targetType as WorkTargetType,
+      targetType: row.targetType,
       targetId: row.targetId,
       rating: row.rating,
       text: row.text,
-      visibility: row.visibility as ReviewVisibility,
+      visibility: row.visibility,
       spoilerTag: row.spoilerTag,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -194,9 +180,7 @@ export class ReviewService {
       scores.set(g.reviewId, (scores.get(g.reviewId) ?? 0) + delta);
     }
 
-    const mineMap = new Map(
-      mine.map((m) => [m.reviewId, m.value as ReviewVoteValue]),
-    );
+    const mineMap = new Map(mine.map((m) => [m.reviewId, m.value]));
 
     for (const id of reviewIds) {
       result.set(id, {

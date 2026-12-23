@@ -38,32 +38,22 @@ describe("library pagination boundaries", () => {
     async (page) => {
       const { service, controllers, media } = libraries();
 
+      const query = {
+        q: "book",
+        favorite: "true",
+        status: ["PLANNED"],
+        sort: "title",
+        order: "asc",
+        page,
+        limit: "9999",
+        lang: "fr",
+      };
+
       for (const controller of controllers) {
-        await controller.listEntries(
-          viewer,
-          "book",
-          "true",
-          ["PLANNED"],
-          "title",
-          "asc",
-          page,
-          "9999",
-          "fr",
-        );
+        await controller.listEntries(viewer, query);
       }
 
-      await media.listEntries(
-        viewer,
-        "book",
-        "true",
-        ["PLANNED"],
-        ["MOVIE"],
-        "title",
-        "asc",
-        page,
-        "9999",
-        "fr",
-      );
+      await media.listEntries(viewer, { ...query, type: ["MOVIE"] });
       expect(service.listEntries).toHaveBeenCalledTimes(4);
 
       for (const [, filters] of service.listEntries.mock.calls) {

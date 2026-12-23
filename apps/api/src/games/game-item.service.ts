@@ -1,6 +1,6 @@
 import type { GameSource } from "@loomkeep/shared/enums";
 import { Domain } from "@loomkeep/shared/enums";
-import { isGameUpcoming } from "@loomkeep/shared/rules";
+import { isReleaseUpcoming } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
@@ -182,7 +182,7 @@ export class GameItemService {
       platforms: details.platforms,
       releaseDate: details.releaseDate,
       releaseDatePrecision: details.releaseDatePrecision,
-      upcoming: isGameUpcoming(
+      upcoming: isReleaseUpcoming(
         details.releaseDate?.slice(0, 10) ?? null,
         details.releaseDatePrecision,
       ),

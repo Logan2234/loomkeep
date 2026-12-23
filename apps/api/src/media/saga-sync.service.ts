@@ -1,5 +1,6 @@
 import type { MediaType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { SAGA_TTL_MS } from "../work/saga-progress.util";
 import type { MediaSagaResponseDto } from "./dto/media-saga-response.dto";
@@ -15,10 +16,10 @@ const MAX_CACHED_WORKS = 5000;
  */
 @Injectable()
 export class SagaSyncService {
-  private readonly cache = new Map<
-    string,
-    { fetchedAt: number; saga: MediaSagaResponseDto | null }
-  >();
+  private readonly cache = new ExpiringCache<MediaSagaResponseDto | null>(
+    SAGA_TTL_MS,
+    MAX_CACHED_WORKS,
+  );
 
   constructor(
     private readonly prisma: PrismaService,
@@ -36,10 +37,7 @@ export class SagaSyncService {
     const keyOf = (id: string) => `${type}:${id}:${lang ?? ""}`;
 
     const cached = this.cache.get(keyOf(sourceId));
-
-    if (cached && Date.now() - cached.fetchedAt < SAGA_TTL_MS) {
-      return cached.saga;
-    }
+    if (cached !== undefined) return cached;
 
     const saga = await this.tmdb.getSaga(sourceId, lang);
 
@@ -64,8 +62,8 @@ export class SagaSyncService {
     const keyOf = (id: string) => `MOVIE:${id}:${lang}`;
     const cached = memberIds
       .map((id) => this.cache.get(keyOf(id)))
-      .find((e) => e && Date.now() - e.fetchedAt < SAGA_TTL_MS);
-    if (cached) return cached.saga;
+      .find((saga) => saga !== undefined);
+    if (cached !== undefined) return cached;
 
     const saga = await this.tmdb.getCollection(
       sagaKey.replace(/^TMDB:/, ""),
@@ -84,18 +82,7 @@ export class SagaSyncService {
     keyOf: (id: string) => string,
     saga: MediaSagaResponseDto | null,
   ): void {
-    const entry = { fetchedAt: Date.now(), saga };
-
-    for (const id of ids) {
-      this.cache.delete(keyOf(id));
-      this.cache.set(keyOf(id), entry);
-    }
-
-    // Maps iterate in insertion order: the first keys are the oldest.
-    for (const key of this.cache.keys()) {
-      if (this.cache.size <= MAX_CACHED_WORKS) break;
-      this.cache.delete(key);
-    }
+    for (const id of ids) this.cache.set(keyOf(id), saga);
   }
 
   /**

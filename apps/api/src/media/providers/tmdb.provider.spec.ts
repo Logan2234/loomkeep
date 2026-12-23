@@ -1435,7 +1435,7 @@ describe("TmdbProvider", () => {
         ]),
       });
 
-      const result = await provider.trendingPage(1, "fr", now);
+      const result = await provider.trendingPage(1, "fr");
 
       expect(result.items.map((i) => [i.sourceId, i.type])).toEqual([
         ["1", MediaType.MOVIE],
@@ -1447,7 +1447,7 @@ describe("TmdbProvider", () => {
     it("asks for the films in cinemas of the region", async () => {
       const fetchMock = mockFetchByUrl({ "/movie/now_playing": page([]) });
 
-      await provider.nowPlaying("BE", 2, "fr", now);
+      await provider.nowPlaying("BE", 2, "fr");
 
       const url = new URL(String(fetchMock.mock.calls[0][0]));
       expect(url.searchParams.get("region")).toBe("BE");

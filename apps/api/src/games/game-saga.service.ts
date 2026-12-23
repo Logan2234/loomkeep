@@ -1,7 +1,8 @@
 import type { GameStatus } from "@loomkeep/shared/enums";
-import { isGameUpcoming } from "@loomkeep/shared/rules";
+import { isReleaseUpcoming } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
 import type { GameSagaMember } from "@prisma/client";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
 import {
@@ -41,10 +42,10 @@ const GAME_SAGA_STATUS: SagaStatusReader<GameSagaMemberResponseDto> = {
 @Injectable()
 export class GameSagaService {
   private readonly logger = new Logger(GameSagaService.name);
-  private readonly cache = new Map<
-    string,
-    { fetchedAt: number; saga: ProviderGameSaga | null }
-  >();
+  private readonly cache = new ExpiringCache<ProviderGameSaga | null>(
+    SAGA_TTL_MS,
+    MAX_CACHED_GAMES,
+  );
 
   constructor(
     private readonly prisma: PrismaService,
@@ -135,23 +136,12 @@ export class GameSagaService {
   /** The series as IGDB shows it now. */
   async read(sourceId: string): Promise<ProviderGameSaga | null> {
     const cached = this.cache.get(sourceId);
-
-    if (cached && Date.now() - cached.fetchedAt < SAGA_TTL_MS) {
-      return cached.saga;
-    }
+    if (cached !== undefined) return cached;
 
     const saga = await this.igdb.getSaga(sourceId);
-    const entry = { fetchedAt: Date.now(), saga };
 
     for (const id of saga ? saga.members.map((m) => m.sourceId) : [sourceId]) {
-      this.cache.delete(id);
-      this.cache.set(id, entry);
-    }
-
-    // Maps iterate in insertion order: the first keys are the oldest.
-    for (const key of this.cache.keys()) {
-      if (this.cache.size <= MAX_CACHED_GAMES) break;
-      this.cache.delete(key);
+      this.cache.set(id, saga);
     }
 
     return saga;
@@ -313,7 +303,7 @@ function toMemberDto(
     releaseDate: m.releaseDate,
     releaseDatePrecision: m.releaseDatePrecision,
     // Read now rather than as saved: a date passes between two refreshes.
-    upcoming: isGameUpcoming(m.releaseDate, m.releaseDatePrecision),
+    upcoming: isReleaseUpcoming(m.releaseDate, m.releaseDatePrecision),
     status: status ?? null,
   };
 }

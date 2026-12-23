@@ -127,6 +127,37 @@ describe("module layers", () => {
 
     expect(offenders).toEqual([]);
   });
+
+  // `work/` has no module of its own, so the check above can't see it: it
+  // holds what the four domains share, and stays below whatever reads them.
+  it("keeps work/ below the modules that read every domain", () => {
+    const domains = LAYERS.findIndex(({ name }) => name === "domains");
+    const folderLayer = (folder: string) =>
+      Math.min(
+        ...[...LAYER_OF]
+          .filter(([module]) => module.startsWith(`${folder}/`))
+          .map(([, layer]) => layer),
+      );
+    const offenders = readdirSync(join(__dirname, "work"), {
+      recursive: true,
+      encoding: "utf-8",
+    })
+      .filter((file) => file.endsWith(".ts") && !file.endsWith(".spec.ts"))
+      .flatMap((file) => {
+        const path = join(__dirname, "work", file);
+        return [
+          ...readFileSync(path, "utf-8").matchAll(/from\s+"(\.{1,2}\/[^"]+)"/g),
+        ]
+          .map((match) => posixRelative(resolve(path, "..", match[1])))
+          .filter((imported) => {
+            const layer = folderLayer(imported.split("/")[0]);
+            return Number.isFinite(layer) && layer > domains;
+          })
+          .map((imported) => `work/${file} imports ${imported}`);
+      });
+
+    expect(offenders).toEqual([]);
+  });
 });
 
 function moduleFiles(dir: string): string[] {

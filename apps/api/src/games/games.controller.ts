@@ -22,8 +22,6 @@ import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
-import { toQueryArray } from "../common/query-array.util";
-import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { DomainGated } from "../users/domain-gate.guard";
@@ -32,6 +30,7 @@ import {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
 import { CreateGameSessionDto } from "./dto/create-game-session.dto";
@@ -39,6 +38,11 @@ import {
   GameDetailResponseDto,
   StoredGameDetailResponseDto,
 } from "./dto/game-detail-response.dto";
+import {
+  GameEntriesQueryDto,
+  GamePileQueryDto,
+  GameStatusCountsQueryDto,
+} from "./dto/game-entries-query.dto";
 import { GameEntryResponseDto } from "./dto/game-entry-response.dto";
 import { GameEntryAddonResponseDto } from "./dto/game-related-response.dto";
 import {
@@ -178,30 +182,11 @@ export class GamesController {
   @ApiOkResponse({ type: PagedResponseDto(GameEntryResponseDto) })
   async listEntries(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("sort") sort?: string,
-    @Query("order") order?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("lang") lang?: string,
-    @Query("platform") platform?: string | string[],
-    @Query("loan") loan?: string,
+    @Query() query: GameEntriesQueryDto,
   ): Promise<PagedResult<GameEntryResponseDto>> {
     return this.gameLibraryService.listEntries(user.sub, {
-      platforms: toQueryArray(platform),
-      ...parseListEntriesQuery({
-        q,
-        favorite,
-        status,
-        sort,
-        order,
-        page,
-        limit,
-        lang,
-        loan,
-      }),
+      platforms: query.platform ?? [],
+      ...parseListEntriesQuery(query),
     });
   }
 
@@ -226,16 +211,11 @@ export class GamesController {
   @ApiOkResponse({ type: PileSummaryResponseDto })
   async getPile(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("lang") lang?: string,
-    @Query("platform") platform?: string | string[],
-    @Query("loan") loan?: string,
+    @Query() query: GamePileQueryDto,
   ): Promise<PileSummaryResponseDto> {
     return this.gameLibraryService.getPile(user.sub, {
-      platforms: toQueryArray(platform),
-      ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
+      platforms: query.platform ?? [],
+      ...parseListEntriesQuery(query),
     });
   }
 
@@ -244,15 +224,11 @@ export class GamesController {
   @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
   async countStatuses(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("lang") lang?: string,
-    @Query("platform") platform?: string | string[],
-    @Query("loan") loan?: string,
+    @Query() query: GameStatusCountsQueryDto,
   ): Promise<EntryStatusCountResponseDto[]> {
     return this.gameLibraryService.countStatuses(user.sub, {
-      platforms: toQueryArray(platform),
-      ...parseListEntriesQuery({ q, favorite, lang, loan }),
+      platforms: query.platform ?? [],
+      ...parseListEntriesQuery(query),
     });
   }
 

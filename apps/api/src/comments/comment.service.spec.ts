@@ -123,15 +123,15 @@ function make(
       findUnique: vi.fn().mockResolvedValue(null),
     },
     mediaEntry: {
-      findUnique: vi.fn().mockResolvedValue({ id: "entry-1" }),
+      findMany: vi.fn().mockResolvedValue([{ mediaItemId: "m1" }]),
       ...overrides.mediaEntry,
     },
     gameEntry: {
-      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
       ...overrides.gameEntry,
     },
     bookEntry: {
-      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
       ...overrides.bookEntry,
     },
     block: {
@@ -990,11 +990,37 @@ describe("CommentService.react", () => {
           targetId: "m1",
         }),
       },
-      mediaEntry: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
     });
 
     await expect(svc.react("viewer", "c1", "LIKE" as never)).rejects.toThrow();
     expect(prisma.commentReaction.upsert).not.toHaveBeenCalled();
+  });
+
+  it("looks an episode's series up in the library", async () => {
+    const { svc, prisma } = make({
+      comment: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: "c1",
+          deletedAt: null,
+          authorId: "author",
+          targetType: "EPISODE",
+          targetId: "e1",
+        }),
+      },
+      season: { findFirst: vi.fn().mockResolvedValue({ mediaItemId: "m9" }) },
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    });
+
+    await expect(svc.react("viewer", "c1", "LIKE" as never)).rejects.toThrow();
+    expect(prisma.season.findFirst).toHaveBeenCalledWith({
+      where: { episodes: { some: { id: "e1" } } },
+      select: { mediaItemId: true },
+    });
+    expect(prisma.mediaEntry.findMany).toHaveBeenCalledWith({
+      where: { userId: "viewer", mediaItemId: { in: ["m9"] } },
+      select: { mediaItemId: true },
+    });
   });
 
   it("rejects reacting to a blocked account", async () => {

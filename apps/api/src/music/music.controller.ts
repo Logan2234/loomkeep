@@ -21,14 +21,13 @@ import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { safeLang } from "../common/locale.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
-import { toQueryArray } from "../common/query-array.util";
-import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { DomainGated } from "../users/domain-gate.guard";
 import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
@@ -43,6 +42,11 @@ import {
   LibraryArtistsResponseDto,
   MusicDiscographyResponseDto,
 } from "./dto/music-discography-response.dto";
+import {
+  MusicEntriesQueryDto,
+  MusicPileQueryDto,
+  MusicStatusCountsQueryDto,
+} from "./dto/music-entries-query.dto";
 import { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
 import { MusicSearchResponseDto } from "./dto/music-search-response.dto";
 import { MusicTrackCreditsResponseDto } from "./dto/music-track-credits-response.dto";
@@ -102,30 +106,11 @@ export class MusicController {
   @ApiOkResponse({ type: PagedResponseDto(MusicEntryResponseDto) })
   async listEntries(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("sort") sort?: string,
-    @Query("order") order?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("lang") lang?: string,
-    @Query("loan") loan?: string,
-    @Query("type") type?: string | string[],
+    @Query() query: MusicEntriesQueryDto,
   ): Promise<PagedResult<MusicEntryResponseDto>> {
     return this.musicLibraryService.listEntries(user.sub, {
-      albumTypes: toQueryArray(type),
-      ...parseListEntriesQuery({
-        q,
-        favorite,
-        status,
-        sort,
-        order,
-        page,
-        limit,
-        lang,
-        loan,
-      }),
+      albumTypes: query.type ?? [],
+      ...parseListEntriesQuery(query),
     });
   }
 
@@ -134,16 +119,11 @@ export class MusicController {
   @ApiOkResponse({ type: PileSummaryResponseDto })
   async getPile(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("lang") lang?: string,
-    @Query("loan") loan?: string,
-    @Query("type") type?: string | string[],
+    @Query() query: MusicPileQueryDto,
   ): Promise<PileSummaryResponseDto> {
     return this.musicLibraryService.getPile(user.sub, {
-      albumTypes: toQueryArray(type),
-      ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
+      albumTypes: query.type ?? [],
+      ...parseListEntriesQuery(query),
     });
   }
 
@@ -152,15 +132,11 @@ export class MusicController {
   @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
   async countStatuses(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("lang") lang?: string,
-    @Query("loan") loan?: string,
-    @Query("type") type?: string | string[],
+    @Query() query: MusicStatusCountsQueryDto,
   ): Promise<EntryStatusCountResponseDto[]> {
     return this.musicLibraryService.countStatuses(user.sub, {
-      albumTypes: toQueryArray(type),
-      ...parseListEntriesQuery({ q, favorite, lang, loan }),
+      albumTypes: query.type ?? [],
+      ...parseListEntriesQuery(query),
     });
   }
 

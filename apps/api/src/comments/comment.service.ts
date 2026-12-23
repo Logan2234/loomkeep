@@ -45,6 +45,8 @@ import { anonymizeAuthor } from "../social/pseudonym.util";
 import { VisibilityService } from "../social/visibility.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import { ownedWorks } from "../work/owned-works.queries";
+import type { WorkTargetRef } from "../work/work-summary.queries";
 import type { CommentMentionResponseDto } from "./dto/comment-mention-response.dto";
 import type { CommentMentionBody } from "./dto/comment-mention.dto";
 import type { CommentResponseDto } from "./dto/comment-response.dto";
@@ -78,47 +80,18 @@ const AUTHOR_SELECT = {
   preferences: { select: { hideProgression: true } },
 } satisfies Prisma.UserSelect;
 
-type CommentAuthor = {
-  id: string;
-  username: string;
-  displayName: string;
-  profileAccess: ProfileAccess;
-  avatarUpdatedAt: Date | null;
-  preferences: { hideProgression: boolean } | null;
-};
-
-type CommentRow = {
-  id: string;
-  targetType: string;
-  targetId: string;
-  parentId: string | null;
-  authorId: string | null;
-  text: string | null;
-  spoilerTag: boolean;
-  editedAt: Date | null;
-  deletedAt: Date | null;
-  deletedByAdmin: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-  // Null once the author's account has been deleted (authorId SetNull) —
-  // the content stays, the client renders "Utilisateur supprimé".
-  author: CommentAuthor | null;
-  mentions?: {
-    userId: string;
-    start: number;
-    user: { id: string; username: string } | null;
-  }[];
-  // Only on rows read by `list`: the inline reply preview and the total the
-  // preview is a subset of.
-  replies?: CommentRow[];
-  _count?: { replies: number };
-};
-
 const MENTION_SELECT = {
   userId: true,
   start: true,
   user: { select: { id: true, username: true } },
 } satisfies Prisma.CommentMentionSelect;
+
+const COMMENT_INCLUDE = {
+  author: { select: AUTHOR_SELECT },
+  mentions: { select: MENTION_SELECT },
+} satisfies Prisma.CommentInclude;
+
+type CommentRow = Prisma.CommentGetPayload<{ include: typeof COMMENT_INCLUDE }>;
 
 @Injectable()
 export class CommentService {
@@ -149,7 +122,7 @@ export class CommentService {
     page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
   ): Promise<PagedResult<CommentResponseDto>> {
     const { skip, take, limit } = page;
-    const rows = (await this.prisma.comment.findMany({
+    const rows = await this.prisma.comment.findMany({
       where: { targetType, targetId, parentId: null },
       // Newest first (YouTube-style) — a fresh comment is visible right away
       // instead of requiring "load more" clicks through the whole history.
@@ -158,8 +131,7 @@ export class CommentService {
       skip,
       take: take + 1,
       include: {
-        author: { select: AUTHOR_SELECT },
-        mentions: { select: MENTION_SELECT },
+        ...COMMENT_INCLUDE,
         // Negative take against an ascending order = the *last* N rows, still
         // returned oldest-first, so the preview reads as the tail of the
         // conversation without a second sort here.
@@ -167,19 +139,16 @@ export class CommentService {
           where: { deletedAt: null },
           orderBy: [{ createdAt: "asc" }, { id: "asc" }],
           take: -REPLY_PREVIEW_LIMIT,
-          include: {
-            author: { select: AUTHOR_SELECT },
-            mentions: { select: MENTION_SELECT },
-          },
+          include: COMMENT_INCLUDE,
         },
         _count: { select: { replies: { where: { deletedAt: null } } } },
       },
-    })) as CommentRow[];
+    });
 
     const { items: pageRows, hasMore } = toPagedResult(rows, limit);
     const visible = await this.filterBlocked(viewerId, pageRows);
 
-    const previewRows = visible.flatMap((c) => c.replies ?? []);
+    const previewRows = visible.flatMap((c) => c.replies);
     const visibleReplies = await this.filterBlocked(viewerId, previewRows);
     const visibleReplyIds = new Set(visibleReplies.map((r) => r.id));
 
@@ -192,15 +161,13 @@ export class CommentService {
       visible.map(async (c) => {
         const dto = await toDtoWithMask(c);
         dto.replies = await Promise.all(
-          (c.replies ?? [])
-            .filter((r) => visibleReplyIds.has(r.id))
-            .map(toDtoWithMask),
+          c.replies.filter((r) => visibleReplyIds.has(r.id)).map(toDtoWithMask),
         );
         // Not block-filtered, unlike `replies` above: that would mean running
         // every reply of every comment through block lookups just to subtract
         // the few a block hides. The count can therefore read one or two high
         // for a viewer with blocks — the reply list itself stays correct.
-        dto.replyCount = c._count?.replies ?? 0;
+        dto.replyCount = c._count.replies;
         return dto;
       }),
     );
@@ -221,7 +188,7 @@ export class CommentService {
     const needle = query.trim();
     if (needle.length < CHAT_SEARCH_MIN_LENGTH) return [];
 
-    const rows = (await this.prisma.comment.findMany({
+    const rows = await this.prisma.comment.findMany({
       where: {
         targetType,
         targetId,
@@ -230,11 +197,8 @@ export class CommentService {
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: COMMENT_SEARCH_LIMIT,
-      include: {
-        author: { select: AUTHOR_SELECT },
-        mentions: { select: MENTION_SELECT },
-      },
-    })) as CommentRow[];
+      include: COMMENT_INCLUDE,
+    });
     const visible = await this.filterBlocked(viewerId, rows);
     const toDto = await this.dtoMapper(viewerId, visible);
     return Promise.all(visible.map(toDto));
@@ -252,16 +216,13 @@ export class CommentService {
     page: ParsedPage = parsePageQuery(undefined, undefined, DEFAULT_PAGE_SIZE),
   ): Promise<PagedResult<CommentResponseDto>> {
     const { skip, take, limit } = page;
-    const rows = (await this.prisma.comment.findMany({
+    const rows = await this.prisma.comment.findMany({
       where: { parentId, deletedAt: null },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip,
       take: take + 1,
-      include: {
-        author: { select: AUTHOR_SELECT },
-        mentions: { select: MENTION_SELECT },
-      },
-    })) as CommentRow[];
+      include: COMMENT_INCLUDE,
+    });
 
     const { items: pageRows, hasMore } = toPagedResult(rows, limit);
     const visible = await this.filterBlocked(viewerId, pageRows);
@@ -477,10 +438,7 @@ export class CommentService {
           create: mentions,
         },
       },
-      include: {
-        author: { select: AUTHOR_SELECT },
-        mentions: { select: MENTION_SELECT },
-      },
+      include: COMMENT_INCLUDE,
     });
 
     await this.notifyOnCreate(
@@ -545,7 +503,7 @@ export class CommentService {
       existing.targetType === "MUSIC" ? false : !!body.spoilerTag;
     const mentions = await this.resolveMentions(
       authorId,
-      existing.targetType as WorkTargetType,
+      existing.targetType,
       existing.targetId,
       body.text,
       body.mentions,
@@ -565,10 +523,7 @@ export class CommentService {
           create: mentions,
         },
       },
-      include: {
-        author: { select: AUTHOR_SELECT },
-        mentions: { select: MENTION_SELECT },
-      },
+      include: COMMENT_INCLUDE,
     });
     this.events.emitToCommentsThread(
       existing.targetType,
@@ -680,7 +635,7 @@ export class CommentService {
 
     await this.ensureParticipationAllowed(
       userId,
-      comment.targetType as WorkTargetType,
+      comment.targetType,
       comment.targetId,
     );
 
@@ -738,7 +693,7 @@ export class CommentService {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.CommentNotFound);
     await this.ensureParticipationAllowed(
       userId,
-      comment.targetType as WorkTargetType,
+      comment.targetType,
       comment.targetId,
     );
 
@@ -772,80 +727,33 @@ export class CommentService {
     targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
-    let entry: unknown = null;
+    const work = await this.libraryWork({ targetType, targetId });
+    const owned = work && (await ownedWorks(this.prisma, userId, [work]));
 
-    switch (targetType) {
-      case "MEDIA":
-        entry = await this.prisma.mediaEntry.findUnique({
-          where: { userId_mediaItemId: { userId, mediaItemId: targetId } },
-          select: { id: true },
-        });
-        break;
-      case "GAME":
-        entry = await this.prisma.gameEntry.findUnique({
-          where: { userId_gameItemId: { userId, gameItemId: targetId } },
-          select: { id: true },
-        });
-        break;
-      case "BOOK":
-        entry = await this.prisma.bookEntry.findUnique({
-          where: { userId_bookItemId: { userId, bookItemId: targetId } },
-          select: { id: true },
-        });
-        break;
-      case "MUSIC":
-        entry = await this.prisma.musicEntry.findUnique({
-          where: { userId_musicItemId: { userId, musicItemId: targetId } },
-          select: { id: true },
-        });
-        break;
-
-      case "SEASON": {
-        const season = await this.prisma.season.findUnique({
-          where: { id: targetId },
-          select: { mediaItemId: true },
-        });
-
-        if (season) {
-          entry = await this.prisma.mediaEntry.findUnique({
-            where: {
-              userId_mediaItemId: { userId, mediaItemId: season.mediaItemId },
-            },
-            select: { id: true },
-          });
-        }
-
-        break;
-      }
-
-      case "EPISODE": {
-        const episode = await this.prisma.episode.findUnique({
-          where: { id: targetId },
-          select: { season: { select: { mediaItemId: true } } },
-        });
-
-        if (episode) {
-          entry = await this.prisma.mediaEntry.findUnique({
-            where: {
-              userId_mediaItemId: {
-                userId,
-                mediaItemId: episode.season.mediaItemId,
-              },
-            },
-            select: { id: true },
-          });
-        }
-
-        break;
-      }
-    }
-
-    if (!entry) {
+    if (!owned?.size) {
       throw new AppException(
         HttpStatus.FORBIDDEN,
         ErrorCode.CommentParticipationRequiresLibrary,
       );
     }
+  }
+
+  /** The work a library would hold for this target: a season's or an episode's series. */
+  private async libraryWork(
+    target: WorkTargetRef,
+  ): Promise<WorkTargetRef | null> {
+    if (target.targetType !== "SEASON" && target.targetType !== "EPISODE") {
+      return target;
+    }
+
+    const season = await this.prisma.season.findFirst({
+      where:
+        target.targetType === "SEASON"
+          ? { id: target.targetId }
+          : { episodes: { some: { id: target.targetId } } },
+      select: { mediaItemId: true },
+    });
+    return season && { targetType: "MEDIA", targetId: season.mediaItemId };
   }
 
   private async ensureInteractionNotBlocked(
@@ -863,10 +771,10 @@ export class CommentService {
     }
   }
 
-  private async filterBlocked(
+  private async filterBlocked<T extends CommentRow>(
     viewerId: string,
-    rows: CommentRow[],
-  ): Promise<CommentRow[]> {
+    rows: T[],
+  ): Promise<T[]> {
     const blockedIds = await this.blocks.blockedEitherWayIds(
       viewerId,
       rows.flatMap((row) => (row.author ? [row.author.id] : [])),
@@ -902,11 +810,11 @@ export class CommentService {
   ): Promise<CommentResponseDto> {
     const masked = row.deletedAt
       ? false
-      : this.isMasked(row.targetType as WorkTargetType, row.spoilerTag);
+      : this.isMasked(row.targetType, row.spoilerTag);
 
     return {
       id: row.id,
-      targetType: row.targetType as WorkTargetType,
+      targetType: row.targetType,
       targetId: row.targetId,
       parentId: row.parentId,
       text: row.deletedAt ? null : row.text,
@@ -931,17 +839,16 @@ export class CommentService {
             hideProgressionByUser,
           )
         : null,
-      mentions: (row.mentions ?? []).flatMap(
-        (mention): CommentMentionResponseDto[] =>
-          mention.user
-            ? [
-                {
-                  id: mention.user.id,
-                  username: mention.user.username,
-                  start: mention.start,
-                },
-              ]
-            : [],
+      mentions: row.mentions.flatMap((mention): CommentMentionResponseDto[] =>
+        mention.user
+          ? [
+              {
+                id: mention.user.id,
+                username: mention.user.username,
+                start: mention.start,
+              },
+            ]
+          : [],
       ),
       reactions: reactions.get(row.id)?.reactions ?? [],
       myReaction: reactions.get(row.id)?.myReaction ?? null,
@@ -1142,10 +1049,7 @@ export class CommentService {
       row.targetType,
       row.targetId,
     );
-    const masked = this.isMasked(
-      row.targetType as WorkTargetType,
-      row.spoilerTag,
-    );
+    const masked = this.isMasked(row.targetType, row.spoilerTag);
 
     await this.notifications.create({
       userId: recipientId,
