@@ -11,7 +11,13 @@ export type AdminUserSort = (typeof ADMIN_USER_SORTS)[number];
  * place taken), then `expired`; a multi-use link that still has room is
  * `pending` even after its first redemption.
  */
-export type AdminInvitationStatus = "pending" | "used" | "expired" | "revoked";
+export const ADMIN_INVITATION_STATUSES = [
+  "pending",
+  "used",
+  "expired",
+  "revoked",
+] as const;
+export type AdminInvitationStatus = (typeof ADMIN_INVITATION_STATUSES)[number];
 
 /** Validity choices offered when minting an invitation, in days. */
 export const INVITATION_VALIDITY_DAYS = [1, 7, 30] as const;

@@ -1,7 +1,8 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import type {
-  AdminImportStatus,
-  PagedResult,
+import {
+  ADMIN_IMPORT_STATUSES,
+  type AdminImportStatus,
+  type PagedResult,
 } from "@loomkeep/shared/contracts";
 import { Controller, Get, HttpStatus, Param, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
@@ -25,7 +26,6 @@ import {
 } from "./dto/admin-import-run-response.dto";
 import { AdminImportSummaryResponseDto } from "./dto/admin-import-summary-response.dto";
 
-const STATUSES: AdminImportStatus[] = ["RUNNING", "SUCCESS", "FAILURE"];
 const IMPORT_SELECT = {
   id: true,
   userId: true,
@@ -135,7 +135,7 @@ export class AdminImportsController {
     const startedAt = dateFilter(from, to);
     const where = {
       sourceId: source?.trim() || undefined,
-      status: STATUSES.includes(status as AdminImportStatus)
+      status: ADMIN_IMPORT_STATUSES.includes(status as AdminImportStatus)
         ? (status as AdminImportStatus)
         : undefined,
       userId: userId?.trim() || undefined,

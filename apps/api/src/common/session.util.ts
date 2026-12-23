@@ -2,6 +2,9 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "./app.exception";
 
+/** Sessions a page of a work's history holds. */
+export const SESSION_PAGE_SIZE = 10;
+
 export function sessionDate(value: string): Date {
   const date = new Date(value);
 

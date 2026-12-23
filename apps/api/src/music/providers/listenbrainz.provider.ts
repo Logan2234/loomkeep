@@ -5,9 +5,9 @@ import {
   ProviderHttpService,
   type ProviderHttpClient,
 } from "../../quota/provider-http.service";
+import { COVER_ART_URL } from "./musicbrainz.provider";
 
 const LISTENBRAINZ_API_URL = "https://api.listenbrainz.org";
-const COVER_ART_URL = "https://coverartarchive.org";
 
 interface ListenBrainzReleaseGroupStats {
   payload?: {
