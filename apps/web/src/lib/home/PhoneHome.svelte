@@ -51,7 +51,7 @@
         </div>
       {/each}
     </div>
-    <!-- In the V2, the page header has it. -->
+    <!-- In the V2, the page has it, for both shells. -->
     <div class="v2:hidden mt-6 flex justify-center">
       <a
         href="/app/settings/appearance/home"

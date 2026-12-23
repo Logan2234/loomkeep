@@ -17,6 +17,7 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { bottomRow, compact, moveItem, resizeItem } from "#lib/home/grid.js";
   import { currentHomeGate } from "#lib/home/gate.js";
@@ -39,7 +40,7 @@
     type HomeWidgetType,
   } from "@loomkeep/shared/contracts";
   import { tick, untrack } from "svelte";
-  import { fade, scale } from "svelte/transition";
+  import { fade, fly, scale } from "svelte/transition";
   import HomeWidget from "./HomeWidget.svelte";
   import WidgetCatalogModal from "./WidgetCatalogModal.svelte";
   import WidgetConfigModal from "./WidgetConfigModal.svelte";
@@ -467,63 +468,55 @@
   </button>
 {/snippet}
 
-<div
-  class="bg-bg/85 border-border sticky top-[env(safe-area-inset-top)] z-40 -mx-5 mb-4 flex flex-wrap items-center gap-2 border-b px-5 py-3 backdrop-blur md:-mx-8 md:px-8">
-  <div class="min-w-0 flex-1 text-xs">
-    {#if dirty && !hasContent}
-      <span class="text-dim" in:fade={{ duration: reduced ? 0 : 150 }}>
+{#if inPlace}
+  <div class="text-dim mb-6 text-sm">
+    <p>
+      {#if draft.length === 0}
         {m.home_editor_needs_widget()}
-      </span>
-    {:else if inPlace}
-      <span class="text-dim">{m.home_editor_autosave()}</span>
-    {:else if dirty}
-      <span
-        class="text-accent inline-flex items-center gap-1.5 font-semibold"
-        in:fade={{ duration: reduced ? 0 : 150 }}>
-        <span
-          class="bg-accent h-1.5 w-1.5 rounded-full motion-safe:animate-pulse"
-        ></span>
-        {m.home_editor_unsaved()}
-      </span>
+      {:else if usingDefault}
+        {m.home_editor_using_default()}
+      {:else}
+        {m.home_editor_autosave()}
+      {/if}
+    </p>
+    {#if plan && width > 0}
+      <p>{m.home_editor_narrow_hint()}</p>
     {/if}
   </div>
+{:else}
+  <div
+    class="bg-bg/85 border-border sticky top-[env(safe-area-inset-top)] z-40 -mx-5 mb-4 flex flex-wrap items-center gap-2 border-b px-5 py-3 backdrop-blur md:-mx-8 md:px-8">
+    <div class="min-w-0 flex-1 text-xs">
+      {#if dirty && !hasContent}
+        <span class="text-dim" in:fade={{ duration: reduced ? 0 : 150 }}>
+          {m.home_editor_needs_widget()}
+        </span>
+      {:else if dirty}
+        <span
+          class="text-accent inline-flex items-center gap-1.5 font-semibold"
+          in:fade={{ duration: reduced ? 0 : 150 }}>
+          <span
+            class="bg-accent h-1.5 w-1.5 rounded-full motion-safe:animate-pulse"
+          ></span>
+          {m.home_editor_unsaved()}
+        </span>
+      {/if}
+    </div>
 
-  {#if inPlace}
+    <button
+      type="button"
+      class="btn-text text-xs"
+      disabled={usingDefault || resetMut.loading}
+      onclick={() => (confirmingReset = true)}>
+      {m.home_editor_reset()}
+    </button>
     <button
       type="button"
       class="btn btn-ghost btn-sm"
-      disabled={!autosave.canUndo}
-      onclick={undo}>
-      {m.common_undo()}
+      disabled={draft.length === 0 || saveMut.loading}
+      onclick={removeAll}>
+      {m.home_editor_remove_all()}
     </button>
-  {/if}
-  <button
-    type="button"
-    class="btn-text text-xs"
-    disabled={usingDefault || resetMut.loading}
-    onclick={() => (confirmingReset = true)}>
-    {m.home_editor_reset()}
-  </button>
-  <button
-    type="button"
-    class="btn btn-ghost btn-sm"
-    disabled={draft.length === 0 || saveMut.loading}
-    onclick={removeAll}>
-    {m.home_editor_remove_all()}
-  </button>
-  {#if inPlace}
-    <button
-      type="button"
-      class="btn btn-ghost btn-sm"
-      disabled={full}
-      onclick={() => (catalogOpen = true)}>
-      <Icon name="plus" class="h-4 w-4" />
-      {m.home_editor_add()}
-    </button>
-    <button type="button" class="btn btn-primary btn-sm" onclick={done}>
-      {m.common_finish()}
-    </button>
-  {:else}
     <button
       type="button"
       class="btn btn-primary btn-sm"
@@ -531,21 +524,21 @@
       onclick={save}>
       {m.common_save()}
     </button>
-  {/if}
-</div>
+  </div>
 
-<div class="text-dim mb-4 space-y-1 text-xs">
-  {#if usingDefault}
-    <p class="flex items-start gap-1.5">
-      <Icon name="sparkles" class="text-accent mt-px h-3.5 w-3.5 shrink-0" />
-      {m.home_editor_using_default()}
-    </p>
-  {/if}
-  {#if plan && width > 0}
-    <p>{m.home_editor_narrow_hint()}</p>
-  {/if}
-  <p class="hidden md:block">{m.home_editor_keyboard_hint()}</p>
-</div>
+  <div class="text-dim mb-4 space-y-1 text-xs">
+    {#if usingDefault}
+      <p class="flex items-start gap-1.5">
+        <Icon name="sparkles" class="text-accent mt-px h-3.5 w-3.5 shrink-0" />
+        {m.home_editor_using_default()}
+      </p>
+    {/if}
+    {#if plan && width > 0}
+      <p>{m.home_editor_narrow_hint()}</p>
+    {/if}
+    <p class="hidden md:block">{m.home_editor_keyboard_hint()}</p>
+  </div>
+{/if}
 
 <p class="sr-only" aria-live="polite">{announcement}</p>
 
@@ -725,18 +718,96 @@
       {/each}
     </div>
 
-    <button
-      type="button"
-      class="group border-border text-dim hover:border-accent hover:text-accent hover:bg-accent/5 mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50"
-      disabled={full}
-      onclick={() => (catalogOpen = true)}>
-      <Icon
-        name="plus"
-        class="h-5 w-5 transition-transform duration-200 group-hover:rotate-90" />
-      {m.home_editor_add()}
-    </button>
+    {#if inPlace}
+      <p class="text-dim mt-6 hidden text-center text-xs md:block">
+        {m.home_editor_keyboard_hint()}
+      </p>
+    {:else}
+      <button
+        type="button"
+        class="group border-border text-dim hover:border-accent hover:text-accent hover:bg-accent/5 mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50"
+        disabled={full}
+        onclick={() => (catalogOpen = true)}>
+        <Icon
+          name="plus"
+          class="h-5 w-5 transition-transform duration-200 group-hover:rotate-90" />
+        {m.home_editor_add()}
+      </button>
+    {/if}
   {/if}
 </div>
+
+{#if inPlace}
+  <!-- Follows the page from below: the title and the blocks stay as the home
+       shows them, and "Done" is always at hand. -->
+  <div
+    class="pointer-events-none sticky bottom-6 z-40 mt-8 flex justify-center"
+    in:fly={{ y: 24, duration: reduced ? 0 : 200 }}>
+    <div
+      role="toolbar"
+      aria-label={m.home_customize()}
+      class="border-border bg-surface pointer-events-auto flex items-center gap-1 rounded-2xl border p-1.5 shadow-2xl">
+      <button
+        type="button"
+        class="dock-action"
+        disabled={!autosave.canUndo}
+        onclick={undo}>
+        {m.common_undo()}
+      </button>
+      <button
+        type="button"
+        class="dock-action"
+        disabled={full}
+        onclick={() => (catalogOpen = true)}>
+        <Icon name="plus" class="h-4 w-4" />
+        {m.home_editor_add()}
+      </button>
+      <!-- Lifted clear of the bar its button sits in. -->
+      <Dropdown
+        placement="bottom-end"
+        role="menu"
+        class="min-w-56 -translate-y-2">
+        {#snippet trigger({ open, toggle, onkeydown })}
+          <button
+            type="button"
+            class="dock-action"
+            aria-label={m.common_more_actions()}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            {onkeydown}
+            onclick={toggle}>
+            <Icon name="dots-horizontal" class="h-4 w-4" />
+          </button>
+        {/snippet}
+        {#snippet children({ close })}
+          <button
+            role="menuitem"
+            class="menu-item"
+            disabled={usingDefault || resetMut.loading}
+            onclick={() => {
+              close();
+              confirmingReset = true;
+            }}>
+            {m.home_editor_reset()}
+          </button>
+          <button
+            role="menuitem"
+            class="menu-item"
+            disabled={draft.length === 0}
+            onclick={() => {
+              close();
+              removeAll();
+            }}>
+            {m.home_editor_remove_all()}
+          </button>
+        {/snippet}
+      </Dropdown>
+      <button type="button" class="btn btn-primary ml-1" onclick={done}>
+        {m.common_finish()}
+      </button>
+    </div>
+  </div>
+{/if}
 
 {#if catalogOpen}
   <WidgetCatalogModal
@@ -797,6 +868,25 @@
       transparent
     );
     border-inline: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .dock-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background-color 150ms;
+  }
+  .dock-action:hover {
+    background-color: var(--surface-2);
+  }
+  .dock-action:disabled {
+    pointer-events: none;
+    opacity: 0.4;
   }
 
   .control {

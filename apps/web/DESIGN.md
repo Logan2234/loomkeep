@@ -135,10 +135,12 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   Counts are written out ("Page 212 of 544").
 - Quick links: a list in one column, pills once there is room for several. A
   link to a site wears an icon of the set or an emoji.
-- The button that customises is a quiet round icon beside the bell: it serves
-  twice a year.
+- "Customize home" is a quiet link at the very end of the home, on both shells:
+  it serves twice a year, so it takes no room at the top.
 - Customising happens on the home itself (`/app?customize`, where the settings
-  lead), saved as you go with an undo (`layout-autosave.svelte.ts`). A phone
+  lead), saved as you go with an undo (`layout-autosave.svelte.ts`). The title
+  names the mode, one line under it says what matters now, and the actions float
+  in a bar at the bottom, like a selection's: nothing crosses the page. A phone
   edits its own home as a list.
 - Phone: a block is only as tall as what it shows. The level and streak pills,
   the first-steps card and the dots under a row stay.

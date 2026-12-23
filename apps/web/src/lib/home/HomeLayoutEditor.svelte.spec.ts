@@ -70,7 +70,10 @@ it("saves each change made on the home itself, and undoes it", async () => {
 it("waits for a widget before saving a page left empty", async () => {
   renderWithQuery(HomeLayoutEditor, { ondone: vi.fn() });
 
-  await fireEvent.click(await button(m.home_editor_remove_all()));
+  await fireEvent.click(await button(m.common_more_actions()));
+  await fireEvent.click(
+    await screen.findByRole("menuitem", { name: m.home_editor_remove_all() }),
+  );
 
   expect(await screen.findByText(m.home_editor_needs_widget())).toBeTruthy();
   expect(saved).toEqual([]);

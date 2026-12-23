@@ -56,26 +56,6 @@
   });
 </script>
 
-{#snippet customize()}
-  <a
-    href="/app?customize"
-    class="btn-icon text-soft hover:bg-hover grid h-11 w-11 shrink-0 place-items-center"
-    aria-label={m.home_customize()}>
-    <Icon name="sliders" class="h-5 w-5" />
-  </a>
-{/snippet}
-
-{#if isUiV2() && !customizing && !layout.compact}
-  <!-- Beside the bell and drawn like it, but it scrolls away with the page. -->
-  <a
-    href="/app?customize"
-    class="border-border bg-surface/90 text-dim hover:border-accent/40 hover:text-fg absolute top-4 right-18 z-10 grid h-11 w-11 place-items-center rounded-full border shadow-sm transition-colors"
-    aria-label={m.home_customize()}
-    title={m.home_customize()}>
-    <Icon name="sliders" class="h-5 w-5" />
-  </a>
-{/if}
-
 <div
   bind:this={root}
   class="v2:relative v2:isolate mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
@@ -89,11 +69,12 @@
   {/if}
 
   <PageHeader
-    icon="home"
-    title={`${greeting}${auth.user ? ", " + auth.user.displayName : ""}.`}
+    icon={customizing ? "sliders" : "home"}
+    title={customizing
+      ? m.home_customize()
+      : `${greeting}${auth.user ? ", " + auth.user.displayName : ""}.`}
     documentTitle={m.common_home()}
-    actions={isUiV2() && layout.compact && !customizing ? customize : undefined}
-    class="v2:md:pr-24 mb-4 md:mb-8"
+    class={customizing ? "mb-2" : "mb-4 md:mb-8"}
     hero />
 
   {#if customizing}
@@ -111,6 +92,15 @@
     <StarterEntryCard />
 
     {#if layout.compact}<PhoneHome />{:else}<HomeGrid {widgets} />{/if}
+
+    {#if isUiV2()}
+      <div class="mt-10 flex justify-center">
+        <a href="/app?customize" class="btn-text text-dim gap-2 text-sm">
+          <Icon name="sliders" class="h-4 w-4" />
+          {m.home_customize()}
+        </a>
+      </div>
+    {/if}
   {/if}
 
   <!-- The V2 only keeps it in the settings. -->
