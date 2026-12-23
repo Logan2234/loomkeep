@@ -758,7 +758,7 @@ describe("CommentService.create", () => {
   });
 });
 
-describe("CommentService.participants", () => {
+describe("CommentMentionService.participants", () => {
   it("offers recent channel authors, filters the username search and hides blocks", async () => {
     const lo = {
       ...AUTHOR,

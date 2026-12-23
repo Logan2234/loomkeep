@@ -922,7 +922,7 @@ describe("ListService.reorder", () => {
   });
 });
 
-describe("ListService.canEdit (via getEditable)", () => {
+describe("ListAccessService.canEdit (via getEditable)", () => {
   function make(opts: {
     ownerId?: string;
     member?: boolean;
@@ -1125,7 +1125,7 @@ describe("ListService member management — owner only", () => {
   });
 });
 
-describe("ListService.reassignOwnedListsOnAccountDeletion", () => {
+describe("ListMemberService.reassignOwnedListsOnAccountDeletion", () => {
   function make(rows: { id: string; members: { userId: string }[] }[]) {
     const listUpdate = vi.fn();
     const listMemberDelete = vi.fn();

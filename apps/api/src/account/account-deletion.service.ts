@@ -15,7 +15,7 @@ import { forgetSecurityEventDetails } from "../security/security-event.writer";
  * Single deletion path shared by self-service, administrative deletion and
  * InactiveAccountService's automatic purge — all need the same
  * cascade behavior (owned lists with editors are reassigned rather than
- * cascade-deleted, see ListService.reassignOwnedListsOnAccountDeletion), just
+ * cascade-deleted, see ListMemberService.reassignOwnedListsOnAccountDeletion), just
  * with a different SecurityEvent detail for traceability.
  */
 @Injectable()
