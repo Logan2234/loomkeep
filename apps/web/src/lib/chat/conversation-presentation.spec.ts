@@ -5,6 +5,7 @@ import type {
 import { m } from "#lib/paraglide/messages.js";
 import { describe, expect, it } from "vitest";
 import {
+  matchingConversations,
   neighbourConversation,
   workThreadContext,
   workThreadPreview,
@@ -22,6 +23,20 @@ describe("neighbourConversation", () => {
   it("starts from the first when none is open", () => {
     expect(neighbourConversation(list, null, 1)).toBe("a");
     expect(neighbourConversation([], null, 1)).toBe(null);
+  });
+});
+
+describe("matchingConversations", () => {
+  it("finds a friend by part of their name, whatever the case", () => {
+    const conversations = ["Léa", "Malo", null].map(
+      (displayName) =>
+        ({ peer: displayName ? { displayName } : null }) as ConversationDto,
+    );
+
+    expect(matchingConversations(conversations, " mAl ")).toEqual([
+      conversations[1],
+    ]);
+    expect(matchingConversations(conversations, " ")).toEqual(conversations);
   });
 });
 

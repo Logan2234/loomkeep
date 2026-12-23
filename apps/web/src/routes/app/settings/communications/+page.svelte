@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { alertLabel } from "#lib/constants/alert-labels.js";
+  import { CADENCE_LABELS } from "#lib/constants/cadence-labels.js";
+  import type { AlertKey } from "@loomkeep/shared/catalog";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import { getPushDeviceCount, updateMe } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
@@ -30,20 +33,11 @@
 
   const dailyLocked = $derived(auth.isPremiumLocked);
 
-  // A locale change always does a full page reload (see setLocale), so
-  // resolving these once at init — rather than re-evaluating m.xxx() per
-  // render — is safe and matches how SegmentedControl expects plain strings.
-  const CADENCE_LABELS: Record<DigestCadence, string> = {
-    [DigestCadence.DISABLED]: m.settings_communications_cadence_disabled(),
-    [DigestCadence.WEEKLY]: m.settings_communications_cadence_weekly(),
-    [DigestCadence.DAILY]: m.settings_communications_cadence_daily(),
-  };
-
   const cadenceOptions = (disabled: boolean) =>
     [DigestCadence.DISABLED, DigestCadence.WEEKLY, DigestCadence.DAILY].map(
       (value) => ({
         value,
-        label: CADENCE_LABELS[value],
+        label: CADENCE_LABELS[value](),
         disabled,
         locked: value === DigestCadence.DAILY && dailyLocked,
       }),
@@ -145,6 +139,12 @@
     newsletterMut.mutate(!auth.user.notifyNewsletter);
   }
 
+  const alert = (key: AlertKey, hint?: string) => ({
+    key,
+    label: alertLabel(key),
+    hint,
+  });
+
   const social = (rows: AlertGroupRows["alerts"]) =>
     appConfig.socialEnabled ? rows : [];
 
@@ -154,86 +154,52 @@
         {
           label: m.chat_title(),
           alerts: appConfig.chatEnabled
-            ? [
-                {
-                  key: "CHAT_MESSAGE",
-                  label: m.settings_alert_chat_message(),
-                  hint: m.settings_alert_chat_message_hint(),
-                },
-              ]
+            ? [alert("CHAT_MESSAGE", m.settings_alert_chat_message_hint())]
             : [],
         },
         {
           label: m.settings_alert_group_comments(),
           alerts: social([
-            {
-              key: "COMMENT_REPLY",
-              label: m.settings_alert_comment_reply(),
-            },
-            {
-              key: "COMMENT_MENTION",
-              label: m.settings_alert_comment_mention(),
-            },
-            {
-              key: "COMMENT_REACTIONS",
-              label: m.settings_alert_comment_reactions(),
-              hint: m.settings_alert_comment_reactions_hint({
+            alert("COMMENT_REPLY"),
+            alert("COMMENT_MENTION"),
+            alert(
+              "COMMENT_REACTIONS",
+              m.settings_alert_comment_reactions_hint({
                 count: COMMENT_REACTION_NOTIFY_THRESHOLD,
               }),
-            },
-            {
-              key: "REVIEW_VOTES",
-              label: m.settings_alert_review_votes(),
-              hint: m.settings_alert_review_votes_hint({
+            ),
+            alert(
+              "REVIEW_VOTES",
+              m.settings_alert_review_votes_hint({
                 count: REVIEW_VOTE_NOTIFY_THRESHOLD,
               }),
-            },
-            {
-              key: "ACTIVITY_REACTION",
-              label: m.settings_alert_activity_reactions(),
-              hint: m.settings_alert_activity_reactions_hint(),
-            },
+            ),
+            alert(
+              "ACTIVITY_REACTION",
+              m.settings_alert_activity_reactions_hint(),
+            ),
           ]),
         },
         {
           label: m.settings_alert_group_follows(),
           alerts: social([
-            {
-              key: "FOLLOW_REQUEST",
-              label: m.settings_alert_follow_request(),
-            },
-            { key: "FOLLOW", label: m.settings_alert_follow() },
-            {
-              key: "FOLLOW_ACCEPTED",
-              label: m.settings_alert_follow_accepted(),
-            },
+            alert("FOLLOW_REQUEST"),
+            alert("FOLLOW"),
+            alert("FOLLOW_ACCEPTED"),
           ]),
         },
         {
           label: m.common_lists(),
           alerts: social([
-            {
-              key: "LIST_MEMBER_ADDED",
-              label: m.settings_alert_list_member_added(),
-            },
-            {
-              key: "LIST_ITEM_ADDED",
-              label: m.settings_alert_list_item_added(),
-            },
+            alert("LIST_MEMBER_ADDED"),
+            alert("LIST_ITEM_ADDED"),
           ]),
         },
         {
           label: m.settings_alert_group_account(),
           alerts: [
-            {
-              key: "INVITATION_ACCEPTED",
-              label: m.settings_alert_invitation_accepted(),
-            },
-            {
-              key: "IMPORT_FINISHED",
-              label: m.settings_alert_import_finished(),
-              hint: m.settings_alert_import_finished_hint(),
-            },
+            alert("INVITATION_ACCEPTED"),
+            alert("IMPORT_FINISHED", m.settings_alert_import_finished_hint()),
           ],
         },
       ] satisfies AlertGroupRows[]
@@ -245,11 +211,7 @@
   const sagaGroups: AlertGroupRows[] = [
     {
       alerts: [
-        {
-          key: "SAGA_SEQUEL_ANNOUNCED",
-          label: m.settings_alert_saga_sequel(),
-          hint: m.settings_communications_sagas_desc(),
-        },
+        alert("SAGA_SEQUEL_ANNOUNCED", m.settings_communications_sagas_desc()),
       ],
     },
   ];
@@ -258,11 +220,7 @@
   const pausedGroups: AlertGroupRows[] = [
     {
       alerts: [
-        {
-          key: "PAUSED_REMINDER",
-          label: m.settings_alert_paused_reminder(),
-          hint: m.settings_alert_paused_reminder_hint(),
-        },
+        alert("PAUSED_REMINDER", m.settings_alert_paused_reminder_hint()),
       ],
     },
   ];
@@ -270,25 +228,13 @@
   const adminGroups: AlertGroupRows[] = [
     {
       alerts: [
-        {
-          key: "ADMIN_REPORTS_PENDING",
-          label: m.settings_alert_admin_reports_pending(),
-        },
-        { key: "ADMIN_JOB_FAILED", label: m.settings_alert_admin_job_failed() },
-        {
-          key: "ADMIN_IMPORT_FAILED",
-          label: m.settings_alert_admin_import_failed(),
-        },
-        { key: "ADMIN_QUOTA", label: m.settings_alert_admin_quota() },
-        {
-          key: "ADMIN_MAIL_FAILED",
-          label: m.settings_alert_admin_mail_failed(),
-        },
-        { key: "ADMIN_NEW_USER", label: m.settings_alert_admin_new_user() },
-        {
-          key: "ADMIN_UPDATE_AVAILABLE",
-          label: m.settings_alert_admin_update_available(),
-        },
+        alert("ADMIN_REPORTS_PENDING"),
+        alert("ADMIN_JOB_FAILED"),
+        alert("ADMIN_IMPORT_FAILED"),
+        alert("ADMIN_QUOTA"),
+        alert("ADMIN_MAIL_FAILED"),
+        alert("ADMIN_NEW_USER"),
+        alert("ADMIN_UPDATE_AVAILABLE"),
       ],
     },
   ];

@@ -17,6 +17,7 @@
     conversationPreview,
     conversationTime,
     badgeTone,
+    matchingConversations,
     shownUnread,
     workThreadContext,
     workThreadPreview,
@@ -57,13 +58,7 @@
   const unfolded = $derived(chat.drawer);
   const friendsTab = $derived(chat.tab === "friends");
   const shown = $derived(
-    unfolded && search.trim()
-      ? conversations.filter((c) =>
-          (c.peer?.displayName ?? "")
-            .toLowerCase()
-            .includes(search.trim().toLowerCase()),
-        )
-      : conversations,
+    unfolded ? matchingConversations(conversations, search) : conversations,
   );
 
   function hover(event: Event, conversation: ConversationDto) {

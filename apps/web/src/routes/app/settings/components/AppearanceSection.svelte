@@ -24,7 +24,7 @@
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { languageOptions } from "#lib/shell/locales.js";
-  import type { MobileDestination } from "#lib/shell/navigation.js";
+  import type { Destination } from "#lib/shell/navigation.js";
   import {
     resolveBottomShortcuts,
     resolveShortcutChoices,
@@ -96,7 +96,7 @@
   // Writable derived: mirrors `selected`, but svelte-dnd-action reassigns it
   // directly mid-drag; it resets to `selected` whenever that changes
   // underneath (e.g. after a save, or a domain being disabled elsewhere).
-  let dragItems: MobileDestination[] = $derived(selected);
+  let dragItems: Destination[] = $derived(selected);
 
   // Pinnable destinations not already in the bar.
   const choices = $derived(
@@ -123,11 +123,11 @@
     saveLocaleMut.mutate(next);
   }
 
-  function handleDndConsider(e: CustomEvent<{ items: MobileDestination[] }>) {
+  function handleDndConsider(e: CustomEvent<{ items: Destination[] }>) {
     dragItems = e.detail.items;
   }
 
-  function handleDndFinalize(e: CustomEvent<{ items: MobileDestination[] }>) {
+  function handleDndFinalize(e: CustomEvent<{ items: Destination[] }>) {
     dragItems = e.detail.items;
     void save(others(dragItems.map((d) => d.id)));
   }

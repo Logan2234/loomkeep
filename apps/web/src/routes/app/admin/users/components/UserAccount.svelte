@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CADENCE_LABELS } from "#lib/constants/cadence-labels.js";
   import { toneClasses } from "#lib/ui/tone.js";
   import Pill from "#lib/ui/Pill.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
@@ -69,7 +70,6 @@
   } from "@loomkeep/shared/contracts";
   import { levelForXp, profilePath } from "@loomkeep/shared/rules";
   import {
-    CADENCE_LABELS,
     MEASURE_LABELS,
     PROFILE_ACCESS_LABELS,
     PUSH_PLATFORM_LABELS,

@@ -175,6 +175,8 @@ history from before it was started.
 - Citing a work in a message right after searching for it no longer fails.
 - A profile's lists show whatever the case of its address, and a member or a
   friend is found the same way.
+- The sidebar names the domains in your language from the first screen: they
+  could show in the browser's.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AuthTitle from "#lib/auth/AuthTitle.svelte";
   import AuthField from "#lib/auth/AuthField.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -44,10 +45,9 @@
 </svelte:head>
 
 <div class="flex flex-col gap-4">
-  <h1
-    class="font-display v2:mb-2 v2:text-3xl v2:font-extrabold v2:tracking-tight text-2xl font-bold">
+  <AuthTitle>
     {m.common_new_password()}
-  </h1>
+  </AuthTitle>
 
   {#if !token}
     <p class="text-danger text-sm">
@@ -56,9 +56,9 @@
   {:else}
     <form onsubmit={submit} class="flex flex-col gap-4">
       <AuthField label={m.common_new_password()}>
-        {#snippet children(id)}
+        {#snippet children(field)}
           <PasswordInput
-            {id}
+            id={field.id}
             placeholder={m.common_new_password()}
             name="newPassword"
             ariaLabel={m.common_new_password()}
@@ -72,9 +72,9 @@
       </AuthField>
       <PasswordRequirements value={newPassword} />
       <AuthField label={m.auth_reset_password_confirm_placeholder()}>
-        {#snippet children(id)}
+        {#snippet children(field)}
           <PasswordInput
-            {id}
+            id={field.id}
             placeholder={m.auth_reset_password_confirm_placeholder()}
             name="confirmPassword"
             ariaLabel={m.auth_reset_password_confirm_placeholder()}

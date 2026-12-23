@@ -1,4 +1,5 @@
 <script lang="ts">
+  import AuthTitle from "#lib/auth/AuthTitle.svelte";
   import AuthField from "#lib/auth/AuthField.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -117,10 +118,9 @@
   </div>
 {:else}
   <form onsubmit={submit} class="flex flex-1 flex-col gap-4 lg:flex-none">
-    <h1
-      class="font-display v2:mb-2 v2:text-3xl v2:font-extrabold v2:tracking-tight text-2xl font-bold">
+    <AuthTitle>
       {m.common_register()}
-    </h1>
+    </AuthTitle>
     {#if invite}
       <div
         class="border-accent/40 bg-accent/10 v2:border-transparent v2:bg-hover flex items-start gap-3 rounded-lg border px-3.5 py-3"
@@ -141,21 +141,17 @@
     {:else if inviteQuery.error}
       <Banner variant="warning">{inviteQuery.error}</Banner>
     {/if}
-    <AuthField label={m.common_username()}>
-      {#snippet children(id)}
+    <AuthField
+      label={m.common_username()}
+      error={registerMut.fieldErrors.displayName}>
+      {#snippet children(field)}
         <input
-          {id}
+          {...field}
           type="text"
           name="displayName"
           minlength="1"
           maxlength={USER_LIMITS.displayName}
           aria-label={m.common_username()}
-          aria-invalid={registerMut.fieldErrors.displayName
-            ? "true"
-            : undefined}
-          aria-describedby={registerMut.fieldErrors.displayName
-            ? "register-display-name-error"
-            : undefined}
           enterkeyhint="next"
           placeholder={m.common_username()}
           bind:value={displayName}
@@ -163,21 +159,14 @@
           class="input" />
       {/snippet}
     </AuthField>
-    <FieldError
-      id="register-display-name-error"
-      message={registerMut.fieldErrors.displayName} />
-    <AuthField label={m.common_email()}>
-      {#snippet children(id)}
+    <AuthField label={m.common_email()} error={registerMut.fieldErrors.email}>
+      {#snippet children(field)}
         <input
-          {id}
+          {...field}
           type="email"
           name="email"
           autocomplete="email"
           aria-label={m.common_email()}
-          aria-invalid={registerMut.fieldErrors.email ? "true" : undefined}
-          aria-describedby={registerMut.fieldErrors.email
-            ? "register-email-error"
-            : undefined}
           enterkeyhint="next"
           placeholder={m.common_email()}
           bind:value={email}
@@ -185,20 +174,19 @@
           required
           class="input {invite?.email ? 'text-dim' : ''}" />
       {/snippet}
+      {#snippet note()}
+        {#if invite?.email}
+          <p class="text-dim -mt-2 flex items-center gap-1.5 text-xs">
+            <Icon name="lock" class="h-3 w-3" />
+            {m.auth_invitation_email_locked()}
+          </p>
+        {/if}
+      {/snippet}
     </AuthField>
-    {#if invite?.email}
-      <p class="text-dim -mt-2 flex items-center gap-1.5 text-xs">
-        <Icon name="lock" class="h-3 w-3" />
-        {m.auth_invitation_email_locked()}
-      </p>
-    {/if}
-    <FieldError
-      id="register-email-error"
-      message={registerMut.fieldErrors.email} />
     <AuthField label={m.common_password()}>
-      {#snippet children(id)}
+      {#snippet children(field)}
         <PasswordInput
-          {id}
+          id={field.id}
           placeholder={m.common_password()}
           name="password"
           ariaLabel={m.common_password()}

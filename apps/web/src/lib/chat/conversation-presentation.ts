@@ -16,6 +16,17 @@ export function conversationName(conversation: ConversationDto): string {
   return conversation.peer?.displayName ?? m.chat_deleted_account();
 }
 
+/** The conversations whose friend's name contains what was typed. */
+export function matchingConversations(
+  conversations: ConversationDto[],
+  search: string,
+): ConversationDto[] {
+  const needle = search.trim().toLowerCase();
+  return conversations.filter((conversation) =>
+    (conversation.peer?.displayName ?? "").toLowerCase().includes(needle),
+  );
+}
+
 /** A search result, from a conversation or a work's discussion. */
 export interface SearchHit {
   id: string;
