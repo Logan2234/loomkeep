@@ -36,6 +36,13 @@ export const CATALOG_IMAGE_SOURCES = [
   "https://upload.wikimedia.org",
 ] as const;
 
+/**
+ * Where vite.config.ts lets workers come from. qr-scanner starts its decoder
+ * from a blob in browsers without a native QR detector; 'self' is the service
+ * worker's.
+ */
+export const WORKER_SOURCES = ["self", "blob:"] as const;
+
 /** Origin of an absolute URL, credentials stripped; nothing for a relative or unset one. */
 function originOf(url: string | undefined): string | null {
   if (!url) return null;

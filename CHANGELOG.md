@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- Scanning a profile's QR code works again in browsers without a built-in QR
+  reader: the page's security policy blocked the decoder.
 - Removing two works from the library in a row, then going back to the first
   within the undo delay, no longer shows it as still tracked, nor deletes it
   after it was added back.
