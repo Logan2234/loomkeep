@@ -1,4 +1,7 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
+import { HttpStatus } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
+import { AppException } from "../../../common/app.exception";
 import type { ProgressReporter } from "../../import-source";
 import { parseImportCsv } from "./csv.parser";
 import { CsvImportSource } from "./csv.source";
@@ -104,7 +107,7 @@ function setup() {
       getEnabledDomains: vi.fn().mockResolvedValue(["GAMES", "MUSIC", "BOOKS"]),
     } as never,
   );
-  return { source, prisma, igdb, musicItems, reviews, lists };
+  return { source, prisma, igdb, gameItems, musicItems, reviews, lists };
 }
 
 const CSV = [
@@ -190,6 +193,75 @@ describe("CsvImportSource", () => {
       { id: "games", value: 1 },
       { id: "albums", value: 1 },
       { id: "lists", value: 1 },
+    ]);
+  });
+
+  it("puts what isn't out yet on the pile, undated and unrated", async () => {
+    const { source, prisma, musicItems, gameItems, reviews } = setup();
+    const unreleased = {
+      releaseDate: new Date("2999-01-01T00:00:00Z"),
+      releaseDatePrecision: "DAY",
+    };
+    gameItems.upsertFromSource.mockResolvedValue({
+      id: "game-1",
+      isAdult: false,
+      ...unreleased,
+    });
+    musicItems.upsertFromSource.mockResolvedValue({
+      id: "album-1",
+      ...unreleased,
+    });
+    reviews.setRating.mockImplementation((_user: string, type: string) =>
+      Promise.reject(
+        new AppException(
+          HttpStatus.BAD_REQUEST,
+          type === "GAME"
+            ? ErrorCode.LibraryGameNotReleased
+            : ErrorCode.LibraryAlbumNotReleased,
+        ),
+      ),
+    );
+    const rows = parseImportCsv(
+      [
+        "type,title,year,creator,status,rating,finished_at",
+        "game,Hades,2020,,completed,8,2024-06-01",
+        "album,Kid A,,Radiohead,completed,10,2024-06-01",
+      ].join("\n"),
+    );
+    const plan = await source.buildPlan("u1", rows, progress);
+
+    const report = await source.commit(
+      "u1",
+      rows,
+      plan,
+      {
+        include: new Set(["g|0", "a|0"]),
+        statuses: new Map(),
+        overrides: new Map(),
+        overwrite: false,
+      },
+      progress,
+    );
+
+    expect(prisma.gameEntry.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          status: "BACKLOG",
+          finishedAt: null,
+        }),
+      }),
+    );
+    expect(prisma.musicEntry.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          status: "TO_LISTEN",
+          finishedAt: null,
+        }),
+      }),
+    );
+    expect(report.tiles).toEqual([
+      { id: "games", value: 1 },
+      { id: "albums", value: 1 },
     ]);
   });
 
