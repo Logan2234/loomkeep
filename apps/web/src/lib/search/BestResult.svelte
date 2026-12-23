@@ -130,10 +130,7 @@
         : creatorHitLine(creator!)}
     </p>
     {#if status}
-      <p class="mt-1.5 flex items-center gap-1.5 font-semibold {status.tone}">
-        <Icon name="check" class="h-4.5 w-4.5" />
-        {status.label}
-      </p>
+      <p class="mt-1.5 font-semibold {status.tone}">{status.label}</p>
     {:else if work && !selection?.active}
       <button
         type="button"

@@ -7,6 +7,7 @@
 
   import {
     addListItem,
+    addWorkToList,
     createList,
     getEditableLists,
     getListMembership,
@@ -35,10 +36,17 @@
   let {
     targetType,
     targetId,
+    href,
+    onListed,
     onClose,
   }: {
     targetType: ListItemTargetType;
-    targetId: string;
+    /** Null for a work the instance doesn't hold yet: it is on no list. */
+    targetId: string | null;
+    /** The work's page: what a work without an id is added by. */
+    href?: string;
+    /** The id a work without one got with its first list. */
+    onListed?: (id: string) => void;
     onClose: () => void;
   } = $props();
 
@@ -47,7 +55,9 @@
 
   let query = $state("");
 
-  const membershipKey = $derived(keys.lists.membership(targetType, targetId));
+  const membershipKey = $derived(
+    keys.lists.membership(targetType, targetId ?? href ?? ""),
+  );
 
   const listsQuery = createApiQuery(() => ({
     key: keys.lists.editable(),
@@ -55,12 +65,15 @@
   }));
   const membershipQuery = createApiQuery(() => ({
     key: membershipKey,
-    fetch: () => getListMembership(targetType, targetId),
+    fetch: () => getListMembership(targetType, targetId!),
+    enabled: targetId !== null,
   }));
 
   const lists = $derived(listsQuery.data ?? []);
   const itemIdByList = $derived(membershipQuery.data ?? {});
-  const loading = $derived(listsQuery.loading || membershipQuery.loading);
+  const loading = $derived(
+    listsQuery.loading || (targetId !== null && membershipQuery.loading),
+  );
   const error = $derived(listsQuery.error ?? membershipQuery.error);
 
   const normalize = (value: string) =>
@@ -86,6 +99,14 @@
       !lists.some((list) => normalize(list.title) === normalize(newTitle)),
   );
 
+  async function add(listId: string) {
+    if (targetId !== null) {
+      await addListItem(listId, targetType, targetId);
+    } else if (href) {
+      onListed?.((await addWorkToList(listId, href)).targetId);
+    }
+  }
+
   const toggleMut = createApiMutation(() => ({
     mutate: async ({ list }: { list: MyListDto }) => {
       const existingItemId = itemIdByList[list.id];
@@ -95,7 +116,7 @@
         return;
       }
 
-      await addListItem(list.id, targetType, targetId);
+      await add(list.id);
     },
     invalidates: invalidate.listMembership(membershipKey),
     errorToast: true,
@@ -109,7 +130,7 @@
     mutate: async (title: string) => {
       // No visibility: the API applies the account's default list visibility.
       const list = await createList({ title, kind: "COLLECTION" });
-      await addListItem(list.id, targetType, targetId);
+      await add(list.id);
     },
     invalidates: invalidate.listMembership(membershipKey),
     errorToast: true,

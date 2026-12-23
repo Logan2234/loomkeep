@@ -52,6 +52,7 @@
   import WorkActions from "#lib/work/stage/WorkActions.svelte";
   import WorkProgress from "#lib/work/stage/WorkProgress.svelte";
   import WorkStage from "#lib/work/stage/WorkStage.svelte";
+  import { workPath } from "@loomkeep/shared/rules";
   import type { ComponentProps, Snippet } from "svelte";
   import { albumProgress } from "./album-progress";
   import ListensBlock from "./ListensBlock.svelte";
@@ -288,7 +289,11 @@
     <WorkActions
       {bar}
       {primary}
-      listTarget={entry ? { type: "MUSIC", id: entry.album.id } : undefined}
+      listTarget={{
+        type: "MUSIC",
+        id: entry?.album.id ?? detail.commentTargetId,
+        href: workPath({ domain: "MUSIC", sourceId: detail.sourceId }),
+      }}
       listInFull
       favorite={entry?.favorite}
       {saving}

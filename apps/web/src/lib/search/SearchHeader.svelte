@@ -69,7 +69,7 @@
       {placeholder}
       bind:value={query}
       {onkeydown}
-      class="placeholder:text-dim font-display h-full min-w-0 flex-1 bg-transparent text-xl font-bold outline-none placeholder:font-sans placeholder:text-base placeholder:font-normal md:text-2xl md:placeholder:text-lg [&::-webkit-search-cancel-button]:hidden" />
+      class="placeholder:text-dim font-display h-full min-w-0 flex-1 bg-transparent text-xl font-bold placeholder:font-sans placeholder:text-base placeholder:font-normal md:text-2xl md:placeholder:text-lg [&::-webkit-search-cancel-button]:hidden" />
     {#if query}
       <button
         type="button"
@@ -128,3 +128,11 @@
     </div>
   {/if}
 </div>
+
+<style>
+  /* The frame around it shows the focus: a Tailwind outline utility can't beat
+     the global :focus-visible rule. */
+  input {
+    outline: none;
+  }
+</style>

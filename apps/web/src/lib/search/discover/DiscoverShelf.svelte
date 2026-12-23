@@ -42,7 +42,9 @@
       {#if items.length > 0}
         <a
           href="/app/media/discover/{shelf}"
-          class="text-accent shrink-0 text-sm font-semibold">
+          class="shrink-0 {isUiV2()
+            ? 'link-accent'
+            : 'text-accent text-sm font-semibold'}">
           {isUiV2() ? m.common_view_all() : m.search_see_all()}
         </a>
       {/if}

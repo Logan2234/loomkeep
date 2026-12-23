@@ -223,7 +223,7 @@
                       role="img"
                       title={m.search_result_already_added()}
                       aria-label={m.search_result_already_added()}
-                      class="text-success grid h-9 w-9 place-items-center">
+                      class="text-accent grid h-9 w-9 place-items-center">
                       <Icon name="check" class="h-5 w-5" />
                     </span>
                   {:else if selection?.active}
