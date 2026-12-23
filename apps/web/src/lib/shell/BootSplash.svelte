@@ -8,6 +8,9 @@
   import { m } from "#lib/paraglide/messages.js";
   import BrandMark from "../ui/BrandMark.svelte";
   import Wordmark from "#lib/ui/Wordmark.svelte";
+  import HolidayHat from "./HolidayHat.svelte";
+  import HolidaySnow from "./HolidaySnow.svelte";
+  import { isHolidaySeason } from "./holiday-season";
 
   let {
     message,
@@ -22,23 +25,34 @@
   // In the Android app it takes over from the launch screen, which only gives
   // way this long after a slow start: same mark, same place, no delay.
   const takesOver = Capacitor.isNativePlatform() && !message;
+  const holidays = isHolidaySeason(new Date());
 </script>
 
 {#if takesOver}
   <div
-    class="relative grid {cls} place-items-center"
+    class="relative grid {cls} place-items-center overflow-hidden"
     role="status"
     aria-live="polite">
-    <BrandMark class="h-[9.3rem] w-[9.3rem]" />
+    {#if holidays}<HolidaySnow />{/if}
+    <div class="relative">
+      <BrandMark class="h-[9.3rem] w-[9.3rem]" />
+      {#if holidays}
+        <HolidayHat class="absolute -top-12 -left-7 h-20 w-20" />
+      {/if}
+    </div>
     <span class="sr-only">{m.common_loading()}</span>
   </div>
 {:else}
   <div
-    class="boot-splash flex {cls} flex-col items-center justify-center gap-8 px-6"
+    class="boot-splash relative flex {cls} flex-col items-center justify-center gap-8 overflow-hidden px-6"
     role="status"
     aria-live="polite">
-    <p class="font-display text-2xl font-extrabold tracking-tight">
+    {#if holidays}<HolidaySnow />{/if}
+    <p class="font-display relative text-2xl font-extrabold tracking-tight">
       <Wordmark />
+      {#if holidays}
+        <HolidayHat class="absolute -top-3.5 -left-3 h-6 w-6" />
+      {/if}
     </p>
 
     <svg viewBox="0 0 100 100" class="boot-reel h-16 w-16" aria-hidden="true">

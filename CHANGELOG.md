@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- From December 1st to January 1st, the loading screen gets snow and a Santa hat
+  on the logo; the snow keeps still under reduced motion.
 - Admin › Communications › Banner has a "Work in progress" preset: a reassuring
   note that brief interruptions may happen while you work on the instance.
 - The video library has an "Up to date" status: series seen in full and still
