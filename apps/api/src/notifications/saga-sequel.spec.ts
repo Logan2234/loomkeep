@@ -63,7 +63,7 @@ function makeService({
     },
   };
   const push = { sendToUser: vi.fn().mockResolvedValue(undefined) };
-  const mail = { sendSagaSequel: vi.fn().mockResolvedValue(undefined) };
+  const mail = { send: vi.fn().mockResolvedValue(undefined) };
   const service = new ReleaseScanService(
     prisma as never,
     { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
@@ -112,7 +112,7 @@ describe("ReleaseScanService · sequel announcements", () => {
     );
     expect(push.sendToUser).toHaveBeenCalledOnce();
     // Email is off by default for this alert.
-    expect(mail.sendSagaSequel).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
     expect(prisma.sagaMember.update).toHaveBeenCalledWith({
       where: { id: "sm-3" },
       data: { notifiedAt: expect.any(Date) },
@@ -126,7 +126,8 @@ describe("ReleaseScanService · sequel announcements", () => {
 
     await service.scanAll();
 
-    expect(mail.sendSagaSequel).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "sagaSequel",
       expect.objectContaining({ id: "u1" }),
       "Dune: Part Three",
       "Dune Collection",
@@ -144,7 +145,7 @@ describe("ReleaseScanService · sequel announcements", () => {
 
     await service.scanAll();
 
-    expect(mail.sendSagaSequel).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("only asks for finishers who don't already track the new work", async () => {

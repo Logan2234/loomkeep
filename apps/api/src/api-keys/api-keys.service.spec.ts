@@ -48,7 +48,7 @@ function setup({ count = 0, existing = true, apiEnabled = true } = {}) {
   };
   const auth = { invalidate: vi.fn() };
   const security = { record: vi.fn().mockResolvedValue(NOW) };
-  const mail = { sendApiKeyCreated: vi.fn(), sendApiKeyLeaked: vi.fn() };
+  const mail = { send: vi.fn() };
   const notifications = {
     create: vi.fn(),
     copyFor: vi.fn().mockResolvedValue(notificationCopy("en")),
@@ -105,7 +105,8 @@ describe("ApiKeysService", () => {
         userId: "user-1",
         detail: "Script perso",
       });
-      expect(mail.sendApiKeyCreated).toHaveBeenCalledWith(
+      expect(mail.send).toHaveBeenCalledWith(
+        "apiKeyCreated",
         { email: "alice@example.com", locale: "fr" },
         "Script perso",
         NOW,
@@ -223,7 +224,7 @@ describe("ApiKeysService", () => {
           data: { name: "Homepage", foundAt: "https://github.com/o/r" },
         }),
       );
-      expect(mail.sendApiKeyLeaked).toHaveBeenCalled();
+      expect(mail.send).toHaveBeenCalled();
     });
 
     it("leaves a key that isn't ours alone", async () => {

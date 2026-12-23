@@ -86,7 +86,7 @@ export class ApiKeysService {
       userId,
       detail: name,
     });
-    await this.mail.sendApiKeyCreated(key.user, name, occurredAt);
+    await this.mail.send("apiKeyCreated", key.user, name, occurredAt);
 
     return { apiKey: toApiKeyDto(key), secret };
   }
@@ -161,7 +161,13 @@ export class ApiKeysService {
       url: "/app/settings/integrations",
       data: { name: key.name, foundAt },
     });
-    await this.mail.sendApiKeyLeaked(key.user, key.name, foundAt, occurredAt);
+    await this.mail.send(
+      "apiKeyLeaked",
+      key.user,
+      key.name,
+      foundAt,
+      occurredAt,
+    );
     return true;
   }
 

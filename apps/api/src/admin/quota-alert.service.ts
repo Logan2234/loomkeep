@@ -55,7 +55,7 @@ export class QuotaAlertService implements OnModuleInit {
     await this.adminAlerts.notify("ADMIN_QUOTA", {
       email: async (admin) => {
         if (smtpSpent) return;
-        await this.mail.sendQuotaAlert(admin, {
+        await this.mail.send("quotaAlert", admin, {
           provider,
           count: event.count,
           limit: event.limit,

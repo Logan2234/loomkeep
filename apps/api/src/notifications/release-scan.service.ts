@@ -436,7 +436,13 @@ export class ReleaseScanService {
         )
       ) {
         try {
-          await this.mail.sendSagaSequel(user, work.title, work.sagaTitle, url);
+          await this.mail.send(
+            "sagaSequel",
+            user,
+            work.title,
+            work.sagaTitle,
+            url,
+          );
         } catch (err) {
           this.logger.error(`Sequel email failed for ${user.id}`, err);
         }

@@ -30,7 +30,7 @@ function makeService({ recentLocks = 0 } = {}) {
         .mockResolvedValue({ email: "alice@example.com", locale: "en" }),
     },
   } as unknown as PrismaService;
-  const mail = { sendSecurityAlert: vi.fn() } as unknown as MailService;
+  const mail = { send: vi.fn() } as unknown as MailService;
 
   const jobRuns = {
     record: vi.fn(
@@ -75,7 +75,8 @@ describe("SecurityEventService.record", () => {
           data: expect.objectContaining({ createdAt: occurredAt }),
         }),
       );
-      expect(mail.sendSecurityAlert).toHaveBeenCalledWith(
+      expect(mail.send).toHaveBeenCalledWith(
+        "securityAlert",
         { email: "alice@example.com", locale: "en" },
         "MFA_TOTP_DISABLED",
         occurredAt,
@@ -89,7 +90,8 @@ describe("SecurityEventService.record", () => {
 
     await service.record({ type: "MFA_TOTP_DISABLED", userId: "u1" });
 
-    expect(mail.sendSecurityAlert).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "securityAlert",
       { email: "alice@example.com", locale: "en" },
       "MFA_TOTP_DISABLED",
       expect.any(Date),
@@ -101,7 +103,7 @@ describe("SecurityEventService.record", () => {
 
     await service.record({ type: "MFA_WEBAUTHN_RENAMED", userId: "u1" });
 
-    expect(mail.sendSecurityAlert).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("emails a locked second factor once an hour, however many tries follow", async () => {
@@ -109,7 +111,7 @@ describe("SecurityEventService.record", () => {
 
     await service.record({ type: "MFA_CHALLENGE_LOCKED", userId: "u1" });
 
-    expect(mail.sendSecurityAlert).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("persists the event, defaulting a missing userId to null", async () => {

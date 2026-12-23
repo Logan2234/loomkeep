@@ -559,7 +559,7 @@ export class ReportService {
     if (pending === 0) return 0;
 
     return this.adminAlerts.notify("ADMIN_REPORTS_PENDING", {
-      email: (admin) => this.mail.sendReportsDigest(admin, pending),
+      email: (admin) => this.mail.send("reportsDigest", admin, pending),
       push: (copy) => ({
         ...copy.adminAlerts.reportsPending(pending),
         url: "/app/admin/reports",

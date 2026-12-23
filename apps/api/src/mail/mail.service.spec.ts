@@ -69,7 +69,8 @@ describe("MailService", () => {
     delete process.env.SMTP_PASS;
 
     const service = new MailService(quota);
-    await service.sendWelcome(
+    await service.send(
+      "welcome",
       { email: "alice@example.com", locale: "fr" },
       "Alice",
     );
@@ -336,7 +337,8 @@ describe("MailService", () => {
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
     const service = new MailService(quota);
-    await service.sendPasswordResetLink(
+    await service.send(
+      "passwordResetLink",
       { email: "alice@example.com", locale: "fr" },
       "tok123",
     );
@@ -371,7 +373,8 @@ describe("MailService", () => {
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
     const service = new MailService(quota);
-    await service.sendEmailChangeCode(
+    await service.sendRequired(
+      "emailChangeCode",
       { email: "alice@example.com", locale: "fr" },
       "123456",
     );
@@ -397,7 +400,8 @@ describe("MailService", () => {
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
     const service = new MailService(quota);
-    await service.sendNewDeviceLogin(
+    await service.send(
+      "newDeviceLogin",
       { email: "alice@example.com", locale: "fr" },
       "<script>alert(1)</script>",
       "1.2.3.4",
@@ -419,8 +423,11 @@ describe("MailService", () => {
 
     const service = new MailService(quota);
     await expect(
-      service.sendPasswordChanged({ email: "alice@example.com", locale: "fr" }),
-    ).resolves.toBeUndefined();
+      service.send("passwordChanged", {
+        email: "alice@example.com",
+        locale: "fr",
+      }),
+    ).resolves.toBe(false);
   });
 
   it("links password-changed to the reset flow, not a settings page it may not be able to reach", async () => {
@@ -433,7 +440,7 @@ describe("MailService", () => {
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
     const service = new MailService(quota);
-    await service.sendPasswordChanged({
+    await service.send("passwordChanged", {
       email: "alice@example.com",
       locale: "fr",
     });
@@ -452,7 +459,8 @@ describe("MailService", () => {
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
     const service = new MailService(quota);
-    await service.sendNewDeviceLogin(
+    await service.send(
+      "newDeviceLogin",
       { email: "alice@example.com", locale: "fr" },
       "Chrome",
       null,
@@ -472,7 +480,11 @@ describe("MailService", () => {
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
     const service = new MailService(quota);
-    await service.sendEmailChanged("old@example.com", "new@example.com", "fr");
+    await service.send(
+      "emailChangedOld",
+      { email: "old@example.com", locale: "fr" },
+      "new@example.com",
+    );
 
     const oldAddressCall = sendMail.mock.calls.find(
       (call) => call[0].to === "old@example.com",
@@ -492,7 +504,8 @@ describe("MailService", () => {
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
     const service = new MailService(quota);
-    await service.sendWelcome(
+    await service.send(
+      "welcome",
       { email: "alice@example.com", locale: "fr" },
       "Alice",
     );
@@ -1100,7 +1113,8 @@ describe("MailService template gallery", () => {
         .mockResolvedValue({});
       const service = configuredService(sendMail);
 
-      const sending = service.sendEmailChangeCode(
+      const sending = service.sendRequired(
+        "emailChangeCode",
         { email: "alice@example.com", locale: "en" },
         "123456",
       );
@@ -1121,7 +1135,7 @@ describe("MailService template gallery", () => {
       const sendMail = vi.fn().mockRejectedValue(error);
       const service = configuredService(sendMail);
 
-      await service.sendPasswordChanged({
+      await service.send("passwordChanged", {
         email: "alice@example.com",
         locale: "en",
       });
@@ -1136,11 +1150,10 @@ describe("MailService template gallery", () => {
       const recipient = { email: "alice@example.com", locale: "en" };
 
       for (const send of [
-        () => service.sendEmailChangeCode(recipient, "123456"),
-        () => service.sendMfaEmailCode(recipient, "123456"),
-        () => service.sendVerifyEmail(recipient, "token", { required: true }),
-        () =>
-          service.sendPasswordResetLink(recipient, "token", { required: true }),
+        () => service.sendRequired("emailChangeCode", recipient, "123456"),
+        () => service.sendRequired("mfaEmailCode", recipient, "123456"),
+        () => service.sendRequired("verifyEmail", recipient, "token"),
+        () => service.sendRequired("passwordResetLink", recipient, "token"),
       ]) {
         await expect(send()).rejects.toMatchObject({
           code: ErrorCode.MailSendFailed,
@@ -1155,11 +1168,11 @@ describe("MailService template gallery", () => {
       const recipient = { email: "alice@example.com", locale: "en" };
 
       await expect(
-        service.sendVerifyEmail(recipient, "token"),
-      ).resolves.toBeUndefined();
+        service.send("verifyEmail", recipient, "token"),
+      ).resolves.toBe(false);
       await expect(
-        service.sendPasswordResetLink(recipient, "token"),
-      ).resolves.toBeUndefined();
+        service.send("passwordResetLink", recipient, "token"),
+      ).resolves.toBe(false);
     });
 
     it("asks nothing of an instance without SMTP", async () => {
@@ -1168,7 +1181,8 @@ describe("MailService template gallery", () => {
       const service = new MailService(quota);
 
       await expect(
-        service.sendEmailChangeCode(
+        service.sendRequired(
+          "emailChangeCode",
           { email: "alice@example.com", locale: "en" },
           "123456",
         ),
@@ -1215,8 +1229,8 @@ describe("MailService template gallery", () => {
       service.onDeliveryFailed((failure) => failures.push(failure));
       const recipient = { email: "alice@example.com", locale: "en" };
 
-      await service.sendPasswordChanged(recipient);
-      await service.sendPasswordChanged(recipient);
+      await service.send("passwordChanged", recipient);
+      await service.send("passwordChanged", recipient);
 
       expect(failures).toEqual([{ code: "EAUTH", responseCode: 535 }]);
     });

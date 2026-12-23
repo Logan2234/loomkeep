@@ -685,7 +685,8 @@ export class UsersService {
         },
       }),
     ]);
-    await this.mail.sendEmailChangeCode(
+    await this.mail.sendRequired(
+      "emailChangeCode",
       { email: dto.newEmail, locale: current.locale },
       code,
     );
@@ -764,12 +765,22 @@ export class UsersService {
       detail: `${current.email} → ${stored.newEmail}`,
       userAgent,
     });
-    await this.mail.sendEmailChanged(
-      current.email,
-      stored.newEmail,
-      current.locale,
-      occurredAt,
-    );
+    const { email: oldEmail, locale } = current;
+    const { newEmail } = stored;
+    await Promise.all([
+      this.mail.send(
+        "emailChangedOld",
+        { email: oldEmail, locale },
+        newEmail,
+        occurredAt,
+      ),
+      this.mail.send(
+        "emailChangedNew",
+        { email: newEmail, locale },
+        oldEmail,
+        occurredAt,
+      ),
+    ]);
     return toUserDto(user);
   }
 
@@ -812,7 +823,8 @@ export class UsersService {
       userId,
       userAgent,
     });
-    await this.mail.sendPasswordChanged(
+    await this.mail.send(
+      "passwordChanged",
       { email: current.email, locale: current.locale },
       await this.apiKeys.reviewAfterPasswordChange(userId),
       occurredAt,

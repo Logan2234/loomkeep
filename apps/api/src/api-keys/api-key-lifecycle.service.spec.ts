@@ -20,7 +20,7 @@ function setup(rows: object[]) {
       deleteMany: vi.fn(),
     },
   };
-  const mail = { sendApiKeyExpiring: vi.fn() };
+  const mail = { send: vi.fn() };
   const security = { record: vi.fn() };
   const auth = { invalidate: vi.fn() };
   const notifications = { create: vi.fn() };
@@ -61,7 +61,8 @@ describe("ApiKeyLifecycleService", () => {
           },
         }),
       );
-      expect(mail.sendApiKeyExpiring).toHaveBeenCalledWith(
+      expect(mail.send).toHaveBeenCalledWith(
+        "apiKeyExpiring",
         USER,
         "Script perso",
         daysFromNow(6),
@@ -108,7 +109,7 @@ describe("ApiKeyLifecycleService", () => {
       ]);
 
       await expect(service.warnExpiring(NOW)).resolves.toBe(0);
-      expect(mail.sendApiKeyExpiring).not.toHaveBeenCalled();
+      expect(mail.send).not.toHaveBeenCalled();
       expect(prisma.apiKey.update).toHaveBeenCalled();
     });
   });

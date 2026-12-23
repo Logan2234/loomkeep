@@ -19,7 +19,7 @@ function make() {
       ]),
     },
   };
-  const mail = { sendQuotaAlert: vi.fn().mockResolvedValue(undefined) };
+  const mail = { send: vi.fn().mockResolvedValue(undefined) };
   const service = new QuotaAlertService(
     quota as unknown as QuotaTrackerService,
     mail as unknown as MailService,
@@ -50,8 +50,9 @@ describe("QuotaAlertService", () => {
       threshold: 0.8,
     });
 
-    expect(mail.sendQuotaAlert).toHaveBeenCalledTimes(2);
-    expect(mail.sendQuotaAlert).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledTimes(2);
+    expect(mail.send).toHaveBeenCalledWith(
+      "quotaAlert",
       { email: "a@example.test", locale: "fr" },
       { provider: "OMDb", count: 800, limit: 1000, threshold: 0.8 },
     );
@@ -86,6 +87,6 @@ describe("QuotaAlertService", () => {
     });
 
     expect(Sentry.captureMessage).toHaveBeenCalled();
-    expect(mail.sendQuotaAlert).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 });
