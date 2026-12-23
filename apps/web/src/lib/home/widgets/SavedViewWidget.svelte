@@ -56,6 +56,7 @@
     const filters = {
       query: v.filters.q,
       favorite: v.filters.favorite,
+      loan: v.filters.loan,
       statuses: v.filters.statuses,
       sort: v.filters.sort,
       order: v.filters.order,

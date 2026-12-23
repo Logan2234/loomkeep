@@ -35,6 +35,12 @@ describe("filtersToSearchParams", () => {
     expect(filtersToSearchParams({ onMyServices: false }).toString()).toBe("");
   });
 
+  it("carries the loan filter as loan=", () => {
+    expect(filtersToSearchParams({ loan: "LENT" }).toString()).toBe(
+      "loan=LENT",
+    );
+  });
+
   it("writes the same keys the library page reads", () => {
     expect(
       filtersToSearchParams({

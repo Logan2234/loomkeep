@@ -1,9 +1,11 @@
 import {
   GAME_PLATFORM_MAX_LENGTH,
+  LOAN_FILTERS,
   MUSIC_ALBUM_TYPES,
   SAVED_VIEW_DOMAINS,
   SAVED_VIEW_LIMITS,
   SORT_ORDERS,
+  type LoanFilter,
   type MusicAlbumType,
   type SavedViewDomain,
   type SortOrder,
@@ -47,6 +49,11 @@ export class SavedViewFiltersBody {
   @IsOptional()
   @IsBoolean()
   favorite?: boolean;
+
+  /** Only the works lent out, or borrowed and to give back. */
+  @IsOptional()
+  @IsIn(LOAN_FILTERS)
+  loan?: LoanFilter;
 
   /** MEDIA only. */
   @IsOptional()
@@ -138,6 +145,13 @@ export class SavedViewFiltersResponseDto {
    * @example true
    */
   favorite?: boolean;
+
+  /**
+   * Only the works lent out, or borrowed and to give back.
+   * @example "LENT"
+   */
+  @ApiProperty({ enum: LOAN_FILTERS, required: false })
+  loan?: LoanFilter;
 
   /**
    * Video types kept.
