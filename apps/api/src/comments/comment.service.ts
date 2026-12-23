@@ -35,6 +35,7 @@ import type { AdminUserCommentResponseDto } from "../admin/dto/admin-user-commen
 import { ACHIEVEMENT_KEYS_ON_COMMENT_POSTED } from "../gamification/achievements/triggers";
 import { isGamificationEnabled } from "../gamification/gamification.config";
 import { fetchXpByUser, withXp } from "../gamification/xp-lookup.util";
+import { isCommentWorthXp } from "../gamification/xp-rules";
 import { XpService } from "../gamification/xp.service";
 import { NotificationAction } from "../notifications/notification-action";
 import { NotificationService } from "../notifications/notification.service";
@@ -499,12 +500,12 @@ export class CommentService {
     // unlike the review text-length case, a too-short comment is a frequent,
     // immediate scenario, not a rare edge case worth deferring to the
     // nightly reconciliation.
-    if ((row.text?.trim().length ?? 0) >= 15) {
+    if (isCommentWorthXp(row.text)) {
       await this.xp.award(authorId, XpReason.COMMENT_POSTED, row.id);
     }
 
     // first_comment/chatterbox_*/icebreaker unlock off any posted comment,
-    // independent of the 15-char XP threshold above.
+    // independent of the XP threshold above.
     await this.achievements.evaluate(
       authorId,
       ACHIEVEMENT_KEYS_ON_COMMENT_POSTED,
