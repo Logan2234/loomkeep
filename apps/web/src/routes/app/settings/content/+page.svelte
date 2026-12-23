@@ -32,7 +32,6 @@
 
   const saveBirthDateMut = createApiMutation(() => ({
     mutate: () => updateMe({ birthDate: birthDate || null }),
-    coveredFields: ["birthDate"],
   }));
 
   let isAdultEligible = $derived(isAdult(auth.user?.birthDate ?? null));

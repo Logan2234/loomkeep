@@ -81,7 +81,6 @@
 
   const saveUsernameMut = createApiMutation(() => ({
     mutate: () => updateUsername({ username: usernameInput.trim() }),
-    coveredFields: ["username"],
     onSuccess: () => {
       openModal = null;
       toast.success(m.settings_username_updated());
@@ -110,7 +109,6 @@
 
   const saveEmailMut = createApiMutation(() => ({
     mutate: () => changeEmail({ newEmail: emailInput.trim() }),
-    coveredFields: ["newEmail"],
     onSuccess: () => (emailStep = "code"),
   }));
 
@@ -127,7 +125,6 @@
 
   const confirmEmailMut = createApiMutation(() => ({
     mutate: () => confirmEmailChange({ code: emailCodeInput.trim() }),
-    coveredFields: ["code"],
     onSuccess: () => {
       openModal = null;
       toast.success(m.settings_email_updated());
@@ -177,7 +174,6 @@
         currentPassword: currentPasswordInput,
         newPassword: newPasswordInput,
       }),
-    coveredFields: ["currentPassword"],
     onSuccess: () => {
       openModal = null;
       toast.success(m.settings_password_updated());
