@@ -583,7 +583,5 @@
   "game_search_via_port": "Port: {title}",
   "game_search_via_compilation": "In «{title}»",
   "book_page_position": "Pagina {page} su {total}",
-  "book_page_reached": "Pagina {page}",
-  "reading_goal_count_one": "{completed} libro su {target}",
-  "reading_goal_count_many": "{completed} libri su {target}"
+  "book_page_reached": "Pagina {page}"
 }

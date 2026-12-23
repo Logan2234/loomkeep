@@ -47,6 +47,8 @@
   "reading_goal_cta": "Quanti libri vuoi leggere nel {year}?",
   "reading_goal_cta_action": "Fissa un obiettivo",
   "reading_goal_remaining": "Ancora {count} {noun} prima della fine del {year}.",
+  "reading_goal_count_one": "{completed} libro su {target}",
+  "reading_goal_count_many": "{completed} libri su {target}",
   "reading_goal_reached": "Obiettivo raggiunto, complimenti!",
   "import_export_guide_link": "La guida passo passo",
   "saved_views_label": "Viste salvate",
