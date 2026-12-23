@@ -1,13 +1,10 @@
-<script lang="ts">
-  let { class: cls = "" }: { class?: string } = $props();
-</script>
-
-<!-- Leans left, to sit on the first letter or bar of the logo. -->
+<!-- Leans left on the host's top left corner: the first letter or bar of the
+     logo, or a picture's corner. -->
 <svg
   viewBox="0 0 32 32"
-  class="{cls} -rotate-12"
+  class="pointer-events-none absolute -top-[32%] -left-[19%] w-[54%] max-w-none -rotate-12"
   aria-hidden="true"
-  data-testid="holiday-hat">
+  data-testid="christmas-hat">
   <path
     d="M7 23C8 13 13 6 20 6c5 0 8 4 8 10-3-3-5-3-6-2 2 3 3 6 3 9Z"
     fill="#d13b3b" />

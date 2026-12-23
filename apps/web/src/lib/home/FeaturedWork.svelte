@@ -124,7 +124,11 @@
         style:height={`${posterHeight}px`}
         style:width={`${(posterHeight * 2) / 3}px`}
         in:fade={{ duration: reduced ? 0 : 250 }}>
-        <Poster src={mediaItem.coverUrl} title={mediaItem.title} alt="" />
+        <Poster
+          src={mediaItem.coverUrl}
+          title={mediaItem.title}
+          alt=""
+          seasonal />
       </a>
     {/key}
     <div class="min-w-0 flex-1" aria-live="polite">

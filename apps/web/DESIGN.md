@@ -222,6 +222,26 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   phone it stays above the tab bar.
 - A text link that leaves the app ends with ↗; a service with its logo needs none.
 
+# Seasons (V1 and V2)
+
+A few weeks a year, the app dresses up (`src/lib/seasons/`). The current season
+fills fixed places (`SeasonSlot`: loading screen, logo, home title, home posters,
+avatars, public poster wall) through `<SeasonDecor slot="…" />`, which draws
+nothing out of season. Screens never name a season.
+
+- **Adding one**: a folder beside `christmas/`, exporting a `Season` (its dates,
+  its components by place), and its line in `SEASONS` (`seasons.ts`). Leave out
+  the places it doesn't decorate. On overlapping dates, the first of the list wins.
+- **Dates** are the viewer's own, and come back every year (`between("12-01",
+"01-01")`); a movable feast writes its own `Period`. One place can have a
+  shorter period: Christmas puts hats on avatars on the 24th and 25th only.
+- **Progress bars**: the home carries `data-season`; the season's stylesheet sets
+  `--season-progress` there, an image over the amber. Other pages keep the amber.
+- Decorations are `aria-hidden`, let clicks through, never move the layout's
+  blocks around, hold still under reduced motion, and are checked in both themes.
+  Nothing falls endlessly inside the app: only on the loading screen and the
+  public walls. A season may use its own colours, red included.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

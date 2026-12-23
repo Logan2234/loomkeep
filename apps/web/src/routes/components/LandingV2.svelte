@@ -14,6 +14,7 @@
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import SkipLink from "#lib/shell/SkipLink.svelte";
   import BrandMark from "#lib/ui/BrandMark.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -193,6 +194,7 @@
         class="dark-room pointer-events-none absolute inset-0"
         aria-hidden="true">
       </div>
+      <SeasonDecor slot="wall" />
 
       <div class="relative mx-auto max-w-6xl px-5">
         <div class="max-w-2xl pt-64 pb-12 lg:max-w-1/2 lg:pt-44 lg:pb-26">

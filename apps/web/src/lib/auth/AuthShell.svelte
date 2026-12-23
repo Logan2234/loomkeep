@@ -8,6 +8,7 @@
   import { projector } from "#lib/ui/projector.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { fade, fly } from "svelte/transition";
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import BrandMark from "../ui/BrandMark.svelte";
   import LegalLinks from "./LegalLinks.svelte";
   import Wordmark from "#lib/ui/Wordmark.svelte";
@@ -150,6 +151,7 @@
     {@render wordmark("relative z-10 text-2xl")}
     {@render wall()}
     <div class="auth-scrim" aria-hidden="true"></div>
+    <SeasonDecor slot="wall" />
     {@render headline("relative z-10 max-w-xl text-5xl")}
   </aside>
 

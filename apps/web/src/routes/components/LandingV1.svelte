@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
@@ -220,6 +221,12 @@
         class="pointer-events-none absolute inset-0"
         aria-hidden="true"
         style={`background: radial-gradient(circle 280px at ${beamX}% ${beamY}%, color-mix(in srgb, var(--bg) 84%, transparent) 0%, color-mix(in srgb, var(--bg) 84%, transparent) 44%, var(--bg) 82%)`}>
+      </div>
+      <div
+        class="absolute inset-0"
+        style:--beam-x={`${beamX}%`}
+        style:--beam-y={`${beamY}%`}>
+        <SeasonDecor slot="wall" />
       </div>
 
       <div class="relative isolate mx-auto w-full max-w-5xl px-5">

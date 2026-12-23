@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { signOutAndRedirect } from "#lib/api/auth.js";
   import { auth } from "#lib/auth/auth.svelte.js";
@@ -208,8 +209,11 @@
       <div class="mb-2 flex h-10 items-center justify-between overflow-hidden">
         {#if expanded}
           <a href="/app" class="flex min-w-0 items-center overflow-hidden">
-            <span class="grid h-10 w-10 shrink-0 place-items-center">
+            <span class="relative grid h-10 w-10 shrink-0 place-items-center">
               <BrandMark class="text-fg h-6 w-6" />
+              <span class="absolute top-2 left-3.5 h-7.5 w-7.5">
+                <SeasonDecor slot="logo" />
+              </span>
             </span>
             <span
               class="font-display text-lg font-extrabold whitespace-nowrap"
@@ -237,6 +241,10 @@
             <BrandMark
               class="text-fg h-6 w-6 transition-opacity duration-150 group-hover/menu:opacity-0 group-focus-visible/open:opacity-0 [@media(hover:none)]:opacity-0" />
             <span
+              class="absolute top-2 left-3.5 h-7.5 w-7.5 transition-opacity duration-150 group-hover/menu:opacity-0 group-focus-visible/open:opacity-0 [@media(hover:none)]:opacity-0">
+              <SeasonDecor slot="logo" />
+            </span>
+            <span
               class="absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 group-hover/menu:opacity-100 group-focus-visible/open:opacity-100 [@media(hover:none)]:opacity-100">
               <Icon name="menu-expand" class="h-5 w-5" />
             </span>
@@ -247,9 +255,12 @@
       <div class="mb-2 flex items-center justify-between overflow-hidden">
         <a href="/app" class="flex min-w-0 items-center overflow-hidden">
           <span
-            class="font-display text-accent grid h-10 w-10 shrink-0 place-items-center text-xl font-extrabold">
+            class="font-display text-accent relative grid h-10 w-10 shrink-0 place-items-center text-xl font-extrabold">
             <span class="v2:hidden">L</span>
             <BrandMark class="text-fg hidden h-6 w-6" />
+            <span class="absolute top-2.5 left-3.5 h-7.5 w-7.5">
+              <SeasonDecor slot="logo" />
+            </span>
           </span>
 
           <span

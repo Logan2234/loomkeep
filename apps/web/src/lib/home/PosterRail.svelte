@@ -89,11 +89,16 @@
   );
 </script>
 
-{#snippet cover(item: T, entry: ItemInfo)}
+{#snippet cover(item: T, entry: ItemInfo, seasonal: boolean)}
   {#if image}
     {@render image(item)}
   {:else}
-    <Poster src={entry.imageUrl} title={entry.title} alt="" {square} />
+    <Poster
+      src={entry.imageUrl}
+      title={entry.title}
+      alt=""
+      {square}
+      {seasonal} />
   {/if}
 {/snippet}
 
@@ -148,7 +153,7 @@
           class="block">
           <div
             class="card hover:border-accent overflow-hidden transition-[border-color]">
-            {@render cover(item, entry)}
+            {@render cover(item, entry, true)}
           </div>
           <p
             class="font-display mt-1.5 h-4 truncate text-xs leading-4 font-semibold">
@@ -185,7 +190,7 @@
             class="h-12 {square
               ? 'w-12'
               : 'w-8'} shrink-0 overflow-hidden rounded-md">
-            {@render cover(item, entry)}
+            {@render cover(item, entry, false)}
           </div>
           <div class="min-w-0 flex-1">
             <p class="font-display truncate text-sm font-semibold">

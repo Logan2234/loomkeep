@@ -105,7 +105,8 @@
             <Poster
               src={pick.mediaItem.coverUrl}
               title={pick.mediaItem.title}
-              alt="" />
+              alt=""
+              seasonal />
           </a>
         {/key}
         <div class="min-w-0" aria-live="polite">
@@ -135,7 +136,8 @@
         <Poster
           src={pick.mediaItem.coverUrl}
           title={pick.mediaItem.title}
-          alt="" />
+          alt=""
+          seasonal />
       </div>
       <div class="flex min-w-0 flex-col {side ? 'justify-center' : ''}">
         <p class="timecode text-micro uppercase">

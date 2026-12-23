@@ -32,18 +32,18 @@ it("keeps its message in the Android app, for the share target", () => {
 });
 
 it.each([false, true])(
-  "wears its hat and snow for the holidays only (native: %s)",
+  "wears the season's decorations, and nothing out of season (native: %s)",
   (platform) => {
     native.platform = platform;
     vi.useFakeTimers({ now: new Date(2026, 11, 24) });
     const december = render(BootSplash);
-    expect(screen.getByTestId("holiday-hat")).toBeTruthy();
-    expect(screen.getByTestId("holiday-snow")).toBeTruthy();
+    expect(screen.getByTestId("christmas-hat")).toBeTruthy();
+    expect(screen.getByTestId("snowfall")).toBeTruthy();
     december.unmount();
 
     vi.setSystemTime(new Date(2027, 0, 2));
     render(BootSplash);
-    expect(screen.queryByTestId("holiday-hat")).toBeNull();
-    expect(screen.queryByTestId("holiday-snow")).toBeNull();
+    expect(screen.queryByTestId("christmas-hat")).toBeNull();
+    expect(screen.queryByTestId("snowfall")).toBeNull();
   },
 );
