@@ -10,6 +10,7 @@ import {
   type Domain,
   type ProfileAccess,
   type ReviewVisibility,
+  type WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { listPath } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
