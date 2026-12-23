@@ -17,12 +17,14 @@ import { AdminImportSummaryResponseDto } from "./dto/admin-import-summary-respon
 export class AdminImportsController {
   constructor(private readonly adminImports: AdminImportsService) {}
 
+  /** Page-header figures over the whole log, whatever the list's filters. */
   @Get("summary")
   @ApiOkResponse({ type: AdminImportSummaryResponseDto })
   getImportSummary(): Promise<AdminImportSummaryResponseDto> {
     return this.adminImports.summary();
   }
 
+  /** Running analyses and commits first, then finished imports. */
   @Get()
   @ApiOkResponse({ type: PagedResponseDto(AdminImportRunResponseDto) })
   listImportRuns(

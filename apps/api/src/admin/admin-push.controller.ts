@@ -15,12 +15,14 @@ import { SendAdminTestPushDto } from "./dto/send-admin-test-push.dto";
 export class AdminPushController {
   constructor(private readonly adminPush: AdminPushService) {}
 
+  /** Instance-wide push reach, for the header of the Communications "Push" tab. */
   @Get("summary")
   @ApiOkResponse({ type: AdminPushSummaryResponseDto })
   getPushSummary(): Promise<AdminPushSummaryResponseDto> {
     return this.adminPush.summary();
   }
 
+  /** Devices the account matching `email` has an active push subscription on. */
   @Get("devices")
   @ApiOkResponse({ type: AdminPushDeviceResponseDto, isArray: true })
   listPushDevices(
@@ -29,6 +31,7 @@ export class AdminPushController {
     return this.adminPush.devices(email);
   }
 
+  /** Sends an alert's sample (`type`) or a custom push to every device of one account. */
   @Post("test")
   @ApiCreatedResponse({ type: AdminPushSendResultResponseDto })
   sendAdminTestPush(
@@ -37,6 +40,7 @@ export class AdminPushController {
     return this.adminPush.sendTest(dto);
   }
 
+  /** Sends one push to every device subscribed on the instance, across every account. */
   @Post("broadcast")
   @ApiCreatedResponse({ type: AdminPushBroadcastResultResponseDto })
   broadcastAdminPush(

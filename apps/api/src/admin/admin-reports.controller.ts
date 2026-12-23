@@ -88,6 +88,7 @@ export class AdminReportsController {
     return this.actions.takeDown(admin.sub, id, body);
   }
 
+  /** Deletes a reported list for everyone, its editors included. */
   @Post(":id/list-removal")
   removeList(
     @CurrentUser() admin: JwtPayload,
@@ -97,6 +98,7 @@ export class AdminReportsController {
     return this.actions.removeList(admin.sub, id, body);
   }
 
+  /** Records the decision for a reported list the admin already edited from its own page. */
   @Post(":id/list-edited")
   recordListEdit(
     @CurrentUser() admin: JwtPayload,
@@ -106,6 +108,7 @@ export class AdminReportsController {
     return this.actions.recordListEdit(admin.sub, id, body);
   }
 
+  /** Any combination of photo, bio, display name and suspension on a reported profile. */
   @Post(":id/profile-measures")
   takeProfileMeasures(
     @CurrentUser() admin: JwtPayload,
