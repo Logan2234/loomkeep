@@ -30,6 +30,12 @@ export type AvailableImportSourceDescriptor = ImportSourceBase & {
     one: string;
     many: string;
   };
+  /** Never offers to replace the library with the export. */
+  addsOnly?: boolean;
+  /** The review's button, when it isn't "Import". */
+  commitLabel?: string;
+  /** A line under a finished import. */
+  doneNote?: string;
   newBadgeKey?: FeatureBadgeKey;
   /** The docs page walking through this source's import. */
   guide?: string;
