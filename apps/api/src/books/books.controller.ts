@@ -42,6 +42,11 @@ import {
   StoredBookDetailResponseDto,
 } from "./dto/book-detail-response.dto";
 import { BookEditionResponseDto } from "./dto/book-edition-response.dto";
+import {
+  BookEntriesQueryDto,
+  BookPileQueryDto,
+  BookStatusCountsQueryDto,
+} from "./dto/book-entries-query.dto";
 import { BookEntryResponseDto } from "./dto/book-entry-response.dto";
 import {
   BookSagaLookupResponseDto,
@@ -146,30 +151,11 @@ export class BooksController {
   @ApiOkResponse({ type: PagedResponseDto(BookEntryResponseDto) })
   async listEntries(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("sort") sort?: string,
-    @Query("order") order?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("lang") lang?: string,
-    @Query("free") free?: string,
-    @Query("loan") loan?: string,
+    @Query() query: BookEntriesQueryDto,
   ): Promise<PagedResult<BookEntryResponseDto>> {
     return this.bookLibraryService.listEntries(user.sub, {
-      ...parseListEntriesQuery({
-        q,
-        favorite,
-        status,
-        sort,
-        order,
-        page,
-        limit,
-        lang,
-        loan,
-      }),
-      freeToRead: free === "true",
+      ...parseListEntriesQuery(query),
+      freeToRead: query.free === "true",
     });
   }
 
@@ -213,16 +199,11 @@ export class BooksController {
   @ApiOkResponse({ type: PileSummaryResponseDto })
   async getPile(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("lang") lang?: string,
-    @Query("free") free?: string,
-    @Query("loan") loan?: string,
+    @Query() query: BookPileQueryDto,
   ): Promise<PileSummaryResponseDto> {
     return this.bookLibraryService.getPile(user.sub, {
-      ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
-      freeToRead: free === "true",
+      ...parseListEntriesQuery(query),
+      freeToRead: query.free === "true",
     });
   }
 
@@ -231,15 +212,11 @@ export class BooksController {
   @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
   async countStatuses(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("lang") lang?: string,
-    @Query("free") free?: string,
-    @Query("loan") loan?: string,
+    @Query() query: BookStatusCountsQueryDto,
   ): Promise<EntryStatusCountResponseDto[]> {
     return this.bookLibraryService.countStatuses(user.sub, {
-      ...parseListEntriesQuery({ q, favorite, lang, loan }),
-      freeToRead: free === "true",
+      ...parseListEntriesQuery(query),
+      freeToRead: query.free === "true",
     });
   }
 

@@ -20,11 +20,11 @@ import { sinceDaysAgo } from "../common/date.util";
 import { safeLang } from "../common/locale.util";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { isRecordNotFound } from "../common/prisma-error.util";
-import { toQueryArray } from "../common/query-array.util";
 import type { PrismaService } from "../prisma/prisma.service";
 import { deleteUserReviewsOn } from "../reviews/review.writer";
 import { classifyStatusTransition } from "../social/activity-transition.util";
 import type { ActivityService } from "../social/activity.service";
+import type { ListEntriesQueryDto } from "./dto/list-entries-query.dto";
 
 /**
  * What the four library domains (media, books, games, music) share of their
@@ -75,17 +75,9 @@ export interface ListEntriesFilters {
   loan?: LoanFilter;
 }
 
-export function parseListEntriesQuery(query: {
-  q?: string;
-  favorite?: string;
-  status?: string | string[];
-  sort?: string;
-  order?: string;
-  page?: string;
-  limit?: string;
-  lang?: string;
-  loan?: string;
-}): ListEntriesFilters {
+export function parseListEntriesQuery(
+  query: ListEntriesQueryDto,
+): ListEntriesFilters {
   const { page, limit } = parsePageQuery(
     query.page,
     query.limit,
@@ -94,7 +86,7 @@ export function parseListEntriesQuery(query: {
   return {
     q: query.q,
     favorite: query.favorite === "true",
-    statuses: toQueryArray(query.status),
+    statuses: query.status ?? [],
     sort: query.sort,
     order: query.order === "asc" ? "asc" : "desc",
     page,
