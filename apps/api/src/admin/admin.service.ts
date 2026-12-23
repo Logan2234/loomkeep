@@ -76,7 +76,7 @@ export class AdminService {
       {
         key: "tmdb",
         label: "TMDB",
-        area: "Vidéo",
+        area: "MEDIA",
         // Without its key the domain is off (instanceDomains), not broken.
         required: false,
         envKeys: ["TMDB_API_TOKEN"],
@@ -91,8 +91,8 @@ export class AdminService {
       },
       {
         key: "omdb",
-        label: "OMDb (notes)",
-        area: "Vidéo",
+        label: "OMDb (ratings)",
+        area: "MEDIA",
         required: false,
         envKeys: ["OMDB_API_KEY"],
         keyUrl: "https://www.omdbapi.com/apikey.aspx",
@@ -106,7 +106,7 @@ export class AdminService {
       {
         key: "igdb",
         label: "IGDB (Twitch)",
-        area: "Jeux",
+        area: "GAMES",
         // Without its key the domain is off (instanceDomains), not broken.
         required: false,
         envKeys: ["TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET"],
@@ -125,7 +125,7 @@ export class AdminService {
       {
         key: "steam",
         label: "Steam",
-        area: "Jeux",
+        area: "GAMES",
         required: false,
         envKeys: ["STEAM_API_KEY"],
         keyUrl: "https://steamcommunity.com/dev/apikey",
@@ -140,7 +140,7 @@ export class AdminService {
       {
         key: "simkl",
         label: "Simkl (import)",
-        area: "Vidéo",
+        area: "MEDIA",
         required: false,
         envKeys: ["SIMKL_CLIENT_ID", "SIMKL_CLIENT_SECRET"],
         keyUrl: "https://simkl.com/settings/developer/",
@@ -160,7 +160,7 @@ export class AdminService {
         // for the Livres area even though there's no key to be missing.
         key: "openLibrary",
         label: "Open Library",
-        area: "Livres",
+        area: "BOOKS",
         required: true,
         envKeys: [],
         probe: (signal) =>
@@ -180,7 +180,7 @@ export class AdminService {
         // for the Musique area even though there's no key to be missing.
         key: "musicbrainz",
         label: "MusicBrainz",
-        area: "Musique",
+        area: "MUSIC",
         required: true,
         envKeys: [],
         probe: (signal) =>
@@ -199,7 +199,7 @@ export class AdminService {
       {
         key: "smtp",
         label: "SMTP (email)",
-        area: "Système",
+        area: "SYSTEM",
         required: false,
         envKeys: ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"],
         keyUrl: "https://www.brevo.com",
@@ -219,7 +219,7 @@ export class AdminService {
         // No external to ping: presence of the VAPID key pair is the signal.
         key: "webPush",
         label: "Web Push (VAPID)",
-        area: "Système",
+        area: "SYSTEM",
         required: false,
         envKeys: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"],
       },
@@ -229,7 +229,7 @@ export class AdminService {
         // Unleash never breaks anything — only presence is worth reporting.
         key: "unleash",
         label: "Unleash (flags)",
-        area: "Système",
+        area: "SYSTEM",
         required: false,
         envKeys: ["UNLEASH_API_URL", "UNLEASH_API_TOKEN"],
       },
@@ -237,8 +237,8 @@ export class AdminService {
         // Evaluated separately (see evaluateLicense): verified offline
         // (Ed25519 signature), nothing to probe over the network.
         key: "license",
-        label: "Licence EE",
-        area: "Système",
+        label: "EE license",
+        area: "SYSTEM",
         required: false,
         envKeys: ["LOOMKEEP_LICENSE_KEY"],
       },
@@ -247,7 +247,7 @@ export class AdminService {
         // browser, so there's nothing cheap to ping in the background.
         key: "turnstile",
         label: "Turnstile (anti-bot)",
-        area: "Système",
+        area: "SYSTEM",
         required: false,
         envKeys: ["TURNSTILE_SECRET_KEY"],
         keyUrl: "https://dash.cloudflare.com/?to=/:account/turnstile",
@@ -258,7 +258,7 @@ export class AdminService {
         // check a job in that never actually ran.
         key: "healthchecks",
         label: "Healthchecks.io",
-        area: "Système",
+        area: "SYSTEM",
         required: false,
         envKeys: [],
         keyUrl: "https://healthchecks.io",
@@ -268,7 +268,7 @@ export class AdminService {
         // or doesn't, nothing to ping.
         key: "glitchtipApi",
         label: "GlitchTip (API)",
-        area: "Système",
+        area: "SYSTEM",
         required: false,
         envKeys: ["GLITCHTIP_API_DSN"],
       },
@@ -278,7 +278,7 @@ export class AdminService {
         // report its presence; the API itself never uses the value.
         key: "glitchtipWeb",
         label: "GlitchTip (Web)",
-        area: "Système",
+        area: "SYSTEM",
         required: false,
         envKeys: ["PUBLIC_GLITCHTIP_WEB_DSN"],
       },
@@ -287,7 +287,7 @@ export class AdminService {
         // when an older Quackback webhook sends just a preview — presence-only.
         key: "quackback",
         label: "Quackback (API)",
-        area: "Système",
+        area: "SYSTEM",
         required: false,
         envKeys: ["QUACKBACK_API_KEY"],
       },
@@ -296,8 +296,8 @@ export class AdminService {
         // can't encrypt a dump, so a missing key means backups are silently
         // broken, not just a disabled enrichment.
         key: "backupEncryption",
-        label: "Sauvegardes (chiffrement)",
-        area: "Système",
+        label: "Backups (encryption)",
+        area: "SYSTEM",
         required: true,
         envKeys: ["BACKUP_ENCRYPTION_PUBLIC_KEY"],
       },
@@ -306,7 +306,7 @@ export class AdminService {
       {
         key: "podcastindex",
         label: "Podcast Index",
-        area: "Podcasts",
+        area: "PODCASTS",
         required: false,
         envKeys: [],
         keyUrl: "https://podcastindex.org/",
@@ -315,7 +315,7 @@ export class AdminService {
       {
         key: "applePodcasts",
         label: "Apple Podcasts (iTunes Search)",
-        area: "Podcasts",
+        area: "PODCASTS",
         required: false,
         envKeys: [],
         comingSoon: true,
@@ -323,7 +323,7 @@ export class AdminService {
       {
         key: "boardgamegeek",
         label: "BoardGameGeek",
-        area: "Jeux de société",
+        area: "BOARDGAMES",
         required: false,
         envKeys: [],
         keyUrl: "https://boardgamegeek.com/wiki/page/BGG_XML_API2",
@@ -335,7 +335,7 @@ export class AdminService {
   /**
    * Label + documented daily quota of every live provider, keyed by the string
    * `QuotaTrackerService.record()` writes. Exposed so the /admin/stats
-   * "Système" section can name and rate its call counters without redeclaring
+   * "SYSTEM" section can name and rate its call counters without redeclaring
    * the quotas that {@link specs} already holds.
    */
   getProviderQuotaSpecs(): ProviderQuotaSpec[] {

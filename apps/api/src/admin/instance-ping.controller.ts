@@ -4,6 +4,7 @@ import { ApiOkResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { Public } from "../auth/decorators/public.decorator";
 import { AppException } from "../common/app.exception";
+import { HOUR_MS } from "../common/date.util";
 import { InstancePingRequestDto } from "./dto/instance-ping-request.dto";
 import { InstancePingResponseDto } from "./dto/instance-ping-response.dto";
 import { InstancePingService } from "./instance-ping.service";
@@ -21,7 +22,7 @@ export class InstancePingController {
 
   // An instance pings once a day: the budget only keeps one address from
   // inflating the count.
-  @Throttle({ default: { limit: 10, ttl: 60 * 60 * 1000 } })
+  @Throttle({ default: { limit: 10, ttl: HOUR_MS } })
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: InstancePingResponseDto })
   @Post("ping")

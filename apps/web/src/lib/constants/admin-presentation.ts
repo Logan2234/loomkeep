@@ -8,15 +8,14 @@ export const QUOTA_WARN_PERCENT = 80;
 
 export const BACKUP_JOB_KEY = "backup.run";
 
-// These French strings are wire identifiers in ServiceArea, not display labels.
 const AREA_LABELS = {
-  Vidéo: () => m.common_Media(),
-  Jeux: () => m.common_Games(),
-  Livres: () => m.common_Books(),
-  Musique: () => m.common_Music(),
-  Podcasts: () => m.common_Podcasts(),
-  "Jeux de société": () => m.common_Boardgames(),
-  Système: () => m.common_system(),
+  MEDIA: () => m.common_Media(),
+  GAMES: () => m.common_Games(),
+  BOOKS: () => m.common_Books(),
+  MUSIC: () => m.common_Music(),
+  PODCASTS: () => m.common_Podcasts(),
+  BOARDGAMES: () => m.common_Boardgames(),
+  SYSTEM: () => m.common_system(),
 } satisfies Record<ServiceArea, () => string>;
 
 export function groupAdminServices(services: ServiceStatusItemDto[]) {
@@ -29,11 +28,17 @@ export function groupAdminServices(services: ServiceStatusItemDto[]) {
     .filter((group) => group.items.length > 0);
 }
 
+/** The services whose name reads differently from one language to another. */
+const SERVICE_LABELS: Partial<Record<string, () => string>> = {
+  omdb: m.admin_service_omdb,
+  license: m.admin_service_license,
+  backupEncryption: m.admin_service_backup_encryption,
+};
+
 export function adminServiceLabel(key: string, label: string): string {
-  // The statistics endpoint exposes this provider's legacy label without its key.
-  return key === "omdb" || label === "OMDb (notes)"
-    ? m.admin_service_omdb()
-    : label;
+  // The statistics endpoint exposes this provider's label without its key.
+  const known = label === "OMDb (ratings)" ? "omdb" : key;
+  return SERVICE_LABELS[known]?.() ?? label;
 }
 
 const PROBE_FAILURES = {

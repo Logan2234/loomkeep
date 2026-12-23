@@ -438,7 +438,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
 
     return (data?.images ?? [])
       .filter((img) => !(img.types ?? []).includes("Front"))
-      .map((img) => ({ url: img.image, type: img.types?.[0] ?? "Autre" }));
+      .map((img) => ({ url: img.image, type: img.types?.[0] ?? "Other" }));
   }
 
   private toSummary(

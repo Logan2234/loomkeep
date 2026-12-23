@@ -4,6 +4,7 @@ import { DORMANT_AFTER_DAYS } from "@loomkeep/shared/contracts";
 import type { AcquisitionSource, ProfileAccess } from "@loomkeep/shared/enums";
 import { DigestCadence } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
+import { DAY_MS } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   ageDistributionBuckets,
@@ -18,8 +19,6 @@ import type { AdminNewAccountsTrendResponseDto } from "./dto/admin-new-accounts-
 
 /** Default bucket size of the "Nouveaux comptes" card before the user picks one. */
 const DEFAULT_PERIOD: TrendPeriod = "week";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const DORMANT_AFTER_MS = DORMANT_AFTER_DAYS * DAY_MS;
 

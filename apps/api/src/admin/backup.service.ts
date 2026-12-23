@@ -604,8 +604,8 @@ function toDto(row: {
 }
 
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} o`;
-  const units = ["Ko", "Mo", "Go"];
+  if (bytes < 1024) return `${bytes} B`;
+  const units = ["KB", "MB", "GB"];
   let value = bytes / 1024;
   let unit = 0;
 

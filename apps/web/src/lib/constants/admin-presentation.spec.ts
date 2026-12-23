@@ -20,7 +20,7 @@ afterEach(() => overwriteGetLocale(previousLocale));
 const service = (area: ServiceArea): ServiceStatusItemDto => ({
   key: "omdb",
   area,
-  label: "OMDb (notes)",
+  label: "OMDb (ratings)",
   required: false,
   configured: true,
   reachable: true,
@@ -114,13 +114,13 @@ describe("admin presentation", () => {
       overwriteGetLocale(() => locale);
       const services = (
         [
-          "Vidéo",
-          "Jeux",
-          "Livres",
-          "Musique",
-          "Podcasts",
-          "Jeux de société",
-          "Système",
+          "MEDIA",
+          "GAMES",
+          "BOOKS",
+          "MUSIC",
+          "PODCASTS",
+          "BOARDGAMES",
+          "SYSTEM",
         ] as const
       ).map(service);
       const groups = groupAdminServices(services);
@@ -134,11 +134,14 @@ describe("admin presentation", () => {
         m.common_Boardgames(),
         m.common_system(),
       ]);
-      expect(adminServiceLabel("omdb", "OMDb (notes)")).toBe(
+      expect(adminServiceLabel("omdb", "OMDb (ratings)")).toBe(
         locale === "fr" ? "OMDb (notes)" : "OMDb (ratings)",
       );
-      expect(adminServiceLabel("", "OMDb (notes)")).toBe(
+      expect(adminServiceLabel("", "OMDb (ratings)")).toBe(
         m.admin_service_omdb(),
+      );
+      expect(adminServiceLabel("license", "EE license")).toBe(
+        locale === "fr" ? "Licence EE" : "EE license",
       );
       expect(adminServiceLabel("tmdb", "TMDB")).toBe("TMDB");
       expect(adminServiceDetail({ ...services[0], configured: false })).toBe(
