@@ -17,9 +17,9 @@
       loading="lazy"
       decoding="async"
       class="absolute top-0 h-full w-9 rounded-md object-cover shadow-[0_0_0_2px_var(--surface)]"
-      style:left="{i}rem"
+      style:left={`${i}rem`}
       style:z-index={SHOWN - i}
-      style:transform="scale({1 - i * 0.08})" />
+      style:transform={`scale(${1 - i * 0.08})`} />
   {:else}
     <span
       class="bg-surface-2 text-dim grid h-full w-9 place-items-center rounded-md">

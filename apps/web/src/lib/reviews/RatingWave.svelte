@@ -233,7 +233,7 @@
           word: ratingWord(value),
         })}
     class="relative flex cursor-pointer touch-pan-y items-end rounded-xl select-none"
-    style:height="{height + 6}px"
+    style:height={`${height + 6}px`}
     {onpointerdown}
     {onpointermove}
     {onpointerup}
