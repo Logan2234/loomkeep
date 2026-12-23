@@ -1,5 +1,44 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`Library listing (e2e) > counts each status of the books library as its pill filters it 1`] = `
+{
+  "DROPPED": 1,
+  "PAUSED": 0,
+  "READ": 2,
+  "READING": 2,
+  "TO_READ": 1,
+}
+`;
+
+exports[`Library listing (e2e) > counts each status of the games library as its pill filters it 1`] = `
+{
+  "BACKLOG": 1,
+  "COMPLETED": 2,
+  "DROPPED": 1,
+  "PAUSED": 1,
+  "PLAYING": 2,
+}
+`;
+
+exports[`Library listing (e2e) > counts each status of the media library as its pill filters it 1`] = `
+{
+  "COMPLETED": 2,
+  "DORMANT": 1,
+  "DROPPED": 1,
+  "GHOST": 1,
+  "PLANNED": 4,
+  "UP_TO_DATE": 1,
+  "WATCHING": 2,
+}
+`;
+
+exports[`Library listing (e2e) > counts each status of the music library as its pill filters it 1`] = `
+{
+  "LISTENED": 3,
+  "TO_LISTEN": 2,
+}
+`;
+
 exports[`Library listing (e2e) > filters, sorts both ways and pages the books library consistently 1`] = `
 {
   "added asc": [
@@ -93,6 +132,22 @@ exports[`Library listing (e2e) > filters, sorts both ways and pages the books li
   "rating desc": [
     "Dune",
     "Circe",
+    "Dracula",
+    "Project Hail Mary",
+    "Ulysses",
+    "Éloge de l'ombre",
+  ],
+  "released asc": [
+    "Project Hail Mary",
+    "Ulysses",
+    "Éloge de l'ombre",
+    "Dracula",
+    "Dune",
+    "Circe",
+  ],
+  "released desc": [
+    "Circe",
+    "Dune",
     "Dracula",
     "Project Hail Mary",
     "Ulysses",
@@ -258,6 +313,22 @@ exports[`Library listing (e2e) > filters, sorts both ways and pages the games li
     "Anthem",
     "Celeste",
     "Elden Ring",
+    "Hollow Knight",
+  ],
+  "released asc": [
+    "Balatro",
+    "Elden Ring",
+    "Anthem",
+    "Hollow Knight",
+    "Celeste",
+    "Hades II",
+  ],
+  "released desc": [
+    "Hades II",
+    "Celeste",
+    "Balatro",
+    "Elden Ring",
+    "Anthem",
     "Hollow Knight",
   ],
   "started asc": [
@@ -480,6 +551,30 @@ exports[`Library listing (e2e) > filters, sorts both ways and pages the media li
     "Arrival",
     "Dark",
     "The Wire",
+  ],
+  "released asc": [
+    "Dark",
+    "Severance",
+    "Frieren",
+    "Lost",
+    "Dune",
+    "saison 10",
+    "Saison 2",
+    "The Wire",
+    "Arrival",
+    "Andor",
+  ],
+  "released desc": [
+    "Andor",
+    "Arrival",
+    "The Wire",
+    "Dark",
+    "Severance",
+    "Frieren",
+    "Lost",
+    "Dune",
+    "saison 10",
+    "Saison 2",
   ],
   "started asc": [
     "Frieren",

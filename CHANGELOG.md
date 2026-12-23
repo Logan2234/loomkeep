@@ -27,6 +27,10 @@ history from before it was started.
   XP back at once instead of overnight.
 - The barcode and profile scanners tell a camera you refused from one that
   doesn't work.
+- Removing two works from the library in a row, then going back to the first
+  within the undo delay, no longer shows it as still tracked, nor deletes it
+  after it was added back.
+- Scanning the barcode of an HDCD now fills in the CD format.
 - The Docker images ship the licenses of the open-source packages they
   carry: `THIRD_PARTY_NOTICES.txt` in the API image, and at
   `/THIRD_PARTY_NOTICES.txt` on the web app, linked from the legal notice.
@@ -39,6 +43,10 @@ history from before it was started.
   failures in a row.
 - A link to a member whose username holds a `?`, a `#` or a `/` now opens
   their profile.
+- A long series one episode short of its end (466 of 467) keeps its progress
+  bar, instead of passing for finished.
+- Artists' photos, which the browser was blocking, show up again. They load
+  from Wikimedia (`upload.wikimedia.org`).
 - A bulk action on everything a library's filters match runs 100 entries at
   a time, with its progress and a Stop button.
 - Stopping the API (a redeploy, `docker compose down`) now waits up to two

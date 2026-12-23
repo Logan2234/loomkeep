@@ -34,6 +34,11 @@ export function addDays(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }
 
+/** The calendar year of a date stored without a time (UTC midnight). */
+export function yearOf(date: Date | null): number | null {
+  return date?.getUTCFullYear() ?? null;
+}
+
 export function sinceDaysAgo(now: Date, days: number): Date {
   return addDays(now, -days);
 }

@@ -19,7 +19,7 @@ import type { BookStatus as DbBookStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
 import { bookSessionAggregate } from "../common/session-aggregate.util";
-import { compareTitles, timeMs } from "../common/sort.util";
+import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
   addToList,
@@ -59,6 +59,7 @@ import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import {
   LOAN_INCLUDE,
   loanUpdate,
@@ -107,7 +108,11 @@ type BookRow = Pick<
   | "startedAt"
   | "finishedAt"
   | "createdAt"
-> & { book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount"> };
+> & {
+  book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount"> & {
+    releaseDate: string | null;
+  };
+};
 
 const BOOK_ROW_SELECT = {
   id: true,
@@ -117,7 +122,9 @@ const BOOK_ROW_SELECT = {
   startedAt: true,
   finishedAt: true,
   createdAt: true,
-  bookItem: { select: { title: true, authors: true, pageCount: true } },
+  bookItem: {
+    select: { title: true, authors: true, pageCount: true, releaseDate: true },
+  },
 } satisfies Prisma.BookEntrySelect;
 
 // The sorts on a stored column, which Postgres pages itself. Unset dates go
@@ -139,6 +146,16 @@ const BOOK_SQL_SORTS: Partial<
   started: (asc) => [
     {
       startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+    },
+  ],
+  released: (asc) => [
+    {
+      bookItem: {
+        releaseDate: {
+          sort: asc ? "asc" : "desc",
+          nulls: asc ? "first" : "last",
+        },
+      },
     },
   ],
 };
@@ -173,6 +190,8 @@ function compareBookEntries(
       return timeMs(b.finishedAt) - timeMs(a.finishedAt);
     case "started":
       return timeMs(b.startedAt) - timeMs(a.startedAt);
+    case "released":
+      return compareReleases(a.book.releaseDate, b.book.releaseDate);
     case "status":
       return (
         BOOK_STATUS_SORT_ORDER.indexOf(a.status) -
@@ -387,6 +406,7 @@ export class BookLibraryService {
             title: r.bookItem.title,
             authors: r.bookItem.authors,
             pageCount: r.bookItem.pageCount,
+            releaseDate: r.bookItem.releaseDate?.toISOString() ?? null,
           },
         }));
       },
@@ -428,6 +448,29 @@ export class BookLibraryService {
       "PAGES",
       entries.map((e) => bookPileItem(e.bookItem.pageCount, e.currentPage)),
     );
+  }
+
+  /**
+   * How many entries each status pill stands for under the list's other
+   * filters. A paused one counts as in progress too, as it filters.
+   */
+  async countStatuses(
+    userId: string,
+    filters: BookListFilters,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    const where = this.entryWhere(userId, { ...filters, statuses: [] });
+    const [byStatus, paused] = await Promise.all([
+      this.prisma.bookEntry.groupBy({ by: ["status"], where, _count: true }),
+      this.prisma.bookEntry.count({
+        where: {
+          AND: [where, pausedStatusClause(BookStatus.READING, new Date())],
+        },
+      }),
+    ]);
+    return [
+      ...byStatus.map((row) => ({ status: row.status, count: row._count })),
+      { status: SESSION_FILTER_PAUSED, count: paused },
+    ];
   }
 
   /**

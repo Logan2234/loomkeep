@@ -3,6 +3,7 @@ import {
   type BookSource,
 } from "@loomkeep/shared/enums";
 import type { BookExternalId, BookItem, Prisma } from "@prisma/client";
+import { yearOf } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
 import {
   isLoanActive,
@@ -42,6 +43,7 @@ function toBookItemDto(
     pageCount: book.pageCount,
     canonicalSource: book.canonicalSource as BookSource,
     sourceId: canonicalExternalId(book, book.externalIds),
+    releaseYear: yearOf(book.releaseDate),
   };
 }
 

@@ -25,6 +25,7 @@
     title,
     subtitle,
     actions,
+    beside,
     back,
     backInHistory = false,
     backOnPhoneOnly = false,
@@ -39,6 +40,9 @@
     title: string;
     subtitle?: string;
     actions?: Snippet;
+    /** Belongs to the title (V2): against it, or under it on a phone, where
+     * the actions also stay in the compact bar. */
+    beside?: Snippet;
     /** Where the "<" leads. Set on pages reached from another one (the
      * profile hub, a settings sub-page), omitted on nav destinations. */
     back?: string;
@@ -108,6 +112,9 @@
       </a>
     {/if}
     <span class="font-display min-w-0 flex-1 truncate font-bold">{title}</span>
+    {#if beside && actions}
+      <div class="-mr-2 flex shrink-0 items-center">{@render actions()}</div>
+    {/if}
   </div>
 {/if}
 
@@ -146,7 +153,12 @@
         <div class="flex shrink-0 items-center gap-1">{@render actions()}</div>
       {/if}
     </div>
-    {#if subtitle}
+    {#if beside}
+      <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {@render beside()}
+        {#if subtitle}<p class="text-dim text-sm">{subtitle}</p>{/if}
+      </div>
+    {:else if subtitle}
       <p class="text-dim -mt-1 text-sm">{subtitle}</p>
     {/if}
   {:else}
@@ -176,6 +188,11 @@
           </h1>
           {#if isNew}
             <span class="flex h-lh shrink-0 items-center"><NewBadge /></span>
+          {/if}
+          {#if beside}
+            <span class="ml-2 flex h-lh shrink-0 items-center gap-2 text-base">
+              {@render beside()}
+            </span>
           {/if}
         </div>
         {#if subtitle}

@@ -583,5 +583,20 @@
   "game_search_via_port": "Port: {title}",
   "game_search_via_compilation": "In «{title}»",
   "book_page_position": "Pagina {page} su {total}",
-  "book_page_reached": "Pagina {page}"
+  "book_page_reached": "Pagina {page}",
+  "media_episode_count_one": "{count} episodio",
+  "media_episode_position": "{watched} / {total} episodi",
+  "media_runtime_hours": "{hours} h {minutes}",
+  "game_hours_played": "{hours} di gioco",
+  "media_saga_finish_all": "Segna tutto come visto",
+  "book_saga_finish_all": "Segna tutto come letto",
+  "game_saga_finish_all": "Segna tutto come completato",
+  "media_saga_progress_one": "{seen} visto su {total}",
+  "media_saga_progress_many": "{seen} visti su {total}",
+  "book_saga_progress_one": "{seen} letto su {total}",
+  "book_saga_progress_many": "{seen} letti su {total}",
+  "game_saga_progress_one": "{seen} completato su {total}",
+  "game_saga_progress_many": "{seen} completati su {total}",
+  "music_artist_progress_one": "{listened} album su {total}",
+  "music_artist_progress_many": "{listened} album su {total}"
 }

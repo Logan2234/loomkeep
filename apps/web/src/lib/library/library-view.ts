@@ -21,6 +21,20 @@ export const LIBRARY_VIEW_MODES = [
 ] as const;
 export type LibraryViewMode = (typeof LIBRARY_VIEW_MODES)[number];
 
+/** `wide`: below md the table renders as rows. */
+export function viewModeLabel(mode: LibraryViewMode, wide: boolean): string {
+  switch (mode) {
+    case "cards":
+      return m.library_view_cards();
+    case "table":
+      return wide ? m.library_view_table() : m.library_view_rows();
+    case "wall":
+      return m.library_view_wall();
+    case "compact":
+      return m.library_view_compact();
+  }
+}
+
 // One key per library, and per device rather than per account: the table
 // can suit the desktop while the cards stay on the phone.
 const storageKey = STORAGE_KEYS.libraryView;
@@ -100,6 +114,8 @@ export interface LibraryItemView {
   imageUrl: string | null;
   /** An album cover: square rather than a poster's 2:3. */
   squareImage?: boolean;
+  /** Over the poster's corner: an EP, a single… */
+  badge?: string;
   status: SelectOption & { cls: string };
   /** The ownership status value ("NONE" when unset), for its inline menu. */
   ownership: string;
@@ -115,6 +131,16 @@ export interface LibraryItemView {
     /** Paused for so long it's a ghost — media only. */
     ghost?: boolean;
   } | null;
+  /** How long it is, for a work not started: "2 h 49", "544 pages". */
+  length: string | null;
+  /** How far it got: "Page 212 of 544", and "212/544" after its status. */
+  position: { text: string; short: string } | null;
+  /** In progress with nothing new for a while, or for so long it's a ghost. */
+  onHold: "paused" | "ghost" | null;
+  /** Said under the title whatever the status: an album's artists. */
+  byline?: string | null;
+  finishedAt: string | null;
+  releaseYear: number | null;
 }
 
 /**

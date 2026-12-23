@@ -10,7 +10,11 @@
   import { EMBEDDED_SEARCH_LIMIT } from "#lib/constants/search.js";
 
   import { page } from "$app/state";
-  import { getLibraryPile, listLibrary } from "#lib/api/client.js";
+  import {
+    getLibraryPile,
+    getLibraryStatusCounts,
+    listLibrary,
+  } from "#lib/api/client.js";
   import {
     bulkDeleteLibraryEntries,
     bulkUpdateLibraryEntries,
@@ -42,6 +46,7 @@
     DATE_MEDIUM_OPTIONS,
     formatDate,
     formatRating,
+    formatRuntime,
   } from "#lib/ui/format.js";
   import {
     ownershipText,
@@ -92,6 +97,11 @@
   const setFavorite = (entry: LibraryEntryDto, next: boolean) =>
     updateLibraryEntry(entry.id, { favorite: next });
 
+  const episodeCount = (count: number) =>
+    count === 1
+      ? m.media_episode_count_one({ count })
+      : m.media_season_episode_count({ count });
+
   const itemView = (entry: LibraryEntryDto): LibraryItemView => ({
     upcoming: entry.mediaItem.upcoming,
     href: mediaHref(entry),
@@ -116,6 +126,23 @@
           ghost: isGhost(entry),
         }
       : null,
+    length: entry.progress?.totalEpisodes
+      ? episodeCount(entry.progress.totalEpisodes)
+      : entry.mediaItem.runtimeMin
+        ? formatRuntime(entry.mediaItem.runtimeMin)
+        : null,
+    position: entry.progress?.watchedEpisodes
+      ? {
+          text: m.media_episode_position({
+            watched: entry.progress.watchedEpisodes,
+            total: entry.progress.totalEpisodes,
+          }),
+          short: `${entry.progress.watchedEpisodes}/${entry.progress.totalEpisodes}`,
+        }
+      : null,
+    onHold: isGhost(entry) ? "ghost" : isDormant(entry) ? "paused" : null,
+    finishedAt: entry.finishedAt,
+    releaseYear: entry.mediaItem.releaseYear,
   });
 
   const COLUMNS: LibraryColumn<LibraryEntryDto>[] = [
@@ -211,15 +238,20 @@
       page: params.page,
     });
 
+  const pileFilters = (params: PileLoadParams) => ({
+    query: params.query,
+    favorite: params.favoritesOnly,
+    loan: params.loan ?? undefined,
+    onMyServices: params.onMyServices,
+    statuses: params.statuses as MediaFilterStatus[],
+    types: params.extra as MediaType[],
+  });
+
   const loadPile = (params: PileLoadParams) =>
-    getLibraryPile({
-      query: params.query,
-      favorite: params.favoritesOnly,
-      loan: params.loan ?? undefined,
-      onMyServices: params.onMyServices,
-      statuses: params.statuses as MediaFilterStatus[],
-      types: params.extra as MediaType[],
-    });
+    getLibraryPile(pileFilters(params));
+
+  const loadStatusCounts = (params: PileLoadParams) =>
+    getLibraryStatusCounts(pileFilters(params));
 </script>
 
 {#snippet modeSwitch()}
@@ -240,6 +272,7 @@
     domain={Domain.MEDIA}
     {load}
     {loadPile}
+    {loadStatusCounts}
     keyOf={(e) => e.id}
     statusOptions={STATUS_OPTIONS}
     unpickedStatuses={LIBRARY_UNPICKED_STATUSES.MEDIA}

@@ -49,6 +49,15 @@ export const listGamePlatforms = () => typedRequest("/games/platforms");
 export const getGamesPile = (filters: ListGamesFilters = {}) =>
   typedRequest("/games/pile", { query: gamesFilterQuery(filters) });
 
+/** How many entries each status pill would show, for the same filters as `listGames`. */
+export function getGameStatusCounts(
+  filters: Omit<ListGamesFilters, "statuses"> = {},
+) {
+  return typedRequest("/games/status-counts", {
+    query: gamesFilterQuery(filters),
+  });
+}
+
 /** What the instance already stores about a game (see getStoredBookDetail). */
 export const getStoredGameDetail = (source: string, sourceId: string) =>
   typedRequest("/games/{source}/{sourceId}/stored", {

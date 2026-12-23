@@ -4,6 +4,12 @@ import type {
   MusicDiscographyAlbumDto,
   SagaMemberDto,
 } from "#lib/api/generated/contracts.js";
+import {
+  BOOK_STATUS_META,
+  GAME_STATUS_META,
+  MEDIA_STATUS_META,
+  MUSIC_STATUS_META,
+} from "#lib/constants/status-labels.js";
 import { gameReleaseLabel } from "#lib/games/game-release.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatDate, joinMeta } from "#lib/ui/format.js";
@@ -62,6 +68,87 @@ export interface LibrarySagasView {
   inProgress: LibrarySagaView[];
   waiting: LibrarySagaView[];
   finished: LibrarySagaView[];
+}
+
+/** What a saga says and does in its domain's words: watched, read, completed. */
+export interface SagaFinishing {
+  progress: (counts: { seen: number; total: number }) => string;
+  /** The action on every work already out. */
+  label: string;
+  /** The status it gives them. */
+  status: string;
+  /** False when there was nothing to mark (a season with no episode yet). */
+  finish: (member: SagaMemberView) => Promise<boolean>;
+}
+
+type SagaWords = Omit<SagaFinishing, "finish">;
+
+const progressIn =
+  (one: SagaFinishing["progress"], many: SagaFinishing["progress"]) =>
+  (counts: { seen: number; total: number }) =>
+    (counts.seen > 1 ? many : one)(counts);
+
+export const mediaSagaWords = (): SagaWords => ({
+  progress: progressIn(m.media_saga_progress_one, m.media_saga_progress_many),
+  label: m.media_saga_finish_all(),
+  status: MEDIA_STATUS_META.COMPLETED.label,
+});
+
+export const bookSagaWords = (): SagaWords => ({
+  progress: progressIn(m.book_saga_progress_one, m.book_saga_progress_many),
+  label: m.book_saga_finish_all(),
+  status: BOOK_STATUS_META.READ.label,
+});
+
+export const gameSagaWords = (): SagaWords => ({
+  progress: progressIn(m.game_saga_progress_one, m.game_saga_progress_many),
+  label: m.game_saga_finish_all(),
+  status: GAME_STATUS_META.COMPLETED.label,
+});
+
+/** The works out but not finished: what "mark all" is about. */
+export const sagaUnfinished = (members: SagaMemberView[]) =>
+  members.filter((x) => !x.upcoming && !x.seen);
+
+/** The work a saga leads to: what comes next, or the last of a finished one. */
+export const sagaFocus = (saga: LibrarySagaView): SagaMemberView =>
+  saga.next ?? saga.members.at(-1)!;
+
+const STATUS_META: Record<string, Record<string, { label: string }>> = {
+  MEDIA: MEDIA_STATUS_META,
+  BOOKS: BOOK_STATUS_META,
+  GAMES: GAME_STATUS_META,
+  MUSIC: MUSIC_STATUS_META,
+};
+
+/** A member's status in words, null when it isn't in the library. */
+export const sagaMemberStatus = ({ badge }: SagaMemberView): string | null =>
+  badge && STATUS_META[badge.domain][badge.status].label;
+
+/** How many posters a fan holds. */
+export const SAGA_FAN_SIZE = 5;
+
+/**
+ * The posters fanned out: those around the work the saga leads to, moved just
+ * enough to hold the one being pointed at.
+ */
+export function fanWindow(
+  members: SagaMemberView[],
+  focusId: string,
+  pointedId: string | null,
+): SagaMemberView[] {
+  const indexOf = (id: string) => members.findIndex((x) => x.id === id);
+  const lastStart = Math.max(0, members.length - SAGA_FAN_SIZE);
+  let start = Math.min(
+    lastStart,
+    Math.max(0, indexOf(focusId) - Math.floor(SAGA_FAN_SIZE / 2)),
+  );
+
+  const pointed = pointedId === null ? -1 : indexOf(pointedId);
+  if (pointed >= 0 && pointed < start) start = pointed;
+  if (pointed >= start + SAGA_FAN_SIZE) start = pointed - SAGA_FAN_SIZE + 1;
+
+  return members.slice(start, start + SAGA_FAN_SIZE);
 }
 
 /** A domain's sagas, as the sagas view lists them. */

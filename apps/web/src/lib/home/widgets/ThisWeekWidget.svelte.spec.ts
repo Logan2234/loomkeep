@@ -28,6 +28,8 @@ it("shows local movie releases alongside episode codes in the home calendar", as
       coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: "1",
+      runtimeMin: null,
+      releaseYear: null,
     },
     game: null,
     album: null,

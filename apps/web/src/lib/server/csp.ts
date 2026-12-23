@@ -20,6 +20,22 @@ type Env = Partial<
 
 type Sources = Record<string, string[]>;
 
+/**
+ * Where vite.config.ts lets catalog artwork come from: the catalogs' CDNs, and
+ * YouTube's trailer thumbnails. Cover Art Archive and Open Library redirect to
+ * archive.org's servers; artists' photos are Wikimedia Commons' own files.
+ */
+export const CATALOG_IMAGE_SOURCES = [
+  "https://image.tmdb.org",
+  "https://images.igdb.com",
+  "https://covers.openlibrary.org",
+  "https://coverartarchive.org",
+  "https://archive.org",
+  "https://*.archive.org",
+  "https://i.ytimg.com",
+  "https://upload.wikimedia.org",
+] as const;
+
 /** Origin of an absolute URL, credentials stripped; nothing for a relative or unset one. */
 function originOf(url: string | undefined): string | null {
   if (!url) return null;

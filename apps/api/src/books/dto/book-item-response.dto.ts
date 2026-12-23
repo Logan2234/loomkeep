@@ -14,4 +14,7 @@ export class BookItemResponseDto {
 
   /** External ID in `canonicalSource`, used to address the book detail page. */
   sourceId!: string;
+
+  /** Year it first came out; null when the catalogue has no date. */
+  releaseYear!: number | null;
 }

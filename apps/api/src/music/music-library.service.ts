@@ -41,6 +41,7 @@ import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
@@ -394,6 +395,23 @@ export class MusicLibraryService {
         estimated: false,
       })),
     );
+  }
+
+  /**
+   * How many entries each status pill stands for under the list's other
+   * filters.
+   */
+  async countStatuses(
+    userId: string,
+    filters: MusicListFilters,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    const where = this.entryWhere(userId, { ...filters, statuses: [] });
+    const byStatus = await this.prisma.musicEntry.groupBy({
+      by: ["status"],
+      where,
+      _count: true,
+    });
+    return byStatus.map((row) => ({ status: row.status, count: row._count }));
   }
 
   /**

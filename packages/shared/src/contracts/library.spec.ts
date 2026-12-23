@@ -30,6 +30,8 @@ describe("progressPercent", () => {
     [2, 3, 67],
     [3, 3, 100],
     [4, 3, 133],
+    [466, 467, 99],
+    [1, 467, 1],
   ])(
     "rounds %i of %i episodes to %i percent",
     (watchedEpisodes, totalEpisodes, expected) => {

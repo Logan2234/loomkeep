@@ -28,6 +28,7 @@ import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
@@ -143,6 +144,23 @@ export class MusicController {
     return this.musicLibraryService.getPile(user.sub, {
       albumTypes: toQueryArray(type),
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
+    });
+  }
+
+  /** How many entries each status holds under the list's other filters. */
+  @Get("status-counts")
+  @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
+  async countStatuses(
+    @CurrentUser() user: JwtPayload,
+    @Query("q") q?: string,
+    @Query("favorite") favorite?: string,
+    @Query("lang") lang?: string,
+    @Query("loan") loan?: string,
+    @Query("type") type?: string | string[],
+  ): Promise<EntryStatusCountResponseDto[]> {
+    return this.musicLibraryService.countStatuses(user.sub, {
+      albumTypes: toQueryArray(type),
+      ...parseListEntriesQuery({ q, favorite, lang, loan }),
     });
   }
 

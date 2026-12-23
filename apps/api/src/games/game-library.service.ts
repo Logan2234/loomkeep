@@ -19,7 +19,7 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { GameStatus as DbGameStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
-import { compareTitles, timeMs } from "../common/sort.util";
+import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
   addToList,
@@ -68,6 +68,7 @@ import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import {
   LOAN_INCLUDE,
   loanUpdate,
@@ -110,7 +111,9 @@ type GameRow = Pick<
   | "startedAt"
   | "finishedAt"
   | "createdAt"
-> & { game: Pick<GameItemResponseDto, "title"> };
+> & {
+  game: Pick<GameItemResponseDto, "title"> & { releaseDate: string | null };
+};
 
 const GAME_ROW_SELECT = {
   id: true,
@@ -120,7 +123,7 @@ const GAME_ROW_SELECT = {
   startedAt: true,
   finishedAt: true,
   createdAt: true,
-  gameItem: { select: { title: true } },
+  gameItem: { select: { title: true, releaseDate: true } },
 } satisfies Prisma.GameEntrySelect;
 
 // The sorts on a stored column, which Postgres pages itself. Unset dates go
@@ -143,6 +146,16 @@ const GAME_SQL_SORTS: Partial<
       startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
     },
   ],
+  released: (asc) => [
+    {
+      gameItem: {
+        releaseDate: {
+          sort: asc ? "asc" : "desc",
+          nulls: asc ? "first" : "last",
+        },
+      },
+    },
+  ],
 };
 
 // Base comparator per criterion (its natural order); `order: "asc"` negates it.
@@ -163,6 +176,8 @@ function compareGameEntries(
       return timeMs(b.finishedAt) - timeMs(a.finishedAt);
     case "started":
       return timeMs(b.startedAt) - timeMs(a.startedAt);
+    case "released":
+      return compareReleases(a.game.releaseDate, b.game.releaseDate);
     case "status":
       return (
         GAME_STATUS_SORT_ORDER.indexOf(a.status) -
@@ -396,7 +411,10 @@ export class GameLibraryService {
           startedAt: r.startedAt?.toISOString() ?? null,
           finishedAt: r.finishedAt?.toISOString() ?? null,
           createdAt: r.createdAt.toISOString(),
-          game: { title: r.gameItem.title },
+          game: {
+            title: r.gameItem.title,
+            releaseDate: r.gameItem.releaseDate?.toISOString() ?? null,
+          },
         }));
       },
       load: async (ids) => {
@@ -444,6 +462,29 @@ export class GameLibraryService {
         ),
       ),
     );
+  }
+
+  /**
+   * How many entries each status pill stands for under the list's other
+   * filters. A paused one counts as in progress too, as it filters.
+   */
+  async countStatuses(
+    userId: string,
+    filters: GameListFilters,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    const where = this.entryWhere(userId, { ...filters, statuses: [] });
+    const [byStatus, paused] = await Promise.all([
+      this.prisma.gameEntry.groupBy({ by: ["status"], where, _count: true }),
+      this.prisma.gameEntry.count({
+        where: {
+          AND: [where, pausedStatusClause(GameStatus.PLAYING, new Date())],
+        },
+      }),
+    ]);
+    return [
+      ...byStatus.map((row) => ({ status: row.status, count: row._count })),
+      { status: SESSION_FILTER_PAUSED, count: paused },
+    ];
   }
 
   /**

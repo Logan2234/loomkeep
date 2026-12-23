@@ -1,5 +1,6 @@
 import { MusicOwnershipStatus, type MusicSource } from "@loomkeep/shared/enums";
 import type { MusicExternalId, MusicItem, Prisma } from "@prisma/client";
+import { yearOf } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
 import {
   isLoanActive,
@@ -31,6 +32,7 @@ function toMusicItemDto(
     albumType: album.albumType,
     canonicalSource: album.canonicalSource as MusicSource,
     sourceId: canonicalExternalId(album, album.externalIds),
+    releaseYear: yearOf(album.releaseDate),
   };
 }
 
