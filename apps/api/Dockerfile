@@ -13,6 +13,7 @@ RUN pnpm install --frozen-lockfile --filter @loomkeep/api...
 
 COPY packages/shared packages/shared
 COPY apps/api apps/api
+COPY scripts/third-party-notices.mjs scripts/
 RUN pnpm --filter @loomkeep/shared build \
   && pnpm --filter @loomkeep/api exec prisma generate \
   && pnpm --filter @loomkeep/api build
@@ -25,6 +26,11 @@ RUN pnpm --filter @loomkeep/shared build \
 # production dependency graph as real files, which is what keeps the runtime
 # image from smuggling in gigabytes of unrelated workspace packages.
 RUN pnpm --filter @loomkeep/api deploy --prod --legacy /app/deploy
+
+# The licenses of every production dependency, shipped with the image they
+# are part of (LEG-12): /app/deploy/THIRD_PARTY_NOTICES.txt.
+RUN node scripts/third-party-notices.mjs @loomkeep/api --prod \
+  > /app/deploy/THIRD_PARTY_NOTICES.txt
 
 # `pnpm deploy` rebuilds node_modules from the store from scratch, so it
 # doesn't carry over the Prisma Client generated above — regenerate it here.
