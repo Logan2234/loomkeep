@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { CC_BY_SA } from "#lib/constants/external-links.js";
   import type {
     MusicDetailDto,
     MusicEntryDto,
@@ -349,11 +350,11 @@
           {m.music_wikipedia_article()} ↗
         </a>,
         <a
-          href="https://creativecommons.org/licenses/by-sa/4.0/"
+          href={CC_BY_SA.url}
           target="_blank"
           rel="noopener noreferrer license"
           class="hover:text-fg underline underline-offset-4 transition-colors">
-          CC BY-SA 4.0 ↗
+          {CC_BY_SA.name} ↗
         </a>
       </p>
     </SideBlock>

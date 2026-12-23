@@ -1,4 +1,6 @@
 <script lang="ts">
+  import WikipediaCredit from "#lib/work/WikipediaCredit.svelte";
+  import { imdbPersonUrl, wikidataUrl } from "#lib/constants/external-links.js";
   import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import { page } from "$app/state";
   import { getPersonPage } from "#lib/api/client.js";
@@ -300,23 +302,10 @@
     <p class="text-dim text-micro mt-1 italic">{m.creator_bio_english()}</p>
   {/if}
   {#if person?.descriptionSource}
-    <p class="text-dim mt-1 text-xs" lang={person.descriptionSource.lang}>
-      <a
-        href={person.descriptionSource.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
-        {m.music_wikipedia_article()}
-      </a>
-      ·
-      <a
-        href="https://creativecommons.org/licenses/by-sa/4.0/"
-        target="_blank"
-        rel="noopener noreferrer license"
-        class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
-        CC BY-SA 4.0
-      </a>
-    </p>
+    <WikipediaCredit
+      url={person.descriptionSource.url}
+      lang={person.descriptionSource.lang}
+      class="mt-1" />
   {/if}
 {/snippet}
 
@@ -398,7 +387,7 @@
             {/if}
             {#if person.imdbId}
               <a
-                href={`https://www.imdb.com/name/${person.imdbId}/`}
+                href={imdbPersonUrl(person.imdbId)}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
@@ -407,7 +396,7 @@
             {/if}
             {#if person.wikidataId}
               <a
-                href={`https://www.wikidata.org/wiki/${person.wikidataId}`}
+                href={wikidataUrl(person.wikidataId)}
                 target="_blank"
                 rel="noopener noreferrer"
                 class="border-border text-dim hover:border-accent hover:text-accent rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors">
