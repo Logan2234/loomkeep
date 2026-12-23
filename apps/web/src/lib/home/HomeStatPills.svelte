@@ -47,8 +47,7 @@
         class="bg-surface-2 h-1.5 w-16 overflow-hidden rounded-full"
         aria-hidden="true">
         <span
-          class="bg-accent block h-full rounded-full transition-[width] duration-500 ease-out"
-          style:background-image={"var(--season-progress, none)"}
+          class="bg-accent block h-full rounded-full [background-image:var(--season-progress,none)] transition-[width] duration-500 ease-out"
           style:width={`${level.share * 100}%`}></span>
       </span>
       <span class="text-dim text-micro tabular-nums" aria-hidden="true">
