@@ -10,6 +10,7 @@ import {
   formatLanguage,
   formatPercent,
   formatRelative,
+  formatRuntime,
   formatRuntimeTimecode,
   joinMeta,
   percentParts,
@@ -70,6 +71,17 @@ describe("formatRuntimeTimecode", () => {
     expect(formatRuntimeTimecode(7)).toBe("07:00");
     expect(formatRuntimeTimecode(60)).toBe("1:00:00");
     expect(formatRuntimeTimecode(166)).toBe("2:46:00");
+  });
+});
+
+describe("formatRuntime", () => {
+  it("reads as people say it", () => {
+    auth.user!.locale = "fr";
+    overwriteGetLocale(() => "fr");
+    expect(formatRuntime(45)).toBe("45 min");
+    expect(formatRuntime(120)).toBe("2 h");
+    expect(formatRuntime(125)).toBe("2 h 05");
+    expect(formatRuntime(169)).toBe("2 h 49");
   });
 });
 

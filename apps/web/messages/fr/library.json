@@ -419,5 +419,12 @@
   "starter_rank_music_platinum": "Discothèque vivante",
   "starter_next_platinum": "Cadre platine au lot {lot}",
   "starter_sound_on": "Activer les sons",
-  "starter_sound_off": "Couper les sons"
+  "starter_sound_off": "Couper les sons",
+  "library_card_on_hold": "{status}, {position}",
+  "library_card_finished": "Terminé le {date}",
+  "library_filters_only": "Seulement",
+  "library_size_large": "Grandes",
+  "library_size_small": "Petites",
+  "library_select_all_matching": "Sélectionner les {count}",
+  "saved_view_save_this": "Enregistrer cette vue"
 }

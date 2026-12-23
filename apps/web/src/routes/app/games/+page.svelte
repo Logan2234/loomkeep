@@ -7,7 +7,11 @@
   import { EMBEDDED_SEARCH_LIMIT } from "#lib/constants/search.js";
 
   import { page } from "$app/state";
-  import { getGamesPile, listGames } from "#lib/api/client.js";
+  import {
+    getGamesPile,
+    getGameStatusCounts,
+    listGames,
+  } from "#lib/api/client.js";
   import {
     bulkDeleteGameEntries,
     bulkUpdateGameEntries,
@@ -95,6 +99,19 @@
     rating: entry.rating,
     favorite: entry.favorite,
     progress: null,
+    length: null,
+    position:
+      entry.playtimeMinutes > 0
+        ? {
+            text: m.game_hours_played({
+              hours: formatHours(entry.playtimeMinutes),
+            }),
+            short: formatHours(entry.playtimeMinutes),
+          }
+        : null,
+    onHold: isSessionPaused(entry, "PLAYING") ? "paused" : null,
+    finishedAt: entry.finishedAt,
+    releaseYear: entry.game.releaseYear,
   });
 
   const COLUMNS: LibraryColumn<GameEntryDto>[] = [
@@ -189,14 +206,19 @@
       page: params.page,
     });
 
+  const pileFilters = (params: PileLoadParams) => ({
+    query: params.query,
+    favorite: params.favoritesOnly,
+    loan: params.loan ?? undefined,
+    statuses: params.statuses as GameFilterStatus[],
+    platforms: params.extra as string[],
+  });
+
   const loadPile = (params: PileLoadParams) =>
-    getGamesPile({
-      query: params.query,
-      favorite: params.favoritesOnly,
-      loan: params.loan ?? undefined,
-      statuses: params.statuses as GameFilterStatus[],
-      platforms: params.extra as string[],
-    });
+    getGamesPile(pileFilters(params));
+
+  const loadStatusCounts = (params: PileLoadParams) =>
+    getGameStatusCounts(pileFilters(params));
 
   const platformsQuery = createApiQuery(() => ({
     key: keys.games.platforms(),
@@ -227,6 +249,7 @@
     domain={Domain.GAMES}
     {load}
     {loadPile}
+    {loadStatusCounts}
     keyOf={(e) => e.id}
     statusOptions={STATUS_OPTIONS}
     unpickedStatuses={LIBRARY_UNPICKED_STATUSES.GAMES}

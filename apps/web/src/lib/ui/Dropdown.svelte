@@ -21,6 +21,7 @@
     role = "menu",
     class: panelClass = "",
     sheetTitle,
+    maxHeight,
     trigger,
     children,
   }: {
@@ -29,6 +30,8 @@
     class?: string;
     /** Makes a `presentation` panel a sheet on a phone too, under this title. */
     sheetTitle?: string;
+    /** In pixels, for a menu worth showing whole past the usual cap. */
+    maxHeight?: number;
     trigger: Snippet<
       [
         {
@@ -95,6 +98,7 @@
       },
       viewport,
       placement,
+      maxPanelHeight: maxHeight,
       bottomInset: bottomNavigationInset(viewport),
     });
     if (

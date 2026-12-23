@@ -419,5 +419,12 @@
   "starter_rank_music_platinum": "Living record shop",
   "starter_next_platinum": "Platinum frame at batch {lot}",
   "starter_sound_on": "Turn sounds on",
-  "starter_sound_off": "Turn sounds off"
+  "starter_sound_off": "Turn sounds off",
+  "library_card_on_hold": "{status}, {position}",
+  "library_card_finished": "Finished {date}",
+  "library_filters_only": "Only",
+  "library_size_large": "Large",
+  "library_size_small": "Small",
+  "library_select_all_matching": "Select all {count}",
+  "saved_view_save_this": "Save this view"
 }

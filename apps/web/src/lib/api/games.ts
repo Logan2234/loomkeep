@@ -68,6 +68,21 @@ export function getGamesPile(filters: ListGamesFilters = {}) {
   });
 }
 
+/** How many entries each status pill would show, for the same filters as `listGames`. */
+export function getGameStatusCounts(
+  filters: Omit<ListGamesFilters, "statuses"> = {},
+) {
+  return typedRequest("/games/status-counts", {
+    query: {
+      lang: getLocale(),
+      q: filters.query,
+      favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
+      platform: filters.platforms,
+    },
+  });
+}
+
 /** What the instance already stores about a game (see getStoredBookDetail). */
 export const getStoredGameDetail = (source: string, sourceId: string) =>
   typedRequest("/games/{source}/{sourceId}/stored", {

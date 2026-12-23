@@ -32,7 +32,9 @@
     placeholder={m.library_filter_placeholder()}
     {value}
     oninput={(e) => oninput(e.currentTarget.value)}
-    class="input pl-10 {layout.compact ? '' : 'pr-9'}" />
+    class="input v2:border-transparent v2:bg-hover pl-10 {layout.compact
+      ? ''
+      : 'pr-9'}" />
   {#if !layout.compact && !value}
     <kbd
       class="border-border text-dim pointer-events-none absolute inset-y-0 right-3 my-auto h-fit rounded border px-1.5 font-mono text-[0.68rem]"

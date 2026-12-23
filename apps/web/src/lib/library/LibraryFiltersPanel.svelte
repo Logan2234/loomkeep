@@ -11,6 +11,9 @@
   import { m } from "#lib/paraglide/messages.js";
   import type { SelectOption } from "#lib/types/select-option.js";
   import type { Snippet } from "svelte";
+  import type { IconName } from "#lib/types/icon-name.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { fly } from "svelte/transition";
   import Drawer from "../ui/Drawer.svelte";
   import Icon from "../ui/Icon.svelte";
   import LibraryDisplayPicker from "./LibraryDisplayPicker.svelte";
@@ -38,6 +41,7 @@
     onToggleColumn,
     onResetColumns,
     onReset,
+    beside = false,
   }: {
     onclose: () => void;
     /** How many entries the filters match, for the footer's button. */
@@ -56,6 +60,9 @@
     switches?: {
       key: string;
       label: string;
+      /** Its name on the V2's button, where the full one is too long. */
+      short?: string;
+      icon: IconName;
       hint?: string;
       checked: boolean;
       onChange: (next: boolean) => void;
@@ -82,6 +89,8 @@
     onToggleColumn?: (key: string) => void;
     onResetColumns?: () => void;
     onReset: () => void;
+    /** In the page beside the works (V2, wide screens) rather than over them. */
+    beside?: boolean;
   } = $props();
 
   let drawer = $state<Drawer | null>(null);
@@ -103,10 +112,33 @@
 </script>
 
 {#snippet heading(label: string)}
-  <h3
-    class="text-dim text-micro mt-6 mb-2.5 flex items-center gap-3 font-mono font-bold tracking-[0.14em] uppercase">
-    {label}<span class="bg-border h-px flex-1"></span>
-  </h3>
+  {#if beside}
+    <h3 class="mt-5 mb-2 font-semibold">{label}</h3>
+  {:else}
+    <h3
+      class="text-dim text-micro mt-6 mb-2.5 flex items-center gap-3 font-mono font-bold tracking-[0.14em] uppercase">
+      {label}<span class="bg-border h-px flex-1"></span>
+    </h3>
+  {/if}
+{/snippet}
+
+{#snippet flag(
+  icon: IconName,
+  label: string,
+  on: boolean,
+  onChange: (next: boolean) => void,
+  hint?: string,
+)}
+  <button
+    type="button"
+    class="chip bg-hover inline-flex min-h-9 items-center gap-1.5"
+    class:chip-on={on}
+    aria-pressed={on}
+    title={hint}
+    onclick={() => onChange(!on)}>
+    <Icon name={icon} class="h-4 w-4 {on ? 'text-accent' : ''}" />
+    {label}
+  </button>
 {/snippet}
 
 {#snippet body()}
@@ -136,7 +168,7 @@
           {@const on = extra.includes(option.value)}
           <button
             type="button"
-            class="chip"
+            class="chip {beside ? 'bg-hover min-h-9' : ''}"
             class:chip-on={on}
             aria-pressed={on}
             onclick={() => toggleExtra(option.value)}>
@@ -146,7 +178,28 @@
       </div>
     {/if}
 
-    {#if favorites}
+    {#if beside}
+      {@render heading(m.library_filters_only())}
+      <div class="flex flex-wrap gap-2">
+        {#if favorites}
+          {@render flag(
+            "star",
+            m.common_favorites(),
+            favoritesOnly,
+            (next) => (favoritesOnly = next),
+          )}
+        {/if}
+        {#each switches as item (item.key)}
+          {@render flag(
+            item.icon,
+            item.short ?? item.label,
+            item.checked,
+            item.onChange,
+            item.hint,
+          )}
+        {/each}
+      </div>
+    {:else if favorites}
       <label
         class="mt-4 flex min-h-11 cursor-pointer items-center justify-between gap-3">
         <span class="font-medium">{m.library_favorites_only()}</span>
@@ -157,7 +210,7 @@
       </label>
     {/if}
 
-    {#each switches as item (item.key)}
+    {#each beside ? [] : switches as item (item.key)}
       <label
         class="flex min-h-11 cursor-pointer items-center justify-between gap-3"
         class:mt-4={!favorites}
@@ -179,7 +232,7 @@
 
     {@render heading(m.common_sort_by())}
     <div
-      class="grid grid-cols-2 gap-x-5"
+      class="grid gap-x-5 {beside ? '' : 'grid-cols-2'}"
       role="radiogroup"
       aria-label={m.common_sort_by()}>
       {#each sorts as option (option.value)}
@@ -207,11 +260,23 @@
       value={reversed ? "asc" : "desc"}
       onChange={(value) => (reversed = value === "asc")} />
 
-    {#if display}
+    {#if display && beside}
+      {#if display.mode === "cards"}
+        {@render heading(m.library_poster_size())}
+        <SegmentedControl
+          label={m.library_poster_size()}
+          options={[
+            { value: "large", label: m.library_size_large() },
+            { value: "small", label: m.library_size_small() },
+          ]}
+          value={display.posterSize}
+          onChange={display.onPosterSize} />
+      {/if}
+    {:else if display}
       {@render heading(m.library_display())}
       <LibraryDisplayPicker {...display} />
     {/if}
-    {#if onSelect}
+    {#if onSelect && !beside}
       <button
         type="button"
         class="hover:bg-surface-2 -mx-2 mt-3 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between gap-3 rounded-lg px-2 text-left transition-colors"
@@ -256,15 +321,24 @@
     <button type="button" class="btn btn-ghost" onclick={onReset}>
       {m.common_reset()}
     </button>
-    <button type="button" class="btn btn-primary flex-1" onclick={close}>
-      {total === 1
-        ? m.library_show_results_one({ count: total })
-        : m.library_show_results_many({ count: total })}
-    </button>
+    {#if !beside}
+      <button type="button" class="btn btn-primary flex-1" onclick={close}>
+        {total === 1
+          ? m.library_show_results_one({ count: total })
+          : m.library_show_results_many({ count: total })}
+      </button>
+    {/if}
   </div>
 {/snippet}
 
-{#if layout.compact}
+{#if beside}
+  <aside
+    aria-labelledby={titleId}
+    in:fly={{ x: 16, duration: prefersReducedMotion() ? 0 : 200 }}
+    class="bg-surface sticky top-18 flex max-h-[calc(100dvh-5.5rem)] w-72 shrink-0 flex-col rounded-2xl">
+    {@render body()}
+  </aside>
+{:else if layout.compact}
   <Drawer bind:this={drawer} {onclose} labelledby={titleId}>
     {@render body()}
   </Drawer>

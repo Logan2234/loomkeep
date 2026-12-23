@@ -94,6 +94,22 @@ export function getLibraryPile(filters: ListLibraryFilters = {}) {
   });
 }
 
+/** How many entries each status pill would show, for the same filters as `listLibrary`. */
+export function getLibraryStatusCounts(
+  filters: Omit<ListLibraryFilters, "statuses"> = {},
+) {
+  return typedRequest("/media/status-counts", {
+    query: {
+      lang: getLocale(),
+      q: filters.query,
+      favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
+      type: filters.types,
+      services: filters.onMyServices ? "mine" : undefined,
+    },
+  });
+}
+
 export const upsertLibraryEntry = (body: UpsertEntryDto) =>
   typedRequest("/media", { method: "PUT", body });
 

@@ -65,6 +65,21 @@ export function getBooksPile(filters: ListBooksFilters = {}) {
   });
 }
 
+/** How many entries each status pill would show, for the same filters as `listBooks`. */
+export function getBookStatusCounts(
+  filters: Omit<ListBooksFilters, "statuses"> = {},
+) {
+  return typedRequest("/books/status-counts", {
+    query: {
+      lang: getLocale(),
+      q: filters.query,
+      favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
+      free: filters.freeToRead ? "true" : undefined,
+    },
+  });
+}
+
 /**
  * What the instance already stores about a book, answered without calling
  * Open Library: the page shows it while getBookDetail completes it. Null when

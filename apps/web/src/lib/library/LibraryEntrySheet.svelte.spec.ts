@@ -17,6 +17,11 @@ const item: LibraryItemView = {
   rating: null,
   favorite: false,
   progress: null,
+  length: null,
+  position: null,
+  onHold: null,
+  finishedAt: null,
+  releaseYear: null,
 };
 
 const STATUSES = [

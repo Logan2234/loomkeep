@@ -80,6 +80,11 @@ function renderTable(
     rating: null,
     favorite: entry.favorite,
     progress: null,
+    length: null,
+    position: null,
+    onHold: null,
+    finishedAt: null,
+    releaseYear: null,
   });
   render(LibraryTable<Entry>, {
     props: {

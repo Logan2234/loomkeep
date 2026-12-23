@@ -583,5 +583,9 @@
   "game_search_via_port": "Port: {title}",
   "game_search_via_compilation": "In “{title}”",
   "book_page_position": "Page {page} of {total}",
-  "book_page_reached": "Page {page}"
+  "book_page_reached": "Page {page}",
+  "media_episode_count_one": "{count} episode",
+  "media_episode_position": "{watched} / {total} episodes",
+  "media_runtime_hours": "{hours}h {minutes}m",
+  "game_hours_played": "{hours} played"
 }

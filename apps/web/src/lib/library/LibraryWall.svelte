@@ -8,33 +8,49 @@
     LibrarySelection,
   } from "#lib/library/library-view.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { cardBar, cardLine } from "#lib/library/card-line.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { flip } from "svelte/animate";
   import { fade, scale } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import Poster from "../work/Poster.svelte";
+  import PosterGlow from "../work/PosterGlow.svelte";
+  import SelectionTick from "./SelectionTick.svelte";
 
   let {
     items,
     keyOf,
     itemView,
     selection,
+    narrow = false,
   }: {
     items: T[];
     keyOf: (entry: T) => string;
     itemView: (entry: T) => LibraryItemView;
     selection: LibrarySelection<T>;
+    /** Beside an open filters panel (V2). */
+    narrow?: boolean;
   } = $props();
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
 </script>
 
-<div class="grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2 lg:grid-cols-8">
+<div
+  class="v2:gap-3 grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2 {narrow
+    ? ''
+    : 'lg:grid-cols-8'}">
   {#each items as entry (keyOf(entry))}
     {@const item = itemView(entry)}
+    {@const bar = v2
+      ? cardBar(item)
+      : item.progress && item.progress.percent < 100
+        ? { percent: item.progress.percent, stopped: false }
+        : null}
     {@const on = selection.active && selection.has(entry)}
     <a
       href={item.href}
-      class="group relative block rounded-lg focus-visible:outline-none"
+      class="group v2:isolate relative block rounded-lg focus-visible:outline-none"
       aria-label={item.title}
       role={selection.active ? "button" : undefined}
       aria-pressed={selection.active ? on : undefined}
@@ -47,6 +63,7 @@
       animate:flip={{ duration: reduced ? 0 : 250 }}
       in:fade|global={{ duration: reduced ? 0 : 150 }}
       out:fade={{ duration: reduced ? 0 : 100 }}>
+      {#if v2 && !selection.active}<PosterGlow src={item.imageUrl} />{/if}
       <!-- Its own element: the anchor's transform belongs to animate:flip. -->
       <div
         class="group-focus-visible:ring-accent group-focus-visible:ring-offset-bg relative overflow-hidden rounded-lg transition-[transform,box-shadow] duration-200 group-focus-visible:ring-2 group-focus-visible:ring-offset-2 {on
@@ -67,14 +84,20 @@
             {item.title}
           </span>
           <span class="text-micro line-clamp-2 font-mono opacity-85">
-            {joinMeta(
-              item.status.label,
-              item.rating !== null ? `★ ${formatRating(item.rating)}` : null,
-              item.progress?.label,
-            )}
+            {v2
+              ? cardLine(item).text
+              : joinMeta(
+                  item.status.label,
+                  item.rating !== null
+                    ? `★ ${formatRating(item.rating)}`
+                    : null,
+                  item.progress?.label,
+                )}
           </span>
         </div>
-        {#if selection.active}
+        {#if selection.active && v2}
+          <SelectionTick {on} class="absolute top-2 right-2 h-6 w-6" />
+        {:else if selection.active}
           <span
             class="absolute top-1.5 left-1.5 grid h-5 w-5 place-items-center rounded-md border-2 transition-colors {on
               ? 'border-accent bg-accent text-accent-fg'
@@ -92,11 +115,13 @@
             <Icon name="star" class="fill-accent h-3.5 w-3.5" />
           </span>
         {/if}
-        {#if item.progress && item.progress.percent < 100}
+        {#if bar}
           <div class="absolute inset-x-0 bottom-0 h-0.75 bg-black/45">
             <div
-              class="bg-accent h-full transition-[width] duration-500"
-              style="width: {item.progress.percent}%">
+              class="h-full transition-[width] duration-500 {bar.stopped
+                ? 'bg-dim'
+                : 'bg-accent'}"
+              style="width: {bar.percent}%">
             </div>
           </div>
         {/if}

@@ -61,6 +61,21 @@ export function getMusicPile(filters: ListMusicFilters = {}) {
   });
 }
 
+/** How many entries each status pill would show, for the same filters as `listMusic`. */
+export function getMusicStatusCounts(
+  filters: Omit<ListMusicFilters, "statuses"> = {},
+) {
+  return typedRequest("/music/status-counts", {
+    query: {
+      lang: getLocale(),
+      q: filters.query,
+      favorite: filters.favorite ? "true" : undefined,
+      loan: filters.loan,
+      type: filters.albumTypes,
+    },
+  });
+}
+
 /** What the instance already stores about an album (see getStoredBookDetail). */
 export const getStoredMusicDetail = (source: string, sourceId: string) =>
   typedRequest("/music/{source}/{sourceId}/stored", {

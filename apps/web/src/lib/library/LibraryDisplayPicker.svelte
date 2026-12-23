@@ -6,6 +6,7 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import {
     LIBRARY_VIEW_MODES,
+    viewModeLabel,
     type LibraryPosterSize,
     type LibraryViewMode,
   } from "#lib/library/library-view.js";
@@ -26,19 +27,6 @@
 
   // Below md the table renders as rows.
   const wide = new MediaQuery(TABLET_QUERY);
-
-  function modeLabel(value: LibraryViewMode): string {
-    switch (value) {
-      case "cards":
-        return m.library_view_cards();
-      case "table":
-        return wide.current ? m.library_view_table() : m.library_view_rows();
-      case "wall":
-        return m.library_view_wall();
-      case "compact":
-        return m.library_view_compact();
-    }
-  }
 
   const SIZES: LibraryPosterSize[] = ["large", "small"];
 
@@ -157,7 +145,7 @@
         class="truncate text-xs font-semibold transition-colors {on
           ? 'text-accent'
           : 'text-dim group-hover:text-fg'}">
-        {modeLabel(value)}
+        {viewModeLabel(value, wide.current)}
       </span>
     </button>
   {/each}
