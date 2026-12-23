@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { BACKUP_JOB_KEY } from "#lib/constants/admin-presentation.js";
   import type {
     AdminBackupFileDto,
@@ -16,7 +17,6 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -189,7 +189,7 @@
     <h2 class="font-display mb-3 text-lg font-bold">{m.admin_backups()}</h2>
 
     {#if loadError}
-      <AdminQueryError message={loadError} queryKey={keys.admin.backups()} />
+      <QueryErrorBanner message={loadError} queryKey={keys.admin.backups()} />
     {:else if loading}
       <div transition:fade={{ duration: reduced ? 0 : 120 }} class="space-y-2">
         {#each { length: 3 } as _, i (i)}

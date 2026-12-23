@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { NewsletterSendDto } from "#lib/api/generated/contracts.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -19,7 +20,6 @@
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import AdminFilterBar from "../AdminFilterBar.svelte";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import { filterNewsletterSends } from "./newsletter-filters";
   import NewsletterPreviewModal from "./NewsletterPreviewModal.svelte";
 
@@ -89,7 +89,7 @@
       {m.admin_newsletter_template()}
     </a>
   </div>
-  {#if subscribersQuery.error}<AdminQueryError
+  {#if subscribersQuery.error}<QueryErrorBanner
       message={subscribersQuery.error}
       queryKey={keys.admin.accountsStats()} />{/if}
 </div>
@@ -127,7 +127,7 @@
 </AdminFilterBar>
 <section class="card p-5 md:p-6">
   <h2 class="font-display mb-3 text-lg font-bold">{m.admin_sends()}</h2>
-  {#if sendsQuery.error}<AdminQueryError
+  {#if sendsQuery.error}<QueryErrorBanner
       message={sendsQuery.error}
       queryKey={keys.admin.newsletterSends()} />
   {:else if sendsQuery.loading}<div

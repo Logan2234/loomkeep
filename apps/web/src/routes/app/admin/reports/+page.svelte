@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { ReportDto } from "#lib/api/generated/contracts.js";
   import ModerationStatementFields from "#lib/admin/ModerationStatementFields.svelte";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
@@ -16,7 +18,6 @@
   } from "@loomkeep/shared/contracts";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
@@ -51,7 +52,7 @@
     REPORT_CATEGORY_LABELS,
     REPORT_MOTIF_LABELS,
     REPORT_PROFILE_PART_LABELS,
-    REPORT_STATUS_COLORS,
+    REPORT_STATUS_TONES,
     REPORT_STATUS_LABELS,
     REPORT_TARGET_LABELS,
   } from "#lib/constants/report-labels.js";
@@ -350,7 +351,7 @@
   {#if !appConfig.socialEnabled}<Banner variant="info" class="mb-4">
       {m.admin_social_disabled()}
     </Banner>{/if}
-  {#if summaryQuery.error}<AdminQueryError
+  {#if summaryQuery.error}<QueryErrorBanner
       message={summaryQuery.error}
       queryKey={keys.admin.reportsSummary()} />{/if}
   {#if summary}
@@ -390,7 +391,7 @@
   </AdminFilterBar>
 
   {#if error}
-    <AdminQueryError message={error} queryKey={reportsKey} />
+    <QueryErrorBanner message={error} queryKey={reportsKey} />
   {:else if reportsQuery.loading}
     <div class="space-y-2">
       {#each { length: 4 } as _, i (i)}
@@ -433,9 +434,9 @@
           out:fade|global={{ duration: reduced ? 0 : 100 }}
           class="card p-3.5">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="pill {REPORT_STATUS_COLORS[r.status]}">
+            <Pill tone={REPORT_STATUS_TONES[r.status]}>
               {REPORT_STATUS_LABELS[r.status]}
-            </span>
+            </Pill>
             <span class="text-dim text-xs">
               {REPORT_TARGET_LABELS[r.targetType]}
               {#if r.profilePart}
@@ -449,9 +450,9 @@
               </span>
             {/if}
             {#if r.target?.editedAfterReport}
-              <span class="pill border-warning/40 bg-warning/15 text-warning">
+              <Pill tone="warning">
                 {m.admin_reports_edited_after_report()}
-              </span>
+              </Pill>
             {/if}
             {#if r.targetOwner && r.targetOwner.reportCount > 1}
               <a

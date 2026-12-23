@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { toneClasses } from "#lib/ui/tone.js";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { PUSH_LIMITS } from "@loomkeep/shared/contracts";
   import { fly } from "svelte/transition";
 
@@ -13,7 +15,6 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import AdminQueryError from "../../AdminQueryError.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import KpiStrip from "#lib/stats/KpiStrip.svelte";
@@ -149,7 +150,7 @@
   const broadcastError = $derived(broadcastMut.error);
 </script>
 
-{#if pushSummaryQuery.error}<AdminQueryError
+{#if pushSummaryQuery.error}<QueryErrorBanner
     message={pushSummaryQuery.error}
     queryKey={keys.admin.pushSummary()} />{:else if pushSummaryQuery.loading}<div
     class="card mb-6 h-20 animate-pulse"
@@ -253,7 +254,7 @@
       </div>
     {/if}
 
-    {#if email && devicesQuery.error}<AdminQueryError
+    {#if email && devicesQuery.error}<QueryErrorBanner
         message={devicesQuery.error}
         queryKey={keys.admin.pushDevices(email)} />
     {:else if email && devicesLoading}<p role="status" class="text-dim text-sm">
@@ -301,9 +302,9 @@
         <div class="space-y-2">
           {#each pushResult.results as r, i (i)}
             <p
-              class="rounded-lg border px-4 py-2 text-sm {r.ok
-                ? 'border-success/40 bg-success/10 text-success'
-                : 'border-danger/40 bg-danger/10 text-danger'}">
+              class="rounded-lg border px-4 py-2 text-sm {toneClasses(
+                r.ok ? 'success' : 'danger',
+              )}">
               {r.userAgent ?? m.settings_sessions_unknown_device()} —
               {r.ok
                 ? m.admin_communications_sent()

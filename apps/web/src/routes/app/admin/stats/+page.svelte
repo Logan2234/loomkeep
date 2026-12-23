@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -29,7 +30,6 @@
   import AccountsSection from "./components/AccountsSection.svelte";
   import CatalogueSection from "./components/CatalogueSection.svelte";
   import SocialSection from "./components/SocialSection.svelte";
-  import StatsSectionError from "./components/StatsSectionError.svelte";
   import SystemSection from "./components/SystemSection.svelte";
 
   const queryClient = useQueryClient();
@@ -191,12 +191,10 @@
       <section class="border-border border-t py-6">
         <SectionLabel label={m.admin_stats_section_accounts()} />
         {#if accountsQuery.error}
-          <StatsSectionError
+          <QueryErrorBanner
+            class=""
             message={accountsQuery.error}
-            onRetry={() =>
-              void queryClient.refetchQueries({
-                queryKey: keys.admin.accountsStats(),
-              })} />
+            queryKey={keys.admin.accountsStats()} />
         {:else if accounts}
           <!-- Remount on refresh so the cards' own local pickers reset with it. -->
           {#key accounts.generatedAt}
@@ -210,12 +208,10 @@
       <section class="border-border border-t py-6">
         <SectionLabel label={m.admin_stats_section_catalogue()} />
         {#if catalogueQuery.error}
-          <StatsSectionError
+          <QueryErrorBanner
+            class=""
             message={catalogueQuery.error}
-            onRetry={() =>
-              void queryClient.refetchQueries({
-                queryKey: keys.admin.catalogueStats(),
-              })} />
+            queryKey={keys.admin.catalogueStats()} />
         {:else if catalogue}
           <CatalogueSection stats={catalogue} />
         {/if}
@@ -228,12 +224,10 @@
       <section class="border-border border-t py-6">
         <SectionLabel label={m.common_social()} badge="SOCIAL_ENABLED" />
         {#if socialQuery.error}
-          <StatsSectionError
+          <QueryErrorBanner
+            class=""
             message={socialQuery.error}
-            onRetry={() =>
-              void queryClient.refetchQueries({
-                queryKey: keys.admin.socialStats(),
-              })} />
+            queryKey={keys.admin.socialStats()} />
         {:else if socialStats}
           {#key socialStats.generatedAt}
             <SocialSection stats={socialStats} />
@@ -246,12 +240,10 @@
       <section class="border-border border-t py-6">
         <SectionLabel label={m.common_system()} />
         {#if systemQuery.error}
-          <StatsSectionError
+          <QueryErrorBanner
+            class=""
             message={systemQuery.error}
-            onRetry={() =>
-              void queryClient.refetchQueries({
-                queryKey: keys.admin.systemStats(),
-              })} />
+            queryKey={keys.admin.systemStats()} />
         {:else if system}
           <SystemSection stats={system} />
         {/if}

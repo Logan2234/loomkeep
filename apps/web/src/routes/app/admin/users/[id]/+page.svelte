@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { page } from "$app/state";
   import { getAdminUser } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -6,7 +7,6 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { fade } from "svelte/transition";
-  import AdminQueryError from "../../AdminQueryError.svelte";
   import UserAccount from "../components/UserAccount.svelte";
 
   const reduced = prefersReducedMotion();
@@ -20,7 +20,7 @@
 </script>
 
 {#if userQuery.error}
-  <AdminQueryError
+  <QueryErrorBanner
     message={userQuery.error}
     queryKey={keys.admin.user(userId)} />
 {:else if userQuery.data}

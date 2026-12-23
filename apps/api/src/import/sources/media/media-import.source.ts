@@ -1,14 +1,11 @@
 import type { ImportSource } from "@loomkeep/shared/contracts";
-import {
-  LIST_LIMITS,
-  REVIEW_TEXT_MAX_LENGTH,
-} from "@loomkeep/shared/contracts";
+import { LIST_LIMITS } from "@loomkeep/shared/contracts";
 import type {
   CatalogSource,
   EntryStatus,
   MediaType,
 } from "@loomkeep/shared/enums";
-import { Domain, ListKind, WorkTargetType } from "@loomkeep/shared/enums";
+import { Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import { Logger } from "@nestjs/common";
 import type { ExternalSource as DbExternalSource } from "@prisma/client";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
@@ -22,20 +19,21 @@ import { ReviewService } from "../../../reviews/review.service";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
-import type {
-  ImportPlanListResponseDto,
-  ImportPlanResponseDto,
-} from "../../dto/import-plan-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
 import {
   entryStatusFromProgress,
   furthestStatus,
 } from "../../entry-status.util";
-import type {
-  CommitDecisions,
-  ImportReq,
-  ProgressReporter,
+import { ImportListWriter } from "../../import-list.writer";
+import { ImportReviewWriter } from "../../import-review.writer";
+import {
+  type CommitDecisions,
+  type ImportReq,
+  indexPlanMatches,
+  type ProgressReporter,
 } from "../../import-source";
+import { RESOLVE_CONCURRENCY } from "../../import-values.util";
 import type {
   ImportList,
   ImportListFilm,
@@ -64,10 +62,6 @@ interface EpisodeIndex {
   /** Total episodes outside season 0 — the denominator for completion. */
   totalRegular: number;
 }
-
-// Shows/movies are resolved against the catalogue a few at a time — fast
-// enough for a typical export while staying polite to the TMDB API.
-const RESOLVE_CONCURRENCY = 5;
 
 /** Running tallies a commit turns into the report tiles. */
 interface CommitTally {
@@ -107,13 +101,17 @@ export abstract class MediaImportSource<
     protected readonly matchResolver: MediaImportMatchResolver,
     protected readonly reviews: ReviewService,
     /** Only for sources that export lists (Letterboxd, IMDb). */
-    protected readonly lists?: ListService,
+    lists?: ListService,
   ) {
     this.entryWriter = new MediaEntryImportWriter(prisma);
+    this.reviewWriter = new ImportReviewWriter(prisma, reviews);
+    this.listWriter = lists && new ImportListWriter(prisma, lists);
   }
 
   /** The library module's writes: an import never writes its tables itself. */
   protected readonly entryWriter: MediaEntryImportWriter;
+  private readonly reviewWriter: ImportReviewWriter;
+  private readonly listWriter: ImportListWriter | undefined;
 
   abstract parseInput(input: string): TParsed;
 
@@ -287,7 +285,14 @@ export abstract class MediaImportSource<
       parsed.movies.length +
       listOnlyFilms.length +
       unplaced;
-    const lists = await this.plannedLists(userId, parsed.lists ?? []);
+    const lists =
+      (await this.listWriter?.plan(
+        userId,
+        titledLists(parsed.lists).map(({ list, title }) => ({
+          name: title,
+          itemCount: list.items.length,
+        })),
+      )) ?? [];
     return {
       groups,
       counts: { total, matched: total - unresolved, unresolved, apiErrors: 0 },
@@ -295,31 +300,6 @@ export abstract class MediaImportSource<
       searchMediaType: this.manualSearchMediaType,
       ...(lists.length > 0 && { lists }),
     };
-  }
-
-  /** The lists {@link writeLists} will create, which skips a title the user has. */
-  private async plannedLists(
-    userId: string,
-    lists: ImportList[],
-  ): Promise<ImportPlanListResponseDto[]> {
-    if (!this.lists) return [];
-    const titled = lists
-      .map((list) => ({ list, title: listTitle(list) }))
-      .filter(({ title }) => title !== "");
-    if (titled.length === 0) return [];
-
-    const existing = await this.prisma.list.findMany({
-      where: { userId, title: { in: titled.map(({ title }) => title) } },
-      select: { title: true },
-    });
-    const taken = new Set(existing.map(({ title }) => title));
-
-    return titled
-      .filter(({ title }) => !taken.has(title))
-      .map(({ list, title }) => ({
-        name: title,
-        itemCount: list.items.length,
-      }));
   }
 
   async commit(
@@ -466,21 +446,18 @@ export abstract class MediaImportSource<
   protected resolvedMatch(
     key: string,
     decisions: CommitDecisions,
-    matchByKey: Map<string, ResolvedMatch>,
+    matchByKey: Map<string, ImportMatchResponseDto>,
   ): ResolvedMatch | null {
     const override = decisions.overrides.get(key);
+    const chosen = override?.type ? override : matchByKey.get(key);
+    if (!chosen?.type) return null;
 
-    if (override && override.type) {
-      const match = {
-        source: override.source as CatalogSource,
-        sourceId: override.sourceId,
-        type: override.type,
-      };
-      return this.acceptsMatch(match) ? match : null;
-    }
-
-    const match = matchByKey.get(key) ?? null;
-    return match && this.acceptsMatch(match) ? match : null;
+    const match = {
+      source: chosen.source as CatalogSource,
+      sourceId: chosen.sourceId,
+      type: chosen.type,
+    };
+    return this.acceptsMatch(match) ? match : null;
   }
 
   /** Sources may constrain manual overrides to a single catalogue. */
@@ -623,7 +600,12 @@ export abstract class MediaImportSource<
     for (const { season, rating } of show.seasonRatings ?? []) {
       const target = seasons.find((s) => s.number === season);
       if (!target) continue;
-      await this.writeRating(userId, WorkTargetType.SEASON, target.id, rating);
+      await this.reviewWriter.write(
+        userId,
+        WorkTargetType.SEASON,
+        target.id,
+        rating,
+      );
     }
 
     for (const { season, episode, rating } of show.episodeRatings ?? []) {
@@ -631,7 +613,12 @@ export abstract class MediaImportSource<
         .find((s) => s.number === season)
         ?.episodes.find((e) => e.number === episode);
       if (!target) continue;
-      await this.writeRating(userId, WorkTargetType.EPISODE, target.id, rating);
+      await this.reviewWriter.write(
+        userId,
+        WorkTargetType.EPISODE,
+        target.id,
+        rating,
+      );
     }
   }
 
@@ -678,7 +665,7 @@ export abstract class MediaImportSource<
 
     // Kept on a film still to watch too: a source can rate without a watch
     // (Trakt). An upcoming film refuses it, and writeRating skips it then.
-    await this.writeRating(
+    await this.reviewWriter.write(
       userId,
       WorkTargetType.MEDIA,
       media.id,
@@ -688,49 +675,6 @@ export abstract class MediaImportSource<
 
     if (status === "PLANNED") tally.moviesWatchlist++;
     else tally.moviesImported++;
-  }
-
-  /**
-   * Writes the source's rating, carrying its review body when there is one.
-   *
-   * A review needs a rating to exist at all (`Review.rating` is mandatory), so
-   * text without stars — possible on Letterboxd — is dropped rather than
-   * invented as a 0. Visibility is left to `upsert`, which applies the user's
-   * own default: an import must not decide who sees their writing. A rating
-   * or review the user already has here is theirs: the import leaves it.
-   *
-   * A title that is not out yet refuses a rating; the import skips it rather
-   * than failing on one row.
-   */
-  private async writeRating(
-    userId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-    rating: number | null | undefined,
-    review?: string | null,
-  ): Promise<void> {
-    if (rating === null || rating === undefined) return;
-
-    try {
-      if (await this.hasRating(userId, targetType, targetId)) return;
-
-      if (review) {
-        await this.reviews.upsert(
-          userId,
-          targetType,
-          targetId,
-          { rating, text: review.slice(0, REVIEW_TEXT_MAX_LENGTH) },
-          { imported: true },
-        );
-        return;
-      }
-
-      await this.reviews.setRating(userId, targetType, targetId, rating, {
-        imported: true,
-      });
-    } catch (error) {
-      if (!isUnreleasedError(error)) throw error;
-    }
   }
 
   /**
@@ -775,19 +719,6 @@ export abstract class MediaImportSource<
     }
   }
 
-  /** A review row always carries a rating (`Review.rating` is mandatory). */
-  private async hasRating(
-    userId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-  ): Promise<boolean> {
-    const existing = await this.prisma.review.findUnique({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      select: { id: true },
-    });
-    return existing !== null;
-  }
-
   /** Whether the title is out, by the same rule the library enforces. */
   private async isReleased(mediaItemId: string): Promise<boolean> {
     try {
@@ -802,72 +733,64 @@ export abstract class MediaImportSource<
   /**
    * Recreates the source's custom lists, reusing the matches the plan already
    * settled so a list never re-resolves a film.
-   *
-   * A list whose title the user already has is skipped rather than merged: a
-   * re-run must not append the same films twice, and quietly editing a list
-   * they have since curated would be worse than doing nothing.
-   *
-   * Created through {@link ListService}, so it gets the user's default
-   * visibility (and a Figurant's forced privacy) like any list they make.
    */
   private async writeLists(
     userId: string,
     lists: ImportList[],
     decisions: CommitDecisions,
-    matchByKey: Map<string, ResolvedMatch>,
+    matchByKey: Map<string, ImportMatchResponseDto>,
     tally: CommitTally,
   ): Promise<void> {
-    if (!this.lists) return;
+    if (!this.listWriter) return;
 
-    for (const list of lists) {
-      const title = listTitle(list);
-      if (!title) continue;
-      const existing = await this.prisma.list.findFirst({
-        where: { userId, title },
-        select: { id: true },
-      });
-      if (existing) continue;
-
-      const items: { targetId: string; note: string | null }[] = [];
-
-      for (const film of list.items) {
-        const key = listItemKey(film);
-        if (!decisions.include.has(key)) continue;
-
-        const match = this.resolvedMatch(key, decisions, matchByKey);
-        if (!match) continue;
-
-        try {
-          const media = await this.mediaItemService.upsertFromSource(
-            match.source,
-            match.sourceId,
-            match.type,
-          );
-          if (items.some((item) => item.targetId === media.id)) continue;
-          items.push({
-            targetId: media.id,
-            note: film.note?.trim().slice(0, LIST_LIMITS.itemNote) || null,
-          });
-        } catch (error) {
-          throw this.contextualize(error, film.title);
-        }
-      }
-
-      if (items.length === 0) continue;
-
-      const created = await this.lists.create(userId, {
+    const { created, overLimit } = await this.listWriter.write(
+      userId,
+      titledLists(lists).map(({ list, title }) => ({
         title,
         description:
           list.description?.trim().slice(0, LIST_LIMITS.description) || null,
-        kind: ListKind.COLLECTION,
-      });
-      tally.listItemsOverLimit += await this.lists.addImportedItems(
-        userId,
-        created.id,
-        items.map((item) => ({ ...item, targetType: WorkTargetType.MEDIA })),
-      );
-      tally.listsCreated++;
+        items: () => this.listItems(list, decisions, matchByKey),
+      })),
+    );
+    tally.listsCreated += created;
+    tally.listItemsOverLimit += overLimit;
+  }
+
+  private async listItems(
+    list: ImportList,
+    decisions: CommitDecisions,
+    matchByKey: Map<string, ImportMatchResponseDto>,
+  ) {
+    const items: {
+      targetType: typeof WorkTargetType.MEDIA;
+      targetId: string;
+      note: string | null;
+    }[] = [];
+
+    for (const film of list.items) {
+      const key = listItemKey(film);
+      if (!decisions.include.has(key)) continue;
+
+      const match = this.resolvedMatch(key, decisions, matchByKey);
+      if (!match) continue;
+
+      try {
+        const media = await this.mediaItemService.upsertFromSource(
+          match.source,
+          match.sourceId,
+          match.type,
+        );
+        items.push({
+          targetType: WorkTargetType.MEDIA,
+          targetId: media.id,
+          note: film.note?.trim().slice(0, LIST_LIMITS.itemNote) || null,
+        });
+      } catch (error) {
+        throw this.contextualize(error, film.title);
+      }
     }
+
+    return items;
   }
 
   private async recordMovieReplays(
@@ -947,7 +870,7 @@ export abstract class MediaImportSource<
       addedAt: show.addedAt,
     });
 
-    await this.writeRating(
+    await this.reviewWriter.write(
       userId,
       WorkTargetType.MEDIA,
       ref.mediaItemId,
@@ -1030,6 +953,13 @@ function listTitle(list: ImportList): string {
   return list.name.trim().slice(0, LIST_LIMITS.title);
 }
 
+/** The export's lists under the title each will have, the unnamed ones left out. */
+function titledLists(lists: ImportList[] = []) {
+  return lists
+    .map((list) => ({ list, title: listTitle(list) }))
+    .filter(({ title }) => title !== "");
+}
+
 /** A list entry as the matcher's input, which reads nothing else. */
 function asMovie(film: ImportListFilm): ImportMovie {
   return { ...film, watched: false, watchedAt: null, rewatchedAt: [] };
@@ -1037,27 +967,6 @@ function asMovie(film: ImportListFilm): ImportMovie {
 
 function asShow(film: ImportListFilm): ImportShow {
   return { title: film.title, externalIds: film.externalIds, episodes: [] };
-}
-
-/** Flatten a plan's auto-resolved matches into a key → write-target lookup. */
-function indexPlanMatches(
-  plan: ImportPlanResponseDto,
-): Map<string, ResolvedMatch> {
-  const byKey = new Map<string, ResolvedMatch>();
-
-  for (const group of plan.groups) {
-    for (const item of group.items) {
-      if (item.match && item.match.type) {
-        byKey.set(item.key, {
-          source: item.match.source as CatalogSource,
-          sourceId: item.match.sourceId,
-          type: item.match.type,
-        });
-      }
-    }
-  }
-
-  return byKey;
 }
 
 /** Earliest and latest watch dates; finishedAt only makes sense when complete. */

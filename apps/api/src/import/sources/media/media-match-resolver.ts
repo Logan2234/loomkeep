@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import type { MediaSummaryResponseDto } from "../../../media/dto/media-summary-response.dto";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
+import { hasTitle } from "../../import-values.util";
 import type { ImportMovie, ImportShow } from "../../media-import-model";
 
 /** Catalogue resolution contract shared by media import sources. */
@@ -107,22 +108,14 @@ export function toMatch(
 
 /**
  * Confident movie match only: exact (case-insensitive) title, preferring a
- * matching year. Exports carry original-language titles while TMDB's `title`
- * is localized (en-US), so we also accept a hit on `originalTitle`. Anything
- * fuzzier is left for manual validation.
+ * matching year. Anything fuzzier is left for manual validation.
  */
 function pickMovie(
   summaries: MediaSummaryResponseDto[],
   title: string,
   year: number | null,
 ): MediaSummaryResponseDto | null {
-  const norm = (s: string) => s.toLowerCase().trim();
-  const query = norm(title);
-  const exact = summaries.filter(
-    (s) =>
-      norm(s.title) === query ||
-      (s.originalTitle !== null && norm(s.originalTitle || "") === query),
-  );
+  const exact = summaries.filter((s) => hasTitle(s, title));
   if (exact.length === 0) return null;
 
   if (year !== null) {

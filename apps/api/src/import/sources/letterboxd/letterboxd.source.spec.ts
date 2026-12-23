@@ -48,9 +48,13 @@ function matches(): Map<
   ]);
 }
 
-function makeSource(existingList: { id: string } | null = null) {
+function makeSource(existingTitle: string | null = null) {
   const prisma = {
-    list: { findFirst: vi.fn().mockResolvedValue(existingList) },
+    list: {
+      findMany: vi
+        .fn()
+        .mockResolvedValue(existingTitle ? [{ title: existingTitle }] : []),
+    },
   } as unknown as PrismaService;
 
   const mediaItemService = {
@@ -151,7 +155,7 @@ describe("LetterboxdImportSource — list writing", () => {
   it("skips a list whose title the user already has", async () => {
     // A re-run must not append the same films twice, and a list they have
     // since curated is theirs, not the importer's to edit.
-    const { lists, writeLists, tally } = makeSource({ id: "existing" });
+    const { lists, writeLists, tally } = makeSource(LIST.name);
 
     await writeLists([LIST], BOTH);
 

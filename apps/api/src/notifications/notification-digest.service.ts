@@ -51,7 +51,7 @@ function pushBody(
 /**
  * Delivers the "new episode" digest at each user's local hour, cadenced
  * independently per channel (email/push). Content is whatever `NEW_EPISODE` / `NEW_MOVIE` / `NEW_GAME` / `NEW_ALBUM`
- * ledger rows (created by `NotificationService.scan()`) haven't been
+ * ledger rows (created by `ReleaseScanService.scan()`) haven't been
  * digested yet on that channel — no date-window recomputation needed, just
  * `[channel]DigestedAt IS NULL`.
  */

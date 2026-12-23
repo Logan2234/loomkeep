@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { profilePath } from "@loomkeep/shared/rules";
   import { type ActivityKind } from "./activity-kind";
 
@@ -11,12 +13,11 @@
     getAdminUserReviews,
   } from "#lib/api/admin.js";
   import Avatar from "#lib/ui/Avatar.svelte";
-  import Banner from "#lib/ui/Banner.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import {
     REPORT_CATEGORY_LABELS,
     REPORT_MOTIF_LABELS,
-    REPORT_STATUS_COLORS,
+    REPORT_STATUS_TONES,
     REPORT_STATUS_LABELS,
   } from "#lib/constants/report-labels.js";
   import { formatDate, formatRating } from "#lib/ui/format.js";
@@ -57,14 +58,7 @@
       <div class="skeleton h-16 rounded-lg"></div>
     </div>
   {:else if error}
-    <Banner variant="error">
-      <div class="flex items-center justify-between gap-3">
-        <span>{error}</span>
-        <button type="button" class="btn btn-ghost btn-sm" onclick={onRetry}>
-          {m.common_retry()}
-        </button>
-      </div>
-    </Banner>
+    <QueryErrorBanner class="" message={error} {onRetry} />
   {/if}
 {/snippet}
 
@@ -185,9 +179,9 @@
         {#each reportsAgainst as r (r.id)}
           <li class="border-border rounded-lg border p-3 text-sm">
             <div class="flex items-center gap-2">
-              <span class="pill {REPORT_STATUS_COLORS[r.status]}">
+              <Pill tone={REPORT_STATUS_TONES[r.status]}>
                 {REPORT_STATUS_LABELS[r.status]}
-              </span>
+              </Pill>
               <span class="text-dim ml-auto text-xs">
                 {formatDate(r.createdAt)}
               </span>

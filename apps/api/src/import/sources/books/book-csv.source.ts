@@ -1,6 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { ImportSource } from "@loomkeep/shared/contracts";
-import { REVIEW_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import type { BookOwnershipStatus, BookSource } from "@loomkeep/shared/enums";
 import { BookStatus, Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import assert from "node:assert/strict";
@@ -18,6 +17,7 @@ import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-respo
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
 import type { ImportReportTileResponseDto } from "../../dto/import-report-tile-response.dto";
+import { ImportReviewWriter } from "../../import-review.writer";
 import {
   type CommitDecisions,
   type ImportReq,
@@ -25,13 +25,10 @@ import {
   indexPlanMatches,
   pickStatus,
 } from "../../import-source";
+import { RESOLVE_CONCURRENCY } from "../../import-values.util";
 
 /** writeBook's answer for a book the catalogue no longer knows. */
 const NOT_FOUND = Symbol("not found");
-
-// Rows are resolved against the catalogue a few at a time — fast enough for a
-// typical export while staying polite to the Open Library API.
-const RESOLVE_CONCURRENCY = 5;
 
 /** Review sections, in display order: the client labels each status. */
 const STATUS_GROUPS: BookStatus[] = ["READING", "TO_READ", "READ", "DROPPED"];
@@ -86,13 +83,15 @@ export abstract class BookCsvSource<
     protected readonly prisma: PrismaService,
     protected readonly bookItemService: BookItemService,
     protected readonly ageGate: AgeGateService,
-    protected readonly reviews: ReviewService,
+    reviews: ReviewService,
   ) {
     this.entryWriter = new BookEntryImportWriter(prisma);
+    this.reviewWriter = new ImportReviewWriter(prisma, reviews);
   }
 
   /** The books module's writes: an import never writes its tables itself. */
   protected readonly entryWriter: BookEntryImportWriter;
+  private readonly reviewWriter: ImportReviewWriter;
 
   /** Source-specific: parse the raw export CSV into normalised rows. */
   protected abstract parseCsv(csv: string): TRow[];
@@ -237,23 +236,6 @@ export abstract class BookCsvSource<
     return { overwrite: decisions.overwrite, tiles };
   }
 
-  private async hasRating(
-    userId: string,
-    bookItemId: string,
-  ): Promise<boolean> {
-    const existing = await this.prisma.review.findUnique({
-      where: {
-        userId_targetType_targetId: {
-          userId,
-          targetType: WorkTargetType.BOOK,
-          targetId: bookItemId,
-        },
-      },
-      select: { id: true },
-    });
-    return existing !== null;
-  }
-
   /**
    * Fetch details, persist the book, and upsert the entry: its book id, or
    * null if skipped. Under overwrite its previous entry (and reading cycles)
@@ -318,30 +300,13 @@ export abstract class BookCsvSource<
       data,
     );
 
-    // The rating now lives in Review (the single source of truth). One the
-    // user already gave stays, as for media.
-    if (row.rating !== null && !(await this.hasRating(userId, bookItem.id))) {
-      if (row.review) {
-        await this.reviews.upsert(
-          userId,
-          WorkTargetType.BOOK,
-          bookItem.id,
-          {
-            rating: row.rating,
-            text: row.review.slice(0, REVIEW_TEXT_MAX_LENGTH),
-          },
-          { imported: true },
-        );
-      } else {
-        await this.reviews.setRating(
-          userId,
-          WorkTargetType.BOOK,
-          bookItem.id,
-          row.rating,
-          { imported: true },
-        );
-      }
-    }
+    await this.reviewWriter.write(
+      userId,
+      WorkTargetType.BOOK,
+      bookItem.id,
+      row.rating,
+      row.review,
+    );
 
     if (!existing && status !== "TO_READ") {
       const count = status === "READ" ? Math.max(1, row.readCount) : 1;

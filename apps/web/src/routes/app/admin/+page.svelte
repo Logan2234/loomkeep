@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
   import * as env from "$app/env/public";
   import { adminAttentionData } from "#lib/admin/admin-attention.js";
@@ -24,13 +26,9 @@
   import { m } from "#lib/paraglide/messages.js";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
-  import { useQueryClient } from "@tanstack/svelte-query";
-  import StatsSectionError from "./stats/components/StatsSectionError.svelte";
   import AttentionLink from "./AttentionLink.svelte";
   import DashboardTile from "./components/DashboardTile.svelte";
   import { surveyDialog } from "./components/survey-dialog.svelte.js";
-
-  const queryClient = useQueryClient();
 
   const overviewQuery = createApiQuery(() => ({
     key: keys.admin.overview(),
@@ -257,37 +255,32 @@
   {#if overviewQuery.error || servicesQuery.error || jobsQuery.error || backupsQuery.error || reportsPending.error}
     <div class="mb-8 space-y-2" aria-label={m.common_error()}>
       {#if overviewQuery.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.common_users()}: ${overviewQuery.error}`}
-          onRetry={() =>
-            void queryClient.refetchQueries({
-              queryKey: keys.admin.overview(),
-            })} />
+          queryKey={keys.admin.overview()} />
       {/if}
       {#if servicesQuery.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.admin_services_title()}: ${servicesQuery.error}`}
-          onRetry={() =>
-            void queryClient.refetchQueries({
-              queryKey: keys.admin.services(),
-            })} />
+          queryKey={keys.admin.services()} />
       {/if}
       {#if jobsQuery.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.admin_jobs_title()}: ${jobsQuery.error}`}
-          onRetry={() =>
-            void queryClient.refetchQueries({ queryKey: keys.admin.jobs() })} />
+          queryKey={keys.admin.jobs()} />
       {/if}
       {#if backupsQuery.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.admin_backup_title()}: ${backupsQuery.error}`}
-          onRetry={() =>
-            void queryClient.refetchQueries({
-              queryKey: keys.admin.backups(),
-            })} />
+          queryKey={keys.admin.backups()} />
       {/if}
       {#if reportsPending.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.admin_social_reports_title()}: ${reportsPending.error}`}
           onRetry={reportsPending.retry} />
       {/if}
@@ -414,10 +407,9 @@
                       {reportsPending.count}
                     </span>
                   {:else if item.href === "/app/admin/services" && servicesDegraded > 0}
-                    <span
-                      class="border-danger/40 bg-danger/10 text-danger rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+                    <Pill tone="danger" small>
                       {m.admin_degraded_count({ count: servicesDegraded })}
-                    </span>
+                    </Pill>
                   {/if}
                 </span>
                 <p class="text-dim mt-0.5 text-sm">{item.description}</p>

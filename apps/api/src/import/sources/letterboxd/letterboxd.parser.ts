@@ -1,5 +1,6 @@
 import { parseCsv, parseCsvRows } from "../../../common/csv.util";
 import { parseDateOrNull } from "../../import-date.util";
+import { parseYear } from "../../import-values.util";
 import type {
   ImportList,
   ImportListFilm,
@@ -304,11 +305,6 @@ function rowsOf(
 
 function filmKey(name: string, year: number | null): string {
   return `${name.toLowerCase()}|${year ?? ""}`;
-}
-
-function parseYear(raw: string | undefined): number | null {
-  const year = Number.parseInt(raw ?? "", 10);
-  return Number.isFinite(year) ? year : null;
 }
 
 /** Letterboxd stars (0.5–5, half steps) on Loomkeep's 0–10 scale. */
