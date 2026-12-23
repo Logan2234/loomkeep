@@ -5,7 +5,7 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatNumber } from "#lib/ui/format.js";
-import { episodeCode } from "@loomkeep/shared/contracts";
+import { episodeCode } from "@loomkeep/shared/rules";
 
 const fold = (text: string) =>
   text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

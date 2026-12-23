@@ -1,6 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  ONBOARDING_SOCIAL_STEPS,
   ONBOARDING_STEP_KEYS,
   type OnboardingStepKey,
 } from "@loomkeep/shared/contracts";
@@ -17,6 +16,9 @@ import {
 import { AchievementService } from "../achievements/achievement.service";
 import type { OnboardingChecklistResponseDto } from "./dto/onboarding-checklist-response.dto";
 import { computeOnboardingDoneMap } from "./onboarding.util";
+
+/** Steps that only make sense — and only ever get offered — when `SOCIAL_ENABLED`. */
+const ONBOARDING_SOCIAL_STEPS: OnboardingStepKey[] = ["create_list", "comment"];
 
 const COMPLETION_ACHIEVEMENT_KEY = "premiere_seance";
 

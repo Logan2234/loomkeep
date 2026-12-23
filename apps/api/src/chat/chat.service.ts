@@ -10,7 +10,6 @@ import {
   type ConversationReadOnlyReason,
   type MessageWorkKind,
   type PagedResult,
-  PINNED_MESSAGES_MAX,
   RealtimeEvent,
 } from "@loomkeep/shared/contracts";
 import {
@@ -52,6 +51,9 @@ import type {
   MessageReviewResponseDto,
   MessageSagaRefResponseDto,
 } from "./dto/chat-response.dto";
+
+/** Pins a conversation keeps, at most. */
+const PINNED_MESSAGES_MAX = 50;
 
 export const CONVERSATION_PAGE_SIZE = 50;
 export const MESSAGE_PAGE_SIZE = 40;

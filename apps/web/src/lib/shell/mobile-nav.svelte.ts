@@ -4,7 +4,10 @@ import {
   isBottomShortcutChoice,
 } from "#lib/shell/navigation.js";
 import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
-import { MOBILE_NAV_SHORTCUT_LIMITS } from "@loomkeep/shared/contracts";
+
+/** Tabs on the phone bar, its always-centred Library included. */
+export const MOBILE_NAV_SHORTCUT_LIMITS = { min: 3, max: 6 } as const;
+export const REQUIRED_SHORTCUT = "library";
 
 // What's stored is the bar without Library, which is always there, at the
 // centre: its limits count it.

@@ -1,8 +1,8 @@
-import {
-  INSTANCE_SURVEY_DELAY_DAYS,
-  type InstanceSurveyState,
-} from "@loomkeep/shared/contracts";
+import { type InstanceSurveyState } from "@loomkeep/shared/contracts";
 import type { InstanceSurveyAnswersRequestDto } from "./dto/instance-survey-answers-request.dto";
+
+/** Days after an instance first knew of the survey before it is offered. */
+const INSTANCE_SURVEY_DELAY_DAYS = 3;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

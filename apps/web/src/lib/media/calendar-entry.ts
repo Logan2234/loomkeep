@@ -1,7 +1,6 @@
 import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
-import { episodeCode } from "@loomkeep/shared/contracts";
-import { workPath } from "@loomkeep/shared/rules";
+import { episodeCode, workPath } from "@loomkeep/shared/rules";
 
 // A calendar entry holds a show/movie, a game or an album; these read it whichever.
 

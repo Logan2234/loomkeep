@@ -1,7 +1,7 @@
-import { API_KEY_SCOPES } from "@loomkeep/shared/contracts";
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
+import { API_KEY_SCOPES } from "../src/api-keys/api-key.constants";
 import type { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 

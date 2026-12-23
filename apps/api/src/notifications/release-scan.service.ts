@@ -1,5 +1,4 @@
 import { isAlertEnabled } from "@loomkeep/shared/catalog";
-import { episodeCode } from "@loomkeep/shared/contracts";
 import {
   DigestCadence,
   Domain,
@@ -8,6 +7,7 @@ import {
   type ReleaseDatePrecision,
 } from "@loomkeep/shared/enums";
 import {
+  episodeCode,
   gameReleaseAlertDay,
   movieReleaseDates,
   movieReleaseInfo,

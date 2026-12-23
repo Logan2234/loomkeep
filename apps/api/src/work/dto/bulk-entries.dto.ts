@@ -1,7 +1,4 @@
-import {
-  BULK_ENTRIES_MAX_IDS,
-  OWNERSHIP_SOURCE_MAX_LENGTH,
-} from "@loomkeep/shared/contracts";
+import { OWNERSHIP_SOURCE_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -13,6 +10,9 @@ import {
   ValidateNested,
 } from "class-validator";
 import { SavedViewFiltersBody } from "./saved-view-filters.dto";
+
+/** Explicit picks a bulk action accepts at most; past that, target the filters instead. */
+const BULK_ENTRIES_MAX_IDS = 500;
 
 /**
  * Which entries a bulk action targets: exactly one of the explicit `ids`, or

@@ -1,6 +1,6 @@
 import type { ApiKeyScope } from "@loomkeep/shared/contracts";
-import { API_KEY_SCOPES } from "@loomkeep/shared/contracts";
 import { ApiProperty } from "@nestjs/swagger";
+import { API_KEY_SCOPES } from "../api-key.constants";
 
 export class ApiKeyResponseDto {
   id!: string;

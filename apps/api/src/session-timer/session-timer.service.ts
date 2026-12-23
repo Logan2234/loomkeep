@@ -1,6 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { timerMinutes } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
+import { timerMinutes } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { SessionSource, type SessionTimer } from "@prisma/client";
 import { BookSessionService } from "../books/book-session.service";

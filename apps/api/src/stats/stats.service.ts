@@ -1,11 +1,14 @@
 import {
-  isSessionPaused,
   type StatsDomain,
   type StatsWindow,
   type WatchStaleness,
 } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
-import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
+import {
+  episodeRuntimeFor,
+  isSessionPaused,
+  runtimeFor,
+} from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { DomainRegistry } from "../library/domain-registry";

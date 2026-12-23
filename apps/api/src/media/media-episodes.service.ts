@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  EPISODE_WATCH_BATCH_MAX,
-  EPISODE_WATCH_UNDO_MAX,
-  type EpisodeWatchBatchAction,
-} from "@loomkeep/shared/contracts";
+import { type EpisodeWatchBatchAction } from "@loomkeep/shared/contracts";
 import { MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -40,6 +36,12 @@ import {
   SeasonFinishedEvent,
   SeriesCompletionSyncedEvent,
 } from "./media.events";
+
+/** Most episodes one bulk watch action can touch. */
+const EPISODE_WATCH_BATCH_MAX = 500;
+
+/** Most watches one undo can touch: a bulk unmark takes every rewatch along. */
+const EPISODE_WATCH_UNDO_MAX = 5000;
 
 /** How far apart two viewings of one episode are still the same tap sent twice. */
 const REPLAY_WINDOW_MS = 10_000;
