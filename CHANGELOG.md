@@ -21,6 +21,10 @@ history from before it was started.
 
 ### Other changes
 
+- Removing two works from the library in a row, then going back to the first
+  within the undo delay, no longer shows it as still tracked, nor deletes it
+  after it was added back.
+- Scanning the barcode of an HDCD now fills in the CD format.
 - The Docker images ship the licenses of the open-source packages they
   carry: `THIRD_PARTY_NOTICES.txt` in the API image, and at
   `/THIRD_PARTY_NOTICES.txt` on the web app, linked from the legal notice.

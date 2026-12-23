@@ -33,10 +33,11 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
 ) {
   // Shown as untracked until the undo toast leaves, then removed for real.
   // By id: the page component outlives a navigation to another work.
-  let removedId = $state<string | null>(null);
-  // Each tied to its work: the toast of one can outlive a visit to another.
-  let pendingRemoval: { work: string; cancel: () => void } | null = null;
-  let sentRemoval: { work: string; done: Promise<unknown> } | null = null;
+  const removedIds = new SvelteSet<string>();
+  // Keyed by work: the toast of one can outlive a visit to another, whose own
+  // entry may be removed meanwhile.
+  const cancelPending = new Map<string, () => void>();
+  const sentRemovals = new Map<string, Promise<unknown>>();
   const currentWork = () => JSON.stringify(opts.detailKey());
 
   /**
@@ -46,14 +47,11 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
   function keep(): Promise<boolean> {
     const work = currentWork();
 
-    if (pendingRemoval?.work === work) {
-      pendingRemoval.cancel();
-      pendingRemoval = null;
-      removedId = null;
-    }
+    cancelPending.get(work)?.();
 
-    if (sentRemoval?.work !== work) return Promise.resolve(true);
-    return sentRemoval.done.then(
+    const sent = sentRemovals.get(work);
+    if (!sent) return Promise.resolve(true);
+    return sent.then(
       () => false,
       () => true,
     );
@@ -77,17 +75,16 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
   const removeMut = createApiMutation(() => ({
     mutate: ({ entryId, work }: { entryId: string; work: string }) => {
       const done = opts.remove(entryId);
-      const sent = { work, done };
-      sentRemoval = sent;
+      sentRemovals.set(work, done);
 
       const clear = () => {
-        if (sentRemoval === sent) sentRemoval = null;
+        if (sentRemovals.get(work) === done) sentRemovals.delete(work);
       };
 
       done.then(clear, clear);
       return done;
     },
-    onError: () => (removedId = null),
+    onError: (_err: unknown, { entryId }) => removedIds.delete(entryId),
     invalidates: invalidate.libraryEntry(opts.detailKey()),
     errorToast: true,
   }));
@@ -96,16 +93,25 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
     const entryId = opts.entryId();
     if (!entryId) return;
     const work = currentWork();
+
+    const restore = () => {
+      cancelPending.delete(work);
+      removedIds.delete(entryId);
+    };
+
     const undoable = deferUndoable({
       message: m.tracking_removed_toast(),
-      hide: () => (removedId = entryId),
-      restore: () => (removedId = null),
+      hide: () => removedIds.add(entryId),
+      restore,
       commit: () => {
-        if (pendingRemoval?.work === work) pendingRemoval = null;
+        cancelPending.delete(work);
         removeMut.mutate({ entryId, work });
       },
     });
-    pendingRemoval = { work, cancel: undoable.cancel };
+    cancelPending.set(work, () => {
+      undoable.cancel();
+      restore();
+    });
   }
 
   const addReplayMut = createApiMutation(() => ({
@@ -142,7 +148,7 @@ export function createEntryTrackingMutations<TDetail, TChanges>(
     shown<TEntry extends { id: string }>(
       entry: TEntry | null | undefined,
     ): TEntry | null {
-      return entry && entry.id !== removedId ? entry : null;
+      return entry && !removedIds.has(entry.id) ? entry : null;
     },
     addReplayMut,
     removeReplayMut,

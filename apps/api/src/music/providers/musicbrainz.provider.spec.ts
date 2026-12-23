@@ -593,6 +593,8 @@ describe("MusicBrainzProvider.findByBarcode — editions without a format", () =
     ['7" Vinyl', "VINYL"],
     ["8cm CD", "CD"],
     ["SHM-CD", "CD"],
+    ["HDCD", "CD"],
+    ["VCD", null],
     ["Cassette", "CASSETTE"],
     ["MiniDisc", null],
   ])("reads a %s edition as the ownership format %s", async (raw, code) => {

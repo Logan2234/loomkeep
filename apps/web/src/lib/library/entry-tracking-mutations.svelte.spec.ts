@@ -103,3 +103,75 @@ describe("createEntryTrackingMutations, removing an entry", () => {
     await waitFor(() => expect(props.upsert).toHaveBeenCalled());
   });
 });
+
+describe("createEntryTrackingMutations, removing entries of two works", () => {
+  async function removeFromBothWorks() {
+    const user = userEvent.setup();
+    const removals = new Map<string, () => void>();
+    const props = $state({
+      entry: { id: "e1" },
+      work: "album-a",
+      remove: vi.fn(
+        (id: string) =>
+          new Promise<void>((resolve) => removals.set(id, resolve)),
+      ),
+      upsert: vi.fn(() => Promise.resolve()),
+    });
+
+    const visit = (work: string, id: string) => {
+      props.work = work;
+      props.entry = { id };
+      flushSync();
+    };
+
+    renderWithQuery(EntryTrackingProbe, props);
+
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    const undoA = toast.items.at(-1)!.id;
+    visit("album-b", "e2");
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    const undoB = toast.items.at(-1)!.id;
+
+    return { props, user, removals, visit, undoA, undoB };
+  }
+
+  it("still shows the first work untracked on coming back to it", async () => {
+    const { visit, undoB } = await removeFromBothWorks();
+
+    toast.selectAction(undoB);
+    expect(await screen.findByText("Tracked")).toBeTruthy();
+    visit("album-a", "e1");
+
+    expect(screen.getByText("Untracked")).toBeTruthy();
+  });
+
+  it("cancels the first work's removal when it is added back", async () => {
+    const { props, user, visit, undoA, undoB } = await removeFromBothWorks();
+
+    visit("album-a", "e1");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    await waitFor(() => expect(props.upsert).toHaveBeenCalled());
+    const shown = toast.items.map((item) => item.id);
+    expect(shown).not.toContain(undoA);
+    expect(shown).toContain(undoB);
+    expect(props.remove).not.toHaveBeenCalled();
+  });
+
+  it("waits for the first work's removal already sent before adding it back", async () => {
+    const { props, user, removals, visit, undoA, undoB } =
+      await removeFromBothWorks();
+
+    toast.dismiss(undoA);
+    toast.dismiss(undoB);
+    await waitFor(() => expect(props.remove).toHaveBeenCalledTimes(2));
+    visit("album-a", "e1");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    removals.get("e2")!();
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(props.upsert).not.toHaveBeenCalled();
+    removals.get("e1")!();
+    await waitFor(() => expect(props.upsert).toHaveBeenCalled());
+  });
+});
