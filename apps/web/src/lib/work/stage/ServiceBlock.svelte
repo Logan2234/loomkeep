@@ -55,7 +55,7 @@
       <span class="min-w-0">
         <span
           class="group-hover:text-accent block truncate font-semibold transition-colors">
-          {SERVICE_BRANDS[link.service].name} ↗
+          {SERVICE_BRANDS[link.service].name}
         </span>
         {#if link.note}
           <span class="text-dim block text-sm">{link.note}</span>

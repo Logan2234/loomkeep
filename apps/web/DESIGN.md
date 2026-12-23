@@ -220,7 +220,7 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - What unfolds ("See more", "View all") stays unfolded: its button goes away.
 - On a wide screen the "Up next" bar leaves at the end of the episode list; on a
   phone it stays above the tab bar.
-- A link that leaves the app ends with ↗.
+- A text link that leaves the app ends with ↗; a service with its logo needs none.
 
 # V1 — "Séance"
 

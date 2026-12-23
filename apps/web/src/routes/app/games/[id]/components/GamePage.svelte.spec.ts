@@ -180,7 +180,7 @@ describe("GamePage", () => {
       .filter((link) => /gog|steam/.test(link.getAttribute("href") ?? ""));
     expect(stores.map((link) => link.textContent?.trim())).toEqual([
       expect.stringMatching(/^Steam/),
-      expect.stringMatching(/^GOG/),
+      "GOG",
     ]);
     expect(screen.getByText(m.work_bought_here())).toBeTruthy();
   });
