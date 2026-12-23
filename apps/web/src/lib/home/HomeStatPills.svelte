@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { getMyProfile, getMyProgression } from "#lib/api/client.js";
+  import { useLevelProgress } from "#lib/gamification/level-progress.svelte.js";
+  import { getMyProfile } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
@@ -9,35 +10,26 @@
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import { profileHref } from "#lib/shell/navigation.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { levelProgress, xpForLevel } from "@loomkeep/shared/rules";
 
   // The phone home's level and streak, in two pills that lead to the profile:
   // they replace the level widget at the top of a phone's home.
   const username = $derived(auth.user?.username ?? "");
-  const progressionQuery = createApiQuery(() => ({
-    key: keys.gamification.progression(),
-    fetch: getMyProgression,
-  }));
+  const level = useLevelProgress(() => true);
+  const progress = $derived(level.progress);
   const profileQuery = createApiQuery(() => ({
     key: keys.profile.detail(username),
     fetch: getMyProfile,
     enabled: !!username,
   }));
 
-  const xp = $derived(progressionQuery.data?.xp ?? null);
-  const progress = $derived(xp === null ? null : levelProgress(xp));
-  const levelSpan = $derived(
-    progress ? xpForLevel(progress.level + 1) - xpForLevel(progress.level) : 0,
-  );
   const activity = $derived(profileQuery.data?.activityStats);
 
   // XP earned while the home is open bumps the pill once and floats above it.
-  const gained = useXpGain(() => xp);
+  const gained = useXpGain(() => level.xp);
   const gain = $derived(gained.current);
 </script>
 
 {#if progress}
-  {@const pct = levelSpan > 0 ? (progress.xpInLevel / levelSpan) * 100 : 0}
   <div class="mb-3 flex items-center gap-2">
     <a
       href={profileHref()}
@@ -56,13 +48,13 @@
         aria-hidden="true">
         <span
           class="bg-accent block h-full rounded-full transition-[width] duration-500 ease-out"
-          style:width={`${pct}%`}></span>
+          style:width={`${level.share * 100}%`}></span>
       </span>
       <span class="text-dim text-micro tabular-nums" aria-hidden="true">
         {#if isUiV2()}
           {m.gamification_level_xp_left({ xp: progress.xpToNext })}
         {:else}
-          {progress.xpInLevel}/{levelSpan}
+          {progress.xpInLevel}/{level.span}
         {/if}
       </span>
       <XpGain {gain} />

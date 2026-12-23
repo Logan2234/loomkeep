@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { SortOrder } from "@loomkeep/shared/contracts";
   import Pill from "#lib/ui/Pill.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { isHostedInstance } from "#lib/shell/hosted.js";
@@ -106,7 +107,7 @@
   const sort = $derived(
     enumParam(page.url.searchParams, "sort", ADMIN_USER_SORTS, "created"),
   );
-  const dir = $derived<"asc" | "desc">(
+  const dir = $derived<SortOrder>(
     page.url.searchParams.get("dir") === "asc" ? "asc" : "desc",
   );
   let advancedOpen = $state(

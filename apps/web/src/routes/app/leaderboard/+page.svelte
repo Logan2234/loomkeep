@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaderboardPeriodOptions } from "#lib/constants/leaderboard-labels.js";
   import type { LeaderboardEntryDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -96,20 +97,7 @@
 
     <div class="mb-4">
       <SegmentedControl
-        options={[
-          {
-            value: "month" as const,
-            label: m.gamification_leaderboard_period_month(),
-          },
-          {
-            value: "year" as const,
-            label: m.gamification_leaderboard_period_year(),
-          },
-          {
-            value: "all" as const,
-            label: m.gamification_leaderboard_period_all(),
-          },
-        ]}
+        options={leaderboardPeriodOptions()}
         value={period}
         onChange={(v) => (period = v)} />
     </div>
