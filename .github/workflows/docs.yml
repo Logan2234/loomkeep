@@ -48,7 +48,7 @@ jobs:
           # Full history: each page shows when it last changed (lastUpdated).
           fetch-depth: 0
       # The alert table reads @loomkeep/shared from its source
-      # (docs/adr/0007): nothing to build.
+      # (docs/adr/0005): nothing to build.
       - uses: ./.github/actions/setup
         with:
           build-shared: false

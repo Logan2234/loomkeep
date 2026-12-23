@@ -1,13 +1,5 @@
 import type { BookStatus, GameStatus, MediaType } from "../enums";
 
-// Every import source runs through one async job framework: `analyze`
-// parses the export and resolves it against the catalogue into a reviewable
-// {@link ImportPlan} (writing nothing);
-// `commit` writes the user's decisions and returns an {@link ImportReport}.
-// Both phases run in the background as an {@link ImportJobDto} the client polls.
-// The wizard UI and the job controller are fully generic over these shapes: a
-// new source only supplies its own parse/resolve/write, never its own DTOs.
-
 export type ImportSource =
   | "tvtime"
   | "trakt"
@@ -94,6 +86,3 @@ export interface ImportCommitOverride {
   sourceId: string;
   type?: MediaType;
 }
-
-// TV Time export parse structure (source-specific; consumed only by the TV Time
-// source's parser). Kept here so the parser and its tests share one shape.

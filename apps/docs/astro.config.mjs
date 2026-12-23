@@ -31,7 +31,7 @@ const MORE = {
 export default defineConfig({
   site: DOCS_URL,
   // @loomkeep/shared (the alert table) from its source, like the web: no
-  // build of the package needed (docs/adr/0007). The rest is Vite's default
+  // build of the package needed (docs/adr/0005). The rest is Vite's default
   // conditions, written out since vite isn't a direct dependency here.
   vite: {
     resolve: {

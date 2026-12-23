@@ -95,11 +95,6 @@ export class MediaProgressService {
     return finishedAt;
   }
 
-  /**
-   * Create a watch for each of the given episodes the user hasn't watched
-   * yet, and credit EPISODE_WATCHED for each newly created watch (the batch
-   * still respects the daily cap — see `XpService.awardMany`).
-   */
   async watchedEpisodeIds(
     userId: string,
     where: Prisma.EpisodeWatchWhereInput,

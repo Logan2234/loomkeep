@@ -20,8 +20,6 @@ export type ListItemTargetType = (typeof LIST_ITEM_TARGET_TYPES)[number];
 /**
  * The current user's relationship to a list: full control (OWNER), granted
  * edit access via ListMember (EDITOR), or read-only (VIEWER).
- */
-/**
  * MODERATOR: an admin on a list with a pending report against it — can edit
  * it like its owner (visibility included) before recording the decision.
  */

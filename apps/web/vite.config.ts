@@ -87,7 +87,7 @@ export default defineConfig(() => ({
     }),
   ],
   // @loomkeep/shared is read from its TypeScript source (the `source`
-  // export condition, docs/adr/0007), not its compiled dist/: a change there
+  // export condition, docs/adr/0005), not its compiled dist/: a change there
   // shows up on save, with nothing to rebuild. A linked workspace package,
   // it is bundled into the SSR build rather than loaded at runtime.
   resolve: { conditions: ["source", ...defaultClientConditions] },
