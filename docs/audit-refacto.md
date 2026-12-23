@@ -15,7 +15,7 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 125 pistes, 49 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 114 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés. Dans l'autre sens, 114 exports de `packages/shared` ne servent qu'à une app (SH-14).
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
@@ -48,135 +48,124 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-125 pistes : 0 en P0, 18 en P1, 62 en P2, 45 en P3.
+114 pistes : 0 en P0, 18 en P1, 55 en P2, 41 en P3.
 
-| ID    | Axe | Titre                                                                             | Impact | Effort | Risque | Priorité | Lot |
-| ----- | --- | --------------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
-| BG-05 | 5   | 🐛 Actions dont l'échec n'est affiché nulle part                                  | moyen  | M      | faible | P1       | L07 |
-| BG-07 | 5   | 🐛 Statut d'une série lu tel que stocké, donc faux                                | fort   | S      | moyen  | P1       | L04 |
-| BG-08 | 5   | 🐛 Jeux terminés importés sans partie terminée                                    | fort   | S      | moyen  | P1       | L05 |
-| BG-09 | 5   | 🐛 Relectures importées toutes datées du même jour                                | fort   | S      | faible | P1       | L05 |
-| BG-11 | 5   | 🐛 Écrans périmés après une écriture                                              | fort   | M      | faible | P1       | L08 |
-| BG-13 | 5   | 🐛 Deux façons d'enregistrer une note, dont une sans verrou                       | fort   | M      | moyen  | P1       | L13 |
-| BG-19 | 5   | 🐛 « En pause » absent hors de la vue en cartes                                   | moyen  | S      | faible | P1       | L08 |
-| BG-20 | 5   | 🐛 Widget « vue enregistrée » : trois filtres ignorés                             | moyen  | S      | faible | P1       | L08 |
-| SH-02 | 1   | 🐛 Une seule règle pour la progression d'un livre                                 | fort   | M      | moyen  | P1       | L11 |
-| SH-03 | 1   | 🐛 Une règle de pseudo commune, et des liens de profil encodés                    | fort   | M      | moyen  | P1       | L10 |
-| SH-04 | 1   | 🐛 Limites de saisie appliquées par l'API mais ignorées du web                    | moyen  | S      | faible | P1       | L12 |
-| SH-13 | 1   | 🐛 Reconnaissance du navigateur : deux tables, et Chrome iOS pris pour Safari     | moyen  | S      | moyen  | P1       | L18 |
-| HL-01 | 2   | 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis             | moyen  | S      | faible | P1       | L16 |
-| HL-02 | 2   | 🐛 Jours locaux et jours UTC mélangés dans le web                                 | moyen  | S      | faible | P1       | L15 |
-| HL-03 | 2   | 🐛 Mois et jours décalés à l'ouest de Greenwich                                   | moyen  | S      | faible | P1       | L15 |
-| HL-08 | 2   | 🐛 Filtres d'énumération passés à Prisma sans contrôle                            | moyen  | S      | faible | P1       | L14 |
-| CT-10 | 3   | Textes français en dur                                                            | moyen  | S      | faible | P1       | L30 |
-| RF-01 | 5   | Quatre panneaux de recherche presque identiques                                   | fort   | M      | moyen  | P1       | L25 |
-| BG-15 | 5   | 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité                  | moyen  | S      | faible | P2       | L14 |
-| BG-16 | 5   | 🐛 Panne de TMDB présentée comme « titre introuvable »                            | moyen  | S      | faible | P2       | L05 |
-| BG-17 | 5   | 🐛 Bonus « déjà dans ma bibliothèque » jamais appliqué à la recherche             | moyen  | S      | faible | P2       | L16 |
-| BG-18 | 5   | 🐛 Page studio : animes sans statut personnel                                     | moyen  | S      | faible | P2       | L34 |
-| BG-21 | 5   | 🐛 Chargement ou erreur pris pour un état réel                                    | moyen  | S      | faible | P2       | L07 |
-| BG-22 | 5   | 🐛 Santé des services : trois définitions                                         | moyen  | S      | faible | P2       | L27 |
-| BG-23 | 5   | 🐛 Rouvrir un livre ou un jeu laisse sa date de fin                               | moyen  | S      | moyen  | P2       | L19 |
-| BG-24 | 5   | 🐛 Temps de lecture du mois tronqué                                               | moyen  | S      | faible | P2       | L11 |
-| BG-25 | 5   | 🐛 Calendrier : les séries restent quand le domaine est désactivé                 | moyen  | S      | faible | P2       | L34 |
-| BG-26 | 5   | 🐛 « Mon année » et les statistiques ne comptent pas pareil                       | moyen  | M      | moyen  | P2       | L34 |
-| BG-27 | 5   | 🐛 Mobile : « Terminé » proposé pour une œuvre non sortie                         | moyen  | S      | faible | P2       | L29 |
-| BG-28 | 5   | 🐛 `/spoiler` accepté puis ignoré sur un album                                    | moyen  | S      | faible | P2       | L28 |
-| BG-32 | 5   | 🐛 Langue italienne non détectée à l'inscription                                  | faible | S      | faible | P2       | L18 |
-| BG-38 | 5   | 🐛 Recherches récentes conservées d'un compte à l'autre                           | faible | S      | faible | P2       | L30 |
-| BG-39 | 5   | 🐛 Paramètre d'année non contrôlé                                                 | moyen  | S      | faible | P2       | L14 |
-| SH-14 | 1   | Sortir de `packages/shared` ce qu'une seule app lit                               | moyen  | M      | faible | P2       | L22 |
-| HL-04 | 2   | 🐛 Durées, nombres et pourcentages formatés à la main                             | moyen  | M      | faible | P2       | L15 |
-| HL-05 | 2   | 🐛 Pluriels choisis à la main, avec deux règles opposées                          | moyen  | M      | faible | P2       | L15 |
-| HL-06 | 2   | 🐛 `reduced ? 0 : N` répété 342 fois, et oublié à 6 endroits                      | moyen  | M      | faible | P2       | L24 |
-| HL-07 | 2   | 🐛 Trois lectures d'une plage de dates côté API                                   | moyen  | S      | faible | P2       | L14 |
-| HL-09 | 2   | Cache borné réécrit à six endroits                                                | moyen  | S      | faible | P2       | L31 |
-| HL-10 | 2   | Jeton signé HMAC écrit deux fois                                                  | moyen  | S      | moyen  | P2       | L20 |
-| HL-12 | 2   | 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur      | moyen  | S      | faible | P2       | L06 |
-| HL-13 | 2   | Petits doublons des imports                                                       | moyen  | S      | faible | P2       | L06 |
-| HL-14 | 2   | « Pas encore sorti » et tri des dates absentes                                    | faible | S      | faible | P2       | L05 |
-| HL-15 | 2   | Petites briques répétées de l'API                                                 | moyen  | S      | faible | P2       | L21 |
-| HL-16 | 2   | Pagination infinie : les mêmes options 22 fois                                    | moyen  | M      | faible | P2       | L24 |
-| HL-19 | 2   | QR code, caméra, partage et copie                                                 | moyen  | S      | faible | P2       | L24 |
-| CT-01 | 3   | Un jour en millisecondes : 23 déclarations                                        | moyen  | S      | faible | P2       | L15 |
-| CT-05 | 3   | Tables de libellés en double dans le web                                          | moyen  | S      | faible | P2       | L24 |
-| CT-06 | 3   | Préfixes `dedupeKey` écrits ici, relus là                                         | moyen  | S      | moyen  | P2       | L33 |
-| TY-01 | 4   | Types de lignes Prisma recopiés à la main                                         | moyen  | M      | faible | P2       | L31 |
-| TY-04 | 4   | `toUpperCase() as MediaType` sans contrôle                                        | moyen  | S      | faible | P2       | L10 |
-| TY-05 | 4   | Transtypages de l'ajout rapide et des pages d'index                               | moyen  | M      | faible | P2       | L29 |
-| TY-06 | 4   | Champs communs des DTO d'entrée répétés par domaine                               | moyen  | M      | faible | P2       | L19 |
-| RF-02 | 5   | Découper `LibraryBrowser.svelte` (1467 l.)                                        | fort   | L      | moyen  | P2       | L29 |
-| RF-05 | 5   | Trois coques de messagerie et trois fenêtres de partage                           | moyen  | M      | faible | P2       | L28 |
-| RF-07 | 5   | Coquille commune des fiches livre, jeu et album                                   | fort   | L      | moyen  | P2       | L26 |
-| RF-08 | 5   | Rappel de sortie écrit trois fois                                                 | moyen  | M      | faible | P2       | L26 |
-| RF-09 | 5   | `ActionBar` copie `WorkActionBar`                                                 | moyen  | M      | moyen  | P2       | L26 |
-| RF-12 | 5   | « Erreur, réessayer » : plusieurs versions                                        | moyen  | S      | faible | P2       | L07 |
-| RF-16 | 5   | 🐛 Filtres des listes admin réécrits sept fois                                    | fort   | M      | moyen  | P2       | L27 |
-| RF-18 | 5   | Découper `EpisodesSection.svelte` (1036 l.)                                       | moyen  | M      | moyen  | P2       | L26 |
-| RF-21 | 5   | Découper sécurité et connexion                                                    | moyen  | M      | moyen  | P2       | L30 |
-| RF-25 | 5   | Onglets et menus faits main, sans rôle                                            | moyen  | M      | faible | P2       | L32 |
-| RF-29 | 5   | Composants doublés dans social et critiques                                       | faible | S      | faible | P2       | L24 |
-| RF-30 | 5   | Phrases recollées par morceaux                                                    | moyen  | S      | faible | P2       | L30 |
-| RF-31 | 5   | 🐛 Objectif de lecture chargé hors du cache                                       | moyen  | S      | faible | P2       | L08 |
-| RB-02 | 5   | Publication des événements d'une entrée : quatre copies                           | moyen  | M      | faible | P2       | L19 |
-| RB-03 | 5   | Listes de sagas : trois copies                                                    | moyen  | M      | faible | P2       | L19 |
-| RB-04 | 5   | Notes, critiques et listes importées                                              | moyen  | M      | faible | P2       | L06 |
-| RB-05 | 5   | Révocation de session réécrite                                                    | moyen  | M      | moyen  | P2       | L18 |
-| RB-06 | 5   | Contrôle Premium et jetons d'adresse dans `ee/`                                   | moyen  | M      | faible | P2       | L20 |
-| RB-08 | 5   | Relations demandées une par une                                                   | moyen  | M      | moyen  | P2       | L17 |
-| RB-09 | 5   | « Est-ce dans ma bibliothèque ? » trois fois                                      | moyen  | S      | faible | P2       | L17 |
-| RB-10 | 5   | Modération dans un contrôleur                                                     | fort   | M      | moyen  | P2       | L21 |
-| RB-12 | 5   | Vérification de jeton : HTTP et temps réel                                        | moyen  | S      | moyen  | P2       | L18 |
-| RB-13 | 5   | Détection des sorties : jeux et albums jumeaux                                    | moyen  | M      | faible | P2       | L33 |
-| RB-14 | 5   | Avancement d'une série : version unitaire et version groupée                      | moyen  | S      | faible | P2       | L19 |
-| RB-15 | 5   | Dépendances entre couches invisibles au test                                      | moyen  | S      | faible | P2       | L19 |
-| RB-17 | 5   | Découper `auth.service.ts` (1470 l.)                                              | fort   | L      | moyen  | P2       | L31 |
-| RB-25 | 5   | Code mort et gardes sans objet dans l'API                                         | faible | S      | faible | P2       | L23 |
-| BG-29 | 5   | 🐛 403 au lieu de 404 pour la ressource d'un autre                                | faible | S      | faible | P3       | L19 |
-| BG-30 | 5   | 🐛 Date future acceptée pour un revisionnage ou une réécoute                      | faible | S      | faible | P3       | L19 |
-| BG-31 | 5   | 🐛 Deux incohérences de sources d'import                                          | faible | S      | faible | P3       | L05 |
-| BG-33 | 5   | 🐛 Flux de calendrier : lignes pliées en caractères et non en octets              | faible | S      | faible | P3       | L20 |
-| BG-34 | 5   | 🐛 Fuseau horaire invalide : silence ici, UTC ailleurs                            | faible | S      | faible | P3       | L33 |
-| BG-35 | 5   | 🐛 Bloquer quelqu'un ne rafraîchit pas ses demandes d'ami                         | faible | S      | faible | P3       | L17 |
-| BG-36 | 5   | 🐛 API publique : titres de saisons et d'épisodes non traduits                    | faible | S      | faible | P3       | L33 |
-| BG-37 | 5   | 🐛 Album annoncé rafraîchi une fois par semaine au lieu de chaque jour            | faible | S      | faible | P3       | L34 |
-| BG-40 | 5   | 🐛 Adresse e-mail : trois règles                                                  | faible | S      | faible | P3       | L12 |
-| BG-41 | 5   | 🐛 XP reprise tout de suite pour les livres et jeux, la nuit pour films et albums | faible | S      | faible | P3       | L19 |
-| BG-42 | 5   | 🐛 Une note de 0 compte comme 1 dans la répartition                               | faible | S      | faible | P3       | L13 |
-| SH-07 | 1   | Contenu des événements temps réel non typé de bout en bout                        | faible | S      | faible | P3       | L22 |
-| SH-09 | 1   | Statut de chaque domaine → phase (à faire, en cours, fini, abandonné)             | moyen  | M      | moyen  | P3       | L22 |
-| SH-16 | 1   | De la logique vit dans `contracts/`                                               | faible | S      | faible | P3       | L22 |
-| HL-18 | 2   | Micro-helpers web répétés                                                         | faible | S      | faible | P3       | L24 |
-| HL-23 | 2   | Appels sortants, version de l'app et « instance hébergée »                        | faible | S      | faible | P3       | L21 |
-| CT-11 | 3   | Adresses IMDb, Wikidata et crédits Wikipédia                                      | faible | S      | faible | P3       | L26 |
-| TY-02 | 4   | Types d'export et d'API publique doublés par leurs DTO                            | moyen  | M      | faible | P3       | L31 |
-| TY-03 | 4   | Unions écrites à la main dans le web                                              | faible | S      | faible | P3       | L24 |
-| TY-07 | 4   | Paramètres de liste lus un par un dans les contrôleurs                            | moyen  | M      | faible | P3       | L19 |
-| RF-03 | 5   | Deux compositeurs de texte riche                                                  | moyen  | L      | moyen  | P3       | L28 |
-| RF-04 | 5   | Alléger `CommentThread.svelte` (1036 l.)                                          | moyen  | M      | faible | P3       | L28 |
-| RF-06 | 5   | Découper `ImportWizard.svelte` (945 l.)                                           | moyen  | M      | faible | P3       | L32 |
-| RF-10 | 5   | Pages d'index des quatre domaines                                                 | moyen  | M      | moyen  | P3       | L29 |
-| RF-13 | 5   | Pastilles de couleur écrites en classes Tailwind                                  | moyen  | M      | faible | P3       | L24 |
-| RF-15 | 5   | Page d'accueil publique V1 et V2                                                  | moyen  | S      | faible | P3       | L35 |
-| RF-17 | 5   | Découper `UserAccount.svelte` (1506 l., le plus gros du web)                      | moyen  | L      | faible | P3       | L32 |
-| RF-19 | 5   | Découper la page de recherche (1039 l.)                                           | moyen  | M      | faible | P3       | L32 |
-| RF-20 | 5   | Découper signalements et cache admin                                              | moyen  | M      | faible | P3       | L27 |
-| RF-22 | 5   | Formulaires d'authentification et de réglages                                     | moyen  | M      | faible | P3       | L30 |
-| RF-23 | 5   | Cartes et tuiles du tableau de bord admin                                         | moyen  | S      | faible | P3       | L27 |
-| RF-27 | 5   | Accueil et premiers pas                                                           | moyen  | M      | faible | P3       | L32 |
-| RF-28 | 5   | Deux tables de navigation                                                         | moyen  | M      | faible | P3       | L32 |
-| RB-11 | 5   | Autres contrôleurs admin qui parlent à la base                                    | moyen  | M      | faible | P3       | L21 |
-| RB-16 | 5   | Conversions en DTO au bas des services                                            | faible | S      | faible | P3       | L31 |
-| RB-18 | 5   | Découper `chat.service.ts` (1752 l., le plus gros de l'API)                       | moyen  | L      | faible | P3       | L31 |
-| RB-19 | 5   | Découper les services sociaux                                                     | moyen  | L      | faible | P3       | L31 |
-| RB-20 | 5   | Découper les bibliothèques                                                        | moyen  | L      | faible | P3       | L31 |
-| RB-21 | 5   | Découper les fournisseurs                                                         | moyen  | L      | faible | P3       | L31 |
-| RB-22 | 5   | Export du compte et sources d'import                                              | moyen  | L      | faible | P3       | L31 |
-| RB-23 | 5   | Découper statistiques et accueil                                                  | moyen  | M      | faible | P3       | L31 |
-| RB-24 | 5   | Branches jumelles dans la minuterie et le paquet de départ                        | faible | S      | faible | P3       | L19 |
-| RB-26 | 5   | 25 méthodes `sendX` de même forme                                                 | moyen  | M      | faible | P3       | L33 |
-| RT-04 | 5   | Le barrel `lib/api/client.ts`                                                     | faible | M      | faible | P3       | L23 |
-| RT-07 | 5   | Versions répétées des outils de test                                              | faible | S      | faible | P3       | L23 |
+| ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
+| ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
+| BG-05 | 5   | 🐛 Actions dont l'échec n'est affiché nulle part                              | moyen  | M      | faible | P1       | L07 |
+| BG-07 | 5   | 🐛 Statut d'une série lu tel que stocké, donc faux                            | fort   | S      | moyen  | P1       | L04 |
+| BG-08 | 5   | 🐛 Jeux terminés importés sans partie terminée                                | fort   | S      | moyen  | P1       | L05 |
+| BG-09 | 5   | 🐛 Relectures importées toutes datées du même jour                            | fort   | S      | faible | P1       | L05 |
+| BG-11 | 5   | 🐛 Écrans périmés après une écriture                                          | fort   | M      | faible | P1       | L08 |
+| BG-13 | 5   | 🐛 Deux façons d'enregistrer une note, dont une sans verrou                   | fort   | M      | moyen  | P1       | L13 |
+| BG-19 | 5   | 🐛 « En pause » absent hors de la vue en cartes                               | moyen  | S      | faible | P1       | L08 |
+| BG-20 | 5   | 🐛 Widget « vue enregistrée » : trois filtres ignorés                         | moyen  | S      | faible | P1       | L08 |
+| SH-02 | 1   | 🐛 Une seule règle pour la progression d'un livre                             | fort   | M      | moyen  | P1       | L11 |
+| SH-03 | 1   | 🐛 Une règle de pseudo commune, et des liens de profil encodés                | fort   | M      | moyen  | P1       | L10 |
+| SH-04 | 1   | 🐛 Limites de saisie appliquées par l'API mais ignorées du web                | moyen  | S      | faible | P1       | L12 |
+| SH-13 | 1   | 🐛 Reconnaissance du navigateur : deux tables, et Chrome iOS pris pour Safari | moyen  | S      | moyen  | P1       | L18 |
+| HL-01 | 2   | 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis         | moyen  | S      | faible | P1       | L16 |
+| HL-02 | 2   | 🐛 Jours locaux et jours UTC mélangés dans le web                             | moyen  | S      | faible | P1       | L15 |
+| HL-03 | 2   | 🐛 Mois et jours décalés à l'ouest de Greenwich                               | moyen  | S      | faible | P1       | L15 |
+| HL-08 | 2   | 🐛 Filtres d'énumération passés à Prisma sans contrôle                        | moyen  | S      | faible | P1       | L14 |
+| CT-10 | 3   | Textes français en dur                                                        | moyen  | S      | faible | P1       | L30 |
+| RF-01 | 5   | Quatre panneaux de recherche presque identiques                               | fort   | M      | moyen  | P1       | L25 |
+| BG-15 | 5   | 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité              | moyen  | S      | faible | P2       | L14 |
+| BG-16 | 5   | 🐛 Panne de TMDB présentée comme « titre introuvable »                        | moyen  | S      | faible | P2       | L05 |
+| BG-17 | 5   | 🐛 Bonus « déjà dans ma bibliothèque » jamais appliqué à la recherche         | moyen  | S      | faible | P2       | L16 |
+| BG-18 | 5   | 🐛 Page studio : animes sans statut personnel                                 | moyen  | S      | faible | P2       | L34 |
+| BG-21 | 5   | 🐛 Chargement ou erreur pris pour un état réel                                | moyen  | S      | faible | P2       | L07 |
+| BG-22 | 5   | 🐛 Santé des services : trois définitions                                     | moyen  | S      | faible | P2       | L27 |
+| BG-23 | 5   | 🐛 Rouvrir un livre ou un jeu laisse sa date de fin                           | moyen  | S      | moyen  | P2       | L19 |
+| BG-24 | 5   | 🐛 Temps de lecture du mois tronqué                                           | moyen  | S      | faible | P2       | L11 |
+| BG-25 | 5   | 🐛 Calendrier : les séries restent quand le domaine est désactivé             | moyen  | S      | faible | P2       | L34 |
+| BG-26 | 5   | 🐛 « Mon année » et les statistiques ne comptent pas pareil                   | moyen  | M      | moyen  | P2       | L34 |
+| BG-27 | 5   | 🐛 Mobile : « Terminé » proposé pour une œuvre non sortie                     | moyen  | S      | faible | P2       | L29 |
+| BG-28 | 5   | 🐛 `/spoiler` accepté puis ignoré sur un album                                | moyen  | S      | faible | P2       | L28 |
+| BG-32 | 5   | 🐛 Langue italienne non détectée à l'inscription                              | faible | S      | faible | P2       | L18 |
+| BG-38 | 5   | 🐛 Recherches récentes conservées d'un compte à l'autre                       | faible | S      | faible | P2       | L30 |
+| BG-39 | 5   | 🐛 Paramètre d'année non contrôlé                                             | moyen  | S      | faible | P2       | L14 |
+| SH-14 | 1   | Sortir de `packages/shared` ce qu'une seule app lit                           | moyen  | M      | faible | P2       | L22 |
+| HL-04 | 2   | 🐛 Durées, nombres et pourcentages formatés à la main                         | moyen  | M      | faible | P2       | L15 |
+| HL-05 | 2   | 🐛 Pluriels choisis à la main, avec deux règles opposées                      | moyen  | M      | faible | P2       | L15 |
+| HL-06 | 2   | 🐛 `reduced ? 0 : N` répété 342 fois, et oublié à 6 endroits                  | moyen  | M      | faible | P2       | L24 |
+| HL-07 | 2   | 🐛 Trois lectures d'une plage de dates côté API                               | moyen  | S      | faible | P2       | L14 |
+| HL-09 | 2   | Cache borné réécrit à six endroits                                            | moyen  | S      | faible | P2       | L31 |
+| HL-10 | 2   | Jeton signé HMAC écrit deux fois                                              | moyen  | S      | moyen  | P2       | L20 |
+| HL-12 | 2   | 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur  | moyen  | S      | faible | P2       | L06 |
+| HL-13 | 2   | Petits doublons des imports                                                   | moyen  | S      | faible | P2       | L06 |
+| HL-14 | 2   | « Pas encore sorti » et tri des dates absentes                                | faible | S      | faible | P2       | L05 |
+| HL-15 | 2   | Petites briques répétées de l'API                                             | moyen  | S      | faible | P2       | L21 |
+| CT-01 | 3   | Un jour en millisecondes : 23 déclarations                                    | moyen  | S      | faible | P2       | L15 |
+| CT-05 | 3   | Tables de libellés en double dans le web                                      | moyen  | S      | faible | P2       | L24 |
+| CT-06 | 3   | Préfixes `dedupeKey` écrits ici, relus là                                     | moyen  | S      | moyen  | P2       | L33 |
+| TY-01 | 4   | Types de lignes Prisma recopiés à la main                                     | moyen  | M      | faible | P2       | L31 |
+| TY-04 | 4   | `toUpperCase() as MediaType` sans contrôle                                    | moyen  | S      | faible | P2       | L10 |
+| TY-05 | 4   | Transtypages de l'ajout rapide et des pages d'index                           | moyen  | M      | faible | P2       | L29 |
+| RF-02 | 5   | Découper `LibraryBrowser.svelte` (1467 l.)                                    | fort   | L      | moyen  | P2       | L29 |
+| RF-05 | 5   | Trois coques de messagerie et trois fenêtres de partage                       | moyen  | M      | faible | P2       | L28 |
+| RF-07 | 5   | Coquille commune des fiches livre, jeu et album                               | fort   | L      | moyen  | P2       | L26 |
+| RF-08 | 5   | Rappel de sortie écrit trois fois                                             | moyen  | M      | faible | P2       | L26 |
+| RF-09 | 5   | `ActionBar` copie `WorkActionBar`                                             | moyen  | M      | moyen  | P2       | L26 |
+| RF-12 | 5   | « Erreur, réessayer » : plusieurs versions                                    | moyen  | S      | faible | P2       | L07 |
+| RF-16 | 5   | 🐛 Filtres des listes admin réécrits sept fois                                | fort   | M      | moyen  | P2       | L27 |
+| RF-18 | 5   | Découper `EpisodesSection.svelte` (1036 l.)                                   | moyen  | M      | moyen  | P2       | L26 |
+| RF-21 | 5   | Découper sécurité et connexion                                                | moyen  | M      | moyen  | P2       | L30 |
+| RF-25 | 5   | Onglets et menus faits main, sans rôle                                        | moyen  | M      | faible | P2       | L32 |
+| RF-29 | 5   | Composants doublés dans social et critiques                                   | faible | S      | faible | P2       | L24 |
+| RF-30 | 5   | Phrases recollées par morceaux                                                | moyen  | S      | faible | P2       | L30 |
+| RF-31 | 5   | 🐛 Objectif de lecture chargé hors du cache                                   | moyen  | S      | faible | P2       | L08 |
+| RB-04 | 5   | Notes, critiques et listes importées                                          | moyen  | M      | faible | P2       | L06 |
+| RB-05 | 5   | Révocation de session réécrite                                                | moyen  | M      | moyen  | P2       | L18 |
+| RB-08 | 5   | Relations demandées une par une                                               | moyen  | M      | moyen  | P2       | L17 |
+| RB-09 | 5   | « Est-ce dans ma bibliothèque ? » trois fois                                  | moyen  | S      | faible | P2       | L17 |
+| RB-10 | 5   | Modération dans un contrôleur                                                 | fort   | M      | moyen  | P2       | L21 |
+| RB-12 | 5   | Vérification de jeton : HTTP et temps réel                                    | moyen  | S      | moyen  | P2       | L18 |
+| RB-13 | 5   | Détection des sorties : jeux et albums jumeaux                                | moyen  | M      | faible | P2       | L33 |
+| RB-15 | 5   | Dépendances entre couches invisibles au test                                  | moyen  | S      | faible | P2       | L19 |
+| RB-17 | 5   | Découper `auth.service.ts` (1470 l.)                                          | fort   | L      | moyen  | P2       | L31 |
+| RB-25 | 5   | Code mort et gardes sans objet dans l'API                                     | faible | S      | faible | P2       | L23 |
+| BG-29 | 5   | 🐛 403 au lieu de 404 pour la ressource d'un autre                            | faible | S      | faible | P3       | L19 |
+| BG-30 | 5   | 🐛 Date future acceptée pour un revisionnage ou une réécoute                  | faible | S      | faible | P3       | L19 |
+| BG-31 | 5   | 🐛 Deux incohérences de sources d'import                                      | faible | S      | faible | P3       | L05 |
+| BG-33 | 5   | 🐛 Flux de calendrier : lignes pliées en caractères et non en octets          | faible | S      | faible | P3       | L20 |
+| BG-34 | 5   | 🐛 Fuseau horaire invalide : silence ici, UTC ailleurs                        | faible | S      | faible | P3       | L33 |
+| BG-35 | 5   | 🐛 Bloquer quelqu'un ne rafraîchit pas ses demandes d'ami                     | faible | S      | faible | P3       | L17 |
+| BG-36 | 5   | 🐛 API publique : titres de saisons et d'épisodes non traduits                | faible | S      | faible | P3       | L33 |
+| BG-37 | 5   | 🐛 Album annoncé rafraîchi une fois par semaine au lieu de chaque jour        | faible | S      | faible | P3       | L34 |
+| BG-40 | 5   | 🐛 Adresse e-mail : trois règles                                              | faible | S      | faible | P3       | L12 |
+| BG-42 | 5   | 🐛 Une note de 0 compte comme 1 dans la répartition                           | faible | S      | faible | P3       | L13 |
+| SH-07 | 1   | Contenu des événements temps réel non typé de bout en bout                    | faible | S      | faible | P3       | L22 |
+| SH-09 | 1   | Statut de chaque domaine → phase (à faire, en cours, fini, abandonné)         | moyen  | M      | moyen  | P3       | L22 |
+| SH-16 | 1   | De la logique vit dans `contracts/`                                           | faible | S      | faible | P3       | L22 |
+| HL-18 | 2   | Micro-helpers web répétés                                                     | faible | S      | faible | P3       | L24 |
+| HL-23 | 2   | Appels sortants, version de l'app et « instance hébergée »                    | faible | S      | faible | P3       | L21 |
+| CT-11 | 3   | Adresses IMDb, Wikidata et crédits Wikipédia                                  | faible | S      | faible | P3       | L26 |
+| TY-03 | 4   | Unions écrites à la main dans le web                                          | faible | S      | faible | P3       | L24 |
+| TY-07 | 4   | Paramètres de liste lus un par un dans les contrôleurs                        | moyen  | M      | faible | P3       | L19 |
+| RF-03 | 5   | Deux compositeurs de texte riche                                              | moyen  | L      | moyen  | P3       | L28 |
+| RF-04 | 5   | Alléger `CommentThread.svelte` (1036 l.)                                      | moyen  | M      | faible | P3       | L28 |
+| RF-06 | 5   | Découper `ImportWizard.svelte` (945 l.)                                       | moyen  | M      | faible | P3       | L32 |
+| RF-10 | 5   | Pages d'index des quatre domaines                                             | moyen  | M      | moyen  | P3       | L29 |
+| RF-13 | 5   | Pastilles de couleur écrites en classes Tailwind                              | moyen  | M      | faible | P3       | L24 |
+| RF-15 | 5   | Page d'accueil publique V1 et V2                                              | moyen  | S      | faible | P3       | L35 |
+| RF-17 | 5   | Découper `UserAccount.svelte` (1506 l., le plus gros du web)                  | moyen  | L      | faible | P3       | L32 |
+| RF-19 | 5   | Découper la page de recherche (1039 l.)                                       | moyen  | M      | faible | P3       | L32 |
+| RF-20 | 5   | Découper signalements et cache admin                                          | moyen  | M      | faible | P3       | L27 |
+| RF-22 | 5   | Formulaires d'authentification et de réglages                                 | moyen  | M      | faible | P3       | L30 |
+| RF-27 | 5   | Accueil et premiers pas                                                       | moyen  | M      | faible | P3       | L32 |
+| RF-28 | 5   | Deux tables de navigation                                                     | moyen  | M      | faible | P3       | L32 |
+| RB-11 | 5   | Autres contrôleurs admin qui parlent à la base                                | moyen  | M      | faible | P3       | L21 |
+| RB-18 | 5   | Découper `chat.service.ts` (1752 l., le plus gros de l'API)                   | moyen  | L      | faible | P3       | L31 |
+| RB-19 | 5   | Découper les services sociaux                                                 | moyen  | L      | faible | P3       | L31 |
+| RB-20 | 5   | Découper les bibliothèques                                                    | moyen  | L      | faible | P3       | L31 |
+| RB-21 | 5   | Découper les fournisseurs                                                     | moyen  | L      | faible | P3       | L31 |
+| RB-22 | 5   | Export du compte et sources d'import                                          | moyen  | L      | faible | P3       | L31 |
+| RB-23 | 5   | Découper statistiques et accueil                                              | moyen  | M      | faible | P3       | L31 |
+| RB-24 | 5   | Branches jumelles dans la minuterie et le paquet de départ                    | faible | S      | faible | P3       | L19 |
+| RB-26 | 5   | 25 méthodes `sendX` de même forme                                             | moyen  | M      | faible | P3       | L33 |
+| RT-04 | 5   | Le barrel `lib/api/client.ts`                                                 | faible | M      | faible | P3       | L23 |
+| RT-07 | 5   | Versions répétées des outils de test                                          | faible | S      | faible | P3       | L23 |
 
 ## 4. Détail par axe
 
@@ -254,7 +243,7 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 - **Bénéfice** : `contracts` = formes et limites, `rules` = calculs, comme prévu.
 - **Risques** : Déplacement d'imports des deux côtés ; à grouper avec SH-14.
 
-### Axe 2 — Helpers et utilitaires (18 pistes)
+### Axe 2 — Helpers et utilitaires (16 pistes)
 
 #### HL-01 · 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis
 
@@ -401,15 +390,6 @@ _P2 · impact moyen · effort S · risque faible · lot L21_
 - **Bénéfice** : Quatre règles uniques, dont une sensible (le verrou).
 - **Risques** : Ne pas changer les clés de verrou : pendant un déploiement, deux versions cohabitent.
 
-#### HL-16 · Pagination infinie : les mêmes options 22 fois
-
-_P2 · impact moyen · effort M · risque faible · lot L24_
-
-- **Constat** : `initialPageParam: 1` et le même `getNextPageParam` dans 22 fichiers, par exemple `L/library/LibraryBrowser.svelte:391-411`, `R/admin/imports/+page.svelte:158-164`, `R/admin/users/components/InvitationsPanel.svelte:81`, `R/admin/users/components/UserLibraryModal.svelte:42`, `R/feed/+page.svelte:73`, `R/settings/blocked-users/+page.svelte:28`. La sentinelle de fin de liste est refaite dans `L/library/LibraryBrowser.svelte:1236-1245`, `L/search/MediaSearchPanel.svelte:230`, `L/creators/FranchisePage.svelte:122-131`, `L/creators/StudioPage.svelte:158-167`.
-- **Proposition** : `createPagedQuery({ key, fetch })` dans `lib/api/infinite-query.svelte.ts` et `ui/LoadMoreSentinel.svelte`.
-- **Bénéfice** : Environ 100 lignes en moins.
-- **Risques** : Aucun notable ; migration mécanique.
-
 #### HL-18 · Micro-helpers web répétés
 
 _P3 · impact faible · effort S · risque faible · lot L24_
@@ -418,15 +398,6 @@ _P3 · impact faible · effort S · risque faible · lot L24_
 - **Proposition** : `ui/viewport.ts`, `cappedCount()` dans `ui/format.ts`, `episodeTitle()` dans `episode-format.ts`, `debounce()` existant.
 - **Bénéfice** : Petites divergences évitées.
 - **Risques** : À faire au passage, pas pour eux-mêmes.
-
-#### HL-19 · QR code, caméra, partage et copie
-
-_P2 · impact moyen · effort S · risque faible · lot L24_
-
-- **Constat** : Génération du QR code dans `L/work/ShareWorkModal.svelte:75-91`, `L/profile/ShareProfileModal.svelte:21-36`, `R/admin/users/components/InviteUserModal.svelte:95-114`, `R/settings/components/MfaSection.svelte:92-101`, avec le même cadre CSS. Lecture caméra dans `L/books/ScanIsbnModal.svelte:69-119` et `L/profile/ScanProfileModal.svelte:43-62` ; leur statut `"error"` est déclaré (`L/books/ScanIsbnModal.svelte:34`, `L/profile/ScanProfileModal.svelte:22`) mais jamais affecté : toute panne s'affiche comme un refus d'autorisation. Partage natif : `L/share/share-profile.ts:14-33`, `L/share/share-work.ts:13-25`, `R/admin/users/components/InviteUserModal.svelte:142-152`, `L/chat/InviteFriendModal.svelte:41`.
-- **Proposition** : `ui/QrCode.svelte`, `ui/CameraFrame.svelte`, `share({ title, url })` dans `lib/share/share.ts`.
-- **Bénéfice** : Environ 150 lignes en moins ; une panne de caméra enfin distinguée d'un refus.
-- **Risques** : L'un des deux partages renvoie un booléen dont l'appelant dépend.
 
 #### HL-23 · Appels sortants, version de l'app et « instance hébergée »
 
@@ -484,7 +455,7 @@ _P3 · impact faible · effort S · risque faible · lot L26_
 - **Bénéfice** : Mention de licence identique partout.
 - **Risques** : Aucun.
 
-### Axe 4 — Types et interfaces (7 pistes)
+### Axe 4 — Types et interfaces (5 pistes)
 
 #### TY-01 · Types de lignes Prisma recopiés à la main
 
@@ -505,15 +476,6 @@ export type ReviewRow = Prisma.ReviewGetPayload<{
   select: typeof REVIEW_SELECT;
 }>;
 ```
-
-#### TY-02 · Types d'export et d'API publique doublés par leurs DTO
-
-_P3 · impact moyen · effort M · risque faible · lot L31_
-
-- **Constat** : `account/data-export.types.ts` (471 l.) et `public-api/v1/api-v1.types.ts` (231 l.) décrivent des formes que des classes DTO redéclarent avec `implements`.
-- **Proposition** : Garder la classe et supprimer l'interface partout où celle-ci n'a que la classe pour usage.
-- **Bénéfice** : Jusqu'à 700 lignes en moins.
-- **Risques** : `api-v1.types.ts` est un contrat public commenté comme tel : ne le retirer que si `openapi-v1.json` reste identique à l'octet près.
 
 #### TY-03 · Unions écrites à la main dans le web
 
@@ -542,15 +504,6 @@ _P2 · impact moyen · effort M · risque faible · lot L29_
 - **Bénéfice** : Les erreurs entre domaines deviennent visibles à la compilation.
 - **Risques** : Génériques Svelte à garder lisibles : s'arrêter si la signature devient plus obscure que les transtypages.
 
-#### TY-06 · Champs communs des DTO d'entrée répétés par domaine
-
-_P2 · impact moyen · effort M · risque faible · lot L19_
-
-- **Constat** : `A/games/dto/update-game-entry.dto.ts:28-88`, `A/books/dto/update-book-entry.dto.ts:29-98`, `A/music/dto/update-music-entry.dto.ts:26-77`, `A/media/dto/update-entry.dto.ts:21-87` et leurs variantes « upsert » répètent note, favori, dates, possession et prêt.
-- **Proposition** : `apps/api/src/work/dto/update-entry-base.dto.ts`, sur le modèle de `BulkUpdateEntriesBaseBody` (`A/work/dto/bulk-entries.dto.ts:35`).
-- **Bénéfice** : Environ 200 lignes en moins, une validation unique du prêt et de la note.
-- **Risques** : OpenAPI généré à comparer avant et après.
-
 #### TY-07 · Paramètres de liste lus un par un dans les contrôleurs
 
 _P3 · impact moyen · effort M · risque faible · lot L19_
@@ -560,7 +513,7 @@ _P3 · impact moyen · effort M · risque faible · lot L19_
 - **Bénéfice** : Validation déclarative ; rend HL-08 en partie inutile.
 - **Risques** : `transform: true` et les tableaux d'un seul élément : couvrir par un test.
 
-### Axe 5 — Autres refactorings (87 pistes)
+### Axe 5 — Autres refactorings (80 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -852,15 +805,6 @@ _P3 · impact faible · effort S · risque faible · lot L12_
 - **Bénéfice** : Une adresse acceptée l'est partout.
 - **Risques** : Aucun.
 
-#### BG-41 · 🐛 XP reprise tout de suite pour les livres et jeux, la nuit pour films et albums
-
-_P3 · impact faible · effort S · risque faible · lot L19_
-
-- **Constat** : Livres et jeux émettent un événement dans les deux sens (`A/books/book-library.service.ts:230-256`, `A/games/game-library.service.ts:210-236`). Films et albums n'émettent qu'à la complétion (`A/media/media-library.service.ts:798-817`, `A/music/music-library.service.ts:210-247`) ; la vérification nocturne corrige.
-- **Proposition** : Le même événement symétrique (RB-02).
-- **Bénéfice** : Niveau affiché juste immédiatement.
-- **Risques** : Aucun.
-
 #### BG-42 · 🐛 Une note de 0 compte comme 1 dans la répartition
 
 _P3 · impact faible · effort S · risque faible · lot L13_
@@ -1052,15 +996,6 @@ _P3 · impact moyen · effort M · risque faible · lot L30_
 - **Bénéfice** : Accessibilité des erreurs garantie par le composant.
 - **Risques** : Aucun.
 
-#### RF-23 · Cartes et tuiles du tableau de bord admin
-
-_P3 · impact moyen · effort S · risque faible · lot L27_
-
-- **Constat** : Carte + titre + description, 18 fois dans `admin/stats/components/` ; cinq tuiles à la main (`R/admin/+page.svelte:165-307`).
-- **Proposition** : `StatsCard.svelte` et `DashboardTile.svelte`.
-- **Bénéfice** : Environ 150 lignes en moins.
-- **Risques** : Aucun.
-
 #### RF-25 · Onglets et menus faits main, sans rôle
 
 _P2 · impact moyen · effort M · risque faible · lot L32_
@@ -1117,24 +1052,6 @@ _P2 · impact moyen · effort S · risque faible · lot L08_
 
 #### 5.3 Back (RB)
 
-#### RB-02 · Publication des événements d'une entrée : quatre copies
-
-_P2 · impact moyen · effort M · risque faible · lot L19_
-
-- **Constat** : `publishStatusChange` est identique au domaine près : `A/games/game-library.service.ts:266-289`, `A/books/book-library.service.ts:259-282`, `A/media/media-library.service.ts:768-791`, `A/music/music-library.service.ts:210-247`. Même chose pour la fin de cycle : `A/games/game-library.service.ts:210-236`, `A/books/book-library.service.ts:230-256`.
-- **Proposition** : Fonctions libres dans `apps/api/src/work/entry-publish.util.ts`, sur le modèle d'`entry-lifecycle.util.ts`.
-- **Bénéfice** : Environ 120 lignes en moins, et BG-41 réglé.
-- **Risques** : Pas de classe de base (décision documentée).
-
-#### RB-03 · Listes de sagas : trois copies
-
-_P2 · impact moyen · effort M · risque faible · lot L19_
-
-- **Constat** : `A/games/game-saga.service.ts:103-176`, `A/media/media-saga.service.ts:102-177`, `A/books/book-saga.service.ts:97-167`. Jeux et livres importent déjà `media/saga-progress.util.ts`.
-- **Proposition** : `work/saga-list.util.ts` (regrouper, filtrer, trier) et déplacer `saga-progress.util.ts` dans `work/`.
-- **Bénéfice** : Environ 150 lignes en moins ; un import inter-domaines supprimé.
-- **Risques** : Garder les requêtes Prisma par domaine.
-
 #### RB-04 · Notes, critiques et listes importées
 
 _P2 · impact moyen · effort M · risque faible · lot L06_
@@ -1152,15 +1069,6 @@ _P2 · impact moyen · effort M · risque moyen · lot L18_
 - **Proposition** : Un `SessionRevocationService` injectable.
 - **Bénéfice** : Impossible d'oublier de couper le temps réel ou le cache d'une session révoquée.
 - **Risques** : Code de sécurité : test d'abord, PR isolée.
-
-#### RB-06 · Contrôle Premium et jetons d'adresse dans `ee/`
-
-_P2 · impact moyen · effort M · risque faible · lot L20_
-
-- **Constat** : `requirePremium` identique quatre fois : `A/ee/arr/arr-feed.service.ts:178-187`, `A/ee/calendar/calendar-feed.service.ts:312-321`, `A/ee/social/activity-feed.service.ts:231-240`, `A/ee/subscriptions/subscriptions.service.ts:201-210`. Même cycle lire/créer/révoquer un jeton : `A/ee/arr/arr-feed.service.ts:128-176`, `A/ee/calendar/calendar-feed.service.ts:256-310`, `A/ee/social/activity-feed.service.ts:171-229`.
-- **Proposition** : `EntitlementService.assertPremium(userId)` et `ee/url-token/url-token.service.ts`.
-- **Bénéfice** : Environ 150 lignes en moins.
-- **Risques** : `assertPremium` passe par `isEffectivelyPremium()`.
 
 #### RB-08 · Relations demandées une par une
 
@@ -1216,15 +1124,6 @@ _P2 · impact moyen · effort M · risque faible · lot L33_
 - **Bénéfice** : Le plus gros morceau de `notification.service.ts` (1303 l.) sort du fichier.
 - **Risques** : Avec CT-06.
 
-#### RB-14 · Avancement d'une série : version unitaire et version groupée
-
-_P2 · impact moyen · effort S · risque faible · lot L19_
-
-- **Constat** : `A/media/media-progress.service.ts:491-539` refait `A/media/media-progress.service.ts:372-485` pour une entrée ; `A/media/media-entries.util.ts:100-111` et `A/media/status.util.ts:72-80` refont le même calcul de base.
-- **Proposition** : L'unitaire appelle le groupé avec un seul identifiant.
-- **Bénéfice** : Environ 50 lignes en moins sur un calcul central.
-- **Risques** : Aucun.
-
 #### RB-15 · Dépendances entre couches invisibles au test
 
 _P2 · impact moyen · effort S · risque faible · lot L19_
@@ -1233,15 +1132,6 @@ _P2 · impact moyen · effort S · risque faible · lot L19_
 - **Proposition** : Déplacer `pile.util.ts` et `SavedViewFiltersBody` dans `work/`, puis étendre le test aux imports de fichiers.
 - **Bénéfice** : La règle de couches devient vraie, pas seulement pour les modules.
 - **Risques** : L'extension du test peut révéler d'autres écarts : la faire en second.
-
-#### RB-16 · Conversions en DTO au bas des services
-
-_P3 · impact faible · effort S · risque faible · lot L31_
-
-- **Constat** : `A/books/book-library.service.ts:1101-1140`, `A/music/music-library.service.ts:920-959`, `A/games/game-library.service.ts:1020-1047`, `A/books/book-session.service.ts:881-899`, `A/media/media-progress.service.ts:553-594`.
-- **Proposition** : `<sujet>.mapper.ts`, convention déjà suivie ailleurs.
-- **Bénéfice** : Services raccourcis, conventions homogènes.
-- **Risques** : Aucun.
 
 #### RB-17 · Découper `auth.service.ts` (1470 l.)
 
@@ -1277,7 +1167,7 @@ _P3 · impact moyen · effort L · risque faible · lot L31_
 - **Constat** : `A/books/book-library.service.ts:875-1098` (lectures, objectif), `A/games/game-library.service.ts:935-1017` (parties), `A/media/media-episodes.service.ts:676-935` (lots), `A/music/music-library.service.ts:652-773` (réécoutes).
 - **Proposition** : `book-reading.service.ts`, `reading-goal.service.ts`, `playthrough.service.ts`, `media-watch-batch.service.ts`, `relisten.service.ts`.
 - **Bénéfice** : Même découpage dans les quatre domaines.
-- **Risques** : Après RB-02.
+- **Risques** : Aucun.
 
 #### RB-21 · Découper les fournisseurs
 
@@ -1369,39 +1259,39 @@ Effort S et risque faible, sauf mention. Dans l'ordre conseillé :
 
 Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se découpe par fichier ou par domaine, sans ordre imposé entre ses morceaux.
 
-| Lot | Contenu                                          | Pistes                                                                      | Dépend de           |
-| --- | ------------------------------------------------ | --------------------------------------------------------------------------- | ------------------- |
-| L04 | Statut calculé des séries                        | BG-07                                                                       | —                   |
-| L05 | Imports et lots : résultats justes               | HL-14, BG-08, BG-09, BG-16, BG-31                                           | —                   |
-| L06 | Imports : code commun (≥ 2 PR)                   | HL-12, HL-13, RB-04                                                         | L05                 |
-| L07 | Erreurs toujours visibles                        | BG-05, BG-21, RF-12                                                         | —                   |
-| L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31                                                  | —                   |
-| L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04                                                                | D5                  |
-| L11 | Progression et séances de lecture                | SH-02, BG-24                                                                | —                   |
-| L12 | Limites de saisie                                | SH-04, BG-40                                                                | —                   |
-| L13 | Écriture des notes                               | BG-13, BG-42                                                                | D1 pour BG-42       |
-| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39                                                  | —                   |
-| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05, CT-01                                           | —                   |
-| L16 | Recherche                                        | HL-01, BG-17                                                                | —                   |
-| L17 | Visibilité et appartenance                       | BG-35, RB-08, RB-09                                                         | L10 conseillé       |
-| L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12                                                  | D6 pour SH-13       |
-| L19 | Bibliothèques côté API (≥ 2 PR)                  | TY-06, TY-07, BG-23, BG-29, BG-30, BG-41, RB-02, RB-03, RB-14, RB-15, RB-24 | L14 pour TY-07      |
-| L20 | Jetons et flux                                   | HL-10, BG-33, RB-06                                                         | —                   |
-| L21 | Modération et administration API (≥ 2 PR)        | HL-15, HL-23, RB-10, RB-11                                                  | L14                 |
-| L22 | Contenu de `packages/shared`                     | SH-07, SH-09, SH-14, SH-16                                                  | L12                 |
-| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07                                                         | —                   |
-| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-16, HL-18, HL-19, CT-05, TY-03, RF-13, RF-29                      | L15                 |
-| L25 | Panneaux de recherche                            | RF-01                                                                       | L08                 |
-| L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18                                           | L08, L23 pour CT-11 |
-| L27 | Listes admin                                     | BG-22, RF-16, RF-20, RF-23                                                  | —                   |
-| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04, RF-05                                                  | L16                 |
-| L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10                                                  | —                   |
-| L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30                                           | —                   |
-| L31 | Découpe des services API (une PR par fichier)    | HL-09, TY-01, TY-02, RB-16, RB-17, RB-18, RB-19, RB-20, RB-21, RB-22, RB-23 | L17, L18, L19       |
-| L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27, RF-28                                    | L07, L24            |
-| L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36, RB-13, RB-26                                           | —                   |
-| L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37                                                  | D2, D3              |
-| L35 | Page d'accueil publique                          | RF-15                                                                       | D8                  |
+| Lot | Contenu                                          | Pistes                                                        | Dépend de           |
+| --- | ------------------------------------------------ | ------------------------------------------------------------- | ------------------- |
+| L04 | Statut calculé des séries                        | BG-07                                                         | —                   |
+| L05 | Imports et lots : résultats justes               | HL-14, BG-08, BG-09, BG-16, BG-31                             | —                   |
+| L06 | Imports : code commun (≥ 2 PR)                   | HL-12, HL-13, RB-04                                           | L05                 |
+| L07 | Erreurs toujours visibles                        | BG-05, BG-21, RF-12                                           | —                   |
+| L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31                                    | —                   |
+| L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04                                                  | D5                  |
+| L11 | Progression et séances de lecture                | SH-02, BG-24                                                  | —                   |
+| L12 | Limites de saisie                                | SH-04, BG-40                                                  | —                   |
+| L13 | Écriture des notes                               | BG-13, BG-42                                                  | D1 pour BG-42       |
+| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39                                    | —                   |
+| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05, CT-01                             | —                   |
+| L16 | Recherche                                        | HL-01, BG-17                                                  | —                   |
+| L17 | Visibilité et appartenance                       | BG-35, RB-08, RB-09                                           | L10 conseillé       |
+| L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12                                    | D6 pour SH-13       |
+| L19 | Bibliothèques côté API (≥ 2 PR)                  | TY-07, BG-23, BG-29, BG-30, RB-15, RB-24                      | L14 pour TY-07      |
+| L20 | Jetons et flux                                   | HL-10, BG-33                                                  | —                   |
+| L21 | Modération et administration API (≥ 2 PR)        | HL-15, HL-23, RB-10, RB-11                                    | L14                 |
+| L22 | Contenu de `packages/shared`                     | SH-07, SH-09, SH-14, SH-16                                    | L12                 |
+| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07                                           | —                   |
+| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, TY-03, RF-13, RF-29                      | L15                 |
+| L25 | Panneaux de recherche                            | RF-01                                                         | L08                 |
+| L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18                             | L08, L23 pour CT-11 |
+| L27 | Listes admin                                     | BG-22, RF-16, RF-20                                           | —                   |
+| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04, RF-05                                    | L16                 |
+| L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10                                    | —                   |
+| L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30                             | —                   |
+| L31 | Découpe des services API (une PR par fichier)    | HL-09, TY-01, RB-17, RB-18, RB-19, RB-20, RB-21, RB-22, RB-23 | L17, L18, L19       |
+| L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27, RF-28                      | L07, L24            |
+| L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36, RB-13, RB-26                             | —                   |
+| L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37                                    | D2, D3              |
+| L35 | Page d'accueil publique                          | RF-15                                                         | D8                  |
 
 **Ordre conseillé** : L04, L05, L07 et L08 d'abord. Ensuite L10, qui simplifie L12, L17 et L26. Les découpes (L31, L32) en dernier.
 
@@ -1422,27 +1312,27 @@ Autre choix produit, sans piste associée : une critique Goodreads ou StoryGraph
 
 ## 7. Points écartés
 
-| Sujet                                                                              | Pourquoi ne rien faire                                                                                                  |
-| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Classe de base pour les quatre bibliothèques, ou repository générique              | Refusé par les ADR : les delegates Prisma imposeraient des transtypages. Des fonctions libres suffisent (RB-02, RB-03). |
-| Schémas zod ou DTO dans `packages/shared`                                          | Contraire à l'ADR 0005 : la classe Nest est le contrat, l'OpenAPI type le web.                                          |
-| Partager le repli d'accents                                                        | Celui de l'API suit le `translate()` SQL. Une fonction par app (HL-01).                                                 |
-| `DAY_MS` dans `packages/shared`                                                    | Ce n'est pas une règle métier. Une constante par app (CT-01).                                                           |
-| Fusionner `utcDateKey` (API) et `localDateInput` (web)                             | Deux notions : jour UTC et jour de l'utilisateur.                                                                       |
-| Les 9 `as unknown as` restants                                                     | Isolés et bornés : WebAuthn, clés typées, lecture d'images. Aucun ne masque un désaccord constaté.                      |
-| Quatre `bucketize…` séparés par domaine                                            | Des `switch` exhaustifs, vérifiés par le compilateur. SH-09 seulement si un statut change.                              |
-| Écrivains d'import fusionnés                                                       | Les tables et les règles diffèrent. Seuls notes et listes se partagent (RB-04).                                         |
-| Relation d'amitié calculée de deux façons                                          | Voulu : l'une lit la base, l'autre une relation déjà chargée.                                                           |
-| Formats de chiffrement AES-GCM distincts                                           | Données déjà écrites ; unifier demanderait une migration sans bénéfice.                                                 |
-| Limiteurs d'export et copies de messages d'alerte                                  | Ressemblance de forme, règles différentes.                                                                              |
-| Table d'erreurs `api/errors.ts`, `settings/nav.ts` (1 178 l.), `enums.ts` (914 l.) | Longs mais déclaratifs : les découper ne rend rien plus clair.                                                          |
-| `HomeWidget.svelte` et ses 21 branches                                             | Correspondance type → composant, bien typée. Une table dynamique perdrait ce typage.                                    |
-| Textes juridiques et vitrine de composants admin                                   | Texte versionné ; duplication voulue.                                                                                   |
-| Libellés d'événements de sécurité, côté compte et côté admin                       | Formulations volontairement différentes, deux tables exhaustives.                                                       |
-| Coque unique pour les trois vues de messagerie                                     | Trois mises en page réelles ; seules les données se partagent (RF-05).                                                  |
-| Migrer les 342 durées d'animation d'un coup                                        | Diff énorme, gain nul par ligne. Corriger les 6 oublis et bloquer les nouveaux (HL-06).                                 |
-| Copies d'ADR dans les migrations appliquées                                        | Une migration appliquée ne se modifie pas.                                                                              |
-| Bibliothèques navigateur déclarées en `dependencies` du web                        | Sans effet : l'app est construite en fichiers statiques.                                                                |
+| Sujet                                                                              | Pourquoi ne rien faire                                                                                             |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Classe de base pour les quatre bibliothèques, ou repository générique              | Refusé par les ADR : les delegates Prisma imposeraient des transtypages. Des fonctions libres suffisent (`work/`). |
+| Schémas zod ou DTO dans `packages/shared`                                          | Contraire à l'ADR 0005 : la classe Nest est le contrat, l'OpenAPI type le web.                                     |
+| Partager le repli d'accents                                                        | Celui de l'API suit le `translate()` SQL. Une fonction par app (HL-01).                                            |
+| `DAY_MS` dans `packages/shared`                                                    | Ce n'est pas une règle métier. Une constante par app (CT-01).                                                      |
+| Fusionner `utcDateKey` (API) et `localDateInput` (web)                             | Deux notions : jour UTC et jour de l'utilisateur.                                                                  |
+| Les 9 `as unknown as` restants                                                     | Isolés et bornés : WebAuthn, clés typées, lecture d'images. Aucun ne masque un désaccord constaté.                 |
+| Quatre `bucketize…` séparés par domaine                                            | Des `switch` exhaustifs, vérifiés par le compilateur. SH-09 seulement si un statut change.                         |
+| Écrivains d'import fusionnés                                                       | Les tables et les règles diffèrent. Seuls notes et listes se partagent (RB-04).                                    |
+| Relation d'amitié calculée de deux façons                                          | Voulu : l'une lit la base, l'autre une relation déjà chargée.                                                      |
+| Formats de chiffrement AES-GCM distincts                                           | Données déjà écrites ; unifier demanderait une migration sans bénéfice.                                            |
+| Limiteurs d'export et copies de messages d'alerte                                  | Ressemblance de forme, règles différentes.                                                                         |
+| Table d'erreurs `api/errors.ts`, `settings/nav.ts` (1 178 l.), `enums.ts` (914 l.) | Longs mais déclaratifs : les découper ne rend rien plus clair.                                                     |
+| `HomeWidget.svelte` et ses 21 branches                                             | Correspondance type → composant, bien typée. Une table dynamique perdrait ce typage.                               |
+| Textes juridiques et vitrine de composants admin                                   | Texte versionné ; duplication voulue.                                                                              |
+| Libellés d'événements de sécurité, côté compte et côté admin                       | Formulations volontairement différentes, deux tables exhaustives.                                                  |
+| Coque unique pour les trois vues de messagerie                                     | Trois mises en page réelles ; seules les données se partagent (RF-05).                                             |
+| Migrer les 342 durées d'animation d'un coup                                        | Diff énorme, gain nul par ligne. Corriger les 6 oublis et bloquer les nouveaux (HL-06).                            |
+| Copies d'ADR dans les migrations appliquées                                        | Une migration appliquée ne se modifie pas.                                                                         |
+| Bibliothèques navigateur déclarées en `dependencies` du web                        | Sans effet : l'app est construite en fichiers statiques.                                                           |
 
 ### Suites de l'audit d'octobre
 

@@ -21,6 +21,12 @@ history from before it was started.
 
 ### Other changes
 
+- Exports and lists saved as a file download again in a browser: they were
+  handed to the Android app's share sheet.
+- Marking a film no longer seen, or an album no longer listened to, takes its
+  XP back at once instead of overnight.
+- The barcode and profile scanners tell a camera you refused from one that
+  doesn't work.
 - The Docker images ship the licenses of the open-source packages they
   carry: `THIRD_PARTY_NOTICES.txt` in the API image, and at
   `/THIRD_PARTY_NOTICES.txt` on the web app, linked from the legal notice.
