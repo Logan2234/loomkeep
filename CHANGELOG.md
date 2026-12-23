@@ -46,6 +46,8 @@ history from before it was started.
   now a shelf, board games a playing piece.
 - A work's reviews load 20 at a time, with "Load more"; the average, the
   spread and the sorts still count every review you may see.
+- Marking an episode or a film from the home now updates your level and streak
+  there straight away, instead of at the next visit.
 - Books whose Open Library subjects mark them as erotica are now hidden from
   accounts without adult content, like 18+ films and games, and no game or
   book flagged 18+ can be added by them from a search.

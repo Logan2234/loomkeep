@@ -258,5 +258,10 @@
   "gamification_xp_reason_reading_goal_reached": "Objectif de lecture atteint",
   "gamification_xp_history_goal": "Objectif {year} · {count} livres",
   "gamification_phoenix_name": "Phénix",
-  "gamification_phoenix_description": "Termine une série, un livre ou un jeu repris après plus de 6 mois de pause."
+  "gamification_phoenix_description": "Termine une série, un livre ou un jeu repris après plus de 6 mois de pause.",
+  "gamification_level_xp_left": "encore {xp} XP",
+  "gamification_streak_count_one": "{days} jour d'affilée",
+  "gamification_streak_count_many": "{days} jours d'affilée",
+  "gamification_week_active": "Jours actifs cette semaine : {days}",
+  "gamification_week_none": "Aucun jour actif cette semaine"
 }

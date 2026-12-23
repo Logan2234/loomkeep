@@ -115,26 +115,52 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   tab's amber disc, the menu handle and the edge tab (alerts and messages)
   don't change: icons beside a long page title don't fit.
 
-**Home** (decided 2026-12-22, to build):
+**Home** (`lib/home/`, the V1's blocks and grid):
 
-- Blocks sit on the page without a frame; frames come back while customising.
-  Titles keep their icon and lose the domain prefix ("Games in progress"). A
-  quiet glow takes the colour of the featured poster.
-- "To watch" shows one large work and the others as thumbnails, or today's row
-  of posters: a display option of the block. The large work is the default of a
-  home never customised; a customised home keeps its row.
-- Level and streak: the seven days of the week, and "36 XP to go". No sentence
-  that nudges. The XP gained floats up on desktop too.
-- "What to watch tonight?" gains "Another idea"; the day's pick shows first.
-- Default blocks: the search stays on top, "A year ago" leaves, the version
-  number leaves the page; tonight's pick and music move to the right column,
-  quick links go last. Counts are written out ("Page 212 of 544").
-- Quick links keep an icon each: a list in one column, pills once the block is
-  wider. A custom link can pick its icon or an emoji.
-- Customising happens on the home itself, on both shells, saved as you go with
-  an undo. Dragging, resizing, the catalogue and block settings stay.
-- Phone: the level and streak pills, the first-steps card and the dots under a
-  row stay.
+- Blocks sit on the page without a frame, lined up with its title; the frames
+  come back while customising. Titles keep their icon and lose the domain
+  prefix ("Games in progress"); in a narrow block they stay at 16px.
+- "To watch" has a third display, `featured`: one large work, its next step and
+  the others as thumbnails. It is the default of a home never customised; a
+  customised home keeps its row of posters until its owner picks it. The page
+  then glows with the poster's colour (`glow.svelte.ts`).
+- Level and streak: the days of the week (UTC, like the streak; sent to the
+  profile's owner only) and "36 XP to go". No sentence that nudges. The XP
+  gained floats up on both shells.
+- "What to watch tonight?" shows the day's pick, then "Another idea" goes
+  through the others, each once.
+- Default page: tonight's pick and music in the right column, quick links across
+  the bottom. The search ("Search" is one click away in the menu), "A year ago"
+  and the version number are left out; the search block can still be added.
+  Counts are written out ("Page 212 of 544").
+- Quick links: a list in one column, pills once there is room for several. A
+  link to a site wears an icon of the set or an emoji.
+- "Customize home" is a quiet link at the very end of the home, on both shells:
+  it serves twice a year, so it takes no room at the top.
+- Customising happens on the home itself (`/app?customize`, where the settings
+  lead), saved as you go with an undo (`layout-autosave.svelte.ts`). The title
+  names the mode, one line under it says what matters now, and the actions float
+  in a bar at the bottom, like a selection's: nothing crosses the page. A phone
+  edits its own home as a list.
+- Phone: a block is only as tall as what it shows. The level and streak pills,
+  the first-steps card and the dots under a row stay.
+
+**Library** (decided 2026-12-23, to build; filters panel, selection, sagas and
+phone still to settle):
+
+- Works/Sagas sits against the title. "10 titles · 81 h to watch" stays under it.
+- On the page: the saved views, a line of their own above the statuses (none
+  until there is one); a count beside each status, which follows the search and
+  the filters; four icons for the display mode; an icon for selecting. "Sorted
+  by" opens a small sort menu in place.
+- Cards: the progress bar under the poster, only once started (the room stays,
+  so titles line up). A work not started says its length, or its status when
+  the length is unknown. Paused and ghost come first, with their icon ("On
+  hold, 16 / 20"). Hover: the poster's glow, and the favourite star.
+- Table: no frame, status as text, progress under its count. Every column, sort,
+  star and in-place edit stays. Release year becomes a sort and a hidden column.
+- Wall: eight a row, with progress, star and title on hover.
+- Compact: titles on several columns, with their progress and star.
 
 # V1 — "Séance"
 

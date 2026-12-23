@@ -1,4 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
+import { isUiV2 } from "#lib/shell/ui-version.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import type {
   HomeWidgetSort,
@@ -68,7 +69,10 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
   toWatch: {
     type: "toWatch",
     icon: "tv",
-    title: () => `${m.common_Media()} · ${m.home_media_to_watch()}`,
+    title: () =>
+      isUiV2()
+        ? m.home_title_to_watch()
+        : `${m.common_Media()} · ${m.home_media_to_watch()}`,
     description: () => m.home_widget_to_watch_description(),
     min: { w: 3, h: 4 },
     max: { w: 12, h: 8 },
@@ -99,7 +103,10 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
   gamesPlaying: {
     type: "gamesPlaying",
     icon: "gamepad",
-    title: () => `${m.common_Games()} · ${m.home_games_playing()}`,
+    title: () =>
+      isUiV2()
+        ? m.home_title_games()
+        : `${m.common_Games()} · ${m.home_games_playing()}`,
     description: () => m.home_widget_games_description(),
     min: { w: 3, h: 4 },
     max: { w: 12, h: 8 },
@@ -111,7 +118,10 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
   booksReading: {
     type: "booksReading",
     icon: "book",
-    title: () => `${m.common_Books()} · ${m.home_books_reading()}`,
+    title: () =>
+      isUiV2()
+        ? m.home_title_books()
+        : `${m.common_Books()} · ${m.home_books_reading()}`,
     description: () => m.home_widget_books_description(),
     min: { w: 3, h: 3 },
     max: { w: 12, h: 8 },
@@ -126,14 +136,20 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
     title: () => m.reading_goal_title(),
     description: () => m.home_widget_reading_goal_description(),
     min: { w: 2, h: 3 },
-    max: { w: 3, h: 6 },
+    // As wide as the V2's sidebar.
+    get max() {
+      return { w: isUiV2() ? 4 : 3, h: 6 };
+    },
     initial: { w: 3, h: 3 },
     available: domain(Domain.BOOKS),
   },
   musicToListen: {
     type: "musicToListen",
     icon: "music",
-    title: () => `${m.common_Music()} · ${m.home_music_listening()}`,
+    title: () =>
+      isUiV2()
+        ? m.home_title_music()
+        : `${m.common_Music()} · ${m.home_music_listening()}`,
     description: () => m.home_widget_music_description(),
     min: { w: 3, h: 3 },
     max: { w: 12, h: 8 },
@@ -230,7 +246,10 @@ export const HOME_WIDGETS: Record<HomeWidgetType, HomeWidgetDef> = {
     title: () => m.gamification_widget_level_streak_title(),
     description: () => m.gamification_widget_level_streak_description(),
     min: { w: 3, h: 3 },
-    max: { w: 4, h: 3 },
+    // The V2 has a row more to spell the streak out under the week.
+    get max() {
+      return { w: 4, h: isUiV2() ? 4 : 3 };
+    },
     initial: { w: 3, h: 3 },
     available: (gate) => gate.gamificationEnabled,
   },
@@ -368,6 +387,10 @@ export const HOME_WIDGET_GROUPS: {
 /** A divider only arranges the others: a page of dividers alone is empty. */
 export const isDivider = (type: HomeWidgetType): boolean =>
   type === "dividerHorizontal" || type === "dividerVertical";
+
+/** Drawn edge to edge, without a title or the padding of a block. */
+export const isUntitled = (type: HomeWidgetType): boolean =>
+  type === "quickSearch" || isDivider(type);
 
 /** Whether a stored widget is shown: a known, shipped kind the gate allows. */
 export function isWidgetShown(type: string, gate: HomeGate): boolean {

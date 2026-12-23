@@ -6,6 +6,7 @@
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { bodyOf, type BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import WidgetShell from "../WidgetShell.svelte";
 
   let { size }: { size: BoxSize } = $props();
@@ -58,7 +59,16 @@
         size={gaugeSize} />
       <span class="min-w-0">
         <span class="timecode text-fg block text-lg font-semibold">
-          {goal.completed} / {goal.target}
+          {#if isUiV2()}
+            {(goal.completed > 1
+              ? m.reading_goal_count_many
+              : m.reading_goal_count_one)({
+              completed: goal.completed,
+              target: goal.target,
+            })}
+          {:else}
+            {goal.completed} / {goal.target}
+          {/if}
         </span>
         {#if wide}
           <span class="text-dim block text-xs">

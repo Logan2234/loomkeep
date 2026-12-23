@@ -1,4 +1,5 @@
 import {
+  activeWeekDays,
   computeHeatmap,
   computeHourCounts,
   computeMonthlyCounts,
@@ -190,5 +191,36 @@ describe("isStreakSecuredToday", () => {
 
   it("is false when the streak is only carried by yesterday so far", () => {
     expect(isStreakSecuredToday([daysAgo(1), daysAgo(2)], now)).toBe(false);
+  });
+});
+
+describe("activeWeekDays", () => {
+  const monday = new Date("2026-08-10T09:00:00Z");
+  const lastSunday = new Date("2026-08-09T23:00:00Z");
+  const sunday = new Date("2026-08-16T12:00:00Z");
+
+  it("fills the week from Monday, the days to come left out", () => {
+    const wednesday = new Date("2026-08-12T18:00:00Z");
+    expect(activeWeekDays([lastSunday, monday, wednesday], wednesday)).toEqual([
+      true,
+      false,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("still counts Sunday in the week that began on Monday", () => {
+    expect(activeWeekDays([lastSunday, monday], sunday)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
   });
 });

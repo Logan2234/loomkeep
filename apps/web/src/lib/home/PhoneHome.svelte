@@ -3,6 +3,7 @@
   import { useOnboardingChecklist } from "#lib/gamification/onboarding-checklist.svelte.js";
   import { currentHomeGate } from "#lib/home/gate.js";
   import {
+    isContentSized,
     phoneBoxHeight,
     phoneWidgetSize,
     resolvePhoneLayout,
@@ -38,19 +39,20 @@
   {#if starting}
     <HomeStarter />
   {:else}
-    <div class="flex flex-col gap-4">
+    <div class="v2:mt-6 v2:gap-8 flex flex-col gap-4">
       {#each widgets as widget (widget.id)}
         {@const size = phoneWidgetSize(widget, width)}
         <div
           data-welcome-land
-          style:height={widget.type === "quickLinks" || widget.type === "note"
+          style:height={isContentSized(widget.type)
             ? undefined
             : `${phoneBoxHeight(widget, width)}px`}>
           <HomeWidget widget={{ ...widget, x: 0, y: 0, w: 12, h: 1 }} {size} />
         </div>
       {/each}
     </div>
-    <div class="mt-6 flex justify-center">
+    <!-- In the V2, the page has it, for both shells. -->
+    <div class="v2:hidden mt-6 flex justify-center">
       <a
         href="/app/settings/appearance/home"
         class="text-dim hover:text-fg inline-flex items-center gap-2 text-sm transition-colors">

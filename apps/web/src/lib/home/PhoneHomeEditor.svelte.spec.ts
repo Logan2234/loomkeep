@@ -10,7 +10,7 @@ import { renderWithQuery } from "#lib/test/render.js";
 import { Domain } from "@loomkeep/shared/enums";
 import { fireEvent, screen, waitFor } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PhoneHomeEditor from "./PhoneHomeEditor.svelte";
 
 const NOTE = HOME_WIDGETS.note.title();
@@ -93,4 +93,33 @@ it("never offers the vertical divider, which needs columns", () => {
       name: `${m.home_editor_add()} : ${HOME_WIDGETS.dividerVertical.title()}`,
     }),
   ).toBeNull();
+});
+
+it("undoes changes one by one on the home itself, down to the default page", async () => {
+  signIn(null);
+  let resets = 0;
+  server.use(
+    http.delete(apiUrl("/users/me/home-layout/phone"), () => {
+      resets++;
+      return HttpResponse.json({ ...auth.user, homePhoneLayout: null });
+    }),
+  );
+  const ondone = vi.fn();
+  renderWithQuery(PhoneHomeEditor, { ondone });
+  const undo = screen.getByRole("button", { name: m.common_undo() });
+  expect(undo).toHaveProperty("disabled", true);
+
+  await fireEvent.click(
+    screen.getByRole("button", { name: `${m.home_editor_add()} : ${MEMORY}` }),
+  );
+  await waitFor(() => expect(saved).toHaveLength(1));
+  await fireEvent.click(undo);
+
+  await waitFor(() => expect(resets).toBe(1));
+  expect(undo).toHaveProperty("disabled", true);
+
+  await fireEvent.click(
+    screen.getByRole("button", { name: m.common_finish() }),
+  );
+  await waitFor(() => expect(ondone).toHaveBeenCalledOnce());
 });
