@@ -24,12 +24,12 @@ import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { MusicArtistService } from "../music/music-artist.service";
 import { MusicLibraryService } from "../music/music-library.service";
 import { AgeGateService } from "../users/age-gate.service";
-import type { FranchisePageResponseDto } from "./dto/franchise-page-response.dto";
+import type { FranchisePageResponseDto } from "../work/dto/franchise-page-response.dto";
 import type {
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "./dto/person-page-response.dto";
-import type { StudioPageResponseDto } from "./dto/studio-page-response.dto";
+} from "../work/dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "../work/dto/studio-page-response.dto";
 
 // A filmography barely moves within a day; the viewer's statuses are read
 // fresh on every request, outside this cache.

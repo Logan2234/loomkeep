@@ -14,7 +14,7 @@ import type { JwtPayload } from "../../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
 import { Public } from "../../auth/decorators/public.decorator";
 import { AppException } from "../../common/app.exception";
-import { SocialFeatureGuard } from "../../social/social-feature.guard";
+import { SocialFeatureGuard } from "../../instance-settings/social-feature.guard";
 import { buildAtomFeed } from "../calendar/feed.util";
 import { EeLicenseGuard } from "../licensing/ee-license.guard";
 import { ActivityFeedService } from "./activity-feed.service";

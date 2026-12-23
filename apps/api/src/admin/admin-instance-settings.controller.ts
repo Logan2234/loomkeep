@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Patch } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { RequireRecentAuth } from "../auth/recent-auth.guard";
 import {
   InstanceDomainAccountsResponseDto,
@@ -7,7 +8,6 @@ import {
 } from "../instance-settings/dto/instance-settings-response.dto";
 import { UpdateInstanceSettingsRequestDto } from "../instance-settings/dto/update-instance-settings.dto";
 import { InstanceSettingsService } from "../instance-settings/instance-settings.service";
-import { AdminOnly } from "./admin-only.decorator";
 
 /** Instance-wide feature switches and public API limits. */
 @AdminOnly()

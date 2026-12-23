@@ -11,10 +11,10 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { AdminCacheService } from "./admin-cache.service";
-import { AdminOnly } from "./admin-only.decorator";
 import { AdminCacheDeleteOrphansResultResponseDto } from "./dto/admin-cache-delete-orphans-result-response.dto";
 import { AdminCacheItemDetailResponseDto } from "./dto/admin-cache-item-detail-response.dto";
 import { AdminCacheListResultResponseDto } from "./dto/admin-cache-list-response.dto";

@@ -12,9 +12,8 @@ import type { User } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import type { AchievementResponseDto } from "../gamification/achievements/dto/achievement-response.dto";
 import { ACHIEVEMENTS } from "../gamification/achievements/registry";
-import { isGamificationEnabled } from "../gamification/gamification.config";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
 import { PrismaService } from "../prisma/prisma.service";
-import { activityDates } from "../stats/activity-dates";
 import {
   activeWeekDays,
   computeStreak,
@@ -23,6 +22,7 @@ import {
 import { avatarUrl } from "../users/avatar.util";
 import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
+import { activityDates } from "../work/activity-dates.queries";
 import type { ConnectionResponseDto } from "./dto/connection-response.dto";
 import type { ProfileActivityStatsResponseDto } from "./dto/profile-activity-stats-response.dto";
 import type { ProfileDomainStatResponseDto } from "./dto/profile-domain-stat-response.dto";

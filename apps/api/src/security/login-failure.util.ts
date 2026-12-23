@@ -1,4 +1,4 @@
-import type { AdminFailedLoginTargetResponseDto } from "../admin/dto/admin-security-summary-response.dto";
+import type { AdminFailedLoginTargetResponseDto } from "./dto/admin-security-summary-response.dto";
 
 /** How many identifiers the "most targeted" ranking carries. */
 const TOP_TARGETS_LIMIT = 5;

@@ -10,7 +10,7 @@ import type {
   CreatorGroupResponseDto,
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "../creators/dto/person-page-response.dto";
+} from "../work/dto/person-page-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {

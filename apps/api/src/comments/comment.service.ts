@@ -15,7 +15,6 @@ import {
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
-import { isChatEnabled } from "../chat/chat.config";
 import { AppException } from "../common/app.exception";
 import {
   DEFAULT_PAGE_SIZE,
@@ -25,18 +24,18 @@ import {
 } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
+import { isChatEnabled } from "../instance-settings/chat.config";
 import {
   resolveWorkHref,
   resolveWorkLink,
   workTargetExists,
 } from "../work/work-href.util";
 
-import type { AdminUserCommentResponseDto } from "../admin/dto/admin-user-comment-response.dto";
 import { ACHIEVEMENT_KEYS_ON_COMMENT_POSTED } from "../gamification/achievements/triggers";
-import { isGamificationEnabled } from "../gamification/gamification.config";
 import { fetchXpByUser, withXp } from "../gamification/xp-lookup.util";
 import { isCommentWorthXp } from "../gamification/xp-rules";
 import { XpService } from "../gamification/xp.service";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
 import { NotificationAction } from "../notifications/notification-action";
 import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -47,6 +46,7 @@ import { toUserSummaryDto } from "../users/avatar.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { ownedWorks } from "../work/owned-works.queries";
 import type { WorkTargetRef } from "../work/work-summary.queries";
+import type { AdminUserCommentResponseDto } from "./dto/admin-user-comment-response.dto";
 import type { CommentMentionResponseDto } from "./dto/comment-mention-response.dto";
 import type { CommentMentionBody } from "./dto/comment-mention.dto";
 import type { CommentResponseDto } from "./dto/comment-response.dto";

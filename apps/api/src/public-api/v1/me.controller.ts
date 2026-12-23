@@ -1,8 +1,8 @@
 import { Controller, Get } from "@nestjs/common";
 import { ApiOperation } from "@nestjs/swagger";
-import { PublicApi } from "../../api-keys/public-api.decorator";
 import type { JwtPayload } from "../../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../../auth/decorators/current-user.decorator";
+import { PublicApi } from "../public-api.decorator";
 import { ApiV1OkResponse } from "./api-responses";
 import { ApiV1MeResponseDto } from "./me-response.dto";
 import { MeV1Service } from "./me.service";

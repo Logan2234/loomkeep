@@ -8,7 +8,7 @@ import type {
   CreatorSeriesRefResponseDto,
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "../../creators/dto/person-page-response.dto";
+} from "../../work/dto/person-page-response.dto";
 import { coverUrl, description } from "./open-library.format";
 
 /** `/authors/{id}.json`, the fields an author page reads. */

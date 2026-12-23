@@ -4,7 +4,7 @@ import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { PersonalInvitationResponseDto } from "../auth/dto/personal-invitation-response.dto";
 import { InvitationService } from "../auth/invitation.service";
-import { SocialFeatureGuard } from "./social-feature.guard";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 
 /**
  * A member's own sign-up link (SOC-02). Social only: what it adds to an open

@@ -1,5 +1,5 @@
 import type { ConfigService } from "@nestjs/config";
-import { instanceSetting } from "../instance-settings/instance-settings.store";
+import { instanceSetting } from "./instance-settings.store";
 
 /**
  * Whether gamification (XP, levels, achievements, leaderboard) is enabled on

@@ -2,8 +2,6 @@ import type { PagedResult } from "@loomkeep/shared/contracts";
 import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import type { AdminSecuritySummaryResponseDto } from "../admin/dto/admin-security-summary-response.dto";
-import type { SecurityEventResponseDto } from "../admin/dto/security-event-response.dto";
 import { deleteExpiredAuthCredentials } from "../auth/expired-credentials.writer";
 import { sinceDaysAgo } from "../common/date.util";
 import {
@@ -22,6 +20,8 @@ import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { deleteExpiredEmailChangeRequests } from "../users/email-change-request.writer";
 import type { AccountSecurityEventResponseDto } from "./dto/account-security-event-response.dto";
+import type { AdminSecuritySummaryResponseDto } from "./dto/admin-security-summary-response.dto";
+import type { SecurityEventResponseDto } from "./dto/security-event-response.dto";
 import { rankFailedTargets } from "./login-failure.util";
 
 /** Default events per page on the admin "Sécurité" list. */

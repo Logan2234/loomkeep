@@ -6,12 +6,12 @@ import type { Prisma } from "@prisma/client";
 import { addDays } from "../common/date.util";
 import { localDay, localDayOrUtc } from "../common/local-day.util";
 import { toPagedResult, type ParsedPage } from "../common/pagination.util";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
 import { PrismaService } from "../prisma/prisma.service";
 import type {
   XpHistoryDayResponseDto,
   XpHistoryItemResponseDto,
 } from "./dto/xp-history-response.dto";
-import { isGamificationEnabled } from "./gamification.config";
 import type { XpSubjectData } from "./xp-subject.util";
 
 /**

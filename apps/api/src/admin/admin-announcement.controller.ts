@@ -7,12 +7,12 @@ import {
   Put,
 } from "@nestjs/common";
 import { ApiNoContentResponse, ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import {
   PublicAnnouncementResponseDto,
   UpdateAnnouncementRequestDto,
 } from "../instance-settings/dto/announcement.dto";
 import { InstanceAnnouncementService } from "../instance-settings/instance-announcement.service";
-import { AdminOnly } from "./admin-only.decorator";
 
 /** The strip across the top of the site: read through `GET /announcement`. */
 @AdminOnly()

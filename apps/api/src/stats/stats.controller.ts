@@ -16,7 +16,7 @@ import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { EntitlementService } from "../entitlements/entitlement.service";
-import { SocialFeatureGuard } from "../social/social-feature.guard";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { DomainGateService } from "../users/domain-gate.service";
 import { DomainPileResponseDto } from "../work/dto/pile-summary-response.dto";
 import { BookStatsResponseDto } from "./dto/book-stats-response.dto";

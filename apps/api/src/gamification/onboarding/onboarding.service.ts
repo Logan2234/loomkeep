@@ -7,14 +7,14 @@ import {
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
+import { isGamificationEnabled } from "../../instance-settings/gamification.config";
+import { isSocialEnabled } from "../../instance-settings/social.config";
 import { PrismaService } from "../../prisma/prisma.service";
-import { isSocialEnabled } from "../../social/social.config";
 import {
   markGamifiedOnboardingCompleted,
   saveSkippedOnboardingSteps,
 } from "../../users/user-onboarding.writer";
 import { AchievementService } from "../achievements/achievement.service";
-import { isGamificationEnabled } from "../gamification.config";
 import type { OnboardingChecklistResponseDto } from "./dto/onboarding-checklist-response.dto";
 import { computeOnboardingDoneMap } from "./onboarding.util";
 

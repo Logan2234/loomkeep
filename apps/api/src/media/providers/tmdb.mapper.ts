@@ -13,8 +13,8 @@ import {
 import type {
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "../../creators/dto/person-page-response.dto";
-import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
+} from "../../work/dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "../../work/dto/studio-page-response.dto";
 import type { CreatorRefResponseDto } from "../dto/creator-ref-response.dto";
 import type { EpisodeMediaResponseDto } from "../dto/episode-media-response.dto";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";

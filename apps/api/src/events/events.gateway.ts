@@ -27,14 +27,14 @@ import {
 } from "../auth/jwt.constants";
 import { SessionCacheService } from "../auth/session-cache.service";
 import { isSessionLive } from "../auth/session-live.util";
-import { isChatEnabled } from "../chat/chat.config";
 import { webOrigins } from "../common/web-origin.util";
+import { isChatEnabled } from "../instance-settings/chat.config";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import {
   MetricsService,
   type WsRejectionReason,
 } from "../metrics/metrics.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { isSocialEnabled } from "../social/social.config";
 import { preferencesOf } from "../users/preferences.util";
 import { workTargetExists } from "../work/work-href.util";
 

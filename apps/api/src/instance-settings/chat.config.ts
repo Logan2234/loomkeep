@@ -1,6 +1,6 @@
 import type { ConfigService } from "@nestjs/config";
-import { instanceSetting } from "../instance-settings/instance-settings.store";
-import { isSocialEnabled } from "../social/social.config";
+import { instanceSetting } from "./instance-settings.store";
+import { isSocialEnabled } from "./social.config";
 
 /**
  * Whether friends can message each other: its own instance setting, so an

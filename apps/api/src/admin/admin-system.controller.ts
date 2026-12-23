@@ -18,9 +18,9 @@ import {
 } from "@nestjs/swagger";
 import type { FastifyRequest } from "fastify";
 import { Readable } from "node:stream";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { RequireRecentAuth } from "../auth/recent-auth.guard";
 import { AppException } from "../common/app.exception";
-import { AdminOnly } from "./admin-only.decorator";
 import { AdminOverviewService } from "./admin-overview.service";
 import { AdminService } from "./admin.service";
 import { BackupService } from "./backup.service";

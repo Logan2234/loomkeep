@@ -28,6 +28,7 @@ import {
   REPORT_THROTTLE,
   WORK_SEARCH_THROTTLE,
 } from "../common/throttle.constants";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
 import { ActivityReactionService } from "./activity-reaction.service";
@@ -45,7 +46,6 @@ import { WorkFriendsResponseDto } from "./dto/work-friends-response.dto";
 import { FollowService } from "./follow.service";
 import { MemberService } from "./member.service";
 import { ProfileService } from "./profile.service";
-import { SocialFeatureGuard } from "./social-feature.guard";
 import { WorkFriendsService } from "./work-friends.service";
 
 // The whole controller is gated behind SOCIAL_ENABLED (404 when off).

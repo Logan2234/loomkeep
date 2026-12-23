@@ -2,8 +2,8 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { ExecutionContext } from "@nestjs/common";
 import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
-import { AppException } from "../common/app.exception";
-import type { PrismaService } from "../prisma/prisma.service";
+import { AppException } from "../../common/app.exception";
+import type { PrismaService } from "../../prisma/prisma.service";
 import { AdminGuard } from "./admin.guard";
 
 function contextFor(userId?: string): ExecutionContext {

@@ -26,9 +26,9 @@ import {
   COMMENT_THROTTLE,
   REPORT_THROTTLE,
 } from "../common/throttle.constants";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
-import { SocialFeatureGuard } from "../social/social-feature.guard";
 import { COMMENT_PAGE_SIZE, CommentService } from "./comment.service";
 import { CommentCountResponseDto } from "./dto/comment-count-response.dto";
 import { CommentResponseDto } from "./dto/comment-response.dto";

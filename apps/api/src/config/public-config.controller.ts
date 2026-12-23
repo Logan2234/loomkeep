@@ -5,11 +5,11 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Public } from "../auth/decorators/public.decorator";
 import { isRegistrationOpenFor } from "../auth/registration.config";
-import { isChatEnabled } from "../chat/chat.config";
 import { isHardened } from "../common/hardening.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
-import { isGamificationEnabled } from "../gamification/gamification.config";
+import { isChatEnabled } from "../instance-settings/chat.config";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
 import { instanceDomains } from "../instance-settings/instance-domains";
 import {
   asksAcquisitionSource,
@@ -17,9 +17,9 @@ import {
   isHostedConfig,
   selfHostSetting,
 } from "../instance-settings/instance-settings.store";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { isSocialEnabled } from "../social/social.config";
 import { PublicConfigResponseDto } from "./dto/public-config-response.dto";
 
 // which optional surfaces (e.g. social) to render.

@@ -1,10 +1,10 @@
 import { type PagedResult } from "@loomkeep/shared/contracts";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { AdminImportsService } from "./admin-imports.service";
-import { AdminOnly } from "./admin-only.decorator";
 import {
   AdminImportDetailResponseDto,
   AdminImportRunResponseDto,
