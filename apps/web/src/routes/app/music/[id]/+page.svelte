@@ -809,7 +809,11 @@
       }} />
   {/if}
 {:else if !error}
-  <DetailHeroSkeleton cover square />
+  <DetailHeroSkeleton
+    backHref="/app/music"
+    backLabel={m.common_Music()}
+    cover
+    square />
 {/if}
 
 {#if detail}

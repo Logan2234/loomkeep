@@ -1,14 +1,21 @@
 <script lang="ts">
   // The page of a franchise (a poster) or a studio (a square logo) loading.
+  import { m } from "#lib/paraglide/messages.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import StageSkeleton from "#lib/work/stage/StageSkeleton.svelte";
   import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
 
-  let { cover }: { cover: "poster" | "logo" } = $props();
+  let { cover, backHref }: { cover: "poster" | "logo"; backHref: string } =
+    $props();
 </script>
 
 {#if isUiV2()}
-  <StageSkeleton portrait actions={false} square={cover === "logo"} />
+  <StageSkeleton
+    {backHref}
+    backLabel={m.common_back()}
+    portrait
+    actions={false}
+    square={cover === "logo"} />
 {:else}
   <div
     class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8"

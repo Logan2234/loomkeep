@@ -546,7 +546,12 @@
     {/if}
   </div>
 {:else if isUiV2()}
-  <StageSkeleton imageUrl={pendingPortrait.src} portrait actions={false} />
+  <StageSkeleton
+    backHref={home}
+    backLabel={m.common_back()}
+    imageUrl={pendingPortrait.src}
+    portrait
+    actions={false} />
 {:else}
   <!-- Laid out like the loaded header, so the portrait carried over from the
        cast dialog lands where the real one will be. -->

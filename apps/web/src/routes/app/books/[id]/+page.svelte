@@ -563,7 +563,10 @@
       }} />
   {/if}
 {:else if !error}
-  <DetailHeroSkeleton cover />
+  <DetailHeroSkeleton
+    backHref="/app/books"
+    backLabel={m.common_Books()}
+    cover />
 {/if}
 
 {#if detail}

@@ -1,11 +1,10 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { pageBackdrop } from "#lib/shell/page-backdrop.svelte.js";
-  import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import type { Snippet } from "svelte";
+  import StageBack from "./StageBack.svelte";
 
   // The top of a work's page in the V2: its artwork behind everything, the
   // menu included, its poster in its own light, and what to do next. Scrolled
@@ -124,14 +123,7 @@
     class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:min-h-[min(33rem,72svh)] md:px-8 md:pt-6 {backdropUrl
       ? 'min-h-[30rem]'
       : ''}">
-    <a
-      href={backHref}
-      onclick={goBack}
-      aria-label={layout.compact ? backLabel : undefined}
-      class="stage-button h-11 w-fit shrink-0 gap-2 px-3 text-sm font-semibold md:pr-4">
-      <Icon name="chevron-left" class="h-5 w-5" />
-      {#if !layout.compact}{backLabel}{/if}
-    </a>
+    <StageBack href={backHref} label={backLabel} />
 
     <div
       class="flex flex-1 flex-col {backdropUrl

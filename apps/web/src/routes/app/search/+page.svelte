@@ -861,7 +861,9 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--surface);
-    transition: border-color 0.2s ease;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
   }
 
   :global(html[data-ui="v2"]) .recent-term {

@@ -1,15 +1,20 @@
 <script lang="ts">
   import { layout } from "#lib/shell/layout.svelte.js";
+  import StageBack from "./StageBack.svelte";
 
   // A V2 page built on `WorkStage`, loading: the same shapes in the same
   // places, so that nothing jumps and a tapped cover flies to where it lands.
   let {
+    backHref,
+    backLabel,
     imageUrl = null,
     square = false,
     cover = true,
     portrait = false,
     actions = true,
   }: {
+    backHref: string;
+    backLabel: string;
     /** The cover already known, carried over from the page before. */
     imageUrl?: string | null;
     square?: boolean;
@@ -21,13 +26,14 @@
   } = $props();
 </script>
 
-<div aria-hidden="true">
+<div>
   <div
     class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:min-h-[min(33rem,72svh)] md:px-8 md:pt-6 {cover
       ? ''
       : 'min-h-[30rem]'}">
-    <div class="skeleton h-11 w-11 shrink-0 rounded-[10px] md:w-28"></div>
+    <StageBack href={backHref} label={backLabel} />
     <div
+      aria-hidden="true"
       class="mt-6 flex flex-1 flex-col justify-end gap-6 md:flex-row md:items-end md:justify-start md:gap-9">
       {#if cover || !layout.compact}
         <div
@@ -62,7 +68,7 @@
       </div>
     </div>
   </div>
-  <div class="mx-auto max-w-6xl px-5 pt-9 pb-10 md:px-8">
+  <div aria-hidden="true" class="mx-auto max-w-6xl px-5 pt-9 pb-10 md:px-8">
     <div class="skeleton h-7 w-48 rounded-lg"></div>
     <div class="skeleton mt-4 h-2.5 w-full rounded-full"></div>
     <div class="mt-10 flex max-w-2xl flex-col gap-3">

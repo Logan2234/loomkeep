@@ -372,5 +372,5 @@
     </p>
   </div>
 {:else}
-  <CreatorPageSkeleton cover="logo" />
+  <CreatorPageSkeleton cover="logo" backHref={home} />
 {/if}

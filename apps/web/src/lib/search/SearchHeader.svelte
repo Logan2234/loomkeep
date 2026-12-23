@@ -18,8 +18,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { backOut } from "svelte/easing";
-  import { fade, fly, scale } from "svelte/transition";
+  import { fade, fly } from "svelte/transition";
 
   // The V2 search's field, which stands for the page's title, and the domains
   // under it. A light spreads behind it as it is used: amber, or the domain's
@@ -129,14 +128,11 @@
       class="field bg-surface relative flex h-14 items-center gap-3 rounded-2xl pr-2 pl-4 md:h-16 md:gap-4 md:pr-3 md:pl-5">
       <span
         class="relative h-6 w-6 shrink-0 text-(--c) transition-colors duration-200">
-        {#key tab?.icon}
-          <span
-            class="absolute inset-0"
-            in:scale={{ duration: ms(320), start: 0.4, easing: backOut }}
-            out:fade={{ duration: ms(120) }}>
-            <Icon name={tab?.icon ?? "search"} class="h-6 w-6" />
+        {#each tabs as option (option.value)}
+          <span class="glass" class:on={option === tab}>
+            <Icon name={option.icon} class="h-6 w-6" />
           </span>
-        {/key}
+        {/each}
       </span>
       <span class="relative h-full min-w-0 flex-1">
         <input
@@ -260,6 +256,22 @@
     outline: none;
   }
 
+  /* One domain's icon turns away as the next one turns in. */
+  .glass {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: scale(0.4) rotate(-40deg);
+    transition:
+      transform 350ms cubic-bezier(0.3, 1.4, 0.5, 1),
+      opacity 200ms ease-out;
+  }
+
+  .glass.on {
+    opacity: 1;
+    transform: none;
+  }
+
   .light {
     position: absolute;
     inset: -0.375rem 2% -0.875rem;
@@ -338,6 +350,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .glass,
     .light {
       transition: none;
     }

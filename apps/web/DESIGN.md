@@ -74,6 +74,10 @@ around its own, and a bare link gets 6px corners.
 change (progress, XP, a season finished) and never plays under reduced motion.
 A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
 closer inside its frame: the frame, and what lies over it, don't move.
+A container that would cut that light keeps room for it (`Carousel`).
+
+**Loading**: placeholders stand for what isn't known yet only; the way back is
+real and works at once (`StageBack`).
 
 **Landing** (`routes/components/LandingV2.svelte`): the server reads the `lk-ui`
 cookie and loads one version only. Sections in order: hero, playable demo,

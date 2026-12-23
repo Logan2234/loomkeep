@@ -4,9 +4,13 @@
   import StageSkeleton from "#lib/work/stage/StageSkeleton.svelte";
 
   let {
+    backHref,
+    backLabel,
     cover = false,
     square = false,
   }: {
+    backHref: string;
+    backLabel: string;
     /** The work has no backdrop: its cover is the picture (V2). */
     cover?: boolean;
     square?: boolean;
@@ -23,7 +27,12 @@
 {/snippet}
 
 {#if isUiV2()}
-  <StageSkeleton imageUrl={pendingPoster.src} {cover} {square} />
+  <StageSkeleton
+    {backHref}
+    {backLabel}
+    imageUrl={pendingPoster.src}
+    {cover}
+    {square} />
 {:else}
   <div
     class="relative flex min-h-[max(min(26.25rem,62svh),min(64vh,38.75rem))] flex-col justify-end">

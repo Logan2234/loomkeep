@@ -125,5 +125,5 @@
     </p>
   </div>
 {:else}
-  <CreatorPageSkeleton cover="poster" />
+  <CreatorPageSkeleton cover="poster" backHref="/app/games" />
 {/if}
