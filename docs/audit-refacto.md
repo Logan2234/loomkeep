@@ -17,7 +17,7 @@
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
 - **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 96 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
-- **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés. Dans l'autre sens, 114 exports de `packages/shared` ne servent qu'à une app (SH-14).
+- **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés.
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
 - **Découper les gros fichiers** (24 dépassent 1 000 lignes) vient après : ces PR deviennent plus petites une fois les doublons retirés.
 
@@ -1084,10 +1084,9 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L16 | Recherche                                        | HL-01, BG-17                                    | —                   |
 | L17 | Visibilité et appartenance                       | BG-35, RB-08                                    | L10 conseillé       |
 | L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12                      | D6 pour SH-13       |
-| L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30, RB-15, RB-24               | —                   |
+| L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30, RB-24                      | —                   |
 | L20 | Jetons et flux                                   | HL-10, BG-33                                    | —                   |
-| L21 | Modération et administration API                 | HL-23                                           | L14                 |
-| L22 | Contenu de `packages/shared`                     | SH-07, SH-09, SH-14, SH-16                      | L12                 |
+| L22 | Contenu de `packages/shared`                     | SH-09, SH-16                                    | L12                 |
 | L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07                             | —                   |
 | L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, TY-03, RF-29               | L15                 |
 | L25 | Panneaux de recherche                            | RF-01                                           | L08                 |
