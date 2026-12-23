@@ -4,7 +4,7 @@
   // The session dock of a book or a game: the button, the timer and the
   // "My sessions" sheet (week, history, edit, delete with undo). What only one
   // domain has (pages, Steam playtime) comes from its dock as snippets, and
-  // its endpoints and wording from a `SessionDomain`.
+  // its endpoints and wording from a `SessionDomainAdapter`.
   import type { FinishSessionTimerDto } from "#lib/api/generated/contracts.js";
   import {
     MAX_SESSION_DURATION_MINUTES,
@@ -43,7 +43,7 @@
   import type {
     CreateSessionLike,
     CycleLike,
-    SessionDomain,
+    SessionDomainAdapter,
     SessionLike,
     SessionSummaryLike,
     TimerExtras,
@@ -68,7 +68,7 @@
     historyStats,
     notice,
   }: {
-    domain: SessionDomain<S, C, Sum, Create, Update>;
+    domain: SessionDomainAdapter<S, C, Sum, Create, Update>;
     entry: { id: string; status: string };
     /** The entry's cycles (readings, playthroughs), newest first. */
     cycles: C[];

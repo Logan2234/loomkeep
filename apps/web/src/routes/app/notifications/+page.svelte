@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import type { NotificationDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { goto } from "$app/navigation";
@@ -45,10 +46,10 @@
   );
 
   function changeFilter(next: Filter) {
-    const url = new URL(page.url.href);
-    if (next === "all") url.searchParams.delete("filter");
-    else url.searchParams.set("filter", next);
-    void goto(url, { replace: true, reset: false });
+    void goto(
+      withSearchParams(page.url, { filter: next === "all" ? null : next }),
+      { replace: true, reset: false },
+    );
   }
 
   const history = createApiInfiniteQuery<

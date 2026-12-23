@@ -1,6 +1,7 @@
 import type { ReadonlyURL } from "$app/state";
 
-export function adminFilterHref(
+/** The address of `url` with these parameters set, or removed when null. */
+export function withSearchParams(
   url: ReadonlyURL,
   updates: Record<string, string | null>,
 ): string {

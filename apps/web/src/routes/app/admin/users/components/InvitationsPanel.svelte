@@ -8,7 +8,7 @@
 
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/shell/url-params.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import Combobox from "#lib/ui/Combobox.svelte";
   import AdminFilterBar from "../../AdminFilterBar.svelte";
   import {
@@ -60,7 +60,7 @@
     keys.admin.invitations({ query, status: activeStatus }),
   );
   function filter(updates: Record<string, string | null>) {
-    void goto(adminFilterHref(page.url, updates), {
+    void goto(withSearchParams(page.url, updates), {
       replace: true,
       reset: false,
     });

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isCoarsePointer } from "#lib/ui/pointer.js";
   import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
   import type { StarterCardDto } from "#lib/api/generated/contracts.js";
   import { invalidate } from "#lib/api/invalidations.js";
@@ -277,9 +278,7 @@
     return m.starter_next_bronze({ lot: at });
   }
 
-  const coarse =
-    typeof matchMedia !== "undefined" &&
-    matchMedia("(pointer: coarse)").matches;
+  const coarse = isCoarsePointer();
 
   function celebrate(node: HTMLElement) {
     if (answered === 0) return;

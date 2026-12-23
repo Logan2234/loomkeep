@@ -1,6 +1,7 @@
 // Sliding a finger across a page moves to the next tab, on a touch screen only.
 
 import { prefersReducedMotion } from "#lib/ui/motion.js";
+import { isCoarsePointer } from "#lib/ui/pointer.js";
 
 const MIN_DISTANCE = 64;
 const FLICK_DISTANCE = 30;
@@ -104,7 +105,7 @@ export function listenTabSwipe(
   onStep: (step: -1 | 1) => void,
   follow?: SwipeFollow,
 ): () => void {
-  if (!matchMedia("(pointer: coarse)").matches) return () => {};
+  if (!isCoarsePointer()) return () => {};
 
   let start: { x: number; y: number; at: number } | null = null;
   const finger = follow && followFinger(follow);

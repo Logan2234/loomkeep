@@ -13,7 +13,7 @@
   import AdminQueryError from "../AdminQueryError.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/shell/url-params.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import {
     deleteAdminCacheItem,
     deleteAdminCacheOrphans,
@@ -146,13 +146,13 @@
   function changeFilters(updates: Record<string, string | null>) {
     searchDebounce.cancel();
     void goto(
-      adminFilterHref(page.url, { q: searchInput.trim() || null, ...updates }),
+      withSearchParams(page.url, { q: searchInput.trim() || null, ...updates }),
       { reset: false },
     );
   }
 
   const searchDebounce = debounce(() => {
-    void goto(adminFilterHref(page.url, { q: searchInput.trim() || null }), {
+    void goto(withSearchParams(page.url, { q: searchInput.trim() || null }), {
       replace: true,
       reset: false,
     });

@@ -19,7 +19,7 @@
   } from "#lib/api/books.js";
   import { keys } from "#lib/api/keys.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { SessionDomain } from "#lib/sessions/session-domain.js";
+  import type { SessionDomainAdapter } from "#lib/sessions/session-domain.js";
   import { formatSessionMinutes } from "#lib/sessions/session-presentation.js";
   import SessionDock from "#lib/sessions/SessionDock.svelte";
   import AnimatedNumberInput from "#lib/ui/AnimatedNumberInput.svelte";
@@ -39,7 +39,7 @@
 
   type PageMode = "quantity" | "range";
 
-  const domain: SessionDomain<
+  const domain: SessionDomainAdapter<
     BookSessionDto,
     BookReadingDto,
     BookSessionSummaryDto,

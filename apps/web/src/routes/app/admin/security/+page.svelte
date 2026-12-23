@@ -12,7 +12,7 @@
   import AdminQueryError from "../AdminQueryError.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref, enumParam } from "#lib/shell/url-params.js";
+  import { withSearchParams, enumParam } from "#lib/shell/url-params.js";
   import {
     getAdminSecurityEvents,
     getAdminSecuritySummary,
@@ -126,7 +126,7 @@
   }));
   function resetFilters() {
     identifierDebounce.cancel();
-    void goto(adminFilterHref(page.url, { type: null, identifier: null }), {
+    void goto(withSearchParams(page.url, { type: null, identifier: null }), {
       reset: false,
     });
   }
@@ -140,7 +140,7 @@
             label: identifierFilter,
             remove: () => {
               identifierDebounce.cancel();
-              void goto(adminFilterHref(page.url, { identifier: null }), {
+              void goto(withSearchParams(page.url, { identifier: null }), {
                 reset: false,
               });
             },
@@ -153,7 +153,9 @@
 
   const identifierDebounce = debounce(() => {
     void goto(
-      adminFilterHref(page.url, { identifier: identifierInput.trim() || null }),
+      withSearchParams(page.url, {
+        identifier: identifierInput.trim() || null,
+      }),
       { replace: true, reset: false },
     );
   }, SEARCH_DEBOUNCE_MS);
@@ -169,7 +171,7 @@
   function changeType(type: SecurityEventType | null) {
     identifierDebounce.cancel();
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         type,
         identifier: identifierInput.trim() || null,
       }),

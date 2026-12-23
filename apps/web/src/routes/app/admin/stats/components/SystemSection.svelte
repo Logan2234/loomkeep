@@ -7,15 +7,14 @@
   import { formatBytes, formatNumber, formatRelative } from "#lib/ui/format.js";
   import RankBars from "#lib/stats/RankBars.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { adminServiceLabel } from "#lib/constants/admin-presentation.js";
+  import {
+    adminServiceLabel,
+    QUOTA_WARN_PERCENT,
+  } from "#lib/constants/admin-presentation.js";
   import StatFigure from "#lib/stats/StatFigure.svelte";
   import { surveyAnswerLabel } from "#lib/constants/instance-survey.js";
 
   let { stats }: { stats: AdminSystemSectionDto } = $props();
-
-  // A provider is flagged once it has burnt 80 % of its documented daily
-  // quota — early enough to react before the day's calls start failing.
-  const QUOTA_WARN_PERCENT = 80;
 
   const providerItems = $derived(
     stats.providerCalls.map((p) => ({
