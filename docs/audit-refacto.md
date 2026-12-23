@@ -15,7 +15,7 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 84 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 76 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés.
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
@@ -47,7 +47,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-84 pistes : 0 en P0, 18 en P1, 42 en P2, 24 en P3.
+76 pistes : 0 en P0, 17 en P1, 39 en P2, 20 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -67,7 +67,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-02 | 2   | 🐛 Jours locaux et jours UTC mélangés dans le web                             | moyen  | S      | faible | P1       | L15 |
 | HL-03 | 2   | 🐛 Mois et jours décalés à l'ouest de Greenwich                               | moyen  | S      | faible | P1       | L15 |
 | HL-08 | 2   | 🐛 Filtres d'énumération passés à Prisma sans contrôle                        | moyen  | S      | faible | P1       | L14 |
-| CT-10 | 3   | Textes français en dur                                                        | moyen  | S      | faible | P1       | L30 |
 | RF-01 | 5   | Quatre panneaux de recherche presque identiques                               | fort   | M      | moyen  | P1       | L25 |
 | BG-15 | 5   | 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité              | moyen  | S      | faible | P2       | L14 |
 | BG-16 | 5   | 🐛 Panne de TMDB présentée comme « titre introuvable »                        | moyen  | S      | faible | P2       | L05 |
@@ -90,9 +89,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-07 | 2   | 🐛 Trois lectures d'une plage de dates côté API                               | moyen  | S      | faible | P2       | L14 |
 | HL-10 | 2   | Jeton signé HMAC écrit deux fois                                              | moyen  | S      | moyen  | P2       | L20 |
 | HL-12 | 2   | 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur  | moyen  | S      | faible | P2       | L06 |
-| CT-01 | 3   | Un jour en millisecondes : 23 déclarations                                    | moyen  | S      | faible | P2       | L15 |
 | CT-05 | 3   | « Anime » et auteur supprimé nommés de deux façons                            | moyen  | S      | faible | P2       | L24 |
-| CT-06 | 3   | Préfixes `dedupeKey` écrits ici, relus là                                     | moyen  | S      | moyen  | P2       | L33 |
 | TY-04 | 4   | `toUpperCase() as MediaType` sans contrôle                                    | moyen  | S      | faible | P2       | L10 |
 | TY-05 | 4   | Transtypages de l'ajout rapide et des pages d'index                           | moyen  | M      | faible | P2       | L29 |
 | RF-02 | 5   | Découper `LibraryBrowser.svelte` (1467 l.)                                    | fort   | L      | moyen  | P2       | L29 |
@@ -103,7 +100,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RF-18 | 5   | Découper `EpisodesSection.svelte` (1036 l.)                                   | moyen  | M      | moyen  | P2       | L26 |
 | RF-21 | 5   | Découper sécurité et connexion                                                | moyen  | M      | moyen  | P2       | L30 |
 | RF-25 | 5   | Onglets et menus faits main, sans rôle                                        | moyen  | M      | faible | P2       | L32 |
-| RF-29 | 5   | Composants doublés dans social et critiques                                   | faible | S      | faible | P2       | L24 |
 | RF-30 | 5   | Phrases recollées par morceaux                                                | moyen  | S      | faible | P2       | L30 |
 | RF-31 | 5   | 🐛 Objectif de lecture chargé hors du cache                                   | moyen  | S      | faible | P2       | L08 |
 | RB-05 | 5   | Révocation de session réécrite                                                | moyen  | M      | moyen  | P2       | L18 |
@@ -124,15 +120,11 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | SH-09 | 1   | Statut de chaque domaine → phase (à faire, en cours, fini, abandonné)         | moyen  | M      | moyen  | P3       | L22 |
 | SH-16 | 1   | Une limite « en pause » écrite deux fois                                      | faible | S      | faible | P3       | L22 |
 | HL-18 | 2   | Micro-helpers web répétés                                                     | faible | S      | faible | P3       | L24 |
-| CT-11 | 3   | Adresses IMDb, Wikidata et crédits Wikipédia                                  | faible | S      | faible | P3       | L26 |
 | RF-03 | 5   | Deux compositeurs de texte riche                                              | moyen  | L      | moyen  | P3       | L28 |
-| RF-04 | 5   | Alléger `CommentThread.svelte` (1036 l.)                                      | moyen  | M      | faible | P3       | L28 |
 | RF-10 | 5   | Pages d'index des quatre domaines                                             | moyen  | M      | moyen  | P3       | L29 |
 | RF-15 | 5   | Page d'accueil publique V1 et V2                                              | moyen  | S      | faible | P3       | L35 |
 | RF-19 | 5   | Découper la page de recherche (1039 l.)                                       | moyen  | M      | faible | P3       | L32 |
 | RF-22 | 5   | Code à six chiffres en champ simple                                           | moyen  | M      | faible | P3       | L30 |
-| RB-23 | 5   | Découper statistiques et accueil                                              | moyen  | M      | faible | P3       | L31 |
-| RB-24 | 5   | Branches jumelles dans la minuterie et le paquet de départ                    | faible | S      | faible | P3       | L19 |
 | RT-04 | 5   | Le barrel `lib/api/client.ts`                                                 | faible | M      | faible | P3       | L23 |
 | RT-07 | 5   | Versions répétées des outils de test                                          | faible | S      | faible | P3       | L23 |
 
@@ -264,7 +256,7 @@ plural(profile.followerCount, {
 
 _P2 · impact moyen · effort M · risque faible · lot L24_
 
-- **Constat** : 137 fichiers, une vingtaine de durées différentes. Animations jouées malgré « réduire les animations » : `L/comments/CommentThread.svelte:966`, `L/onboarding/OnboardingWidget.svelte:62`, `L/onboarding/OnboardingChecklistRows.svelte:47`, `L/shell/OpenInAppBanner.svelte:32`, `R/+layout.svelte:177`. `L/onboarding/onboarding-celebration.svelte.ts:16-18` relit la préférence système sans le réglage d'accessibilité de l'app.
+- **Constat** : 137 fichiers, une vingtaine de durées différentes. Animations jouées malgré « réduire les animations » : `L/comments/CommentThread.svelte:705`, `L/onboarding/OnboardingWidget.svelte:62`, `L/onboarding/OnboardingChecklistRows.svelte:47`, `L/shell/OpenInAppBanner.svelte:32`, `R/+layout.svelte:177`. `L/onboarding/onboarding-celebration.svelte.ts:16-18` relit la préférence système sans le réglage d'accessibilité de l'app.
 - **Proposition** : `motionMs(ms)` et trois durées nommées dans `ui/motion.ts`. Corriger les 6 oublis d'abord.
 - **Bénéfice** : Le réglage d'accessibilité est respecté partout.
 - **Risques** : Ne pas migrer les 342 sites en une PR : au fil de l'eau, avec une règle ESLint sur `transition:` et `in:` à durée littérale.
@@ -314,52 +306,16 @@ _P3 · impact faible · effort S · risque faible · lot L24_
 - **Bénéfice** : Petites divergences évitées.
 - **Risques** : À faire au passage, pas pour eux-mêmes.
 
-### Axe 3 — Constantes (5 pistes)
-
-#### CT-01 · Un jour en millisecondes : 23 déclarations
-
-_P2 · impact moyen · effort S · risque faible · lot L15_
-
-- **Constat** : 16 dans l'API (`A/account/inactive-account.service.ts:25`, `A/account/scheduled-deletion.service.ts:16`, `A/admin/admin-stats.util.ts:5`, `A/api-keys/api-key-lifecycle.service.ts:16`, `A/common/date.util.ts:6`, `A/media/providers/tmdb.provider.ts:102`, `A/notifications/paused-reminder.service.ts:28`, `A/stats/on-this-day.util.ts:3`), 6 dans le web, plus de nombreux `86_400_000` en ligne (`L/ee/subscriptions/SubscriptionsBilan.svelte:175`, `L/shell/feature-badges.ts:35`, `R/admin/reports/+page.svelte:205`).
-- **Proposition** : Exporter `DAY_MS` et `HOUR_MS` depuis `common/date.util.ts` (API) et `ui/date.ts` (web).
-- **Bénéfice** : Lisibilité, et repérage plus facile des calculs de jours à la milliseconde (HL-02).
-- **Risques** : Pas dans `packages/shared` : ce n'est pas une règle métier.
+### Axe 3 — Constantes (1 piste)
 
 #### CT-05 · « Anime » et auteur supprimé nommés de deux façons
 
 _P2 · impact moyen · effort S · risque faible · lot L24_
 
-- **Constat** : Type « Anime » avec deux messages : `L/chat/conversation-presentation.ts` et `L/constants/media-types.ts`. Auteur supprimé : « compte supprimé » (`L/chat/conversation-presentation.ts`) ou « utilisateur supprimé » (`L/comments/CommentThread.svelte`, `L/reviews/ReviewCard.svelte`, `L/chat/CommentShareModal.svelte`).
+- **Constat** : Type « Anime » avec deux messages : `L/chat/conversation-presentation.ts` et `L/constants/media-types.ts`. Auteur supprimé : « compte supprimé » (`L/chat/conversation-presentation.ts`) ou « utilisateur supprimé » (`L/comments/CommentCard.svelte`, `L/reviews/ReviewCard.svelte`, `L/chat/CommentShareModal.svelte`).
 - **Proposition** : Un message par notion.
 - **Bénéfice** : Un seul nom par notion à l'écran.
 - **Risques** : Les textes affichés changent.
-
-#### CT-06 · Préfixes `dedupeKey` écrits ici, relus là
-
-_P2 · impact moyen · effort S · risque moyen · lot L33_
-
-- **Constat** : Produits dans `A/notifications/release-scan.service.ts` et `A/notifications/notification.service.ts`, puis redécoupés dans `A/notifications/notification-digest.service.ts:204-259,357-361`.
-- **Proposition** : `apps/api/src/notifications/release-dedupe-key.util.ts` : `buildReleaseKey` et `parseReleaseKey`, avec un test aller-retour.
-- **Bénéfice** : Le résumé par e-mail ne peut plus perdre en silence un type de sortie.
-- **Risques** : Des clés existent en base : format inchangé.
-
-#### CT-10 · Textes français en dur
-
-_P1 · impact moyen · effort S · risque faible · lot L30_
-
-- **Constat** : À l'écran : la phrase de confirmation `"RESTAURER"` (`R/admin/backup/+page.svelte:42`) est imposée aux anglophones ; `A/social/pseudonym.util.ts:24` (« Figurant n° ») ; `A/ee/stats/advanced-stats.service.ts:250` (« Autre ») ; unités « o/Ko/Mo/Go » (`A/admin/backup.service.ts:606-618`) ; zones de service (`A/admin/admin.service.ts:79,95`, `P/contracts/admin-services.ts:2-9`). En base ou en journal : `A/account/inactive-account.service.ts:164,166`, `A/account/scheduled-deletion.service.ts:190,192`.
-- **Proposition** : Côté web, messages Paraglide. Côté API, renvoyer un code ou un nombre et laisser le web traduire ; motifs de suppression en codes.
-- **Bénéfice** : L'app est annoncée « English-first » ; un administrateur anglophone doit aujourd'hui taper « RESTAURER ».
-- **Risques** : La valeur envoyée à l'API pour la restauration ne doit pas dépendre de la langue.
-
-#### CT-11 · Adresses IMDb, Wikidata et crédits Wikipédia
-
-_P3 · impact faible · effort S · risque faible · lot L26_
-
-- **Constat** : `R/people/[source]/[id]/+page.svelte:401,410` ; crédit CC BY-SA dans `R/music/[id]/+page.svelte:545-565` et `R/people/[source]/[id]/+page.svelte:302-320`.
-- **Proposition** : `lib/constants/external-links.ts` et `lib/work/WikipediaCredit.svelte`.
-- **Bénéfice** : Mention de licence identique partout.
-- **Risques** : Aucun.
 
 ### Axe 4 — Types et interfaces (2 pistes)
 
@@ -381,7 +337,7 @@ _P2 · impact moyen · effort M · risque faible · lot L29_
 - **Bénéfice** : Les erreurs entre domaines deviennent visibles à la compilation.
 - **Risques** : Génériques Svelte à garder lisibles : s'arrêter si la signature devient plus obscure que les transtypages.
 
-### Axe 5 — Autres refactorings (60 pistes)
+### Axe 5 — Autres refactorings (56 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -407,7 +363,7 @@ _P1 · impact fort · effort S · risque moyen · lot L04_
 
 _P1 · impact fort · effort S · risque moyen · lot L05_
 
-- **Constat** : `A/games/game-entry-import.writer.ts:18-64` crée l'entrée COMPLETED sans `GamePlaythrough`. Or l'accueil compte les parties (`A/stats/home-stats.service.ts:127-134`) : 0 jeu fini après un import CSV ou Steam. Les livres créent bien leurs lectures.
+- **Constat** : `A/games/game-entry-import.writer.ts:18-64` crée l'entrée COMPLETED sans `GamePlaythrough`. Or l'accueil compte les parties (`A/stats/home-stats.service.ts:121-128`) : 0 jeu fini après un import CSV ou Steam. Les livres créent bien leurs lectures.
 - **Proposition** : Créer la partie dans l'écrivain, comme `book-entry-import.writer.ts`.
 - **Bénéfice** : « Mon année » juste après un import.
 - **Risques** : Les imports déjà faits restent faux : migration de rattrapage à décider (D4).
@@ -416,7 +372,7 @@ _P1 · impact fort · effort S · risque moyen · lot L05_
 
 _P1 · impact fort · effort S · risque faible · lot L05_
 
-- **Constat** : `A/import/sources/books/book-csv.source.ts:347-371` donne la même date de fin aux `readCount` lectures. Un livre lu 5 fois compte pour 5 livres cette année-là et avance d'autant l'objectif (`A/stats/home-stats.service.ts:151-157`, `A/books/book-milestones.service.ts:61-72`).
+- **Constat** : `A/import/sources/books/book-csv.source.ts:347-371` donne la même date de fin aux `readCount` lectures. Un livre lu 5 fois compte pour 5 livres cette année-là et avance d'autant l'objectif (`A/stats/home-stats.service.ts:145-151`, `A/books/book-milestones.service.ts:61-72`).
 - **Proposition** : Dater seulement la dernière lecture ; les autres sans date.
 - **Bénéfice** : Objectif et bilan annuels justes.
 - **Risques** : Même question de rattrapage que BG-08.
@@ -542,7 +498,7 @@ _P2 · impact moyen · effort S · risque faible · lot L34_
 
 _P2 · impact moyen · effort M · risque moyen · lot L34_
 
-- **Constat** : `A/stats/home-stats.service.ts:170-176` ignore les réécoutes que `A/stats/stats.service.ts:700-710` compte ; `A/stats/home-stats.service.ts:63-182` prend les durées brutes et les épisodes spéciaux ; l'année y est en UTC, celle de l'objectif de lecture est locale.
+- **Constat** : `A/stats/home-stats.service.ts:164-170` ignore les réécoutes que `A/stats/stats.service.ts:378-385` compte ; `A/stats/home-stats.service.ts:57-176` prend les durées brutes et les épisodes spéciaux ; l'année y est en UTC, celle de l'objectif de lecture est locale.
 - **Proposition** : Un module `stats/year-totals.queries.ts` appelé par les deux.
 - **Bénéfice** : Deux écrans, un chiffre.
 - **Risques** : Demande un choix (D2).
@@ -560,7 +516,7 @@ _P2 · impact moyen · effort S · risque faible · lot L29_
 
 _P2 · impact moyen · effort S · risque faible · lot L28_
 
-- **Constat** : La balise est désactivée pour la musique (`L/comments/CommentThread.svelte:388`), mais le compositeur propose la commande (`L/comments/CommentComposer.svelte:143,294-300,415`) puis la jette (`L/comments/CommentComposer.svelte:258`). L'auteur croit son commentaire masqué.
+- **Constat** : La balise est désactivée pour la musique (`L/comments/CommentThread.svelte:387`), mais le compositeur propose la commande (`L/comments/CommentComposer.svelte:143,294-300,415`) puis la jette (`L/comments/CommentComposer.svelte:258`). L'auteur croit son commentaire masqué.
 - **Proposition** : Conditionner la commande à `allowSpoilerTag`, ou autoriser la balise partout.
 - **Bénéfice** : Pas de fausse promesse.
 - **Risques** : Aucun.
@@ -677,7 +633,7 @@ _P3 · impact faible · effort S · risque faible · lot L12_
 
 _P3 · impact faible · effort S · risque faible · lot L13_
 
-- **Constat** : `A/stats/rating-distribution.util.ts:14` la range dans la barre 1, `A/stats/stats.service.ts:66` compte autrement, `A/reviews/review.service.ts:1012` a 11 cases.
+- **Constat** : `A/stats/rating-distribution.util.ts:14` la range dans la barre 1, `A/stats/stats.service.ts:46` compte autrement, `A/reviews/review.service.ts:1012` a 11 cases.
 - **Proposition** : Une seule fonction, selon la décision D1.
 - **Bénéfice** : Totaux cohérents.
 - **Risques** : Arbitrage d'affichage.
@@ -710,15 +666,6 @@ _P3 · impact moyen · effort L · risque moyen · lot L28_
 - **Proposition** : `chat/rich-composer.svelte.ts` pour l'état commun ; les commandes propres aux messages restent dans `ChatComposer`.
 - **Bénéfice** : Une correction de mention vaut pour les deux.
 - **Risques** : Zone sensible (clavier mobile, IME). À faire seulement si l'un des deux évolue.
-
-#### RF-04 · Alléger `CommentThread.svelte` (1036 l.)
-
-_P3 · impact moyen · effort M · risque faible · lot L28_
-
-- **Constat** : Deux alias sans effet (`L/comments/CommentThread.svelte:92,173`), six blocs `try/catch/toast` semblables (`L/comments/CommentThread.svelte:421-539`), la carte d'un commentaire en ligne (`L/comments/CommentThread.svelte:741-873`).
-- **Proposition** : Supprimer les alias, `runOrToast(fn)`, extraire `CommentCard.svelte`.
-- **Bénéfice** : Environ 200 lignes déplacées ou supprimées.
-- **Risques** : L'emploi direct de TanStack est une exception documentée : la garder.
 
 #### RF-07 · Coquille commune des fiches livre, jeu et album
 
@@ -819,15 +766,6 @@ _P2 · impact moyen · effort M · risque faible · lot L32_
 - **Bénéfice** : Lecteurs d'écran et clavier.
 - **Risques** : L'habillage « guichet » de la recherche demande une variante de style.
 
-#### RF-29 · Composants doublés dans social et critiques
-
-_P2 · impact faible · effort S · risque faible · lot L24_
-
-- **Constat** : Ligne d'activité : `L/profile/ProfileActivity.svelte:100-150` et `L/social/ActivityItem.svelte:28-73`. Texte dépliable : `L/reviews/ReviewCard.svelte:48-49,72-122` et `L/ui/ClampedText.svelte:19-67`, même animation recopiée.
-- **Proposition** : `social/ActivityLine.svelte` ; `ReviewCard` emploie `ClampedText`.
-- **Bénéfice** : Environ 90 lignes en moins.
-- **Risques** : `ReviewCard` se déplie seule quand on arrive par un lien : ajouter cette option.
-
 #### RF-30 · Phrases recollées par morceaux
 
 _P2 · impact moyen · effort S · risque faible · lot L30_
@@ -884,24 +822,6 @@ _P2 · impact fort · effort L · risque moyen · lot L31_
 - **Bénéfice** : Chaque parcours se relit seul.
 - **Risques** : Après RB-05.
 
-#### RB-23 · Découper statistiques et accueil
-
-_P3 · impact moyen · effort M · risque faible · lot L31_
-
-- **Constat** : `onThisDay` (`A/stats/home-stats.service.ts:184-450`, 267 l.), `getVideoStats` (`A/stats/stats.service.ts:223-382`).
-- **Proposition** : `on-this-day.service.ts` et `video-stats.service.ts`.
-- **Bénéfice** : Fonctions relisibles.
-- **Risques** : Après BG-26.
-
-#### RB-24 · Branches jumelles dans la minuterie et le paquet de départ
-
-_P3 · impact faible · effort S · risque faible · lot L19_
-
-- **Constat** : `A/session-timer/session-timer.service.ts:170-198` refait deux fois le contrôle de propriété ; `A/starter/starter.service.ts:235-264,351-393` répète la même requête pour trois domaines.
-- **Proposition** : `assertEntryOwnership` existant ; une table par type de carte.
-- **Bénéfice** : Environ 60 lignes en moins.
-- **Risques** : Rester en requêtes typées : si les delegates imposent des transtypages, ne pas le faire.
-
 #### RB-25 · Paramètre `source` jamais lu
 
 _P2 · impact faible · effort S · risque faible · lot L23_
@@ -947,38 +867,38 @@ Effort S et risque faible, sauf mention. Dans l'ordre conseillé :
 
 Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se découpe par fichier ou par domaine, sans ordre imposé entre ses morceaux.
 
-| Lot | Contenu                                          | Pistes                            | Dépend de           |
-| --- | ------------------------------------------------ | --------------------------------- | ------------------- |
-| L04 | Statut calculé des séries                        | BG-07                             | —                   |
-| L05 | Imports et lots : résultats justes               | BG-08, BG-09, BG-16, BG-31        | —                   |
-| L06 | Imports : code commun (≥ 2 PR)                   | HL-12                             | L05                 |
-| L07 | Erreurs toujours visibles                        | BG-05, BG-21                      | —                   |
-| L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31        | —                   |
-| L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04                      | D5                  |
-| L11 | Progression et séances de lecture                | SH-02, BG-24                      | —                   |
-| L12 | Limites de saisie                                | SH-04, BG-40                      | —                   |
-| L13 | Écriture des notes                               | BG-13, BG-42                      | D1 pour BG-42       |
-| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39        | —                   |
-| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05, CT-01 | —                   |
-| L16 | Recherche                                        | HL-01, BG-17                      | —                   |
-| L17 | Visibilité et appartenance                       | BG-35, RB-08                      | L10 conseillé       |
-| L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12        | D6 pour SH-13       |
-| L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30, RB-24        | —                   |
-| L20 | Jetons et flux                                   | HL-10, BG-33                      | —                   |
-| L22 | Contenu de `packages/shared`                     | SH-09, SH-16                      | L12                 |
-| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07               | —                   |
-| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, RF-29        | L15                 |
-| L25 | Panneaux de recherche                            | RF-01                             | L08                 |
-| L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18 | L08, L23 pour CT-11 |
-| L27 | Listes admin                                     | BG-22, RF-16                      | —                   |
-| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04               | L16                 |
-| L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10        | —                   |
-| L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30 | —                   |
-| L31 | Découpe des services API (une PR par fichier)    | RB-17, RB-23                      | L17, L18, L19       |
-| L32 | Découpe des écrans web (une PR par fichier)      | RF-19, RF-25                      | L07, L24            |
-| L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36               | —                   |
-| L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37        | D2, D3              |
-| L35 | Page d'accueil publique                          | RF-15                             | D8                  |
+| Lot | Contenu                                          | Pistes                     | Dépend de     |
+| --- | ------------------------------------------------ | -------------------------- | ------------- |
+| L04 | Statut calculé des séries                        | BG-07                      | —             |
+| L05 | Imports et lots : résultats justes               | BG-08, BG-09, BG-16, BG-31 | —             |
+| L06 | Imports : code commun (≥ 2 PR)                   | HL-12                      | L05           |
+| L07 | Erreurs toujours visibles                        | BG-05, BG-21               | —             |
+| L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31 | —             |
+| L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04               | D5            |
+| L11 | Progression et séances de lecture                | SH-02, BG-24               | —             |
+| L12 | Limites de saisie                                | SH-04, BG-40               | —             |
+| L13 | Écriture des notes                               | BG-13, BG-42               | D1 pour BG-42 |
+| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39 | —             |
+| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05 | —             |
+| L16 | Recherche                                        | HL-01, BG-17               | —             |
+| L17 | Visibilité et appartenance                       | BG-35, RB-08               | L10 conseillé |
+| L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12 | D6 pour SH-13 |
+| L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30        | —             |
+| L20 | Jetons et flux                                   | HL-10, BG-33               | —             |
+| L22 | Contenu de `packages/shared`                     | SH-09, SH-16               | L12           |
+| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07        | —             |
+| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05        | L15           |
+| L25 | Panneaux de recherche                            | RF-01                      | L08           |
+| L26 | Fiches d'œuvre (≥ 2 PR)                          | RF-07, RF-08, RF-09, RF-18 | L08           |
+| L27 | Listes admin                                     | BG-22, RF-16               | —             |
+| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03               | L16           |
+| L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10 | —             |
+| L30 | Connexion et réglages (≥ 2 PR)                   | BG-38, RF-21, RF-22, RF-30 | —             |
+| L31 | Découpe des services API (une PR par fichier)    | RB-17                      | L17, L18, L19 |
+| L32 | Découpe des écrans web (une PR par fichier)      | RF-19, RF-25               | L07, L24      |
+| L33 | Notifications et e-mails                         | BG-34, BG-36               | —             |
+| L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37 | D2, D3        |
+| L35 | Page d'accueil publique                          | RF-15                      | D8            |
 
 **Ordre conseillé** : L04, L05, L07 et L08 d'abord. Ensuite L10, qui simplifie L12, L17 et L26. Les découpes (L31, L32) en dernier.
 
@@ -1006,7 +926,7 @@ Défaut relevé, sans piste associée : « Supprimer le compte » depuis un sign
 | Classe de base pour les quatre bibliothèques, ou repository générique              | Refusé par les ADR : les delegates Prisma imposeraient des transtypages. Des fonctions libres suffisent (`work/`).       |
 | Schémas zod ou DTO dans `packages/shared`                                          | Contraire à l'ADR 0005 : la classe Nest est le contrat, l'OpenAPI type le web.                                           |
 | Partager le repli d'accents                                                        | Celui de l'API suit le `translate()` SQL. Une fonction par app (HL-01).                                                  |
-| `DAY_MS` dans `packages/shared`                                                    | Ce n'est pas une règle métier. Une constante par app (CT-01).                                                            |
+| `DAY_MS` dans `packages/shared`                                                    | Ce n'est pas une règle métier. Une constante par app : `common/date.util.ts` et `ui/date.ts`.                            |
 | Fusionner `utcDateKey` (API) et `localDateInput` (web)                             | Deux notions : jour UTC et jour de l'utilisateur.                                                                        |
 | Les 9 `as unknown as` restants                                                     | Isolés et bornés : WebAuthn, clés typées, lecture d'images. Aucun ne masque un désaccord constaté.                       |
 | Quatre `bucketize…` séparés par domaine                                            | Des `switch` exhaustifs, vérifiés par le compilateur. SH-09 seulement si un statut change.                               |

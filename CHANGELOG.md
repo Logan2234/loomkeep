@@ -179,6 +179,12 @@ history from before it was started.
   friend is found the same way.
 - The sidebar names the domains in your language from the first screen: they
   could show in the browser's.
+- On a phone, the sheet a long press opens on a comment works: editing,
+  replying, reacting and the rest did nothing.
+- Restoring a backup asks for a word in your own language, no longer the
+  French one.
+- A hidden profile's pseudonym reads "Figurant #123456" in every language;
+  the avatar drawn from it changes with it.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 
