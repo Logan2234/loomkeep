@@ -20,7 +20,10 @@ export class CreatorSearchHitResponseDto {
   /** A photo for a person, a logo for a studio; none for a franchise. */
   imageUrl!: string | null;
 
-  /** A franchise's most rated games' covers, at most three; empty otherwise. */
+  /**
+   * At most three covers: a franchise's most rated games, or what a TMDB
+   * person is known for. Empty otherwise.
+   */
   covers!: string[];
 
   /** A TMDB person's main trade. */

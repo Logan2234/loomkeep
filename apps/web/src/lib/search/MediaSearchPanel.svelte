@@ -8,6 +8,9 @@
     selectableWork,
   } from "#lib/search/search-selection.svelte.js";
   import SearchSelectMark from "./SearchSelectMark.svelte";
+  import { joinMeta } from "#lib/ui/format.js";
+  import ResultTiles, { type ResultTile } from "./ResultTiles.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
 
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
@@ -144,13 +147,45 @@
 
   // Only on the search page itself: a library page's preview has none.
   const selection = getSearchSelection();
+
+  const v2 = isUiV2();
+  const tiles = $derived(
+    shown.map((media): ResultTile => {
+      const status = trackedStatus(media);
+      return {
+        href: workPath({
+          domain: "MEDIA",
+          type: media.type,
+          sourceId: media.sourceId,
+        }),
+        title: media.title,
+        coverUrl: media.coverUrl,
+        adult: media.isAdult,
+        status: status
+          ? { domain: "MEDIA", status, movie: media.type === "MOVIE" }
+          : null,
+        meta: joinMeta(
+          status ? null : MEDIA_TYPE_LABEL[media.type],
+          media.year,
+        ),
+      };
+    }),
+  );
 </script>
 
 {#if searchQuery.error}
   <Banner variant="error" class="mb-4">{searchQuery.error}</Banner>
 {/if}
 
-{#if queryFilter && searchQuery.loading}
+{#if v2 && queryFilter && searchQuery.loading}
+  <ResultTiles works={[]} onadd={() => {}} loading={14} />
+{:else if v2 && results.length > 0}
+  <ResultTiles
+    works={tiles}
+    onadd={(i) => addMut.mutate(shown[i])}
+    loading={searchQuery.isFetchingNextPage && !limit ? 7 : 0} />
+  {#if !limit}<LoadMoreSentinel query={searchQuery} />{/if}
+{:else if queryFilter && searchQuery.loading}
   <PosterGrid>
     {#each { length: 10 } as _, i (i)}
       <div class="card flex flex-col">

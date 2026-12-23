@@ -8,6 +8,8 @@
     selectableWork,
   } from "#lib/search/search-selection.svelte.js";
   import SearchSelectMark from "./SearchSelectMark.svelte";
+  import ResultTiles, { type ResultTile } from "./ResultTiles.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     fetchAllPages,
     listGames,
@@ -28,6 +30,7 @@
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import { searchViaLabel, versionKindLabel } from "#lib/games/game-kinds.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { joinMeta } from "#lib/ui/format.js";
   import { SvelteMap } from "svelte/reactivity";
 
   // The search query is owned by the page and shared across domain panels.
@@ -113,13 +116,37 @@
 
   // Only on the search page itself: a library page's preview has none.
   const selection = getSearchSelection();
+
+  const v2 = isUiV2();
+  const tiles = $derived(
+    shown.map((game): ResultTile => {
+      const status = tracked.get(game.sourceId)?.status;
+      return {
+        href: workPath({ domain: "GAMES", sourceId: game.sourceId }),
+        title: game.title,
+        coverUrl: game.coverUrl,
+        adult: game.isAdult,
+        status: status ? { domain: "GAMES", status } : null,
+        meta: joinMeta(
+          game.year,
+          game.kind ? versionKindLabel(game.kind) : null,
+        ),
+        note: game.via.map(searchViaLabel).join(", "),
+      };
+    }),
+  );
 </script>
 
 {#if searchQuery.error}
   <Banner variant="error" class="mb-4">{searchQuery.error}</Banner>
 {/if}
 
-{#if queryFilter && searchQuery.loading}
+{#if v2 && queryFilter && searchQuery.loading}
+  <ResultTiles works={[]} onadd={() => {}} loading={14} />
+{:else if v2 && results.length > 0}
+  <ResultTiles works={tiles} onadd={(i) => addGame(shown[i])} />
+  {#if !limit}{@render igdbNotice()}{/if}
+{:else if queryFilter && searchQuery.loading}
   <PosterGrid>
     {#each { length: 10 } as _, i (i)}
       <div class="card flex flex-col">
@@ -195,21 +222,7 @@
     </PosterGrid>
   </div>
 
-  {#if !limit}
-    <!-- Attribution required by the IGDB API/Data Commercial Usage
-         Addendum: linked mention after IGDB results on the search page. -->
-    <a
-      href={IGDB_API}
-      target="_blank"
-      rel="noopener noreferrer"
-      class="text-dim hover:text-accent text-micro mt-4 flex w-fit items-center gap-1.5 transition-colors">
-      <ProviderMark
-        brand="igdb"
-        decorative
-        class="h-3 w-3 shrink-0 opacity-70" />
-      {m.datasource_igdb_notice()}
-    </a>
-  {/if}
+  {#if !limit}{@render igdbNotice()}{/if}
 {:else if !limit}
   {#if searched}
     <EmptyState art="search" title={m.search_games_empty()} />
@@ -217,3 +230,16 @@
     <EmptyState art="search">{m.search_games_hint()}</EmptyState>
   {/if}
 {/if}
+
+{#snippet igdbNotice()}
+  <!-- Attribution required by the IGDB API/Data Commercial Usage
+         Addendum: linked mention after IGDB results on the search page. -->
+  <a
+    href={IGDB_API}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="text-dim hover:text-accent text-micro mt-4 flex w-fit items-center gap-1.5 transition-colors">
+    <ProviderMark brand="igdb" decorative class="h-3 w-3 shrink-0 opacity-70" />
+    {m.datasource_igdb_notice()}
+  </a>
+{/snippet}

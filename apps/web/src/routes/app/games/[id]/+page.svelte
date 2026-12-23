@@ -686,7 +686,7 @@
       }} />
   {/if}
 {:else if !error}
-  <DetailHeroSkeleton />
+  <DetailHeroSkeleton backHref="/app/games" backLabel={m.common_Games()} />
 {/if}
 
 {#if detail}

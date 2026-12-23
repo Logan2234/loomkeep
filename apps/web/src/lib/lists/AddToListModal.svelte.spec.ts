@@ -175,3 +175,35 @@ describe("AddToListModal, V2", () => {
     expect(added).toHaveBeenCalledExactlyOnceWith("noel");
   });
 });
+
+describe("AddToListModal, a work the instance doesn't hold yet", () => {
+  it("lists it by its page, without tracking it, and learns its id", async () => {
+    const listed = vi.fn();
+    const works = vi.fn();
+    server.use(
+      http.post(apiUrl("/lists/:id/works"), async ({ params, request }) => {
+        works(params.id, await request.json());
+        return HttpResponse.json(
+          { id: "item-new", targetId: "movie-1" },
+          { status: 201 },
+        );
+      }),
+    );
+    renderWithQuery(AddToListModal, {
+      targetType: "MEDIA",
+      targetId: null,
+      href: "/app/media/movie/438631",
+      onListed: listed,
+      onClose: vi.fn(),
+    });
+
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Films de Noël" }),
+    );
+    await waitFor(() => expect(listed).toHaveBeenCalledWith("movie-1"));
+    expect(works).toHaveBeenCalledWith("noel", {
+      work: "/app/media/movie/438631",
+    });
+    expect(added).not.toHaveBeenCalled();
+  });
+});

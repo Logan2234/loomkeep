@@ -39,6 +39,7 @@
     MONTH_YEAR_OPTIONS,
   } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { releaseDigestOff } from "#lib/work/release-alerts.js";
   import DetailRow from "#lib/work/stage/DetailRow.svelte";
@@ -52,6 +53,7 @@
   import WorkActions from "#lib/work/stage/WorkActions.svelte";
   import WorkProgress from "#lib/work/stage/WorkProgress.svelte";
   import WorkStage from "#lib/work/stage/WorkStage.svelte";
+  import { workPath } from "@loomkeep/shared/rules";
   import type { ComponentProps, Snippet } from "svelte";
   import { albumProgress } from "./album-progress";
   import ListensBlock from "./ListensBlock.svelte";
@@ -288,7 +290,11 @@
     <WorkActions
       {bar}
       {primary}
-      listTarget={entry ? { type: "MUSIC", id: entry.album.id } : undefined}
+      listTarget={{
+        type: "MUSIC",
+        id: entry?.album.id ?? detail.commentTargetId,
+        href: workPath({ domain: "MUSIC", sourceId: detail.sourceId }),
+      }}
       listInFull
       favorite={entry?.favorite}
       {saving}
@@ -367,14 +373,16 @@
         {#each extraCoverImages as image (image.url)}
           <button
             type="button"
-            class="w-24 shrink-0 overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none"
+            class="group isolate w-24 shrink-0"
             aria-label={m.music_enlarge_artwork({ type: image.type })}
             onclick={() => onEnlarge(image.url)}>
-            <Poster
-              src={image.url}
-              title={`${detail.title} — ${image.type}`}
-              alt=""
-              square />
+            <CoverFrame src={image.url}>
+              <Poster
+                src={image.url}
+                title={`${detail.title} — ${image.type}`}
+                alt=""
+                square />
+            </CoverFrame>
           </button>
         {/each}
       </div>

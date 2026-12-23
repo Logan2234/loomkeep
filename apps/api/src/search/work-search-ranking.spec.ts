@@ -27,6 +27,7 @@ function candidate(
     hit: {
       kind: "MOVIE",
       title,
+      by: null,
       imageUrl: null,
       href: `/app/media/movie/${title}`,
       year: null,

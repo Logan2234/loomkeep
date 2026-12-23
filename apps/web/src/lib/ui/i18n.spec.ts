@@ -24,7 +24,8 @@ const textAttributes = new Set([
   "suffix",
 ]);
 // Brand initial and version marker, not natural-language messages.
-const technicalText = new Set(["L", "V"]);
+// "Tab" is the name of the key, whatever the language.
+const technicalText = new Set(["L", "V", "Tab"]);
 
 function visit(value: unknown, check: (node: Record<string, unknown>) => void) {
   if (!value || typeof value !== "object") return;

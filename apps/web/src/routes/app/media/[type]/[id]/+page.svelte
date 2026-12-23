@@ -814,7 +814,7 @@
     {/if}
   </div>
 {:else if !error}
-  <DetailHeroSkeleton />
+  <DetailHeroSkeleton backHref="/app/media" backLabel={m.common_Media()} />
 {/if}
 
 {#if detail}

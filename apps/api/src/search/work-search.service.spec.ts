@@ -93,6 +93,35 @@ describe("WorkSearchService", () => {
     expect(result.unavailable).toEqual([]);
   });
 
+  it("names an album's artists, and leaves a film without", async () => {
+    const { service } = setup();
+
+    const { items } = await service.search("u1", "dune", { catalogs: true });
+
+    expect(items.map((hit) => hit.by)).toEqual([null, "Hans Zimmer"]);
+  });
+
+  it("names a book by its first author", async () => {
+    const { service, books } = setup({ domains: ["BOOKS"] });
+    books.search.mockResolvedValueOnce([
+      {
+        source: "OPEN_LIBRARY",
+        sourceId: "OL1W",
+        title: "Good Omens",
+        authors: ["Terry Pratchett", "Neil Gaiman"],
+        year: 1990,
+        coverUrl: null,
+        isAdult: false,
+      },
+    ] as never);
+
+    const { items } = await service.search("u1", "good omens", {
+      catalogs: true,
+    });
+
+    expect(items[0].by).toBe("Terry Pratchett");
+  });
+
   it("keeps each domain's best works, however many another one has", async () => {
     const { service, tmdb } = setup({
       localMedia: Array.from({ length: 10 }, (_, i) => ({

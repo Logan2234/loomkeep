@@ -9,6 +9,7 @@ const hit = (
 ): WorkSearchHitDto => ({
   kind,
   title,
+  by: null,
   imageUrl: null,
   href: `/app/x/${title}`,
   year: null,

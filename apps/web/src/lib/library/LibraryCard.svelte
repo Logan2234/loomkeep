@@ -11,7 +11,7 @@
   import { scale } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import Poster from "../work/Poster.svelte";
-  import PosterGlow from "../work/PosterGlow.svelte";
+  import CoverFrame from "../work/CoverFrame.svelte";
   import SelectionTick from "./SelectionTick.svelte";
 
   let {
@@ -48,9 +48,10 @@
     }}>
     <div
       class="relative transition-transform duration-200 ease-out group-active:scale-[0.98] motion-reduce:transition-none">
-      {#if !selecting}<PosterGlow src={item.imageUrl} />{/if}
-      <div
-        class="group-has-focus-visible:ring-accent ring-offset-bg overflow-hidden rounded-[10px] ring-offset-3 transition-shadow duration-150 group-has-focus-visible:ring-2 {selected
+      <CoverFrame
+        src={item.imageUrl}
+        glow={!selecting}
+        class="group-has-focus-visible:ring-accent ring-offset-bg rounded-[10px] ring-offset-3 transition-shadow duration-150 group-has-focus-visible:ring-2 {selected
           ? 'ring-btn ring-3'
           : ''}">
         <Poster
@@ -58,7 +59,7 @@
           title={item.title}
           alt=""
           square={item.squareImage} />
-      </div>
+      </CoverFrame>
       {#if item.badge}
         <span
           class="absolute top-2 left-2 rounded-md bg-black/70 px-1.5 py-0.5 text-xs font-semibold text-white">
