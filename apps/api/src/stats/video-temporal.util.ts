@@ -193,3 +193,16 @@ export function isStreakSecuredToday(
   const today = utcDateKey(now);
   return watchedAt.some((d) => utcDateKey(d) === today);
 }
+
+/** Whether each UTC day of `now`'s week, Monday first, has an activity. */
+export function activeWeekDays(
+  activityAt: Date[],
+  now: Date = new Date(),
+): boolean[] {
+  const days = new Set(activityAt.map(utcDateKey));
+  const sinceMonday = (now.getUTCDay() + 6) % 7;
+
+  return Array.from({ length: 7 }, (_, i) =>
+    days.has(utcDateKey(new Date(now.getTime() + (i - sinceMonday) * DAY_MS))),
+  );
+}

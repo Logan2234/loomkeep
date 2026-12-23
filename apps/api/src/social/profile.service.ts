@@ -15,6 +15,7 @@ import { isGamificationEnabled } from "../gamification/gamification.config";
 import { PrismaService } from "../prisma/prisma.service";
 import { activityDates } from "../stats/activity-dates";
 import {
+  activeWeekDays,
   computeStreak,
   isStreakSecuredToday,
 } from "../stats/video-temporal.util";
@@ -39,6 +40,7 @@ const EMPTY_ACTIVITY_STATS: ProfileActivityStatsResponseDto = {
   visible: false,
   streakDays: 0,
   streakSecuredToday: false,
+  week: [],
 };
 
 @Injectable()
@@ -151,7 +153,7 @@ export class ProfileService {
       commentsCount,
       listsCount,
     ] = await Promise.all([
-      this.computeActivityStats(target.id),
+      this.computeActivityStats(target.id, relation.isSelf),
       gamificationEnabled && xpVisible
         ? this.fetchRealXp(target.id)
         : Promise.resolve(null),
@@ -430,6 +432,7 @@ export class ProfileService {
    */
   private async computeActivityStats(
     userId: string,
+    isSelf: boolean,
   ): Promise<ProfileActivityStatsResponseDto> {
     const now = new Date();
     const dates = await activityDates(this.prisma, userId);
@@ -438,6 +441,7 @@ export class ProfileService {
       visible: true,
       streakDays: computeStreak(dates, now),
       streakSecuredToday: isStreakSecuredToday(dates, now),
+      week: isSelf ? activeWeekDays(dates, now) : [],
     };
   }
 }

@@ -258,5 +258,10 @@
   "gamification_xp_reason_reading_goal_reached": "Obiettivo di lettura raggiunto",
   "gamification_xp_history_goal": "Obiettivo {year} · {count} libri",
   "gamification_phoenix_name": "Fenice",
-  "gamification_phoenix_description": "Termina una serie, un libro o un gioco ripreso dopo oltre 6 mesi di pausa."
+  "gamification_phoenix_description": "Termina una serie, un libro o un gioco ripreso dopo oltre 6 mesi di pausa.",
+  "gamification_level_xp_left": "ancora {xp} XP",
+  "gamification_streak_count_one": "{days} giorno di fila",
+  "gamification_streak_count_many": "{days} giorni di fila",
+  "gamification_week_active": "Giorni attivi questa settimana: {days}",
+  "gamification_week_none": "Nessun giorno attivo questa settimana"
 }

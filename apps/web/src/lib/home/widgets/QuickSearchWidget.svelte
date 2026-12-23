@@ -195,6 +195,33 @@
     color: var(--dim);
   }
 
+  /* The V2: a plain field, the words first and the domains at its end. */
+  :global([data-ui="v2"]) .bar {
+    border: 0;
+    background: var(--surface-2);
+    padding: 0 0.375rem 0 1rem;
+  }
+
+  :global([data-ui="v2"]) .bar:has(.input-bare:focus) {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+
+  :global([data-ui="v2"]) .domains {
+    order: 1;
+    margin-left: 0;
+    background: none;
+  }
+
+  :global([data-ui="v2"]) .domain {
+    border-radius: 0.5rem;
+    padding: 0.375rem 0.625rem;
+  }
+
+  :global([data-ui="v2"]) .domain.active {
+    background: var(--surface);
+    color: var(--fg);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .bar,
     .domain {

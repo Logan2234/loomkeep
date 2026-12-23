@@ -151,6 +151,9 @@ export const invalidate = {
 
   // Gamification
   achievements: () => of(keys.gamification.achievements()),
+  /** What an activity earns: the XP, and the streak on the profile. */
+  earnings: (username: string) =>
+    of(keys.gamification.progression(), keys.profile.detail(username)),
   onboarding: () => of(keys.gamification.onboarding()),
 
   // Account

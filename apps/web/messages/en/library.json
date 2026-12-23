@@ -47,6 +47,8 @@
   "reading_goal_cta": "How many books do you want to read in {year}?",
   "reading_goal_cta_action": "Set a goal",
   "reading_goal_remaining": "{count} {noun} to go before the end of {year}.",
+  "reading_goal_count_one": "{completed} of {target} books",
+  "reading_goal_count_many": "{completed} of {target} books",
   "reading_goal_reached": "Goal reached — nice work!",
   "import_export_guide_link": "Step-by-step guide",
   "saved_views_label": "Saved views",

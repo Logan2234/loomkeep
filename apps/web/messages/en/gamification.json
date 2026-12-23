@@ -258,5 +258,10 @@
   "gamification_xp_reason_reading_goal_reached": "Reading goal reached",
   "gamification_xp_history_goal": "{year} goal · {count} books",
   "gamification_phoenix_name": "Phoenix",
-  "gamification_phoenix_description": "Finish a series, book or game picked back up after a pause of over 6 months."
+  "gamification_phoenix_description": "Finish a series, book or game picked back up after a pause of over 6 months.",
+  "gamification_level_xp_left": "{xp} XP to go",
+  "gamification_streak_count_one": "{days}-day streak",
+  "gamification_streak_count_many": "{days}-day streak",
+  "gamification_week_active": "Active days this week: {days}",
+  "gamification_week_none": "No active day this week"
 }
