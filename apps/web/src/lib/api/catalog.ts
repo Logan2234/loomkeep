@@ -71,11 +71,6 @@ export const getDiscoverShelf = (shelf: DiscoverShelf, page = 1) =>
 export const getWatchProviderCatalog = (region: string | undefined) =>
   typedRequest("/media/watch-providers", { query: { region } });
 
-export const getCastDetail = (source: string, id: string) =>
-  typedRequest("/media/{source}/person/{id}", {
-    params: { source: source.toLowerCase(), id },
-  });
-
 // Addressed by catalogue identity — `type` implies the source, so no source
 // segment is needed in the URL.
 export function getMediaDetail(type: MediaType, sourceId: string) {

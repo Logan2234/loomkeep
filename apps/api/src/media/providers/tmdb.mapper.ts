@@ -15,7 +15,6 @@ import type {
   PersonPageResponseDto,
 } from "../../creators/dto/person-page-response.dto";
 import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
-import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
 import type { CreatorRefResponseDto } from "../dto/creator-ref-response.dto";
 import type { EpisodeMediaResponseDto } from "../dto/episode-media-response.dto";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
@@ -602,34 +601,6 @@ export function toExtras(
   };
 }
 
-export function toCastDetail(p: TmdbPersonDetails): CastDetailResponseDto {
-  // Most-popular, poster-bearing roles first; dedupe repeat titles.
-  const seen = new Set<number>();
-  const knownFor: MediaSummaryResponseDto[] = (p.combined_credits?.cast ?? [])
-    .filter((c) => c.poster_path)
-    .sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))
-    .filter((c) => (seen.has(c.id) ? false : seen.add(c.id)))
-    .slice(0, 12)
-    .map((c) =>
-      c.media_type === "movie"
-        ? toMovieSummary(c as TmdbMovieResult)
-        : toTvSummary(c as TmdbTvResult),
-    );
-
-  return {
-    name: p.name,
-    photoUrl: p.profile_path
-      ? tmdbImage(p.profile_path, IMAGE_SIZE.profile)
-      : null,
-    subtitle: personSubtitle(p),
-    description: p.biography?.trim() || null,
-    knownFor,
-    imdbId: p.external_ids?.imdb_id || null,
-    wikidataId: p.external_ids?.wikidata_id || null,
-    homepage: p.homepage?.trim() || null,
-  };
-}
-
 // TMDB's crew departments, as `known_for_department` and credits name them.
 // Any department not listed (Costume & Make-Up, Visual Effects, Lighting…)
 // lands in CREW.
@@ -898,18 +869,6 @@ function byReleaseDate(
   if (!a.releaseDate) return 1;
   if (!b.releaseDate) return -1;
   return a.releaseDate < b.releaseDate ? -1 : 1;
-}
-
-/** "1985 – 2020 · Tokyo, Japan" from whatever birth/death/place fields exist. */
-function personSubtitle(p: TmdbPersonDetails): string | null {
-  const birthYear = p.birthday?.slice(0, 4);
-  const deathYear = p.deathday?.slice(0, 4);
-  const years = birthYear
-    ? deathYear
-      ? `${birthYear} – ${deathYear}`
-      : birthYear
-    : null;
-  return [years, p.place_of_birth].filter(Boolean).join(" · ") || null;
 }
 
 /**

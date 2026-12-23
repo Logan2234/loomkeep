@@ -17,13 +17,13 @@ interface NavItem {
   /** Shown while at least one of these domains is enabled (vs. `domain`: that one). */
   anyDomain?: Domain[];
   /**
-   * Domaine planifié sans écran : rendu non cliquable avec un badge « Bientôt ».
-   * `href`/`match` restent présents (clé de liste) mais ne sont pas suivis.
+   * A planned domain without a screen: not clickable, with a "Soon" badge.
+   * `href`/`match` stay (list key) but are never followed.
    */
   comingSoon?: boolean;
-  /** Masqué tant que la dimension sociale (P4) n'est pas activée sur le déploiement. */
+  /** Hidden while the instance has social features off. */
   social?: boolean;
-  /** Masqué tant que GAMIFICATION_ENABLED n'est pas activé sur le déploiement. */
+  /** Hidden while the instance has gamification off. */
   gamification?: boolean;
   /** Hidden unless the menu asks for Messages (see `NavGateOptions.messages`). */
   messages?: boolean;

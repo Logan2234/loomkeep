@@ -95,7 +95,6 @@ import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
 
 // Entries always need the book + its external IDs (canonical sourceId), plus
 // its reading history, most recent first.
-
 const ENTRY_INCLUDE = {
   bookItem: { include: { externalIds: true } },
   ...LOAN_INCLUDE,

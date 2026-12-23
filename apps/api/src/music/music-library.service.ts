@@ -207,7 +207,7 @@ export class MusicLibraryService {
   ) {}
 
   /**
-   * Tells gamification and social what a write did (docs/adr/0010): the
+   * Tells gamification and social what a write did (docs/adr/0004): the
    * status change always, and that the album was listened to when it just was.
    */
   private async publishWrite(

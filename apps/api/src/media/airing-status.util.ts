@@ -6,12 +6,6 @@
  * this also feeds the gamification SEASON_COMPLETED/SERIES_COMPLETED XP
  * verifiers, where a false "finished" would credit XP for a season that
  * isn't actually done.
- *
- * Lives in `catalog/` (rather than `library/`, where it originated) because
- * it's fundamentally about interpreting `MediaItem.status` — a catalog
- * concept — and both `library` and `gamification` need to agree on the same
- * answer without either depending on the other (library already depends on
- * catalog; gamification doing the same creates no cycle).
  */
 const FINISHED_AIRING_STATUSES = new Set(["ENDED", "CANCELED"]);
 

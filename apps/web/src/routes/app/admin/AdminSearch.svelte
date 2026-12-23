@@ -1,6 +1,7 @@
 <script lang="ts">
   import { afterNavigate } from "$app/navigation";
   import Icon from "#lib/ui/Icon.svelte";
+  import { modKeyLabel } from "#lib/ui/mod-key.js";
   import { searchAdminSections } from "#lib/admin/admin-search.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { Snippet } from "svelte";
@@ -9,11 +10,7 @@
   afterNavigate(() => (query = ""));
   let input = $state<HTMLInputElement>();
   const groups = $derived(searchAdminSections(query));
-  const shortcut =
-    typeof navigator !== "undefined" &&
-    /Mac|iPhone|iPad/.test(navigator.platform)
-      ? "⌘ K"
-      : "Ctrl K";
+  const shortcut = `${modKeyLabel()} K`;
   function shortcutKey(event: KeyboardEvent) {
     if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) {
       event.preventDefault();

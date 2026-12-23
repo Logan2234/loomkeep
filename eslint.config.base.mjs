@@ -53,9 +53,10 @@ export function baseConfig(dirname, { browser = false } = {}) {
         eqeqeq: ["error", "always"],
         "no-console": ["warn", { allow: ["warn", "error"] }],
         "prettier/prettier": ["error", { endOfLine: "auto" }],
+        // "_" also names the throwaway of Svelte's `{#each { length: n } as _, i}`.
         "@typescript-eslint/no-unused-vars": [
-          "warn",
-          { argsIgnorePattern: "^_" },
+          "error",
+          { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
         ],
       },
     },

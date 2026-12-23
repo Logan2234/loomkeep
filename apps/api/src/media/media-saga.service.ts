@@ -33,13 +33,13 @@ export interface LibrarySagaFilters {
   lang?: string;
 }
 
+/** TMDB collections asked at once while translating sagas. */
+const TRANSLATION_CONCURRENCY = 4;
+
 /**
  * Sagas as the viewer sees them: the one on a work's page, and the ones in
  * progress across their library.
  */
-/** TMDB collections asked at once while translating sagas. */
-const TRANSLATION_CONCURRENCY = 4;
-
 @Injectable()
 export class MediaSagaService {
   private readonly logger = new Logger(MediaSagaService.name);
