@@ -1,4 +1,5 @@
 import type { WorkTargetType } from "@loomkeep/shared/enums";
+import { workPath } from "@loomkeep/shared/rules";
 import type { BookEntryResponseDto } from "../../books/dto/book-entry-response.dto";
 import type { BookItemResponseDto } from "../../books/dto/book-item-response.dto";
 import type { GameEntryResponseDto } from "../../games/dto/game-entry-response.dto";
@@ -46,7 +47,7 @@ export function mediaWork(
     sourceId: media.sourceId,
     url: webUrl(
       webOrigin,
-      `/app/media/${media.type.toLowerCase()}/${media.sourceId}`,
+      workPath({ domain: "MEDIA", type: media.type, sourceId: media.sourceId }),
     ),
   };
 }
@@ -67,7 +68,10 @@ export function gameWork(
     coverUrl: game.coverUrl,
     source: game.canonicalSource,
     sourceId: game.sourceId,
-    url: webUrl(webOrigin, `/app/games/${game.sourceId}`),
+    url: webUrl(
+      webOrigin,
+      workPath({ domain: "GAMES", sourceId: game.sourceId }),
+    ),
   };
 }
 
@@ -90,7 +94,10 @@ export function bookWork(
     coverUrl: book.coverUrl,
     source: book.canonicalSource,
     sourceId: book.sourceId,
-    url: webUrl(webOrigin, `/app/books/${book.sourceId}`),
+    url: webUrl(
+      webOrigin,
+      workPath({ domain: "BOOKS", sourceId: book.sourceId }),
+    ),
   };
 }
 
@@ -113,7 +120,10 @@ export function albumWork(
     coverUrl: album.coverUrl,
     source: album.canonicalSource,
     sourceId: album.sourceId,
-    url: webUrl(webOrigin, `/app/music/${album.sourceId}`),
+    url: webUrl(
+      webOrigin,
+      workPath({ domain: "MUSIC", sourceId: album.sourceId }),
+    ),
   };
 }
 

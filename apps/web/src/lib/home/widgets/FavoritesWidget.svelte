@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import {
     listBooks,
@@ -58,7 +59,7 @@
       listGames({ favorite: true }).then((r) =>
         r.items.map((e): Favorite => ({
           id: e.id,
-          href: `/app/games/${e.game.sourceId}`,
+          href: workPath({ domain: "GAMES", sourceId: e.game.sourceId }),
           title: e.game.title,
           imageUrl: e.game.coverUrl,
           addedAt: e.createdAt,
@@ -72,7 +73,7 @@
       listBooks({ favorite: true }).then((r) =>
         r.items.map((e): Favorite => ({
           id: e.id,
-          href: `/app/books/${e.book.sourceId}`,
+          href: workPath({ domain: "BOOKS", sourceId: e.book.sourceId }),
           title: e.book.title,
           imageUrl: e.book.coverUrl,
           addedAt: e.createdAt,
@@ -86,7 +87,7 @@
       listMusic({ favorite: true }).then((r) =>
         r.items.map((e): Favorite => ({
           id: e.id,
-          href: `/app/music/${e.album.sourceId}`,
+          href: workPath({ domain: "MUSIC", sourceId: e.album.sourceId }),
           title: e.album.title,
           imageUrl: e.album.coverUrl,
           addedAt: e.createdAt,

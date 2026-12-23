@@ -12,18 +12,16 @@ import {
   NotificationType,
   XpReason,
 } from "@loomkeep/shared/enums";
+import { listPath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import assert from "node:assert/strict";
 import { AppException } from "../common/app.exception";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
+import { resolveTargetSummaries } from "../reviews/review-target.mapper";
 
 import type { MessageListResponseDto } from "../chat/dto/chat-response.dto";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
@@ -493,7 +491,10 @@ export class ListService {
       }
     }
 
-    const targets = await this.resolveTargets(visible.flatMap((r) => r.items));
+    const targets = await resolveTargetSummaries(
+      this.prisma,
+      visible.flatMap((r) => r.items),
+    );
     return new Map(
       visible.map((r) => [
         r.id,
@@ -618,7 +619,7 @@ export class ListService {
     });
 
     this.events.emitToList(listId, "list-updated");
-    const targets = await this.resolveTargets([row]);
+    const targets = await resolveTargetSummaries(this.prisma, [row]);
     const item = this.toItemDto(row, targets);
     await this.notifyItemAdded(list, userId, item);
     return item;
@@ -689,7 +690,7 @@ export class ListService {
 
     const actor = await this.author(actorId);
     const itemTitle = item.target?.title ?? null;
-    const url = `/app/lists/${list.id}`;
+    const url = listPath(list.id);
     const actorData = {
       actorUsername: actor.username,
       actorDisplayName: actor.displayName,
@@ -745,7 +746,10 @@ export class ListService {
       where: { id: itemId },
     });
     this.events.emitToList(listId, "list-updated");
-    return this.toItemDto(row, await this.resolveTargets([row]));
+    return this.toItemDto(
+      row,
+      await resolveTargetSummaries(this.prisma, [row]),
+    );
   }
 
   async removeItem(
@@ -951,7 +955,7 @@ export class ListService {
       type: NotificationType.LIST_MEMBER_ADDED,
       title: owner.displayName,
       body: copy.listEditorAdded(list.title),
-      url: `/app/lists/${id}`,
+      url: listPath(id),
       dedupeKey: memberNotificationKey(id, target.id),
       actorId: userId,
       data: {
@@ -1154,7 +1158,7 @@ export class ListService {
     const current = new Set([row.userId, ...row.members.map((m) => m.userId)]);
     const [author, targets, mute] = await Promise.all([
       this.author(row.userId),
-      this.resolveTargets(row.items),
+      resolveTargetSummaries(this.prisma, row.items),
       isCollaborator
         ? this.prisma.listNotificationMute.findUnique({
             where: { listId_userId: { listId: id, userId: viewerId } },
@@ -1202,7 +1206,10 @@ export class ListService {
   private async buildPreviews(
     rows: { id: string; items: { targetType: string; targetId: string }[] }[],
   ): Promise<Map<string, string[]>> {
-    const targets = await this.resolveTargets(rows.flatMap((r) => r.items));
+    const targets = await resolveTargetSummaries(
+      this.prisma,
+      rows.flatMap((r) => r.items),
+    );
     const map = new Map<string, string[]>();
 
     for (const r of rows) {
@@ -1213,154 +1220,6 @@ export class ListService {
     }
 
     return map;
-  }
-
-  /**
-   * Resolves display info (title + cover + href) for a batch of list items,
-   * grouped per type — same pattern as ReviewService.resolveTargets, kept as
-   * a separate copy here since list items are work-level only (no
-   * SEASON/EPISODE) and the two services aren't otherwise coupled.
-   */
-  private async resolveTargets(
-    rows: { targetType: string; targetId: string }[],
-  ): Promise<Map<string, ReviewTargetSummaryResponseDto>> {
-    const idsByType = new Map<string, string[]>();
-
-    for (const r of rows) {
-      const arr = idsByType.get(r.targetType) ?? [];
-      arr.push(r.targetId);
-      idsByType.set(r.targetType, arr);
-    }
-
-    const map = new Map<string, ReviewTargetSummaryResponseDto>();
-
-    const add = (
-      type: string,
-      items: {
-        id: string;
-        title: string;
-        image: string | null;
-        href: string | null;
-      }[],
-    ) => {
-      for (const i of items) {
-        map.set(`${type}:${i.id}`, {
-          title: i.title,
-          imageUrl: i.image,
-          href: i.href,
-        });
-      }
-    };
-
-    const mediaIds = idsByType.get("MEDIA");
-
-    if (mediaIds?.length) {
-      const items = await this.prisma.mediaItem.findMany({
-        where: { id: { in: mediaIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          type: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        "MEDIA",
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref(
-            "media",
-            canonicalExternalId(i, i.externalIds),
-            i.type.toLowerCase(),
-          ),
-        })),
-      );
-    }
-
-    const gameIds = idsByType.get("GAME");
-
-    if (gameIds?.length) {
-      const items = await this.prisma.gameItem.findMany({
-        where: { id: { in: gameIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        "GAME",
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("games", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    const bookIds = idsByType.get("BOOK");
-
-    if (bookIds?.length) {
-      const items = await this.prisma.bookItem.findMany({
-        where: { id: { in: bookIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        "BOOK",
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("books", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    const musicIds = idsByType.get("MUSIC");
-
-    if (musicIds?.length) {
-      const items = await this.prisma.musicItem.findMany({
-        where: { id: { in: musicIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        "MUSIC",
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("music", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    return map;
-  }
-
-  private detailHref(
-    domain: "media" | "games" | "books" | "music",
-    sourceId: string,
-    mediaType?: string,
-  ): string | null {
-    if (!sourceId) return null;
-    return domain === "media"
-      ? `/app/media/${mediaType}/${sourceId}`
-      : `/app/${domain}/${sourceId}`;
   }
 }
 

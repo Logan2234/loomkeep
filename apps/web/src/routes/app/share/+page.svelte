@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { parseWorkPath } from "@loomkeep/shared/rules";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { keys } from "#lib/api/keys.js";
@@ -8,7 +9,6 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import QuickAddPanel from "#lib/library/QuickAddPanel.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { quickAddTarget } from "#lib/library/quick-add.js";
   import { readSharedLink } from "#lib/share/share-link.js";
 
   const { link, searchTerm } = readSharedLink(page.url.searchParams);
@@ -22,7 +22,7 @@
 
   const target = $derived(resolved.data?.match?.href ?? null);
   // A work gets the quick-add panel (UX-09); any other page opens as is.
-  const quickAdd = $derived(target !== null && quickAddTarget(target) !== null);
+  const quickAdd = $derived(target !== null && parseWorkPath(target) !== null);
   const settled = $derived(
     link === null || resolved.error !== null || resolved.data !== null,
   );

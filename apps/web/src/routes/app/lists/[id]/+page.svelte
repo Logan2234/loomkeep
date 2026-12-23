@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { ListDto, ListItemDto } from "#lib/api/generated/contracts.js";
   import {
     LIST_KIND_LABEL,
@@ -461,7 +462,7 @@
           {#if role !== "OWNER"}
             <span aria-hidden="true">·</span>
             <a
-              href="/app/u/{list.author.username}"
+              href={profilePath(list.author.username)}
               class="hover:text-fg inline-flex items-center gap-1.5">
               <Avatar
                 seed={list.author.username}

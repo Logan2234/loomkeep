@@ -39,35 +39,7 @@ import type {
   MediaType,
   MusicStatus,
 } from "@loomkeep/shared/enums";
-import { isAnimeUnaired } from "@loomkeep/shared/rules";
-
-/** A work page the quick-add panel can track, read from a resolved link's href. */
-export type QuickAddTarget =
-  | { domain: "MEDIA"; type: MediaType; id: string }
-  | { domain: "GAMES" | "BOOKS" | "MUSIC"; id: string };
-
-const MEDIA_HREF = /^\/app\/media\/(movie|series|anime)\/([^/?#]+)$/;
-const WORK_HREF = /^\/app\/(games|books|music)\/([^/?#]+)$/;
-
-/** Null for any other Loomkeep page (a profile, a list…), which opens as is. */
-export function quickAddTarget(href: string): QuickAddTarget | null {
-  const media = MEDIA_HREF.exec(href);
-
-  if (media) {
-    return {
-      domain: "MEDIA",
-      type: media[1].toUpperCase() as MediaType,
-      id: decodeURIComponent(media[2]),
-    };
-  }
-
-  const work = WORK_HREF.exec(href);
-  if (!work) return null;
-  return {
-    domain: work[1].toUpperCase() as "GAMES" | "BOOKS" | "MUSIC",
-    id: decodeURIComponent(work[2]),
-  };
-}
+import { type WorkPage, isAnimeUnaired } from "@loomkeep/shared/rules";
 
 interface QuickAddView {
   upcoming?: boolean;
@@ -290,15 +262,15 @@ function musicDomain(id: string): QuickAddDomain {
   };
 }
 
-export function quickAddDomain(target: QuickAddTarget): QuickAddDomain {
+export function quickAddDomain(target: WorkPage): QuickAddDomain {
   switch (target.domain) {
     case "MEDIA":
-      return mediaDomain(target.type, target.id);
+      return mediaDomain(target.type, target.sourceId);
     case "GAMES":
-      return gameDomain(target.id);
+      return gameDomain(target.sourceId);
     case "BOOKS":
-      return bookDomain(target.id);
+      return bookDomain(target.sourceId);
     case "MUSIC":
-      return musicDomain(target.id);
+      return musicDomain(target.sourceId);
   }
 }

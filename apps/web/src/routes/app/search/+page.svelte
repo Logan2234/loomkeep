@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { parseWorkPath, workPath } from "@loomkeep/shared/rules";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { flip } from "svelte/animate";
   import { scale } from "svelte/transition";
@@ -57,7 +58,6 @@
   import { findMusicByBarcode } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import { quickAddTarget } from "#lib/library/quick-add.js";
   import {
     SearchSelection,
     setSearchSelection,
@@ -122,7 +122,7 @@
     pastedLink ? (linkQuery.data?.match?.href ?? null) : null,
   );
   const pastedWork = $derived(
-    pastedHref !== null && quickAddTarget(pastedHref) !== null,
+    pastedHref !== null && parseWorkPath(pastedHref) !== null,
   );
 
   // Planned domains show a "coming soon" placeholder instead of a search panel.
@@ -375,7 +375,9 @@
     onSuccess: (match) => {
       const params = new URLSearchParams({ scanned: "1" });
       if (match.format) params.set("format", match.format);
-      void goto(`/app/music/${match.sourceId}?${params}`);
+      void goto(
+        `${workPath({ domain: "MUSIC", sourceId: match.sourceId })}?${params}`,
+      );
     },
     errorToast: true,
   }));

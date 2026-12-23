@@ -10,14 +10,11 @@ import {
 import {
   IsBoolean,
   IsIn,
-  IsNumber,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
 } from "class-validator";
-import { IsRatingStep } from "../../common/rating-step.validator";
+import { IsRating } from "../../common/rating-step.validator";
 
 /** Body for creating/updating a library entry from a catalogue album. */
 export class UpsertMusicEntryDto {
@@ -32,10 +29,7 @@ export class UpsertMusicEntryDto {
   status?: MusicStatus;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10)
-  @IsRatingStep()
+  @IsRating()
   rating?: number | null;
 
   @IsOptional()

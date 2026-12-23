@@ -1,15 +1,6 @@
-import { Domain } from "@loomkeep/shared/enums";
+import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
 import { titleRelevance } from "../media/search-ranking";
 import type { WorkSearchHitResponseDto } from "./dto/work-search-response.dto";
-
-/** The domains a work search covers: the ones with a catalogue. */
-export const SEARCH_DOMAINS = [
-  Domain.MEDIA,
-  Domain.GAMES,
-  Domain.BOOKS,
-  Domain.MUSIC,
-] as const;
-export type SearchDomain = (typeof SEARCH_DOMAINS)[number];
 
 const ACCENTED: Record<string, string> = {
   a: "àáâãäåāăą",
@@ -82,7 +73,7 @@ export function parseWorkQuery(raw: string): ParsedWorkQuery {
 
 /** A work found, before it's ranked against the others. */
 export interface WorkCandidate {
-  domain: SearchDomain;
+  domain: WorkDomain;
   /** Its catalogue identity: what the viewer's entries are matched by. */
   source: string;
   sourceId: string;
@@ -125,8 +116,8 @@ export function rankWorks(
       (a, b) =>
         b.score - a.score ||
         a.candidate.index - b.candidate.index ||
-        SEARCH_DOMAINS.indexOf(a.candidate.domain) -
-          SEARCH_DOMAINS.indexOf(b.candidate.domain),
+        WORK_DOMAINS.indexOf(a.candidate.domain) -
+          WORK_DOMAINS.indexOf(b.candidate.domain),
     )
     .map(({ candidate }) => candidate);
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { GameEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
@@ -84,7 +85,7 @@
   const itemView = (entry: GameEntryDto): LibraryItemView => ({
     upcoming: entry.game.upcoming,
     trackingLocked: entry.game.upcoming,
-    href: `/app/games/${entry.game.sourceId}`,
+    href: workPath({ domain: "GAMES", sourceId: entry.game.sourceId }),
     title: entry.game.title,
     subtitle: null,
     imageUrl: entry.game.coverUrl,
@@ -271,7 +272,7 @@
       onToggleFavorite: (next: boolean) => void,
     )}
       <PosterCard
-        href={`/app/games/${entry.game.sourceId}`}
+        href={workPath({ domain: "GAMES", sourceId: entry.game.sourceId })}
         src={entry.game.coverUrl}
         title={entry.game.title}
         favorite={entry.favorite}

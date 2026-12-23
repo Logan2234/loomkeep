@@ -80,6 +80,13 @@
       licence AGPL-3.0 disponible dans le fichier <code>LICENSE</code> du projet.
     </p>
     <p>
+      Loomkeep s'appuie sur des logiciels libres tiers, chacun sous sa propre
+      licence : leur liste et le texte de leurs licences figurent dans les
+      <a href="/THIRD_PARTY_NOTICES.txt" rel="external">
+        notices des logiciels tiers
+      </a>.
+    </p>
+    <p>
       La licence du code source ne confère aucun droit particulier sur le nom «
       Loomkeep », le logo, les éléments graphiques, l'identité visuelle ou les
       autres éléments de marque associés au service, sauf mention contraire

@@ -1,11 +1,6 @@
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 import type { StatsStatusBucket } from "@loomkeep/shared/contracts";
-import type { Domain, WorkTargetType } from "@loomkeep/shared/enums";
-
-/** The domains with their own tables; PODCASTS and BOARDGAMES have none yet. */
-export type TrackedDomain = Extract<
-  Domain,
-  "MEDIA" | "GAMES" | "BOOKS" | "MUSIC"
->;
+import type { WorkTargetType } from "@loomkeep/shared/enums";
 
 /** One library entry, domain-agnostic, for the cross-domain aggregators. */
 export interface LibraryRow {
@@ -26,7 +21,7 @@ export interface LibraryRow {
  * domain module provides its own, next to the tables it owns. A behaviour
  * that only one cross-domain module needs stays in that module.
  */
-export interface DomainAdapter<D extends TrackedDomain = TrackedDomain> {
+export interface DomainAdapter<D extends WorkDomain = WorkDomain> {
   readonly domain: D;
   /** How reviews, comments and reports name this domain's works. */
   readonly reviewTargetType: WorkTargetType;

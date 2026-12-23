@@ -1,4 +1,5 @@
 import { Domain } from "@loomkeep/shared/enums";
+import { workPath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { OpenLibraryProvider } from "../books/providers/open-library.provider";
@@ -24,19 +25,23 @@ const DOMAIN_BY_SECTION: Record<string, Domain> = {
 
 const mediaHref = (media: MediaSummaryResponseDto): ResolvedLinkDto => ({
   domain: Domain.MEDIA,
-  href: `/app/media/${media.type.toLowerCase()}/${media.sourceId}`,
+  href: workPath({
+    domain: "MEDIA",
+    type: media.type,
+    sourceId: media.sourceId,
+  }),
 });
 const gameHref = (igdbId: string): ResolvedLinkDto => ({
   domain: Domain.GAMES,
-  href: `/app/games/${igdbId}`,
+  href: workPath({ domain: "GAMES", sourceId: igdbId }),
 });
 const bookHref = (workId: string): ResolvedLinkDto => ({
   domain: Domain.BOOKS,
-  href: `/app/books/${workId}`,
+  href: workPath({ domain: "BOOKS", sourceId: workId }),
 });
 const musicHref = (releaseGroupId: string): ResolvedLinkDto => ({
   domain: Domain.MUSIC,
-  href: `/app/music/${releaseGroupId}`,
+  href: workPath({ domain: "MUSIC", sourceId: releaseGroupId }),
 });
 
 /**
@@ -107,7 +112,11 @@ export class LinkResolverService {
       case "tmdb":
         return {
           domain: Domain.MEDIA,
-          href: `/app/media/${link.type.toLowerCase()}/${link.id}`,
+          href: workPath({
+            domain: "MEDIA",
+            type: link.type,
+            sourceId: link.id,
+          }),
         };
 
       case "anilist": {
@@ -128,7 +137,11 @@ export class LinkResolverService {
         return tmdbId
           ? {
               domain: Domain.MEDIA,
-              href: `/app/media/${media.type.toLowerCase()}/${tmdbId}`,
+              href: workPath({
+                domain: "MEDIA",
+                type: media.type,
+                sourceId: tmdbId,
+              }),
             }
           : null;
       }
@@ -140,7 +153,11 @@ export class LinkResolverService {
         return found.episode
           ? {
               domain: Domain.MEDIA,
-              href: `/app/media/series/${found.episode.seriesTmdbId}`,
+              href: workPath({
+                domain: "MEDIA",
+                type: "SERIES",
+                sourceId: found.episode.seriesTmdbId,
+              }),
             }
           : null;
       }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   // The games tied to this one (CRE-10): its original, remakes, remasters,
   // standalone expansions. Each has its own page, which links back here.
   import type { GameVersionDto } from "#lib/api/generated/contracts.js";
@@ -17,7 +18,9 @@
     <ul class="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-3">
       {#each versions as version (version.sourceId)}
         <li class="min-w-0">
-          <a href="/app/games/{version.sourceId}" class="group block">
+          <a
+            href={workPath({ domain: "GAMES", sourceId: version.sourceId })}
+            class="group block">
             <div
               class="card group-hover:border-accent transition-colors duration-150">
               <Poster

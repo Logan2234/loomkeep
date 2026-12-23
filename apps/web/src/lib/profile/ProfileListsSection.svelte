@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { listPath } from "@loomkeep/shared/rules";
   import { type ListTile } from "#lib/profile/list-tile.js";
 
   import Carousel from "#lib/ui/Carousel.svelte";
@@ -61,7 +62,7 @@
               </div>
             </button>
           {:else}
-            <a href="/app/lists/{item.list.id}" class="block w-28 sm:w-32">
+            <a href={listPath(item.list.id)} class="block w-28 sm:w-32">
               <div
                 class="card hover:border-accent overflow-hidden transition-colors">
                 <ListCoverGrid

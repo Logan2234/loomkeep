@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type {
     ConversationDto,
     MessageDto,
@@ -445,7 +446,7 @@
           aria-label={m.common_loading()}></span>
       {:else if peer}
         <a
-          href="/app/u/{peer.username}"
+          href={profilePath(peer.username)}
           class="truncate underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current"
           onclick={() => chat.close()}>
           {peerName}
@@ -549,7 +550,7 @@
           <a
             role="menuitem"
             class="menu-item"
-            href="/app/u/{peer.username}"
+            href={profilePath(peer.username)}
             onclick={() => chat.close()}>
             <Icon name="user" class="h-4 w-4" />
             {m.chat_view_profile()}

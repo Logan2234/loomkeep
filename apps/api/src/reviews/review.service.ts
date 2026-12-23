@@ -17,10 +17,6 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { toRatingStep } from "../common/rating-step.validator";
 import { assertGameReleased } from "../games/game-release.util";
@@ -28,6 +24,7 @@ import { AchievementService } from "../gamification/achievements/achievement.ser
 import { assertMediaReleased } from "../media/movie-release.util";
 import { assertAlbumReleased } from "../music/music-release.util";
 import { resolveWorkLink } from "../work/work-href.util";
+import { resolveTargetSummaries } from "./review-target.mapper";
 
 import type { MessageReviewResponseDto } from "../chat/dto/chat-response.dto";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
@@ -53,7 +50,6 @@ import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
 import type { ReviewResponseDto } from "./dto/review-response.dto";
 import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
 import type { ReviewSummaryResponseDto } from "./dto/review-summary-response.dto";
-import type { ReviewTargetSummaryResponseDto } from "./dto/review-target-summary-response.dto";
 import type { UpsertReviewBody } from "./dto/upsert-review.dto";
 
 /** The Loomkeep community's ratings of an episode or season. */
@@ -618,7 +614,7 @@ export class ReviewService {
     });
     const [author, targets, voteMap] = await Promise.all([
       this.author(userId),
-      this.resolveTargets(rows),
+      resolveTargetSummaries(this.prisma, rows),
       this.voteInfoBatch(
         rows.map((r) => r.id),
         userId,
@@ -642,7 +638,7 @@ export class ReviewService {
     const rows = await this.prisma.review.findMany({
       where: { id: { in: ids } },
     });
-    const targets = await this.resolveTargets(rows);
+    const targets = await resolveTargetSummaries(this.prisma, rows);
     return new Map(
       rows.map((r) => [
         r.id,
@@ -655,208 +651,6 @@ export class ReviewService {
         },
       ]),
     );
-  }
-
-  /**
-   * Resolves display info (title + image) for the work each review targets,
-   * batched per type. A SEASON or EPISODE resolves to its series' title,
-   * poster and page, plus its own season/episode numbers.
-   */
-  private async resolveTargets(
-    rows: { targetType: string; targetId: string }[],
-  ): Promise<Map<string, ReviewTargetSummaryResponseDto>> {
-    const idsByType = new Map<string, string[]>();
-
-    for (const r of rows) {
-      const arr = idsByType.get(r.targetType) ?? [];
-      arr.push(r.targetId);
-      idsByType.set(r.targetType, arr);
-    }
-
-    const map = new Map<string, ReviewTargetSummaryResponseDto>();
-
-    const add = (
-      type: string,
-      items: {
-        id: string;
-        title: string;
-        image: string | null;
-        href: string | null;
-      }[],
-    ) => {
-      for (const i of items) {
-        map.set(`${type}:${i.id}`, {
-          title: i.title,
-          imageUrl: i.image,
-          href: i.href,
-        });
-      }
-    };
-
-    const seasonIds = idsByType.get(WorkTargetType.SEASON);
-    const episodeIds = idsByType.get(WorkTargetType.EPISODE);
-    const [seasons, episodes] = await Promise.all([
-      seasonIds?.length
-        ? this.prisma.season.findMany({
-            where: { id: { in: seasonIds } },
-            select: { id: true, number: true, mediaItemId: true },
-          })
-        : [],
-      episodeIds?.length
-        ? this.prisma.episode.findMany({
-            where: { id: { in: episodeIds } },
-            select: {
-              id: true,
-              number: true,
-              season: { select: { number: true, mediaItemId: true } },
-            },
-          })
-        : [],
-    ]);
-
-    const mediaIds = [
-      ...(idsByType.get(WorkTargetType.MEDIA) ?? []),
-      ...seasons.map((s) => s.mediaItemId),
-      ...episodes.map((e) => e.season.mediaItemId),
-    ];
-
-    if (mediaIds.length) {
-      const items = await this.prisma.mediaItem.findMany({
-        where: { id: { in: mediaIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          type: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        WorkTargetType.MEDIA,
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref(
-            "media",
-            canonicalExternalId(i, i.externalIds),
-            i.type.toLowerCase(),
-          ),
-        })),
-      );
-
-      for (const s of seasons) {
-        const series = map.get(`${WorkTargetType.MEDIA}:${s.mediaItemId}`);
-
-        if (series) {
-          map.set(`${WorkTargetType.SEASON}:${s.id}`, {
-            ...series,
-            seasonNumber: s.number,
-          });
-        }
-      }
-
-      for (const e of episodes) {
-        const series = map.get(
-          `${WorkTargetType.MEDIA}:${e.season.mediaItemId}`,
-        );
-
-        if (series) {
-          map.set(`${WorkTargetType.EPISODE}:${e.id}`, {
-            ...series,
-            seasonNumber: e.season.number,
-            episodeNumber: e.number,
-          });
-        }
-      }
-    }
-
-    const gameIds = idsByType.get(WorkTargetType.GAME);
-
-    if (gameIds?.length) {
-      const items = await this.prisma.gameItem.findMany({
-        where: { id: { in: gameIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        WorkTargetType.GAME,
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("games", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    const bookIds = idsByType.get(WorkTargetType.BOOK);
-
-    if (bookIds?.length) {
-      const items = await this.prisma.bookItem.findMany({
-        where: { id: { in: bookIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        WorkTargetType.BOOK,
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("books", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    const musicIds = idsByType.get(WorkTargetType.MUSIC);
-
-    if (musicIds?.length) {
-      const items = await this.prisma.musicItem.findMany({
-        where: { id: { in: musicIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        WorkTargetType.MUSIC,
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("music", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    return map;
-  }
-
-  /**
-   * Builds the client route to a work's detail page from its canonical source
-   * id. Media nests the type (`/app/media/movie/42`); the others are flat. Returns
-   * null when the source id is missing (no browsable target).
-   */
-  private detailHref(
-    domain: "media" | "games" | "books" | "music",
-    sourceId: string,
-    mediaType?: string,
-  ): string | null {
-    if (!sourceId) return null;
-    return domain === "media"
-      ? `/app/media/${mediaType}/${sourceId}`
-      : `/app/${domain}/${sourceId}`;
   }
 
   /**

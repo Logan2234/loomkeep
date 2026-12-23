@@ -3,14 +3,11 @@ import { CatalogSource, EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import {
   IsBoolean,
   IsIn,
-  IsNumber,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
 } from "class-validator";
-import { IsRatingStep } from "../../common/rating-step.validator";
+import { IsRating } from "../../common/rating-step.validator";
 
 /** Body for creating/updating a library entry from a catalogue media. */
 export class UpsertEntryDto {
@@ -29,10 +26,7 @@ export class UpsertEntryDto {
   status?: EntryStatus;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10)
-  @IsRatingStep()
+  @IsRating()
   rating?: number | null;
 
   @IsOptional()

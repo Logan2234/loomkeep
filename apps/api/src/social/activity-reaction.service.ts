@@ -1,5 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { NotificationType, type Emote } from "@loomkeep/shared/enums";
+import { profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import { notificationCopy } from "../notifications/notification-copy";
@@ -172,7 +173,7 @@ export class ActivityReactionService {
         type: NotificationType.ACTIVITY_REACTION,
         title: latest.displayName,
         body: copy.activityReaction.body(EMOTE_GLYPHS[emote], event.title),
-        url: `/app/u/${author.username}`,
+        url: profilePath(author.username),
         dedupeKey: `activity-reactions:${event.id}`,
         actorId: reactorId,
         data,

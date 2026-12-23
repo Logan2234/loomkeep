@@ -233,6 +233,7 @@ describe("CalendarFeedService.getReleasesFeed", () => {
         mediaItem: {
           id: "m1",
           title: "Dune",
+          type: "MOVIE",
           status: "Released",
           canonicalSource: "TMDB",
           externalIds: [{ source: "TMDB", externalId: "438631" }],
@@ -244,6 +245,7 @@ describe("CalendarFeedService.getReleasesFeed", () => {
         mediaItem: {
           id: "m2",
           title: "Avengers: Doomsday",
+          type: "MOVIE",
           status: "Post Production",
           canonicalSource: "TMDB",
           externalIds: [{ source: "TMDB", externalId: "1003596" }],

@@ -4,14 +4,12 @@ import { type Domain } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type Plan, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { effectivePlan } from "../entitlements/entitlement.service";
 import { EventsGateway } from "../events/events.gateway";
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
+import { itemHrefOrNull } from "../work/item-href.util";
 import { ageBracket } from "./admin-accounts-stats.util";
 import {
   ADMIN_USER_INCLUDE,
@@ -352,36 +350,30 @@ export class AdminUsersService {
 
     const toDto = (
       row: { id: string; createdAt: Date },
-      work: {
-        title: string;
-        canonicalSource: string;
-        externalIds: { source: string; externalId: string }[];
-      },
+      { title }: { title: string },
       domain: Domain,
-      base: string,
-    ): AdminUserRecentAdditionResponseDto => {
-      const sourceId = canonicalExternalId(work, work.externalIds);
-      return {
-        id: row.id,
-        title: work.title,
-        domain,
-        href: sourceId ? `${base}/${sourceId}` : null,
-        addedAt: row.createdAt.toISOString(),
-      };
-    };
+      href: string | null,
+    ): AdminUserRecentAdditionResponseDto => ({
+      id: row.id,
+      title,
+      domain,
+      href,
+      addedAt: row.createdAt.toISOString(),
+    });
 
     return [
       ...media.map((r) =>
-        toDto(
-          r,
-          r.mediaItem,
-          "MEDIA",
-          `/app/media/${r.mediaItem.type.toLowerCase()}`,
-        ),
+        toDto(r, r.mediaItem, "MEDIA", itemHrefOrNull("MEDIA", r.mediaItem)),
       ),
-      ...games.map((r) => toDto(r, r.gameItem, "GAMES", "/app/games")),
-      ...books.map((r) => toDto(r, r.bookItem, "BOOKS", "/app/books")),
-      ...music.map((r) => toDto(r, r.musicItem, "MUSIC", "/app/music")),
+      ...games.map((r) =>
+        toDto(r, r.gameItem, "GAMES", itemHrefOrNull("GAMES", r.gameItem)),
+      ),
+      ...books.map((r) =>
+        toDto(r, r.bookItem, "BOOKS", itemHrefOrNull("BOOKS", r.bookItem)),
+      ),
+      ...music.map((r) =>
+        toDto(r, r.musicItem, "MUSIC", itemHrefOrNull("MUSIC", r.musicItem)),
+      ),
     ]
       .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
       .slice(0, RECENT_COUNT);

@@ -10,15 +10,13 @@ import {
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import { AppException } from "../common/app.exception";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { forEachIsolated } from "../jobs/for-each-isolated";
 import { notificationCopy } from "../notifications/notification-copy";
 import { avatarPath } from "../notifications/push-image";
 import { PushService } from "../notifications/push.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { itemHref } from "../work/item-href.util";
 import { AdminOnly } from "./admin-only.decorator";
 import { groupByUserAgentFamily } from "./admin-push.util";
 import { AdminPushBroadcastResultResponseDto } from "./dto/admin-push-broadcast-response.dto";
@@ -184,7 +182,7 @@ export class AdminPushController {
       work: item
         ? {
             title: item.title,
-            url: `/app/media/${item.type.toLowerCase()}/${canonicalExternalId(item, item.externalIds)}`,
+            url: itemHref("MEDIA", item),
             poster: item.coverUrl,
           }
         : {

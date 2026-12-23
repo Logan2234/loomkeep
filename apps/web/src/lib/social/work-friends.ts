@@ -11,8 +11,7 @@ import {
 import { STATUS_LOOKS, type StatusTone } from "#lib/constants/status-looks.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatHours } from "#lib/ui/format.js";
-
-export type WorkDomain = "MEDIA" | "BOOKS" | "GAMES" | "MUSIC";
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 
 const LABELS: Record<WorkDomain, Record<string, { label: string }>> = {
   MEDIA: MEDIA_STATUS_META,

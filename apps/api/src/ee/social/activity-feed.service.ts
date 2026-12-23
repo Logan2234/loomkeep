@@ -1,4 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
+import { profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
@@ -146,7 +147,7 @@ export class ActivityFeedService {
 
     const webOrigin = primaryWebOrigin(this.config.get<string>("WEB_ORIGIN"));
     const copy: ActivityFeedCopy = FEED_COPY[resolveCopyLocale(user.locale)];
-    const profileLink = `${webOrigin}/app/u/${user.username}`;
+    const profileLink = `${webOrigin}${profilePath(user.username)}`;
 
     return {
       id: `urn:loomkeep:activity:${user.id}`,

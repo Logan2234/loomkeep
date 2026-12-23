@@ -331,8 +331,16 @@ function makeForWrite(
   const upsert = vi.fn().mockResolvedValue(row);
   const revisionCreate = vi.fn().mockResolvedValue({});
   const prisma = {
-    mediaItem: { findUnique: vi.fn().mockResolvedValue(null), count },
-    gameItem: { findUnique: vi.fn().mockResolvedValue(null), count },
+    mediaItem: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+      count,
+    },
+    gameItem: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+      count,
+    },
     bookItem: { count },
     musicItem: { count },
     review: {
@@ -648,7 +656,7 @@ function makeForVoting(opts: {
       findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn().mockResolvedValue(opts.upvotes ?? 1),
     },
-    mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+    mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   const xp = stubXp();
   const achievements = stubAchievements();

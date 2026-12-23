@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { listPath } from "@loomkeep/shared/rules";
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import { listComparator } from "#lib/lists/list-sort.js";
 
@@ -45,7 +46,7 @@
       items={lists}
       keyOf={(list) => list.id}
       info={(list) => ({
-        href: `/app/lists/${list.id}`,
+        href: listPath(list.id),
         title: list.title,
         imageUrl: list.previewImageUrls[0] ?? null,
         subtitle: count(list.itemCount),

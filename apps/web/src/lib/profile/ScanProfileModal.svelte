@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   // In-app QR scanner: reads someone's profile QR (see ShareProfileModal)
   // straight off their screen and jumps to it — no need to leave the app to
   // let a camera app open the URL. Only ever mounted on mobile (the trigger
@@ -37,7 +38,7 @@
     scanner?.destroy();
     onclose();
     await tick();
-    await goto(`/app/u/${username}`);
+    await goto(profilePath(username));
   }
 
   onMount(async () => {

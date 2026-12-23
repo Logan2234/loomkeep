@@ -13,7 +13,7 @@
     orderedDomains,
   } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { SagaDomain } from "@loomkeep/shared/contracts";
+  import { SAGA_DOMAINS, type SagaDomain } from "@loomkeep/shared/contracts";
   import ChatPicker from "./ChatPicker.svelte";
 
   let {
@@ -27,11 +27,10 @@
     oncancel: () => void;
   } = $props();
 
-  const SAGA_DOMAINS: SagaDomain[] = ["MEDIA", "GAMES", "BOOKS"];
   const domains = $derived(
     orderedDomains(auth.user?.domainOrder).filter(
       (d): d is SagaDomain =>
-        SAGA_DOMAINS.includes(d as SagaDomain) && isDomainEnabled(d),
+        (SAGA_DOMAINS as readonly string[]).includes(d) && isDomainEnabled(d),
     ),
   );
 

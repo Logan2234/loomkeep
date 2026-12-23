@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isAdult } from "@loomkeep/shared/rules";
   import { type SelectOption } from "#lib/types/select-option.js";
 
   import { localDateInput } from "#lib/ui/date.js";
@@ -34,20 +35,7 @@
     coveredFields: ["birthDate"],
   }));
 
-  // Mirrors the API's age check, just for enabling/disabling the toggle below.
-  function hasTurned18(isoBirthDate: string | null): boolean {
-    if (!isoBirthDate) return false;
-    const [year, month, day] = isoBirthDate.split("-").map(Number);
-    const today = new Date();
-    let age = today.getFullYear() - year;
-    const hadBirthdayThisYear =
-      today.getMonth() + 1 > month ||
-      (today.getMonth() + 1 === month && today.getDate() >= day);
-    if (!hadBirthdayThisYear) age -= 1;
-    return age >= 18;
-  }
-
-  let isAdultEligible = $derived(hasTurned18(auth.user?.birthDate ?? null));
+  let isAdultEligible = $derived(isAdult(auth.user?.birthDate ?? null));
 
   const toggleAdultContentMut = createApiMutation(() => ({
     mutate: (allowAdultContent: boolean) => updateMe({ allowAdultContent }),

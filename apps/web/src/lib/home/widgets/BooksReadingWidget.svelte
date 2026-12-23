@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type {
     BookEntryDto,
     HomeWidgetBody,
@@ -75,7 +76,7 @@
     info={(e) => {
       const value = pct(e);
       return {
-        href: `/app/books/${e.book.sourceId}`,
+        href: workPath({ domain: "BOOKS", sourceId: e.book.sourceId }),
         title: e.book.title,
         imageUrl: e.book.coverUrl,
         subtitle: pages(e),

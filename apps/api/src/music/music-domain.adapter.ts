@@ -13,8 +13,9 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
-import { csvDate, itemHref } from "../work/entry-export.util";
+import { csvDate } from "../work/entry-export.util";
 import { LOAN_INCLUDE, loanFields } from "../work/entry-loan.util";
+import { itemHref } from "../work/item-href.util";
 import { bucketizeMusicStatus } from "../work/status-bucket.util";
 import type { DataExportMusicEntry } from "./music-export.types";
 
@@ -60,7 +61,7 @@ export class MusicDomainAdapter implements DomainAdapter<"MUSIC"> {
       itemId: e.musicItem.id,
       title: e.musicItem.title,
       imageUrl: e.musicItem.coverUrl,
-      href: itemHref("music", e.musicItem),
+      href: itemHref("MUSIC", e.musicItem),
     }));
   }
 

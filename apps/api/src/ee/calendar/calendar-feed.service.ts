@@ -14,7 +14,6 @@ import {
 } from "../../common/copy-locale.util";
 import { randomToken } from "../../common/crypto.util";
 import { sinceDaysAgo, utcDateKey } from "../../common/date.util";
-import { canonicalExternalId } from "../../common/external-id.util";
 import { primaryWebOrigin } from "../../common/web-origin.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { CalendarService } from "../../library/calendar.service";
@@ -23,6 +22,7 @@ import { resolveWatchRegion } from "../../media/watch-region.util";
 import { notificationCopy } from "../../notifications/notification-copy";
 import { PrismaService } from "../../prisma/prisma.service";
 import { saveUserUrlToken } from "../../users/user-url-token.writer";
+import { itemHref } from "../../work/item-href.util";
 import type { CalendarTokenResponseDto } from "./dto/calendar-token-response.dto";
 import type { ReleaseFeed, ReleaseFeedEntry } from "./feed.util";
 import { buildCalendarIcs, buildPremieresIcs } from "./ics.util";
@@ -138,7 +138,7 @@ export class CalendarFeedService {
         title: [`${item.title} — ${code}`, episode.title]
           .filter(Boolean)
           .join(" · "),
-        link: `${webOrigin}/app/media/${item.type.toLowerCase()}/${canonicalExternalId(item, item.externalIds)}`,
+        link: `${webOrigin}${itemHref("MEDIA", item)}`,
         // airDate is guaranteed non-null by the range filter above.
         airDate: episode.airDate!,
       };
@@ -201,7 +201,7 @@ export class CalendarFeedService {
         {
           id: `urn:loomkeep:movie:${item.id}:${region}`,
           title: `${item.title} — ${notificationCopy(user.locale).movieRelease(release.localType, region)}`,
-          link: `${webOrigin}/app/media/movie/${canonicalExternalId(item, item.externalIds)}`,
+          link: `${webOrigin}${itemHref("MEDIA", item)}`,
           airDate: new Date(`${release.localDate}T00:00:00.000Z`),
         },
       ];
@@ -240,7 +240,7 @@ export class CalendarFeedService {
         {
           id: `urn:loomkeep:game:${item.id}`,
           title: `${item.title} — ${notificationCopy(user.locale).gameRelease(false)}`,
-          link: `${webOrigin}/app/games/${canonicalExternalId(item, item.externalIds)}`,
+          link: `${webOrigin}${itemHref("GAMES", item)}`,
           airDate: new Date(`${day}T00:00:00.000Z`),
         },
       ];

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { MemberDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import Avatar from "#lib/ui/Avatar.svelte";
@@ -39,7 +40,7 @@
 <div
   class="group/member hover:bg-surface-2 flex items-center gap-3 rounded-xl px-3 py-2 transition-colors duration-150">
   <a
-    href="/app/u/{member.username}"
+    href={profilePath(member.username)}
     class="flex min-w-0 flex-1 items-center gap-3">
     <Avatar seed={member.username} url={member.avatarUrl} size={40} />
     <span class="min-w-0">
@@ -71,7 +72,9 @@
   </a>
 
   {#if action === "profile"}
-    <a href="/app/u/{member.username}" class="btn btn-ghost btn-sm shrink-0">
+    <a
+      href={profilePath(member.username)}
+      class="btn btn-ghost btn-sm shrink-0">
       {m.members_profile()}
     </a>
   {:else}

@@ -1,5 +1,7 @@
+import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
 import { type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { CatalogSource, Domain, type MediaType } from "@loomkeep/shared/enums";
+import { workPath } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { BookItemService } from "../books/book-item.service";
@@ -19,9 +21,7 @@ import {
   foldForSearch,
   parseWorkQuery,
   rankWorks,
-  SEARCH_DOMAINS,
   type ParsedWorkQuery,
-  type SearchDomain,
   type WorkCandidate,
 } from "./work-search-ranking";
 
@@ -77,7 +77,7 @@ interface StatusRow {
 
 /** Each domain's tables, for the instance's own works. */
 const TABLES: Record<
-  SearchDomain,
+  WorkDomain,
   {
     item: Prisma.Sql;
     externals: Prisma.Sql;
@@ -126,16 +126,10 @@ const TABLES: Record<
   },
 };
 
-const SECTION: Record<Exclude<SearchDomain, "MEDIA">, string> = {
-  [Domain.GAMES]: "games",
-  [Domain.BOOKS]: "books",
-  [Domain.MUSIC]: "music",
-};
-
-function workHref(domain: SearchDomain, kind: string, sourceId: string) {
+function workHref(domain: WorkDomain, kind: string, sourceId: string) {
   return domain === Domain.MEDIA
-    ? `/app/media/${kind.toLowerCase()}/${sourceId}`
-    : `/app/${SECTION[domain]}/${sourceId}`;
+    ? workPath({ domain, type: kind as MediaType, sourceId })
+    : workPath({ domain, sourceId });
 }
 
 const refKey = (ref: { source: string; sourceId: string; kind: string }) =>
@@ -175,7 +169,7 @@ export class WorkSearchService {
       this.domainGate.getEnabledDomains(userId),
       this.ageGate.allowsAdultContent(userId),
     ]);
-    const domains = SEARCH_DOMAINS.filter(
+    const domains = WORK_DOMAINS.filter(
       (domain) =>
         enabled.includes(domain) && (!query.isbn || domain === Domain.BOOKS),
     );
@@ -231,7 +225,7 @@ export class WorkSearchService {
       }
     }
 
-    const kept = new Map<SearchDomain, number>();
+    const kept = new Map<WorkDomain, number>();
     const ranked = rankWorks([...byHref.values()], raw, query).filter(
       ({ domain }) => {
         const count = (kept.get(domain) ?? 0) + 1;
@@ -251,7 +245,7 @@ export class WorkSearchService {
 
   /** The instance's works of one domain whose title holds the query. */
   private async local(
-    domain: SearchDomain,
+    domain: WorkDomain,
     query: ParsedWorkQuery,
     allowAdult: boolean,
   ): Promise<WorkCandidate[]> {
@@ -305,7 +299,7 @@ export class WorkSearchService {
    * than {@link CATALOG_TIMEOUT_MS}.
    */
   private async catalog(
-    domain: SearchDomain,
+    domain: WorkDomain,
     query: ParsedWorkQuery,
     lang: string | undefined,
   ): Promise<CatalogWork[] | null> {
@@ -335,7 +329,7 @@ export class WorkSearchService {
   }
 
   private async askCatalog(
-    domain: SearchDomain,
+    domain: WorkDomain,
     text: string,
     lang: string | undefined,
   ): Promise<CatalogWork[]> {
@@ -404,7 +398,7 @@ export class WorkSearchService {
     refs: WorkCandidate[],
   ): Promise<void> {
     const rows = await Promise.all([
-      ...SEARCH_DOMAINS.filter((domain) => domain !== Domain.MEDIA).map(
+      ...WORK_DOMAINS.filter((domain) => domain !== Domain.MEDIA).map(
         (domain) => {
           const ids = refs
             .filter((ref) => ref.domain === domain)

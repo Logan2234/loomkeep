@@ -21,6 +21,9 @@ history from before it was started.
 
 ### Other changes
 
+- The Docker images ship the licenses of the open-source packages they
+  carry: `THIRD_PARTY_NOTICES.txt` in the API image, and at
+  `/THIRD_PARTY_NOTICES.txt` on the web app, linked from the legal notice.
 - An email that fails for a temporary reason (connection, SMTP 4xx) is
   retried twice. A sign-in or email-change code, a resent verification or an
   administrator's reset link that still can't go out now shows an error
@@ -28,6 +31,8 @@ history from before it was started.
 - The newsletter goes out five at a time over reused connections, shows
   what was sent and what failed in Admin › Newsletter, and stops after ten
   failures in a row.
+- A link to a member whose username holds a `?`, a `#` or a `/` now opens
+  their profile.
 - A bulk action on everything a library's filters match runs 100 entries at
   a time, with its progress and a Stop button.
 - Stopping the API (a redeploy, `docker compose down`) now waits up to two

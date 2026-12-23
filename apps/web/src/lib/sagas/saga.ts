@@ -23,6 +23,7 @@ import type {
   GameStatus,
   MusicStatus,
 } from "@loomkeep/shared/enums";
+import { workPath } from "@loomkeep/shared/rules";
 
 /**
  * One work of a saga as the saga block and the sagas view draw it, whatever
@@ -192,7 +193,7 @@ const sagaSegmentClass = (x: SagaMemberDto) =>
       : "bg-surface-2";
 
 const sagaMemberHref = (x: SagaMemberDto) =>
-  `/app/media/${x.type.toLowerCase()}/${x.sourceId}`;
+  workPath({ domain: "MEDIA", type: x.type, sourceId: x.sourceId });
 
 /** The year, or the release date of an announced work. */
 const sagaMemberMeta = (x: SagaMemberDto) =>
@@ -230,7 +231,7 @@ export const bookSagaMember = (x: BookSagaMemberDto): SagaMemberView => ({
   id: x.sourceId,
   title: x.title,
   coverUrl: x.coverUrl,
-  href: `/app/books/${x.sourceId}`,
+  href: workPath({ domain: "BOOKS", sourceId: x.sourceId }),
   meta: x.year !== null ? String(x.year) : "",
   position: x.position,
   upcoming: false,
@@ -253,7 +254,7 @@ export const gameSagaMember = (x: GameSagaMemberDto): SagaMemberView => ({
   id: x.sourceId,
   title: x.title,
   coverUrl: x.coverUrl,
-  href: `/app/games/${x.sourceId}`,
+  href: workPath({ domain: "GAMES", sourceId: x.sourceId }),
   meta: x.upcoming
     ? (gameReleaseLabel(x.releaseDate, x.releaseDatePrecision) ??
       m.media_saga_upcoming())
@@ -288,7 +289,7 @@ export const musicDiscographyMember = (
   id: x.sourceId,
   title: x.title,
   coverUrl: x.coverUrl,
-  href: `/app/music/${x.sourceId}`,
+  href: workPath({ domain: "MUSIC", sourceId: x.sourceId }),
   meta: x.year !== null ? String(x.year) : "",
   position: null,
   upcoming: false,

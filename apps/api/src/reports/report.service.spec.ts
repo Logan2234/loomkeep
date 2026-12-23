@@ -53,10 +53,10 @@ function make(
       findMany: vi.fn().mockResolvedValue([]),
       ...overrides.message,
     },
-    mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    gameItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    bookItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
+    mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
+    gameItem: { findMany: vi.fn().mockResolvedValue([]) },
+    bookItem: { findMany: vi.fn().mockResolvedValue([]) },
+    musicItem: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   const mail = {
     sendReportsDigest: vi.fn(),

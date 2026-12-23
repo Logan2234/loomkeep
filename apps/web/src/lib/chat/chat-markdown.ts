@@ -1,3 +1,5 @@
+import { profilePath } from "@loomkeep/shared/rules";
+
 /**
  * The restricted markdown a message — or a work's comment — is written in:
  * **bold**, *italic*, ***both***, ~~strike~~, `code`, ||spoiler||, bare
@@ -448,7 +450,7 @@ export function withUserTokens(
     .reduce((out, { username, start }) => {
       const written = `@${username}`;
       if (out.slice(start, start + written.length) !== written) return out;
-      const token = `@[${written}](/app/u/${username})`;
+      const token = `@[${written}](${profilePath(username)})`;
       return out.slice(0, start) + token + out.slice(start + written.length);
     }, text);
 }

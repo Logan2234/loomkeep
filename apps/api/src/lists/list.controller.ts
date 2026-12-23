@@ -1,5 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
+  LIST_ITEM_TARGET_TYPES,
   type ListItemTargetType,
   type ListMembershipDto,
   REVIEW_TARGET_DOMAIN,
@@ -43,8 +44,6 @@ import { UpdateListItemBody } from "./dto/update-list-item.dto";
 import { UpdateListBody } from "./dto/update-list.dto";
 import { ListService } from "./list.service";
 
-const LIST_ITEM_TARGET_TYPES: string[] = ["MEDIA", "GAME", "BOOK", "MUSIC"];
-
 @Controller("lists")
 export class ListController {
   constructor(
@@ -83,7 +82,10 @@ export class ListController {
     @Query("targetType") targetType: string,
     @Query("targetId") targetId: string,
   ): Promise<ListMembershipDto> {
-    if (!LIST_ITEM_TARGET_TYPES.includes(targetType) || !targetId) {
+    if (
+      !(LIST_ITEM_TARGET_TYPES as readonly string[]).includes(targetType) ||
+      !targetId
+    ) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.ListInvalidMembershipTarget,

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { DiscoverItemDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -18,7 +19,7 @@
   } = $props();
 
   const href = $derived(
-    `/app/media/${item.type.toLowerCase()}/${item.sourceId}`,
+    workPath({ domain: "MEDIA", type: item.type, sourceId: item.sourceId }),
   );
 </script>
 

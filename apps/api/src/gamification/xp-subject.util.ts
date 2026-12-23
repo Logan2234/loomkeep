@@ -1,8 +1,10 @@
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+import { listPath } from "@loomkeep/shared/rules";
 import type { PrismaService } from "../prisma/prisma.service";
+import {
+  type WorkTargetRef,
+  resolveWorkSummaries,
+  targetKey,
+} from "../work/work-summary.queries";
 import { ACHIEVEMENTS } from "./achievements/registry";
 
 /**
@@ -25,12 +27,8 @@ export interface XpSubjectData {
   goalYear?: number;
 }
 
-type WorkKind = "MEDIA" | "GAME" | "BOOK" | "MUSIC";
-
-interface WorkRef {
-  kind: WorkKind;
-  id: string;
-  data: XpSubjectData;
+interface WorkRef extends WorkTargetRef {
+  data?: XpSubjectData;
 }
 
 /**
@@ -106,7 +104,7 @@ export async function resolveXpSubjects(
       return new Map(
         rows.map((row) => [
           row.id,
-          { title: row.title, href: `/app/lists/${row.id}`, data: {} },
+          { title: row.title, href: listPath(row.id), data: {} },
         ]),
       );
     }
@@ -141,8 +139,8 @@ async function workRefs(
         },
       });
       return refs(rows, (row) => ({
-        kind: "MEDIA",
-        id: row.episode.season.mediaItemId,
+        targetType: "MEDIA",
+        targetId: row.episode.season.mediaItemId,
         data: {
           seasonNumber: row.episode.season.number,
           episodeNumber: row.episode.number,
@@ -156,8 +154,8 @@ async function workRefs(
         select: { id: true, number: true, mediaItemId: true },
       });
       return refs(rows, (row) => ({
-        kind: "MEDIA",
-        id: row.mediaItemId,
+        targetType: "MEDIA",
+        targetId: row.mediaItemId,
         data: { seasonNumber: row.number },
       }));
     }
@@ -245,12 +243,12 @@ async function workRefs(
     }
 
     case "Review":
-      return targetRefs(
-        prisma,
+      return refs(
         await prisma.review.findMany({
           where,
           select: { id: true, targetType: true, targetId: true },
         }),
+        (row) => work(row.targetType, row.targetId),
       );
 
     case "ReviewVote": {
@@ -261,19 +259,18 @@ async function workRefs(
           review: { select: { targetType: true, targetId: true } },
         },
       });
-      return targetRefs(
-        prisma,
-        rows.map((row) => ({ id: row.id, ...row.review })),
+      return refs(rows, (row) =>
+        work(row.review.targetType, row.review.targetId),
       );
     }
 
     case "Comment":
-      return targetRefs(
-        prisma,
+      return refs(
         await prisma.comment.findMany({
           where,
           select: { id: true, targetType: true, targetId: true },
         }),
+        (row) => work(row.targetType, row.targetId),
       );
 
     case "CommentReaction": {
@@ -284,9 +281,8 @@ async function workRefs(
           comment: { select: { targetType: true, targetId: true } },
         },
       });
-      return targetRefs(
-        prisma,
-        rows.map((row) => ({ id: row.id, ...row.comment })),
+      return refs(rows, (row) =>
+        work(row.comment.targetType, row.comment.targetId),
       );
     }
 
@@ -296,128 +292,36 @@ async function workRefs(
 }
 
 /**
- * Reviews and comments target a work, a season or an episode: the last two
- * point back to their series, with the numbers kept as data.
+ * A review or a comment can target a season or an episode: its subject is the
+ * series, with the numbers kept as data.
  */
-async function targetRefs(
-  prisma: PrismaService,
-  rows: { id: string; targetType: string; targetId: string }[],
-): Promise<Map<string, WorkRef>> {
-  const targetIdsOf = (type: string) =>
-    rows.filter((row) => row.targetType === type).map((row) => row.targetId);
-
-  const [seasons, episodes] = await Promise.all([
-    prisma.season.findMany({
-      where: { id: { in: targetIdsOf("SEASON") } },
-      select: { id: true, number: true, mediaItemId: true },
-    }),
-    prisma.episode.findMany({
-      where: { id: { in: targetIdsOf("EPISODE") } },
-      select: {
-        id: true,
-        number: true,
-        season: { select: { number: true, mediaItemId: true } },
-      },
-    }),
-  ]);
-  const seasonById = new Map(seasons.map((s) => [s.id, s]));
-  const episodeById = new Map(episodes.map((e) => [e.id, e]));
-
-  const out = new Map<string, WorkRef>();
-
-  for (const row of rows) {
-    if (row.targetType === "SEASON") {
-      const season = seasonById.get(row.targetId);
-
-      if (season) {
-        out.set(row.id, {
-          kind: "MEDIA",
-          id: season.mediaItemId,
-          data: { seasonNumber: season.number },
-        });
-      }
-    } else if (row.targetType === "EPISODE") {
-      const episode = episodeById.get(row.targetId);
-
-      if (episode) {
-        out.set(row.id, {
-          kind: "MEDIA",
-          id: episode.season.mediaItemId,
-          data: {
-            seasonNumber: episode.season.number,
-            episodeNumber: episode.number,
-          },
-        });
-      }
-    } else {
-      out.set(row.id, work(row.targetType as WorkKind, row.targetId));
-    }
-  }
-
-  return out;
-}
-
 async function describeWorks(
   prisma: PrismaService,
   refsBySource: Map<string, WorkRef>,
 ): Promise<Map<string, XpSubject>> {
-  const idsOf = (kind: WorkKind) => [
-    ...new Set(
-      [...refsBySource.values()]
-        .filter((ref) => ref.kind === kind)
-        .map((ref) => ref.id),
-    ),
-  ];
-  const select = { id: true, title: true, ...CANONICAL_EXTERNAL_ID_SELECT };
-
-  const [media, games, books, music] = await Promise.all([
-    prisma.mediaItem.findMany({
-      where: { id: { in: idsOf("MEDIA") } },
-      select: { ...select, type: true },
-    }),
-    prisma.gameItem.findMany({ where: { id: { in: idsOf("GAME") } }, select }),
-    prisma.bookItem.findMany({ where: { id: { in: idsOf("BOOK") } }, select }),
-    prisma.musicItem.findMany({
-      where: { id: { in: idsOf("MUSIC") } },
-      select,
-    }),
-  ]);
-
-  const items = new Map<string, { title: string; href: string | null }>();
-
-  const add = (
-    row: {
-      id: string;
-      title: string;
-      canonicalSource: string;
-      externalIds: { source: string; externalId: string }[];
-    },
-    path: string,
-  ) => {
-    const sourceId = canonicalExternalId(row, row.externalIds);
-    items.set(row.id, {
-      title: row.title,
-      href: sourceId ? `/app/${path}/${sourceId}` : null,
-    });
-  };
-
-  for (const row of media) add(row, `media/${row.type.toLowerCase()}`);
-  for (const row of games) add(row, "games");
-  for (const row of books) add(row, "books");
-  for (const row of music) add(row, "music");
-
+  const works = await resolveWorkSummaries(prisma, [...refsBySource.values()]);
   const out = new Map<string, XpSubject>();
 
   for (const [sourceId, ref] of refsBySource) {
-    const item = items.get(ref.id);
-    if (item) out.set(sourceId, { ...item, data: ref.data });
+    const work = works.get(targetKey(ref));
+    if (!work) continue;
+    const { title, href, seasonNumber, episodeNumber } = work;
+    out.set(sourceId, {
+      title,
+      href,
+      data: {
+        ...(seasonNumber !== undefined && { seasonNumber }),
+        ...(episodeNumber !== undefined && { episodeNumber }),
+        ...ref.data,
+      },
+    });
   }
 
   return out;
 }
 
-function work(kind: WorkKind, id: string): WorkRef {
-  return { kind, id, data: {} };
+function work(targetType: string, targetId: string): WorkRef {
+  return { targetType, targetId };
 }
 
 function refs<T extends { id: string }>(

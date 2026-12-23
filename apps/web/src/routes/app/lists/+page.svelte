@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { listPath } from "@loomkeep/shared/rules";
   import { listComparator } from "#lib/lists/list-sort.js";
 
   import {
@@ -148,7 +149,7 @@
 
       {#each filtered as list (list.id)}
         <a
-          href="/app/lists/{list.id}"
+          href={listPath(list.id)}
           class="group"
           animate:flip={{ duration: reduced ? 0 : 250 }}
           in:fade|global={{ duration: reduced ? 0 : 150 }}

@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { type Domain, type WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
@@ -8,13 +7,10 @@ import {
   type CommentThreadReadChange,
 } from "../comments/comment-thread-read.writer";
 import { AppException } from "../common/app.exception";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
 import { isForeignKeyViolation } from "../common/prisma-error.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
+import { resolveWorkSummaries, targetKey } from "../work/work-summary.queries";
 import type { WorkThreadResponseDto } from "./dto/chat-response.dto";
 
 /** Discussions the "Œuvres" tab lists, at most. */
@@ -331,149 +327,24 @@ export class WorkThreadService {
     return new Map(latest.map((c) => [key(c.targetType, c.targetId), c]));
   }
 
-  /** Title, poster and page of each target, batched per kind. */
+  /** Title, poster and page of each target; an episode opens at its row. */
   private async describe(rows: ThreadRow[]): Promise<Map<string, Described>> {
-    const idsOf = (type: WorkTargetType) =>
-      rows.filter((r) => r.targetType === type).map((r) => r.targetId);
-    const out = new Map<string, Described>();
-    const mediaSelect = {
-      id: true,
-      title: true,
-      coverUrl: true,
-      type: true,
-      ...CANONICAL_EXTERNAL_ID_SELECT,
-    } satisfies Prisma.MediaItemSelect;
-
-    const mediaHref = (item: {
-      type: string;
-      canonicalSource: string;
-      externalIds: { source: string; externalId: string }[];
-    }) => {
-      const sourceId = canonicalExternalId(item, item.externalIds);
-      return sourceId
-        ? `/app/media/${item.type.toLowerCase()}/${sourceId}`
-        : null;
-    };
-
-    const [media, seasons, episodes, games, books, music] = await Promise.all([
-      this.prisma.mediaItem.findMany({
-        where: { id: { in: idsOf("MEDIA") } },
-        select: mediaSelect,
-      }),
-      this.prisma.season.findMany({
-        where: { id: { in: idsOf("SEASON") } },
-        select: { id: true, number: true, mediaItem: { select: mediaSelect } },
-      }),
-      this.prisma.episode.findMany({
-        where: { id: { in: idsOf("EPISODE") } },
-        select: {
-          id: true,
-          number: true,
-          season: {
-            select: { number: true, mediaItem: { select: mediaSelect } },
-          },
+    const works = await resolveWorkSummaries(this.prisma, rows);
+    return new Map(
+      [...works].map(([target, { work, href, ...summary }]) => [
+        target,
+        {
+          ...summary,
+          seasonNumber: summary.seasonNumber ?? null,
+          episodeNumber: summary.episodeNumber ?? null,
+          href:
+            href && summary.episodeNumber !== undefined
+              ? `${href}#s${summary.seasonNumber}e${summary.episodeNumber}`
+              : href,
+          libraryKey: targetKey(work),
         },
-      }),
-      this.prisma.gameItem.findMany({
-        where: { id: { in: idsOf("GAME") } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      }),
-      this.prisma.bookItem.findMany({
-        where: { id: { in: idsOf("BOOK") } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      }),
-      this.prisma.musicItem.findMany({
-        where: { id: { in: idsOf("MUSIC") } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      }),
-    ]);
-
-    for (const item of media) {
-      out.set(key("MEDIA", item.id), {
-        title: item.title,
-        kind: item.type as MessageWorkKind,
-        seasonNumber: null,
-        episodeNumber: null,
-        imageUrl: item.coverUrl,
-        href: mediaHref(item),
-        libraryKey: key("MEDIA", item.id),
-      });
-    }
-
-    for (const season of seasons) {
-      const item = season.mediaItem;
-      out.set(key("SEASON", season.id), {
-        title: item.title,
-        kind: item.type as MessageWorkKind,
-        seasonNumber: season.number,
-        episodeNumber: null,
-        imageUrl: item.coverUrl,
-        href: mediaHref(item),
-        libraryKey: key("MEDIA", item.id),
-      });
-    }
-
-    for (const episode of episodes) {
-      const item = episode.season.mediaItem;
-      const page = mediaHref(item);
-      out.set(key("EPISODE", episode.id), {
-        title: item.title,
-        kind: item.type as MessageWorkKind,
-        seasonNumber: episode.season.number,
-        episodeNumber: episode.number,
-        imageUrl: item.coverUrl,
-        href: page
-          ? `${page}#s${episode.season.number}e${episode.number}`
-          : null,
-        libraryKey: key("MEDIA", item.id),
-      });
-    }
-
-    const domain = (
-      type: "GAME" | "BOOK" | "MUSIC",
-      section: string,
-      items: {
-        id: string;
-        title: string;
-        coverUrl: string | null;
-        canonicalSource: string;
-        externalIds: { source: string; externalId: string }[];
-      }[],
-    ) => {
-      for (const item of items) {
-        const sourceId = canonicalExternalId(item, item.externalIds);
-        out.set(key(type, item.id), {
-          title: item.title,
-          kind: type,
-          seasonNumber: null,
-          episodeNumber: null,
-          imageUrl: item.coverUrl,
-          href: sourceId ? `/app/${section}/${sourceId}` : null,
-          libraryKey: key(type, item.id),
-        });
-      }
-    };
-
-    domain("GAME", "games", games);
-    domain("BOOK", "books", books);
-    domain("MUSIC", "music", music);
-
-    return out;
+      ]),
+    );
   }
 
   /** Library entries the member holds among these works. */

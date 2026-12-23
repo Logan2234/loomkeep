@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import { listMusic } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -37,7 +38,7 @@
     items={musicQuery.data ?? []}
     keyOf={(e) => e.id}
     info={(e) => ({
-      href: `/app/music/${e.album.sourceId}`,
+      href: workPath({ domain: "MUSIC", sourceId: e.album.sourceId }),
       title: e.album.title,
       imageUrl: e.album.coverUrl,
     })}
