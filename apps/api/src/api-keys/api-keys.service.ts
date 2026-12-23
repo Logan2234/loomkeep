@@ -99,12 +99,7 @@ export class ApiKeysService {
     await this.prisma.apiKey.deleteMany({ where: { userId } });
 
     for (const key of keys) {
-      this.auth.invalidate(key.id);
-      await this.security.record({
-        type: "API_KEY_REVOKED",
-        userId,
-        detail: key.name,
-      });
+      await this.recordRevoked(userId, key);
     }
   }
 
@@ -182,7 +177,14 @@ export class ApiKeysService {
     }
 
     await this.prisma.apiKey.deleteMany({ where: { id, userId } });
-    this.auth.invalidate(id);
+    await this.recordRevoked(userId, { id, name: key.name });
+  }
+
+  private async recordRevoked(
+    userId: string,
+    key: { id: string; name: string },
+  ): Promise<void> {
+    this.auth.invalidate(key.id);
     await this.security.record({
       type: "API_KEY_REVOKED",
       userId,

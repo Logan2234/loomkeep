@@ -47,10 +47,13 @@ import { toUserSummaryDto } from "../users/avatar.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { CommentMentionResponseDto } from "./dto/comment-mention-response.dto";
 import type { CommentMentionBody } from "./dto/comment-mention.dto";
-import type { CommentReactionSummaryResponseDto } from "./dto/comment-reaction-summary-response.dto";
 import type { CommentResponseDto } from "./dto/comment-response.dto";
 import type { CreateCommentBody } from "./dto/create-comment.dto";
 import type { UpdateCommentBody } from "./dto/update-comment.dto";
+import {
+  summarizeReactions,
+  type ReactionSummary,
+} from "./reaction-summary.util";
 
 // Alias kept only so CommentController's existing import still resolves —
 // the page size itself is now the shared one from pagination.util.
@@ -279,7 +282,7 @@ export class CommentService {
     const authorIds = rows
       .map((c) => c.author?.id)
       .filter((id): id is string => !!id);
-    const [[reactionMap, myReactionMap], xpMap] = await Promise.all([
+    const [reactions, xpMap] = await Promise.all([
       this.loadReactions(
         viewerId,
         rows.map((c) => c.id),
@@ -302,14 +305,7 @@ export class CommentService {
     );
 
     return (row) =>
-      this.toDto(
-        row,
-        reactionMap,
-        myReactionMap,
-        viewerId,
-        xpMap,
-        hideProgressionByUser,
-      );
+      this.toDto(row, reactions, viewerId, xpMap, hideProgressionByUser);
   }
 
   /** Total comment count (top-level + replies, deleted excluded) for a target. */
@@ -514,7 +510,7 @@ export class CommentService {
     // "comment" is one of the onboarding checklist's steps (OnboardingService).
     this.events.emitToUser(authorId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    const [[reactionMap, myReactionMap], xpMap] = await Promise.all([
+    const [reactions, xpMap] = await Promise.all([
       this.loadReactions(authorId, [row.id]),
       fetchXpByUser(this.prisma, [authorId]),
     ]);
@@ -525,8 +521,7 @@ export class CommentService {
     );
     const dto = await this.toDto(
       row,
-      reactionMap,
-      myReactionMap,
+      reactions,
       authorId,
       xpMap,
       hideProgressionByUser,
@@ -581,7 +576,7 @@ export class CommentService {
       "comment-changed",
     );
 
-    const [[reactionMap, myReactionMap], xpMap] = await Promise.all([
+    const [reactions, xpMap] = await Promise.all([
       this.loadReactions(authorId, [row.id]),
       fetchXpByUser(this.prisma, [authorId]),
     ]);
@@ -592,8 +587,7 @@ export class CommentService {
     );
     const dto = await this.toDto(
       row,
-      reactionMap,
-      myReactionMap,
+      reactions,
       authorId,
       xpMap,
       hideProgressionByUser,
@@ -883,42 +877,25 @@ export class CommentService {
   private async loadReactions(
     viewerId: string,
     commentIds: string[],
-  ): Promise<
-    [Map<string, CommentReactionSummaryResponseDto[]>, Map<string, Emote>]
-  > {
-    if (commentIds.length === 0) return [new Map(), new Map()];
+  ): Promise<Map<string, ReactionSummary>> {
+    if (commentIds.length === 0) return new Map();
 
     const rows = await this.prisma.commentReaction.findMany({
       where: { commentId: { in: commentIds } },
       select: { commentId: true, userId: true, emote: true },
     });
 
-    const counts = new Map<string, Map<Emote, number>>();
-    const mine = new Map<string, Emote>();
-
-    for (const r of rows) {
-      if (r.userId === viewerId) mine.set(r.commentId, r.emote);
-      const byEmote = counts.get(r.commentId) ?? new Map();
-      byEmote.set(r.emote, (byEmote.get(r.emote) ?? 0) + 1);
-      counts.set(r.commentId, byEmote);
-    }
-
-    const summaries = new Map<string, CommentReactionSummaryResponseDto[]>();
-
-    for (const [commentId, byEmote] of counts) {
-      summaries.set(
-        commentId,
-        [...byEmote.entries()].map(([emote, count]) => ({ emote, count })),
-      );
-    }
-
-    return [summaries, mine];
+    return new Map(
+      [...Map.groupBy(rows, (row) => row.commentId)].map(([id, own]) => [
+        id,
+        summarizeReactions(own, viewerId),
+      ]),
+    );
   }
 
   private async toDto(
     row: CommentRow,
-    reactionMap: Map<string, CommentReactionSummaryResponseDto[]>,
-    myReactionMap: Map<string, Emote>,
+    reactions: Map<string, ReactionSummary>,
     viewerId: string,
     xpMap: Map<string, number>,
     hideProgressionByUser: Map<string, boolean>,
@@ -966,8 +943,8 @@ export class CommentService {
               ]
             : [],
       ),
-      reactions: reactionMap.get(row.id) ?? [],
-      myReaction: myReactionMap.get(row.id) ?? null,
+      reactions: reactions.get(row.id)?.reactions ?? [],
+      myReaction: reactions.get(row.id)?.myReaction ?? null,
       // Both filled in by `list`, which is the only reader that has them.
       replies: [],
       replyCount: 0,

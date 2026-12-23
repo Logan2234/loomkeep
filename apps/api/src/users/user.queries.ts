@@ -16,3 +16,13 @@ export const USER_SUMMARY_SELECT = {
   profileAccess: true,
   avatarUpdatedAt: true,
 } satisfies Prisma.UserSelect;
+
+/** Free text searched anywhere in a column, whatever its case. */
+export function textMatch(text: string) {
+  return { contains: text, mode: "insensitive" } satisfies Prisma.StringFilter;
+}
+
+/** Whoever goes by `text`: to put in an `OR`. */
+export function userNameMatches(text: string): Prisma.UserWhereInput[] {
+  return [{ username: textMatch(text) }, { displayName: textMatch(text) }];
+}

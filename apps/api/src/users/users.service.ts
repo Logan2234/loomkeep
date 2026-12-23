@@ -106,21 +106,7 @@ export class UsersService {
   }
 
   async getMe(userId: string): Promise<UserResponseDto> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: USER_DTO_INCLUDE,
-    });
-
-    if (!user) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.UserAccountNotFound,
-        undefined,
-        "User not found",
-      );
-    }
-
-    return toUserDto(user);
+    return toUserDto(await this.requireUser(userId));
   }
 
   /**
@@ -1077,14 +1063,7 @@ export class UsersService {
     return toUserDto(user);
   }
 
-  /**
-   * Loads the account and re-confirms its password, which a password change
-   * still asks for itself on top of any recent confirmation.
-   */
-  private async requireVerifiedUser(
-    userId: string,
-    currentPassword: string,
-  ): Promise<User> {
+  private async requireUser(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: USER_DTO_INCLUDE,
@@ -1098,6 +1077,19 @@ export class UsersService {
         "User not found",
       );
     }
+
+    return user;
+  }
+
+  /**
+   * Loads the account and re-confirms its password, which a password change
+   * still asks for itself on top of any recent confirmation.
+   */
+  private async requireVerifiedUser(
+    userId: string,
+    currentPassword: string,
+  ): Promise<User> {
+    const user = await this.requireUser(userId);
 
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
       throw new AppException(
