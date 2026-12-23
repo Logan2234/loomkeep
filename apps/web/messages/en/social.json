@@ -535,5 +535,20 @@
   "members_follows_you_since": "Follows you since {date}",
   "members_mutual_one": "Mutual: {name}",
   "members_mutual_two": "Mutual friends: {first} and {second}",
-  "members_mutual_more": "Mutual friends: {first}, {second} and {count} more"
+  "members_mutual_more": "Mutual friends: {first}, {second} and {count} more",
+  "reviews_rating_saved": "Rated {rating} out of 10.",
+  "reviews_rating_removed": "Rating removed.",
+  "reviews_write_yours": "Write a review",
+  "reviews_edit_yours": "Edit your review",
+  "reviews_rating_clear_short": "Clear",
+  "reviews_yours_title": "Your review",
+  "reviews_your_rating": "Your rating",
+  "comments_none_yet": "Nobody is talking about it yet.",
+  "comments_join_discussion": "Join the discussion",
+  "comments_read_discussion": "Read the discussion",
+  "comments_start_discussion": "Start the discussion",
+  "reviews_title": "Reviews",
+  "reviews_none_yet": "Nobody has written a review here yet.",
+  "reviews_write_first": "Write the first one",
+  "reviews_unrated_yet": "Not rated yet"
 }

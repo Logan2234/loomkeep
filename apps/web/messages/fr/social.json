@@ -535,5 +535,20 @@
   "members_follows_you_since": "Te suit depuis {date}",
   "members_mutual_one": "En commun : {name}",
   "members_mutual_two": "Amis en commun : {first} et {second}",
-  "members_mutual_more": "Amis en commun : {first}, {second} et {count} autres"
+  "members_mutual_more": "Amis en commun : {first}, {second} et {count} autres",
+  "reviews_rating_saved": "Noté {rating} sur 10.",
+  "reviews_rating_removed": "Note retirée.",
+  "reviews_write_yours": "Écrire une critique",
+  "reviews_edit_yours": "Modifier ta critique",
+  "reviews_rating_clear_short": "Effacer",
+  "reviews_yours_title": "Ta critique",
+  "reviews_your_rating": "Ta note",
+  "comments_none_yet": "Personne n'en parle encore ici.",
+  "comments_join_discussion": "Rejoindre la discussion",
+  "comments_read_discussion": "Lire la discussion",
+  "comments_start_discussion": "Lancer la discussion",
+  "reviews_title": "Critiques",
+  "reviews_none_yet": "Personne n'a encore écrit de critique ici.",
+  "reviews_write_first": "Écrire la première",
+  "reviews_unrated_yet": "Pas encore noté"
 }
