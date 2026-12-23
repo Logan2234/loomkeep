@@ -9,11 +9,11 @@ import type {
   LibrarySagaDto,
   LibrarySagasDto,
 } from "@loomkeep/shared/contracts";
-import { screen, waitFor, within } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { createRawSnippet } from "svelte";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createRawSnippet, tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SagasView from "./SagasView.svelte";
 
 const work = (
@@ -396,6 +396,37 @@ describe("SagasView", () => {
         ),
       );
     });
+
+    it.each([false, true])(
+      "offers nothing on a saga with nothing left to finish (phone: %s)",
+      async (compact) => {
+        layout.compact = compact;
+        const seen = work("1", "Chapter 1", { status: "COMPLETED" });
+        const announced = work("2", "Chapter 2", { upcoming: true });
+        server.use(
+          http.get(apiUrl("/media/sagas"), () =>
+            HttpResponse.json({
+              inProgress: [],
+              waiting: [saga("Wick", [seen, announced], announced)],
+              finished: [],
+            }),
+          ),
+        );
+        renderWithQuery(SagasView, { modeSwitch });
+
+        const title = await screen.findByText("Wick");
+        expect(
+          screen.queryByRole("button", { name: m.common_more_actions() }),
+        ).toBeNull();
+
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        await fireEvent.pointerDown(title, { pointerType: "touch" });
+        vi.advanceTimersByTime(1000);
+        vi.useRealTimers();
+        await tick();
+        expect(screen.queryByRole("dialog")).toBeNull();
+      },
+    );
 
     it("lists the works on a phone, from the row's menu", async () => {
       layout.compact = true;

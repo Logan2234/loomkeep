@@ -250,7 +250,9 @@
     </button>
   {:else}
     <!-- Clear of the floating bell until the margins are wide enough. -->
-    <div class="-mt-1.5 max-2xl:mr-10">{@render searchField()}</div>
+    <div class="-mt-1.5 flex min-w-44 flex-1 justify-end max-2xl:mr-10">
+      {@render searchField()}
+    </div>
   {/if}
 {/snippet}
 

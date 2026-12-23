@@ -92,6 +92,12 @@
   import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
   import SavedViewBar from "#lib/library/SavedViewBar.svelte";
   import { debounce } from "#lib/ui/debounce.js";
+  import { DESKTOP_QUERY } from "#lib/constants/media-queries.js";
+  import {
+    glideBeside,
+    panelIn,
+    panelOut,
+  } from "#lib/library/filters-beside.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import {
     readLibraryColumns,
@@ -308,7 +314,16 @@
 
   let filtersOpen = $state(false);
   // The V2's panel sits beside the works on a wide screen.
-  const filtersBeside = $derived(v2 && !layout.compact);
+  const roomy = new MediaQuery(DESKTOP_QUERY);
+  const filtersBeside = $derived(v2 && !layout.compact && roomy.current);
+  let list = $state<HTMLElement>();
+
+  function setFilters(open: boolean) {
+    const toggle = () => (filtersOpen = open);
+    if (filtersBeside) void glideBeside(list, mode !== "table", toggle);
+    else toggle();
+  }
+
   // On a phone the search hides behind a magnifier, unless a query is set.
   let searchOpen = $state(!!initialParams.get("q"));
   let searchInput = $state<HTMLInputElement | null>(null);
@@ -1127,7 +1142,7 @@
         : undefined}
       filterCount={panelFilterCount}
       {filtersOpen}
-      onFilters={() => (filtersOpen = !filtersOpen)}
+      onFilters={() => setFilters(!filtersOpen)}
       {sorts}
       bind:sort
       bind:reversed />
@@ -1242,8 +1257,8 @@
     </div>
   {/if}
 
-  <div class="flex items-start gap-6">
-    <div class="min-w-0 flex-1">
+  <div class="relative flex items-start gap-6">
+    <div bind:this={list} class="min-w-0 flex-1">
       {#if error}
         <Banner variant="error">{error}</Banner>
       {:else if showSkeleton}
@@ -1395,6 +1410,7 @@
                 {keyOf}
                 {itemView}
                 {selection}
+                size={v2 ? posterSize : undefined}
                 narrow={filtersOpen && filtersBeside} />
             {:else if v2 && mode === "compact"}
               <LibraryCompactList
@@ -1436,7 +1452,12 @@
       {/if}
     </div>
     {#if filtersOpen && filtersBeside}
-      {@render filtersPanel()}
+      <div
+        class="inset-y-0 right-0 w-72 shrink-0 self-stretch"
+        in:panelIn
+        out:panelOut>
+        {@render filtersPanel()}
+      </div>
     {/if}
   </div>
 </div>
@@ -1494,7 +1515,7 @@
 {#snippet filtersPanel()}
   <LibraryFiltersPanel
     beside={filtersBeside}
-    onclose={() => (filtersOpen = false)}
+    onclose={() => setFilters(false)}
     {total}
     savedViews={v2 ? undefined : savedViews}
     extraLabel={domain === "MEDIA"
@@ -1627,7 +1648,9 @@
       onclick={() => (filtersOpen = true)} />
   {:else}
     <!-- Clear of the floating bell until the margins are wide enough. -->
-    <div class="-mt-1.5 max-2xl:mr-10">{@render searchField()}</div>
+    <div class="-mt-1.5 flex min-w-44 flex-1 justify-end max-2xl:mr-10">
+      {@render searchField()}
+    </div>
   {/if}
 {/snippet}
 

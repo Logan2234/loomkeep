@@ -2,7 +2,8 @@
   // A V2 library's toolbar: the statuses with how many works each one holds
   // and, on a wide screen, the display mode, the selection and the filters as
   // icons, then the sort. On a phone the search and the filters sit in the
-  // page's title row, and the rest in the filters' sheet.
+  // page's title row, and the rest in the filters' sheet. Where the statuses
+  // and the icons don't fit side by side, the icons join the sort's line.
   import {
     LIBRARY_VIEW_MODES,
     viewModeLabel,
@@ -38,7 +39,7 @@
   }: {
     /** The statuses (a saga's state) the list shows with none picked. */
     alwaysShown: SelectOption[];
-    /** Those only listed once picked, set apart by a wider space. */
+    /** Those only listed once picked. */
     pickToShow?: SelectOption[];
     statuses: string[];
     /** How many entries each status holds under the other filters. */
@@ -81,7 +82,7 @@
   {@const count = counts?.get(option.value)}
   <button
     type="button"
-    class="chip inline-flex shrink-0 items-center gap-1.5"
+    class="chip inline-flex shrink-0 items-center gap-1.5 md:@max-3xl:gap-1 md:@max-3xl:px-2 md:@max-3xl:text-[0.8rem]"
     class:chip-on={on}
     aria-pressed={on}
     onclick={() => onStatus(option.value)}>
@@ -109,27 +110,76 @@
   </button>
 {/snippet}
 
-<!-- Under the phone's compact title bar once the header scrolls away. -->
+{#snippet sortMenu()}
+  <Dropdown
+    placement="bottom-start"
+    role="menu"
+    class="min-w-56"
+    maxHeight={560}>
+    {#snippet trigger({ open, toggle, onkeydown })}
+      <button
+        type="button"
+        class="text-dim hover:text-fg flex min-h-8 items-center gap-1 text-sm transition-colors"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        {onkeydown}
+        onclick={toggle}>
+        {m.library_sorted_by({ sort: sortLabel.toLowerCase() })}
+        {reversed ? "↑" : "↓"}
+      </button>
+    {/snippet}
+    {#snippet children({ close })}
+      {#each sorts as option (option.value)}
+        {@render choice(option.label, sort === option.value, () => {
+          sort = option.value;
+          close();
+        })}
+      {/each}
+      <div class="border-border my-1.5 border-t" role="separator"></div>
+      {#each ORDERS as order (order.arrow)}
+        {@render choice(
+          order.label,
+          reversed === order.value,
+          () => {
+            reversed = order.value;
+            close();
+          },
+          order.arrow,
+        )}
+      {/each}
+    {/snippet}
+  </Dropdown>
+{/snippet}
+
+<!-- Under the phone's compact title bar once the header scrolls away; on a
+     wide screen the icons keep clear of the floating bell, as the search does. -->
 <div
-  class="bg-bg sticky z-20 -mx-5 px-5 py-2 md:-mx-8 md:px-8"
+  class="bg-bg @container sticky z-20 -mx-5 px-5 pb-2 md:-mx-8 md:px-8 {layout.compact
+    ? 'mb-2 pt-2'
+    : '-mt-2 mb-2.5 pt-4'}"
   style:top={layout.compact ? "calc(env(safe-area-inset-top) + 3rem)" : "0px"}>
-  <div class="flex items-center gap-4">
+  <div
+    class="grid items-center gap-x-4 gap-y-2 {layout.compact
+      ? ''
+      : 'grid-cols-[minmax(0,1fr)_auto]'}">
     <div
-      class="flex min-w-0 flex-1 gap-1 {layout.compact
+      class="flex min-w-0 gap-1 {layout.compact
         ? 'no-scrollbar -mx-5 -my-1 overflow-x-auto px-2 py-1'
-        : '-ml-3.5 flex-wrap items-center'}"
+        : `-ml-3.5 min-h-9 flex-wrap items-center md:@max-3xl:-ml-2 md:@max-3xl:gap-x-0 ${mode ? 'col-span-2 @min-[66rem]:col-span-1' : ''}`}"
       role="group"
       aria-label={m.common_status()}>
       {#each alwaysShown as option (option.value)}
         {@render pill(option)}
       {/each}
-      {#each pickToShow as option, i (option.value)}
-        {#if i === 0}<span class="w-4 shrink-0" aria-hidden="true"></span>{/if}
+      {#each pickToShow as option (option.value)}
         {@render pill(option)}
       {/each}
     </div>
     {#if !layout.compact}
-      <div class="flex shrink-0 items-center gap-1">
+      <div
+        class="col-start-2 flex items-center gap-1 {mode
+          ? 'row-start-2 @min-[66rem]:row-start-1 @min-[66rem]:max-2xl:mr-10'
+          : 'max-2xl:mr-10'}">
         {#if mode}
           <div
             class="mr-2 flex gap-0.5"
@@ -167,6 +217,7 @@
           expanded={filtersOpen}
           onclick={onFilters} />
       </div>
+      <div class="col-start-1 row-start-2 flex">{@render sortMenu()}</div>
     {/if}
   </div>
   {#if tokens}
@@ -178,48 +229,3 @@
     </div>
   {/if}
 </div>
-
-{#if layout.compact}
-  <div class="mb-2"></div>
-{:else}
-  <div class="mb-4 flex">
-    <Dropdown
-      placement="bottom-start"
-      role="menu"
-      class="min-w-56"
-      maxHeight={560}>
-      {#snippet trigger({ open, toggle, onkeydown })}
-        <button
-          type="button"
-          class="text-dim hover:text-fg flex min-h-8 items-center gap-1 text-sm transition-colors"
-          aria-haspopup="menu"
-          aria-expanded={open}
-          {onkeydown}
-          onclick={toggle}>
-          {m.library_sorted_by({ sort: sortLabel.toLowerCase() })}
-          {reversed ? "↑" : "↓"}
-        </button>
-      {/snippet}
-      {#snippet children({ close })}
-        {#each sorts as option (option.value)}
-          {@render choice(option.label, sort === option.value, () => {
-            sort = option.value;
-            close();
-          })}
-        {/each}
-        <div class="border-border my-1.5 border-t" role="separator"></div>
-        {#each ORDERS as order (order.arrow)}
-          {@render choice(
-            order.label,
-            reversed === order.value,
-            () => {
-              reversed = order.value;
-              close();
-            },
-            order.arrow,
-          )}
-        {/each}
-      {/snippet}
-    </Dropdown>
-  </div>
-{/if}

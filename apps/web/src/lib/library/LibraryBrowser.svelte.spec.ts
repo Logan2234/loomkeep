@@ -1,10 +1,11 @@
 import { ApiError } from "#lib/api/core.js";
 import { resolveApiError } from "#lib/api/errors.js";
 import type { PileSummaryDto } from "#lib/api/generated/contracts.js";
-import type {
-  LibraryBulkActions,
-  LibraryColumn,
-  LibraryItemView,
+import {
+  viewModeLabel,
+  type LibraryBulkActions,
+  type LibraryColumn,
+  type LibraryItemView,
 } from "#lib/library/library-view.js";
 import { pileHeaderLabel } from "#lib/library/pile.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -1026,6 +1027,29 @@ describe("LibraryBrowser", () => {
         }),
       );
       await waitFor(() => expect(panel.isConnected).toBe(false));
+    });
+
+    it("sizes the posters of the wall too", async () => {
+      const user = userEvent.setup();
+      renderBrowser(vi.fn(async () => pageOf([DUNE])));
+      await screen.findByRole("link", { name: "Dune" });
+
+      await user.click(
+        screen.getByRole("button", { name: m.common_filters() }),
+      );
+      const sizes = () =>
+        screen.queryByRole("group", { name: m.library_poster_size() });
+
+      for (const [mode, sized] of [
+        ["cards", true],
+        ["wall", true],
+        ["table", false],
+      ] as const) {
+        await user.click(
+          screen.getByRole("button", { name: viewModeLabel(mode, true) }),
+        );
+        await waitFor(() => expect(sizes() !== null).toBe(sized));
+      }
     });
 
     it("sorts from the page, by release year too", async () => {

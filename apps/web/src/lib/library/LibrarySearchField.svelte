@@ -18,7 +18,8 @@
   } = $props();
 </script>
 
-<div class="relative min-w-0 flex-1 md:w-72 md:flex-none">
+<div
+  class="v2:md:w-auto v2:md:flex-1 v2:lg:max-w-72 relative min-w-0 flex-1 md:w-72 md:flex-none">
   <span
     class="text-dim pointer-events-none absolute inset-y-0 left-3 flex items-center">
     <Icon name="search" class="h-4.5 w-4.5" />
@@ -32,7 +33,7 @@
     placeholder={m.library_filter_placeholder()}
     {value}
     oninput={(e) => oninput(e.currentTarget.value)}
-    class="input v2:border-transparent v2:bg-hover pl-10 {layout.compact
+    class="input v2:border-transparent v2:bg-hover pl-10 text-ellipsis {layout.compact
       ? ''
       : 'pr-9'}" />
   {#if !layout.compact && !value}

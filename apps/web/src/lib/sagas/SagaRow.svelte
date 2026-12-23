@@ -51,22 +51,22 @@
 <div
   role="listitem"
   data-saga={saga.key}
-  class="group relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-x-9">
+  class="group relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 @2xl:grid-cols-[auto_minmax(0,1fr)_auto] @2xl:gap-x-9">
   <SagaFan
     members={saga.members}
     focusId={focus.id}
     pointedId={pointed?.id ?? null} />
 
   <div class="flex min-w-0 flex-col gap-1">
-    <div class="flex items-baseline gap-2.5 max-md:pr-9">
+    <div class="flex items-baseline gap-2.5 {layout.compact ? 'pr-9' : ''}">
       <!-- Stretched over the row: the row leads to the next work. -->
       <a
         href={focus.href}
-        class="font-display focus-visible:after:outline-accent truncate text-lg font-bold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 md:text-xl">
+        class="font-display focus-visible:after:outline-accent truncate text-lg font-bold after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 @2xl:text-xl">
         {saga.title}
       </a>
       {#if saga.kind}
-        <span class="text-dim hidden shrink-0 text-sm md:inline">
+        <span class="text-dim hidden shrink-0 text-sm @2xl:inline">
           {saga.kind}
         </span>
       {/if}
@@ -115,7 +115,7 @@
   </div>
 
   <div
-    class="relative z-10 flex items-center gap-1 max-md:static max-md:col-start-2 max-md:-mt-1 max-md:empty:hidden md:min-w-37 md:justify-end">
+    class="relative z-10 flex items-center gap-1 @max-2xl:static @max-2xl:col-start-2 @max-2xl:-mt-1 @max-2xl:empty:hidden @2xl:min-w-37 @2xl:justify-end">
     {#if saga.next && !waiting}
       {#key saga.next.badge?.status}
         <div
@@ -141,7 +141,9 @@
         </div>
       {/key}
     {/if}
-    {#if layout.compact}
+    {#if sagaUnfinished(saga.members).length === 0}
+      <!-- Nothing left to mark: no menu. -->
+    {:else if layout.compact}
       <button
         type="button"
         class="btn-icon absolute -top-1 right-0 z-10 h-10 w-10"
@@ -151,10 +153,7 @@
         <Icon name="dots-vertical" class="h-4.5 w-4.5" />
       </button>
     {:else}
-      <SagaMenu
-        label={finishing.label}
-        disabled={sagaUnfinished(saga.members).length === 0}
-        onclick={onFinish} />
+      <SagaMenu label={finishing.label} onclick={onFinish} />
     {/if}
   </div>
 </div>

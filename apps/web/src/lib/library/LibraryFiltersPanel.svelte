@@ -12,8 +12,6 @@
   import type { SelectOption } from "#lib/types/select-option.js";
   import type { Snippet } from "svelte";
   import type { IconName } from "#lib/types/icon-name.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { fly } from "svelte/transition";
   import Drawer from "../ui/Drawer.svelte";
   import Icon from "../ui/Icon.svelte";
   import LibraryDisplayPicker from "./LibraryDisplayPicker.svelte";
@@ -178,7 +176,7 @@
       </div>
     {/if}
 
-    {#if beside}
+    {#if beside && (favorites || switches.length > 0)}
       {@render heading(m.library_filters_only())}
       <div class="flex flex-wrap gap-2">
         {#if favorites}
@@ -261,7 +259,7 @@
       onChange={(value) => (reversed = value === "asc")} />
 
     {#if display && beside}
-      {#if display.mode === "cards"}
+      {#if display.mode === "cards" || display.mode === "wall"}
         {@render heading(m.library_poster_size())}
         <SegmentedControl
           label={m.library_poster_size()}
@@ -334,8 +332,7 @@
 {#if beside}
   <aside
     aria-labelledby={titleId}
-    in:fly={{ x: 16, duration: prefersReducedMotion() ? 0 : 200 }}
-    class="bg-surface sticky top-18 flex max-h-[calc(100dvh-5.5rem)] w-72 shrink-0 flex-col rounded-2xl">
+    class="bg-surface sticky top-26 flex max-h-[calc(100dvh-7.5rem)] flex-col rounded-2xl">
     {@render body()}
   </aside>
 {:else if layout.compact}

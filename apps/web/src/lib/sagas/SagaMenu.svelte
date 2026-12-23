@@ -6,12 +6,9 @@
 
   let {
     label,
-    disabled,
     onclick,
   }: {
     label: string;
-    /** Every work already out is finished. */
-    disabled: boolean;
     onclick: () => void;
   } = $props();
 </script>
@@ -33,8 +30,7 @@
     <button
       type="button"
       role="menuitem"
-      class="menu-item disabled:pointer-events-none disabled:opacity-50"
-      {disabled}
+      class="menu-item"
       onclick={() => {
         close();
         onclick();

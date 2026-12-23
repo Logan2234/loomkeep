@@ -5,6 +5,7 @@
   import { formatRating, joinMeta } from "#lib/ui/format.js";
   import type {
     LibraryItemView,
+    LibraryPosterSize,
     LibrarySelection,
   } from "#lib/library/library-view.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -22,24 +23,40 @@
     keyOf,
     itemView,
     selection,
+    size,
     narrow = false,
   }: {
     items: T[];
     keyOf: (entry: T) => string;
     itemView: (entry: T) => LibraryItemView;
     selection: LibrarySelection<T>;
+    /** The V2's choice; without one, the current interface's posters. */
+    size?: LibraryPosterSize;
     /** Beside an open filters panel (V2). */
     narrow?: boolean;
   } = $props();
 
   const reduced = prefersReducedMotion();
   const v2 = isUiV2();
+
+  // A phone starts on small posters, a wide screen on large ones: both keep
+  // the wall's usual columns.
+  const COLUMNS: Record<LibraryPosterSize, string> = {
+    large: "grid-cols-3 sm:grid-cols-6 lg:grid-cols-8",
+    small: "grid-cols-4 sm:grid-cols-8 lg:grid-cols-10",
+  };
+  const NARROW: Record<LibraryPosterSize, string> = {
+    large: "grid-cols-6",
+    small: "grid-cols-8",
+  };
+  const columns = $derived(
+    size
+      ? (narrow ? NARROW : COLUMNS)[size]
+      : "grid-cols-4 sm:grid-cols-6 lg:grid-cols-8",
+  );
 </script>
 
-<div
-  class="v2:gap-3 grid grid-cols-4 gap-1.5 sm:grid-cols-6 sm:gap-2 {narrow
-    ? ''
-    : 'lg:grid-cols-8'}">
+<div class="v2:gap-3 grid gap-1.5 sm:gap-2 {columns}">
   {#each items as entry (keyOf(entry))}
     {@const item = itemView(entry)}
     {@const bar = v2

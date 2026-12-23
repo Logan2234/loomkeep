@@ -158,15 +158,18 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   hold, 16 / 20"). Hover: the poster's glow, and the favourite star.
 - Table: no frame, status as text, progress under its count. Every column, sort,
   star and in-place edit stays. Release year becomes a sort and a hidden column.
-- Wall: eight a row, with progress, star and title on hover.
+- Wall: eight or ten a row, with progress, star and title on hover.
 - Compact: titles on several columns, with their progress and star.
 - A finished work says its rating, or the day it was finished, without a bar. A
   game says its hours played, a book "Page 212 of 544"; an album keeps its
   artist and drops its status.
-- Statuses shown by default and those to pick are set apart by a wider space.
-- Filters open beside the works, which close up without dimming, and stay open.
+- Statuses are evenly spaced. When they and the icons don't fit side by side, the
+  icons join the sort's line, the statuses tighten and the search shrinks.
+- Filters open beside the works, which close up without dimming, and stay open:
+  the panel slides in and every poster glides to its new place, both ways. Under
+  1024px they open over the page.
   Yes/no filters are buttons with an icon. Every sort, both orders, the loans and
-  the table's columns stay; the size of the posters (six or eight a row) joins
+  the table's columns stay; the size of the posters (cards and wall) joins
   them.
 - Selecting: a round tick at the top right and a ring around the poster; the star
   hides meanwhile. One centred bar holds every action and "Select all".
@@ -174,14 +177,15 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   button. One segment per work keeps its status colour and leads to the work;
   pointing at one brings its poster to the front. A line filters by state (in
   progress, waiting, finished), and the sections stay. "Mark all as seen", for
-  every work already out, is in a menu on the row and on a work's page.
+  every work already out, is in a menu on the row and on a work's page; with
+  nothing left to mark, there is no menu.
 - Artists: round pictures (the latest album's cover: the library has no portraits)
   in a grid, ringed by the share of the discography heard. Sections, next album
   and its button stay.
 - Phone: search and filters are icons on the title's row, Works/Sagas is beside
   the count, and the statuses take the full width. Saved views stay on the page;
-  display and selection stay in the filters. A long press on a saga opens its
-  works and its actions.
+  display and selection stay in the filters. A long press on a saga with
+  something left to mark opens its works and its actions.
 
 # V1 — "Séance"
 

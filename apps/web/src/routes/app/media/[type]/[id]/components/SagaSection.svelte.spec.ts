@@ -231,4 +231,21 @@ describe("SagaSection", () => {
 
     await waitFor(() => expect(finished).toEqual(["4", "5", "6"]));
   });
+
+  it("has no menu in the V2 once every work already out is finished", async () => {
+    applyUiVersion(true);
+    onTestFinished(() => applyUiVersion(false));
+    serveSaga({
+      ...titans,
+      members: titans.members.map((x) =>
+        x.upcoming ? x : { ...x, status: "COMPLETED" as const },
+      ),
+    });
+    renderSaga("COMPLETED");
+
+    await screen.findByText("L'Attaque des Titans");
+    expect(
+      screen.queryByRole("button", { name: m.common_more_actions() }),
+    ).toBeNull();
+  });
 });

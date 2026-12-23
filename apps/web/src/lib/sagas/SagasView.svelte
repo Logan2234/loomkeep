@@ -34,11 +34,19 @@
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import { formatDate } from "#lib/ui/format.js";
+  import { DESKTOP_QUERY } from "#lib/constants/media-queries.js";
+  import {
+    glideBeside,
+    panelIn,
+    panelOut,
+  } from "#lib/library/filters-beside.js";
+  import { MediaQuery } from "svelte/reactivity";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     sagaFocus,
+    sagaUnfinished,
     type LibrarySagasView,
     type LibrarySagaView,
     type SagaFinishing,
@@ -110,7 +118,15 @@
 
   const v2 = isUiV2();
   let filtersOpen = $state(false);
-  const filtersBeside = $derived(v2 && !layout.compact);
+  const roomy = new MediaQuery(DESKTOP_QUERY);
+  const filtersBeside = $derived(v2 && !layout.compact && roomy.current);
+  let list = $state<HTMLElement>();
+
+  function setFilters(open: boolean) {
+    const toggle = () => (filtersOpen = open);
+    if (filtersBeside) void glideBeside(list, false, toggle);
+    else toggle();
+  }
   // The states picked on the V2's toolbar; none shows them all, the finished
   // ones folded.
   let states = $state<string[]>([]);
@@ -336,11 +352,17 @@
         <div
           role="list"
           aria-label={heading}
-          class="flex flex-col gap-7 md:gap-9"
+          class="@container flex flex-col gap-7 md:gap-9"
           use:longpress={{
             onLongPress: (row) => (pressed = sagaByKey(row.dataset.saga)),
             enabled: layout.compact,
-            pick: (target) => target.closest<HTMLElement>("[data-saga]"),
+            pick: (target) => {
+              const row = target.closest<HTMLElement>("[data-saga]");
+              const saga = sagaByKey(row?.dataset.saga);
+              return saga && sagaUnfinished(saga.members).length > 0
+                ? row
+                : null;
+            },
           }}>
           {#each sagas as saga (saga.key)}
             <SagaRow
@@ -404,7 +426,7 @@
       tokens={tokens.length > 0 ? tokenList : undefined}
       filterCount={types.length}
       {filtersOpen}
-      onFilters={() => (filtersOpen = !filtersOpen)}
+      onFilters={() => setFilters(!filtersOpen)}
       sorts={SORTS}
       bind:sort
       bind:reversed />
@@ -452,8 +474,8 @@
     {/if}
   {/if}
 
-  <div class="flex items-start gap-6">
-    <div class="min-w-0 flex-1">
+  <div class="relative flex items-start gap-6">
+    <div bind:this={list} class="min-w-0 flex-1">
       {#if sagasQuery.error}
         <Banner variant="error">{sagasQuery.error}</Banner>
       {:else if sagasQuery.loading && !sagasQuery.data}
@@ -534,7 +556,12 @@
       {/if}
     </div>
     {#if filtersOpen && filtersBeside}
-      {@render filtersPanel()}
+      <div
+        class="inset-y-0 right-0 w-72 shrink-0 self-stretch"
+        in:panelIn
+        out:panelOut>
+        {@render filtersPanel()}
+      </div>
     {/if}
   </div>
 </div>
@@ -570,7 +597,7 @@
 {#snippet filtersPanel()}
   <LibraryFiltersPanel
     beside={filtersBeside}
-    onclose={() => (filtersOpen = false)}
+    onclose={() => setFilters(false)}
     {total}
     extraLabel={typeOptions.length > 0 ? m.common_type() : undefined}
     extraOptions={typeOptions}
@@ -616,7 +643,9 @@
       onclick={() => (filtersOpen = true)} />
   {:else}
     <!-- Clear of the floating bell until the margins are wide enough. -->
-    <div class="-mt-1.5 max-2xl:mr-10">{@render searchField()}</div>
+    <div class="-mt-1.5 flex min-w-44 flex-1 justify-end max-2xl:mr-10">
+      {@render searchField()}
+    </div>
   {/if}
 {/snippet}
 

@@ -4,6 +4,7 @@
   // four modes, then the poster size in cards mode.
   import { TABLET_QUERY } from "#lib/constants/media-queries.js";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     LIBRARY_VIEW_MODES,
     viewModeLabel,
@@ -37,7 +38,7 @@
   );
 
   function sizeLabel(size: LibraryPosterSize): string {
-    if (layout.compact)
+    if (layout.compact && mode === "cards")
       return size === "large"
         ? m.library_columns_two()
         : m.library_columns_three();
@@ -151,7 +152,7 @@
   {/each}
 </div>
 
-{#if mode === "cards"}
+{#if mode === "cards" || (mode === "wall" && isUiV2())}
   <div
     class="mt-2 grid grid-cols-2 gap-2"
     role="group"
@@ -167,7 +168,7 @@
           {#each Array(perRow[size]) as _, i (i)}
             <span class="flex min-w-0 flex-1 flex-col gap-[3px]">
               {@render poster(i, "aspect-2/3 w-full")}
-              {@render line("w-3/4")}
+              {#if mode === "cards"}{@render line("w-3/4")}{/if}
             </span>
           {/each}
         </span>

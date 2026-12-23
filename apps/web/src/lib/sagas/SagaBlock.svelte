@@ -63,7 +63,9 @@
     invalidates?: Invalidation;
   } = $props();
 
-  const canFinish = isUiV2();
+  const canFinish = $derived(
+    !!finishing && isUiV2() && sagaUnfinished(members).length > 0,
+  );
   let confirming = $state(false);
   const reduced = prefersReducedMotion();
   const ms = (duration: number) => (reduced ? 0 : duration);
@@ -199,7 +201,7 @@
     class="card mt-10 flex flex-col gap-4 p-4 sm:p-5"
     in:fly={{ y: 12, duration: ms(280), easing: cubicOut }}>
     <div class="flex items-end justify-between gap-4">
-      <div class="min-w-0 {finishing && canFinish ? 'flex-1' : ''}">
+      <div class="min-w-0 {canFinish ? 'flex-1' : ''}">
         <p class="timecode text-xs">
           {kicker}
         </p>
@@ -218,10 +220,7 @@
         <span class="timecode block text-xs">{doneLabel}</span>
       </p>
       {#if finishing && canFinish}
-        <SagaMenu
-          label={finishing.label}
-          disabled={sagaUnfinished(members).length === 0}
-          onclick={() => (confirming = true)} />
+        <SagaMenu label={finishing.label} onclick={() => (confirming = true)} />
       {/if}
     </div>
 
