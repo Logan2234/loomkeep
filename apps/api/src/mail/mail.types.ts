@@ -84,7 +84,7 @@ export interface ModerationDecisionMail {
 }
 
 /** One editable sample-data field for a gallery template (e.g. the recipient's display name). */
-export interface MailTemplateField {
+interface MailTemplateField {
   key: string;
   label: string;
   default: string;
