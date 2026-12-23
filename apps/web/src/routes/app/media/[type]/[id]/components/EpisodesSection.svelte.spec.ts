@@ -1072,4 +1072,34 @@ describe("EpisodesSection, V2", () => {
     props.seasons = [season(1, [1, 2, 3])];
     await waitFor(() => expect(onSeasonFinished).toHaveBeenCalledOnce());
   });
+
+  it("opens an episode on its facts, then steps to its neighbour", async () => {
+    const s = season(1, [1], 2);
+    s.episodes[0] = {
+      ...episode(1, 1, 2),
+      overview: "Le pilote.",
+      runtimeMin: 48,
+    };
+    const { user } = renderSection([s]);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: m.media_episode_open({ code: "S01E01" }),
+      }),
+    );
+
+    const dialog = within(panel());
+    expect(
+      dialog.getByText(m.media_episode_place({ season: 1, episode: 1 })),
+    ).toBeTruthy();
+    expect(dialog.getByText("48 min")).toBeTruthy();
+    expect(dialog.getByText("Le pilote.")).toBeTruthy();
+    expect(dialog.getByText(m.media_episode_viewings())).toBeTruthy();
+    expect(dialog.getByText(m.media_episode_rewatched())).toBeTruthy();
+
+    await user.click(dialog.getByRole("button", { name: /Episode 1\.2/ }));
+    expect(
+      await screen.findByRole("heading", { name: /Episode 1\.2/ }),
+    ).toBeTruthy();
+  });
 });

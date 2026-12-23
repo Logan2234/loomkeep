@@ -654,6 +654,7 @@
 
   {#if sharing && work}
     <ShareWorkModal
+      backdropUrl={detail.backdropUrl || null}
       {work}
       sendable={!detail?.isAdult}
       onclose={() => (sharing = false)} />

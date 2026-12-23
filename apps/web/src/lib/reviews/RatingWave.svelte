@@ -187,7 +187,7 @@
     <span class="flex min-w-0 flex-1 items-baseline gap-2.5" aria-hidden="true">
       {#if shown === null}
         <span class={compact ? "text-dim" : "font-semibold"}>
-          {compact ? m.reviews_unrated_yet() : m.reviews_my_rating()}
+          {compact ? m.reviews_unrated_yet() : m.reviews_your_rating()}
         </span>
       {:else}
         <span

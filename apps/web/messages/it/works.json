@@ -653,5 +653,14 @@
   "media_review_count_one": "1 recensione",
   "work_saga_of": "Saga {title}",
   "music_discography_progress_one": "{seen} ascoltato su {total}",
-  "music_discography_progress_many": "{seen} ascoltati su {total}"
+  "music_discography_progress_many": "{seen} ascoltati su {total}",
+  "media_image_credit": "Immagine {source}",
+  "media_episode_place": "Stagione {season}, episodio {episode}",
+  "media_episode_aired_on": "Trasmesso il",
+  "media_episode_airs_on": "In onda il",
+  "media_episode_viewings": "Le tue visioni",
+  "media_watched_no_date": "senza data",
+  "work_episode_short": "S{season} E{episode}",
+  "media_watch_offers_tmdb": "Vedi le offerte su TMDB",
+  "media_watch_via_justwatch": "{region}, tramite JustWatch"
 }

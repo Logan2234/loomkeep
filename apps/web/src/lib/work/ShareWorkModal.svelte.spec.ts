@@ -1,6 +1,7 @@
 import type { RecommendWorkBody } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -112,5 +113,32 @@ describe("ShareWorkModal", () => {
     expect(
       screen.getByRole("button", { name: new RegExp(m.common_copy_link()) }),
     ).toBeTruthy();
+  });
+});
+
+describe("ShareWorkModal, V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("asks for a word only once a friend is picked, then sends", async () => {
+    const user = userEvent.setup();
+    const onclose = vi.fn();
+    renderWithQuery(ShareWorkModal, { work: SEVERANCE, onclose });
+
+    expect(
+      screen.getByRole("dialog", {
+        name: m.share_work_title({ title: "Severance" }),
+      }),
+    ).toBeTruthy();
+    const friendButton = await screen.findByRole("button", { name: /Léa/ });
+    expect(screen.queryByRole("textbox")).toBeNull();
+
+    await user.click(friendButton);
+    await user.type(await screen.findByRole("textbox"), "Regarde ça{Enter}");
+
+    await waitFor(() => expect(onclose).toHaveBeenCalledOnce());
+    expect(sent).toEqual([
+      { work: SEVERANCE.href, usernames: ["lea"], text: "Regarde ça" },
+    ]);
   });
 });

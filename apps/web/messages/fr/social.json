@@ -550,5 +550,17 @@
   "reviews_title": "Critiques",
   "reviews_none_yet": "Personne n'a encore écrit de critique ici.",
   "reviews_write_first": "Écrire la première",
-  "reviews_unrated_yet": "Pas encore noté"
+  "reviews_unrated_yet": "Pas encore noté",
+  "reviews_publish": "Publier",
+  "share_work_title": "Partager {title}",
+  "share_work_add_note": "Ajouter un mot…",
+  "share_work_send": "Envoyer",
+  "share_work_send_many": "Envoyer à {count}",
+  "share_work_copy": "Copier",
+  "share_work_copied": "Copié",
+  "share_work_copy_what": "le lien",
+  "share_work_through": "Partager via",
+  "share_work_through_what": "une autre app",
+  "share_work_qr": "QR code",
+  "share_work_qr_what": "à scanner"
 }

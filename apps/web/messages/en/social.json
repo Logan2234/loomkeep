@@ -550,5 +550,17 @@
   "reviews_title": "Reviews",
   "reviews_none_yet": "Nobody has written a review here yet.",
   "reviews_write_first": "Write the first one",
-  "reviews_unrated_yet": "Not rated yet"
+  "reviews_unrated_yet": "Not rated yet",
+  "reviews_publish": "Publish",
+  "share_work_title": "Share {title}",
+  "share_work_add_note": "Add a word…",
+  "share_work_send": "Send",
+  "share_work_send_many": "Send to {count}",
+  "share_work_copy": "Copy",
+  "share_work_copied": "Copied",
+  "share_work_copy_what": "the link",
+  "share_work_through": "Share via",
+  "share_work_through_what": "another app",
+  "share_work_qr": "QR code",
+  "share_work_qr_what": "to scan"
 }

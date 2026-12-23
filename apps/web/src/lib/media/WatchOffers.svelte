@@ -114,11 +114,11 @@
             target="_blank"
             rel="noopener noreferrer"
             class="link-accent">
-            {m.media_watch_offers_link()}
+            {m.media_watch_offers_tmdb()}
           </a>
         {/if}
         <span class="ml-auto">
-          {m.media_watch_attribution({ region: formatRegion(offers.region) })}
+          {m.media_watch_via_justwatch({ region: formatRegion(offers.region) })}
         </span>
       </p>
     </div>

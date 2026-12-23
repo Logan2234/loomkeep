@@ -653,5 +653,14 @@
   "media_review_count_one": "1 critique",
   "work_saga_of": "Saga {title}",
   "music_discography_progress_one": "{seen} écouté sur {total}",
-  "music_discography_progress_many": "{seen} écoutés sur {total}"
+  "music_discography_progress_many": "{seen} écoutés sur {total}",
+  "media_image_credit": "Image {source}",
+  "media_episode_place": "Saison {season}, épisode {episode}",
+  "media_episode_aired_on": "Diffusé le",
+  "media_episode_airs_on": "Diffusion le",
+  "media_episode_viewings": "Tes visionnages",
+  "media_watched_no_date": "sans date",
+  "work_episode_short": "S{season} É{episode}",
+  "media_watch_offers_tmdb": "Voir les offres sur TMDB",
+  "media_watch_via_justwatch": "{region}, via JustWatch"
 }

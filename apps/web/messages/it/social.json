@@ -550,5 +550,17 @@
   "reviews_title": "Recensioni",
   "reviews_none_yet": "Nessuno ha ancora scritto una recensione qui.",
   "reviews_write_first": "Scrivi la prima",
-  "reviews_unrated_yet": "Non ancora votato"
+  "reviews_unrated_yet": "Non ancora votato",
+  "reviews_publish": "Pubblica",
+  "share_work_title": "Condividi {title}",
+  "share_work_add_note": "Aggiungi due parole…",
+  "share_work_send": "Invia",
+  "share_work_send_many": "Invia a {count}",
+  "share_work_copy": "Copia",
+  "share_work_copied": "Copiato",
+  "share_work_copy_what": "il link",
+  "share_work_through": "Condividi con",
+  "share_work_through_what": "un'altra app",
+  "share_work_qr": "Codice QR",
+  "share_work_qr_what": "da scansionare"
 }

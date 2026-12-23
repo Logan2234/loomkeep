@@ -31,6 +31,7 @@
   import { useXpGain } from "#lib/gamification/xp-gain.svelte.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import MyRatingBlock from "#lib/reviews/MyRatingBlock.svelte";
   import ReviewsSection from "#lib/reviews/ReviewsSection.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
@@ -737,6 +738,8 @@
       ?.episodes.find((e) => e.number === target.episode);
     if (!episode) return null;
     return {
+      season: target.season,
+      number: target.episode,
       code: episodeCode(target.season, target.episode),
       title: episodeTitle(episode),
       go: () => openPanel(target),
@@ -1088,7 +1091,8 @@
     }}
     onRewatch={() => episode.id && markWatched(episode.id)}
     onUndo={() => episode.id && markUnwatch(episode.id)}
-    onReview={() => reviewEpisode(season, episode)} />
+    onReview={() => reviewEpisode(season, episode)}
+    onRated={() => void reload()} />
 {/if}
 
 {#if goToOpen && sliced}
@@ -1136,6 +1140,14 @@
   <Modal
     title={m.media_review_title({ target: reviewTarget.label })}
     onclose={closeReview}>
+    {#if v2 && reviewTarget.type === "SEASON" && entry}
+      <div class="mb-6">
+        <MyRatingBlock
+          targetType="SEASON"
+          targetId={reviewTarget.id}
+          workTitle={reviewTarget.label} />
+      </div>
+    {/if}
     <ReviewsSection
       targetType={reviewTarget.type}
       targetId={reviewTarget.id}
