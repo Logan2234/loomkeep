@@ -275,7 +275,6 @@
 
   const saveUsernameMut = createApiMutation(() => ({
     mutate: (value: string) => updateUsername({ username: value }),
-    coveredFields: ["username"],
     onSuccess: () => {
       usernameCheck = "idle";
       activeIndex++;

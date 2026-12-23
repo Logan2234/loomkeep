@@ -46,7 +46,7 @@ import {
 } from "../work/entry-lifecycle.util";
 import { MediaItemService } from "./media-item.service";
 import { FilmReplayLoggedEvent, FilmReplayRemovedEvent } from "./media.events";
-import { assertMediaReleased } from "./movie-release.util";
+import { assertMediaReleased, isMovieItemUpcoming } from "./movie-release.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ListService } from "../lists/list.service";
@@ -407,10 +407,12 @@ export class MediaLibraryService {
         favorite: true,
         ownershipStatus: true,
         ownershipSource: true,
-        mediaItem: { select: { type: true } },
+        mediaItem: {
+          select: { type: true, status: true, movieReleaseDates: true },
+        },
       },
     });
-    const types = new Map(entries.map((e) => [e.id, e.mediaItem.type]));
+    const mediaOf = new Map(entries.map((e) => [e.id, e.mediaItem]));
 
     const result = await applyBulkUpdate(
       entries.map((e) => ({
@@ -428,19 +430,26 @@ export class MediaLibraryService {
         addToList: (itemId, listId) =>
           addToList(this.lists, userId, listId, "MEDIA", itemId),
         setStatus: async (entry, status) => {
+          const media = mediaOf.get(entry.id)!;
+
           // A series is complete once its episodes are watched: every aired
           // one gets marked, as the season buttons do, and the status follows.
           if (
             status === EntryStatus.COMPLETED &&
-            types.get(entry.id) !== MediaType.MOVIE
+            media.type !== MediaType.MOVIE
           ) {
             if (entry.status === EntryStatus.UP_TO_DATE) return false;
             return this.episodes.watchAllAired(
               userId,
               entry.itemId,
-              types.get(entry.id) as MediaType,
+              media.type as MediaType,
             );
           }
+
+          // An unreleased film in the selection is passed over, not the whole
+          // batch failed on it (as games).
+          if (status === EntryStatus.COMPLETED && isMovieItemUpcoming(media))
+            return false;
 
           await this.updateEntry(userId, entry.id, {
             status,

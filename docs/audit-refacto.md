@@ -2,7 +2,7 @@
 
 > Audit en lecture seule du 22 décembre 2026, sur le commit `ca0ee2f` (v1.17.0). Il remplace l'[audit d'octobre](archive/audit-refacto.md), archivé.
 >
-> **Depuis** : `main` est passé à `85e4edd` (#872, #873) pendant l'audit. Les trois P0 y sont toujours présents, revérifiés. Les actions groupées y avancent par lots de 100, avec un bouton « Arrêter » : cela limite les dégâts de BG-01 sans le corriger. Les numéros de ligne restent ceux de `ca0ee2f` et ont bougé dans les fichiers touchés par ces deux PR (`LibraryBrowser.svelte`, `mail.service.ts`, `auth.service.ts`, les quatre `*-library.service.ts`…).
+> **Depuis** : `main` est passé à `85e4edd` (#872, #873) pendant l'audit. Les numéros de ligne restent ceux de `ca0ee2f` et ont bougé dans les fichiers touchés par ces deux PR (`LibraryBrowser.svelte`, `mail.service.ts`, `auth.service.ts`, les quatre `*-library.service.ts`…).
 >
 > **Tenu à jour** : une piste traitée est retirée de ce fichier dans la PR qui la traite.
 >
@@ -15,8 +15,7 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 133 pistes, 57 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
-- **Trois sont à corriger sans attendre.** « Tout sélectionner » sous le filtre de prêt peut supprimer toute la bibliothèque (BG-01). L'inscription est bloquée sur une instance sans CGU (BG-02). Un commentaire marqué spoiler part en clair dans les notifications (BG-03).
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 125 pistes, 49 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés. Dans l'autre sens, 114 exports de `packages/shared` ne servent qu'à une app (SH-14).
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
@@ -49,24 +48,16 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-133 pistes : 3 en P0, 23 en P1, 62 en P2, 45 en P3.
+125 pistes : 0 en P0, 18 en P1, 62 en P2, 45 en P3.
 
 | ID    | Axe | Titre                                                                             | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | --------------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
-| BG-01 | 5   | 🐛 « Tout sélectionner » sous le filtre de prêt agit sur toute la bibliothèque    | fort   | S      | faible | P0       | L01 |
-| BG-02 | 5   | 🐛 Inscription impossible sur une instance sans CGU ni politique                  | fort   | S      | faible | P0       | L02 |
-| BG-03 | 5   | 🐛 Un commentaire marqué spoiler part en clair dans les notifications             | fort   | S      | faible | P0       | L03 |
-| BG-04 | 5   | 🐛 Formulaires qui échouent sans rien dire                                        | fort   | S      | faible | P1       | L07 |
 | BG-05 | 5   | 🐛 Actions dont l'échec n'est affiché nulle part                                  | moyen  | M      | faible | P1       | L07 |
-| BG-06 | 5   | 🐛 Désinscription de la newsletter rejouée au retour sur l'onglet                 | moyen  | S      | faible | P1       | L08 |
 | BG-07 | 5   | 🐛 Statut d'une série lu tel que stocké, donc faux                                | fort   | S      | moyen  | P1       | L04 |
 | BG-08 | 5   | 🐛 Jeux terminés importés sans partie terminée                                    | fort   | S      | moyen  | P1       | L05 |
 | BG-09 | 5   | 🐛 Relectures importées toutes datées du même jour                                | fort   | S      | faible | P1       | L05 |
-| BG-10 | 5   | 🐛 Une œuvre non sortie interrompt un lot ou compte comme échec                   | fort   | S      | faible | P1       | L05 |
 | BG-11 | 5   | 🐛 Écrans périmés après une écriture                                              | fort   | M      | faible | P1       | L08 |
-| BG-12 | 5   | 🐛 Deux formes de données sous la même clé de cache                               | fort   | S      | faible | P1       | L08 |
 | BG-13 | 5   | 🐛 Deux façons d'enregistrer une note, dont une sans verrou                       | fort   | M      | moyen  | P1       | L13 |
-| BG-14 | 5   | 🐛 Pseudo sensible à la casse sur certaines routes                                | moyen  | S      | faible | P1       | L10 |
 | BG-19 | 5   | 🐛 « En pause » absent hors de la vue en cartes                                   | moyen  | S      | faible | P1       | L08 |
 | BG-20 | 5   | 🐛 Widget « vue enregistrée » : trois filtres ignorés                             | moyen  | S      | faible | P1       | L08 |
 | SH-02 | 1   | 🐛 Une seule règle pour la progression d'un livre                                 | fort   | M      | moyen  | P1       | L11 |
@@ -207,7 +198,7 @@ _P1 · impact fort · effort M · risque moyen · lot L10_
 - **Constat** : `update-username.dto.ts` n'impose aucun jeu de caractères, alors que le champ de commentaire ne propose une mention que sur des lettres sans accent, chiffres et `_` (`L/comments/CommentComposer.svelte:172`) et que l'affichage n'en reconnaît que `[\w.-]` (`L/chat/chat-markdown.ts:44`). « élodie » ne peut donc pas être mentionnée, et « jean-luc » ne l'est qu'à moitié. Les liens `/app/u/…` ne sont pas encodés : `A/auth/auth.service.ts:317`, `A/social/follow.service.ts:313`, `A/reports/report.service.ts:641`, `L/share/share-profile.ts:5`, `L/social/ActivityItem.svelte:21,31`, `L/comments/CommentThread.svelte:769,792`, `R/leaderboard/+page.svelte:134`. Seul `L/profile/profile-preview.ts:8` encode.
 - **Proposition** : `USERNAME_RE` dans `packages/shared/src/contracts/user.ts`, lu par le DTO, le formulaire et les mentions ; `profilePath()` pour les liens.
 - **Bénéfice** : Mentions et liens fonctionnent pour tout pseudo accepté.
-- **Risques** : Des pseudos existants peuvent ne pas respecter la règle : ne l'appliquer qu'aux nouveaux choix, ou élargir les mentions à `\p{L}\p166`. Décision D5.
+- **Risques** : Des pseudos existants peuvent ne pas respecter la règle : ne l'appliquer qu'aux nouveaux choix, ou élargir les mentions à `[\p{L}\p{N}_.-]`. Décision D5.
 
 #### SH-04 · 🐛 Limites de saisie appliquées par l'API mais ignorées du web
 
@@ -397,8 +388,8 @@ _P2 · impact moyen · effort S · risque faible · lot L06_
 _P2 · impact faible · effort S · risque faible · lot L05_
 
 - **Constat** : La règle film/anime est écrite dans `A/media/movie-release.util.ts:24-43` et `A/media/media-item.mapper.ts:23-31`. `A/games/game-release.util.ts:9-36` et `A/music/music-release.util.ts:24-48` sont jumelles et appellent toutes deux `isGameUpcoming`, y compris pour un album. Le tri `nulls: first/last` est répété dans `A/games/game-library.service.ts:152-161`, `A/books/book-library.service.ts:160-169`, `A/music/music-library.service.ts:139-158`.
-- **Proposition** : `isMediaItemUpcoming(item)` dans `movie-release.util.ts` (sert à BG-10) ; `isReleaseUpcoming` à la place d'`isGameUpcoming` ; `nullableDateSort(field, asc)` dans `apps/api/src/work/`.
-- **Bénéfice** : Prérequis simple de deux corrections.
+- **Proposition** : `isMediaItemUpcoming(item)` dans `movie-release.util.ts` ; `isReleaseUpcoming` à la place d'`isGameUpcoming` ; `nullableDateSort(field, asc)` dans `apps/api/src/work/`.
+- **Bénéfice** : Une règle par domaine, un seul tri.
 - **Risques** : Renommage dans `packages/shared` : reconstruire `dist/`.
 
 #### HL-15 · Petites briques répétées de l'API
@@ -569,61 +560,9 @@ _P3 · impact moyen · effort M · risque faible · lot L19_
 - **Bénéfice** : Validation déclarative ; rend HL-08 en partie inutile.
 - **Risques** : `transform: true` et les tableaux d'un seul élément : couvrir par un test.
 
-### Axe 5 — Autres refactorings (95 pistes)
+### Axe 5 — Autres refactorings (87 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
-
-#### BG-01 · 🐛 « Tout sélectionner » sous le filtre de prêt agit sur toute la bibliothèque
-
-_P0 · impact fort · effort S · risque faible · lot L01_
-
-- **Constat** : Le filtre `loan` sert à la liste et au total (`L/library/LibraryBrowser.svelte:237-239,370-411`), mais il manque dans `current` (`L/library/LibraryBrowser.svelte:302-313`), que `bulkTarget()` envoie (`L/library/LibraryBrowser.svelte:526-530`). Il manque aussi au corps reçu (`A/saved-views/dto/saved-view.dto.ts:34-91`) ; avec `whitelist: true` (`A/main.ts:150`), l'ajouter côté web seul serait effacé sans bruit. Résultat : filtrer « prêtés » (3 livres), tout sélectionner, supprimer. L'écran annonce 3 et l'API en supprime autant que la bibliothèque en compte. Changer un statut en masse a le même effet.
-- **Proposition** : Ajouter `loan` à `SavedViewFiltersBody`, à `current`, `applyFilters` et `filtersToSearchParams` (`L/library/saved-views.ts:13-37`), puis `pnpm generate`. Garde-fou : dériver `current` et les paramètres de liste du même objet, pour qu'un filtre ne puisse plus manquer d'un seul côté.
-- **Bénéfice** : Supprime une perte de données silencieuse. Seul le délai d'annulation protège aujourd'hui.
-- **Risques** : Deux tests rouges d'abord : un web (corps envoyé) et un API (entrées réellement visées). Règle au passage l'adresse et les vues enregistrées, qui perdent aussi ce filtre.
-
-```ts
-const current = $derived<SavedViewFiltersDto>({
-  q: queryFilter,
-  statuses,
-  favorite: favoritesOnly,
-  loan, // ← manquant
-  types,
-  platforms,
-  albumTypes,
-  freeToRead,
-  onMyServices,
-  sort,
-  order: reversed ? "asc" : "desc",
-});
-```
-
-#### BG-02 · 🐛 Inscription impossible sur une instance sans CGU ni politique
-
-_P0 · impact fort · effort S · risque faible · lot L02_
-
-- **Constat** : La case n'est affichée que si un texte existe (`W/routes/(auth)/register/+page.svelte:221`), mais le bouton reste désactivé tant qu'elle n'est pas cochée (`W/routes/(auth)/register/+page.svelte:66,278`). Hors instance hébergée, les deux adresses viennent de la configuration et peuvent être vides (`L/shell/legal-documents.ts:9-16`). L'API n'exige rien dans ce cas (`A/auth/auth.service.ts:172-180`). Le test existant vérifie l'absence de la case, pas l'état du bouton.
-- **Proposition** : `const asksTerms = $derived(!!documents.terms || !!documents.privacy)`, puis `(asksTerms && !acceptedTerms)` dans `disabled`.
-- **Bénéfice** : Débloque l'inscription en auto-hébergement, y compris par invitation.
-- **Risques** : Aucun. Test rouge sur le bouton.
-
-#### BG-03 · 🐛 Un commentaire marqué spoiler part en clair dans les notifications
-
-_P0 · impact fort · effort S · risque faible · lot L03_
-
-- **Constat** : `A/comments/comment.service.ts:1167` prend les 120 premiers caractères du texte sans regarder `spoilerTag`. L'extrait alimente la cloche et la notification push d'une réponse ou d'une mention. `A/chat/work-thread.service.ts:298` masque bien ce cas. `A/comments/comment.service.ts:394` renvoie aussi un extrait brut.
-- **Proposition** : `commentExcerpt(row)` : renvoie `null` si `spoilerTag`, et un texte neutre traduit prend le relais.
-- **Bénéfice** : Tient la promesse de la balise spoiler, là où elle compte le plus : l'écran verrouillé.
-- **Risques** : Garder l'extrait brut pour la modération.
-
-#### BG-04 · 🐛 Formulaires qui échouent sans rien dire
-
-_P1 · impact fort · effort S · risque faible · lot L07_
-
-- **Constat** : `coveredFields` fait taire le message général parce que le champ affiche le sien (`validation-messages.ts`, `bannerMessage`). Neuf fichiers le déclarent sans afficher aucune erreur de champ : `R/settings/components/SecuritySection.svelte:83,112,129,179`, `R/settings/content/+page.svelte:34`, `R/admin/communications/components/PushTab.svelte:66,124`, `R/lists/[id]/components/ListItemNoteModal.svelte:26`, `L/profile/EditProfileModal.svelte:29`, `L/reviews/ReviewFormModal.svelte:189`, `L/lists/ListFormModal.svelte:98`, `L/onboarding/OnboardingWizard.svelte:278`, `L/books/ReadingGoalEditModal.svelte:27`. Changer son e-mail pour `a@localhost` : refus 400, écran muet.
-- **Proposition** : Retirer `coveredFields` là où rien ne l'affiche, ou rendre `FieldError`. Garde-fou : un test statique qui refuse `coveredFields` sans `fieldErrors` dans le même fichier.
-- **Bénéfice** : Plus aucun refus invisible.
-- **Risques** : Aucun.
 
 #### BG-05 · 🐛 Actions dont l'échec n'est affiché nulle part
 
@@ -632,15 +571,6 @@ _P1 · impact moyen · effort M · risque faible · lot L07_
 - **Constat** : `L/ui/ConfirmationModal.svelte:5-24` n'a pas de quoi afficher une erreur : la fenêtre reste ouverte, sans explication. Mutations sans `errorToast` ni lecture de `.error` : `R/settings/integrations/+page.svelte:56,62`, `R/lists/[id]/+page.svelte:239`, `R/reviews/+page.svelte:194`, `L/profile/ProfileView.svelte:169,182,188`, `L/onboarding/OnboardingWidget.svelte:42`, `L/onboarding/OnboardingCard.svelte:33`, `W/routes/components/LandingFooter.svelte:42`, `R/admin/users/components/UserAccount.svelte:296,301`.
 - **Proposition** : Propriété `error` sur `ConfirmationModal` ; `errorToast: true` ailleurs. À terme, une règle : `createApiMutation` exige l'un des deux.
 - **Bénéfice** : Révoquer une clé d'API ou bloquer quelqu'un ne peut plus échouer en silence.
-- **Risques** : Aucun.
-
-#### BG-06 · 🐛 Désinscription de la newsletter rejouée au retour sur l'onglet
-
-_P1 · impact moyen · effort S · risque faible · lot L08_
-
-- **Constat** : `W/routes/(verification)/unsubscribe/+page.svelte:11-18` fait l'écriture dans une **requête**, relancée au retour sur la fenêtre après 30 s (`L/api/query-client.ts:3-16`). Le jeton est réutilisable (`A/newsletter/newsletter.service.ts:236-252`). Se désinscrire, se réabonner ailleurs, revenir : désinscrit de nouveau, sans message.
-- **Proposition** : Une mutation lancée une fois, comme `verify-email` et `cancel-deletion` l'ont déjà fait pour cette raison. Au passage, `lib/auth/token-action.svelte.ts` et `VerificationCard.svelte` pour les trois pages.
-- **Bénéfice** : Le choix de l'utilisateur est respecté.
 - **Risques** : Aucun.
 
 #### BG-07 · 🐛 Statut d'une série lu tel que stocké, donc faux
@@ -670,15 +600,6 @@ _P1 · impact fort · effort S · risque faible · lot L05_
 - **Bénéfice** : Objectif et bilan annuels justes.
 - **Risques** : Même question de rattrapage que BG-08.
 
-#### BG-10 · 🐛 Une œuvre non sortie interrompt un lot ou compte comme échec
-
-_P1 · impact fort · effort S · risque faible · lot L05_
-
-- **Constat** : Action groupée : `A/media/media-library.service.ts:404-427` lève une erreur au premier film non sorti, et le lot s'arrête à moitié écrit ; les jeux (`A/games/game-library.service.ts:512-533`) et la musique (`A/music/music-library.service.ts:449-467`) les sautent. Import CSV : `A/import/sources/csv/csv.source.ts:520-527` ne tolère que le cas « jeu », si bien qu'un album à venir est compté en échec alors que l'entrée est écrite ; `A/import/sources/csv/csv.source.ts:425-439,456-467` marque terminée une œuvre non sortie.
-- **Proposition** : `isMediaItemUpcoming` (HL-14) dans l'action groupée ; `isUnreleasedError(err)` commun aux sources d'import.
-- **Bénéfice** : Un lot passe en entier ou dit ce qu'il a sauté.
-- **Risques** : Aucun notable.
-
 #### BG-11 · 🐛 Écrans périmés après une écriture
 
 _P1 · impact fort · effort M · risque faible · lot L08_
@@ -688,24 +609,6 @@ _P1 · impact fort · effort M · risque faible · lot L08_
 - **Bénéfice** : Plus de statistiques ni d'accueil en retard de 30 s ou plus.
 - **Risques** : Cocher des épisodes en rafale : marquer périmé sans recharger les requêtes inactives (comportement par défaut de TanStack).
 
-#### BG-12 · 🐛 Deux formes de données sous la même clé de cache
-
-_P1 · impact fort · effort S · risque faible · lot L08_
-
-- **Constat** : `keys.search.works` (`L/api/keys.ts:229-232`) reçoit un objet de résultats depuis `L/search/work-search.svelte.ts:22-33` et un **tableau** depuis `L/chat/ChatWorkPicker.svelte:46-57`. Chercher « dune », puis taper `#dune` dans un message dans les 30 s : le sélecteur lit un objet et appelle `.filter` dessus.
-- **Proposition** : `ChatWorkPicker` stocke la réponse brute et transforme à la lecture.
-- **Bénéfice** : Supprime une erreur d'affichage possible ; la recherche est réellement partagée.
-- **Risques** : Aucun.
-
-```ts
-// ChatWorkPicker.svelte
-const allQuery = createApiQuery(() => ({
-  key: keys.search.works(searched, "all"),
-  fetch: () => searchWorks(searched, "all"), // même forme que la recherche
-}));
-const works = $derived(toMessageWorks(allQuery.data ?? localQuery.data));
-```
-
 #### BG-13 · 🐛 Deux façons d'enregistrer une note, dont une sans verrou
 
 _P1 · impact fort · effort M · risque moyen · lot L13_
@@ -714,15 +617,6 @@ _P1 · impact fort · effort M · risque moyen · lot L13_
 - **Proposition** : `writeReview(tx, …)` privé, appelé par les deux.
 - **Bénéfice** : Un seul chemin d'écriture, environ 80 lignes en moins.
 - **Risques** : Les effets (activité, XP) doivent rester après la validation de la transaction.
-
-#### BG-14 · 🐛 Pseudo sensible à la casse sur certaines routes
-
-_P1 · impact moyen · effort S · risque faible · lot L10_
-
-- **Constat** : `A/lists/list.service.ts:366-370,904-907` et `A/chat/chat.service.ts:296-299` cherchent le pseudo tel quel, alors que `A/social/profile.service.ts:59,272,301,322,368` et `A/social/follow.service.ts:48,350,410,426,482` le mettent en minuscules. `/app/u/Logan` affiche le profil sans ses listes.
-- **Proposition** : `findUserByUsername(prisma, username, select)` dans `users/user.queries.ts`.
-- **Bénéfice** : Une règle, une fonction.
-- **Risques** : En profiter pour vérifier la suspension dans `listForUser`, que les autres contrôlent.
 
 #### BG-15 · 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité
 
@@ -993,7 +887,7 @@ _P2 · impact fort · effort L · risque moyen · lot L29_
 
 - **Constat** : Filtres et adresse (`L/library/LibraryBrowser.svelte:208-330,345-368`), sélection et actions groupées (`L/library/LibraryBrowser.svelte:446-540,661-692`), édition en ligne (`L/library/LibraryBrowser.svelte:610-653`), barre d'outils (`L/library/LibraryBrowser.svelte:786-949`).
 - **Proposition** : `library/library-filters.svelte.ts`, `library/library-selection.svelte.ts`, `LibraryToolbar.svelte`.
-- **Bénéfice** : Les filtres deviennent un objet testable : BG-01 aurait été attrapé par un test unitaire.
+- **Bénéfice** : Les filtres deviennent un objet testable : un filtre oublié est attrapé par un test unitaire.
 - **Risques** : Fichier central et bien couvert : extraire un module par PR, sans toucher aux tests existants.
 
 #### RF-03 · Deux compositeurs de texte riche
@@ -1272,8 +1166,8 @@ _P2 · impact moyen · effort M · risque faible · lot L20_
 
 _P2 · impact moyen · effort M · risque moyen · lot L17_
 
-- **Constat** : `getRelations` (`A/social/visibility.service.ts:161`) répond pour N auteurs en quatre requêtes, mais `A/lists/list.service.ts:412-422,480-494` et `A/reviews/review.service.ts:1110-1133` appellent `getRelation` en boucle.
-- **Proposition** : Employer la version groupée.
+- **Constat** : `getRelations` (`A/social/visibility.service.ts:161`) répond pour N auteurs en quatre requêtes, mais `A/lists/list.service.ts:412-422,480-494` et `A/reviews/review.service.ts:1110-1133` appellent `getRelation` en boucle. Au même endroit, `listForUser` ne vérifie pas la suspension : les listes d'un compte suspendu restent lisibles alors que son profil répond 404.
+- **Proposition** : Employer la version groupée, et contrôler la suspension comme le profil.
 - **Bénéfice** : Supprime un coût en N requêtes sur les listes d'une œuvre et d'un profil.
 - **Risques** : Vérifier le mode « aperçu du profil », géré dans la version groupée.
 
@@ -1465,16 +1359,9 @@ Effort S et risque faible, sauf mention. Dans l'ordre conseillé :
 
 | Piste        | Ce que ça règle                                                                                   |
 | ------------ | ------------------------------------------------------------------------------------------------- |
-| BG-01        | Suppression de masse hors de la sélection affichée                                                |
-| BG-02        | Inscription bloquée en auto-hébergement                                                           |
-| BG-03        | Spoiler sur l'écran verrouillé                                                                    |
-| BG-12        | Sélecteur d'œuvre cassé après une recherche                                                       |
-| BG-04        | Neuf écrans qui échouent en silence                                                               |
 | BG-07        | Statut des séries faux dans les statistiques, l'export et l'import (risque moyen : export public) |
-| BG-10        | Lot interrompu par une œuvre non sortie                                                           |
 | BG-09        | Relectures importées qui gonflent l'objectif annuel                                               |
 | HL-01        | Recherches sensibles aux accents                                                                  |
-| BG-06        | Désinscription rejouée                                                                            |
 | BG-19, BG-20 | Pause et filtres manquants à l'écran                                                              |
 | HL-08        | Erreur 500 sur un filtre inconnu                                                                  |
 
@@ -1482,44 +1369,41 @@ Effort S et risque faible, sauf mention. Dans l'ordre conseillé :
 
 Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se découpe par fichier ou par domaine, sans ordre imposé entre ses morceaux.
 
-| Lot | Contenu                                              | Pistes                                                                      | Dépend de           |
-| --- | ---------------------------------------------------- | --------------------------------------------------------------------------- | ------------------- |
-| L01 | Filtre de prêt dans les actions groupées et les vues | BG-01                                                                       | —                   |
-| L02 | Inscription sans textes juridiques                   | BG-02                                                                       | —                   |
-| L03 | Extrait de commentaire et spoiler                    | BG-03                                                                       | —                   |
-| L04 | Statut calculé des séries                            | BG-07                                                                       | —                   |
-| L05 | Imports et lots : résultats justes                   | HL-14, BG-08, BG-09, BG-10, BG-16, BG-31                                    | —                   |
-| L06 | Imports : code commun (≥ 2 PR)                       | HL-12, HL-13, RB-04                                                         | L05                 |
-| L07 | Erreurs toujours visibles                            | BG-04, BG-05, BG-21, RF-12                                                  | —                   |
-| L08 | Cache et invalidations                               | BG-06, BG-11, BG-12, BG-19, BG-20, RF-31                                    | —                   |
-| L10 | Pseudos et lecture d'adresses                        | SH-03, TY-04, BG-14                                                         | D5                  |
-| L11 | Progression et séances de lecture                    | SH-02, BG-24                                                                | —                   |
-| L12 | Limites de saisie                                    | SH-04, BG-40                                                                | —                   |
-| L13 | Écriture des notes                                   | BG-13, BG-42                                                                | D1 pour BG-42       |
-| L14 | Paramètres de requête de l'API                       | HL-07, HL-08, BG-15, BG-39                                                  | —                   |
-| L15 | Dates, durées et pluriels du web (≥ 2 PR)            | HL-02, HL-03, HL-04, HL-05, CT-01                                           | —                   |
-| L16 | Recherche                                            | HL-01, BG-17                                                                | —                   |
-| L17 | Visibilité et appartenance                           | BG-35, RB-08, RB-09                                                         | L10 conseillé, —    |
-| L18 | Sessions et appareils (≥ 2 PR)                       | SH-13, BG-32, RB-05, RB-12                                                  | D6 pour SH-13       |
-| L19 | Bibliothèques côté API (≥ 2 PR)                      | TY-06, TY-07, BG-23, BG-29, BG-30, BG-41, RB-02, RB-03, RB-14, RB-15, RB-24 | L14 pour TY-07      |
-| L20 | Jetons et flux                                       | HL-10, BG-33, RB-06                                                         | —                   |
-| L21 | Modération et administration API (≥ 2 PR)            | HL-15, HL-23, RB-10, RB-11                                                  | L14                 |
-| L22 | Contenu de `packages/shared`                         | SH-07, SH-09, SH-14, SH-16                                                  | L12                 |
-| L23 | Documentation, configuration, code mort (≥ 2 PR)     | RB-25, RT-04, RT-07                                                         | —                   |
-| L24 | Briques communes du web (≥ 2 PR)                     | HL-06, HL-16, HL-18, HL-19, CT-05, TY-03, RF-13, RF-29                      | L01 pour L15        |
-| L25 | Panneaux de recherche                                | RF-01                                                                       | L08                 |
-| L26 | Fiches d'œuvre (≥ 2 PR)                              | CT-11, RF-07, RF-08, RF-09, RF-18                                           | L08, L23 pour CT-11 |
-| L27 | Listes admin                                         | BG-22, RF-16, RF-20, RF-23                                                  | —                   |
-| L28 | Messages et commentaires (≥ 2 PR)                    | BG-28, RF-03, RF-04, RF-05                                                  | L16                 |
-| L29 | Bibliothèque web (≥ 2 PR)                            | TY-05, BG-27, RF-02, RF-10                                                  | L01                 |
-| L30 | Connexion et réglages (≥ 2 PR)                       | CT-10, BG-38, RF-21, RF-22, RF-30                                           | —                   |
-| L31 | Découpe des services API (une PR par fichier)        | HL-09, TY-01, TY-02, RB-16, RB-17, RB-18, RB-19, RB-20, RB-21, RB-22, RB-23 | L17, L18, L19       |
-| L32 | Découpe des écrans web (une PR par fichier)          | RF-06, RF-17, RF-19, RF-25, RF-27, RF-28                                    | L07, L24            |
-| L33 | Notifications et e-mails                             | CT-06, BG-34, BG-36, RB-13, RB-26                                           | —                   |
-| L34 | Statistiques et calendrier                           | BG-18, BG-25, BG-26, BG-37                                                  | D2, D3              |
-| L35 | Page d'accueil publique                              | RF-15                                                                       | D8                  |
+| Lot | Contenu                                          | Pistes                                                                      | Dépend de           |
+| --- | ------------------------------------------------ | --------------------------------------------------------------------------- | ------------------- |
+| L04 | Statut calculé des séries                        | BG-07                                                                       | —                   |
+| L05 | Imports et lots : résultats justes               | HL-14, BG-08, BG-09, BG-16, BG-31                                           | —                   |
+| L06 | Imports : code commun (≥ 2 PR)                   | HL-12, HL-13, RB-04                                                         | L05                 |
+| L07 | Erreurs toujours visibles                        | BG-05, BG-21, RF-12                                                         | —                   |
+| L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31                                                  | —                   |
+| L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04                                                                | D5                  |
+| L11 | Progression et séances de lecture                | SH-02, BG-24                                                                | —                   |
+| L12 | Limites de saisie                                | SH-04, BG-40                                                                | —                   |
+| L13 | Écriture des notes                               | BG-13, BG-42                                                                | D1 pour BG-42       |
+| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39                                                  | —                   |
+| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05, CT-01                                           | —                   |
+| L16 | Recherche                                        | HL-01, BG-17                                                                | —                   |
+| L17 | Visibilité et appartenance                       | BG-35, RB-08, RB-09                                                         | L10 conseillé       |
+| L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12                                                  | D6 pour SH-13       |
+| L19 | Bibliothèques côté API (≥ 2 PR)                  | TY-06, TY-07, BG-23, BG-29, BG-30, BG-41, RB-02, RB-03, RB-14, RB-15, RB-24 | L14 pour TY-07      |
+| L20 | Jetons et flux                                   | HL-10, BG-33, RB-06                                                         | —                   |
+| L21 | Modération et administration API (≥ 2 PR)        | HL-15, HL-23, RB-10, RB-11                                                  | L14                 |
+| L22 | Contenu de `packages/shared`                     | SH-07, SH-09, SH-14, SH-16                                                  | L12                 |
+| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07                                                         | —                   |
+| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-16, HL-18, HL-19, CT-05, TY-03, RF-13, RF-29                      | L15                 |
+| L25 | Panneaux de recherche                            | RF-01                                                                       | L08                 |
+| L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18                                           | L08, L23 pour CT-11 |
+| L27 | Listes admin                                     | BG-22, RF-16, RF-20, RF-23                                                  | —                   |
+| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04, RF-05                                                  | L16                 |
+| L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10                                                  | —                   |
+| L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30                                           | —                   |
+| L31 | Découpe des services API (une PR par fichier)    | HL-09, TY-01, TY-02, RB-16, RB-17, RB-18, RB-19, RB-20, RB-21, RB-22, RB-23 | L17, L18, L19       |
+| L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27, RF-28                                    | L07, L24            |
+| L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36, RB-13, RB-26                                           | —                   |
+| L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37                                                  | D2, D3              |
+| L35 | Page d'accueil publique                          | RF-15                                                                       | D8                  |
 
-**Ordre conseillé** : L01 à L03 tout de suite, puis L04, L05, L07, L08. Ensuite L10, qui simplifie L12, L17 et L26. Les découpes (L31, L32) en dernier.
+**Ordre conseillé** : L04, L05, L07 et L08 d'abord. Ensuite L10, qui simplifie L12, L17 et L26. Les découpes (L31, L32) en dernier.
 
 ### Décisions à prendre
 

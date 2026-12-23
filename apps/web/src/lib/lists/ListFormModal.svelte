@@ -95,7 +95,6 @@
             kind,
             visibility,
           }),
-    coveredFields: ["title", "description"],
     onSuccess: (saved) => {
       onSaved(saved);
       onClose();

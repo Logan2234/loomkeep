@@ -66,6 +66,7 @@
   let acceptedTerms = $state(false);
   // A self-host without texts of its own has nothing to accept.
   const documents = $derived(legalDocumentUrls());
+  const asksTerms = $derived(!!documents.terms || !!documents.privacy);
   let certifiedAge = $state(false);
 
   const registerMut = createApiMutation(() => ({
@@ -218,7 +219,7 @@
     {#if registerMut.error}
       <Banner variant="error">{registerMut.error}</Banner>
     {/if}
-    {#if documents.terms || documents.privacy}
+    {#if asksTerms}
       <label class="flex min-h-11 items-start gap-3 text-sm leading-relaxed">
         <input
           type="checkbox"
@@ -275,7 +276,7 @@
         !displayName ||
         !email ||
         !isPasswordValid(password) ||
-        !acceptedTerms ||
+        (asksTerms && !acceptedTerms) ||
         !certifiedAge ||
         (!!turnstileSiteKey && !turnstileToken)}>
       {registerMut.loading

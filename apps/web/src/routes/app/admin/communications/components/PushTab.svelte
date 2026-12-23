@@ -63,7 +63,6 @@
               body: pushBody.trim() || undefined,
             },
       ),
-    coveredFields: ["email", "title", "body"],
     invalidates: invalidate.adminPush(email),
   }));
 
@@ -121,7 +120,6 @@
   const broadcastMut = createApiMutation(() => ({
     mutate: (push: { title?: string; body?: string }) =>
       sendAdminBroadcastPush(push),
-    coveredFields: ["title", "body"],
     invalidates: invalidate.adminPush(),
     onSuccess: () => (broadcastScheduled = false),
     onError: () => (broadcastScheduled = false),

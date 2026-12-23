@@ -24,7 +24,6 @@
 
   const saveMut = createApiMutation(() => ({
     mutate: (target: number) => upsertReadingGoal({ year, target }),
-    coveredFields: ["target"],
     onSuccess: (goal) => {
       onSaved(goal);
       onclose();

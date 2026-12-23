@@ -356,6 +356,7 @@
     q: queryFilter,
     statuses,
     favorite: favoritesOnly,
+    loan: loan ?? undefined,
     types,
     platforms,
     albumTypes,
@@ -369,6 +370,7 @@
     query = queryFilter = filters.q ?? "";
     statuses = filters.statuses ?? [];
     favoritesOnly = filters.favorite ?? false;
+    loan = filters.loan ?? null;
     types = filters.types ?? [];
     platforms = filters.platforms ?? [];
     albumTypes = filters.albumTypes ?? [];

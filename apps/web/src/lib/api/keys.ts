@@ -139,8 +139,6 @@ export const keys = {
     all: () => ["security-events", "all"] as const,
   },
   verification: {
-    newsletterUnsubscribe: (token: string) =>
-      ["verification", "newsletter-unsubscribe", token] as const,
     invitation: (token: string) =>
       ["verification", "invitation", token] as const,
   },

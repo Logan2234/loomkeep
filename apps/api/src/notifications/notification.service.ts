@@ -1016,7 +1016,7 @@ export class NotificationService {
       await this.push.sendToUser(input.userId, {
         ...image,
         title: pushTitle(input, copy),
-        body: input.body ?? "",
+        body: pushBody(input, copy),
         url: input.url ?? "/app",
         notificationId,
         group: ALERTS[input.type].group,
@@ -1286,6 +1286,17 @@ function pushTitle(
     default:
       return input.title;
   }
+}
+
+/** A comment comes without its text when its author tagged it as a spoiler. */
+function pushBody(
+  input: CreateNotificationInput,
+  copy: NotificationCopy,
+): string {
+  const isComment =
+    input.type === NotificationType.COMMENT_REPLY ||
+    input.type === NotificationType.COMMENT_MENTION;
+  return input.body ?? (isComment ? copy.commentSpoiler : "");
 }
 
 function toDto(n: Notification): NotificationResponseDto {

@@ -35,6 +35,8 @@ history from before it was started.
   their profile.
 - A long series one episode short of its end (466 of 467) keeps its progress
   bar, instead of passing for finished.
+- Artists' photos, which the browser was blocking, show up again. They load
+  from Wikimedia (`upload.wikimedia.org`).
 - A bulk action on everything a library's filters match runs 100 entries at
   a time, with its progress and a Stop button.
 - Stopping the API (a redeploy, `docker compose down`) now waits up to two
@@ -144,6 +146,23 @@ history from before it was started.
 - The starter deck gets a Music tab: the albums most listened to on
   ListenBrainz, to answer listened, to listen or not listened, with the track
   list on the back of each card.
+- In a library filtered on loans, "Select all" acts on the works shown only,
+  no longer on the whole library; a saved view and its widget keep that
+  filter too.
+- Sign-up works again on a self-hosted instance with no terms or privacy
+  policy.
+- A comment tagged as a spoiler no longer shows its text in the bell or a
+  push.
+- Forms that could be refused without a word (email, username, review,
+  list…) now say so.
+- Unsubscribing from the newsletter is no longer replayed when coming back
+  to the tab.
+- Marking several films as watched skips those not out yet instead of
+  stopping halfway. In a CSV import, a game or an album still to come goes on
+  the pile, without dates or rating.
+- Citing a work in a message right after searching for it no longer fails.
+- A profile's lists show whatever the case of its address, and a member or a
+  friend is found the same way.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

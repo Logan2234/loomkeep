@@ -3,6 +3,7 @@ import { appConfig } from "#lib/shell/config.svelte.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import RegisterPage from "./+page.svelte";
 
@@ -50,6 +51,25 @@ describe("what sign-up asks to accept", () => {
     expect(
       screen.getByRole("checkbox", { name: m.auth_register_certify_age() }),
     ).toBeTruthy();
+  });
+
+  it("lets one sign up on a self-host without texts", async () => {
+    const user = userEvent.setup();
+    instance.hosted = false;
+    const { container } = renderWithQuery(RegisterPage, {});
+    const field = (name: string) =>
+      container.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+
+    await user.type(field("displayName"), "Ada");
+    await user.type(field("email"), "ada@example.org");
+    await user.type(field("password"), "Correct-horse-42-battery");
+    await user.click(field("certifiedAge"));
+
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: m.auth_register_action(),
+      }).disabled,
+    ).toBe(false);
   });
 
   it("the operator's texts on a self-host that points at them", () => {

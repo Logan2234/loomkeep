@@ -2,7 +2,8 @@
   import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { findWorks } from "#lib/chat/work-search.js";
+  import { searchWorks } from "#lib/api/search.js";
+  import { foundWorks } from "#lib/chat/work-search.js";
   import Poster from "#lib/work/Poster.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type { MessageWorkKind } from "@loomkeep/shared/contracts";
@@ -46,20 +47,19 @@
   // takes its place when it comes.
   const localQuery = createApiQuery(() => ({
     key: keys.search.works(searched, "local"),
-    fetch: () => findWorks(searched, "local"),
+    fetch: () => searchWorks(searched, "local"),
     enabled: searched.length >= MIN_LENGTH,
     keepPreviousData: true,
   }));
   const allQuery = createApiQuery(() => ({
     key: keys.search.works(searched, "all"),
-    fetch: () => findWorks(searched, "all"),
+    fetch: () => searchWorks(searched, "all"),
     enabled: searched.length >= MIN_LENGTH,
   }));
+  const answer = $derived(allQuery.data ?? localQuery.data);
   const works = $derived(
-    searched.length >= MIN_LENGTH
-      ? (allQuery.data ?? localQuery.data ?? []).filter(
-          (work) => !kinds || kinds.includes(work.kind),
-        )
+    searched.length >= MIN_LENGTH && answer
+      ? foundWorks(answer).filter((work) => !kinds || kinds.includes(work.kind))
       : [],
   );
 

@@ -186,7 +186,6 @@
         visibility: formVisibility,
         spoilerTag: formSpoiler,
       }),
-    coveredFields: ["rating", "text"],
     invalidates: invalidate.reviewSummary(targetType, targetId),
     onSuccess: (updated) => {
       discardDraft();

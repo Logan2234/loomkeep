@@ -1470,6 +1470,35 @@ describe("MediaLibraryService.bulkUpdate", () => {
     expect(result).toEqual({ updated: 2, skipped: 0, next: null });
   });
 
+  it("passes over a movie not out yet, and completes the others", async () => {
+    const upcoming = entry("soon", "MOVIE", "PLANNED");
+    const { service, updateEntry } = serviceWith(
+      [
+        {
+          ...upcoming,
+          mediaItem: {
+            type: "MOVIE",
+            status: "Planned",
+            movieReleaseDates: [],
+          },
+        },
+        entry("movie", "MOVIE", "PLANNED"),
+      ],
+      [],
+    );
+
+    const result = await service.bulkUpdate("user-1", {
+      ids: ["soon", "movie"],
+      status: "COMPLETED",
+    });
+
+    expect(updateEntry).toHaveBeenCalledOnce();
+    expect(updateEntry).toHaveBeenCalledWith("user-1", "movie", {
+      status: "COMPLETED",
+    });
+    expect(result).toEqual({ updated: 1, skipped: 1, next: null });
+  });
+
   it("skips a series with no regular episode", async () => {
     const { service, markWatched } = serviceWith(
       [entry("show", "SERIES", "WATCHING")],

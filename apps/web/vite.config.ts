@@ -7,6 +7,7 @@ import {
   defaultServerConditions,
   defineConfig,
 } from "vite";
+import { CATALOG_IMAGE_SOURCES } from "./src/lib/server/csp";
 
 export default defineConfig(() => ({
   server: { host: true, allowedHosts: ["dev.loomkeep.app"] },
@@ -51,22 +52,7 @@ export default defineConfig(() => ({
           ],
           // Svelte's style: directives and transitions write inline styles.
           "style-src": ["self", "unsafe-inline"],
-          // Catalog artwork comes from many CDNs (TMDB, IGDB, Open Library,
-          // Cover Art Archive…) and avatars may be any URL.
-          // The catalogs' CDNs, and YouTube's trailer thumbnails. Cover Art
-          // Archive and Open Library redirect to archive.org's servers.
-          "img-src": [
-            "self",
-            "data:",
-            "blob:",
-            "https://image.tmdb.org",
-            "https://images.igdb.com",
-            "https://covers.openlibrary.org",
-            "https://coverartarchive.org",
-            "https://archive.org",
-            "https://*.archive.org",
-            "https://i.ytimg.com",
-          ],
+          "img-src": ["self", "data:", "blob:", ...CATALOG_IMAGE_SOURCES],
           "font-src": ["self", "data:"],
           "connect-src": ["self", "https://cloudflareinsights.com"],
           // Trailers (Lightbox) and the Turnstile challenge.
