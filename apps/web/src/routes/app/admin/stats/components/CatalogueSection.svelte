@@ -1,6 +1,7 @@
 <script lang="ts">
   // "Catalogue & cache": what the on-demand cache holds, how fresh it is and
   // how much of it is actually shared between accounts.
+  import StatsCard from "./StatsCard.svelte";
   import type { AdminCatalogueSectionDto } from "#lib/api/generated/contracts.js";
   import RankBars from "#lib/stats/RankBars.svelte";
   import {
@@ -31,13 +32,9 @@
 </script>
 
 <div class="grid gap-3.5 lg:grid-cols-2">
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_catalogue_cache_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_catalogue_cache_desc()}
-    </p>
+  <StatsCard
+    title={m.admin_catalogue_cache_title()}
+    description={m.admin_catalogue_cache_desc()}>
     <div class="overflow-x-auto">
       <table class="w-full text-sm">
         <thead>
@@ -93,15 +90,11 @@
         {m.admin_catalogue_cache_link()}
       </a>.
     </p>
-  </div>
+  </StatsCard>
 
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_catalogue_popular_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_catalogue_popular_desc()}
-    </p>
+  <StatsCard
+    title={m.admin_catalogue_popular_title()}
+    description={m.admin_catalogue_popular_desc()}>
     <RankBars items={popularItems} />
 
     <div class="mt-3.5 grid grid-cols-2 gap-3">
@@ -112,5 +105,5 @@
         value={formatNumber(stats.orphanCount)}
         label={m.admin_catalogue_orphans()} />
     </div>
-  </div>
+  </StatsCard>
 </div>
