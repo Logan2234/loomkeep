@@ -24,6 +24,7 @@ import { MusicItemService } from "../music/music-item.service";
 import { NotificationDigestService } from "../notifications/notification-digest.service";
 import { NotificationService } from "../notifications/notification.service";
 import { PausedReminderService } from "../notifications/paused-reminder.service";
+import { ReleaseScanService } from "../notifications/release-scan.service";
 import { ReportService } from "../reports/report.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { ActivityRetentionService } from "../social/activity-retention.service";
@@ -44,6 +45,7 @@ export class AdminJobsController {
   constructor(
     private readonly jobRuns: JobRunService,
     private readonly notifications: NotificationService,
+    private readonly releaseScan: ReleaseScanService,
     private readonly notificationDigests: NotificationDigestService,
     private readonly mediaItems: MediaItemService,
     private readonly gameItems: GameItemService,
@@ -82,7 +84,7 @@ export class AdminJobsController {
    */
   private get runners(): Record<JobKey, () => Promise<unknown>> {
     return {
-      [JOB_KEYS.NOTIFICATIONS_SCAN]: () => this.notifications.scanAll(),
+      [JOB_KEYS.NOTIFICATIONS_SCAN]: () => this.releaseScan.scanAll(),
       [JOB_KEYS.NOTIFICATIONS_DIGEST]: () =>
         this.notificationDigests.runDigests(),
       [JOB_KEYS.MEDIA_REFRESH_STALE]: () => this.mediaItems.refreshStale(),

@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import { allDomainsConfig } from "../test-utils/stubs";
 import { NotificationService } from "./notification.service";
+import { ReleaseScanService } from "./release-scan.service";
 
 const today = new Date().toISOString().slice(0, 10);
 
@@ -36,18 +37,22 @@ function makeService(albums: unknown[]) {
       ),
     },
   };
-  const service = new NotificationService(
+  const service = new ReleaseScanService(
     prisma as never,
     { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
-    { emitToUser: vi.fn() } as never,
-    { sendToUser: vi.fn() } as never,
+    new NotificationService(
+      prisma as never,
+      { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
+      { emitToUser: vi.fn() } as never,
+      { sendToUser: vi.fn() } as never,
+    ),
     {} as never,
     allDomainsConfig(),
   );
   return { service, prisma };
 }
 
-describe("NotificationService · album releases (MUS-34)", () => {
+describe("ReleaseScanService · album releases (MUS-34)", () => {
   it("tells the listeners who asked, on the release day", async () => {
     const { service, prisma } = makeService([tracked("DAY")]);
 
