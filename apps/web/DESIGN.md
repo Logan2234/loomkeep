@@ -222,6 +222,30 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   phone it stays above the tab bar.
 - A text link that leaves the app ends with ↗; a service with its logo needs none.
 
+**Search** (`lib/search/`):
+
+- The field is the page's title, the domains are pills under it (they filter one
+  same search). "All" answers with the best match, large, in its cover's light,
+  the people and studios beside it, then a list per domain with the domain's icon
+  in its colour. A person, studio or franchise named exactly as typed is the best
+  match, unless a work has that very title.
+- The best match shows once every catalogue answered: it never jumps.
+- A domain's results: its filter, or how many there are, and the round icon that
+  starts a selection, as in the library. A long press and X still do.
+- `WorkTile` is a catalogue's work everywhere: a cover without a frame, the
+  status in words, and "+" always visible when it isn't tracked.
+- A list of members has quiet buttons: the page keeps its one yellow button.
+
+**Person, studio and franchise pages** (`lib/creators/`, on `WorkStage`):
+
+- Same header as a work, in the colours of the portrait, or of the best known
+  work: a logo on white gives none. The logo stays on white in both themes.
+- Tabs, not pills, switch between trades: the content changes, nothing is
+  filtered. "5 of 12 watched" follows the open tab, short films and announcements
+  aside, and only shows from the first one on. None for a studio or a franchise,
+  whose works come a page at a time.
+- Biography, details and links on the right; the photo's credit at the bottom.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

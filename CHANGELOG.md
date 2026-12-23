@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- The search and the pages of people, studios and franchises name their
+  browser tab.
 - The video library has an "Up to date" status: series seen in full and still
   airing were under none.
 - Exports and lists saved as a file download again in a browser: they were

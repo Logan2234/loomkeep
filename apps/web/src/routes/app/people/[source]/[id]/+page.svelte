@@ -33,31 +33,16 @@
     EntryStatus,
     MusicStatus,
   } from "@loomkeep/shared/enums";
-  import type {
-    CreatorCreditKind,
-    CreatorGroupKey,
-    CreatorSource,
-  } from "@loomkeep/shared/contracts";
+  import type { CreatorSource } from "@loomkeep/shared/contracts";
   import { workHref } from "#lib/creators/creator-href.js";
-  import { GROUP_LABELS } from "#lib/creators/group-labels.js";
+  import { GROUP_LABELS, MENTION_LABELS } from "#lib/creators/group-labels.js";
   import { lifeYears } from "#lib/creators/life-years.js";
-  import {
-    bySeries,
-    mixesTypes,
-    splitCredits,
-    visibleWorks,
-    type WorkOrder,
-    type WorkTypeFilter,
-  } from "./person-page";
+  import PersonPage from "./components/PersonPage.svelte";
+  import { createPersonCredits } from "./person-credits.svelte.js";
+  import StageSkeleton from "#lib/work/stage/StageSkeleton.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import type { WorkOrder } from "./person-page";
 
-  const MENTION_LABELS: Partial<Record<CreatorCreditKind, () => string>> = {
-    TV_APPEARANCE: m.creator_kind_tv_appearance,
-    DOCUMENTARY: m.creator_kind_documentary,
-    CAMEO: m.creator_kind_cameo,
-    THANKS: m.creator_kind_thanks,
-    ANTHOLOGY: m.creator_kind_anthology,
-    OMNIBUS: m.creator_kind_omnibus,
-  };
   const MENTIONS_SHOWN = 6;
   const reduced = prefersReducedMotion();
 
@@ -82,43 +67,20 @@
     enabled: !!source && !!id,
   }));
   const person = $derived(personQuery.data);
-  const credits = $derived(
-    person ? splitCredits(person.groups) : { tabs: [], mentions: [] },
-  );
-
-  let chosenGroup = $state<CreatorGroupKey | null>(null);
-  let type = $state<WorkTypeFilter>("ALL");
-  let inLibrary = $state(false);
-  let chosenOrder = $state<WorkOrder | null>(null);
   // Open Library's first-publication years are often wrong: an author's
   // books open on the most published ones instead.
-  const order = $derived(chosenOrder ?? (isAuthor ? "known" : "newest"));
-  let mentionKind = $state<CreatorCreditKind | null>(null);
+  const credits = createPersonCredits(
+    () => person,
+    () => (isAuthor ? "known" : "newest"),
+  );
   let allMentions = $state(false);
-
-  const group = $derived(
-    credits.tabs.find((g) => g.key === chosenGroup) ?? credits.tabs[0] ?? null,
-  );
-  const typesMixed = $derived(!!group && mixesTypes(group.works));
-  const works = $derived(
-    group
-      ? visibleWorks(group.works, {
-          type: typesMixed ? type : "ALL",
-          inLibrary,
-          order,
-        })
-      : [],
-  );
-  const features = $derived(works.filter((w) => w.kind !== "SHORT"));
-  const shorts = $derived(works.filter((w) => w.kind === "SHORT"));
-  const shelves = $derived(bySeries(features));
-
-  const mentionKinds = $derived([
-    ...new Set(credits.mentions.map((w) => w.kind)),
-  ]);
-  const mentions = $derived(
-    credits.mentions.filter((w) => !mentionKind || w.kind === mentionKind),
-  );
+  const group = $derived(credits.group);
+  const works = $derived(credits.works);
+  const shelves = $derived(credits.shelves);
+  const shorts = $derived(credits.shorts);
+  const mentions = $derived(credits.mentions);
+  const mentionKind = $derived(credits.mentionKind);
+  const mentionKinds = $derived(credits.mentionKinds);
 
   const life = $derived(
     person ? lifeYears(person.birthday, person.deathday) : null,
@@ -150,6 +112,13 @@
     return joinMeta(role, episodes(work));
   }
 </script>
+
+<svelte:head>
+  <title
+    >{person
+      ? `${person.name} · ${m.common_loomkeep()}`
+      : m.common_loomkeep()}</title>
+</svelte:head>
 
 {#snippet workGrid(list: CreatorWorkDto[], volumes = false)}
   <PosterGrid size="small">
@@ -208,30 +177,31 @@
 
 {#snippet groupContent()}
   <div class="mt-4 flex flex-wrap items-center gap-2">
-    {#if typesMixed}
+    {#if credits.typesMixed}
       <SegmentedControl
         options={[
           { value: "ALL", label: m.common_all() },
           { value: "MOVIE", label: m.media_movies() },
           { value: "SERIES", label: m.media_series_plural() },
         ]}
-        value={type}
-        onChange={(value) => (type = value)}
+        value={credits.type}
+        onChange={(value) => (credits.type = value)}
         label={m.creator_work_type()} />
     {/if}
     <button
       type="button"
-      class="chip {inLibrary ? 'chip-on' : ''}"
-      aria-pressed={inLibrary}
-      onclick={() => (inLibrary = !inLibrary)}>
+      class="chip {credits.inLibrary ? 'chip-on' : ''}"
+      aria-pressed={credits.inLibrary}
+      onclick={() => (credits.inLibrary = !credits.inLibrary)}>
       {m.creator_in_library()}
     </button>
     <div class="ml-auto">
       <Combobox
         label={m.common_sort()}
         options={orderOptions}
-        values={[order]}
-        onChange={(v) => (chosenOrder = (v[0] as WorkOrder) ?? order)} />
+        values={[credits.order]}
+        onChange={(v) =>
+          (credits.order = (v[0] as WorkOrder) ?? credits.order)} />
     </div>
   </div>
 
@@ -327,6 +297,13 @@
       ← {m.common_back()}
     </a>
   </div>
+{:else if person && isUiV2()}
+  <PersonPage
+    {person}
+    {credits}
+    {home}
+    {orderOptions}
+    shownKey={keys.creators.person(source, id)} />
 {:else if person}
   <div class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8">
     <PageHeader title={person.name} back={home} backInHistory />
@@ -466,7 +443,7 @@
               label: `${GROUP_LABELS[g.key]()} · ${g.works.length}`,
             }))}
             current={group.key}
-            onSelect={(key) => (chosenGroup = key)}
+            onSelect={credits.openGroup}
             label={m.creator_roles()}
             idPrefix="creator-group" />
           <TabPanels current={group.key} idPrefix="creator-group">
@@ -476,20 +453,20 @@
           {@render groupContent()}
         {/if}
       </div>
-    {:else if credits.mentions.length === 0}
+    {:else if credits.mentionCount === 0}
       <EmptyState padding="py-12">
         <p>{m.creator_no_works()}</p>
       </EmptyState>
     {/if}
 
-    {#if credits.mentions.length > 0}
+    {#if credits.mentionCount > 0}
       <section class="border-border mt-10 border-t pt-6">
         <div
           class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <h2 class="font-display text-xl font-bold">
             {isAuthor ? m.creator_collections() : m.creator_mentions()}
             <span class="timecode text-dim ml-1 text-xs">
-              {credits.mentions.length}
+              {credits.mentionCount}
             </span>
           </h2>
           {#if mentionKinds.length > 1}
@@ -501,7 +478,7 @@
                 type="button"
                 class="chip {mentionKind === null ? 'chip-on' : ''}"
                 aria-pressed={mentionKind === null}
-                onclick={() => (mentionKind = null)}>
+                onclick={() => (credits.mentionKind = null)}>
                 {m.common_all()}
               </button>
               {#each mentionKinds as kind (kind)}
@@ -509,7 +486,7 @@
                   type="button"
                   class="chip {mentionKind === kind ? 'chip-on' : ''}"
                   aria-pressed={mentionKind === kind}
-                  onclick={() => (mentionKind = kind)}>
+                  onclick={() => (credits.mentionKind = kind)}>
                   {MENTION_LABELS[kind]?.()}
                 </button>
               {/each}
@@ -544,7 +521,7 @@
       </section>
     {/if}
 
-    {#if person.rareCount > 0 && !inLibrary}
+    {#if person.rareCount > 0 && !credits.inLibrary}
       <p
         class="border-border text-dim mt-8 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t pt-4 text-sm">
         {m.creator_rare_count({ count: person.rareCount })}
@@ -568,6 +545,8 @@
       </p>
     {/if}
   </div>
+{:else if isUiV2()}
+  <StageSkeleton imageUrl={pendingPortrait.src} portrait actions={false} />
 {:else}
   <!-- Laid out like the loaded header, so the portrait carried over from the
        cast dialog lands where the real one will be. -->

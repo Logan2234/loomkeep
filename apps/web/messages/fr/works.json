@@ -700,5 +700,8 @@
   "music_listen": "Écouter",
   "music_your_service": "Ton service d'écoute",
   "music_catalog_short": "Catalogue",
-  "music_release": "Sortie"
+  "music_release": "Sortie",
+  "creator_biography": "Biographie",
+  "creator_progress_left": "Il t'en reste {count}.",
+  "creator_progress_left_with": "Il t'en reste {count}, dont {title}."
 }

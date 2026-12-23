@@ -700,5 +700,8 @@
   "music_listen": "Ascoltare",
   "music_your_service": "Il tuo servizio di ascolto",
   "music_catalog_short": "Catalogo",
-  "music_release": "Uscita"
+  "music_release": "Uscita",
+  "creator_biography": "Biografia",
+  "creator_progress_left": "Te ne restano {count}.",
+  "creator_progress_left_with": "Te ne restano {count}, tra cui {title}."
 }

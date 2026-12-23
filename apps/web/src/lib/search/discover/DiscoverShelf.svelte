@@ -3,6 +3,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Carousel from "#lib/ui/Carousel.svelte";
   import DiscoverCard from "./DiscoverCard.svelte";
   import type { createMediaQuickAdd } from "./media-quick-add.svelte.js";
@@ -33,14 +34,16 @@
 {#if query.loading || query.error || items.length > 0}
   <section aria-labelledby="discover-{shelf}">
     <div class="flex items-baseline justify-between gap-3">
-      <h2 id="discover-{shelf}" class="font-display text-lg font-bold">
+      <h2
+        id="discover-{shelf}"
+        class="font-display v2:text-xl text-lg font-bold">
         {copy.title}
       </h2>
       {#if items.length > 0}
         <a
           href="/app/media/discover/{shelf}"
           class="text-accent shrink-0 text-sm font-semibold">
-          {m.search_see_all()}
+          {isUiV2() ? m.common_view_all() : m.search_see_all()}
         </a>
       {/if}
     </div>
@@ -64,7 +67,7 @@
           <DiscoverCard
             {item}
             class="w-28 sm:w-32"
-            tracked={quickAdd.isTracked(item)}
+            status={quickAdd.statusOf(item)}
             onadd={() => quickAdd.add(item)} />
         {/snippet}
       </Carousel>

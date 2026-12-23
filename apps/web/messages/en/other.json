@@ -140,5 +140,10 @@
   "search_selection_added_many": "{count} added to your library",
   "search_selection_listed_one": "1 added to “{list}” and your library",
   "search_selection_listed_many": "{count} added to “{list}” and your library",
-  "search_selection_partial": "{done} of {total} added: the others couldn't be. Try again."
+  "search_selection_partial": "{done} of {total} added: the others couldn't be. Try again.",
+  "search_best_result": "Best match",
+  "search_domains": "Where to search",
+  "search_by": "Search by",
+  "search_result_count_one": "1 result",
+  "search_result_count_many": "{count} results"
 }

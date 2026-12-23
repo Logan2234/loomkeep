@@ -140,5 +140,10 @@
   "search_selection_added_many": "{count} ajoutés à ta bibliothèque",
   "search_selection_listed_one": "1 ajouté à « {list} » et à ta bibliothèque",
   "search_selection_listed_many": "{count} ajoutés à « {list} » et à ta bibliothèque",
-  "search_selection_partial": "{done} sur {total} ajoutés : les autres n'ont pas pu l'être. Réessaie."
+  "search_selection_partial": "{done} sur {total} ajoutés : les autres n'ont pas pu l'être. Réessaie.",
+  "search_best_result": "Meilleur résultat",
+  "search_domains": "Où chercher",
+  "search_by": "Chercher par",
+  "search_result_count_one": "1 résultat",
+  "search_result_count_many": "{count} résultats"
 }

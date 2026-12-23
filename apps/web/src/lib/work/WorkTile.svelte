@@ -1,0 +1,107 @@
+<script lang="ts">
+  import {
+    selectableWork,
+    type SearchSelection,
+  } from "#lib/search/search-selection.svelte.js";
+  import SelectionTick from "#lib/library/SelectionTick.svelte";
+  import { m } from "#lib/paraglide/messages.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import type { Snippet } from "svelte";
+  import Poster from "./Poster.svelte";
+  import StatusLine from "./StatusLine.svelte";
+  import type { WorkStatus } from "./work-status";
+
+  // A work of the catalogue on a V2 page: its cover without a frame, where the
+  // viewer stands in words, and a button to add it when they don't have it.
+  let {
+    href,
+    title,
+    coverUrl,
+    status = null,
+    meta = "",
+    note,
+    square = false,
+    adult = false,
+    adding = false,
+    selection,
+    onAdd,
+    badge,
+    class: cls = "",
+  }: {
+    href: string;
+    title: string;
+    coverUrl: string | null;
+    status?: WorkStatus | null;
+    /** After the status: "Film · 2021". */
+    meta?: string;
+    /** A line of its own: the part played, what the search matched. */
+    note?: string | null;
+    square?: boolean;
+    adult?: boolean;
+    adding?: boolean;
+    /** The search's selection mode, where there is one. */
+    selection?: SearchSelection;
+    onAdd?: () => void;
+    /** On the cover's top left corner. */
+    badge?: Snippet;
+    class?: string;
+  } = $props();
+
+  const picked = $derived(!!selection?.has(href));
+</script>
+
+<div
+  data-search-work={selection ? href : undefined}
+  data-tracked={status ? "" : undefined}
+  class="group/tile relative min-w-0 transition-opacity duration-150 {selection?.active &&
+  status
+    ? 'opacity-40'
+    : ''} {cls}">
+  <div
+    class="relative overflow-hidden rounded-xl transition-[transform,box-shadow] duration-200 ease-out motion-reduce:transition-none {picked
+      ? 'ring-btn ring-3'
+      : 'group-hover/tile:-translate-y-1'}">
+    <Poster src={coverUrl} {title} alt="" {square} />
+    {#if badge}
+      <span class="absolute top-2 left-2">{@render badge()}</span>
+    {:else if adult}
+      <span
+        class="bg-danger text-bg absolute top-2 left-2 rounded-full px-1.5 text-xs font-extrabold">
+        18+
+      </span>
+    {/if}
+  </div>
+  <p class="mt-2 line-clamp-2 text-sm leading-snug font-semibold">
+    <!-- Stretched over the tile, so the tile is the link. -->
+    <a
+      {href}
+      use:selectableWork={{ selection, href, tracked: !!status }}
+      class="focus-visible:after:outline-accent after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2">
+      {title}
+    </a>
+  </p>
+  {#if status || meta}
+    <p class="text-dim truncate text-sm">
+      <StatusLine {status} text={meta} />
+    </p>
+  {/if}
+  {#if note}<p class="text-dim truncate text-sm" title={note}>{note}</p>{/if}
+
+  {#if status}
+    <!-- Nothing to add. -->
+  {:else if selection?.active}
+    <SelectionTick
+      on={picked}
+      class="pointer-events-none absolute top-2 right-2 h-7 w-7" />
+  {:else if onAdd}
+    <button
+      type="button"
+      class="absolute top-2 right-2 grid h-9 w-9 place-items-center rounded-[10px] bg-[#15171d]/92 text-[#f1efe9] transition-[background-color,transform] duration-150 after:absolute after:-inset-1 hover:bg-[#2a2d37] active:scale-95 disabled:opacity-50"
+      aria-label={m.chat_work_add({ title })}
+      title={m.search_result_add()}
+      disabled={adding}
+      onclick={onAdd}>
+      <Icon name="plus" class="h-4.5 w-4.5" />
+    </button>
+  {/if}
+</div>

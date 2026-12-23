@@ -563,7 +563,7 @@
       }} />
   {/if}
 {:else if !error}
-  <DetailHeroSkeleton />
+  <DetailHeroSkeleton cover />
 {/if}
 
 {#if detail}

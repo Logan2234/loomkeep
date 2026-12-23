@@ -809,7 +809,7 @@
       }} />
   {/if}
 {:else if !error}
-  <DetailHeroSkeleton />
+  <DetailHeroSkeleton cover square />
 {/if}
 
 {#if detail}
