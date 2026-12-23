@@ -1,5 +1,8 @@
 <script lang="ts">
-  import type { VisibilitySettingsDto } from "#lib/api/generated/contracts.js";
+  import type {
+    VisibilitySettingItem,
+    VisibilitySettingsDto,
+  } from "#lib/api/generated/contracts.js";
   import { orderedDomains } from "#lib/work/domain-availability.js";
 
   import { page } from "$app/state";
@@ -119,14 +122,8 @@
     ghostSwitchMut.mutate();
   }
 
-  type AudienceChange = {
-    domain: Domain;
-    facet: VisibilityFacet;
-    audience: VisibilityAudience;
-  };
-
   const audienceMut = createApiMutation(() => ({
-    mutate: (changes: AudienceChange[]) =>
+    mutate: (changes: VisibilitySettingItem[]) =>
       updatePrivacySettings({ settings: changes }),
     onSuccess: patchSettings,
     errorToast: true,
