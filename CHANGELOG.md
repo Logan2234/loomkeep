@@ -27,6 +27,8 @@ history from before it was started.
   Profile pictures get a hat on the 24th and 25th.
 - Admin › Communications › Banner has a "Work in progress" preset: a reassuring
   note that brief interruptions may happen while you work on the instance.
+- The leaderboard shows everyone's real level: over a month or a year, it was
+  worked out from that period's XP alone.
 - The search and the pages of people, studios and franchises name their
   browser tab.
 - The video library has an "Up to date" status: series seen in full and still

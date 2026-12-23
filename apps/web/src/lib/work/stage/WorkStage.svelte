@@ -22,6 +22,7 @@
     backLabel,
     summary,
     passed = $bindable(false),
+    art,
     onEnlargeCover,
     pills,
     children,
@@ -46,6 +47,8 @@
     summary?: string;
     /** The header's own buttons are off screen. */
     passed?: boolean;
+    /** What stands for the cover, a list's covers say. */
+    art?: Snippet;
     onEnlargeCover?: () => void;
     pills: Snippet;
     /** Under the title: tagline, meta, ratings. */
@@ -129,7 +132,9 @@
       class="flex flex-1 flex-col {backdropUrl
         ? 'mt-22'
         : 'mt-6'} justify-end gap-6 md:mt-6 md:flex-row md:items-end md:justify-start md:gap-9">
-      {#if coverShown}
+      {#if art}
+        {@render art()}
+      {:else if coverShown}
         <svelte:element
           this={onEnlargeCover ? "button" : "div"}
           type={onEnlargeCover ? "button" : undefined}

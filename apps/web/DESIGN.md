@@ -280,6 +280,22 @@ nothing out of season. Screens never name a season.
   Nothing falls endlessly inside the app: only on the loading screen and the
   public walls. A season may use its own colours, red included.
 
+**Achievements, leaderboard, reviews, lists**:
+
+- Achievements: a medal (`Medal`) in the metal reached, its ring the way to the
+  next tier; a blank when nothing is earned. The goal shows on hover, the tiers,
+  rarity and pin once opened. On top, the badges worn on the profile with their
+  free places, then the three nearest to being earned.
+- Leaderboard: a podium, then rows whose bar compares the XP to the leader's.
+  The level is the account's, whatever the period.
+- Reviews: one column, the rating large. The bars above count each rating, and
+  keep the reviews that have it. The domains are pills: they filter.
+- Lists: a hand of covers (`ListFan`), the first work in front. A list's page has
+  a work's header. Ranked, every work is a row with its number, all the same
+  size; the domain is only said when there are several. What can be done to a
+  work shows when pointed at, or by holding a finger on it. Nothing about the
+  viewer's own library.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

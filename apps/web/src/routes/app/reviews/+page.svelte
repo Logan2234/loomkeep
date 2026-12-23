@@ -18,6 +18,10 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import DomainOffMark from "#lib/work/DomainOffMark.svelte";
+  import Combobox from "#lib/ui/Combobox.svelte";
+  import LibrarySearchField from "#lib/library/LibrarySearchField.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
@@ -47,6 +51,8 @@
   } from "@loomkeep/shared/enums";
   import { REVIEW_TARGET_DOMAIN } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
+  import RatingSpread from "./components/RatingSpread.svelte";
+  import ReviewRow from "./components/ReviewRow.svelte";
   import { flip } from "svelte/animate";
   import { SvelteSet } from "svelte/reactivity";
   import { fade, fly, slide } from "svelte/transition";
@@ -75,7 +81,13 @@
     value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
   const groupOptions = $derived([
-    { value: "all" as const, label: m.common_all() },
+    {
+      value: "all" as const,
+      label: m.common_all(),
+      icon: null,
+      disabled: false,
+      disabledReason: undefined,
+    },
     ...orderedDomains(auth.user?.domainOrder)
       .filter(
         (domain) =>
@@ -85,6 +97,7 @@
       .map((domain) => ({
         value: domain.toLowerCase() as Group,
         label: DOMAINS[domain].label,
+        icon: DOMAINS[domain].icon,
         disabled: DOMAINS[domain].comingSoon,
         disabledReason: DOMAINS[domain].comingSoon
           ? m.common_coming_soon()
@@ -101,12 +114,20 @@
   const removedReviews = new SvelteSet<string>();
   const targetKey = (review: { targetType: string; targetId: string }) =>
     `${review.targetType}:${review.targetId}`;
+  const inGroup = $derived(
+    reviews.filter(
+      (review) =>
+        !removedReviews.has(targetKey(review)) &&
+        (group === "all" || groupOf(review.targetType) === group),
+    ),
+  );
+  // The bar picked in the V2's spread of ratings.
+  let rating = $state<number | null>(null);
   const shown = $derived(
-    reviews
+    inGroup
       .filter(
         (review) =>
-          !removedReviews.has(targetKey(review)) &&
-          (group === "all" || groupOf(review.targetType) === group) &&
+          (rating === null || review.rating === rating) &&
           normalize(review.target?.title ?? "").includes(normalize(search)),
       )
       .sort((a, b) =>
@@ -216,6 +237,7 @@
     ].join(" · ");
   }
 
+  const v2 = isUiV2();
   let editing = $state<MyReviewDto | null>(null);
 
   // ReviewFormModal isn't itself migrated yet — it saves/deletes directly,
@@ -226,15 +248,67 @@
   }
 </script>
 
-<div class="mx-auto max-w-3xl px-4 py-6 pb-28 md:py-8">
+{#snippet stat(value: string, label: string)}
+  <div class="flex flex-col-reverse">
+    <dt class="text-dim text-sm">{label}</dt>
+    <dd class="font-display text-3xl leading-tight font-extrabold">{value}</dd>
+  </div>
+{/snippet}
+
+{#snippet domainPills()}
+  <div
+    class="no-scrollbar -mx-4 flex gap-1 overflow-x-auto px-1 py-1 md:mx-0 md:-ml-3 md:flex-wrap md:px-0"
+    role="group"
+    aria-label={m.reviews_filter_domain()}>
+    {#each groupOptions as option (option.value)}
+      <button
+        type="button"
+        class="chip inline-flex shrink-0 items-center gap-1.5 {group ===
+        option.value
+          ? 'chip-on'
+          : ''}"
+        aria-pressed={group === option.value}
+        disabled={option.disabled}
+        title={option.disabledReason}
+        onclick={() => {
+          group = option.value;
+          rating = null;
+        }}>
+        {#if option.icon}<Icon name={option.icon} class="h-4.5 w-4.5" />{/if}
+        {option.icon ? option.label : m.search_tab_all()}
+      </button>
+    {/each}
+  </div>
+{/snippet}
+
+<div class="v2:max-w-4xl v2:px-5 mx-auto max-w-3xl px-4 py-6 pb-28 md:py-8">
   <PageHeader
     icon="star"
     back="/app/profile"
     backInHistory
     title={m.profile_reviews_title()}
-    {subtitle} />
+    subtitle={v2 ? undefined : subtitle} />
 
-  {#if groupOptions.length > 1}
+  {#if v2 && stats}
+    <div
+      class="-mt-2 mb-8 flex flex-col gap-7 md:mb-10 md:flex-row md:items-end md:justify-between md:gap-12">
+      <dl class="flex gap-7">
+        {@render stat(formatNumber(stats.count), m.reviews_stat_count())}
+        {@render stat(stats.average, m.reviews_stat_average())}
+        {#if appConfig.socialEnabled}
+          {@render stat(formatNumber(stats.public), m.reviews_stat_public())}
+        {/if}
+      </dl>
+      <div class="md:mr-14 md:w-95">
+        <RatingSpread
+          ratings={inGroup.map((review) => review.rating)}
+          picked={rating}
+          onPick={(next) => (rating = next)} />
+      </div>
+    </div>
+  {/if}
+
+  {#if groupOptions.length > 1 && !v2}
     <Tabs
       class="mb-4"
       label={m.reviews_filter_domain()}
@@ -259,6 +333,66 @@
     <EmptyState art="star" title={m.reviews_empty()}>
       <p class="text-sm">{m.reviews_empty_hint()}</p>
     </EmptyState>
+  {:else if v2}
+    {#if groupOptions.length > 1 && layout.compact}
+      {@render domainPills()}
+    {/if}
+    <div class="mt-1 mb-2 flex flex-wrap items-center gap-x-4 gap-y-3 md:mt-0">
+      {#if groupOptions.length > 1 && !layout.compact}
+        {@render domainPills()}
+      {/if}
+      <div class="flex min-w-0 flex-1 items-center gap-3 md:justify-end">
+        <LibrarySearchField
+          value={search}
+          oninput={(next) => (search = next)}
+          placeholder={m.reviews_search()}
+          shortcut={false} />
+        <span class="text-dim text-sm">
+          <Combobox
+            inline
+            label={m.reviews_sort_label()}
+            options={SORT_OPTIONS}
+            values={[sort]}
+            onChange={([next]) => (sort = (next as Sort) ?? sort)} />
+        </span>
+        <button
+          type="button"
+          class="btn-icon h-10 w-10 shrink-0 {selecting
+            ? 'bg-surface-2 text-fg'
+            : ''}"
+          aria-pressed={selecting}
+          aria-label={selecting
+            ? m.reviews_selection_done()
+            : m.library_select_start()}
+          title={selecting
+            ? m.reviews_selection_done()
+            : m.library_select_start()}
+          onclick={toggleSelecting}>
+          <Icon name="circle-check" class="h-5 w-5" />
+        </button>
+      </div>
+    </div>
+
+    {#if shown.length === 0}
+      <p
+        class="text-dim py-10 text-center"
+        in:fade={{ duration: reduced ? 0 : 160 }}>
+        {m.reviews_no_match()}
+      </p>
+    {/if}
+
+    <ul>
+      {#each shown as review (review.id)}
+        <li animate:flip={{ duration: reduced ? 0 : 240 }}>
+          <ReviewRow
+            {review}
+            {selecting}
+            selected={selected.includes(review.id)}
+            onToggle={() => toggleSelected(review.id)}
+            onEdit={() => (editing = review)} />
+        </li>
+      {/each}
+    </ul>
   {:else}
     <div class="mb-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center gap-2">

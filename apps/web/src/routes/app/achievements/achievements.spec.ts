@@ -1,6 +1,12 @@
 import type { AchievementDto } from "#lib/api/generated/contracts.js";
 import { describe, expect, it } from "vitest";
-import { groupAchievements, sectionsByFamily, summarize } from "./achievements";
+import {
+  closestGroups,
+  equippableEntries,
+  groupAchievements,
+  sectionsByFamily,
+  summarize,
+} from "./achievements";
 
 function entry(over: Partial<AchievementDto> = {}): AchievementDto {
   return {
@@ -135,6 +141,42 @@ describe("summarize", () => {
       "hidden_gem",
       "cinephile_silver",
       "cinephile_bronze",
+    ]);
+  });
+});
+
+describe("closestGroups", () => {
+  it("ranks what is under way, leaving out the untouched and the uncounted", () => {
+    const at = (key: string, current: number, target: number) =>
+      entry({ key, progress: { current, target } });
+    const groups = groupAchievements([
+      at("far", 1, 10),
+      at("untouched", 0, 2),
+      entry({ key: "uncounted" }),
+      at("near", 9, 10),
+      at("half", 5, 10),
+      at("third", 3, 10),
+    ]);
+
+    expect(closestGroups(groups).map((group) => group.id)).toEqual([
+      "near",
+      "half",
+      "third",
+    ]);
+  });
+});
+
+describe("equippableEntries", () => {
+  it("offers the best tier earned of each family, secrets and worn ones aside", () => {
+    const groups = groupAchievements([
+      ...CINEPHILE,
+      entry({ key: "locked" }),
+      entry({ key: "secret", unlocked: true, secret: true }),
+      entry({ key: "worn", unlocked: true, equipped: true }),
+    ]);
+
+    expect(equippableEntries(groups).map((x) => x.key)).toEqual([
+      "cinephile_silver",
     ]);
   });
 });

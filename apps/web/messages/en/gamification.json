@@ -263,5 +263,18 @@
   "gamification_streak_count_one": "{days}-day streak",
   "gamification_streak_count_many": "{days}-day streak",
   "gamification_week_active": "Active days this week: {days}",
-  "gamification_week_none": "No active day this week"
+  "gamification_week_none": "No active day this week",
+  "gamification_progress": "{current} / {target}",
+  "gamification_locked": "To unlock",
+  "gamification_unlocked_of": "achievements out of {total}",
+  "gamification_showcase_title": "On your profile",
+  "gamification_showcase_free": "Free",
+  "gamification_showcase_pick": "Pick an achievement to show",
+  "gamification_closest_title": "Almost yours",
+  "gamification_family_count": "{unlocked} of {total}",
+  "gamification_secrets_found_one": "{found} secret found out of {total}",
+  "gamification_standing_first": "You're in the lead.",
+  "gamification_standing": "You're no. {rank}.",
+  "gamification_standing_ahead": "{xp} XP ahead of {name}.",
+  "gamification_standing_behind": "{xp} XP behind {name}."
 }

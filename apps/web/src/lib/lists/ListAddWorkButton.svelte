@@ -14,10 +14,15 @@
     listId,
     title,
     inList,
+    placement = "end",
+    class: cls = "btn btn-primary",
   }: {
     listId: string;
     title: string;
     inList: Set<string>;
+    /** The button's edge the search lines up with. */
+    placement?: "start" | "end";
+    class?: string;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -43,7 +48,7 @@
   <button
     bind:this={trigger}
     type="button"
-    class="btn btn-primary"
+    class={cls}
     aria-expanded={open}
     aria-haspopup="dialog"
     onclick={() => (open = !open)}>
@@ -63,8 +68,11 @@
       aria-label={m.list_add_work_title({ title })}
       data-escape-consumer
       transition:scale={{ duration: reduced ? 0 : 120, start: 0.95 }}
-      style="transform-origin: top right;"
-      class="border-border bg-surface absolute top-full right-0 z-40 mt-2 flex max-h-[min(32rem,70vh)] w-[26rem] max-w-[calc(100vw-2rem)] flex-col rounded-xl border p-1.5 shadow-xl">
+      style:transform-origin={placement === "end" ? "top right" : "top left"}
+      class="border-border bg-surface absolute top-full z-40 {placement ===
+      'end'
+        ? 'right-0'
+        : 'left-0'} mt-2 flex max-h-[min(32rem,70vh)] w-[26rem] max-w-[calc(100vw-2rem)] flex-col rounded-xl border p-1.5 shadow-xl">
       <ListAddWork {listId} {inList} />
     </div>
   {/if}
