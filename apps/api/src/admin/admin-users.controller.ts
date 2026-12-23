@@ -1,19 +1,12 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  type AdminUserFilter,
   type AdminUserLibraryKind,
   type AdminUserSort,
   type PagedResult,
-  ADMIN_USER_FILTERS,
   ADMIN_USER_LIBRARY_KINDS,
   ADMIN_USER_SORTS,
 } from "@loomkeep/shared/contracts";
-import {
-  Domain,
-  ModerationMeasure,
-  ReportTargetType,
-} from "@loomkeep/shared/enums";
-import { itemHrefOrNull } from "../work/item-href.util";
+import { ModerationMeasure, ReportTargetType } from "@loomkeep/shared/enums";
 
 import {
   Body,
@@ -31,7 +24,6 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
-import { Prisma } from "@prisma/client";
 import { AccountDeletionService } from "../account/account-deletion.service";
 import { DataExportService } from "../account/data-export.service";
 import { ScheduledDeletionService } from "../account/scheduled-deletion.service";
@@ -44,18 +36,12 @@ import { CommentService } from "../comments/comment.service";
 import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
-import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
-import {
-  DEFAULT_PAGE_SIZE,
-  parsePageQuery,
-  toPagedResult,
-} from "../common/pagination.util";
+import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { EntitlementService } from "../entitlements/entitlement.service";
 import { GamificationFeatureGuard } from "../gamification/gamification-feature.guard";
 import { XpService } from "../gamification/xp.service";
 import { MyListResponseDto } from "../lists/dto/my-list-response.dto";
 import { ListService } from "../lists/list.service";
-import { PrismaService } from "../prisma/prisma.service";
 import { ModerationReasonBody } from "../reports/dto/moderation-reason.dto";
 import { ReportResponseDto } from "../reports/dto/report-response.dto";
 import { ModerationDecisionService } from "../reports/moderation-decision.service";
@@ -65,7 +51,6 @@ import { ReviewService } from "../reviews/review.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { FollowService } from "../social/follow.service";
 import { UserDataExportResponseDto } from "../users/dto/data-export/user-data-export-response.dto";
-import { liftSuspension, saveRole } from "../users/user.writer";
 import { AdminOnly } from "./admin-only.decorator";
 import { AdminUsersService } from "./admin-users.service";
 import { AdjustAdminUserXpDto } from "./dto/adjust-admin-user-xp.dto";
@@ -87,18 +72,11 @@ const LIBRARY_KINDS_ENUM = Object.fromEntries(
   ADMIN_USER_LIBRARY_KINDS.map((kind) => [kind, kind]),
 );
 
-/** An account unseen for this long is "inactive" in the users filter. */
-const INACTIVE_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
-
-/** A session used within this window counts as active in the users filter. */
-const ACTIVE_SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
-
 /** Account administration: listing, role, data export and sessions. */
 @AdminOnly()
 @Controller("admin")
 export class AdminUsersController {
   constructor(
-    private readonly prisma: PrismaService,
     private readonly authService: AuthService,
     private readonly dataExport: DataExportService,
     private readonly securityEvents: SecurityEventService,
@@ -121,7 +99,7 @@ export class AdminUsersController {
    */
   @Get("users")
   @ApiOkResponse({ type: PagedResponseDto(AdminUserResponseDto) })
-  async listUsers(
+  listUsers(
     @Query("search") search?: string,
     @Query("filter") filter?: string,
     @Query("page") page?: string,
@@ -138,113 +116,26 @@ export class AdminUsersController {
     @Query("sort") sort?: string,
     @Query("dir") dir?: string,
   ): Promise<PagedResult<AdminUserResponseDto>> {
-    const {
-      skip,
-      take,
-      limit: pageLimit,
-    } = parsePageQuery(page, limit, DEFAULT_PAGE_SIZE);
-    const q = search?.trim();
-    const activeFilter = ADMIN_USER_FILTERS.includes(filter as AdminUserFilter)
-      ? (filter as AdminUserFilter)
-      : "all";
-
-    const where: Prisma.UserWhereInput = {
-      ...(q
-        ? {
-            OR: [
-              { email: { contains: q, mode: "insensitive" as const } },
-              { username: { contains: q, mode: "insensitive" as const } },
-              { displayName: { contains: q, mode: "insensitive" as const } },
-            ],
-          }
-        : {}),
-      ...(activeFilter === "admin" ? { role: "ADMIN" as const } : {}),
-      ...(activeFilter === "unverified" ? { emailVerified: false } : {}),
-      ...(activeFilter === "never" ? { lastActiveAt: null } : {}),
-      ...(activeFilter === "premium"
-        ? { entitlement: { is: { plan: "PREMIUM" as const } } }
-        : {}),
-      ...(activeFilter === "deletion"
-        ? { deletionScheduledFor: { not: null } }
-        : {}),
-      ...(activeFilter === "suspended"
-        ? { suspendedUntil: { gt: new Date() } }
-        : {}),
-      // No onboarding row at all counts as not onboarded.
-      ...(activeFilter === "onboarding"
-        ? { NOT: { onboarding: { onboardedAt: { not: null } } } }
-        : {}),
-      ...(activeFilter === "inactive"
-        ? { lastActiveAt: { lt: new Date(Date.now() - INACTIVE_AFTER_MS) } }
-        : {}),
-      ...(Object.values(Domain).includes(domain as Domain)
-        ? { enabledDomains: { has: domain as Domain } }
-        : {}),
-    };
-
-    const createdRange = dateRange(createdFrom, createdTo);
-    if (createdRange) where.createdAt = createdRange;
-
-    const activeRange = dateRange(activeFrom, activeTo);
-
-    if (activeRange) {
-      if (activeFilter === "never") {
-        where.AND = [{ lastActiveAt: null }, { lastActiveAt: activeRange }];
-        delete where.lastActiveAt;
-      } else {
-        where.lastActiveAt = activeRange;
-      }
-    }
-
-    const codeFactor = {
-      mfa: { is: { OR: [{ totpEnabled: true }, { emailEnabled: true }] } },
-    } satisfies Prisma.UserWhereInput;
-
-    if (mfa === "yes") {
-      where.AND = [
-        ...(Array.isArray(where.AND) ? where.AND : []),
-        { OR: [codeFactor, { webauthnCredentials: { some: {} } }] },
-      ];
-    } else if (mfa === "no") {
-      where.AND = [
-        ...(Array.isArray(where.AND) ? where.AND : []),
-        { NOT: codeFactor },
-      ];
-      where.webauthnCredentials = { none: {} };
-    }
-
-    if (newsletter === "yes" || newsletter === "no") {
-      where.preferences = { notifyNewsletter: newsletter === "yes" };
-    }
-
-    if (push === "yes") where.pushSubscriptions = { some: {} };
-    if (push === "no") where.pushSubscriptions = { none: {} };
-
-    if (session === "yes" || session === "no") {
-      // A refresh token lives 30 days, so "not expired" would keep accounts
-      // that left weeks ago: a session counts as active when it was used
-      // recently (same 24h window as the "active accounts" KPI).
-      const now = Date.now();
-      const activeSession = {
-        expiresAt: { gt: new Date(now) },
-        lastUsedAt: { gte: new Date(now - ACTIVE_SESSION_WINDOW_MS) },
-      };
-      where.refreshTokens =
-        session === "yes" ? { some: activeSession } : { none: activeSession };
-    }
-
-    const rows = await this.adminUsers.page(
-      where,
+    return this.adminUsers.list(
+      {
+        search,
+        filter,
+        createdFrom,
+        createdTo,
+        activeFrom,
+        activeTo,
+        mfa,
+        newsletter,
+        push,
+        session,
+        domain,
+      },
       ADMIN_USER_SORTS.includes(sort as AdminUserSort)
         ? (sort as AdminUserSort)
         : "created",
       dir !== "asc",
-      skip,
-      take + 1,
+      parsePageQuery(page, limit, DEFAULT_PAGE_SIZE),
     );
-    const { items: users, hasMore } = toPagedResult(rows, pageLimit);
-
-    return { hasMore, items: await this.adminUsers.toRows(users) };
   }
 
   /** Everything the account page shows beyond the table row. */
@@ -259,30 +150,12 @@ export class AdminUsersController {
   /** Compact server-searched account list for admin pickers. */
   @Get("users/options")
   @ApiOkResponse({ type: PagedResponseDto(AdminUserOptionResponseDto) })
-  async listUserOptions(
+  listUserOptions(
     @Query("search") search?: string,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
   ): Promise<PagedResult<AdminUserOptionResponseDto>> {
-    const parsed = parsePageQuery(page, limit, 20);
-    const query = search?.trim();
-    const rows = await this.prisma.user.findMany({
-      where: query
-        ? {
-            OR: [
-              { id: query },
-              { email: { contains: query, mode: "insensitive" } },
-              { username: { contains: query, mode: "insensitive" } },
-              { displayName: { contains: query, mode: "insensitive" } },
-            ],
-          }
-        : {},
-      orderBy: [{ displayName: "asc" }, { id: "asc" }],
-      select: { id: true, displayName: true, email: true },
-      skip: parsed.skip,
-      take: parsed.take + 1,
-    });
-    return toPagedResult(rows, parsed.limit);
+    return this.adminUsers.options(search, parsePageQuery(page, limit, 20));
   }
 
   /**
@@ -308,8 +181,7 @@ export class AdminUsersController {
       );
     }
 
-    const user = await saveRole(this.prisma, userId, dto.role);
-    return { role: user.role };
+    return { role: await this.adminUsers.setRole(userId, dto.role) };
   }
 
   /**
@@ -347,15 +219,7 @@ export class AdminUsersController {
     @Param("userId") userId: string,
     @Body() dto: AdjustAdminUserXpDto,
   ): Promise<AdminUserXpResponseDto> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true },
-    });
-
-    if (!user) {
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-    }
-
+    await this.adminUsers.requireAccount(userId);
     return { xp: await this.xp.adjust(userId, dto.amount) };
   }
 
@@ -427,33 +291,10 @@ export class AdminUsersController {
   /** Compact library breakdown for the account drawer. */
   @Get("users/:userId/library-stats")
   @ApiOkResponse({ type: AdminUserLibraryStatsResponseDto })
-  async getUserLibraryStats(
+  getUserLibraryStats(
     @Param("userId") userId: string,
   ): Promise<AdminUserLibraryStatsResponseDto> {
-    const [movies, series, anime, games, books, music] = await Promise.all([
-      this.prisma.mediaEntry.count({
-        where: { userId, mediaItem: { type: "MOVIE" } },
-      }),
-      this.prisma.mediaEntry.count({
-        where: { userId, mediaItem: { type: "SERIES" } },
-      }),
-      this.prisma.mediaEntry.count({
-        where: { userId, mediaItem: { type: "ANIME" } },
-      }),
-      this.prisma.gameEntry.count({ where: { userId } }),
-      this.prisma.bookEntry.count({ where: { userId } }),
-      this.prisma.musicEntry.count({ where: { userId } }),
-    ]);
-
-    return {
-      movies,
-      series,
-      anime,
-      games,
-      books,
-      music,
-      total: movies + series + anime + games + books + music,
-    };
+    return this.adminUsers.libraryStats(userId);
   }
 
   /**
@@ -464,89 +305,18 @@ export class AdminUsersController {
   @ApiOkResponse({
     type: PagedResponseDto(AdminUserLibraryEntryResponseDto),
   })
-  async getUserLibrary(
+  getUserLibrary(
     @Param("userId") userId: string,
     @Param("kind", new ParseEnumPipe(LIBRARY_KINDS_ENUM))
     kind: AdminUserLibraryKind,
     @Query("page") page?: string,
     @Query("limit") limit?: string,
   ): Promise<PagedResult<AdminUserLibraryEntryResponseDto>> {
-    const { skip, take, limit: pageLimit } = parsePageQuery(page, limit, 50);
-    const paging = {
-      skip,
-      take: take + 1,
-      orderBy: [
-        { createdAt: Prisma.SortOrder.desc },
-        { id: Prisma.SortOrder.asc },
-      ],
-    };
-    const item = { title: true, ...CANONICAL_EXTERNAL_ID_SELECT } as const;
-
-    const toDto = (
-      row: {
-        id: string;
-        status: string;
-        favorite: boolean;
-        createdAt: Date;
-      },
-      work: { title: string; coverUrl: string | null },
-      href: string | null,
-    ): AdminUserLibraryEntryResponseDto => ({
-      id: row.id,
-      title: work.title,
-      imageUrl: work.coverUrl,
-      href,
-      status: row.status,
-      favorite: row.favorite,
-      addedAt: row.createdAt.toISOString(),
-    });
-
-    let items: AdminUserLibraryEntryResponseDto[];
-
-    if (kind === "games") {
-      const rows = await this.prisma.gameEntry.findMany({
-        where: { userId },
-        ...paging,
-        include: { gameItem: { select: { ...item, coverUrl: true } } },
-      });
-      items = rows.map((r) =>
-        toDto(r, r.gameItem, itemHrefOrNull("GAMES", r.gameItem)),
-      );
-    } else if (kind === "books") {
-      const rows = await this.prisma.bookEntry.findMany({
-        where: { userId },
-        ...paging,
-        include: { bookItem: { select: { ...item, coverUrl: true } } },
-      });
-      items = rows.map((r) =>
-        toDto(r, r.bookItem, itemHrefOrNull("BOOKS", r.bookItem)),
-      );
-    } else if (kind === "music") {
-      const rows = await this.prisma.musicEntry.findMany({
-        where: { userId },
-        ...paging,
-        include: { musicItem: { select: { ...item, coverUrl: true } } },
-      });
-      items = rows.map((r) =>
-        toDto(r, r.musicItem, itemHrefOrNull("MUSIC", r.musicItem)),
-      );
-    } else {
-      const type = (
-        { movies: "MOVIE", series: "SERIES", anime: "ANIME" } as const
-      )[kind];
-      const rows = await this.prisma.mediaEntry.findMany({
-        where: { userId, mediaItem: { type } },
-        ...paging,
-        include: {
-          mediaItem: { select: { ...item, coverUrl: true, type: true } },
-        },
-      });
-      items = rows.map((r) =>
-        toDto(r, r.mediaItem, itemHrefOrNull("MEDIA", r.mediaItem)),
-      );
-    }
-
-    return toPagedResult(items, pageLimit);
+    return this.adminUsers.library(
+      userId,
+      kind,
+      parsePageQuery(page, limit, 50),
+    );
   }
 
   /** Signed-in devices for one account, most recently active first. */
@@ -579,11 +349,7 @@ export class AdminUsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post("users/:userId/reactivate")
   async reactivateUser(@Param("userId") userId: string): Promise<void> {
-    const { count } = await liftSuspension(this.prisma, userId);
-
-    if (count === 0) {
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-    }
+    await this.adminUsers.reactivate(userId);
   }
 
   /**
@@ -607,18 +373,8 @@ export class AdminUsersController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post("users/:userId/reset-password-link")
   async sendPasswordResetLink(@Param("userId") userId: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { email: true },
-    });
-
-    if (!user) {
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-    }
-
-    await this.authService.requestPasswordReset(user.email, {
-      required: true,
-    });
+    const { email } = await this.adminUsers.requireAccount(userId);
+    await this.authService.requestPasswordReset(email, { required: true });
   }
 
   /**
@@ -668,11 +424,7 @@ export class AdminUsersController {
       );
     }
 
-    const user = await this.prisma.user.findUnique({ where: { id: userId } });
-
-    if (!user) {
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-    }
+    const user = await this.adminUsers.requireAccount(userId);
 
     await this.moderationDecisions.record({
       measure: ModerationMeasure.ACCOUNT_DELETED,
@@ -694,17 +446,4 @@ export class AdminUsersController {
       "Deleted from the admin panel",
     );
   }
-}
-
-function dateRange(
-  from?: string,
-  to?: string,
-): Prisma.DateTimeFilter | undefined {
-  const start = from ? new Date(from) : undefined;
-  const end = to ? new Date(to) : undefined;
-  const gte = start && !Number.isNaN(start.getTime()) ? start : undefined;
-  const lt = end && !Number.isNaN(end.getTime()) ? end : undefined;
-  return gte || lt
-    ? { ...(gte ? { gte } : {}), ...(lt ? { lt } : {}) }
-    : undefined;
 }

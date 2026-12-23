@@ -127,7 +127,6 @@ function makeController() {
     cancelByAdmin: vi.fn(),
   } as unknown as ScheduledDeletionService;
   const controller = new AdminUsersController(
-    prisma,
     authService,
     dataExport,
     securityEvents,
