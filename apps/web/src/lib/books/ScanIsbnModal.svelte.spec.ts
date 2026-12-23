@@ -1,4 +1,5 @@
-import { render } from "@testing-library/svelte";
+import { m } from "#lib/paraglide/messages.js";
+import { render, screen } from "@testing-library/svelte";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import ScanIsbnModal from "./ScanIsbnModal.svelte";
 
@@ -61,5 +62,21 @@ describe("ScanIsbnModal", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(ondetect).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["NotAllowedError", m.common_camera_denied()],
+    ["NotReadableError", m.common_camera_unavailable()],
+  ])("tells a refused camera from a broken one (%s)", async (name, message) => {
+    vi.stubGlobal("navigator", {
+      ...navigator,
+      mediaDevices: {
+        getUserMedia: () => Promise.reject(new DOMException("", name)),
+      },
+    });
+
+    render(ScanIsbnModal, { onclose: vi.fn(), ondetect: vi.fn() });
+
+    expect(await screen.findByText(message)).toBeTruthy();
   });
 });

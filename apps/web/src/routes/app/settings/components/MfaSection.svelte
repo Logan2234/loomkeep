@@ -78,27 +78,14 @@
   let totpStep: "scan" | "confirm" = $state("scan");
   let totpOtpauthUri = $state("");
   let totpSecret = $state("");
-  let totpQrSvg = $state("");
   let totpCodeInput = $state("");
 
   const totpSetupMut = createApiMutation(() => ({
     mutate: setupTotp,
     errorToast: true,
-    onSuccess: async (setup) => {
+    onSuccess: (setup) => {
       totpOtpauthUri = setup.otpauthUri;
       totpSecret = setup.secret;
-      // Loaded on demand: qrcode is only ever needed once the user opens the
-      // TOTP setup modal, so it stays out of the settings route's chunk.
-      const { default: QRCode } = await import("qrcode");
-      const svg = await QRCode.toString(totpOtpauthUri, {
-        type: "svg",
-        margin: 1,
-        color: { dark: "#000000", light: "#ffffff" },
-      });
-      // The modal may have been closed while the module was loading; assigning
-      // then would re-show a stale QR on the next open (openTotpSetup clears it
-      // before the mutation resolves).
-      if (openModal === "totp-setup") totpQrSvg = svg;
     },
     onError: () => (openModal = null),
   }));
@@ -106,7 +93,7 @@
   function openTotpSetup() {
     totpStep = "scan";
     totpCodeInput = "";
-    totpQrSvg = "";
+    totpOtpauthUri = "";
     openModal = "totp-setup";
     totpSetupMut.mutate();
   }
@@ -441,7 +428,7 @@
   <MfaTotpSetupModal
     bind:step={totpStep}
     bind:code={totpCodeInput}
-    qrSvg={totpQrSvg}
+    otpauthUri={totpOtpauthUri}
     secret={totpSecret}
     busy={totpConfirmMut.loading}
     invalid={!!totpConfirmMut.error}

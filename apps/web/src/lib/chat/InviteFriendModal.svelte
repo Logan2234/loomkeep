@@ -10,7 +10,7 @@
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
-  import { isNativeShareAvailable, shareNatively } from "#lib/native/share.js";
+  import { canShareLink, shareLink } from "#lib/share/share.js";
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
 
@@ -27,21 +27,14 @@
   const copyFeedback = new CopyFeedback();
   $effect(() => () => copyFeedback.reset());
 
-  const canShare =
-    isNativeShareAvailable() || typeof navigator.share === "function";
+  const canShare = canShareLink();
 
   async function share() {
     if (!invitation) return;
-    const data = { title: m.chat_invite_share_text(), url: invitation.url };
-    if (isNativeShareAvailable()) {
-      await shareNatively(data);
-      return;
-    }
-    try {
-      await navigator.share(data);
-    } catch {
-      // Closing the sheet without picking anything isn't a failure.
-    }
+    await shareLink({
+      title: m.chat_invite_share_text(),
+      url: invitation.url,
+    });
   }
 
   let confirmingRenew = $state(false);
