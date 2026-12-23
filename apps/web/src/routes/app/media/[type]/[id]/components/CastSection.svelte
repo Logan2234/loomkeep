@@ -27,18 +27,18 @@
     {/if}
   </div>
   <p
-    class="mt-1.5 truncate text-xs font-semibold {clickable
+    class="v2:mt-2 v2:text-sm mt-1.5 truncate text-xs font-semibold {clickable
       ? 'group-hover/cast:text-accent'
       : ''}">
     {c.name}
   </p>
   {#if c.role}
-    <p class="text-dim text-micro truncate">{c.role}</p>
+    <p class="text-dim text-micro v2:text-sm truncate">{c.role}</p>
   {/if}
 {/snippet}
 
 {#if cast.length > 0}
-  <section class="mt-10">
+  <section class="v2:mt-0 mt-10">
     <h2 class="font-display mb-3 text-xl font-bold">{m.media_cast()}</h2>
     <Carousel
       items={cast}
@@ -55,11 +55,12 @@
               role: c.role,
               photoUrl: c.photoUrl,
             }}
-            class="group/cast block w-24 text-center">
+            class="group/cast v2:w-28 v2:text-left block w-24 text-center">
             {@render castCard(c, true)}
           </a>
         {:else}
-          <div class="w-24 shrink-0 snap-start text-center">
+          <div
+            class="v2:w-28 v2:text-left w-24 shrink-0 snap-start text-center">
             {@render castCard(c, false)}
           </div>
         {/if}

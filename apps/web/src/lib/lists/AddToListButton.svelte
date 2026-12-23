@@ -11,18 +11,38 @@
   let {
     targetType,
     targetId,
-  }: { targetType: ListItemTargetType; targetId: string } = $props();
+    look,
+  }: {
+    targetType: ListItemTargetType;
+    targetId: string;
+    /** The V2's: in words, or a bare icon among others. */
+    look?: "button" | "icon";
+  } = $props();
 
   let open = $state(false);
 </script>
 
-<button
-  class="btn btn-ghost v2:max-sm:min-h-0 h-9 w-9 rounded-md p-0 sm:h-auto sm:w-auto sm:rounded-lg sm:px-4 sm:py-2"
-  title={m.add_to_list_button()}
-  onclick={() => (open = true)}>
-  <Icon name="list" class="h-4 w-4" />
-  <span class="hidden sm:inline">{m.add_to_list_button()}</span>
-</button>
+{#if look}
+  <button
+    type="button"
+    class={look === "icon"
+      ? "stage-icon"
+      : "btn btn-ghost mr-1 h-12 gap-2 px-5"}
+    aria-label={look === "icon" ? m.add_to_list_button() : undefined}
+    title={look === "icon" ? m.add_to_list_button() : undefined}
+    onclick={() => (open = true)}>
+    <Icon name="list" class="h-5 w-5" />
+    {#if look === "button"}{m.add_to_list_button()}{/if}
+  </button>
+{:else}
+  <button
+    class="btn btn-ghost v2:max-sm:min-h-0 h-9 w-9 rounded-md p-0 sm:h-auto sm:w-auto sm:rounded-lg sm:px-4 sm:py-2"
+    title={m.add_to_list_button()}
+    onclick={() => (open = true)}>
+    <Icon name="list" class="h-4 w-4" />
+    <span class="hidden sm:inline">{m.add_to_list_button()}</span>
+  </button>
+{/if}
 
 {#if open}
   <AddToListModal {targetType} {targetId} onClose={() => (open = false)} />

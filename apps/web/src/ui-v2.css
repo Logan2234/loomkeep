@@ -20,6 +20,8 @@ html[data-ui="v2"] {
   --fg: #1c1712;
   --soft: #4a4338;
   --dim: #645c4e;
+  /* The empty part of a bar. */
+  --rail: #dedad2;
   --accent: #7f5708;
   --btn: #f5b841;
   --btn-fg: #1a1406;
@@ -44,6 +46,7 @@ html[data-ui="v2"]:where(.dark) {
   --fg: #f1efe9;
   --soft: #c9ccd4;
   --dim: #a3a8b5;
+  --rail: #2a2d37;
   --accent: #f5b841;
 }
 
@@ -187,6 +190,46 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       .chip:not(.chip-on):hover {
         background: var(--hover);
       }
+    }
+
+    /* Over a work's artwork: dark glass in both themes, so that a pill reads
+       the same on any picture. */
+    .stage-pill {
+      @apply inline-flex h-8 items-center gap-1.5 rounded-full bg-[#101116]/72 px-3 text-sm font-semibold text-[#f1efe9] backdrop-blur-md;
+    }
+
+    .stage-chip {
+      @apply inline-flex h-9 items-center gap-2 rounded-[10px] bg-[#101116]/72 px-3 text-sm font-bold text-[#f1efe9] backdrop-blur-md transition-[background-color,transform] duration-150;
+    }
+
+    .stage-button {
+      @apply inline-flex items-center rounded-[10px] bg-[#15171d]/92 text-[#f1efe9] transition-[background-color,transform] duration-150 active:scale-[0.96];
+    }
+
+    /* A bare icon of a work's row of actions. */
+    .stage-icon {
+      @apply text-soft inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-[10px] px-2 transition-[background-color,color,transform] duration-150 active:scale-[0.94] disabled:opacity-50;
+    }
+
+    @media (hover: hover) {
+      .stage-icon:hover {
+        @apply bg-surface-2 text-fg;
+      }
+
+      .stage-button:hover {
+        background: #2a2d37;
+      }
+
+      a.stage-chip:hover,
+      button.stage-chip:hover {
+        background: #3a3e4b;
+        transform: translateY(-2px);
+      }
+    }
+
+    a.stage-chip:active,
+    button.stage-chip:active {
+      transform: scale(0.96);
     }
 
     .switch:not(.switch-on) {

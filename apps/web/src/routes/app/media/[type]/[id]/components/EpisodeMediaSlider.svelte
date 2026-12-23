@@ -4,7 +4,7 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fade } from "svelte/transition";
-  import { videoThumbnail } from "./episodes";
+  import { episodeSlides, videoThumbnail, type EpisodeSlide } from "./episodes";
 
   let {
     images,
@@ -26,13 +26,7 @@
 
   const reduced = prefersReducedMotion();
 
-  // The main still leads, then the videos, then the rest of the gallery.
-  type Slide = { kind: "image"; src: string } | { kind: "video"; key: string };
-  const slides = $derived<Slide[]>([
-    ...images.slice(0, 1).map((src) => ({ kind: "image" as const, src })),
-    ...videos.map((v) => ({ kind: "video" as const, key: v.key })),
-    ...images.slice(1).map((src) => ({ kind: "image" as const, src })),
-  ]);
+  const slides = $derived(episodeSlides(images, videos));
 
   let index = $state(0);
   // A new episode (or its gallery arriving) starts over at the main still.
@@ -44,7 +38,7 @@
 
   let lightbox = $state<{ video: string | null; index: number } | null>(null);
 
-  function open(slide: Slide) {
+  function open(slide: EpisodeSlide) {
     lightbox =
       slide.kind === "video"
         ? { video: slide.key, index: 0 }

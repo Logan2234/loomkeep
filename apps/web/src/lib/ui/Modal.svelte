@@ -16,6 +16,7 @@
     description,
     eyebrow,
     leading,
+    banner,
     badge,
     onclose,
     children,
@@ -33,6 +34,8 @@
     eyebrow?: string;
     /** Visual before the title block, e.g. a work's poster thumbnail. */
     leading?: Snippet;
+    /** Above the title, edge to edge: it takes the window's own padding back. */
+    banner?: Snippet;
     /** Inline after the title, e.g. a "Nouveau" badge. */
     badge?: Snippet;
     onclose: () => void;
@@ -81,7 +84,9 @@
   {#if showClose}
     <button
       type="button"
-      class="text-dim hover:bg-surface-2 hover:text-fg absolute top-3 right-3 rounded-full p-1.5 transition-[color,background-color,scale] duration-150 active:scale-90"
+      class="absolute top-3 right-3 z-10 {banner
+        ? 'stage-button h-9 w-9 justify-center'
+        : 'text-dim hover:bg-surface-2 hover:text-fg rounded-full p-1.5 transition-[color,background-color,scale] duration-150 active:scale-90'}"
       aria-label={m.common_close()}
       onclick={onclose}>
       <Icon name="x" class="h-5 w-5" />
@@ -92,11 +97,14 @@
       {@render leading?.()}
       <div class="min-w-0">
         {#if eyebrow}
-          <p class="timecode truncate text-[0.7rem] uppercase">{eyebrow}</p>
+          <p
+            class="timecode v2:text-sm v2:normal-case truncate text-[0.7rem] uppercase">
+            {eyebrow}
+          </p>
         {/if}
         <h3
           id="modal-title"
-          class="font-display text-lg leading-tight font-bold text-balance">
+          class="font-display v2:text-xl text-lg leading-tight font-bold text-balance">
           {title}
           {@render titleBadge()}
         </h3>
@@ -107,7 +115,7 @@
     </div>
   {:else}
     <div class="mb-4 pr-8">
-      <h3 id="modal-title" class="font-display text-lg font-bold">
+      <h3 id="modal-title" class="font-display v2:text-xl text-lg font-bold">
         {title}
         {@render titleBadge()}
       </h3>
@@ -159,11 +167,13 @@
         class="p-5 {overflowVisible
           ? 'overflow-visible'
           : 'min-h-0 flex-1 overflow-y-auto'}">
+        {@render banner?.()}
         {@render header(dismissable)}
         {@render children()}
       </div>
       {#if actions}
-        <div class="border-border shrink-0 border-t px-5 py-3">
+        <div
+          class="border-border v2:border-t-0 v2:pb-5 shrink-0 border-t px-5 py-3">
           {@render actions()}
         </div>
       {/if}
@@ -190,12 +200,13 @@
       class="relative min-h-0 flex-1 touch-pan-y overflow-y-auto px-5 {actions
         ? 'pb-4'
         : 'pb-[calc(1.25rem+env(safe-area-inset-bottom))]'}">
+      {@render banner?.()}
       {@render header(false)}
       {@render children()}
     </div>
     {#if actions}
       <div
-        class="border-border shrink-0 border-t px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        class="border-border v2:border-t-0 shrink-0 border-t px-5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
         {@render actions()}
       </div>
     {/if}

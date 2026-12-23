@@ -6,6 +6,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { describe, expect, it } from "vitest";
 import {
   didLabel,
+  friendLine,
   friendsRating,
   isAhead,
   lanes,
@@ -188,5 +189,50 @@ describe("friendsRating", () => {
   it("is null when no friend left a readable rating", () => {
     expect(friendsRating([{ rating: null }])).toBeNull();
     expect(friendsRating([])).toBeNull();
+  });
+});
+
+describe("friendLine", () => {
+  const friend = (over: object) =>
+    ({ user: {}, rating: null, ...p(over) }) as unknown as Parameters<
+      typeof friendLine
+    >[2];
+  const data = (me: object | null) =>
+    ({
+      friends: [],
+      me: me && p(me),
+      seasons: [8, 10],
+    }) as unknown as Parameters<typeof friendLine>[1];
+
+  it("measures an episode count against the viewer's", () => {
+    const line = friendLine(
+      "MEDIA",
+      data({ status: "WATCHING", season: 2, episode: 2 }),
+      friend({ status: "WATCHING", season: 1, episode: 4 }),
+    );
+    expect(line).toBe(
+      `${m.media_season_episode_count({ count: 4 })}, ${m.work_friend_lead_you({ amount: m.media_season_episode_count({ count: 6 }) })}`,
+    );
+  });
+
+  it("says who is ahead of the viewer in a book", () => {
+    const line = friendLine(
+      "BOOKS",
+      { ...data({ status: "READING", page: 142 }), seasons: [] },
+      friend({ status: "READING", page: 220 }),
+    );
+    expect(line).toBe(
+      `${m.work_friend_page_at({ page: 220 })}, ${m.work_friend_lead_them({ amount: m.work_friends_pages({ count: 78 }) })}`,
+    );
+  });
+
+  it("compares with nobody when the viewer isn't at it", () => {
+    expect(
+      friendLine(
+        "MEDIA",
+        data(null),
+        friend({ status: "WATCHING", season: 1, episode: 1 }),
+      ),
+    ).toBe(m.media_episode_count_one({ count: 1 }));
   });
 });

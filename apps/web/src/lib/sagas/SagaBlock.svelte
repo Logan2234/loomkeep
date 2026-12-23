@@ -15,6 +15,8 @@
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import SagaFinishModal from "./SagaFinishModal.svelte";
   import SagaMenu from "./SagaMenu.svelte";
+  import SagaRail from "./SagaRail.svelte";
+  import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { cubicOut } from "svelte/easing";
   import type { Snippet } from "svelte";
@@ -36,7 +38,10 @@
     doneLabel = m.media_saga_done(),
     square = false,
     footer,
+    action,
     finishing,
+    progress = finishing?.progress,
+    heading = m.work_saga_of({ title }),
     invalidates,
   }: {
     title: string;
@@ -57,14 +62,21 @@
     square?: boolean;
     /** Below the list, as the artist page's link. */
     footer?: Snippet;
+    /** The V2's link at the end of the title's line, in place of the footer. */
+    action?: Snippet;
     /** "Mark all as watched" (V2); not on a discography. */
     finishing?: SagaFinishing;
+    /** "2 of 3 watched", beside the V2's heading. */
+    progress?: SagaFinishing["progress"];
+    /** The V2's heading, when it isn't "Saga X". */
+    heading?: string;
     /** What finishing them all touches. */
     invalidates?: Invalidation;
   } = $props();
 
+  const v2 = isUiV2();
   const canFinish = $derived(
-    !!finishing && isUiV2() && sagaUnfinished(members).length > 0,
+    !!finishing && v2 && sagaUnfinished(members).length > 0,
   );
   let confirming = $state(false);
   const reduced = prefersReducedMotion();
@@ -196,12 +208,32 @@
   </div>
 {/snippet}
 
-{#if members.length > 1}
+{#snippet finishMenu()}
+  {#if finishing}
+    <SagaMenu label={finishing.label} onclick={() => (confirming = true)} />
+  {/if}
+{/snippet}
+
+{#if members.length > 1 && v2}
+  <SideBlock
+    title={heading}
+    note={progress?.({ seen: seenCount, total: released.length })}
+    action={canFinish ? finishMenu : action}>
+    <SagaRail
+      {title}
+      {members}
+      {currentId}
+      {adding}
+      {onAdd}
+      {addLabel}
+      {square} />
+  </SideBlock>
+{:else if members.length > 1}
   <section
     class="card mt-10 flex flex-col gap-4 p-4 sm:p-5"
     in:fly={{ y: 12, duration: ms(280), easing: cubicOut }}>
     <div class="flex items-end justify-between gap-4">
-      <div class="min-w-0 {canFinish ? 'flex-1' : ''}">
+      <div class="min-w-0">
         <p class="timecode text-xs">
           {kicker}
         </p>
@@ -219,9 +251,6 @@
         </span>
         <span class="timecode block text-xs">{doneLabel}</span>
       </p>
-      {#if finishing && canFinish}
-        <SagaMenu label={finishing.label} onclick={() => (confirming = true)} />
-      {/if}
     </div>
 
     <!-- The reel: one segment per work, coloured by its status. The work on

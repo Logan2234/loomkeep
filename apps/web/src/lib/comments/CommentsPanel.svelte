@@ -25,6 +25,7 @@
     title,
     canParticipate = false,
     compact = false,
+    stage = false,
     onMovedToMessages,
     revealSpoilersByDefault = false,
     trigger,
@@ -34,6 +35,8 @@
     title: string;
     canParticipate?: boolean;
     compact?: boolean;
+    /** Among the icons of a work's page (V2). */
+    stage?: boolean;
     /** With Messages on, the discussion opens there: over what's left behind. */
     onMovedToMessages?: () => void;
     revealSpoilersByDefault?: boolean;
@@ -126,6 +129,20 @@
 
 {#if trigger}
   {@render trigger(openPanel)}
+{:else if stage}
+  <button
+    type="button"
+    class="stage-icon relative"
+    title={m.comments_discussion()}
+    aria-label={m.media_comments_title({ target: title })}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+    onclick={() => openPanel()}>
+    <Icon name="message" class="h-5 w-5" />
+    {#if count.data?.count}
+      <span class="text-sm font-semibold">{count.data.count}</span>
+    {/if}
+  </button>
 {:else if compact}
   <button
     type="button"

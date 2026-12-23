@@ -33,7 +33,7 @@
 </script>
 
 {#if loading && items.length === 0}
-  <section class="mt-10">
+  <section class="v2:mt-0 mt-10">
     <h2 class="font-display mb-3 text-xl font-bold">{title}</h2>
     <div role="status" aria-busy="true">
       <span class="sr-only">{m.common_loading()}</span>
@@ -52,7 +52,7 @@
     </div>
   </section>
 {:else if items.length > 0}
-  <section class="mt-10">
+  <section class="v2:mt-0 mt-10">
     {#if more}
       <div
         class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -77,10 +77,14 @@
       label={title}>
       {#snippet card(item)}
         <a href={item.href} class="block w-28 sm:w-32">
-          <div class="card hover:border-accent transition-colors">
+          <div
+            class="card hover:border-accent v2:rounded-xl v2:border-0 v2:hover:-translate-y-1 v2:transition-transform v2:duration-200 transition-colors">
             <Poster src={item.cover} title={item.title} alt="" {square} />
           </div>
-          <p class="mt-1.5 truncate text-xs font-semibold">{item.title}</p>
+          <p
+            class="v2:mt-2 v2:text-sm v2:whitespace-normal v2:line-clamp-2 v2:leading-snug mt-1.5 truncate text-xs font-semibold">
+            {item.title}
+          </p>
         </a>
       {/snippet}
     </Carousel>

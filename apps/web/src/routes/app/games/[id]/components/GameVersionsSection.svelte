@@ -11,28 +11,29 @@
 </script>
 
 {#if versions.length > 0}
-  <section class="mt-10">
+  <section class="v2:mt-0 mt-10">
     <h2 class="font-display mb-3 text-xl font-bold">
       {m.game_versions_title()}
     </h2>
-    <ul class="grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-3">
+    <ul
+      class="v2:grid-cols-[repeat(auto-fill,8rem)] v2:gap-4 grid grid-cols-[repeat(auto-fill,minmax(5.75rem,1fr))] gap-3">
       {#each versions as version (version.sourceId)}
         <li class="min-w-0">
           <a
             href={workPath({ domain: "GAMES", sourceId: version.sourceId })}
             class="group block">
             <div
-              class="card group-hover:border-accent transition-colors duration-150">
+              class="card group-hover:border-accent v2:rounded-xl v2:border-0 v2:transition-transform v2:duration-200 v2:group-hover:-translate-y-1 transition-colors duration-150">
               <Poster
                 src={version.coverUrl}
                 title={version.title}
                 alt=""
                 adult={version.isAdult} />
             </div>
-            <p class="mt-1.5 truncate text-xs font-semibold">
+            <p class="v2:mt-2 v2:text-sm mt-1.5 truncate text-xs font-semibold">
               {version.title}
             </p>
-            <p class="text-dim text-micro">
+            <p class="text-dim text-micro v2:text-sm">
               {versionKindLabel(
                 version.kind,
               )}{#if version.year}&nbsp;·&nbsp;<span class="timecode">

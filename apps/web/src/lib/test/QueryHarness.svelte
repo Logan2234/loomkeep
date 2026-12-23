@@ -18,8 +18,15 @@
     component: Component<any>;
     props: Record<string, unknown>;
   } = $props();
+
+  let inner = $state<unknown>();
+
+  /** What the component under test exports. */
+  export function instance() {
+    return inner;
+  }
 </script>
 
 <QueryClientProvider {client}>
-  <Inner {...props} />
+  <Inner bind:this={inner} {...props} />
 </QueryClientProvider>

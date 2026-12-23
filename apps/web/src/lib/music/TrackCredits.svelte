@@ -12,7 +12,7 @@
   {#each sections as section (section.title)}
     <section>
       <h3
-        class="text-accent text-micro mb-1.5 font-semibold tracking-wide uppercase">
+        class="text-accent text-micro v2:text-fg v2:text-sm v2:tracking-normal v2:normal-case mb-1.5 font-semibold tracking-wide uppercase">
         {section.title}
       </h3>
       <dl

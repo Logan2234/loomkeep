@@ -35,6 +35,8 @@
   import { prefersReducedMotion } from "../ui/motion.js";
   import Poster from "../work/Poster.svelte";
   import RatingSlider from "./RatingSlider.svelte";
+  import RatingWave from "./RatingWave.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import Switch from "../ui/Switch.svelte";
 
@@ -231,7 +233,10 @@
   const error = $derived(saveMut.error);
 </script>
 
-<Modal {title} eyebrow={meta} onclose={onClose}>
+<Modal
+  {title}
+  eyebrow={isUiV2() ? m.reviews_yours_title() : meta}
+  onclose={onClose}>
   {#snippet leading()}
     {#if imageUrl !== undefined}
       <div
@@ -242,12 +247,16 @@
   {/snippet}
 
   <div class="flex flex-col gap-4.5">
-    <RatingSlider value={formRating} onChange={setRating} />
+    {#if isUiV2()}
+      <RatingWave value={formRating} onChange={setRating} />
+    {:else}
+      <RatingSlider value={formRating} onChange={setRating} />
+    {/if}
 
     <div>
       <label
         for="review-text"
-        class="timecode text-micro mb-1.5 block tracking-[0.18em] uppercase">
+        class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case mb-1.5 block tracking-[0.18em] uppercase">
         {m.reviews_optional_text()}
       </label>
       <textarea
@@ -279,7 +288,8 @@
 
     {#if appConfig.socialEnabled}
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="timecode text-micro tracking-[0.18em] uppercase">
+        <span
+          class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-[0.18em] uppercase">
           {m.common_visible_to()}
         </span>
         <SegmentedControl
@@ -363,7 +373,7 @@
         class="btn btn-primary"
         disabled={busy || formRating === null}
         onclick={save}>
-        {m.common_save()}
+        {isUiV2() ? m.common_publish() : m.common_save()}
       </button>
     </div>
   {/snippet}
