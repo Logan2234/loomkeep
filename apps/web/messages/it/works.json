@@ -687,7 +687,6 @@
   "work_dropped_at_page": "A pagina {page}.",
   "book_first_sentence": "Prima frase",
   "book_where_to_read": "Dove leggere",
-  "book_links": "Link",
   "work_time_to_listen": "{time} da ascoltare",
   "work_listened_once": "Ascoltato",
   "work_listened_times": "Ascoltato {count} volte",
@@ -700,5 +699,6 @@
   "music_starred_many": "{count} preferite",
   "music_listen": "Ascoltare",
   "music_your_service": "Il tuo servizio di ascolto",
-  "music_catalog_short": "Catalogo"
+  "music_catalog_short": "Catalogo",
+  "music_release": "Uscita"
 }

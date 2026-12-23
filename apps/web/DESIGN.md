@@ -187,6 +187,37 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   display and selection stay in the filters. A long press on a saga with
   something left to mark opens its works and its actions.
 
+**Work pages** (`lib/work/stage/`, one page component per domain):
+
+- The route keeps the queries, the mutations and the windows; `MediaPage`,
+  `GamePage`, `BookPage` and `MusicPage` only lay them out. The sentence and the
+  bar under the header come from one plain function per domain
+  (`media-progress.ts`…), tested on its own.
+- Header: the poster on the left with its glow, the picture sliding under the
+  menu. The status is the only solid pill and opens a small menu to change it;
+  the other pills, the ratings and the back button are dark glass, in both
+  themes. On a phone, no poster over a picture; a cover alone is centred.
+- One yellow button per page: the next step ("S3 E1 watched", "Reading
+  session"). Done, it turns quiet ("Rewatch"). Not tracked, "Add to my library"
+  stands with the discussion and sharing only. A small bar repeats the title and
+  the actions once the header is out of sight.
+- One bar the width of the page, in amber, with friends where they stand and the
+  percentage on hover. Up to date and finished, it is green; up to date, its end
+  is dashed. A film or an album has no bar, only its sentence. A game's runs to
+  100% and marks the usual lengths; without a known length there is none.
+- Right column: rating, where to watch, friends, tracking, details. A block with
+  nothing to say isn't drawn. A phone gets one column, what the page is opened
+  for first and the details last.
+- Rating: the wave (`RatingWave`), twenty bars for half points. It is a slider:
+  arrows, drag or tap.
+- Sessions (`lib/sessions/stage/`): a week of bars (time for a game, pages for a
+  book), the latest ones, then the history in a window. Logging asks for one
+  large number, already set; the rest is optional.
+- Rewards: "+XP" beside the tick, the segments of a finished season lighting up
+  in turn, and the poster's gleam for a finished season only. "+XP" goes with
+  gamification, and nothing moves with reduced motion.
+- A physical copy is named by its format alone ("Vinyl").
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

@@ -7,8 +7,8 @@
   import { layout } from "#lib/shell/layout.svelte.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { buildGallery, galleryIndex } from "#lib/ui/gallery.js";
-  import { scale, slide } from "svelte/transition";
-  import { SvelteMap, SvelteSet } from "svelte/reactivity";
+  import { scale } from "svelte/transition";
+  import { SvelteMap } from "svelte/reactivity";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
   import {
@@ -30,6 +30,9 @@
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
   import MusicDiscographySection from "./components/MusicDiscographySection.svelte";
+  import MusicPage from "./components/MusicPage.svelte";
+  import TrackList from "./components/TrackList.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
@@ -58,7 +61,6 @@
   import { getStatusCorrections } from "#lib/library/status-corrections.js";
   import { albumTypeLabel } from "#lib/constants/album-types.js";
   import MusicListens from "#lib/music/MusicListens.svelte";
-  import TrackCredits from "#lib/music/TrackCredits.svelte";
   import { createListenRemovals } from "#lib/music/listen-removals.svelte.js";
   import ShareWorkModal from "#lib/work/ShareWorkModal.svelte";
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
@@ -135,8 +137,6 @@
       (trackCreditsQuery.data ?? []).map((t) => [t.recordingId, t.credits]),
     ),
   );
-  // By recording: several tracks can stay open to compare them.
-  const openCredits = new SvelteSet<string>();
   const work = $derived(detail ? musicWork(detail) : null);
   let sharing = $state(false);
   const error = $derived(musicQuery.error);
@@ -282,13 +282,6 @@
     lightboxOpen = true;
   }
 
-  function formatTrackDuration(ms: number): string {
-    const totalSeconds = Math.round(ms / 1000);
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${String(seconds).padStart(2, "0")}`;
-  }
-
   function formatTotalDuration(ms: number): string {
     const totalMinutes = Math.round(ms / 60000);
     const hours = Math.floor(totalMinutes / 60);
@@ -372,7 +365,46 @@
   </div>
 {/if}
 
-{#if detail}
+{#if detail && isUiV2()}
+  <MusicPage
+    {detail}
+    {entry}
+    {saving}
+    {reviewMeta}
+    {listenLinks}
+    {wikipedia}
+    {extraCoverImages}
+    {creditsByRecording}
+    {isStarred}
+    onToggleStar={toggleStar}
+    onAdd={() => addMut.mutate()}
+    onPatch={(changes) => patchMut.mutate(changes)}
+    onRemove={entryTracking.remove}
+    onRelisten={() => addReplayMut.mutate()}
+    onRemoveRelisten={(relistenId) =>
+      trackedEntry && listenRemovals.removeRelisten(trackedEntry, relistenId)}
+    onRemoveFirstListen={() =>
+      trackedEntry && listenRemovals.removeFirstListen(trackedEntry)}
+    onToggleAlerts={() => releaseAlertsMut.mutate(!entry?.releaseAlertsEnabled)}
+    onShare={() => (sharing = true)}
+    onEnlarge={openLightbox}
+    scanned={scanOffer
+      ? {
+          format: scannedFormat && ownershipSourceLabel(scannedFormat),
+          onAdd: () => ownMut.mutate(),
+        }
+      : null}>
+    {#snippet discography()}
+      {#if discographyQuery.data}
+        <MusicDiscographySection
+          discography={discographyQuery.data}
+          {discographyKey}
+          sourceId={id}
+          entryStatus={entry?.status ?? null} />
+      {/if}
+    {/snippet}
+  </MusicPage>
+{:else if detail}
   <WorkHero
     title={detail.title}
     backdropUrl={null}
@@ -579,80 +611,11 @@
               </span>
             {/if}
           </div>
-          <ol class="card divide-border divide-y">
-            {#each detail.tracks as track (track.position)}
-              {@const credits = track.recordingId
-                ? creditsByRecording.get(track.recordingId)
-                : undefined}
-              {@const creditsOpen =
-                !!track.recordingId && openCredits.has(track.recordingId)}
-              <li class="text-sm">
-                <div class="flex items-center gap-3 px-4 py-2.5">
-                  <span class="timecode text-dim w-6 shrink-0 text-right">
-                    {track.position}
-                  </span>
-                  <span class="min-w-0 flex-1 truncate">{track.title}</span>
-                  {#if track.durationMs !== null}
-                    <span class="timecode shrink-0 text-xs">
-                      {formatTrackDuration(track.durationMs)}
-                    </span>
-                  {/if}
-                  {#if entry && track.recordingId}
-                    {@const recordingId = track.recordingId}
-                    {@const starred = isStarred(recordingId)}
-                    <button
-                      type="button"
-                      class="btn-icon -my-1 shrink-0 transition-colors {starred
-                        ? 'text-accent'
-                        : 'text-dim hover:text-fg'}"
-                      aria-pressed={starred}
-                      aria-label={m.music_star_track({ title: track.title })}
-                      onclick={() => toggleStar(recordingId, track.title)}>
-                      {#key starred}
-                        <span
-                          class="grid place-items-center"
-                          in:scale={{
-                            duration: reduced ? 0 : 200,
-                            start: 0.5,
-                          }}>
-                          <Icon
-                            name="star"
-                            class="h-4 w-4 {starred ? 'fill-accent' : ''}" />
-                        </span>
-                      {/key}
-                    </button>
-                  {/if}
-                  {#if credits && track.recordingId}
-                    {@const recordingId = track.recordingId}
-                    <button
-                      type="button"
-                      class="btn-icon -my-1 shrink-0 transition-colors {creditsOpen
-                        ? 'text-accent'
-                        : 'text-dim hover:text-fg'}"
-                      aria-expanded={creditsOpen}
-                      aria-label={m.music_track_credits({ title: track.title })}
-                      onclick={() =>
-                        openCredits.has(recordingId)
-                          ? openCredits.delete(recordingId)
-                          : openCredits.add(recordingId)}>
-                      <Icon
-                        name="chevron-down"
-                        class="h-4 w-4 transition-transform {creditsOpen
-                          ? 'rotate-180'
-                          : ''}" />
-                    </button>
-                  {/if}
-                </div>
-                {#if credits && creditsOpen}
-                  <div
-                    class="pr-4 pb-4 pl-4 sm:pl-13"
-                    transition:slide={{ duration: reduced ? 0 : 200 }}>
-                    <TrackCredits {credits} />
-                  </div>
-                {/if}
-              </li>
-            {/each}
-          </ol>
+          <TrackList
+            tracks={detail.tracks}
+            {creditsByRecording}
+            isStarred={entry ? isStarred : undefined}
+            onToggleStar={toggleStar} />
         </div>
       {/if}
 
@@ -831,10 +794,6 @@
     </DetailsCard>
   {/snippet}
 
-  {#if sharing && work}
-    <ShareWorkModal {work} sendable={true} onclose={() => (sharing = false)} />
-  {/if}
-
   {#if statusEditorOpen && entry}
     <StatusCorrectionModal
       onclose={() => (statusEditorOpen = false)}
@@ -849,6 +808,14 @@
         patchMut.mutate({ status });
       }} />
   {/if}
+{:else if !error}
+  <DetailHeroSkeleton />
+{/if}
+
+{#if detail}
+  {#if sharing && work}
+    <ShareWorkModal {work} sendable={true} onclose={() => (sharing = false)} />
+  {/if}
 
   {#if lightboxOpen && galleryImages.length > 0}
     <Lightbox
@@ -856,6 +823,4 @@
       bind:index={lightboxIndex}
       onClose={() => (lightboxOpen = false)} />
   {/if}
-{:else if !error}
-  <DetailHeroSkeleton />
 {/if}

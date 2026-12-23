@@ -1,4 +1,7 @@
-import { MEDIA_OWNERSHIP_STATUS_OPTIONS } from "#lib/constants/ownership-sources.js";
+import {
+  MEDIA_OWNERSHIP_STATUS_OPTIONS,
+  ownershipSourceLabel,
+} from "#lib/constants/ownership-sources.js";
 import { m } from "#lib/paraglide/messages.js";
 import { describe, expect, it } from "vitest";
 import { trackingFacts } from "./tracking-facts";
@@ -34,6 +37,15 @@ describe("trackingFacts", () => {
     expect(facts({ ownershipStatus: "BORROWED", loanPerson: "Alice" })).toBe(
       `${m.ownership_borrowed_rented()}, ${m.tracking_borrowed_from({ name: "Alice" })}`,
     );
+  });
+
+  it("names a physical copy by its format alone", () => {
+    expect(
+      facts({ ownershipStatus: "PHYSICAL", ownershipSource: "BLU_RAY" }),
+    ).toBe(ownershipSourceLabel("BLU_RAY"));
+    expect(
+      facts({ ownershipStatus: "STREAMING", ownershipSource: "Netflix" }),
+    ).toBe(`${m.ownership_streaming()}, Netflix`);
   });
 
   it("adds what the domain records", () => {

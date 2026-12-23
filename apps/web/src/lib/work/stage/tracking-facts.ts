@@ -24,7 +24,8 @@ export function trackingFacts(
       : null;
 
   return [
-    status === "NONE"
+    // A physical copy's source is its format: "Vinyl" says it is physical.
+    status === "NONE" || (status === "PHYSICAL" && ownershipSource)
       ? null
       : options.find((option) => option.value === status)?.label,
     ownershipSource && ownershipSourceLabel(ownershipSource),

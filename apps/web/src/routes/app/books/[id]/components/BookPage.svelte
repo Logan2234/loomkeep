@@ -385,7 +385,7 @@
 
 {#snippet whereToRead()}
   {#if hasLinks}
-    <SideBlock title={readable ? m.book_where_to_read() : m.book_links()}>
+    <SideBlock title={readable ? m.book_where_to_read() : m.common_links()}>
       {#if detail.readOnlineUrl}
         <a
           href={detail.readOnlineUrl}
