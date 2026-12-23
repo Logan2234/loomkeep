@@ -145,8 +145,7 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Phone: a block is only as tall as what it shows. The level and streak pills,
   the first-steps card and the dots under a row stay.
 
-**Library** (decided 2026-12-23, to build; filters panel, selection, sagas and
-phone still to settle):
+**Library** (decided 2026-12-23, being built):
 
 - Works/Sagas sits against the title. "10 titles · 81 h to watch" stays under it.
 - On the page: the saved views, a line of their own above the statuses (none
@@ -161,6 +160,26 @@ phone still to settle):
   star and in-place edit stays. Release year becomes a sort and a hidden column.
 - Wall: eight a row, with progress, star and title on hover.
 - Compact: titles on several columns, with their progress and star.
+- A finished work says its rating, or the day it was finished, without a bar. A
+  game says its hours played, a book "Page 212 of 544"; an album keeps its
+  artist and drops its status.
+- Statuses shown by default and those to pick are set apart by a wider space.
+- Filters open beside the works, which close up without dimming, and stay open.
+  Yes/no filters are buttons with an icon. Every sort, both orders, the loans and
+  the table's columns stay; the size of the posters (six or eight a row) joins
+  them.
+- Selecting: a round tick at the top right and a ring around the poster; the star
+  hides meanwhile. One centred bar holds every action and "Select all".
+- Sagas: a large fan of posters without a frame, the count, the next work and its
+  button. One segment per work keeps its status colour and leads to the work;
+  pointing at one brings its poster to the front. A line filters by state (in
+  progress, waiting, finished), and the sections stay. "Mark all as seen", for
+  every work already out, is in a menu on the row and on a work's page.
+- Artists: round portraits in a grid, with a search.
+- Phone: search and filters are icons on the title's row, Works/Sagas is beside
+  the count, and the statuses take the full width. Saved views stay on the page;
+  display and selection stay in the filters. A long press on a saga opens its
+  works and its actions.
 
 # V1 — "Séance"
 
