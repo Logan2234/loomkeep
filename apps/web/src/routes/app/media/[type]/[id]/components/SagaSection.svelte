@@ -5,6 +5,7 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import SagaBlock from "#lib/sagas/SagaBlock.svelte";
+  import { finishMediaWork } from "#lib/sagas/finish-media-work.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     mediaSagaMember,
@@ -45,18 +46,18 @@
     ),
   );
 
-  function save(view: SagaMemberView, status: EntryStatus) {
+  function add(view: SagaMemberView) {
     const x = members.find((member) => member.sourceId === view.id)!;
     return upsertLibraryEntry({
       source: x.source,
       sourceId: x.sourceId,
       type: x.type,
-      status,
+      status: "PLANNED",
     });
   }
 
   const addMut = createApiMutation(() => ({
-    mutate: (view: SagaMemberView) => save(view, "PLANNED"),
+    mutate: add,
     invalidates: invalidate.shown(sagaKey),
     errorToast: true,
   }));
@@ -71,7 +72,8 @@
   onAdd={(view) => addMut.mutate(view)}
   finishing={{
     ...mediaSagaWords(),
-    finish: (view) => save(view, "COMPLETED"),
+    finish: (view) =>
+      finishMediaWork(members.find((x) => x.sourceId === view.id)!),
   }}
   invalidates={invalidate.libraryEntry(sagaKey)}
   addButton={m.media_status_planned()}

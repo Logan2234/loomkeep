@@ -51,7 +51,7 @@
   onAdd={(member) => save(member, "TO_READ")}
   finishing={{
     ...bookSagaWords(),
-    finish: (member) => save(member, "READ"),
+    finish: (member) => save(member, "READ").then(() => true),
   }}
   addButton={m.book_status_to_read()}
   addLabel={(title) => m.book_saga_add_label({ title })}

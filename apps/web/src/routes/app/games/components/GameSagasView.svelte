@@ -55,7 +55,7 @@
   onAdd={(member) => save(member, "BACKLOG")}
   finishing={{
     ...gameSagaWords(),
-    finish: (member) => save(member, "COMPLETED"),
+    finish: (member) => save(member, "COMPLETED").then(() => true),
   }}
   addButton={m.game_status_backlog()}
   addLabel={(title) => m.game_saga_add_label({ title })}

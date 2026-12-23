@@ -4,6 +4,7 @@ import { layout } from "#lib/shell/layout.svelte.js";
 import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import type {
   LibrarySagaDto,
   LibrarySagasDto,
@@ -334,6 +335,65 @@ describe("SagasView", () => {
           ["2", "COMPLETED"],
           ["3", "COMPLETED"],
         ]),
+      );
+    });
+
+    it("finishes an anime season through its episodes, a dropped one taken up again first", async () => {
+      const calls: unknown[] = [];
+      const season = work("7", "Season 1", {
+        type: "ANIME",
+        status: "DROPPED",
+      });
+      server.use(
+        http.get(apiUrl("/media/sagas"), () =>
+          HttpResponse.json({
+            inProgress: [
+              saga("Titans", [season, work("8", "Season 2")], season),
+            ],
+            waiting: [],
+            finished: [],
+          }),
+        ),
+        http.put(apiUrl("/media"), async ({ request }) => {
+          const body = (await request.json()) as {
+            sourceId: string;
+            status: string;
+          };
+          calls.push([body.sourceId, body.status]);
+          return HttpResponse.json({ id: `entry-${body.sourceId}` });
+        }),
+        http.post(apiUrl("/media/entries/bulk"), async ({ request }) => {
+          calls.push(await request.json());
+          return HttpResponse.json({ updated: 0, skipped: 1, next: null });
+        }),
+      );
+      const user = userEvent.setup();
+      renderWithQuery(SagasView, { modeSwitch });
+
+      await user.click(
+        await screen.findByRole("button", { name: m.common_more_actions() }),
+      );
+      await user.click(
+        await screen.findByRole("menuitem", {
+          name: m.media_saga_finish_all(),
+        }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: m.common_confirm() }),
+      );
+
+      await waitFor(() =>
+        expect(calls).toEqual([
+          ["7", "PLANNED"],
+          { ids: ["entry-7"], status: "COMPLETED" },
+          ["8", "COMPLETED"],
+        ]),
+      );
+      // The season has no episode known yet: it isn't counted as done.
+      await waitFor(() =>
+        expect(toast.items.at(-1)?.message).toBe(
+          `${m.library_bulk_done_one({ count: 1 })} · ${m.library_bulk_skipped({ count: 1 })}`,
+        ),
       );
     });
 

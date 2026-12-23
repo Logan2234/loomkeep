@@ -59,7 +59,7 @@
   onAdd={(view) => addMut.mutate(view)}
   finishing={{
     ...gameSagaWords(),
-    finish: (view) => save(view, "COMPLETED"),
+    finish: (view) => save(view, "COMPLETED").then(() => true),
   }}
   invalidates={invalidate.libraryEntry(sagaKey)}
   addButton={m.game_status_backlog()}

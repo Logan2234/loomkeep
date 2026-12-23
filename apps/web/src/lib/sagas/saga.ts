@@ -76,7 +76,8 @@ export interface SagaFinishing {
   label: string;
   /** The status it gives them. */
   status: string;
-  finish: (member: SagaMemberView) => Promise<unknown>;
+  /** False when there was nothing to mark (a season with no episode yet). */
+  finish: (member: SagaMemberView) => Promise<boolean>;
 }
 
 type SagaWords = Omit<SagaFinishing, "finish">;

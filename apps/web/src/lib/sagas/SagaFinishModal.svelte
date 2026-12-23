@@ -12,6 +12,7 @@
   } from "#lib/sagas/saga.js";
   import Banner from "#lib/ui/Banner.svelte";
   import Modal from "#lib/ui/Modal.svelte";
+  import { joinMeta } from "#lib/ui/format.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
 
   let {
@@ -38,16 +39,23 @@
   const finishMut = createApiMutation(() => ({
     mutate: async () => {
       done = 0;
+      let updated = 0;
       for (const work of works) {
-        await finishing.finish(work);
+        if (await finishing.finish(work)) updated++;
         done++;
       }
+      return updated;
     },
     invalidates,
-    successToast:
-      works.length === 1
-        ? m.library_bulk_done_one({ count: works.length })
-        : m.library_bulk_done_many({ count: works.length }),
+    successToast: (updated: number) =>
+      joinMeta(
+        updated === 1
+          ? m.library_bulk_done_one({ count: updated })
+          : m.library_bulk_done_many({ count: updated }),
+        updated < works.length
+          ? m.library_bulk_skipped({ count: works.length - updated })
+          : null,
+      ),
     onSuccess: onclose,
   }));
 </script>

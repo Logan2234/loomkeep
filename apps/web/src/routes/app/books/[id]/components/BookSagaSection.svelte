@@ -59,7 +59,7 @@
   onAdd={(view) => addMut.mutate(view)}
   finishing={{
     ...bookSagaWords(),
-    finish: (view) => save(view, "READ"),
+    finish: (view) => save(view, "READ").then(() => true),
   }}
   invalidates={invalidate.libraryEntry(sagaKey)}
   addButton={m.book_status_to_read()}
