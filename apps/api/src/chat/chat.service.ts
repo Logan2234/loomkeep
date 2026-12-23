@@ -294,7 +294,7 @@ export class ChatService {
     username: string,
   ): Promise<ConversationResponseDto> {
     const peer = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true },
     });
 

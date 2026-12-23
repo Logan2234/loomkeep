@@ -362,7 +362,7 @@ export class ListService {
     username: string,
   ): Promise<MyListResponseDto[]> {
     const user = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: { id: true, profileAccess: true },
     });
     if (!user) return [];
@@ -906,7 +906,7 @@ export class ListService {
     const list = await this.ownList(userId, id);
 
     const target = await this.prisma.user.findUnique({
-      where: { username },
+      where: { username: username.toLowerCase() },
       select: USER_SUMMARY_SELECT,
     });
     if (!target)
