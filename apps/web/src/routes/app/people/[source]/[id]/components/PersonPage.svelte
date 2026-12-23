@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { imdbPersonUrl, wikidataUrl } from "#lib/constants/external-links.js";
+  import WikipediaCredit from "#lib/work/stage/WikipediaCredit.svelte";
   import type {
     CreatorWorkDto,
     PersonPageDto,
@@ -71,11 +73,11 @@
       },
       person.imdbId && {
         label: "IMDb ↗",
-        url: `https://www.imdb.com/name/${person.imdbId}/`,
+        url: imdbPersonUrl(person.imdbId),
       },
       person.wikidataId && {
         label: "Wikidata ↗",
-        url: `https://www.wikidata.org/wiki/${person.wikidataId}`,
+        url: wikidataUrl(person.wikidataId),
       },
     ].filter((link) => !!link),
   );
@@ -139,22 +141,10 @@
         <p class="text-dim mt-2 text-xs">{m.creator_bio_english()}</p>
       {/if}
       {#if person.descriptionSource}
-        <p class="text-dim mt-2 text-xs" lang={person.descriptionSource.lang}>
-          <a
-            href={person.descriptionSource.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            class={linkClass}>
-            {m.music_wikipedia_article()} ↗
-          </a>,
-          <a
-            href="https://creativecommons.org/licenses/by-sa/4.0/"
-            target="_blank"
-            rel="noopener noreferrer license"
-            class={linkClass}>
-            CC BY-SA 4.0 ↗
-          </a>
-        </p>
+        <WikipediaCredit
+          url={person.descriptionSource.url}
+          lang={person.descriptionSource.lang}
+          {linkClass} />
       {/if}
     </SideBlock>
   {/if}

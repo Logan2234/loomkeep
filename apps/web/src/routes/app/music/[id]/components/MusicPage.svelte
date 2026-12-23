@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { CC_BY_SA } from "#lib/constants/external-links.js";
+  import WikipediaCredit from "#lib/work/stage/WikipediaCredit.svelte";
   import type {
     MusicDetailDto,
     MusicEntryDto,
@@ -347,22 +347,9 @@
           lines={layout.compact ? 3 : 6}
           class="text-soft max-w-prose" />
       </div>
-      <p class="text-dim mt-2 text-xs">
-        <a
-          href={wikipedia.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="hover:text-fg underline underline-offset-4 transition-colors">
-          {m.music_wikipedia_article()} ↗
-        </a>,
-        <a
-          href={CC_BY_SA.url}
-          target="_blank"
-          rel="noopener noreferrer license"
-          class="hover:text-fg underline underline-offset-4 transition-colors">
-          {CC_BY_SA.name} ↗
-        </a>
-      </p>
+      <WikipediaCredit
+        url={wikipedia.url}
+        linkClass="hover:text-fg underline underline-offset-4 transition-colors" />
     </SideBlock>
   {/if}
 {/snippet}
