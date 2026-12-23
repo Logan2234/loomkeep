@@ -8,6 +8,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import BrandMark from "../ui/BrandMark.svelte";
   import Wordmark from "#lib/ui/Wordmark.svelte";
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
 
   let {
     message,
@@ -26,19 +27,27 @@
 
 {#if takesOver}
   <div
-    class="relative grid {cls} place-items-center"
+    class="relative grid {cls} place-items-center overflow-hidden"
     role="status"
     aria-live="polite">
-    <BrandMark class="h-[9.3rem] w-[9.3rem]" />
+    <SeasonDecor slot="splash" />
+    <div class="relative">
+      <BrandMark class="h-[9.3rem] w-[9.3rem]" />
+      <SeasonDecor slot="logo" />
+    </div>
     <span class="sr-only">{m.common_loading()}</span>
   </div>
 {:else}
   <div
-    class="boot-splash flex {cls} flex-col items-center justify-center gap-8 px-6"
+    class="boot-splash relative flex {cls} flex-col items-center justify-center gap-8 overflow-hidden px-6"
     role="status"
     aria-live="polite">
-    <p class="font-display text-2xl font-extrabold tracking-tight">
+    <SeasonDecor slot="splash" />
+    <p class="font-display relative text-2xl font-extrabold tracking-tight">
       <Wordmark />
+      <span class="absolute top-0 -left-1 h-11 w-11">
+        <SeasonDecor slot="logo" />
+      </span>
     </p>
 
     <svg viewBox="0 0 100 100" class="boot-reel h-16 w-16" aria-hidden="true">

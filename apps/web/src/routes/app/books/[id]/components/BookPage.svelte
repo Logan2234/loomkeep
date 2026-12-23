@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type {
     BookDetailDto,
     BookEntryDto,
@@ -304,7 +305,11 @@
     <WorkActions
       {bar}
       {primary}
-      listTarget={entry ? { type: "BOOK", id: entry.book.id } : undefined}
+      listTarget={{
+        type: "BOOK",
+        id: entry?.book.id ?? detail.commentTargetId,
+        href: workPath({ domain: "BOOKS", sourceId: detail.sourceId }),
+      }}
       favorite={entry?.favorite}
       {saving}
       onToggleFavorite={() => onPatch({ favorite: !entry?.favorite })}

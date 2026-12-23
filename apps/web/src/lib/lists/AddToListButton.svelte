@@ -11,15 +11,24 @@
   let {
     targetType,
     targetId,
+    href,
     look,
   }: {
     targetType: ListItemTargetType;
-    targetId: string;
+    /** Null for a work the instance doesn't hold yet: `href` names it then. */
+    targetId: string | null;
+    /** The work's page, to list it without tracking it. */
+    href?: string;
     /** The V2's: in words, or a bare icon among others. */
     look?: "button" | "icon";
   } = $props();
 
   let open = $state(false);
+  // Its first list gives the work an id, before the page hears of it.
+  let listed = $state<{ href: string; id: string } | null>(null);
+  const knownId = $derived(
+    targetId ?? (listed && listed.href === href ? listed.id : null),
+  );
 </script>
 
 {#if look}
@@ -45,5 +54,10 @@
 {/if}
 
 {#if open}
-  <AddToListModal {targetType} {targetId} onClose={() => (open = false)} />
+  <AddToListModal
+    {targetType}
+    targetId={knownId}
+    {href}
+    onListed={(id) => href && (listed = { href, id })}
+    onClose={() => (open = false)} />
 {/if}

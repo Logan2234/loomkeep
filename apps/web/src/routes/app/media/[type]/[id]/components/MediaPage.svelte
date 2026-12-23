@@ -431,7 +431,15 @@
       {bar}
       {primary}
       primaryInBar={!next}
-      listTarget={entry ? { type: "MEDIA", id: entry.mediaItem.id } : undefined}
+      listTarget={{
+        type: "MEDIA",
+        id: entry?.mediaItem.id ?? detail.commentTargetId,
+        href: workPath({
+          domain: "MEDIA",
+          type: detail.type,
+          sourceId: detail.sourceId,
+        }),
+      }}
       listInFull
       favorite={entry?.favorite}
       {saving}

@@ -87,6 +87,7 @@ export function rankCreators(
     imageUrl: p.photoUrl,
     role: p.role,
     knownFor: p.knownFor,
+    covers: p.coverUrls,
     strong: p.popularity >= MIN_POPULARITY,
   }));
 

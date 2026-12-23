@@ -700,5 +700,8 @@
   "music_listen": "Listen",
   "music_your_service": "Your listening service",
   "music_catalog_short": "Catalogue",
-  "music_release": "Released"
+  "music_release": "Released",
+  "creator_biography": "Biography",
+  "creator_progress_left": "{count} to go.",
+  "creator_progress_left_with": "{count} to go, {title} among them."
 }

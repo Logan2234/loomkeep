@@ -1,11 +1,10 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { pageBackdrop } from "#lib/shell/page-backdrop.svelte.js";
-  import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import type { Snippet } from "svelte";
+  import StageBack from "./StageBack.svelte";
 
   // The top of a work's page in the V2: its artwork behind everything, the
   // menu included, its poster in its own light, and what to do next. Scrolled
@@ -15,6 +14,8 @@
     backdropUrl,
     coverUrl,
     square = false,
+    logo = false,
+    glowUrl = coverUrl,
     done = false,
     gleams = 0,
     backHref,
@@ -31,6 +32,10 @@
     coverUrl: string | null;
     /** An album cover: square rather than a poster's 2:3. */
     square?: boolean;
+    /** A studio's logo: drawn whole on white, whatever the theme. */
+    logo?: boolean;
+    /** The colours behind the header when there is no backdrop. */
+    glowUrl?: string | null;
     /** Nothing left to do with the work: its light turns green. */
     done?: boolean;
     /** Counts the rewards given here: the poster gleams at each one. */
@@ -41,12 +46,12 @@
     summary?: string;
     /** The header's own buttons are off screen. */
     passed?: boolean;
-    onEnlargeCover: () => void;
+    onEnlargeCover?: () => void;
     pills: Snippet;
     /** Under the title: tagline, meta, ratings. */
     children?: Snippet;
     /** Drawn twice: under the title, and as icons in the bar. */
-    actions: Snippet<[{ bar: boolean }]>;
+    actions?: Snippet<[{ bar: boolean }]>;
   } = $props();
 
   // Films, series and games open on their backdrop on a phone; a book or an
@@ -100,7 +105,7 @@
           <p class="text-dim truncate text-xs">{summary}</p>
         {/if}
       </div>
-      {@render actions({ bar: true })}
+      {@render actions?.({ bar: true })}
     </div>
   </div>
 </div>
@@ -109,8 +114,8 @@
   <div class="stage-art" aria-hidden="true">
     {#if backdropUrl}
       <img src={backdropUrl} alt="" class="object-[50%_25%]" />
-    {:else if coverUrl}
-      <img src={coverUrl} alt="" class="scale-125 blur-3xl saturate-150" />
+    {:else if glowUrl}
+      <img src={glowUrl} alt="" class="scale-125 blur-3xl saturate-150" />
     {/if}
   </div>
 
@@ -118,30 +123,30 @@
     class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:min-h-[min(33rem,72svh)] md:px-8 md:pt-6 {backdropUrl
       ? 'min-h-[30rem]'
       : ''}">
-    <a
-      href={backHref}
-      onclick={goBack}
-      aria-label={layout.compact ? backLabel : undefined}
-      class="stage-button h-11 w-fit shrink-0 gap-2 px-3 text-sm font-semibold md:pr-4">
-      <Icon name="chevron-left" class="h-5 w-5" />
-      {#if !layout.compact}{backLabel}{/if}
-    </a>
+    <StageBack href={backHref} label={backLabel} />
 
     <div
       class="flex flex-1 flex-col {backdropUrl
         ? 'mt-22'
         : 'mt-6'} justify-end gap-6 md:mt-6 md:flex-row md:items-end md:justify-start md:gap-9">
       {#if coverShown}
-        <button
-          type="button"
+        <svelte:element
+          this={onEnlargeCover ? "button" : "div"}
+          type={onEnlargeCover ? "button" : undefined}
           class="stage-poster group/poster {square
             ? 'w-56 md:w-57.5'
             : 'w-40 md:w-47.5'}"
           class:done
-          aria-label={m.media_enlarge_poster()}
+          class:enlarges={!!onEnlargeCover}
+          aria-label={onEnlargeCover ? m.media_enlarge_poster() : undefined}
           onclick={onEnlargeCover}
-          data-detail-poster>
-          <img src={coverUrl} alt="" aria-hidden="true" class="halo" />
+          data-detail-poster={onEnlargeCover ? "" : undefined}
+          data-detail-portrait={onEnlargeCover ? undefined : ""}>
+          <img
+            src={logo ? glowUrl : coverUrl}
+            alt=""
+            aria-hidden="true"
+            class="halo" />
           <span class="halo-done" aria-hidden="true"></span>
           <span
             class="relative block overflow-hidden rounded-xl {square
@@ -151,7 +156,9 @@
               <img
                 src={coverUrl}
                 alt=""
-                class="aspect-square w-full object-cover" />
+                class="aspect-square w-full {logo
+                  ? 'bg-white object-contain p-[13%]'
+                  : 'object-cover'}" />
             {:else}
               <Poster src={coverUrl} {title} alt="" caption={false} />
             {/if}
@@ -160,7 +167,7 @@
                 >{/if}
             {/key}
           </span>
-        </button>
+        </svelte:element>
       {/if}
 
       <div class="min-w-0 md:flex-1">
@@ -172,8 +179,8 @@
           {title}
         </h1>
         {@render children?.()}
-        <div bind:this={actionsRow} class="mt-5">
-          {@render actions({ bar: false })}
+        <div bind:this={actionsRow} class={actions ? "mt-5" : ""}>
+          {@render actions?.({ bar: false })}
         </div>
       </div>
     </div>
@@ -241,12 +248,15 @@
     position: relative;
     flex-shrink: 0;
     isolation: isolate;
-    cursor: zoom-in;
     border-radius: 12px;
     transition: transform 200ms ease-out;
   }
 
-  .stage-poster:active {
+  .enlarges {
+    cursor: zoom-in;
+  }
+
+  .enlarges:active {
     transform: scale(0.98);
   }
 

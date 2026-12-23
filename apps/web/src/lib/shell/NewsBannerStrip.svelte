@@ -58,6 +58,8 @@
       }
       case "degraded_service":
         return m.news_banner_degraded_service();
+      case "work_in_progress":
+        return m.news_banner_work_in_progress();
       case "custom":
         return customText(banner.texts, getLocale());
     }

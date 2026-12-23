@@ -2,6 +2,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { tick, type Snippet } from "svelte";
   import Carousel from "../ui/Carousel.svelte";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Poster from "./Poster.svelte";
 
   let {
@@ -30,6 +32,8 @@
     void items;
     void tick().then(() => carousel?.scrollToStart());
   });
+
+  const v2 = isUiV2();
 </script>
 
 {#if loading && items.length === 0}
@@ -76,11 +80,16 @@
       keyOf={(item) => item.key}
       label={title}>
       {#snippet card(item)}
-        <a href={item.href} class="block w-28 sm:w-32">
-          <div
-            class="card hover:border-accent v2:rounded-xl v2:border-0 v2:hover:-translate-y-1 v2:transition-transform v2:duration-200 transition-colors">
-            <Poster src={item.cover} title={item.title} alt="" {square} />
-          </div>
+        <a href={item.href} class="group isolate block w-28 sm:w-32">
+          {#if v2}
+            <CoverFrame src={item.cover}>
+              <Poster src={item.cover} title={item.title} alt="" {square} />
+            </CoverFrame>
+          {:else}
+            <div class="card hover:border-accent transition-colors">
+              <Poster src={item.cover} title={item.title} alt="" {square} />
+            </div>
+          {/if}
           <p
             class="v2:mt-2 v2:text-sm v2:whitespace-normal v2:line-clamp-2 v2:leading-snug mt-1.5 truncate text-xs font-semibold">
             {item.title}

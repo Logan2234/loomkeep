@@ -101,6 +101,7 @@ export function isDraftPublishable(draft: AnnouncementDraft): boolean {
     case "custom":
       return Object.values(draft.texts).some((text) => text.trim());
     case "degraded_service":
+    case "work_in_progress":
       return true;
   }
 }

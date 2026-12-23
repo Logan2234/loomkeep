@@ -1021,6 +1021,7 @@
   "admin_announcement_template": "Message",
   "admin_announcement_template_maintenance_scheduled": "Scheduled maintenance",
   "admin_announcement_template_degraded_service": "Degraded service",
+  "admin_announcement_template_work_in_progress": "Work in progress",
   "admin_announcement_template_custom": "Your own text",
   "admin_announcement_severity": "Importance",
   "admin_announcement_placement": "Shown on",

@@ -26,8 +26,8 @@ export function createMediaQuickAdd() {
 
   return {
     // A failed library load only costs the "tracked" mark.
-    isTracked: (media: MediaSummaryDto) =>
-      !!trackedQuery.data?.has(trackKey(media.type, media.sourceId)),
+    statusOf: (media: MediaSummaryDto) =>
+      trackedQuery.data?.get(trackKey(media.type, media.sourceId)),
     add: (media: MediaSummaryDto) => addMut.mutate(media),
   };
 }

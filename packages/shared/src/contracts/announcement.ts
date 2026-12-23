@@ -1,11 +1,12 @@
 /**
- * What the site-wide announcement strip can say. `maintenance_scheduled` and
- * `degraded_service` are translated by the web, so each reader gets their
- * language; `custom` carries the operator's own text, one entry per language.
+ * What the site-wide announcement strip can say. `custom` carries the
+ * operator's own text, one entry per language; the others are translated by
+ * the web, so each reader gets their language.
  */
 export const ANNOUNCEMENT_TEMPLATES = [
   "maintenance_scheduled",
   "degraded_service",
+  "work_in_progress",
   "custom",
 ] as const;
 export type AnnouncementTemplate = (typeof ANNOUNCEMENT_TEMPLATES)[number];

@@ -33,7 +33,7 @@
     /** Off when a bar at the bottom already carries the main action. */
     primaryInBar?: boolean;
     secondary?: Snippet<[{ bar: boolean }]>;
-    listTarget?: { type: ListItemTargetType; id: string };
+    listTarget: { type: ListItemTargetType; id: string | null; href: string };
     /** "Add to a list" in words, where the row has the room for it. */
     listInFull?: boolean;
     /** Undefined when the work isn't tracked: there is nothing to star. */
@@ -75,12 +75,11 @@
 {/snippet}
 
 {#snippet icons()}
-  {#if listTarget}
-    <AddToListButton
-      targetType={listTarget.type}
-      targetId={listTarget.id}
-      look={listInFull && !bar && !phone ? "button" : "icon"} />
-  {/if}
+  <AddToListButton
+    targetType={listTarget.type}
+    targetId={listTarget.id}
+    href={listTarget.href}
+    look={listInFull && !bar && !phone ? "button" : "icon"} />
   {#if onTrailer && !bar}
     <button
       type="button"

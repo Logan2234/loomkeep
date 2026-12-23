@@ -66,7 +66,7 @@
   import WorkProgress from "#lib/work/stage/WorkProgress.svelte";
   import WorkStage from "#lib/work/stage/WorkStage.svelte";
   import type { GameStore } from "@loomkeep/shared/contracts";
-  import { isVagueGameRelease } from "@loomkeep/shared/rules";
+  import { isVagueGameRelease, workPath } from "@loomkeep/shared/rules";
   import type { QueryKey } from "@tanstack/svelte-query";
   import { slide } from "svelte/transition";
   import { gameProgress } from "./game-progress";
@@ -374,7 +374,11 @@
     <WorkActions
       {bar}
       {primary}
-      listTarget={entry ? { type: "GAME", id: entry.game.id } : undefined}
+      listTarget={{
+        type: "GAME",
+        id: entry?.game.id ?? detail.commentTargetId,
+        href: workPath({ domain: "GAMES", sourceId: detail.sourceId }),
+      }}
       favorite={entry?.favorite}
       {saving}
       onToggleFavorite={() => onPatch({ favorite: !entry?.favorite })}

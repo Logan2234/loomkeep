@@ -1,0 +1,14 @@
+/* Candy cane progress bars. */
+[data-season="christmas"] {
+  --season-progress: repeating-linear-gradient(
+    -45deg,
+    #d13b3b 0 5px,
+    var(--candy-light) 5px 10px
+  );
+  /* Dark enough to stand out on a white block. */
+  --candy-light: #f2b8ae;
+}
+
+.dark [data-season="christmas"] {
+  --candy-light: #fff6ec;
+}

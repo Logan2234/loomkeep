@@ -21,6 +21,14 @@ history from before it was started.
 
 ### Other changes
 
+- From December 1st to January 1st, Loomkeep dresses up for Christmas: snow on
+  the loading screen, the home's posters and the public pages, a Santa hat on
+  the logo, a string of lights on the home and candy cane progress bars there.
+  Profile pictures get a hat on the 24th and 25th.
+- Admin › Communications › Banner has a "Work in progress" preset: a reassuring
+  note that brief interruptions may happen while you work on the instance.
+- The search and the pages of people, studios and franchises name their
+  browser tab.
 - The video library has an "Up to date" status: series seen in full and still
   airing were under none.
 - Exports and lists saved as a file download again in a browser: they were

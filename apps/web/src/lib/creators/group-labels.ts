@@ -1,5 +1,8 @@
 import { m } from "#lib/paraglide/messages.js";
-import type { CreatorGroupKey } from "@loomkeep/shared/contracts";
+import type {
+  CreatorCreditKind,
+  CreatorGroupKey,
+} from "@loomkeep/shared/contracts";
 
 /** A person's trade, as their page's tabs and the search name it. */
 export const GROUP_LABELS: Record<CreatorGroupKey, () => string> = {
@@ -18,3 +21,14 @@ export const GROUP_LABELS: Record<CreatorGroupKey, () => string> = {
   COMPILATIONS: m.creator_group_compilations,
   SINGLES: m.creator_group_singles,
 };
+
+/** What an appearance or a mention under the works is. */
+export const MENTION_LABELS: Partial<Record<CreatorCreditKind, () => string>> =
+  {
+    TV_APPEARANCE: m.creator_kind_tv_appearance,
+    DOCUMENTARY: m.creator_kind_documentary,
+    CAMEO: m.creator_kind_cameo,
+    THANKS: m.creator_kind_thanks,
+    ANTHOLOGY: m.creator_kind_anthology,
+    OMNIBUS: m.creator_kind_omnibus,
+  };

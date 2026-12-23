@@ -13,7 +13,9 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { formatRegion } from "#lib/ui/format.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import PosterGrid from "#lib/work/PosterGrid.svelte";
+  import TileGrid from "#lib/work/TileGrid.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { Domain } from "@loomkeep/shared/enums";
 
@@ -47,6 +49,7 @@
   });
   const copy = $derived(shelfCopy(data.shelf, region ?? "US"));
   const quickAdd = createMediaQuickAdd();
+  const Grid = isUiV2() ? TileGrid : PosterGrid;
 </script>
 
 <div class="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
@@ -60,22 +63,22 @@
   {#if shelfQuery.error}
     <Banner variant="error" class="mb-4">{shelfQuery.error}</Banner>
   {:else if shelfQuery.loading}
-    <PosterGrid>
+    <Grid>
       {#each { length: 12 } as _, i (i)}
         <div class="skeleton aspect-2/3 w-full rounded-lg"></div>
       {/each}
-    </PosterGrid>
+    </Grid>
   {:else if items.length === 0}
     <EmptyState art="projector">{m.search_discover_page_empty()}</EmptyState>
   {:else}
-    <PosterGrid>
+    <Grid>
       {#each items as item (`${item.type}:${item.sourceId}`)}
         <DiscoverCard
           {item}
-          tracked={quickAdd.isTracked(item)}
+          status={quickAdd.statusOf(item)}
           onadd={() => quickAdd.add(item)} />
       {/each}
-    </PosterGrid>
+    </Grid>
     <LoadMoreSentinel query={shelfQuery} />
   {/if}
 

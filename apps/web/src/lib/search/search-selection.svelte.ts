@@ -25,6 +25,11 @@ export class SearchSelection {
     return this.works.has(href);
   }
 
+  /** Enters selection mode with nothing picked yet. */
+  start(): void {
+    this.active = true;
+  }
+
   /** Unpicking the last work leaves selection mode, bar and ticks with it. */
   toggle(href: string): void {
     if (this.works.has(href)) this.works.delete(href);

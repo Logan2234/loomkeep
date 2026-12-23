@@ -12,7 +12,9 @@
   import Banner from "#lib/ui/Banner.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Poster from "#lib/work/Poster.svelte";
+  import WorkStage from "#lib/work/stage/WorkStage.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import type {
@@ -31,13 +33,21 @@
   }));
   const franchise = $derived(franchiseQuery.data);
 
+  const worksKey = $derived(keys.creators.franchiseWorks(source, id, order));
   const worksQuery = createPagedQuery(() => ({
-    key: keys.creators.franchiseWorks(source, id, order),
+    key: worksKey,
     fetch: (page) => getFranchiseWorks(source, id, { order, page }),
     enabled: !!franchise && franchise.gameCount > 0,
     keepPreviousData: true,
   }));
 </script>
+
+<svelte:head>
+  <title
+    >{franchise
+      ? `${franchise.name} · ${m.common_loomkeep()}`
+      : m.common_loomkeep()}</title>
+</svelte:head>
 
 {#if franchiseQuery.error}
   <div class="mx-auto max-w-5xl px-5 py-6 md:px-8">
@@ -45,6 +55,37 @@
     <a href="/app/games" onclick={goBack} class="btn btn-ghost mt-4">
       ← {m.common_back()}
     </a>
+  </div>
+{:else if franchise && isUiV2()}
+  <WorkStage
+    title={franchise.name}
+    backdropUrl={null}
+    coverUrl={franchise.coverUrl}
+    backHref="/app/games"
+    backLabel={m.common_back()}
+    summary={m.creator_franchise()}>
+    {#snippet pills()}
+      <span class="stage-pill">{m.creator_franchise()}</span>
+    {/snippet}
+    <p class="text-soft mt-2.5">
+      {m.creator_count_games({ count: franchise.gameCount })}
+    </p>
+  </WorkStage>
+  <div class="mx-auto max-w-6xl px-5 pb-10 md:px-8 md:pb-14">
+    {#if franchise.gameCount === 0}
+      <EmptyState padding="py-12"><p>{m.creator_no_works()}</p></EmptyState>
+    {:else}
+      <div class="mt-8">
+        <CreatorWorksGrid query={worksQuery} bind:order shownKey={worksKey} />
+      </div>
+    {/if}
+    <footer class="text-dim mt-12 flex flex-col gap-1.5 text-xs">
+      <p>{m.creator_franchise_notice()}</p>
+      <p class="flex items-center gap-1.5">
+        <ProviderMark brand="igdb" decorative class="h-3 w-3 shrink-0" />
+        {m.datasource_igdb_notice()}
+      </p>
+    </footer>
   </div>
 {:else if franchise}
   <div class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8">
@@ -70,7 +111,7 @@
       <EmptyState padding="py-12"><p>{m.creator_no_works()}</p></EmptyState>
     {:else}
       <div class="mt-8">
-        <CreatorWorksGrid query={worksQuery} bind:order />
+        <CreatorWorksGrid query={worksQuery} bind:order shownKey={worksKey} />
       </div>
     {/if}
 
@@ -84,5 +125,5 @@
     </p>
   </div>
 {:else}
-  <CreatorPageSkeleton cover="poster" />
+  <CreatorPageSkeleton cover="poster" backHref="/app/games" />
 {/if}

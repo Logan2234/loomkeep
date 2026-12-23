@@ -3,6 +3,7 @@
   import Carousel from "#lib/ui/Carousel.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { joinMeta } from "#lib/ui/format.js";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
 
   // A saga on a V2 work's page: its works side by side, in order, the one on
@@ -44,15 +45,18 @@
     {#snippet card(member)}
       {@const here = member.id === currentId}
       <div
-        class="group/saga relative w-28 sm:w-32"
+        class="group relative isolate w-28 sm:w-32"
         data-here={here ? "" : undefined}>
-        <div
-          class="overflow-hidden rounded-xl transition-transform duration-200 ease-out motion-reduce:transition-none {here
-            ? 'ring-btn ring-2'
-            : 'group-hover/saga:-translate-y-1'} {member.upcoming && !here
-            ? 'opacity-55'
-            : ''}">
-          <Poster src={member.coverUrl} title={member.title} alt="" {square} />
+        <div class={member.upcoming && !here ? "opacity-55" : ""}>
+          <CoverFrame
+            src={member.coverUrl}
+            class="rounded-xl {here ? 'ring-btn ring-2' : ''}">
+            <Poster
+              src={member.coverUrl}
+              title={member.title}
+              alt=""
+              {square} />
+          </CoverFrame>
         </div>
         <p class="mt-2 line-clamp-2 text-sm leading-snug font-semibold">
           {#if here}

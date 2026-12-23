@@ -26,6 +26,8 @@
     welcomeCelebration,
   } from "#lib/onboarding/onboarding-celebration.svelte.js";
   import { homeGlow } from "#lib/home/glow.svelte.js";
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
+  import { seasonOn } from "#lib/seasons/seasons.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { untrack } from "svelte";
   import { fade } from "svelte/transition";
@@ -58,6 +60,7 @@
 
 <div
   bind:this={root}
+  data-season={seasonOn(new Date())?.id}
   class="v2:relative v2:isolate mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
   {#if homeGlow.tint}
     <div
@@ -84,6 +87,7 @@
       <HomeLayoutEditor ondone={stopCustomizing} />
     {/if}
   {:else}
+    <SeasonDecor slot="header" />
     {#if layout.compact}
       {#if appConfig.gamificationEnabled}<HomeStatPills />{/if}
       <div data-welcome-land><OnboardingCard /></div>
