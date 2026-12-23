@@ -211,14 +211,9 @@ export class MediaDetailService {
       include: ENTRY_INCLUDE,
     });
     const entry = entryRow
-      ? this.progress.toEntryDto(
+      ? await this.progress.entryDto(
+          userId,
           entryRow,
-          await this.progress.computeProgress(
-            userId,
-            media.id,
-            entryRow.rewatchStartedAt,
-          ),
-          await this.progress.lastWatchedAt(userId, media.id),
           await this.reviews.getRating(userId, WorkTargetType.MEDIA, media.id),
         )
       : null;

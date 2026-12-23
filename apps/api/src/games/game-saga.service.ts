@@ -1,18 +1,19 @@
-import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
-import { type SortOrder } from "@loomkeep/shared/contracts";
 import type { GameStatus } from "@loomkeep/shared/enums";
 import { isGameUpcoming } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
 import type { GameSagaMember } from "@prisma/client";
+import { PrismaService } from "../prisma/prisma.service";
+import { AgeGateService } from "../users/age-gate.service";
+import {
+  listSagasByProgress,
+  sagaDates,
+  type SagaListFilters,
+} from "../work/saga-list.util";
 import {
   completedSagaWorks,
   SAGA_TTL_MS,
-  sagaComparator,
-  sagaProgress,
   type SagaStatusReader,
-} from "../media/saga-progress.util";
-import { PrismaService } from "../prisma/prisma.service";
-import { AgeGateService } from "../users/age-gate.service";
+} from "../work/saga-progress.util";
 import type {
   GameSagaMemberResponseDto,
   GameSagaResponseDto,
@@ -28,12 +29,6 @@ const GAME_SAGA_STATUS: SagaStatusReader<GameSagaMemberResponseDto> = {
   isDropped: (m) => m.status === "DROPPED",
   isUpcoming: (m) => m.upcoming,
 };
-
-export interface LibraryGameSagaFilters {
-  q?: string;
-  sort?: LibrarySagaSort;
-  order?: SortOrder;
-}
 
 /**
  * Game series (IGDB collections) as the player sees them: the one on a game's
@@ -97,7 +92,7 @@ export class GameSagaService {
   /** The series of the player's library, from what the refresh job saved. */
   async listSagas(
     userId: string,
-    filters: LibraryGameSagaFilters = {},
+    filters: SagaListFilters = {},
   ): Promise<LibraryGameSagasResponseDto> {
     const entries = await this.prisma.gameEntry.findMany({
       where: { userId, gameItem: { sagaKey: { not: null } } },
@@ -107,22 +102,15 @@ export class GameSagaService {
         gameItem: { select: { sagaKey: true } },
       },
     });
-    const lastActivity = new Map<string, Date>();
-    const lastFinished = new Map<string, Date>();
-
-    for (const { updatedAt, finishedAt, gameItem } of entries) {
-      const key = gameItem.sagaKey!;
-      const last = lastActivity.get(key);
-      if (!last || updatedAt > last) lastActivity.set(key, updatedAt);
-      const finished = lastFinished.get(key);
-
-      if (finishedAt && (!finished || finishedAt > finished)) {
-        lastFinished.set(key, finishedAt);
-      }
-    }
+    const dates = sagaDates(
+      entries.map(({ gameItem, ...entry }) => ({
+        ...entry,
+        key: gameItem.sagaKey!,
+      })),
+    );
 
     const sagas = await this.prisma.gameSaga.findMany({
-      where: { key: { in: [...lastActivity.keys()] } },
+      where: { key: { in: [...dates.keys()] } },
       include: { members: { orderBy: { position: "asc" } } },
     });
     const allowAdult = await this.ageGate.allowsAdultContent(userId);
@@ -130,48 +118,18 @@ export class GameSagaService {
       userId,
       sagas.flatMap((saga) => saga.members.map((m) => m.sourceId)),
     );
-    const q = filters.q?.trim().toLowerCase();
-    const result: LibraryGameSagasResponseDto = {
-      inProgress: [],
-      waiting: [],
-      finished: [],
-    };
-
-    for (const saga of sagas) {
-      const members = saga.members
-        .filter((m) => allowAdult || !m.isAdult)
-        .map((m) => toMemberDto(m, statuses.get(m.sourceId)));
-
-      if (
-        q &&
-        !saga.title.toLowerCase().includes(q) &&
-        !members.some((m) => m.title.toLowerCase().includes(q))
-      ) {
-        continue;
-      }
-
-      const progress = sagaProgress(members, GAME_SAGA_STATUS);
-      if (progress.state === "none") continue;
-      result[progress.state].push({
+    return listSagasByProgress(
+      sagas.map((saga) => ({
         key: saga.key,
         title: saga.title,
-        members,
-        next: progress.next,
-        seen: progress.seen,
-        released: progress.released,
-        lastActivityAt: lastActivity.get(saga.key)!.toISOString(),
-        finishedAt: lastFinished.get(saga.key)?.toISOString() ?? null,
-      });
-    }
-
-    const compare = sagaComparator(filters.sort ?? "recent");
-    const direction = filters.order === "asc" ? -1 : 1;
-
-    for (const list of [result.inProgress, result.waiting, result.finished]) {
-      list.sort((a, b) => compare(a, b) * direction);
-    }
-
-    return result;
+        members: saga.members
+          .filter((m) => allowAdult || !m.isAdult)
+          .map((m) => toMemberDto(m, statuses.get(m.sourceId))),
+      })),
+      dates,
+      GAME_SAGA_STATUS,
+      filters,
+    );
   }
 
   /** The series as IGDB shows it now. */

@@ -46,7 +46,7 @@ function makeService(overrides: Record<string, unknown> = {}) {
     movieReplay: { create: replayCreate },
     episode: { findMany: vi.fn().mockResolvedValue([]) },
     episodeWatch: {
-      aggregate: vi.fn().mockResolvedValue({ _max: { watchedAt: null } }),
+      findMany: vi.fn().mockResolvedValue([]),
     },
   };
   const service = mediaFacade(

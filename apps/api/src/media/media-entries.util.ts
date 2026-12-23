@@ -10,9 +10,11 @@ import { compareTitles, timeMs } from "../common/sort.util";
 import type { ListEntriesFilters as SharedListEntriesFilters } from "../work/entry-lifecycle.util";
 
 import { LOAN_INCLUDE } from "../work/entry-loan.util";
+import type { SagaStatusReader } from "../work/saga-progress.util";
 import { isAired } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { MediaItemResponseDto } from "./dto/media-item-response.dto";
+import type { SagaMemberResponseDto } from "./dto/media-saga-response.dto";
 import type { MovieReplayResponseDto } from "./dto/movie-replay-response.dto";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
 
@@ -219,3 +221,12 @@ export const NO_COMMUNITY_RATING = {
 export function toReplayDto(replay: MovieReplay): MovieReplayResponseDto {
   return { id: replay.id, finishedAt: replay.finishedAt.toISOString() };
 }
+
+/** A film or an anime: one caught up on, still airing, counts as seen. */
+export const MEDIA_SAGA_STATUS: SagaStatusReader<
+  Pick<SagaMemberResponseDto, "status" | "upcoming">
+> = {
+  isSeen: (m) => m.status === "COMPLETED" || m.status === "UP_TO_DATE",
+  isDropped: (m) => m.status === "DROPPED",
+  isUpcoming: (m) => m.upcoming,
+};

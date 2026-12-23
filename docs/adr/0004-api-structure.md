@@ -66,14 +66,14 @@ le reste reste dans le module qui l'utilise.
 Une écriture de bibliothèque publie ce qui s'est passé
 (`src/work/entry.events.ts`) :
 
-| Événement                     | Publié quand                                       | Qui réagit                                                |
-| ----------------------------- | -------------------------------------------------- | --------------------------------------------------------- |
-| `EntryAddedEvent`             | une œuvre entre dans la bibliothèque               | gamification : WORK_ADDED, DOMAIN_STARTED                 |
-| `EntryStatusChangedEvent`     | à chaque écriture d'une entrée                     | social : jalon de statut, FAVORITED                       |
-| `EntryCompletedEvent`         | l'entrée atteint le statut « fini » de son domaine | gamification : XP de complétion                           |
-| `EntryRemovedEvent`           | l'entrée est supprimée, avec les lignes emportées  | gamification : révocation de l'XP de ces lignes           |
-| `CycleCompletionChangedEvent` | une lecture ou une partie devient finie, ou plus   | gamification : XP de fin selon la longueur, ou révocation |
-| `SagaCompletedEvent`          | une fin complète la saga de l'œuvre                | gamification : SAGA_COMPLETED et ses succès               |
+| Événement                     | Publié quand                                      | Qui réagit                                                |
+| ----------------------------- | ------------------------------------------------- | --------------------------------------------------------- |
+| `EntryAddedEvent`             | une œuvre entre dans la bibliothèque              | gamification : WORK_ADDED, DOMAIN_STARTED                 |
+| `EntryStatusChangedEvent`     | à chaque écriture d'une entrée                    | social : jalon de statut, FAVORITED                       |
+| `EntryCompletionChangedEvent` | l'entrée atteint ou quitte le statut « fini »     | gamification : XP de complétion, donnée ou reprise        |
+| `EntryRemovedEvent`           | l'entrée est supprimée, avec les lignes emportées | gamification : révocation de l'XP de ces lignes           |
+| `CycleCompletionChangedEvent` | une lecture ou une partie devient finie, ou plus  | gamification : XP de fin selon la longueur, ou révocation |
+| `SagaCompletedEvent`          | une fin complète la saga de l'œuvre               | gamification : SAGA_COMPLETED et ses succès               |
 
 Les séances de lecture et de jeu publient les leurs
 (`src/work/session.events.ts` : enregistrée, modifiée, supprimée), dont

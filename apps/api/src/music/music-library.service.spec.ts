@@ -527,6 +527,50 @@ describe("MusicLibraryService — XP wiring", () => {
       "onboarding-updated",
     );
   });
+
+  it("takes ALBUM_LISTENED back as soon as an album is no longer listened to", async () => {
+    const findUnique = vi
+      .fn()
+      .mockResolvedValue({ status: "LISTENED", favorite: false });
+    const upsert = vi
+      .fn()
+      .mockResolvedValue({ ...makeRow({ id: "e1" }), status: "TO_LISTEN" });
+    const count = vi.fn().mockResolvedValue(1);
+    const prisma = {
+      musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      musicEntry: { findUnique, upsert, count },
+    } as unknown as PrismaService;
+    const xp = stubXp();
+    const reviews = {
+      getRating: vi.fn().mockResolvedValue(null),
+      setRating: vi.fn(),
+    } as unknown as import("../reviews/review.service").ReviewService;
+
+    const events = stubEvents();
+    const service = new MusicLibraryService(
+      prisma,
+      {
+        upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
+      } as unknown as MusicItemService,
+      reviews,
+      entryEventBus({ xp: xp }),
+      events,
+      {} as import("../lists/list.service").ListService,
+    );
+
+    await service.upsertEntry("user-1", {
+      source: "MUSICBRAINZ",
+      sourceId: "mbid-1",
+      status: "TO_LISTEN",
+    } as never);
+
+    expect(xp.award).not.toHaveBeenCalled();
+    expect(xp.revokeBySource).toHaveBeenCalledExactlyOnceWith(
+      "user-1",
+      "MusicEntry",
+      ["e1"],
+    );
+  });
 });
 
 describe("MusicLibraryService favorite tracks", () => {

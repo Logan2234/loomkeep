@@ -7,7 +7,6 @@ import {
   SESSION_FILTER_PAUSED,
 } from "@loomkeep/shared/contracts";
 import {
-  type BookOwnershipStatus,
   type BookSource,
   BookStatus,
   Domain,
@@ -16,15 +15,9 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type {
-  BookExternalId,
-  BookItem,
-  BookStatus as DbBookStatus,
-  Prisma,
-} from "@prisma/client";
+import type { BookStatus as DbBookStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
-import { canonicalExternalId } from "../common/external-id.util";
 import { bookSessionAggregate } from "../common/session-aggregate.util";
 import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
@@ -67,23 +60,21 @@ import type {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import {
-  isLoanActive,
   LOAN_INCLUDE,
-  loanFields,
   loanUpdate,
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import { publishStatusChange } from "../work/entry-publish.util";
 import {
   CycleCompletionChangedEvent,
   EntryAddedEvent,
   EntryRemovedEvent,
-  EntryStatusChangedEvent,
 } from "../work/entry.events";
 import { SessionRemovedEvent } from "../work/session.events";
+import { ENTRY_INCLUDE, toEntryDto } from "./book-entry.mapper";
 import { BookItemService } from "./book-item.service";
 import { BookMilestonesService } from "./book-milestones.service";
-import { toReadingDto } from "./book-reading.mapper";
 import type { BookDetailResponseDto } from "./dto/book-detail-response.dto";
 import type { BookEntryResponseDto } from "./dto/book-entry-response.dto";
 import type { BookItemResponseDto } from "./dto/book-item-response.dto";
@@ -95,28 +86,10 @@ import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
 
 // Entries always need the book + its external IDs (canonical sourceId), plus
 // its reading history, most recent first.
-const ENTRY_INCLUDE = {
-  bookItem: { include: { externalIds: true } },
-  ...LOAN_INCLUDE,
-  readings: {
-    orderBy: { number: "desc" },
-    include: { _count: { select: { sessions: true } } },
-  },
-  sessions: {
-    orderBy: { occurredAt: "desc" },
-    take: 1,
-    select: { occurredAt: true },
-  },
-} satisfies Prisma.BookEntryInclude;
-
 /** The shared list filters, plus books anyone can read online for free. */
 export interface BookListFilters extends ListEntriesFilters {
   freeToRead?: boolean;
 }
-
-type EntryWithBook = Prisma.BookEntryGetPayload<{
-  include: typeof ENTRY_INCLUDE;
-}>;
 
 const BOOK_STATUS_SORT_ORDER = [
   "TO_READ",
@@ -257,32 +230,6 @@ export class BookLibraryService {
     return isRead;
   }
 
-  /** Tells social what a write did to the entry's status and favourite. */
-  private async publishStatusChange(
-    userId: string,
-    bookItemId: string,
-    before: { status: string; favorite: boolean } | null,
-    after: { status: string; favorite: boolean },
-  ): Promise<void> {
-    await this.eventBus.emitAsync(
-      EntryStatusChangedEvent.NAME,
-      new EntryStatusChangedEvent(
-        {
-          userId,
-          domain: Domain.BOOKS,
-          targetType: WorkTargetType.BOOK,
-          targetId: bookItemId,
-        },
-        {
-          prevStatus: before?.status ?? null,
-          nextStatus: after.status,
-          prevFavorite: before?.favorite ?? false,
-          nextFavorite: after.favorite,
-        },
-      ),
-    );
-  }
-
   /** First touch of a book persists it (on-demand cache), then upserts the entry. */
   async upsertEntry(
     userId: string,
@@ -342,7 +289,17 @@ export class BookLibraryService {
       });
     }
 
-    await this.publishStatusChange(userId, bookItem.id, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.BOOKS,
+        targetType: WorkTargetType.BOOK,
+        targetId: bookItem.id,
+      },
+      before,
+      entry,
+    );
 
     if (before === null) {
       const count = await this.prisma.bookEntry.count({ where: { userId } });
@@ -670,7 +627,17 @@ export class BookLibraryService {
       await this.moveLatestFinish(entryId, typedFinish);
     }
 
-    await this.publishStatusChange(userId, entry.bookItemId, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.BOOKS,
+        targetType: WorkTargetType.BOOK,
+        targetId: entry.bookItemId,
+      },
+      before,
+      entry,
+    );
 
     if (
       completedReading &&
@@ -1105,45 +1072,4 @@ export class BookLibraryService {
     );
     return { year: dto.year, target: dto.target, completed };
   }
-}
-
-function toBookItemDto(
-  book: BookItem & { externalIds: BookExternalId[] },
-): BookItemResponseDto {
-  return {
-    id: book.id,
-    title: book.title,
-    authors: book.authors,
-    coverUrl: book.coverUrl,
-    pageCount: book.pageCount,
-    canonicalSource: book.canonicalSource as BookSource,
-    sourceId: canonicalExternalId(book, book.externalIds),
-  };
-}
-
-function toEntryDto(
-  entry: EntryWithBook,
-  rating: number | null,
-): BookEntryResponseDto {
-  return {
-    id: entry.id,
-    book: toBookItemDto(entry.bookItem),
-    status: entry.status,
-    rating,
-    notes: entry.notes,
-    favorite: entry.favorite,
-    currentPage: entry.currentPage,
-    editionKey: entry.editionKey,
-    referencePageCount: entry.referencePageCount,
-    trackedReadingMinutes: entry.trackedReadingMinutes,
-    lastSessionAt: entry.sessions[0]?.occurredAt.toISOString() ?? null,
-    startedAt: entry.startedAt?.toISOString() ?? null,
-    finishedAt: entry.finishedAt?.toISOString() ?? null,
-    createdAt: entry.createdAt.toISOString(),
-    readings: entry.readings.map(toReadingDto),
-    ownershipStatus: entry.ownershipStatus as BookOwnershipStatus,
-    ownershipSource: entry.ownershipSource,
-    ...loanFields(entry),
-    loanActive: isLoanActive(entry),
-  };
 }

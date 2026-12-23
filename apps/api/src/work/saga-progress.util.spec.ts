@@ -1,10 +1,7 @@
 import type { EntryStatus } from "@loomkeep/shared/enums";
-import type { SagaMemberResponseDto } from "./dto/media-saga-response.dto";
-import {
-  completedSagaWorks,
-  MEDIA_SAGA_STATUS,
-  sagaProgress,
-} from "./saga-progress.util";
+import type { SagaMemberResponseDto } from "../media/dto/media-saga-response.dto";
+import { MEDIA_SAGA_STATUS } from "../media/media-entries.util";
+import { completedSagaWorks, sagaProgress } from "./saga-progress.util";
 
 const work = (
   sourceId: string,

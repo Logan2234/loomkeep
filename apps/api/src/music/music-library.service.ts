@@ -16,15 +16,9 @@ import {
 
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type {
-  MusicStatus as DbMusicStatus,
-  MusicExternalId,
-  MusicItem,
-  Prisma,
-} from "@prisma/client";
+import type { MusicStatus as DbMusicStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
-import { canonicalExternalId } from "../common/external-id.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
@@ -58,19 +52,16 @@ import {
   titleContains,
 } from "../work/entry-lifecycle.util";
 import {
-  isLoanActive,
   LOAN_INCLUDE,
-  loanFields,
   loanUpdate,
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
 import {
-  EntryAddedEvent,
-  EntryCompletedEvent,
-  EntryRemovedEvent,
-  EntryStatusChangedEvent,
-} from "../work/entry.events";
+  publishCompletionChange,
+  publishStatusChange,
+} from "../work/entry-publish.util";
+import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
 import type { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import type { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
 import type { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
@@ -79,6 +70,7 @@ import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
 import type { MusicItemResponseDto } from "./dto/music-item-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
+import { ENTRY_INCLUDE, toEntryDto } from "./music-entry.mapper";
 import { MusicItemService } from "./music-item.service";
 import { assertAlbumReleased, isAlbumUpcoming } from "./music-release.util";
 import {
@@ -87,17 +79,6 @@ import {
 } from "./music.events";
 
 // Entries always need the album + its external IDs (canonical sourceId).
-const ENTRY_INCLUDE = {
-  musicItem: { include: { externalIds: true } },
-  relistens: { orderBy: { finishedAt: "desc" } },
-  favoriteTracks: { select: { recordingId: true } },
-  ...LOAN_INCLUDE,
-} satisfies Prisma.MusicEntryInclude;
-
-type EntryWithAlbum = Prisma.MusicEntryGetPayload<{
-  include: typeof ENTRY_INCLUDE;
-}>;
-
 const MUSIC_STATUS_SORT_ORDER = [
   "TO_LISTEN",
   "LISTENING",
@@ -208,7 +189,7 @@ export class MusicLibraryService {
 
   /**
    * Tells gamification and social what a write did (docs/adr/0004): the
-   * status change always, and that the album was listened to when it just was.
+   * status change always, and the album becoming listened to or no longer so.
    */
   private async publishWrite(
     userId: string,
@@ -220,33 +201,23 @@ export class MusicLibraryService {
     },
     before: { status: string; favorite: boolean } | null,
   ): Promise<void> {
-    await this.eventBus.emitAsync(
-      EntryStatusChangedEvent.NAME,
-      new EntryStatusChangedEvent(
-        {
-          userId,
-          domain: Domain.MUSIC,
-          targetType: WorkTargetType.MUSIC,
-          targetId: entry.musicItemId,
-        },
-        {
-          prevStatus: before?.status ?? null,
-          nextStatus: entry.status,
-          prevFavorite: before?.favorite ?? false,
-          nextFavorite: entry.favorite,
-        },
-      ),
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.MUSIC,
+        targetType: WorkTargetType.MUSIC,
+        targetId: entry.musicItemId,
+      },
+      before,
+      entry,
     );
-
-    if (
-      before?.status !== MusicStatus.LISTENED &&
-      entry.status === MusicStatus.LISTENED
-    ) {
-      await this.eventBus.emitAsync(
-        EntryCompletedEvent.NAME,
-        new EntryCompletedEvent(userId, Domain.MUSIC, entry.id),
-      );
-    }
+    await publishCompletionChange(
+      this.eventBus,
+      { userId, domain: Domain.MUSIC, entryId: entry.id },
+      before?.status === MusicStatus.LISTENED,
+      entry.status === MusicStatus.LISTENED,
+    );
   }
 
   /** First touch of an album persists it (on-demand cache), then upserts the entry. */
@@ -924,45 +895,4 @@ export class MusicLibraryService {
       }),
     );
   }
-}
-
-function toMusicItemDto(
-  album: MusicItem & { externalIds: MusicExternalId[] },
-): MusicItemResponseDto {
-  return {
-    id: album.id,
-    title: album.title,
-    artists: album.artists,
-    coverUrl: album.coverUrl,
-    albumType: album.albumType,
-    canonicalSource: album.canonicalSource as MusicSource,
-    sourceId: canonicalExternalId(album, album.externalIds),
-  };
-}
-
-function toEntryDto(
-  entry: EntryWithAlbum,
-  rating: number | null,
-): MusicEntryResponseDto {
-  return {
-    id: entry.id,
-    album: toMusicItemDto(entry.musicItem),
-    status: entry.status,
-    rating,
-    notes: entry.notes,
-    favorite: entry.favorite,
-    startedAt: entry.startedAt?.toISOString() ?? null,
-    finishedAt: entry.finishedAt?.toISOString() ?? null,
-    relistens: entry.relistens.map((relisten) => ({
-      id: relisten.id,
-      finishedAt: relisten.finishedAt.toISOString(),
-    })),
-    favoriteTrackIds: entry.favoriteTracks.map((track) => track.recordingId),
-    createdAt: entry.createdAt.toISOString(),
-    ownershipStatus: entry.ownershipStatus as MusicOwnershipStatus,
-    ownershipSource: entry.ownershipSource,
-    ...loanFields(entry),
-    loanActive: isLoanActive(entry),
-    releaseAlertsEnabled: entry.releaseReminderAt !== null,
-  };
 }

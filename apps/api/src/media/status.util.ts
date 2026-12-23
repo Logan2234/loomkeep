@@ -2,6 +2,7 @@ import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import type { PrismaService } from "../prisma/prisma.service";
 import { airedWhere, isAiringFinished } from "./airing-status.util";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
+import { materializedProgress } from "./media-entries.util";
 
 // Re-exported under this module's original name; the logic is shared with the
 // gamification module's SEASON_COMPLETED/SERIES_COMPLETED
@@ -71,13 +72,7 @@ export function materializedStatus(entry: {
   const { mediaItem } = entry;
   return deriveStatus(
     mediaItem.type as MediaType,
-    mediaItem.episodeCount > 0
-      ? {
-          watchedEpisodes: entry.watchedEpisodes,
-          totalEpisodes: mediaItem.episodeCount,
-          nextEpisode: null,
-        }
-      : null,
+    materializedProgress(entry),
     isAiringFinished(mediaItem.status),
     entry.status as EntryStatus,
   );
