@@ -6,8 +6,9 @@
 </script>
 
 {#if emoji}
+  <!-- Flex, not grid: an emoji wider than the box spills over evenly. -->
   <span
-    class="grid h-5 w-5 shrink-0 place-items-center text-[1.05rem] leading-none"
+    class="flex h-5 w-5 shrink-0 items-center justify-center text-base leading-none"
     aria-hidden="true">
     {emoji}
   </span>

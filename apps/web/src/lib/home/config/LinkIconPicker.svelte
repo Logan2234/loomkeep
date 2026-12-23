@@ -20,7 +20,9 @@
   const drawn = $derived(linkIcon(value));
   const label = $derived(m.home_quick_links_icon({ name }));
 
-  const SUGGESTED = ["🍿", "🎬", "🎮", "📚", "🎧", "🎲", "💬", "🏠"];
+  const SUGGESTED = ["🍿", "🎬", "🎮", "📚", "🎧", "🎲"];
+  const CELL =
+    "flex h-9 max-md:h-12 items-center justify-center rounded-lg transition-colors";
   let typed = $state("");
 
   function type(event: Event & { currentTarget: HTMLInputElement }) {
@@ -30,7 +32,10 @@
   }
 </script>
 
-<Dropdown role="presentation" sheetTitle={label} class="w-72 p-3">
+<Dropdown
+  role="presentation"
+  sheetTitle={label}
+  class="w-64 overflow-y-auto! p-3">
   {#snippet trigger({ open, toggle, onkeydown })}
     <button
       type="button"
@@ -59,7 +64,7 @@
         {@const on = !drawn.emoji && drawn.icon === icon}
         <button
           type="button"
-          class="grid aspect-square place-items-center rounded-lg transition-colors {on
+          class="{CELL} {on
             ? 'bg-surface-2 text-accent'
             : 'text-soft hover:bg-hover'}"
           aria-label={icon}
@@ -69,13 +74,20 @@
         </button>
       {/each}
     </div>
-    <p class="text-dim mt-3 mb-1.5 text-sm">{m.home_quick_links_icon_own()}</p>
-    <div class="flex flex-wrap items-center gap-1">
+    <label class="mt-2 mb-1 flex items-center justify-between gap-2">
+      <span class="text-dim text-sm">{m.home_quick_links_icon_own()}</span>
+      <input
+        class="input h-9 w-12 px-1 py-0 text-center text-lg"
+        name="emoji"
+        autocomplete="off"
+        value={typed}
+        oninput={type} />
+    </label>
+    <div class="grid grid-cols-6 gap-1">
       {#each SUGGESTED as emoji (emoji)}
         <button
           type="button"
-          class="grid h-9 w-9 place-items-center rounded-lg text-lg transition-colors {drawn.emoji ===
-          emoji
+          class="{CELL} text-lg leading-none {drawn.emoji === emoji
             ? 'bg-surface-2'
             : 'hover:bg-hover'}"
           aria-pressed={drawn.emoji === emoji}
@@ -83,13 +95,6 @@
           {emoji}
         </button>
       {/each}
-      <input
-        class="input w-16 text-center text-lg"
-        name="emoji"
-        autocomplete="off"
-        aria-label={m.home_quick_links_icon_own()}
-        value={typed}
-        oninput={type} />
     </div>
   {/snippet}
 </Dropdown>

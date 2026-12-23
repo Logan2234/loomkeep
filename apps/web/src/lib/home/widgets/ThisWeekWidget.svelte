@@ -31,9 +31,8 @@
     enabled: !!auth.user,
   }));
 
-  // A V2 row is a little shorter: its cover is.
   const rows = $derived(
-    rowsLayout(bodyOf(size), isUiV2() ? { rowHeight: 46 } : undefined),
+    rowsLayout(bodyOf(size), isUiV2() ? { rowHeight: 64 } : undefined),
   );
   const shown = $derived((calendarQuery.data ?? []).slice(0, rows.count));
   const filled = $derived(shown.length === rows.count);
@@ -79,14 +78,14 @@
       class="grid gap-x-4 {filled ? 'h-full' : ''}"
       style:grid-template-columns={`repeat(${rows.columns}, minmax(0, 1fr))`}
       style:grid-template-rows={filled
-        ? `repeat(${rows.count / rows.columns}, minmax(${isUiV2() ? "2.75rem" : "3.5rem"}, 1fr))`
+        ? `repeat(${rows.count / rows.columns}, minmax(${isUiV2() ? "4rem" : "3.5rem"}, 1fr))`
         : undefined}>
       {#each shown as e (keyOf(e))}
         <li class="border-border v2:border-0 border-b last:border-b-0">
           <a
             href={calendarHref(e)}
-            class="v2:min-h-11 flex h-full min-h-14 items-center gap-3">
-            <div class="v2:w-7 w-8 shrink-0 overflow-hidden rounded-md">
+            class="v2:min-h-16 flex h-full min-h-14 items-center gap-3">
+            <div class="w-8 shrink-0 overflow-hidden rounded-md">
               <Poster
                 src={calendarPoster(e)}
                 title={calendarTitle(e)}

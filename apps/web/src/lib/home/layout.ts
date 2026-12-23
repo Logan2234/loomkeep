@@ -19,6 +19,8 @@ const SEARCH_HEIGHT = 1;
 type Cell = [type: HomeWidgetType, size: number];
 
 interface DefaultPage {
+  /** Whether the search runs across the top. */
+  search?: boolean;
   mainColumns: number;
   /** Each row shares the main columns between its widgets by weight. */
   rows: (gate: HomeGate) => { h: number; cells: Cell[] }[];
@@ -33,6 +35,7 @@ interface DefaultPage {
 // y a un an" needs no domain: the third row is never empty, and "Ce soir ?" (6
 // columns at most) never has to stretch over 9 alone.
 const V1_PAGE: DefaultPage = {
+  search: true,
   mainColumns: 9,
   rows: () => [
     { h: 6, cells: [["toWatch", 1]] },
@@ -80,8 +83,8 @@ const V2_PAGE: DefaultPage = {
       : { h: 5, cells: [["musicToListen", 1]] },
   ],
   sidebar: [
-    ["levelStreak", 4],
-    ["thisWeek", 4],
+    ["levelStreak", 3],
+    ["thisWeek", 5],
     ["tonightPick", 5],
     ["readingGoal", 3],
     ["musicToListen", 4],
@@ -94,12 +97,12 @@ const V2_PAGE: DefaultPage = {
 };
 
 /**
- * The page a user gets until they edit it: the search across the top, then a
- * wide main column and a narrow sidebar. Built, not stored: it follows the
+ * The page a user gets until they edit it: a wide main column and a narrow
+ * sidebar, under the search in the V1. Built, not stored: it follows the
  * domains they turn on and off, and whatever the default becomes later.
  */
 export function defaultHomeLayout(gate: HomeGate): HomeWidgetBody[] {
-  const { mainColumns, rows, sidebar, footer, config } = isUiV2()
+  const { search, mainColumns, rows, sidebar, footer, config } = isUiV2()
     ? V2_PAGE
     : V1_PAGE;
   const widgets: HomeWidgetBody[] = [];
@@ -116,8 +119,10 @@ export function defaultHomeLayout(gate: HomeGate): HomeWidgetBody[] {
     });
   };
 
-  place("quickSearch", { x: 0, y: 0, w: HOME_GRID_COLUMNS, h: SEARCH_HEIGHT });
-  let y = SEARCH_HEIGHT;
+  const top = search ? SEARCH_HEIGHT : 0;
+  if (search)
+    place("quickSearch", { x: 0, y: 0, w: HOME_GRID_COLUMNS, h: top });
+  let y = top;
 
   for (const row of rows(gate)) {
     const cells = row.cells.filter(([type]) => isWidgetShown(type, gate));
@@ -134,7 +139,7 @@ export function defaultHomeLayout(gate: HomeGate): HomeWidgetBody[] {
     if (cells.length > 0) y += row.h;
   }
 
-  let sideY = SEARCH_HEIGHT;
+  let sideY = top;
 
   for (const [type, h] of sidebar) {
     if (!isWidgetShown(type, gate)) continue;

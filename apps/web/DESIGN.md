@@ -129,11 +129,14 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   gained floats up on both shells.
 - "What to watch tonight?" shows the day's pick, then "Another idea" goes
   through the others, each once.
-- Default page: search on top, tonight's pick and music in the right column,
-  quick links across the bottom. "A year ago" and the version number are left
-  out. Counts are written out ("Page 212 of 544").
+- Default page: tonight's pick and music in the right column, quick links across
+  the bottom. The search ("Search" is one click away in the menu), "A year ago"
+  and the version number are left out; the search block can still be added.
+  Counts are written out ("Page 212 of 544").
 - Quick links: a list in one column, pills once there is room for several. A
   link to a site wears an icon of the set or an emoji.
+- The button that customises is a quiet round icon beside the bell: it serves
+  twice a year.
 - Customising happens on the home itself (`/app?customize`, where the settings
   lead), saved as you go with an undo (`layout-autosave.svelte.ts`). A phone
   edits its own home as a list.

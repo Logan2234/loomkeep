@@ -57,23 +57,24 @@
 </script>
 
 {#snippet customize()}
-  {#if layout.compact}
-    <a
-      href="/app?customize"
-      class="btn-icon text-soft hover:bg-hover grid h-11 w-11 shrink-0 place-items-center"
-      aria-label={m.home_customize()}>
-      <Icon name="sliders" class="h-5 w-5" />
-    </a>
-  {:else}
-    <!-- Clear of the floating bell, until the page has room beside it. -->
-    <a
-      href="/app?customize"
-      class="btn btn-ghost btn-sm mr-12 h-10 gap-2 min-[1480px]:mr-0">
-      <Icon name="sliders" class="h-4 w-4" />
-      {m.home_customize()}
-    </a>
-  {/if}
+  <a
+    href="/app?customize"
+    class="btn-icon text-soft hover:bg-hover grid h-11 w-11 shrink-0 place-items-center"
+    aria-label={m.home_customize()}>
+    <Icon name="sliders" class="h-5 w-5" />
+  </a>
 {/snippet}
+
+{#if isUiV2() && !customizing && !layout.compact}
+  <!-- Beside the bell and drawn like it, but it scrolls away with the page. -->
+  <a
+    href="/app?customize"
+    class="border-border bg-surface/90 text-dim hover:border-accent/40 hover:text-fg absolute top-4 right-18 z-10 grid h-11 w-11 place-items-center rounded-full border shadow-sm transition-colors"
+    aria-label={m.home_customize()}
+    title={m.home_customize()}>
+    <Icon name="sliders" class="h-5 w-5" />
+  </a>
+{/if}
 
 <div
   bind:this={root}
@@ -91,7 +92,8 @@
     icon="home"
     title={`${greeting}${auth.user ? ", " + auth.user.displayName : ""}.`}
     documentTitle={m.common_home()}
-    actions={isUiV2() && !customizing ? customize : undefined}
+    actions={isUiV2() && layout.compact && !customizing ? customize : undefined}
+    class="v2:md:pr-24 mb-4 md:mb-8"
     hero />
 
   {#if customizing}

@@ -97,9 +97,12 @@
                 name={row.link.label ?? ""}
                 onpick={(icon) => setIcon(row, icon)} />
             {:else}
-              <LinkIcon
-                icon={described?.icon ?? "link"}
-                emoji={described?.emoji} />
+              <!-- As wide as the button of a link to a site. -->
+              <span class="v2:w-9 flex shrink-0 justify-center">
+                <LinkIcon
+                  icon={described?.icon ?? "link"}
+                  emoji={described?.emoji} />
+              </span>
             {/if}
             <span class="min-w-0 flex-1">
               <span

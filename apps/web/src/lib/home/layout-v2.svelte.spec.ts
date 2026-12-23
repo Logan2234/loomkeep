@@ -24,21 +24,20 @@ const gate = (
 beforeEach(() => applyUiVersion(true));
 afterEach(() => applyUiVersion(false));
 
-it("puts the quick links last and leaves a year ago out", () => {
+it("puts the quick links last, without the search nor a year ago", () => {
   const page = defaultHomeLayout(gate());
 
   expect(page.map(({ type, x, y, w }) => [type, x, y, w])).toEqual([
-    ["quickSearch", 0, 0, 12],
-    ["toWatch", 0, 1, 8],
-    ["gamesPlaying", 0, 9, 4],
-    ["booksReading", 4, 9, 4],
-    ["activity", 0, 14, 8],
-    ["levelStreak", 8, 1, 4],
-    ["thisWeek", 8, 5, 4],
-    ["tonightPick", 8, 9, 4],
-    ["readingGoal", 8, 14, 4],
-    ["musicToListen", 8, 17, 4],
-    ["quickLinks", 0, 21, 12],
+    ["toWatch", 0, 0, 8],
+    ["gamesPlaying", 0, 8, 4],
+    ["booksReading", 4, 8, 4],
+    ["activity", 0, 13, 8],
+    ["levelStreak", 8, 0, 4],
+    ["thisWeek", 8, 3, 4],
+    ["tonightPick", 8, 8, 4],
+    ["readingGoal", 8, 13, 4],
+    ["musicToListen", 8, 16, 4],
+    ["quickLinks", 0, 20, 12],
   ]);
 });
 
