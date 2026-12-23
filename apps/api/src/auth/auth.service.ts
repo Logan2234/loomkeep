@@ -3,7 +3,7 @@ import { ErrorCode, LEGAL_VERSION } from "@loomkeep/shared/catalog";
 import type { ListenService, MfaMethod } from "@loomkeep/shared/contracts";
 import { OTP_CODE_LENGTH, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { NotificationType } from "@loomkeep/shared/enums";
-import { deviceLabel } from "@loomkeep/shared/rules";
+import { deviceLabel, profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -314,7 +314,7 @@ export class AuthService {
           title: user.displayName,
           body: copy.invitationAccepted,
           url: instanceSetting(this.configService, "socialEnabled")
-            ? `/app/u/${user.username}`
+            ? profilePath(user.username)
             : null,
           dedupeKey: `invitation-accepted:${user.id}`,
           actorId: user.id,

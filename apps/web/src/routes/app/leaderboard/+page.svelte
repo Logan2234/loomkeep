@@ -22,7 +22,7 @@
     type LeaderboardPeriod,
     type LeaderboardScope,
   } from "@loomkeep/shared/contracts";
-  import { levelForXp } from "@loomkeep/shared/rules";
+  import { levelForXp, profilePath } from "@loomkeep/shared/rules";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
 
@@ -131,7 +131,7 @@
         <div class="card divide-border divide-y divide-dashed overflow-hidden">
           {#each entries as entry, i (entry.id)}
             <a
-              href="/app/u/{entry.username}"
+              href={profilePath(entry.username)}
               class="flex items-center gap-3 px-3.5 py-2.5 transition-colors duration-150 {rowClass(
                 entry,
               )}"

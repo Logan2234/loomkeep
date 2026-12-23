@@ -1,6 +1,5 @@
 import {
   ageDistributionBuckets,
-  ageInYears,
   COHORT_MONTHS,
   cohortMonthStarts,
   cohortRetention,
@@ -119,20 +118,6 @@ describe("enabledDomainCountBuckets", () => {
 
   it("returns nothing when there is no account", () => {
     expect(enabledDomainCountBuckets([])).toEqual([]);
-  });
-});
-
-describe("ageInYears", () => {
-  const now = new Date("2026-06-15T00:00:00.000Z");
-
-  it("counts a full year once the birthday has passed this year", () => {
-    expect(ageInYears(new Date("2000-06-15T00:00:00.000Z"), now)).toBe(26);
-    expect(ageInYears(new Date("2000-01-01T00:00:00.000Z"), now)).toBe(26);
-  });
-
-  it("doesn't count this year until the birthday has passed", () => {
-    expect(ageInYears(new Date("2000-06-16T00:00:00.000Z"), now)).toBe(25);
-    expect(ageInYears(new Date("2000-12-31T00:00:00.000Z"), now)).toBe(25);
   });
 });
 

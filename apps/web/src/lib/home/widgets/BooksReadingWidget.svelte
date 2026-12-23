@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type {
     BookEntryDto,
     HomeWidgetBody,
@@ -58,7 +59,7 @@
     items={booksQuery.data ?? []}
     keyOf={(e) => e.id}
     info={(e) => ({
-      href: `/app/books/${e.book.sourceId}`,
+      href: workPath({ domain: "BOOKS", sourceId: e.book.sourceId }),
       title: e.book.title,
       imageUrl: e.book.coverUrl,
       subtitle: pages(e),

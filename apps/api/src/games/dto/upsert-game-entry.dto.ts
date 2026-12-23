@@ -3,14 +3,11 @@ import { GameSource, GameStatus } from "@loomkeep/shared/enums";
 import {
   IsBoolean,
   IsIn,
-  IsNumber,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
 } from "class-validator";
-import { IsRatingStep } from "../../common/rating-step.validator";
+import { IsRating } from "../../common/rating-step.validator";
 
 /** Body for creating/updating a library entry from a catalogue game. */
 export class UpsertGameEntryDto {
@@ -25,10 +22,7 @@ export class UpsertGameEntryDto {
   status?: GameStatus;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10)
-  @IsRatingStep()
+  @IsRating()
   rating?: number | null;
 
   @IsOptional()

@@ -9,7 +9,8 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
-import { csvDate, itemHref } from "../work/entry-export.util";
+import { csvDate } from "../work/entry-export.util";
+import { itemHref } from "../work/item-href.util";
 import { bucketizeEntryStatus } from "../work/status-bucket.util";
 import type { DataExportEntry, DataExportWatch } from "./media-export.types";
 
@@ -57,7 +58,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       title: e.mediaItem.title,
       imageUrl: e.mediaItem.coverUrl,
       // The one domain whose route carries the item's type as well.
-      href: itemHref(`media/${e.mediaItem.type.toLowerCase()}`, e.mediaItem),
+      href: itemHref("MEDIA", e.mediaItem),
     }));
   }
 

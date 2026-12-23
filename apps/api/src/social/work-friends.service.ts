@@ -1,4 +1,7 @@
-import { type ListItemTargetType } from "@loomkeep/shared/contracts";
+import {
+  REVIEW_TARGET_DOMAIN,
+  type ListItemTargetType,
+} from "@loomkeep/shared/contracts";
 import {
   Domain,
   VisibilityFacet,
@@ -24,13 +27,6 @@ import {
   resolveReviewVisibility,
   type ViewerRelation,
 } from "./visibility.util";
-
-const DOMAIN_OF: Record<ListItemTargetType, Domain> = {
-  MEDIA: Domain.MEDIA,
-  GAME: Domain.GAMES,
-  BOOK: Domain.BOOKS,
-  MUSIC: Domain.MUSIC,
-};
 
 /** Everyone listed is a friend: the relation every visibility rule reads. */
 const FRIEND: ViewerRelation = {
@@ -79,7 +75,7 @@ export class WorkFriendsService {
   ): Promise<WorkFriendsResponseDto> {
     const friends = await this.sharingLibrary(
       await this.follow.listFriendIds(viewerId),
-      DOMAIN_OF[type],
+      REVIEW_TARGET_DOMAIN[type],
     );
     const { byUser, seasons } = await this.progress(type, itemId, [
       viewerId,

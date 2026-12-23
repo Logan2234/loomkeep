@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { CastMemberDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getCastDetail } from "#lib/api/client.js";
@@ -187,7 +188,11 @@
           snapPad="scroll-pl-1">
           {#snippet card(k)}
             <a
-              href={`/app/media/${k.type.toLowerCase()}/${k.sourceId}`}
+              href={workPath({
+                domain: "MEDIA",
+                type: k.type,
+                sourceId: k.sourceId,
+              })}
               onclick={closeCast}
               class="block w-20">
               <div

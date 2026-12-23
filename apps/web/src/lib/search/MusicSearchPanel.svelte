@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { MusicSummaryDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
@@ -142,7 +143,7 @@
     <PosterGrid>
       {#each shown as album (album.sourceId)}
         {@const entry = tracked.get(album.sourceId)}
-        {@const href = `/app/music/${album.sourceId}`}
+        {@const href = workPath({ domain: "MUSIC", sourceId: album.sourceId })}
         <div
           data-search-work={href}
           data-tracked={entry ? "" : undefined}

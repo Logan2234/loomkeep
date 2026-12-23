@@ -5,10 +5,7 @@ import {
 } from "@loomkeep/shared/contracts";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { localDay, localParts } from "../common/local-day.util";
 import { forEachIsolated } from "../jobs/for-each-isolated";
 import { JOB_KEYS } from "../jobs/job-keys";
@@ -21,6 +18,7 @@ import {
 } from "../media/status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";
+import { itemHref } from "../work/item-href.util";
 import { readAlertPrefs } from "./alert-prefs.util";
 import { notificationCopy } from "./notification-copy";
 import { PushService } from "./push.service";
@@ -265,7 +263,7 @@ export class PausedReminderService {
     const works: (PausedWork & { mediaItemId?: string; since: Date })[] = [
       ...series.map((entry) => ({
         title: entry.mediaItem.title,
-        url: `/app/media/${entry.mediaItem.type.toLowerCase()}/${canonicalExternalId(entry.mediaItem, entry.mediaItem.externalIds)}`,
+        url: itemHref("MEDIA", entry.mediaItem),
         episodesLeft: Math.max(
           0,
           entry.mediaItem.episodeCount - entry.watchedEpisodes,
@@ -279,7 +277,7 @@ export class PausedReminderService {
       })),
       ...books.map((entry) => ({
         title: entry.bookItem.title,
-        url: `/app/books/${canonicalExternalId(entry.bookItem, entry.bookItem.externalIds)}`,
+        url: itemHref("BOOKS", entry.bookItem),
         episodesLeft: null,
         pagesLeft: entry.bookItem.pageCount
           ? Math.max(0, entry.bookItem.pageCount - entry.currentPage)
@@ -291,7 +289,7 @@ export class PausedReminderService {
       })),
       ...games.map((entry) => ({
         title: entry.gameItem.title,
-        url: `/app/games/${canonicalExternalId(entry.gameItem, entry.gameItem.externalIds)}`,
+        url: itemHref("GAMES", entry.gameItem),
         episodesLeft: null,
         pagesLeft: null,
         pausedDays: daysSince(entry.sessions[0].occurredAt),

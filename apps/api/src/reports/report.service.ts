@@ -17,6 +17,7 @@ import {
   type ReportStatus,
   type ReportTargetType,
 } from "@loomkeep/shared/enums";
+import { listPath, profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { Prisma } from "@prisma/client";
@@ -638,7 +639,7 @@ export class ReportService {
         // every sign-in).
         editedAfterReport: false,
         authorDeleted: false,
-        href: `/app/u/${user.username}`,
+        href: profilePath(user.username),
         targetOwnerUsername: user.username,
       };
     }
@@ -658,7 +659,7 @@ export class ReportService {
         deleted: false,
         editedAfterReport: editedSince(list.updatedAt),
         authorDeleted: false,
-        href: `/app/lists/${targetId}`,
+        href: listPath(targetId),
         targetOwnerUsername: list.user.username,
       };
     }

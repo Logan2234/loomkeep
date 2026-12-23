@@ -1,3 +1,4 @@
+import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
 import { ADMIN_CACHE_SORTS } from "@loomkeep/shared/contracts";
 import {
   Controller,
@@ -12,11 +13,7 @@ import {
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
-import {
-  AdminCacheService,
-  CACHE_DOMAINS,
-  type CacheDomain,
-} from "./admin-cache.service";
+import { AdminCacheService } from "./admin-cache.service";
 import { AdminOnly } from "./admin-only.decorator";
 import { AdminCacheDeleteOrphansResultResponseDto } from "./dto/admin-cache-delete-orphans-result-response.dto";
 import { AdminCacheItemDetailResponseDto } from "./dto/admin-cache-item-detail-response.dto";
@@ -105,8 +102,8 @@ export class AdminCacheController {
   }
 }
 
-function domainOrThrow(domain: string): CacheDomain {
-  return parseEnumParam(domain, CACHE_DOMAINS, "cache domain", {
+function domainOrThrow(domain: string): WorkDomain {
+  return parseEnumParam(domain, WORK_DOMAINS, "cache domain", {
     caseSensitive: true,
     message: `Unknown cache domain: ${domain}`,
   });

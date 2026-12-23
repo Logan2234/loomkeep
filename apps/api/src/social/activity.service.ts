@@ -13,12 +13,9 @@ import {
   type ReviewVisibility,
   type WorkTargetType,
 } from "@loomkeep/shared/enums";
+import { listPath } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
 import { jsonObject, toJsonInput } from "../common/json.util";
 import {
   parsePageQuery,
@@ -28,6 +25,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
 import { DomainGateService } from "../users/domain-gate.service";
+import { resolveWorkSummary } from "../work/work-summary.queries";
 import type { ActivityActorResponseDto } from "./dto/activity-actor-response.dto";
 import type { ActivityEventResponseDto } from "./dto/activity-event-response.dto";
 import type { ActivityReactionsResponseDto } from "./dto/activity-reactions-response.dto";
@@ -638,99 +636,20 @@ export class ActivityService {
     imageUrl: string | null;
     href: string | null;
   } | null> {
-    switch (targetType) {
-      case "MEDIA": {
-        const i = await this.prisma.mediaItem.findUnique({
-          where: { id: targetId },
-          select: {
-            title: true,
-            coverUrl: true,
-            type: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        });
-        if (!i) return null;
-        const src = canonicalExternalId(i, i.externalIds);
-        return {
-          title: i.title,
-          imageUrl: i.coverUrl,
-          href: src ? `/app/media/${i.type.toLowerCase()}/${src}` : null,
-        };
-      }
-
-      case "GAME": {
-        const i = await this.prisma.gameItem.findUnique({
-          where: { id: targetId },
-          select: {
-            title: true,
-            coverUrl: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        });
-        if (!i) return null;
-        const src = canonicalExternalId(i, i.externalIds);
-        return {
-          title: i.title,
-          imageUrl: i.coverUrl,
-          href: src ? `/app/games/${src}` : null,
-        };
-      }
-
-      case "BOOK": {
-        const i = await this.prisma.bookItem.findUnique({
-          where: { id: targetId },
-          select: {
-            title: true,
-            coverUrl: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        });
-        if (!i) return null;
-        const src = canonicalExternalId(i, i.externalIds);
-        return {
-          title: i.title,
-          imageUrl: i.coverUrl,
-          href: src ? `/app/books/${src}` : null,
-        };
-      }
-
-      case "MUSIC": {
-        const i = await this.prisma.musicItem.findUnique({
-          where: { id: targetId },
-          select: {
-            title: true,
-            coverUrl: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        });
-        if (!i) return null;
-        const src = canonicalExternalId(i, i.externalIds);
-        return {
-          title: i.title,
-          imageUrl: i.coverUrl,
-          href: src ? `/app/music/${src}` : null,
-        };
-      }
-
-      case "LIST": {
-        const i = await this.prisma.list.findUnique({
-          where: { id: targetId },
-          select: { title: true },
-        });
-        if (!i) return null;
-        // No cover resolution here (would need a cross-domain item lookup) —
-        // list previews elsewhere (ListService.listEditable/listForUser) resolve
-        // their own cover; the feed row just needs the title + link.
-        return {
-          title: i.title,
-          imageUrl: null,
-          href: `/app/lists/${targetId}`,
-        };
-      }
-
-      default:
-        return null;
+    if (targetType === "LIST") {
+      const list = await this.prisma.list.findUnique({
+        where: { id: targetId },
+        select: { title: true },
+      });
+      // No cover resolution here (would need a cross-domain item lookup) —
+      // list previews elsewhere (ListService.listEditable/listForUser) resolve
+      // their own cover; the feed row just needs the title + link.
+      return (
+        list && { title: list.title, imageUrl: null, href: listPath(targetId) }
+      );
     }
+
+    return resolveWorkSummary(this.prisma, { targetType, targetId });
   }
 }
 

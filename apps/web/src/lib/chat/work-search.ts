@@ -11,13 +11,17 @@ import type {
 import { resolveLink } from "#lib/api/links.js";
 import { getMusicDetail } from "#lib/api/music.js";
 import { searchWorks } from "#lib/api/search.js";
-import { type MediaType } from "@loomkeep/shared/enums";
+import { parseWorkPath, workPath } from "@loomkeep/shared/rules";
 
 export const mediaWork = (media: MediaSummaryDto): MessageWorkDto => ({
   kind: media.type,
   title: media.title,
   imageUrl: media.coverUrl,
-  href: `/app/media/${media.type.toLowerCase()}/${media.sourceId}`,
+  href: workPath({
+    domain: "MEDIA",
+    type: media.type,
+    sourceId: media.sourceId,
+  }),
   year: media.year,
   // Only cards in sent messages say whether the viewer tracks the work.
   inLibrary: false,
@@ -27,7 +31,7 @@ export const gameWork = (game: GameSummaryDto): MessageWorkDto => ({
   kind: "GAME",
   title: game.title,
   imageUrl: game.coverUrl,
-  href: `/app/games/${game.sourceId}`,
+  href: workPath({ domain: "GAMES", sourceId: game.sourceId }),
   year: game.year,
   inLibrary: false,
 });
@@ -36,7 +40,7 @@ export const bookWork = (book: BookSummaryDto): MessageWorkDto => ({
   kind: "BOOK",
   title: book.title,
   imageUrl: book.coverUrl,
-  href: `/app/books/${book.sourceId}`,
+  href: workPath({ domain: "BOOKS", sourceId: book.sourceId }),
   year: book.year,
   inLibrary: false,
 });
@@ -45,7 +49,7 @@ export const musicWork = (album: MusicSummaryDto): MessageWorkDto => ({
   kind: "MUSIC",
   title: album.title,
   imageUrl: album.coverUrl,
-  href: `/app/music/${album.sourceId}`,
+  href: workPath({ domain: "MUSIC", sourceId: album.sourceId }),
   year: album.year,
   inLibrary: false,
 });
@@ -82,9 +86,6 @@ export function typedLinks(text: string): string[] {
   return [...new Set(links)];
 }
 
-const MEDIA_PAGE = /^\/app\/media\/(movie|series|anime)\/([^/?#]+)$/;
-const DOMAIN_PAGE = /^\/app\/(games|books|music)\/([^/?#]+)$/;
-
 /**
  * The card a link will turn into once the message is sent, or null. Read
  * live from the catalogue: a link merely typed caches nothing.
@@ -93,28 +94,21 @@ export async function previewLinkedWork(
   url: string,
 ): Promise<MessageWorkDto | null> {
   const { match } = await resolveLink(url);
-  if (!match) return null;
+  const page = match && parseWorkPath(match.href);
+  if (!page) return null;
+  const { sourceId } = page;
 
-  const media = MEDIA_PAGE.exec(match.href);
-
-  if (media) {
-    const detail = await getMediaDetail(
-      media[1].toUpperCase() as MediaType,
-      media[2],
-    );
+  if (page.domain === "MEDIA") {
+    const detail = await getMediaDetail(page.type, sourceId);
     return detail.isAdult ? null : mediaWork(detail);
   }
 
-  const page = DOMAIN_PAGE.exec(match.href);
-  if (!page) return null;
-  const [, section, sourceId] = page;
-
-  if (section === "games") {
+  if (page.domain === "GAMES") {
     const detail = await getGameDetail("igdb", sourceId);
     return detail.isAdult ? null : gameWork(detail);
   }
 
-  if (section === "books") {
+  if (page.domain === "BOOKS") {
     const detail = await getBookDetail("open_library", sourceId);
     return detail.isAdult ? null : bookWork(detail);
   }

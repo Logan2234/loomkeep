@@ -22,6 +22,14 @@ const TARGET_ROW = {
   externalIds: [],
 };
 
+// One row whatever the id asked for: looked up to exist, then to be linked.
+const targetTable = (row: object) => ({
+  findUnique: vi.fn().mockResolvedValue(row),
+  findMany: vi.fn(({ where }: { where: { id: { in: string[] } } }) =>
+    Promise.resolve(where.id.in.map((id) => ({ ...row, id }))),
+  ),
+});
+
 const AUTHOR = {
   id: "author",
   username: "author",
@@ -153,10 +161,10 @@ function make(
     // row to exist, resolveWorkHref() destructures canonicalSource/externalIds.
     // An empty externalIds keeps the href null, as it was when these mocks
     // returned nothing at all.
-    mediaItem: { findUnique: vi.fn().mockResolvedValue(TARGET_ROW) },
-    gameItem: { findUnique: vi.fn().mockResolvedValue(TARGET_ROW) },
-    bookItem: { findUnique: vi.fn().mockResolvedValue(TARGET_ROW) },
-    musicItem: { findUnique: vi.fn().mockResolvedValue(TARGET_ROW) },
+    mediaItem: targetTable(TARGET_ROW),
+    gameItem: targetTable(TARGET_ROW),
+    bookItem: targetTable(TARGET_ROW),
+    musicItem: targetTable(TARGET_ROW),
     userScore: { findMany: vi.fn().mockResolvedValue([]) },
     commentMention: { findMany: vi.fn().mockResolvedValue([]) },
     commentThreadRead: { upsert: vi.fn() },
@@ -1023,11 +1031,14 @@ describe("CommentService.react", () => {
       },
       reaction: { count: vi.fn().mockResolvedValue(10) },
     });
-    (prisma.mediaItem.findUnique as Mock).mockResolvedValue({
-      ...TARGET_ROW,
-      title: "Severance",
-      externalIds: [{ source: "TMDB", externalId: "95396" }],
-    });
+    Object.assign(
+      prisma.mediaItem,
+      targetTable({
+        ...TARGET_ROW,
+        title: "Severance",
+        externalIds: [{ source: "TMDB", externalId: "95396" }],
+      }),
+    );
     await svc.react("someone", "c1", "LIKE" as never);
     // The count and the work travel as data: the bell words them in the
     // reader's own language.
@@ -1283,11 +1294,14 @@ describe("CommentService — with Messages on", () => {
 
   it("still rings the bell for a reply, which the Œuvres tab counts too", async () => {
     const { svc, prisma, notifications } = replying();
-    (prisma.mediaItem.findUnique as Mock).mockResolvedValue({
-      ...TARGET_ROW,
-      title: "Severance",
-      externalIds: [{ source: "TMDB", externalId: "95396" }],
-    });
+    Object.assign(
+      prisma.mediaItem,
+      targetTable({
+        ...TARGET_ROW,
+        title: "Severance",
+        externalIds: [{ source: "TMDB", externalId: "95396" }],
+      }),
+    );
     await svc.create("viewer", reply);
 
     expect(notifications.create).toHaveBeenCalledWith(

@@ -410,7 +410,7 @@
         title={m.book_same_author()}
         items={toCarouselItems(
           detail.sameAuthorBooks.filter((b) => !sagaIds.has(b.sourceId)),
-          "/app/books",
+          "BOOKS",
         )} />
 
       <WorkSocialSection

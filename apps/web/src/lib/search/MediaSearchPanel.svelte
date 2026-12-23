@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import { longpress } from "#lib/actions/longpress.js";
   import {
     getSearchSelection,
@@ -168,7 +169,11 @@
     <PosterGrid>
       {#each shown as media (keyOf(media))}
         {@const status = trackedStatus(media)}
-        {@const href = `/app/media/${media.type.toLowerCase()}/${media.sourceId}`}
+        {@const href = workPath({
+          domain: "MEDIA",
+          type: media.type,
+          sourceId: media.sourceId,
+        })}
         <div
           in:fly|global={{ y: 8, duration: reduced ? 0 : 220 }}
           data-search-work={href}

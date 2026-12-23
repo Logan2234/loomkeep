@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import { formatRating } from "#lib/ui/format.js";
   import Poster from "#lib/work/Poster.svelte";
@@ -18,7 +19,7 @@
 
 <ActivityReactable {event} class="card flex items-center gap-3 p-3">
   {#snippet children(reactions)}
-    <a href="/app/u/{event.actor.username}" class="shrink-0">
+    <a href={profilePath(event.actor.username)} class="shrink-0">
       <Avatar
         seed={event.actor.username}
         url={event.actor.avatarUrl}
@@ -28,7 +29,7 @@
     <div class="min-w-0 flex-1">
       <p class="text-sm leading-snug wrap-anywhere">
         <a
-          href="/app/u/{event.actor.username}"
+          href={profilePath(event.actor.username)}
           class="font-semibold hover:underline">
           {event.actor.displayName}
         </a>

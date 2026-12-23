@@ -1,14 +1,8 @@
-import type { ListItemTargetType } from "@loomkeep/shared/contracts";
+import {
+  LIST_ITEM_TARGET_TYPES,
+  type ListItemTargetType,
+} from "@loomkeep/shared/contracts";
 import { IsIn, IsString } from "class-validator";
-
-// Work-level only â€” narrower than WorkTargetType/WorkTargetType, whose
-// enum values are reused here, but SEASON/EPISODE aren't valid list items.
-const LIST_ITEM_TARGET_TYPES: ListItemTargetType[] = [
-  "MEDIA",
-  "GAME",
-  "BOOK",
-  "MUSIC",
-];
 
 export class AddListItemBody {
   @IsIn(LIST_ITEM_TARGET_TYPES)

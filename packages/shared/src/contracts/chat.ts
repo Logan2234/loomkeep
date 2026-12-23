@@ -1,4 +1,5 @@
-import type { Domain, MediaType } from "../enums";
+import type { WorkDomain } from "../catalog/work-domains";
+import type { MediaType } from "../enums";
 
 /** Max length of a message's text (frontend + backend DTO). */
 export const MESSAGE_TEXT_MAX_LENGTH = 2000;
@@ -31,10 +32,15 @@ export const POLL_QUESTION_MAX_LENGTH = 200;
 export const POLL_OPTION_MAX_LENGTH = 80;
 
 /** Domains `/saga` shares a saga of. */
-export type SagaDomain = Extract<Domain, "MEDIA" | "GAMES" | "BOOKS">;
+export const SAGA_DOMAINS = [
+  "MEDIA",
+  "GAMES",
+  "BOOKS",
+] as const satisfies WorkDomain[];
+export type SagaDomain = (typeof SAGA_DOMAINS)[number];
 
 /** Domains `/pick` draws in: the ones with a pile. */
-export type PickDomain = Extract<Domain, "MEDIA" | "GAMES" | "BOOKS" | "MUSIC">;
+export type PickDomain = WorkDomain;
 
 /** Where someone stands in a work of a saga. */
 export type SagaStep = "done" | "active" | "none";

@@ -19,6 +19,7 @@ import {
   gameReleaseAlertDay,
   movieReleaseDates,
   movieReleaseInfo,
+  workPath,
 } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -45,6 +46,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
 import { markNotificationsSeen } from "../users/user.writer";
+import { itemHref } from "../work/item-href.util";
 import { readAlertPrefs } from "./alert-prefs.util";
 import type { NotificationCountsResponseDto } from "./dto/notification-counts-response.dto";
 import type { NotificationResponseDto } from "./dto/notification-response.dto";
@@ -105,7 +107,7 @@ function notificationBody(n: NewEpisodeNotification): string {
 
 /** Deep link to the media detail page for a notification. */
 function notificationUrl(n: NewEpisodeNotification): string {
-  return `/app/media/${n.mediaType.toLowerCase()}/${n.sourceId}`;
+  return workPath({ domain: "MEDIA", type: n.mediaType, sourceId: n.sourceId });
 }
 
 @Injectable()
@@ -394,7 +396,7 @@ export class NotificationService {
       created += await this.announceSequel(
         { ...work, sagaTitle: work.saga.title },
         recipients.map((r) => r.user),
-        `/app/media/${work.type.toLowerCase()}/${work.sourceId}`,
+        workPath({ domain: "MEDIA", type: work.type, sourceId: work.sourceId }),
         (copy) => ({
           action: NotificationAction.PLAN_WORK,
           label: copy.pushActions.planMedia,
@@ -460,7 +462,7 @@ export class NotificationService {
       created += await this.announceSequel(
         { ...game, sagaTitle: game.saga.title },
         recipients.map((r) => r.user),
-        `/app/games/${game.sourceId}`,
+        workPath({ domain: "GAMES", sourceId: game.sourceId }),
         (copy) => ({
           action: NotificationAction.PLAN_WORK,
           label: copy.pushActions.planGame,
@@ -562,6 +564,7 @@ export class NotificationService {
         mediaItem: {
           select: {
             title: true,
+            type: true,
             status: true,
             movieReleaseDates: true,
             ...CANONICAL_EXTERNAL_ID_SELECT,
@@ -607,7 +610,7 @@ export class NotificationService {
             type: NotificationType.NEW_MOVIE,
             title: entry.mediaItem.title,
             body,
-            url: `/app/media/movie/${canonicalExternalId(entry.mediaItem, entry.mediaItem.externalIds)}`,
+            url: itemHref("MEDIA", entry.mediaItem),
             dedupeKey: `movie:${entry.mediaItemId}`,
             data: {
               airDate: `${release.localDate}T00:00:00.000Z`,
@@ -677,7 +680,7 @@ export class NotificationService {
             body: notificationCopy(entry.user.locale).gameRelease(
               gameItem.releaseDatePrecision === "MONTH",
             ),
-            url: `/app/games/${canonicalExternalId(gameItem, gameItem.externalIds)}`,
+            url: itemHref("GAMES", gameItem),
             dedupeKey: `game:${entry.gameItemId}`,
             data: {
               airDate: `${day}T00:00:00.000Z`,
@@ -745,7 +748,7 @@ export class NotificationService {
               musicItem.artists.join(", "),
               musicItem.releaseDatePrecision === "MONTH",
             ),
-            url: `/app/music/${canonicalExternalId(musicItem, musicItem.externalIds)}`,
+            url: itemHref("MUSIC", musicItem),
             dedupeKey: `album:${entry.musicItemId}`,
             data: {
               airDate: `${day}T00:00:00.000Z`,

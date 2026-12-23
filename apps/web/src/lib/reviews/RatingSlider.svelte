@@ -2,7 +2,11 @@
   import { formatRating } from "#lib/ui/format.js";
   import { ratingWord } from "#lib/reviews/rating-words.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { RATING_STEP } from "@loomkeep/shared/contracts";
+  import {
+    RATING_MAX,
+    RATING_MIN,
+    RATING_STEP,
+  } from "@loomkeep/shared/contracts";
   import RollingNumber from "../ui/RollingNumber.svelte";
 
   // 0–10 rating as a native range input, so keyboard and screen readers work
@@ -17,7 +21,10 @@
     onChange: (value: number | null) => void;
   } = $props();
 
-  const TICKS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const TICKS = Array.from(
+    { length: RATING_MAX - RATING_MIN + 1 },
+    (_, i) => RATING_MIN + i,
+  );
   const UNSET_POSITION = 5;
 
   const selected = $derived(
@@ -46,7 +53,13 @@
   function startFromKeyboard(e: KeyboardEvent) {
     if (selected !== null || !SLIDER_KEYS.has(e.key)) return;
     e.preventDefault();
-    onChange(e.key === "Home" ? 0 : e.key === "End" ? 10 : UNSET_POSITION);
+    onChange(
+      e.key === "Home"
+        ? RATING_MIN
+        : e.key === "End"
+          ? RATING_MAX
+          : UNSET_POSITION,
+    );
   }
 
   // A click on the parked position changes nothing, so no `input` fires.
@@ -73,7 +86,7 @@
       class:text-border={selected === null}>
       <RollingNumber value={selected} format={formatRating} />
     </span>
-    <span class="timecode text-[0.95rem]">/10</span>
+    <span class="timecode text-[0.95rem]">/{RATING_MAX}</span>
     <span
       class="ml-auto text-right"
       class:text-accent={word}
@@ -85,12 +98,12 @@
 
   <input
     type="range"
-    min="0"
-    max="10"
+    min={RATING_MIN}
+    max={RATING_MAX}
     step={RATING_STEP}
     class="rating-range"
     class:unset={selected === null}
-    style="--p: {selected === null ? 0 : selected * 10}%"
+    style="--p: {selected === null ? 0 : (selected / RATING_MAX) * 100}%"
     value={selected ?? UNSET_POSITION}
     aria-label={m.reviews_rating_out_of_ten()}
     aria-valuetext={selected === null

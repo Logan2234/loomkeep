@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import {
     STORAGE_KEYS,
@@ -48,7 +49,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { ACCESS } from "#lib/social/privacy-options.js";
-  import { STARTER_DOMAINS } from "#lib/starter/starter-deck.js";
   import StarterWall from "#lib/starter/StarterWall.svelte";
   import {
     disablePush,
@@ -89,7 +89,7 @@
     { id: "welcome", label: m.common_welcome() },
     { id: "domains", label: m.common_domains() },
     ...((auth.user?.enabledDomains ?? []).some((id) =>
-      (STARTER_DOMAINS as Domain[]).includes(id),
+      (WORK_DOMAINS as readonly Domain[]).includes(id),
     )
       ? [{ id: "starter", label: m.onboarding_step_starter() }]
       : []),

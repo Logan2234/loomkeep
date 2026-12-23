@@ -1,6 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type PagedResult, RealtimeEvent } from "@loomkeep/shared/contracts";
 import { NotificationType, ProfileAccess } from "@loomkeep/shared/enums";
+import { profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
@@ -310,7 +311,7 @@ export class FollowService {
       type: opts.type,
       title: actor.displayName,
       body: opts.body(copy),
-      url: opts.urlToActor ? `/app/u/${actor.username}` : (opts.url ?? null),
+      url: opts.urlToActor ? profilePath(actor.username) : (opts.url ?? null),
       dedupeKey: opts.dedupeKey,
       actorId,
       data: {

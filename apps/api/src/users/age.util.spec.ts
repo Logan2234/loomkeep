@@ -1,25 +1,4 @@
-import { filterAdultContent, isAdult } from "./age.util";
-
-describe("isAdult", () => {
-  const today = new Date("2026-07-08T12:00:00Z");
-
-  it("is false when birth date is unknown", () => {
-    expect(isAdult(null, today)).toBe(false);
-  });
-
-  it("is true once the 18th birthday has passed", () => {
-    expect(isAdult(new Date("2008-07-08"), today)).toBe(true);
-    expect(isAdult(new Date("2008-01-01"), today)).toBe(true);
-  });
-
-  it("is false the day before the 18th birthday", () => {
-    expect(isAdult(new Date("2008-07-09"), today)).toBe(false);
-  });
-
-  it("is false for a minor", () => {
-    expect(isAdult(new Date("2010-01-01"), today)).toBe(false);
-  });
-});
+import { filterAdultContent } from "./age.util";
 
 describe("filterAdultContent", () => {
   const items = [

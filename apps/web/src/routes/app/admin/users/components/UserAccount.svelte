@@ -65,7 +65,7 @@
     type AdminUserLibraryKind,
     type ImportSource,
   } from "@loomkeep/shared/contracts";
-  import { levelForXp } from "@loomkeep/shared/rules";
+  import { levelForXp, profilePath } from "@loomkeep/shared/rules";
   import {
     CADENCE_LABELS,
     MEASURE_LABELS,
@@ -474,7 +474,7 @@
       <p class="text-dim text-sm break-words">
         @{user.username} · {user.email}
         ·
-        <a href="/app/u/{user.username}" class="link-accent">
+        <a href={profilePath(user.username)} class="link-accent">
           {m.admin_users_public_profile()}
         </a>
       </p>

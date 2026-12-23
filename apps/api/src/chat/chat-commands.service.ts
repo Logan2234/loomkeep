@@ -10,8 +10,8 @@ import {
   Domain,
   type EntryStatus,
   type GameStatus,
-  MediaType,
 } from "@loomkeep/shared/enums";
+import { parseWorkPath, workPath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
 import { AppException } from "../common/app.exception";
@@ -65,8 +65,6 @@ const WITH_MEMBERS = new Set<WatchOfferKind>(["flatrate", "free", "ads"]);
 
 // Works shown rolling by before a /pick lands, at most.
 const REEL_SIZE = 8;
-
-const MEDIA_PATH = /^\/app\/media\/(movie|series|anime)\/([^/?#\s]+)$/;
 
 type SagaWork = {
   title: string;
@@ -160,7 +158,7 @@ export class ChatCommandsService {
 
   /** The /where sent: a film's or a series' card. */
   async whereWork(href: string): Promise<WorkCard> {
-    if (!MEDIA_PATH.test(href)) {
+    if (parseWorkPath(href)?.domain !== "MEDIA") {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.ChatWhereNotVideo,
@@ -213,13 +211,12 @@ export class ChatCommandsService {
     acceptLanguage: string | undefined,
   ): Promise<MessageWhereResponseDto> {
     const message = await this.chat.commandMessage(viewerId, messageId);
-    const path = message.whereWork
-      ? MEDIA_PATH.exec(message.work?.href ?? "")
+    const work = message.whereWork
+      ? parseWorkPath(message.work?.href ?? "")
       : null;
-    if (!path) throw notFound();
+    if (work?.domain !== "MEDIA") throw notFound();
 
-    const [, kind, sourceId] = path;
-    const type = kind.toUpperCase() as MediaType;
+    const { type, sourceId } = work;
     const [viewer, sharing] = await Promise.all([
       this.prisma.userPreferences
         .findUnique({
@@ -404,7 +401,11 @@ export class ChatCommandsService {
               works: saga.members.map((m) => ({
                 title: m.title,
                 imageUrl: m.coverUrl,
-                href: `/app/media/${m.type.toLowerCase()}/${m.sourceId}`,
+                href: workPath({
+                  domain: "MEDIA",
+                  type: m.type,
+                  sourceId: m.sourceId,
+                }),
                 upcoming: m.upcoming,
                 status: m.status,
               })),
@@ -426,7 +427,7 @@ export class ChatCommandsService {
               works: saga.members.map((m) => ({
                 title: m.title,
                 imageUrl: m.coverUrl,
-                href: `/app/games/${m.sourceId}`,
+                href: workPath({ domain: "GAMES", sourceId: m.sourceId }),
                 upcoming: m.upcoming,
                 status: m.status,
               })),
@@ -442,7 +443,7 @@ export class ChatCommandsService {
               works: saga.members.map((m) => ({
                 title: m.title,
                 imageUrl: m.coverUrl,
-                href: `/app/books/${m.sourceId}`,
+                href: workPath({ domain: "BOOKS", sourceId: m.sourceId }),
                 upcoming: false,
                 status: m.status,
               })),

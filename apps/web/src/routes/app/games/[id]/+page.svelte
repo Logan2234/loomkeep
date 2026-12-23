@@ -489,7 +489,7 @@
 
       <RelatedCarousel
         title={m.media_similar_titles()}
-        items={toCarouselItems(detail.similarGames, "/app/games")} />
+        items={toCarouselItems(detail.similarGames, "GAMES")} />
 
       <WorkSocialSection
         targetType="GAME"

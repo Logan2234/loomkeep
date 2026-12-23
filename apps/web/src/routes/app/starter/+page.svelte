@@ -1,8 +1,7 @@
 <script lang="ts">
+  import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import type { StarterDomain } from "#lib/api/starter.js";
-  import { STARTER_DOMAINS } from "#lib/starter/starter-deck.js";
   import { m } from "#lib/paraglide/messages.js";
   import StarterWall from "#lib/starter/StarterWall.svelte";
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
@@ -10,13 +9,13 @@
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
 
-  const asked = page.url.searchParams.get("domain") as StarterDomain | null;
+  const asked = page.url.searchParams.get("domain") as WorkDomain | null;
   const initialDomain =
-    asked && STARTER_DOMAINS.includes(asked) ? asked : undefined;
+    asked && WORK_DOMAINS.includes(asked) ? asked : undefined;
 
   // Nothing to deal without video, games or books: the page is unreachable.
   $effect(() => {
-    if (bootstrap.ready && !STARTER_DOMAINS.some(isDomainEnabled))
+    if (bootstrap.ready && !WORK_DOMAINS.some(isDomainEnabled))
       void goto("/app");
   });
 </script>

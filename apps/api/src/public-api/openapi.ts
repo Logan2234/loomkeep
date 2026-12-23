@@ -1,11 +1,10 @@
+import { DOCS_URL } from "@loomkeep/shared/catalog";
 import type { INestApplication } from "@nestjs/common";
 import type { OpenAPIObject } from "@nestjs/swagger";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { PublicApiModule } from "./public-api.module";
 
 export const PUBLIC_API_DOCUMENT_PATH = "/api/v1/openapi.json";
-
-const DOCS_URL = "https://docs.loomkeep.app";
 
 const DESCRIPTION = `Read a Loomkeep account from your own scripts and tools: its library, history, lists, calendar and stats.
 

@@ -1,3 +1,4 @@
+import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
 import {
   CreatorCreditKind,
   CreatorGroupKey,
@@ -7,7 +8,6 @@ import {
 } from "@loomkeep/shared/contracts";
 import {
   BookStatus,
-  Domain,
   EntryStatus,
   GameStatus,
   MediaType,
@@ -30,9 +30,9 @@ export class CreatorSeriesRefResponseDto {
 export class CreatorWorkResponseDto {
   /** MEDIA for a TMDB person's works, BOOKS for an author's, GAMES for an IGDB company's, MUSIC for an artist's albums. */
   @ApiProperty({
-    enum: [Domain.MEDIA, Domain.BOOKS, Domain.GAMES, Domain.MUSIC],
+    enum: WORK_DOMAINS,
   })
-  domain!: "MEDIA" | "BOOKS" | "GAMES" | "MUSIC";
+  domain!: WorkDomain;
 
   /** MOVIE or SERIES for a TMDB person; null for a book or a game. */
   @ApiProperty({ enum: MediaType, nullable: true })

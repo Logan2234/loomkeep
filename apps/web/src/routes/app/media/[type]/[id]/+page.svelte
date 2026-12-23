@@ -67,7 +67,11 @@
     isGhost,
     progressPercent,
   } from "@loomkeep/shared/contracts";
-  import { isAnimeUnaired, isMovieUpcoming } from "@loomkeep/shared/rules";
+  import {
+    isAnimeUnaired,
+    isMovieUpcoming,
+    workPath,
+  } from "@loomkeep/shared/rules";
 
   import { useQueryClient } from "@tanstack/svelte-query";
   import { slide } from "svelte/transition";
@@ -726,7 +730,11 @@
           title={m.media_similar_titles()}
           items={extras.similar.map((s) => ({
             key: `${s.source}:${s.sourceId}`,
-            href: `/app/media/${s.type.toLowerCase()}/${s.sourceId}`,
+            href: workPath({
+              domain: "MEDIA",
+              type: s.type,
+              sourceId: s.sourceId,
+            }),
             cover: s.coverUrl,
             title: s.title,
           }))} />

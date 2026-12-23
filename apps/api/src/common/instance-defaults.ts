@@ -1,7 +1,5 @@
+import { CONTACT_EMAIL } from "@loomkeep/shared/catalog";
 import { isHostedHostname } from "@loomkeep/shared/rules";
-
-export const DEFAULT_SUPPORT_ADDRESS = "contact@loomkeep.app";
-export const QUACKBACK_ORIGIN = "https://feedback.loomkeep.app";
 
 /** True for the hosted instance (loomkeep.app), never for a self-host. */
 export function isHostedOrigin(webOrigin: string): boolean {
@@ -22,8 +20,5 @@ export function configuredSupportAddress(
   raw: string | undefined,
   webOrigin: string,
 ): string | undefined {
-  return (
-    raw?.trim() ||
-    (isHostedOrigin(webOrigin) ? DEFAULT_SUPPORT_ADDRESS : undefined)
-  );
+  return raw?.trim() || (isHostedOrigin(webOrigin) ? CONTACT_EMAIL : undefined);
 }

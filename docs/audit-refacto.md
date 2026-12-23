@@ -49,6 +49,8 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 166 pistes : 3 en P0, 27 en P1, 76 en P2, 60 en P3.
 
+✅ : fait dans la même PR que ce rapport.
+
 | ID    | Axe | Titre                                                                             | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | --------------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
 | BG-01 | 5   | 🐛 « Tout sélectionner » sous le filtre de prêt agit sur toute la bibliothèque    | fort   | S      | faible | P0       | L01 |
@@ -67,7 +69,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | BG-14 | 5   | 🐛 Pseudo sensible à la casse sur certaines routes                                | moyen  | S      | faible | P1       | L10 |
 | BG-19 | 5   | 🐛 « En pause » absent hors de la vue en cartes                                   | moyen  | S      | faible | P1       | L08 |
 | BG-20 | 5   | 🐛 Widget « vue enregistrée » : trois filtres ignorés                             | moyen  | S      | faible | P1       | L08 |
-| SH-01 | 1   | Un seul constructeur de chemins `/app/…` pour les œuvres, profils et listes       | fort   | M      | moyen  | P1       | L10 |
+| SH-01 | 1   | ✅ Un seul constructeur de chemins `/app/…` pour les œuvres, profils et listes    | fort   | M      | moyen  | P1       | L10 |
 | SH-02 | 1   | 🐛 Une seule règle pour la progression d'un livre                                 | fort   | M      | moyen  | P1       | L11 |
 | SH-03 | 1   | 🐛 Une règle de pseudo commune, et des liens de profil encodés                    | fort   | M      | moyen  | P1       | L10 |
 | SH-04 | 1   | 🐛 Limites de saisie appliquées par l'API mais ignorées du web                    | moyen  | S      | faible | P1       | L12 |
@@ -79,7 +81,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | CT-02 | 3   | Seuils d'XP recopiés à côté de la règle                                           | fort   | S      | faible | P1       | L09 |
 | CT-10 | 3   | Textes français en dur                                                            | moyen  | S      | faible | P1       | L30 |
 | RF-01 | 5   | Quatre panneaux de recherche presque identiques                                   | fort   | M      | moyen  | P1       | L25 |
-| RB-01 | 5   | Résumé d'une œuvre à partir de sa cible : sept versions                           | fort   | M      | moyen  | P1       | L17 |
+| RB-01 | 5   | ✅ Résumé d'une œuvre à partir de sa cible : sept versions                        | fort   | M      | moyen  | P1       | L17 |
 | RT-01 | 5   | Renvois vers des ADR qui n'existent plus sous ce numéro                           | moyen  | S      | faible | P1       | L23 |
 | BG-15 | 5   | 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité                  | moyen  | S      | faible | P2       | L14 |
 | BG-16 | 5   | 🐛 Panne de TMDB présentée comme « titre introuvable »                            | moyen  | S      | faible | P2       | L05 |
@@ -96,8 +98,8 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | BG-32 | 5   | 🐛 Langue italienne non détectée à l'inscription                                  | faible | S      | faible | P2       | L18 |
 | BG-38 | 5   | 🐛 Recherches récentes conservées d'un compte à l'autre                           | faible | S      | faible | P2       | L30 |
 | BG-39 | 5   | 🐛 Paramètre d'année non contrôlé                                                 | moyen  | S      | faible | P2       | L14 |
-| SH-05 | 1   | Échelle de note déclarée une fois                                                 | moyen  | S      | faible | P2       | L09 |
-| SH-06 | 1   | Listes de domaines et de types d'œuvre redéclarées                                | moyen  | S      | faible | P2       | L22 |
+| SH-05 | 1   | ✅ Échelle de note déclarée une fois                                              | moyen  | S      | faible | P2       | L09 |
+| SH-06 | 1   | ✅ Listes de domaines et de types d'œuvre redéclarées                             | moyen  | S      | faible | P2       | L22 |
 | SH-08 | 1   | Liens d'œuvres dans un message : plafonds et expressions régulières en double     | faible | S      | faible | P2       | L12 |
 | SH-14 | 1   | Sortir de `packages/shared` ce qu'une seule app lit                               | moyen  | M      | faible | P2       | L22 |
 | SH-15 | 1   | Cinq fichiers vides et des commentaires orphelins dans `contracts/`               | faible | S      | faible | P2       | L22 |
@@ -171,8 +173,8 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | SH-07 | 1   | Contenu des événements temps réel non typé de bout en bout                        | faible | S      | faible | P3       | L22 |
 | SH-09 | 1   | Statut de chaque domaine → phase (à faire, en cours, fini, abandonné)             | moyen  | M      | moyen  | P3       | L22 |
 | SH-10 | 1   | Émotes d'activité                                                                 | faible | S      | faible | P3       | L22 |
-| SH-11 | 1   | Adresses du projet (GitHub, documentation, contact)                               | faible | S      | faible | P3       | L22 |
-| SH-12 | 1   | Contrôle de la majorité écrit deux fois                                           | faible | S      | faible | P3       | L22 |
+| SH-11 | 1   | ✅ Adresses du projet (GitHub, documentation, contact)                            | faible | S      | faible | P3       | L22 |
+| SH-12 | 1   | ✅ Contrôle de la majorité écrit deux fois                                        | faible | S      | faible | P3       | L22 |
 | SH-16 | 1   | De la logique vit dans `contracts/`                                               | faible | S      | faible | P3       | L22 |
 | HL-17 | 2   | `adminFilterHref` est un utilitaire d'URL générique mal nommé                     | faible | S      | faible | P3       | L24 |
 | HL-18 | 2   | Micro-helpers web répétés                                                         | faible | S      | faible | P3       | L24 |
@@ -226,6 +228,8 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 _P1 · impact fort · effort M · risque moyen · lot L10_
 
+> ✅ **Fait.** `workPath`, `parseWorkPath`, `profilePath` et `listPath` dans `packages/shared/src/rules/app-paths.ts`.
+
 - **Constat** : Environ 90 sites écrivent ces chemins à la main (51 côté API, 42 côté web, hors tests). Côté API : `A/public-api/v1/v1.mapper.ts:49,70,93,116`, `A/admin/admin-cache.service.ts:149,156,163,170`, `A/stats/home-stats.service.ts:457-474`, `A/stats/stats.service.ts:214-221`, `A/social/activity.service.ts:657,675,693,711,727`, `A/reviews/review.service.ts:850-860` (identique à `A/lists/list.service.ts:1354-1364`), `A/search/work-search.service.ts:129-138`, `A/chat/chat-commands.service.ts:407,429,445`, `A/chat/work-thread.service.ts:348-356,466`, `A/home-screen-widgets/home-screen-widgets.service.ts:47,59,65,423,451,461`, `A/work/work-href.util.ts:37-55`, `A/work/entry-export.util.ts:19-27`. Côté web : `L/sagas/saga.ts:108,146,169,204`, `L/media/calendar-entry.ts:18-21`, `L/chat/work-search.ts:20,30,39,48`, `L/creators/creator-href.ts:46-51`, `L/home/widgets/SavedViewWidget.svelte:72,85,98,112`, `R/books/+page.svelte:89,244`, `R/games/+page.svelte:83,251`, `R/music/+page.svelte:77,234`. La lecture inverse (URL → œuvre) est elle aussi réécrite : `A/links/work-page.service.ts:23-24`, `A/chat/chat-commands.service.ts:69`, `A/chat/dto/chat-request.dto.ts:30-31`, `L/chat/work-search.ts:85-86`, `L/chat/work-library.ts:28-29`, `L/library/quick-add.ts:49-50`.
 - **Proposition** : `packages/shared/src/rules/app-paths.ts` : `workPath(target)`, `profilePath(username)`, `listPath(id)`, `parseWorkPath(path)`. `work-href.util.ts` et `creator-href.ts` deviennent de simples appelants.
 - **Bénéfice** : Renommer une route devient une modification à un endroit, contrôlée par le typage, au lieu du « grep before renaming » du CLAUDE.md. L'encodage et l'identifiant absent sont traités une fois.
@@ -269,6 +273,8 @@ _P1 · impact moyen · effort S · risque faible · lot L12_
 
 _P2 · impact moyen · effort S · risque faible · lot L09_
 
+> ✅ **Fait.** `RATING_MIN`, `RATING_MAX` et `@IsRating()`.
+
 - **Constat** : `@Min(0) @Max(10)` est répété dans 9 DTO (dont `A/reviews/dto/upsert-review.dto.ts:21-22`, `A/games/dto/update-game-entry.dto.ts:30-31`, `A/games/dto/upsert-game-entry.dto.ts:29-30`, `A/books/dto/upsert-book-entry.dto.ts:33-34`, `A/music/dto/update-music-entry.dto.ts:28-29`) et en dur dans `L/reviews/RatingSlider.svelte:20,88,89` et `L/stats/SocialStatsSection.svelte:158,164`. `RATING_STEP` est déjà partagé.
 - **Proposition** : `RATING_MIN` et `RATING_MAX` à côté de `RATING_STEP` ; décorateur `@IsRating()` dans `apps/api/src/common/`.
 - **Bénéfice** : Une règle de validation au lieu de neuf ; pas, minimum et maximum au même endroit.
@@ -277,6 +283,8 @@ _P2 · impact moyen · effort S · risque faible · lot L09_
 #### SH-06 · Listes de domaines et de types d'œuvre redéclarées
 
 _P2 · impact moyen · effort S · risque faible · lot L22_
+
+> ✅ **Fait.** `WORK_DOMAINS` dans le catalogue ; `SAGA_DOMAINS` et `LIST_ITEM_TARGET_TYPES` à côté de leur type, dans les contrats ; `REVIEW_TARGET_DOMAIN`, déjà partagé, sert de `TARGET_DOMAIN`.
 
 - **Constat** : La même liste MEDIA/GAMES/BOOKS/MUSIC existe dans `A/search/work-search-ranking.ts:6-10`, `A/admin/admin-cache.service.ts:23`, `A/work/domain-adapter.ts:5-7`, `A/creators/dto/person-page-response.dto.ts:33-35`, `A/chat/dto/chat-request.dto.ts:57-58`, et côté web `L/social/work-friends.ts:15`, `L/api/starter.ts:9`, `L/starter/starter-deck.ts:9-14`, `L/constants/status-looks.ts:9-10`. Les cibles de liste sont dans `A/lists/dto/add-list-item.dto.ts:6-11` et `A/lists/list.controller.ts:46`.
 - **Proposition** : `packages/shared/src/catalog/work-domains.ts` : `WORK_DOMAINS`, `type WorkDomain`, `SAGA_DOMAINS`, `LIST_TARGET_TYPES`, `TARGET_DOMAIN`.
@@ -323,6 +331,8 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 
 _P3 · impact faible · effort S · risque faible · lot L22_
 
+> ✅ **Fait.** `packages/shared/src/catalog/project-links.ts`.
+
 - **Constat** : `A/public-api/openapi.ts:8`, `L/constants/external-links.ts:2-9`, `apps/docs/astro.config.mjs:13-16`, `A/common/instance-defaults.ts:3-4`.
 - **Proposition** : `packages/shared/src/catalog/project-links.ts`.
 - **Bénéfice** : Un déménagement du dépôt ou du domaine se fait à un endroit.
@@ -331,6 +341,8 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 #### SH-12 · Contrôle de la majorité écrit deux fois
 
 _P3 · impact faible · effort S · risque faible · lot L22_
+
+> ✅ **Fait.** `isAdult` et `ageInYears`, en UTC des deux côtés ; `ageInYears` était une troisième copie, dans les statistiques admin.
 
 - **Constat** : `A/users/age.util.ts:1-16` côté API et `R/settings/content/+page.svelte:37-48`, dont le commentaire dit « Mirrors the API's age check ».
 - **Proposition** : `isAdult(birthDate, now)` dans `packages/shared/src/rules/age.ts`, sur une date « AAAA-MM-JJ ».
@@ -1494,6 +1506,8 @@ _P2 · impact moyen · effort S · risque faible · lot L08_
 #### RB-01 · Résumé d'une œuvre à partir de sa cible : sept versions
 
 _P1 · impact fort · effort M · risque moyen · lot L17_
+
+> ✅ **Fait.** `resolveWorkSummaries` dans `apps/api/src/work/work-summary.queries.ts`, pour six des sept versions. L'export de compte garde la sienne : il passe par `DomainRegistry`, comme le demande l'ADR 0004.
 
 - **Constat** : `A/lists/list.service.ts:1224-1353` et `A/reviews/review.service.ts:665-844` sont la même fonction, la seconde ajoutant saisons et épisodes. Variantes : `A/social/activity.service.ts:633-734`, `A/gamification/xp-subject.util.ts:302-417`, `A/chat/work-thread.service.ts:335-477`, `A/account/data-export.service.ts:751-776`, `A/work/work-href.util.ts:27-63`.
 - **Proposition** : `apps/api/src/work/work-summary.queries.ts` → `resolveWorkSummaries(prisma, targets, { lang })`, renvoyant titre, image, année et chemin.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import { m } from "#lib/paraglide/messages.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -24,7 +25,7 @@
       {#each members as member (member.id)}
         <li>
           <a
-            href="/app/u/{member.username}"
+            href={profilePath(member.username)}
             class="group/chip bg-surface hover:bg-surface-2 flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-semibold transition-colors duration-150">
             <Avatar seed={member.username} url={member.avatarUrl} size={28} />
             <span

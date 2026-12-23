@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { UserSummaryDto } from "#lib/api/generated/contracts.js";
   import {
     addListMember,
@@ -143,7 +144,7 @@
                 out:slide={{ duration: reduced ? 0 : 200 }}>
                 <div class="flex items-center gap-3 p-3">
                   <a
-                    href="/app/u/{member.user.username}"
+                    href={profilePath(member.user.username)}
                     class="flex min-w-0 flex-1 items-center gap-3">
                     <Avatar
                       seed={member.user.username}

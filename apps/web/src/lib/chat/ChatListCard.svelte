@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { listPath } from "@loomkeep/shared/rules";
   import type { MessageListDto } from "#lib/api/generated/contracts.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { LIST_VISIBILITY_LABEL } from "#lib/constants/list-labels.js";
@@ -19,7 +20,7 @@
 
 <!-- A film strip of the list's first works, numbered when it's a ranking. -->
 <a
-  href="/app/lists/{list.id}"
+  href={listPath(list.id)}
   class="border-border bg-surface text-fg hover:border-accent flex w-72 max-w-full flex-col gap-2 rounded-2xl border p-3 no-underline transition-[border-color,transform] duration-150 hover:-translate-y-px motion-reduce:transition-none"
   onclick={() => chat.close()}>
   <span class="flex items-center justify-between gap-2">
