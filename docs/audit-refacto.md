@@ -15,7 +15,7 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 89 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 84 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés.
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
@@ -42,12 +42,12 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 - **Tests** : 344 fichiers côté API (≈ 73 800 l.), 392 côté web (≈ 39 700 l.), plus 49 fichiers de bout en bout.
 - **Exports de `packages/shared`** : 336, dont 210 lus par les deux apps, 97 par l'API seule, 17 par le web seul. Le reste sert à la documentation ou aux tests ; 6 ne sont importés nulle part ailleurs dans le dépôt.
-- **Plus gros fichiers** : `LibraryBrowser.svelte` 1 726 l., `auth.service.ts` 1 494, `UserAccount.svelte` 1 489, `igdb.provider.ts` 986, `review.service.ts` 991.
+- **Plus gros fichiers** : `LibraryBrowser.svelte` 1 726 l., `auth.service.ts` 1 494, `igdb.provider.ts` 986, `review.service.ts` 991.
 - **Décisions que ce rapport respecte** : pas de couche repository (services vers Prisma) ; pas de DTO dans `packages/shared`, le web est typé par l'OpenAPI ; pas de classe de base générique entre domaines ; `common/` sans dépendance ; dossiers par domaine dans le web.
 
 ## 3. Tableau récapitulatif
 
-89 pistes : 0 en P0, 18 en P1, 42 en P2, 29 en P3.
+84 pistes : 0 en P0, 18 en P1, 42 en P2, 24 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -125,17 +125,12 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | SH-16 | 1   | Une limite « en pause » écrite deux fois                                      | faible | S      | faible | P3       | L22 |
 | HL-18 | 2   | Micro-helpers web répétés                                                     | faible | S      | faible | P3       | L24 |
 | CT-11 | 3   | Adresses IMDb, Wikidata et crédits Wikipédia                                  | faible | S      | faible | P3       | L26 |
-| TY-03 | 4   | Unions écrites à la main dans le web                                          | faible | S      | faible | P3       | L24 |
 | RF-03 | 5   | Deux compositeurs de texte riche                                              | moyen  | L      | moyen  | P3       | L28 |
 | RF-04 | 5   | Alléger `CommentThread.svelte` (1036 l.)                                      | moyen  | M      | faible | P3       | L28 |
-| RF-06 | 5   | Découper `ImportWizard.svelte` (945 l.)                                       | moyen  | M      | faible | P3       | L32 |
 | RF-10 | 5   | Pages d'index des quatre domaines                                             | moyen  | M      | moyen  | P3       | L29 |
 | RF-15 | 5   | Page d'accueil publique V1 et V2                                              | moyen  | S      | faible | P3       | L35 |
-| RF-17 | 5   | Découper `UserAccount.svelte` (1506 l., le plus gros du web)                  | moyen  | L      | faible | P3       | L32 |
 | RF-19 | 5   | Découper la page de recherche (1039 l.)                                       | moyen  | M      | faible | P3       | L32 |
-| RF-20 | 5   | Découper signalements et cache admin                                          | moyen  | M      | faible | P3       | L27 |
 | RF-22 | 5   | Code à six chiffres en champ simple                                           | moyen  | M      | faible | P3       | L30 |
-| RF-27 | 5   | Accueil et premiers pas                                                       | moyen  | M      | faible | P3       | L32 |
 | RB-23 | 5   | Découper statistiques et accueil                                              | moyen  | M      | faible | P3       | L31 |
 | RB-24 | 5   | Branches jumelles dans la minuterie et le paquet de départ                    | faible | S      | faible | P3       | L19 |
 | RT-04 | 5   | Le barrel `lib/api/client.ts`                                                 | faible | M      | faible | P3       | L23 |
@@ -366,16 +361,7 @@ _P3 · impact faible · effort S · risque faible · lot L26_
 - **Bénéfice** : Mention de licence identique partout.
 - **Risques** : Aucun.
 
-### Axe 4 — Types et interfaces (3 pistes)
-
-#### TY-03 · Unions écrites à la main dans le web
-
-_P3 · impact faible · effort S · risque faible · lot L24_
-
-- **Constat** : `"FREE" | "PREMIUM"` et `"ADMIN" | "USER"` (`R/admin/users/components/UserAccount.svelte:310,319,724`), `"asc" | "desc"` (`L/api/admin.ts:146`, `R/admin/users/+page.svelte:109`), type de créateur (`L/search/recent-searches.ts:10`, `L/search/CreatorAvatar.svelte:16`), changement d'audience (`R/settings/components/PrivacySection.svelte:122-126`).
-- **Proposition** : `Plan`, `Role`, `SortOrder` et `CreatorKind`, déjà partagés ou générés.
-- **Bénéfice** : Une valeur ajoutée se propage au typage.
-- **Risques** : Aucun.
+### Axe 4 — Types et interfaces (2 pistes)
 
 #### TY-04 · `toUpperCase() as MediaType` sans contrôle
 
@@ -395,7 +381,7 @@ _P2 · impact moyen · effort M · risque faible · lot L29_
 - **Bénéfice** : Les erreurs entre domaines deviennent visibles à la compilation.
 - **Risques** : Génériques Svelte à garder lisibles : s'arrêter si la signature devient plus obscure que les transtypages.
 
-### Axe 5 — Autres refactorings (64 pistes)
+### Axe 5 — Autres refactorings (60 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -511,7 +497,7 @@ _P1 · impact moyen · effort S · risque faible · lot L08_
 
 _P2 · impact moyen · effort S · risque faible · lot L07_
 
-- **Constat** : `R/settings/communications/+page.svelte:112-114` compare à `undefined` une valeur qui vaut `null` tant qu'elle charge (`L/api/query.svelte.ts:89-91`) : interrupteurs grisés. `R/admin/users/components/UserAccount.svelte:259-288,1270-1276` : une requête désactivée est « en attente », donc six lignes affichent « Chargement… » indéfiniment. `R/settings/components/MfaSection.svelte:279-296` : une panne affiche la double authentification comme désactivée. `R/reviews/+page.svelte:63-68,258` et `R/lists/+page.svelte:44-51` : une erreur s'affiche comme une liste vide.
+- **Constat** : `R/settings/communications/+page.svelte:112-114` compare à `undefined` une valeur qui vaut `null` tant qu'elle charge (`L/api/query.svelte.ts:89-91`) : interrupteurs grisés. `R/admin/users/components/UserSocialSection.svelte` : une requête désactivée est « en attente », donc six lignes affichent « Chargement… » indéfiniment. `R/settings/components/MfaSection.svelte:279-296` : une panne affiche la double authentification comme désactivée. `R/reviews/+page.svelte:63-68,258` et `R/lists/+page.svelte:44-51` : une erreur s'affiche comme une liste vide.
 - **Proposition** : Comparer à `null` ; distinguer « désactivée » de « en cours » (`isLoading` de TanStack plutôt que `isPending`) ; `QueryErrorBanner` sur les autres.
 - **Bénéfice** : Plus d'information fausse, notamment sur la sécurité du compte.
 - **Risques** : Aucun.
@@ -734,15 +720,6 @@ _P3 · impact moyen · effort M · risque faible · lot L28_
 - **Bénéfice** : Environ 200 lignes déplacées ou supprimées.
 - **Risques** : L'emploi direct de TanStack est une exception documentée : la garder.
 
-#### RF-06 · Découper `ImportWizard.svelte` (945 l.)
-
-_P3 · impact moyen · effort M · risque faible · lot L32_
-
-- **Constat** : Suivi de la tâche (`L/import/ImportWizard.svelte:98-167`), lecture de fichier (`L/import/ImportWizard.svelte:227-275`), recherche de remplacement (`L/import/ImportWizard.svelte:348-437`), conditions par source (`L/import/ImportWizard.svelte:175-177,761,796`), groupe de lignes (`L/import/ImportWizard.svelte:819-945`).
-- **Proposition** : `import/import-job.svelte.ts`, `ImportPlanGroup.svelte`, capacités de source dans `IMPORTS_DEFINITION`.
-- **Bénéfice** : Ajouter une source ne touche plus l'assistant.
-- **Risques** : Aucun notable.
-
 #### RF-07 · Coquille commune des fiches livre, jeu et album
 
 _P2 · impact fort · effort L · risque moyen · lot L26_
@@ -792,19 +769,10 @@ _P3 · impact moyen · effort S · risque faible · lot L35_
 
 _P2 · impact fort · effort M · risque moyen · lot L27_
 
-- **Constat** : `R/admin/cache/+page.svelte:114-167`, `R/admin/users/+page.svelte:157-217`, `R/admin/security/+page.svelte:127-178`, `R/admin/imports/+page.svelte:79-135`, `R/admin/reports/+page.svelte:93-119`, `R/admin/newsletter/+page.svelte:42-69`, `R/admin/users/components/InvitationsPanel.svelte:62-70`. Écarts : trier moins de 300 ms après avoir tapé perd la recherche (`R/admin/users/+page.svelte:208-217`, à comparer à `R/admin/users/+page.svelte:172-181`) ; une requête par touche (`R/admin/users/components/InvitationsPanel.svelte:213-221`) ; statut d'adresse non contrôlé (`R/admin/imports/+page.svelte:67`, `R/admin/users/components/InvitationsPanel.svelte:57-59`).
+- **Constat** : `R/admin/cache/+page.svelte:105-158`, `R/admin/users/+page.svelte:150-210`, `R/admin/security/+page.svelte:127-178`, `R/admin/imports/+page.svelte:79-135`, `R/admin/reports/+page.svelte:85-111`, `R/admin/newsletter/+page.svelte:42-69`, `R/admin/users/components/InvitationsPanel.svelte:62-70`. Écarts : trier moins de 300 ms après avoir tapé perd la recherche (`R/admin/users/+page.svelte:201-210`, à comparer à `R/admin/users/+page.svelte:165-174`) ; une requête par touche (`R/admin/users/components/InvitationsPanel.svelte:213-221`) ; statut d'adresse non contrôlé (`R/admin/imports/+page.svelte:67`, `R/admin/users/components/InvitationsPanel.svelte:57-59`).
 - **Proposition** : `lib/admin/admin-list-filters.svelte.ts` → `createAdminFilters()`, avec `enumParam`, et `AdminEmptyState.svelte`.
 - **Bénéfice** : Environ 250 lignes en moins et trois défauts corrigés.
 - **Risques** : La newsletter filtre côté client : garder l'absence de temporisation.
-
-#### RF-17 · Découper `UserAccount.svelte` (1506 l., le plus gros du web)
-
-_P3 · impact moyen · effort L · risque faible · lot L32_
-
-- **Constat** : Requêtes d'activité (`R/admin/users/components/UserAccount.svelte:259-288`), mutations (`R/admin/users/components/UserAccount.svelte:296-418`), sept sections (`R/admin/users/components/UserAccount.svelte:619-846,848-960,962-1161,1163-1252,1254-1304,1306-1367,1369-1414`).
-- **Proposition** : `user-account-actions.svelte.ts` et un composant par section ; les six requêtes descendent dans `UserActivityModal`.
-- **Bénéfice** : Fichier lisible ; règle un point de BG-21.
-- **Risques** : Mécanique, long.
 
 #### RF-18 · Découper `EpisodesSection.svelte` (1036 l.)
 
@@ -823,15 +791,6 @@ _P3 · impact moyen · effort M · risque faible · lot L32_
 - **Proposition** : `search/search-scan.svelte.ts` et `SearchBar.svelte`.
 - **Bénéfice** : Page réduite de moitié.
 - **Risques** : Aucun notable.
-
-#### RF-20 · Découper signalements et cache admin
-
-_P3 · impact moyen · effort M · risque faible · lot L27_
-
-- **Constat** : Décision de modération (`R/admin/reports/+page.svelte:175-300,606-816`), panneau d'un élément (`R/admin/cache/+page.svelte:429-608`).
-- **Proposition** : `report-decision.ts`, pur et testable, `ReportDecisionModal.svelte`, `CacheItemPanel.svelte`.
-- **Bénéfice** : La logique de modération devient testable sans monter la page.
-- **Risques** : « Supprimer le compte » enchaîne deux appels (`R/admin/reports/+page.svelte:229-236`) : si le second échoue, le signalement reste ouvert.
 
 #### RF-21 · Découper sécurité et connexion
 
@@ -860,15 +819,6 @@ _P2 · impact moyen · effort M · risque faible · lot L32_
 - **Bénéfice** : Lecteurs d'écran et clavier.
 - **Risques** : L'habillage « guichet » de la recherche demande une variante de style.
 
-#### RF-27 · Accueil et premiers pas
-
-_P3 · impact moyen · effort M · risque faible · lot L32_
-
-- **Constat** : Niveau d'XP calculé trois fois : `L/home/HomeStatPills.svelte:15-30`, `L/home/widgets/LevelStreakWidget.svelte:22-41`, `L/shell/sidebars/MenuSheet.svelte:81-90`. Périodes du classement : `L/home/WidgetConfigModal.svelte:102-106`, `L/home/widgets/FriendsPodiumWidget.svelte:28-32`, `R/leaderboard/+page.svelte:98-111`. Même script : `L/onboarding/OnboardingCard.svelte:15-40` et `L/onboarding/OnboardingWidget.svelte:26-49`.
-- **Proposition** : `gamification/level-progress.svelte.ts`, `PERIOD_LABELS` commun, `onboarding/checklist.svelte.ts`.
-- **Bénéfice** : Environ 80 lignes en moins.
-- **Risques** : Aucun.
-
 #### RF-29 · Composants doublés dans social et critiques
 
 _P2 · impact faible · effort S · risque faible · lot L24_
@@ -882,7 +832,7 @@ _P2 · impact faible · effort S · risque faible · lot L24_
 
 _P2 · impact moyen · effort S · risque faible · lot L30_
 
-- **Constat** : `R/admin/cache/+page.svelte:300,307,333-338` assemble des bouts de phrase traduits séparément, parenthèse fermante comprise. Toasts de succès avec un libellé de bouton : `R/settings/components/MfaSection.svelte:122,137` affiche « Désactiver » après avoir désactivé.
+- **Constat** : `R/admin/cache/+page.svelte:284,291,317-322` assemble des bouts de phrase traduits séparément, parenthèse fermante comprise. Toasts de succès avec un libellé de bouton : `R/settings/components/MfaSection.svelte:122,137` affiche « Désactiver » après avoir désactivé.
 - **Proposition** : Des messages à paramètres.
 - **Bénéfice** : Traduisible, et des confirmations qui disent ce qui s'est passé.
 - **Risques** : Clés à créer dans les trois langues.
@@ -1017,15 +967,15 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L20 | Jetons et flux                                   | HL-10, BG-33                      | —                   |
 | L22 | Contenu de `packages/shared`                     | SH-09, SH-16                      | L12                 |
 | L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07               | —                   |
-| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, TY-03, RF-29 | L15                 |
+| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, RF-29        | L15                 |
 | L25 | Panneaux de recherche                            | RF-01                             | L08                 |
 | L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18 | L08, L23 pour CT-11 |
-| L27 | Listes admin                                     | BG-22, RF-16, RF-20               | —                   |
+| L27 | Listes admin                                     | BG-22, RF-16                      | —                   |
 | L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04               | L16                 |
 | L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10        | —                   |
 | L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30 | —                   |
 | L31 | Découpe des services API (une PR par fichier)    | RB-17, RB-23                      | L17, L18, L19       |
-| L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27 | L07, L24            |
+| L32 | Découpe des écrans web (une PR par fichier)      | RF-19, RF-25                      | L07, L24            |
 | L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36               | —                   |
 | L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37        | D2, D3              |
 | L35 | Page d'accueil publique                          | RF-15                             | D8                  |
@@ -1046,6 +996,8 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | D8  | La V1 de la page d'accueil disparaît-elle bientôt ? (RF-15)                | Si oui, la supprimer sans rien factoriser.                                                                                                              |
 
 Autre choix produit, sans piste associée : une critique Goodreads ou StoryGraph est importée en **note privée** (`A/import/sources/books/goodreads.parser.ts:49,102-110`), alors que celles de Letterboxd et du CSV deviennent des critiques. C'est documenté dans le code ; à confirmer.
+
+Défaut relevé, sans piste associée : « Supprimer le compte » depuis un signalement enchaîne deux appels (`decisionFor`, `R/admin/reports/report-decision.ts`). Si le second échoue, le compte est supprimé et le signalement reste ouvert.
 
 ## 7. Points écartés
 
