@@ -4,7 +4,13 @@
   import { keys } from "#lib/api/keys.js";
   import SagasView, { type SagaListFilters } from "#lib/sagas/SagasView.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { bookSagaMember, librarySagasView } from "#lib/sagas/saga.js";
+  import {
+    bookSagaMember,
+    librarySagasView,
+    bookSagaWords,
+    type SagaMemberView,
+  } from "#lib/sagas/saga.js";
+  import type { BookStatus } from "@loomkeep/shared/enums";
   import type { Snippet } from "svelte";
 
   let { modeSwitch }: { modeSwitch: Snippet } = $props();
@@ -24,6 +30,15 @@
       for (const volume of saga.members) volumes.set(volume.sourceId, volume);
     return librarySagasView(sagas, bookSagaMember);
   }
+
+  function save(member: SagaMemberView, status: BookStatus) {
+    const volume = volumes.get(member.id)!;
+    return upsertBookEntry({
+      source: volume.source,
+      sourceId: volume.sourceId,
+      status,
+    });
+  }
 </script>
 
 <SagasView
@@ -33,13 +48,10 @@
   queryKey={(f) => keys.books.sagas(toRequest(f))}
   {load}
   addKey={["books", "sagas"]}
-  onAdd={(member) => {
-    const volume = volumes.get(member.id)!;
-    return upsertBookEntry({
-      source: volume.source,
-      sourceId: volume.sourceId,
-      status: "TO_READ",
-    });
+  onAdd={(member) => save(member, "TO_READ")}
+  finishing={{
+    ...bookSagaWords(),
+    finish: (member) => save(member, "READ"),
   }}
   addButton={m.book_status_to_read()}
   addLabel={(title) => m.book_saga_add_label({ title })}

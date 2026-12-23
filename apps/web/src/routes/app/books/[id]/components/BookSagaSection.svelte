@@ -1,14 +1,15 @@
 <script lang="ts">
-  import type {
-    BookSagaDto,
-    BookSagaMemberDto,
-  } from "#lib/api/generated/contracts.js";
+  import type { BookSagaDto } from "#lib/api/generated/contracts.js";
   import { upsertBookEntry } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import SagaBlock from "#lib/sagas/SagaBlock.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { bookSagaMember } from "#lib/sagas/saga.js";
+  import {
+    bookSagaMember,
+    bookSagaWords,
+    type SagaMemberView,
+  } from "#lib/sagas/saga.js";
   import type { BookStatus } from "@loomkeep/shared/enums";
 
   let {
@@ -33,13 +34,17 @@
     ),
   );
 
+  function save(view: SagaMemberView, status: BookStatus) {
+    const x = members.find((member) => member.sourceId === view.id)!;
+    return upsertBookEntry({
+      source: x.source,
+      sourceId: x.sourceId,
+      status,
+    });
+  }
+
   const addMut = createApiMutation(() => ({
-    mutate: (x: BookSagaMemberDto) =>
-      upsertBookEntry({
-        source: x.source,
-        sourceId: x.sourceId,
-        status: "TO_READ",
-      }),
+    mutate: (view: SagaMemberView) => save(view, "TO_READ"),
     invalidates: invalidate.shown(sagaKey),
     errorToast: true,
   }));
@@ -51,9 +56,11 @@
   currentId={sourceId}
   currentSeen={entryStatus === "READ"}
   adding={addMut.loading}
-  onAdd={(view) => {
-    const member = members.find((x) => x.sourceId === view.id);
-    if (member) addMut.mutate(member);
+  onAdd={(view) => addMut.mutate(view)}
+  finishing={{
+    ...bookSagaWords(),
+    finish: (view) => save(view, "READ"),
   }}
+  invalidates={invalidate.libraryEntry(sagaKey)}
   addButton={m.book_status_to_read()}
   addLabel={(title) => m.book_saga_add_label({ title })} />

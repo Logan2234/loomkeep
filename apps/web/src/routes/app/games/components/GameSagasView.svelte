@@ -4,7 +4,13 @@
   import { keys } from "#lib/api/keys.js";
   import SagasView, { type SagaListFilters } from "#lib/sagas/SagasView.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { gameSagaMember, librarySagasView } from "#lib/sagas/saga.js";
+  import {
+    gameSagaMember,
+    librarySagasView,
+    gameSagaWords,
+    type SagaMemberView,
+  } from "#lib/sagas/saga.js";
+  import type { GameStatus } from "@loomkeep/shared/enums";
   import type { Snippet } from "svelte";
 
   let { modeSwitch }: { modeSwitch: Snippet } = $props();
@@ -28,6 +34,15 @@
       for (const game of saga.members) games.set(game.sourceId, game);
     return librarySagasView(sagas, gameSagaMember);
   }
+
+  function save(member: SagaMemberView, status: GameStatus) {
+    const game = games.get(member.id)!;
+    return upsertGameEntry({
+      source: game.source,
+      sourceId: game.sourceId,
+      status,
+    });
+  }
 </script>
 
 <SagasView
@@ -37,13 +52,10 @@
   queryKey={(f) => keys.games.sagas(toRequest(f))}
   {load}
   addKey={["games", "sagas"]}
-  onAdd={(member) => {
-    const game = games.get(member.id)!;
-    return upsertGameEntry({
-      source: game.source,
-      sourceId: game.sourceId,
-      status: "BACKLOG",
-    });
+  onAdd={(member) => save(member, "BACKLOG")}
+  finishing={{
+    ...gameSagaWords(),
+    finish: (member) => save(member, "COMPLETED"),
   }}
   addButton={m.game_status_backlog()}
   addLabel={(title) => m.game_saga_add_label({ title })}

@@ -6,7 +6,15 @@
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { SagaMemberView } from "#lib/sagas/saga.js";
+  import type { Invalidation } from "#lib/api/invalidations.js";
+  import {
+    sagaUnfinished,
+    type SagaFinishing,
+    type SagaMemberView,
+  } from "#lib/sagas/saga.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import SagaFinishModal from "./SagaFinishModal.svelte";
+  import SagaMenu from "./SagaMenu.svelte";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { cubicOut } from "svelte/easing";
   import type { Snippet } from "svelte";
@@ -28,6 +36,8 @@
     doneLabel = m.media_saga_done(),
     square = false,
     footer,
+    finishing,
+    invalidates,
   }: {
     title: string;
     members: SagaMemberView[];
@@ -47,8 +57,14 @@
     square?: boolean;
     /** Below the list, as the artist page's link. */
     footer?: Snippet;
+    /** "Mark all as watched" (V2); not on a discography. */
+    finishing?: SagaFinishing;
+    /** What finishing them all touches. */
+    invalidates?: Invalidation;
   } = $props();
 
+  const canFinish = isUiV2();
+  let confirming = $state(false);
   const reduced = prefersReducedMotion();
   const ms = (duration: number) => (reduced ? 0 : duration);
 
@@ -183,7 +199,7 @@
     class="card mt-10 flex flex-col gap-4 p-4 sm:p-5"
     in:fly={{ y: 12, duration: ms(280), easing: cubicOut }}>
     <div class="flex items-end justify-between gap-4">
-      <div class="min-w-0">
+      <div class="min-w-0 {finishing && canFinish ? 'flex-1' : ''}">
         <p class="timecode text-xs">
           {kicker}
         </p>
@@ -201,6 +217,12 @@
         </span>
         <span class="timecode block text-xs">{doneLabel}</span>
       </p>
+      {#if finishing && canFinish}
+        <SagaMenu
+          label={finishing.label}
+          disabled={sagaUnfinished(members).length === 0}
+          onclick={() => (confirming = true)} />
+      {/if}
     </div>
 
     <!-- The reel: one segment per work, coloured by its status. The work on
@@ -273,6 +295,15 @@
     {/if}
     {@render footer?.()}
   </section>
+{/if}
+
+{#if confirming && finishing && invalidates}
+  <SagaFinishModal
+    {title}
+    {members}
+    {finishing}
+    {invalidates}
+    onclose={() => (confirming = false)} />
 {/if}
 
 <style>

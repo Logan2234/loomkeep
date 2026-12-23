@@ -1,5 +1,4 @@
 <script lang="ts">
-  import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
   import { getMediaSaga, upsertLibraryEntry } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
@@ -7,7 +6,11 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import SagaBlock from "#lib/sagas/SagaBlock.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { mediaSagaMember } from "#lib/sagas/saga.js";
+  import {
+    mediaSagaMember,
+    mediaSagaWords,
+    type SagaMemberView,
+  } from "#lib/sagas/saga.js";
   import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 
   let {
@@ -42,14 +45,18 @@
     ),
   );
 
+  function save(view: SagaMemberView, status: EntryStatus) {
+    const x = members.find((member) => member.sourceId === view.id)!;
+    return upsertLibraryEntry({
+      source: x.source,
+      sourceId: x.sourceId,
+      type: x.type,
+      status,
+    });
+  }
+
   const addMut = createApiMutation(() => ({
-    mutate: (x: SagaMemberDto) =>
-      upsertLibraryEntry({
-        source: x.source,
-        sourceId: x.sourceId,
-        type: x.type,
-        status: "PLANNED",
-      }),
+    mutate: (view: SagaMemberView) => save(view, "PLANNED"),
     invalidates: invalidate.shown(sagaKey),
     errorToast: true,
   }));
@@ -61,9 +68,11 @@
   currentId={sourceId}
   currentSeen={entryStatus === "COMPLETED"}
   adding={addMut.loading}
-  onAdd={(view) => {
-    const member = members.find((x) => x.sourceId === view.id);
-    if (member) addMut.mutate(member);
+  onAdd={(view) => addMut.mutate(view)}
+  finishing={{
+    ...mediaSagaWords(),
+    finish: (view) => save(view, "COMPLETED"),
   }}
+  invalidates={invalidate.libraryEntry(sagaKey)}
   addButton={m.media_status_planned()}
   addLabel={(title) => m.media_saga_add_label({ title })} />

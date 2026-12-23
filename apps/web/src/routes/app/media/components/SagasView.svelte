@@ -4,8 +4,13 @@
   import { keys } from "#lib/api/keys.js";
   import SagasView, { type SagaListFilters } from "#lib/sagas/SagasView.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { librarySagasView, mediaSagaMember } from "#lib/sagas/saga.js";
-  import type { MediaType } from "@loomkeep/shared/enums";
+  import {
+    librarySagasView,
+    mediaSagaMember,
+    mediaSagaWords,
+    type SagaMemberView,
+  } from "#lib/sagas/saga.js";
+  import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
   import type { Snippet } from "svelte";
 
   let { modeSwitch }: { modeSwitch: Snippet } = $props();
@@ -30,6 +35,16 @@
       for (const work of saga.members) works.set(work.sourceId, work);
     return librarySagasView(sagas, mediaSagaMember, () => m.media_movies());
   }
+
+  function save(member: SagaMemberView, status: EntryStatus) {
+    const work = works.get(member.id)!;
+    return upsertLibraryEntry({
+      source: work.source,
+      sourceId: work.sourceId,
+      type: work.type,
+      status,
+    });
+  }
 </script>
 
 <SagasView
@@ -39,14 +54,10 @@
   queryKey={(f) => keys.library.sagas(toRequest(f))}
   {load}
   addKey={["library", "sagas"]}
-  onAdd={(member) => {
-    const work = works.get(member.id)!;
-    return upsertLibraryEntry({
-      source: work.source,
-      sourceId: work.sourceId,
-      type: work.type,
-      status: "PLANNED",
-    });
+  onAdd={(member) => save(member, "PLANNED")}
+  finishing={{
+    ...mediaSagaWords(),
+    finish: (member) => save(member, "COMPLETED"),
   }}
   addButton={m.media_status_planned()}
   addLabel={(title) => m.media_saga_add_label({ title })}

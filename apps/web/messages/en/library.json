@@ -426,5 +426,11 @@
   "library_size_large": "Large",
   "library_size_small": "Small",
   "library_select_all_matching": "Select all {count}",
-  "saved_view_save_this": "Save this view"
+  "saved_view_save_this": "Save this view",
+  "library_saga_works": "Works in the saga",
+  "library_saga_add_next": "Add the next one",
+  "library_saga_finish_one": "“{title}” will become “{status}”, dated today.",
+  "library_saga_finish_many": "{count} works already out will become “{status}”, dated today.",
+  "library_saga_finish_dropped": "Including what you had dropped: {titles}.",
+  "library_saga_state_waiting": "Awaiting a sequel"
 }

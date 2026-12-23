@@ -20,14 +20,14 @@
 
   let {
     alwaysShown,
-    pickToShow,
+    pickToShow = [],
     statuses,
     counts,
     onStatus,
     tokens,
     mode,
     onMode,
-    selecting,
+    selecting = false,
     onSelecting,
     filterCount,
     filtersOpen,
@@ -36,19 +36,20 @@
     sort = $bindable(),
     reversed = $bindable(),
   }: {
-    /** The statuses the list shows with none picked. */
+    /** The statuses (a saga's state) the list shows with none picked. */
     alwaysShown: SelectOption[];
     /** Those only listed once picked, set apart by a wider space. */
-    pickToShow: SelectOption[];
+    pickToShow?: SelectOption[];
     statuses: string[];
     /** How many entries each status holds under the other filters. */
     counts?: Map<string, number>;
     onStatus: (value: string) => void;
     /** The filters in use, removable from here; undefined without any. */
     tokens?: Snippet;
-    mode: LibraryViewMode;
-    onMode: (mode: LibraryViewMode) => void;
-    selecting: boolean;
+    /** Undefined for a list with a single look (sagas). */
+    mode?: LibraryViewMode;
+    onMode?: (mode: LibraryViewMode) => void;
+    selecting?: boolean;
     /** Enters or leaves the selection mode; undefined where there's none. */
     onSelecting?: () => void;
     filterCount: number;
@@ -129,25 +130,27 @@
     </div>
     {#if !layout.compact}
       <div class="flex shrink-0 items-center gap-1">
-        <div
-          class="mr-2 flex gap-0.5"
-          role="group"
-          aria-label={m.library_display()}>
-          {#each LIBRARY_VIEW_MODES as value (value)}
-            {@const label = viewModeLabel(value, true)}
-            <button
-              type="button"
-              class="btn-icon h-9 w-9 {mode === value
-                ? 'bg-surface-2 text-fg'
-                : ''}"
-              title={label}
-              aria-label={label}
-              aria-pressed={mode === value}
-              onclick={() => onMode(value)}>
-              <Icon name={MODE_ICONS[value]} class="h-5 w-5" />
-            </button>
-          {/each}
-        </div>
+        {#if mode}
+          <div
+            class="mr-2 flex gap-0.5"
+            role="group"
+            aria-label={m.library_display()}>
+            {#each LIBRARY_VIEW_MODES as value (value)}
+              {@const label = viewModeLabel(value, true)}
+              <button
+                type="button"
+                class="btn-icon h-9 w-9 {mode === value
+                  ? 'bg-surface-2 text-fg'
+                  : ''}"
+                title={label}
+                aria-label={label}
+                aria-pressed={mode === value}
+                onclick={() => onMode?.(value)}>
+                <Icon name={MODE_ICONS[value]} class="h-5 w-5" />
+              </button>
+            {/each}
+          </div>
+        {/if}
         {#if onSelecting}
           <button
             type="button"

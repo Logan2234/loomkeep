@@ -587,5 +587,14 @@
   "media_episode_count_one": "{count} épisode",
   "media_episode_position": "{watched} / {total} épisodes",
   "media_runtime_hours": "{hours} h {minutes}",
-  "game_hours_played": "{hours} de jeu"
+  "game_hours_played": "{hours} de jeu",
+  "media_saga_finish_all": "Tout marquer comme vu",
+  "book_saga_finish_all": "Tout marquer comme lu",
+  "game_saga_finish_all": "Tout marquer comme terminé",
+  "media_saga_progress_one": "{seen} vu sur {total}",
+  "media_saga_progress_many": "{seen} vus sur {total}",
+  "book_saga_progress_one": "{seen} lu sur {total}",
+  "book_saga_progress_many": "{seen} lus sur {total}",
+  "game_saga_progress_one": "{seen} terminé sur {total}",
+  "game_saga_progress_many": "{seen} terminés sur {total}"
 }
