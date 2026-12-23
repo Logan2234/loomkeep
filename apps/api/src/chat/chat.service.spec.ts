@@ -308,6 +308,16 @@ describe("ChatService", () => {
       );
     });
 
+    it("finds the friend whatever the case of the username", async () => {
+      const { service, prisma } = setup();
+
+      await service.open(ME, "Lea");
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { username: "lea" } }),
+      );
+    });
+
     // A PRIVATE account that accepted a follow counts as a friend on its
     // profile, but writing to someone asks for both follows.
     it("refuses an account that doesn't follow back", async () => {

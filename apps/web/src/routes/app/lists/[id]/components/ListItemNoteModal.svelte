@@ -23,7 +23,6 @@
 
   const saveMut = createApiMutation(() => ({
     mutate: (note: string | null) => setListItemNote(listId, item.id, note),
-    coveredFields: ["note"],
     onSuccess: (saved: ListItemDto) => {
       onSaved(saved);
       onclose();

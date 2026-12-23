@@ -381,6 +381,7 @@
   "notif_comment_reply_generic": "ti ha risposto",
   "notif_comment_mention": "ti ha menzionato su “{work}”",
   "notif_comment_mention_generic": "ti ha menzionato",
+  "notif_comment_spoiler": "Contiene uno spoiler",
   "notif_saga_sequel_title": "“{work}” è stato annunciato",
   "notif_reactions_on": "Il tuo commento su “{work}” sta ricevendo reazioni",
   "notif_review_votes_on": "La tua recensione di “{work}” piace",

@@ -336,6 +336,37 @@ describe("LibraryBrowser", () => {
     );
   });
 
+  it("acts only on the works lent out when they are the ones shown", async () => {
+    const user = userEvent.setup();
+    const bulk = bulkActions();
+    visit("/app/books?loan=LENT");
+    renderBrowser(
+      vi.fn(async () => pageOf([DUNE, HYPERION], { hasMore: true, total: 3 })),
+      undefined,
+      bulk,
+    );
+    await screen.findByText("Dune");
+
+    await startSelecting(user);
+    await user.click(
+      screen.getByRole("button", { name: m.common_select_all() }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: m.library_select_matching({ count: 3 }),
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_status() }));
+    await user.click(screen.getByRole("menuitem", { name: "Read" }));
+
+    await waitFor(() =>
+      expect(bulk.update).toHaveBeenCalledWith({
+        filters: expect.objectContaining({ loan: "LENT" }),
+        status: "READ",
+      }),
+    );
+  });
+
   it("runs a filter-wide action batch after batch, shows its progress, and stops when asked", async () => {
     const user = userEvent.setup();
     const bulk = bulkActions();
@@ -556,6 +587,36 @@ describe("LibraryBrowser", () => {
     await screen.findByText(m.library_loan_borrowed());
     expect(load).toHaveBeenLastCalledWith(
       expect.objectContaining({ loan: "BORROWED" }),
+    );
+  });
+
+  it("brings the loan filter back with a saved view", async () => {
+    const user = userEvent.setup();
+    const load = vi.fn(async () => pageOf([DUNE]));
+    server.use(
+      http.get(apiUrl("/saved-views"), () =>
+        HttpResponse.json([
+          {
+            id: "v1",
+            name: "Lent out",
+            domain: "BOOKS",
+            filters: { loan: "LENT" },
+            createdAt: "2026-09-01T00:00:00.000Z",
+            updatedAt: "2026-09-01T00:00:00.000Z",
+          },
+        ]),
+      ),
+    );
+    renderBrowser(load);
+    await screen.findByText("Dune");
+
+    await openPanel(user);
+    await user.click(await screen.findByRole("button", { name: "Lent out" }));
+
+    await waitFor(() =>
+      expect(load).toHaveBeenLastCalledWith(
+        expect.objectContaining({ loan: "LENT" }),
+      ),
     );
   });
 

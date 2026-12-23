@@ -26,7 +26,6 @@
   const saveMut = createApiMutation(() => ({
     mutate: () =>
       updateMe({ displayName: displayName.trim(), bio: bio.trim() || null }),
-    coveredFields: ["displayName", "bio"],
     onSuccess: (user) => {
       onSaved(user);
       onclose();

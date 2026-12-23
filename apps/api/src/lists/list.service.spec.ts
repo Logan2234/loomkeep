@@ -286,8 +286,16 @@ describe("ListService.listForUser — editor lists on a profile", () => {
       stubEvents(),
       stubFollow(),
     );
-    return { svc };
+    return { svc, prisma };
   }
+
+  it("finds the profile whatever the case of its address", async () => {
+    const { svc, prisma } = make({});
+    await svc.listForUser("viewer", "Profile-User");
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { username: "profile-user" } }),
+    );
+  });
 
   it("shows both owned and editor lists on the profile owner's own view, ignoring visibility", async () => {
     const { svc } = make({});
@@ -1031,6 +1039,14 @@ describe("ListService member management — owner only", () => {
     );
     return { svc, create, notifications, events, prisma };
   }
+
+  it("finds the member whatever the case typed", async () => {
+    const { svc, prisma } = make("owner");
+    await svc.addMember("owner", "l1", "Friend");
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { username: "friend" } }),
+    );
+  });
 
   it("lets the owner add a member by username and pushes a live update", async () => {
     const { svc, create, notifications, events } = make("owner");

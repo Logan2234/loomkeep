@@ -44,6 +44,14 @@ describe("notification view", () => {
     },
   );
 
+  it("says a spoiler is hidden instead of leaving the entry blank", () => {
+    for (const type of ["COMMENT_REPLY", "COMMENT_MENTION"] as const) {
+      expect(notificationView(notification(type, alice)).body).toBe(
+        m.notif_comment_spoiler(),
+      );
+    }
+  });
+
   it("names the work a reply or a mention is about, and keeps what was written", () => {
     const reply = notificationView(
       notification(

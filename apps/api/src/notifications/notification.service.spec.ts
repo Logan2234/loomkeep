@@ -695,6 +695,20 @@ describe("NotificationService push", () => {
     });
   });
 
+  it("says a reply is a spoiler rather than what it reveals", async () => {
+    const { service, push } = makeService({
+      locale: "fr",
+      preferences: { alertPrefs: { COMMENT_REPLY: { push: true } } },
+    });
+
+    await service.create({ ...reply, body: null });
+
+    expect(push.sendToUser).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({ body: "Contient un spoiler" }),
+    );
+  });
+
   describe("its picture", () => {
     const wanted = {
       locale: "en",

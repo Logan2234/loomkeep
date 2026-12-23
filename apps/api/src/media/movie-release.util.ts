@@ -5,9 +5,22 @@ import {
   movieReleaseInfo,
 } from "@loomkeep/shared/rules";
 import { HttpStatus } from "@nestjs/common";
+import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import type { PrismaService } from "../prisma/prisma.service";
 import { FALLBACK_REGION } from "./watch-region.util";
+
+/** Whether a film hasn't had its first public release yet. */
+export function isMovieItemUpcoming(movie: {
+  movieReleaseDates: Prisma.JsonValue;
+  status: string | null;
+}): boolean {
+  return movieReleaseInfo(
+    movieReleaseDates(movie.movieReleaseDates),
+    movie.status,
+    FALLBACK_REGION,
+  ).upcoming;
+}
 
 /**
  * Refuses completing, rating or reviewing a title that isn't out yet: a film
@@ -22,14 +35,7 @@ export async function assertMediaReleased(
     where: { id: mediaItemId },
   });
 
-  if (
-    media?.type === "MOVIE" &&
-    movieReleaseInfo(
-      movieReleaseDates(media.movieReleaseDates),
-      media.status,
-      FALLBACK_REGION,
-    ).upcoming
-  ) {
+  if (media?.type === "MOVIE" && isMovieItemUpcoming(media)) {
     throw new AppException(
       HttpStatus.BAD_REQUEST,
       ErrorCode.LibraryMovieNotReleased,

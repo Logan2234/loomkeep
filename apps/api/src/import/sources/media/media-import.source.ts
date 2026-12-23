@@ -1,4 +1,3 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { ImportSource } from "@loomkeep/shared/contracts";
 import {
   LIST_LIMITS,
@@ -12,7 +11,6 @@ import type {
 import { Domain, ListKind, WorkTargetType } from "@loomkeep/shared/enums";
 import { Logger } from "@nestjs/common";
 import type { ExternalSource as DbExternalSource } from "@prisma/client";
-import { AppException } from "../../../common/app.exception";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
 import type { ListService } from "../../../lists/list.service";
 import { airedWhere } from "../../../media/airing-status.util";
@@ -45,6 +43,7 @@ import type {
   ImportShow,
   ParsedImport,
 } from "../../media-import-model";
+import { isUnreleasedError } from "../../unreleased.util";
 import type { MediaImportMatchResolver } from "./media-match-resolver";
 
 /** No one rewatches an episode more than this; anything above is corrupt input. */
@@ -730,7 +729,7 @@ export abstract class MediaImportSource<
         imported: true,
       });
     } catch (error) {
-      if (!isUnreleased(error)) throw error;
+      if (!isUnreleasedError(error)) throw error;
     }
   }
 
@@ -771,7 +770,7 @@ export abstract class MediaImportSource<
           { imported: true },
         );
       } catch (error) {
-        if (!isUnreleased(error)) throw error;
+        if (!isUnreleasedError(error)) throw error;
       }
     }
   }
@@ -795,7 +794,7 @@ export abstract class MediaImportSource<
       await assertMediaReleased(this.prisma, mediaItemId);
       return true;
     } catch (error) {
-      if (isUnreleased(error)) return false;
+      if (isUnreleasedError(error)) return false;
       throw error;
     }
   }
@@ -972,15 +971,6 @@ async function settle(
   const match = await resolve();
   progress.tick();
   return match;
-}
-
-/** A rating or completion refused because the title is not out yet. */
-function isUnreleased(error: unknown): boolean {
-  return (
-    error instanceof AppException &&
-    (error.code === ErrorCode.LibraryMovieNotReleased ||
-      error.code === ErrorCode.LibraryAnimeNotAired)
-  );
 }
 
 /** Stable per-item id carried through analyze → review → commit. */

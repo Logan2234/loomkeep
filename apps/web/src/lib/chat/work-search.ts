@@ -7,10 +7,10 @@ import type {
   MediaSummaryDto,
   MessageWorkDto,
   MusicSummaryDto,
+  WorkSearchResultDto,
 } from "#lib/api/generated/contracts.js";
 import { resolveLink } from "#lib/api/links.js";
 import { getMusicDetail } from "#lib/api/music.js";
-import { searchWorks } from "#lib/api/search.js";
 import { parseWorkPath, workPath } from "@loomkeep/shared/rules";
 
 export const mediaWork = (media: MediaSummaryDto): MessageWorkDto => ({
@@ -55,15 +55,11 @@ export const musicWork = (album: MusicSummaryDto): MessageWorkDto => ({
 });
 
 /**
- * `/reco` and `#`: the works matching `query` across the domains the user
+ * `/reco` and `#`: the works a search found, across the domains the user
  * keeps on. 18+ titles are left out: they never become a card.
  */
-export async function findWorks(
-  query: string,
-  scope: "local" | "all",
-): Promise<MessageWorkDto[]> {
-  const { items } = await searchWorks(query, scope);
-  return items
+export const foundWorks = ({ items }: WorkSearchResultDto): MessageWorkDto[] =>
+  items
     .filter((hit) => !hit.isAdult)
     .map((hit) => ({
       kind: hit.kind,
@@ -73,7 +69,6 @@ export async function findWorks(
       year: hit.year,
       inLibrary: false,
     }));
-}
 
 /**
  * The card a link will turn into once the message is sent, or null. Read
