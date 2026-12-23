@@ -41,7 +41,8 @@ test("lists every third-party package with its license text, ours left out", () 
   const mono = notices.indexOf("@fontsource/space-mono@5.0.0 — OFL-1.1");
   assert.ok(mono !== -1 && zod > mono, "sorted by name");
   assert.ok(notices.includes("Copyright (c) Colin McDonnell"));
-  assert.ok(notices.includes("https://zod.dev"));
+  // The homepage sits on its own line, right under the package.
+  assert.match(notices, /^zod@3\.0\.0 — MIT\nhttps:\/\/zod\.dev\n/m);
   assert.ok(notices.includes("SIL Open Font License 1.1"));
 });
 
