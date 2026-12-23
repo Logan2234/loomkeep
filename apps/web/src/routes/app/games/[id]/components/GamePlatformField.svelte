@@ -25,7 +25,8 @@
 {/snippet}
 
 <div class="flex flex-col gap-2">
-  <span class="timecode text-micro tracking-[0.18em] uppercase">
+  <span
+    class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-[0.18em] uppercase">
     {m.game_platform_title()}
   </span>
   <Dropdown placement="bottom-start" role="menu" class="min-w-52">

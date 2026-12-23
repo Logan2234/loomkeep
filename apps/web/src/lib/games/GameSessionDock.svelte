@@ -1,26 +1,12 @@
 <script lang="ts">
   // A game's session dock: SessionDock, plus the time against the average
   // playthrough, the completion estimate and the Steam playtime.
-  import type {
-    CreateGameSessionDto,
-    GameEntryDto,
-    GamePlaythroughDto,
-    GameSessionDto,
-    GameSessionSummaryDto,
-    UpdateGameSessionDto,
-  } from "#lib/api/generated/contracts.js";
+  import type { GameEntryDto } from "#lib/api/generated/contracts.js";
   import type { QueryKey } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 
-  import {
-    createGameSession,
-    deleteGameSession,
-    getGameSessions,
-    updateGameSession,
-  } from "#lib/api/games.js";
-  import { keys } from "#lib/api/keys.js";
+  import { GAME_SESSIONS } from "#lib/games/game-sessions.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { SessionDomainAdapter } from "#lib/sessions/session-domain.js";
   import { formatSessionMinutes } from "#lib/sessions/session-presentation.js";
   import SessionDock from "#lib/sessions/SessionDock.svelte";
   import { DATETIME_NUMERIC_OPTIONS, formatDate } from "#lib/ui/format.js";
@@ -43,63 +29,6 @@
 
   const reduced = prefersReducedMotion();
 
-  const domain: SessionDomainAdapter<
-    GameSessionDto,
-    GamePlaythroughDto,
-    GameSessionSummaryDto,
-    CreateGameSessionDto,
-    UpdateGameSessionDto
-  > = {
-    timerDomain: "GAMES",
-    doneStatus: "COMPLETED",
-    quickDurations: [15, 30, 60, 120],
-    defaultDuration: 60,
-    durationRequired: true,
-    emptyArt: "controller",
-    keys: {
-      root: keys.games.sessionsRoot,
-      page: keys.games.sessions,
-      stats: keys.stats.games,
-    },
-    api: {
-      list: getGameSessions,
-      create: createGameSession,
-      update: updateGameSession,
-      remove: deleteGameSession,
-    },
-    cycleNumber: (session) => session.playthroughNumber,
-    activeCycle: (summary) => summary.activePlaythrough,
-    restoreBody: () => ({}),
-    messages: {
-      addShort: m.game_session_add_short,
-      addTitle: m.game_session_add_title,
-      notesPlaceholder: m.game_session_notes_placeholder,
-      historyDescription: (count) =>
-        count === 1
-          ? m.game_session_history_grouped_one()
-          : m.game_session_history_grouped_many({ count }),
-      historyItem: (session) =>
-        session.playthroughNumber === null
-          ? m.game_session_history_standalone()
-          : m.game_session_history_item(),
-      cycle: (number) => m.game_cycle_current({ number }),
-      completed: (count) =>
-        count === 1
-          ? m.game_cycle_completed_one()
-          : m.game_cycle_completed_many({ count }),
-      completedDetail: (playthrough) =>
-        m.game_cycle_completed_detail({
-          number: playthrough.number,
-          duration: formatSessionMinutes(playthrough.trackedMinutes),
-        }),
-      restart: m.session_cycle_restart_game,
-      restartHelp: m.session_cycle_restart_game_help,
-      continue: m.session_cycle_continue_game,
-      continueHelp: m.session_cycle_continue_game_help,
-      historyOnlyHelp: m.session_cycle_history_only_game_help,
-    },
-  };
-
   const steamDetails = $derived(
     `${m.game_session_steam_explainer()}${
       entry.steamSyncedAt
@@ -112,7 +41,7 @@
 </script>
 
 <SessionDock
-  {domain}
+  domain={GAME_SESSIONS}
   {entry}
   cycles={entry.playthroughs}
   trackedMinutes={entry.trackedPlaytimeMinutes}

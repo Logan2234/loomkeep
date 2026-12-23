@@ -13,6 +13,7 @@
   import BookSessionDock from "#lib/books/BookSessionDock.svelte";
   import CreatorNames from "#lib/creators/CreatorNames.svelte";
   import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
@@ -28,6 +29,7 @@
   import FriendsRatingChip from "#lib/social/FriendsRatingChip.svelte";
   import ExternalRatingChips from "#lib/work/ExternalRatingChips.svelte";
   import { page } from "$app/state";
+  import BookPage from "./components/BookPage.svelte";
   import BookSagaSection from "./components/BookSagaSection.svelte";
 
   import NoteField from "#lib/library/NoteField.svelte";
@@ -231,7 +233,27 @@
   </div>
 {/if}
 
-{#if detail}
+{#if detail && isUiV2()}
+  <BookPage
+    {detail}
+    {detailKey}
+    {entry}
+    saga={sagaQuery.data ?? null}
+    {sagaKey}
+    editions={{
+      options: editions.length > 0 ? editionOptions : [],
+      value: selectedEdition ?? "",
+      loading: bookQuery.loading,
+      onChange: (value) => (selectedEdition = value || undefined),
+    }}
+    {saving}
+    {reviewMeta}
+    onAdd={() => addMut.mutate()}
+    onPatch={(changes) => patchMut.mutate(changes)}
+    onRemove={entryTracking.remove}
+    onShare={() => (sharing = true)}
+    onEnlargeCover={() => detail.coverUrl && (lightboxOpen = true)} />
+{:else if detail}
   <WorkHero
     title={detail.title}
     backdropUrl={null}
@@ -526,13 +548,6 @@
     </DetailsCard>
   {/snippet}
 
-  {#if sharing && work}
-    <ShareWorkModal
-      {work}
-      sendable={!detail?.isAdult}
-      onclose={() => (sharing = false)} />
-  {/if}
-
   {#if statusEditorOpen && entry}
     <StatusCorrectionModal
       onclose={() => (statusEditorOpen = false)}
@@ -547,12 +562,21 @@
         patchMut.mutate({ status });
       }} />
   {/if}
+{:else if !error}
+  <DetailHeroSkeleton />
+{/if}
+
+{#if detail}
+  {#if sharing && work}
+    <ShareWorkModal
+      {work}
+      sendable={!detail?.isAdult}
+      onclose={() => (sharing = false)} />
+  {/if}
 
   {#if lightboxOpen && detail.coverUrl}
     <Lightbox
       images={[{ src: detail.coverUrl, alt: detail.title }]}
       onClose={() => (lightboxOpen = false)} />
   {/if}
-{:else if !error}
-  <DetailHeroSkeleton />
 {/if}

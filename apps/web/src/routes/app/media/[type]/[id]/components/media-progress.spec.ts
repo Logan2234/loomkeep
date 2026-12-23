@@ -5,8 +5,9 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatRuntime } from "#lib/ui/format.js";
+import { dayLabel } from "#lib/work/stage/progress-words.js";
 import { describe, expect, it } from "vitest";
-import { dayLabel, movieProgress, seriesProgress } from "./media-progress";
+import { movieProgress, seriesProgress } from "./media-progress";
 
 const NOW = new Date("2026-12-23T12:00:00");
 

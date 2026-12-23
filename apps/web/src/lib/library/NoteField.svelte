@@ -15,7 +15,8 @@
 </script>
 
 <label class="flex flex-col gap-1.5">
-  <span class="timecode text-micro tracking-[0.18em] uppercase">
+  <span
+    class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-[0.18em] uppercase">
     {m.notefield_label()}
   </span>
 

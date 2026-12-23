@@ -21,10 +21,11 @@
 
 <section class={cls}>
   <div class="mb-2.5 flex items-baseline gap-3">
-    <h2 class="font-display min-w-0 text-xl leading-tight font-bold">
+    <h2
+      class="font-display flex min-w-0 flex-wrap items-baseline gap-x-2.5 text-xl leading-tight font-bold">
       {title}
       {#if note}
-        <span class="text-dim ml-1.5 font-sans text-sm font-normal">
+        <span class="text-dim font-sans text-sm font-normal">
           {note}
         </span>
       {/if}

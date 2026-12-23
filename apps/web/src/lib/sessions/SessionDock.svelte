@@ -5,7 +5,6 @@
   // "My sessions" sheet (week, history, edit, delete with undo). What only one
   // domain has (pages, Steam playtime) comes from its dock as snippets, and
   // its endpoints and wording from a `SessionDomainAdapter`.
-  import type { FinishSessionTimerDto } from "#lib/api/generated/contracts.js";
   import {
     MAX_SESSION_DURATION_MINUTES,
     SESSION_NOTES_MAX_LENGTH,
@@ -16,10 +15,7 @@
   import type { Snippet } from "svelte";
   import { fly } from "svelte/transition";
 
-  import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { finishSessionTimer } from "#lib/api/session-timer.js";
   import { m } from "#lib/paraglide/messages.js";
   import AnimatedNumberInput from "#lib/ui/AnimatedNumberInput.svelte";
   import Banner from "#lib/ui/Banner.svelte";
@@ -30,7 +26,7 @@
   import Modal from "#lib/ui/Modal.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Switch from "#lib/ui/Switch.svelte";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
+  import { createSessionMutations } from "./session-mutations.svelte.js";
   import SessionDurationPicker from "./SessionDurationPicker.svelte";
   import {
     formatSessionMinutes,
@@ -113,7 +109,7 @@
   let editDuration = $state(0);
   let editDate = $state(today);
   let editNotes = $state("");
-  let deletingId = $state<string | null>(null);
+  let deleting = $state<S | null>(null);
   let finishingTimer = $state(false);
   let linkToCycle = $state(true);
   let restartDropped = $state(false);
@@ -147,88 +143,27 @@
     entry.status === domain.doneStatus || restartDropped,
   );
 
-  // Everything a session changes, besides the timer.
-  const changed = (withProgression = true) =>
-    invalidate.session(
-      domain.keys.root(entry.id),
-      detailKey,
-      domain.keys.stats(),
+  const { createMut, finishTimerMut, updateMut, deleteMut } =
+    createSessionMutations(
+      // svelte-ignore state_referenced_locally
+      domain,
       {
-        progression: withProgression,
+        entryId: () => entry.id,
+        detailKey: () => detailKey,
+        onAdded: () => {
+          page = 1;
+          notes = "";
+          finishingTimer = false;
+          showAdd = false;
+        },
+        onUpdated: () => (editingId = null),
+        onRemoved: () => {
+          deleting = null;
+          page = 1;
+        },
+        onRestored: () => (page = 1),
       },
     );
-
-  const createMut = createApiMutation<Create, unknown>(() => ({
-    mutate: (body) => domain.api.create(entry.id, body),
-    invalidates: changed(),
-    onSuccess: () => {
-      page = 1;
-      notes = "";
-      showAdd = false;
-    },
-    successToast: m.session_saved(),
-    errorToast: true,
-  }));
-
-  const finishTimerMut = createApiMutation<FinishSessionTimerDto, void>(() => ({
-    mutate: finishSessionTimer,
-    invalidates: invalidate.all(invalidate.sessionTimer(), changed()),
-    onSuccess: () => {
-      page = 1;
-      notes = "";
-      finishingTimer = false;
-      showAdd = false;
-    },
-    successToast: m.session_timer_saved(),
-    errorToast: true,
-  }));
-
-  const updateMut = createApiMutation<{ id: string; body: Update }, unknown>(
-    () => ({
-      mutate: ({ id, body }) => domain.api.update(id, body),
-      invalidates: changed(false),
-      onSuccess: () => (editingId = null),
-      successToast: m.session_saved(),
-      errorToast: true,
-    }),
-  );
-
-  const restoreMut = createApiMutation<Create, unknown>(() => ({
-    mutate: (body) => domain.api.create(entry.id, body),
-    invalidates: changed(),
-    onSuccess: () => (page = 1),
-    successToast: m.session_restored(),
-    errorToast: true,
-  }));
-
-  const deleteMut = createApiMutation<string, void>(() => ({
-    mutate: (id) => domain.api.remove(id),
-    invalidates: changed(),
-    onSuccess: (_, deletedId) => {
-      const deleted = summary?.items.find(
-        (session) => session.id === deletedId,
-      );
-      deletingId = null;
-      page = 1;
-      if (deleted) {
-        toast.action(
-          m.session_deleted(),
-          {
-            label: m.common_undo(),
-            onSelect: () =>
-              restoreMut.mutate({
-                durationMinutes: deleted.durationMinutes,
-                occurredAt: deleted.occurredAt,
-                notes: deleted.notes,
-                ...domain.restoreBody(deleted),
-              } as Create),
-          },
-          "success",
-        );
-      }
-    },
-    errorToast: true,
-  }));
 
   const busy = $derived(createMut.loading || finishTimerMut.loading);
 
@@ -690,7 +625,7 @@
                               type="button"
                               class="text-dim hover:bg-danger/10 hover:text-danger rounded-lg p-1.5 transition-colors"
                               aria-label={m.session_delete()}
-                              onclick={() => (deletingId = session.id)}>
+                              onclick={() => (deleting = session)}>
                               <Icon name="trash" class="h-4 w-4" />
                             </button>
                           </div>
@@ -730,13 +665,13 @@
   </Modal>
 {/if}
 
-{#if deletingId}
+{#if deleting}
   <ConfirmationModal
     title={m.session_delete_title()}
     message={m.session_delete_message()}
     confirmLabel={m.common_delete()}
     danger
     busy={deleteMut.loading}
-    onConfirm={() => deleteMut.mutate(deletingId!)}
-    onCancel={() => (deletingId = null)} />
+    onConfirm={() => deleteMut.mutate(deleting!)}
+    onCancel={() => (deleting = null)} />
 {/if}

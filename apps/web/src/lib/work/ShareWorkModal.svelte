@@ -160,7 +160,7 @@
               disabled={sendMut.loading}>
               {picked.length > 1
                 ? m.share_work_send_many({ count: picked.length })
-                : m.share_work_send()}
+                : m.common_send()}
             </button>
           </form>
         {/if}
@@ -171,7 +171,7 @@
       <div class="flex gap-2.5">
         {@render tile(
           copied ? "check" : "link",
-          copied ? m.share_work_copied() : m.share_work_copy(),
+          copied ? m.common_copied() : m.common_copy(),
           m.share_work_copy_what(),
           () => void copyLink(),
         )}

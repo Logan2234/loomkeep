@@ -1,24 +1,11 @@
 <script lang="ts">
-  import type { SessionTimerDto } from "#lib/api/generated/contracts.js";
-  import { page } from "$app/state";
-  import {
-    cancelSessionTimer,
-    getSessionTimer,
-    pauseSessionTimer,
-    resumeSessionTimer,
-    startSessionTimer,
-  } from "#lib/api/session-timer.js";
-  import { invalidate } from "#lib/api/invalidations.js";
-  import { keys } from "#lib/api/keys.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import { createApiQuery } from "#lib/api/query.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { type SessionDomain } from "@loomkeep/shared/contracts";
-  import { untrack } from "svelte";
   import { slide } from "svelte/transition";
   import ConfirmationModal from "../ui/ConfirmationModal.svelte";
   import Icon from "../ui/Icon.svelte";
+  import { createSessionTimer, formatClock } from "./session-timer.svelte.js";
 
   let {
     domain,
@@ -35,115 +22,53 @@
   } = $props();
 
   const reduced = prefersReducedMotion();
-  let elapsedSeconds = $state(0);
   let confirmCancel = $state(false);
-  const timerKey = keys.sessionTimer.current();
-  const timerQuery = createApiQuery(() => ({
-    key: timerKey,
-    fetch: getSessionTimer,
+  const timer = createSessionTimer(() => ({
+    domain,
+    entryId,
+    onFinish,
+    onCancelled: () => (confirmCancel = false),
   }));
-  const timer = $derived(timerQuery.data as SessionTimerDto | null);
-  const isCurrentEntry = $derived(
-    timer?.domain === domain && timer.entryId === entryId,
-  );
-
-  $effect(() => {
-    const current = timer;
-    elapsedSeconds = current?.elapsedSeconds ?? 0;
-    if (!current || current.pausedAt) return;
-    const interval = window.setInterval(() => elapsedSeconds++, 1000);
-    return () => window.clearInterval(interval);
-  });
-
-  const startMut = createApiMutation<void, SessionTimerDto>(() => ({
-    mutate: () => startSessionTimer({ domain, entryId }),
-    invalidates: invalidate.sessionTimer(),
-    errorToast: true,
-  }));
-  const pauseMut = createApiMutation<void, SessionTimerDto>(() => ({
-    mutate: pauseSessionTimer,
-    invalidates: invalidate.sessionTimer(),
-    onSuccess: (paused) => onFinish(paused.elapsedSeconds),
-    errorToast: true,
-  }));
-  const togglePauseMut = createApiMutation<boolean, SessionTimerDto>(() => ({
-    mutate: (paused) => (paused ? resumeSessionTimer() : pauseSessionTimer()),
-    invalidates: invalidate.sessionTimer(),
-    errorToast: true,
-  }));
-  const cancelMut = createApiMutation<void, void>(() => ({
-    mutate: cancelSessionTimer,
-    invalidates: invalidate.sessionTimer(),
-    onSuccess: () => (confirmCancel = false),
-    errorToast: true,
-  }));
-
-  function finish() {
-    if (!timer) return;
-    if (timer.pausedAt) onFinish(elapsedSeconds);
-    else pauseMut.mutate();
-  }
-
-  // The Android widget's stop button on a book (`?finishSession`): opens the
-  // form asking for the pages read, once per link.
-  let finishRequested = false;
-  $effect(() => {
-    if (!page.url.searchParams.has("finishSession")) return;
-    if (!isCurrentEntry || finishRequested) return;
-    finishRequested = true;
-    untrack(finish);
-  });
-
-  function formatClock(seconds: number): string {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const rest = seconds % 60;
-    return hours > 0
-      ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`
-      : `${minutes}:${String(rest).padStart(2, "0")}`;
-  }
 </script>
 
-{#if !timer}
+{#if timer.state === "idle"}
   <button
     transition:slide|global={{ duration: reduced ? 0 : 180 }}
     type="button"
     class="btn btn-ghost border-border border {compact
       ? 'px-3 text-sm'
       : 'w-full'}"
-    disabled={disabled || startMut.loading}
-    onclick={() => startMut.mutate()}>
+    disabled={disabled || timer.busy}
+    onclick={() => timer.start()}>
     <Icon name="timer" class="h-4 w-4" />
     {m.session_timer_start()}
   </button>
-{:else if isCurrentEntry}
+{:else if timer.state === "here"}
   <div
     transition:slide|global={{ duration: reduced ? 0 : 220 }}
     class="border-accent/35 bg-accent/6 w-full basis-full rounded-xl border p-3">
     <div class="flex items-center justify-between gap-3">
       <div>
         <p class="timecode text-dim text-micro tracking-[0.14em] uppercase">
-          {timer.pausedAt
-            ? m.session_timer_paused()
-            : m.session_timer_running()}
+          {timer.paused ? m.session_timer_paused() : m.session_timer_running()}
         </p>
         <p class="font-display mt-1 text-2xl font-extrabold tabular-nums">
-          {formatClock(elapsedSeconds)}
+          {formatClock(timer.elapsedSeconds)}
         </p>
       </div>
       <div class="flex flex-wrap justify-end gap-2">
         <button
           type="button"
           class="btn btn-ghost"
-          disabled={togglePauseMut.loading || pauseMut.loading}
-          onclick={() => togglePauseMut.mutate(Boolean(timer.pausedAt))}>
-          {timer.pausedAt ? m.session_timer_resume() : m.session_timer_pause()}
+          disabled={timer.busy}
+          onclick={() => timer.toggle()}>
+          {timer.paused ? m.session_timer_resume() : m.session_timer_pause()}
         </button>
         <button
           type="button"
           class="btn btn-primary"
-          disabled={pauseMut.loading}
-          onclick={finish}>
+          disabled={timer.busy}
+          onclick={timer.finish}>
           {m.common_finish()}
         </button>
         <button
@@ -170,7 +95,7 @@
     message={m.session_timer_cancel_message()}
     confirmLabel={m.session_timer_cancel()}
     danger
-    busy={cancelMut.loading}
-    onConfirm={() => cancelMut.mutate()}
+    busy={timer.busy}
+    onConfirm={() => timer.cancel()}
     onCancel={() => (confirmCancel = false)} />
 {/if}

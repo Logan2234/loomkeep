@@ -7,6 +7,7 @@
     min,
     max,
     optional = false,
+    digits = 1,
     disabled = false,
     class: className = "",
     numberClass = "text-5xl",
@@ -17,6 +18,8 @@
     max?: number;
     /** Zero means "no value": a dash while idle, an empty field while focused. */
     optional?: boolean;
+    /** Zero-padded to that many while idle: the minutes of "1 h 05". */
+    digits?: number;
     disabled?: boolean;
     class?: string;
     numberClass?: string;
@@ -89,7 +92,9 @@
     {#if showDash}
       <span class="text-dim">–</span>
     {:else}
-      <RollingNumber value={displayValue} />
+      <RollingNumber
+        value={displayValue}
+        format={(shown) => String(shown).padStart(digits, "0")} />
     {/if}
   </span>
 </span>

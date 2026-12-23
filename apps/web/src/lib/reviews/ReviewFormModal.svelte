@@ -373,7 +373,7 @@
         class="btn btn-primary"
         disabled={busy || formRating === null}
         onclick={save}>
-        {isUiV2() ? m.reviews_publish() : m.common_save()}
+        {isUiV2() ? m.common_publish() : m.common_save()}
       </button>
     </div>
   {/snippet}

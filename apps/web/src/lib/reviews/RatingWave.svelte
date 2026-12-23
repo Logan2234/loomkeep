@@ -212,7 +212,7 @@
         class="btn-text text-dim"
         aria-label={m.reviews_rating_clear()}
         onclick={() => onChange(null)}>
-        {m.reviews_rating_clear_short()}
+        {m.common_clear()}
       </button>
     {/if}
     {@render aside?.()}
