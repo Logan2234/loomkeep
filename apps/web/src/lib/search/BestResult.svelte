@@ -5,10 +5,11 @@
   import { m } from "#lib/paraglide/messages.js";
   import { joinMeta } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { statusText } from "#lib/work/work-status.js";
   import type { WorkDomain } from "@loomkeep/shared/catalog";
-  import type { BestMatch } from "./best-match";
+  import { bestCover, type BestMatch } from "./best-match";
   import {
     creatorHitHref,
     creatorHitLine,
@@ -38,13 +39,7 @@
   const creator = $derived(match.kind === "creator" ? match.hit : null);
   const name = $derived(work ? work.title : creator!.name);
   const href = $derived(work ? work.href : creatorHitHref(creator!));
-  const image = $derived(
-    work
-      ? work.imageUrl
-      : creator!.kind === "FRANCHISE"
-        ? (creator!.covers[0] ?? null)
-        : creator!.imageUrl,
-  );
+  const image = $derived(bestCover(match));
   const status = $derived(
     work?.status
       ? statusText({
@@ -66,8 +61,8 @@
 <div
   data-search-work={work?.href}
   data-tracked={work?.status ? "" : undefined}
-  class="group/best relative flex items-center gap-4 md:items-end md:gap-6">
-  <span
+  class="group relative flex items-center gap-4 md:items-end md:gap-6">
+  <div
     class="relative isolate shrink-0 {creator?.kind === 'STUDIO' ||
     work?.kind === 'MUSIC'
       ? 'w-28 md:w-40'
@@ -79,9 +74,10 @@
         aria-hidden="true"
         class="absolute inset-0 -z-1 h-full w-full scale-105 rounded-xl opacity-40 blur-2xl saturate-150 dark:opacity-65" />
     {/if}
-    <span
-      class="block overflow-hidden rounded-xl transition-transform duration-200 ease-out group-hover/best:-translate-y-1 motion-reduce:transition-none {work &&
-      selection?.has(work.href)
+    <CoverFrame
+      src={image}
+      glow={false}
+      class="rounded-xl {work && selection?.has(work.href)
         ? 'ring-btn ring-3'
         : ''}">
       {#if creator?.kind === "STUDIO" && image}
@@ -101,8 +97,8 @@
           alt=""
           square={work?.kind === "MUSIC"} />
       {/if}
-    </span>
-  </span>
+    </CoverFrame>
+  </div>
 
   <div class="min-w-0">
     <p class="text-dim text-sm">{m.search_best_result()}</p>

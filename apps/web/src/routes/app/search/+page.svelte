@@ -15,7 +15,10 @@
   import CreatorAvatar from "#lib/search/CreatorAvatar.svelte";
   import CreatorResults from "#lib/search/CreatorResults.svelte";
   import CreatorRow from "#lib/search/CreatorRow.svelte";
-  import SearchHeader from "#lib/search/SearchHeader.svelte";
+  import SearchHeader, {
+    type SearchTab,
+  } from "#lib/search/SearchHeader.svelte";
+  import { searchExamples } from "#lib/search/search-examples.js";
   import SearchTools from "#lib/search/SearchTools.svelte";
   import UnifiedResults from "#lib/search/UnifiedResults.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
@@ -297,20 +300,49 @@
   );
 
   const v2 = isUiV2();
-  const headerTabs = $derived([
+  const headerTabs = $derived<SearchTab[]>([
     ...(hasAllTab
-      ? [{ value: ALL, label: m.search_tab_all(), icon: "search" as const }]
+      ? [
+          {
+            value: ALL,
+            label: m.search_tab_all(),
+            icon: "search" as const,
+            color: "var(--btn)",
+            examples: enabledTabs.flatMap(([d]) =>
+              searchExamples(d).slice(0, 1),
+            ),
+          },
+        ]
       : []),
     ...enabledTabs.map(([value, tab]) => ({
       value,
       label: tab.label,
       icon: tab.icon,
+      color: tab.accent,
+      examples: searchExamples(value),
       soon: tab.comingSoon,
     })),
     ...(hasMembersTab
-      ? [{ value: MEMBERS, label: m.members_title(), icon: "users" as const }]
+      ? [
+          {
+            value: MEMBERS,
+            label: m.members_title(),
+            icon: "users" as const,
+            color: "var(--btn)",
+            examples: [],
+          },
+        ]
       : []),
   ]);
+  let bestCover = $state<string | null>(null);
+  const searching = $derived(
+    typed.length >= 2 &&
+      worksSettled === null &&
+      domain !== MEMBERS &&
+      !comingSoon &&
+      !pastedLink &&
+      !peopleMode,
+  );
   function openCreator(hit: CreatorSearchHitDto) {
     recent = rememberCreator({
       href: creatorHitHref(hit),
@@ -470,6 +502,8 @@
       {placeholder}
       tabs={headerTabs}
       current={domain}
+      busy={searching}
+      lightUrl={typed && domain === ALL && !searching ? bestCover : null}
       onSelect={(tab) => (domain = tab as Tab)}
       onkeydown={handleSearchKeydown}
       scan={scannable
@@ -759,6 +793,7 @@
           creatorsReady={creators.hits !== undefined || !creators.loading}
           onseeall={(d) => (domain = d)}
           onSettled={(count) => (worksSettled = count)}
+          onBest={(cover) => (bestCover = cover)}
           onopencreator={openCreator} />
       {:else if domain === ALL}
         <UnifiedSearchPanel

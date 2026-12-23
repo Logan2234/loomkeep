@@ -7,6 +7,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "#lib/ui/Icon.svelte";
   import type { Snippet } from "svelte";
+  import CoverFrame from "./CoverFrame.svelte";
   import Poster from "./Poster.svelte";
   import StatusLine from "./StatusLine.svelte";
   import type { WorkStatus } from "./work-status";
@@ -53,15 +54,16 @@
 <div
   data-search-work={selection ? href : undefined}
   data-tracked={status ? "" : undefined}
-  class="group/tile relative min-w-0 transition-opacity duration-150 {selection?.active &&
+  class="group relative isolate min-w-0 transition-opacity duration-150 {selection?.active &&
   status
     ? 'opacity-40'
     : ''} {cls}">
-  <div
-    class="relative overflow-hidden rounded-xl transition-[transform,box-shadow] duration-200 ease-out motion-reduce:transition-none {picked
-      ? 'ring-btn ring-3'
-      : 'group-hover/tile:-translate-y-1'}">
-    <Poster src={coverUrl} {title} alt="" {square} />
+  <div class="relative">
+    <CoverFrame
+      src={coverUrl}
+      class="rounded-xl {picked ? 'ring-btn ring-3' : ''}">
+      <Poster src={coverUrl} {title} alt="" {square} />
+    </CoverFrame>
     {#if badge}
       <span class="absolute top-2 left-2">{@render badge()}</span>
     {:else if adult}

@@ -145,5 +145,14 @@
   "search_domains": "Where to search",
   "search_by": "Search by",
   "search_result_count_one": "1 result",
-  "search_result_count_many": "{count} results"
+  "search_result_count_many": "{count} results",
+  "search_for": "Search for",
+  "search_example_film": "a film",
+  "search_example_series": "a series",
+  "search_example_anime": "an anime",
+  "search_example_person": "a person",
+  "search_example_studio": "a studio",
+  "search_example_franchise": "a franchise",
+  "search_example_isbn": "an ISBN",
+  "search_example_band": "a band"
 }

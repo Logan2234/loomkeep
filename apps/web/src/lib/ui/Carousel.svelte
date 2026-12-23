@@ -25,9 +25,10 @@
     card,
     label,
     gap = "gap-4",
-    wrapClass = "-mx-5 md:mx-0",
-    innerClass = "px-5 pt-2 pb-2 md:px-0",
-    snapPad = "scroll-pl-5 md:scroll-pl-0",
+    // In the V2, room around the cards for the light of the one pointed at.
+    wrapClass = "-mx-5 md:mx-0 v2:md:-mx-6",
+    innerClass = "px-5 pt-2 pb-2 md:px-0 v2:-mt-4 v2:-mb-5 v2:pt-6 v2:pb-7 v2:md:px-6",
+    snapPad = "scroll-pl-5 md:scroll-pl-0 v2:md:scroll-pl-6",
     alwaysDots = false,
   }: {
     items: T[];

@@ -21,8 +21,8 @@
   import StatusLine from "#lib/work/StatusLine.svelte";
   import type { WorkDomain } from "@loomkeep/shared/catalog";
   import type { Domain } from "@loomkeep/shared/enums";
-  import { fade, fly } from "svelte/transition";
-  import { bestMatch } from "./best-match";
+  import { fade, fly, slide } from "svelte/transition";
+  import { bestCover, bestMatch } from "./best-match";
   import BestResult from "./BestResult.svelte";
   import CreatorResults from "./CreatorResults.svelte";
   import {
@@ -42,6 +42,7 @@
     creatorsReady,
     onseeall,
     onSettled,
+    onBest,
     onopencreator,
   }: {
     query: string;
@@ -53,8 +54,13 @@
     onseeall: (domain: Domain) => void;
     /** Once the catalogues answered: how many works were found. */
     onSettled?: (count: number) => void;
+    /** The best match's cover, once told; null while there is none. */
+    onBest?: (coverUrl: string | null) => void;
     onopencreator?: (hit: CreatorSearchHitDto) => void;
   } = $props();
+
+  /** People beside the best match, no taller than its cover. */
+  const CREATORS_SHOWN = 3;
 
   const reduced = prefersReducedMotion();
   const selection = getSearchSelection();
@@ -62,7 +68,9 @@
   const works = $derived(search.answer?.items ?? []);
 
   $effect(() => {
-    if (search.enabled && search.settled) onSettled?.(works.length);
+    if (search.enabled && (search.settled || search.error)) {
+      onSettled?.(works.length);
+    }
   });
 
   // Told once every answer is in: it would jump from one work to another.
@@ -70,9 +78,16 @@
   const best = $derived(
     settled ? bestMatch(query, works, creators?.hits ?? []) : null,
   );
+  $effect(() => onBest?.(best ? bestCover(best) : null));
   const others = $derived(
     creators?.hits.filter((hit) => hit !== best?.hit) ?? [],
   );
+  let unfolded = $state(false);
+  $effect(() => {
+    void query;
+    unfolded = false;
+  });
+
   const list = $derived(
     search.enabled
       ? shelves(
@@ -138,9 +153,32 @@
         {#if creators && others.length > 0}
           <div class="min-w-0">
             <CreatorResults
-              hits={others}
+              hits={others.slice(0, CREATORS_SHOWN)}
               title={creators.title}
               column
+              onopen={onopencreator} />
+            {#if others.length > CREATORS_SHOWN && !unfolded}
+              <button
+                type="button"
+                class="link-accent mt-2 block"
+                onclick={() => (unfolded = true)}>
+                {others.length === CREATORS_SHOWN + 1
+                  ? m.common_see_more()
+                  : m.work_see_more_count({
+                      count: others.length - CREATORS_SHOWN,
+                    })}
+              </button>
+            {/if}
+          </div>
+        {/if}
+        {#if unfolded}
+          <!-- Across the page rather than down the column: the best match
+               stays level with the people beside it. -->
+          <div
+            class="md:col-span-full"
+            in:slide={{ duration: reduced ? 0 : 260 }}>
+            <CreatorResults
+              hits={others.slice(CREATORS_SHOWN)}
               onopen={onopencreator} />
           </div>
         {/if}

@@ -16,7 +16,8 @@
     onopen,
   }: {
     hits: CreatorSearchHitDto[];
-    title: string;
+    /** Left out for what continues a list above. */
+    title?: string;
     column?: boolean;
     onopen?: (hit: CreatorSearchHitDto) => void;
   } = $props();
@@ -34,14 +35,16 @@
   </span>
 {/snippet}
 
-<SideBlock {title}>
+{#snippet list()}
   <ul
     class={column
       ? "flex flex-col gap-1"
-      : "no-scrollbar -mx-5 flex gap-6 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] md:gap-x-6 md:overflow-visible md:px-0"}>
+      : title === undefined
+        ? "flex flex-col gap-1 md:grid md:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] md:gap-x-6"
+        : "no-scrollbar -mx-5 flex gap-6 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] md:gap-x-6 md:overflow-visible md:px-0"}>
     {#each hits as hit (`${hit.source}:${hit.kind}:${hit.id}`)}
       <li
-        class={column ? "" : "w-64 shrink-0 md:w-auto"}
+        class={column || title === undefined ? "" : "w-64 shrink-0 md:w-auto"}
         in:fade={{ duration: reduced ? 0 : 180 }}>
         {#if hit.kind === "FRANCHISE"}
           <a
@@ -66,4 +69,10 @@
       </li>
     {/each}
   </ul>
-</SideBlock>
+{/snippet}
+
+{#if title}
+  <SideBlock {title}>{@render list()}</SideBlock>
+{:else}
+  {@render list()}
+{/if}

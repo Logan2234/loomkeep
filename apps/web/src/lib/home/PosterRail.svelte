@@ -11,6 +11,7 @@
   import Carousel from "#lib/ui/Carousel.svelte";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import {
     bodyOf,
@@ -87,6 +88,8 @@
       square,
     }),
   );
+
+  const v2 = isUiV2();
 </script>
 
 {#snippet cover(item: T, entry: ItemInfo)}
@@ -145,11 +148,20 @@
         <svelte:element
           this={entry.href ? "a" : "div"}
           href={entry.href ?? undefined}
-          class="block">
-          <div
-            class="card hover:border-accent overflow-hidden transition-[border-color]">
-            {@render cover(item, entry)}
-          </div>
+          class="group block">
+          {#if v2}
+            <CoverFrame
+              src={entry.imageUrl}
+              glow={false}
+              class="card rounded-xl border-0">
+              {@render cover(item, entry)}
+            </CoverFrame>
+          {:else}
+            <div
+              class="card hover:border-accent overflow-hidden transition-[border-color]">
+              {@render cover(item, entry)}
+            </div>
+          {/if}
           <p
             class="font-display mt-1.5 h-4 truncate text-xs leading-4 font-semibold">
             {entry.title}

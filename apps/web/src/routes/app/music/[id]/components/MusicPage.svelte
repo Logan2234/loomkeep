@@ -39,6 +39,7 @@
     MONTH_YEAR_OPTIONS,
   } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { releaseDigestOff } from "#lib/work/release-alerts.js";
   import DetailRow from "#lib/work/stage/DetailRow.svelte";
@@ -372,14 +373,16 @@
         {#each extraCoverImages as image (image.url)}
           <button
             type="button"
-            class="w-24 shrink-0 overflow-hidden rounded-xl transition-transform duration-200 hover:-translate-y-1 motion-reduce:transition-none"
+            class="group isolate w-24 shrink-0"
             aria-label={m.music_enlarge_artwork({ type: image.type })}
             onclick={() => onEnlarge(image.url)}>
-            <Poster
-              src={image.url}
-              title={`${detail.title} — ${image.type}`}
-              alt=""
-              square />
+            <CoverFrame src={image.url}>
+              <Poster
+                src={image.url}
+                title={`${detail.title} — ${image.type}`}
+                alt=""
+                square />
+            </CoverFrame>
           </button>
         {/each}
       </div>

@@ -4,10 +4,14 @@
   // standalone expansions. Each has its own page, which links back here.
   import type { GameVersionDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Poster from "#lib/work/Poster.svelte";
   import { versionKindLabel } from "#lib/games/game-kinds.js";
 
   let { versions }: { versions: GameVersionDto[] } = $props();
+
+  const v2 = isUiV2();
 </script>
 
 {#if versions.length > 0}
@@ -21,15 +25,25 @@
         <li class="min-w-0">
           <a
             href={workPath({ domain: "GAMES", sourceId: version.sourceId })}
-            class="group block">
-            <div
-              class="card group-hover:border-accent v2:rounded-xl v2:border-0 v2:transition-transform v2:duration-200 v2:group-hover:-translate-y-1 transition-colors duration-150">
-              <Poster
-                src={version.coverUrl}
-                title={version.title}
-                alt=""
-                adult={version.isAdult} />
-            </div>
+            class="group isolate block">
+            {#if v2}
+              <CoverFrame src={version.coverUrl}>
+                <Poster
+                  src={version.coverUrl}
+                  title={version.title}
+                  alt=""
+                  adult={version.isAdult} />
+              </CoverFrame>
+            {:else}
+              <div
+                class="card group-hover:border-accent transition-colors duration-150">
+                <Poster
+                  src={version.coverUrl}
+                  title={version.title}
+                  alt=""
+                  adult={version.isAdult} />
+              </div>
+            {/if}
             <p class="v2:mt-2 v2:text-sm mt-1.5 truncate text-xs font-semibold">
               {version.title}
             </p>

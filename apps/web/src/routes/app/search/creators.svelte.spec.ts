@@ -297,4 +297,22 @@ describe("SearchPage, V2", () => {
         .getAttribute("aria-pressed"),
     ).toBe("true");
   });
+
+  it("keeps the best match level with three people, the others unfolding", async () => {
+    serve(
+      ["A", "B", "C", "D", "E"].map((name) =>
+        creator({ id: name, name: `Dune ${name}` }),
+      ),
+      ["Dune"],
+    );
+    visit("/app/search?query=dune");
+    renderWithQuery(SearchPage, {});
+
+    await screen.findByRole("link", { name: /Dune C/ });
+    expect(screen.queryByRole("link", { name: /Dune D/ })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: m.work_see_more_count({ count: 2 }) }),
+    );
+    expect(screen.getByRole("link", { name: /Dune E/ })).toBeTruthy();
+  });
 });

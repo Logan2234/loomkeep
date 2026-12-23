@@ -72,6 +72,8 @@ around its own, and a bare link gets 6px corners.
 **Motion**: what the V1 section says under "Motion", plus: a control shrinks to
 0.96 when pressed, the main button glows when hovered. An animation explains a
 change (progress, XP, a season finished) and never plays under reduced motion.
+A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
+closer inside its frame: the frame, and what lies over it, don't move.
 
 **Landing** (`routes/components/LandingV2.svelte`): the server reads the `lk-ui`
 cookie and loads one version only. Sections in order: hero, playable demo,
@@ -155,7 +157,7 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Cards: the progress bar under the poster, only once started (the room stays,
   so titles line up). A work not started says its length, or its status when
   the length is unknown. Paused and ghost come first, with their icon ("On
-  hold, 16 / 20"). Hover: the poster's glow, and the favourite star.
+  hold, 16 / 20"). Hover: `CoverFrame`, and the favourite star.
 - Table: no frame, status as text, progress under its count. Every column, sort,
   star and in-place edit stays. Release year becomes a sort and a hidden column.
 - Wall: eight or ten a row, with progress, star and title on hover.
@@ -199,7 +201,8 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   themes. On a phone, no poster over a picture; a cover alone is centred.
 - One yellow button per page: the next step ("S3 E1 watched", "Reading
   session"). Done, it turns quiet ("Rewatch"). Not tracked, "Add to my library"
-  stands with the discussion and sharing only. A small bar repeats the title and
+  stands with lists, the discussion and sharing only (listing a work doesn't
+  track it). A small bar repeats the title and
   the actions once the header is out of sight.
 - One bar the width of the page, in amber, with friends where they stand and the
   percentage on hover. Up to date and finished, it is green; up to date, its end
@@ -229,6 +232,13 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   the people and studios beside it, then a list per domain with the domain's icon
   in its colour. A person, studio or franchise named exactly as typed is the best
   match, unless a work has that very title.
+- A light spreads behind the field in use, amber or in the open domain's colour,
+  then in the colours of the best match; the glass takes the domain's icon and a
+  line runs while the catalogues answer. The empty field names what it can find,
+  in turn.
+- Three people beside the best match, no taller than its cover; "See more" opens
+  the others across the page, under both, not down the column.
+- A tick for "already in the library" is amber; the best match says it in words.
 - The best match shows once every catalogue answered: it never jumps.
 - A domain's results: its filter, or how many there are, and the round icon that
   starts a selection, as in the library. A long press and X still do.

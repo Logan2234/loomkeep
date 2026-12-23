@@ -35,3 +35,10 @@ export function bestMatch(
 
   return work ? { kind: "work", hit: work } : null;
 }
+
+/** The picture standing for it: a franchise's best rated game. */
+export function bestCover({ kind, hit }: BestMatch): string | null {
+  return kind === "creator" && hit.kind === "FRANCHISE"
+    ? (hit.covers[0] ?? null)
+    : hit.imageUrl;
+}
