@@ -43,14 +43,14 @@
          overflow and so may shrink to nothing — auto rows would squeeze
          them all into the widget's height rather than let the list scroll. -->
     <ul
-      class="no-scrollbar grid h-full auto-rows-max content-start gap-2 overflow-y-auto"
+      class="no-scrollbar v2:[&_.card]:bg-transparent v2:[&_.card]:px-0 v2:[&_.card]:py-1 grid h-full auto-rows-max content-start gap-2 overflow-y-auto"
       style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}>
       {#each events as event (event.id)}
         <ActivityItem {event} />
       {/each}
     </ul>
   {:else}
-    <div class="flex h-full items-center">
+    <div class="v2:items-start flex h-full items-center">
       <EmptyState compact art="people">{m.home_activity_empty()}</EmptyState>
     </div>
   {/if}

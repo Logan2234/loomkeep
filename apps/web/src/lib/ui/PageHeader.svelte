@@ -150,7 +150,8 @@
       <p class="text-dim -mt-1 text-sm">{subtitle}</p>
     {/if}
   {:else}
-    <div class="flex flex-wrap items-start justify-between gap-4">
+    <div
+      class="max-md:v2:flex-nowrap max-md:v2:items-center max-md:v2:gap-2 flex flex-wrap items-start justify-between gap-4">
       <div>
         <!-- `items-start` plus a 1lh-tall slot per adornment: centring the
              whole row pushed the chevron and icon halfway down whenever the
@@ -163,7 +164,10 @@
               <ProviderMark {brand} decorative class="h-7 w-7" />
             </span>
           {:else if icon}
-            <span class="flex h-lh shrink-0 items-center">
+            <span
+              class="flex h-lh shrink-0 items-center {hero
+                ? 'max-md:v2:hidden'
+                : ''}">
               <Icon name={icon} class="text-accent h-7 w-7" />
             </span>
           {/if}

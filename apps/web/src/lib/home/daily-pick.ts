@@ -74,3 +74,14 @@ export function dailyPick(n: number, seed: string, day: number): number {
 
   return order[position];
 }
+
+/**
+ * Every index once, for "another idea": the day's pick, then the others in an
+ * order that changes each day.
+ */
+export function dailyIdeas(n: number, seed: string, day: number): number[] {
+  const first = dailyPick(n, seed, day);
+  if (first < 0) return [];
+  const others = shuffle(n, hash(`${seed}:ideas:${day}`));
+  return [first, ...others.filter((index) => index !== first)];
+}

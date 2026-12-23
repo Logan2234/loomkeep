@@ -13,6 +13,7 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import Combobox from "#lib/ui/Combobox.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
   import ThemePreview from "#lib/shell/ThemePreview.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
@@ -261,7 +262,7 @@
       <p class="text-dim text-sm">{m.settings_home_layout_description()}</p>
     </div>
     <a
-      href="/app/settings/appearance/home"
+      href={isUiV2() ? "/app?customize" : "/app/settings/appearance/home"}
       class="btn btn-primary group shrink-0 gap-1.5 self-start sm:self-center">
       <Icon
         name="layout"

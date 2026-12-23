@@ -3,6 +3,7 @@ import { DOMAINS } from "#lib/constants/domains.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { Domain } from "@loomkeep/shared/enums";
+import { linkIcon } from "./link-icons";
 import type { HomeGate } from "./widgets";
 
 interface AppDestination {
@@ -154,6 +155,8 @@ interface ResolvedQuickLink {
   href: string;
   label: string;
   icon: IconName;
+  /** Drawn instead of the icon, when the link was given one. */
+  emoji?: string;
   external: boolean;
 }
 
@@ -176,7 +179,7 @@ export function describeQuickLink(
       key: `url-${index}`,
       href: link.url,
       label: link.label,
-      icon: "globe",
+      ...linkIcon(link.icon),
       external: true,
       reachable: () => true,
     };
@@ -205,7 +208,7 @@ export function resolveQuickLinks(
   return links.flatMap((link, index) => {
     const described = describeQuickLink(link, index);
     if (!described || !described.reachable(gate)) return [];
-    const { key, href, label, icon, external } = described;
-    return [{ key, href, label, icon, external }];
+    const { key, href, label, icon, emoji, external } = described;
+    return [{ key, href, label, icon, emoji, external }];
   });
 }

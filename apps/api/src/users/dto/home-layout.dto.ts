@@ -75,6 +75,16 @@ export class HomeQuickLinkBody {
   @MinLength(1)
   @MaxLength(HOME_LAYOUT_LIMITS.labelLength)
   label?: string;
+
+  /**
+   * The icon chosen for a `url` link: a web icon name, or an emoji. The web
+   * falls back to its default for a name it doesn't know.
+   * @example "🎬"
+   */
+  @IsOptional()
+  @IsString()
+  @MaxLength(HOME_LAYOUT_LIMITS.linkIconLength)
+  icon?: string;
 }
 
 /** Per-kind settings; a kind reads only the fields it defines. */
@@ -167,7 +177,7 @@ export class HomeWidgetConfigBody {
   ownOnly?: boolean;
 
   /**
-   * How a works widget draws on the phone home.
+   * How a works widget draws.
    * @example "posters"
    */
   @IsOptional()

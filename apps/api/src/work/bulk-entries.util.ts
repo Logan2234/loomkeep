@@ -33,7 +33,7 @@ export interface BulkEntryPatch {
  * chains the calls, so no request walks a whole library (each entry is a
  * full update, with its XP and activity) past the proxy's timeout.
  */
-export const BULK_FILTER_BATCH = 100;
+const BULK_FILTER_BATCH = 100;
 
 /**
  * The order and size of a filter-wide target's batch: by id, one row

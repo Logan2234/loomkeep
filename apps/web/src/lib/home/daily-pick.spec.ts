@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyPick, localDayNumber } from "./daily-pick";
+import { dailyIdeas, dailyPick, localDayNumber } from "./daily-pick";
 
 const DAYS = 3_000;
 const START = 20_000;
@@ -45,6 +45,20 @@ describe("dailyPick", () => {
 
     expect(dailyPick(0, "user-1", START)).toBe(-1);
     expect(dailyPick(1, "user-1", START)).toBe(0);
+  });
+});
+
+describe("dailyIdeas", () => {
+  it("starts on the day's pick, then shows every other work once", () => {
+    for (const n of [1, 2, 5, 12]) {
+      const ideas = dailyIdeas(n, "user-1", START);
+      expect(ideas[0]).toBe(dailyPick(n, "user-1", START));
+      expect([...ideas].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: n }, (_, i) => i),
+      );
+    }
+
+    expect(dailyIdeas(0, "user-1", START)).toEqual([]);
   });
 });
 

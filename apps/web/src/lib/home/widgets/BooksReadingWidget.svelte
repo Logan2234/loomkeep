@@ -12,6 +12,7 @@
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     type HomeWidgetSort,
     type BookSortKey,
@@ -43,10 +44,24 @@
     if (!e.book.pageCount) return null;
     return Math.round((e.currentPage / e.book.pageCount) * 100);
   }
-  const pages = (e: BookEntryDto) =>
-    e.book.pageCount
-      ? `${m.book_page_short()} ${e.currentPage} / ${e.book.pageCount}`
-      : `${m.book_page_short()} ${e.currentPage}`;
+  const pages = (e: BookEntryDto) => {
+    const { currentPage: page } = e;
+    const total = e.book.pageCount;
+
+    if (isUiV2())
+      return total
+        ? m.book_page_position({ page, total })
+        : m.book_page_reached({ page });
+
+    return total
+      ? `${m.book_page_short()} ${page} / ${total}`
+      : `${m.book_page_short()} ${page}`;
+  };
+  const progressLabel = (e: BookEntryDto) =>
+    m.common_selection_summary({
+      label: m.book_reading_progress(),
+      selection: e.book.title,
+    });
 </script>
 
 <WidgetShell icon={def.icon} title={def.title()} href="/app/books">
@@ -58,12 +73,17 @@
     label={def.title()}
     items={booksQuery.data ?? []}
     keyOf={(e) => e.id}
-    info={(e) => ({
-      href: workPath({ domain: "BOOKS", sourceId: e.book.sourceId }),
-      title: e.book.title,
-      imageUrl: e.book.coverUrl,
-      subtitle: pages(e),
-    })}
+    info={(e) => {
+      const value = pct(e);
+      return {
+        href: workPath({ domain: "BOOKS", sourceId: e.book.sourceId }),
+        title: e.book.title,
+        imageUrl: e.book.coverUrl,
+        subtitle: pages(e),
+        progress:
+          value === null ? undefined : { value, label: progressLabel(e) },
+      };
+    }}
     {size}
     metaHeight={26}
     stripMinWidth={480}
@@ -75,10 +95,7 @@
       {#if p !== null}
         <ProgressBar
           value={p}
-          label={m.common_selection_summary({
-            label: m.book_reading_progress(),
-            selection: e.book.title,
-          })}
+          label={progressLabel(e)}
           height="h-1"
           class="mt-1" />
       {/if}

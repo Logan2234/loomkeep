@@ -425,5 +425,19 @@
   "notif_activity_reaction_one": "ha reagito alla tua attività “{activity}”",
   "notif_activity_reaction_two": "e {other} hanno reagito alla tua attività “{activity}”",
   "notif_activity_reaction_others_one": "e un'altra persona hanno reagito alla tua attività “{activity}”",
-  "notif_activity_reaction_others_many": "e altre {count} persone hanno reagito alla tua attività “{activity}”"
+  "notif_activity_reaction_others_many": "e altre {count} persone hanno reagito alla tua attività “{activity}”",
+  "home_title_to_watch": "Da vedere",
+  "home_title_games": "Giochi in corso",
+  "home_title_books": "Libri in lettura",
+  "home_title_music": "Musica da ascoltare",
+  "home_featured_progress_one": "{watched} episodio visto su {total}",
+  "home_featured_progress_many": "{watched} episodi visti su {total}",
+  "home_featured_episode_seen": "Stagione {season}, episodio {episode} visto",
+  "home_featured_pick": "Scegli l'opera in evidenza",
+  "home_config_display_featured": "Una locandina grande",
+  "home_tonight_pick_another": "Un'altra idea",
+  "home_editor_autosave": "Le modifiche si salvano man mano.",
+  "home_editor_undone": "Ultima modifica annullata",
+  "home_quick_links_icon": "Icona di \"{name}\"",
+  "home_quick_links_icon_own": "Oppure un emoji a tua scelta"
 }

@@ -1,5 +1,11 @@
 <script lang="ts">
   import * as env from "$app/env/public";
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
+  import HomeLayoutEditor from "#lib/home/HomeLayoutEditor.svelte";
+  import PhoneHomeEditor from "#lib/home/PhoneHomeEditor.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import Icon from "#lib/ui/Icon.svelte";
   import { signalVersionLinkClicked } from "#lib/api/client.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import BetaBadge from "#lib/premium/BetaBadge.svelte";
@@ -19,16 +25,28 @@
     landHome,
     welcomeCelebration,
   } from "#lib/onboarding/onboarding-celebration.svelte.js";
+  import { homeGlow } from "#lib/home/glow.svelte.js";
+  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { untrack } from "svelte";
+  import { fade } from "svelte/transition";
 
   const widgets = $derived(
     resolveHomeLayout(auth.user?.homeLayout, currentHomeGate()),
   );
 
+  const reduced = prefersReducedMotion();
+
   let root = $state<HTMLElement>();
   $effect(() => {
     if (welcomeCelebration.startedAt && root) untrack(() => landHome(root!));
   });
+
+  // Customising happens on the page itself in the V2, at an address the
+  // settings link to and "back" leaves.
+  const customizing = $derived(
+    isUiV2() && page.url.searchParams.has("customize"),
+  );
+  const stopCustomizing = () => goto("/app", { replaceState: true });
 
   const greeting = $derived.by(() => {
     const h = new Date().getHours();
@@ -38,23 +56,56 @@
   });
 </script>
 
-<div bind:this={root} class="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
-  <PageHeader
-    icon="home"
-    title={`${greeting}${auth.user ? ", " + auth.user.displayName : ""}.`}
-    documentTitle={m.common_home()}
-    hero />
-
-  {#if layout.compact}
-    {#if appConfig.gamificationEnabled}<HomeStatPills />{/if}
-    <div data-welcome-land><OnboardingCard /></div>
+<div
+  bind:this={root}
+  class="v2:relative v2:isolate mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
+  {#if homeGlow.tint}
+    <div
+      class="glow"
+      style:--tint={homeGlow.tint}
+      aria-hidden="true"
+      transition:fade={{ duration: reduced ? 0 : 600 }}>
+    </div>
   {/if}
 
-  <StarterEntryCard />
+  <PageHeader
+    icon={customizing ? "sliders" : "home"}
+    title={customizing
+      ? m.home_customize()
+      : `${greeting}${auth.user ? ", " + auth.user.displayName : ""}.`}
+    documentTitle={m.common_home()}
+    class={customizing ? "mb-2" : "mb-4 md:mb-8"}
+    hero />
 
-  {#if layout.compact}<PhoneHome />{:else}<HomeGrid {widgets} />{/if}
+  {#if customizing}
+    {#if layout.compact}
+      <PhoneHomeEditor ondone={stopCustomizing} />
+    {:else}
+      <HomeLayoutEditor ondone={stopCustomizing} />
+    {/if}
+  {:else}
+    {#if layout.compact}
+      {#if appConfig.gamificationEnabled}<HomeStatPills />{/if}
+      <div data-welcome-land><OnboardingCard /></div>
+    {/if}
 
-  <p class="text-dim mt-8 flex items-center justify-center gap-2 text-xs">
+    <StarterEntryCard />
+
+    {#if layout.compact}<PhoneHome />{:else}<HomeGrid {widgets} />{/if}
+
+    {#if isUiV2()}
+      <div class="mt-10 flex justify-center">
+        <a href="/app?customize" class="btn-text text-dim gap-2 text-sm">
+          <Icon name="sliders" class="h-4 w-4" />
+          {m.home_customize()}
+        </a>
+      </div>
+    {/if}
+  {/if}
+
+  <!-- The V2 only keeps it in the settings. -->
+  <p
+    class="text-dim v2:hidden mt-8 flex items-center justify-center gap-2 text-xs">
     <a
       href={GITHUB_REPO_URL}
       target="_blank"
@@ -69,3 +120,46 @@
     {#if env.PUBLIC_IS_BETA === "true"}<BetaBadge />{/if}
   </p>
 </div>
+
+<style>
+  /* Registered so that a change of poster fades from one colour to the next:
+     a gradient can't be animated, the colour inside it can. */
+  @property --glow {
+    syntax: "<color>";
+    inherits: false;
+    initial-value: transparent;
+  }
+
+  /* The light of the featured poster, on the page behind every block. It
+     reaches past the column on the left only: to the right it would let the
+     page scroll sideways. */
+  .glow {
+    --glow: var(--tint);
+    --strength: 18%;
+    position: absolute;
+    inset: -3rem 0 auto -16rem;
+    z-index: -1;
+    height: 52rem;
+    background: radial-gradient(
+      30rem 26rem at 27rem 14rem,
+      color-mix(in srgb, var(--glow) var(--strength), transparent),
+      transparent
+    );
+    transition: --glow 600ms ease-out;
+    pointer-events: none;
+  }
+
+  :global(.dark) .glow {
+    --strength: 30%;
+  }
+
+  @media (width < 48rem) {
+    .glow {
+      background: radial-gradient(
+        24rem 24rem at 22rem 12rem,
+        color-mix(in srgb, var(--glow) var(--strength), transparent),
+        transparent
+      );
+    }
+  }
+</style>

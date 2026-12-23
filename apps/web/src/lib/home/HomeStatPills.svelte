@@ -3,8 +3,10 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
+  import XpGain from "#lib/gamification/XpGain.svelte";
+  import { useXpGain } from "#lib/gamification/xp-gain.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { profileHref } from "#lib/shell/navigation.js";
   import { m } from "#lib/paraglide/messages.js";
   import { levelProgress, xpForLevel } from "@loomkeep/shared/rules";
@@ -29,18 +31,9 @@
   );
   const activity = $derived(profileQuery.data?.activityStats);
 
-  // XP earned while the home is open (an episode marked from a shelf) bumps
-  // the pill once and floats the gain above it; the first load doesn't.
-  const reduced = prefersReducedMotion();
-  let lastXp: number | null = null;
-  let gain = $state<{ xp: number; at: number } | null>(null);
-  $effect(() => {
-    if (xp === null) return;
-    if (lastXp !== null && xp > lastXp && !reduced) {
-      gain = { xp: xp - lastXp, at: Date.now() };
-    }
-    lastXp = xp;
-  });
+  // XP earned while the home is open bumps the pill once and floats above it.
+  const gained = useXpGain(() => xp);
+  const gain = $derived(gained.current);
 </script>
 
 {#if progress}
@@ -66,17 +59,13 @@
           style:width={`${pct}%`}></span>
       </span>
       <span class="text-dim text-micro tabular-nums" aria-hidden="true">
-        {progress.xpInLevel}/{levelSpan}
-      </span>
-      {#key gain?.at}
-        {#if gain}
-          <span
-            class="xp-gain text-accent text-micro pointer-events-none absolute -top-2 left-1/2 font-mono font-bold"
-            aria-hidden="true">
-            {m.gamification_xp_award({ xp: gain.xp })}
-          </span>
+        {#if isUiV2()}
+          {m.gamification_level_xp_left({ xp: progress.xpToNext })}
+        {:else}
+          {progress.xpInLevel}/{levelSpan}
         {/if}
-      {/key}
+      </span>
+      <XpGain {gain} />
     </a>
     {#if activity && activity.streakDays > 0}
       {@const streakLabel =
@@ -103,24 +92,6 @@
   @keyframes bump {
     40% {
       transform: scale(1.12);
-    }
-  }
-
-  .xp-gain {
-    animation: rise 0.9s ease-out forwards;
-  }
-
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translate(-50%, 4px);
-    }
-    30% {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-      transform: translate(-50%, -14px);
     }
   }
 </style>

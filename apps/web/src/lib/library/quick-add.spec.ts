@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { quickAddDomain } from "./quick-add";
 
 describe("anime quick-add metadata", () => {
   it("uses the French singular kind label for one anime", async () => {
     const { getLocale, overwriteGetLocale } =
       await import("#lib/paraglide/runtime.js");
     const originalGetLocale = getLocale;
-    const { quickAddDomain } = await import("./quick-add");
     overwriteGetLocale(() => "fr");
 
     try {
