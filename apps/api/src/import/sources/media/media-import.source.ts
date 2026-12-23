@@ -15,6 +15,7 @@ import type { ExternalSource as DbExternalSource } from "@prisma/client";
 import { AppException } from "../../../common/app.exception";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
 import type { ListService } from "../../../lists/list.service";
+import { airedWhere } from "../../../media/airing-status.util";
 import { MediaEntryImportWriter } from "../../../media/media-entry-import.writer";
 import { MediaItemService } from "../../../media/media-item.service";
 import { assertMediaReleased } from "../../../media/movie-release.util";
@@ -589,8 +590,7 @@ export abstract class MediaImportSource<
     const aired = await this.prisma.episode.findMany({
       where: {
         season: { mediaItemId, number: { gt: 0 } },
-        // As a bulk "completed": an undated episode counts as aired.
-        OR: [{ airDate: null }, { airDate: { lte: new Date() } }],
+        ...airedWhere(),
       },
       select: { id: true },
     });

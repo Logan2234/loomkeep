@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { VERIFICATION_RESEND_SECONDS } from "#lib/auth/resend-delay.js";
   import AppLockSetting from "./AppLockSetting.svelte";
   import SettingsLinkRow from "./SettingsLinkRow.svelte";
   import { page } from "$app/state";
@@ -140,7 +141,7 @@
   const resendVerificationMut = createApiMutation(() => ({
     mutate: resendVerificationEmail,
     errorToast: true,
-    onSuccess: () => verificationCooldown.start(60),
+    onSuccess: () => verificationCooldown.start(VERIFICATION_RESEND_SECONDS),
   }));
 
   function resendVerification() {

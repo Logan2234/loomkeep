@@ -1,6 +1,9 @@
 import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
 import type { SagaMemberResponseDto } from "./dto/media-saga-response.dto";
 
+/** How long a saga read from its source stays fresh: as long as a cached work. */
+export const SAGA_TTL_MS = 24 * 60 * 60 * 1000;
+
 type SagaProgress<M> =
   | {
       state: "inProgress" | "waiting";

@@ -204,13 +204,13 @@ export class ReviewController {
     @Body() body: CreateReportBody,
   ): Promise<void> {
     await this.reviews.assertVisibleTo(user.sub, reviewId);
-    return this.reports.create(
-      user.sub,
-      "REVIEW",
-      reviewId,
-      body.category,
-      body.motif,
-      body.reason,
-    );
+    return this.reports.create({
+      reporterId: user.sub,
+      targetType: "REVIEW",
+      targetId: reviewId,
+      category: body.category,
+      motif: body.motif,
+      reason: body.reason,
+    });
   }
 }

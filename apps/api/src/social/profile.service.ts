@@ -8,6 +8,7 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import type { User } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import type { AchievementResponseDto } from "../gamification/achievements/dto/achievement-response.dto";
 import { ACHIEVEMENTS } from "../gamification/achievements/registry";
@@ -57,7 +58,7 @@ export class ProfileService {
     viewerId: string,
     username: string,
   ): Promise<SocialProfileResponseDto> {
-    const target = await this.prisma.user.findUnique({
+    const found = await this.prisma.user.findUnique({
       where: { username: username.toLowerCase() },
       select: {
         id: true,
@@ -72,16 +73,10 @@ export class ProfileService {
         suspendedUntil: true,
       },
     });
-    if (!target || isSuspended(target))
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-
-    const relation = await this.visibility.getRelation(viewerId, target);
-    const visibility = resolveProfileVisibility(target.profileAccess, relation);
-
-    if (visibility === "hidden") {
-      // GHOST or a block in either direction: the profile must not exist.
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-    }
+    const { target, relation, visibility } = await this.assertVisible(
+      viewerId,
+      found,
+    );
 
     if (visibility === "locked") {
       // PRIVATE stranger: expose identity + the follow-request affordance only.
@@ -256,12 +251,6 @@ export class ProfileService {
   }
 
   /**
-   * Resolves a profile for its activity timeline: the target `{ id,
-   * profileAccess }` when the viewer may see its content, `null` when the
-   * profile is only a locked preview (reachable identity, no content), and a
-   * 404 when it must stay hidden (GHOST or a block).
-   */
-  /**
    * Whose library `username` is, and which of its domains the viewer may
    * see: the same LIBRARY facet as the profile's per-domain counts. A locked
    * private profile shows none; 404 when the profile must stay hidden.
@@ -270,17 +259,10 @@ export class ProfileService {
     viewerId: string,
     username: string,
   ): Promise<{ userId: string; isSelf: boolean; domains: Domain[] }> {
-    const target = await this.prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: { id: true, profileAccess: true, suspendedUntil: true },
-    });
-    if (!target || isSuspended(target))
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-
-    const relation = await this.visibility.getRelation(viewerId, target);
-    const visibility = resolveProfileVisibility(target.profileAccess, relation);
-    if (visibility === "hidden")
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    const { target, relation, visibility } = await this.visibleTarget(
+      viewerId,
+      username,
+    );
     if (visibility === "locked")
       return { userId: target.id, isSelf: relation.isSelf, domains: [] };
 
@@ -295,21 +277,17 @@ export class ProfileService {
     return { userId: target.id, isSelf: relation.isSelf, domains };
   }
 
+  /**
+   * Resolves a profile for its activity timeline: the target `{ id,
+   * profileAccess }` when the viewer may see its content, `null` when the
+   * profile is only a locked preview (reachable identity, no content), and a
+   * 404 when it must stay hidden (GHOST or a block).
+   */
   async resolveTimelineTarget(
     viewerId: string,
     username: string,
   ): Promise<{ id: string; profileAccess: string } | null> {
-    const target = await this.prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: { id: true, profileAccess: true, suspendedUntil: true },
-    });
-    if (!target || isSuspended(target))
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-
-    const relation = await this.visibility.getRelation(viewerId, target);
-    const visibility = resolveProfileVisibility(target.profileAccess, relation);
-    if (visibility === "hidden")
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    const { target, visibility } = await this.visibleTarget(viewerId, username);
     if (visibility === "locked") return null;
     return target;
   }
@@ -320,16 +298,7 @@ export class ProfileService {
    * when the profile must stay hidden.
    */
   async reportTargetId(viewerId: string, username: string): Promise<string> {
-    const target = await this.prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: { id: true, profileAccess: true, suspendedUntil: true },
-    });
-    if (!target || isSuspended(target))
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-
-    const relation = await this.visibility.getRelation(viewerId, target);
-    if (resolveProfileVisibility(target.profileAccess, relation) === "hidden")
-      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    const { target } = await this.visibleTarget(viewerId, username);
     return target.id;
   }
 
@@ -366,10 +335,25 @@ export class ProfileService {
     viewerId: string,
     username: string,
   ): Promise<string | null> {
-    const target = await this.prisma.user.findUnique({
-      where: { username: username.toLowerCase() },
-      select: { id: true, profileAccess: true, suspendedUntil: true },
-    });
+    const { target, visibility } = await this.visibleTarget(viewerId, username);
+    if (visibility === "locked") return null;
+    return target.id;
+  }
+
+  private async visibleTarget(viewerId: string, username: string) {
+    return this.assertVisible(
+      viewerId,
+      await this.prisma.user.findUnique({
+        where: { username: username.toLowerCase() },
+        select: { id: true, profileAccess: true, suspendedUntil: true },
+      }),
+    );
+  }
+
+  /** 404 for a profile that must not be revealed to exist: GHOST, or a block in either direction. */
+  private async assertVisible<
+    T extends Pick<User, "id" | "profileAccess" | "suspendedUntil">,
+  >(viewerId: string, target: T | null) {
     if (!target || isSuspended(target))
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
 
@@ -377,8 +361,7 @@ export class ProfileService {
     const visibility = resolveProfileVisibility(target.profileAccess, relation);
     if (visibility === "hidden")
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
-    if (visibility === "locked") return null;
-    return target.id;
+    return { target, relation, visibility };
   }
 
   private countLibrary(userId: string, domain: Domain): Promise<number> {

@@ -10,6 +10,7 @@ import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import type { ListEntriesFilters as SharedListEntriesFilters } from "../work/entry-lifecycle.util";
 
 import { LOAN_INCLUDE } from "../work/entry-loan.util";
+import { isAired } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { MediaItemResponseDto } from "./dto/media-item-response.dto";
 import type { MovieReplayResponseDto } from "./dto/movie-replay-response.dto";
@@ -167,7 +168,7 @@ export function nextEpisodeOf<E extends { id: string; airDate: Date | null }>(
   rewatching: boolean,
   now: Date,
 ): E | null {
-  const aired = run.filter((e) => e.airDate === null || e.airDate <= now);
+  const aired = run.filter((e) => isAired(e, now));
   return rewatching
     ? nextInRewatch(aired, (e) => watchedIds.has(e.id))
     : (aired.find((e) => !watchedIds.has(e.id)) ?? null);

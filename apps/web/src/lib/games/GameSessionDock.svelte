@@ -20,7 +20,7 @@
   } from "#lib/api/games.js";
   import { keys } from "#lib/api/keys.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { SessionDomain } from "#lib/sessions/session-domain.js";
+  import type { SessionDomainAdapter } from "#lib/sessions/session-domain.js";
   import { formatSessionMinutes } from "#lib/sessions/session-presentation.js";
   import SessionDock from "#lib/sessions/SessionDock.svelte";
   import { DATETIME_NUMERIC_OPTIONS, formatDate } from "#lib/ui/format.js";
@@ -43,7 +43,7 @@
 
   const reduced = prefersReducedMotion();
 
-  const domain: SessionDomain<
+  const domain: SessionDomainAdapter<
     GameSessionDto,
     GamePlaythroughDto,
     GameSessionSummaryDto,

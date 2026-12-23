@@ -7,66 +7,47 @@ import type {
   UpdateGameSessionDto,
   UpsertGameEntryDto,
 } from "#lib/api/generated/contracts.js";
-import { getLocale } from "#lib/paraglide/runtime.js";
 import {
   type GameFilterStatus,
   type GameSortKey,
   type LibrarySagaSort,
-  type LoanFilter,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import { pageParam } from "./query-params";
+import {
+  libraryFilterQuery,
+  libraryPageQuery,
+  type LibraryFilters,
+} from "./query-params";
 
 import { typedRequest } from "./generated/typed-request";
 
 export const searchGames = (query: string) =>
   typedRequest("/games/search", { query: { q: query } });
 
-export interface ListGamesFilters {
-  /** Only the entries lent out, or borrowed and to give back. */
-  loan?: LoanFilter;
-  query?: string;
-  favorite?: boolean;
-  statuses?: GameFilterStatus[];
-  sort?: GameSortKey;
-  order?: SortOrder;
-  page?: number;
+export interface ListGamesFilters extends LibraryFilters<
+  GameFilterStatus,
+  GameSortKey
+> {
   /** The platforms played on. */
   platforms?: string[];
 }
 
-export function listGames(filters: ListGamesFilters = {}) {
-  return typedRequest("/games", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      status: filters.statuses,
-      platform: filters.platforms,
-      sort: filters.sort,
-      order: filters.order,
-      page: pageParam(filters.page),
-    },
+const gamesFilterQuery = (filters: ListGamesFilters) => ({
+  ...libraryFilterQuery(filters),
+  platform: filters.platforms,
+});
+
+export const listGames = (filters: ListGamesFilters = {}) =>
+  typedRequest("/games", {
+    query: { ...gamesFilterQuery(filters), ...libraryPageQuery(filters) },
   });
-}
 
 /** The platforms the user plays on, for the library's platform filter. */
 export const listGamePlatforms = () => typedRequest("/games/platforms");
 
 /** What's left in the pile among the entries `listGames` returns for the same filters. */
-export function getGamesPile(filters: ListGamesFilters = {}) {
-  return typedRequest("/games/pile", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      status: filters.statuses,
-      platform: filters.platforms,
-    },
-  });
-}
+export const getGamesPile = (filters: ListGamesFilters = {}) =>
+  typedRequest("/games/pile", { query: gamesFilterQuery(filters) });
 
 /** How many entries each status pill would show, for the same filters as `listGames`. */
 export function getGameStatusCounts(

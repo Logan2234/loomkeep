@@ -21,7 +21,11 @@ import { toPagedResult } from "../common/pagination.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { bookSessionAggregate } from "../common/session-aggregate.util";
 import { sessionPeriodMinutes } from "../common/session-period.util";
-import { normalizeSessionNotes, sessionDate } from "../common/session.util";
+import {
+  normalizeSessionNotes,
+  SESSION_PAGE_SIZE,
+  sessionDate,
+} from "../common/session.util";
 import { BOOK_STATUS_BY_CYCLE } from "../common/tracking-cycle-status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -44,7 +48,6 @@ import type {
 import { CreateBookSessionDto } from "./dto/create-book-session.dto";
 import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
 
-const PAGE_SIZE = 10;
 const PACE_WINDOW_DAYS = 30;
 
 /** What the reading's aggregate reads of a session. */
@@ -586,8 +589,8 @@ export class BookSessionService {
       this.prisma.bookSession.findMany({
         where: { bookEntryId: entryId },
         orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE + 1,
+        skip: (page - 1) * SESSION_PAGE_SIZE,
+        take: SESSION_PAGE_SIZE + 1,
         include: { reading: { select: { number: true } } },
       }),
       this.prisma.bookSession.findMany({
@@ -648,7 +651,7 @@ export class BookSessionService {
         ? utcDateKey(addDays(now, Math.ceil(remaining / averagePagesPerDay)))
         : null;
 
-    const { items, hasMore } = toPagedResult(rows, PAGE_SIZE);
+    const { items, hasMore } = toPagedResult(rows, SESSION_PAGE_SIZE);
     return {
       items: items.map((session) =>
         toDto(session, session.reading?.number ?? null),

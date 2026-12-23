@@ -1,3 +1,4 @@
+import { ACTIVITY_EMOTES } from "@loomkeep/shared/catalog";
 import {
   type ActivityDomain,
   type ActivityLevel,
@@ -29,7 +30,6 @@ import { resolveWorkSummary } from "../work/work-summary.queries";
 import type { ActivityActorResponseDto } from "./dto/activity-actor-response.dto";
 import type { ActivityEventResponseDto } from "./dto/activity-event-response.dto";
 import type { ActivityReactionsResponseDto } from "./dto/activity-reactions-response.dto";
-import { ACTIVITY_EMOTES } from "./dto/react-activity.dto";
 import { VisibilityService } from "./visibility.service";
 import {
   resolveFacet,

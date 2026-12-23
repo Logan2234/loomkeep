@@ -4,19 +4,19 @@
   import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { previewLinkedWork } from "#lib/chat/work-search.js";
   import {
     MAX_LINKED_WORKS,
     MAX_SCANNED_LINKS,
-    previewLinkedWork,
-    typedLinks,
-  } from "#lib/chat/work-search.js";
+  } from "@loomkeep/shared/contracts";
+  import { messageLinks } from "@loomkeep/shared/rules";
   import { useQueryClient } from "@tanstack/svelte-query";
   import ChatWorkCard from "../chat/ChatWorkCard.svelte";
 
   let { text }: { text: string } = $props();
 
   const queryClient = useQueryClient();
-  const links = $derived(typedLinks(text).slice(0, MAX_SCANNED_LINKS));
+  const links = $derived(messageLinks(text).slice(0, MAX_SCANNED_LINKS));
 
   const cardsQuery = createApiQuery(() => ({
     key: keys.chat.linkPreviews(links),

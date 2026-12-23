@@ -13,7 +13,7 @@
   import AdminQueryError from "../AdminQueryError.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref, enumParam } from "#lib/shell/url-params.js";
+  import { withSearchParams, enumParam } from "#lib/shell/url-params.js";
   import {
     ADMIN_USER_ADVANCED_KEYS,
     localDayBoundary,
@@ -69,7 +69,7 @@
 
   function changeTab(value: Tab) {
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         tab: value === "accounts" ? null : value,
       }),
       { replace: true, reset: false },
@@ -155,7 +155,7 @@
       !usersQuery.isFetchingNextPage,
   );
   const queryFilterDebounce = debounce(() => {
-    void goto(adminFilterHref(page.url, { q: query.trim() || null }), {
+    void goto(withSearchParams(page.url, { q: query.trim() || null }), {
       replace: true,
       reset: false,
     });
@@ -172,7 +172,7 @@
   function changeFilter(value: AdminUserFilter) {
     queryFilterDebounce.cancel();
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         q: query.trim() || null,
         filter: value === "all" ? null : value,
       }),
@@ -183,7 +183,7 @@
   function changeAdvanced(key: AdminUserAdvancedKey, value: string) {
     queryFilterDebounce.cancel();
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         q: query.trim() || null,
         [key]: value || null,
       }),
@@ -195,7 +195,7 @@
     queryFilterDebounce.cancel();
     const updates: Record<string, null> = { q: null, filter: null };
     for (const key of ADMIN_USER_ADVANCED_KEYS) updates[key] = null;
-    void goto(adminFilterHref(page.url, updates), {
+    void goto(withSearchParams(page.url, updates), {
       reset: false,
     });
   }
@@ -208,7 +208,7 @@
   function changeSort(key: AdminUserSort) {
     const nextDir = key === sort && dir === "desc" ? "asc" : "desc";
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         sort: key === "created" && nextDir === "desc" ? null : key,
         dir: nextDir === "asc" ? "asc" : null,
       }),
@@ -356,7 +356,7 @@
                   label: queryFilter,
                   remove: () => {
                     queryFilterDebounce.cancel();
-                    void goto(adminFilterHref(page.url, { q: null }), {
+                    void goto(withSearchParams(page.url, { q: null }), {
                       reset: false,
                     });
                   },

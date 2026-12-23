@@ -17,6 +17,7 @@ import { EventsGateway } from "../events/events.gateway";
 import { GameEntryImportWriter } from "../games/game-entry-import.writer";
 import { GameItemService } from "../games/game-item.service";
 import { IgdbProvider } from "../games/providers/igdb.provider";
+import { airedWhere } from "../media/airing-status.util";
 import { MediaEntryImportWriter } from "../media/media-entry-import.writer";
 import { MediaItemService } from "../media/media-item.service";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
@@ -432,8 +433,7 @@ export class StarterService {
     const aired = await this.prisma.episode.findMany({
       where: {
         season: { mediaItemId: item.id, number: { gt: 0 } },
-        // As a bulk "completed": an undated episode counts as aired.
-        OR: [{ airDate: null }, { airDate: { lte: new Date() } }],
+        ...airedWhere(),
       },
       select: { id: true },
     });

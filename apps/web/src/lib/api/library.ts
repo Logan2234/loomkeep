@@ -10,31 +10,34 @@ import type {
 import {
   type EpisodeWatchBatchAction,
   type LibrarySagaSort,
-  type LoanFilter,
   type MediaFilterStatus,
   type MediaSortKey,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
 import { type MediaType } from "@loomkeep/shared/enums";
-import { pageParam } from "./query-params";
+import {
+  libraryFilterQuery,
+  libraryPageQuery,
+  type LibraryFilters,
+} from "./query-params";
 
 import { getLocale } from "../paraglide/runtime.js";
 import { typedRequest } from "./generated/typed-request";
 
-export interface ListLibraryFilters {
-  /** Only the entries lent out, or borrowed and to give back. */
-  loan?: LoanFilter;
-  query?: string;
-  favorite?: boolean;
-  /** Includes the synthetic "DORMANT" and "GHOST" statuses alongside real `EntryStatus` values. */
-  statuses?: MediaFilterStatus[];
+export interface ListLibraryFilters extends LibraryFilters<
+  MediaFilterStatus,
+  MediaSortKey
+> {
   types?: MediaType[];
   /** Only the titles one of the user's streaming services includes. */
   onMyServices?: boolean;
-  sort?: MediaSortKey;
-  order?: SortOrder;
-  page?: number;
 }
+
+const mediaFilterQuery = (filters: ListLibraryFilters) => ({
+  ...libraryFilterQuery(filters),
+  type: filters.types,
+  services: filters.onMyServices ? "mine" : undefined,
+});
 
 export interface LibrarySagaFilters {
   query?: string;
@@ -62,37 +65,14 @@ export const getLibraryDomainCounts = () =>
 /** Every tracked work and its effective status, in one request (search's "already added" flags). */
 export const listTrackedMedia = () => typedRequest("/media/tracked");
 
-export function listLibrary(filters: ListLibraryFilters = {}) {
-  return typedRequest("/media", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      status: filters.statuses,
-      type: filters.types,
-      services: filters.onMyServices ? "mine" : undefined,
-      sort: filters.sort,
-      order: filters.order,
-      page: pageParam(filters.page),
-    },
+export const listLibrary = (filters: ListLibraryFilters = {}) =>
+  typedRequest("/media", {
+    query: { ...mediaFilterQuery(filters), ...libraryPageQuery(filters) },
   });
-}
 
 /** What's left to watch among the entries `listLibrary` returns for the same filters. */
-export function getLibraryPile(filters: ListLibraryFilters = {}) {
-  return typedRequest("/media/pile", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      status: filters.statuses,
-      type: filters.types,
-      services: filters.onMyServices ? "mine" : undefined,
-    },
-  });
-}
+export const getLibraryPile = (filters: ListLibraryFilters = {}) =>
+  typedRequest("/media/pile", { query: mediaFilterQuery(filters) });
 
 /** How many entries each status pill would show, for the same filters as `listLibrary`. */
 export function getLibraryStatusCounts(

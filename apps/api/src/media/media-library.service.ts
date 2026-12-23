@@ -78,6 +78,7 @@ import type {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import { airedWhere } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";
 import {
@@ -337,7 +338,7 @@ export class MediaLibraryService {
               .map((e) => e.mediaItemId),
           },
         },
-        OR: [{ airDate: null }, { airDate: { lte: now } }],
+        ...airedWhere(now),
         watches: { none: { userId } },
       },
       select: { runtimeMin: true, season: { select: { mediaItemId: true } } },

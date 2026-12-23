@@ -4,7 +4,7 @@
   import { untrack } from "svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/shell/url-params.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import { foldAdminSearch } from "#lib/admin/admin-search.js";
   import FieldError from "#lib/ui/FieldError.svelte";
   import AdminQueryError from "../../AdminQueryError.svelte";
@@ -104,7 +104,7 @@
     void loadPreview();
     if (updateUrl)
       void goto(
-        adminFilterHref(page.url, { template: key, locale: emailLocale }),
+        withSearchParams(page.url, { template: key, locale: emailLocale }),
         { replace: true, reset: false },
       );
   }
@@ -259,7 +259,7 @@
             sendTestEmailMut.reset();
             void loadPreview();
             void goto(
-              adminFilterHref(page.url, { template: selectedKey, locale }),
+              withSearchParams(page.url, { template: selectedKey, locale }),
               { replace: true, reset: false },
             );
           }} />

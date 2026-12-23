@@ -1,6 +1,6 @@
 import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import type { PrismaService } from "../prisma/prisma.service";
-import { isAiringFinished } from "./airing-status.util";
+import { airedWhere, isAiringFinished } from "./airing-status.util";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
 
 // Re-exported under this module's original name; the logic is shared with the
@@ -102,7 +102,7 @@ export async function withEpisodeLeftToWatch(
       number: { gt: 0 },
       episodes: {
         some: {
-          OR: [{ airDate: null }, { airDate: { lte: now } }],
+          ...airedWhere(now),
           watches: { none: { userId } },
         },
       },

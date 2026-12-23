@@ -8,6 +8,7 @@ import type { MediaExternalId, MediaItem } from "@prisma/client";
 import { yearOf } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
 import type { MediaItemResponseDto } from "./dto/media-item-response.dto";
+import { FALLBACK_REGION } from "./watch-region.util";
 
 /** A media item as lists, cards and the calendar show it. */
 export function toMediaItemDto(
@@ -28,7 +29,7 @@ export function toMediaItemDto(
       movieReleaseInfo(
         movieReleaseDates(media.movieReleaseDates),
         media.status,
-        "US",
+        FALLBACK_REGION,
       ).upcoming) ||
     (media.type === "ANIME" && isAnimeUnaired(media.status))
       ? { upcoming: true }

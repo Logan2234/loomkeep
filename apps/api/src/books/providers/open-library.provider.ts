@@ -21,6 +21,7 @@ import type {
 import {
   type OpenLibraryAuthor,
   toAuthorPage,
+  WHOLE_NUMBER,
 } from "./open-library-author.mapper";
 import { isAdultBySubjects } from "./open-library-maturity";
 import {
@@ -786,7 +787,6 @@ const MAX_REDIRECT_HOPS = 3;
 /** An Open Library series id. */
 const SERIES_KEY = /^OL\d+L$/;
 const AUTHOR_KEY = /^OL\d+A$/;
-const WHOLE_NUMBER = /^\d+$/;
 
 /**
  * Each author with their key. Solr returns `author_name` and `author_key`

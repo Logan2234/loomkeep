@@ -29,7 +29,7 @@ import type {
 } from "./music-provider.types";
 
 export const MUSICBRAINZ_API_URL = "https://musicbrainz.org/ws/2";
-const COVER_ART_URL = "https://coverartarchive.org";
+export const COVER_ART_URL = "https://coverartarchive.org";
 
 // MusicBrainz's usage policy caps unauthenticated requests at ~1/second per
 // IP. Since this app calls out from a single self-hosted origin, this

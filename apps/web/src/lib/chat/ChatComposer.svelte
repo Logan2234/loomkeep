@@ -39,12 +39,7 @@
     serializeMentions,
     type Mention,
   } from "#lib/chat/composer-mentions.js";
-  import {
-    MAX_LINKED_WORKS,
-    MAX_SCANNED_LINKS,
-    previewLinkedWork,
-    typedLinks,
-  } from "#lib/chat/work-search.js";
+  import { previewLinkedWork } from "#lib/chat/work-search.js";
   import {
     formatShortcut,
     readSlashCommand,
@@ -73,7 +68,10 @@
   import {
     MESSAGE_TEXT_MAX_LENGTH,
     type PickDomain,
+    MAX_LINKED_WORKS,
+    MAX_SCANNED_LINKS,
   } from "@loomkeep/shared/contracts";
+  import { messageLinks } from "@loomkeep/shared/rules";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { tick, untrack } from "svelte";
   import { fade, scale, slide } from "svelte/transition";
@@ -321,7 +319,7 @@
   // What the links will turn into once sent, read once typing pauses: as the
   // API does, the first three cards among the links not turned down — so
   // turning one down brings in the next.
-  const links = $derived(typedLinks(value));
+  const links = $derived(messageLinks(value));
   const candidates = $derived(
     links
       .filter((url) => !declinedLinks.includes(url))

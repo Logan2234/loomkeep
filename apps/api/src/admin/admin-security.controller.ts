@@ -1,5 +1,5 @@
 import type { PagedResult } from "@loomkeep/shared/contracts";
-import type { SecurityEventType } from "@loomkeep/shared/enums";
+import { SecurityEventType } from "@loomkeep/shared/enums";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
@@ -12,32 +12,7 @@ import { AdminOnly } from "./admin-only.decorator";
 import { AdminSecuritySummaryResponseDto } from "./dto/admin-security-summary-response.dto";
 import { SecurityEventResponseDto } from "./dto/security-event-response.dto";
 
-const SECURITY_EVENT_TYPES: SecurityEventType[] = [
-  "USER_REGISTERED",
-  "USER_DELETED",
-  "EMAIL_CHANGED",
-  "PASSWORD_CHANGED",
-  "PASSWORD_RESET",
-  "LOGIN_FAILED",
-  "NEW_DEVICE_LOGIN",
-  "MFA_TOTP_ENABLED",
-  "MFA_TOTP_DISABLED",
-  "MFA_EMAIL_ENABLED",
-  "MFA_EMAIL_DISABLED",
-  "MFA_WEBAUTHN_ADDED",
-  "MFA_WEBAUTHN_REMOVED",
-  "MFA_WEBAUTHN_RENAMED",
-  "MFA_PASSWORDLESS_ENABLED",
-  "MFA_PASSWORDLESS_DISABLED",
-  "MFA_RECOVERY_CODES_REGENERATED",
-  "MFA_RECOVERY_CODE_USED",
-  "MFA_CHALLENGE_LOCKED",
-  "REAUTH_LOCKED",
-  "API_KEY_CREATED",
-  "API_KEY_REVOKED",
-  "API_KEY_LEAKED",
-  "PASSWORD_RESET_LINK_ISSUED",
-];
+const SECURITY_EVENT_TYPES = Object.values(SecurityEventType);
 
 /** Sensitive account actions log (registration, deletion, credential changes, failed logins). */
 @AdminOnly()

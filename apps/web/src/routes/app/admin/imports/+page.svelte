@@ -11,7 +11,7 @@
   import Banner from "#lib/ui/Banner.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/shell/url-params.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import {
     getAdminImportRuns,
     getAdminImportSummary,
@@ -77,7 +77,7 @@
   }
   const accountId = $derived(page.url.searchParams.get("account") || null);
   function changeFilters(updates: Record<string, string | null>) {
-    void goto(adminFilterHref(page.url, updates), {
+    void goto(withSearchParams(page.url, updates), {
       reset: false,
     });
   }

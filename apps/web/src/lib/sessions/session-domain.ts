@@ -55,7 +55,7 @@ export interface UpdateSessionLike {
  * fields only one domain has (pages read, Steam playtime) stay in that
  * domain's dock, which passes them to `SessionDock` as snippets.
  */
-export interface SessionDomain<
+export interface SessionDomainAdapter<
   S extends SessionLike,
   C extends CycleLike,
   Sum extends SessionSummaryLike<S>,

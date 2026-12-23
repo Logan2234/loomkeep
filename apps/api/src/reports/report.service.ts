@@ -76,6 +76,16 @@ type ReviewTarget = {
   user: { username: string } | null;
 };
 
+interface NewReport {
+  reporterId: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  category: ReportCategory;
+  motif?: ReportMotif;
+  reason?: string;
+  profilePart?: ReportProfilePart;
+}
+
 @Injectable()
 export class ReportService {
   private readonly logger = new Logger(ReportService.name);
@@ -103,15 +113,15 @@ export class ReportService {
    * undue delay" could beat that. See notifyReporterOfResolution for the
    * art. 16(5) notice sent once the report is resolved.
    */
-  async create(
-    reporterId: string,
-    targetType: ReportTargetType,
-    targetId: string,
-    category: ReportCategory,
-    motif?: ReportMotif,
-    reason?: string,
-    profilePart?: ReportProfilePart,
-  ): Promise<void> {
+  async create({
+    reporterId,
+    targetType,
+    targetId,
+    category,
+    motif,
+    reason,
+    profilePart,
+  }: NewReport): Promise<void> {
     const partAllows =
       targetType !== "USER" ||
       (profilePart !== undefined &&
