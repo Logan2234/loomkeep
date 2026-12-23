@@ -21,7 +21,7 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Prisma, Role } from "@prisma/client";
-import type { CommentReactionSummaryResponseDto } from "../comments/dto/comment-reaction-summary-response.dto";
+import { summarizeReactions } from "../comments/reaction-summary.util";
 import { AppException } from "../common/app.exception";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { type ParsedPage, toPagedResult } from "../common/pagination.util";
@@ -38,7 +38,8 @@ import { BlockService } from "../social/block.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
-import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import { USER_SUMMARY_SELECT, userNameMatches } from "../users/user.queries";
+import { ownedWorks } from "../work/owned-works.queries";
 import type { WorkCard } from "./chat-work.service";
 import type {
   ConversationResponseDto,
@@ -347,14 +348,7 @@ export class ChatService {
         ...(searchesEveryone
           ? { id: { not: viewerId } }
           : this.friendOf(viewerId)),
-        ...(search
-          ? {
-              OR: [
-                { username: { contains: search, mode: "insensitive" } },
-                { displayName: { contains: search, mode: "insensitive" } },
-              ],
-            }
-          : {}),
+        ...(search ? { OR: userNameMatches(search) } : {}),
       },
       orderBy: { displayName: "asc" },
       take: CONVERSATION_PAGE_SIZE,
@@ -1158,57 +1152,17 @@ export class ChatService {
   }
 
   /** The works among these cards the viewer already tracks. */
-  private async ownedWorks(
+  private ownedWorks(
     userId: string,
     embeds: { targetType: string | null; targetId: string | null }[],
   ): Promise<Set<string>> {
-    const idsOf = (type: string) => [
-      ...new Set(
-        embeds
-          .filter((embed) => embed.targetType === type)
-          .flatMap((embed) =>
-            embed.targetId === null ? [] : [embed.targetId],
-          ),
+    return ownedWorks(
+      this.prisma,
+      userId,
+      embeds.flatMap(({ targetType, targetId }) =>
+        targetType && targetId ? [{ targetType, targetId }] : [],
       ),
-    ];
-    const media = idsOf("MEDIA");
-    const games = idsOf("GAME");
-    const books = idsOf("BOOK");
-    const music = idsOf("MUSIC");
-    const owned = new Set<string>();
-
-    const [mediaRows, gameRows, bookRows, musicRows] = await Promise.all([
-      media.length > 0
-        ? this.prisma.mediaEntry.findMany({
-            where: { userId, mediaItemId: { in: media } },
-            select: { mediaItemId: true },
-          })
-        : [],
-      games.length > 0
-        ? this.prisma.gameEntry.findMany({
-            where: { userId, gameItemId: { in: games } },
-            select: { gameItemId: true },
-          })
-        : [],
-      books.length > 0
-        ? this.prisma.bookEntry.findMany({
-            where: { userId, bookItemId: { in: books } },
-            select: { bookItemId: true },
-          })
-        : [],
-      music.length > 0
-        ? this.prisma.musicEntry.findMany({
-            where: { userId, musicItemId: { in: music } },
-            select: { musicItemId: true },
-          })
-        : [],
-    ]);
-
-    for (const row of mediaRows) owned.add(`MEDIA:${row.mediaItemId}`);
-    for (const row of gameRows) owned.add(`GAME:${row.gameItemId}`);
-    for (const row of bookRows) owned.add(`BOOK:${row.bookItemId}`);
-    for (const row of musicRows) owned.add(`MUSIC:${row.musicItemId}`);
-    return owned;
+    );
   }
 
   private async viewer(userId: string): Promise<Viewer> {
@@ -1635,17 +1589,7 @@ function toMessageDto(
   viewerId: string,
   cards: MessageCards,
 ): MessageResponseDto {
-  const counts = new Map<Emote, number>();
-  let myReaction: Emote | null = null;
-
-  for (const reaction of row.reactions) {
-    counts.set(reaction.emote, (counts.get(reaction.emote) ?? 0) + 1);
-    if (reaction.userId === viewerId) myReaction = reaction.emote;
-  }
-
-  const reactions: CommentReactionSummaryResponseDto[] = [...counts].map(
-    ([emote, count]) => ({ emote, count }),
-  );
+  const { reactions, myReaction } = summarizeReactions(row.reactions, viewerId);
   const command = row.deletedAt ? null : row.command;
   const reviewId = command?.reviewId;
   const listId = command?.listId;

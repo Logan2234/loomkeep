@@ -14,61 +14,19 @@ import {
 import { QuotaTrackerService } from "../quota/quota-tracker.service";
 import { mailGallery } from "./mail-gallery";
 import { MailLayout } from "./mail-layout";
-import type { SecurityAlertEvent } from "./mail.i18n";
+import {
+  MAIL_TEMPLATES,
+  renderMail,
+  type MailTemplateKey,
+  type MailTemplateParams,
+} from "./mail-templates";
 import type {
   AccessibilityReport,
-  DigestMailItem,
-  GalleryTemplate,
-  ImportAlert,
-  JobAlert,
   MailRecipient,
-  MailTemplateField,
   MailTemplateInfo,
-  ModerationDecisionMail,
-  PausedReminderItem,
-  QuotaAlert,
   SendArgs,
   TemplateBody,
 } from "./mail.types";
-import {
-  buildAccountDeleted,
-  buildAccountDeletionCancelled,
-  buildAccountDeletionReminder,
-  buildAccountDeletionScheduled,
-  buildEmailChangeCode,
-  buildEmailChangedNew,
-  buildEmailChangedOld,
-  buildInactivityWarning,
-  buildInvitation,
-  buildMfaEmailCode,
-  buildNewDeviceLogin,
-  buildPasswordChanged,
-  buildPasswordResetLink,
-  buildSecurityAlert,
-  buildVerifyEmail,
-  buildWelcome,
-} from "./templates/account";
-import {
-  buildAccessibilityReport,
-  buildAdminNewUser,
-  buildImportAlert,
-  buildJobAlert,
-  buildQuotaAlert,
-  buildReportsDigest,
-  buildUpdateAvailable,
-} from "./templates/admin";
-import {
-  buildApiKeyCreated,
-  buildApiKeyExpiring,
-  buildApiKeyLeaked,
-} from "./templates/api-keys";
-import {
-  buildEpisodeDigest,
-  buildPausedReminder,
-  buildSagaSequel,
-} from "./templates/library";
-import { buildModerationDecision } from "./templates/moderation";
-import { buildNewsletter } from "./templates/newsletter";
 
 /**
  * Waits before each retry of a temporary failure. Kept short: a code the user
@@ -76,6 +34,19 @@ import { buildNewsletter } from "./templates/newsletter";
  * waiting) is never retried.
  */
 const RETRY_DELAYS_MS = [1000, 3000];
+
+/**
+ * Notices that ask the member to answer: the sender may be a no-reply address,
+ * even where no support mailbox is configured.
+ */
+const REPLY_TO_SUPPORT: ReadonlySet<MailTemplateKey> = new Set([
+  "accountDeletionCancelled",
+  "moderationDecision",
+]);
+
+function isTemplateKey(key: string): key is MailTemplateKey {
+  return Object.hasOwn(MAIL_TEMPLATES, key);
+}
 
 /** What a failed send leaves to report: no address, no server text. */
 export interface MailDeliveryFailure {
@@ -124,7 +95,7 @@ export class MailService {
   /** Header, footer, buttons and links every template is drawn with. */
   private readonly layout: MailLayout;
   /** The admin preview/test-send gallery, keyed by template. */
-  private readonly templates: Record<string, GalleryTemplate>;
+  private readonly gallery: ReturnType<typeof mailGallery>;
 
   constructor(private readonly quota: QuotaTrackerService) {
     const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } =
@@ -149,7 +120,7 @@ export class MailService {
       ),
       umamiLinksBaseUrl: process.env.UMAMI_LINKS_BASE_URL || undefined,
     });
-    this.templates = mailGallery(this.layout);
+    this.gallery = mailGallery(webOrigin);
 
     if (SMTP_HOST && SMTP_USER && SMTP_PASS) {
       const port = Number(SMTP_PORT ?? 587);
@@ -226,7 +197,7 @@ export class MailService {
 
   /** Every template available in the admin preview/test-send gallery, with its editable fields. */
   listTemplates(): MailTemplateInfo[] {
-    return Object.entries(this.templates).map(([key, { label, fields }]) => ({
+    return Object.entries(this.gallery).map(([key, { label, fields }]) => ({
       key,
       label,
       fields,
@@ -243,11 +214,12 @@ export class MailService {
     locale: string = "fr",
     overrides?: Record<string, string>,
   ): TemplateBody | null {
-    const template = this.templates[key];
-    if (!template) return null;
-    return template.build(
+    if (!isTemplateKey(key)) return null;
+    return renderMail(
+      key,
+      this.layout,
       resolveCopyLocale(locale),
-      this.resolveFieldValues(template.fields, overrides),
+      this.sampleParams(key, overrides),
     );
   }
 
@@ -258,14 +230,12 @@ export class MailService {
     contentPreview: string,
     contentHtml: string,
   ): TemplateBody {
-    return buildNewsletter(
-      this.layout,
-      resolveCopyLocale(locale),
+    return renderMail("newsletter", this.layout, resolveCopyLocale(locale), [
       title,
       contentPreview,
       contentHtml,
       "preview-token",
-    );
+    ]);
   }
 
   /** Sends one template, rendered with the same (possibly overridden) sample data as the preview, to `to`. */
@@ -274,30 +244,33 @@ export class MailService {
     recipient: MailRecipient,
     overrides?: Record<string, string>,
   ): Promise<boolean> {
-    const template = this.templates[key];
-    if (!template) return false;
-    await this.send({
+    if (!isTemplateKey(key)) return false;
+    // Not `send`: a test keeps the default Reply-To whatever the template.
+    await this.deliver({
       to: recipient.email,
-      ...template.build(
+      ...renderMail(
+        key,
+        this.layout,
         resolveCopyLocale(recipient.locale),
-        this.resolveFieldValues(template.fields, overrides),
+        this.sampleParams(key, overrides),
       ),
     });
     return true;
   }
 
-  private resolveFieldValues(
-    fields: MailTemplateField[],
+  private sampleParams<K extends MailTemplateKey>(
+    key: K,
     overrides?: Record<string, string>,
-  ): Record<string, string> {
-    const values: Record<string, string> = {};
-
-    for (const field of fields) {
-      const override = overrides?.[field.key];
-      values[field.key] = override ? override : field.default;
-    }
-
-    return values;
+  ): MailTemplateParams<K> {
+    const { fields, params } = this.gallery[key];
+    return params(
+      Object.fromEntries(
+        fields.map((field) => [
+          field.key,
+          overrides?.[field.key] || field.default,
+        ]),
+      ),
+    );
   }
 
   /**
@@ -309,203 +282,50 @@ export class MailService {
     this.failureListeners.push(listener);
   }
 
+  /** Resolves false when the email didn't go out (no SMTP, or it failed). */
+  async send<K extends MailTemplateKey>(
+    template: K,
+    recipient: MailRecipient,
+    ...params: MailTemplateParams<K>
+  ): Promise<boolean> {
+    return this.deliver(this.compose(template, recipient, params));
+  }
+
   /**
-   * `required`: the user is waiting on the link (an administrator sending
-   * it). Off for "forgot password", whose answer must not tell whether the
-   * address has an account.
+   * For an email the user is waiting on: a configured server that couldn't
+   * take it is an error they see, so they can try again. Without SMTP the
+   * instance never sends any, and nothing changes. Not for an answer that must
+   * stay the same whether or not the address has an account ("forgot
+   * password", sign-up).
    */
-  async sendPasswordResetLink(
+  async sendRequired<K extends MailTemplateKey>(
+    template: K,
     recipient: MailRecipient,
-    token: string,
-    { required = false } = {},
+    ...params: MailTemplateParams<K>
   ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    const mail = {
-      to: recipient.email,
-      ...buildPasswordResetLink(this.layout, locale, token),
+    if (
+      this.transporter &&
+      !(await this.deliver(this.compose(template, recipient, params)))
+    ) {
+      throw new AppException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCode.MailSendFailed,
+      );
+    }
+  }
+
+  private compose<K extends MailTemplateKey>(
+    template: K,
+    { email, locale }: MailRecipient,
+    params: MailTemplateParams<K>,
+  ): SendArgs {
+    return {
+      to: email,
+      ...(REPLY_TO_SUPPORT.has(template)
+        ? { replyTo: this.supportAddress }
+        : {}),
+      ...renderMail(template, this.layout, resolveCopyLocale(locale), params),
     };
-    if (required) await this.sendRequired(mail);
-    else await this.send(mail);
-  }
-
-  async sendPasswordChanged(
-    recipient: MailRecipient,
-    activeApiKeys = 0,
-    occurredAt = new Date(),
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildPasswordChanged(this.layout, locale, activeApiKeys, occurredAt),
-    });
-  }
-
-  async sendNewDeviceLogin(
-    recipient: MailRecipient,
-    deviceLabel: string | null,
-    ip: string | null,
-    occurredAt = new Date(),
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildNewDeviceLogin(this.layout, locale, deviceLabel, ip, occurredAt),
-    });
-  }
-
-  async sendApiKeyCreated(
-    recipient: MailRecipient,
-    name: string,
-    occurredAt = new Date(),
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildApiKeyCreated(this.layout, locale, name, occurredAt),
-    });
-  }
-
-  async sendApiKeyExpiring(
-    recipient: MailRecipient,
-    name: string,
-    expiresAt: Date,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildApiKeyExpiring(this.layout, locale, name, expiresAt),
-    });
-  }
-
-  async sendSagaSequel(
-    recipient: MailRecipient,
-    title: string,
-    saga: string,
-    path: string,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildSagaSequel(this.layout, locale, title, saga, path),
-    });
-  }
-
-  async sendApiKeyLeaked(
-    recipient: MailRecipient,
-    name: string,
-    foundAt: string | null,
-    occurredAt = new Date(),
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildApiKeyLeaked(this.layout, locale, name, foundAt, occurredAt),
-    });
-  }
-
-  async sendSecurityAlert(
-    recipient: MailRecipient,
-    event: SecurityAlertEvent,
-    occurredAt = new Date(),
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildSecurityAlert(this.layout, locale, event, occurredAt),
-    });
-  }
-
-  async sendAccountDeleted(
-    recipient: MailRecipient,
-    reason: "self" | "inactive",
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildAccountDeleted(this.layout, locale, reason),
-    });
-  }
-
-  async sendAccountDeletionScheduled(
-    recipient: MailRecipient,
-    scheduledFor: Date,
-    cancelToken: string,
-  ): Promise<void> {
-    await this.send({
-      to: recipient.email,
-      ...buildAccountDeletionScheduled(
-        this.layout,
-        resolveCopyLocale(recipient.locale),
-        scheduledFor,
-        cancelToken,
-      ),
-    });
-  }
-
-  async sendAccountDeletionReminder(
-    recipient: MailRecipient,
-    scheduledFor: Date,
-  ): Promise<void> {
-    await this.send({
-      to: recipient.email,
-      ...buildAccountDeletionReminder(
-        this.layout,
-        resolveCopyLocale(recipient.locale),
-        scheduledFor,
-      ),
-    });
-  }
-
-  async sendAccountDeletionCancelled(recipient: MailRecipient): Promise<void> {
-    await this.send({
-      to: recipient.email,
-      replyTo: this.supportAddress,
-      ...buildAccountDeletionCancelled(
-        this.layout,
-        resolveCopyLocale(recipient.locale),
-      ),
-    });
-  }
-
-  async sendUpdateAvailable(
-    recipient: MailRecipient,
-    current: string,
-    latest: string,
-  ): Promise<void> {
-    await this.send({
-      to: recipient.email,
-      ...buildUpdateAvailable(
-        this.layout,
-        resolveCopyLocale(recipient.locale),
-        current,
-        latest,
-      ),
-    });
-  }
-
-  async sendPausedReminder(
-    recipient: MailRecipient,
-    items: PausedReminderItem[],
-  ): Promise<void> {
-    await this.send({
-      to: recipient.email,
-      ...buildPausedReminder(
-        this.layout,
-        resolveCopyLocale(recipient.locale),
-        items,
-      ),
-    });
-  }
-
-  async sendAdminNewUser(
-    recipient: MailRecipient,
-    displayName: string,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildAdminNewUser(this.layout, locale, displayName),
-    });
   }
 
   /** Whether the instance has a mailbox for visitors to write to, and a relay to reach it. */
@@ -523,193 +343,14 @@ export class MailService {
     locale: string,
   ): Promise<boolean> {
     if (!this.replyTo) return false;
-    return this.send({
+    return this.deliver({
       to: this.replyTo,
       replyTo: report.email,
-      ...buildAccessibilityReport(
+      ...renderMail(
+        "accessibilityReport",
         this.layout,
         resolveCopyLocale(locale),
-        report,
-      ),
-    });
-  }
-
-  async sendEmailChanged(
-    oldEmail: string,
-    newEmail: string,
-    localeValue: string,
-    occurredAt = new Date(),
-  ): Promise<void> {
-    const locale = resolveCopyLocale(localeValue);
-    await Promise.all([
-      this.send({
-        to: oldEmail,
-        ...buildEmailChangedOld(this.layout, locale, newEmail, occurredAt),
-      }),
-      this.send({
-        to: newEmail,
-        ...buildEmailChangedNew(this.layout, locale, oldEmail, occurredAt),
-      }),
-    ]);
-  }
-
-  async sendEmailChangeCode(
-    recipient: MailRecipient,
-    code: string,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.sendRequired({
-      to: recipient.email,
-      ...buildEmailChangeCode(this.layout, locale, code),
-    });
-  }
-
-  async sendMfaEmailCode(
-    recipient: MailRecipient,
-    code: string,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.sendRequired({
-      to: recipient.email,
-      ...buildMfaEmailCode(this.layout, locale, code),
-    });
-  }
-
-  async sendWelcome(
-    recipient: MailRecipient,
-    displayName: string,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildWelcome(this.layout, locale, displayName),
-    });
-  }
-
-  /** `required` on a resend: at sign-up the answer stays the same either way. */
-  async sendVerifyEmail(
-    recipient: MailRecipient,
-    token: string,
-    { required = false } = {},
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    const mail = {
-      to: recipient.email,
-      ...buildVerifyEmail(this.layout, locale, token),
-    };
-    if (required) await this.sendRequired(mail);
-    else await this.send(mail);
-  }
-
-  /** A sign-up invitation (InvitationService) — `url` carries the raw token. */
-  async sendInvitation(
-    recipient: MailRecipient,
-    inviterName: string | null,
-    url: string,
-    expiresAt: Date,
-  ): Promise<boolean> {
-    const locale = resolveCopyLocale(recipient.locale);
-    return this.send({
-      to: recipient.email,
-      ...buildInvitation(this.layout, locale, inviterName, url, expiresAt),
-    });
-  }
-
-  /**
-   * The recurring "new episode" digest — see NotificationDigestService,
-   * which is the only caller and already guarantees `items` is non-empty.
-   */
-  async sendEpisodeDigest(
-    recipient: MailRecipient,
-    items: DigestMailItem[],
-    period: "daily" | "weekly",
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildEpisodeDigest(this.layout, locale, items, period),
-    });
-  }
-
-  /** Daily admin-only summary of pending moderation reports. Only sent when `pendingCount > 0`. */
-  async sendReportsDigest(
-    recipient: MailRecipient,
-    pendingCount: number,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildReportsDigest(this.layout, locale, pendingCount),
-    });
-  }
-
-  /** Tells an admin a provider reached an alert threshold of its daily quota. */
-  async sendQuotaAlert(
-    recipient: MailRecipient,
-    alert: QuotaAlert,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildQuotaAlert(this.layout, locale, alert),
-    });
-  }
-
-  /** Tells an admin a scheduled job started failing, or recovered. */
-  async sendJobAlert(recipient: MailRecipient, alert: JobAlert): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildJobAlert(this.layout, locale, alert),
-    });
-  }
-
-  /** Tells an admin that someone's import failed while being applied. */
-  async sendImportAlert(
-    recipient: MailRecipient,
-    alert: ImportAlert,
-  ): Promise<void> {
-    const locale = resolveCopyLocale(recipient.locale);
-    await this.send({
-      to: recipient.email,
-      ...buildImportAlert(this.layout, locale, alert),
-    });
-  }
-
-  /**
-   * warns an inactive account it will be deleted on `deletionDate`
-   * (the account-preservation notice required before InactiveAccountService's
-   * automatic purge). Sent regardless of `notifyEmail` — this is a retention
-   * notice, not a marketing/feature email.
-   */
-  /** Resolves false when the email didn't go out (no SMTP, or it failed). */
-  async sendInactivityWarning(
-    recipient: MailRecipient,
-    deletionDate: Date,
-  ): Promise<boolean> {
-    const locale = resolveCopyLocale(recipient.locale);
-    return this.send({
-      to: recipient.email,
-      ...buildInactivityWarning(this.layout, locale, deletionDate),
-    });
-  }
-
-  /**
-   * DSA art. 17 statement of reasons for a restrictive measure. `replyTo`
-   * lets the sanctioned user contest by replying directly, per the notice's
-   * own text — the default `from` is a no-reply address.
-   */
-  async sendModerationDecision(
-    recipient: MailRecipient,
-    input: ModerationDecisionMail,
-  ): Promise<void> {
-    await this.send({
-      to: recipient.email,
-      replyTo: this.supportAddress,
-      ...buildModerationDecision(
-        this.layout,
-        resolveCopyLocale(recipient.locale),
-        input,
+        [report],
       ),
     });
   }
@@ -717,10 +358,7 @@ export class MailService {
   /** Release newsletter — sent automatically when a changelog entry is published on Quackback (see NewsletterService). */
   async sendNewsletter(
     recipient: MailRecipient,
-    title: string,
-    contentPreview: string,
-    contentHtml: string,
-    unsubscribeToken: string,
+    ...params: MailTemplateParams<"newsletter">
   ): Promise<boolean> {
     if (!this.bulkTransporter && this.smtpOptions) {
       // NewsletterService sends five at a time: as many reused connections,
@@ -732,18 +370,8 @@ export class MailService {
       });
     }
 
-    return this.send(
-      {
-        to: recipient.email,
-        ...buildNewsletter(
-          this.layout,
-          resolveCopyLocale(recipient.locale),
-          title,
-          contentPreview,
-          contentHtml,
-          unsubscribeToken,
-        ),
-      },
+    return this.deliver(
+      this.compose("newsletter", recipient, params),
       this.bulkTransporter,
     );
   }
@@ -754,21 +382,7 @@ export class MailService {
     this.bulkTransporter = null;
   }
 
-  /**
-   * For an email the user is waiting on: a configured server that couldn't
-   * take it is an error they see, so they can try again. Without SMTP the
-   * instance never sends any, and nothing changes.
-   */
-  private async sendRequired(args: SendArgs): Promise<void> {
-    if (this.transporter && !(await this.send(args))) {
-      throw new AppException(
-        HttpStatus.SERVICE_UNAVAILABLE,
-        ErrorCode.MailSendFailed,
-      );
-    }
-  }
-
-  private async send(
+  private async deliver(
     { to, subject, text, html, replyTo, headers }: SendArgs,
     transporter = this.transporter,
   ): Promise<boolean> {

@@ -110,7 +110,7 @@ function makeController() {
     setPlan: vi.fn().mockResolvedValue({ plan: "PREMIUM" }),
   } as unknown as EntitlementService;
   const xp = { adjust: vi.fn().mockResolvedValue(150) } as unknown as XpService;
-  const mail = { sendAccountDeleted: vi.fn() } as unknown as MailService;
+  const mail = { send: vi.fn() } as unknown as MailService;
   const accountDeletion = new AccountDeletionService(
     prisma,
     lists,
@@ -127,7 +127,6 @@ function makeController() {
     cancelByAdmin: vi.fn(),
   } as unknown as ScheduledDeletionService;
   const controller = new AdminUsersController(
-    prisma,
     authService,
     dataExport,
     securityEvents,
@@ -841,7 +840,7 @@ describe("AdminUsersController.deleteUser", () => {
       data: { email: null },
     });
     expect(prisma.reviewRevision.deleteMany).toHaveBeenCalled();
-    expect(mail.sendAccountDeleted).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
   it("rejects an admin deleting their own account", async () => {
     const { controller } = makeController();

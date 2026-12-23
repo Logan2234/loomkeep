@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   gameReleaseAlertDay,
-  isGameUpcoming,
+  isReleaseUpcoming,
   isVagueGameRelease,
 } from "./game-release";
 
@@ -9,17 +9,17 @@ const now = new Date("2026-10-04T12:00:00Z");
 
 describe("game release", () => {
   it("is upcoming until its period begins", () => {
-    expect(isGameUpcoming("2026-11-19", "DAY", now)).toBe(true);
-    expect(isGameUpcoming("2026-10-04", "DAY", now)).toBe(false);
+    expect(isReleaseUpcoming("2026-11-19", "DAY", now)).toBe(true);
+    expect(isReleaseUpcoming("2026-10-04", "DAY", now)).toBe(false);
     // "October 2026" is out from the 1st, "2026" from January.
-    expect(isGameUpcoming("2026-10-01", "MONTH", now)).toBe(false);
-    expect(isGameUpcoming("2026-01-01", "YEAR", now)).toBe(false);
-    expect(isGameUpcoming("2027-01-01", "YEAR", now)).toBe(true);
+    expect(isReleaseUpcoming("2026-10-01", "MONTH", now)).toBe(false);
+    expect(isReleaseUpcoming("2026-01-01", "YEAR", now)).toBe(false);
+    expect(isReleaseUpcoming("2027-01-01", "YEAR", now)).toBe(true);
   });
 
   it("is upcoming when announced without a date, not when the date is unknown", () => {
-    expect(isGameUpcoming(null, "TBD", now)).toBe(true);
-    expect(isGameUpcoming(null, null, now)).toBe(false);
+    expect(isReleaseUpcoming(null, "TBD", now)).toBe(true);
+    expect(isReleaseUpcoming(null, null, now)).toBe(false);
   });
 
   it("alerts on the day, or on a month's 1st, never on a vaguer date", () => {

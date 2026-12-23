@@ -2,9 +2,9 @@ import { vi, type Mock } from "vitest";
 import { AppException } from "../common/app.exception";
 import type { PushService } from "../notifications/push.service";
 import type { PrismaService } from "../prisma/prisma.service";
-import { AdminPushController } from "./admin-push.controller";
+import { AdminPushService } from "./admin-push.service";
 
-function makeController() {
+function makeService() {
   const push = {
     listSubscriptions: vi.fn().mockResolvedValue([]),
     sendToUserDetailed: vi.fn().mockResolvedValue([]),
@@ -15,26 +15,26 @@ function makeController() {
     pushSubscription: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
 
-  const controller = new AdminPushController(push, prisma);
-  return { controller, push, prisma };
+  const service = new AdminPushService(push, prisma);
+  return { service, push, prisma };
 }
 
-describe("AdminPushController.sendAdminTestPush", () => {
+describe("AdminPushService.sendTest", () => {
   it("throws NotFoundException when no account matches the email", async () => {
-    const { controller, prisma, push } = makeController();
+    const { service, prisma, push } = makeService();
     (prisma.user.findUnique as Mock).mockResolvedValue(null);
 
     await expect(
-      controller.sendAdminTestPush({ email: "nobody@example.com" }),
+      service.sendTest({ email: "nobody@example.com" }),
     ).rejects.toThrow(AppException);
     expect(push.sendToUserDetailed).not.toHaveBeenCalled();
   });
 
   it("sends to the matching account's devices", async () => {
-    const { controller, prisma, push } = makeController();
+    const { service, prisma, push } = makeService();
     (prisma.user.findUnique as Mock).mockResolvedValue({ id: "user-1" });
 
-    await controller.sendAdminTestPush({ email: "alice@example.com" });
+    await service.sendTest({ email: "alice@example.com" });
 
     expect(push.sendToUserDetailed).toHaveBeenCalledWith(
       "user-1",
@@ -46,13 +46,13 @@ describe("AdminPushController.sendAdminTestPush", () => {
   });
 
   it("sends an alert's sample in the recipient's language, ignoring a custom text", async () => {
-    const { controller, prisma, push } = makeController();
+    const { service, prisma, push } = makeService();
     (prisma.user.findUnique as Mock).mockResolvedValue({
       id: "user-1",
       locale: "fr",
     });
 
-    await controller.sendAdminTestPush({
+    await service.sendTest({
       email: "alice@example.com",
       type: "FOLLOW_REQUEST",
       title: "ignored",
@@ -73,13 +73,13 @@ describe("AdminPushController.sendAdminTestPush", () => {
   });
 
   it("uses the recipient's language for the default test message", async () => {
-    const { controller, prisma, push } = makeController();
+    const { service, prisma, push } = makeService();
     (prisma.user.findUnique as Mock).mockResolvedValue({
       id: "user-1",
       locale: "en",
     });
 
-    await controller.sendAdminTestPush({ email: "alice@example.com" });
+    await service.sendTest({ email: "alice@example.com" });
 
     expect(push.sendToUserDetailed).toHaveBeenCalledWith(
       "user-1",
@@ -90,9 +90,9 @@ describe("AdminPushController.sendAdminTestPush", () => {
   });
 });
 
-describe("AdminPushController.broadcastAdminPush", () => {
+describe("AdminPushService.broadcast", () => {
   it("sends to every distinct subscribed account and aggregates the outcome", async () => {
-    const { controller, prisma, push } = makeController();
+    const { service, prisma, push } = makeService();
     (prisma.pushSubscription.findMany as Mock).mockResolvedValue([
       { userId: "user-1", user: { locale: "fr" } },
       { userId: "user-2", user: { locale: "en" } },
@@ -104,7 +104,7 @@ describe("AdminPushController.broadcastAdminPush", () => {
         { userAgent: "c", ok: false, error: "HTTP 410" },
       ]);
 
-    const result = await controller.broadcastAdminPush({});
+    const result = await service.broadcast({});
 
     expect(push.sendToUserDetailed).toHaveBeenCalledTimes(2);
     expect(push.sendToUserDetailed).toHaveBeenNthCalledWith(
@@ -132,13 +132,13 @@ describe("AdminPushController.broadcastAdminPush", () => {
   });
 
   it("keeps custom broadcast copy unchanged for every recipient", async () => {
-    const { controller, prisma, push } = makeController();
+    const { service, prisma, push } = makeService();
     (prisma.pushSubscription.findMany as Mock).mockResolvedValue([
       { userId: "user-1", user: { locale: "fr" } },
       { userId: "user-2", user: { locale: "en" } },
     ]);
 
-    await controller.broadcastAdminPush({ title: "Custom", body: "Same text" });
+    await service.broadcast({ title: "Custom", body: "Same text" });
 
     expect(push.sendToUserDetailed).toHaveBeenCalledTimes(2);
 
@@ -153,7 +153,7 @@ describe("AdminPushController.broadcastAdminPush", () => {
   // pool and the event loop of the whole instance, and one account whose
   // send threw failed the whole broadcast (audit 2026-11-17, PRF-07).
   it("sends to at most 20 accounts at a time", async () => {
-    const { controller, prisma, push } = makeController();
+    const { service, prisma, push } = makeService();
     (prisma.pushSubscription.findMany as Mock).mockResolvedValue(
       Array.from({ length: 50 }, (_, i) => ({
         userId: `user-${i}`,
@@ -169,14 +169,14 @@ describe("AdminPushController.broadcastAdminPush", () => {
       return [{ userAgent: "a", ok: true }];
     });
 
-    const result = await controller.broadcastAdminPush({});
+    const result = await service.broadcast({});
 
     expect(peak).toBe(20);
     expect(result.successCount).toBe(50);
   });
 
   it("counts an account whose send threw as a failure and goes on", async () => {
-    const { controller, prisma, push } = makeController();
+    const { service, prisma, push } = makeService();
     (prisma.pushSubscription.findMany as Mock).mockResolvedValue([
       { userId: "user-1", user: { locale: "en" } },
       { userId: "user-2", user: { locale: "en" } },
@@ -185,7 +185,7 @@ describe("AdminPushController.broadcastAdminPush", () => {
       .mockRejectedValueOnce(new Error("db down"))
       .mockResolvedValueOnce([{ userAgent: "a", ok: true }]);
 
-    const result = await controller.broadcastAdminPush({});
+    const result = await service.broadcast({});
 
     expect(result).toMatchObject({ successCount: 1, failureCount: 1 });
   });

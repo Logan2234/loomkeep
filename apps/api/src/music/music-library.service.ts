@@ -25,8 +25,6 @@ import { EventsGateway } from "../events/events.gateway";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
-import { MUSIC_PILE_STATUSES, summarizePile } from "../stats/pile.util";
 import {
   addToList,
   afterCursor,
@@ -42,11 +40,13 @@ import type {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
   deleteOwnedReplay,
   listEntryPage,
+  nullableDateSort,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
   searchTerm,
@@ -63,6 +63,8 @@ import {
   publishStatusChange,
 } from "../work/entry-publish.util";
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
+import { MUSIC_PILE_STATUSES, summarizePile } from "../work/pile.util";
+import { isItemUpcoming } from "../work/release-date.util";
 import type { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import type { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
 import type { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
@@ -73,7 +75,7 @@ import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { ENTRY_INCLUDE, toEntryDto } from "./music-entry.mapper";
 import { MusicItemService } from "./music-item.service";
-import { assertAlbumReleased, isAlbumUpcoming } from "./music-release.util";
+import { assertAlbumReleased } from "./music-release.util";
 import {
   AlbumRelistenLoggedEvent,
   AlbumRelistenRemovedEvent,
@@ -123,21 +125,18 @@ const MUSIC_SQL_SORTS: Partial<
   added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
   finished: (asc) => [
     {
-      finishedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      finishedAt: nullableDateSort(asc),
     },
   ],
   started: (asc) => [
     {
-      startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      startedAt: nullableDateSort(asc),
     },
   ],
   released: (asc) => [
     {
       musicItem: {
-        releaseDate: {
-          sort: asc ? "asc" : "desc",
-          nulls: asc ? "first" : "last",
-        },
+        releaseDate: nullableDateSort(asc),
       },
     },
   ],
@@ -445,7 +444,7 @@ export class MusicLibraryService {
     // batch failed on it (as games).
     const held =
       dto.status !== undefined && dto.status !== MusicStatus.TO_LISTEN
-        ? entries.filter((e) => isAlbumUpcoming(e.musicItem))
+        ? entries.filter((e) => isItemUpcoming(e.musicItem))
         : [];
     const result = await applyBulkUpdate(
       entries
@@ -876,7 +875,7 @@ export class MusicLibraryService {
           ? (item.releaseDatePrecision.toLowerCase() as
               "day" | "month" | "year")
           : null,
-      upcoming: isAlbumUpcoming(item),
+      upcoming: isItemUpcoming(item),
       disambiguation: null,
       externalLinks: [],
       listenLinks: [],

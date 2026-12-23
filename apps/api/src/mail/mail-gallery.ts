@@ -2,48 +2,11 @@ import {
   ModerationLegalBasis,
   ModerationMeasure,
 } from "@loomkeep/shared/enums";
-import type { MailLayout } from "./mail-layout";
+import type { MailTemplateKey } from "./mail-templates";
 import { SECURITY_ALERT_EVENTS } from "./mail.i18n";
 import type { GalleryTemplate, PausedReminderItem } from "./mail.types";
-import {
-  buildAccountDeleted,
-  buildAccountDeletionCancelled,
-  buildAccountDeletionReminder,
-  buildAccountDeletionScheduled,
-  buildEmailChangeCode,
-  buildEmailChangedNew,
-  buildEmailChangedOld,
-  buildInactivityWarning,
-  buildInvitation,
-  buildMfaEmailCode,
-  buildNewDeviceLogin,
-  buildPasswordChanged,
-  buildPasswordResetLink,
-  buildSecurityAlert,
-  buildVerifyEmail,
-  buildWelcome,
-} from "./templates/account";
-import {
-  buildAccessibilityReport,
-  buildAdminNewUser,
-  buildImportAlert,
-  buildJobAlert,
-  buildQuotaAlert,
-  buildReportsDigest,
-  buildUpdateAvailable,
-} from "./templates/admin";
-import {
-  buildApiKeyCreated,
-  buildApiKeyExpiring,
-  buildApiKeyLeaked,
-} from "./templates/api-keys";
-import {
-  buildEpisodeDigest,
-  buildPausedReminder,
-  buildSagaSequel,
-} from "./templates/library";
-import { buildModerationDecision } from "./templates/moderation";
-import { buildNewsletter } from "./templates/newsletter";
+
+type MailGallery = { [K in MailTemplateKey]: GalleryTemplate<K> };
 
 /** The gallery's comma-separated measure field, unknown values dropped. */
 function galleryMeasures(raw: string): ModerationMeasure[] {
@@ -58,25 +21,23 @@ function galleryMeasures(raw: string): ModerationMeasure[] {
 /**
  * Every template, keyed for the admin preview/test-send gallery. `fields`
  * describes the editable sample data (admin can override any of them to
- * test edge cases — long text, special characters…); `build` must render
- * without any live user/request context, since the gallery calls it out
- * of band with just those field values (defaults if not overridden).
+ * test edge cases — long text, special characters…); `params` turns those
+ * field values (defaults if not overridden) into what the template takes,
+ * without any live user/request context.
  */
-export function mailGallery(
-  layout: MailLayout,
-): Record<string, GalleryTemplate> {
+export function mailGallery(webOrigin: string): MailGallery {
   return {
     welcome: {
       label: "Bienvenue",
       fields: [{ key: "displayName", label: "Nom", default: "Alice" }],
-      build: (locale, v) => buildWelcome(layout, locale, v.displayName),
+      params: (v) => [v.displayName],
     },
     verifyEmail: {
       label: "Confirmation d'email",
       fields: [
         { key: "token", label: "Token", default: "sample-verify-token" },
       ],
-      build: (locale, v) => buildVerifyEmail(layout, locale, v.token),
+      params: (v) => [v.token],
     },
     invitation: {
       label: "Invitation à s'inscrire",
@@ -84,19 +45,16 @@ export function mailGallery(
         { key: "inviter", label: "Invité par", default: "Logan" },
         { key: "token", label: "Token", default: "sample-invite-token" },
       ],
-      build: (locale, v) =>
-        buildInvitation(
-          layout,
-          locale,
-          v.inviter || null,
-          `${layout.webOrigin}/register?invite=${v.token}`,
-          new Date(Date.now() + 7 * 24 * 60 * 60_000),
-        ),
+      params: (v) => [
+        v.inviter || null,
+        `${webOrigin}/register?invite=${v.token}`,
+        new Date(Date.now() + 7 * 24 * 60 * 60_000),
+      ],
     },
     passwordResetLink: {
       label: "Lien de réinitialisation",
       fields: [{ key: "token", label: "Token", default: "sample-reset-token" }],
-      build: (locale, v) => buildPasswordResetLink(layout, locale, v.token),
+      params: (v) => [v.token],
     },
     passwordChanged: {
       label: "Mot de passe modifié",
@@ -107,8 +65,7 @@ export function mailGallery(
           default: "2026-10-03T10:15:00Z",
         },
       ],
-      build: (locale, v) =>
-        buildPasswordChanged(layout, locale, 0, new Date(v.occurredAt)),
+      params: (v) => [0, new Date(v.occurredAt)],
     },
     emailChangedOld: {
       label: "Email modifié (ancienne adresse)",
@@ -124,13 +81,7 @@ export function mailGallery(
           default: "nouvelle@example.com",
         },
       ],
-      build: (locale, v) =>
-        buildEmailChangedOld(
-          layout,
-          locale,
-          v.newEmail,
-          new Date(v.occurredAt),
-        ),
+      params: (v) => [v.newEmail, new Date(v.occurredAt)],
     },
     emailChangedNew: {
       label: "Email modifié (nouvelle adresse)",
@@ -146,23 +97,17 @@ export function mailGallery(
           default: "ancienne@example.com",
         },
       ],
-      build: (locale, v) =>
-        buildEmailChangedNew(
-          layout,
-          locale,
-          v.oldEmail,
-          new Date(v.occurredAt),
-        ),
+      params: (v) => [v.oldEmail, new Date(v.occurredAt)],
     },
     emailChangeCode: {
       label: "Code de confirmation d'email",
       fields: [{ key: "code", label: "Code", default: "482913" }],
-      build: (locale, v) => buildEmailChangeCode(layout, locale, v.code),
+      params: (v) => [v.code],
     },
     mfaEmailCode: {
       label: "Code MFA (connexion)",
       fields: [{ key: "code", label: "Code", default: "482913" }],
-      build: (locale, v) => buildMfaEmailCode(layout, locale, v.code),
+      params: (v) => [v.code],
     },
     newsletter: {
       label: "Newsletter (nouveautés)",
@@ -183,15 +128,7 @@ export function mailGallery(
       // Sample token — the gallery renders out of band, with no real
       // recipient/subscription to mint one for. No real Quackback HTML to
       // preview here either, so this always exercises the Markdown fallback.
-      build: (locale, v) =>
-        buildNewsletter(
-          layout,
-          locale,
-          v.title,
-          v.content,
-          "",
-          "preview-token",
-        ),
+      params: (v) => [v.title, v.content, "", "preview-token"],
     },
     episodeDigest: {
       label: "Digest de sorties (email)",
@@ -199,7 +136,7 @@ export function mailGallery(
         { key: "itemCount", label: "Nombre de sorties (1-6)", default: "1" },
         { key: "period", label: "Période (daily ou weekly)", default: "daily" },
       ],
-      build: (locale, v) => {
+      params: (v) => {
         const count = Math.max(1, Math.min(6, Number(v.itemCount) || 1));
         // Episodes, a film and a game: the summary carries all three.
         const samples = [
@@ -219,12 +156,7 @@ export function mailGallery(
           { title: "Severance", body: "S2E4", url: "/app/media/series/95396" },
         ];
         const items = samples.slice(0, count);
-        return buildEpisodeDigest(
-          layout,
-          locale,
-          items,
-          v.period === "weekly" ? "weekly" : "daily",
-        );
+        return [items, v.period === "weekly" ? "weekly" : "daily"];
       },
     },
     quotaAlert: {
@@ -234,15 +166,17 @@ export function mailGallery(
         { key: "count", label: "Appels du jour", default: "800" },
         { key: "limit", label: "Quota quotidien", default: "1000" },
       ],
-      build: (locale, v) => {
+      params: (v) => {
         const limit = Number(v.limit) || 1000;
         const count = Number(v.count) || 0;
-        return buildQuotaAlert(layout, locale, {
-          provider: v.provider,
-          count,
-          limit,
-          threshold: count / limit,
-        });
+        return [
+          {
+            provider: v.provider,
+            count,
+            limit,
+            threshold: count / limit,
+          },
+        ];
       },
     },
     jobAlert: {
@@ -260,11 +194,12 @@ export function mailGallery(
           default: "BACKUP_ENCRYPTION_PUBLIC_KEY is not set",
         },
       ],
-      build: (locale, v) =>
-        buildJobAlert(layout, locale, {
+      params: (v) => [
+        {
           jobKey: v.jobKey,
           error: v.status === "SUCCESS" ? null : v.error,
-        }),
+        },
+      ],
     },
     importAlert: {
       label: "Import en échec (admins)",
@@ -276,8 +211,7 @@ export function mailGallery(
           default: "TMDB request failed with status 503",
         },
       ],
-      build: (locale, v) =>
-        buildImportAlert(layout, locale, { source: v.source, error: v.error }),
+      params: (v) => [{ source: v.source, error: v.error }],
     },
     reportsDigest: {
       label: "Digest des signalements",
@@ -288,8 +222,7 @@ export function mailGallery(
           default: "3",
         },
       ],
-      build: (locale, v) =>
-        buildReportsDigest(layout, locale, Number(v.pendingCount) || 0),
+      params: (v) => [Number(v.pendingCount) || 0],
     },
     newDeviceLogin: {
       label: "Nouvelle connexion (appareil inconnu)",
@@ -306,14 +239,7 @@ export function mailGallery(
         },
         { key: "ip", label: "Adresse IP", default: "203.0.113.42" },
       ],
-      build: (locale, v) =>
-        buildNewDeviceLogin(
-          layout,
-          locale,
-          v.deviceLabel,
-          v.ip || null,
-          new Date(v.occurredAt),
-        ),
+      params: (v) => [v.deviceLabel, v.ip || null, new Date(v.occurredAt)],
     },
     apiKeyExpiring: {
       label: "Clé API bientôt expirée",
@@ -321,8 +247,7 @@ export function mailGallery(
         { key: "name", label: "Nom de la clé", default: "Script perso" },
         { key: "expiresAt", label: "Expiration", default: "2027-01-31" },
       ],
-      build: (locale, v) =>
-        buildApiKeyExpiring(layout, locale, v.name, new Date(v.expiresAt)),
+      params: (v) => [v.name, new Date(v.expiresAt)],
     },
     sagaSequel: {
       label: "Suite de saga annoncée",
@@ -331,8 +256,7 @@ export function mailGallery(
         { key: "saga", label: "Saga", default: "Dune Collection" },
         { key: "path", label: "Lien", default: "/app/media/movie/1170608" },
       ],
-      build: (locale, v) =>
-        buildSagaSequel(layout, locale, v.title, v.saga, v.path),
+      params: (v) => [v.title, v.saga, v.path],
     },
     apiKeyCreated: {
       label: "Clé API créée",
@@ -344,8 +268,7 @@ export function mailGallery(
         },
         { key: "name", label: "Nom de la clé", default: "Script perso" },
       ],
-      build: (locale, v) =>
-        buildApiKeyCreated(layout, locale, v.name, new Date(v.occurredAt)),
+      params: (v) => [v.name, new Date(v.occurredAt)],
     },
     apiKeyLeaked: {
       label: "Clé API trouvée en public",
@@ -362,14 +285,7 @@ export function mailGallery(
           default: "https://github.com/octocat/dotfiles/blob/main/.env",
         },
       ],
-      build: (locale, v) =>
-        buildApiKeyLeaked(
-          layout,
-          locale,
-          v.name,
-          v.foundAt || null,
-          new Date(v.occurredAt),
-        ),
+      params: (v) => [v.name, v.foundAt || null, new Date(v.occurredAt)],
     },
     securityAlert: {
       label: "Alerte de sécurité",
@@ -385,26 +301,18 @@ export function mailGallery(
           default: "MFA_TOTP_DISABLED",
         },
       ],
-      build: (locale, v) =>
-        buildSecurityAlert(
-          layout,
-          locale,
-          SECURITY_ALERT_EVENTS.find((event) => event === v.event) ??
-            "MFA_TOTP_DISABLED",
-          new Date(v.occurredAt),
-        ),
+      params: (v) => [
+        SECURITY_ALERT_EVENTS.find((event) => event === v.event) ??
+          "MFA_TOTP_DISABLED",
+        new Date(v.occurredAt),
+      ],
     },
     accountDeleted: {
       label: "Compte supprimé",
       fields: [
         { key: "reason", label: "Raison (self ou inactive)", default: "self" },
       ],
-      build: (locale, v) =>
-        buildAccountDeleted(
-          layout,
-          locale,
-          v.reason === "inactive" ? "inactive" : "self",
-        ),
+      params: (v) => [v.reason === "inactive" ? "inactive" : "self"],
     },
     accountDeletionScheduled: {
       label: "Suppression de compte programmée",
@@ -415,13 +323,7 @@ export function mailGallery(
           default: "2026-11-03T05:15:00Z",
         },
       ],
-      build: (locale, v) =>
-        buildAccountDeletionScheduled(
-          layout,
-          locale,
-          new Date(v.scheduledFor),
-          "preview-token",
-        ),
+      params: (v) => [new Date(v.scheduledFor), "preview-token"],
     },
     accountDeletionReminder: {
       label: "Rappel avant suppression (48 h)",
@@ -432,13 +334,12 @@ export function mailGallery(
           default: "2026-11-03T05:15:00Z",
         },
       ],
-      build: (locale, v) =>
-        buildAccountDeletionReminder(layout, locale, new Date(v.scheduledFor)),
+      params: (v) => [new Date(v.scheduledFor)],
     },
     accountDeletionCancelled: {
       label: "Suppression annulée par un admin",
       fields: [],
-      build: (locale) => buildAccountDeletionCancelled(layout, locale),
+      params: () => [],
     },
     updateAvailable: {
       label: "Mise à jour disponible (admins)",
@@ -446,15 +347,14 @@ export function mailGallery(
         { key: "current", label: "Version installée", default: "1.11.0" },
         { key: "latest", label: "Version publiée", default: "1.12.0" },
       ],
-      build: (locale, v) =>
-        buildUpdateAvailable(layout, locale, v.current, v.latest),
+      params: (v) => [v.current, v.latest],
     },
     pausedReminder: {
       label: "Rappel des œuvres en pause",
       fields: [
         { key: "itemCount", label: "Nombre d'œuvres (1-3)", default: "3" },
       ],
-      build: (locale, v) => {
+      params: (v) => {
         const samples: PausedReminderItem[] = [
           {
             title: "Severance",
@@ -482,13 +382,13 @@ export function mailGallery(
           },
         ];
         const count = Math.max(1, Math.min(3, Number(v.itemCount) || 3));
-        return buildPausedReminder(layout, locale, samples.slice(0, count));
+        return [samples.slice(0, count)];
       },
     },
     adminNewUser: {
       label: "Nouvelle inscription (admins)",
       fields: [{ key: "name", label: "Nom affiché", default: "Alice" }],
-      build: (locale, v) => buildAdminNewUser(layout, locale, v.name),
+      params: (v) => [v.name],
     },
     accessibilityReport: {
       label: "Obstacle d'accessibilité signalé (support)",
@@ -502,12 +402,13 @@ export function mailGallery(
         { key: "page", label: "Page", default: "/app/search" },
         { key: "email", label: "Adresse", default: "alex@example.com" },
       ],
-      build: (locale, v) =>
-        buildAccessibilityReport(layout, locale, {
+      params: (v) => [
+        {
           message: v.message,
           page: v.page || undefined,
           email: v.email || undefined,
-        }),
+        },
+      ],
     },
     inactivityWarning: {
       label: "Relance compte inactif",
@@ -518,8 +419,7 @@ export function mailGallery(
           default: "2028-08-15",
         },
       ],
-      build: (locale, v) =>
-        buildInactivityWarning(layout, locale, new Date(v.deletionDate)),
+      params: (v) => [new Date(v.deletionDate)],
     },
     moderationDecision: {
       label: "Décision de modération (DSA art. 17)",
@@ -562,8 +462,8 @@ export function mailGallery(
           default: "§7 — Règles de conduite",
         },
       ],
-      build: (locale, v) =>
-        buildModerationDecision(layout, locale, {
+      params: (v) => [
+        {
           measures: galleryMeasures(v.measure),
           suspendedUntil: new Date(v.suspendedUntil),
           legalBasis:
@@ -574,7 +474,8 @@ export function mailGallery(
           tosClause: v.tosClause,
           decisionIds: [v.decisionId],
           decidedAt: new Date(v.decidedAt),
-        }),
+        },
+      ],
     },
   };
 }

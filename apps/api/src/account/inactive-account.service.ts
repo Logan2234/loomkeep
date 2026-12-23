@@ -119,7 +119,8 @@ export class InactiveAccountService {
             Date.now() + NOTICE_DAYS * DAY_MS,
           ),
         );
-        const sent = await this.mail.sendInactivityWarning(
+        const sent = await this.mail.send(
+          "inactivityWarning",
           { email: user.email, locale: user.locale },
           deletionDate,
         );

@@ -35,6 +35,7 @@ import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
   listEntryPage,
+  nullableDateSort,
   pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
@@ -47,12 +48,6 @@ import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
-import {
-  BOOK_PILE_STATUSES,
-  bookPileItem,
-  summarizePile,
-} from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import type {
@@ -60,6 +55,7 @@ import type {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
   LOAN_INCLUDE,
   loanUpdate,
@@ -71,6 +67,11 @@ import {
   publishStatusChange,
 } from "../work/entry-publish.util";
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
+import {
+  BOOK_PILE_STATUSES,
+  bookPileItem,
+  summarizePile,
+} from "../work/pile.util";
 import { SessionRemovedEvent } from "../work/session.events";
 import { ENTRY_INCLUDE, toEntryDto } from "./book-entry.mapper";
 import { BookItemService } from "./book-item.service";
@@ -140,21 +141,18 @@ const BOOK_SQL_SORTS: Partial<
   added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
   finished: (asc) => [
     {
-      finishedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      finishedAt: nullableDateSort(asc),
     },
   ],
   started: (asc) => [
     {
-      startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      startedAt: nullableDateSort(asc),
     },
   ],
   released: (asc) => [
     {
       bookItem: {
-        releaseDate: {
-          sort: asc ? "asc" : "desc",
-          nulls: asc ? "first" : "last",
-        },
+        releaseDate: nullableDateSort(asc),
       },
     },
   ],

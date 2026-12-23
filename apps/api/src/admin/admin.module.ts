@@ -29,12 +29,14 @@ import { AdminCacheService } from "./admin-cache.service";
 import { AdminCatalogueStatsService } from "./admin-catalogue-stats.service";
 import { AdminEmailsController } from "./admin-emails.controller";
 import { AdminImportsController } from "./admin-imports.controller";
+import { AdminImportsService } from "./admin-imports.service";
 import { AdminInstanceSettingsController } from "./admin-instance-settings.controller";
 import { AdminInstanceSurveyController } from "./admin-instance-survey.controller";
 import { AdminInvitationsController } from "./admin-invitations.controller";
 import { AdminJobsController } from "./admin-jobs.controller";
 import { AdminOverviewService } from "./admin-overview.service";
 import { AdminPushController } from "./admin-push.controller";
+import { AdminPushService } from "./admin-push.service";
 import { AdminReportsController } from "./admin-reports.controller";
 import { AdminSecurityController } from "./admin-security.controller";
 import { AdminSocialStatsService } from "./admin-social-stats.service";
@@ -50,8 +52,10 @@ import { InstancePingController } from "./instance-ping.controller";
 import { InstancePingService } from "./instance-ping.service";
 import { InstanceSurveyService } from "./instance-survey.service";
 import { MailAlertService } from "./mail-alert.service";
+import { ModerationActionService } from "./moderation-action.service";
 import { PublicStatsController } from "./public-stats.controller";
 import { PublicStatsGuard } from "./public-stats.guard";
+import { PublicStatsService } from "./public-stats.service";
 import { QuotaAlertService } from "./quota-alert.service";
 import { SelfHostSurveyController } from "./self-host-survey.controller";
 import { SelfHostSurveyService } from "./self-host-survey.service";
@@ -111,10 +115,14 @@ import { UpdateCheckService } from "./update-check.service";
     PublicStatsGuard,
     AdminOverviewService,
     AdminUsersService,
+    PublicStatsService,
+    AdminImportsService,
+    AdminPushService,
     AdminAccountsStatsService,
     AdminCatalogueStatsService,
     AdminSocialStatsService,
     AdminSystemStatsService,
+    ModerationActionService,
     BackupService,
     UpdateCheckService,
     InstancePingService,

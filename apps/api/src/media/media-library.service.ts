@@ -52,7 +52,6 @@ import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import { summarizePile } from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import {
   loanUpdate,
@@ -64,6 +63,7 @@ import {
   publishStatusChange,
 } from "../work/entry-publish.util";
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
+import { summarizePile } from "../work/pile.util";
 import { AddMovieReplayDto } from "./dto/add-movie-replay.dto";
 import type { BulkUpdateEntriesBody } from "./dto/bulk-update-entries.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
@@ -71,12 +71,12 @@ import { UpsertEntryDto } from "./dto/upsert-entry.dto";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 import { offeredBy } from "./streaming-offers.util";
 
-import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { airedWhere } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";

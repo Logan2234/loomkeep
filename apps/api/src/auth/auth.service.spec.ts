@@ -168,12 +168,8 @@ function makeService(
   } as unknown as ConfigService;
 
   const mail = {
-    sendWelcome: vi.fn(),
-    sendVerifyEmail: vi.fn(),
-    sendPasswordResetLink: vi.fn().mockResolvedValue(true),
-    sendPasswordChanged: vi.fn(),
-    sendNewDeviceLogin: vi.fn(),
-    sendMfaEmailCode: vi.fn(),
+    send: vi.fn().mockResolvedValue(true),
+    sendRequired: vi.fn(),
     isConfigured: vi.fn().mockReturnValue(false),
   } as unknown as MailService;
 
@@ -262,6 +258,13 @@ function makeService(
   };
 }
 
+/** The templates `mail` was asked to send, in order. */
+function sentTemplates(mail: MailService): string[] {
+  return [mail.send as Mock, mail.sendRequired as Mock].flatMap((send) =>
+    send.mock.calls.map(([template]) => template as string),
+  );
+}
+
 describe("AuthService.register with an invitation", () => {
   const dto = {
     email: "bob@example.com",
@@ -318,8 +321,8 @@ describe("AuthService.register with an invitation", () => {
       data: expect.objectContaining({ emailVerified: true }),
     });
     expect(prisma.userToken.create).not.toHaveBeenCalled();
-    expect(mail.sendVerifyEmail).not.toHaveBeenCalled();
-    expect(mail.sendWelcome).toHaveBeenCalled();
+    expect(sentTemplates(mail)).not.toContain("verifyEmail");
+    expect(sentTemplates(mail)).toContain("welcome");
   });
 
   it("tells the inviter and the administrators that someone joined", async () => {
@@ -611,11 +614,13 @@ describe("AuthService.register", () => {
         data: expect.objectContaining({ type: "EMAIL_VERIFICATION" }),
       }),
     );
-    expect(mail.sendWelcome).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "welcome",
       { email: "alice@example.com", locale: "en" },
       "Alice",
     );
-    expect(mail.sendVerifyEmail).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "verifyEmail",
       { email: "alice@example.com", locale: "en" },
       expect.any(String),
     );
@@ -654,7 +659,8 @@ describe("AuthService.register", () => {
         data: expect.objectContaining({ locale: "en" }),
       }),
     );
-    expect(mail.sendWelcome).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "welcome",
       expect.objectContaining({ email: "alice@example.com", locale: "en" }),
       "Alice",
     );
@@ -825,7 +831,8 @@ describe("AuthService.login", () => {
         }),
       }),
     );
-    expect(mail.sendNewDeviceLogin).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "newDeviceLogin",
       { email: user.email, locale: user.locale },
       "Chrome · Windows",
       "203.0.113.42",
@@ -860,7 +867,7 @@ describe("AuthService.login", () => {
     expect(prisma.userDevice.update).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: "device-1" } }),
     );
-    expect(mail.sendNewDeviceLogin).not.toHaveBeenCalled();
+    expect(sentTemplates(mail)).not.toContain("newDeviceLogin");
     expect(security.record).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: "NEW_DEVICE_LOGIN" }),
     );
@@ -888,7 +895,7 @@ describe("AuthService.login", () => {
 
     expect(result.tokens.accessToken).toBeDefined();
     // The request that recorded the device owns the new-device alert.
-    expect(mail.sendNewDeviceLogin).not.toHaveBeenCalled();
+    expect(sentTemplates(mail)).not.toContain("newDeviceLogin");
   });
 });
 
@@ -1495,7 +1502,7 @@ describe("AuthService.requestPasswordReset", () => {
     await service.requestPasswordReset("nobody@example.com");
 
     expect(prisma.$transaction).not.toHaveBeenCalled();
-    expect(mail.sendPasswordResetLink).not.toHaveBeenCalled();
+    expect(sentTemplates(mail)).not.toContain("passwordResetLink");
   });
 
   it("issues a token, clears any previous ones and emails the link", async () => {
@@ -1513,11 +1520,12 @@ describe("AuthService.requestPasswordReset", () => {
     expect(createArgs.data.userId).toBe(user.id);
     expect(createArgs.data.type).toBe("PASSWORD_RESET");
 
-    expect(mail.sendPasswordResetLink).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "passwordResetLink",
       { email: user.email, locale: user.locale },
       expect.any(String),
     );
-    const [, token] = (mail.sendPasswordResetLink as Mock).mock.calls[0];
+    const [, , token] = (mail.send as Mock).mock.calls[0];
     expect(createArgs.data.tokenHash).toBe(hashToken(token));
   });
 });
@@ -1528,7 +1536,7 @@ describe("AuthService.requestPasswordReset timing", () => {
     const user = makeUser();
     (prisma.user.findUnique as Mock).mockResolvedValue(user);
     // A slow SMTP relay: the request must not hang on it.
-    (mail.sendPasswordResetLink as Mock).mockReturnValue(new Promise(() => {}));
+    (mail.send as Mock).mockReturnValue(new Promise(() => {}));
 
     await expect(
       service.requestPasswordReset(user.email),
@@ -1539,9 +1547,7 @@ describe("AuthService.requestPasswordReset timing", () => {
     const { service, prisma, mail } = makeService();
     const user = makeUser();
     (prisma.user.findUnique as Mock).mockResolvedValue(user);
-    (mail.sendPasswordResetLink as Mock).mockRejectedValue(
-      new Error("SMTP down"),
-    );
+    (mail.send as Mock).mockRejectedValue(new Error("SMTP down"));
 
     await expect(
       service.requestPasswordReset(user.email),
@@ -1554,7 +1560,7 @@ describe("AuthService.requestPasswordReset for an administrator", () => {
     const { service, prisma, mail } = makeService();
     const user = makeUser();
     (prisma.user.findUnique as Mock).mockResolvedValue(user);
-    (mail.sendPasswordResetLink as Mock).mockRejectedValue(
+    (mail.sendRequired as Mock).mockRejectedValue(
       new AppException(
         HttpStatus.SERVICE_UNAVAILABLE,
         ErrorCode.MailSendFailed,
@@ -1564,10 +1570,10 @@ describe("AuthService.requestPasswordReset for an administrator", () => {
     await expect(
       service.requestPasswordReset(user.email, { required: true }),
     ).rejects.toMatchObject({ code: ErrorCode.MailSendFailed });
-    expect(mail.sendPasswordResetLink).toHaveBeenCalledWith(
+    expect(mail.sendRequired).toHaveBeenCalledWith(
+      "passwordResetLink",
       { email: user.email, locale: user.locale },
       expect.any(String),
-      { required: true },
     );
   });
 });
@@ -1657,7 +1663,8 @@ describe("AuthService.resetPassword", () => {
     expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
       where: { userId: "user-1" },
     });
-    expect(mail.sendPasswordChanged).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "passwordChanged",
       {
         email: user.email,
         locale: user.locale,
@@ -1700,7 +1707,7 @@ describe("AuthService.resendVerificationEmail", () => {
     ).rejects.toMatchObject({
       code: ErrorCode.AuthAlreadyVerified,
     });
-    expect(mail.sendVerifyEmail).not.toHaveBeenCalled();
+    expect(sentTemplates(mail)).not.toContain("verifyEmail");
   });
 
   it("replaces any previous token and emails a fresh link", async () => {
@@ -1722,10 +1729,10 @@ describe("AuthService.resendVerificationEmail", () => {
       }),
     );
     // An administrator or the member is waiting on it: a failed send shows.
-    expect(mail.sendVerifyEmail).toHaveBeenCalledWith(
+    expect(mail.sendRequired).toHaveBeenCalledWith(
+      "verifyEmail",
       { email: user.email, locale: user.locale },
       expect.any(String),
-      { required: true },
     );
   });
 });
@@ -1839,7 +1846,8 @@ describe("AuthService.login — MFA challenge", () => {
       password: "correct-password",
     });
 
-    expect(mail.sendMfaEmailCode).toHaveBeenCalledWith(
+    expect(mail.sendRequired).toHaveBeenCalledWith(
+      "mfaEmailCode",
       { email: user.email, locale: user.locale },
       expect.stringMatching(/^\d{6}$/),
     );
@@ -1864,7 +1872,7 @@ describe("AuthService.login — MFA challenge", () => {
       password: "correct-password",
     });
 
-    expect(mail.sendMfaEmailCode).not.toHaveBeenCalled();
+    expect(sentTemplates(mail)).not.toContain("mfaEmailCode");
     expect(result).toMatchObject({
       availableMethods: ["totp", "email", "recovery"],
     });
@@ -1897,7 +1905,7 @@ describe("AuthService.login — MFA challenge", () => {
       password: "correct-password",
     });
 
-    expect(mail.sendMfaEmailCode).not.toHaveBeenCalled();
+    expect(sentTemplates(mail)).not.toContain("mfaEmailCode");
     expect(result).toMatchObject({
       availableMethods: ["email", "webauthn", "recovery"],
     });
@@ -1922,7 +1930,8 @@ describe("AuthService.resendMfaEmailCode", () => {
 
     await service.resendMfaEmailCode("challenge-1");
 
-    expect(mail.sendMfaEmailCode).toHaveBeenCalledWith(
+    expect(mail.sendRequired).toHaveBeenCalledWith(
+      "mfaEmailCode",
       { email: user.email, locale: user.locale },
       expect.stringMatching(/^\d{6}$/),
     );

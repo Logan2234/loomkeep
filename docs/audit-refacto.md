@@ -15,7 +15,7 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 109 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 100 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés. Dans l'autre sens, 114 exports de `packages/shared` ne servent qu'à une app (SH-14).
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
@@ -48,7 +48,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-109 pistes : 0 en P0, 18 en P1, 51 en P2, 40 en P3.
+100 pistes : 0 en P0, 18 en P1, 45 en P2, 37 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -90,15 +90,11 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-05 | 2   | 🐛 Pluriels choisis à la main, avec deux règles opposées                      | moyen  | M      | faible | P2       | L15 |
 | HL-06 | 2   | 🐛 `reduced ? 0 : N` répété 342 fois, et oublié à 6 endroits                  | moyen  | M      | faible | P2       | L24 |
 | HL-07 | 2   | 🐛 Trois lectures d'une plage de dates côté API                               | moyen  | S      | faible | P2       | L14 |
-| HL-09 | 2   | Cache borné réécrit à six endroits                                            | moyen  | S      | faible | P2       | L31 |
 | HL-10 | 2   | Jeton signé HMAC écrit deux fois                                              | moyen  | S      | moyen  | P2       | L20 |
 | HL-12 | 2   | 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur  | moyen  | S      | faible | P2       | L06 |
-| HL-14 | 2   | « Pas encore sorti » et tri des dates absentes                                | faible | S      | faible | P2       | L05 |
-| HL-15 | 2   | Petites briques répétées de l'API                                             | moyen  | S      | faible | P2       | L21 |
 | CT-01 | 3   | Un jour en millisecondes : 23 déclarations                                    | moyen  | S      | faible | P2       | L15 |
 | CT-05 | 3   | Tables de libellés en double dans le web                                      | moyen  | S      | faible | P2       | L24 |
 | CT-06 | 3   | Préfixes `dedupeKey` écrits ici, relus là                                     | moyen  | S      | moyen  | P2       | L33 |
-| TY-01 | 4   | Types de lignes Prisma recopiés à la main                                     | moyen  | M      | faible | P2       | L31 |
 | TY-04 | 4   | `toUpperCase() as MediaType` sans contrôle                                    | moyen  | S      | faible | P2       | L10 |
 | TY-05 | 4   | Transtypages de l'ajout rapide et des pages d'index                           | moyen  | M      | faible | P2       | L29 |
 | RF-02 | 5   | Découper `LibraryBrowser.svelte` (1467 l.)                                    | fort   | L      | moyen  | P2       | L29 |
@@ -115,8 +111,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RF-31 | 5   | 🐛 Objectif de lecture chargé hors du cache                                   | moyen  | S      | faible | P2       | L08 |
 | RB-05 | 5   | Révocation de session réécrite                                                | moyen  | M      | moyen  | P2       | L18 |
 | RB-08 | 5   | Relations demandées une par une                                               | moyen  | M      | moyen  | P2       | L17 |
-| RB-09 | 5   | « Est-ce dans ma bibliothèque ? » trois fois                                  | moyen  | S      | faible | P2       | L17 |
-| RB-10 | 5   | Modération dans un contrôleur                                                 | fort   | M      | moyen  | P2       | L21 |
 | RB-12 | 5   | Vérification de jeton : HTTP et temps réel                                    | moyen  | S      | moyen  | P2       | L18 |
 | RB-15 | 5   | Dépendances entre couches invisibles au test                                  | moyen  | S      | faible | P2       | L19 |
 | RB-17 | 5   | Découper `auth.service.ts` (1470 l.)                                          | fort   | L      | moyen  | P2       | L31 |
@@ -138,7 +132,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-23 | 2   | Appels sortants, version de l'app et « instance hébergée »                    | faible | S      | faible | P3       | L21 |
 | CT-11 | 3   | Adresses IMDb, Wikidata et crédits Wikipédia                                  | faible | S      | faible | P3       | L26 |
 | TY-03 | 4   | Unions écrites à la main dans le web                                          | faible | S      | faible | P3       | L24 |
-| TY-07 | 4   | Paramètres de liste lus un par un dans les contrôleurs                        | moyen  | M      | faible | P3       | L19 |
 | RF-03 | 5   | Deux compositeurs de texte riche                                              | moyen  | L      | moyen  | P3       | L28 |
 | RF-04 | 5   | Alléger `CommentThread.svelte` (1036 l.)                                      | moyen  | M      | faible | P3       | L28 |
 | RF-06 | 5   | Découper `ImportWizard.svelte` (945 l.)                                       | moyen  | M      | faible | P3       | L32 |
@@ -150,7 +143,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RF-22 | 5   | Formulaires d'authentification et de réglages                                 | moyen  | M      | faible | P3       | L30 |
 | RF-27 | 5   | Accueil et premiers pas                                                       | moyen  | M      | faible | P3       | L32 |
 | RF-28 | 5   | Deux tables de navigation                                                     | moyen  | M      | faible | P3       | L32 |
-| RB-11 | 5   | Autres contrôleurs admin qui parlent à la base                                | moyen  | M      | faible | P3       | L21 |
 | RB-18 | 5   | Découper `chat.service.ts` (1752 l., le plus gros de l'API)                   | moyen  | L      | faible | P3       | L31 |
 | RB-19 | 5   | Découper les services sociaux                                                 | moyen  | L      | faible | P3       | L31 |
 | RB-20 | 5   | Découper les bibliothèques                                                    | moyen  | L      | faible | P3       | L31 |
@@ -158,7 +150,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RB-22 | 5   | Export du compte et sources d'import                                          | moyen  | L      | faible | P3       | L31 |
 | RB-23 | 5   | Découper statistiques et accueil                                              | moyen  | M      | faible | P3       | L31 |
 | RB-24 | 5   | Branches jumelles dans la minuterie et le paquet de départ                    | faible | S      | faible | P3       | L19 |
-| RB-26 | 5   | 25 méthodes `sendX` de même forme                                             | moyen  | M      | faible | P3       | L33 |
 | RT-04 | 5   | Le barrel `lib/api/client.ts`                                                 | faible | M      | faible | P3       | L23 |
 | RT-07 | 5   | Versions répétées des outils de test                                          | faible | S      | faible | P3       | L23 |
 
@@ -238,7 +229,7 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 - **Bénéfice** : `contracts` = formes et limites, `rules` = calculs, comme prévu.
 - **Risques** : Déplacement d'imports des deux côtés ; à grouper avec SH-14.
 
-### Axe 2 — Helpers et utilitaires (15 pistes)
+### Axe 2 — Helpers et utilitaires (12 pistes)
 
 #### HL-01 · 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis
 
@@ -317,7 +308,7 @@ _P2 · impact moyen · effort M · risque faible · lot L24_
 
 _P2 · impact moyen · effort S · risque faible · lot L14_
 
-- **Constat** : `A/admin/admin-imports.controller.ts:62-78` refuse une date invalide (400), `A/admin/admin-users.controller.ts:707-717` l'ignore, `A/public-api/v1/history-v1.service.ts:684-699` a sa propre règle.
+- **Constat** : `dateFilter` (`A/admin/admin-imports.service.ts`) refuse une date invalide (400), `dateRange` (`A/admin/admin-user-filter.util.ts`) l'ignore, `A/public-api/v1/history-v1.service.ts:684-699` a sa propre règle.
 - **Proposition** : `apps/api/src/common/date-range.util.ts` → `parseDateRange(from, to)`, qui refuse.
 - **Bénéfice** : Même réponse partout.
 - **Risques** : Un lien admin enregistré avec une date fausse recevra un 400.
@@ -330,15 +321,6 @@ _P1 · impact moyen · effort S · risque faible · lot L14_
 - **Proposition** : `parseEnumList(values, allowed)` dans `apps/api/src/common/query-array.util.ts`, à côté de `parseEnumParam`.
 - **Bénéfice** : Un 400 propre, sans bruit dans les alertes.
 - **Risques** : Garder les pseudo-statuts (« en pause ») admis en plus des valeurs de la base.
-
-#### HL-09 · Cache borné réécrit à six endroits
-
-_P2 · impact moyen · effort S · risque faible · lot L31_
-
-- **Constat** : `expiring-cache.util.ts` existe, mais la même mécanique (durée de vie, taille maximale, appel en cours partagé) est refaite dans `A/media/saga-sync.service.ts:19-22,37-100`, `A/games/game-saga.service.ts:24-25,50-53,179-201`, `A/creators/creator.service.ts:35-45,317-330`, `A/media/providers/tmdb.provider.ts:141-160,555-575,1018-1040`, `A/search/work-search.service.ts:151-154,307-335`, `A/search/creator-search.service.ts:33-36,101-126`.
-- **Proposition** : `ExpiringCache.getOrLoad(key, load)` avec mutualisation des appels en cours.
-- **Bénéfice** : Environ 150 lignes en moins, un seul endroit à tester.
-- **Risques** : Certains servent la valeur périmée pendant le rafraîchissement : le prévoir en option, puisqu'ils sont plusieurs.
 
 #### HL-10 · Jeton signé HMAC écrit deux fois
 
@@ -357,24 +339,6 @@ _P2 · impact moyen · effort S · risque faible · lot L06_
 - **Proposition** : `selectedEntries()` (générateur) dans `import/zip.ts` et `openImportArchive(buffer, predicate)`, qui lève les deux codes d'erreur.
 - **Bénéfice** : Même message quelle que soit la source ; le plafond de décompression est vérifié à un seul endroit.
 - **Risques** : Garder la lecture entrée par entrée pour ListenBrainz (plus de 100 Mo).
-
-#### HL-14 · « Pas encore sorti » et tri des dates absentes
-
-_P2 · impact faible · effort S · risque faible · lot L05_
-
-- **Constat** : La règle film/anime est écrite dans `A/media/movie-release.util.ts:24-43` et `A/media/media-item.mapper.ts:23-31`. `A/games/game-release.util.ts:9-36` et `A/music/music-release.util.ts:24-48` sont jumelles et appellent toutes deux `isGameUpcoming`, y compris pour un album. Le tri `nulls: first/last` est répété dans `A/games/game-library.service.ts:152-161`, `A/books/book-library.service.ts:160-169`, `A/music/music-library.service.ts:139-158`.
-- **Proposition** : `isMediaItemUpcoming(item)` dans `movie-release.util.ts` ; `isReleaseUpcoming` à la place d'`isGameUpcoming` ; `nullableDateSort(field, asc)` dans `apps/api/src/work/`.
-- **Bénéfice** : Une règle par domaine, un seul tri.
-- **Risques** : Renommage dans `packages/shared` : reconstruire `dist/`.
-
-#### HL-15 · Petites briques répétées de l'API
-
-_P2 · impact moyen · effort S · risque faible · lot L21_
-
-- **Constat** : Recherche d'utilisateur par texte : `A/admin/admin-users.controller.ts:154-163,272-282`, `A/chat/chat.service.ts:350-357`, `A/social/member.service.ts:44-49`. Décompte des réactions : `A/chat/chat.service.ts:1638-1648`, `A/comments/comment.service.ts:882-915`, `A/social/activity.service.ts:337-351`. Révocation d'une clé d'API : `A/api-keys/api-keys.service.ts:94-107,168-184`, `A/api-keys/api-key-lifecycle.service.ts:110-118`. Verrou SQL `pg_advisory_xact_lock` : `A/gamification/xp.service.ts:118,249`, `A/lists/list.service.ts:572,758,805`, `A/reviews/review.service.ts:435`, `A/saved-views/saved-view.service.ts:82`, `A/media/media-episodes.service.ts:315`. Compte introuvable : `A/users/users.service.ts:116,1080`.
-- **Proposition** : `userSearchWhere()` dans `users/user.queries.ts`, `summarizeReactions()` dans `social/`, `lockFor(tx, ...keys)` dans `common/advisory-lock.util.ts`, méthodes privées `revokeKeys()` et `requireUser()`.
-- **Bénéfice** : Quatre règles uniques, dont une sensible (le verrou).
-- **Risques** : Ne pas changer les clés de verrou : pendant un déploiement, deux versions cohabitent.
 
 #### HL-18 · Micro-helpers web répétés
 
@@ -441,27 +405,7 @@ _P3 · impact faible · effort S · risque faible · lot L26_
 - **Bénéfice** : Mention de licence identique partout.
 - **Risques** : Aucun.
 
-### Axe 4 — Types et interfaces (5 pistes)
-
-#### TY-01 · Types de lignes Prisma recopiés à la main
-
-_P2 · impact moyen · effort M · risque faible · lot L31_
-
-- **Constat** : `A/lists/list.service.ts:57-75`, `A/reviews/review.service.ts:71-81`, `A/social/activity.service.ts:62-77`, `A/comments/comment.service.ts:77-111`, `A/reports/report.service.ts:53-76` décrivent des lignes que Prisma sait typer. Les énumérations y deviennent des `string`, d'où des transtypages (`A/lists/list.service.ts:406,487`).
-- **Proposition** : `satisfies Prisma.XSelect` et `Prisma.XGetPayload<…>` dans `<model>.queries.ts`, comme le prévoit déjà l'ADR 0003.
-- **Bénéfice** : Le schéma change, le code suit ; des `as ListVisibility` disparaissent.
-- **Risques** : Aucun notable.
-
-```ts
-export const REVIEW_SELECT = {
-  id: true,
-  rating: true,
-  visibility: true,
-} satisfies Prisma.ReviewSelect;
-export type ReviewRow = Prisma.ReviewGetPayload<{
-  select: typeof REVIEW_SELECT;
-}>;
-```
+### Axe 4 — Types et interfaces (3 pistes)
 
 #### TY-03 · Unions écrites à la main dans le web
 
@@ -490,16 +434,7 @@ _P2 · impact moyen · effort M · risque faible · lot L29_
 - **Bénéfice** : Les erreurs entre domaines deviennent visibles à la compilation.
 - **Risques** : Génériques Svelte à garder lisibles : s'arrêter si la signature devient plus obscure que les transtypages.
 
-#### TY-07 · Paramètres de liste lus un par un dans les contrôleurs
-
-_P3 · impact moyen · effort M · risque faible · lot L19_
-
-- **Constat** : `A/media/media-library.controller.ts:63-116`, `A/games/games.controller.ts:178-239`, `A/books/books.controller.ts:146-226`, `A/music/music.controller.ts:102-147` : jusqu'à 12 `@Query()` par route, deux fois par domaine.
-- **Proposition** : `work/dto/list-entries-query.dto.ts`, étendu par domaine.
-- **Bénéfice** : Validation déclarative ; rend HL-08 en partie inutile.
-- **Risques** : `transform: true` et les tableaux d'un seul élément : couvrir par un test.
-
-### Axe 5 — Autres refactorings (76 pistes)
+### Axe 5 — Autres refactorings (72 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -561,7 +496,7 @@ _P1 · impact fort · effort M · risque moyen · lot L13_
 
 _P2 · impact moyen · effort S · risque faible · lot L14_
 
-- **Constat** : `A/admin/admin-users.controller.ts:180-199` : deux clés `lastActiveAt` dans le même objet, la seconde remplace la première.
+- **Constat** : `adminUserWhere` (`A/admin/admin-user-filter.util.ts`) : deux clés `lastActiveAt` dans le même objet, la seconde remplace la première.
 - **Proposition** : `adminUserWhere(filters)`, pure et testée, dans `admin/admin-user.queries.ts`, avec un tableau `AND`.
 - **Bénéfice** : Filtres réellement cumulables.
 - **Risques** : Aucun.
@@ -1038,33 +973,6 @@ _P2 · impact moyen · effort M · risque moyen · lot L17_
 - **Bénéfice** : Supprime un coût en N requêtes sur les listes d'une œuvre et d'un profil.
 - **Risques** : Vérifier le mode « aperçu du profil », géré dans la version groupée.
 
-#### RB-09 · « Est-ce dans ma bibliothèque ? » trois fois
-
-_P2 · impact moyen · effort S · risque faible · lot L17_
-
-- **Constat** : `A/chat/chat.service.ts:1161-1212`, `A/chat/work-thread.service.ts:480-514`, `A/comments/comment.service.ts:775-854` (pour une seule œuvre).
-- **Proposition** : `work/owned-works.queries.ts` → `ownedTargets(prisma, userId, targets)`.
-- **Bénéfice** : Environ 90 lignes en moins.
-- **Risques** : La variante des messages évite les requêtes vides : garder ce comportement.
-
-#### RB-10 · Modération dans un contrôleur
-
-_P2 · impact fort · effort M · risque moyen · lot L21_
-
-- **Constat** : `A/admin/admin-reports.controller.ts:173-285,289-438,445-605` : transactions, retraits et notifications. Deux chemins, `takeDown` et `decide`, lisent et valident le signalement séparément. Chiffres recalculés dans `A/admin/admin-social-stats.service.ts:140-180` et `A/admin/admin-reports.controller.ts:104-151`.
-- **Proposition** : `admin/moderation-action.service.ts` et `reports/report-figures.queries.ts`.
-- **Bénéfice** : Une seule façon de clore un signalement ; testable sans HTTP.
-- **Risques** : Actes à portée juridique : aucune modification des traces écrites.
-
-#### RB-11 · Autres contrôleurs admin qui parlent à la base
-
-_P3 · impact moyen · effort M · risque faible · lot L21_
-
-- **Constat** : `A/admin/admin-users.controller.ts:127-251,265-289,431-458,468-560,665-704` (718 l.), `A/admin/admin-push.controller.ts:54-73,122-211`, `A/admin/admin-imports.controller.ts:96-224`, `A/admin/public-stats.controller.ts:29-75`.
-- **Proposition** : Déplacer dans les services, en commençant par la liste des comptes (BG-15).
-- **Bénéfice** : Contrôleurs minces, comme dans les autres modules.
-- **Risques** : Aucun ; mécanique.
-
 #### RB-12 · Vérification de jeton : HTTP et temps réel
 
 _P2 · impact moyen · effort S · risque moyen · lot L18_
@@ -1078,10 +986,10 @@ _P2 · impact moyen · effort S · risque moyen · lot L18_
 
 _P2 · impact moyen · effort S · risque faible · lot L19_
 
-- **Constat** : Quatre bibliothèques importent `stats/pile.util` (`A/games/game-library.service.ts:54-59`, `A/books/book-library.service.ts:54-59`, `A/music/music-library.service.ts:34-35`, `A/media/media-library.service.ts:53`), et `A/work/dto/bulk-entries.dto.ts:15` importe `saved-views`. `module-layers.spec` ne lit que les `*.module.ts`.
-- **Proposition** : Déplacer `pile.util.ts` et `SavedViewFiltersBody` dans `work/`, puis étendre le test aux imports de fichiers.
+- **Constat** : `module-layers.spec` ne lit que les `*.module.ts` et `work/`. Ailleurs, une quarantaine d'imports de fichiers remontent d'une couche : `A/reviews/review.service.ts` vers `games/`, `media/` et `music/`, `A/gamification/` vers `stats/`, les fournisseurs des domaines vers `creators/dto/`, `A/security/`, `A/jobs/` et `A/auth/` vers `admin/dto/`.
+- **Proposition** : Descendre ces types et ces règles dans la couche qui les possède, puis étendre le test à tous les imports.
 - **Bénéfice** : La règle de couches devient vraie, pas seulement pour les modules.
-- **Risques** : L'extension du test peut révéler d'autres écarts : la faire en second.
+- **Risques** : Aucun ; mécanique.
 
 #### RB-17 · Découper `auth.service.ts` (1470 l.)
 
@@ -1126,7 +1034,7 @@ _P3 · impact moyen · effort L · risque faible · lot L31_
 - **Constat** : `A/games/providers/igdb.provider.ts:362-546,914-1139` (1530 l.), `A/media/providers/tmdb.provider.ts:680-770,774-1040` (1120 l.), `A/media/providers/tmdb.mapper.ts:605-945,1020-1078` (1106 l.).
 - **Proposition** : Conversion dans `igdb.mapper.ts`, créateurs dans `tmdb-creator.provider.ts` et `tmdb-creator.mapper.ts`.
 - **Bénéfice** : Conversions testables sans réseau.
-- **Risques** : Après HL-09.
+- **Risques** : Aucun.
 
 #### RB-22 · Export du compte et sources d'import
 
@@ -1164,15 +1072,6 @@ _P2 · impact faible · effort S · risque faible · lot L23_
 - **Bénéfice** : Moins de fausses pistes.
 - **Risques** : Vérifier chaque appelant : Knip ne voit pas ces cas.
 
-#### RB-26 · 25 méthodes `sendX` de même forme
-
-_P3 · impact moyen · effort M · risque faible · lot L33_
-
-- **Constat** : `A/mail/mail.service.ts:263-675`. Les modèles répètent leurs styles en ligne (`A/mail/templates/account.ts:333-353,355-375`), et `A/mail/mail-gallery.ts:7-48` reprend les imports de `A/mail/mail.service.ts:29-70`.
-- **Proposition** : Un registre `template → { subject, render }` et `send(to, name, params)`, que la galerie parcourt.
-- **Bénéfice** : Un nouvel e-mail apparaît dans la galerie sans y penser.
-- **Risques** : Garder le typage des paramètres par modèle.
-
 #### 5.4 Transverse (RT)
 
 #### RT-04 · Le barrel `lib/api/client.ts`
@@ -1209,39 +1108,39 @@ Effort S et risque faible, sauf mention. Dans l'ordre conseillé :
 
 Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se découpe par fichier ou par domaine, sans ordre imposé entre ses morceaux.
 
-| Lot | Contenu                                          | Pistes                                                        | Dépend de           |
-| --- | ------------------------------------------------ | ------------------------------------------------------------- | ------------------- |
-| L04 | Statut calculé des séries                        | BG-07                                                         | —                   |
-| L05 | Imports et lots : résultats justes               | HL-14, BG-08, BG-09, BG-16, BG-31                             | —                   |
-| L06 | Imports : code commun (≥ 2 PR)                   | HL-12                                                         | L05                 |
-| L07 | Erreurs toujours visibles                        | BG-05, BG-21                                                  | —                   |
-| L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31                                    | —                   |
-| L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04                                                  | D5                  |
-| L11 | Progression et séances de lecture                | SH-02, BG-24                                                  | —                   |
-| L12 | Limites de saisie                                | SH-04, BG-40                                                  | —                   |
-| L13 | Écriture des notes                               | BG-13, BG-42                                                  | D1 pour BG-42       |
-| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39                                    | —                   |
-| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05, CT-01                             | —                   |
-| L16 | Recherche                                        | HL-01, BG-17                                                  | —                   |
-| L17 | Visibilité et appartenance                       | BG-35, RB-08, RB-09                                           | L10 conseillé       |
-| L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12                                    | D6 pour SH-13       |
-| L19 | Bibliothèques côté API (≥ 2 PR)                  | TY-07, BG-23, BG-29, BG-30, RB-15, RB-24                      | L14 pour TY-07      |
-| L20 | Jetons et flux                                   | HL-10, BG-33                                                  | —                   |
-| L21 | Modération et administration API (≥ 2 PR)        | HL-15, HL-23, RB-10, RB-11                                    | L14                 |
-| L22 | Contenu de `packages/shared`                     | SH-07, SH-09, SH-14, SH-16                                    | L12                 |
-| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07                                           | —                   |
-| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, TY-03, RF-29                             | L15                 |
-| L25 | Panneaux de recherche                            | RF-01                                                         | L08                 |
-| L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18                             | L08, L23 pour CT-11 |
-| L27 | Listes admin                                     | BG-22, RF-16, RF-20                                           | —                   |
-| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04, RF-05                                    | L16                 |
-| L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10                                    | —                   |
-| L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30                             | —                   |
-| L31 | Découpe des services API (une PR par fichier)    | HL-09, TY-01, RB-17, RB-18, RB-19, RB-20, RB-21, RB-22, RB-23 | L17, L18, L19       |
-| L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27, RF-28                      | L07, L24            |
-| L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36, RB-26                                    | —                   |
-| L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37                                    | D2, D3              |
-| L35 | Page d'accueil publique                          | RF-15                                                         | D8                  |
+| Lot | Contenu                                          | Pistes                                          | Dépend de           |
+| --- | ------------------------------------------------ | ----------------------------------------------- | ------------------- |
+| L04 | Statut calculé des séries                        | BG-07                                           | —                   |
+| L05 | Imports et lots : résultats justes               | BG-08, BG-09, BG-16, BG-31                      | —                   |
+| L06 | Imports : code commun (≥ 2 PR)                   | HL-12                                           | L05                 |
+| L07 | Erreurs toujours visibles                        | BG-05, BG-21                                    | —                   |
+| L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31                      | —                   |
+| L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04                                    | D5                  |
+| L11 | Progression et séances de lecture                | SH-02, BG-24                                    | —                   |
+| L12 | Limites de saisie                                | SH-04, BG-40                                    | —                   |
+| L13 | Écriture des notes                               | BG-13, BG-42                                    | D1 pour BG-42       |
+| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39                      | —                   |
+| L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05, CT-01               | —                   |
+| L16 | Recherche                                        | HL-01, BG-17                                    | —                   |
+| L17 | Visibilité et appartenance                       | BG-35, RB-08                                    | L10 conseillé       |
+| L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12                      | D6 pour SH-13       |
+| L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30, RB-15, RB-24               | —                   |
+| L20 | Jetons et flux                                   | HL-10, BG-33                                    | —                   |
+| L21 | Modération et administration API                 | HL-23                                           | L14                 |
+| L22 | Contenu de `packages/shared`                     | SH-07, SH-09, SH-14, SH-16                      | L12                 |
+| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07                             | —                   |
+| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, TY-03, RF-29               | L15                 |
+| L25 | Panneaux de recherche                            | RF-01                                           | L08                 |
+| L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18               | L08, L23 pour CT-11 |
+| L27 | Listes admin                                     | BG-22, RF-16, RF-20                             | —                   |
+| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04, RF-05                      | L16                 |
+| L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10                      | —                   |
+| L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30               | —                   |
+| L31 | Découpe des services API (une PR par fichier)    | RB-17, RB-18, RB-19, RB-20, RB-21, RB-22, RB-23 | L17, L18, L19       |
+| L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27, RF-28        | L07, L24            |
+| L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36                             | —                   |
+| L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37                      | D2, D3              |
+| L35 | Page d'accueil publique                          | RF-15                                           | D8                  |
 
 **Ordre conseillé** : L04, L05, L07 et L08 d'abord. Ensuite L10, qui simplifie L12, L17 et L26. Les découpes (L31, L32) en dernier.
 

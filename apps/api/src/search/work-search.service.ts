@@ -6,6 +6,7 @@ import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { BookItemService } from "../books/book-item.service";
 import { sleep } from "../common/async.util";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import { GameItemService } from "../games/game-item.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MediaProgressService } from "../media/media-progress.service";
@@ -142,10 +143,10 @@ const refKey = (ref: { source: string; sourceId: string; kind: string }) =>
  */
 @Injectable()
 export class WorkSearchService {
-  private readonly catalogCache = new Map<
-    string,
-    { at: number; works: Promise<CatalogWork[]> }
-  >();
+  private readonly catalogCache = new ExpiringCache<CatalogWork[]>(
+    CATALOG_CACHE_TTL_MS,
+    CATALOG_CACHE_MAX,
+  );
 
   constructor(
     private readonly prisma: PrismaService,
@@ -305,25 +306,11 @@ export class WorkSearchService {
   ): Promise<CatalogWork[] | null> {
     const text = query.isbn ? `isbn:${query.isbn}` : query.text;
     const key = `${domain}|${lang ?? ""}|${foldForSearch(text)}`;
-    const now = Date.now();
-    let cached = this.catalogCache.get(key);
-
-    if (!cached || now - cached.at > CATALOG_CACHE_TTL_MS) {
-      const works = this.askCatalog(domain, text, lang);
-      cached = { at: now, works };
-      this.catalogCache.delete(key);
-      this.catalogCache.set(key, cached);
-      // A failed answer isn't kept: the next search asks again.
-      works.catch(() => this.catalogCache.delete(key));
-
-      if (this.catalogCache.size > CATALOG_CACHE_MAX) {
-        const oldest = this.catalogCache.keys().next().value as string;
-        this.catalogCache.delete(oldest);
-      }
-    }
 
     return Promise.race([
-      cached.works,
+      this.catalogCache.getOrLoad(key, () =>
+        this.askCatalog(domain, text, lang),
+      ),
       sleep(CATALOG_TIMEOUT_MS).then(() => null),
     ]).catch(() => null);
   }

@@ -16,7 +16,7 @@ function make() {
     moderationDecision: { create: vi.fn().mockResolvedValue(DECISION) },
   } as unknown as PrismaService;
   const mail = {
-    sendModerationDecision: vi.fn(),
+    send: vi.fn(),
   } as unknown as MailService;
   const notifications = {
     create: vi.fn().mockResolvedValue(DECISION),
@@ -68,7 +68,8 @@ describe("ModerationDecisionService.record", () => {
         reportId: "r1",
       }),
     });
-    expect(mail.sendModerationDecision).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "moderationDecision",
       { email: "alice@example.com", locale: "en" },
       expect.objectContaining({
         decisionIds: [DECISION.id],
@@ -93,7 +94,7 @@ describe("ModerationDecisionService.record", () => {
 
     await svc.record({ ...BASE_INPUT, measure: "ACCOUNT_DELETED" });
 
-    expect(mail.sendModerationDecision).toHaveBeenCalled();
+    expect(mail.send).toHaveBeenCalled();
     expect(notifications.create).not.toHaveBeenCalled();
   });
 
@@ -129,7 +130,7 @@ describe("ModerationDecisionService report notice", () => {
         data: { measure: "COMMENT_REMOVED" },
       }),
     );
-    expect(mail.sendModerationDecision).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("sends the committed notice to the subject's email and locale", async () => {
@@ -137,7 +138,8 @@ describe("ModerationDecisionService report notice", () => {
 
     await svc.sendEmail(BASE_INPUT, DECISION);
 
-    expect(mail.sendModerationDecision).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "moderationDecision",
       { email: "alice@example.com", locale: "en" },
       expect.objectContaining({
         decisionIds: [DECISION.id],

@@ -22,13 +22,13 @@ import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { toQueryArray } from "../common/query-array.util";
-import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { DomainGated } from "../users/domain-gate.guard";
 import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddMovieReplayDto } from "./dto/add-movie-replay.dto";
 import { BulkUpdateEntriesBody } from "./dto/bulk-update-entries.dto";
@@ -41,6 +41,11 @@ import {
   UndoEpisodeWatchesDto,
 } from "./dto/episode-watches-batch.dto";
 import { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
+import {
+  MediaEntriesQueryDto,
+  MediaPileQueryDto,
+  MediaStatusCountsQueryDto,
+} from "./dto/media-entries-query.dto";
 import { LibrarySagasResponseDto } from "./dto/media-saga-response.dto";
 import { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
@@ -63,33 +68,13 @@ export class MediaLibraryController {
   @ApiOkResponse({ type: PagedResponseDto(LibraryEntryResponseDto) })
   async listEntries(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("type") type?: string | string[],
-    @Query("sort") sort?: string,
-    @Query("order") order?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("lang") lang?: string,
-    @Query("loan") loan?: string,
-    @Query("services") services?: string,
+    @Query() query: MediaEntriesQueryDto,
     @Headers("accept-language") acceptLanguage?: string,
   ): Promise<PagedResult<LibraryEntryResponseDto>> {
     return this.libraryService.listEntries(user.sub, {
-      ...parseListEntriesQuery({
-        q,
-        favorite,
-        status,
-        sort,
-        order,
-        page,
-        limit,
-        lang,
-        loan,
-      }),
-      types: toQueryArray(type) as MediaType[],
-      onMyServices: services === "mine",
+      ...parseListEntriesQuery(query),
+      types: (query.type ?? []) as MediaType[],
+      onMyServices: query.services === "mine",
       acceptLanguage,
     });
   }
@@ -99,19 +84,13 @@ export class MediaLibraryController {
   @ApiOkResponse({ type: PileSummaryResponseDto })
   async getPile(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("type") type?: string | string[],
-    @Query("lang") lang?: string,
-    @Query("loan") loan?: string,
-    @Query("services") services?: string,
+    @Query() query: MediaPileQueryDto,
     @Headers("accept-language") acceptLanguage?: string,
   ): Promise<PileSummaryResponseDto> {
     return this.libraryService.getPile(user.sub, {
-      ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
-      types: toQueryArray(type) as MediaType[],
-      onMyServices: services === "mine",
+      ...parseListEntriesQuery(query),
+      types: (query.type ?? []) as MediaType[],
+      onMyServices: query.services === "mine",
       acceptLanguage,
     });
   }
@@ -121,18 +100,13 @@ export class MediaLibraryController {
   @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
   async countStatuses(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("type") type?: string | string[],
-    @Query("lang") lang?: string,
-    @Query("loan") loan?: string,
-    @Query("services") services?: string,
+    @Query() query: MediaStatusCountsQueryDto,
     @Headers("accept-language") acceptLanguage?: string,
   ): Promise<EntryStatusCountResponseDto[]> {
     return this.libraryService.countStatuses(user.sub, {
-      ...parseListEntriesQuery({ q, favorite, lang, loan }),
-      types: toQueryArray(type) as MediaType[],
-      onMyServices: services === "mine",
+      ...parseListEntriesQuery(query),
+      types: (query.type ?? []) as MediaType[],
+      onMyServices: query.services === "mine",
       acceptLanguage,
     });
   }

@@ -89,7 +89,8 @@ export class SecurityEventService {
     });
 
     if (alert)
-      await this.mail.sendSecurityAlert(
+      await this.mail.send(
+        "securityAlert",
         alert.recipient,
         alert.event,
         occurredAt,

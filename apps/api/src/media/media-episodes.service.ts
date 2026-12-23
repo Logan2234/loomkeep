@@ -8,6 +8,7 @@ import { MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { EpisodeWatch, Prisma } from "@prisma/client";
+import { lockFor } from "../common/advisory-lock.util";
 import { AppException } from "../common/app.exception";
 import { utcDateKey } from "../common/date.util";
 import {
@@ -313,7 +314,7 @@ export class MediaEpisodesService {
     watchedAt: Date,
   ): Promise<{ watch: EpisodeWatch; replayed: boolean }> {
     return this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext(${episodeId}::text))`;
+      await lockFor(tx, userId, episodeId);
       const replayed = await tx.episodeWatch.findFirst({
         where: {
           userId,

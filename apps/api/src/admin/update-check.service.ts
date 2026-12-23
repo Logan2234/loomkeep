@@ -149,7 +149,8 @@ export class UpdateCheckService {
 
   private async notifyAdmins(current: string, latest: string): Promise<void> {
     await this.adminAlerts.notify("ADMIN_UPDATE_AVAILABLE", {
-      email: (admin) => this.mail.sendUpdateAvailable(admin, current, latest),
+      email: (admin) =>
+        this.mail.send("updateAvailable", admin, current, latest),
       push: (copy) => ({
         ...copy.adminAlerts.updateAvailable(latest),
         url: "/app/admin/services",

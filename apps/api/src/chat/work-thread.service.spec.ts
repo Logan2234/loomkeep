@@ -98,7 +98,7 @@ describe("WorkThreadService targets", () => {
       title: "Severance",
       kind: "SERIES",
       imageUrl: null,
-      libraryKey: "MEDIA:m1",
+      work: { targetType: "MEDIA", targetId: "m1" },
     };
     expect(described.get("EPISODE:e1")).toEqual({
       ...series,

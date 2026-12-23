@@ -134,13 +134,14 @@ export class ModerationDecisionService {
   }
 
   /** One email for measures recorded together; they share facts and basis. */
-  sendNotice(
+  async sendNotice(
     inputs: RecordModerationDecisionInput[],
     decisions: ModerationDecisionIdentity[],
     suspendedUntil?: Date | null,
   ): Promise<void> {
     const [first] = inputs;
-    return this.mail.sendModerationDecision(
+    await this.mail.send(
+      "moderationDecision",
       { email: first.subjectEmail, locale: first.subjectLocale },
       {
         measures: inputs.map((input) => input.measure),

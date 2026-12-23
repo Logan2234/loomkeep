@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { ExpiringCache } from "./expiring-cache.util";
 
 describe("ExpiringCache", () => {
@@ -22,5 +23,26 @@ describe("ExpiringCache", () => {
     expect(cache.get("a")).toBeUndefined();
     expect(cache.get("b")).toBe("B");
     expect(cache.get("c")).toBe("C");
+  });
+
+  it("loads a missing value once for every caller waiting on it", async () => {
+    const cache = new ExpiringCache<string | null>(1000, 10, () => 0);
+    const load = vi.fn().mockResolvedValue(null);
+
+    await Promise.all([cache.getOrLoad("a", load), cache.getOrLoad("a", load)]);
+
+    await expect(cache.getOrLoad("a", load)).resolves.toBeNull();
+    expect(load).toHaveBeenCalledOnce();
+  });
+
+  it("asks again after a load that failed", async () => {
+    const cache = new ExpiringCache<string>(1000, 10, () => 0);
+    const load = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("down"))
+      .mockResolvedValue("A");
+
+    await expect(cache.getOrLoad("a", load)).rejects.toThrow("down");
+    await expect(cache.getOrLoad("a", load)).resolves.toBe("A");
   });
 });

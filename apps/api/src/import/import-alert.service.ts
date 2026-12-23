@@ -26,7 +26,7 @@ export class ImportAlertService {
     try {
       await this.adminAlerts.notify("ADMIN_IMPORT_FAILED", {
         email: (admin) =>
-          this.mail.sendImportAlert(admin, {
+          this.mail.send("importAlert", admin, {
             source,
             error: error.split("\n")[0],
           }),

@@ -7,6 +7,7 @@ import {
 import { BookStatus, GameStatus, MusicStatus } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Prisma, SavedView } from "@prisma/client";
+import { lockFor } from "../common/advisory-lock.util";
 import { AppException } from "../common/app.exception";
 import { toJsonInput } from "../common/json.util";
 import { EntitlementService } from "../entitlements/entitlement.service";
@@ -79,7 +80,7 @@ export class SavedViewService {
     // Counted and written under a per-account lock: two creations at the
     // threshold would otherwise both count below it.
     const row = await this.prisma.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext('SavedView'))`;
+      await lockFor(tx, userId, "SavedView");
       await this.assertRoomForOneMore(tx, userId);
       return tx.savedView.create({
         data: {

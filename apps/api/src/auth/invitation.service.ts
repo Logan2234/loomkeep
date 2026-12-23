@@ -473,7 +473,8 @@ export class InvitationService {
         select: { displayName: true, locale: true },
       });
       // The invitee has no locale yet: the inviter's is the best guess.
-      emailed = await this.mail.sendInvitation(
+      emailed = await this.mail.send(
+        "invitation",
         { email: invitation.email, locale: creator?.locale ?? "fr" },
         creator?.displayName ?? null,
         url,

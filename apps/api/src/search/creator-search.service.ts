@@ -2,6 +2,7 @@ import { Domain } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { sleep } from "../common/async.util";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import { IgdbProvider } from "../games/providers/igdb.provider";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { MusicArtistService } from "../music/music-artist.service";
@@ -30,10 +31,7 @@ const CACHE_MAX = 500;
  */
 @Injectable()
 export class CreatorSearchService {
-  private readonly cache = new Map<
-    string,
-    { at: number; value: Promise<unknown> }
-  >();
+  private readonly cache = new ExpiringCache<unknown>(CACHE_TTL_MS, CACHE_MAX);
 
   constructor(
     private readonly tmdb: TmdbProvider,
@@ -102,25 +100,8 @@ export class CreatorSearchService {
     key: string,
     fetch: () => Promise<T>,
   ): Promise<T | null> {
-    const now = Date.now();
-    let entry = this.cache.get(key);
-
-    if (!entry || now - entry.at > CACHE_TTL_MS) {
-      const value = fetch();
-      entry = { at: now, value };
-      this.cache.delete(key);
-      this.cache.set(key, entry);
-      // A failed answer isn't kept: the next search asks again.
-      value.catch(() => this.cache.delete(key));
-
-      if (this.cache.size > CACHE_MAX) {
-        const oldest = this.cache.keys().next().value as string;
-        this.cache.delete(oldest);
-      }
-    }
-
     return Promise.race([
-      entry.value as Promise<T>,
+      this.cache.getOrLoad(key, fetch) as Promise<T>,
       sleep(SOURCE_TIMEOUT_MS).then(() => null),
     ]).catch(() => null);
   }

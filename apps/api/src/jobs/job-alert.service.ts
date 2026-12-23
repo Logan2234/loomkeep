@@ -23,7 +23,7 @@ export class JobAlertService {
     Sentry.captureException(error, { tags: { jobKey } });
     await this.alertAdmins(jobKey, {
       email: (admin) =>
-        this.mail.sendJobAlert(admin, {
+        this.mail.send("jobAlert", admin, {
           jobKey,
           error: error.message.split("\n")[0],
         }),
@@ -36,7 +36,8 @@ export class JobAlertService {
 
   async jobRecovered(jobKey: JobKey): Promise<void> {
     await this.alertAdmins(jobKey, {
-      email: (admin) => this.mail.sendJobAlert(admin, { jobKey, error: null }),
+      email: (admin) =>
+        this.mail.send("jobAlert", admin, { jobKey, error: null }),
       push: (copy) => ({
         ...copy.adminAlerts.jobRecovered(jobKey),
         url: "/app/admin/jobs",

@@ -30,7 +30,7 @@ function make(
       ),
     },
   } as unknown as PrismaService;
-  const mail = { sendPausedReminder: vi.fn() } as unknown as MailService;
+  const mail = { send: vi.fn() } as unknown as MailService;
   const push = { sendToUser: vi.fn() } as unknown as PushService;
   const service = new PausedReminderService(
     prisma,
@@ -131,7 +131,7 @@ describe("PausedReminderService.run", () => {
 
     await expect(service.run(FIRST_MONDAY_9H_PARIS)).resolves.toBe(1);
 
-    expect(mail.sendPausedReminder).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
     const [[userId, payload]] = (push.sendToUser as Mock).mock.calls;
     expect(userId).toBe("user-1");
     expect(payload.url).toBe("/app/media/series/95396");
@@ -153,13 +153,13 @@ describe("PausedReminderService.run", () => {
       account("user-1"),
       account("user-2"),
     ]);
-    (mail.sendPausedReminder as Mock)
+    (mail.send as Mock)
       .mockRejectedValueOnce(new Error("SMTP unavailable"))
       .mockResolvedValue(true);
 
     await expect(service.run(FIRST_MONDAY_9H_PARIS)).resolves.toBe(2);
 
-    expect(mail.sendPausedReminder).toHaveBeenCalledTimes(2);
+    expect(mail.send).toHaveBeenCalledTimes(2);
     // The failed email doesn't cost user-1 their push either.
     expect(push.sendToUser).toHaveBeenCalledTimes(2);
   });
@@ -179,7 +179,7 @@ describe("PausedReminderService.run", () => {
     ]);
 
     await expect(service.run(FIRST_MONDAY_9H_PARIS)).resolves.toBe(0);
-    expect(mail.sendPausedReminder).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
     expect(push.sendToUser).not.toHaveBeenCalled();
   });
 

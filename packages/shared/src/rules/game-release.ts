@@ -5,7 +5,7 @@ import type { ReleaseDatePrecision } from "../enums";
  * dated "March 2027" counts as out from March 1st — held back to the 31st, a
  * game IGDB never dates more closely would stay locked while people play it.
  */
-export function isGameUpcoming(
+export function isReleaseUpcoming(
   releaseDate: string | null,
   precision: ReleaseDatePrecision | null,
   now = new Date(),

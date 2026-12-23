@@ -5,6 +5,7 @@
  */
 export class ExpiringCache<V> {
   private readonly entries = new Map<string, { value: V; expiresAt: number }>();
+  private readonly loading = new Map<string, Promise<V>>();
 
   constructor(
     private readonly ttlMs: number,
@@ -33,5 +34,26 @@ export class ExpiringCache<V> {
     }
 
     this.entries.set(key, { value, expiresAt: this.now() + this.ttlMs });
+  }
+
+  /**
+   * The value kept under `key`, or the one `load` answers. Callers asking for
+   * the same key meanwhile share that load; a failed one isn't kept.
+   */
+  getOrLoad(key: string, load: () => Promise<V>): Promise<V> {
+    const kept = this.get(key);
+    if (kept !== undefined) return Promise.resolve(kept);
+
+    const running = this.loading.get(key);
+    if (running) return running;
+
+    const started = load()
+      .then((value) => {
+        this.set(key, value);
+        return value;
+      })
+      .finally(() => this.loading.delete(key));
+    this.loading.set(key, started);
+    return started;
   }
 }

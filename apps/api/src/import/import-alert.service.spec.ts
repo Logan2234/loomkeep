@@ -15,7 +15,7 @@ function make() {
         ]),
     },
   };
-  const mail = { sendImportAlert: vi.fn().mockResolvedValue(undefined) };
+  const mail = { send: vi.fn().mockResolvedValue(undefined) };
   const service = new ImportAlertService(
     mail as unknown as MailService,
     new AdminAlertService(
@@ -32,7 +32,8 @@ describe("ImportAlertService", () => {
 
     await service.importFailed("letterboxd", "TMDB down\n    at fetch()");
 
-    expect(mail.sendImportAlert).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "importAlert",
       { email: "a@example.test", locale: "fr" },
       { source: "Letterboxd", error: "TMDB down" },
     );
