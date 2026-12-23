@@ -7,6 +7,7 @@ import { MediaEpisodesService } from "../media/media-episodes.service";
 import type { MediaItemService } from "../media/media-item.service";
 import { MediaLibraryService } from "../media/media-library.service";
 import { MediaProgressService } from "../media/media-progress.service";
+import { MediaWatchBatchService } from "../media/media-watch-batch.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { ReviewService } from "../reviews/review.service";
 import type { ActivityService } from "../social/activity.service";
@@ -28,6 +29,12 @@ export function mediaServices(
   const bus = entryEventBus({ xp, activity, achievements });
   const progress = new MediaProgressService(prisma, bus);
   const episodes = new MediaEpisodesService(prisma, bus, progress);
+  const watchBatches = new MediaWatchBatchService(
+    prisma,
+    bus,
+    progress,
+    episodes,
+  );
   const detail = new MediaDetailService(
     prisma,
     mediaItems,
@@ -46,7 +53,7 @@ export function mediaServices(
     progress,
     episodes,
   );
-  return { progress, episodes, detail, library };
+  return { progress, episodes, watchBatches, detail, library };
 }
 
 // Public members only: the classes share private fields (prisma, xp…), and
@@ -54,6 +61,7 @@ export function mediaServices(
 type Public<T> = Pick<T, keyof T>;
 export type MediaFacade = Public<MediaLibraryService> &
   Public<MediaEpisodesService> &
+  Public<MediaWatchBatchService> &
   Public<MediaDetailService> &
   Public<MediaProgressService>;
 

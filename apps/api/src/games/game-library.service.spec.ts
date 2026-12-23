@@ -11,6 +11,7 @@ import {
 import type { AgeGateService } from "../users/age-gate.service";
 import type { GameItemService } from "./game-item.service";
 import { GameLibraryService } from "./game-library.service";
+import { PlaythroughService } from "./playthrough.service";
 
 function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
   const id = (overrides.id as string) ?? "entry-1";
@@ -94,6 +95,17 @@ describe("GameLibraryService.deleteEntry", () => {
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSagas(),
+      new PlaythroughService(
+        prisma,
+        entryEventBus({
+          xp,
+          activity: {
+            emit: vi.fn(),
+            deleteLinked,
+          } as unknown as import("../social/activity.service").ActivityService,
+          sessionXp: { refreshAfterDelete } as never,
+        }),
+      ),
     );
 
     await service.deleteEntry("user-1", "entry-1");
@@ -178,6 +190,10 @@ describe("GameLibraryService — XP wiring", () => {
       events,
       {} as import("../lists/list.service").ListService,
       stubSagas(),
+      new PlaythroughService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
+      ),
     );
 
     await service.upsertEntry("user-1", {
@@ -229,6 +245,10 @@ describe("GameLibraryService — XP wiring", () => {
       events,
       {} as import("../lists/list.service").ListService,
       stubSagas(),
+      new PlaythroughService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
+      ),
     );
 
     await service.upsertEntry("user-1", {
@@ -290,6 +310,15 @@ describe("GameLibraryService — unreleased games", () => {
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSagas(),
+      new PlaythroughService(
+        prisma,
+        entryEventBus({
+          activity: {
+            emit: vi.fn(),
+          } as unknown as import("../social/activity.service").ActivityService,
+          sessionXp: stubSessionXp(),
+        }),
+      ),
     );
     return { service, update };
   }
@@ -361,6 +390,10 @@ describe("GameLibraryService.getPile", () => {
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSagas(),
+      new PlaythroughService(
+        { gameEntry: { findMany } } as unknown as PrismaService,
+        entryEventBus({ sessionXp: stubSessionXp() }),
+      ),
     );
 
     const pile = await service.getPile("user-1", { favorite: true });
@@ -390,6 +423,10 @@ describe("GameLibraryService.getPile", () => {
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSagas(),
+      new PlaythroughService(
+        { gameEntry: { findMany } } as unknown as PrismaService,
+        entryEventBus({ sessionXp: stubSessionXp() }),
+      ),
     );
 
     await service.getPile("user-1", { statuses: ["PAUSED"] });
@@ -444,6 +481,15 @@ describe("GameLibraryService — the platform played on", () => {
       stubEvents(),
       {} as import("../lists/list.service").ListService,
       stubSagas(),
+      new PlaythroughService(
+        prisma,
+        entryEventBus({
+          activity: {
+            emit: vi.fn(),
+          } as unknown as import("../social/activity.service").ActivityService,
+          sessionXp: stubSessionXp(),
+        }),
+      ),
     );
     return { service, update, findMany };
   }

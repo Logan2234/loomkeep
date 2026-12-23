@@ -11,7 +11,6 @@ import {
   GameOwnershipStatus,
   type GameSource,
   GameStatus,
-  TrackingCycleStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -43,10 +42,7 @@ import {
   titleContains,
   typedFinishOf,
 } from "../work/entry-lifecycle.util";
-import {
-  publishCycleCompletionChange,
-  publishStatusChange,
-} from "../work/entry-publish.util";
+import { publishStatusChange } from "../work/entry-publish.util";
 import {
   EntryAddedEvent,
   EntryRemovedEvent,
@@ -88,6 +84,7 @@ import { ENTRY_INCLUDE, toEntryDto } from "./game-entry.mapper";
 import { GameItemService } from "./game-item.service";
 import { assertGameReleased } from "./game-release.util";
 import { GameSagaService } from "./game-saga.service";
+import { PlaythroughService } from "./playthrough.service";
 
 // Entries always need the game + its external IDs (canonical sourceId), plus
 // its playthrough history, most recent first.
@@ -198,33 +195,8 @@ export class GameLibraryService {
     private readonly events: EventsGateway,
     private readonly lists: ListService,
     private readonly sagas: GameSagaService,
+    private readonly playthroughs: PlaythroughService,
   ) {}
-
-  /**
-   * Publishes a playthrough reaching COMPLETED, or leaving it; a game's
-   * length is IGDB's average time to beat.
-   */
-  private publishCycleCompletion(
-    userId: string,
-    gameItemId: string,
-    previousStatus: string | null | undefined,
-    nextStatus: string,
-    playthrough: { id: string; number: number },
-  ): Promise<boolean> {
-    return publishCycleCompletionChange(
-      this.eventBus,
-      { userId, domain: Domain.GAMES, cycle: playthrough },
-      previousStatus === GameStatus.COMPLETED,
-      nextStatus === GameStatus.COMPLETED,
-      async () => {
-        const item = await this.prisma.gameItem.findUnique({
-          where: { id: gameItemId },
-          select: { timeToBeatNormallyMin: true },
-        });
-        return item?.timeToBeatNormallyMin ?? null;
-      },
-    );
-  }
 
   /**
    * Publishes the game's series once every released game in it is finished
@@ -302,7 +274,7 @@ export class GameLibraryService {
       dto.status &&
       before?.status !== dto.status &&
       (before !== null || dto.status !== GameStatus.BACKLOG)
-        ? await this.syncPlaythroughStatus(entry.id, dto.status)
+        ? await this.playthroughs.syncPlaythroughStatus(entry.id, dto.status)
         : null;
 
     if (statusPlaythrough) {
@@ -334,7 +306,7 @@ export class GameLibraryService {
 
     if (
       statusPlaythrough &&
-      (await this.publishCycleCompletion(
+      (await this.playthroughs.publishCycleCompletion(
         userId,
         entry.gameItemId,
         before?.status,
@@ -672,7 +644,11 @@ export class GameLibraryService {
     const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedPlaythrough =
       dto.status && before?.status !== dto.status
-        ? await this.syncPlaythroughStatus(entryId, dto.status, typedFinish)
+        ? await this.playthroughs.syncPlaythroughStatus(
+            entryId,
+            dto.status,
+            typedFinish,
+          )
         : null;
 
     const entry = await this.prisma.gameEntry.update({
@@ -711,7 +687,7 @@ export class GameLibraryService {
       !completedPlaythrough &&
       entry.status === GameStatus.COMPLETED
     ) {
-      await this.moveLatestFinish(entryId, typedFinish);
+      await this.playthroughs.moveLatestFinish(entryId, typedFinish);
     }
 
     await publishStatusChange(
@@ -728,7 +704,7 @@ export class GameLibraryService {
 
     if (
       completedPlaythrough &&
-      (await this.publishCycleCompletion(
+      (await this.playthroughs.publishCycleCompletion(
         userId,
         entry.gameItemId,
         before?.status,
@@ -947,89 +923,5 @@ export class GameLibraryService {
         include: LOAN_INCLUDE,
       }),
     );
-  }
-
-  private async moveLatestFinish(entryId: string, finishedAt: Date) {
-    const latest = await this.prisma.gamePlaythrough.findFirst({
-      where: { gameEntryId: entryId, status: TrackingCycleStatus.COMPLETED },
-      orderBy: { number: "desc" },
-      select: { id: true },
-    });
-
-    if (latest) {
-      await this.prisma.gamePlaythrough.update({
-        where: { id: latest.id },
-        data: { finishedAt },
-      });
-    }
-  }
-
-  /** `finishedAt`: the finish the player typed, for a game logged after the fact. */
-  private async syncPlaythroughStatus(
-    entryId: string,
-    status: DbGameStatus,
-    finishedAt?: Date,
-  ) {
-    const active = await this.prisma.gamePlaythrough.findFirst({
-      where: { gameEntryId: entryId, status: TrackingCycleStatus.ACTIVE },
-      include: { _count: { select: { sessions: true } } },
-    });
-    const latest =
-      active ??
-      (await this.prisma.gamePlaythrough.findFirst({
-        where: { gameEntryId: entryId },
-        orderBy: { number: "desc" },
-        include: { _count: { select: { sessions: true } } },
-      }));
-
-    if (status === GameStatus.BACKLOG) {
-      if (active && active._count.sessions === 0) {
-        await this.prisma.gamePlaythrough.delete({ where: { id: active.id } });
-      }
-
-      return null;
-    }
-
-    if (status === GameStatus.PLAYING) {
-      if (active) return active;
-
-      if (latest) {
-        return this.prisma.gamePlaythrough.update({
-          where: { id: latest.id },
-          data: { status: TrackingCycleStatus.ACTIVE, finishedAt: null },
-        });
-      }
-
-      return this.prisma.gamePlaythrough.create({
-        data: {
-          gameEntryId: entryId,
-          number: 1,
-          status: TrackingCycleStatus.ACTIVE,
-          startedAt: new Date(),
-        },
-      });
-    }
-
-    const target =
-      active ??
-      latest ??
-      (await this.prisma.gamePlaythrough.create({
-        data: {
-          gameEntryId: entryId,
-          number: 1,
-          status: TrackingCycleStatus.ACTIVE,
-          startedAt: new Date(),
-        },
-      }));
-    return this.prisma.gamePlaythrough.update({
-      where: { id: target.id },
-      data: {
-        status:
-          status === GameStatus.COMPLETED
-            ? TrackingCycleStatus.COMPLETED
-            : TrackingCycleStatus.DROPPED,
-        finishedAt: finishedAt ?? new Date(),
-      },
-    });
   }
 }

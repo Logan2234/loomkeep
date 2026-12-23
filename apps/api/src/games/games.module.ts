@@ -12,6 +12,7 @@ import { GameSagaService } from "./game-saga.service";
 import { GameSessionService } from "./game-session.service";
 import { GamesDomainAdapter } from "./games-domain.adapter";
 import { GamesController } from "./games.controller";
+import { PlaythroughService } from "./playthrough.service";
 import { IgdbProvider } from "./providers/igdb.provider";
 
 // Import flows live in the generic ImportModule (its Steam source reuses
@@ -33,6 +34,7 @@ import { IgdbProvider } from "./providers/igdb.provider";
     GameLibraryService,
     GameSagaService,
     GameSessionService,
+    PlaythroughService,
     IgdbProvider,
   ],
   exports: [
