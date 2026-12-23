@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- The video library has an "Up to date" status: series seen in full and still
+  airing were under none.
 - Exports and lists saved as a file download again in a browser: they were
   handed to the Android app's share sheet.
 - Marking a film no longer seen, or an album no longer listened to, takes its

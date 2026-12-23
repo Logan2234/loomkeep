@@ -68,6 +68,9 @@ export function cardLine(item: LibraryItemView): CardLine {
         item,
       ),
     };
+  // Seen in full so far: the count says nothing more.
+  if (item.status.value === "UP_TO_DATE")
+    return { text: item.status.label, rating: item.rating ?? undefined };
   return {
     text:
       item.position?.text ??

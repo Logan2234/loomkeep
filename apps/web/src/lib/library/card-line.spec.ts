@@ -46,6 +46,17 @@ describe("cardLine", () => {
     expect(cardLine(work({ length: "16 episodes" })).text).toBe("In progress");
   });
 
+  it("says a series is up to date rather than count it in full", () => {
+    const upToDate = work({
+      status: status("UP_TO_DATE", "Up to date"),
+      position,
+      progress: { ...half, percent: 100 },
+      rating: 8,
+    });
+    expect(cardLine(upToDate)).toEqual({ text: "Up to date", rating: 8 });
+    expect(cardBar(upToDate)).toBeNull();
+  });
+
   it("keeps the rating of a work under way that counts nothing", () => {
     expect(
       cardLine(

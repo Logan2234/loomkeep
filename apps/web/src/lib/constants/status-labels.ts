@@ -290,6 +290,7 @@ export const MUSIC_STATUS_SEG_ACTIVE: Record<MusicStatus, string> = {
 export const MEDIA_STATUS_ORDER = [
   "WATCHING",
   "PLANNED",
+  "UP_TO_DATE",
   "COMPLETED",
   "DORMANT",
   "GHOST",
