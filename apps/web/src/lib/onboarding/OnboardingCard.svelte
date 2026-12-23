@@ -1,49 +1,18 @@
 <script lang="ts">
   // The compact shell's checklist, at the head of the home page.
-  import { afterNavigate } from "$app/navigation";
-  import { skipOnboardingStep } from "#lib/api/gamification.js";
-  import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
+  import { useChecklistPanel } from "./checklist.svelte";
   import Drawer from "#lib/ui/Drawer.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import { useOnboardingChecklist } from "#lib/gamification/onboarding-checklist.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { OnboardingStepKey } from "@loomkeep/shared/contracts";
-  import { deriveStepViews } from "./onboarding-checklist";
   import OnboardingChecklistRows from "./OnboardingChecklistRows.svelte";
 
-  let open = $state(false);
-
-  // A step's own link is a normal client-side navigation, not a call this
-  // component makes itself — nothing else closes the drawer once it lands,
-  // since this component stays mounted across the route change.
-  afterNavigate(() => {
-    open = false;
-  });
-
-  const checklistQuery = useOnboardingChecklist();
-
-  const steps = $derived(
-    checklistQuery.data ? deriveStepViews(checklistQuery.data.steps) : [],
-  );
-  const done = $derived(
-    steps.filter((s) => s.state !== "locked" && s.state !== "current").length,
-  );
-
-  const skipMut = createApiMutation(() => ({
-    mutate: (key: OnboardingStepKey) => skipOnboardingStep(key),
-    invalidates: invalidate.onboarding(),
-  }));
-
-  function skip(key: OnboardingStepKey) {
-    skipMut.mutate(key);
-  }
+  const checklist = useChecklistPanel();
 </script>
 
-{#if steps.length > 0}
+{#if checklist.steps.length > 0}
   <button
     type="button"
-    onclick={() => (open = true)}
+    onclick={() => (checklist.open = true)}
     data-welcome-glow
     class="card active:bg-surface-2 mb-4 flex w-full items-center gap-2.5 px-4 py-2.5 text-left transition-colors duration-150">
     <span
@@ -55,16 +24,16 @@
         {m.gamification_premiere_seance_name()}
       </span>
       <span class="text-dim timecode text-micro block">
-        {done} / {steps.length}
+        {checklist.done} / {checklist.steps.length}
       </span>
     </span>
     <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
   </button>
 {/if}
 
-{#if open}
+{#if checklist.open}
   <Drawer
-    onclose={() => (open = false)}
+    onclose={() => (checklist.open = false)}
     labelledby="onboarding-checklist-title">
     <div
       data-drawer-scroll
@@ -75,9 +44,9 @@
         {m.gamification_premiere_seance_name()}
       </h2>
       <OnboardingChecklistRows
-        {steps}
-        onSkip={skip}
-        busyKey={skipMut.loading ? (skipMut.variables ?? null) : null} />
+        steps={checklist.steps}
+        onSkip={checklist.skip}
+        busyKey={checklist.busyKey} />
     </div>
   </Drawer>
 {/if}

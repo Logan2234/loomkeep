@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaderboardPeriodOptions } from "#lib/constants/leaderboard-labels.js";
   import type {
     HomeWidgetBody,
     HomeWidgetConfigBody,
@@ -113,11 +114,7 @@
     { value: "friends", label: m.common_friends() },
     { value: "global", label: m.gamification_leaderboard_tab_global() },
   ];
-  const PERIODS: SelectOption<LeaderboardPeriod>[] = [
-    { value: "month", label: m.gamification_leaderboard_period_month() },
-    { value: "year", label: m.gamification_leaderboard_period_year() },
-    { value: "all", label: m.gamification_leaderboard_period_all() },
-  ];
+  const PERIODS = leaderboardPeriodOptions();
   const LIST_SCOPES: SelectOption<"all" | "own">[] = [
     { value: "all", label: m.home_config_lists_all() },
     { value: "own", label: m.home_config_lists_own() },
