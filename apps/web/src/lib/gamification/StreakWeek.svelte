@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DAY_MS } from "#lib/ui/date.js";
   import { m } from "#lib/paraglide/messages.js";
   import { formatDate } from "#lib/ui/format.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
@@ -13,7 +14,7 @@
   // 1 January 2024 was a Monday. The days are UTC ones, like the streak's.
   const monday = Date.UTC(2024, 0, 1, 12);
   const day = (index: number, weekday: "narrow" | "long") =>
-    formatDate(new Date(monday + index * 86_400_000), {
+    formatDate(new Date(monday + index * DAY_MS), {
       weekday,
       timeZone: "UTC",
     });

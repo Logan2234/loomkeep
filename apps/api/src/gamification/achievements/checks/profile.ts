@@ -1,7 +1,8 @@
+import { DAY_MS } from "../../../common/date.util";
 import type { PrismaService } from "../../../prisma/prisma.service";
 
 import type { AchievementCheckResult } from "../types";
-import { DAY_MS, MEDIA_OWNERSHIP_STATUSES } from "./shared";
+import { MEDIA_OWNERSHIP_STATUSES } from "./shared";
 
 export async function checkLockedDown(
   prisma: PrismaService,

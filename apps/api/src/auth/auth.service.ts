@@ -19,7 +19,7 @@ import {
   randomToken,
   sha256Hex,
 } from "../common/crypto.util";
-import { utcDateKey } from "../common/date.util";
+import { DAY_MS, utcDateKey } from "../common/date.util";
 import { normalizeEmail } from "../common/email.util";
 import { HibpService } from "../common/hibp.service";
 import {
@@ -1313,9 +1313,7 @@ export class AuthService {
       },
     );
 
-    const expiresAt = new Date(
-      Date.now() + REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
-    );
+    const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_DAYS * DAY_MS);
     return { accessToken, refreshToken, jti, expiresAt };
   }
 

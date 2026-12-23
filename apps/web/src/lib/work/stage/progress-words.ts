@@ -1,4 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
+import { DAY_MS } from "#lib/ui/date.js";
 import { formatDate } from "#lib/ui/format.js";
 
 /** What a work's progress says, and how full its bar is. */
@@ -30,7 +31,7 @@ export function dayLabel(day: string | Date, now: Date): string {
 export function daysUntil(day: string, now: Date): number {
   const date = new Date(`${day.slice(0, 10)}T12:00:00`);
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-  return Math.round((date.getTime() - today.getTime()) / 86_400_000);
+  return Math.round((date.getTime() - today.getTime()) / DAY_MS);
 }
 
 export const countdownLabel = (days: number): string =>
@@ -43,7 +44,7 @@ export const countdownLabel = (days: number): string =>
 /** "in 5 months", from the first viewing to the last; null under two days. */
 export function spanLabel(from: string, to: string): string | null {
   const days = Math.round(
-    (new Date(to).getTime() - new Date(from).getTime()) / 86_400_000,
+    (new Date(to).getTime() - new Date(from).getTime()) / DAY_MS,
   );
   if (days < 2) return null;
   if (days < 60) return m.work_took_days({ count: days });

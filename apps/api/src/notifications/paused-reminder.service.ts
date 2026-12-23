@@ -5,6 +5,7 @@ import {
 } from "@loomkeep/shared/contracts";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import { DAY_MS } from "../common/date.util";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { localDay, localParts } from "../common/local-day.util";
 import { forEachIsolated } from "../jobs/for-each-isolated";
@@ -23,7 +24,6 @@ import { readAlertPrefs } from "./alert-prefs.util";
 import { notificationCopy } from "./notification-copy";
 import { PushService } from "./push.service";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const QUARTER_HOUR_MS = 15 * 60 * 1000;
 const MAX_ITEMS = 3;
 

@@ -4,6 +4,7 @@ import { Domain, type MediaType } from "@loomkeep/shared/enums";
 import { levelProgress, workPath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
+import { DAY_MS } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
 import { localDay, localDayOrUtc } from "../common/local-day.util";
 import { XpService } from "../gamification/xp.service";
@@ -42,7 +43,6 @@ const FEED_LENGTH = 9;
 const SHOWS_SCANNED = 50;
 /** Sessions read to find FEED_LENGTH distinct games and books. */
 const SESSIONS_SCANNED = 40;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 const mediaPath = (item: { type: MediaType; sourceId: string }) =>
   workPath({ domain: "MEDIA", type: item.type, sourceId: item.sourceId });

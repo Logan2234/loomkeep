@@ -1,3 +1,5 @@
+import { DAY_MS } from "../common/date.util";
+
 /** Stable identifiers for the app's scheduled jobs, shared by their owning service and the admin registry. */
 export const JOB_KEYS = {
   NOTIFICATIONS_SCAN: "notifications.scan",
@@ -39,7 +41,7 @@ export type HostJobKey = (typeof HOST_JOB_KEYS)[keyof typeof HOST_JOB_KEYS];
  * import gets a week of slack: the live MusicBrainz API covers the gap.
  */
 export const HOST_JOB_MAX_AGE_MS: Partial<Record<HostJobKey, number>> = {
-  [HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT]: 14 * 24 * 60 * 60 * 1000,
+  [HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT]: 14 * DAY_MS,
 };
 
 /**

@@ -1,4 +1,5 @@
 import { createPrivateKey, createPublicKey, sign, verify } from "node:crypto";
+import { DAY_MS } from "../../common/date.util";
 
 /**
  * The maintainer's Ed25519 public key. License keys are signed with the
@@ -11,8 +12,6 @@ MCowBQYDK2VwAyEAxO2k3Sxe9yz5hrW6XPfv3GvFFwpEfWEWyAxY8lu0maU=
 
 /** How long a key keeps working past `expiresAt`, so a late renewal breaks nothing. */
 const LICENSE_GRACE_DAYS = 14;
-
-const DAY_MS = 86_400_000;
 
 export interface LicensePayload {
   /** Who the key was issued to, for the maintainer's records and the logs. */

@@ -1,4 +1,5 @@
 import type { NotificationDto } from "#lib/api/generated/contracts.js";
+import { DAY_MS } from "#lib/ui/date.js";
 import type { PagedResult } from "@loomkeep/shared/contracts";
 import type { InfiniteData } from "@tanstack/svelte-query";
 
@@ -40,7 +41,7 @@ export function daySection(iso: string, now = new Date()): DaySection {
   const startOfToday = new Date(now);
   startOfToday.setHours(0, 0, 0, 0);
   const days = Math.ceil(
-    (startOfToday.getTime() - new Date(iso).getTime()) / 86_400_000,
+    (startOfToday.getTime() - new Date(iso).getTime()) / DAY_MS,
   );
   if (days <= 0) return "today";
   if (days === 1) return "yesterday";

@@ -2,6 +2,7 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type MediaSortKey } from "@loomkeep/shared/contracts";
 import { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import { progressPercent } from "@loomkeep/shared/rules";
+import { DAY_MS } from "../common/date.util";
 import { nextInRewatch } from "./rewatch.util";
 
 import { HttpStatus } from "@nestjs/common";
@@ -125,7 +126,7 @@ export function materializedProgress(entry: {
 // A day ahead covers a date the viewer picked in their own time zone (up to
 // UTC+14) and clock drift; anything beyond is a mistake, and a 2099 viewing
 // would pin the show at the top of "recent" for good.
-const WATCH_DATE_FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000;
+const WATCH_DATE_FUTURE_TOLERANCE_MS = DAY_MS;
 
 export function assertWatchDateNotFuture(
   watchedAt: string | null | undefined,

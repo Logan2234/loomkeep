@@ -1,3 +1,5 @@
+export const DAY_MS = 86_400_000;
+
 export function localDateInput(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");

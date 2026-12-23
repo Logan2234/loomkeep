@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { DAY_MS } from "../common/date.util";
 
 /** What a button on an Android notification can do without opening the app (MOB-17). */
 export const NotificationAction = {
@@ -39,7 +40,7 @@ export interface ActionClaims {
   expiresAt: number;
 }
 
-const TOKEN_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
+const TOKEN_LIFETIME_MS = 7 * DAY_MS;
 
 // The access-token secret, but never its value: a key derived for this use
 // only, so an action token can't be mistaken for anything else it signs.

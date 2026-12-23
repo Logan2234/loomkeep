@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DAY_MS } from "#lib/ui/date.js";
   import { inView } from "#lib/actions/inView.js";
   import type { XpHistoryItemDto } from "#lib/api/generated/contracts.js";
   import { getXpHistory } from "#lib/api/client.js";
@@ -35,7 +36,7 @@
 
   const now = new Date();
   const today = localDayKey(now);
-  const yesterday = localDayKey(new Date(now.getTime() - 86_400_000));
+  const yesterday = localDayKey(new Date(now.getTime() - DAY_MS));
 
   const days = $derived(buildTimeline(history.data, xp));
   const bars = $derived(chartBars(days, today));

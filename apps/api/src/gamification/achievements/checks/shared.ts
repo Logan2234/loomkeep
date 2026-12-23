@@ -57,8 +57,6 @@ export const checkGameFinisherTier = (target: number) =>
     target,
   );
 
-export const DAY_MS = 24 * 60 * 60 * 1000;
-
 /** Sagas completed while tracked here (SAGA_COMPLETED), every domain together. */
 export const checkSagaFinisherTier = (target: number) =>
   checkCountTier(

@@ -13,6 +13,7 @@ import {
   type RefreshOutcome,
 } from "../common/catalog-sync.util";
 import { mapWithConcurrency } from "../common/concurrency.util";
+import { DAY_MS } from "../common/date.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
@@ -49,7 +50,7 @@ const REFRESH_CONCURRENCY = 3;
 // An ended or canceled series or anime gets no new episodes and, unlike
 // films, has no saga whose sequel must be spotted the same day: a week is
 // enough to catch a revival or a late fix. TMDB's own status strings.
-const ENDED_SERIES_SYNC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const ENDED_SERIES_SYNC_TTL_MS = 7 * DAY_MS;
 const ENDED_SERIES_STATUSES = ["Ended", "Canceled"];
 
 // Episode rows whose provider fields actually changed, updated at a time.

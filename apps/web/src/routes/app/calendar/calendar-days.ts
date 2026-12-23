@@ -1,6 +1,6 @@
 import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { calendarDayIso } from "#lib/media/calendar-entry.js";
-import { localDateInput } from "#lib/ui/date.js";
+import { DAY_MS, localDateInput } from "#lib/ui/date.js";
 
 export type CalendarFilter =
   "series" | "anime" | "movie" | "game" | "album" | "muted";
@@ -61,8 +61,6 @@ export function calendarBand(offset: number): "week" | "nextWeek" | "later" {
   if (offset < WEEK_DAYS) return "week";
   return offset < 2 * WEEK_DAYS ? "nextWeek" : "later";
 }
-
-const DAY_MS = 86_400_000;
 
 function startOfDay(date: Date): Date {
   const d = new Date(date);

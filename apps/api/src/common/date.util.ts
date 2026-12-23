@@ -1,9 +1,10 @@
+export const HOUR_MS = 60 * 60 * 1000;
+export const DAY_MS = 24 * HOUR_MS;
+
 /** An ISO date string to a `Date`, passing `null` through unchanged. */
 export function toDateOrNull(value: string | null): Date | null {
   return value === null ? null : new Date(value);
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function startOfUtcDay(date: Date): Date {
   return new Date(

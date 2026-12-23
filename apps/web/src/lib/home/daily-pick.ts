@@ -1,10 +1,10 @@
+import { DAY_MS } from "#lib/ui/date.js";
+
 // "Que regarder ce soir ?": one work per day, drawn from nothing but the day
 // and a seed — no stored pick. Days are dealt from a shuffle of the list: a
 // cycle of n days shows each of n works once, in an order reshuffled every
 // cycle, so two days in a row never land on the same work (n ≥ 2), and a
 // work comes back only once all the others have had their turn.
-
-const DAY_MS = 86_400_000;
 
 /** Days since the epoch, counted on the viewer's own calendar. */
 export const localDayNumber = (date: Date): number =>

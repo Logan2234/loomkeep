@@ -9,6 +9,7 @@ import {
 import { ApiNoContentResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { Public } from "../auth/decorators/public.decorator";
+import { HOUR_MS } from "../common/date.util";
 import { ContactService } from "./contact.service";
 import { AccessibilityReportBody } from "./dto/accessibility-report.dto";
 
@@ -19,7 +20,7 @@ export class ContactController {
 
   // Each report lands in a person's inbox: a few an hour per address is
   // plenty for someone describing a barrier, and caps what a script can send.
-  @Throttle({ default: { limit: 3, ttl: 60 * 60 * 1000 } })
+  @Throttle({ default: { limit: 3, ttl: HOUR_MS } })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
   @Post("accessibility")

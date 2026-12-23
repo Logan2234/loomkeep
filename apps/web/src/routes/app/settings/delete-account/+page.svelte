@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DAY_MS } from "#lib/ui/date.js";
   import ModalFormActions from "#lib/ui/ModalFormActions.svelte";
   import SettingsSection from "../components/SettingsSection.svelte";
 
@@ -146,7 +147,6 @@
     | "kept"
     | "after";
 
-  const DAY_MS = 24 * 60 * 60 * 1000;
   const DAY_LABEL: Intl.DateTimeFormatOptions = {
     day: "numeric",
     month: "short",

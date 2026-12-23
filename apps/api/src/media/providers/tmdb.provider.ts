@@ -9,7 +9,7 @@ import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { mapWithConcurrency } from "../../common/concurrency.util";
-import { utcDateKey } from "../../common/date.util";
+import { DAY_MS, HOUR_MS, utcDateKey } from "../../common/date.util";
 import { ExpiringCache } from "../../common/expiring-cache.util";
 import {
   ProviderHttpService,
@@ -65,16 +65,15 @@ const MIN_REQUEST_INTERVAL_MS = 25;
 
 // The provider lists barely move: a day-old copy spares two TMDB calls each
 // time someone opens their services settings.
-const WATCH_LIST_TTL_MS = 24 * 60 * 60 * 1000;
+const WATCH_LIST_TTL_MS = DAY_MS;
 // Above the number of countries there are.
 const WATCH_LIST_CACHE_SIZE = 300;
 
-const GALLERY_TTL_MS = 6 * 60 * 60 * 1000;
+const GALLERY_TTL_MS = 6 * HOUR_MS;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 // Eight weeks of premieres; TMDB dates the further ones as they get announced.
 const PREMIERE_DAYS = 57;
-const PREMIERE_TTL_MS = 6 * 60 * 60 * 1000;
+const PREMIERE_TTL_MS = 6 * HOUR_MS;
 // One list per language and day.
 const PREMIERE_CACHE_SIZE = 50;
 // A network airs a few premieres a week: three pages of 20 cover eight weeks.
@@ -84,7 +83,7 @@ const GALLERY_CACHE_SIZE = 500;
 // The search page's discovery shelves. A page is cached per service and
 // region, not per user, so people sharing a service share its pages.
 const DISCOVER_RECENT_DAYS = 90;
-const DISCOVER_TTL_MS = 6 * 60 * 60 * 1000;
+const DISCOVER_TTL_MS = 6 * HOUR_MS;
 const DISCOVER_CACHE_SIZE = 2000;
 // What counts as "on my services", the same offers as the library filter.
 const SUBSCRIPTION_OFFERS = "flatrate|free|ads";

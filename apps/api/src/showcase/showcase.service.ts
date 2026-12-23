@@ -1,10 +1,11 @@
 import { Injectable, Logger } from "@nestjs/common";
+import { DAY_MS } from "../common/date.util";
 import { IgdbProvider } from "../games/providers/igdb.provider";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
 import { PrismaService } from "../prisma/prisma.service";
 import type { ShowcaseResponseDto } from "./showcase-response.dto";
 
-const TTL_MS = 24 * 60 * 60 * 1000;
+const TTL_MS = DAY_MS;
 /**
  * A source that failed (a timeout right after a deploy, a rate limit) is
  * retried this soon rather than leaving its share empty for a whole day.

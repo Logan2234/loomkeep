@@ -12,6 +12,7 @@ import {
   REPORT_CATEGORY_LABELS,
   REPORT_MOTIF_LABELS,
 } from "#lib/constants/report-labels.js";
+import { DAY_MS } from "#lib/ui/date.js";
 import type { ModerationLegalBasis } from "@loomkeep/shared/enums";
 
 /** What the decision modal applies: it is one form for every measure. */
@@ -65,7 +66,7 @@ export function suspensionEnd(
 ): Date | null {
   if (!draft.suspend) return null;
   if (draft.suspendFor !== "custom")
-    return new Date(now + Number(draft.suspendFor) * 86_400_000);
+    return new Date(now + Number(draft.suspendFor) * DAY_MS);
   const end = draft.suspendDate ? new Date(`${draft.suspendDate}T00:00`) : null;
   return end && end.getTime() > now ? end : null;
 }
