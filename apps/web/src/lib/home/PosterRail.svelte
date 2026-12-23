@@ -92,11 +92,16 @@
   const v2 = isUiV2();
 </script>
 
-{#snippet cover(item: T, entry: ItemInfo)}
+{#snippet cover(item: T, entry: ItemInfo, seasonal: boolean)}
   {#if image}
     {@render image(item)}
   {:else}
-    <Poster src={entry.imageUrl} title={entry.title} alt="" {square} />
+    <Poster
+      src={entry.imageUrl}
+      title={entry.title}
+      alt=""
+      {square}
+      {seasonal} />
   {/if}
 {/snippet}
 
@@ -154,12 +159,12 @@
               src={entry.imageUrl}
               glow={false}
               class="card rounded-xl border-0">
-              {@render cover(item, entry)}
+              {@render cover(item, entry, true)}
             </CoverFrame>
           {:else}
             <div
               class="card hover:border-accent overflow-hidden transition-[border-color]">
-              {@render cover(item, entry)}
+              {@render cover(item, entry, true)}
             </div>
           {/if}
           <p
@@ -197,7 +202,7 @@
             class="h-12 {square
               ? 'w-12'
               : 'w-8'} shrink-0 overflow-hidden rounded-md">
-            {@render cover(item, entry)}
+            {@render cover(item, entry, false)}
           </div>
           <div class="min-w-0 flex-1">
             <p class="font-display truncate text-sm font-semibold">

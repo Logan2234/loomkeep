@@ -1,12 +1,14 @@
 import { m } from "#lib/paraglide/messages.js";
 import { render, screen } from "@testing-library/svelte";
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import BootSplash from "./BootSplash.svelte";
 
 const { native } = vi.hoisted(() => ({ native: { platform: false } }));
 vi.mock("@capacitor/core", () => ({
   Capacitor: { isNativePlatform: () => native.platform },
 }));
+
+afterEach(() => vi.useRealTimers());
 
 const wordmark = () => screen.queryByText(m.common_KEEP());
 
@@ -28,3 +30,20 @@ it("keeps its message in the Android app, for the share target", () => {
   render(BootSplash, { message: "Looking it up" });
   expect(screen.getByText("Looking it up")).toBeTruthy();
 });
+
+it.each([false, true])(
+  "wears the season's decorations, and nothing out of season (native: %s)",
+  (platform) => {
+    native.platform = platform;
+    vi.useFakeTimers({ now: new Date(2026, 11, 24) });
+    const december = render(BootSplash);
+    expect(screen.getByTestId("christmas-hat")).toBeTruthy();
+    expect(screen.getByTestId("snowfall")).toBeTruthy();
+    december.unmount();
+
+    vi.setSystemTime(new Date(2027, 0, 2));
+    render(BootSplash);
+    expect(screen.queryByTestId("christmas-hat")).toBeNull();
+    expect(screen.queryByTestId("snowfall")).toBeNull();
+  },
+);

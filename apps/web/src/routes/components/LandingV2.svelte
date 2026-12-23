@@ -14,6 +14,7 @@
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import SkipLink from "#lib/shell/SkipLink.svelte";
   import BrandMark from "#lib/ui/BrandMark.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -124,7 +125,12 @@
         {#if appConfig.instanceName}
           <span class="truncate">{appConfig.instanceName}</span>
         {:else}
-          <BrandMark class="h-8 w-8 shrink-0" />
+          <span class="relative shrink-0">
+            <BrandMark class="h-8 w-8" />
+            <span class="absolute top-0 left-2 h-10 w-10">
+              <SeasonDecor slot="logo" />
+            </span>
+          </span>
           <Wordmark />
         {/if}
       </a>
@@ -193,6 +199,7 @@
         class="dark-room pointer-events-none absolute inset-0"
         aria-hidden="true">
       </div>
+      <SeasonDecor slot="wall" />
 
       <div class="relative mx-auto max-w-6xl px-5">
         <div class="max-w-2xl pt-64 pb-12 lg:max-w-1/2 lg:pt-44 lg:pb-26">

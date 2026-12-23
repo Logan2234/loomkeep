@@ -1,6 +1,7 @@
 <script lang="ts">
   import { API_URL } from "#lib/api/core.js";
   import { m } from "#lib/paraglide/messages.js";
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
 
   // Falls back to a deterministic identicon generated from a username when
   // no `url` (uploaded profile picture) is given. Séance-restrained: a single
@@ -52,7 +53,7 @@
 </script>
 
 <span
-  class="bg-surface-2 border-border/60 inline-block shrink-0 overflow-hidden rounded-md border {cls}"
+  class="bg-surface-2 border-border/60 relative inline-block shrink-0 rounded-md border {cls}"
   style="width:{size}px;height:{size}px"
   role="img"
   aria-label={m.avatar_alt({ seed })}>
@@ -62,7 +63,7 @@
       alt=""
       width={size}
       height={size}
-      class="h-full w-full object-cover"
+      class="h-full w-full rounded-[inherit] object-cover"
       loading="lazy"
       decoding="async" />
   {:else}
@@ -70,10 +71,13 @@
       viewBox="-0.4 -0.4 5.8 5.8"
       width={size}
       height={size}
+      class="h-full w-full rounded-[inherit]"
       aria-hidden="true">
       {#each cells as cell (cell.x + "-" + cell.y)}
         <rect x={cell.x} y={cell.y} width="1" height="1" {fill} />
       {/each}
     </svg>
   {/if}
+  <!-- Too small to read under that. -->
+  {#if size >= 28}<SeasonDecor slot="avatar" />{/if}
 </span>

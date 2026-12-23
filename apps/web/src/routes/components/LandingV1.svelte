@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { bootstrap } from "#lib/shell/bootstrap.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
@@ -142,16 +143,24 @@
       class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
       <!-- A self-host's name arrives with the config: nothing rather than
            Loomkeep's name swapping under the visitor's eyes. -->
-      <a
-        href="/"
-        class="font-display min-w-0 truncate text-xl font-extrabold tracking-tight"
-        class:invisible={!hosted && !bootstrap.ready}>
-        {#if appConfig.instanceName}
-          {appConfig.instanceName}
-        {:else}
-          <Wordmark />
+      <div class="relative min-w-0">
+        <a
+          href="/"
+          class="font-display block truncate text-xl font-extrabold tracking-tight"
+          class:invisible={!hosted && !bootstrap.ready}>
+          {#if appConfig.instanceName}
+            {appConfig.instanceName}
+          {:else}
+            <Wordmark />
+          {/if}
+        </a>
+        <!-- Beside the link, which cuts what overflows it. -->
+        {#if !appConfig.instanceName && (hosted || bootstrap.ready)}
+          <span class="absolute top-0 -left-1 h-9 w-9">
+            <SeasonDecor slot="logo" />
+          </span>
         {/if}
-      </a>
+      </div>
 
       <div class="flex shrink-0 items-center gap-2">
         <button
@@ -220,6 +229,12 @@
         class="pointer-events-none absolute inset-0"
         aria-hidden="true"
         style={`background: radial-gradient(circle 280px at ${beamX}% ${beamY}%, color-mix(in srgb, var(--bg) 84%, transparent) 0%, color-mix(in srgb, var(--bg) 84%, transparent) 44%, var(--bg) 82%)`}>
+      </div>
+      <div
+        class="absolute inset-0"
+        style:--beam-x={`${beamX}%`}
+        style:--beam-y={`${beamY}%`}>
+        <SeasonDecor slot="wall" />
       </div>
 
       <div class="relative isolate mx-auto w-full max-w-5xl px-5">

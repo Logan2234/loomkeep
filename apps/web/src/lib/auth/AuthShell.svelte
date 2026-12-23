@@ -8,6 +8,7 @@
   import { projector } from "#lib/ui/projector.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { fade, fly } from "svelte/transition";
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import BrandMark from "../ui/BrandMark.svelte";
   import LegalLinks from "./LegalLinks.svelte";
   import Wordmark from "#lib/ui/Wordmark.svelte";
@@ -93,7 +94,13 @@
 {#snippet wordmark(cls: string)}
   <p
     class="font-display flex items-center gap-2.5 font-extrabold tracking-tight {cls}">
-    <BrandMark class="h-[1.3em] w-[1.3em] shrink-0" />
+    <span class="relative shrink-0">
+      <BrandMark class="h-[1.3em] w-[1.3em]" />
+      <span
+        class="v2:left-1/4 v2:h-5/4 v2:w-5/4 absolute top-0 left-0 h-full w-full">
+        <SeasonDecor slot="logo" />
+      </span>
+    </span>
     <span class="min-w-0 wrap-anywhere">
       {#if appConfig.instanceName}
         {appConfig.instanceName}
@@ -150,6 +157,7 @@
     {@render wordmark("relative z-10 text-2xl")}
     {@render wall()}
     <div class="auth-scrim" aria-hidden="true"></div>
+    <SeasonDecor slot="wall" />
     {@render headline("relative z-10 max-w-xl text-5xl")}
   </aside>
 
