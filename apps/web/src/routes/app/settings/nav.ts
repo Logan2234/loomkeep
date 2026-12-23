@@ -13,12 +13,6 @@ import { isHostedInstance } from "#lib/shell/hosted.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { Domain } from "@loomkeep/shared/enums";
 
-/**
- * Below this many unused recovery codes, running out stops being a detail of
- * the 2FA screen and becomes an account-level warning — the settings layout
- * shows a banner on every section, not just the one you have to scroll to.
- */
-export const RECOVERY_CODES_LOW_THRESHOLD = 2;
 /** One searchable control inside a section — a row, a toggle, a field. */
 interface SettingsEntryDef {
   /**

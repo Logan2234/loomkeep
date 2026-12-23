@@ -4,6 +4,7 @@
   // The import wizards and the home page editor keep the full width — they
   // are task flows with their own back affordance, not a section you browse
   // to (and the editor lays widgets out at the home page's own width).
+  import { recoveryCodesLow } from "#lib/auth/mfa-status.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { getMfaStatus } from "#lib/api/client.js";
@@ -20,11 +21,7 @@
     numberedSettingsSection,
     settingsShortcutIndex,
   } from "./keyboard-navigation";
-  import {
-    RECOVERY_CODES_LOW_THRESHOLD,
-    SETTINGS_SECTIONS,
-    sectionHref,
-  } from "./nav";
+  import { SETTINGS_SECTIONS, sectionHref } from "./nav";
   import { settingsSearch } from "./search-state.svelte";
   import { isSectionVisible } from "./section-visibility";
 
@@ -50,13 +47,7 @@
     fetch: getMfaStatus,
   }));
   const mfa = $derived(mfaQuery.data);
-  const recoveryLow = $derived(
-    !!mfa &&
-      (mfa.totpEnabled ||
-        mfa.emailEnabled ||
-        mfa.webauthnCredentials.length > 0) &&
-      mfa.recoveryCodesRemaining <= RECOVERY_CODES_LOW_THRESHOLD,
-  );
+  const recoveryLow = $derived(recoveryCodesLow(mfa));
   const alerts = $derived({ "two-factor-authentication": recoveryLow });
 
   const visibleSections = $derived(SETTINGS_SECTIONS.filter(isSectionVisible));

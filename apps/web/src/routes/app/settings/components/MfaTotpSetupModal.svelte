@@ -1,4 +1,5 @@
 <script lang="ts">
+  import ModalFormActions from "#lib/ui/ModalFormActions.svelte";
   import QrCode from "#lib/ui/QrCode.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -81,20 +82,12 @@
           {m.settings_mfa_totp_invalid_code()}
         </p>
       {/if}
-      <div class="mt-2 flex justify-end gap-2">
-        <button
-          type="button"
-          class="btn btn-ghost"
-          onclick={() => (step = "scan")}>
-          {m.common_back()}
-        </button>
-        <button
-          type="submit"
-          class="btn btn-primary"
-          disabled={busy || code.trim().length !== OTP_CODE_LENGTH}>
-          {busy ? m.common_save_loading() : m.common_enable()}
-        </button>
-      </div>
+      <ModalFormActions
+        label={m.common_enable()}
+        {busy}
+        disabled={code.trim().length !== OTP_CODE_LENGTH}
+        cancelLabel={m.common_back()}
+        oncancel={() => (step = "scan")} />
     </form>
   {/if}
 </Modal>

@@ -1,0 +1,36 @@
+<script lang="ts">
+  // The two buttons closing a form in a modal: back out, or submit it.
+  import { m } from "#lib/paraglide/messages.js";
+
+  let {
+    label,
+    busyLabel = m.common_save_loading(),
+    busy,
+    disabled = false,
+    danger = false,
+    cancelLabel = m.common_cancel(),
+    oncancel,
+  }: {
+    label: string;
+    /** Shown in place of `label` while the form is being sent. */
+    busyLabel?: string;
+    busy: boolean;
+    /** For what the form still misses; `busy` already disables it. */
+    disabled?: boolean;
+    danger?: boolean;
+    cancelLabel?: string;
+    oncancel: () => void;
+  } = $props();
+</script>
+
+<div class="mt-2 flex justify-end gap-2">
+  <button type="button" class="btn btn-ghost" onclick={oncancel}>
+    {cancelLabel}
+  </button>
+  <button
+    type="submit"
+    class="btn {danger ? 'btn-danger' : 'btn-primary'}"
+    disabled={busy || disabled}>
+    {busy ? busyLabel : label}
+  </button>
+</div>
