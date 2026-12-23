@@ -23,7 +23,6 @@ import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { safeLang } from "../common/locale.util";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
-import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { DomainGated } from "../users/domain-gate.guard";
@@ -32,6 +31,7 @@ import {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";

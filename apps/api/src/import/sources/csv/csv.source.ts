@@ -20,18 +20,17 @@ import { BookItemService } from "../../../books/book-item.service";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
 import { GameEntryImportWriter } from "../../../games/game-entry-import.writer";
 import { GameItemService } from "../../../games/game-item.service";
-import { isGameItemUpcoming } from "../../../games/game-release.util";
 import { IgdbProvider } from "../../../games/providers/igdb.provider";
 import { ListService } from "../../../lists/list.service";
 import { MediaItemService } from "../../../media/media-item.service";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import { MusicEntryImportWriter } from "../../../music/music-entry-import.writer";
 import { MusicItemService } from "../../../music/music-item.service";
-import { isAlbumUpcoming } from "../../../music/music-release.util";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import { AgeGateService } from "../../../users/age-gate.service";
 import { DomainGateService } from "../../../users/domain-gate.service";
+import { isItemUpcoming } from "../../../work/release-date.util";
 import type { ImportItemContext } from "../../dto/import-item-context-response.dto";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
@@ -428,7 +427,7 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
         // Guard the commit too: the client sends its own list of ids.
         if (item.isAdult && !allowAdult) return false;
         // Not out yet, it can only wait on the pile, without dates (as films).
-        const upcoming = isGameItemUpcoming(item);
+        const upcoming = isItemUpcoming(item);
         await this.gameWriter.addGame(userId, item.id, {
           status: upcoming ? GameStatus.BACKLOG : GAME_STATUS[row.status],
           favorite: false,
@@ -464,7 +463,7 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
           match.source as MusicSource,
           match.sourceId,
         );
-        const upcoming = isAlbumUpcoming(item);
+        const upcoming = isItemUpcoming(item);
         await this.musicWriter.addAlbum(userId, item.id, {
           status: upcoming ? MusicStatus.TO_LISTEN : MUSIC_STATUS[row.status],
           notes: row.privateNote,

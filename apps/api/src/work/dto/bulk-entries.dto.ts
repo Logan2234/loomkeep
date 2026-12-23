@@ -12,7 +12,7 @@ import {
   MaxLength,
   ValidateNested,
 } from "class-validator";
-import { SavedViewFiltersBody } from "../../saved-views/dto/saved-view.dto";
+import { SavedViewFiltersBody } from "./saved-view-filters.dto";
 
 /**
  * Which entries a bulk action targets: exactly one of the explicit `ids`, or

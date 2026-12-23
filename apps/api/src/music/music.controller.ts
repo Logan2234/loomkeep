@@ -22,13 +22,13 @@ import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { safeLang } from "../common/locale.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { toQueryArray } from "../common/query-array.util";
-import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { DomainGated } from "../users/domain-gate.guard";
 import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";

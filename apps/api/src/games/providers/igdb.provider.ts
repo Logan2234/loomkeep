@@ -14,7 +14,7 @@ import {
   GameSource,
   ReleaseDatePrecision,
 } from "@loomkeep/shared/enums";
-import { isGameUpcoming } from "@loomkeep/shared/rules";
+import { isReleaseUpcoming } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
@@ -698,7 +698,7 @@ export class IgdbProvider implements GameCatalogProvider {
           kind: addonKind,
           year: summary.year,
           coverUrl: summary.coverUrl,
-          upcoming: isGameUpcoming(
+          upcoming: isReleaseUpcoming(
             releaseDate?.slice(0, 10) ?? null,
             releaseDatePrecision,
           ),
@@ -944,7 +944,7 @@ export class IgdbProvider implements GameCatalogProvider {
       .map((game) => ({
         ...game,
         releaseDate: game.releaseDate?.slice(0, 10) ?? null,
-        upcoming: isGameUpcoming(
+        upcoming: isReleaseUpcoming(
           game.releaseDate?.slice(0, 10) ?? null,
           game.releaseDatePrecision,
         ),
@@ -1126,7 +1126,7 @@ export class IgdbProvider implements GameCatalogProvider {
       character: null,
       episodeCount: null,
       genreIds: [],
-      upcoming: isGameUpcoming(releaseDate, release.releaseDatePrecision),
+      upcoming: isReleaseUpcoming(releaseDate, release.releaseDatePrecision),
       kind: CreatorCreditKind.WORK,
       editionCount: null,
       series: null,

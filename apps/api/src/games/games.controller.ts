@@ -23,7 +23,6 @@ import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { toQueryArray } from "../common/query-array.util";
-import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { DomainGated } from "../users/domain-gate.guard";
@@ -32,6 +31,7 @@ import {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
 import { CreateGameSessionDto } from "./dto/create-game-session.dto";

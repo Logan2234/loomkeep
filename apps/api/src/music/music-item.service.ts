@@ -24,6 +24,7 @@ import {
   type JobSkipped,
 } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { isItemUpcoming } from "../work/release-date.util";
 import type { MusicBarcodeResponseDto } from "./dto/music-barcode-response.dto";
 import type {
   MusicDetails,
@@ -31,7 +32,7 @@ import type {
 } from "./dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import type { TrackCreditsResponseDto } from "./dto/music-track-credits-response.dto";
-import { isAlbumUpcoming, toReleasePrecision } from "./music-release.util";
+import { toReleasePrecision } from "./music-release.util";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {
   MusicCatalogProvider,
@@ -317,7 +318,7 @@ export class MusicItemService {
       trackCount: details.trackCount,
       releaseDate: details.releaseDate,
       releaseDatePrecision: details.releaseDatePrecision,
-      upcoming: isAlbumUpcoming({
+      upcoming: isItemUpcoming({
         releaseDate: details.releaseDate ? new Date(details.releaseDate) : null,
         releaseDatePrecision: toReleasePrecision(details.releaseDatePrecision),
       }),

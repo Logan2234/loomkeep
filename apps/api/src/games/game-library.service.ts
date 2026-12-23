@@ -35,6 +35,7 @@ import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
   listEntryPage,
+  nullableDateSort,
   pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
@@ -56,12 +57,6 @@ import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
-import {
-  GAME_PILE_STATUSES,
-  gamePileItem,
-  summarizePile,
-} from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import type {
@@ -69,12 +64,19 @@ import type {
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
   LOAN_INCLUDE,
   loanUpdate,
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import {
+  GAME_PILE_STATUSES,
+  gamePileItem,
+  summarizePile,
+} from "../work/pile.util";
+import { isItemUpcoming } from "../work/release-date.util";
 import { SessionRemovedEvent } from "../work/session.events";
 import type { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
 import type { GameDetailResponseDto } from "./dto/game-detail-response.dto";
@@ -84,7 +86,7 @@ import { UpdateGameEntryDto } from "./dto/update-game-entry.dto";
 import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
 import { ENTRY_INCLUDE, toEntryDto } from "./game-entry.mapper";
 import { GameItemService } from "./game-item.service";
-import { assertGameReleased, isGameItemUpcoming } from "./game-release.util";
+import { assertGameReleased } from "./game-release.util";
 import { GameSagaService } from "./game-saga.service";
 
 // Entries always need the game + its external IDs (canonical sourceId), plus
@@ -138,21 +140,18 @@ const GAME_SQL_SORTS: Partial<
   playtime: (asc) => [{ playtimeMinutes: asc ? "asc" : "desc" }],
   finished: (asc) => [
     {
-      finishedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      finishedAt: nullableDateSort(asc),
     },
   ],
   started: (asc) => [
     {
-      startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      startedAt: nullableDateSort(asc),
     },
   ],
   released: (asc) => [
     {
       gameItem: {
-        releaseDate: {
-          sort: asc ? "asc" : "desc",
-          nulls: asc ? "first" : "last",
-        },
+        releaseDate: nullableDateSort(asc),
       },
     },
   ],
@@ -521,7 +520,7 @@ export class GameLibraryService {
       (dto.ownershipStatus !== undefined &&
         dto.ownershipStatus !== GameOwnershipStatus.NONE);
     const held = waitsForRelease
-      ? entries.filter((e) => isGameItemUpcoming(e.gameItem))
+      ? entries.filter((e) => isItemUpcoming(e.gameItem))
       : [];
     const result = await applyBulkUpdate(
       entries
@@ -893,7 +892,7 @@ export class GameLibraryService {
       platforms: item.platforms,
       releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
       releaseDatePrecision: item.releaseDatePrecision,
-      upcoming: isGameItemUpcoming(item),
+      upcoming: isItemUpcoming(item),
       website: null,
       stores: [],
       languages: [],

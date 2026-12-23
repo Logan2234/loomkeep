@@ -257,6 +257,12 @@ export const RECENTLY_UPDATED_FIRST: [{ updatedAt: "desc" }, { id: "asc" }] = [
   { id: "asc" },
 ];
 
+/** An `orderBy` on a date that may be unset: last in the natural (newest first) order. */
+export const nullableDateSort = (asc: boolean) =>
+  asc
+    ? ({ sort: "asc", nulls: "first" } as const)
+    : ({ sort: "desc", nulls: "last" } as const);
+
 /**
  * A title search, matched literally and ignoring case — like the substring
  * match it replaced. Prisma hands `contains` to LIKE as is, so `%` and `_`

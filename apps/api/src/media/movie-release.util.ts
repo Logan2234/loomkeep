@@ -5,7 +5,7 @@ import {
   movieReleaseInfo,
 } from "@loomkeep/shared/rules";
 import { HttpStatus } from "@nestjs/common";
-import type { Prisma } from "@prisma/client";
+import type { MediaType, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import type { PrismaService } from "../prisma/prisma.service";
 import { FALLBACK_REGION } from "./watch-region.util";
@@ -22,6 +22,16 @@ export function isMovieItemUpcoming(movie: {
   ).upcoming;
 }
 
+/** Whether a film isn't out yet, or an announced anime hasn't started airing. */
+export function isMediaItemUpcoming(media: {
+  type: MediaType;
+  movieReleaseDates: Prisma.JsonValue;
+  status: string | null;
+}): boolean {
+  if (media.type === "MOVIE") return isMovieItemUpcoming(media);
+  return media.type === "ANIME" && isAnimeUnaired(media.status);
+}
+
 /**
  * Refuses completing, rating or reviewing a title that isn't out yet: a film
  * before its first public release, or an announced anime that hasn't started
@@ -35,17 +45,12 @@ export async function assertMediaReleased(
     where: { id: mediaItemId },
   });
 
-  if (media?.type === "MOVIE" && isMovieItemUpcoming(media)) {
-    throw new AppException(
-      HttpStatus.BAD_REQUEST,
-      ErrorCode.LibraryMovieNotReleased,
-    );
-  }
+  if (!media || !isMediaItemUpcoming(media)) return;
 
-  if (media?.type === "ANIME" && isAnimeUnaired(media.status)) {
-    throw new AppException(
-      HttpStatus.BAD_REQUEST,
-      ErrorCode.LibraryAnimeNotAired,
-    );
-  }
+  throw new AppException(
+    HttpStatus.BAD_REQUEST,
+    media.type === "MOVIE"
+      ? ErrorCode.LibraryMovieNotReleased
+      : ErrorCode.LibraryAnimeNotAired,
+  );
 }
