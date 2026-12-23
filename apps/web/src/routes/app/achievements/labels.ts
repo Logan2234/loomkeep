@@ -27,6 +27,12 @@ export function tierLabel(tier: AchievementTier | null): string {
   return m.gamification_tier_single();
 }
 
+export const TIER_FILL: Record<AchievementTier, string> = {
+  bronze: "border-tier-bronze bg-tier-bronze",
+  silver: "border-tier-silver bg-tier-silver",
+  gold: "border-tier-gold bg-tier-gold",
+};
+
 export function familyLabel(family: AchievementFamily): string {
   switch (family) {
     case "volume":

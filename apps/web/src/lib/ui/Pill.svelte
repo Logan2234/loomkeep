@@ -1,0 +1,30 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import { type Tone, toneClasses } from "./tone";
+
+  let {
+    tone,
+    outline = false,
+    small = false,
+    title,
+    class: cls = "",
+    children,
+  }: {
+    tone: Tone;
+    /** No tinted background. */
+    outline?: boolean;
+    /** The uppercase badge that sits beside a name. */
+    small?: boolean;
+    title?: string;
+    class?: string;
+    children: Snippet;
+  } = $props();
+</script>
+
+<span
+  {title}
+  class="{small
+    ? 'rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase'
+    : 'pill'} {toneClasses(tone, outline)} {cls}">
+  {@render children()}
+</span>

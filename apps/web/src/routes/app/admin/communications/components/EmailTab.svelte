@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { toneClasses } from "#lib/ui/tone.js";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 
   import { untrack } from "svelte";
@@ -7,7 +9,6 @@
   import { withSearchParams } from "#lib/shell/url-params.js";
   import { foldAdminSearch } from "#lib/admin/admin-search.js";
   import FieldError from "#lib/ui/FieldError.svelte";
-  import AdminQueryError from "../../AdminQueryError.svelte";
   import { Locale } from "@loomkeep/shared/catalog";
   import {
     getAdminEmailPreview,
@@ -177,7 +178,7 @@
 </script>
 
 {#if emailLoadError}
-  <AdminQueryError
+  <QueryErrorBanner
     message={emailLoadError}
     queryKey={keys.admin.emailTemplates()} />
 {:else if emailLoading}
@@ -330,9 +331,9 @@
 
       {#if sendResult}
         <p
-          class="rounded-lg border px-4 py-3 text-sm {sendResult.ok
-            ? 'border-success/40 bg-success/10 text-success'
-            : 'border-danger/40 bg-danger/10 text-danger'}">
+          class="rounded-lg border px-4 py-3 text-sm {toneClasses(
+            sendResult.ok ? 'success' : 'danger',
+          )}">
           {sendResult.message}
         </p>
       {/if}
@@ -389,17 +390,10 @@
           </button>
         </div>{/if}
       {#if previewError}
-        <Banner variant="error">
-          <div class="flex items-center justify-between gap-2">
-            <span>{previewError}</span>
-            <button
-              type="button"
-              class="btn btn-ghost btn-sm"
-              onclick={() => void loadPreview()}>
-              {m.common_retry()}
-            </button>
-          </div>
-        </Banner>
+        <QueryErrorBanner
+          class=""
+          message={previewError}
+          onRetry={() => loadPreview()} />
       {/if}
 
       <div

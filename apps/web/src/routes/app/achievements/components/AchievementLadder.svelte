@@ -10,15 +10,13 @@
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import {
-    MAX_EQUIPPED_BADGES,
-    type AchievementTier,
-  } from "@loomkeep/shared/contracts";
+  import { MAX_EQUIPPED_BADGES } from "@loomkeep/shared/contracts";
   import type { AchievementGroup } from "../achievements";
   import {
     contextNote,
     rarityLabel,
     rarityPercent,
+    TIER_FILL,
     tierLabel,
   } from "../labels";
 
@@ -28,12 +26,6 @@
   }: { group: AchievementGroup; equippedCount: number } = $props();
 
   const note = $derived(contextNote(group));
-
-  const FILL: Record<AchievementTier, string> = {
-    bronze: "border-tier-bronze bg-tier-bronze",
-    silver: "border-tier-silver bg-tier-silver",
-    gold: "border-tier-gold bg-tier-gold",
-  };
 
   const equipMut = createApiMutation<string, string[]>(() => ({
     mutate: (key) => equipAchievement(key),
@@ -77,7 +69,7 @@
       <span class="flex items-center gap-2">
         <i
           class="block h-1 w-3.5 shrink-0 rounded-full border {entry.unlocked
-            ? FILL[entry.tier ?? 'gold']
+            ? TIER_FILL[entry.tier ?? 'gold']
             : 'border-border bg-surface-2'}">
         </i>
         <span class="sr-only">{tierLabel(entry.tier)}</span>

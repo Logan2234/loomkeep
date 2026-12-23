@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { AdminCacheItemDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
@@ -7,7 +9,6 @@
   import { type SelectOption } from "#lib/types/select-option.js";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { withSearchParams } from "#lib/shell/url-params.js";
@@ -299,7 +300,7 @@
   </div>
 
   {#if error}
-    <AdminQueryError message={error} queryKey={cacheKey} />
+    <QueryErrorBanner message={error} queryKey={cacheKey} />
   {:else if cacheQuery.loading}
     <div class="space-y-2">
       {#each { length: 6 } as _, i (i)}
@@ -356,28 +357,28 @@
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-fg truncate font-semibold">{item.title}</span>
-                <span class="pill border-border text-dim">
+                <Pill tone="neutral" outline>
                   {item.canonicalSource}
-                </span>
+                </Pill>
                 {#if item.stale}
-                  <span
-                    class="pill border-accent/40 bg-accent/10 text-accent flex items-center gap-1">
+                  <Pill tone="accent" class="flex items-center gap-1">
                     <span class="bg-accent h-1.5 w-1.5 rounded-full"></span>
                     {m.admin_cache_stale()}
-                  </span>
+                  </Pill>
                 {/if}
                 {#if item.referenceCount === 0}
-                  <span class="pill border-border text-dim">
+                  <Pill tone="neutral" outline>
                     {m.admin_cache_orphan()}
-                  </span>
+                  </Pill>
                 {/if}
                 {#if item.cachedLocales.length > 1}
-                  <span
+                  <Pill
                     title={item.cachedLocales.join(", ")}
-                    class="pill border-border text-dim">
+                    tone="neutral"
+                    outline>
                     {item.cachedLocales.length}
                     {m.admin_cache_languages_suffix()}
-                  </span>
+                  </Pill>
                 {/if}
               </div>
               <p class="timecode mt-0.5 text-xs">
@@ -440,7 +441,7 @@
             <Icon name="x" class="h-5 w-5" />
           </button>
         </div>
-        <AdminQueryError
+        <QueryErrorBanner
           message={detailQuery.error}
           queryKey={keys.admin.cacheItem(selected.domain, selected.id)} />
       {:else if detail}
@@ -466,19 +467,19 @@
               <p class="text-dim mt-1 text-xs">{detail.canonicalSource}</p>
               <div class="mt-1.5 flex flex-wrap gap-1.5">
                 {#if detail.stale}
-                  <span class="pill border-accent/40 bg-accent/10 text-accent">
+                  <Pill tone="accent">
                     {m.admin_cache_stale()}
-                  </span>
+                  </Pill>
                 {/if}
-                <span class="pill border-border text-dim">
+                <Pill tone="neutral" outline>
                   {detail.referenceCount}
                   {m.admin_accounts_suffix()}
-                </span>
+                </Pill>
                 {#if detail.cachedLocales.length > 1}
-                  <span class="pill border-border text-dim">
+                  <Pill tone="neutral" outline>
                     {m.admin_cache_languages()}
                     {detail.cachedLocales.join(", ")}
-                  </span>
+                  </Pill>
                 {/if}
               </div>
             </div>

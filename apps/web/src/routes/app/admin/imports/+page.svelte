@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { Tone } from "#lib/ui/tone.js";
+  import Pill from "#lib/ui/Pill.svelte";
   import type { AdminImportRunDto } from "#lib/api/generated/contracts.js";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
@@ -58,6 +60,11 @@
     SUCCESS: m.admin_successful(),
     FAILURE: m.common_failure(),
     RUNNING: m.admin_jobs_running(),
+  };
+  const STATUS_TONES: Record<AdminImportStatus, Tone> = {
+    SUCCESS: "success",
+    FAILURE: "danger",
+    RUNNING: "accent",
   };
 
   const activeSource = $derived(page.url.searchParams.get("source") ?? "");
@@ -304,14 +311,9 @@
       {#each runs as run (run.id)}
         <li class="card p-3.5">
           <div class="flex flex-wrap items-center gap-2">
-            <span
-              class="pill {run.status === 'SUCCESS'
-                ? 'border-success/40 bg-success/10 text-success'
-                : run.status === 'RUNNING'
-                  ? 'border-accent/40 bg-accent/10 text-accent'
-                  : 'border-danger/40 bg-danger/10 text-danger'}">
+            <Pill tone={STATUS_TONES[run.status]}>
               {STATUS_LABELS[run.status]}
-            </span>
+            </Pill>
             <span class="text-fg font-semibold">
               {sourceLabel(run.sourceId)}
             </span><span class="text-dim text-sm">·&nbsp;</span>
@@ -327,9 +329,9 @@
             {/if}
             {#if run.overwrite}
               <Tooltip text={m.admin_imports_overwrite_help()}>
-                <span class="pill border-accent/40 bg-accent/10 text-accent">
+                <Pill tone="accent">
                   {m.admin_imports_overwrite()}
-                </span>
+                </Pill>
               </Tooltip>
             {/if}
             <span class="timecode ml-auto text-xs">

@@ -1,4 +1,7 @@
 <script lang="ts">
+  import type { Tone } from "#lib/ui/tone.js";
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { SecurityEventDto } from "#lib/api/generated/contracts.js";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
@@ -9,7 +12,6 @@
   import { CopyFeedback } from "#lib/ui/clipboard.svelte.js";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { withSearchParams, enumParam } from "#lib/shell/url-params.js";
@@ -39,31 +41,31 @@
   const reduced = prefersReducedMotion();
   const TYPE_LABELS = securityEventLabels();
 
-  const TYPE_COLORS: Record<SecurityEventType, string> = {
-    USER_REGISTERED: "border-success/40 bg-success/10 text-success",
-    USER_DELETED: "border-danger/40 bg-danger/10 text-danger",
-    EMAIL_CHANGED: "border-accent/40 bg-accent/10 text-accent",
-    PASSWORD_CHANGED: "border-accent/40 bg-accent/10 text-accent",
-    PASSWORD_RESET: "border-accent/40 bg-accent/10 text-accent",
-    LOGIN_FAILED: "border-danger/40 bg-danger/10 text-danger",
-    NEW_DEVICE_LOGIN: "border-accent/40 bg-accent/10 text-accent",
-    MFA_TOTP_ENABLED: "border-success/40 bg-success/10 text-success",
-    MFA_TOTP_DISABLED: "border-warning/40 bg-warning/10 text-warning",
-    MFA_EMAIL_ENABLED: "border-success/40 bg-success/10 text-success",
-    MFA_EMAIL_DISABLED: "border-warning/40 bg-warning/10 text-warning",
-    MFA_WEBAUTHN_ADDED: "border-success/40 bg-success/10 text-success",
-    MFA_WEBAUTHN_REMOVED: "border-warning/40 bg-warning/10 text-warning",
-    MFA_WEBAUTHN_RENAMED: "border-accent/40 bg-accent/10 text-accent",
-    MFA_PASSWORDLESS_ENABLED: "border-warning/40 bg-warning/10 text-warning",
-    MFA_PASSWORDLESS_DISABLED: "border-success/40 bg-success/10 text-success",
-    MFA_RECOVERY_CODES_REGENERATED: "border-accent/40 bg-accent/10 text-accent",
-    MFA_RECOVERY_CODE_USED: "border-warning/40 bg-warning/10 text-warning",
-    MFA_CHALLENGE_LOCKED: "border-danger/40 bg-danger/10 text-danger",
-    REAUTH_LOCKED: "border-danger/40 bg-danger/10 text-danger",
-    API_KEY_CREATED: "border-accent/40 bg-accent/10 text-accent",
-    API_KEY_REVOKED: "border-warning/40 bg-warning/10 text-warning",
-    API_KEY_LEAKED: "border-danger/40 bg-danger/10 text-danger",
-    PASSWORD_RESET_LINK_ISSUED: "border-warning/40 bg-warning/10 text-warning",
+  const TYPE_TONES: Record<SecurityEventType, Tone> = {
+    USER_REGISTERED: "success",
+    USER_DELETED: "danger",
+    EMAIL_CHANGED: "accent",
+    PASSWORD_CHANGED: "accent",
+    PASSWORD_RESET: "accent",
+    LOGIN_FAILED: "danger",
+    NEW_DEVICE_LOGIN: "accent",
+    MFA_TOTP_ENABLED: "success",
+    MFA_TOTP_DISABLED: "warning",
+    MFA_EMAIL_ENABLED: "success",
+    MFA_EMAIL_DISABLED: "warning",
+    MFA_WEBAUTHN_ADDED: "success",
+    MFA_WEBAUTHN_REMOVED: "warning",
+    MFA_WEBAUTHN_RENAMED: "accent",
+    MFA_PASSWORDLESS_ENABLED: "warning",
+    MFA_PASSWORDLESS_DISABLED: "success",
+    MFA_RECOVERY_CODES_REGENERATED: "accent",
+    MFA_RECOVERY_CODE_USED: "warning",
+    MFA_CHALLENGE_LOCKED: "danger",
+    REAUTH_LOCKED: "danger",
+    API_KEY_CREATED: "accent",
+    API_KEY_REVOKED: "warning",
+    API_KEY_LEAKED: "danger",
+    PASSWORD_RESET_LINK_ISSUED: "warning",
   };
 
   const TYPE_OPTIONS = [
@@ -213,7 +215,7 @@
 <div>
   <PageHeader icon="shield" title={m.common_security()} back="/app/admin" />
 
-  {#if summaryQuery.error}<AdminQueryError
+  {#if summaryQuery.error}<QueryErrorBanner
       message={summaryQuery.error}
       queryKey={keys.admin.securitySummary()} />{/if}
   {#if summary}
@@ -260,7 +262,7 @@
   </AdminFilterBar>
 
   {#if error}
-    <AdminQueryError
+    <QueryErrorBanner
       message={error}
       queryKey={keys.admin.securityEvents({
         type: activeType,
@@ -297,9 +299,9 @@
           out:fade|global={{ duration: reduced ? 0 : 100 }}
           class="card p-3.5">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="pill {TYPE_COLORS[e.type]}">
+            <Pill tone={TYPE_TONES[e.type]}>
               {TYPE_LABELS[e.type]}
-            </span>
+            </Pill>
             {#if e.identifier}
               <span class="text-fg font-semibold">{e.identifier}</span>
             {/if}

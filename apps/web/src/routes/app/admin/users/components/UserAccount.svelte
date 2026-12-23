@@ -1,4 +1,7 @@
 <script lang="ts">
+  import { toneClasses } from "#lib/ui/tone.js";
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
   import { typedEntries } from "#lib/ui/object.js";
@@ -37,7 +40,6 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import AvatarLightbox from "#lib/ui/AvatarLightbox.svelte";
-  import Banner from "#lib/ui/Banner.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import Modal from "#lib/ui/Modal.svelte";
@@ -480,16 +482,14 @@
       </p>
       <div class="mt-2 flex flex-wrap gap-1.5">
         {#if user.role === "ADMIN"}
-          <span
-            class="border-accent/40 bg-accent/10 text-accent rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+          <Pill tone="accent" small>
             {m.common_admin()}
-          </span>
+          </Pill>
         {/if}
         {#if isHostedInstance() && user.plan === "PREMIUM"}
-          <span
-            class="border-warning/40 bg-warning/10 text-warning rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+          <Pill tone="warning" small>
             {m.common_premium()}
-          </span>
+          </Pill>
         {/if}
         {#if !user.emailVerified}
           <span
@@ -498,16 +498,14 @@
           </span>
         {/if}
         {#if user.secondFactors.length}
-          <span
-            class="border-success/40 text-success rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+          <Pill tone="success" outline small>
             {m.admin_users_second_factor()}
-          </span>
+          </Pill>
         {/if}
         {#if !user.onboarded}
-          <span
-            class="border-warning/40 text-warning rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+          <Pill tone="warning" outline small>
             {m.admin_users_onboarding_badge()}
-          </span>
+          </Pill>
         {/if}
       </div>
     </div>
@@ -621,7 +619,9 @@
 
         {#if user.suspendedUntil}
           <div
-            class="border-danger/40 bg-danger/10 text-danger mb-3 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+            class="mb-3 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm {toneClasses(
+              'danger',
+            )}">
             <span>
               {m.admin_users_suspended_until({
                 date: formatDateTime(user.suspendedUntil),
@@ -639,7 +639,9 @@
 
         {#if user.deletionScheduledFor}
           <div
-            class="border-danger/40 bg-danger/10 text-danger mb-3 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm">
+            class="mb-3 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm {toneClasses(
+              'danger',
+            )}">
             <span>
               {m.admin_users_deletion_scheduled({
                 date: formatDate(user.deletionScheduledFor),
@@ -666,7 +668,9 @@
 
         {#if user.inactivityWarningSentAt}
           <p
-            class="border-warning/40 bg-warning/10 text-warning mb-3 rounded-lg border px-3 py-2 text-sm">
+            class="mb-3 rounded-lg border px-3 py-2 text-sm {toneClasses(
+              'warning',
+            )}">
             {m.admin_users_inactivity_reminder()}
             {formatDate(user.inactivityWarningSentAt)}
             {m.admin_users_inactivity_deletion()}
@@ -848,20 +852,10 @@
       <section id="library" class="scroll-mt-20" use:observeSection>
         {@render sectionTitle(m.common_library())}
         {#if libraryStatsQuery.error}
-          <Banner variant="error" class="mb-2">
-            <div class="flex items-center justify-between gap-2">
-              <span>{libraryStatsQuery.error}</span>
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm"
-                onclick={() =>
-                  void queryClient.refetchQueries({
-                    queryKey: keys.admin.userLibraryStats(user.id),
-                  })}>
-                {m.common_retry()}
-              </button>
-            </div>
-          </Banner>
+          <QueryErrorBanner
+            class="mb-2"
+            message={libraryStatsQuery.error}
+            queryKey={keys.admin.userLibraryStats(user.id)} />
         {/if}
         {#if libraryStatsQuery.loading}
           <div class="skeleton h-24 rounded-xl"></div>
@@ -933,15 +927,14 @@
                         })} · {formatDate(run.finishedAt)}
                       </span>
                     </span>
-                    <span
-                      class="rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase {run.status ===
-                      'FAILURE'
-                        ? 'border-danger/40 text-danger'
-                        : 'border-success/40 text-success'}">
+                    <Pill
+                      tone={run.status === "FAILURE" ? "danger" : "success"}
+                      outline
+                      small>
                       {run.status === "FAILURE"
                         ? m.common_failure()
                         : m.admin_user_import_success()}
-                    </span>
+                    </Pill>
                   </li>
                 {/each}
               </ul>
@@ -1004,20 +997,10 @@
             {@render panelTitle(m.admin_users_access())}
             <div class="p-3">
               {#if sessionsQuery.error}
-                <Banner variant="error" class="mb-2">
-                  <div class="flex items-center justify-between gap-2">
-                    <span>{sessionsQuery.error}</span>
-                    <button
-                      type="button"
-                      class="btn btn-ghost btn-sm"
-                      onclick={() =>
-                        void queryClient.refetchQueries({
-                          queryKey: keys.admin.userSessions(user.id),
-                        })}>
-                      {m.common_retry()}
-                    </button>
-                  </div>
-                </Banner>
+                <QueryErrorBanner
+                  class="mb-2"
+                  message={sessionsQuery.error}
+                  queryKey={keys.admin.userSessions(user.id)} />
               {/if}
               {#if sessionsQuery.loading}
                 <div class="space-y-2">
