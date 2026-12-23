@@ -16,7 +16,7 @@ import {
 // class-validator's @IsDivisibleBy truncates its divisor to an integer, so
 // it can't express 0.5.
 /** A rating on the half-point grid (7, 7.5 — not 7.3). */
-export function IsRatingStep(options?: ValidationOptions) {
+function IsRatingStep(options?: ValidationOptions) {
   return function (target: object, propertyKey: string | symbol): void {
     registerDecorator({
       name: "isRatingStep",
