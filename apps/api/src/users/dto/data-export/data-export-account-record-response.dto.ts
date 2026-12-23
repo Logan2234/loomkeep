@@ -1,5 +1,4 @@
 import type { AccountDeletionReason } from "@loomkeep/shared/enums";
-import type { DataExportAccountRecord } from "../../../account/data-export.types";
 
 export class DataExportAvatarResponseDto {
   /**
@@ -43,7 +42,8 @@ export class DataExportInvitationResponseDto {
   invitedBy!: string | null;
 }
 
-export class DataExportAccountRecordResponseDto implements DataExportAccountRecord {
+/** What `account` doesn't carry: consents, account history, the photo itself. */
+export class DataExportAccountRecordResponseDto {
   /**
    * When the terms of service were last accepted.
    * @example "2026-03-14T09:26:53.000Z"

@@ -1,4 +1,4 @@
-import type { ApiV1HistoryEventDto } from "./api-v1.types";
+import type { ApiV1HistoryEventResponseDto } from "./dto/api-v1-history-event-response.dto";
 
 import { vi } from "vitest";
 import { ValidationException } from "../../common/validation.exception";
@@ -32,7 +32,7 @@ describe("historyRange", () => {
 
 describe("newestFirst", () => {
   const event = (id: string, date: string | null) =>
-    ({ id, date }) as ApiV1HistoryEventDto;
+    ({ id, date }) as ApiV1HistoryEventResponseDto;
 
   it("puts the newest first and undated events last", () => {
     const events = [

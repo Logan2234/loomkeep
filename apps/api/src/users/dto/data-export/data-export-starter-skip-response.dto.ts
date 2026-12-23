@@ -1,6 +1,5 @@
-import type { DataExportStarterSkip } from "../../../account/data-export.types";
-
-export class DataExportStarterSkipResponseDto implements DataExportStarterSkip {
+/** A work swiped "not seen" on the starter deck (UX-09), never dealt again. */
+export class DataExportStarterSkipResponseDto {
   /**
    * The kind of work: MOVIE, SERIES, ANIME, GAME or BOOK.
    * @example "MOVIE"

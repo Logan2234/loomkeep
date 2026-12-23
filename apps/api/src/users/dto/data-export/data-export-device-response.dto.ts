@@ -1,6 +1,4 @@
-import type { DataExportDevice } from "../../../account/data-export.types";
-
-export class DataExportDeviceResponseDto implements DataExportDevice {
+export class DataExportDeviceResponseDto {
   /**
    * An opaque id of the device.
    * @example "2f6c1d0e9a"

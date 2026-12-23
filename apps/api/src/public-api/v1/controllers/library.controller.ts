@@ -10,11 +10,7 @@ import {
   ApiV1NotFound,
   ApiV1OkResponse,
 } from "../api-responses";
-import type {
-  ApiV1CalendarEpisodeDto,
-  ApiV1HistoryEventDto,
-  ApiV1LibraryEntryDto,
-} from "../api-v1.types";
+import type { ApiV1HistoryEventResponseDto } from "../dto/api-v1-history-event-response.dto";
 import {
   CalendarQueryDto,
   EntryHistoryQueryDto,
@@ -51,7 +47,7 @@ export class LibraryV1Controller {
   list(
     @CurrentUser() user: JwtPayload,
     @Query() query: LibraryQueryDto,
-  ): Promise<PagedResult<ApiV1LibraryEntryDto>> {
+  ): Promise<PagedResult<ApiV1LibraryEntryResponseDto>> {
     return this.library.list(user.sub, {
       domain: query.domain,
       phases: query.phase,
@@ -86,7 +82,7 @@ export class LibraryV1Controller {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Query() query: LangQueryDto,
-  ): Promise<ApiV1LibraryEntryDto> {
+  ): Promise<ApiV1LibraryEntryResponseDto> {
     return this.library.get(user.sub, id, query.lang);
   }
 
@@ -112,7 +108,7 @@ export class LibraryV1Controller {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Query() query: EntryHistoryQueryDto,
-  ): Promise<PagedResult<ApiV1HistoryEventDto>> {
+  ): Promise<PagedResult<ApiV1HistoryEventResponseDto>> {
     return this.history.forEntry(user.sub, id, {
       page: query.page ?? 1,
       limit: query.limit ?? DEFAULT_PAGE_SIZE,
@@ -138,7 +134,7 @@ export class HistoryV1Controller {
   list(
     @CurrentUser() user: JwtPayload,
     @Query() query: HistoryQueryDto,
-  ): Promise<PagedResult<ApiV1HistoryEventDto>> {
+  ): Promise<PagedResult<ApiV1HistoryEventResponseDto>> {
     return this.history.list(user.sub, {
       range: historyRange(query.from, query.to),
       domain: query.domain,
@@ -166,7 +162,7 @@ export class CalendarV1Controller {
   calendar(
     @CurrentUser() user: JwtPayload,
     @Query() query: CalendarQueryDto,
-  ): Promise<ApiV1CalendarEpisodeDto[]> {
+  ): Promise<ApiV1CalendarEpisodeResponseDto[]> {
     return this.library.calendar(user.sub, query.days ?? 7, query.lang);
   }
 }

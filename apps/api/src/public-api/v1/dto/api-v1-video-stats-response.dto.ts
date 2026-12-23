@@ -1,7 +1,7 @@
-import type { ApiV1StatsSummaryDto } from "../api-v1.types";
+import type { ApiV1StatsSummaryResponseDto } from "./api-v1-stats-summary-response.dto";
 
 export class ApiV1VideoStatsResponseDto implements NonNullable<
-  ApiV1StatsSummaryDto["video"]
+  ApiV1StatsSummaryResponseDto["video"]
 > {
   /**
    * Time spent watching films and episodes, in minutes.

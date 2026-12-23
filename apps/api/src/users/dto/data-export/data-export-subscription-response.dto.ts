@@ -1,6 +1,4 @@
-import type { DataExportSubscription } from "../../../account/data-export.types";
-
-export class DataExportSubscriptionResponseDto implements DataExportSubscription {
+export class DataExportSubscriptionResponseDto {
   /**
    * The payment provider.
    * @example "stripe"

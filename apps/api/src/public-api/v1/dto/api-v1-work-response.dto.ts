@@ -1,12 +1,11 @@
 import type { StatsDomain } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
-import type { ApiV1WorkDto } from "../api-v1.types";
 
 import { STATS_DOMAINS } from "@loomkeep/shared/contracts";
 import { MediaType as MediaTypeValues } from "@loomkeep/shared/enums";
 
 import { ApiProperty } from "@nestjs/swagger";
-export class ApiV1WorkResponseDto implements ApiV1WorkDto {
+export class ApiV1WorkResponseDto {
   /**
    * Loomkeep's own id for the work, the same for every account.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

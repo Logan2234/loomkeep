@@ -1,5 +1,3 @@
-import type { DataExportProgression } from "../../../account/data-export.types";
-
 export class DataExportXpEntryResponseDto {
   /**
    * What earned it.
@@ -41,7 +39,7 @@ export class DataExportAchievementResponseDto {
   unlockedAt!: string;
 }
 
-export class DataExportProgressionResponseDto implements DataExportProgression {
+export class DataExportProgressionResponseDto {
   /**
    * Total XP.
    * @example 1280

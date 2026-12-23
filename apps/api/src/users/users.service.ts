@@ -12,10 +12,6 @@ import { Prisma, type User } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { CsvExportService } from "../account/csv-export.service";
 import { DataExportService } from "../account/data-export.service";
-import {
-  type CsvExportDto,
-  type UserDataExportDto,
-} from "../account/data-export.types";
 import { ApiKeysService } from "../api-keys/api-keys.service";
 import {
   BCRYPT_ROUNDS,
@@ -52,6 +48,8 @@ import type { AccountDeletionSummaryResponseDto } from "./dto/account-deletion-s
 import type { ChangeEmailDto } from "./dto/change-email.dto";
 import type { ChangePasswordDto } from "./dto/change-password.dto";
 import type { ConfirmEmailChangeDto } from "./dto/confirm-email-change.dto";
+import type { CsvExportResponseDto } from "./dto/csv-export-response.dto";
+import type { UserDataExportResponseDto } from "./dto/data-export/user-data-export-response.dto";
 import type {
   HomeLayoutBody,
   HomePhoneLayoutBody,
@@ -275,7 +273,7 @@ export class UsersService {
   async exportData(
     userId: string,
     now = Date.now(),
-  ): Promise<UserDataExportDto> {
+  ): Promise<UserDataExportResponseDto> {
     for (const [id, at] of this.lastFullExportAt) {
       if (now - at >= FULL_EXPORT_INTERVAL_MS) this.lastFullExportAt.delete(id);
     }
@@ -304,7 +302,10 @@ export class UsersService {
    * GDPR dump above. Deliberately not gated by `enabledDomains` — a domain the
    * user hid from their own nav is still theirs to export.
    */
-  async exportCsv(userId: string, domainParam: string): Promise<CsvExportDto> {
+  async exportCsv(
+    userId: string,
+    domainParam: string,
+  ): Promise<CsvExportResponseDto> {
     const domain = parseEnumParam(domainParam, Object.values(Domain), "domain");
     return { csv: await this.csvExport.buildCsv(userId, domain) };
   }

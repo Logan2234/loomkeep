@@ -16,10 +16,6 @@ import {
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { FastifyReply } from "fastify";
-import type {
-  CsvExportDto,
-  UserDataExportDto,
-} from "../account/data-export.types";
 import { MigrationExportService } from "../account/migration-export.service";
 import { ScheduledDeletionService } from "../account/scheduled-deletion.service";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
@@ -163,7 +159,9 @@ export class UsersController {
   @RequireRecentAuth()
   @Get("me/export")
   @ApiOkResponse({ type: UserDataExportResponseDto })
-  exportData(@CurrentUser() payload: JwtPayload): Promise<UserDataExportDto> {
+  exportData(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<UserDataExportResponseDto> {
     return this.users.exportData(payload.sub);
   }
 
@@ -181,7 +179,7 @@ export class UsersController {
   exportCsv(
     @CurrentUser() payload: JwtPayload,
     @Query("domain") domainParam: string,
-  ): Promise<CsvExportDto> {
+  ): Promise<CsvExportResponseDto> {
     return this.users.exportCsv(payload.sub, domainParam);
   }
 

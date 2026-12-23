@@ -1,23 +1,14 @@
-import {
-  ENTRY_NOTES_MAX_LENGTH,
-  OWNERSHIP_SOURCE_MAX_LENGTH,
-} from "@loomkeep/shared/contracts";
+import { OWNERSHIP_SOURCE_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import {
   MusicOwnershipStatus,
   MusicSource,
   MusicStatus,
 } from "@loomkeep/shared/enums";
-import {
-  IsBoolean,
-  IsIn,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from "class-validator";
-import { IsRating } from "../../common/rating-step.validator";
+import { IsIn, IsOptional, IsString, MaxLength } from "class-validator";
+import { EntryBaseDto } from "../../work/dto/entry-base.dto";
 
 /** Body for creating/updating a library entry from a catalogue album. */
-export class UpsertMusicEntryDto {
+export class UpsertMusicEntryDto extends EntryBaseDto {
   @IsIn(Object.values(MusicSource))
   source!: MusicSource;
 
@@ -27,19 +18,6 @@ export class UpsertMusicEntryDto {
   @IsOptional()
   @IsIn(Object.values(MusicStatus))
   status?: MusicStatus;
-
-  @IsOptional()
-  @IsRating()
-  rating?: number | null;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(ENTRY_NOTES_MAX_LENGTH)
-  notes?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  favorite?: boolean;
 
   /** How the album is owned: a scanned disc arrives owned (MUS-70). */
   @IsOptional()

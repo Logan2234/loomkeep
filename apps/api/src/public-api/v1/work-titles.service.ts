@@ -3,7 +3,8 @@ import { Injectable } from "@nestjs/common";
 import { safeLang } from "../../common/locale.util";
 import { MediaItemService } from "../../media/media-item.service";
 import { PrismaService } from "../../prisma/prisma.service";
-import type { ApiV1TargetDto, ApiV1WorkDto } from "./api-v1.types";
+import type { ApiV1TargetResponseDto } from "./dto/api-v1-target-response.dto";
+import type { ApiV1WorkResponseDto } from "./dto/api-v1-work-response.dto";
 
 /**
  * Titles in the language a script asks for (`?lang=`), else the account's.
@@ -28,7 +29,10 @@ export class WorkTitlesService {
   }
 
   /** Swaps each video work's title for its translation, in place. */
-  async translateWorks(lang: string, works: ApiV1WorkDto[]): Promise<void> {
+  async translateWorks(
+    lang: string,
+    works: ApiV1WorkResponseDto[],
+  ): Promise<void> {
     const media = works.filter((work) => work.domain === "MEDIA");
     const titles = await this.mediaItems.translatedTitles(
       [...new Set(media.map((work) => work.id))],
@@ -40,7 +44,7 @@ export class WorkTitlesService {
   /** Same for list items and reviews: a MEDIA target's id is its work's. */
   async translateTargets(
     lang: string,
-    targets: ApiV1TargetDto[],
+    targets: ApiV1TargetResponseDto[],
   ): Promise<void> {
     const media = targets.filter((target) => target.type === "MEDIA");
     const titles = await this.mediaItems.translatedTitles(

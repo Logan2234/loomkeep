@@ -1,10 +1,6 @@
-import {
-  ENTRY_NOTES_MAX_LENGTH,
-  MAX_REFERENCE_PAGE_COUNT,
-} from "@loomkeep/shared/contracts";
+import { MAX_REFERENCE_PAGE_COUNT } from "@loomkeep/shared/contracts";
 import { BookSource, BookStatus } from "@loomkeep/shared/enums";
 import {
-  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -13,10 +9,10 @@ import {
   MaxLength,
   Min,
 } from "class-validator";
-import { IsRating } from "../../common/rating-step.validator";
+import { EntryBaseDto } from "../../work/dto/entry-base.dto";
 
 /** Body for creating/updating a library entry from a catalogue book. */
-export class UpsertBookEntryDto {
+export class UpsertBookEntryDto extends EntryBaseDto {
   @IsIn(Object.values(BookSource))
   source!: BookSource;
 
@@ -26,19 +22,6 @@ export class UpsertBookEntryDto {
   @IsOptional()
   @IsIn(Object.values(BookStatus))
   status?: BookStatus;
-
-  @IsOptional()
-  @IsRating()
-  rating?: number | null;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(ENTRY_NOTES_MAX_LENGTH)
-  notes?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  favorite?: boolean;
 
   @IsOptional()
   @IsString()

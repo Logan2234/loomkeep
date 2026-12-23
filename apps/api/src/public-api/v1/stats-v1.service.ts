@@ -4,7 +4,8 @@ import { Injectable } from "@nestjs/common";
 import { BookLibraryService } from "../../books/book-library.service";
 import { StatsService } from "../../stats/stats.service";
 import { DomainGateService } from "../../users/domain-gate.service";
-import type { ApiV1Phase, ApiV1StatsSummaryDto } from "./api-v1.types";
+import type { ApiV1Phase } from "./api-v1.types";
+import type { ApiV1StatsSummaryResponseDto } from "./dto/api-v1-stats-summary-response.dto";
 
 // Only the free tier of each stats section is exposed: premium figures stay
 // in the app, where they're gated.
@@ -18,7 +19,7 @@ export class StatsV1Service {
     private readonly domainGate: DomainGateService,
   ) {}
 
-  async summary(userId: string): Promise<ApiV1StatsSummaryDto> {
+  async summary(userId: string): Promise<ApiV1StatsSummaryResponseDto> {
     const enabled = await this.domainGate.getEnabledDomains(userId);
     const has = (domain: StatsDomain) => enabled.includes(domain);
     const year = new Date().getFullYear();

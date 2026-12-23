@@ -1,7 +1,7 @@
 import type { WorkTargetType } from "@loomkeep/shared/enums";
-import type { DataExportCommentThread } from "../../../account/data-export.types";
 
-export class DataExportCommentThreadResponseDto implements DataExportCommentThread {
+/** A work's discussion as this account follows it. */
+export class DataExportCommentThreadResponseDto {
   /**
    * What the discussion is about.
    * @example "MEDIA"

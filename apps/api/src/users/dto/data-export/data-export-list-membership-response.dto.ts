@@ -1,6 +1,4 @@
-import type { DataExportListMembership } from "../../../account/data-export.types";
-
-export class DataExportListMembershipResponseDto implements DataExportListMembership {
+export class DataExportListMembershipResponseDto {
   /**
    * A list the account can edit without owning it.
    * @example "Movie night"

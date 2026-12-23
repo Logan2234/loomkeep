@@ -10,7 +10,8 @@ import { ensureUserEntitlement } from "../entitlements/user-entitlement.writer";
 import { DomainRegistry } from "../library/domain-registry";
 import { PrismaService } from "../prisma/prisma.service";
 import type { SavedViewFiltersResponseDto } from "../saved-views/dto/saved-view.dto";
-import type { DataExportLoan, UserDataExportDto } from "./data-export.types";
+import type { DataExportLoanResponseDto } from "../users/dto/data-export/data-export-loan-response.dto";
+import type { UserDataExportResponseDto } from "../users/dto/data-export/user-data-export-response.dto";
 
 /**
  * Builds the full portable data dump (GDPR "download my data"). Shared by the
@@ -25,7 +26,7 @@ export class DataExportService {
     private readonly registry: DomainRegistry,
   ) {}
 
-  async buildExport(userId: string): Promise<UserDataExportDto> {
+  async buildExport(userId: string): Promise<UserDataExportResponseDto> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: {
@@ -777,7 +778,7 @@ export class DataExportService {
 }
 
 interface LoanRow {
-  direction: DataExportLoan["direction"];
+  direction: DataExportLoanResponseDto["direction"];
   person: string | null;
   since: Date | null;
   returnedAt: Date | null;
@@ -787,7 +788,7 @@ interface LoanRow {
   musicEntry: { musicItem: { title: string } } | null;
 }
 
-function loanOf(loan: LoanRow): DataExportLoan {
+function loanOf(loan: LoanRow): DataExportLoanResponseDto {
   const [domain, title] = loan.mediaEntry
     ? (["MEDIA", loan.mediaEntry.mediaItem.title] as const)
     : loan.gameEntry

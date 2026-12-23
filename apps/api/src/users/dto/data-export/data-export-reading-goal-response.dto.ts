@@ -1,6 +1,4 @@
-import type { DataExportReadingGoal } from "../../../account/data-export.types";
-
-export class DataExportReadingGoalResponseDto implements DataExportReadingGoal {
+export class DataExportReadingGoalResponseDto {
   /**
    * The goal's year.
    * @example 2026

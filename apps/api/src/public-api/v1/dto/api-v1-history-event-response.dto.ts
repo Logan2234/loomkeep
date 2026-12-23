@@ -1,7 +1,4 @@
-import type {
-  ApiV1HistoryEventDto,
-  ApiV1HistoryEventType,
-} from "../api-v1.types";
+import type { ApiV1HistoryEventType } from "../api-v1.types";
 
 import { API_V1_HISTORY_EVENT_TYPES } from "../api-v1.types";
 
@@ -9,7 +6,8 @@ import { ApiProperty } from "@nestjs/swagger";
 import { ApiV1HistoryEpisodeResponseDto } from "./api-v1-history-episode-response.dto";
 import { ApiV1HistoryPagesResponseDto } from "./api-v1-history-pages-response.dto";
 import { ApiV1WorkResponseDto } from "./api-v1-work-response.dto";
-export class ApiV1HistoryEventResponseDto implements ApiV1HistoryEventDto {
+/** One dated moment of consumption: an episode or film seen, a session, a finish. */
+export class ApiV1HistoryEventResponseDto {
   /**
    * The event's id.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

@@ -1,12 +1,10 @@
-import type { ApiV1StatsSummaryDto } from "../api-v1.types";
-
 import { ApiProperty } from "@nestjs/swagger";
 import { ApiV1BookStatsResponseDto } from "./api-v1-book-stats-response.dto";
 import { ApiV1DomainStatsResponseDto } from "./api-v1-domain-stats-response.dto";
 import { ApiV1GameStatsResponseDto } from "./api-v1-game-stats-response.dto";
 import { ApiV1MusicStatsResponseDto } from "./api-v1-music-stats-response.dto";
 import { ApiV1VideoStatsResponseDto } from "./api-v1-video-stats-response.dto";
-export class ApiV1StatsSummaryResponseDto implements ApiV1StatsSummaryDto {
+export class ApiV1StatsSummaryResponseDto {
   /**
    * Entries across the enabled domains.
    * @example 812

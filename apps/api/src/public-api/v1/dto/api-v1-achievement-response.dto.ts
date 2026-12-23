@@ -1,8 +1,6 @@
-import type { ApiV1AchievementDto } from "../api-v1.types";
-
 import { ApiProperty } from "@nestjs/swagger";
 import { ApiV1AchievementProgressResponseDto } from "./api-v1-achievement-progress-response.dto";
-export class ApiV1AchievementResponseDto implements ApiV1AchievementDto {
+export class ApiV1AchievementResponseDto {
   /**
    * The achievement's key; null for a secret achievement not unlocked yet.
    * @example "episodes_watched_bronze"

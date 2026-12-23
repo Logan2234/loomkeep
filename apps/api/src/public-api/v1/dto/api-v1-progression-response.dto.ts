@@ -1,7 +1,7 @@
-import type { ApiV1ProfileDto } from "../api-v1.types";
+import type { ApiV1ProfileResponseDto } from "./api-v1-profile-response.dto";
 
 export class ApiV1ProgressionResponseDto implements NonNullable<
-  ApiV1ProfileDto["progression"]
+  ApiV1ProfileResponseDto["progression"]
 > {
   /**
    * Experience points earned in total.

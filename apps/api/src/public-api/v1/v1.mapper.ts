@@ -15,11 +15,9 @@ import {
   bucketizeGameStatus,
   bucketizeMusicStatus,
 } from "../../work/status-bucket.util";
-import type {
-  ApiV1LibraryEntryDto,
-  ApiV1TargetDto,
-  ApiV1WorkDto,
-} from "./api-v1.types";
+import type { ApiV1LibraryEntryResponseDto } from "./dto/api-v1-library-entry-response.dto";
+import type { ApiV1TargetResponseDto } from "./dto/api-v1-target-response.dto";
+import type { ApiV1WorkResponseDto } from "./dto/api-v1-work-response.dto";
 
 /** Absolute link into the web app, from its `/app/...` path. */
 export function webUrl(webOrigin: string, path: string): string {
@@ -35,7 +33,7 @@ export function mediaWork(
     canonicalSource: string;
   },
   webOrigin: string,
-): ApiV1WorkDto {
+): ApiV1WorkResponseDto {
   return {
     id: media.id,
     domain: "MEDIA",
@@ -58,7 +56,7 @@ export function gameWork(
     canonicalSource: string;
   },
   webOrigin: string,
-): ApiV1WorkDto {
+): ApiV1WorkResponseDto {
   return {
     id: game.id,
     domain: "GAMES",
@@ -84,7 +82,7 @@ export function bookWork(
     canonicalSource: string;
   },
   webOrigin: string,
-): ApiV1WorkDto {
+): ApiV1WorkResponseDto {
   return {
     id: book.id,
     domain: "BOOKS",
@@ -110,7 +108,7 @@ export function albumWork(
     canonicalSource: string;
   },
   webOrigin: string,
-): ApiV1WorkDto {
+): ApiV1WorkResponseDto {
   return {
     id: album.id,
     domain: "MUSIC",
@@ -133,7 +131,7 @@ export function toTarget(
   id: string,
   summary: ReviewTargetSummaryResponseDto | null,
   webOrigin: string,
-): ApiV1TargetDto {
+): ApiV1TargetResponseDto {
   return {
     type,
     id,
@@ -146,7 +144,7 @@ export function toTarget(
 export function fromMediaEntry(
   entry: LibraryEntryResponseDto,
   webOrigin: string,
-): ApiV1LibraryEntryDto {
+): ApiV1LibraryEntryResponseDto {
   return {
     ...common(entry),
     domain: "MEDIA",
@@ -164,7 +162,7 @@ export function fromMediaEntry(
 export function fromGameEntry(
   entry: GameEntryResponseDto,
   webOrigin: string,
-): ApiV1LibraryEntryDto {
+): ApiV1LibraryEntryResponseDto {
   return {
     ...common(entry),
     domain: "GAMES",
@@ -181,7 +179,7 @@ export function fromGameEntry(
 export function fromBookEntry(
   entry: BookEntryResponseDto,
   webOrigin: string,
-): ApiV1LibraryEntryDto {
+): ApiV1LibraryEntryResponseDto {
   const book = entry.book;
   return {
     ...common(entry),
@@ -200,7 +198,7 @@ export function fromBookEntry(
 export function fromMusicEntry(
   entry: MusicEntryResponseDto,
   webOrigin: string,
-): ApiV1LibraryEntryDto {
+): ApiV1LibraryEntryResponseDto {
   return {
     ...common(entry),
     domain: "MUSIC",

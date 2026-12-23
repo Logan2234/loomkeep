@@ -1,7 +1,6 @@
 import type { FollowStatus } from "@loomkeep/shared/enums";
-import type { DataExportFollow } from "../../../account/data-export.types";
 
-export class DataExportFollowResponseDto implements DataExportFollow {
+export class DataExportFollowResponseDto {
   /**
    * The other account.
    * @example "max"
