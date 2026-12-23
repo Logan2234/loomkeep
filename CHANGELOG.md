@@ -27,6 +27,8 @@ history from before it was started.
   XP back at once instead of overnight.
 - The barcode and profile scanners tell a camera you refused from one that
   doesn't work.
+- Scanning a profile's QR code works again in browsers without a built-in QR
+  reader: the page's security policy blocked the decoder.
 - Removing two works from the library in a row, then going back to the first
   within the undo delay, no longer shows it as still tracked, nor deletes it
   after it was added back.

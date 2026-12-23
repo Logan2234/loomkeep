@@ -7,7 +7,7 @@ import {
   defaultServerConditions,
   defineConfig,
 } from "vite";
-import { CATALOG_IMAGE_SOURCES } from "./src/lib/server/csp";
+import { CATALOG_IMAGE_SOURCES, WORKER_SOURCES } from "./src/lib/server/csp";
 
 export default defineConfig(() => ({
   server: { host: true, allowedHosts: ["dev.loomkeep.app"] },
@@ -61,6 +61,7 @@ export default defineConfig(() => ({
             "https://www.youtube-nocookie.com",
             "https://challenges.cloudflare.com",
           ],
+          "worker-src": [...WORKER_SOURCES],
           "object-src": ["none"],
           "base-uri": ["self"],
           "frame-ancestors": ["none"],
