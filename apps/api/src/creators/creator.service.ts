@@ -11,6 +11,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
 import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { AppException } from "../common/app.exception";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import { GameSagaService } from "../games/game-saga.service";
 import {
   IgdbProvider,
@@ -38,11 +39,11 @@ const PAGE_CACHE_SIZE = 500;
 /** Creator pages: a person's works, each with the viewer's own status. */
 @Injectable()
 export class CreatorService {
-  // Provider pages (people, studios, catalogue pages), oldest out first.
-  private readonly pages = new Map<
-    string,
-    { fetchedAt: number; value: unknown }
-  >();
+  // Provider pages: people, studios, catalogue pages.
+  private readonly pages = new ExpiringCache<unknown>(
+    PAGE_TTL_MS,
+    PAGE_CACHE_SIZE,
+  );
 
   constructor(
     private readonly tmdb: TmdbProvider,
@@ -314,19 +315,8 @@ export class CreatorService {
     }));
   }
 
-  private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-    const hit = this.pages.get(key);
-    if (hit && Date.now() - hit.fetchedAt < PAGE_TTL_MS) return hit.value as T;
-
-    const value = await load();
-    this.pages.delete(key);
-    this.pages.set(key, { fetchedAt: Date.now(), value });
-
-    if (this.pages.size > PAGE_CACHE_SIZE) {
-      this.pages.delete(this.pages.keys().next().value!);
-    }
-
-    return value;
+  private cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+    return this.pages.getOrLoad(key, load) as Promise<T>;
   }
 }
 
