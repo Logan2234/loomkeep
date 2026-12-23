@@ -15,7 +15,7 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 96 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 94 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés.
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
@@ -48,7 +48,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-96 pistes : 0 en P0, 18 en P1, 43 en P2, 35 en P3.
+94 pistes : 0 en P0, 18 en P1, 42 en P2, 34 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -92,12 +92,11 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-10 | 2   | Jeton signé HMAC écrit deux fois                                              | moyen  | S      | moyen  | P2       | L20 |
 | HL-12 | 2   | 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur  | moyen  | S      | faible | P2       | L06 |
 | CT-01 | 3   | Un jour en millisecondes : 23 déclarations                                    | moyen  | S      | faible | P2       | L15 |
-| CT-05 | 3   | Tables de libellés en double dans le web                                      | moyen  | S      | faible | P2       | L24 |
+| CT-05 | 3   | « Anime » et auteur supprimé nommés de deux façons                            | moyen  | S      | faible | P2       | L24 |
 | CT-06 | 3   | Préfixes `dedupeKey` écrits ici, relus là                                     | moyen  | S      | moyen  | P2       | L33 |
 | TY-04 | 4   | `toUpperCase() as MediaType` sans contrôle                                    | moyen  | S      | faible | P2       | L10 |
 | TY-05 | 4   | Transtypages de l'ajout rapide et des pages d'index                           | moyen  | M      | faible | P2       | L29 |
 | RF-02 | 5   | Découper `LibraryBrowser.svelte` (1467 l.)                                    | fort   | L      | moyen  | P2       | L29 |
-| RF-05 | 5   | Trois coques de messagerie et trois fenêtres de partage                       | moyen  | M      | faible | P2       | L28 |
 | RF-07 | 5   | Coquille commune des fiches livre, jeu et album                               | fort   | L      | moyen  | P2       | L26 |
 | RF-08 | 5   | Rappel de sortie écrit trois fois                                             | moyen  | M      | faible | P2       | L26 |
 | RF-09 | 5   | `ActionBar` copie `WorkActionBar`                                             | moyen  | M      | moyen  | P2       | L26 |
@@ -136,9 +135,8 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RF-17 | 5   | Découper `UserAccount.svelte` (1506 l., le plus gros du web)                  | moyen  | L      | faible | P3       | L32 |
 | RF-19 | 5   | Découper la page de recherche (1039 l.)                                       | moyen  | M      | faible | P3       | L32 |
 | RF-20 | 5   | Découper signalements et cache admin                                          | moyen  | M      | faible | P3       | L27 |
-| RF-22 | 5   | Formulaires d'authentification et de réglages                                 | moyen  | M      | faible | P3       | L30 |
+| RF-22 | 5   | Code à six chiffres en champ simple                                           | moyen  | M      | faible | P3       | L30 |
 | RF-27 | 5   | Accueil et premiers pas                                                       | moyen  | M      | faible | P3       | L32 |
-| RF-28 | 5   | Deux tables de navigation                                                     | moyen  | M      | faible | P3       | L32 |
 | RB-18 | 5   | Découper `chat.service.ts` (1752 l., le plus gros de l'API)                   | moyen  | L      | faible | P3       | L31 |
 | RB-19 | 5   | Découper les services sociaux                                                 | moyen  | L      | faible | P3       | L31 |
 | RB-20 | 5   | Découper les bibliothèques                                                    | moyen  | L      | faible | P3       | L31 |
@@ -213,7 +211,7 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 
 _P1 · impact moyen · effort S · risque faible · lot L16_
 
-- **Constat** : Repli recopié dans `L/admin/admin-search.ts:3-7`, `L/profile/ProfileConnectionsModal.svelte:82`, `L/chat/attachments.ts:10-11`, `L/lists/AddToListModal.svelte:63`, `R/reviews/+page.svelte:75`, `R/settings/streaming/+page.svelte:97`, `R/settings/search.ts:28`, `R/music/components/MusicArtistsView.svelte:43-60` (seule à traiter ø, ł, æ, œ, ß). Aucun repli dans `L/chat/ChatSheet.svelte:62-67`, `L/chat/ChatFullscreen.svelte:61-66`, `L/chat/ChatRail.svelte:59-66`, `R/lists/+page.svelte:62-64`, `L/ui/Combobox.svelte:84`, `L/library/LoanFields.svelte:73-77`. Côté API, `foldForSearch` existe (`A/search/work-search-ranking.ts:50`) mais `A/media/media-library.service.ts:547`, `A/media/media-saga.service.ts:130-150`, `A/games/game-saga.service.ts:134-149` et `A/books/book-saga.service.ts:124-140` comparent en minuscules : « pokemon » ne trouve pas « Pokémon ».
+- **Constat** : Repli recopié dans `L/admin/admin-search.ts:3-7`, `L/profile/ProfileConnectionsModal.svelte:82`, `L/chat/attachments.ts:10-11`, `L/lists/AddToListModal.svelte:63`, `R/reviews/+page.svelte:75`, `R/settings/streaming/+page.svelte:97`, `R/settings/search.ts:28`, `R/music/components/MusicArtistsView.svelte:43-60` (seule à traiter ø, ł, æ, œ, ß). Aucun repli dans `matchingConversations` (`L/chat/conversation-presentation.ts`), `R/lists/+page.svelte:62-64`, `L/ui/Combobox.svelte:84`, `L/library/LoanFields.svelte:73-77`. Côté API, `foldForSearch` existe (`A/search/work-search-ranking.ts:50`) mais `A/media/media-library.service.ts:547`, `A/media/media-saga.service.ts:130-150`, `A/games/game-saga.service.ts:134-149` et `A/books/book-saga.service.ts:124-140` comparent en minuscules : « pokemon » ne trouve pas « Pokémon ».
 - **Proposition** : Web : `apps/web/src/lib/ui/fold.ts` → `foldText()`. API : réutiliser `foldForSearch`, déplacée dans `apps/api/src/common/`.
 - **Bénéfice** : Toutes les recherches de l'interface se comportent pareil.
 - **Risques** : Ne pas partager entre les deux apps : la version API doit rester alignée sur le `translate()` SQL.
@@ -338,14 +336,14 @@ _P2 · impact moyen · effort S · risque faible · lot L15_
 - **Bénéfice** : Lisibilité, et repérage plus facile des calculs de jours à la milliseconde (HL-02).
 - **Risques** : Pas dans `packages/shared` : ce n'est pas une règle métier.
 
-#### CT-05 · Tables de libellés en double dans le web
+#### CT-05 · « Anime » et auteur supprimé nommés de deux façons
 
 _P2 · impact moyen · effort S · risque faible · lot L24_
 
-- **Constat** : Cadences d'envoi en trois exemplaires : `R/admin/users/account-labels.ts:10-14`, `R/settings/communications/+page.svelte:36-40`, `R/settings/+page.svelte:84-88`. 22 libellés d'alerte : `R/admin/communications/components/push-samples.ts:11-34` et `R/settings/communications/+page.svelte:151-290`. Type « Anime » avec deux messages : `L/chat/conversation-presentation.ts:72-79` et `L/constants/media-types.ts:3-13`. Auteur supprimé : « compte supprimé » (`L/chat/conversation-presentation.ts:40`) ou « utilisateur supprimé » (`L/comments/CommentThread.svelte:785`, `L/reviews/ReviewCard.svelte:215`, `L/chat/CommentShareModal.svelte:47`). Prédicats MFA : `R/settings/+layout.svelte:53-59`, `R/settings/+page.svelte:72-82`, `R/settings/components/MfaSection.svelte:267-276`.
-- **Proposition** : `lib/constants/cadence-labels.ts`, `alert-labels.ts`, `importSourceLabel(id)`, et `lib/auth/mfa-status.ts` pour `hasMfa` et `recoveryCodesLow`.
+- **Constat** : Type « Anime » avec deux messages : `L/chat/conversation-presentation.ts` et `L/constants/media-types.ts`. Auteur supprimé : « compte supprimé » (`L/chat/conversation-presentation.ts`) ou « utilisateur supprimé » (`L/comments/CommentThread.svelte`, `L/reviews/ReviewCard.svelte`, `L/chat/CommentShareModal.svelte`).
+- **Proposition** : Un message par notion.
 - **Bénéfice** : Un seul nom par notion à l'écran.
-- **Risques** : Certaines tables sont évaluées au chargement et d'autres à l'affichage : garder des fonctions, à cause du changement de langue.
+- **Risques** : Les textes affichés changent.
 
 #### CT-06 · Préfixes `dedupeKey` écrits ici, relus là
 
@@ -403,7 +401,7 @@ _P2 · impact moyen · effort M · risque faible · lot L29_
 - **Bénéfice** : Les erreurs entre domaines deviennent visibles à la compilation.
 - **Risques** : Génériques Svelte à garder lisibles : s'arrêter si la signature devient plus obscure que les transtypages.
 
-### Axe 5 — Autres refactorings (71 pistes)
+### Axe 5 — Autres refactorings (69 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -742,15 +740,6 @@ _P3 · impact moyen · effort M · risque faible · lot L28_
 - **Bénéfice** : Environ 200 lignes déplacées ou supprimées.
 - **Risques** : L'emploi direct de TanStack est une exception documentée : la garder.
 
-#### RF-05 · Trois coques de messagerie et trois fenêtres de partage
-
-_P2 · impact moyen · effort M · risque faible · lot L28_
-
-- **Constat** : Mêmes requêtes et mêmes calculs dans `L/chat/ChatSheet.svelte:46-68`, `L/chat/ChatFullscreen.svelte:42-67` et `L/chat/ChatRail.svelte:55-67`. Envoi à des amis réécrit dans `L/chat/ChatForwardModal.svelte:43-85`, `L/chat/CommentShareModal.svelte:52-94`, `L/work/ShareWorkModal.svelte:46-166`.
-- **Proposition** : `chat/chat-inbox.svelte.ts` (conversations, non-lus, recherche) et `chat/share-to-friends.svelte.ts`.
-- **Bénéfice** : Environ 150 lignes en moins ; recherche sans accent réglée une fois (HL-01).
-- **Risques** : Garder trois mises en page distinctes.
-
 #### RF-06 · Découper `ImportWizard.svelte` (945 l.)
 
 _P3 · impact moyen · effort M · risque faible · lot L32_
@@ -859,14 +848,14 @@ _P2 · impact moyen · effort M · risque moyen · lot L30_
 - **Bénéfice** : Une garde de sécurité testée directement.
 - **Risques** : Aucun notable.
 
-#### RF-22 · Formulaires d'authentification et de réglages
+#### RF-22 · Code à six chiffres en champ simple
 
 _P3 · impact moyen · effort M · risque faible · lot L30_
 
-- **Constat** : Titre identique dans six écrans (`W/routes/(auth)/login/+page.svelte:284-287`), champ + `aria-invalid` + erreur recopiés (`W/routes/(auth)/login/+page.svelte:287-311`, `W/routes/(auth)/register/+page.svelte:143-196`, `W/routes/(auth)/forgot-password/+page.svelte:38-59`), code à six chiffres en champ simple dans `R/settings/components/SecuritySection.svelte:468-483` alors que `OtpInput.svelte` existe.
-- **Proposition** : `AuthTitle.svelte`, propriété `error` sur `AuthField`, `ModalFormActions.svelte`.
-- **Bénéfice** : Accessibilité des erreurs garantie par le composant.
-- **Risques** : Aucun.
+- **Constat** : Le code à six chiffres reste un champ simple dans `R/settings/components/SecuritySection.svelte` et `R/settings/components/MfaTotpSetupModal.svelte`, alors que `L/auth/OtpInput.svelte` existe.
+- **Proposition** : `OtpInput` partout.
+- **Bénéfice** : Même saisie du code qu'à la connexion.
+- **Risques** : L'écran change.
 
 #### RF-25 · Onglets et menus faits main, sans rôle
 
@@ -885,15 +874,6 @@ _P3 · impact moyen · effort M · risque faible · lot L32_
 - **Proposition** : `gamification/level-progress.svelte.ts`, `PERIOD_LABELS` commun, `onboarding/checklist.svelte.ts`.
 - **Bénéfice** : Environ 80 lignes en moins.
 - **Risques** : Aucun.
-
-#### RF-28 · Deux tables de navigation
-
-_P3 · impact moyen · effort M · risque faible · lot L32_
-
-- **Constat** : `NAVIGATION` (`L/shell/navigation.ts:36-151`) et `MOBILE_DESTINATIONS` (`L/shell/navigation.ts:266-429`) redonnent lien, libellé, icône et condition.
-- **Proposition** : Une table des destinations, deux listes d'identifiants.
-- **Bénéfice** : Une nouvelle page se déclare une fois.
-- **Risques** : Quelques entrées mobiles ne sont pas des pages.
 
 #### RF-29 · Composants doublés dans social et critiques
 
@@ -1092,11 +1072,11 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L25 | Panneaux de recherche                            | RF-01                                           | L08                 |
 | L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18               | L08, L23 pour CT-11 |
 | L27 | Listes admin                                     | BG-22, RF-16, RF-20                             | —                   |
-| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04, RF-05                      | L16                 |
+| L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03, RF-04                             | L16                 |
 | L29 | Bibliothèque web (≥ 2 PR)                        | TY-05, BG-27, RF-02, RF-10                      | —                   |
 | L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30               | —                   |
 | L31 | Découpe des services API (une PR par fichier)    | RB-17, RB-18, RB-19, RB-20, RB-21, RB-22, RB-23 | L17, L18, L19       |
-| L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27, RF-28        | L07, L24            |
+| L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27               | L07, L24            |
 | L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36                             | —                   |
 | L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37                      | D2, D3              |
 | L35 | Page d'accueil publique                          | RF-15                                           | D8                  |
@@ -1137,7 +1117,7 @@ Autre choix produit, sans piste associée : une critique Goodreads ou StoryGraph
 | `HomeWidget.svelte` et ses 21 branches                                             | Correspondance type → composant, bien typée. Une table dynamique perdrait ce typage.                                     |
 | Textes juridiques et vitrine de composants admin                                   | Texte versionné ; duplication voulue.                                                                                    |
 | Libellés d'événements de sécurité, côté compte et côté admin                       | Formulations volontairement différentes, deux tables exhaustives.                                                        |
-| Coque unique pour les trois vues de messagerie                                     | Trois mises en page réelles ; seules les données se partagent (RF-05).                                                   |
+| Coque unique pour les trois vues de messagerie                                     | Trois mises en page réelles ; les données sont déjà partagées (`L/chat/chat-inbox.svelte.ts`).                           |
 | Migrer les 342 durées d'animation d'un coup                                        | Diff énorme, gain nul par ligne. Corriger les 6 oublis et bloquer les nouveaux (HL-06).                                  |
 | Copies d'ADR dans les migrations appliquées                                        | Une migration appliquée ne se modifie pas.                                                                               |
 | Bibliothèques navigateur déclarées en `dependencies` du web                        | Sans effet : l'app est construite en fichiers statiques.                                                                 |
