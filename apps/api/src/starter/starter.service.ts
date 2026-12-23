@@ -330,65 +330,54 @@ export class StarterService {
       where: { userId },
       select: { kind: true, sourceId: true },
     });
-    const keys = new Set(skips.map(keyOf));
+    const tracked = await this.trackedCards(userId, domain);
+    return new Set([...skips, ...tracked].map(keyOf));
+  }
 
-    if (domain === Domain.MEDIA) {
-      const tracked = await this.prisma.mediaExternalId.findMany({
-        where: {
-          source: CatalogSource.TMDB,
-          mediaItem: { entries: { some: { userId } } },
-        },
-        select: { externalId: true, type: true },
-      });
+  /** The works of a domain the user tracks, as the deck's cards name them. */
+  private async trackedCards(
+    userId: string,
+    domain: WorkDomain,
+  ): Promise<{ kind: StarterCardKind; sourceId: string }[]> {
+    const entries = { some: { userId } };
+    const select = { externalId: true };
+    const cards = (kind: StarterCardKind, refs: { externalId: string }[]) =>
+      refs.map((ref) => ({ kind, sourceId: ref.externalId }));
 
-      for (const ref of tracked) {
-        keys.add(keyOf({ kind: ref.type, sourceId: ref.externalId }));
+    switch (domain) {
+      case Domain.MEDIA: {
+        const refs = await this.prisma.mediaExternalId.findMany({
+          where: { source: CatalogSource.TMDB, mediaItem: { entries } },
+          select: { ...select, type: true },
+        });
+        return refs.flatMap((ref) => cards(ref.type, [ref]));
       }
-    } else if (domain === Domain.GAMES) {
-      const tracked = await this.prisma.gameExternalId.findMany({
-        where: {
-          source: GameSource.IGDB,
-          gameItem: { entries: { some: { userId } } },
-        },
-        select: { externalId: true },
-      });
 
-      for (const ref of tracked) {
-        keys.add(
-          keyOf({ kind: StarterCardKind.GAME, sourceId: ref.externalId }),
+      case Domain.GAMES:
+        return cards(
+          StarterCardKind.GAME,
+          await this.prisma.gameExternalId.findMany({
+            where: { source: GameSource.IGDB, gameItem: { entries } },
+            select,
+          }),
         );
-      }
-    } else if (domain === Domain.MUSIC) {
-      const tracked = await this.prisma.musicExternalId.findMany({
-        where: {
-          source: MusicSource.MUSICBRAINZ,
-          musicItem: { entries: { some: { userId } } },
-        },
-        select: { externalId: true },
-      });
-
-      for (const ref of tracked) {
-        keys.add(
-          keyOf({ kind: StarterCardKind.ALBUM, sourceId: ref.externalId }),
+      case Domain.MUSIC:
+        return cards(
+          StarterCardKind.ALBUM,
+          await this.prisma.musicExternalId.findMany({
+            where: { source: MusicSource.MUSICBRAINZ, musicItem: { entries } },
+            select,
+          }),
         );
-      }
-    } else {
-      const tracked = await this.prisma.bookExternalId.findMany({
-        where: {
-          source: BookSource.OPEN_LIBRARY,
-          bookItem: { entries: { some: { userId } } },
-        },
-        select: { externalId: true },
-      });
-
-      for (const ref of tracked) {
-        keys.add(
-          keyOf({ kind: StarterCardKind.BOOK, sourceId: ref.externalId }),
+      default:
+        return cards(
+          StarterCardKind.BOOK,
+          await this.prisma.bookExternalId.findMany({
+            where: { source: BookSource.OPEN_LIBRARY, bookItem: { entries } },
+            select,
+          }),
         );
-      }
     }
-
-    return keys;
   }
 
   private async answerMedia(
