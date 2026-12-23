@@ -50,6 +50,7 @@ import { InstancePingController } from "./instance-ping.controller";
 import { InstancePingService } from "./instance-ping.service";
 import { InstanceSurveyService } from "./instance-survey.service";
 import { MailAlertService } from "./mail-alert.service";
+import { ModerationActionService } from "./moderation-action.service";
 import { PublicStatsController } from "./public-stats.controller";
 import { PublicStatsGuard } from "./public-stats.guard";
 import { QuotaAlertService } from "./quota-alert.service";
@@ -115,6 +116,7 @@ import { UpdateCheckService } from "./update-check.service";
     AdminCatalogueStatsService,
     AdminSocialStatsService,
     AdminSystemStatsService,
+    ModerationActionService,
     BackupService,
     UpdateCheckService,
     InstancePingService,
