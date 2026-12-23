@@ -45,13 +45,7 @@ export function getMusicStatusCounts(
   filters: Omit<ListMusicFilters, "statuses"> = {},
 ) {
   return typedRequest("/music/status-counts", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      type: filters.albumTypes,
-    },
+    query: musicFilterQuery(filters),
   });
 }
 

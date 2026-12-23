@@ -52,13 +52,7 @@ export function getBookStatusCounts(
   filters: Omit<ListBooksFilters, "statuses"> = {},
 ) {
   return typedRequest("/books/status-counts", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      free: filters.freeToRead ? "true" : undefined,
-    },
+    query: booksFilterQuery(filters),
   });
 }
 

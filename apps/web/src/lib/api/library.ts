@@ -79,14 +79,7 @@ export function getLibraryStatusCounts(
   filters: Omit<ListLibraryFilters, "statuses"> = {},
 ) {
   return typedRequest("/media/status-counts", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      type: filters.types,
-      services: filters.onMyServices ? "mine" : undefined,
-    },
+    query: mediaFilterQuery(filters),
   });
 }
 

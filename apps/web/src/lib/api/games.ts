@@ -54,13 +54,7 @@ export function getGameStatusCounts(
   filters: Omit<ListGamesFilters, "statuses"> = {},
 ) {
   return typedRequest("/games/status-counts", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      platform: filters.platforms,
-    },
+    query: gamesFilterQuery(filters),
   });
 }
 
