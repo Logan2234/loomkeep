@@ -16,4 +16,7 @@ export class GameItemResponseDto {
 
   /** Not out yet; absent once released. */
   upcoming?: boolean;
+
+  /** Year it first came out; null when the catalogue has no date. */
+  releaseYear!: number | null;
 }

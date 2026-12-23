@@ -63,6 +63,7 @@ export const MEDIA_SORT_KEYS = [
   "progress",
   "finished",
   "started",
+  "released",
   "status",
 ] as const;
 export type MediaSortKey = (typeof MEDIA_SORT_KEYS)[number];

@@ -31,6 +31,7 @@ import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
 import { CreateGameSessionDto } from "./dto/create-game-session.dto";
@@ -235,6 +236,23 @@ export class GamesController {
     return this.gameLibraryService.getPile(user.sub, {
       platforms: toQueryArray(platform),
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
+    });
+  }
+
+  /** How many entries each status holds under the list's other filters. */
+  @Get("status-counts")
+  @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
+  async countStatuses(
+    @CurrentUser() user: JwtPayload,
+    @Query("q") q?: string,
+    @Query("favorite") favorite?: string,
+    @Query("lang") lang?: string,
+    @Query("platform") platform?: string | string[],
+    @Query("loan") loan?: string,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    return this.gameLibraryService.countStatuses(user.sub, {
+      platforms: toQueryArray(platform),
+      ...parseListEntriesQuery({ q, favorite, lang, loan }),
     });
   }
 

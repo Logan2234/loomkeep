@@ -6,7 +6,7 @@ import { nextInRewatch } from "./rewatch.util";
 import { HttpStatus } from "@nestjs/common";
 import type { MovieReplay, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import { compareTitles, timeMs } from "../common/sort.util";
+import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import type { ListEntriesFilters as SharedListEntriesFilters } from "../work/entry-lifecycle.util";
 
 import { LOAN_INCLUDE } from "../work/entry-loan.util";
@@ -70,7 +70,9 @@ export type MediaRow = Pick<
   | "createdAt"
   | "lastWatchedAt"
 > & {
-  mediaItem: Pick<MediaItemResponseDto, "title">;
+  mediaItem: Pick<MediaItemResponseDto, "title"> & {
+    releaseDate: string | null;
+  };
   progress: Pick<
     ProgressResponseDto,
     "watchedEpisodes" | "totalEpisodes"
@@ -88,7 +90,13 @@ export const MEDIA_ROW_SELECT = {
   lastWatchedAt: true,
   rewatchStartedAt: true,
   mediaItem: {
-    select: { type: true, status: true, title: true, episodeCount: true },
+    select: {
+      type: true,
+      status: true,
+      title: true,
+      episodeCount: true,
+      releaseDate: true,
+    },
   },
 } satisfies Prisma.MediaEntrySelect;
 
@@ -186,6 +194,8 @@ export function compareMediaEntries(
       return timeMs(b.finishedAt) - timeMs(a.finishedAt);
     case "started":
       return timeMs(b.startedAt) - timeMs(a.startedAt);
+    case "released":
+      return compareReleases(a.mediaItem.releaseDate, b.mediaItem.releaseDate);
     case "status":
       return (
         MEDIA_STATUS_SORT_ORDER.indexOf(a.status) -

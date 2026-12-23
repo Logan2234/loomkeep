@@ -15,4 +15,10 @@ export class MediaItemResponseDto {
    * identity used to address the media page (`/media/{type}/{sourceId}`).
    */
   sourceId!: string;
+
+  /** A film's length in minutes; null for a series, or when unknown. */
+  runtimeMin!: number | null;
+
+  /** Year it first came out; null when the catalogue has no date. */
+  releaseYear!: number | null;
 }

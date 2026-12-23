@@ -28,6 +28,7 @@ import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddMovieReplayDto } from "./dto/add-movie-replay.dto";
 import { BulkUpdateEntriesBody } from "./dto/bulk-update-entries.dto";
@@ -109,6 +110,27 @@ export class MediaLibraryController {
   ): Promise<PileSummaryResponseDto> {
     return this.libraryService.getPile(user.sub, {
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
+      types: toQueryArray(type) as MediaType[],
+      onMyServices: services === "mine",
+      acceptLanguage,
+    });
+  }
+
+  /** How many entries each status holds under the list's other filters. */
+  @Get("status-counts")
+  @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
+  async countStatuses(
+    @CurrentUser() user: JwtPayload,
+    @Query("q") q?: string,
+    @Query("favorite") favorite?: string,
+    @Query("type") type?: string | string[],
+    @Query("lang") lang?: string,
+    @Query("loan") loan?: string,
+    @Query("services") services?: string,
+    @Headers("accept-language") acceptLanguage?: string,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    return this.libraryService.countStatuses(user.sub, {
+      ...parseListEntriesQuery({ q, favorite, lang, loan }),
       types: toQueryArray(type) as MediaType[],
       onMyServices: services === "mine",
       acceptLanguage,
