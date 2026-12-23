@@ -288,14 +288,14 @@ export class SocialController {
     @Body() body: CreateReportBody,
   ): Promise<void> {
     const targetId = await this.profiles.reportTargetId(user.sub, username);
-    await this.reports.create(
-      user.sub,
-      "USER",
-      targetId,
-      body.category,
-      body.motif,
-      body.reason,
-      body.profilePart,
-    );
+    await this.reports.create({
+      reporterId: user.sub,
+      targetType: "USER",
+      targetId: targetId,
+      category: body.category,
+      motif: body.motif,
+      reason: body.reason,
+      profilePart: body.profilePart,
+    });
   }
 }
