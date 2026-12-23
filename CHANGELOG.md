@@ -21,6 +21,9 @@ history from before it was started.
 
 ### Other changes
 
+- The Docker images ship the licenses of the open-source packages they
+  carry: `THIRD_PARTY_NOTICES.txt` in the API image, and at
+  `/THIRD_PARTY_NOTICES.txt` on the web app, linked from the legal notice.
 - An email that fails for a temporary reason (connection, SMTP 4xx) is
   retried twice. A sign-in or email-change code, a resent verification or an
   administrator's reset link that still can't go out now shows an error

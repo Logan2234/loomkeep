@@ -8,12 +8,13 @@ import {
   navigateOrShell,
   storeShell,
 } from "./app-shell.js";
+import { precachedAssets } from "./precache.js";
 
 declare let self: ServiceWorkerGlobalScope;
 
 precacheAndRoute([
   ...immutable.map(({ path }) => ({ url: path, revision: null })),
-  ...[...assets, ...prerendered].map(({ path }) => ({
+  ...[...precachedAssets(assets), ...prerendered].map(({ path }) => ({
     url: path || "/",
     revision: version,
   })),

@@ -1,6 +1,8 @@
 node_modules
 
 # Output
+# Third-party notices, written at image build (scripts/third-party-notices.mjs)
+/static/THIRD_PARTY_NOTICES.txt
 .output
 .vercel
 .netlify

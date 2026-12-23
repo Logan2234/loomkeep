@@ -50,6 +50,7 @@
     "format": "prettier --write .",
     "clean": "pnpm --recursive --no-bail clean && rm -rf node_modules",
     "check": "pnpm --recursive --no-bail check",
+    "test:scripts": "node --test scripts/third-party-notices.spec.mjs",
     "knip": "knip",
     "prepare": "husky"
   },

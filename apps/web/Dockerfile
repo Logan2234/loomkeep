@@ -14,6 +14,7 @@ RUN pnpm install --frozen-lockfile --filter @loomkeep/web...
 
 COPY packages/shared packages/shared
 COPY apps/web apps/web
+COPY scripts/third-party-notices.mjs scripts/
 
 # The typed API client (apps/web/src/lib/api/generated/schema.d.ts) is
 # generated, not committed — derived here from a static apps/api/openapi.json
@@ -25,6 +26,13 @@ COPY apps/web apps/web
 # root, `pnpm --filter @loomkeep/api build && pnpm --filter @loomkeep/api
 # generate:openapi`.
 COPY apps/api/openapi.json apps/api/openapi.json
+# The licenses of what the browser receives, served beside it at
+# /THIRD_PARTY_NOTICES.txt (LEG-12). Its devDependencies included: the
+# bundle carries their code (Svelte, SvelteKit, Paraglide's runtime).
+# Written into static/ before the build, since adapter-node serves only
+# the files it saw then.
+RUN node scripts/third-party-notices.mjs @loomkeep/web \
+  > apps/web/static/THIRD_PARTY_NOTICES.txt
 RUN pnpm --filter @loomkeep/web generate:api-types && pnpm --filter @loomkeep/web build
 
 # adapter-node's SSR build doesn't safely bundle every server-side dependency
