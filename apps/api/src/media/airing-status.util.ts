@@ -1,3 +1,5 @@
+import type { Prisma } from "@prisma/client";
+
 /**
  * Source airing-status strings that mean "the show is over, no more episodes
  * are coming": TMDB's "Ended" and "Canceled".
@@ -14,3 +16,15 @@ export function isAiringFinished(status: string | null | undefined): boolean {
   if (!status) return false;
   return FINISHED_AIRING_STATUSES.has(status.toUpperCase());
 }
+
+/** An undated episode counts as aired: the source often never dates old ones. */
+export const isAired = (
+  episode: { airDate: Date | null },
+  now: Date = new Date(),
+): boolean => episode.airDate === null || episode.airDate <= now;
+
+/** {@link isAired} as a query condition. */
+export const airedWhere = (now: Date = new Date()) =>
+  ({
+    OR: [{ airDate: null }, { airDate: { lte: now } }],
+  }) satisfies Prisma.EpisodeWhereInput;

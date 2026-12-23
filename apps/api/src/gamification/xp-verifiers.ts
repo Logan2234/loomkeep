@@ -1,5 +1,5 @@
 import { MusicStatus, ReviewVoteValue, XpReason } from "@loomkeep/shared/enums";
-import { isAiringFinished } from "../media/airing-status.util";
+import { isAired, isAiringFinished } from "../media/airing-status.util";
 import type { PrismaService } from "../prisma/prisma.service";
 import {
   isCommentWorthXp,
@@ -108,7 +108,7 @@ async function allAiredEpisodesWatched(
   episodes: { id: string; airDate: Date | null }[],
 ): Promise<boolean> {
   const now = new Date();
-  const aired = episodes.filter((e) => !e.airDate || e.airDate <= now);
+  const aired = episodes.filter((e) => isAired(e, now));
   // No aired episodes at all isn't a valid "completed" state to have been
   // credited for in the first place.
   if (aired.length === 0) return false;

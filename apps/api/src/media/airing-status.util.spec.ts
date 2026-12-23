@@ -1,4 +1,4 @@
-import { isAiringFinished } from "./airing-status.util";
+import { isAired, isAiringFinished } from "./airing-status.util";
 
 describe("isAiringFinished", () => {
   it("recognizes TMDB's finished statuses", () => {
@@ -15,5 +15,17 @@ describe("isAiringFinished", () => {
     expect(isAiringFinished("SOME_NEW_PROVIDER_STATUS")).toBe(false);
     expect(isAiringFinished(null)).toBe(false);
     expect(isAiringFinished(undefined)).toBe(false);
+  });
+});
+
+describe("isAired", () => {
+  const now = new Date("2026-05-10T12:00:00Z");
+
+  it("counts an undated episode and one dated up to now", () => {
+    expect(isAired({ airDate: null }, now)).toBe(true);
+    expect(isAired({ airDate: now }, now)).toBe(true);
+    expect(isAired({ airDate: new Date("2026-05-10T12:00:01Z") }, now)).toBe(
+      false,
+    );
   });
 });

@@ -17,6 +17,7 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { WatchEpisodeDto } from "./dto/watch-episode.dto";
 
+import { isAired } from "./airing-status.util";
 import type { EntryEpisodesResponseResponseDto } from "./dto/entry-episodes-response.dto";
 import type { EpisodeWatchResponseDto } from "./dto/episode-watch-response.dto";
 import type {
@@ -107,7 +108,7 @@ export class MediaEpisodesService {
     // Unreleased episodes (future airDate) are skipped, as watchSeason does.
     const now = new Date();
     const airedIds = episodes
-      .filter((episode) => !episode.airDate || episode.airDate <= now)
+      .filter((episode) => isAired(episode, now))
       .map((episode) => episode.id);
 
     await this.markWatchedIfNew(
@@ -246,7 +247,7 @@ export class MediaEpisodesService {
       episode.season.mediaItemId,
     );
 
-    if (episode.airDate && episode.airDate > new Date()) {
+    if (!isAired(episode)) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.LibraryEpisodeNotAired,
@@ -362,9 +363,7 @@ export class MediaEpisodesService {
     // Unreleased episodes (future airDate) are silently skipped rather than
     // blocking the whole season.
     const now = new Date();
-    const airedIds = episodes
-      .filter((e) => !e.airDate || e.airDate <= now)
-      .map((e) => e.id);
+    const airedIds = episodes.filter((e) => isAired(e, now)).map((e) => e.id);
     await this.markWatchedIfNew(
       userId,
       airedIds,
@@ -465,7 +464,7 @@ export class MediaEpisodesService {
 
     await this.progress.assertMediaOwnership(userId, target.season.mediaItemId);
 
-    if (target.airDate && target.airDate > new Date()) {
+    if (!isAired(target)) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.LibraryEpisodeNotAired,
@@ -498,7 +497,7 @@ export class MediaEpisodesService {
             (e.season.number < target.season.number ||
               (e.season.number === target.season.number &&
                 e.number <= target.number)) &&
-            (!e.airDate || e.airDate <= now),
+            isAired(e, now),
         )
         .map((e) => e.id);
 
@@ -743,8 +742,7 @@ export class MediaEpisodesService {
     const targets = episodes.filter((episode) =>
       action === "rewatch"
         ? everWatchedIds.has(episode.id)
-        : !watchedIds.has(episode.id) &&
-          (!episode.airDate || episode.airDate <= now),
+        : !watchedIds.has(episode.id) && isAired(episode, now),
     );
     const previouslyWatchedIds =
       action === "watch"
@@ -835,10 +833,7 @@ export class MediaEpisodesService {
 
     if (
       episodes.some(
-        (episode) =>
-          restoredIds.has(episode.id) &&
-          episode.airDate &&
-          episode.airDate > now,
+        (episode) => restoredIds.has(episode.id) && !isAired(episode, now),
       )
     ) {
       throw new AppException(
