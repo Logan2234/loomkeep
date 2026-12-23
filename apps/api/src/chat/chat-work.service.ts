@@ -1,6 +1,11 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { type MessageWorkKind } from "@loomkeep/shared/contracts";
+import {
+  MAX_LINKED_WORKS,
+  MAX_SCANNED_LINKS,
+  type MessageWorkKind,
+} from "@loomkeep/shared/contracts";
 import { type WorkTargetType } from "@loomkeep/shared/enums";
+import { messageLinks } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import { LinkResolverService } from "../links/link-resolver.service";
@@ -17,13 +22,6 @@ export interface WorkCard {
   href: string;
   year: number | null;
 }
-
-/** Cards a message's links turn into, at most. */
-const MAX_LINKED_WORKS = 3;
-// Links looked at, at most: each unknown one costs a catalogue call.
-const MAX_SCANNED_LINKS = 10;
-
-const LINK = /https?:\/\/[^\s<>]+[^\s<>.,;:!?)\]'"]/g;
 
 /**
  * Work cards: a work page's path becomes the card a message carries. The work
@@ -70,7 +68,7 @@ export class ChatWorkService {
   }
 
   private async linkedWorks(text: string, skip: string[]): Promise<WorkCard[]> {
-    const urls = [...new Set(text.match(LINK) ?? [])]
+    const urls = messageLinks(text)
       .filter((url) => !skip.includes(url))
       .slice(0, MAX_SCANNED_LINKS);
     const cards: WorkCard[] = [];

@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import { isCoarsePointer } from "#lib/ui/pointer.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import type { SwipeDirection } from "./swipe-deck";
 
@@ -109,13 +110,7 @@
   // orientation until the user allows it: no prompt for a sheen, it stays
   // flat there.
   $effect(() => {
-    if (
-      !foil ||
-      prefersReducedMotion() ||
-      typeof window === "undefined" ||
-      !matchMedia("(pointer: coarse)").matches
-    )
-      return;
+    if (!foil || prefersReducedMotion() || !isCoarsePointer()) return;
     let rest: { beta: number; gamma: number } | null = null;
     const lean = ({ beta, gamma }: DeviceOrientationEvent) => {
       if (beta === null || gamma === null) return;

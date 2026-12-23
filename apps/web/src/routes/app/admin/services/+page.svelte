@@ -18,6 +18,7 @@
     groupAdminServices,
     adminServiceLabel,
     adminServiceDetail,
+    QUOTA_WARN_PERCENT,
   } from "#lib/constants/admin-presentation.js";
   import {
     formatNumber,
@@ -89,7 +90,7 @@
     {
       ...percentParts(busiestQuota),
       label: m.admin_services_kpi_busiest_quota(),
-      alert: busiestQuota >= 80,
+      alert: busiestQuota >= QUOTA_WARN_PERCENT,
     },
   ]);
 
@@ -106,8 +107,9 @@
         display: `${formatNumber(quotaUsage(s))} / ${formatNumber(s.limit?.max ?? 0)}`,
         badge: {
           text: formatPercent(s.percentUsed ?? 0),
-          tone: ((s.percentUsed ?? 0) >= 80 ? "warn" : "neutral") as
-            "warn" | "neutral",
+          tone: ((s.percentUsed ?? 0) >= QUOTA_WARN_PERCENT
+            ? "warn"
+            : "neutral") as "warn" | "neutral",
         },
       })),
   );
@@ -165,7 +167,7 @@
 
   /** Hairline gauge fill color once a documented quota is approached or exceeded. */
   const gaugeCls = (percentUsed: number): string =>
-    percentUsed >= 80 ? "bg-danger" : "bg-accent";
+    percentUsed >= QUOTA_WARN_PERCENT ? "bg-danger" : "bg-accent";
 </script>
 
 {#snippet serviceRow(s: ServiceStatusItemDto, i: number)}

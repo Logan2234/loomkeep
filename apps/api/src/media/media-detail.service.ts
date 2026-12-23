@@ -22,6 +22,7 @@ import {
   seenInViewing,
 } from "./media-entries.util";
 import { MediaProgressService } from "./media-progress.service";
+import { FALLBACK_REGION } from "./watch-region.util";
 
 /** The media page (`/app/media/{type}/{id}`): metadata and the viewer's entry. */
 @Injectable()
@@ -93,7 +94,7 @@ export class MediaDetailService {
     const region =
       type === "MOVIE"
         ? await this.progress.movieRegion(userId, acceptLanguage)
-        : "US";
+        : FALLBACK_REGION;
     return {
       source: "TMDB",
       sourceId,

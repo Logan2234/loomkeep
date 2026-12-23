@@ -3,6 +3,11 @@ import { m } from "#lib/paraglide/messages.js";
 import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/ui/format.js";
 import type { ServiceArea } from "@loomkeep/shared/contracts";
 
+/** Share of a provider's quota past which it is flagged, before calls start failing. */
+export const QUOTA_WARN_PERCENT = 80;
+
+export const BACKUP_JOB_KEY = "backup.run";
+
 // These French strings are wire identifiers in ServiceArea, not display labels.
 const AREA_LABELS = {
   Vidéo: () => m.common_Media(),

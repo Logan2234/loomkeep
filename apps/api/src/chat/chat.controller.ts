@@ -491,13 +491,13 @@ export class ChatController {
     @Body() body: CreateReportBody,
   ): Promise<void> {
     await this.chat.ensureReportable(user.sub, id);
-    await this.reports.create(
-      user.sub,
-      "MESSAGE",
-      id,
-      body.category,
-      body.motif,
-      body.reason,
-    );
+    await this.reports.create({
+      reporterId: user.sub,
+      targetType: "MESSAGE",
+      targetId: id,
+      category: body.category,
+      motif: body.motif,
+      reason: body.reason,
+    });
   }
 }

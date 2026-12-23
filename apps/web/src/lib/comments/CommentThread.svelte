@@ -2,7 +2,7 @@
   import { profilePath } from "@loomkeep/shared/rules";
   import type { CommentDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
+  import { EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
   import { inView } from "#lib/actions/inView.js";
 
   import { keys } from "#lib/api/keys.js";
@@ -567,7 +567,7 @@
 
 {#snippet emotePicker(c: CommentDto, onpicked: () => void)}
   <div class="flex gap-0.5" role="group" aria-label={m.common_react()}>
-    {#each Object.entries(COMMENT_EMOTE_DISPLAY) as [emote, glyph] (emote)}
+    {#each Object.entries(EMOTE_GLYPHS) as [emote, glyph] (emote)}
       <button
         type="button"
         class="hover:bg-surface-2 grid h-9 w-9 place-items-center rounded-full text-lg transition-[transform,background-color] duration-150 hover:scale-110 motion-reduce:transition-none
@@ -673,7 +673,7 @@
 
 {#snippet actionRow(c: CommentDto, isReply: boolean)}
   <div class="relative mt-1 flex flex-wrap items-center gap-1">
-    {#each Object.entries(COMMENT_EMOTE_DISPLAY) as [emote, glyph] (emote)}
+    {#each Object.entries(EMOTE_GLYPHS) as [emote, glyph] (emote)}
       {@const count = c.reactions.find((r) => r.emote === emote)?.count ?? 0}
       {#if count > 0 || c.myReaction === emote}
         <button

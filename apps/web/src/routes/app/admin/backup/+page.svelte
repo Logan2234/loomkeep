@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { BACKUP_JOB_KEY } from "#lib/constants/admin-presentation.js";
   import type {
     AdminBackupFileDto,
     AdminOrphanBackupFileDto,
@@ -38,7 +39,6 @@
   // Mirrors JOB_KEYS.BACKUP in apps/api/src/jobs/job-keys.ts — the daily
   // 3h cron this button also triggers on demand (same code path either way,
   // see BackupService.runScheduled).
-  const BACKUP_JOB_KEY = "backup.run";
   const CONFIRM_PHRASE = "RESTAURER";
   const reduced = prefersReducedMotion();
 

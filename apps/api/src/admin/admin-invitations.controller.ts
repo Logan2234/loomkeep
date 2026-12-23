@@ -1,6 +1,7 @@
-import type {
-  AdminInvitationStatus,
-  PagedResult,
+import {
+  ADMIN_INVITATION_STATUSES,
+  type AdminInvitationStatus,
+  type PagedResult,
 } from "@loomkeep/shared/contracts";
 import {
   Body,
@@ -42,7 +43,9 @@ export class AdminInvitationsController {
       parsePageQuery(page, limit, DEFAULT_PAGE_SIZE),
       {
         query,
-        status: ["pending", "used", "expired", "revoked"].includes(status ?? "")
+        status: ADMIN_INVITATION_STATUSES.includes(
+          status as AdminInvitationStatus,
+        )
           ? (status as AdminInvitationStatus)
           : undefined,
       },

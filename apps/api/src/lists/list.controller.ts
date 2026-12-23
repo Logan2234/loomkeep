@@ -279,13 +279,13 @@ export class ListController {
     // Only a list the reporter can actually see — never confirms a private one exists.
     if (!(await this.lists.getForViewer(user.sub, id)))
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ListNotFound);
-    await this.reports.create(
-      user.sub,
-      "LIST",
-      id,
-      body.category,
-      body.motif,
-      body.reason,
-    );
+    await this.reports.create({
+      reporterId: user.sub,
+      targetType: "LIST",
+      targetId: id,
+      category: body.category,
+      motif: body.motif,
+      reason: body.reason,
+    });
   }
 }

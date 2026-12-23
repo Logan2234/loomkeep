@@ -11,10 +11,13 @@ import {
   type BookFilterStatus,
   type BookSortKey,
   type LibrarySagaSort,
-  type LoanFilter,
   type SortOrder,
 } from "@loomkeep/shared/contracts";
-import { pageParam } from "./query-params";
+import {
+  libraryFilterQuery,
+  libraryPageQuery,
+  type LibraryFilters,
+} from "./query-params";
 
 import { getLocale } from "../paraglide/runtime.js";
 import { typedRequest } from "./generated/typed-request";
@@ -22,48 +25,27 @@ import { typedRequest } from "./generated/typed-request";
 export const searchBooks = (query: string) =>
   typedRequest("/books/search", { query: { q: query, lang: getLocale() } });
 
-export interface ListBooksFilters {
-  /** Only the entries lent out, or borrowed and to give back. */
-  loan?: LoanFilter;
-  query?: string;
-  favorite?: boolean;
+export interface ListBooksFilters extends LibraryFilters<
+  BookFilterStatus,
+  BookSortKey
+> {
   /** Only books anyone can read online for free. */
   freeToRead?: boolean;
-  statuses?: BookFilterStatus[];
-  sort?: BookSortKey;
-  order?: SortOrder;
-  page?: number;
 }
 
-export function listBooks(filters: ListBooksFilters = {}) {
-  return typedRequest("/books", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      free: filters.freeToRead ? "true" : undefined,
-      status: filters.statuses,
-      sort: filters.sort,
-      order: filters.order,
-      page: pageParam(filters.page),
-    },
+const booksFilterQuery = (filters: ListBooksFilters) => ({
+  ...libraryFilterQuery(filters),
+  free: filters.freeToRead ? "true" : undefined,
+});
+
+export const listBooks = (filters: ListBooksFilters = {}) =>
+  typedRequest("/books", {
+    query: { ...booksFilterQuery(filters), ...libraryPageQuery(filters) },
   });
-}
 
 /** What's left in the pile among the entries `listBooks` returns for the same filters. */
-export function getBooksPile(filters: ListBooksFilters = {}) {
-  return typedRequest("/books/pile", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      free: filters.freeToRead ? "true" : undefined,
-      status: filters.statuses,
-    },
-  });
-}
+export const getBooksPile = (filters: ListBooksFilters = {}) =>
+  typedRequest("/books/pile", { query: booksFilterQuery(filters) });
 
 /**
  * What the instance already stores about a book, answered without calling

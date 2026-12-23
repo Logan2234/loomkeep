@@ -3,9 +3,8 @@ import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
 import type { MediaSagaResponseDto } from "./dto/media-saga-response.dto";
 import { TmdbProvider } from "./providers/tmdb.provider";
+import { SAGA_TTL_MS } from "./saga-progress.util";
 
-// Same freshness as a cached MediaItem (see MediaItemService.refresh).
-const SAGA_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHED_WORKS = 5000;
 
 /**

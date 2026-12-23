@@ -20,7 +20,7 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref, enumParam } from "#lib/shell/url-params.js";
+  import { withSearchParams, enumParam } from "#lib/shell/url-params.js";
   import {
     deleteAdminUser,
     getAdminReports,
@@ -91,7 +91,7 @@
   const reporterId = $derived(page.url.searchParams.get("reporter") || null);
 
   function changeFilters(updates: Record<string, string | null>) {
-    void goto(adminFilterHref(page.url, updates), {
+    void goto(withSearchParams(page.url, updates), {
       reset: false,
     });
   }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isCoarsePointer } from "#lib/ui/pointer.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -114,7 +115,7 @@
     positioned = false;
     asSheet =
       layout.compact &&
-      matchMedia("(pointer: coarse)").matches &&
+      isCoarsePointer() &&
       (role !== "presentation" || !!sheetTitle);
     open = true;
     void tick().then(() => {

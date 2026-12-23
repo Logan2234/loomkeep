@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
@@ -54,10 +55,10 @@
   });
 
   function changeTab(next: Tab) {
-    const url = new URL(page.url.href);
-    if (next === "ALL") url.searchParams.delete("domain");
-    else url.searchParams.set("domain", next);
-    void goto(url, { replace: true, reset: false });
+    void goto(
+      withSearchParams(page.url, { domain: next === "ALL" ? null : next }),
+      { replace: true, reset: false },
+    );
   }
 
   const feed = createApiInfiniteQuery<

@@ -7,6 +7,7 @@ import {
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import type { PrismaService } from "../prisma/prisma.service";
+import { FALLBACK_REGION } from "./watch-region.util";
 
 /**
  * Refuses completing, rating or reviewing a title that isn't out yet: a film
@@ -26,7 +27,7 @@ export async function assertMediaReleased(
     movieReleaseInfo(
       movieReleaseDates(media.movieReleaseDates),
       media.status,
-      "US",
+      FALLBACK_REGION,
     ).upcoming
   ) {
     throw new AppException(

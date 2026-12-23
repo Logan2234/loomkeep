@@ -1,6 +1,6 @@
 // The interface is English-first: with nothing better to go on, offers are
 // those of en-US, the region English formats with (see LOCALE_REGIONS).
-const FALLBACK_REGION = "US";
+export const FALLBACK_REGION = "US";
 
 const REGION_RE = /^[A-Z]{2}$/;
 

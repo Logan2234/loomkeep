@@ -6,6 +6,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import type { GameSagaMember } from "@prisma/client";
 import {
   completedSagaWorks,
+  SAGA_TTL_MS,
   sagaComparator,
   sagaProgress,
   type SagaStatusReader,
@@ -20,8 +21,6 @@ import type {
 import type { ProviderGameSaga } from "./providers/game-provider.types";
 import { IgdbProvider } from "./providers/igdb.provider";
 
-// Same freshness as a cached GameItem.
-const SAGA_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHED_GAMES = 5000;
 
 const GAME_SAGA_STATUS: SagaStatusReader<GameSagaMemberResponseDto> = {

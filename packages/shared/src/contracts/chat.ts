@@ -16,6 +16,11 @@ export type ConversationReadOnlyReason = "unfollowed" | "blocked" | "deleted";
 /** Labels a work card: a media's own type, otherwise its domain. */
 export type MessageWorkKind = MediaType | "GAME" | "BOOK" | "MUSIC";
 
+/** Cards a message's links turn into, at most. */
+export const MAX_LINKED_WORKS = 3;
+/** Links looked at, at most: each unknown one costs a catalogue call. */
+export const MAX_SCANNED_LINKS = 10;
+
 /** Works a list's card shows, at most. */
 export const MESSAGE_LIST_WORKS = 5;
 

@@ -1,4 +1,4 @@
-import { adminFilterHref } from "#lib/shell/url-params.js";
+import { withSearchParams } from "#lib/shell/url-params.js";
 import { Domain } from "@loomkeep/shared/enums";
 import { describe, expect, it } from "vitest";
 import { parseCacheFilters } from "./cache-filters";
@@ -35,7 +35,7 @@ describe("parseCacheFilters", () => {
       "https://loomkeep.app/app/admin/cache?source=dashboard",
     );
     const next = new URL(
-      adminFilterHref(url, {
+      withSearchParams(url, {
         domain: "GAMES",
         sort: "recent",
         orphans: "1",

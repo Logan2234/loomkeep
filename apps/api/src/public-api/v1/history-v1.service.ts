@@ -320,14 +320,7 @@ export class HistoryV1Service {
           orderBy: [{ finishedAt: "asc" }, { id: "asc" }],
           select: { id: true, mediaEntryId: true },
         });
-        const rank = new Map<string, number>();
-        const seen = new Map<string, number>();
-
-        for (const { id, mediaEntryId } of order) {
-          const n = (seen.get(mediaEntryId) ?? 0) + 1;
-          seen.set(mediaEntryId, n);
-          rank.set(id, n);
-        }
+        const rank = rankWithin(order, (row) => row.mediaEntryId);
 
         return replays.map((replay) => {
           const media = replay.mediaEntry.mediaItem;
@@ -593,14 +586,7 @@ export class HistoryV1Service {
           orderBy: [{ finishedAt: "asc" }, { id: "asc" }],
           select: { id: true, musicEntryId: true },
         });
-        const rank = new Map<string, number>();
-        const seen = new Map<string, number>();
-
-        for (const { id, musicEntryId } of order) {
-          const n = (seen.get(musicEntryId) ?? 0) + 1;
-          seen.set(musicEntryId, n);
-          rank.set(id, n);
-        }
+        const rank = rankWithin(order, (row) => row.musicEntryId);
 
         return relistens.map((relisten) => {
           const album = relisten.musicEntry.musicItem;
@@ -674,6 +660,23 @@ export function newestFirst(
   }
 
   return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}
+
+/** Each row's 1-based rank among those of its entry, `rows` being in order. */
+function rankWithin<T extends { id: string }>(
+  rows: T[],
+  entryOf: (row: T) => string,
+): Map<string, number> {
+  const rank = new Map<string, number>();
+  const seen = new Map<string, number>();
+
+  for (const row of rows) {
+    const n = (seen.get(entryOf(row)) ?? 0) + 1;
+    seen.set(entryOf(row), n);
+    rank.set(row.id, n);
+  }
+
+  return rank;
 }
 
 /**

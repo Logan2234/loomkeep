@@ -2,6 +2,7 @@
   // A timestamp shown relative ("il y a 2 h") with the absolute date/time as
   // a hover title on desktop. On mobile there's no hover, so a tap toggles
   // this instance between relative and absolute display instead.
+  import { isCoarsePointer } from "#lib/ui/pointer.js";
   import {
     DATETIME_LONG_OPTIONS,
     formatDateTime,
@@ -13,9 +14,7 @@
 
   let showAbsolute = $state(false);
 
-  const coarse =
-    typeof window !== "undefined" &&
-    window.matchMedia("(pointer: coarse)").matches;
+  const coarse = isCoarsePointer();
 
   function toggle() {
     showAbsolute = !showAbsolute;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { VERIFICATION_RESEND_SECONDS } from "#lib/auth/resend-delay.js";
   import { Cooldown } from "#lib/ui/cooldown.svelte.js";
 
   import { goto } from "$app/navigation";
@@ -27,7 +28,7 @@
   const resendMut = createApiMutation(() => ({
     mutate: resendVerificationEmail,
     onSuccess: () => {
-      cooldown.start(60);
+      cooldown.start(VERIFICATION_RESEND_SECONDS);
     },
   }));
 

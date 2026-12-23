@@ -2,18 +2,8 @@ import type {
   ActivityEventDto,
   ActivityReactionsDto,
 } from "#lib/api/generated/contracts.js";
+import { ACTIVITY_EMOTES, type ActivityEmote } from "@loomkeep/shared/catalog";
 import type { Emote } from "@loomkeep/shared/enums";
-
-/** The emotes an activity takes, in the picker's order: no thumbs-down. */
-export type ActivityEmote = Exclude<Emote, "DISLIKE">;
-
-export const ACTIVITY_EMOTES: ActivityEmote[] = [
-  "LIKE",
-  "LOVE",
-  "LAUGH",
-  "WOW",
-  "SAD",
-];
 
 type Counts = ActivityReactionsDto["counts"];
 
