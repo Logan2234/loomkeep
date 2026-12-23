@@ -18,6 +18,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { formatNumber } from "#lib/ui/format.js";
   import { createMyReview } from "#lib/reviews/my-review.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -90,6 +91,11 @@
   const summary = $derived(summaryQuery.data);
   const othersCount = $derived(summary?.othersCount ?? 0);
   const communityLoaded = $derived(!summaryQuery.loading);
+
+  const v2 = isUiV2();
+  const firstToWrite = $derived(
+    v2 && mine.loaded && !myReview && communityLoaded && othersCount === 0,
+  );
 
   let editing = $state(false);
   let reportingId = $state<string | null>(null);
@@ -178,19 +184,28 @@
   }
 </script>
 
-<section class={compact ? "" : "mt-6"}>
+<section class={compact ? "" : "v2:mt-0 mt-6"}>
   <div class="mb-3 flex items-center gap-2">
     <h2
       class="font-display flex min-w-0 flex-1 items-center gap-2 text-xl font-bold">
       {#if appConfig.socialEnabled}
-        {m.reviews_section_community_title({ count: othersCount })}
+        {#if v2}
+          {m.reviews_title()}
+          {#if othersCount > 0}
+            <span class="text-dim font-sans text-sm font-normal">
+              {formatNumber(othersCount)}
+            </span>
+          {/if}
+        {:else}
+          {m.reviews_section_community_title({ count: othersCount })}
+        {/if}
       {:else}
         {m.reviews_section_my_review_title()}
       {/if}
     </h2>
     <div class="flex shrink-0 items-center gap-1">
       <!-- My review's own card carries "Edit"; this one is for when it's absent. -->
-      {#if mine.loaded && !mineCardShown}
+      {#if mine.loaded && !mineCardShown && !firstToWrite}
         <button class="btn btn-ghost btn-sm" onclick={() => (editing = true)}>
           {myReview ? m.common_edit() : m.common_add()}
         </button>
@@ -272,7 +287,19 @@
     {/if}
 
     {#if appConfig.socialEnabled}
-      {#if communityLoaded && othersCount === 0}
+      {#if v2 && communityLoaded && othersCount === 0}
+        <div>
+          <p class="text-soft">{m.reviews_none_yet()}</p>
+          {#if firstToWrite}
+            <button
+              type="button"
+              class="btn btn-ghost mt-3"
+              onclick={() => (editing = true)}>
+              {m.reviews_write_first()}
+            </button>
+          {/if}
+        </div>
+      {:else if communityLoaded && othersCount === 0}
         <EmptyState compact art="star">
           {m.reviews_section_empty_community()}
         </EmptyState>

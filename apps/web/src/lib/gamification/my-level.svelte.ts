@@ -6,7 +6,7 @@ import { appConfig } from "#lib/shell/config.svelte.js";
 import { isUiV2 } from "#lib/shell/ui-version.js";
 import { levelProgress } from "@loomkeep/shared/rules";
 
-/** The signed-in account's level, as the V2 menus write it under the name. */
+/** The signed-in account's XP and level, as the V2 shows them. */
 export function useMyLevel() {
   const shown = $derived(
     isUiV2() && !!auth.user && appConfig.gamificationEnabled,
@@ -17,9 +17,13 @@ export function useMyLevel() {
     enabled: shown,
   }));
 
+  const xp = $derived(shown ? (query.data?.xp ?? null) : null);
+
   return {
+    get xp(): number | null {
+      return xp;
+    },
     get level(): number | null {
-      const xp = shown ? (query.data?.xp ?? null) : null;
       return xp === null ? null : levelProgress(xp).level;
     },
   };

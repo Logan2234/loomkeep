@@ -243,7 +243,7 @@ describe("SagaSection", () => {
     });
     renderSaga("COMPLETED");
 
-    await screen.findByText("L'Attaque des Titans");
+    await screen.findByText(m.work_saga_of({ title: "L'Attaque des Titans" }));
     expect(
       screen.queryByRole("button", { name: m.common_more_actions() }),
     ).toBeNull();

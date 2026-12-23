@@ -5,6 +5,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { friendsRating } from "#lib/social/work-friends.js";
   import { formatRating } from "#lib/ui/format.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import type { ListItemTargetType } from "@loomkeep/shared/contracts";
@@ -33,7 +35,34 @@
   );
 </script>
 
-{#if summary}
+{#if summary && isUiV2()}
+  {@const rating = formatRating(summary.average)}
+  <span
+    class="stage-chip"
+    role="img"
+    aria-label={summary.count > 1
+      ? m.work_friends_rating_label_many({ rating, count: summary.count })
+      : m.work_friends_rating_label_one({ rating })}
+    in:fade={{ duration: reduced ? 0 : 180 }}>
+    <span class="flex">
+      {#each query
+        .data!.friends.filter((f) => f.rating !== null)
+        .slice(0, 3) as friend (friend.user.id)}
+        <Avatar
+          seed={friend.user.username}
+          url={friend.user.avatarUrl}
+          size={20}
+          class="-ml-1.5 ring-2 ring-[#15171d] first:ml-0" />
+      {/each}
+    </span>
+    {rating}
+    <span class="font-normal opacity-75">
+      {summary.count > 1
+        ? m.work_friends_count_many({ count: summary.count })
+        : m.work_friends_count_one()}
+    </span>
+  </span>
+{:else if summary}
   {@const rating = formatRating(summary.average)}
   <span
     class="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold {overlay

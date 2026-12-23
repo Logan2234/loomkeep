@@ -27,6 +27,10 @@
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
   import Modal from "#lib/ui/Modal.svelte";
+  import { useMyLevel } from "#lib/gamification/my-level.svelte.js";
+  import { useXpGain } from "#lib/gamification/xp-gain.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import ReviewsSection from "#lib/reviews/ReviewsSection.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
@@ -42,6 +46,7 @@
   import { fly } from "svelte/transition";
   import { upcomingLabel } from "./episode-format";
   import { followRangeDrag } from "./episode-range-drag";
+  import EpisodeLine from "./EpisodeLine.svelte";
   import EpisodePanel from "./EpisodePanel.svelte";
   import EpisodeRatingsGrid from "./EpisodeRatingsGrid.svelte";
   import EpisodeRow from "./EpisodeRow.svelte";
@@ -65,10 +70,13 @@
   import GoToEpisode from "./GoToEpisode.svelte";
   import SeasonHeader from "./SeasonHeader.svelte";
   import SeasonTabs from "./SeasonTabs.svelte";
+  import SeasonIntro from "./SeasonIntro.svelte";
+  import SeasonPicker from "./SeasonPicker.svelte";
   import SelectionBar from "./SelectionBar.svelte";
   import UpNextBar from "./UpNextBar.svelte";
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
 
   let {
     seasons,
@@ -77,6 +85,8 @@
     sourceId,
     reload,
     onError,
+    upNextShown = true,
+    onSeasonFinished,
   }: {
     seasons: MediaDetailSeasonDto[];
     entry: LibraryEntryDto | null;
@@ -85,6 +95,10 @@
     sourceId: string;
     reload: () => Promise<void>;
     onError: (message: string) => void;
+    /** Off while the page's own button for the next episode is on screen. */
+    upNextShown?: boolean;
+    /** A season was just watched to its end, here. */
+    onSeasonFinished?: () => void;
   } = $props();
 
   const tmdbSourceId = $derived(mediaType !== "MOVIE" ? sourceId : null);
@@ -459,7 +473,10 @@
       const done = seasonWatched(season);
       const was = watchedBefore.get(season.number);
       watchedBefore.set(season.number, done);
-      if (was === false && done) justFinished = season.number;
+      if (was === false && done) {
+        justFinished = season.number;
+        onSeasonFinished?.();
+      }
     }
   });
   $effect(() => {
@@ -482,10 +499,20 @@
   // Long enough for the row's reward animation (EpisodeRow) to play out.
   const CHECK_POP_MS = 600;
   let justWatchedId = $state<string | null>(null);
+  // What marking it earned floats off its tick, a little after the tick pops.
+  let lastMarkedId = $state<string | null>(null);
+  const level = useMyLevel();
+  const gain = useXpGain(() => level.xp);
 
   function popCheck(episodeId: string) {
     justWatchedId = episodeId;
+    lastMarkedId = episodeId;
     tapFeedback();
+    if (v2) {
+      void queryClient.invalidateQueries({
+        queryKey: keys.gamification.progression(),
+      });
+    }
     setTimeout(() => {
       if (justWatchedId === episodeId) justWatchedId = null;
     }, CHECK_POP_MS);
@@ -550,6 +577,19 @@
     entry && !nextUp ? announcedEpisode(seasons, now) : null,
   );
   const barEpisode = $derived(nextUp ?? announced);
+
+  /** The episode to mark next, for the page's own button. */
+  export function upNext() {
+    if (!nextUp?.episode.id) return null;
+    const { seasonNumber, episode } = nextUp;
+    const id = nextUp.episode.id;
+    return {
+      seasonNumber,
+      episode,
+      busy: episodeBusy(id),
+      mark: () => markWatched(id),
+    };
+  }
 
   // Selection: survives changing tabs, gone with the mode.
   let selecting = $state(false);
@@ -706,34 +746,56 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
-<h2
-  class="font-display mt-10 mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xl font-bold">
-  {m.media_episodes()}
-  {#if entry}
-    <span class="text-dim font-sans text-sm font-medium">{progressLabel}</span>
+{#snippet viewSwitch()}
+  <SegmentedControl
+    options={[
+      { value: "list", label: m.media_episodes_view_list() },
+      { value: "ratings", label: m.media_episodes_view_ratings() },
+    ]}
+    value={view}
+    label={m.media_episodes_view()}
+    onChange={(next) => (view = next)} />
+{/snippet}
+
+{#if v2}
+  <h2 class="sr-only">{m.media_episodes()}</h2>
+  {#if hasRatings && (layout.compact || view === "ratings")}
+    <div class="mb-3 flex justify-end max-md:justify-start">
+      {@render viewSwitch()}
+    </div>
   {/if}
-  {#if hasRatings}
-    <span
-      class="border-border ml-auto inline-flex self-center overflow-hidden rounded-lg border font-sans text-sm font-semibold"
-      role="group"
-      aria-label={m.media_episodes_view()}>
-      {#each [["list", m.media_episodes_view_list()], ["ratings", m.media_episodes_view_ratings()]] as const as [key, label] (key)}
-        <button
-          type="button"
-          aria-pressed={view === key}
-          title={key === "ratings"
-            ? m.media_episode_ratings_title()
-            : undefined}
-          onclick={() => (view = key)}
-          class="px-3 py-1 transition-colors duration-150 {view === key
-            ? 'bg-fg text-bg'
-            : 'hover:bg-surface-2'}">
-          {label}
-        </button>
-      {/each}
-    </span>
-  {/if}
-</h2>
+{:else}
+  <h2
+    class="font-display mt-10 mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xl font-bold">
+    {m.media_episodes()}
+    {#if entry}
+      <span class="text-dim font-sans text-sm font-medium">
+        {progressLabel}
+      </span>
+    {/if}
+    {#if hasRatings}
+      <span
+        class="border-border ml-auto inline-flex self-center overflow-hidden rounded-lg border font-sans text-sm font-semibold"
+        role="group"
+        aria-label={m.media_episodes_view()}>
+        {#each [["list", m.media_episodes_view_list()], ["ratings", m.media_episodes_view_ratings()]] as const as [key, label] (key)}
+          <button
+            type="button"
+            aria-pressed={view === key}
+            title={key === "ratings"
+              ? m.media_episode_ratings_title()
+              : undefined}
+            onclick={() => (view = key)}
+            class="px-3 py-1 transition-colors duration-150 {view === key
+              ? 'bg-fg text-bg'
+              : 'hover:bg-surface-2'}">
+            {label}
+          </button>
+        {/each}
+      </span>
+    {/if}
+  </h2>
+{/if}
 
 {#if view === "ratings"}
   <div in:fly={{ y: reduced ? 0 : 8, duration: reduced ? 0 : 200 }}>
@@ -743,26 +805,52 @@
 
 {#snippet seasonCard(season: MediaDetailSeasonDto)}
   {@const seasonId = season.id}
-  <SeasonHeader
-    {season}
-    title={seasonLabel(season)}
-    tracked={!!entry}
-    canOpenPosters={!!tmdbSourceId}
-    watchedCount={seasonWatchedCount(season)}
-    hasPending={season.episodes.some((e) => e.id && !e.seen && isAired(e, now))}
-    finished={justFinished === season.number}
-    allWatched={seasonWatched(season)}
-    marking={markSeasonMut.loading && markSeasonMut.variables === seasonId}
-    onPosters={() => (posterLightbox = season.number)}
-    onReview={() =>
-      seasonId &&
-      (reviewTarget = {
-        type: "SEASON",
-        id: seasonId,
-        label: seasonLabel(season),
-      })}
-    onMark={() => seasonId && markSeason(seasonId)}
-    onUndo={() => seasonId && markUnwatchSeason(seasonId)} />
+  {#if v2}
+    <SeasonIntro
+      {season}
+      title={seasonLabel(season)}
+      tracked={!!entry}
+      canOpenPosters={!!tmdbSourceId}
+      hasPending={season.episodes.some(
+        (e) => e.id && !e.seen && isAired(e, now),
+      )}
+      finished={justFinished === season.number}
+      allWatched={seasonWatched(season)}
+      marking={markSeasonMut.loading && markSeasonMut.variables === seasonId}
+      onPosters={() => (posterLightbox = season.number)}
+      onReview={() =>
+        seasonId &&
+        (reviewTarget = {
+          type: "SEASON",
+          id: seasonId,
+          label: seasonLabel(season),
+        })}
+      onMark={() => seasonId && markSeason(seasonId)}
+      onUndo={() => seasonId && markUnwatchSeason(seasonId)} />
+  {:else}
+    <SeasonHeader
+      {season}
+      title={seasonLabel(season)}
+      tracked={!!entry}
+      canOpenPosters={!!tmdbSourceId}
+      watchedCount={seasonWatchedCount(season)}
+      hasPending={season.episodes.some(
+        (e) => e.id && !e.seen && isAired(e, now),
+      )}
+      finished={justFinished === season.number}
+      allWatched={seasonWatched(season)}
+      marking={markSeasonMut.loading && markSeasonMut.variables === seasonId}
+      onPosters={() => (posterLightbox = season.number)}
+      onReview={() =>
+        seasonId &&
+        (reviewTarget = {
+          type: "SEASON",
+          id: seasonId,
+          label: seasonLabel(season),
+        })}
+      onMark={() => seasonId && markSeason(seasonId)}
+      onUndo={() => seasonId && markUnwatchSeason(seasonId)} />
+  {/if}
 {/snippet}
 
 {#if cutSeason}
@@ -775,14 +863,31 @@
     bind:this={tabsEl}
     class="bg-bg sticky z-15 -mx-1 px-1 py-1.5"
     style="top: calc(env(safe-area-inset-top) + {actionBarHeight}px)">
-    <SeasonTabs
-      {tabs}
-      active={activeTab?.key ?? null}
-      tracked={!!entry}
-      {selected}
-      title={tabTitle}
-      onSelect={showTab}
-      onGoTo={sliced ? () => (goToOpen = true) : undefined} />
+    {#if v2}
+      <div class="flex items-center gap-4">
+        <div class="min-w-0 flex-1">
+          <SeasonPicker
+            {tabs}
+            active={activeTab?.key ?? null}
+            tracked={!!entry}
+            {selected}
+            title={tabPageLabel}
+            shortTitle={tabTitle}
+            onSelect={showTab}
+            onGoTo={sliced ? () => (goToOpen = true) : undefined} />
+        </div>
+        {#if hasRatings && !layout.compact}{@render viewSwitch()}{/if}
+      </div>
+    {:else}
+      <SeasonTabs
+        {tabs}
+        active={activeTab?.key ?? null}
+        tracked={!!entry}
+        {selected}
+        title={tabTitle}
+        onSelect={showTab}
+        onGoTo={sliced ? () => (goToOpen = true) : undefined} />
+    {/if}
   </div>
 
   {#if activeTab}
@@ -819,12 +924,12 @@
                 {/if}
               </p>
             {:else if current}
-              <div class="mb-3">{@render seasonCard(current)}</div>
+              <div class="v2:mt-3 mb-3">{@render seasonCard(current)}</div>
             {/if}
 
             <ul
               bind:this={listEl}
-              class="card mb-4 overflow-hidden"
+              class={v2 ? "mb-6 flex flex-col" : "card mb-4 overflow-hidden"}
               use:longpress={{
                 enabled: !!entry,
                 // The action column holds a menu, whose backdrop covers the page.
@@ -838,7 +943,8 @@
                 {@const episodeId = episode.id}
                 {@const seasonNumber = tab.seasonNumber}
                 {@const code = episodeCode(seasonNumber, episode.number)}
-                <EpisodeRow
+                {@const Row = v2 ? EpisodeLine : EpisodeRow}
+                <Row
                   {episode}
                   {seasonNumber}
                   {code}
@@ -850,6 +956,9 @@
                   highlighted={highlightedEpisode ===
                     `s${seasonNumber}e${episode.number}`}
                   justWatched={!!episodeId && justWatchedId === episodeId}
+                  {...v2 && lastMarkedId === episodeId
+                    ? { gain: gain.current }
+                    : {}}
                   busy={!!episodeId && episodeBusy(episodeId)}
                   isNext={nextUp?.seasonNumber === seasonNumber &&
                     nextUp.episode.number === episode.number}
@@ -885,7 +994,7 @@
                 {#if before}
                   <button
                     type="button"
-                    class="border-border bg-surface hover:bg-surface-2 min-w-0 flex-1 rounded-xl border px-3 py-2 text-left transition-colors duration-150"
+                    class="border-border bg-surface hover:bg-surface-2 v2:border-transparent v2:bg-transparent v2:px-0 v2:hover:bg-transparent v2:hover:text-accent min-w-0 flex-1 rounded-xl border px-3 py-2 text-left transition-colors duration-150"
                     onclick={() => showTab(before.key)}>
                     <span class="text-dim block text-xs">
                       ‹ {m.common_previous()}
@@ -900,7 +1009,7 @@
                 {#if after}
                   <button
                     type="button"
-                    class="border-border bg-surface hover:bg-surface-2 min-w-0 flex-1 rounded-xl border px-3 py-2 text-right transition-colors duration-150"
+                    class="border-border bg-surface hover:bg-surface-2 v2:border-transparent v2:bg-transparent v2:px-0 v2:hover:bg-transparent v2:hover:text-accent min-w-0 flex-1 rounded-xl border px-3 py-2 text-right transition-colors duration-150"
                     onclick={() => showTab(after.key)}>
                     <span class="text-dim block text-xs">
                       {m.common_next()} ›
@@ -920,7 +1029,7 @@
     </div>
   {/if}
 
-  {#if !sheetOpen && (selecting || barEpisode)}
+  {#if !sheetOpen && (selecting || (barEpisode && upNextShown))}
     <div
       bind:clientHeight={floatingHeight}
       class={layout.compact

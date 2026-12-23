@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { pageBackdrop } from "#lib/shell/page-backdrop.svelte.js";
   // Mounted once in the app layout. On desktop it's the bell in the top-right
   // corner (the rail owns the left edge): a panel with the follow requests
   // and the latest entries, and a way to the full history. The compact shell
@@ -121,6 +123,8 @@
     void goto(url, { replace: true, reset: false });
   });
 
+  const v2 = isUiV2();
+
   function toggle() {
     if (open) return close();
     open = true;
@@ -163,21 +167,31 @@
       onclick={toggle}
       aria-label={m.common_notifications()}
       aria-expanded={open}
-      class="border-border bg-surface/90 hover:border-accent/40 relative grid h-11 w-11 place-items-center rounded-full border shadow-sm backdrop-blur transition-[border-color,background-color,scale] duration-150 active:scale-95 motion-reduce:transition-none {open
-        ? 'border-accent/40 bg-surface'
-        : ''}">
+      class="relative grid h-11 w-11 place-items-center transition-[border-color,background-color,color,scale] duration-150 active:scale-95 motion-reduce:transition-none {v2
+        ? `rounded-[10px] ${
+            pageBackdrop.behindTop
+              ? 'bg-[#15171d]/92 text-[#f1efe9] hover:bg-[#2a2d37]'
+              : open
+                ? 'bg-surface-2 text-fg'
+                : 'text-soft hover:bg-surface-2 hover:text-fg'
+          }`
+        : `border-border bg-surface/90 hover:border-accent/40 rounded-full border shadow-sm backdrop-blur ${
+            open ? 'border-accent/40 bg-surface' : ''
+          }`}">
       <Icon
         name="bell"
         class="h-5 w-5 {open
           ? 'text-accent'
-          : 'text-dim'} transition-colors duration-150" />
+          : v2
+            ? ''
+            : 'text-dim'} transition-colors duration-150" />
       {#if badge > 0}
         {#key badge}
           <!-- Keyed on the count so the badge pops on every change. -->
           <span
             in:scale={{ duration: reduced ? 0 : 200, start: 0.95 }}
             out:fade={{ duration: reduced ? 0 : 150 }}
-            class="bg-accent text-accent-fg ring-surface absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold ring-2">
+            class="bg-accent text-accent-fg ring-surface v2:top-0.5 v2:right-0.5 v2:h-4.5 v2:min-w-4.5 v2:ring-0 absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold ring-2">
             {badge > 9 ? "9+" : badge}
           </span>
         {/key}

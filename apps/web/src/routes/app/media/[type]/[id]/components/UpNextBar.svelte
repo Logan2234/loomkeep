@@ -50,7 +50,8 @@
       <span
         class="block min-w-0"
         in:fly={{ y: reduced ? 0 : 6, duration: reduced ? 0 : 180 }}>
-        <span class="timecode text-dim block truncate text-[0.7rem]">
+        <span
+          class="timecode text-dim v2:text-xs v2:font-sans block truncate text-[0.7rem]">
           {label}
         </span>
         <span
@@ -69,7 +70,7 @@
   {:else}
     <button
       type="button"
-      class="btn bg-accent/15 text-accent hover:bg-accent/25 h-11 shrink-0 gap-1.5 px-3"
+      class="btn bg-accent/15 text-accent hover:bg-accent/25 v2:bg-btn v2:text-btn-fg v2:hover:bg-btn-hover v2:px-4 h-11 shrink-0 gap-1.5 px-3"
       disabled={busy}
       aria-label={m.media_mark_watched_code({ code })}
       onclick={onMark}>

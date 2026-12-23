@@ -52,6 +52,11 @@
     title={discography.artist.name}
     kicker={m.music_discography_title()}
     doneLabel={m.music_discography_done()}
+    heading={m.music_discography_title()}
+    progress={({ seen, total }) =>
+      (seen > 1
+        ? m.music_discography_progress_many
+        : m.music_discography_progress_one)({ seen, total })}
     square
     members={albums.map(musicDiscographyMember)}
     currentId={sourceId}
