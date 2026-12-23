@@ -16,12 +16,12 @@
   {#each flakes as flake (flake.left)}
     <span
       class="flake"
-      style:left="{flake.left}%"
-      style:--top="{flake.top}svh"
-      style:width="{flake.size}px"
-      style:height="{flake.size}px"
-      style:animation-duration="{flake.duration}s"
-      style:animation-delay="{(-flake.duration * flake.top) / 100}s"></span>
+      style:left={`${flake.left}%`}
+      style:--top={`${flake.top}svh`}
+      style:width={`${flake.size}px`}
+      style:height={`${flake.size}px`}
+      style:animation-duration={`${flake.duration}s`}
+      style:animation-delay={`${(-flake.duration * flake.top) / 100}s`}></span>
   {/each}
 </div>
 
