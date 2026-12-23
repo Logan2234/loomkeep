@@ -9,6 +9,7 @@ import { MailModule } from "../mail/mail.module";
 import { SecurityModule } from "../security/security.module";
 import { SocialModule } from "../social/social.module";
 import { AccountDataOverviewService } from "./account-data-overview.service";
+import { AccountDeletionSummaryService } from "./account-deletion-summary.service";
 import { MfaController } from "./mfa.controller";
 import { UserGatesModule } from "./user-gates.module";
 import { UsersController } from "./users.controller";
@@ -31,6 +32,10 @@ import { UsersService } from "./users.service";
     UserGatesModule,
   ],
   controllers: [UsersController, MfaController],
-  providers: [UsersService, AccountDataOverviewService],
+  providers: [
+    UsersService,
+    AccountDeletionSummaryService,
+    AccountDataOverviewService,
+  ],
 })
 export class UsersModule {}

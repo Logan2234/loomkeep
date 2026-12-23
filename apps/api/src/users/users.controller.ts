@@ -29,6 +29,7 @@ import {
 import type { EntitlementDto } from "../entitlements/entitlement.types";
 import { SocialProfileResponseDto } from "../social/dto/social-profile-response.dto";
 import { AccountDataOverviewService } from "./account-data-overview.service";
+import { AccountDeletionSummaryService } from "./account-deletion-summary.service";
 import { AccountDataOverviewResponseDto } from "./dto/account-data-overview-response.dto";
 import { AccountDeletionScheduleResponseDto } from "./dto/account-deletion-schedule-response.dto";
 import { AccountDeletionSummaryResponseDto } from "./dto/account-deletion-summary-response.dto";
@@ -61,6 +62,7 @@ const DELETE_ACCOUNT_REAUTH_MS = 2 * 60 * 1000;
 export class UsersController {
   constructor(
     private readonly users: UsersService,
+    private readonly deletionSummaries: AccountDeletionSummaryService,
     private readonly migrationExport: MigrationExportService,
     private readonly scheduledDeletions: ScheduledDeletionService,
     private readonly dataOverview: AccountDataOverviewService,
@@ -357,7 +359,7 @@ export class UsersController {
   deletionSummary(
     @CurrentUser() payload: JwtPayload,
   ): Promise<AccountDeletionSummaryResponseDto> {
-    return this.users.deletionSummary(payload.sub);
+    return this.deletionSummaries.deletionSummary(payload.sub);
   }
 
   /** "What Loomkeep knows about me": the account's data and who sees it. */

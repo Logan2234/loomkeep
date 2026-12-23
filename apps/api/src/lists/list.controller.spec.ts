@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import type { ReportService } from "../reports/report.service";
 import type { DomainGateService } from "../users/domain-gate.service";
+import { ListMemberService } from "./list-member.service";
 import { ListController } from "./list.controller";
 import type { ListService } from "./list.service";
 
@@ -19,6 +20,7 @@ describe("ListController.addItem", () => {
       );
     const controller = new ListController(
       lists,
+      lists as unknown as ListMemberService,
       {} as ReportService,
       {
         assertEnabled,

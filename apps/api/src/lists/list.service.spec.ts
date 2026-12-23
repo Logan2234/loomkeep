@@ -11,6 +11,8 @@ import type { FollowService } from "../social/follow.service";
 import type { VisibilityService } from "../social/visibility.service";
 import type { ViewerRelation } from "../social/visibility.util";
 import { stubAchievements, stubEvents, stubXp } from "../test-utils/stubs";
+import { ListAccessService } from "./list-access.service";
+import { ListMemberService } from "./list-member.service";
 import { ListService } from "./list.service";
 
 /** `friend` is the owner's friend unless a test says otherwise. */
@@ -98,7 +100,7 @@ describe("ListService.getForViewer — own-visibility gate", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
   }
 
@@ -183,7 +185,7 @@ describe("ListService.messageCards — a list attached to a message", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
   }
 
@@ -284,7 +286,7 @@ describe("ListService.listForUser — editor lists on a profile", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, prisma };
   }
@@ -358,7 +360,7 @@ describe("ListService.addItem", () => {
       stubXp(),
       stubAchievements(),
       events,
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, create, activity, events, listUpdate };
   }
@@ -445,7 +447,7 @@ describe("ListService.removeItem", () => {
       stubXp(),
       stubAchievements(),
       events,
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, listUpdate, deleteMany, executeRaw, events };
   }
@@ -505,7 +507,7 @@ describe("ListService.setItemNote", () => {
       stubXp(),
       stubAchievements(),
       events,
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, updateMany, events };
   }
@@ -610,7 +612,7 @@ describe("ListService.addItem notifications", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig(opts.socialEnabled ?? true)),
     );
     return { svc, notifications, prisma };
   }
@@ -750,7 +752,7 @@ describe("ListService collaborative detail", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
   }
 
@@ -798,16 +800,12 @@ describe("ListService list mutes and member candidates", () => {
       },
       user: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
-    const svc = new ListService(
+    const svc = new ListMemberService(
       prisma,
-      {} as VisibilityService,
-      {} as ActivityService,
-      fakeConfig(),
       fakeNotifications(),
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubFollow(["a", "b"]),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, prisma };
   }
@@ -880,7 +878,7 @@ describe("ListService.reorder", () => {
       stubXp(),
       stubAchievements(),
       events,
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, executeRaw, listUpdateMany, outerFindMany, calls, events };
   }
@@ -960,7 +958,7 @@ describe("ListService.canEdit (via getEditable)", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig(opts.socialEnabled ?? true)),
     );
   }
 
@@ -1026,16 +1024,12 @@ describe("ListService member management — owner only", () => {
     } as unknown as PrismaService;
     const notifications = fakeNotifications();
     const events = stubEvents();
-    const svc = new ListService(
+    const svc = new ListMemberService(
       prisma,
-      {} as VisibilityService,
-      {} as ActivityService,
-      fakeConfig(),
       notifications,
-      stubXp(),
-      stubAchievements(),
       events,
       stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, create, notifications, events, prisma };
   }
@@ -1143,16 +1137,12 @@ describe("ListService.reassignOwnedListsOnAccountDeletion", () => {
       listMember: { delete: listMemberDelete },
       $transaction: vi.fn((ops: unknown[]) => Promise.all(ops)),
     } as unknown as PrismaService;
-    const svc = new ListService(
+    const svc = new ListMemberService(
       prisma,
-      {} as VisibilityService,
-      {} as ActivityService,
-      fakeConfig(),
       fakeNotifications(),
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, listUpdate, listMemberDelete };
   }
@@ -1208,7 +1198,7 @@ describe("ListService — activity emission on create/share", () => {
       stubXp(),
       achievements,
       events,
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, activity, achievements, events };
   }
@@ -1287,7 +1277,7 @@ describe("ListService — Figurant can't share a list", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     return { svc, create, update };
   }
@@ -1333,7 +1323,7 @@ describe("ListService — XP wiring", () => {
       xp,
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
 
     await svc.create("u1", { title: "Top 10", kind: "RANKED" as never });
@@ -1362,7 +1352,10 @@ describe("ListService editable lists follow canEdit's Social gate", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(
+        prisma as unknown as PrismaService,
+        fakeConfig(socialEnabled),
+      ),
     );
     return { svc, prisma };
   }
@@ -1426,7 +1419,7 @@ describe("ListService.update by a moderating admin", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
 
     await expect(
@@ -1449,7 +1442,7 @@ describe("ListService.addImportedItems", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      stubFollow(),
+      new ListAccessService(prisma, fakeConfig()),
     );
     const items = Array.from({ length: LIST_LIMITS.items + 3 }, (_, i) => ({
       targetType: "MEDIA" as const,

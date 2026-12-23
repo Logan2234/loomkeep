@@ -3,7 +3,7 @@ import { vi, type Mock } from "vitest";
 import type { AuthService } from "../auth/auth.service";
 import type { ChatService } from "../chat/chat.service";
 import { ConversationService } from "../chat/conversation.service";
-import type { ListService } from "../lists/list.service";
+import type { ListMemberService } from "../lists/list-member.service";
 import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { SecurityEventService } from "../security/security-event.service";
@@ -28,7 +28,7 @@ function makeService() {
   } as unknown as PrismaService;
   const lists = {
     reassignOwnedListsOnAccountDeletion: vi.fn(),
-  } as unknown as ListService;
+  } as unknown as ListMemberService;
   const security = {
     record: vi.fn(),
     forgetIps: vi.fn(),

@@ -4,7 +4,7 @@ import { forgetInvitationEmail } from "../auth/invitation.writer";
 import { ChatService } from "../chat/chat.service";
 import { ConversationService } from "../chat/conversation.service";
 import { forgetImportRunDetails } from "../import/import-run.writer";
-import { ListService } from "../lists/list.service";
+import { ListMemberService } from "../lists/list-member.service";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { forgetReviewRevisions } from "../reviews/review-revision.writer";
@@ -22,7 +22,7 @@ import { forgetSecurityEventDetails } from "../security/security-event.writer";
 export class AccountDeletionService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly lists: ListService,
+    private readonly members: ListMemberService,
     private readonly security: SecurityEventService,
     private readonly mail: MailService,
     private readonly auth: AuthService,
@@ -63,7 +63,7 @@ export class AccountDeletionService {
     await forgetImportRunDetails(this.prisma, userId);
     if (account) await forgetInvitationEmail(this.prisma, account.email);
 
-    await this.lists.reassignOwnedListsOnAccountDeletion(userId);
+    await this.members.reassignOwnedListsOnAccountDeletion(userId);
     await this.chat.eraseAuthor(userId);
     await forgetReviewRevisions(this.prisma, userId);
 

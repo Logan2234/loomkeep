@@ -3,6 +3,7 @@ import type { ScheduledDeletionService } from "../account/scheduled-deletion.ser
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { fakeReply } from "../test-utils/fake-reply";
 import type { AccountDataOverviewService } from "./account-data-overview.service";
+import { AccountDeletionSummaryService } from "./account-deletion-summary.service";
 import { UsersController } from "./users.controller";
 import type { UsersService } from "./users.service";
 
@@ -34,10 +35,12 @@ function makeController() {
     changeEmail: vi.fn(),
     confirmEmailChange: vi.fn(),
     changePassword: vi.fn(),
-    deletionSummary: vi.fn(),
     checkUsernameAvailability: vi.fn(),
     updateUsername: vi.fn(),
   } as unknown as UsersService;
+  const deletionSummaries = {
+    deletionSummary: vi.fn(),
+  } as unknown as AccountDeletionSummaryService;
   const scheduledDeletions = {
     schedule: vi.fn(),
     cancel: vi.fn(),
@@ -49,11 +52,13 @@ function makeController() {
   return {
     controller: new UsersController(
       users,
+      deletionSummaries,
       {} as never,
       scheduledDeletions,
       dataOverview,
     ),
     users,
+    deletionSummaries,
     scheduledDeletions,
     dataOverview,
   };
@@ -168,9 +173,9 @@ describe("UsersController — delegation to UsersService", () => {
   });
 
   it("deletionSummary", () => {
-    const { controller, users } = makeController();
+    const { controller, deletionSummaries } = makeController();
     void controller.deletionSummary(payload);
-    expect(users.deletionSummary).toHaveBeenCalledWith(userId);
+    expect(deletionSummaries.deletionSummary).toHaveBeenCalledWith(userId);
   });
 
   it("dataOverviewOf", () => {

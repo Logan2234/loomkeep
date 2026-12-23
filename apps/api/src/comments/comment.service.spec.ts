@@ -13,6 +13,8 @@ import { BlockService } from "../social/block.service";
 import type { VisibilityService } from "../social/visibility.service";
 import type { ViewerRelation } from "../social/visibility.util";
 import { stubAchievements, stubXp } from "../test-utils/stubs";
+import { CommentMentionService } from "./comment-mention.service";
+import { CommentNotifierService } from "./comment-notifier.service";
 import { CommentService, REPLY_PREVIEW_LIMIT } from "./comment.service";
 
 const TARGET_ROW = {
@@ -188,17 +190,20 @@ function make(
     emitToUser: vi.fn(),
   } as unknown as EventsGateway;
 
+  const mentions = new CommentMentionService(prisma, visibility);
+
   return {
     svc: new CommentService(
       prisma,
-      visibility,
-      notifications,
       xp,
       CONFIG,
       achievements,
       blocks,
       events,
+      mentions,
+      new CommentNotifierService(prisma, notifications, CONFIG, blocks, events),
     ),
+    mentions,
     prisma,
     notifications,
     xp,
@@ -775,7 +780,7 @@ describe("CommentService.participants", () => {
       username: "loviewer",
       avatarUpdatedAt: null,
     };
-    const { svc, prisma } = make({
+    const { mentions, prisma } = make({
       comment: {
         findMany: vi.fn().mockResolvedValue([
           { authorId: self.id, author: self },
@@ -789,7 +794,7 @@ describe("CommentService.participants", () => {
     });
 
     await expect(
-      svc.participants("viewer", "MEDIA" as never, "m1", "lo"),
+      mentions.participants("viewer", "MEDIA" as never, "m1", "lo"),
     ).resolves.toEqual([
       expect.objectContaining({ username: "logan", avatarUrl: null }),
     ]);

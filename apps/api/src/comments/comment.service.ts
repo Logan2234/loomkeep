@@ -1,13 +1,10 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   CHAT_SEARCH_MIN_LENGTH,
-  COMMENT_REACTION_NOTIFY_THRESHOLD,
   RealtimeEvent,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
 import {
-  NotificationType,
-  ProfileAccess,
   XpReason,
   type Emote,
   type WorkTargetType,
@@ -24,31 +21,29 @@ import {
 } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 import { AchievementService } from "../gamification/achievements/achievement.service";
-import { isChatEnabled } from "../instance-settings/chat.config";
-import {
-  resolveWorkHref,
-  resolveWorkLink,
-  workTargetExists,
-} from "../work/work-href.util";
+import { resolveWorkHref, workTargetExists } from "../work/work-href.util";
 
 import { ACHIEVEMENT_KEYS_ON_COMMENT_POSTED } from "../gamification/achievements/triggers";
 import { fetchXpByUser, withXp } from "../gamification/xp-lookup.util";
 import { isCommentWorthXp } from "../gamification/xp-rules";
 import { XpService } from "../gamification/xp.service";
 import { isGamificationEnabled } from "../instance-settings/gamification.config";
-import { NotificationAction } from "../notifications/notification-action";
-import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { BlockService } from "../social/block.service";
 import { anonymizeAuthor } from "../social/pseudonym.util";
-import { VisibilityService } from "../social/visibility.service";
 import { toUserSummaryDto } from "../users/avatar.util";
-import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { ownedWorks } from "../work/owned-works.queries";
 import type { WorkTargetRef } from "../work/work-summary.queries";
+import { isMasked } from "./comment-mask.util";
+import { CommentMentionService } from "./comment-mention.service";
+import { CommentNotifierService } from "./comment-notifier.service";
+import {
+  COMMENT_EXCERPT_LENGTH,
+  COMMENT_INCLUDE,
+  type CommentRow,
+} from "./comment.queries";
 import type { AdminUserCommentResponseDto } from "./dto/admin-user-comment-response.dto";
 import type { CommentMentionResponseDto } from "./dto/comment-mention-response.dto";
-import type { CommentMentionBody } from "./dto/comment-mention.dto";
 import type { CommentResponseDto } from "./dto/comment-response.dto";
 import type { CreateCommentBody } from "./dto/create-comment.dto";
 import type { UpdateCommentBody } from "./dto/update-comment.dto";
@@ -61,8 +56,6 @@ import {
 // the page size itself is now the shared one from pagination.util.
 export { DEFAULT_PAGE_SIZE as COMMENT_PAGE_SIZE } from "../common/pagination.util";
 
-const EXCERPT_LENGTH = 120;
-
 /**
  * How many replies a top-level comment carries inline in a list page. A
  * thread has no cap on replies, so embedding all of them made one popular
@@ -72,38 +65,17 @@ const EXCERPT_LENGTH = 120;
 export const REPLY_PREVIEW_LIMIT = 3;
 const COMMENT_SEARCH_LIMIT = 20;
 
-const AUTHOR_SELECT = {
-  ...USER_SUMMARY_SELECT,
-  // Only ever used locally to build the withXp gating map below — never
-  // forwarded to toUserSummaryDto/the client (that would leak the setting
-  // itself, not just its effect).
-  preferences: { select: { hideProgression: true } },
-} satisfies Prisma.UserSelect;
-
-const MENTION_SELECT = {
-  userId: true,
-  start: true,
-  user: { select: { id: true, username: true } },
-} satisfies Prisma.CommentMentionSelect;
-
-const COMMENT_INCLUDE = {
-  author: { select: AUTHOR_SELECT },
-  mentions: { select: MENTION_SELECT },
-} satisfies Prisma.CommentInclude;
-
-type CommentRow = Prisma.CommentGetPayload<{ include: typeof COMMENT_INCLUDE }>;
-
 @Injectable()
 export class CommentService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly visibility: VisibilityService,
-    private readonly notifications: NotificationService,
     private readonly xp: XpService,
     private readonly config: ConfigService,
     private readonly achievements: AchievementService,
     private readonly blocks: BlockService,
     private readonly events: EventsGateway,
+    private readonly mentions: CommentMentionService,
+    private readonly notifier: CommentNotifierService,
   ) {}
 
   /**
@@ -276,61 +248,6 @@ export class CommentService {
     });
   }
 
-  /**
-   * People who most recently spoke in a thread, for the mention picker. This
-   * is intentionally scoped to the thread: mentions stay conversational and
-   * never turn into a global people search.
-   */
-  async participants(
-    viewerId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-    query?: string,
-  ) {
-    const username = query?.trim().toLowerCase();
-    const rows = await this.prisma.comment.findMany({
-      where: {
-        targetType,
-        targetId,
-        deletedAt: null,
-        authorId: { not: null },
-        author: {
-          is: {
-            profileAccess: { not: ProfileAccess.GHOST },
-            ...(username
-              ? { username: { contains: username, mode: "insensitive" } }
-              : {}),
-          },
-        },
-      },
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      distinct: ["authorId"],
-      // Collect a few extra rows before block filtering, so a blocked recent
-      // author does not leave an otherwise busy conversation empty.
-      take: 20,
-      select: {
-        authorId: true,
-        author: { select: AUTHOR_SELECT },
-      },
-    });
-
-    const participants = [];
-
-    for (const row of rows) {
-      if (!row.author) continue;
-      if (row.authorId === viewerId) continue;
-      const relation = await this.visibility.getRelation(viewerId, {
-        id: row.author.id,
-        profileAccess: row.author.profileAccess,
-      });
-      if (relation.blocking || relation.blockedByTarget) continue;
-      participants.push(toUserSummaryDto(row.author));
-      if (participants.length === 5) break;
-    }
-
-    return participants;
-  }
-
   /** Comments authored by a user, for the admin user drawer's "Commentaires" shortcut. */
   async listByAuthor(authorId: string): Promise<AdminUserCommentResponseDto[]> {
     const rows = await this.prisma.comment.findMany({
@@ -349,7 +266,7 @@ export class CommentService {
     return Promise.all(
       rows.map(async (r) => ({
         id: r.id,
-        excerpt: (r.text ?? "").slice(0, EXCERPT_LENGTH),
+        excerpt: (r.text ?? "").slice(0, COMMENT_EXCERPT_LENGTH),
         href: await resolveWorkHref(this.prisma, r.targetType, r.targetId),
         createdAt: r.createdAt.toISOString(),
       })),
@@ -418,7 +335,7 @@ export class CommentService {
     }
 
     const spoilerTag = targetType === "MUSIC" ? false : !!body.spoilerTag;
-    const mentions = await this.resolveMentions(
+    const mentions = await this.mentions.resolveMentions(
       authorId,
       targetType,
       targetId,
@@ -441,14 +358,14 @@ export class CommentService {
       include: COMMENT_INCLUDE,
     });
 
-    await this.notifyOnCreate(
+    await this.notifier.notifyOnCreate(
       authorId,
       row,
       parent,
       mentions.map((mention) => mention.userId),
     );
     this.events.emitToCommentsThread(targetType, targetId, "comment-changed");
-    await this.followThread(authorId, targetType, targetId);
+    await this.notifier.followThread(authorId, targetType, targetId);
 
     // Checked here rather than left to award() (which credits blindly) —
     // unlike the review text-length case, a too-short comment is a frequent,
@@ -501,7 +418,7 @@ export class CommentService {
 
     const spoilerTag =
       existing.targetType === "MUSIC" ? false : !!body.spoilerTag;
-    const mentions = await this.resolveMentions(
+    const mentions = await this.mentions.resolveMentions(
       authorId,
       existing.targetType,
       existing.targetId,
@@ -665,7 +582,10 @@ export class CommentService {
       );
     }
 
-    await this.maybeNotifyReactionThreshold(commentId, comment.authorId);
+    await this.notifier.maybeNotifyReactionThreshold(
+      commentId,
+      comment.authorId,
+    );
   }
 
   async unreact(userId: string, commentId: string): Promise<void> {
@@ -810,7 +730,7 @@ export class CommentService {
   ): Promise<CommentResponseDto> {
     const masked = row.deletedAt
       ? false
-      : this.isMasked(row.targetType, row.spoilerTag);
+      : isMasked(row.targetType, row.spoilerTag);
 
     return {
       id: row.id,
@@ -856,271 +776,5 @@ export class CommentService {
       replies: [],
       replyCount: 0,
     };
-  }
-
-  /**
-   * Whether a comment should render blurred right now: purely the author's
-   * own spoiler tag (V2: no auto progression-based gate — the viewer is
-   * trusted to have tagged it correctly). MUSIC is never masked (no
-   * narrative to spoil), even if a row somehow carries the tag.
-   */
-  private isMasked(targetType: WorkTargetType, spoilerTag: boolean): boolean {
-    return targetType !== "MUSIC" && spoilerTag;
-  }
-
-  /**
-   * With Messages on, a work's discussion lives in its "Œuvres" tab:
-   * writing in it reads it, and everyone else following it — who wrote or
-   * was mentioned in it — sees it move.
-   */
-  private async followThread(
-    authorId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-  ): Promise<void> {
-    if (!isChatEnabled(this.config)) return;
-
-    const lastReadAt = new Date();
-    await this.prisma.commentThreadRead.upsert({
-      where: {
-        userId_targetType_targetId: { userId: authorId, targetType, targetId },
-      },
-      update: { lastReadAt },
-      create: { userId: authorId, targetType, targetId, lastReadAt },
-    });
-
-    const [authors, mentioned] = await Promise.all([
-      this.prisma.comment.findMany({
-        where: { targetType, targetId, authorId: { not: null } },
-        distinct: ["authorId"],
-        select: { authorId: true },
-      }),
-      this.prisma.commentMention.findMany({
-        where: { comment: { targetType, targetId } },
-        distinct: ["userId"],
-        select: { userId: true },
-      }),
-    ]);
-    const followers = new Set([
-      ...authors.flatMap((a) => (a.authorId ? [a.authorId] : [])),
-      ...mentioned.map((m) => m.userId),
-    ]);
-    followers.delete(authorId);
-
-    for (const userId of followers) {
-      this.events.emitToUser(userId, RealtimeEvent.CHAT_WORK_ACTIVITY, {
-        targetType,
-        targetId,
-      });
-    }
-  }
-
-  private async notifyOnCreate(
-    authorId: string,
-    row: CommentRow,
-    parent: { id: string; authorId: string | null } | null,
-    mentionedUserIds: string[],
-  ): Promise<void> {
-    const notifiedIds = new Set<string>([authorId]);
-
-    if (parent?.authorId && !notifiedIds.has(parent.authorId)) {
-      if (await this.mayNotify(authorId, parent.authorId)) {
-        await this.notify(parent.authorId, row, NotificationType.COMMENT_REPLY);
-        notifiedIds.add(parent.authorId);
-      }
-    }
-
-    for (const userId of mentionedUserIds) {
-      if (notifiedIds.has(userId)) continue;
-
-      if (await this.mayNotify(authorId, userId)) {
-        await this.notify(userId, row, NotificationType.COMMENT_MENTION);
-        notifiedIds.add(userId);
-      }
-    }
-  }
-
-  /**
-   * Mentions are deliberate picker choices, not a parser for arbitrary text.
-   * A recipient must still be a visible discussion participant when the
-   * comment is submitted, which also neutralizes stale picker results.
-   */
-  private async resolveMentions(
-    authorId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-    text: string,
-    requestedMentions?: CommentMentionBody[],
-  ): Promise<CommentMentionBody[]> {
-    const requested = (requestedMentions ?? [])
-      .slice(0, 5)
-      .filter(
-        (mention, index, all) =>
-          mention.userId !== authorId &&
-          all.findIndex((candidate) => candidate.start === mention.start) ===
-            index,
-      );
-    if (requested.length === 0) return [];
-    const ids = [...new Set(requested.map((mention) => mention.userId))];
-
-    const candidates = await this.prisma.comment.findMany({
-      where: {
-        targetType,
-        targetId,
-        deletedAt: null,
-        authorId: { in: ids },
-      },
-      distinct: ["authorId"],
-      select: { authorId: true, author: { select: AUTHOR_SELECT } },
-    });
-    const byId = new Map(
-      candidates
-        .filter(
-          (
-            candidate,
-          ): candidate is typeof candidate & {
-            authorId: string;
-            author: NonNullable<typeof candidate.author>;
-          } => !!candidate.authorId && !!candidate.author,
-        )
-        .map((candidate) => [candidate.authorId, candidate.author]),
-    );
-    const resolved: CommentMentionBody[] = [];
-
-    for (const mention of requested) {
-      const user = byId.get(mention.userId);
-      if (!user || user.profileAccess === ProfileAccess.GHOST) continue;
-
-      if (!this.textContainsMentionAt(text, user.username, mention.start)) {
-        continue;
-      }
-
-      const relation = await this.visibility.getRelation(authorId, {
-        id: user.id,
-        profileAccess: user.profileAccess,
-      });
-      if (!relation.blocking && !relation.blockedByTarget)
-        resolved.push(mention);
-    }
-
-    return resolved;
-  }
-
-  private textContainsMentionAt(
-    text: string,
-    username: string,
-    start: number,
-  ): boolean {
-    const token = `@${username}`;
-
-    if (
-      text.slice(start, start + token.length).toLowerCase() !==
-      token.toLowerCase()
-    ) {
-      return false;
-    }
-
-    const before = start === 0 ? "" : text[start - 1];
-    const after = text[start + token.length] ?? "";
-    return !/[\w.@]/.test(before) && !/\w/.test(after);
-  }
-
-  /** A block in either direction neutralizes the notification. */
-  private async mayNotify(
-    actorId: string,
-    recipientId: string,
-  ): Promise<boolean> {
-    return !(await this.blocks.isBlockedEitherWay(actorId, recipientId));
-  }
-
-  private async notify(
-    recipientId: string,
-    row: CommentRow,
-    type:
-      | typeof NotificationType.COMMENT_REPLY
-      | typeof NotificationType.COMMENT_MENTION,
-  ): Promise<void> {
-    // Guard only — a freshly created comment always has its author attached
-    // (the acting, authenticated user), so this never actually fires.
-    if (!row.author) return;
-
-    const work = await resolveWorkLink(
-      this.prisma,
-      row.targetType,
-      row.targetId,
-    );
-    const masked = this.isMasked(row.targetType, row.spoilerTag);
-
-    await this.notifications.create({
-      userId: recipientId,
-      type,
-      title: row.author.displayName,
-      body: masked ? null : (row.text ?? "").slice(0, EXCERPT_LENGTH),
-      url: work
-        ? `${work.href}?comment=${row.id}&commentTarget=${row.targetType}:${row.targetId}`
-        : null,
-      dedupeKey: `${type.toLowerCase()}:${row.id}:${recipientId}`,
-      actorId: row.author.id,
-      data: {
-        actorUsername: row.author.username,
-        actorDisplayName: row.author.displayName,
-        workTitle: work?.title ?? null,
-      },
-      // Replies stay one level deep: answering a reply answers its thread.
-      pushActions: (copy) => [
-        {
-          action: NotificationAction.COMMENT_REPLY,
-          label: copy.pushActions.reply,
-          replyHint: copy.pushActions.replyHint,
-          target: {
-            targetType: row.targetType,
-            targetId: row.targetId,
-            parentId: row.parentId ?? row.id,
-          },
-        },
-      ],
-    });
-  }
-
-  private async maybeNotifyReactionThreshold(
-    commentId: string,
-    authorId: string | null,
-  ): Promise<void> {
-    // A deleted author can't receive notifications.
-    if (!authorId) return;
-
-    const count = await this.prisma.commentReaction.count({
-      where: { commentId },
-    });
-    if (count !== COMMENT_REACTION_NOTIFY_THRESHOLD) return;
-
-    const comment = await this.prisma.comment.findUnique({
-      where: { id: commentId },
-      select: { targetType: true, targetId: true },
-    });
-    if (!comment) return;
-
-    const work = await resolveWorkLink(
-      this.prisma,
-      comment.targetType,
-      comment.targetId,
-    );
-
-    const copy = (await this.notifications.copyFor(authorId)).commentReactions;
-
-    await this.notifications.create({
-      userId: authorId,
-      type: NotificationType.COMMENT_REACTIONS,
-      title: copy.title,
-      body: copy.body(COMMENT_REACTION_NOTIFY_THRESHOLD),
-      url: work
-        ? `${work.href}?comment=${commentId}&commentTarget=${comment.targetType}:${comment.targetId}`
-        : null,
-      dedupeKey: `reactions:${commentId}:${COMMENT_REACTION_NOTIFY_THRESHOLD}`,
-      data: {
-        count: COMMENT_REACTION_NOTIFY_THRESHOLD,
-        workTitle: work?.title ?? null,
-      },
-    });
   }
 }

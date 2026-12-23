@@ -8,6 +8,7 @@ import type { ActivityService } from "../social/activity.service";
 import type { VisibilityService } from "../social/visibility.service";
 import type { ViewerRelation } from "../social/visibility.util";
 import { stubAchievements, stubXp } from "../test-utils/stubs";
+import { ReviewVoteService } from "./review-vote.service";
 import { ReviewService } from "./review.service";
 
 // Not exercised by most of these tests — kept plain so isGamificationEnabled
@@ -99,7 +100,6 @@ function make(
     stubXp(),
     CONFIG,
     stubAchievements(),
-    stubNotifications(),
   );
 }
 
@@ -395,7 +395,6 @@ function makeForWrite(
     xp,
     CONFIG,
     achievements,
-    stubNotifications(),
   );
   return {
     svc,
@@ -670,19 +669,25 @@ function makeForVoting(opts: {
       ),
     ),
   } as unknown as VisibilityService;
-  const svc = new ReviewService(
+  const reviews = new ReviewService(
     prisma,
     visibility,
     {} as unknown as ActivityService,
     xp,
     CONFIG,
     achievements,
+  );
+  const svc = new ReviewVoteService(
+    prisma,
+    xp,
+    achievements,
     notifications,
+    reviews,
   );
   return { svc, upsert, deleteMany, xp, achievements, notifications };
 }
 
-describe("ReviewService.vote", () => {
+describe("ReviewVoteService.vote", () => {
   // Voting went through on a review the viewer couldn't see, which confirmed
   // it existed (audit 2026-11-17, SEC-29).
   it.each([
@@ -979,7 +984,6 @@ describe("ReviewService.adminRemove", () => {
       xp,
       CONFIG,
       stubAchievements(),
-      stubNotifications(),
     );
 
     await svc.adminRemove("rev1", tx);
@@ -1015,7 +1019,6 @@ describe("ReviewService.adminRemove", () => {
       xp,
       CONFIG,
       stubAchievements(),
-      stubNotifications(),
     );
 
     await expect(svc.adminRemove("rev1")).resolves.toEqual({
@@ -1044,7 +1047,6 @@ describe("ReviewService.adminRemove", () => {
       xp,
       CONFIG,
       stubAchievements(),
-      stubNotifications(),
     );
 
     await expect(svc.adminRemove("missing")).rejects.toThrow();
@@ -1127,7 +1129,6 @@ describe("ReviewService.listMine — target links", () => {
       stubXp(),
       CONFIG,
       stubAchievements(),
-      stubNotifications(),
     );
 
     const hrefs = (await svc.listMine(VIEWER)).map((r) => r.target?.href);
@@ -1207,7 +1208,6 @@ describe("ReviewService.listMine — target links", () => {
       stubXp(),
       CONFIG,
       stubAchievements(),
-      stubNotifications(),
     );
 
     const targets = (await svc.listMine(VIEWER)).map((r) => r.target);
@@ -1256,7 +1256,6 @@ describe("ReviewService.communityRatings", () => {
       stubXp(),
       config,
       stubAchievements(),
-      stubNotifications(),
     );
     return { svc, prisma, visibility };
   }
