@@ -125,11 +125,13 @@
       </EmptyState>
     {:else}
       <div class="mb-8 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <LibrarySearchField
-          value={query}
-          oninput={(next) => (query = next)}
-          placeholder={m.lists_search_placeholder()}
-          shortcut={false} />
+        <div class="flex min-w-0 max-md:w-full md:flex-1">
+          <LibrarySearchField
+            value={query}
+            oninput={(next) => (query = next)}
+            placeholder={m.lists_search_placeholder()}
+            shortcut={false} />
+        </div>
         <span class="text-dim text-sm md:ml-auto">
           <Combobox
             inline
