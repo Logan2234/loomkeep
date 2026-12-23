@@ -1,6 +1,5 @@
 import {
   LIST_LIMITS,
-  REVIEW_TEXT_MAX_LENGTH,
   type ListItemTargetType,
 } from "@loomkeep/shared/contracts";
 import type {
@@ -13,7 +12,6 @@ import type {
 import {
   Domain,
   GameStatus,
-  ListKind,
   MusicStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
@@ -43,17 +41,19 @@ import type {
 } from "../../dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
 import type { ImportReportTileResponseDto } from "../../dto/import-report-tile-response.dto";
+import { ImportListWriter } from "../../import-list.writer";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type {
   CommitDecisions,
   ImportReq,
   ProgressReporter,
 } from "../../import-source";
+import { hasTitle, RESOLVE_CONCURRENCY } from "../../import-values.util";
 import type {
   ImportMovie,
   ImportShow,
   ParsedImport,
 } from "../../media-import-model";
-import { isUnreleasedError } from "../../unreleased.util";
 import { BookCsvSource, type ParsedCsvBookRow } from "../books/book-csv.source";
 import {
   MediaImportSource,
@@ -62,8 +62,6 @@ import {
 } from "../media/media-import.source";
 import { MediaMatchResolver, toMatch } from "../media/media-match-resolver";
 import { parseImportCsv, type CsvKind, type CsvRow } from "./csv.parser";
-
-const RESOLVE_CONCURRENCY = 5;
 
 /** Each part of the file goes to its domain's importer under a key prefix. */
 const PREFIX = { media: "m|", book: "b|", game: "g|", album: "a|" } as const;
@@ -117,6 +115,8 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
   private readonly books: CsvBookPart;
   private readonly gameWriter: GameEntryImportWriter;
   private readonly musicWriter: MusicEntryImportWriter;
+  private readonly reviewWriter: ImportReviewWriter;
+  private readonly listWriter: ImportListWriter;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -127,8 +127,8 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
     private readonly igdb: IgdbProvider,
     private readonly tmdb: TmdbProvider,
     private readonly musicItems: MusicItemService,
-    private readonly reviews: ReviewService,
-    private readonly lists: ListService,
+    reviews: ReviewService,
+    lists: ListService,
     private readonly ageGate: AgeGateService,
     private readonly domainGate: DomainGateService,
   ) {
@@ -136,6 +136,8 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
     this.books = new CsvBookPart(prisma, bookItems, ageGate, reviews);
     this.gameWriter = new GameEntryImportWriter(prisma);
     this.musicWriter = new MusicEntryImportWriter(prisma);
+    this.reviewWriter = new ImportReviewWriter(prisma, reviews);
+    this.listWriter = new ImportListWriter(prisma, lists);
   }
 
   parseInput(input: string): CsvRow[] {
@@ -294,12 +296,8 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       row.title,
       row.kind === "anime" ? "ANIME" : "SERIES",
     );
-    const title = row.title.toLowerCase();
     const same = results.filter(
-      (show) =>
-        show.type !== "MOVIE" &&
-        (show.title.toLowerCase() === title ||
-          show.originalTitle?.toLowerCase() === title),
+      (show) => show.type !== "MOVIE" && hasTitle(show, row.title),
     );
     const show =
       same.find((s) => row.year === null || s.year === row.year) ?? null;
@@ -438,7 +436,13 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
           startedAt: upcoming ? null : toDate(row.startedAt),
           finishedAt: upcoming ? null : toDate(row.finishedAt),
         });
-        await this.writeRating(userId, WorkTargetType.GAME, item.id, row);
+        await this.reviewWriter.write(
+          userId,
+          WorkTargetType.GAME,
+          item.id,
+          row.rating,
+          row.review,
+        );
         return true;
       },
     );
@@ -467,7 +471,13 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
           startedAt: upcoming ? null : toDate(row.startedAt),
           finishedAt: upcoming ? null : toDate(row.finishedAt),
         });
-        await this.writeRating(userId, WorkTargetType.MUSIC, item.id, row);
+        await this.reviewWriter.write(
+          userId,
+          WorkTargetType.MUSIC,
+          item.id,
+          row.rating,
+          row.review,
+        );
         return true;
       },
     );
@@ -508,55 +518,6 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
     return { written, failed };
   }
 
-  /**
-   * The row's rating, with its review when it has one. A rating the user
-   * already gave here stays theirs; who sees the review is their default.
-   */
-  private async writeRating(
-    userId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-    row: CsvRow,
-  ): Promise<void> {
-    if (row.rating === null) return;
-
-    try {
-      await this.rate(userId, targetType, targetId, row.rating, row.review);
-    } catch (error) {
-      // A work not out yet refuses a rating: the row stays, unrated.
-      if (!isUnreleasedError(error)) throw error;
-    }
-  }
-
-  private async rate(
-    userId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-    rating: number,
-    review: string | null,
-  ): Promise<void> {
-    const existing = await this.prisma.review.findUnique({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      select: { id: true },
-    });
-    if (existing) return;
-
-    if (review) {
-      await this.reviews.upsert(
-        userId,
-        targetType,
-        targetId,
-        { rating, text: review.slice(0, REVIEW_TEXT_MAX_LENGTH) },
-        { imported: true },
-      );
-      return;
-    }
-
-    await this.reviews.setRating(userId, targetType, targetId, rating, {
-      imported: true,
-    });
-  }
-
   /** The lists {@link writeLists} will create, which skips a title the user has. */
   private async plannedLists(
     userId: string,
@@ -569,19 +530,13 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       if (title) counts.set(title, (counts.get(title) ?? 0) + 1);
     }
 
-    if (counts.size === 0) return [];
-
-    const taken = await this.existingListTitles(userId, [...counts.keys()]);
-    return [...counts]
-      .filter(([title]) => !taken.has(title))
-      .map(([name, itemCount]) => ({ name, itemCount }));
+    return this.listWriter.plan(
+      userId,
+      [...counts].map(([name, itemCount]) => ({ name, itemCount })),
+    );
   }
 
-  /**
-   * Creates the file's lists from the works written, in file order. A list
-   * whose title the user already has is skipped rather than merged, as for
-   * Letterboxd: a second run must not add the same works twice.
-   */
+  /** Creates the file's lists from the works written, in file order. */
   private async writeLists(
     userId: string,
     rows: CsvRow[],
@@ -599,43 +554,35 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       }
     }
 
-    if (byTitle.size === 0) return 0;
-
-    const taken = await this.existingListTitles(userId, [...byTitle.keys()]);
-    let created = 0;
-    let overLimit = 0;
-
-    for (const [title, members] of byTitle) {
-      if (taken.has(title)) continue;
-      const targets: {
-        targetType: ListItemTargetType;
-        targetId: string;
-        note: null;
-      }[] = [];
-
-      for (const indexed of members.sort((a, b) => a.row.line - b.row.line)) {
-        const target = await this.listTarget(indexed, matches).catch(
-          () => null,
-        );
-
-        if (target && !targets.some((t) => t.targetId === target.targetId)) {
-          targets.push({ ...target, note: null });
-        }
-      }
-
-      if (targets.length === 0) continue;
-
-      const list = await this.lists.create(userId, {
+    const { created, overLimit } = await this.listWriter.write(
+      userId,
+      [...byTitle].map(([title, members]) => ({
         title,
         description: null,
-        kind: ListKind.COLLECTION,
-      });
-      overLimit += await this.lists.addImportedItems(userId, list.id, targets);
-      created++;
-    }
+        items: () => this.listItems(members, matches),
+      })),
+    );
 
     if (overLimit > 0) addTile(tiles, "listItemsOverLimit", overLimit);
     return created;
+  }
+
+  private async listItems(
+    members: Indexed[],
+    matches: Map<string, ImportMatchResponseDto>,
+  ) {
+    const items: {
+      targetType: ListItemTargetType;
+      targetId: string;
+      note: null;
+    }[] = [];
+
+    for (const indexed of members.sort((a, b) => a.row.line - b.row.line)) {
+      const target = await this.listTarget(indexed, matches).catch(() => null);
+      if (target) items.push({ ...target, note: null });
+    }
+
+    return items;
   }
 
   /** The stored work a list row points at: catalogue rows are cached by now. */
@@ -687,17 +634,6 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
         return { targetType: WorkTargetType.MUSIC, targetId: item.id };
       }
     }
-  }
-
-  private async existingListTitles(
-    userId: string,
-    titles: string[],
-  ): Promise<Set<string>> {
-    const existing = await this.prisma.list.findMany({
-      where: { userId, title: { in: titles } },
-      select: { title: true },
-    });
-    return new Set(existing.map(({ title }) => title));
   }
 }
 

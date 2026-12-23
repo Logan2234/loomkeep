@@ -9,6 +9,7 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ProgressReporter } from "../../import-source";
+import { RESOLVE_CONCURRENCY } from "../../import-values.util";
 import type {
   ImportMovie,
   ImportShow,
@@ -21,9 +22,6 @@ import {
   type ImdbRatedEpisode,
   parseImdbExport,
 } from "./imdb.parser";
-
-/** TMDB lookups in flight at once — same budget as the plan's resolution. */
-const LOOKUP_CONCURRENCY = 5;
 
 /** The parse model plus the episodes still to be located against TMDB. */
 interface ImdbParsed extends ParsedImport {
@@ -89,7 +87,7 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
     progress.setTotal(ids.length);
 
     const found = new Map<string, Found>();
-    await mapWithConcurrency(ids, LOOKUP_CONCURRENCY, async (id) => {
+    await mapWithConcurrency(ids, RESOLVE_CONCURRENCY, async (id) => {
       try {
         found.set(id, await this.tmdb.findByImdbId(id));
       } catch (error) {
@@ -109,7 +107,7 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
     progress.setTotal(ids.length + newSeries.size);
     await mapWithConcurrency(
       [...newSeries],
-      LOOKUP_CONCURRENCY,
+      RESOLVE_CONCURRENCY,
       async ([tmdbId, show]) => {
         show.match = await this.seriesMatch(tmdbId);
         if (show.match) show.title = show.match.title;
