@@ -33,6 +33,8 @@ history from before it was started.
   failures in a row.
 - A link to a member whose username holds a `?`, a `#` or a `/` now opens
   their profile.
+- Artists' photos, which the browser was blocking, show up again. They load
+  from Wikimedia (`upload.wikimedia.org`).
 - A bulk action on everything a library's filters match runs 100 entries at
   a time, with its progress and a Stop button.
 - Stopping the API (a redeploy, `docker compose down`) now waits up to two
