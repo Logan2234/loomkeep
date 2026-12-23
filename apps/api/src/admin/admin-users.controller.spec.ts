@@ -6,6 +6,7 @@ import type { ScheduledDeletionService } from "../account/scheduled-deletion.ser
 import type { AuthService } from "../auth/auth.service";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import type { ChatService } from "../chat/chat.service";
+import { ConversationService } from "../chat/conversation.service";
 import type { CommentService } from "../comments/comment.service";
 import { AppException } from "../common/app.exception";
 import { DEFAULT_PAGE_SIZE } from "../common/pagination.util";
@@ -117,10 +118,8 @@ function makeController() {
     securityEvents,
     mail,
     authService,
-    {
-      eraseAuthor: vi.fn(),
-      purgeEmptyConversations: vi.fn(),
-    } as unknown as ChatService,
+    { eraseAuthor: vi.fn() } as unknown as ChatService,
+    { purgeEmptyConversations: vi.fn() } as unknown as ConversationService,
   );
 
   const scheduledDeletions = {

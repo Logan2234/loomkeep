@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { AuthService } from "../auth/auth.service";
 import { forgetInvitationEmail } from "../auth/invitation.writer";
 import { ChatService } from "../chat/chat.service";
+import { ConversationService } from "../chat/conversation.service";
 import { forgetImportRunDetails } from "../import/import-run.writer";
 import { ListService } from "../lists/list.service";
 import { MailService } from "../mail/mail.service";
@@ -26,6 +27,7 @@ export class AccountDeletionService {
     private readonly mail: MailService,
     private readonly auth: AuthService,
     private readonly chat: ChatService,
+    private readonly conversations: ConversationService,
   ) {}
 
   async deleteAccount(
@@ -66,7 +68,7 @@ export class AccountDeletionService {
     await forgetReviewRevisions(this.prisma, userId);
 
     await this.prisma.user.delete({ where: { id: userId } });
-    await this.chat.purgeEmptyConversations();
+    await this.conversations.purgeEmptyConversations();
 
     // Written only once the account is gone, with nothing pointing back at
     // it: a cancelled deletion leaves no trace in the departure figures.

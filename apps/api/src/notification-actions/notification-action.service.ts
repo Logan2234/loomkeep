@@ -12,6 +12,7 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ChatService } from "../chat/chat.service";
+import { ConversationService } from "../chat/conversation.service";
 import { CommentService } from "../comments/comment.service";
 import { AppException } from "../common/app.exception";
 import { GameLibraryService } from "../games/game-library.service";
@@ -47,6 +48,7 @@ export class NotificationActionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chat: ChatService,
+    private readonly conversations: ConversationService,
     private readonly follows: FollowService,
     private readonly comments: CommentService,
     private readonly library: MediaLibraryService,
@@ -109,7 +111,7 @@ export class NotificationActionService {
         );
         return;
       case NotificationAction.CHAT_READ:
-        await this.chat.markRead(userId, target.conversationId!);
+        await this.conversations.markRead(userId, target.conversationId!);
         return;
       case NotificationAction.FOLLOW_ACCEPT:
         await this.follows.acceptRequest(userId, target.followId!);
@@ -165,7 +167,11 @@ export class NotificationActionService {
     { target }: ActionClaims,
   ): Promise<boolean> {
     if (!target.conversationId || !target.messageId) return false;
-    return this.chat.isUnread(userId, target.conversationId, target.messageId);
+    return this.conversations.isUnread(
+      userId,
+      target.conversationId,
+      target.messageId,
+    );
   }
 
   private async tracks(
