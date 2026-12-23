@@ -4,13 +4,13 @@ import { BookSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
-import type { PersonPageResponseDto } from "../../creators/dto/person-page-response.dto";
 import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
   type ProviderHttpClient,
   ProviderHttpService,
 } from "../../quota/provider-http.service";
+import type { PersonPageResponseDto } from "../../work/dto/person-page-response.dto";
 import type { BookEditionResponseDto } from "../dto/book-edition-response.dto";
 import type { BookSummaryResponseDto } from "../dto/book-summary-response.dto";
 import type {

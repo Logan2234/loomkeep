@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { workPath } from "@loomkeep/shared/rules";
+  import {
+    workPath,
+    isDormant,
+    isGhost,
+    progressPercent,
+  } from "@loomkeep/shared/rules";
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
@@ -58,10 +63,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { type MediaType, Domain } from "@loomkeep/shared/enums";
   import {
-    isDormant,
-    isGhost,
     MEDIA_BULK_STATUSES,
-    progressPercent,
     type MediaSortKey,
     type MediaFilterStatus,
   } from "@loomkeep/shared/contracts";

@@ -1,6 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { type MediaSortKey, progressPercent } from "@loomkeep/shared/contracts";
+import { type MediaSortKey } from "@loomkeep/shared/contracts";
 import { EntryStatus, MediaType } from "@loomkeep/shared/enums";
+import { progressPercent } from "@loomkeep/shared/rules";
 import { nextInRewatch } from "./rewatch.util";
 
 import { HttpStatus } from "@nestjs/common";

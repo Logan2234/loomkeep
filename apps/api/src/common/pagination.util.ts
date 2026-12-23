@@ -1,4 +1,6 @@
-import { MAX_PAGE_LIMIT, type PagedResult } from "@loomkeep/shared/contracts";
+import { type PagedResult } from "@loomkeep/shared/contracts";
+
+const MAX_PAGE_LIMIT = 200;
 
 /** Parsed, safe `page`/`limit` query params for a `GET` list endpoint. */
 export interface ParsedPage {

@@ -1,11 +1,11 @@
 <script lang="ts">
+  import { episodeCode } from "@loomkeep/shared/rules";
   import type {
     EpisodeWatchRestoreBodyDto,
     LibraryEntryDto,
     MediaDetailEpisodeDto,
     MediaDetailSeasonDto,
   } from "#lib/api/generated/contracts.js";
-  import { episodeCode } from "@loomkeep/shared/contracts";
 
   import {
     batchEpisodeWatches,

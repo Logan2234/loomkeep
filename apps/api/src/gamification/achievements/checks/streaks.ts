@@ -1,7 +1,7 @@
 import type { PrismaService } from "../../../prisma/prisma.service";
 
-import { activityDates } from "../../../stats/activity-dates";
 import { computeStreak } from "../../../stats/video-temporal.util";
+import { activityDates } from "../../../work/activity-dates.queries";
 
 import type { AchievementCheckResult } from "../types";
 import {

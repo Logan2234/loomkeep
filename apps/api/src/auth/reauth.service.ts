@@ -1,5 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { REAUTH_METHODS, REAUTH_WINDOW_MS } from "@loomkeep/shared/contracts";
+import { REAUTH_METHODS } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import * as bcrypt from "bcryptjs";
 import { AppException } from "../common/app.exception";
@@ -12,6 +12,7 @@ import type {
 } from "./dto/reauth-response.dto";
 import type { ReauthDto } from "./dto/reauth.dto";
 import { MfaService } from "./mfa.service";
+import { REAUTH_WINDOW_MS } from "./recent-auth.guard";
 import { WebauthnService } from "./webauthn.service";
 
 /** Failed confirmations in a row before the session is signed out. */

@@ -1,10 +1,10 @@
 import type { PagedResult } from "@loomkeep/shared/contracts";
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOperation, ApiParam } from "@nestjs/swagger";
-import { PublicApi } from "../../../api-keys/public-api.decorator";
 import type { JwtPayload } from "../../../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../../../auth/decorators/current-user.decorator";
 import { DEFAULT_PAGE_SIZE } from "../../../common/pagination.util";
+import { PublicApi } from "../../public-api.decorator";
 import {
   ApiV1BadRequest,
   ApiV1NotFound,

@@ -1,8 +1,4 @@
-interface DurationSession {
-  durationMinutes: number;
-}
-
-interface ReadingSession extends DurationSession {
+interface ReadingSession {
   pagesRead: number;
   startPage: number | null;
   endPage: number | null;
@@ -14,18 +10,11 @@ export function bookSessionAggregate(
   sessions: ReadingSession[],
 ): {
   currentPage: number;
-  pagesRead: number;
-  trackedMinutes: number;
   completionSuggested: boolean;
 } {
   let currentPage = baselinePage;
-  let pagesRead = 0;
-  let trackedMinutes = 0;
 
   for (const session of sessions) {
-    pagesRead += session.pagesRead;
-    trackedMinutes += session.durationMinutes;
-
     if (session.startPage === null || session.endPage === null) {
       currentPage += session.pagesRead;
     } else {
@@ -40,8 +29,6 @@ export function bookSessionAggregate(
 
   return {
     currentPage,
-    pagesRead,
-    trackedMinutes,
     completionSuggested:
       referencePageCount !== null && currentPage >= referencePageCount,
   };

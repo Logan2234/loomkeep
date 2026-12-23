@@ -1,7 +1,6 @@
 import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
-import { episodeCode, progressPercent } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
-import { workPath } from "@loomkeep/shared/rules";
+import { episodeCode, progressPercent, workPath } from "@loomkeep/shared/rules";
 
 export const epCode = (e: { seasonNumber: number; episodeNumber: number }) =>
   episodeCode(e.seasonNumber, e.episodeNumber);

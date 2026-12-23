@@ -2,6 +2,7 @@ import { type PagedResult } from "@loomkeep/shared/contracts";
 import { ReportStatus } from "@loomkeep/shared/enums";
 import { Body, Controller, Get, Param, Post, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import {
   CurrentUser,
   type JwtPayload,
@@ -14,7 +15,6 @@ import { ReportPendingCountResponseDto } from "../reports/dto/report-pending-cou
 import { ReportResponseDto } from "../reports/dto/report-response.dto";
 import { ResolveReportBody } from "../reports/dto/resolve-report.dto";
 import { ReportService } from "../reports/report.service";
-import { AdminOnly } from "./admin-only.decorator";
 import { AdminSocialStatsService } from "./admin-social-stats.service";
 import { AdminReportsSummaryResponseDto } from "./dto/admin-reports-summary-response.dto";
 import { ModerationActionService } from "./moderation-action.service";

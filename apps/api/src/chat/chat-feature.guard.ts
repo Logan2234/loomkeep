@@ -2,7 +2,7 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type CanActivate, HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../common/app.exception";
-import { isChatEnabled } from "./chat.config";
+import { isChatEnabled } from "../instance-settings/chat.config";
 
 /** 404s every chat route while messages are off, like SocialFeatureGuard. */
 @Injectable()

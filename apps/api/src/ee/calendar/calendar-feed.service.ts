@@ -1,5 +1,5 @@
-import { episodeCode } from "@loomkeep/shared/contracts";
 import {
+  episodeCode,
   gameReleaseAlertDay,
   movieReleaseDates,
   movieReleaseInfo,

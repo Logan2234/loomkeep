@@ -3,9 +3,9 @@ import type { ReportCategory } from "@loomkeep/shared/enums";
 import { FollowStatus, ReviewVoteValue } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { PrismaService } from "../prisma/prisma.service";
 import { reportFigures } from "../reports/report-figures.queries";
-import { isSocialEnabled } from "../social/social.config";
 import {
   computeAverageRating,
   computeRatingDistribution,

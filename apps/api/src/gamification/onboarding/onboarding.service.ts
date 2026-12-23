@@ -1,22 +1,24 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  ONBOARDING_SOCIAL_STEPS,
   ONBOARDING_STEP_KEYS,
   type OnboardingStepKey,
 } from "@loomkeep/shared/contracts";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
+import { isGamificationEnabled } from "../../instance-settings/gamification.config";
+import { isSocialEnabled } from "../../instance-settings/social.config";
 import { PrismaService } from "../../prisma/prisma.service";
-import { isSocialEnabled } from "../../social/social.config";
 import {
   markGamifiedOnboardingCompleted,
   saveSkippedOnboardingSteps,
 } from "../../users/user-onboarding.writer";
 import { AchievementService } from "../achievements/achievement.service";
-import { isGamificationEnabled } from "../gamification.config";
 import type { OnboardingChecklistResponseDto } from "./dto/onboarding-checklist-response.dto";
 import { computeOnboardingDoneMap } from "./onboarding.util";
+
+/** Steps that only make sense — and only ever get offered — when `SOCIAL_ENABLED`. */
+const ONBOARDING_SOCIAL_STEPS: OnboardingStepKey[] = ["create_list", "comment"];
 
 const COMPLETION_ACHIEVEMENT_KEY = "premiere_seance";
 

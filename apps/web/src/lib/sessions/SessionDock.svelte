@@ -5,11 +5,11 @@
   // "My sessions" sheet (week, history, edit, delete with undo). What only one
   // domain has (pages, Steam playtime) comes from its dock as snippets, and
   // its endpoints and wording from a `SessionDomainAdapter`.
+  import { timerMinutes } from "@loomkeep/shared/rules";
   import type { FinishSessionTimerDto } from "#lib/api/generated/contracts.js";
   import {
     MAX_SESSION_DURATION_MINUTES,
     SESSION_NOTES_MAX_LENGTH,
-    timerMinutes,
   } from "@loomkeep/shared/contracts";
   import type { SessionCycleAction } from "@loomkeep/shared/enums";
   import type { QueryKey } from "@tanstack/svelte-query";

@@ -1,8 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { sinceDaysAgo } from "../common/date.util";
-import { isHostedOrigin } from "../common/instance-defaults";
-import { primaryWebOrigin } from "../common/web-origin.util";
+import { isHostedConfig } from "../instance-settings/instance-settings.store";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AdminSelfHostedInstancesResponseDto } from "./dto/admin-system-section-response.dto";
 import type { InstancePingRequestDto } from "./dto/instance-ping-request.dto";
@@ -26,9 +25,7 @@ export class InstancePingService {
   ) {}
 
   isReceiver(): boolean {
-    return isHostedOrigin(
-      primaryWebOrigin(this.config.get<string>("WEB_ORIGIN")),
-    );
+    return isHostedConfig(this.config);
   }
 
   /** Records the ping and answers the latest version, as the update check expects. */

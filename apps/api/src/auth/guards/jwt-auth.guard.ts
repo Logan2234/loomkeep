@@ -1,5 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { API_KEY_PREFIX, readScope } from "@loomkeep/shared/contracts";
+import { readScope } from "@loomkeep/shared/contracts";
 import {
   CanActivate,
   ExecutionContext,
@@ -14,6 +14,7 @@ import {
   type ApiKeyAccess,
 } from "../../api-keys/api-key-access.decorator";
 import { ApiKeyAuthService } from "../../api-keys/api-key-auth.service";
+import { API_KEY_PREFIX } from "../../api-keys/api-key.constants";
 import { AppException } from "../../common/app.exception";
 import { PrismaService } from "../../prisma/prisma.service";
 import { readAccessCookie } from "../auth-cookies";

@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, Query } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
-import { AdminOnly } from "./admin-only.decorator";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { AdminPushService } from "./admin-push.service";
 import { AdminPushBroadcastResultResponseDto } from "./dto/admin-push-broadcast-response.dto";
 import { AdminPushDeviceResponseDto } from "./dto/admin-push-device-response.dto";

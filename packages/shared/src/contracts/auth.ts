@@ -11,6 +11,3 @@ export type MfaMethod = "totp" | "email" | "webauthn" | "recovery";
  */
 export const REAUTH_METHODS = ["webauthn", "totp", "password"] as const;
 export type ReauthMethod = (typeof REAUTH_METHODS)[number];
-
-/** How long a confirmation lets sensitive actions through on its session. */
-export const REAUTH_WINDOW_MS = 10 * 60 * 1000;

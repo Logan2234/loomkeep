@@ -9,13 +9,13 @@ import { AppException } from "../../common/app.exception";
 import { sinceDaysAgo } from "../../common/date.util";
 import { isUniqueViolation } from "../../common/prisma-error.util";
 import { EventsGateway } from "../../events/events.gateway";
+import { isGamificationEnabled } from "../../instance-settings/gamification.config";
+import { isSocialEnabled } from "../../instance-settings/social.config";
 import { forEachIsolated } from "../../jobs/for-each-isolated";
 import { JOB_KEYS } from "../../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../../jobs/job-run.service";
 import { PrismaService } from "../../prisma/prisma.service";
-import { isSocialEnabled } from "../../social/social.config";
 import { saveEquippedBadgeKeys } from "../../users/user.writer";
-import { isGamificationEnabled } from "../gamification.config";
 import { XpService } from "../xp.service";
 import type {
   AchievementRarityResponseDto,

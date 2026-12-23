@@ -34,7 +34,11 @@
     navStyle,
     type NavStyle,
   } from "#lib/shell/nav-style.svelte.js";
-  import { mobileNav } from "#lib/shell/mobile-nav.svelte.js";
+  import {
+    mobileNav,
+    MOBILE_NAV_SHORTCUT_LIMITS,
+    REQUIRED_SHORTCUT,
+  } from "#lib/shell/mobile-nav.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
@@ -45,10 +49,6 @@
   import Switch from "#lib/ui/Switch.svelte";
   import SettingRow from "./SettingRow.svelte";
   import { getLocale, setLocale } from "#lib/paraglide/runtime.js";
-  import {
-    MOBILE_NAV_SHORTCUT_LIMITS,
-    REQUIRED_SHORTCUT,
-  } from "@loomkeep/shared/contracts";
   import { type Locale } from "@loomkeep/shared/catalog";
   import { dragHandle, dragHandleZone } from "svelte-dnd-action";
   import { flip } from "svelte/animate";

@@ -15,9 +15,9 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 100 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 96 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
-- **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés. Dans l'autre sens, 114 exports de `packages/shared` ne servent qu'à une app (SH-14).
+- **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés.
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
 - **Découper les gros fichiers** (24 dépassent 1 000 lignes) vient après : ces PR deviennent plus petites une fois les doublons retirés.
 
@@ -48,7 +48,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-100 pistes : 0 en P0, 18 en P1, 45 en P2, 37 en P3.
+96 pistes : 0 en P0, 18 en P1, 43 en P2, 35 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -85,7 +85,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | BG-32 | 5   | 🐛 Langue italienne non détectée à l'inscription                              | faible | S      | faible | P2       | L18 |
 | BG-38 | 5   | 🐛 Recherches récentes conservées d'un compte à l'autre                       | faible | S      | faible | P2       | L30 |
 | BG-39 | 5   | 🐛 Paramètre d'année non contrôlé                                             | moyen  | S      | faible | P2       | L14 |
-| SH-14 | 1   | Sortir de `packages/shared` ce qu'une seule app lit                           | moyen  | M      | faible | P2       | L22 |
 | HL-04 | 2   | 🐛 Durées, nombres et pourcentages formatés à la main                         | moyen  | M      | faible | P2       | L15 |
 | HL-05 | 2   | 🐛 Pluriels choisis à la main, avec deux règles opposées                      | moyen  | M      | faible | P2       | L15 |
 | HL-06 | 2   | 🐛 `reduced ? 0 : N` répété 342 fois, et oublié à 6 endroits                  | moyen  | M      | faible | P2       | L24 |
@@ -112,9 +111,8 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RB-05 | 5   | Révocation de session réécrite                                                | moyen  | M      | moyen  | P2       | L18 |
 | RB-08 | 5   | Relations demandées une par une                                               | moyen  | M      | moyen  | P2       | L17 |
 | RB-12 | 5   | Vérification de jeton : HTTP et temps réel                                    | moyen  | S      | moyen  | P2       | L18 |
-| RB-15 | 5   | Dépendances entre couches invisibles au test                                  | moyen  | S      | faible | P2       | L19 |
 | RB-17 | 5   | Découper `auth.service.ts` (1470 l.)                                          | fort   | L      | moyen  | P2       | L31 |
-| RB-25 | 5   | Code mort et gardes sans objet dans l'API                                     | faible | S      | faible | P2       | L23 |
+| RB-25 | 5   | Paramètre `source` jamais lu                                                  | faible | S      | faible | P2       | L23 |
 | BG-29 | 5   | 🐛 403 au lieu de 404 pour la ressource d'un autre                            | faible | S      | faible | P3       | L19 |
 | BG-30 | 5   | 🐛 Date future acceptée pour un revisionnage ou une réécoute                  | faible | S      | faible | P3       | L19 |
 | BG-31 | 5   | 🐛 Deux incohérences de sources d'import                                      | faible | S      | faible | P3       | L05 |
@@ -125,11 +123,9 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | BG-37 | 5   | 🐛 Album annoncé rafraîchi une fois par semaine au lieu de chaque jour        | faible | S      | faible | P3       | L34 |
 | BG-40 | 5   | 🐛 Adresse e-mail : trois règles                                              | faible | S      | faible | P3       | L12 |
 | BG-42 | 5   | 🐛 Une note de 0 compte comme 1 dans la répartition                           | faible | S      | faible | P3       | L13 |
-| SH-07 | 1   | Contenu des événements temps réel non typé de bout en bout                    | faible | S      | faible | P3       | L22 |
 | SH-09 | 1   | Statut de chaque domaine → phase (à faire, en cours, fini, abandonné)         | moyen  | M      | moyen  | P3       | L22 |
-| SH-16 | 1   | De la logique vit dans `contracts/`                                           | faible | S      | faible | P3       | L22 |
+| SH-16 | 1   | Une limite « en pause » écrite deux fois                                      | faible | S      | faible | P3       | L22 |
 | HL-18 | 2   | Micro-helpers web répétés                                                     | faible | S      | faible | P3       | L24 |
-| HL-23 | 2   | Appels sortants, version de l'app et « instance hébergée »                    | faible | S      | faible | P3       | L21 |
 | CT-11 | 3   | Adresses IMDb, Wikidata et crédits Wikipédia                                  | faible | S      | faible | P3       | L26 |
 | TY-03 | 4   | Unions écrites à la main dans le web                                          | faible | S      | faible | P3       | L24 |
 | RF-03 | 5   | Deux compositeurs de texte riche                                              | moyen  | L      | moyen  | P3       | L28 |
@@ -155,7 +151,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 4. Détail par axe
 
-### Axe 1 — Code partagé entre front et back (8 pistes)
+### Axe 1 — Code partagé entre front et back (6 pistes)
 
 #### SH-02 · 🐛 Une seule règle pour la progression d'un livre
 
@@ -184,15 +180,6 @@ _P1 · impact moyen · effort S · risque faible · lot L12_
 - **Bénéfice** : Les refus deviennent des limites visibles pendant la saisie.
 - **Risques** : La limite d'import porte sur du base64 : comparer la taille encodée, pas celle du fichier.
 
-#### SH-07 · Contenu des événements temps réel non typé de bout en bout
-
-_P3 · impact faible · effort S · risque faible · lot L22_
-
-- **Constat** : Les noms d'événements passent par une union, mais les contenus non : `CommentPresenceEvent.targetType` est un `string` (`P/contracts/realtime.ts:47-51`), l'abonnement web et l'émission API (`A/events/events.gateway.ts:451`) prennent un contenu libre. Le chemin `/api/socket.io` est écrit des deux côtés (`A/events/events.gateway.ts:113`, `L/realtime/socket.ts:34`).
-- **Proposition** : `RealtimePayloads` (nom → contenu) et `SOCKET_PATH` dans `contracts/realtime.ts` ; `emitToUser` et `onRealtimeEvent` génériques sur la clé.
-- **Bénéfice** : Un champ renommé côté API casse la compilation du web.
-- **Risques** : Faible : aucun désaccord constaté aujourd'hui.
-
 #### SH-09 · Statut de chaque domaine → phase (à faire, en cours, fini, abandonné)
 
 _P3 · impact moyen · effort M · risque moyen · lot L22_
@@ -211,25 +198,16 @@ _P1 · impact moyen · effort S · risque moyen · lot L18_
 - **Bénéfice** : Alerte de sécurité plus fiable ; une seule table à compléter.
 - **Risques** : Les clés déjà enregistrées changent : prévoir une alerte parasite par appareil concerné, ou reconnaître l'ancienne clé (décision D6).
 
-#### SH-14 · Sortir de `packages/shared` ce qu'une seule app lit
-
-_P2 · impact moyen · effort M · risque faible · lot L22_
-
-- **Constat** : Sur 336 exports, 97 ne sont lus que par l'API et 17 que par le web, ce que l'ADR 0005 exclut. Valeurs concernées côté API : `P/contracts/api-key.ts:21,25,33`, `P/contracts/auth.ts:16`, `P/contracts/book.ts:7`, `P/contracts/chat.ts:49`, `P/contracts/library.ts:37,39`, `P/contracts/pagination.ts:12`, `P/contracts/stats.ts:35,59`, `P/contracts/onboarding.ts:26`, `P/rules/runtime.ts:14,35`, `P/rules/movie-release.ts:16,30`, `P/rules/game-release.ts:8,31`. Côté web : `ANNOUNCEMENT_REFRESH_SECONDS`, `MOBILE_NAV_SHORTCUT_LIMITS`, `REQUIRED_SHORTCUT`.
-- **Proposition** : Déplacer les valeurs dans le module API concerné ou dans `apps/web/src/lib/constants/`. Dépublier `isReleased` (`P/rules/movie-release.ts:75`), utilisé seulement en interne.
-- **Bénéfice** : Le paquet redevient ce que l'ADR décrit ; moins de reconstructions de `dist/`.
-- **Risques** : Ne **pas** déplacer `POLL_QUESTION_MAX_LENGTH`, `MAX_PAGE_NUMBER` ni `GAME_PLATFORM_MAX_LENGTH` : le web devrait les lire (SH-04). Laisser les types d'enum.
-
-#### SH-16 · De la logique vit dans `contracts/`
+#### SH-16 · Une limite « en pause » écrite deux fois
 
 _P3 · impact faible · effort S · risque faible · lot L22_
 
-- **Constat** : `episodeCode`, `progressPercent`, `isDormant` et `isGhost` sont dans `contracts/library.ts`, `isSessionPaused` et `timerMinutes` dans `contracts/session.ts`. À côté, `classifyStaleness` (`A/stats/video-stats.util.ts:62-70`) refait `isDormant`/`isGhost` avec `>=` au lieu de `>`. `episodeCode` est aussi contourné à la main : `L/chat/chat-markdown.ts:187`, `L/social/work-friends.ts:27,35`, `L/gamification/xp-history.ts:205,228-229`.
-- **Proposition** : Déplacer ces fonctions dans `rules/` et faire appeler la version partagée par `classifyStaleness`.
-- **Bénéfice** : `contracts` = formes et limites, `rules` = calculs, comme prévu.
-- **Risques** : Déplacement d'imports des deux côtés ; à grouper avec SH-14.
+- **Constat** : `classifyStaleness` (`A/stats/video-stats.util.ts`) refait `isDormant`/`isGhost` (`P/rules/staleness.ts`) avec `>=` au lieu de `>` pour les 30 jours. `episodeCode` est encore contourné dans `L/social/work-friends.ts`.
+- **Proposition** : Faire appeler la règle partagée des deux côtés.
+- **Bénéfice** : Une seule limite entre « en pause » et « en cours ».
+- **Risques** : Le résultat change pour une œuvre vue il y a exactement 30 jours.
 
-### Axe 2 — Helpers et utilitaires (12 pistes)
+### Axe 2 — Helpers et utilitaires (11 pistes)
 
 #### HL-01 · 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis
 
@@ -349,15 +327,6 @@ _P3 · impact faible · effort S · risque faible · lot L24_
 - **Bénéfice** : Petites divergences évitées.
 - **Risques** : À faire au passage, pas pour eux-mêmes.
 
-#### HL-23 · Appels sortants, version de l'app et « instance hébergée »
-
-_P3 · impact faible · effort S · risque faible · lot L21_
-
-- **Constat** : Le trio `fetch` + délai + contrôle `ok` est refait dans `A/admin/update-check.service.ts:202-295`, `A/admin/instance-survey.service.ts:134-155`, `A/newsletter/newsletter.service.ts:184-211`. Le `package.json` est relu à chaque appel dans `A/config/public-config.controller.ts:38-39`. `isHostedConfig` existe mais est réécrit dans `A/admin/instance-ping.service.ts:28-32` et `A/admin/update-check.service.ts:183`.
-- **Proposition** : `fetchJson` existant (`common/http.util.ts`), `appVersion()` mis en cache, `isHostedConfig` partout.
-- **Bénéfice** : Cohérence, une lecture de fichier en moins par requête.
-- **Risques** : Aucun notable.
-
 ### Axe 3 — Constantes (5 pistes)
 
 #### CT-01 · Un jour en millisecondes : 23 déclarations
@@ -434,7 +403,7 @@ _P2 · impact moyen · effort M · risque faible · lot L29_
 - **Bénéfice** : Les erreurs entre domaines deviennent visibles à la compilation.
 - **Risques** : Génériques Svelte à garder lisibles : s'arrêter si la signature devient plus obscure que les transtypages.
 
-### Axe 5 — Autres refactorings (72 pistes)
+### Axe 5 — Autres refactorings (71 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -982,15 +951,6 @@ _P2 · impact moyen · effort S · risque moyen · lot L18_
 - **Bénéfice** : Une règle d'accès ajoutée vaut aussi pour le temps réel.
 - **Risques** : Sécurité : même exigence que RB-05.
 
-#### RB-15 · Dépendances entre couches invisibles au test
-
-_P2 · impact moyen · effort S · risque faible · lot L19_
-
-- **Constat** : `module-layers.spec` ne lit que les `*.module.ts` et `work/`. Ailleurs, une quarantaine d'imports de fichiers remontent d'une couche : `A/reviews/review.service.ts` vers `games/`, `media/` et `music/`, `A/gamification/` vers `stats/`, les fournisseurs des domaines vers `creators/dto/`, `A/security/`, `A/jobs/` et `A/auth/` vers `admin/dto/`.
-- **Proposition** : Descendre ces types et ces règles dans la couche qui les possède, puis étendre le test à tous les imports.
-- **Bénéfice** : La règle de couches devient vraie, pas seulement pour les modules.
-- **Risques** : Aucun ; mécanique.
-
 #### RB-17 · Découper `auth.service.ts` (1470 l.)
 
 _P2 · impact fort · effort L · risque moyen · lot L31_
@@ -1063,12 +1023,12 @@ _P3 · impact faible · effort S · risque faible · lot L19_
 - **Bénéfice** : Environ 60 lignes en moins.
 - **Risques** : Rester en requêtes typées : si les delegates imposent des transtypages, ne pas le faire.
 
-#### RB-25 · Code mort et gardes sans objet dans l'API
+#### RB-25 · Paramètre `source` jamais lu
 
 _P2 · impact faible · effort S · risque faible · lot L23_
 
-- **Constat** : `pagesRead` et `trackedMinutes` calculés par `A/common/session-aggregate.util.ts:11-48`, alors que ses appelants (`A/books/book-library.service.ts:906-910`, `A/books/book-session.service.ts:419-431,491-517`) ne lisent que `currentPage` et `completionSuggested`. Second test « ce n'est pas un film » dans `A/stats/stats.service.ts:464,502`. Paramètre `source` jamais lu dans `A/games/game-item.service.ts:172`, `A/books/book-item.service.ts:164,204`, `A/music/music-item.service.ts:308,336,362`.
-- **Proposition** : Retirer les deux premiers. Pour `source`, trancher : un commentaire de `game-item.service.ts` le présente comme un emplacement réservé à une seconde source.
+- **Constat** : Paramètre `source` jamais lu dans `A/games/game-item.service.ts`, `A/books/book-item.service.ts` et `A/music/music-item.service.ts`.
+- **Proposition** : Trancher : un commentaire de `game-item.service.ts` le présente comme un emplacement réservé à une seconde source.
 - **Bénéfice** : Moins de fausses pistes.
 - **Risques** : Vérifier chaque appelant : Knip ne voit pas ces cas.
 
@@ -1124,10 +1084,9 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L16 | Recherche                                        | HL-01, BG-17                                    | —                   |
 | L17 | Visibilité et appartenance                       | BG-35, RB-08                                    | L10 conseillé       |
 | L18 | Sessions et appareils (≥ 2 PR)                   | SH-13, BG-32, RB-05, RB-12                      | D6 pour SH-13       |
-| L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30, RB-15, RB-24               | —                   |
+| L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30, RB-24                      | —                   |
 | L20 | Jetons et flux                                   | HL-10, BG-33                                    | —                   |
-| L21 | Modération et administration API                 | HL-23                                           | L14                 |
-| L22 | Contenu de `packages/shared`                     | SH-07, SH-09, SH-14, SH-16                      | L12                 |
+| L22 | Contenu de `packages/shared`                     | SH-09, SH-16                                    | L12                 |
 | L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07                             | —                   |
 | L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, TY-03, RF-29               | L15                 |
 | L25 | Panneaux de recherche                            | RF-01                                           | L08                 |

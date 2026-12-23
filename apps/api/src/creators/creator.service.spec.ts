@@ -11,11 +11,11 @@ import type { TmdbProvider } from "../media/providers/tmdb.provider";
 import type { MusicArtistService } from "../music/music-artist.service";
 import type { MusicLibraryService } from "../music/music-library.service";
 import type { AgeGateService } from "../users/age-gate.service";
-import { CreatorService } from "./creator.service";
 import type {
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "./dto/person-page-response.dto";
+} from "../work/dto/person-page-response.dto";
+import { CreatorService } from "./creator.service";
 
 function work(
   overrides: Partial<CreatorWorkResponseDto>,
