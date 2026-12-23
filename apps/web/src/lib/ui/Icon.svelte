@@ -387,6 +387,15 @@
     <rect x="3" y="14" width="4" height="7" rx="1" />
     <rect x="10" y="14" width="4" height="7" rx="1" />
     <rect x="17" y="14" width="4" height="7" rx="1" />
+  {:else if name === "grid"}
+    <rect x="3.5" y="3.5" width="7" height="11" rx="1.5" />
+    <rect x="13.5" y="3.5" width="7" height="11" rx="1.5" />
+    <path d="M4 18h6M14 18h6M4 21h3.5M14 21h3.5" />
+  {:else if name === "circle-check"}
+    <circle cx="12" cy="12" r="9" />
+    <path d="m8 12.3 2.7 2.7L16 9.6" />
+  {:else if name === "pause"}
+    <path d="M8.5 5v14M15.5 5v14" />
   {:else if name === "rows"}
     <path d="M4 6h16M4 10h16M4 14h16M4 18h16" />
   {:else if name === "sliders"}

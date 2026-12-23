@@ -25,16 +25,32 @@
   import LibrarySearchField from "#lib/library/LibrarySearchField.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import Poster from "#lib/work/Poster.svelte";
+  import { longpress } from "#lib/actions/longpress.js";
+  import LibraryToolbar from "#lib/library/LibraryToolbar.svelte";
+  import SagaFinishModal from "#lib/sagas/SagaFinishModal.svelte";
+  import SagaRow from "#lib/sagas/SagaRow.svelte";
+  import SagaSheet from "#lib/sagas/SagaSheet.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
   import { formatDate } from "#lib/ui/format.js";
+  import { DESKTOP_QUERY } from "#lib/constants/media-queries.js";
+  import {
+    glideBeside,
+    panelIn,
+    panelOut,
+  } from "#lib/library/filters-beside.js";
+  import { MediaQuery } from "svelte/reactivity";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    LibrarySagasView,
-    LibrarySagaView,
-    SagaMemberView,
+  import {
+    sagaFocus,
+    sagaUnfinished,
+    type LibrarySagasView,
+    type LibrarySagaView,
+    type SagaFinishing,
+    type SagaMemberView,
   } from "#lib/sagas/saga.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import type { Snippet } from "svelte";
@@ -57,6 +73,7 @@
     onAdd,
     addButton,
     addLabel,
+    finishing,
     finishedHint,
     empty,
   }: {
@@ -73,6 +90,8 @@
     /** The add button's text: the domain's to-do status. */
     addButton: string;
     addLabel: (title: string) => string;
+    /** "Mark all as watched", and the words around it (V2). */
+    finishing: SagaFinishing;
     finishedHint: string;
     empty: string;
   } = $props();
@@ -97,7 +116,30 @@
   let reversed = $state(false);
   const applyQuery = debounce(() => (appliedQuery = query), SEARCH_DEBOUNCE_MS);
 
+  const v2 = isUiV2();
   let filtersOpen = $state(false);
+  const roomy = new MediaQuery(DESKTOP_QUERY);
+  const filtersBeside = $derived(v2 && !layout.compact && roomy.current);
+  let list = $state<HTMLElement>();
+
+  function setFilters(open: boolean) {
+    const toggle = () => (filtersOpen = open);
+    if (filtersBeside) void glideBeside(list, false, toggle);
+    else toggle();
+  }
+  // The states picked on the V2's toolbar; none shows them all, the finished
+  // ones folded.
+  let states = $state<string[]>([]);
+  const shows = (kind: Kind) => states.length === 0 || states.includes(kind);
+
+  function toggleState(value: string) {
+    states = states.includes(value)
+      ? states.filter((x) => x !== value)
+      : [...states, value];
+  }
+
+  let finishingSaga = $state<LibrarySagaView | null>(null);
+  let pressed = $state<LibrarySagaView | null>(null);
   // On a phone the search hides behind a magnifier, as in the works view.
   let searchOpen = $state(false);
   let searchInput = $state<HTMLInputElement | null>(null);
@@ -166,6 +208,19 @@
   const finished = $derived(sagasQuery.data?.finished ?? []);
   const ongoing = $derived(inProgress.length + waiting.length);
   const total = $derived(ongoing + finished.length);
+  const STATES: SelectOption<Kind>[] = [
+    { value: "inProgress", label: m.media_sagas_in_progress() },
+    { value: "waiting", label: m.library_saga_state_waiting() },
+    { value: "finished", label: m.media_sagas_finished() },
+  ];
+  const stateCounts = $derived(
+    sagasQuery.data &&
+      new Map(
+        STATES.map(({ value }) => [value, sagasQuery.data![value].length]),
+      ),
+  );
+  const sagaByKey = (key: string | undefined) =>
+    [...inProgress, ...waiting, ...finished].find((x) => x.key === key) ?? null;
   // Folded by default: what's done shouldn't push aside what's left to see.
   let showFinished = $state(false);
 
@@ -175,19 +230,15 @@
     errorToast: true,
   }));
 
-  // The work a row leads to: what comes next, or the last one of a
-  // finished saga.
-  const focusOf = (saga: LibrarySagaView) => saga.next ?? saga.members.at(-1)!;
-
   // The posters up to that work, last four: the run so far, ending on it.
   const stackOf = (saga: LibrarySagaView) => {
-    const until = saga.members.findIndex((x) => x.id === focusOf(saga).id);
+    const until = saga.members.findIndex((x) => x.id === sagaFocus(saga).id);
     return saga.members.slice(Math.max(0, until - 3), until + 1);
   };
 </script>
 
 {#snippet sagaRow(saga: LibrarySagaView, kind: Kind)}
-  {@const focus = focusOf(saga)}
+  {@const focus = sagaFocus(saga)}
   <div
     role="listitem"
     class="group hover:bg-surface-2/60 relative grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-4 px-4 py-4 transition-colors sm:grid-cols-[7.5rem_minmax(0,1fr)_auto] sm:gap-5 sm:px-5">
@@ -289,7 +340,7 @@
 )}
   {#if sagas.length > 0}
     <section
-      class="flex flex-col gap-3"
+      class="flex flex-col gap-3 {v2 ? 'md:gap-5' : ''}"
       in:fly={{ y: 10, duration: ms(260), easing: cubicOut }}>
       <div class="flex items-baseline gap-3">
         <h2 class="font-display text-xl font-bold whitespace-nowrap">
@@ -297,18 +348,49 @@
         </h2>
         <span class="timecode hidden text-xs sm:inline">{hint}</span>
       </div>
-      <div
-        role="list"
-        aria-label={heading}
-        class="card divide-border divide-y {kind === 'waiting'
-          ? 'opacity-90'
-          : kind === 'finished'
-            ? 'opacity-75'
-            : ''}">
-        {#each sagas as saga (saga.key)}
-          {@render sagaRow(saga, kind)}
-        {/each}
-      </div>
+      {#if v2}
+        <div
+          role="list"
+          aria-label={heading}
+          class="@container flex flex-col gap-7 md:gap-9"
+          use:longpress={{
+            onLongPress: (row) => (pressed = sagaByKey(row.dataset.saga)),
+            enabled: layout.compact,
+            pick: (target) => {
+              const row = target.closest<HTMLElement>("[data-saga]");
+              const saga = sagaByKey(row?.dataset.saga);
+              return saga && sagaUnfinished(saga.members).length > 0
+                ? row
+                : null;
+            },
+          }}>
+          {#each sagas as saga (saga.key)}
+            <SagaRow
+              {saga}
+              waiting={kind === "waiting"}
+              {finishing}
+              adding={addMut.loading}
+              {addButton}
+              {addLabel}
+              onAdd={(member) => addMut.mutate(member)}
+              onFinish={() => (finishingSaga = saga)}
+              onMore={() => (pressed = saga)} />
+          {/each}
+        </div>
+      {:else}
+        <div
+          role="list"
+          aria-label={heading}
+          class="card divide-border divide-y {kind === 'waiting'
+            ? 'opacity-90'
+            : kind === 'finished'
+              ? 'opacity-75'
+              : ''}">
+          {#each sagas as saga (saga.key)}
+            {@render sagaRow(saga, kind)}
+          {/each}
+        </div>
+      {/if}
     </section>
   {/if}
 {/snippet}
@@ -325,7 +407,8 @@
         ? m.media_sagas_count_one({ count: total })
         : m.media_sagas_count_many({ count: total })
       : undefined}
-    actions={pageActions}
+    beside={v2 ? modeSwitch : undefined}
+    actions={v2 ? pageActionsV2 : pageActions}
     class="mb-4 md:mb-6" />
 
   {#if layout.compact && searchOpen}
@@ -334,136 +417,187 @@
     </div>
   {/if}
 
-  <!-- Under the phone's compact title bar once the header scrolls away. -->
-  <div
-    class="bg-bg sticky z-20 -mx-5 px-5 py-2 md:-mx-8 md:px-8"
-    style:top={layout.compact
-      ? "calc(env(safe-area-inset-top) + 3rem)"
-      : "0px"}>
-    <div class="flex items-center gap-2">
-      <div
-        class="no-scrollbar -my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1">
-        {#each tokens as token (token.key)}
+  {#if v2}
+    <LibraryToolbar
+      alwaysShown={STATES}
+      statuses={states}
+      counts={stateCounts ?? undefined}
+      onStatus={toggleState}
+      tokens={tokens.length > 0 ? tokenList : undefined}
+      filterCount={types.length}
+      {filtersOpen}
+      onFilters={() => setFilters(!filtersOpen)}
+      sorts={SORTS}
+      bind:sort
+      bind:reversed />
+  {:else}
+    <!-- Under the phone's compact title bar once the header scrolls away. -->
+    <div
+      class="bg-bg sticky z-20 -mx-5 px-5 py-2 md:-mx-8 md:px-8"
+      style:top={layout.compact
+        ? "calc(env(safe-area-inset-top) + 3rem)"
+        : "0px"}>
+      <div class="flex items-center gap-2">
+        <div
+          class="no-scrollbar -my-1 flex min-w-0 flex-1 gap-1.5 overflow-x-auto py-1">
+          {@render tokenList()}
+        </div>
+        {#if layout.compact}
           <button
             type="button"
-            class="bg-accent/14 text-accent hover:bg-accent/22 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full pr-1 pl-3 text-[0.8rem] font-semibold transition-colors"
-            aria-label={m.library_remove_filter({ label: token.label })}
-            in:scale={{ duration: ms(160), start: 0.9 }}
-            onclick={token.remove}>
-            {token.label}
-            <span class="grid h-6 w-6 place-items-center">
-              <Icon name="x" class="h-3.5 w-3.5" />
-            </span>
+            class="btn-icon h-9 w-9 rounded-full {searchOpen
+              ? 'bg-accent/14 text-accent hover:bg-accent/22 hover:text-accent'
+              : ''}"
+            aria-label={m.library_filter_placeholder()}
+            aria-pressed={searchOpen}
+            onclick={() => (searchOpen ? closeSearch() : openSearch())}>
+            <Icon name="search" class="h-5 w-5" />
           </button>
-        {/each}
+        {/if}
+        <LibraryFiltersButton
+          count={types.length}
+          expanded={filtersOpen}
+          onclick={() => (filtersOpen = true)} />
       </div>
-      {#if layout.compact}
-        <button
-          type="button"
-          class="btn-icon h-9 w-9 rounded-full {searchOpen
-            ? 'bg-accent/14 text-accent hover:bg-accent/22 hover:text-accent'
-            : ''}"
-          aria-label={m.library_filter_placeholder()}
-          aria-pressed={searchOpen}
-          onclick={() => (searchOpen ? closeSearch() : openSearch())}>
-          <Icon name="search" class="h-5 w-5" />
-        </button>
-      {/if}
-      <LibraryFiltersButton
-        count={types.length}
-        expanded={filtersOpen}
-        onclick={() => (filtersOpen = true)} />
     </div>
-  </div>
 
-  {#if layout.compact}
-    <div class="mb-3"></div>
-  {:else}
-    <button
-      type="button"
-      class="timecode hover:text-fg mt-1 mb-4 text-xs transition-colors"
-      onclick={() => (filtersOpen = true)}>
-      {m.library_sorted_by({ sort: sortLabel.toLowerCase() })}
-      {reversed ? "↑" : "↓"}
-    </button>
+    {#if layout.compact}
+      <div class="mb-3"></div>
+    {:else}
+      <button
+        type="button"
+        class="timecode hover:text-fg mt-1 mb-4 text-xs transition-colors"
+        onclick={() => (filtersOpen = true)}>
+        {m.library_sorted_by({ sort: sortLabel.toLowerCase() })}
+        {reversed ? "↑" : "↓"}
+      </button>
+    {/if}
   {/if}
 
-  {#if sagasQuery.error}
-    <Banner variant="error">{sagasQuery.error}</Banner>
-  {:else if sagasQuery.loading && !sagasQuery.data}
-    <div class="card divide-border divide-y" aria-hidden="true">
-      {#each [0, 1, 2] as i (i)}
-        <div class="flex items-center gap-5 px-5 py-4">
-          <div class="bg-surface-2 h-16 w-24 animate-pulse rounded-md"></div>
-          <div class="flex flex-1 flex-col gap-2">
-            <div class="bg-surface-2 h-4 w-1/3 animate-pulse rounded"></div>
-            <div class="bg-surface-2 h-2 w-full animate-pulse rounded"></div>
-          </div>
+  <div class="relative flex items-start gap-6">
+    <div bind:this={list} class="min-w-0 flex-1">
+      {#if sagasQuery.error}
+        <Banner variant="error">{sagasQuery.error}</Banner>
+      {:else if sagasQuery.loading && !sagasQuery.data}
+        <div class="card divide-border divide-y" aria-hidden="true">
+          {#each [0, 1, 2] as i (i)}
+            <div class="flex items-center gap-5 px-5 py-4">
+              <div class="bg-surface-2 h-16 w-24 animate-pulse rounded-md">
+              </div>
+              <div class="flex flex-1 flex-col gap-2">
+                <div class="bg-surface-2 h-4 w-1/3 animate-pulse rounded"></div>
+                <div class="bg-surface-2 h-2 w-full animate-pulse rounded">
+                </div>
+              </div>
+            </div>
+          {/each}
         </div>
-      {/each}
-    </div>
-  {:else}
-    <div class="flex flex-col gap-9">
-      {#if ongoing === 0}
-        <EmptyState art={filtered ? undefined : "list"}>
-          {filtered ? m.media_sagas_empty_filtered() : empty}
-        </EmptyState>
-      {/if}
-      {@render section(
-        m.media_sagas_in_progress(),
-        m.media_sagas_in_progress_hint(),
-        inProgress,
-        "inProgress",
-      )}
-      {@render section(
-        m.media_sagas_waiting(),
-        m.media_sagas_waiting_hint(),
-        waiting,
-        "waiting",
-      )}
-      {#if finished.length > 0}
+      {:else}
         <div class="flex flex-col gap-9">
-          <!-- Centred so it reads as something to unfold, kept quiet so it
+          {#if states.length > 0 ? STATES.every(({ value }) => !shows(value) || stateCounts?.get(value) === 0) : ongoing === 0}
+            <EmptyState art={filtered ? undefined : "list"}>
+              {filtered ? m.media_sagas_empty_filtered() : empty}
+            </EmptyState>
+          {/if}
+          {@render section(
+            m.media_sagas_in_progress(),
+            m.media_sagas_in_progress_hint(),
+            shows("inProgress") ? inProgress : [],
+            "inProgress",
+          )}
+          {@render section(
+            m.media_sagas_waiting(),
+            m.media_sagas_waiting_hint(),
+            shows("waiting") ? waiting : [],
+            "waiting",
+          )}
+          {#if states.includes("finished")}
+            {@render section(
+              m.media_sagas_finished(),
+              finishedHint,
+              finished,
+              "finished",
+            )}
+          {:else if finished.length > 0 && states.length === 0}
+            <div class="flex flex-col gap-9">
+              <!-- Centred so it reads as something to unfold, kept quiet so it
                doesn't compete with what's left to see. -->
-          <div class="flex items-center gap-3">
-            <span class="bg-border h-px flex-1" aria-hidden="true"></span>
-            <button
-              type="button"
-              class="text-dim hover:text-fg inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
-              aria-expanded={showFinished}
-              onclick={() => (showFinished = !showFinished)}>
-              {showFinished
-                ? m.media_sagas_hide_finished()
-                : m.media_sagas_show_finished({ count: finished.length })}
-              <Icon
-                name="chevron-down"
-                class="h-3.5 w-3.5 transition-transform duration-200 {showFinished
-                  ? 'rotate-180'
-                  : ''}" />
-            </button>
-            <span class="bg-border h-px flex-1" aria-hidden="true"></span>
-          </div>
-          {#if showFinished}
-            <div transition:slide={{ duration: ms(260), easing: cubicOut }}>
-              {@render section(
-                m.media_sagas_finished(),
-                finishedHint,
-                finished,
-                "finished",
-              )}
+              <div class="flex items-center gap-3">
+                <span class="bg-border h-px flex-1" aria-hidden="true"></span>
+                <button
+                  type="button"
+                  class="text-dim hover:text-fg inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold transition-colors"
+                  aria-expanded={showFinished}
+                  onclick={() => (showFinished = !showFinished)}>
+                  {showFinished
+                    ? m.media_sagas_hide_finished()
+                    : m.media_sagas_show_finished({ count: finished.length })}
+                  <Icon
+                    name="chevron-down"
+                    class="h-3.5 w-3.5 transition-transform duration-200 {showFinished
+                      ? 'rotate-180'
+                      : ''}" />
+                </button>
+                <span class="bg-border h-px flex-1" aria-hidden="true"></span>
+              </div>
+              {#if showFinished}
+                <div transition:slide={{ duration: ms(260), easing: cubicOut }}>
+                  {@render section(
+                    m.media_sagas_finished(),
+                    finishedHint,
+                    finished,
+                    "finished",
+                  )}
+                </div>
+              {/if}
             </div>
           {/if}
         </div>
       {/if}
     </div>
-  {/if}
+    {#if filtersOpen && filtersBeside}
+      <div
+        class="inset-y-0 right-0 w-72 shrink-0 self-stretch"
+        in:panelIn
+        out:panelOut>
+        {@render filtersPanel()}
+      </div>
+    {/if}
+  </div>
 </div>
 
 <svelte:window onkeydown={onKeydown} />
 
-{#if filtersOpen}
+{#if filtersOpen && !filtersBeside}
+  {@render filtersPanel()}
+{/if}
+
+{#if pressed}
+  {@const saga = pressed}
+  {@const next = saga.next}
+  <SagaSheet
+    {saga}
+    {finishing}
+    onAdd={next && !next.badge && !next.upcoming
+      ? () => addMut.mutate(next)
+      : undefined}
+    onFinish={() => (finishingSaga = saga)}
+    onclose={() => (pressed = null)} />
+{/if}
+
+{#if finishingSaga}
+  <SagaFinishModal
+    title={finishingSaga.title}
+    members={finishingSaga.members}
+    {finishing}
+    invalidates={invalidate.libraryEntry(addKey)}
+    onclose={() => (finishingSaga = null)} />
+{/if}
+
+{#snippet filtersPanel()}
   <LibraryFiltersPanel
-    onclose={() => (filtersOpen = false)}
+    beside={filtersBeside}
+    onclose={() => setFilters(false)}
     {total}
     extraLabel={typeOptions.length > 0 ? m.common_type() : undefined}
     extraOptions={typeOptions}
@@ -474,7 +608,46 @@
     bind:sort
     bind:reversed
     onReset={resetFilters} />
-{/if}
+{/snippet}
+
+{#snippet tokenList()}
+  {#each tokens as token (token.key)}
+    <button
+      type="button"
+      class="bg-accent/14 text-accent hover:bg-accent/22 inline-flex h-8 shrink-0 items-center gap-0.5 rounded-full pr-1 pl-3 text-[0.8rem] font-semibold transition-colors"
+      aria-label={m.library_remove_filter({ label: token.label })}
+      in:scale={{ duration: ms(160), start: 0.9 }}
+      onclick={token.remove}>
+      {token.label}
+      <span class="grid h-6 w-6 place-items-center">
+        <Icon name="x" class="h-3.5 w-3.5" />
+      </span>
+    </button>
+  {/each}
+{/snippet}
+
+{#snippet pageActionsV2()}
+  {#if layout.compact}
+    <button
+      type="button"
+      class="btn-icon h-11 w-11 {searchOpen ? 'text-accent' : ''}"
+      aria-label={m.library_filter_placeholder()}
+      aria-pressed={searchOpen}
+      onclick={() => (searchOpen ? closeSearch() : openSearch())}>
+      <Icon name="search" class="h-5.5 w-5.5" />
+    </button>
+    <LibraryFiltersButton
+      iconOnly
+      count={types.length}
+      expanded={filtersOpen}
+      onclick={() => (filtersOpen = true)} />
+  {:else}
+    <!-- Clear of the floating bell until the margins are wide enough. -->
+    <div class="-mt-1.5 flex min-w-44 flex-1 justify-end max-2xl:mr-10">
+      {@render searchField()}
+    </div>
+  {/if}
+{/snippet}
 
 {#snippet pageActions()}
   <div class="flex items-center gap-3">

@@ -3,13 +3,15 @@ import type {
   LibraryArtistsDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRawSnippet } from "svelte";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import MusicArtistsView from "./MusicArtistsView.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
@@ -134,6 +136,10 @@ describe("MusicArtistsView (MUS-32)", () => {
     await screen.findByText("Daft Punk");
     const search = screen.getByLabelText(m.library_filter_placeholder());
 
+    layout.compact = false;
+    await userEvent.keyboard("/");
+    expect(document.activeElement).toBe(search);
+
     await userEvent.type(search, "malmo");
     expect(screen.getByText("Malmø Orkestra")).toBeTruthy();
     expect(screen.queryByText("Daft Punk")).toBeNull();
@@ -206,5 +212,35 @@ describe("MusicArtistsView (MUS-32)", () => {
 
     expect(screen.getByText("からくり")).toBeTruthy();
     expect(screen.queryByText("がらくた")).toBeNull();
+  });
+
+  it("shows the V2's tiles with what was heard, and still adds the next album", async () => {
+    applyUiVersion(true);
+    onTestFinished(() => applyUiVersion(false));
+    const added = vi.fn();
+    server.use(
+      http.get(apiUrl("/music/artists"), () => HttpResponse.json(ARTISTS)),
+      http.put(apiUrl("/music"), async ({ request }) => {
+        added(await request.json());
+        return HttpResponse.json({});
+      }),
+    );
+    renderWithQuery(MusicArtistsView, { modeSwitch });
+
+    const inProgress = await screen.findByRole("list", {
+      name: m.media_sagas_in_progress(),
+    });
+    expect(
+      within(inProgress).getByText(
+        m.music_artist_progress_many({ listened: 2, total: 4 }),
+      ),
+    ).toBeTruthy();
+
+    await userEvent.click(
+      within(inProgress).getByRole("button", {
+        name: m.music_discography_add_label({ title: "Human After All" }),
+      }),
+    );
+    await waitFor(() => expect(added).toHaveBeenCalledOnce());
   });
 });

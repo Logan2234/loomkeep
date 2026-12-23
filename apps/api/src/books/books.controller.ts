@@ -31,6 +31,7 @@ import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
@@ -221,6 +222,23 @@ export class BooksController {
   ): Promise<PileSummaryResponseDto> {
     return this.bookLibraryService.getPile(user.sub, {
       ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
+      freeToRead: free === "true",
+    });
+  }
+
+  /** How many entries each status holds under the list's other filters. */
+  @Get("status-counts")
+  @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
+  async countStatuses(
+    @CurrentUser() user: JwtPayload,
+    @Query("q") q?: string,
+    @Query("favorite") favorite?: string,
+    @Query("lang") lang?: string,
+    @Query("free") free?: string,
+    @Query("loan") loan?: string,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    return this.bookLibraryService.countStatuses(user.sub, {
+      ...parseListEntriesQuery({ q, favorite, lang, loan }),
       freeToRead: free === "true",
     });
   }

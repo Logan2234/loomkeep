@@ -13,7 +13,11 @@
     bulkUpdateBookEntries,
     updateBookEntry,
   } from "#lib/api/books.js";
-  import { getBooksPile, listBooks } from "#lib/api/client.js";
+  import {
+    getBooksPile,
+    getBookStatusCounts,
+    listBooks,
+  } from "#lib/api/client.js";
   import type {
     LibraryLoadParams,
     PileLoadParams,
@@ -39,6 +43,7 @@
   import {
     DATE_MEDIUM_OPTIONS,
     formatDate,
+    formatNumber,
     formatRating,
   } from "#lib/ui/format.js";
   import {
@@ -104,6 +109,25 @@
           paused: false,
         }
       : null,
+    length: entry.book.pageCount
+      ? m.pile_pages({ count: formatNumber(entry.book.pageCount) })
+      : null,
+    position: entry.currentPage
+      ? {
+          text: entry.book.pageCount
+            ? m.book_page_position({
+                page: entry.currentPage,
+                total: entry.book.pageCount,
+              })
+            : m.book_page_reached({ page: entry.currentPage }),
+          short: entry.book.pageCount
+            ? `${entry.currentPage}/${entry.book.pageCount}`
+            : m.book_page_reached({ page: entry.currentPage }),
+        }
+      : null,
+    onHold: isSessionPaused(entry, "READING") ? "paused" : null,
+    finishedAt: entry.finishedAt,
+    releaseYear: entry.book.releaseYear,
   });
 
   const COLUMNS: LibraryColumn<BookEntryDto>[] = [
@@ -189,14 +213,19 @@
       page: params.page,
     });
 
+  const pileFilters = (params: PileLoadParams) => ({
+    query: params.query,
+    favorite: params.favoritesOnly,
+    loan: params.loan ?? undefined,
+    freeToRead: params.extra === true,
+    statuses: params.statuses as BookFilterStatus[],
+  });
+
   const loadPile = (params: PileLoadParams) =>
-    getBooksPile({
-      query: params.query,
-      favorite: params.favoritesOnly,
-      loan: params.loan ?? undefined,
-      freeToRead: params.extra === true,
-      statuses: params.statuses as BookFilterStatus[],
-    });
+    getBooksPile(pileFilters(params));
+
+  const loadStatusCounts = (params: PileLoadParams) =>
+    getBookStatusCounts(pileFilters(params));
 
   const mode = $derived(sagasMode(page.url));
 </script>
@@ -219,6 +248,7 @@
     domain={Domain.BOOKS}
     {load}
     {loadPile}
+    {loadStatusCounts}
     keyOf={(e) => e.id}
     statusOptions={STATUS_OPTIONS}
     unpickedStatuses={LIBRARY_UNPICKED_STATUSES.BOOKS}
@@ -230,7 +260,7 @@
     {setFavorite}>
     {#snippet headerActions()}
       <div class="flex items-center gap-2">
-        <ReadingGoalChip />
+        <div class="v2:order-last"><ReadingGoalChip /></div>
         {@render modeSwitch()}
       </div>
     {/snippet}

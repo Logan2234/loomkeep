@@ -1,14 +1,15 @@
 <script lang="ts">
-  import type {
-    GameSagaDto,
-    GameSagaMemberDto,
-  } from "#lib/api/generated/contracts.js";
+  import type { GameSagaDto } from "#lib/api/generated/contracts.js";
   import { upsertGameEntry } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import SagaBlock from "#lib/sagas/SagaBlock.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { gameSagaMember } from "#lib/sagas/saga.js";
+  import {
+    gameSagaMember,
+    gameSagaWords,
+    type SagaMemberView,
+  } from "#lib/sagas/saga.js";
   import type { GameStatus } from "@loomkeep/shared/enums";
 
   let {
@@ -33,13 +34,17 @@
     ),
   );
 
+  function save(view: SagaMemberView, status: GameStatus) {
+    const x = members.find((member) => member.sourceId === view.id)!;
+    return upsertGameEntry({
+      source: x.source,
+      sourceId: x.sourceId,
+      status,
+    });
+  }
+
   const addMut = createApiMutation(() => ({
-    mutate: (x: GameSagaMemberDto) =>
-      upsertGameEntry({
-        source: x.source,
-        sourceId: x.sourceId,
-        status: "BACKLOG",
-      }),
+    mutate: (view: SagaMemberView) => save(view, "BACKLOG"),
     invalidates: invalidate.shown(sagaKey),
     errorToast: true,
   }));
@@ -51,9 +56,11 @@
   currentId={sourceId}
   currentSeen={entryStatus === "COMPLETED"}
   adding={addMut.loading}
-  onAdd={(view) => {
-    const member = members.find((x) => x.sourceId === view.id);
-    if (member) addMut.mutate(member);
+  onAdd={(view) => addMut.mutate(view)}
+  finishing={{
+    ...gameSagaWords(),
+    finish: (view) => save(view, "COMPLETED").then(() => true),
   }}
+  invalidates={invalidate.libraryEntry(sagaKey)}
   addButton={m.game_status_backlog()}
   addLabel={(title) => m.game_saga_add_label({ title })} />

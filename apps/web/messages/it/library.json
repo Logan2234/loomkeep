@@ -419,5 +419,18 @@
   "starter_rank_music_platinum": "Discoteca vivente",
   "starter_next_platinum": "Cornice di platino al lotto {lot}",
   "starter_sound_on": "Attiva i suoni",
-  "starter_sound_off": "Disattiva i suoni"
+  "starter_sound_off": "Disattiva i suoni",
+  "library_card_on_hold": "{status}, {position}",
+  "library_card_finished": "Finito il {date}",
+  "library_filters_only": "Solo",
+  "library_size_large": "Grandi",
+  "library_size_small": "Piccole",
+  "library_select_all_matching": "Seleziona tutti e {count}",
+  "saved_view_save_this": "Salva questa vista",
+  "library_saga_works": "Opere della saga",
+  "library_saga_add_next": "Aggiungi il seguito",
+  "library_saga_finish_one": "« {title} » passerà a « {status} », con la data di oggi.",
+  "library_saga_finish_many": "{count} opere già uscite passeranno a « {status} », con la data di oggi.",
+  "library_saga_finish_dropped": "Compreso ciò che avevi abbandonato: {titles}.",
+  "library_saga_state_waiting": "In attesa di un seguito"
 }

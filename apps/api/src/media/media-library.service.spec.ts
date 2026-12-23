@@ -1604,6 +1604,7 @@ describe("compareMediaEntries — recent", () => {
     id: string,
     createdAt: string,
     lastWatchedAt: string | null,
+    releaseDate: string | null = null,
   ) => ({
     id,
     status: "WATCHING" as const,
@@ -1612,7 +1613,7 @@ describe("compareMediaEntries — recent", () => {
     finishedAt: null,
     createdAt,
     lastWatchedAt,
-    mediaItem: { title: id },
+    mediaItem: { title: id, releaseDate },
     progress: null,
   });
 
@@ -1634,5 +1635,16 @@ describe("compareMediaEntries — recent", () => {
     );
 
     expect(sorted.map((r) => r.id)).toEqual(["watching", "movie", "paused"]);
+  });
+
+  it("ranks the newest release first, one from before 1970 above an unknown one", () => {
+    const added = "2026-01-01T00:00:00Z";
+    const sorted = [
+      row("unknown", added, null),
+      row("psycho", added, null, "1960-09-08T00:00:00.000Z"),
+      row("arrival", added, null, "2016-11-11T00:00:00.000Z"),
+    ].sort((a, b) => compareMediaEntries("released", a, b, undefined));
+
+    expect(sorted.map((r) => r.id)).toEqual(["arrival", "psycho", "unknown"]);
   });
 });

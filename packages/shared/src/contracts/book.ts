@@ -15,6 +15,7 @@ export const BOOK_SORT_KEYS = [
   "progress",
   "finished",
   "started",
+  "released",
   "status",
 ] as const;
 export type BookSortKey = (typeof BOOK_SORT_KEYS)[number];

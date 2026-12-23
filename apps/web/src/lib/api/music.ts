@@ -40,6 +40,15 @@ export const listMusic = (filters: ListMusicFilters = {}) =>
 export const getMusicPile = (filters: ListMusicFilters = {}) =>
   typedRequest("/music/pile", { query: musicFilterQuery(filters) });
 
+/** How many entries each status pill would show, for the same filters as `listMusic`. */
+export function getMusicStatusCounts(
+  filters: Omit<ListMusicFilters, "statuses"> = {},
+) {
+  return typedRequest("/music/status-counts", {
+    query: musicFilterQuery(filters),
+  });
+}
+
 /** What the instance already stores about an album (see getStoredBookDetail). */
 export const getStoredMusicDetail = (source: string, sourceId: string) =>
   typedRequest("/music/{source}/{sourceId}/stored", {

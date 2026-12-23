@@ -52,7 +52,12 @@ export function progressPercent(
     { watchedEpisodes: number; totalEpisodes: number } | null | undefined,
 ): number {
   if (!progress || progress.totalEpisodes === 0) return 0;
-  return Math.round((progress.watchedEpisodes / progress.totalEpisodes) * 100);
+  const { watchedEpisodes, totalEpisodes } = progress;
+  const percent = Math.round((watchedEpisodes / totalEpisodes) * 100);
+  // 466 of 467 isn't finished, nor 1 of 467 unstarted.
+  if (watchedEpisodes > 0 && watchedEpisodes < totalEpisodes)
+    return Math.min(99, Math.max(1, percent));
+  return percent;
 }
 
 export const MEDIA_SORT_KEYS = [
@@ -63,6 +68,7 @@ export const MEDIA_SORT_KEYS = [
   "progress",
   "finished",
   "started",
+  "released",
   "status",
 ] as const;
 export type MediaSortKey = (typeof MEDIA_SORT_KEYS)[number];

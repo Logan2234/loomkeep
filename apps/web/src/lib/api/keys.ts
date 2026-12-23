@@ -306,6 +306,16 @@ export const keys = {
         extra: unknown;
       },
     ) => ["library", "browse", domain, "pile", filters] as const,
+    statusCounts: (
+      domain: string,
+      filters: {
+        query: string;
+        favoritesOnly: boolean;
+        loan: string | null;
+        onMyServices: boolean;
+        extra: unknown;
+      },
+    ) => ["library", "browse", domain, "status-counts", filters] as const,
     // Whole library, catalogue-identity-keyed — drives the "already
     // tracked" flag on search results.
     tracked: () => ["library", "tracked"] as const,

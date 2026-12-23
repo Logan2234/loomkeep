@@ -33,6 +33,8 @@ history from before it was started.
   failures in a row.
 - A link to a member whose username holds a `?`, a `#` or a `/` now opens
   their profile.
+- A long series one episode short of its end (466 of 467) keeps its progress
+  bar, instead of passing for finished.
 - Artists' photos, which the browser was blocking, show up again. They load
   from Wikimedia (`upload.wikimedia.org`).
 - A bulk action on everything a library's filters match runs 100 entries at

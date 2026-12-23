@@ -419,5 +419,18 @@
   "starter_rank_music_platinum": "Discothèque vivante",
   "starter_next_platinum": "Cadre platine au lot {lot}",
   "starter_sound_on": "Activer les sons",
-  "starter_sound_off": "Couper les sons"
+  "starter_sound_off": "Couper les sons",
+  "library_card_on_hold": "{status}, {position}",
+  "library_card_finished": "Terminé le {date}",
+  "library_filters_only": "Seulement",
+  "library_size_large": "Grandes",
+  "library_size_small": "Petites",
+  "library_select_all_matching": "Sélectionner les {count}",
+  "saved_view_save_this": "Enregistrer cette vue",
+  "library_saga_works": "Œuvres de la saga",
+  "library_saga_add_next": "Ajouter la suite",
+  "library_saga_finish_one": "« {title} » passera en « {status} », à la date d'aujourd'hui.",
+  "library_saga_finish_many": "{count} œuvres déjà sorties passeront en « {status} », à la date d'aujourd'hui.",
+  "library_saga_finish_dropped": "Y compris ce que tu avais abandonné : {titles}.",
+  "library_saga_state_waiting": "En attente d'une suite"
 }

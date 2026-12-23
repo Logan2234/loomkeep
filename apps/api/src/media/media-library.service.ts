@@ -2,6 +2,7 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   isDormant,
   isGhost,
+  MEDIA_FILTER_STATUSES,
   MEDIA_SORT_KEYS,
   MEDIA_SYNTHETIC_STATUS,
   type MediaSortKey,
@@ -76,6 +77,7 @@ import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import { airedWhere } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";
@@ -274,6 +276,26 @@ export class MediaLibraryService {
         await this.servicesWhere(userId, filters),
       ),
     );
+  }
+
+  /**
+   * How many entries each status pill stands for under the list's other
+   * filters. A dormant show counts as in progress too, as it filters.
+   */
+  async countStatuses(
+    userId: string,
+    filters: ListEntriesFilters,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    const { rows, found, matches } = this.filteredRows(
+      userId,
+      filters,
+      await this.servicesWhere(userId, filters),
+    );
+    const shown = (await rows("recent")).filter(found);
+    return MEDIA_FILTER_STATUSES.map((status) => ({
+      status,
+      count: shown.filter((row) => matches(row, status)).length,
+    }));
   }
 
   /**
@@ -551,6 +573,7 @@ export class MediaLibraryService {
           lastWatchedAt: lastWatchedAt?.toISOString() ?? null,
           mediaItem: {
             title: titles.get(entry.mediaItemId) ?? entry.mediaItem.title,
+            releaseDate: entry.mediaItem.releaseDate?.toISOString() ?? null,
           },
           progress,
         };
@@ -564,11 +587,13 @@ export class MediaLibraryService {
         : s === MEDIA_SYNTHETIC_STATUS.GHOST
           ? isGhost(row)
           : row.status === s;
+    const found = (row: MediaRow) =>
+      !q || row.mediaItem.title.toLowerCase().includes(q);
     const keep = (row: MediaRow) =>
       (statuses.length === 0 || statuses.some((s) => matches(row, s))) &&
-      (!q || row.mediaItem.title.toLowerCase().includes(q));
+      found(row);
 
-    return { rows, keep };
+    return { rows, keep, found, matches };
   }
 
   private titlesIn(

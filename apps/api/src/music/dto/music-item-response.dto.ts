@@ -14,4 +14,7 @@ export class MusicItemResponseDto {
 
   /** External ID in `canonicalSource`, used to address the album detail page. */
   sourceId!: string;
+
+  /** Year it first came out; null when the catalogue has no date. */
+  releaseYear!: number | null;
 }

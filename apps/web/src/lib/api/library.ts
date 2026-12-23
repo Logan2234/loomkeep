@@ -74,6 +74,15 @@ export const listLibrary = (filters: ListLibraryFilters = {}) =>
 export const getLibraryPile = (filters: ListLibraryFilters = {}) =>
   typedRequest("/media/pile", { query: mediaFilterQuery(filters) });
 
+/** How many entries each status pill would show, for the same filters as `listLibrary`. */
+export function getLibraryStatusCounts(
+  filters: Omit<ListLibraryFilters, "statuses"> = {},
+) {
+  return typedRequest("/media/status-counts", {
+    query: mediaFilterQuery(filters),
+  });
+}
+
 export const upsertLibraryEntry = (body: UpsertEntryDto) =>
   typedRequest("/media", { method: "PUT", body });
 

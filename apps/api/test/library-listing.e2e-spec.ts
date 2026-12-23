@@ -72,6 +72,7 @@ describe("Library listing (e2e)", () => {
         rating?: number;
         french?: string;
         added: Date;
+        released?: string;
         started?: Date;
         finished?: Date;
       },
@@ -81,6 +82,7 @@ describe("Library listing (e2e)", () => {
           type: opts.type ?? "SERIES",
           canonicalSource: "TMDB",
           title,
+          releaseDate: opts.released ? new Date(opts.released) : null,
           status: opts.airing ?? "Ended",
           externalIds: {
             create: {
@@ -153,6 +155,7 @@ describe("Library listing (e2e)", () => {
     };
 
     await show("Andor", {
+      released: "2022-09-21",
       episodes: 12,
       watched: 5,
       lastWatched: daysAgo(2),
@@ -181,6 +184,7 @@ describe("Library listing (e2e)", () => {
       started: daysAgo(60),
     });
     await show("The Wire", {
+      released: "2002-06-02",
       episodes: 13,
       watched: 13,
       lastWatched: daysAgo(300),
@@ -203,6 +207,7 @@ describe("Library listing (e2e)", () => {
       added: daysAgo(900),
     });
     await show("Arrival", {
+      released: "2016-11-11",
       type: "MOVIE",
       status: "COMPLETED",
       rating: 9,
@@ -228,14 +233,17 @@ describe("Library listing (e2e)", () => {
         favorite?: boolean;
         rating?: number;
         added: Date;
+        released?: string;
         started?: Date;
         finished?: Date;
+        played?: Date;
       },
     ) => {
       const item = await prisma.gameItem.create({
         data: {
           canonicalSource: "IGDB",
           title,
+          releaseDate: opts.released ? new Date(opts.released) : null,
           externalIds: { create: { source: "IGDB", externalId: `g-${title}` } },
         },
       });
@@ -246,6 +254,13 @@ describe("Library listing (e2e)", () => {
           status: opts.status,
           favorite: opts.favorite ?? false,
           playtimeMinutes: opts.playtime ?? 0,
+          ...(opts.played
+            ? {
+                sessions: {
+                  create: { durationMinutes: 60, occurredAt: opts.played },
+                },
+              }
+            : {}),
           createdAt: opts.added,
           updatedAt: touched(),
           startedAt: opts.started,
@@ -266,6 +281,7 @@ describe("Library listing (e2e)", () => {
     };
 
     await game("Hades II", {
+      released: "2025-09-25",
       status: "PLAYING",
       playtime: 1200,
       favorite: true,
@@ -282,6 +298,7 @@ describe("Library listing (e2e)", () => {
       finished: daysAgo(60),
     });
     await game("Celeste", {
+      released: "2018-01-25",
       status: "COMPLETED",
       playtime: 600,
       favorite: true,
@@ -298,6 +315,8 @@ describe("Library listing (e2e)", () => {
     await game("Hollow Knight", {
       status: "PLAYING",
       playtime: 600,
+      // Paused: nothing played for more than a month.
+      played: daysAgo(45),
       added: daysAgo(20),
       started: daysAgo(15),
     });
@@ -314,6 +333,7 @@ describe("Library listing (e2e)", () => {
         favorite?: boolean;
         rating?: number;
         added: Date;
+        released?: string;
         started?: Date;
         finished?: Date;
       },
@@ -322,6 +342,7 @@ describe("Library listing (e2e)", () => {
         data: {
           canonicalSource: "OPEN_LIBRARY",
           title,
+          releaseDate: opts.released ? new Date(opts.released) : null,
           authors: opts.author ? [opts.author] : [],
           pageCount: opts.pages,
           externalIds: {
@@ -356,6 +377,7 @@ describe("Library listing (e2e)", () => {
     };
 
     await book("Dune", {
+      released: "1965-08-01",
       status: "READING",
       author: "Frank Herbert",
       pages: 600,
@@ -366,6 +388,7 @@ describe("Library listing (e2e)", () => {
       started: daysAgo(12),
     });
     await book("Circe", {
+      released: "2018-04-10",
       status: "READ",
       author: "Madeline Miller",
       pages: 400,
@@ -389,6 +412,7 @@ describe("Library listing (e2e)", () => {
       added: daysAgo(3),
     });
     await book("Dracula", {
+      released: "1897-05-26",
       status: "DROPPED",
       author: "Bram Stoker",
       pages: 0,
@@ -415,6 +439,7 @@ describe("Library listing (e2e)", () => {
         favorite?: boolean;
         rating?: number;
         added: Date;
+        released?: string;
         finished?: Date;
       },
     ) => {
@@ -511,12 +536,17 @@ describe("Library listing (e2e)", () => {
   const LISTS: {
     name: string;
     list: () => Lister;
+    counts: () => (
+      userId: string,
+      filters: Filters,
+    ) => Promise<{ status: string; count: number }[]>;
     sorts: string[];
     filters: Filters[];
   }[] = [
     {
       name: "media",
       list: () => (u, f) => app.get(MediaLibraryService).listEntries(u, f),
+      counts: () => (u, f) => app.get(MediaLibraryService).countStatuses(u, f),
       sorts: [
         "recent",
         "added",
@@ -525,6 +555,7 @@ describe("Library listing (e2e)", () => {
         "progress",
         "finished",
         "started",
+        "released",
         "status",
       ],
       filters: [
@@ -547,6 +578,7 @@ describe("Library listing (e2e)", () => {
     {
       name: "games",
       list: () => (u, f) => app.get(GameLibraryService).listEntries(u, f),
+      counts: () => (u, f) => app.get(GameLibraryService).countStatuses(u, f),
       sorts: [
         "added",
         "title",
@@ -554,6 +586,7 @@ describe("Library listing (e2e)", () => {
         "playtime",
         "finished",
         "started",
+        "released",
         "status",
       ],
       filters: [
@@ -569,6 +602,7 @@ describe("Library listing (e2e)", () => {
     {
       name: "books",
       list: () => (u, f) => app.get(BookLibraryService).listEntries(u, f),
+      counts: () => (u, f) => app.get(BookLibraryService).countStatuses(u, f),
       sorts: [
         "added",
         "title",
@@ -578,6 +612,7 @@ describe("Library listing (e2e)", () => {
         "progress",
         "finished",
         "started",
+        "released",
         "status",
       ],
       filters: [
@@ -592,6 +627,7 @@ describe("Library listing (e2e)", () => {
     {
       name: "music",
       list: () => (u, f) => app.get(MusicLibraryService).listEntries(u, f),
+      counts: () => (u, f) => app.get(MusicLibraryService).countStatuses(u, f),
       sorts: ["added", "title", "artist", "rating", "finished", "status"],
       filters: [
         {},
@@ -603,7 +639,7 @@ describe("Library listing (e2e)", () => {
     },
   ];
 
-  for (const { name, list, sorts, filters } of LISTS) {
+  for (const { name, list, counts, sorts, filters } of LISTS) {
     it(`filters, sorts both ways and pages the ${name} library consistently`, async () => {
       const lister = list();
       const results: Record<string, string[]> = {};
@@ -626,6 +662,27 @@ describe("Library listing (e2e)", () => {
       });
 
       expect(results).toMatchSnapshot();
+    });
+
+    it(`counts each status of the ${name} library as its pill filters it`, async () => {
+      const lister = list();
+      const seen: Record<string, number> = {};
+
+      for (const filter of filters) {
+        const others = { ...filter, statuses: undefined };
+
+        for (const { status, count } of await counts()(userId, others)) {
+          const { total } = await lister(userId, {
+            ...others,
+            statuses: [status],
+          });
+          expect([filter, status, count]).toEqual([filter, status, total]);
+          seen[status] = Math.max(seen[status] ?? 0, count);
+        }
+      }
+
+      // Every status the fixtures hold was counted, not only zeros.
+      expect(seen).toMatchSnapshot();
     });
   }
 });

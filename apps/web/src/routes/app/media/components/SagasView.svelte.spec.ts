@@ -1,17 +1,19 @@
 import type { SagaMemberDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
+import { toast } from "#lib/ui/toast-store.svelte.js";
 import type {
   LibrarySagaDto,
   LibrarySagasDto,
 } from "@loomkeep/shared/contracts";
-import { screen, waitFor, within } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { createRawSnippet } from "svelte";
-import { beforeEach, describe, expect, it } from "vitest";
+import { createRawSnippet, tick } from "svelte";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SagasView from "./SagasView.svelte";
 
 const work = (
@@ -242,5 +244,206 @@ describe("SagasView", () => {
     renderWithQuery(SagasView, { modeSwitch });
 
     expect(await screen.findByText(m.media_sagas_empty())).toBeTruthy();
+  });
+
+  describe("in the V2", () => {
+    beforeEach(() => applyUiVersion(true));
+    afterEach(() => applyUiVersion(false));
+
+    it("filters by state, the finished ones then unfolded", async () => {
+      serve();
+      const user = userEvent.setup();
+      renderWithQuery(SagasView, { modeSwitch });
+      await screen.findByText("Dune");
+
+      await user.click(
+        screen.getByRole("button", { name: `${m.media_sagas_finished()} 1` }),
+      );
+
+      expect(
+        await screen.findByRole("list", { name: m.media_sagas_finished() }),
+      ).toBeTruthy();
+      expect(screen.queryByText("Dune")).toBeNull();
+    });
+
+    it("leads to each work from its segment, and names it when pointed at", async () => {
+      serve();
+      const user = userEvent.setup();
+      renderWithQuery(SagasView, { modeSwitch });
+      await screen.findByText("Dune");
+
+      const segment = screen.getByRole("link", {
+        name: "Dune : Deuxième partie",
+      });
+      expect(segment.getAttribute("href")).toBe("/app/media/movie/693134");
+
+      expect(screen.queryByText("Dune : Deuxième partie")).toBeNull();
+      segment.focus();
+      expect(await screen.findByText("Dune : Deuxième partie")).toBeTruthy();
+      await user.tab();
+    });
+
+    it("finishes every work already out, after saying which were dropped", async () => {
+      const finished: unknown[] = [];
+      const first = work("1", "Chapter 1", { status: "COMPLETED" });
+      const second = work("2", "Chapter 2", { status: "DROPPED" });
+      const third = work("3", "Chapter 3");
+      const announced = work("4", "Chapter 4", { upcoming: true });
+      server.use(
+        http.get(apiUrl("/media/sagas"), () =>
+          HttpResponse.json({
+            inProgress: [
+              saga("Wick", [first, second, third, announced], third),
+            ],
+            waiting: [],
+            finished: [],
+          }),
+        ),
+        http.put(apiUrl("/media"), async ({ request }) => {
+          const body = (await request.json()) as {
+            sourceId: string;
+            status: string;
+          };
+          finished.push([body.sourceId, body.status]);
+          return HttpResponse.json({});
+        }),
+      );
+      const user = userEvent.setup();
+      renderWithQuery(SagasView, { modeSwitch });
+
+      await user.click(
+        await screen.findByRole("button", { name: m.common_more_actions() }),
+      );
+      await user.click(
+        await screen.findByRole("menuitem", {
+          name: m.media_saga_finish_all(),
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByText(
+          m.library_saga_finish_dropped({ titles: "Chapter 2" }),
+        ),
+      ).toBeTruthy();
+      expect(finished).toEqual([]);
+
+      await user.click(
+        within(dialog).getByRole("button", { name: m.common_confirm() }),
+      );
+      await waitFor(() =>
+        expect(finished).toEqual([
+          ["2", "COMPLETED"],
+          ["3", "COMPLETED"],
+        ]),
+      );
+    });
+
+    it("finishes an anime season through its episodes, a dropped one taken up again first", async () => {
+      const calls: unknown[] = [];
+      const season = work("7", "Season 1", {
+        type: "ANIME",
+        status: "DROPPED",
+      });
+      server.use(
+        http.get(apiUrl("/media/sagas"), () =>
+          HttpResponse.json({
+            inProgress: [
+              saga("Titans", [season, work("8", "Season 2")], season),
+            ],
+            waiting: [],
+            finished: [],
+          }),
+        ),
+        http.put(apiUrl("/media"), async ({ request }) => {
+          const body = (await request.json()) as {
+            sourceId: string;
+            status: string;
+          };
+          calls.push([body.sourceId, body.status]);
+          return HttpResponse.json({ id: `entry-${body.sourceId}` });
+        }),
+        http.post(apiUrl("/media/entries/bulk"), async ({ request }) => {
+          calls.push(await request.json());
+          return HttpResponse.json({ updated: 0, skipped: 1, next: null });
+        }),
+      );
+      const user = userEvent.setup();
+      renderWithQuery(SagasView, { modeSwitch });
+
+      await user.click(
+        await screen.findByRole("button", { name: m.common_more_actions() }),
+      );
+      await user.click(
+        await screen.findByRole("menuitem", {
+          name: m.media_saga_finish_all(),
+        }),
+      );
+      await user.click(
+        await screen.findByRole("button", { name: m.common_confirm() }),
+      );
+
+      await waitFor(() =>
+        expect(calls).toEqual([
+          ["7", "PLANNED"],
+          { ids: ["entry-7"], status: "COMPLETED" },
+          ["8", "COMPLETED"],
+        ]),
+      );
+      // The season has no episode known yet: it isn't counted as done.
+      await waitFor(() =>
+        expect(toast.items.at(-1)?.message).toBe(
+          `${m.library_bulk_done_one({ count: 1 })} · ${m.library_bulk_skipped({ count: 1 })}`,
+        ),
+      );
+    });
+
+    it.each([false, true])(
+      "offers nothing on a saga with nothing left to finish (phone: %s)",
+      async (compact) => {
+        layout.compact = compact;
+        const seen = work("1", "Chapter 1", { status: "COMPLETED" });
+        const announced = work("2", "Chapter 2", { upcoming: true });
+        server.use(
+          http.get(apiUrl("/media/sagas"), () =>
+            HttpResponse.json({
+              inProgress: [],
+              waiting: [saga("Wick", [seen, announced], announced)],
+              finished: [],
+            }),
+          ),
+        );
+        renderWithQuery(SagasView, { modeSwitch });
+
+        const title = await screen.findByText("Wick");
+        expect(
+          screen.queryByRole("button", { name: m.common_more_actions() }),
+        ).toBeNull();
+
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        await fireEvent.pointerDown(title, { pointerType: "touch" });
+        vi.advanceTimersByTime(1000);
+        vi.useRealTimers();
+        await tick();
+        expect(screen.queryByRole("dialog")).toBeNull();
+      },
+    );
+
+    it("lists the works on a phone, from the row's menu", async () => {
+      layout.compact = true;
+      serve();
+      const user = userEvent.setup();
+      renderWithQuery(SagasView, { modeSwitch });
+      await screen.findByText("Dune");
+
+      await user.click(
+        screen.getAllByRole("button", { name: m.common_more_actions() })[0],
+      );
+
+      const sheet = await screen.findByRole("dialog", { name: "Dune" });
+      expect(within(sheet).getAllByRole("link")).toHaveLength(2);
+      expect(
+        within(sheet).getByRole("button", { name: m.library_saga_add_next() }),
+      ).toBeTruthy();
+    });
   });
 });

@@ -23,6 +23,7 @@
     onUpdate,
     onRemove,
     onExit,
+    selectAll,
   }: {
     count: number;
     bulk: LibraryBulkActions;
@@ -30,9 +31,15 @@
     onUpdate: (action: Omit<BulkUpdateEntries, "ids" | "filters">) => void;
     onRemove: () => void;
     onExit: () => void;
+    /** What "Select all" does next (V2), the bar then showing at zero too. */
+    selectAll?: { label: string; icon: IconName; onclick: () => void };
   } = $props();
 
   const reduced = prefersReducedMotion();
+  // One more action on the V2's bar, which only spans the page beside the menu.
+  const labelClass = $derived(
+    selectAll ? "hidden xl:inline" : "hidden sm:inline",
+  );
 
   const listsQuery = createApiQuery(() => ({
     key: keys.lists.editable(),
@@ -47,13 +54,14 @@
         type="button"
         class="hover:bg-surface-2 inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-[background-color,transform] active:scale-95 disabled:pointer-events-none disabled:opacity-40 sm:h-auto sm:w-auto sm:px-3 sm:py-2"
         aria-label={label}
+        title={label}
         aria-haspopup="menu"
         aria-expanded={open}
-        disabled={busy}
+        disabled={busy || count === 0}
         {onkeydown}
         onclick={toggle}>
         <Icon name={icon} class="h-4 w-4" />
-        <span class="hidden sm:inline">{label}</span>
+        <span class={labelClass}>{label}</span>
       </button>
     {/snippet}
     {#snippet children({ close })}
@@ -123,7 +131,9 @@
 {/snippet}
 
 <div
-  class="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex justify-center md:bottom-6">
+  class="pointer-events-none fixed inset-x-3 bottom-20 z-50 flex justify-center md:bottom-6 {selectAll
+    ? 'md:inset-x-auto'
+    : ''}">
   <div
     role="toolbar"
     aria-label={m.library_bulk_toolbar()}
@@ -144,6 +154,16 @@
           : m.library_bulk_count_many({ count })}
       </span>
     </span>
+    {#if selectAll}
+      <button
+        type="button"
+        class="text-accent hover:bg-surface-2 inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-[background-color,transform] active:scale-95 sm:h-auto sm:w-auto sm:px-3 sm:py-2"
+        aria-label={selectAll.label}
+        onclick={selectAll.onclick}>
+        <Icon name={selectAll.icon} class="h-4 w-4 sm:hidden" />
+        <span class="hidden sm:inline">{selectAll.label}</span>
+      </button>
+    {/if}
     {@render action("flag", m.common_status(), statusItems)}
     {@render action("archive", m.ownership_title(), ownershipItems)}
     {@render action("star", m.common_favorite(), favoriteItems)}
@@ -152,10 +172,11 @@
       type="button"
       class="text-danger hover:bg-surface-2 inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-xl text-sm font-semibold transition-[background-color,transform] active:scale-95 disabled:pointer-events-none disabled:opacity-40 sm:h-auto sm:w-auto sm:px-3 sm:py-2"
       aria-label={m.common_remove()}
-      disabled={busy}
+      title={m.common_remove()}
+      disabled={busy || count === 0}
       onclick={onRemove}>
       <Icon name="trash" class="h-4 w-4" />
-      <span class="hidden sm:inline">{m.common_remove()}</span>
+      <span class={labelClass}>{m.common_remove()}</span>
     </button>
     <button
       type="button"
