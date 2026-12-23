@@ -145,7 +145,7 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Phone: a block is only as tall as what it shows. The level and streak pills,
   the first-steps card and the dots under a row stay.
 
-**Library** (decided 2026-12-23, being built):
+**Library** (`lib/library/`, `lib/sagas/`):
 
 - Works/Sagas sits against the title. "10 titles · 81 h to watch" stays under it.
 - On the page: the saved views, a line of their own above the statuses (none
@@ -175,7 +175,9 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   pointing at one brings its poster to the front. A line filters by state (in
   progress, waiting, finished), and the sections stay. "Mark all as seen", for
   every work already out, is in a menu on the row and on a work's page.
-- Artists: round portraits in a grid, with a search.
+- Artists: round pictures (the latest album's cover: the library has no portraits)
+  in a grid, ringed by the share of the discography heard. Sections, next album
+  and its button stay.
 - Phone: search and filters are icons on the title's row, Works/Sagas is beside
   the count, and the statuses take the full width. Saved views stay on the page;
   display and selection stay in the filters. A long press on a saga opens its

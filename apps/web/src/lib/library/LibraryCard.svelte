@@ -91,7 +91,9 @@
       {item.title}
     </span>
     <span class="text-dim flex items-center gap-1 text-xs leading-snug">
-      {#if line.icon}<Icon name={line.icon} class="h-3.5 w-3.5 shrink-0" />{/if}
+      {#if line.icon}<Icon
+          name={line.icon}
+          class="h-3.5 w-3.5 shrink-0 max-sm:hidden" />{/if}
       <span class="truncate">{line.text}</span>
       {#if line.rating !== undefined}
         <span class="shrink-0">· ★ {formatRating(line.rating)}</span>

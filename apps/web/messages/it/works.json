@@ -596,5 +596,7 @@
   "book_saga_progress_one": "{seen} letto su {total}",
   "book_saga_progress_many": "{seen} letti su {total}",
   "game_saga_progress_one": "{seen} completato su {total}",
-  "game_saga_progress_many": "{seen} completati su {total}"
+  "game_saga_progress_many": "{seen} completati su {total}",
+  "music_artist_progress_one": "{listened} album su {total}",
+  "music_artist_progress_many": "{listened} album su {total}"
 }

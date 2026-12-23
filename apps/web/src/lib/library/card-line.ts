@@ -4,7 +4,7 @@ import type { IconName } from "#lib/types/icon-name.js";
 import { formatDate, formatRating } from "#lib/ui/format.js";
 
 /** Where a work stands, whatever its domain calls it. */
-export type LibraryStage = "todo" | "active" | "done" | "dropped";
+type LibraryStage = "todo" | "active" | "done" | "dropped";
 
 const STAGES: Record<string, LibraryStage> = {
   PLANNED: "todo",
@@ -17,7 +17,7 @@ const STAGES: Record<string, LibraryStage> = {
   DROPPED: "dropped",
 };
 
-export const stageOf = (item: LibraryItemView): LibraryStage =>
+const stageOf = (item: LibraryItemView): LibraryStage =>
   STAGES[item.status.value] ?? "active";
 
 /** What a V2 card, row or list says about a work beside its title. */

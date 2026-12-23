@@ -18,6 +18,9 @@
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import Poster from "#lib/work/Poster.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import ArtistTile from "./ArtistTile.svelte";
   import type { Snippet } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
@@ -29,6 +32,9 @@
   // A long discography draws one bar rather than a segment per album.
   const MAX_SEGMENTS = 24;
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
+  // On a phone the V2's search hides behind a magnifier, as in the other views.
+  let searchOpen = $state(false);
   const ms = (duration: number) => (reduced ? 0 : duration);
 
   const artistsKey = keys.library.musicArtists();
@@ -60,6 +66,18 @@
       .trim();
 
   let query = $state("");
+  let searchInput = $state<HTMLInputElement | null>(null);
+
+  // The "/" the field advertises, as in the albums' and the sagas' views.
+  function onKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("input, textarea, select, [role=dialog]")) return;
+    if (e.key === "/" && !layout.compact && searchInput) {
+      e.preventDefault();
+      searchInput.focus();
+    }
+  }
   const artists = $derived(
     (artistsQuery.data?.artists ?? []).filter((artist) =>
       fold(artist.name).includes(fold(query)),
@@ -90,6 +108,8 @@
     errorToast: true,
   }));
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 {#snippet bar(artist: LibraryArtistDto)}
   {@const studio = artist.studio!}
@@ -194,6 +214,46 @@
   </div>
 {/snippet}
 
+{#snippet tiles(label: string, list: LibraryArtistDto[])}
+  <ul
+    aria-label={label}
+    class="grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 md:gap-x-6 lg:grid-cols-6">
+    {#each list as artist (artist.id)}
+      <ArtistTile
+        {artist}
+        adding={addMut.loading &&
+          addMut.variables?.sourceId === artist.studio?.next?.sourceId}
+        onAdd={(album) => addMut.mutate(album)} />
+    {/each}
+  </ul>
+{/snippet}
+
+{#snippet searchField()}
+  <LibrarySearchField
+    bind:input={searchInput}
+    value={query}
+    oninput={(value) => (query = value)} />
+{/snippet}
+
+{#snippet pageActionsV2()}
+  {#if layout.compact}
+    <button
+      type="button"
+      class="btn-icon h-11 w-11 {searchOpen ? 'text-accent' : ''}"
+      aria-label={m.library_filter_placeholder()}
+      aria-pressed={searchOpen}
+      onclick={() => {
+        searchOpen = !searchOpen;
+        query = "";
+      }}>
+      <Icon name="search" class="h-5.5 w-5.5" />
+    </button>
+  {:else}
+    <!-- Clear of the floating bell until the margins are wide enough. -->
+    <div class="-mt-1.5 max-2xl:mr-10">{@render searchField()}</div>
+  {/if}
+{/snippet}
+
 {#snippet section(heading: string, hint: string, list: LibraryArtistDto[])}
   {#if list.length > 0}
     <section
@@ -205,11 +265,18 @@
         </h2>
         <span class="timecode hidden text-xs sm:inline">{hint}</span>
       </div>
-      <div role="list" aria-label={heading} class="card divide-border divide-y">
-        {#each list as artist (artist.id)}
-          {@render row(artist)}
-        {/each}
-      </div>
+      {#if v2}
+        {@render tiles(heading, list)}
+      {:else}
+        <div
+          role="list"
+          aria-label={heading}
+          class="card divide-border divide-y">
+          {#each list as artist (artist.id)}
+            {@render row(artist)}
+          {/each}
+        </div>
+      {/if}
     </section>
   {/if}
 {/snippet}
@@ -226,7 +293,8 @@
         ? m.music_artists_count_one({ count: total })
         : m.music_artists_count_many({ count: total })
       : undefined}
-    actions={modeSwitch}
+    beside={v2 ? modeSwitch : undefined}
+    actions={v2 ? pageActionsV2 : modeSwitch}
     class="mb-4 md:mb-6" />
 
   {#if artistsQuery.error}
@@ -238,9 +306,9 @@
       <p>{m.music_artists_empty()}</p>
     </EmptyState>
   {:else}
-    <div class="mb-5 flex max-w-sm">
-      <LibrarySearchField value={query} oninput={(value) => (query = value)} />
-    </div>
+    {#if !v2 || (layout.compact && searchOpen)}
+      <div class="mb-5 flex max-w-sm">{@render searchField()}</div>
+    {/if}
     {#if !artistsQuery.data.catalog}
       <p class="text-dim mb-5 text-sm">{m.music_artists_no_catalog()}</p>
     {/if}
@@ -267,18 +335,22 @@
               </span>
             {/if}
           </div>
-          <ul class="flex flex-wrap gap-2">
-            {#each others as artist (artist.id)}
-              <li>
-                <a
-                  href={creatorHref({ source: "musicbrainz", id: artist.id })}
-                  class="chip">
-                  {artist.name}
-                  <span class="text-dim">· {artist.inLibrary}</span>
-                </a>
-              </li>
-            {/each}
-          </ul>
+          {#if v2}
+            {@render tiles(m.music_artists_others(), others)}
+          {:else}
+            <ul class="flex flex-wrap gap-2">
+              {#each others as artist (artist.id)}
+                <li>
+                  <a
+                    href={creatorHref({ source: "musicbrainz", id: artist.id })}
+                    class="chip">
+                    {artist.name}
+                    <span class="text-dim">· {artist.inLibrary}</span>
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          {/if}
         </section>
       {/if}
       {#if inProgress.length + upToDate.length + others.length === 0}
