@@ -147,11 +147,6 @@ export default defineConfig(
       // (`x = new Set(x)`), and plain Date/Set are used locally in pure
       // helpers — both correct, so SvelteSet/SvelteDate aren't required.
       "svelte/prefer-svelte-reactivity": "off",
-      // Allow the idiomatic `{#each { length: n } as _, i}` throwaway binding.
-      "@typescript-eslint/no-unused-vars": [
-        "error",
-        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
-      ],
     },
   },
   {

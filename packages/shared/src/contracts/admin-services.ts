@@ -11,7 +11,6 @@ export type ServiceArea =
 /** Billing window a documented provider quota resets on. */
 export type QuotaWindow = "day" | "month";
 
-/** Health of one external dependency, as surfaced by the admin services page. */
 /**
  * Why a service is not usable, when the reason is generic enough to have a
  * translation. Anything provider-specific travels in `detail` instead, as the

@@ -13,24 +13,20 @@
   import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { inView } from "#lib/actions/inView.js";
+  import CreatorPageSkeleton from "#lib/creators/CreatorPageSkeleton.svelte";
+  import CreatorWorksGrid from "#lib/creators/CreatorWorksGrid.svelte";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import ClampedText from "#lib/ui/ClampedText.svelte";
-  import Combobox from "#lib/ui/Combobox.svelte";
   import DetailsCard from "#lib/work/DetailsCard.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import PosterGrid from "#lib/work/PosterGrid.svelte";
-  import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import TabPanels from "#lib/ui/TabPanels.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
-  import CreatorWorkCard from "#lib/creators/CreatorWorkCard.svelte";
   import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
   import { studioHref } from "#lib/creators/creator-href.js";
   import { formatRegion, joinMeta } from "#lib/ui/format.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type {
     CreatorSource,
@@ -38,21 +34,12 @@
     StudioKind,
     StudioWorkOrder,
   } from "@loomkeep/shared/contracts";
-  import { flip } from "svelte/animate";
-  import { fade } from "svelte/transition";
 
   let {
     kind,
     source,
     id,
   }: { kind: StudioKind; source: CreatorSource; id: string } = $props();
-
-  const ORDER_OPTIONS = [
-    { label: m.creator_order_known(), value: "known" },
-    { label: m.creator_order_newest(), value: "newest" },
-    { label: m.creator_order_oldest(), value: "oldest" },
-  ];
-  const reduced = prefersReducedMotion();
 
   const studioQuery = createApiQuery(() => ({
     key: keys.creators.studio(kind, source, id),
@@ -97,7 +84,6 @@
     enabled: !!studio && types.length > 0,
     keepPreviousData: true,
   }));
-  const works = $derived(worksQuery.data);
 
   const TAB_LABEL: Record<StudioTab, () => string> = {
     MOVIE: () => m.media_movies(),
@@ -126,46 +112,9 @@
 </script>
 
 {#snippet grid()}
-  <div class="mt-4 flex flex-wrap items-center gap-2">
-    <Combobox
-      label={m.common_sort()}
-      options={ORDER_OPTIONS}
-      values={[order]}
-      onChange={(v) => (order = (v[0] as StudioWorkOrder) ?? order)} />
+  <div class="mt-4">
+    <CreatorWorksGrid query={worksQuery} bind:order />
   </div>
-  {#if worksQuery.loading}
-    <div class="mt-5"><PosterGridSkeleton size="small" count={12} /></div>
-  {:else if worksQuery.error}
-    <div class="mt-5"><Banner variant="error">{worksQuery.error}</Banner></div>
-  {:else if works.length === 0}
-    <EmptyState padding="py-12"><p>{m.creator_no_works()}</p></EmptyState>
-  {:else}
-    <div class="mt-5">
-      <PosterGrid size="small">
-        {#each works as work (`${work.type}:${work.sourceId}`)}
-          <div
-            class="min-w-0"
-            animate:flip={{ duration: reduced ? 0 : 250 }}
-            in:fade|global={{ duration: reduced ? 0 : 150 }}
-            out:fade={{ duration: reduced ? 0 : 100 }}>
-            <CreatorWorkCard {work} />
-          </div>
-        {/each}
-      </PosterGrid>
-    </div>
-    {#if worksQuery.isFetchingNextPage}
-      <div class="mt-5"><PosterGridSkeleton size="small" count={6} /></div>
-    {:else if worksQuery.hasNextPage}
-      <div
-        aria-hidden="true"
-        class="h-px"
-        use:inView={{
-          onEnter: () => worksQuery.fetchNextPage(),
-          rootMargin: "400px",
-        }}>
-      </div>
-    {/if}
-  {/if}
 {/snippet}
 
 {#if studioQuery.error}
@@ -310,22 +259,5 @@
     </p>
   </div>
 {:else}
-  <div
-    class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8"
-    aria-hidden="true">
-    <div class="flex min-h-14 items-center">
-      <div class="skeleton h-7 w-2/3 max-w-xs rounded"></div>
-    </div>
-    <div
-      class="mt-4 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-6">
-      <div class="skeleton aspect-square rounded-xl"></div>
-      <div class="flex flex-col gap-2 pt-1">
-        <div class="skeleton h-3 w-1/2 max-w-40 rounded"></div>
-        <div class="skeleton h-3 w-1/3 max-w-32 rounded"></div>
-      </div>
-    </div>
-    <div class="mt-10">
-      <PosterGridSkeleton size="small" count={12} />
-    </div>
-  </div>
+  <CreatorPageSkeleton cover="logo" />
 {/if}

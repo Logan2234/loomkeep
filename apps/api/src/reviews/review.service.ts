@@ -34,7 +34,7 @@ import {
 } from "../gamification/achievements/triggers";
 import { isGamificationEnabled } from "../gamification/gamification.config";
 import { fetchXpByUser, withXp } from "../gamification/xp-lookup.util";
-import { wordCount } from "../gamification/xp-verifiers";
+import { isDetailedReview, isWrittenReview } from "../gamification/xp-rules";
 import { XpService } from "../gamification/xp.service";
 import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -119,9 +119,7 @@ export class ReviewService {
    * their word thresholds (not mutually exclusive: a long review earns
    * both). Shared by `upsert` (the full editor, which sets text) and
    * `setRating` (rating-only, which preserves whatever text already exists)
-   * so both write paths credit consistently — `wordCount` is the same
-   * function the nightly reconciliation verifier uses, so live award and
-   * reconciliation can never disagree on the threshold.
+   * so both write paths credit consistently.
    */
   private async awardReviewRatingXp(
     userId: string,
@@ -130,11 +128,11 @@ export class ReviewService {
   ): Promise<void> {
     await this.xp.award(userId, XpReason.WORK_RATED, reviewId);
 
-    if (wordCount(text) >= 40) {
+    if (isWrittenReview(text)) {
       await this.xp.award(userId, XpReason.REVIEW_WRITTEN, reviewId);
     }
 
-    if (wordCount(text) >= 150) {
+    if (isDetailedReview(text)) {
       await this.xp.award(userId, XpReason.REVIEW_DETAILED, reviewId);
     }
   }

@@ -328,8 +328,6 @@ export const keys = {
   catalog: {
     search: (filters: { query: string; type: string | undefined }) =>
       ["catalog", "search", filters] as const,
-    castDetail: (source: string, personId: string) =>
-      ["catalog", "cast-detail", source, personId] as const,
     watchProviders: (region: string | null) =>
       ["catalog", "watch-providers", region] as const,
     // Not keyed by the user's services, like the subscriptions bilan:

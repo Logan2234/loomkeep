@@ -3,9 +3,8 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { isAiringFinished } from "./airing-status.util";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
 
-// Re-exported under this module's original name — the logic itself now
-// lives in catalog/airing-status.util.ts (see there for the rationale),
-// shared with the gamification module's SEASON_COMPLETED/SERIES_COMPLETED
+// Re-exported under this module's original name; the logic is shared with the
+// gamification module's SEASON_COMPLETED/SERIES_COMPLETED
 // verifiers so both agree on the same "has finished airing" answer.
 export { isAiringFinished as normalizeAiringFinished };
 

@@ -21,7 +21,6 @@ import { parseEnumParam } from "../common/parse-enum-param.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { DomainGated } from "../users/domain-gate.guard";
-import { CastDetailResponseDto } from "./dto/cast-detail-response.dto";
 import { DiscoverItemResponseDto } from "./dto/discover-item-response.dto";
 import { DiscoverQueryDto } from "./dto/discover-query.dto";
 import {
@@ -158,34 +157,6 @@ export class MediaCatalogController {
   private searchFailed(err: unknown): { items: []; hasMore: false } {
     this.logger.warn("TMDB search failed", err);
     return { items: [], hasMore: false };
-  }
-
-  /** Live detail of a TMDB person for the media-page cast modal. */
-  @Get(":source/person/:id")
-  @ApiOkResponse({ type: CastDetailResponseDto })
-  async getPerson(
-    @CurrentUser() user: JwtPayload,
-    @Param("source") sourceParam: string,
-    @Param("id") id: string,
-  ): Promise<CastDetailResponseDto> {
-    const source = parseSource(sourceParam);
-    const provider = this.mediaItemService.providerFor(source);
-
-    if (!provider.getPerson) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        ErrorCode.CatalogNoPersonDetails,
-        { source },
-        `${source} has no person details`,
-      );
-    }
-
-    const detail = await provider.getPerson(id);
-    const allowAdult = await this.ageGate.allowsAdultContent(user.sub);
-    return {
-      ...detail,
-      knownFor: filterAdultContent(detail.knownFor, allowAdult),
-    };
   }
 
   /**
