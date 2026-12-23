@@ -143,6 +143,23 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Phone: a block is only as tall as what it shows. The level and streak pills,
   the first-steps card and the dots under a row stay.
 
+**Library** (decided 2026-12-23, to build; filters panel, selection, sagas and
+phone still to settle):
+
+- Works/Sagas sits against the title. "10 titles · 81 h to watch" stays under it.
+- On the page: the saved views, a line of their own above the statuses (none
+  until there is one); a count beside each status, which follows the search and
+  the filters; four icons for the display mode; an icon for selecting. "Sorted
+  by" opens a small sort menu in place.
+- Cards: the progress bar under the poster, only once started (the room stays,
+  so titles line up). A work not started says its length, or its status when
+  the length is unknown. Paused and ghost come first, with their icon ("On
+  hold, 16 / 20"). Hover: the poster's glow, and the favourite star.
+- Table: no frame, status as text, progress under its count. Every column, sort,
+  star and in-place edit stays. Release year becomes a sort and a hidden column.
+- Wall: eight a row, with progress, star and title on hover.
+- Compact: titles on several columns, with their progress and star.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.
