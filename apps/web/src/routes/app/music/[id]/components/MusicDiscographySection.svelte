@@ -65,6 +65,16 @@
     onAdd={(view) => addMut.mutate(view.id)}
     addButton={m.music_status_to_listen()}
     addLabel={(title) => m.music_discography_add_label({ title })}>
+    {#snippet action()}
+      {#if artistHref}
+        <a
+          href={artistHref}
+          class="link-accent"
+          title={m.music_discography_all()}>
+          {m.common_view_all()}
+        </a>
+      {/if}
+    {/snippet}
     {#snippet footer()}
       {#if artistHref}
         <a href={artistHref} class="link-accent self-start text-sm">

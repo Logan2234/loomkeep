@@ -346,14 +346,14 @@
           target="_blank"
           rel="noopener noreferrer"
           class="hover:text-fg underline underline-offset-4 transition-colors">
-          {m.music_wikipedia_article()}
+          {m.music_wikipedia_article()} ↗
         </a>,
         <a
           href="https://creativecommons.org/licenses/by-sa/4.0/"
           target="_blank"
           rel="noopener noreferrer license"
           class="hover:text-fg underline underline-offset-4 transition-colors">
-          CC BY-SA 4.0
+          CC BY-SA 4.0 ↗
         </a>
       </p>
     </SideBlock>
@@ -482,7 +482,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     class="decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
-                    {link.label}
+                    {link.label} ↗
                   </a>
                 </li>
               {/each}

@@ -199,7 +199,7 @@ html[data-ui="v2"] :is(code, kbd, pre) {
     }
 
     .stage-chip {
-      @apply inline-flex h-9 items-center gap-2 rounded-[10px] bg-[#101116]/72 px-3 text-sm font-bold text-[#f1efe9] backdrop-blur-md;
+      @apply inline-flex h-9 items-center gap-2 rounded-[10px] bg-[#101116]/72 px-3 text-sm font-bold text-[#f1efe9] backdrop-blur-md transition-[background-color,transform] duration-150;
     }
 
     .stage-button {
@@ -216,11 +216,20 @@ html[data-ui="v2"] :is(code, kbd, pre) {
         @apply bg-surface-2 text-fg;
       }
 
-      a.stage-chip:hover,
-      button.stage-chip:hover,
       .stage-button:hover {
         background: #2a2d37;
       }
+
+      a.stage-chip:hover,
+      button.stage-chip:hover {
+        background: #3a3e4b;
+        transform: translateY(-2px);
+      }
+    }
+
+    a.stage-chip:active,
+    button.stage-chip:active {
+      transform: scale(0.96);
     }
 
     .switch:not(.switch-on) {

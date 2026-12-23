@@ -38,6 +38,7 @@
     doneLabel = m.media_saga_done(),
     square = false,
     footer,
+    action,
     finishing,
     progress = finishing?.progress,
     heading = m.work_saga_of({ title }),
@@ -61,6 +62,8 @@
     square?: boolean;
     /** Below the list, as the artist page's link. */
     footer?: Snippet;
+    /** The V2's link at the end of the title's line, in place of the footer. */
+    action?: Snippet;
     /** "Mark all as watched" (V2); not on a discography. */
     finishing?: SagaFinishing;
     /** "2 of 3 watched", beside the V2's heading. */
@@ -215,7 +218,7 @@
   <SideBlock
     title={heading}
     note={progress?.({ seen: seenCount, total: released.length })}
-    action={canFinish ? finishMenu : undefined}>
+    action={canFinish ? finishMenu : action}>
     <SagaRail
       {title}
       {members}
@@ -224,7 +227,6 @@
       {onAdd}
       {addLabel}
       {square} />
-    {@render footer?.()}
   </SideBlock>
 {:else if members.length > 1}
   <section

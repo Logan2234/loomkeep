@@ -55,7 +55,7 @@
       <span class="min-w-0">
         <span
           class="group-hover:text-accent block truncate font-semibold transition-colors">
-          {SERVICE_BRANDS[link.service].name}
+          {SERVICE_BRANDS[link.service].name} ↗
         </span>
         {#if link.note}
           <span class="text-dim block text-sm">{link.note}</span>
@@ -76,21 +76,18 @@
   {#if unfolded}
     <ul
       class="flex flex-col gap-3 pt-3"
-      transition:slide={{ duration: reduced ? 0 : 220 }}>
+      in:slide={{ duration: reduced ? 0 : 220 }}>
       {#each ordered.slice(cut) as link (link.service)}
         {@render row(link)}
       {/each}
     </ul>
   {/if}
-  {#if cut < ordered.length}
+  {#if cut < ordered.length && !unfolded}
     <button
       type="button"
       class="link-accent mt-3 block"
-      aria-expanded={unfolded}
-      onclick={() => (unfolded = !unfolded)}>
-      {unfolded
-        ? m.common_see_less()
-        : m.work_see_more_count({ count: ordered.length - cut })}
+      onclick={() => (unfolded = true)}>
+      {m.work_see_more_count({ count: ordered.length - cut })}
     </button>
   {/if}
   {@render children?.()}

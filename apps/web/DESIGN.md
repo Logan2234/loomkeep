@@ -217,6 +217,10 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   in turn, and the poster's gleam for a finished season only. "+XP" goes with
   gamification, and nothing moves with reduced motion.
 - A physical copy is named by its format alone ("Vinyl").
+- What unfolds ("See more", "View all") stays unfolded: its button goes away.
+- On a wide screen the "Up next" bar leaves at the end of the episode list; on a
+  phone it stays above the tab bar.
+- A link that leaves the app ends with ↗.
 
 # V1 — "Séance"
 

@@ -50,13 +50,9 @@
 </script>
 
 {#snippet all()}
-  {#if listens.length > SHOWN}
-    <button
-      type="button"
-      class="link-accent"
-      aria-expanded={unfolded}
-      onclick={() => (unfolded = !unfolded)}>
-      {unfolded ? m.common_see_less() : m.common_view_all()}
+  {#if listens.length > SHOWN && !unfolded}
+    <button type="button" class="link-accent" onclick={() => (unfolded = true)}>
+      {m.common_view_all()}
     </button>
   {/if}
 {/snippet}

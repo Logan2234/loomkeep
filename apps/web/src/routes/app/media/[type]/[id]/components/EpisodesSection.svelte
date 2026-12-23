@@ -712,6 +712,20 @@
   // The bars sit over the page's end: everything leaves them room (main's
   // padding, the toast above them).
   let floatingHeight = $state(0);
+
+  // On a wide screen the V2's bar floats over the list and leaves with it: at
+  // the end of the season it would settle there as one more block.
+  let endEl = $state<HTMLElement>();
+  let endInView = $state(false);
+  const atEnd = $derived(endInView && !layout.compact);
+  $effect(() => {
+    if (!endEl || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      endInView = entry.isIntersecting || entry.boundingClientRect.top < 0;
+    });
+    observer.observe(endEl);
+    return () => observer.disconnect();
+  });
   $effect(() => {
     if (!layout.compact || floatingHeight === 0) return;
     const root = document.documentElement.style;
@@ -1032,12 +1046,15 @@
     </div>
   {/if}
 
-  {#if !sheetOpen && (selecting || (barEpisode && upNextShown))}
+  {#if v2}<div bind:this={endEl}></div>{/if}
+  {#if !sheetOpen && (selecting || (barEpisode && upNextShown && !atEnd))}
     <div
       bind:clientHeight={floatingHeight}
       class={layout.compact
         ? "fixed inset-x-2 bottom-[calc(var(--bottom-bar-space)+0.5rem)] z-30"
-        : "sticky bottom-4 z-20 mx-auto mt-4 w-full max-w-120"}
+        : v2 && !selecting
+          ? "sticky bottom-4 z-20 mx-auto flex h-0 w-full max-w-120 flex-col justify-end"
+          : "sticky bottom-4 z-20 mx-auto mt-4 w-full max-w-120"}
       transition:fly={{ y: reduced ? 0 : 12, duration: reduced ? 0 : 200 }}>
       {#if selecting}
         <div bind:this={selectionBarEl}>

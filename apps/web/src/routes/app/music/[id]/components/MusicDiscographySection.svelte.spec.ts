@@ -1,5 +1,6 @@
 import type { MusicDiscographyDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -44,6 +45,8 @@ const DISCOGRAPHY: MusicDiscographyDto = {
 afterEach(() => {
   for (const item of toast.items) toast.dismiss(item.id);
 });
+
+afterEach(() => applyUiVersion(false));
 
 describe("MusicDiscographySection (MUS-32)", () => {
   it("offers no next album when the one listened to is not a studio album", () => {
@@ -103,5 +106,21 @@ describe("MusicDiscographySection (MUS-32)", () => {
         status: "TO_LISTEN",
       }),
     );
+  });
+
+  it("links the artist's page beside the V2's title", () => {
+    applyUiVersion(true);
+    renderWithQuery(MusicDiscographySection, {
+      discography: DISCOGRAPHY,
+      discographyKey: ["discography"],
+      sourceId: "discovery",
+      entryStatus: null,
+    });
+
+    expect(
+      screen
+        .getByRole("link", { name: m.common_view_all() })
+        .getAttribute("href"),
+    ).toBe(`/app/people/musicbrainz/${DAFT_PUNK}`);
   });
 });

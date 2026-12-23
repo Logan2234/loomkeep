@@ -171,7 +171,7 @@
   <div
     class="{heading
       ? 'mb-4'
-      : 'md:-ml-3.5'} max-md:v2:no-scrollbar max-md:v2:flex-nowrap max-md:v2:-mx-5 max-md:v2:px-2 max-md:v2:overflow-x-auto flex flex-wrap items-center gap-2"
+      : 'md:mb-2 md:-ml-3.5'} max-md:v2:no-scrollbar max-md:v2:flex-nowrap max-md:v2:-mx-5 max-md:v2:px-2 max-md:v2:overflow-x-auto flex flex-wrap items-center gap-2"
     role="group"
     aria-label={m.saved_views_label()}>
     {#each views as view (view.id)}

@@ -18,7 +18,15 @@ import { type MediaType } from "@loomkeep/shared/enums";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { scoreLabel, upcomingLabel } from "./episode-format";
 import EpisodesSection from "./EpisodesSection.svelte";
 
@@ -1053,6 +1061,49 @@ describe("EpisodesSection, V2", () => {
     expect(screen.queryByRole("button", { name: bar })).toBeNull();
     props.upNextShown = true;
     expect(await screen.findByRole("button", { name: bar })).toBeTruthy();
+  });
+
+  it("puts the up next bar away at the end of the list on a wide screen", async () => {
+    layout.compact = false;
+    onTestFinished(() => {
+      layout.compact = true;
+      vi.unstubAllGlobals();
+    });
+
+    let reachEnd = (_atEnd: boolean) => {};
+
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          reachEnd = (isIntersecting) =>
+            callback(
+              [
+                { isIntersecting, boundingClientRect: { top: 500 } },
+              ] as IntersectionObserverEntry[],
+              this as unknown as IntersectionObserver,
+            );
+        }
+
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const bar = { name: m.media_go_to_code({ code: "S01E02" }) };
+    renderWithQuery(EpisodesSection, {
+      seasons: [season(1, [1])],
+      entry: ENTRY,
+      mediaType: "SERIES",
+      sourceId: "1",
+      reload: vi.fn(),
+      onError: vi.fn(),
+    });
+    await screen.findByRole("button", bar);
+
+    reachEnd(true);
+    await waitFor(() => expect(screen.queryByRole("button", bar)).toBeNull());
+    reachEnd(false);
+    expect(await screen.findByRole("button", bar)).toBeTruthy();
   });
 
   it("tells the page when a season has just been watched to its end", async () => {
