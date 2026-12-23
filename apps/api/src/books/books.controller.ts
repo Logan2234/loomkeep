@@ -64,6 +64,7 @@ import { UpdateBookEntryDto } from "./dto/update-book-entry.dto";
 import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
 import { UpsertBookEntryDto } from "./dto/upsert-book-entry.dto";
 import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
+import { ReadingGoalService } from "./reading-goal.service";
 
 @DomainGated(Domain.BOOKS)
 @Controller("books")
@@ -71,6 +72,7 @@ export class BooksController {
   constructor(
     private readonly bookItemService: BookItemService,
     private readonly bookLibraryService: BookLibraryService,
+    private readonly goals: ReadingGoalService,
     private readonly bookSagaService: BookSagaService,
     private readonly bookSessionService: BookSessionService,
     private readonly ageGate: AgeGateService,
@@ -285,7 +287,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Query("year") year?: string,
   ): Promise<ReadingGoalResponseDto> {
-    return this.bookLibraryService.getReadingGoal(
+    return this.goals.getReadingGoal(
       user.sub,
       year ? Number(year) : new Date().getFullYear(),
     );
@@ -297,7 +299,7 @@ export class BooksController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: UpsertReadingGoalDto,
   ): Promise<ReadingGoalResponseDto> {
-    return this.bookLibraryService.upsertReadingGoal(user.sub, dto);
+    return this.goals.upsertReadingGoal(user.sub, dto);
   }
 
   /**

@@ -6,12 +6,14 @@ import type { ScheduledDeletionService } from "../account/scheduled-deletion.ser
 import type { AuthService } from "../auth/auth.service";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import type { ChatService } from "../chat/chat.service";
+import { ConversationService } from "../chat/conversation.service";
 import type { CommentService } from "../comments/comment.service";
 import { AppException } from "../common/app.exception";
 import { DEFAULT_PAGE_SIZE } from "../common/pagination.util";
 import type { EntitlementService } from "../entitlements/entitlement.service";
 import type { EventsGateway } from "../events/events.gateway";
 import type { XpService } from "../gamification/xp.service";
+import type { ListMemberService } from "../lists/list-member.service";
 import type { ListService } from "../lists/list.service";
 import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -99,10 +101,10 @@ function makeController() {
     listFollowing: vi.fn(),
   } as unknown as FollowService;
   const reports = { listAgainstUser: vi.fn() } as unknown as ReportService;
-  const lists = {
+  const lists = { listEditable: vi.fn() } as unknown as ListService;
+  const listMembers = {
     reassignOwnedListsOnAccountDeletion: vi.fn(),
-    listEditable: vi.fn(),
-  } as unknown as ListService;
+  } as unknown as ListMemberService;
   const moderationDecisions = {
     record: vi.fn(),
   } as unknown as ModerationDecisionService;
@@ -113,14 +115,12 @@ function makeController() {
   const mail = { send: vi.fn() } as unknown as MailService;
   const accountDeletion = new AccountDeletionService(
     prisma,
-    lists,
+    listMembers,
     securityEvents,
     mail,
     authService,
-    {
-      eraseAuthor: vi.fn(),
-      purgeEmptyConversations: vi.fn(),
-    } as unknown as ChatService,
+    { eraseAuthor: vi.fn() } as unknown as ChatService,
+    { purgeEmptyConversations: vi.fn() } as unknown as ConversationService,
   );
 
   const scheduledDeletions = {
@@ -154,6 +154,7 @@ function makeController() {
     entitlements,
     xp,
     lists,
+    listMembers,
     mail,
   };
 }
@@ -806,7 +807,7 @@ describe("AdminUsersController.deleteUser", () => {
       controller,
       prisma,
       authService,
-      lists,
+      listMembers,
       mail,
       moderationDecisions,
     } = makeController();
@@ -828,9 +829,9 @@ describe("AdminUsersController.deleteUser", () => {
     });
     await controller.deleteUser("user-2", jwtPayload("user-1"), REASON_BODY);
     expect(calls).toEqual(["notice", "revoke", "delete"]);
-    expect(lists.reassignOwnedListsOnAccountDeletion).toHaveBeenCalledWith(
-      "user-2",
-    );
+    expect(
+      listMembers.reassignOwnedListsOnAccountDeletion,
+    ).toHaveBeenCalledWith("user-2");
     expect(prisma.securityEvent.updateMany).toHaveBeenCalledWith({
       where: { userId: "user-2", type: { not: "USER_DELETED" } },
       data: { detail: null },

@@ -1,27 +1,18 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  CreatorCreditKind,
   CreatorSource,
   type GameAddonKind,
   GameCompanyRole,
-  type GameSearchViaKind,
-  type GameVersionKind,
   StudioKind,
   type StudioWorkOrder,
 } from "@loomkeep/shared/contracts";
-import {
-  Domain,
-  GameSource,
-  ReleaseDatePrecision,
-} from "@loomkeep/shared/enums";
+import { GameSource } from "@loomkeep/shared/enums";
 import { isReleaseUpcoming } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
 import { fetchJson } from "../../common/http.util";
-import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
-import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
   type ProviderHttpClient,
   ProviderHttpService,
@@ -29,10 +20,6 @@ import {
 import type { FranchisePageResponseDto } from "../../work/dto/franchise-page-response.dto";
 import type { CreatorWorkResponseDto } from "../../work/dto/person-page-response.dto";
 import type { StudioPageResponseDto } from "../../work/dto/studio-page-response.dto";
-import type {
-  GameFranchiseResponseDto,
-  GameLanguageResponseDto,
-} from "../dto/game-detail-response.dto";
 import type {
   GameAddonResponseDto,
   GameVersionResponseDto,
@@ -48,24 +35,36 @@ import type {
   ProviderGameDetails,
   ProviderGameSaga,
 } from "./game-provider.types";
-import { gameStoreLinks } from "./game-stores";
+import {
+  ADDON_KINDS,
+  EROTIC_THEME_ID,
+  HIDDEN_GAME_TYPES,
+  IMAGE_SIZE,
+  IMG,
+  type IgdbCollectionMembership,
+  type IgdbGame,
+  type IgdbImage,
+  type IgdbTimeToBeat,
+  type IgdbWebsite,
+  MAIN_GAME_TYPE,
+  VERSION_KINDS,
+  addonTitle,
+  firstRelease,
+  hasOwnPage,
+  igdbImage,
+  isCompilation,
+  ownVersionKind,
+  routeUp,
+  toCompanyWork,
+  toGameDetails,
+  toGameSummary,
+  toTimeToBeat,
+  viaFor,
+} from "./igdb.mapper";
 import { alpha2FromIsoNumeric } from "./iso-country";
 
 export const IGDB_OAUTH_URL = "https://id.twitch.tv/oauth2/token";
 const API_URL = "https://api.igdb.com/v4";
-const IMG = "https://images.igdb.com/igdb/image/upload";
-const IMAGE_SIZE = { cover: "cover_big", backdrop: "1080p" } as const;
-
-function igdbImage(
-  id: string,
-  size: (typeof IMAGE_SIZE)[keyof typeof IMAGE_SIZE],
-): string {
-  return `${IMG}/t_${size}/${id}.jpg`;
-}
-
-// IGDB theme id for "Erotic" — our adult-content marker, mirroring TMDB
-// `adult`. See https://api-docs.igdb.com (themes reference).
-const EROTIC_THEME_ID = 42;
 
 // Refresh the app-access token a minute before it actually expires, so a call
 // never rides on a token that lapses mid-flight.
@@ -77,42 +76,10 @@ const TOKEN_SKEW_MS = 60 * 1000;
 // every user of this self-hosted origin, same model as MusicBrainz.
 const MIN_REQUEST_INTERVAL_MS = 260;
 
-interface IgdbImage {
-  image_id: string;
-}
-
-// A game's place in a series (IGDB "collection"): type 1 is a main game
-// ("Member"), 2 a spin-off.
-interface IgdbCollectionMembership {
-  collection: { id: number; name?: string };
-  game?: IgdbGame;
-}
 const MAIN_GAME_MEMBERSHIP = 1;
-// A base game, not a DLC, remaster, port or bundle.
-const MAIN_GAME_TYPE = 0;
-// IGDB `game_type`s split by what Loomkeep makes of them (CRE-10): content
-// shown on its game's page only, and games with a page of their own that the
-// page of the game they derive from links to. The rest (bundles, ports, mods,
-// episodes, seasons, updates) never shows.
-const ADDON_KINDS: Partial<Record<number, GameAddonKind>> = {
-  1: "DLC",
-  2: "EXPANSION",
-  13: "PACK",
-};
-const VERSION_KINDS: Partial<Record<number, GameVersionKind>> = {
-  [MAIN_GAME_TYPE]: "ORIGINAL",
-  4: "STANDALONE_EXPANSION",
-  8: "REMAKE",
-  9: "REMASTER",
-  10: "EXPANDED",
-  12: "FORK",
-};
+
 const ADDON_ORDER: GameAddonKind[] = ["EXPANSION", "DLC", "PACK"];
-const BUNDLE_GAME_TYPE = 3;
-const PORT_GAME_TYPE = 11;
-// Mods, episodes, seasons and updates. An edition IGDB mistyped as one of
-// them (Sekiro GOTY is an "update") still has its `version_parent`.
-const HIDDEN_GAME_TYPES = "5,6,7,14";
+
 const ROUTE_FIELDS =
   "name, cover.image_id, first_release_date, themes, game_type, parent_game, version_parent";
 // Editions of editions and ports of ports exist (RE4 Zeebo is a port of the
@@ -131,7 +98,7 @@ const LISTED_GAME_FIELDS =
   "name, cover.image_id, first_release_date, game_type, themes, release_dates.date, release_dates.date_format";
 const KNOWN_FOR_COUNT = 4;
 export const LISTED_GAMES_PAGE = 20;
-const FRANCHISE_CAROUSEL_SIZE = 20;
+
 // IGDB has no picture of a franchise: its most rated games' covers stand in,
 // for the largest ones found, the only ones likely shown.
 const COVERED_FRANCHISES = 4;
@@ -146,104 +113,6 @@ const LISTED_GAME_SORT: Record<StudioWorkOrder, string> = {
 };
 const SAGA_GAME_FIELDS =
   "game.name, game.cover.image_id, game.first_release_date, game.game_type, game.themes, game.release_dates.date, game.release_dates.date_format";
-
-// One release per platform and region. `date_format` says how much of `date`
-// is real: 0 the day, 1 the month, 2 the year, 3–6 a quarter (Q1–Q4), 7 none.
-interface IgdbReleaseDate {
-  date?: number; // Unix seconds.
-  date_format?: number;
-}
-
-interface IgdbNamed {
-  name: string;
-}
-
-interface IgdbLanguageSupport {
-  language?: { locale?: string };
-  // "Audio", "Subtitles" or "Interface".
-  language_support_type?: { name?: string };
-}
-
-interface IgdbWebsite {
-  url: string;
-  // Official site is category 1 (legacy) / type 1 (newer enum); IGDB is
-  // migrating from `category` to `type`, so we read both.
-  category?: number;
-  type?: number;
-}
-
-interface IgdbInvolvedCompany {
-  company?: { id: number; name: string };
-  developer?: boolean;
-  publisher?: boolean;
-}
-
-interface IgdbFranchise {
-  id: number;
-  name: string;
-  games?: IgdbGame[];
-}
-
-interface IgdbVideo {
-  video_id: string;
-  name?: string;
-}
-
-interface IgdbAgeRating {
-  rating_cover_url?: string;
-}
-
-// One entry per platform the game supports; the boolean flags are OR-combined
-// across entries since we don't display multiplayer modes per platform.
-interface IgdbMultiplayerMode {
-  campaigncoop?: boolean;
-  onlinecoop?: boolean;
-  offlinecoop?: boolean;
-  splitscreen?: boolean;
-  lancoop?: boolean;
-}
-
-interface IgdbGame {
-  id: number;
-  name: string;
-  slug?: string;
-  summary?: string;
-  storyline?: string;
-  first_release_date?: number; // Unix seconds.
-  release_dates?: IgdbReleaseDate[];
-  game_type?: number;
-  // An id unless expanded: the game a DLC, remake or port derives from.
-  parent_game?: number;
-  // Set on an edition (Game of the Year, Deluxe…) of another game.
-  version_parent?: number;
-  // The compilations and editions that contain this game.
-  bundles?: number[];
-  cover?: IgdbImage;
-  artworks?: IgdbImage[];
-  screenshots?: IgdbImage[];
-  genres?: IgdbNamed[];
-  platforms?: IgdbNamed[];
-  themes?: number[];
-  websites?: IgdbWebsite[];
-  external_games?: { url?: string }[];
-  language_supports?: IgdbLanguageSupport[];
-  similar_games?: IgdbGame[];
-  involved_companies?: IgdbInvolvedCompany[];
-  game_modes?: IgdbNamed[];
-  player_perspectives?: IgdbNamed[];
-  franchises?: IgdbFranchise[];
-  videos?: IgdbVideo[];
-  age_ratings?: IgdbAgeRating[];
-  multiplayer_modes?: IgdbMultiplayerMode[];
-  // Both 0–100. `rating` is IGDB's own user-submitted score; `aggregated_rating`
-  // is IGDB's aggregate of external critic reviews.
-  rating?: number;
-  aggregated_rating?: number;
-  rating_count?: number;
-  aggregated_rating_count?: number;
-  // How many ratings, user and critic: how known the game is.
-  total_rating_count?: number;
-}
 
 interface IgdbCompany {
   id: number;
@@ -295,28 +164,6 @@ export interface ProviderGameCompany {
   page: StudioPageResponseDto;
   gameIds: Record<GameCompanyRole, number[]>;
 }
-
-// One row per game on `/game_time_to_beats`, times in seconds. A separate
-// endpoint: `/games` has no field pointing to it, so it can't be expanded
-// into the main query.
-interface IgdbTimeToBeat {
-  game_id: number;
-  hastily?: number;
-  normally?: number;
-  completely?: number;
-  count?: number;
-}
-
-// Below this many player submissions, an "average" is one person's run and
-// reads as an authoritative figure it isn't — shown as nothing instead.
-const MIN_TIME_TO_BEAT_SUBMISSIONS = 3;
-
-// IGDB computes this list itself (genre/theme/franchise co-occurrence); it can
-// run long, so the detail page only shows the top handful.
-const MAX_SIMILAR_GAMES = 10;
-
-// Capped so the lightbox gallery stays a quick browse, not an endless scroll.
-const MAX_SCREENSHOTS = 12;
 
 interface TwitchToken {
   access_token: string;
@@ -418,7 +265,7 @@ export class IgdbProvider implements GameCatalogProvider {
 
       if (!result) {
         result = {
-          ...this.toSummary(base),
+          ...toGameSummary(base),
           kind: ownVersionKind(base),
           via: [],
         };
@@ -604,7 +451,7 @@ export class IgdbProvider implements GameCatalogProvider {
       "/games",
       `fields ${IgdbProvider.SUMMARY_FIELDS}; where game_type = 0 & ${gameWhereField} = (${ids}); sort rating desc; limit 20;`,
     );
-    return games.map((g) => ({ ...this.toSummary(g), kind: null, via: [] }));
+    return games.map((g) => ({ ...toGameSummary(g), kind: null, via: [] }));
   }
 
   private static readonly DETAIL_FIELDS =
@@ -655,7 +502,7 @@ export class IgdbProvider implements GameCatalogProvider {
 
     const timesToBeat = await this.timesToBeat([id]);
     return {
-      ...this.toDetails(game, timesToBeat.get(id) ?? null),
+      ...toGameDetails(game, timesToBeat.get(id) ?? null),
       ...(await this.relatedGames(game)),
     };
   }
@@ -690,7 +537,7 @@ export class IgdbProvider implements GameCatalogProvider {
       const versionKind = VERSION_KINDS[rowType];
 
       if (addonKind && row.parent_game === game.id) {
-        const summary = this.toSummary(row);
+        const summary = toGameSummary(row);
         const { releaseDate, releaseDatePrecision } = firstRelease(row);
         addons.push({
           sourceId: summary.sourceId,
@@ -707,7 +554,7 @@ export class IgdbProvider implements GameCatalogProvider {
         versionKind &&
         (row.id === original || rowType !== MAIN_GAME_TYPE)
       ) {
-        otherVersions.push({ ...this.toSummary(row), kind: versionKind });
+        otherVersions.push({ ...toGameSummary(row), kind: versionKind });
       }
     }
 
@@ -740,7 +587,7 @@ export class IgdbProvider implements GameCatalogProvider {
       );
       const timesToBeat = await this.timesToBeat(batch.map(Number));
       details.push(
-        ...games.map((g) => this.toDetails(g, timesToBeat.get(g.id) ?? null)),
+        ...games.map((g) => toGameDetails(g, timesToBeat.get(g.id) ?? null)),
       );
     }
 
@@ -817,93 +664,6 @@ export class IgdbProvider implements GameCatalogProvider {
     return byGame;
   }
 
-  private toDetails(
-    game: IgdbGame,
-    timeToBeat: GameTimeToBeatResponseDto | null,
-  ): ProviderGameDetails {
-    const developerRefs = uniqueCompanies(game.involved_companies, "developer");
-    const publisherRefs = uniqueCompanies(game.involved_companies, "publisher");
-
-    return {
-      summary: this.toSummary(game),
-      overview: game.summary ?? null,
-      backdropUrl: game.artworks?.[0]
-        ? igdbImage(game.artworks[0].image_id, IMAGE_SIZE.backdrop)
-        : null,
-      screenshots: (game.screenshots ?? [])
-        .slice(0, MAX_SCREENSHOTS)
-        .map((s) => igdbImage(s.image_id, IMAGE_SIZE.backdrop)),
-      genres: game.genres?.map((g) => g.name) ?? [],
-      platforms: game.platforms?.map((p) => p.name) ?? [],
-      ...firstRelease(game),
-      website:
-        game.websites?.find((w) => w.category === 1 || w.type === 1)?.url ??
-        null,
-      languages: gameLanguages(game.language_supports ?? []),
-      // External games carry store links that websites lack (GOG, the
-      // current Epic URL…).
-      stores: gameStoreLinks([
-        ...(game.websites ?? []).map((w) => w.url),
-        ...(game.external_games ?? []).flatMap((e) => (e.url ? [e.url] : [])),
-      ]),
-      similarGames: (game.similar_games ?? [])
-        .filter(hasOwnPage)
-        .slice(0, MAX_SIMILAR_GAMES)
-        .map((g) => this.toSummary(g)),
-      developers: developerRefs.map((c) => c.name),
-      publishers: publisherRefs.map((c) => c.name),
-      developerRefs,
-      publisherRefs,
-      gameModes: game.game_modes?.map((m) => m.name) ?? [],
-      playerPerspectives: game.player_perspectives?.map((p) => p.name) ?? [],
-      addons: [],
-      otherVersions: [],
-      franchises: this.franchisesOf(game),
-      ratings: toRatings(game),
-      externalIds: [{ source: GameSource.IGDB, externalId: String(game.id) }],
-      storyline: game.storyline ?? null,
-      trailerVideoId: pickTrailer(game.videos),
-      ageRatingImageUrls: uniqueAgeRatingImages(game.age_ratings),
-      multiplayerModes: multiplayerModeLabels(game.multiplayer_modes),
-      timeToBeat,
-    };
-  }
-
-  /**
-   * Each franchise the game belongs to, with its best known other games.
-   * Capped: Mario's has hundreds, which its own page lists.
-   */
-  private franchisesOf(game: IgdbGame): GameFranchiseResponseDto[] {
-    return uniqueRefs(game.franchises ?? []).map((ref) => {
-      const franchise = game.franchises!.find((f) => String(f.id) === ref.id);
-      return {
-        ...ref,
-        games: (franchise?.games ?? [])
-          .filter((mate) => mate.id !== game.id && hasOwnPage(mate))
-          .sort(
-            (a, b) => (b.total_rating_count ?? 0) - (a.total_rating_count ?? 0),
-          )
-          .slice(0, FRANCHISE_CAROUSEL_SIZE)
-          .map((mate) => this.toSummary(mate)),
-      };
-    });
-  }
-
-  private toSummary(game: IgdbGame): GameSummaryResponseDto {
-    return {
-      source: GameSource.IGDB,
-      sourceId: String(game.id),
-      title: game.name,
-      year: game.first_release_date
-        ? new Date(game.first_release_date * 1000).getUTCFullYear()
-        : null,
-      coverUrl: game.cover
-        ? igdbImage(game.cover.image_id, IMAGE_SIZE.cover)
-        : null,
-      isAdult: game.themes?.includes(EROTIC_THEME_ID) ?? false,
-    };
-  }
-
   /**
    * The series a game is a main game of, kept to its main games in release
    * order — spin-offs, DLCs and remasters left out. When it belongs to a
@@ -936,7 +696,7 @@ export class IgdbProvider implements GameCatalogProvider {
 
     if (!best || best.games.length < 2) return null;
     const members = best.games
-      .map((game) => ({ ...this.toSummary(game), ...firstRelease(game) }))
+      .map((game) => ({ ...toGameSummary(game), ...firstRelease(game) }))
       // Undated announcements go last, in no particular order among them.
       .sort((a, b) =>
         (a.releaseDate ?? "9999").localeCompare(b.releaseDate ?? "9999"),
@@ -1106,33 +866,7 @@ export class IgdbProvider implements GameCatalogProvider {
       "/games",
       `fields ${LISTED_GAME_FIELDS}; ${ownPageGamesFilter(ids, allowAdult)}; sort ${LISTED_GAME_SORT[order]}; limit ${slice.limit}; offset ${slice.offset};`,
     );
-    return games.map((game) => this.toCompanyWork(game));
-  }
-
-  private toCompanyWork(game: IgdbGame): CreatorWorkResponseDto {
-    const summary = this.toSummary(game);
-    const release = firstRelease(game);
-    const releaseDate = release.releaseDate?.slice(0, 10) ?? null;
-    return {
-      domain: Domain.GAMES,
-      type: null,
-      sourceId: summary.sourceId,
-      title: summary.title,
-      year: summary.year,
-      releaseDate,
-      coverUrl: summary.coverUrl,
-      isAdult: summary.isAdult,
-      jobs: [],
-      character: null,
-      episodeCount: null,
-      genreIds: [],
-      upcoming: isReleaseUpcoming(releaseDate, release.releaseDatePrecision),
-      kind: CreatorCreditKind.WORK,
-      editionCount: null,
-      series: null,
-      versionKind: ownVersionKind(game),
-      status: null,
-    };
+    return games.map((game) => toCompanyWork(game));
   }
 
   /** POST an Apicalypse query to an IGDB endpoint with a valid access token. */
@@ -1193,7 +927,7 @@ export class IgdbProvider implements GameCatalogProvider {
       `fields name, cover.image_id, first_release_date, themes; where game_type = 0 & cover != null; sort total_rating_count desc; limit ${limit}; offset ${offset};`,
     );
     return games
-      .map((game) => this.toSummary(game))
+      .map((game) => toGameSummary(game))
       .filter((game) => !game.isAdult);
   }
 
@@ -1231,300 +965,12 @@ export class IgdbProvider implements GameCatalogProvider {
   }
 }
 
-/** Seconds to whole minutes, with IGDB's 0 read as "no data". */
-function secondsToMinutes(seconds: number | undefined): number | null {
-  return seconds && seconds > 0 ? Math.round(seconds / 60) : null;
-}
-
-function toTimeToBeat(row: IgdbTimeToBeat): GameTimeToBeatResponseDto | null {
-  const submissions = row.count ?? 0;
-  if (submissions < MIN_TIME_TO_BEAT_SUBMISSIONS) return null;
-
-  const timeToBeat = {
-    hastilyMin: secondsToMinutes(row.hastily),
-    normallyMin: secondsToMinutes(row.normally),
-    completelyMin: secondsToMinutes(row.completely),
-    submissions,
-  };
-  const hasAny =
-    timeToBeat.hastilyMin !== null ||
-    timeToBeat.normallyMin !== null ||
-    timeToBeat.completelyMin !== null;
-  return hasAny ? timeToBeat : null;
-}
-
-/** IGDB's own user rating + critic aggregate (both 0–100), when present. */
-function toRatings(game: IgdbGame): RatingResponseDto[] {
-  const ratings: RatingResponseDto[] = [];
-  const url = game.slug ? `https://www.igdb.com/games/${game.slug}` : undefined;
-
-  if (game.rating !== null && game.rating !== undefined) {
-    ratings.push({
-      source: "IGDB",
-      score: `${Math.round(game.rating)}%${voteSuffix(game.rating_count)}`,
-      url,
-    });
-  }
-
-  if (game.aggregated_rating !== null && game.aggregated_rating !== undefined) {
-    ratings.push({
-      source: "Critiques",
-      score: `${Math.round(game.aggregated_rating)}%${voteSuffix(game.aggregated_rating_count)}`,
-      url,
-    });
-  }
-
-  return ratings;
-}
-
-function voteSuffix(count: number | undefined): string {
-  return count ? ` (${count})` : "";
-}
-
-/** Release periods, in IGDB's `date_format` order: the day, the month, the year. */
-const PERIOD_FORMATS: Record<number, ReleaseDatePrecision> = {
-  0: ReleaseDatePrecision.DAY,
-  1: ReleaseDatePrecision.MONTH,
-  2: ReleaseDatePrecision.YEAR,
-  3: ReleaseDatePrecision.QUARTER,
-  4: ReleaseDatePrecision.QUARTER,
-  5: ReleaseDatePrecision.QUARTER,
-  6: ReleaseDatePrecision.QUARTER,
-};
-const TBD_FORMAT = 7;
-const PRECISION_RANK: ReleaseDatePrecision[] = [
-  ReleaseDatePrecision.DAY,
-  ReleaseDatePrecision.MONTH,
-  ReleaseDatePrecision.QUARTER,
-  ReleaseDatePrecision.YEAR,
-];
-
-/** The first and last day of the period one IGDB release date stands for. */
-function releasePeriod(
-  date: number,
-  format: number,
-): { start: Date; end: Date } {
-  const stamp = new Date(date * 1000);
-  const year = stamp.getUTCFullYear();
-  const day = (month: number, d: number) => new Date(Date.UTC(year, month, d));
-
-  switch (PERIOD_FORMATS[format]) {
-    case ReleaseDatePrecision.MONTH:
-      return {
-        start: day(stamp.getUTCMonth(), 1),
-        end: day(stamp.getUTCMonth() + 1, 0),
-      };
-
-    case ReleaseDatePrecision.QUARTER: {
-      const first = (format - 3) * 3;
-      return { start: day(first, 1), end: day(first + 3, 0) };
-    }
-
-    case ReleaseDatePrecision.YEAR:
-      return { start: day(0, 1), end: day(11, 31) };
-
-    default: {
-      const only = day(stamp.getUTCMonth(), stamp.getUTCDate());
-      return { start: only, end: only };
-    }
-  }
-}
-
-/**
- * The game's first release across platforms and regions, dated to the first
- * day of its period — IGDB stamps "2028" December 31st and "Q4 2027" the
- * quarter's last day. Releases are compared by the end of their period, so a
- * vague "2026" never wins over a real day inside it.
- */
-function firstRelease(game: IgdbGame): {
-  releaseDate: string | null;
-  releaseDatePrecision: ReleaseDatePrecision | null;
-} {
-  const dated = (game.release_dates ?? []).flatMap((r) =>
-    r.date !== undefined &&
-    r.date_format !== undefined &&
-    PERIOD_FORMATS[r.date_format]
-      ? [
-          {
-            ...releasePeriod(r.date, r.date_format),
-            precision: PERIOD_FORMATS[r.date_format],
-          },
-        ]
-      : [],
-  );
-  const [first] = dated.sort(
-    (a, b) =>
-      a.end.getTime() - b.end.getTime() ||
-      PRECISION_RANK.indexOf(a.precision) - PRECISION_RANK.indexOf(b.precision),
-  );
-
-  if (first) {
-    return {
-      releaseDate: first.start.toISOString(),
-      releaseDatePrecision: first.precision,
-    };
-  }
-
-  if (game.release_dates?.some((r) => r.date_format === TBD_FORMAT)) {
-    return {
-      releaseDate: null,
-      releaseDatePrecision: ReleaseDatePrecision.TBD,
-    };
-  }
-
-  return {
-    releaseDate: game.first_release_date
-      ? new Date(game.first_release_date * 1000).toISOString()
-      : null,
-    releaseDatePrecision: null,
-  };
-}
-
-/** Prefer a video whose name mentions "trailer"; else the first IGDB lists. */
-function pickTrailer(videos: IgdbVideo[] | undefined): string | null {
-  if (!videos || videos.length === 0) return null;
-  const trailer = videos.find((v) => /trailer/i.test(v.name ?? ""));
-  return (trailer ?? videos[0]).video_id;
-}
-
-/** Age rating badge images (ESRB/PEGI/…), normalised to absolute URLs. */
-function uniqueAgeRatingImages(ratings: IgdbAgeRating[] | undefined): string[] {
-  const urls = (ratings ?? [])
-    .map((r) => r.rating_cover_url)
-    .filter((url): url is string => !!url)
-    .map((url) => (url.startsWith("//") ? `https:${url}` : url));
-  return [...new Set(urls)];
-}
-
-/**
- * Human-readable multiplayer modes, OR-combined across IGDB's per-platform
- * entries. Left in English to match the untranslated style of the other
- * catalog fields (genres, platforms, game modes all pass through as-is).
- */
-function multiplayerModeLabels(
-  modes: IgdbMultiplayerMode[] | undefined,
-): string[] {
-  const any = (key: keyof IgdbMultiplayerMode) =>
-    (modes ?? []).some((m) => m[key]);
-  const labels: string[] = [];
-  if (any("campaigncoop")) labels.push("Campaign co-op");
-  if (any("onlinecoop")) labels.push("Online co-op");
-  if (any("offlinecoop")) labels.push("Local co-op");
-  if (any("splitscreen")) labels.push("Split screen");
-  if (any("lancoop")) labels.push("LAN co-op");
-  return labels;
-}
-
-/** Distinct companies with the given role (developer/publisher), in order. */
-function uniqueCompanies(
-  companies: IgdbInvolvedCompany[] | undefined,
-  role: "developer" | "publisher",
-): CreatorRefResponseDto[] {
-  return uniqueRefs(
-    (companies ?? []).flatMap((c) => (c[role] && c.company ? [c.company] : [])),
-  );
-}
-
-/** One ref per IGDB id, first occurrence kept. */
-function uniqueRefs(
-  entities: { id: number; name: string }[],
-): CreatorRefResponseDto[] {
-  const seen = new Set<number>();
-  return entities
-    .filter((e) => (seen.has(e.id) ? false : seen.add(e.id)))
-    .map((e) => ({
-      source: CreatorSource.IGDB,
-      id: String(e.id),
-      name: e.name,
-    }));
-}
-
-/** Whether a raw id is a plausible IGDB/Steam numeric id, safe to interpolate. */
-/**
- * A game with a page of its own: not an add-on, edition, port or update.
- * Nested games read without `game_type` (older rows) count as games.
- */
-function isCompilation(game: IgdbGame): boolean {
-  return (
-    game.game_type === BUNDLE_GAME_TYPE && game.version_parent === undefined
-  );
-}
-
-/** The game an edition, port or add-on belongs to; null for any other. */
-function routeUp(game: IgdbGame): number | null {
-  if (game.version_parent !== undefined) return game.version_parent;
-  const type = game.game_type ?? MAIN_GAME_TYPE;
-
-  if (type === PORT_GAME_TYPE || ADDON_KINDS[type] !== undefined) {
-    return game.parent_game ?? null;
-  }
-
-  return null;
-}
-
-function viaFor(hit: IgdbGame, base: IgdbGame): GameSearchViaResponseDto {
-  const kind: GameSearchViaKind =
-    hit.version_parent !== undefined
-      ? "EDITION"
-      : hit.game_type === PORT_GAME_TYPE
-        ? "PORT"
-        : "ADDON";
-  return { kind, title: addonTitle(base.name, hit.name) };
-}
-
-/** Remake, remaster…: null for an original game, which needs no label. */
-function ownVersionKind(game: IgdbGame): GameVersionKind | null {
-  const kind = VERSION_KINDS[game.game_type ?? MAIN_GAME_TYPE];
-  return kind === undefined || kind === "ORIGINAL" ? null : kind;
-}
-
 // The same games `hasOwnPage` keeps: no DLC, edition, port or mod.
 function ownPageGamesFilter(ids: number[], allowAdult: boolean): string {
   const adult = allowAdult ? "" : ` & themes != (${EROTIC_THEME_ID})`;
   return `where id = (${ids.join(",")}) & game_type = (${Object.keys(VERSION_KINDS).join(",")}) & version_parent = null${adult}`;
 }
 
-function hasOwnPage(game: IgdbGame): boolean {
-  return (
-    game.version_parent === undefined &&
-    VERSION_KINDS[game.game_type ?? MAIN_GAME_TYPE] !== undefined
-  );
-}
-
-/** "The Witcher 3: Wild Hunt - Blood and Wine" on its game's page: "Blood and Wine". */
-export function addonTitle(gameTitle: string, addonName: string): string {
-  if (!addonName.startsWith(gameTitle)) return addonName;
-  const rest = addonName
-    .slice(gameTitle.length)
-    .replace(/^\s*[:\-–—]\s*/, "")
-    .trim();
-  return rest || addonName;
-}
-
 function isIgdbId(id: string): boolean {
   return /^\d+$/.test(id);
-}
-
-/** IGDB's language rows folded to one per locale, in IGDB's order. */
-function gameLanguages(rows: IgdbLanguageSupport[]): GameLanguageResponseDto[] {
-  const byLocale = new Map<string, GameLanguageResponseDto>();
-
-  for (const row of rows) {
-    const locale = row.language?.locale;
-    const kind = row.language_support_type?.name;
-    if (!locale || !kind) continue;
-
-    const language = byLocale.get(locale) ?? {
-      locale,
-      interface: false,
-      subtitles: false,
-      audio: false,
-    };
-    if (kind === "Interface") language.interface = true;
-    else if (kind === "Subtitles") language.subtitles = true;
-    else if (kind === "Audio") language.audio = true;
-    byLocale.set(locale, language);
-  }
-
-  return [...byLocale.values()];
 }

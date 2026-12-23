@@ -42,6 +42,7 @@ import { ReviewUnvoteResultResponseDto } from "./dto/review-unvote-result-respon
 import { ReviewVoteResultResponseDto } from "./dto/review-vote-result-response.dto";
 import { UpsertReviewBody } from "./dto/upsert-review.dto";
 import { VoteReviewBody } from "./dto/vote-review.dto";
+import { ReviewVoteService } from "./review-vote.service";
 import { ReviewService, type ReviewSort } from "./review.service";
 
 const REVIEW_SORTS: readonly ReviewSort[] = ["useful", "recent", "friends"];
@@ -59,6 +60,7 @@ function parseTarget(type: string): WorkTargetType {
 export class ReviewController {
   constructor(
     private readonly reviews: ReviewService,
+    private readonly votes: ReviewVoteService,
     private readonly reports: ReportService,
     private readonly domainGate: DomainGateService,
   ) {}
@@ -182,7 +184,7 @@ export class ReviewController {
     @Param("reviewId") reviewId: string,
     @Body() body: VoteReviewBody,
   ): Promise<ReviewVoteResultResponseDto> {
-    return this.reviews.vote(user.sub, reviewId, body.value);
+    return this.votes.vote(user.sub, reviewId, body.value);
   }
 
   @Delete(":reviewId/vote")
@@ -192,7 +194,7 @@ export class ReviewController {
     @CurrentUser() user: JwtPayload,
     @Param("reviewId") reviewId: string,
   ): Promise<ReviewUnvoteResultResponseDto> {
-    return this.reviews.unvote(user.sub, reviewId);
+    return this.votes.unvote(user.sub, reviewId);
   }
 
   @Post(":reviewId/report")

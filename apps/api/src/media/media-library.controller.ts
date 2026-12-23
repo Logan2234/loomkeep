@@ -54,6 +54,7 @@ import { WatchEpisodeDto } from "./dto/watch-episode.dto";
 import { MediaEpisodesService } from "./media-episodes.service";
 import { MediaLibraryService } from "./media-library.service";
 import { MediaSagaService } from "./media-saga.service";
+import { MediaWatchBatchService } from "./media-watch-batch.service";
 
 @DomainGated(Domain.MEDIA)
 @Controller("media")
@@ -61,6 +62,7 @@ export class MediaLibraryController {
   constructor(
     private readonly libraryService: MediaLibraryService,
     private readonly episodes: MediaEpisodesService,
+    private readonly watchBatches: MediaWatchBatchService,
     private readonly sagas: MediaSagaService,
   ) {}
 
@@ -246,7 +248,7 @@ export class MediaLibraryController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: EpisodeWatchesBatchDto,
   ): Promise<EpisodeWatchBatchResponseDto> {
-    return this.episodes.batchEpisodeWatches(
+    return this.watchBatches.batchEpisodeWatches(
       user.sub,
       dto.action,
       dto.episodeIds,
@@ -259,7 +261,7 @@ export class MediaLibraryController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: UndoEpisodeWatchesDto,
   ): Promise<void> {
-    await this.episodes.undoEpisodeWatches(user.sub, dto);
+    await this.watchBatches.undoEpisodeWatches(user.sub, dto);
   }
 
   @Post("episodes/:episodeId/watches")

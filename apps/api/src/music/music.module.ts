@@ -14,6 +14,7 @@ import { ListenBrainzProvider } from "./providers/listenbrainz.provider";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import { MusicBrainzProvider } from "./providers/musicbrainz.provider";
 import { WikipediaProvider } from "./providers/wikipedia.provider";
+import { RelistenService } from "./relisten.service";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { WikipediaProvider } from "./providers/wikipedia.provider";
     MusicDomainAdapter,
     MusicItemService,
     MusicLibraryService,
+    RelistenService,
     MusicArtistService,
     MusicDiscographyService,
     MusicBrainzProvider,

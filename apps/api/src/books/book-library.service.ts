@@ -10,7 +10,6 @@ import {
   type BookSource,
   BookStatus,
   Domain,
-  TrackingCycleStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -18,7 +17,6 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { BookStatus as DbBookStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
-import { bookSessionAggregate } from "../common/session-aggregate.util";
 import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
@@ -62,10 +60,7 @@ import {
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
-import {
-  publishCycleCompletionChange,
-  publishStatusChange,
-} from "../work/entry-publish.util";
+import { publishStatusChange } from "../work/entry-publish.util";
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
 import {
   BOOK_PILE_STATUSES,
@@ -76,14 +71,13 @@ import { SessionRemovedEvent } from "../work/session.events";
 import { ENTRY_INCLUDE, toEntryDto } from "./book-entry.mapper";
 import { BookItemService } from "./book-item.service";
 import { BookMilestonesService } from "./book-milestones.service";
+import { BookReadingService } from "./book-reading.service";
 import type { BookDetailResponseDto } from "./dto/book-detail-response.dto";
 import type { BookEntryResponseDto } from "./dto/book-entry-response.dto";
 import type { BookItemResponseDto } from "./dto/book-item-response.dto";
 import type { BulkUpdateBookEntriesBody } from "./dto/bulk-update-book-entries.dto";
-import type { ReadingGoalResponseDto } from "./dto/reading-goal-response.dto";
 import { UpdateBookEntryDto } from "./dto/update-book-entry.dto";
 import { UpsertBookEntryDto } from "./dto/upsert-book-entry.dto";
-import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
 
 // Entries always need the book + its external IDs (canonical sourceId), plus
 // its reading history, most recent first.
@@ -211,33 +205,8 @@ export class BookLibraryService {
     private readonly events: EventsGateway,
     private readonly lists: ListService,
     private readonly milestones: BookMilestonesService,
+    private readonly readings: BookReadingService,
   ) {}
-
-  /**
-   * Publishes a reading reaching READ, or leaving it; a book's length is the
-   * catalogued one, never the edition's page count the reader types.
-   */
-  private publishCycleCompletion(
-    userId: string,
-    bookItemId: string,
-    previousStatus: string | null | undefined,
-    nextStatus: string,
-    reading: { id: string; number: number },
-  ): Promise<boolean> {
-    return publishCycleCompletionChange(
-      this.eventBus,
-      { userId, domain: Domain.BOOKS, cycle: reading },
-      previousStatus === BookStatus.READ,
-      nextStatus === BookStatus.READ,
-      async () => {
-        const item = await this.prisma.bookItem.findUnique({
-          where: { id: bookItemId },
-          select: { pageCount: true },
-        });
-        return item?.pageCount ?? null;
-      },
-    );
-  }
 
   /** First touch of a book persists it (on-demand cache), then upserts the entry. */
   async upsertEntry(
@@ -283,12 +252,12 @@ export class BookLibraryService {
       }),
     );
 
-    entry.finishedAt = await this.syncFinishedAt(userId, bookItem.id);
+    entry.finishedAt = await this.readings.syncFinishedAt(userId, bookItem.id);
     const statusReading =
       dto.status &&
       before?.status !== dto.status &&
       (before !== null || dto.status !== BookStatus.TO_READ)
-        ? await this.syncReadingStatus(entry.id, dto.status)
+        ? await this.readings.syncReadingStatus(entry.id, dto.status)
         : null;
 
     if (statusReading) {
@@ -320,7 +289,7 @@ export class BookLibraryService {
 
     if (
       statusReading &&
-      (await this.publishCycleCompletion(
+      (await this.readings.publishCycleCompletion(
         userId,
         entry.bookItemId,
         before?.status,
@@ -615,7 +584,11 @@ export class BookLibraryService {
     const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedReading =
       dto.status && before?.status !== dto.status
-        ? await this.syncReadingStatus(entryId, dto.status, typedFinish)
+        ? await this.readings.syncReadingStatus(
+            entryId,
+            dto.status,
+            typedFinish,
+          )
         : null;
     const correctedPage =
       dto.status === BookStatus.READ
@@ -648,7 +621,7 @@ export class BookLibraryService {
     });
 
     if (dto.currentPage !== undefined && entry.status === BookStatus.READING) {
-      entry.currentPage = await this.moveActiveReadingTo(
+      entry.currentPage = await this.readings.moveActiveReadingTo(
         entryId,
         dto.currentPage,
       );
@@ -657,7 +630,7 @@ export class BookLibraryService {
     // The finish of a book already read, corrected: its reading follows, or
     // it would keep counting for the year it was marked read in.
     if (typedFinish && !completedReading && entry.status === BookStatus.READ) {
-      await this.moveLatestFinish(entryId, typedFinish);
+      await this.readings.moveLatestFinish(entryId, typedFinish);
     }
 
     await publishStatusChange(
@@ -674,7 +647,7 @@ export class BookLibraryService {
 
     if (
       completedReading &&
-      (await this.publishCycleCompletion(
+      (await this.readings.publishCycleCompletion(
         userId,
         entry.bookItemId,
         before?.status,
@@ -879,230 +852,5 @@ export class BookLibraryService {
         include: LOAN_INCLUDE,
       }),
     );
-  }
-
-  /**
-   * A page typed by hand moves the active reading's baseline so that, with
-   * its sessions so far, it lands on that page: the next session then counts
-   * from there instead of from the old baseline. Resolves the page reached
-   * (the typed one, unless page ranges of earlier sessions go further).
-   */
-  private async moveActiveReadingTo(
-    entryId: string,
-    page: number,
-  ): Promise<number> {
-    const active = await this.prisma.bookReading.findFirst({
-      where: { bookEntryId: entryId, status: TrackingCycleStatus.ACTIVE },
-      select: {
-        id: true,
-        baselinePage: true,
-        referencePageCount: true,
-        sessions: {
-          orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
-          select: {
-            durationMinutes: true,
-            pagesRead: true,
-            startPage: true,
-            endPage: true,
-            occurredAt: true,
-          },
-        },
-      },
-    });
-    if (!active) return page;
-
-    const reached = (baselinePage: number) =>
-      bookSessionAggregate(
-        baselinePage,
-        active.referencePageCount,
-        active.sessions,
-      ).currentPage;
-    const baselinePage = Math.max(
-      0,
-      active.baselinePage + page - reached(active.baselinePage),
-    );
-    const currentPage = reached(baselinePage);
-
-    await this.prisma.bookReading.update({
-      where: { id: active.id },
-      data: { baselinePage, currentPage },
-    });
-    await this.prisma.bookEntry.update({
-      where: { id: entryId },
-      data: { currentPage, readingBaselinePage: baselinePage },
-    });
-    return currentPage;
-  }
-
-  private async moveLatestFinish(entryId: string, finishedAt: Date) {
-    const latest = await this.prisma.bookReading.findFirst({
-      where: { bookEntryId: entryId, status: TrackingCycleStatus.COMPLETED },
-      orderBy: { number: "desc" },
-      select: { id: true },
-    });
-
-    if (latest) {
-      await this.prisma.bookReading.update({
-        where: { id: latest.id },
-        data: { finishedAt },
-      });
-    }
-  }
-
-  /**
-   * `finishedAt` is the finish the reader typed, for a book logged after the
-   * fact: it decides which year's reading goal the book counts for.
-   */
-  private async syncReadingStatus(
-    entryId: string,
-    status: DbBookStatus,
-    finishedAt?: Date,
-  ) {
-    const [entry, active] = await Promise.all([
-      this.prisma.bookEntry.findUniqueOrThrow({
-        where: { id: entryId },
-        select: {
-          editionKey: true,
-          referencePageCount: true,
-          readingBaselinePage: true,
-          currentPage: true,
-        },
-      }),
-      this.prisma.bookReading.findFirst({
-        where: { bookEntryId: entryId, status: TrackingCycleStatus.ACTIVE },
-        include: { _count: { select: { sessions: true } } },
-      }),
-    ]);
-    const latest =
-      active ??
-      (await this.prisma.bookReading.findFirst({
-        where: { bookEntryId: entryId },
-        orderBy: { number: "desc" },
-        include: { _count: { select: { sessions: true } } },
-      }));
-
-    if (status === BookStatus.TO_READ) {
-      if (active && active._count.sessions === 0) {
-        await this.prisma.bookReading.delete({ where: { id: active.id } });
-      }
-
-      return null;
-    }
-
-    if (status === BookStatus.READING) {
-      if (active) return active;
-
-      if (latest) {
-        return this.prisma.bookReading.update({
-          where: { id: latest.id },
-          data: { status: TrackingCycleStatus.ACTIVE, finishedAt: null },
-        });
-      }
-
-      return this.prisma.bookReading.create({
-        data: {
-          bookEntryId: entryId,
-          number: 1,
-          status: TrackingCycleStatus.ACTIVE,
-          editionKey: entry.editionKey,
-          referencePageCount: entry.referencePageCount,
-          baselinePage: entry.readingBaselinePage,
-          currentPage: entry.currentPage,
-          startedAt: new Date(),
-        },
-      });
-    }
-
-    const target =
-      active ??
-      latest ??
-      (await this.prisma.bookReading.create({
-        data: {
-          bookEntryId: entryId,
-          number: 1,
-          status: TrackingCycleStatus.ACTIVE,
-          editionKey: entry.editionKey,
-          referencePageCount: entry.referencePageCount,
-          baselinePage: entry.readingBaselinePage,
-          currentPage: entry.currentPage,
-          startedAt: new Date(),
-        },
-      }));
-    return this.prisma.bookReading.update({
-      where: { id: target.id },
-      data: {
-        status:
-          status === BookStatus.READ
-            ? TrackingCycleStatus.COMPLETED
-            : TrackingCycleStatus.DROPPED,
-        ...(status === BookStatus.READ && target.referencePageCount !== null
-          ? { currentPage: target.referencePageCount }
-          : {}),
-        finishedAt: finishedAt ?? new Date(),
-      },
-    });
-  }
-
-  /**
-   * Keeps `finishedAt` in sync with "has the reader finished this book" —
-   * nothing in the UI sets it directly. Mirrors MediaLibraryService.syncFinishedAt
-   * for MEDIA; books have no progress model beyond the raw status, so a
-   * finished book is simply one marked READ.
-   */
-  private async syncFinishedAt(
-    userId: string,
-    bookItemId: string,
-  ): Promise<Date | null> {
-    const entry = await this.prisma.bookEntry.findUnique({
-      where: { userId_bookItemId: { userId, bookItemId } },
-      select: { status: true, finishedAt: true },
-    });
-    if (!entry) return null;
-
-    if (entry.status !== "READ" || entry.finishedAt) return entry.finishedAt;
-
-    const finishedAt = new Date();
-    await this.prisma.bookEntry.update({
-      where: { userId_bookItemId: { userId, bookItemId } },
-      data: { finishedAt },
-    });
-    return finishedAt;
-  }
-
-  /**
-   * The user's reading goal for `year` plus their progress: books finished
-   * that year (finishedAt-based, regardless of current status — a book
-   * reread and put back to READING should stay counted). Every completed
-   * BookReading counts once. `target` is 0 with no goal set.
-   */
-  async getReadingGoal(
-    userId: string,
-    year: number,
-  ): Promise<ReadingGoalResponseDto> {
-    const [goal, completed] = await Promise.all([
-      this.prisma.readingGoal.findUnique({
-        where: { userId_year: { userId, year } },
-      }),
-      this.milestones.countFinishedInYear(userId, year),
-    ]);
-
-    return { year, target: goal?.target ?? 0, completed };
-  }
-
-  async upsertReadingGoal(
-    userId: string,
-    dto: UpsertReadingGoalDto,
-  ): Promise<ReadingGoalResponseDto> {
-    await this.prisma.readingGoal.upsert({
-      where: { userId_year: { userId, year: dto.year } },
-      update: { target: dto.target },
-      create: { userId, year: dto.year, target: dto.target },
-    });
-
-    const completed = await this.milestones.countFinishedInYear(
-      userId,
-      dto.year,
-    );
-    return { year: dto.year, target: dto.target, completed };
   }
 }

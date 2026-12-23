@@ -1,4 +1,3 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   CreatorSource,
   MUSIC_SORT_KEYS,
@@ -14,10 +13,9 @@ import {
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 
-import { HttpStatus, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { MusicStatus as DbMusicStatus, Prisma } from "@prisma/client";
-import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { compareTitles, timeMs } from "../common/sort.util";
@@ -44,7 +42,6 @@ import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.d
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  deleteOwnedReplay,
   listEntryPage,
   nullableDateSort,
   polymorphicTargetCleanup,
@@ -65,7 +62,6 @@ import {
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
 import { MUSIC_PILE_STATUSES, summarizePile } from "../work/pile.util";
 import { isItemUpcoming } from "../work/release-date.util";
-import type { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import type { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
 import type { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
 import type { MusicDetailResponseDto } from "./dto/music-detail-response.dto";
@@ -76,10 +72,6 @@ import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { ENTRY_INCLUDE, toEntryDto } from "./music-entry.mapper";
 import { MusicItemService } from "./music-item.service";
 import { assertAlbumReleased } from "./music-release.util";
-import {
-  AlbumRelistenLoggedEvent,
-  AlbumRelistenRemovedEvent,
-} from "./music.events";
 
 // Entries always need the album + its external IDs (canonical sourceId).
 const MUSIC_STATUS_SORT_ORDER = [
@@ -646,35 +638,6 @@ export class MusicLibraryService {
     );
   }
 
-  /** Logs a listen of an album beyond its first one. */
-  async addRelisten(
-    userId: string,
-    entryId: string,
-    dto: AddAlbumRelistenDto,
-  ): Promise<MusicEntryResponseDto> {
-    const entry = await this.assertEntryOwnership(userId, entryId);
-
-    if (entry.status !== MusicStatus.LISTENED) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        ErrorCode.LibraryRelistenNotListened,
-      );
-    }
-
-    const relisten = await this.prisma.musicRelisten.create({
-      data: {
-        musicEntryId: entryId,
-        finishedAt: dto.finishedAt ? new Date(dto.finishedAt) : undefined,
-      },
-    });
-    await this.eventBus.emitAsync(
-      AlbumRelistenLoggedEvent.NAME,
-      new AlbumRelistenLoggedEvent(userId, relisten.id),
-    );
-
-    return this.getEntry(userId, entryId);
-  }
-
   /** Stars a track of an album in the library; starring it again changes nothing. */
   async addFavoriteTrack(
     userId: string,
@@ -700,72 +663,6 @@ export class MusicLibraryService {
     await this.assertEntryOwnership(userId, entryId);
     await this.prisma.musicFavoriteTrack.deleteMany({
       where: { musicEntryId: entryId, recordingId },
-    });
-  }
-
-  /**
-   * Takes back the first listen: the oldest relisten becomes the first one,
-   * or, with none, the album goes back to listen.
-   */
-  async removeFirstListen(
-    userId: string,
-    entryId: string,
-  ): Promise<MusicEntryResponseDto> {
-    const entry = await this.assertEntryOwnership(userId, entryId);
-
-    if (entry.status !== MusicStatus.LISTENED) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        ErrorCode.LibraryRelistenNotListened,
-      );
-    }
-
-    const oldest = await this.prisma.musicRelisten.findFirst({
-      where: { musicEntryId: entryId },
-      orderBy: { finishedAt: "asc" },
-      select: { id: true, finishedAt: true },
-    });
-
-    if (!oldest) {
-      return this.updateEntry(userId, entryId, {
-        status: MusicStatus.TO_LISTEN,
-        finishedAt: null,
-      });
-    }
-
-    // Revoked first, as deleteRelisten does: a retry then still reaches it.
-    await this.eventBus.emitAsync(
-      AlbumRelistenRemovedEvent.NAME,
-      new AlbumRelistenRemovedEvent(userId, oldest.id),
-    );
-    await this.prisma.$transaction([
-      this.prisma.musicEntry.update({
-        where: { id: entryId },
-        data: { finishedAt: oldest.finishedAt },
-      }),
-      this.prisma.musicRelisten.delete({ where: { id: oldest.id } }),
-    ]);
-    return this.getEntry(userId, entryId);
-  }
-
-  async deleteRelisten(userId: string, relistenId: string): Promise<void> {
-    await deleteOwnedReplay({
-      userId,
-      replayId: relistenId,
-      revoke: () =>
-        this.eventBus.emitAsync(
-          AlbumRelistenRemovedEvent.NAME,
-          new AlbumRelistenRemovedEvent(userId, relistenId),
-        ),
-      findOwnerId: async () =>
-        (
-          await this.prisma.musicRelisten.findUnique({
-            where: { id: relistenId },
-            select: { musicEntry: { select: { userId: true } } },
-          })
-        )?.musicEntry.userId ?? null,
-      remove: () =>
-        this.prisma.musicRelisten.delete({ where: { id: relistenId } }),
     });
   }
 
@@ -904,7 +801,7 @@ export class MusicLibraryService {
     );
   }
 
-  private assertEntryOwnership(userId: string, entryId: string) {
+  assertEntryOwnership(userId: string, entryId: string) {
     return assertEntryOwnership(userId, () =>
       this.prisma.musicEntry.findUnique({
         where: { id: entryId },

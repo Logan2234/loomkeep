@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { useLevelProgress } from "#lib/gamification/level-progress.svelte.js";
   import { type IconName } from "#lib/types/icon-name.js";
 
   // The phone's menu: a sheet pulled up from the bottom bar (or opened from
@@ -10,9 +11,6 @@
   import { page } from "$app/state";
   import { MENU_PULL_EVENT } from "#lib/actions/pull-menu.js";
   import { signOutAndRedirect } from "#lib/api/auth.js";
-  import { getMyProgression } from "#lib/api/gamification.js";
-  import { keys } from "#lib/api/keys.js";
-  import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Drawer from "#lib/ui/Drawer.svelte";
@@ -31,7 +29,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
-  import { levelProgress, xpForLevel } from "@loomkeep/shared/rules";
 
   let open = $state(false);
   let pull = $state<number | null>(null);
@@ -77,20 +74,10 @@
     };
   });
 
-  // The same cache entry as the level widget and the profile page.
-  const progressionQuery = createApiQuery(() => ({
-    key: keys.gamification.progression(),
-    fetch: getMyProgression,
-    enabled: open && !!auth.user && appConfig.gamificationEnabled,
-  }));
-  const xp = $derived(progressionQuery.data?.xp ?? null);
-  const progress = $derived(xp === null ? null : levelProgress(xp));
-  const levelShare = $derived(
-    progress
-      ? progress.xpInLevel /
-          (xpForLevel(progress.level + 1) - xpForLevel(progress.level))
-      : 0,
+  const level = useLevelProgress(
+    () => open && !!auth.user && appConfig.gamificationEnabled,
   );
+  const progress = $derived(level.progress);
 </script>
 
 {#snippet tile(dest: {
@@ -198,7 +185,7 @@
               <span class="timecode text-dim mt-0.5 block text-xs">
                 {m.common_level()}
                 {progress.level} · {m.gamification_podium_xp({
-                  xp: formatNumber(xp ?? 0),
+                  xp: formatNumber(level.xp ?? 0),
                 })}
               </span>
               <span
@@ -206,7 +193,7 @@
                 aria-hidden="true">
                 <span
                   class="bg-accent block h-full rounded-full"
-                  style="width: {Math.round(levelShare * 100)}%"></span>
+                  style="width: {Math.round(level.share * 100)}%"></span>
               </span>
             {:else}
               <span class="text-dim mt-0.5 block text-sm">

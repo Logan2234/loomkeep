@@ -7,7 +7,7 @@ import type { OpenLibraryProvider } from "../books/providers/open-library.provid
 import type { GameSagaService } from "../games/game-saga.service";
 import type { IgdbProvider } from "../games/providers/igdb.provider";
 import type { MediaProgressService } from "../media/media-progress.service";
-import type { TmdbProvider } from "../media/providers/tmdb.provider";
+import { TmdbCreatorProvider } from "../media/providers/tmdb-creator.provider";
 import type { MusicArtistService } from "../music/music-artist.service";
 import type { MusicLibraryService } from "../music/music-library.service";
 import type { AgeGateService } from "../users/age-gate.service";
@@ -154,7 +154,7 @@ function setup(person: PersonPageResponseDto, allowAdult = false) {
       .mockResolvedValue(new Map([["7346", "COMPLETED"]])),
   };
   const service = new CreatorService(
-    tmdb as unknown as TmdbProvider,
+    tmdb as unknown as TmdbCreatorProvider,
     openLibrary as unknown as OpenLibraryProvider,
     igdb as unknown as IgdbProvider,
     library as unknown as MediaProgressService,

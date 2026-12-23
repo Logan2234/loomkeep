@@ -29,6 +29,7 @@ import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { resolveWorkHref } from "../work/work-href.util";
 import { ChatWorkService, type WorkCard } from "./chat-work.service";
 import { ChatService, type CommandMessage } from "./chat.service";
+import { ConversationService } from "./conversation.service";
 import type {
   MessageSagaResponseDto,
   MessageWhereResponseDto,
@@ -85,6 +86,7 @@ export class ChatCommandsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chat: ChatService,
+    private readonly conversations: ConversationService,
     private readonly works: ChatWorkService,
     private readonly friends: WorkFriendsService,
     private readonly follow: FollowService,
@@ -266,7 +268,10 @@ export class ChatCommandsService {
     conversationId: string,
     domain: PickDomain,
   ): Promise<{ mine: Set<string>; shared: Set<string> }> {
-    const memberIds = await this.chat.memberIds(viewerId, conversationId);
+    const memberIds = await this.conversations.memberIds(
+      viewerId,
+      conversationId,
+    );
     const others = memberIds.filter((id) => id !== viewerId);
     const visible = await this.friends.friendsSharingLibrary(
       viewerId,

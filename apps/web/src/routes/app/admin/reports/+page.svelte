@@ -1,8 +1,15 @@
 <script lang="ts">
+  import ReportDecisionModal from "./ReportDecisionModal.svelte";
+  import {
+    type DecisionDraft,
+    type DecisionMode,
+    decisionFor,
+    draftFor,
+    suspensionEnd,
+  } from "./report-decision";
   import Pill from "#lib/ui/Pill.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { ReportDto } from "#lib/api/generated/contracts.js";
-  import ModerationStatementFields from "#lib/admin/ModerationStatementFields.svelte";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
@@ -12,10 +19,7 @@
 
   import { labeledOptions } from "#lib/ui/options.js";
 
-  import {
-    type ReportResolution,
-    USER_LIMITS,
-  } from "@loomkeep/shared/contracts";
+  import { type ReportResolution } from "@loomkeep/shared/contracts";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -23,14 +27,9 @@
   import { page } from "$app/state";
   import { withSearchParams, enumParam } from "#lib/shell/url-params.js";
   import {
-    deleteAdminUser,
     getAdminReports,
     getAdminReportsSummary,
-    recordAdminListEdit,
-    removeAdminReportedList,
     resolveAdminReport,
-    takeAdminProfileMeasures,
-    takeDownAdminReport,
   } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
@@ -40,15 +39,12 @@
   import Banner from "#lib/ui/Banner.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import Modal from "#lib/ui/Modal.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import KpiStrip from "#lib/stats/KpiStrip.svelte";
   import RankBars from "#lib/stats/RankBars.svelte";
   import SectionLabel from "#lib/stats/SectionLabel.svelte";
   import UserSelector from "#lib/social/UserSelector.svelte";
   import {
-    defaultModerationBasis,
     REPORT_CATEGORY_LABELS,
     REPORT_MOTIF_LABELS,
     REPORT_PROFILE_PART_LABELS,
@@ -59,15 +55,11 @@
   import { formatDateTime, formatNumber } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    ModerationLegalBasis,
-    ReportStatus,
-  } from "@loomkeep/shared/enums";
-  import type { Snippet } from "svelte";
+  import type { ReportStatus } from "@loomkeep/shared/enums";
   import { flip } from "svelte/animate";
   import { SvelteSet } from "svelte/reactivity";
   import { deferUndoable } from "#lib/ui/deferred-action.js";
-  import { fade, slide } from "svelte/transition";
+  import { fade } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
   const STATUS_OPTIONS = [
@@ -164,82 +156,10 @@
     });
   }
 
-  // DSA art. 17: the admin must state the facts and legal basis before a
-  // measure fires the notice — prefilled from the report, editable. One modal
-  // for every measure; `decisionMode` picks what it applies.
-  type DecisionMode = "take-down" | "list-remove" | "list-edit" | "profile";
   let takeDownTarget = $state<ReportDto | null>(null);
   let decisionMode = $state<DecisionMode>("take-down");
-  let takeDownReasonText = $state("");
-  let takeDownLegalBasis = $state<ModerationLegalBasis>("TOS_BREACH");
-  let takeDownTosClause = $state("");
-
-  // Profile measures combine freely; deleting the account excludes them all.
-  const SUSPEND_OPTIONS = [
-    ...(["7", "30", "90"] as const).map((days) => ({
-      value: days,
-      label: m.admin_reports_suspend_days({ count: days }),
-    })),
-    { value: "custom" as const, label: m.admin_reports_suspend_custom() },
-  ];
-  let removeAvatar = $state(false);
-  let clearBio = $state(false);
-  let changeName = $state(false);
-  let newDisplayName = $state("");
-  let suspend = $state(false);
-  let suspendFor = $state<(typeof SUSPEND_OPTIONS)[number]["value"]>("7");
-  let suspendDate = $state("");
-  let deleteAccount = $state(false);
-
-  const suspendUntil = $derived.by(() => {
-    if (!suspend) return null;
-    if (suspendFor !== "custom")
-      return new Date(Date.now() + Number(suspendFor) * 86_400_000);
-    const end = suspendDate ? new Date(`${suspendDate}T00:00`) : null;
-    return end && end.getTime() > Date.now() ? end : null;
-  });
-  const profileMeasureChosen = $derived(
-    deleteAccount ||
-      removeAvatar ||
-      clearBio ||
-      (changeName && newDisplayName.trim().length > 0) ||
-      suspendUntil !== null,
-  );
-
-  /** The decision as the modal holds it now: it runs after the undo delay. */
-  function decisionFor(r: ReportDto): () => Promise<void> {
-    const reason = {
-      reasonText: takeDownReasonText,
-      legalBasis: takeDownLegalBasis,
-      // Only a terms breach names a clause; illegality stands on its own.
-      tosClause:
-        takeDownLegalBasis === "TOS_BREACH" ? takeDownTosClause : undefined,
-    };
-    switch (decisionMode) {
-      case "list-remove":
-        return () => removeAdminReportedList(r.id, reason);
-      case "list-edit":
-        return () => recordAdminListEdit(r.id, reason);
-      case "profile": {
-        if (deleteAccount) {
-          return () =>
-            deleteAdminUser(r.targetId, reason).then(() =>
-              resolveAdminReport(r.id, "RESOLVED"),
-            );
-        }
-        const measures = {
-          ...reason,
-          removeAvatar,
-          clearBio,
-          displayName: changeName ? newDisplayName.trim() : undefined,
-          suspendUntil: suspendUntil?.toISOString(),
-        };
-        return () => takeAdminProfileMeasures(r.id, measures);
-      }
-      default:
-        return () => takeDownAdminReport(r.id, reason);
-    }
-  }
+  let draft = $state<DecisionDraft | null>(null);
+  const suspendUntil = $derived(draft && suspensionEnd(draft));
 
   type Decision = { report: ReportDto; apply: () => Promise<void> };
   const takeDownMut = createApiMutation(() => ({
@@ -255,8 +175,8 @@
 
   // The confirmation is the modal itself; the undo is a second chance, as
   // the measure notifies the author the moment it applies.
-  function decide(report: ReportDto) {
-    const apply = decisionFor(report);
+  function decide(report: ReportDto, draft: DecisionDraft) {
+    const apply = decisionFor(report, decisionMode, draft, suspendUntil);
     takeDownMut.reset();
     takeDownTarget = null;
     deferUndoable({
@@ -270,24 +190,7 @@
   function openTakeDown(r: ReportDto, mode: DecisionMode = "take-down") {
     takeDownTarget = r;
     decisionMode = mode;
-    removeAvatar = r.profilePart === "PHOTO";
-    clearBio = r.profilePart === "BIO";
-    changeName = r.profilePart === "NAME";
-    newDisplayName = r.target?.label ?? "";
-    suspend = false;
-    suspendFor = "7";
-    suspendDate = "";
-    deleteAccount = false;
-    takeDownReasonText =
-      r.reason ??
-      (r.motif
-        ? REPORT_MOTIF_LABELS[r.motif]
-        : r.category
-          ? REPORT_CATEGORY_LABELS[r.category]
-          : "");
-    const defaults = defaultModerationBasis(r.category);
-    takeDownLegalBasis = defaults.legalBasis;
-    takeDownTosClause = defaults.tosClause;
+    draft = draftFor(r);
     takeDownMut.reset();
   }
 
@@ -595,214 +498,17 @@
   {/if}
 </div>
 
-{#if takeDownTarget}
+{#if takeDownTarget && draft}
   {@const target = takeDownTarget}
-  <Modal
-    title={decisionMode === "profile"
-      ? m.admin_reports_measure_title({
-          username: `@${target.target?.targetOwnerUsername ?? ""}`,
-        })
-      : decisionMode === "list-remove"
-        ? m.admin_reports_list_remove()
-        : decisionMode === "list-edit"
-          ? m.admin_reports_list_record_edit()
-          : m.admin_reports_remove_title()}
-    onclose={() => (takeDownTarget = null)}>
-    {#if decisionMode === "profile"}
-      {#if target.profilePart}
-        <p class="text-dim text-sm">
-          {m.admin_reports_reported_part({
-            part: REPORT_PROFILE_PART_LABELS[target.profilePart],
-          })}
-          {#if target.category}
-            · {REPORT_CATEGORY_LABELS[target.category]}
-            {#if target.motif}· {REPORT_MOTIF_LABELS[target.motif]}{/if}
-          {/if}
-        </p>
-      {/if}
-      <div
-        class="border-border divide-border mt-3 divide-y rounded-lg border px-3">
-        {@render measureRow(
-          "measure-avatar",
-          m.admin_reports_measure_avatar(),
-          m.admin_reports_measure_avatar_hint(),
-          () => removeAvatar,
-          (v) => (removeAvatar = v),
-        )}
-        {@render measureRow(
-          "measure-bio",
-          m.admin_reports_measure_bio(),
-          null,
-          () => clearBio,
-          (v) => (clearBio = v),
-        )}
-        {@render measureRow(
-          "measure-name",
-          m.admin_reports_measure_name(),
-          m.admin_reports_measure_name_hint(),
-          () => changeName,
-          (v) => (changeName = v),
-          nameInput,
-        )}
-        {@render measureRow(
-          "measure-suspend",
-          m.admin_reports_measure_suspend(),
-          m.admin_reports_measure_suspend_hint(),
-          () => suspend,
-          (v) => (suspend = v),
-          suspendPicker,
-        )}
-        <label class="flex cursor-pointer items-start gap-2.5 py-2.5">
-          <input
-            id="measure-delete"
-            type="checkbox"
-            class="accent-danger mt-0.5 h-4 w-4 shrink-0"
-            bind:checked={deleteAccount} />
-          <span>
-            <span class="text-danger block text-sm font-semibold">
-              {m.admin_reports_measure_delete()}
-            </span>
-            <span class="text-dim block text-xs">
-              {m.admin_reports_measure_delete_hint()}
-            </span>
-          </span>
-        </label>
-      </div>
-      {#if suspendUntil && !deleteAccount}
-        <p
-          class="bg-surface-2 text-dim mt-3 rounded-lg px-3 py-2 text-xs"
-          transition:slide={{ duration: reduced ? 0 : 180 }}>
-          {m.admin_reports_suspend_effects({
-            date: formatDateTime(suspendUntil),
-          })}
-        </p>
-      {/if}
-    {:else}
-      <p class="text-dim text-sm">
-        {decisionMode === "list-remove"
-          ? m.admin_reports_list_remove_description()
-          : decisionMode === "list-edit"
-            ? m.admin_reports_list_edit_description()
-            : m.admin_reports_remove_description()}
-      </p>
-    {/if}
-
-    <ModerationStatementFields
-      idPrefix="takedown"
-      bind:reasonText={takeDownReasonText}
-      bind:legalBasis={takeDownLegalBasis}
-      bind:tosClause={takeDownTosClause}
-      disabled={false}
-      reasonPlaceholder={m.admin_reports_reason_placeholder()}
-      clausePlaceholder={m.moderation_terms_conduct()}
-      inlineErrors
-      fieldErrors={takeDownMut.fieldErrors} />
-
-    {#if takeDownMut.error}
-      <Banner variant="error" class="mt-3">{takeDownMut.error}</Banner>
-    {/if}
-
-    {#snippet actions()}
-      <div class="flex justify-end gap-2">
-        <button
-          type="button"
-          class="btn btn-ghost"
-          disabled={takeDownMut.loading}
-          onclick={() => (takeDownTarget = null)}>
-          {m.common_cancel()}
-        </button>
-        <button
-          type="button"
-          class="btn {decisionMode === 'list-edit' ||
-          (decisionMode === 'profile' && !deleteAccount)
-            ? 'btn-primary'
-            : 'btn-danger'}"
-          disabled={takeDownMut.loading ||
-            !takeDownReasonText.trim() ||
-            (decisionMode === "profile" && !profileMeasureChosen)}
-          onclick={() => decide(target)}>
-          {#if takeDownMut.loading}
-            {decisionMode === "take-down"
-              ? m.admin_reports_removing()
-              : m.common_loading()}
-          {:else if decisionMode === "profile"}
-            {deleteAccount
-              ? m.admin_reports_measure_delete()
-              : m.common_apply()}
-          {:else if decisionMode === "list-edit"}
-            {m.admin_reports_record()}
-          {:else if decisionMode === "list-remove"}
-            {m.common_delete()}
-          {:else}
-            {m.common_remove()}
-          {/if}
-        </button>
-      </div>
-    {/snippet}
-  </Modal>
+  {@const filled = draft}
+  <ReportDecisionModal
+    report={target}
+    mode={decisionMode}
+    bind:draft
+    {suspendUntil}
+    busy={takeDownMut.loading}
+    error={takeDownMut.error}
+    fieldErrors={takeDownMut.fieldErrors}
+    ondecide={() => decide(target, filled)}
+    onclose={() => (takeDownTarget = null)} />
 {/if}
-
-{#snippet measureRow(
-  id: string,
-  label: string,
-  hint: string | null,
-  get: () => boolean,
-  set: (value: boolean) => void,
-  extra: Snippet | null = null,
-)}
-  <div class="py-2.5">
-    <label
-      class="flex cursor-pointer items-start gap-2.5 {deleteAccount
-        ? 'opacity-50'
-        : ''}">
-      <input
-        {id}
-        type="checkbox"
-        class="accent-accent mt-0.5 h-4 w-4 shrink-0"
-        disabled={deleteAccount}
-        checked={get() && !deleteAccount}
-        onchange={(e) => set(e.currentTarget.checked)} />
-      <span>
-        <span class="block text-sm font-semibold">{label}</span>
-        {#if hint}<span class="text-dim block text-xs">{hint}</span>{/if}
-      </span>
-    </label>
-    <!-- The row's own input sits inside it, under its label: the divider
-         stays above the whole row instead of cutting it in two. -->
-    {#if extra && get() && !deleteAccount}
-      <div
-        class="pt-2.5 pl-6.5"
-        transition:slide={{ duration: reduced ? 0 : 180 }}>
-        {@render extra()}
-      </div>
-    {/if}
-  </div>
-{/snippet}
-
-{#snippet nameInput()}
-  <input
-    id="measure-name-value"
-    class="input text-sm"
-    maxlength={USER_LIMITS.displayName}
-    aria-label={m.admin_reports_measure_name_label()}
-    placeholder={m.admin_reports_measure_name_label()}
-    bind:value={newDisplayName} />
-{/snippet}
-
-{#snippet suspendPicker()}
-  <SegmentedControl
-    label={m.admin_reports_suspend_end()}
-    options={SUSPEND_OPTIONS}
-    value={suspendFor}
-    onChange={(v) => (suspendFor = v)} />
-  {#if suspendFor === "custom"}
-    <div class="pt-2" transition:slide={{ duration: reduced ? 0 : 180 }}>
-      <input
-        id="measure-suspend-date"
-        type="date"
-        class="input w-auto text-sm"
-        aria-label={m.admin_reports_suspend_end()}
-        bind:value={suspendDate} />
-    </div>
-  {/if}
-{/snippet}

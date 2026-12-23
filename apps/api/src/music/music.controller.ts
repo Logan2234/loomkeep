@@ -56,6 +56,7 @@ import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicDiscographyService } from "./music-discography.service";
 import { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
+import { RelistenService } from "./relisten.service";
 
 @DomainGated(Domain.MUSIC)
 @Controller("music")
@@ -63,6 +64,7 @@ export class MusicController {
   constructor(
     private readonly musicItemService: MusicItemService,
     private readonly musicLibraryService: MusicLibraryService,
+    private readonly relistens: RelistenService,
     private readonly discography: MusicDiscographyService,
   ) {}
 
@@ -197,7 +199,7 @@ export class MusicController {
     @Param("id") entryId: string,
     @Body() dto: AddAlbumRelistenDto,
   ): Promise<MusicEntryResponseDto> {
-    return this.musicLibraryService.addRelisten(user.sub, entryId, dto);
+    return this.relistens.addRelisten(user.sub, entryId, dto);
   }
 
   /** Stars a track of an album in the library (private). */
@@ -238,7 +240,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
   ): Promise<MusicEntryResponseDto> {
-    return this.musicLibraryService.removeFirstListen(user.sub, entryId);
+    return this.relistens.removeFirstListen(user.sub, entryId);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -247,7 +249,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("id") relistenId: string,
   ): Promise<void> {
-    await this.musicLibraryService.deleteRelisten(user.sub, relistenId);
+    await this.relistens.deleteRelisten(user.sub, relistenId);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

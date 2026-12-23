@@ -2,11 +2,9 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
   type PagedResult,
   REVIEW_TARGET_DOMAIN,
-  REVIEW_VOTE_NOTIFY_THRESHOLD,
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
-  NotificationType,
   ProfileAccess,
   type ReviewVisibility,
   ReviewVoteValue,
@@ -23,22 +21,18 @@ import { assertGameReleased } from "../games/game-release.util";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 import { assertMediaReleased } from "../media/movie-release.util";
 import { assertAlbumReleased } from "../music/music-release.util";
-import { resolveWorkLink } from "../work/work-href.util";
 import { resolveTargetSummaries } from "./review-target.mapper";
+import { voteInfo, voteInfoBatch } from "./review-vote.queries";
 
 import type { MessageReviewResponseDto } from "../chat/dto/chat-response.dto";
 import { lockFor } from "../common/advisory-lock.util";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
-import {
-  ACHIEVEMENT_KEYS_ON_REVIEW_VOTE_UP,
-  ACHIEVEMENT_KEYS_ON_REVIEW_WRITTEN,
-} from "../gamification/achievements/triggers";
+import { ACHIEVEMENT_KEYS_ON_REVIEW_WRITTEN } from "../gamification/achievements/triggers";
 import { fetchXpByUser, withXp } from "../gamification/xp-lookup.util";
 import { isDetailedReview, isWrittenReview } from "../gamification/xp-rules";
 import { XpService } from "../gamification/xp.service";
 import { isGamificationEnabled } from "../instance-settings/gamification.config";
 import { isSocialEnabled } from "../instance-settings/social.config";
-import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ActivityService } from "../social/activity.service";
 import { anonymizeAuthor } from "../social/pseudonym.util";
@@ -59,9 +53,6 @@ interface CommunityRating {
   reviewAverage: number | null;
   myRating: number | null;
 }
-
-// How far past the threshold a burst of concurrent upvotes may land.
-const VOTE_NOTIFY_WINDOW = 5;
 
 const AUTHOR_SELECT = {
   ...USER_SUMMARY_SELECT,
@@ -97,7 +88,6 @@ export class ReviewService {
     private readonly xp: XpService,
     private readonly config: ConfigService,
     private readonly achievements: AchievementService,
-    private readonly notifications: NotificationService,
   ) {}
 
   /**
@@ -147,177 +137,6 @@ export class ReviewService {
     };
   }
 
-  /**
-   * Net score (upvotes minus downvotes) + the viewer's own vote for several
-   * reviews at once, batched to avoid one query per row.
-   */
-  private async voteInfoBatch(
-    reviewIds: string[],
-    viewerId: string,
-  ): Promise<Map<string, { score: number; myVote: ReviewVoteValue | null }>> {
-    const result = new Map<
-      string,
-      { score: number; myVote: ReviewVoteValue | null }
-    >();
-    if (reviewIds.length === 0) return result;
-
-    const [grouped, mine] = await Promise.all([
-      this.prisma.reviewVote.groupBy({
-        by: ["reviewId", "value"],
-        where: { reviewId: { in: reviewIds } },
-        _count: { _all: true },
-      }),
-      this.prisma.reviewVote.findMany({
-        where: { reviewId: { in: reviewIds }, userId: viewerId },
-        select: { reviewId: true, value: true },
-      }),
-    ]);
-
-    const scores = new Map<string, number>();
-
-    for (const g of grouped) {
-      const delta = g.value === "UP" ? g._count._all : -g._count._all;
-      scores.set(g.reviewId, (scores.get(g.reviewId) ?? 0) + delta);
-    }
-
-    const mineMap = new Map(mine.map((m) => [m.reviewId, m.value]));
-
-    for (const id of reviewIds) {
-      result.set(id, {
-        score: scores.get(id) ?? 0,
-        myVote: mineMap.get(id) ?? null,
-      });
-    }
-
-    return result;
-  }
-
-  private async voteInfo(
-    reviewId: string,
-    viewerId: string,
-  ): Promise<{ score: number; myVote: ReviewVoteValue | null }> {
-    const map = await this.voteInfoBatch([reviewId], viewerId);
-    return map.get(reviewId) ?? { score: 0, myVote: null };
-  }
-
-  /**
-   * Casts (or replaces) the viewer's vote on someone else's review — Reddit-
-   * style, one active vote per (user, review). Voting on your own review
-   * isn't allowed. Social-gated at the controller (a community interaction,
-   * like reacting to a comment).
-   */
-  async vote(
-    viewerId: string,
-    reviewId: string,
-    value: ReviewVoteValue,
-  ): Promise<{ score: number; myVote: ReviewVoteValue }> {
-    const review = await this.assertVisibleTo(viewerId, reviewId);
-
-    if (review.userId === viewerId) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        ErrorCode.ReviewCannotVoteSelf,
-        undefined,
-        "You cannot vote on your own review",
-      );
-    }
-
-    const voteRow = await this.prisma.reviewVote.upsert({
-      where: { reviewId_userId: { reviewId, userId: viewerId } },
-      update: { value },
-      create: { reviewId, userId: viewerId, value },
-    });
-
-    // Credited to the review's author, never the voter — and only for UP
-    // (the barème excludes DOWN entirely). A DOWN->UP flip re-awards (the
-    // vote row's id is stable across the upsert, so this recreates the
-    // XpEntry an earlier UP->DOWN would have revoked); an UP->DOWN flip
-    // reclaims the credit immediately rather than waiting for the nightly
-    // reconciliation — this is a frequent, user-visible transition.
-    if (value === ReviewVoteValue.UP && review.userId) {
-      await this.xp.award(
-        review.userId,
-        XpReason.REVIEW_VOTE_RECEIVED,
-        voteRow.id,
-      );
-      await this.achievements.evaluate(
-        review.userId,
-        ACHIEVEMENT_KEYS_ON_REVIEW_VOTE_UP,
-      );
-      await this.maybeNotifyVoteThreshold(reviewId, review.userId, review);
-    } else if (review.userId) {
-      await this.xp.revokeBySource(review.userId, "ReviewVote", [voteRow.id]);
-    }
-
-    const info = await this.voteInfo(reviewId, viewerId);
-    return { score: info.score, myVote: value };
-  }
-
-  /** Tells the author once, when the upvotes reach the threshold, as comment reactions do. */
-  private async maybeNotifyVoteThreshold(
-    reviewId: string,
-    authorId: string,
-    target: { targetType: string; targetId: string },
-  ): Promise<void> {
-    const count = await this.prisma.reviewVote.count({
-      where: { reviewId, value: ReviewVoteValue.UP },
-    });
-
-    // At or just past the threshold, not exactly on it: two upvotes landing
-    // together (9 → 11) each count 11, and neither saw 10. The dedupe key,
-    // the threshold's and not the count's, keeps it to one notification;
-    // the window keeps a long-popular review from notifying again once
-    // that notification is gone.
-    if (
-      count < REVIEW_VOTE_NOTIFY_THRESHOLD ||
-      count >= REVIEW_VOTE_NOTIFY_THRESHOLD + VOTE_NOTIFY_WINDOW
-    ) {
-      return;
-    }
-
-    const copy = (await this.notifications.copyFor(authorId)).reviewVotes;
-    const work = await resolveWorkLink(
-      this.prisma,
-      target.targetType,
-      target.targetId,
-    );
-    await this.notifications.create({
-      userId: authorId,
-      type: NotificationType.REVIEW_VOTES,
-      title: copy.title,
-      body: copy.body(REVIEW_VOTE_NOTIFY_THRESHOLD),
-      url: work?.href ?? null,
-      dedupeKey: `review-votes:${reviewId}:${REVIEW_VOTE_NOTIFY_THRESHOLD}`,
-      data: {
-        count: REVIEW_VOTE_NOTIFY_THRESHOLD,
-        workTitle: work?.title ?? null,
-      },
-    });
-  }
-
-  async unvote(viewerId: string, reviewId: string): Promise<{ score: number }> {
-    // Looked up before the delete so revokeBySource still has the id to
-    // work with afterwards.
-    const existing = await this.prisma.reviewVote.findUnique({
-      where: { reviewId_userId: { reviewId, userId: viewerId } },
-      select: { id: true, value: true, review: { select: { userId: true } } },
-    });
-
-    await this.prisma.reviewVote.deleteMany({
-      where: { reviewId, userId: viewerId },
-    });
-
-    // Credited to the review's author, not the voter (see vote()).
-    if (existing?.value === ReviewVoteValue.UP && existing.review.userId) {
-      await this.xp.revokeBySource(existing.review.userId, "ReviewVote", [
-        existing.id,
-      ]);
-    }
-
-    const { score } = await this.voteInfo(reviewId, viewerId);
-    return { score };
-  }
-
   /** The current user's own review for a target, or null. Always available. */
   async getMine(
     userId: string,
@@ -330,7 +149,7 @@ export class ReviewService {
     if (!row) return null;
     const [author, votes] = await Promise.all([
       this.author(userId),
-      this.voteInfo(row.id, userId),
+      voteInfo(this.prisma, row.id, userId),
     ]);
     return this.toDto(row, author, votes);
   }
@@ -478,7 +297,7 @@ export class ReviewService {
 
     const [author, votes] = await Promise.all([
       this.author(userId),
-      this.voteInfo(row.id, userId),
+      voteInfo(this.prisma, row.id, userId),
     ]);
     return this.toDto(row, author, votes);
   }
@@ -598,7 +417,8 @@ export class ReviewService {
     const [author, targets, voteMap] = await Promise.all([
       this.author(userId),
       resolveTargetSummaries(this.prisma, rows),
-      this.voteInfoBatch(
+      voteInfoBatch(
+        this.prisma,
         rows.map((r) => r.id),
         userId,
       ),
@@ -747,7 +567,8 @@ export class ReviewService {
     let votes: Map<string, { score: number; myVote: ReviewVoteValue | null }>;
 
     if (page.sort === "useful") {
-      votes = await this.voteInfoBatch(
+      votes = await voteInfoBatch(
+        this.prisma,
         ordered.map((r) => r.id),
         viewerId,
       );
@@ -758,7 +579,8 @@ export class ReviewService {
 
     const window = ordered.slice(page.skip, page.skip + page.take + 1);
     const shown = window.slice(0, page.take);
-    votes ??= await this.voteInfoBatch(
+    votes ??= await voteInfoBatch(
+      this.prisma,
       shown.map((r) => r.id),
       viewerId,
     );

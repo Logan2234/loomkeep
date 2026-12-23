@@ -27,7 +27,6 @@ describe("unreleased movie reviews", () => {
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
     );
     return { service, upsert, deleteMany };
   };

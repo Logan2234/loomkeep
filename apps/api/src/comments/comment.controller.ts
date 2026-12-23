@@ -29,6 +29,7 @@ import {
 import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
+import { CommentMentionService } from "./comment-mention.service";
 import { COMMENT_PAGE_SIZE, CommentService } from "./comment.service";
 import { CommentCountResponseDto } from "./dto/comment-count-response.dto";
 import { CommentResponseDto } from "./dto/comment-response.dto";
@@ -53,6 +54,7 @@ export function parseTarget(type: string): WorkTargetType {
 export class CommentController {
   constructor(
     private readonly comments: CommentService,
+    private readonly mentions: CommentMentionService,
     private readonly reports: ReportService,
   ) {}
 
@@ -76,7 +78,7 @@ export class CommentController {
     @Param("id") id: string,
     @Query("q") query?: string,
   ) {
-    return this.comments.participants(user.sub, parseTarget(type), id, query);
+    return this.mentions.participants(user.sub, parseTarget(type), id, query);
   }
 
   @Get(":type/:id/search")

@@ -4,6 +4,8 @@ import { GamificationModule } from "../gamification/gamification.module";
 import { NotificationsModule } from "../notifications/notifications.module";
 import { ReportsModule } from "../reports/reports.module";
 import { SocialModule } from "../social/social.module";
+import { CommentMentionService } from "./comment-mention.service";
+import { CommentNotifierService } from "./comment-notifier.service";
 import { CommentController } from "./comment.controller";
 import { CommentService } from "./comment.service";
 
@@ -19,7 +21,7 @@ import { CommentService } from "./comment.service";
     EventsModule,
   ],
   controllers: [CommentController],
-  providers: [CommentService],
+  providers: [CommentService, CommentMentionService, CommentNotifierService],
   exports: [CommentService],
 })
 export class CommentsModule {}

@@ -6,10 +6,8 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import type { ParsedImport } from "../../media-import-model";
 import { readZipEntriesByPath } from "../../zip";
-import {
-  MediaImportSource,
-  type ResolvedMatch,
-} from "../media/media-import.source";
+import { MediaImportSource } from "../media/media-import.source";
+import type { ResolvedMatch } from "../media/media-import.writer";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { LETTERBOXD_FILES, parseLetterboxdExport } from "./letterboxd.parser";
 

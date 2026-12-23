@@ -1,7 +1,6 @@
+import { toCompanyMatch, toPersonMatch } from "./tmdb-creator.mapper";
 import {
-  toCompanyMatch,
   toMovieSummary,
-  toPersonMatch,
   toStreamingOffers,
   toTvDetails,
   toTvSeason,

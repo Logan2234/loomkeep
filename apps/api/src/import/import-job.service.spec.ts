@@ -12,10 +12,13 @@ import { stubAchievements, stubEvents, stubXp } from "../test-utils/stubs";
 import type { ImportAlertService } from "./import-alert.service";
 import {
   ImportJobService,
-  INTERRUPTED_IMPORT_ERROR,
   MAX_ANALYSES_PER_DAY,
   SHUTDOWN_DRAIN_MS,
 } from "./import-job.service";
+import {
+  ImportRunService,
+  INTERRUPTED_IMPORT_ERROR,
+} from "./import-run.service";
 import type { ImportReq } from "./import-source";
 
 function stubNotifications(): NotificationService {
@@ -68,11 +71,15 @@ describe("ImportJobService translatable failures", () => {
       [source],
       analysisCounter() as unknown as PrismaService,
       {} as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(
+        analysisCounter() as unknown as PrismaService,
+        stubXp(),
+        stubAchievements(),
+        stubEvents(),
+      ),
     );
 
     const analysis = await service.startAnalyze("u1", "steam", { input: "" });
@@ -116,11 +123,15 @@ describe("ImportJobService translatable failures", () => {
         [source],
         analysisCounter() as unknown as PrismaService,
         {} as ConfigService,
-        stubXp(),
-        stubAchievements(),
         stubEvents(),
         stubNotifications(),
         stubImportAlerts(),
+        new ImportRunService(
+          analysisCounter() as unknown as PrismaService,
+          stubXp(),
+          stubAchievements(),
+          stubEvents(),
+        ),
       );
       const started = await service.startAnalyze("u1", "steam", { input: "" });
       await vi.waitFor(() => {
@@ -146,11 +157,15 @@ describe("ImportJobService.getAvailability", () => {
       ],
       {} as PrismaService,
       config as unknown as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(
+        {} as PrismaService,
+        stubXp(),
+        stubAchievements(),
+        stubEvents(),
+      ),
     );
 
     const availability = service.getAvailability();
@@ -177,11 +192,10 @@ describe("ImportJobService.startAnalyze — imports are free", () => {
       [fakeSource("tvtime")],
       prisma,
       {} as unknown as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(prisma, stubXp(), stubAchievements(), stubEvents()),
     );
 
     await expect(
@@ -199,11 +213,18 @@ describe("ImportJobService.startAnalyze — imports are free", () => {
         importRun: { findFirst: vi.fn().mockResolvedValue(null) },
       } as unknown as PrismaService,
       {} as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(
+        {
+          ...analysisCounter(),
+          importRun: { findFirst: vi.fn().mockResolvedValue(null) },
+        } as unknown as PrismaService,
+        stubXp(),
+        stubAchievements(),
+        stubEvents(),
+      ),
     );
 
     await service.startAnalyze("u1", "tvtime", { input: "" });
@@ -237,11 +258,10 @@ describe("ImportJobService.commit — IMPORT_COMPLETED", () => {
       [source],
       prisma,
       {} as unknown as ConfigService,
-      xp,
-      achievements,
       events,
       notifications,
       importAlerts,
+      new ImportRunService(prisma, xp, achievements, events),
     );
     return {
       service,
@@ -674,11 +694,10 @@ describe("ImportJobService — retained payloads", () => {
       [source],
       prisma,
       {} as unknown as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(prisma, stubXp(), stubAchievements(), stubEvents()),
     );
   }
 
@@ -848,11 +867,15 @@ describe("ImportJobService.getLastRun", () => {
       [],
       { importRun: { findFirst } } as unknown as PrismaService,
       {} as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(
+        { importRun: { findFirst } } as unknown as PrismaService,
+        stubXp(),
+        stubAchievements(),
+        stubEvents(),
+      ),
     );
   }
 
@@ -913,11 +936,15 @@ describe("ImportJobService.getHistory", () => {
       [],
       { importRun: { findMany } } as unknown as PrismaService,
       {} as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(
+        { importRun: { findMany } } as unknown as PrismaService,
+        stubXp(),
+        stubAchievements(),
+        stubEvents(),
+      ),
     );
 
     await expect(
@@ -966,11 +993,10 @@ describe("ImportJobService shutdown drain", () => {
       [source],
       prisma,
       {} as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(prisma, stubXp(), stubAchievements(), stubEvents()),
     );
     (service as unknown as { jobs: Map<string, unknown> }).jobs.set(
       "analyzed-1",
@@ -1076,11 +1102,17 @@ describe("ImportJobService.startAnalyze daily limit", () => {
         importAnalysisCounter: { upsert },
       } as unknown as PrismaService,
       {} as ConfigService,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       stubNotifications(),
       stubImportAlerts(),
+      new ImportRunService(
+        {
+          importAnalysisCounter: { upsert },
+        } as unknown as PrismaService,
+        stubXp(),
+        stubAchievements(),
+        stubEvents(),
+      ),
     );
     return { service, source, upsert };
   }

@@ -194,6 +194,14 @@ export const IMPORTS_DEFINITION = {
         return m.common_games();
       },
     },
+    // It resyncs its own counters.
+    addsOnly: true,
+    get commitLabel() {
+      return m.import_steam_sync_action();
+    },
+    get doneNote() {
+      return m.import_steam_no_sessions();
+    },
     guide: `${DOCS_URL}/guide/imports/steam/`,
   },
   storygraph: {
@@ -284,6 +292,8 @@ export const IMPORTS_DEFINITION = {
         return m.common_works();
       },
     },
+    // It spans every domain, too wide to wipe.
+    addsOnly: true,
     guide: `${DOCS_URL}/guide/imports/csv/`,
     newBadgeKey: "csv-import",
   },
@@ -370,6 +380,8 @@ export const IMPORTS_DEFINITION = {
         return m.common_albums_lower();
       },
     },
+    // A listening history only adds listens.
+    addsOnly: true,
     guide: `${DOCS_URL}/guide/imports/listenbrainz/`,
   },
   hardcover: {

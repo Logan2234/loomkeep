@@ -8,11 +8,13 @@ import { AdminCacheService } from "../admin/admin-cache.service";
 import { BookItemService } from "../books/book-item.service";
 import { BookLibraryService } from "../books/book-library.service";
 import { BookMilestonesService } from "../books/book-milestones.service";
+import { BookReadingService } from "../books/book-reading.service";
 import { BooksController } from "../books/books.controller";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { GameItemService } from "../games/game-item.service";
 import { GameLibraryService } from "../games/game-library.service";
 import { GamesController } from "../games/games.controller";
+import { PlaythroughService } from "../games/playthrough.service";
 import { XP_RULES } from "../gamification/xp-rules";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { MediaCatalogController } from "../media/media-catalog.controller";
@@ -414,6 +416,10 @@ const DELETE_ENTRY: Record<
       unused,
       unused,
       stubSagas(),
+      new PlaythroughService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp }),
+      ),
     ),
   BOOKS: (prisma, { xp, activity, sessionXp }) =>
     new BookLibraryService(
@@ -428,6 +434,10 @@ const DELETE_ENTRY: Record<
         prisma as never,
         entryEventBus({ xp: xp as never, achievements: unused as never }),
         stubSagas() as never,
+      ),
+      new BookReadingService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp }),
       ),
     ),
   MUSIC: (prisma, { xp, activity }) =>
@@ -773,6 +783,10 @@ const UPSERT_ENTRY: Record<
         anything(),
         anything(),
         stubSagas(),
+        new PlaythroughService(
+          prisma,
+          entryEventBus({ activity: anything(), sessionXp: anything() }),
+        ),
       ).upsertEntry(USER, { source: "IGDB", sourceId: "42" } as never),
   },
   BOOKS: {
@@ -795,6 +809,10 @@ const UPSERT_ENTRY: Record<
             achievements: anything() as never,
           }),
           stubSagas() as never,
+        ),
+        new BookReadingService(
+          prisma,
+          entryEventBus({ activity: anything(), sessionXp: anything() }),
         ),
       ).upsertEntry(USER, { source: "OPEN_LIBRARY", sourceId: "42" } as never),
   },

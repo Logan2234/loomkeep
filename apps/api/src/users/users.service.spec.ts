@@ -1,4 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
+import { AccountDeletionSummaryService } from "./account-deletion-summary.service";
 
 import type { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
@@ -793,7 +794,7 @@ describe("UsersService — changePassword", () => {
 describe("UsersService — deletionSummary", () => {
   const userId = "user-1";
   let prisma: PrismaService;
-  let service: UsersService;
+  let deletionSummaries: AccountDeletionSummaryService;
 
   beforeEach(() => {
     prisma = {
@@ -850,33 +851,11 @@ describe("UsersService — deletionSummary", () => {
         findMany: vi.fn().mockResolvedValue([]),
       },
     } as unknown as PrismaService;
-    service = new UsersService(
-      prisma,
-      {} as unknown as MailService,
-      {
-        record: vi.fn().mockResolvedValue(new Date("2026-10-03T10:15:00Z")),
-      } as unknown as SecurityEventService,
-      {} as unknown as DataExportService,
-      {} as unknown as CsvExportService,
-      {} as unknown as ConfigService,
-      {
-        isPasswordPwned: vi.fn().mockResolvedValue(false),
-      } as unknown as HibpService,
-      {
-        hasPremium: vi.fn().mockResolvedValue(true),
-      } as unknown as EntitlementService,
-      { getProfile: vi.fn() } as unknown as ProfileService,
-      { award: vi.fn() } as unknown as XpService,
-      { emitToUser: vi.fn() } as unknown as EventsGateway,
-      {
-        reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
-      } as unknown as ApiKeysService,
-      sessionCache,
-    );
+    deletionSummaries = new AccountDeletionSummaryService(prisma);
   });
 
   it("returns every category, even at zero, split by what happens to it", async () => {
-    const summary = await service.deletionSummary(userId);
+    const summary = await deletionSummaries.deletionSummary(userId);
 
     expect(summary.deleted.map((r) => r.category)).toEqual([
       "LIBRARY",
@@ -940,7 +919,7 @@ describe("UsersService — deletionSummary", () => {
     });
     (prisma.mfaRecoveryCode.count as Mock).mockResolvedValueOnce(8);
 
-    const summary = await service.deletionSummary(userId);
+    const summary = await deletionSummaries.deletionSummary(userId);
 
     expect(
       summary.deleted.find((r) => r.category === "TWO_FACTOR")?.count,
@@ -955,7 +934,7 @@ describe("UsersService — deletionSummary", () => {
       },
     ]);
 
-    const summary = await service.deletionSummary(userId);
+    const summary = await deletionSummaries.deletionSummary(userId);
 
     expect(summary.transferredLists).toEqual([
       { title: "À voir ensemble", newOwner: "Camille" },

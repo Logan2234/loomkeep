@@ -12,6 +12,7 @@ import { AgeGateService } from "../../../users/age-gate.service";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
+import { ImportRunService } from "../../import-run.service";
 import { SteamImportSource } from "./steam.source";
 
 const originalFetch = global.fetch;
@@ -118,14 +119,21 @@ function build(over: Partial<Mocks> = {}): {
     [source],
     { ...mocks.prisma, ...prismaExtras } as unknown as PrismaService,
     {} as never,
-    { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never, // XpService stub
-    { evaluate: vi.fn() } as never, // AchievementService stub
     {
       emitToUser: vi.fn(),
       isOnline: vi.fn().mockResolvedValue(true),
-    } as never, // EventsGateway stub
-    { create: vi.fn() } as never, // NotificationService stub
-    { importFailed: vi.fn() } as never, // ImportAlertService stub
+    } as never,
+    { create: vi.fn() } as never,
+    { importFailed: vi.fn() } as never,
+    new ImportRunService(
+      { ...mocks.prisma, ...prismaExtras } as unknown as PrismaService,
+      { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never,
+      { evaluate: vi.fn() } as never,
+      {
+        emitToUser: vi.fn(),
+        isOnline: vi.fn().mockResolvedValue(true),
+      } as never,
+    ),
   );
   return { service, mocks };
 }
