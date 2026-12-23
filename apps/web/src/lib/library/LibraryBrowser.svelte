@@ -50,6 +50,7 @@
 </script>
 
 <script lang="ts" generics="T extends { favorite: boolean }">
+  import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
   // Generic library browser shared by the games / books / media / music list
   // pages: server-paginated infinite scroll (mirrors MediaSearchPanel's
   // debounce + sentinel pattern), text filter, status pills on a sticky
@@ -71,7 +72,6 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import { STARTER_DOMAINS } from "#lib/starter/starter-deck.js";
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import LibraryBulkBar from "#lib/library/LibraryBulkBar.svelte";
@@ -1183,7 +1183,7 @@
             <a href="/app/settings/import" class="btn btn-ghost">
               {m.library_empty_import()}
             </a>
-            {#if (STARTER_DOMAINS as string[]).includes(domain)}
+            {#if (WORK_DOMAINS as readonly string[]).includes(domain)}
               <a href={`/app/starter?domain=${domain}`} class="btn btn-ghost">
                 {m.starter_entry_action()}
               </a>

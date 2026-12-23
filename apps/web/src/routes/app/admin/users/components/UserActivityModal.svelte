@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import { type ActivityKind } from "./activity-kind";
 
   import type {
@@ -133,7 +134,7 @@
         {#each kind === "followers" ? followers : following as u (u.id)}
           <li>
             <a
-              href="/app/u/{u.username}"
+              href={profilePath(u.username)}
               class="hover:bg-surface-2 flex items-center gap-3 rounded-lg px-2 py-2">
               <Avatar seed={u.username} url={u.avatarUrl} size={36} />
               <span class="min-w-0">

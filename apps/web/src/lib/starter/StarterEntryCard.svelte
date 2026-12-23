@@ -1,15 +1,15 @@
 <script lang="ts">
+  import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
   import { getLibraryDomainCounts } from "#lib/api/library.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
-  import { STARTER_DOMAINS } from "./starter-deck";
 
   /** Past this many works, the library is filled: the card steps aside. */
   const FILLED = 20;
 
-  const domains = $derived(STARTER_DOMAINS.filter(isDomainEnabled));
+  const domains = $derived(WORK_DOMAINS.filter(isDomainEnabled));
   const counts = createApiQuery(() => ({
     key: keys.library.domainCounts(),
     fetch: getLibraryDomainCounts,

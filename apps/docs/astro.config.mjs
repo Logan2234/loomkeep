@@ -3,6 +3,16 @@ import { defineConfig, passthroughImageService } from "astro/config";
 import starlightLinksValidator from "starlight-links-validator";
 import starlightLlmsTxt from "starlight-llms-txt";
 import starlightSidebarTopics from "starlight-sidebar-topics";
+// By path: Node loads this file itself, before the `source` condition below
+// applies, and the package's `dist/` isn't built here.
+import {
+  CHANGELOG_URL,
+  DOCS_URL,
+  FEEDBACK_URL,
+  GITHUB_REPO_URL,
+  ROADMAP_URL,
+  STATUS_URL,
+} from "../../packages/shared/src/catalog/project-links.ts";
 import { umamiScript } from "./src/analytics.mjs";
 
 // Repeated at the bottom of every topic's sidebar.
@@ -11,17 +21,15 @@ const MORE = {
   collapsed: true,
   items: [
     { label: "Open Loomkeep", link: "https://loomkeep.app" },
-    { label: "Status", link: "https://status.loomkeep.app" },
-    { label: "Changelog", link: "https://feedback.loomkeep.app/changelog" },
-    { label: "Roadmap", link: "https://feedback.loomkeep.app/roadmap" },
-    { label: "Feedback", link: "https://feedback.loomkeep.app" },
+    { label: "Status", link: STATUS_URL },
+    { label: "Changelog", link: CHANGELOG_URL },
+    { label: "Roadmap", link: ROADMAP_URL },
+    { label: "Feedback", link: FEEDBACK_URL },
   ],
 };
 
-const SITE = "https://docs.loomkeep.app";
-
 export default defineConfig({
-  site: SITE,
+  site: DOCS_URL,
   // @loomkeep/shared (the alert table) from its source, like the web: no
   // build of the package needed (docs/adr/0007). The rest is Vite's default
   // conditions, written out since vite isn't a direct dependency here.
@@ -53,7 +61,7 @@ export default defineConfig({
         { tag: "meta", attrs: { name: "theme-color", content: "#0c0d10" } },
         {
           tag: "meta",
-          attrs: { property: "og:image", content: `${SITE}/og.png` },
+          attrs: { property: "og:image", content: `${DOCS_URL}/og.png` },
         },
         {
           tag: "meta",
@@ -83,7 +91,7 @@ export default defineConfig({
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/Logan2234/loomkeep",
+          href: GITHUB_REPO_URL,
         },
       ],
       components: {
@@ -91,7 +99,7 @@ export default defineConfig({
         Footer: "./src/components/Footer.astro",
       },
       editLink: {
-        baseUrl: "https://github.com/Logan2234/loomkeep/edit/main/apps/docs/",
+        baseUrl: `${GITHUB_REPO_URL}/edit/main/apps/docs/`,
       },
       lastUpdated: true,
       disable404Route: false,

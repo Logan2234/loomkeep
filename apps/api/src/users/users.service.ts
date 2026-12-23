@@ -5,6 +5,7 @@ import {
   RealtimeEvent,
 } from "@loomkeep/shared/contracts";
 import { AcquisitionSource, Domain, XpReason } from "@loomkeep/shared/enums";
+import { isAdult } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma, type User } from "@prisma/client";
@@ -42,7 +43,6 @@ import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
 import type { SocialProfileResponseDto } from "../social/dto/social-profile-response.dto";
 import { ProfileService } from "../social/profile.service";
-import { isAdult } from "./age.util";
 import {
   matchesMimeType,
   reencodeAvatar,

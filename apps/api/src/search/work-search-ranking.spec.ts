@@ -1,3 +1,4 @@
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 import type { WorkSearchHitResponseDto } from "./dto/work-search-response.dto";
 import {
   FOLD_FROM,
@@ -5,14 +6,13 @@ import {
   foldForSearch,
   parseWorkQuery,
   rankWorks,
-  type SearchDomain,
   type WorkCandidate,
 } from "./work-search-ranking";
 
 function candidate(
   title: string,
   overrides: Partial<WorkSearchHitResponseDto> & {
-    domain?: SearchDomain;
+    domain?: WorkDomain;
     index?: number;
     trackers?: number;
   } = {},

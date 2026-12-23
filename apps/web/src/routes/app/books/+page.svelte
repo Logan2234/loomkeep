@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { BookEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
@@ -86,7 +87,7 @@
     updateBookEntry(entry.id, { favorite: next });
 
   const itemView = (entry: BookEntryDto): LibraryItemView => ({
-    href: `/app/books/${entry.book.sourceId}`,
+    href: workPath({ domain: "BOOKS", sourceId: entry.book.sourceId }),
     title: entry.book.title,
     subtitle: entry.book.authors.join(", ") || null,
     imageUrl: entry.book.coverUrl,
@@ -241,7 +242,7 @@
       onToggleFavorite: (next: boolean) => void,
     )}
       <PosterCard
-        href={`/app/books/${entry.book.sourceId}`}
+        href={workPath({ domain: "BOOKS", sourceId: entry.book.sourceId })}
         src={entry.book.coverUrl}
         title={entry.book.title}
         favorite={entry.favorite}

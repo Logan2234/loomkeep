@@ -80,8 +80,10 @@ pnpm dev:docs                                  # docs :4321 (needs generate:open
   same name wins and locks it).
 - **Social features** are gated by the `socialEnabled` setting;
   `SocialFeatureGuard` answers 404, never 403.
-- **The API emits `/app/…` links** (push, email): grep before renaming a web
-  route.
+- **The API emits `/app/…` links** (push, email), saved with notifications and
+  messages: a work's, a profile's or a list's comes from `workPath()`,
+  `profilePath()` or `listPath()` (`packages/shared/src/rules/app-paths.ts`);
+  for any other, grep before renaming a web route.
 - **Docker**: every compose file is in `docker/`; the VPS picks its overrides
   in its own `.env` (`COMPOSE_FILE`). Logs never contain auth headers or
   request bodies.

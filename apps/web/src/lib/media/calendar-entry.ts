@@ -1,6 +1,7 @@
 import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
 import { episodeCode } from "@loomkeep/shared/contracts";
+import { workPath } from "@loomkeep/shared/rules";
 
 // A calendar entry holds a show/movie, a game or an album; these read it whichever.
 
@@ -15,10 +16,10 @@ export const calendarItemId = (e: CalendarEntryDto) =>
 
 export const calendarHref = (e: CalendarEntryDto) =>
   e.game
-    ? `/app/games/${e.game.sourceId}`
+    ? workPath({ domain: "GAMES", sourceId: e.game.sourceId })
     : e.album
-      ? `/app/music/${e.album.sourceId}`
-      : `/app/media/${e.mediaItem?.type.toLowerCase()}/${e.mediaItem?.sourceId}`;
+      ? workPath({ domain: "MUSIC", sourceId: e.album.sourceId })
+      : workPath({ domain: "MEDIA", ...e.mediaItem! });
 
 /** A movie, a game or an album: a release the user opts into, not a show's episodes. */
 export const isReleaseReminder = (e: CalendarEntryDto) =>

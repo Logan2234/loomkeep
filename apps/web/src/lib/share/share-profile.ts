@@ -1,8 +1,9 @@
+import { profilePath } from "@loomkeep/shared/rules";
 import { isNativeShareAvailable, shareNatively } from "../native/share";
 
 /** Absolute link to a profile — what both the native share sheet and the QR code point at. */
 export const profileUrl = (username: string): string =>
-  `${window.location.origin}/app/u/${username}`;
+  `${window.location.origin}${profilePath(username)}`;
 
 /**
  * Tries the native OS share sheet (mobile browsers, and increasingly desktop

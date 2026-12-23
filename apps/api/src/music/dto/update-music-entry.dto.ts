@@ -8,14 +8,11 @@ import {
   IsBoolean,
   IsDateString,
   IsIn,
-  IsNumber,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
 } from "class-validator";
-import { IsRatingStep } from "../../common/rating-step.validator";
+import { IsRating } from "../../common/rating-step.validator";
 
 /** Body for patching an existing music library entry. */
 export class UpdateMusicEntryDto {
@@ -24,10 +21,7 @@ export class UpdateMusicEntryDto {
   status?: MusicStatus;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10)
-  @IsRatingStep()
+  @IsRating()
   rating?: number | null;
 
   @IsOptional()

@@ -1,12 +1,14 @@
 import { type StatsDomain } from "@loomkeep/shared/contracts";
-import { Domain, TrackingCycleStatus } from "@loomkeep/shared/enums";
-import { Injectable } from "@nestjs/common";
 import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+  Domain,
+  type MediaType,
+  TrackingCycleStatus,
+} from "@loomkeep/shared/enums";
+import { Injectable } from "@nestjs/common";
+import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
+import { itemHrefOrNull } from "../work/item-href.util";
 import type {
   FiguresResponseDto,
   MyYearResponseDto,
@@ -330,7 +332,7 @@ export class HomeStatsService {
             const work = {
               title: game.gameItem.title,
               imageUrl: game.gameItem.coverUrl,
-              href: workHref("games", game.gameItem),
+              href: itemHrefOrNull("GAMES", game.gameItem),
             };
             pushTimeline(
               push,
@@ -387,7 +389,7 @@ export class HomeStatsService {
             const work = {
               title: book.bookItem.title,
               imageUrl: book.bookItem.coverUrl,
-              href: workHref("books", book.bookItem),
+              href: itemHrefOrNull("BOOKS", book.bookItem),
             };
             pushTimeline(
               push,
@@ -431,7 +433,7 @@ export class HomeStatsService {
             const work = {
               title: album.musicItem.title,
               imageUrl: album.musicItem.coverUrl,
-              href: workHref("music", album.musicItem),
+              href: itemHrefOrNull("MUSIC", album.musicItem),
             };
             pushTimeline(
               push,
@@ -450,27 +452,17 @@ export class HomeStatsService {
   }
 }
 
-type WorkRef = {
+function mediaWork(item: {
+  title: string;
+  coverUrl: string | null;
+  type: MediaType;
   canonicalSource: string;
   externalIds: { source: string; externalId: string }[];
-};
-
-function workHref(
-  domain: "games" | "books" | "music",
-  item: WorkRef,
-): string | null {
-  const id = canonicalExternalId(item, item.externalIds);
-  return id ? `/app/${domain}/${id}` : null;
-}
-
-function mediaWork(
-  item: WorkRef & { title: string; coverUrl: string | null; type: string },
-) {
-  const id = canonicalExternalId(item, item.externalIds);
+}) {
   return {
     title: item.title,
     imageUrl: item.coverUrl,
-    href: id ? `/app/media/${item.type.toLowerCase()}/${id}` : null,
+    href: itemHrefOrNull("MEDIA", item),
   };
 }
 

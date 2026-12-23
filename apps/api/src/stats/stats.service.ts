@@ -4,6 +4,7 @@ import {
   type StatsWindow,
   type WatchStaleness,
 } from "@loomkeep/shared/contracts";
+import type { MediaType } from "@loomkeep/shared/enums";
 import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
@@ -16,7 +17,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import type { LibraryRow } from "../work/domain-adapter";
-import { itemHref } from "../work/entry-export.util";
+import { itemHref } from "../work/item-href.util";
 import {
   type AdvancedStatsSource,
   EMPTY_BOOK_ADVANCED,
@@ -211,15 +212,6 @@ export class StatsService {
     return new Map(rows);
   }
 
-  // Video is the one domain whose route carries the media type as well.
-  private mediaHref(item: {
-    type: string;
-    canonicalSource: string;
-    externalIds: { source: string; externalId: string }[];
-  }): string {
-    return itemHref(`media/${item.type.toLowerCase()}`, item);
-  }
-
   async getVideoStats(
     userId: string,
     premium: boolean,
@@ -360,7 +352,7 @@ export class StatsService {
             title: m.mediaItem.title,
             runtimeMin: m.mediaItem.runtimeMin,
             genres: m.mediaItem.genres,
-            href: this.mediaHref(m.mediaItem),
+            href: itemHref("MEDIA", m.mediaItem),
             viewings: 1 + m._count.replays,
           })),
         })
@@ -398,7 +390,7 @@ export class StatsService {
       title: s.mediaItem.title,
       imageUrl: s.mediaItem.coverUrl,
       rating: ratingMap.get(s.mediaItem.id) ?? null,
-      href: this.mediaHref(s.mediaItem),
+      href: itemHref("MEDIA", s.mediaItem),
     }));
   }
 
@@ -412,7 +404,7 @@ export class StatsService {
         id: string;
         title: string;
         coverUrl: string | null;
-        type: string;
+        type: MediaType;
         canonicalSource: string;
         externalIds: { source: string; externalId: string }[];
       };
@@ -555,7 +547,7 @@ export class StatsService {
           entries: entries.map((e) => ({
             itemId: e.gameItem.id,
             title: e.gameItem.title,
-            href: itemHref("games", e.gameItem),
+            href: itemHref("GAMES", e.gameItem),
             playtimeMinutes: e.playtimeMinutes,
             genres: e.gameItem.genres,
             // Where it's played, once the player says; until then, every
@@ -653,7 +645,7 @@ export class StatsService {
           entries: entries.map((e) => ({
             status: e.status,
             title: e.bookItem.title,
-            href: itemHref("books", e.bookItem),
+            href: itemHref("BOOKS", e.bookItem),
             pageCount: e.bookItem.pageCount,
             authors: e.bookItem.authors,
           })),

@@ -1,7 +1,6 @@
 import { GITHUB_REPO_URL } from "#lib/constants/external-links.js";
+import { CONTACT_EMAIL } from "@loomkeep/shared/catalog";
 import type { RequestHandler } from "./$types";
-
-const SECURITY_CONTACT_EMAIL = "contact@loomkeep.app";
 
 // RFC 9116 wants Expires less than a year out so a forgotten file goes
 // stale. The text lives in the code, so it is as current as the deploy
@@ -15,7 +14,7 @@ const EXPIRES_IN_MS = 180 * 24 * 60 * 60 * 1000;
 export const GET: RequestHandler = ({ url, setHeaders }) => {
   const body = [
     `Contact: ${GITHUB_REPO_URL}/security/advisories/new`,
-    `Contact: mailto:${SECURITY_CONTACT_EMAIL}`,
+    `Contact: mailto:${CONTACT_EMAIL}`,
     `Expires: ${new Date(Date.now() + EXPIRES_IN_MS).toISOString()}`,
     "Preferred-Languages: en, fr",
     `Canonical: ${url.origin}/.well-known/security.txt`,

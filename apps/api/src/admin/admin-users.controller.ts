@@ -14,6 +14,7 @@ import {
   ReportTargetType,
 } from "@loomkeep/shared/enums";
 import { type UserDataExportDto } from "../account/data-export.types";
+import { itemHrefOrNull } from "../work/item-href.util";
 
 import {
   Body,
@@ -44,10 +45,7 @@ import { CommentService } from "../comments/comment.service";
 import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import {
   DEFAULT_PAGE_SIZE,
   parsePageQuery,
@@ -490,25 +488,17 @@ export class AdminUsersController {
         favorite: boolean;
         createdAt: Date;
       },
-      work: {
-        title: string;
-        canonicalSource: string;
-        externalIds: { source: string; externalId: string }[];
-      },
-      imageUrl: string | null,
-      base: string,
-    ): AdminUserLibraryEntryResponseDto => {
-      const sourceId = canonicalExternalId(work, work.externalIds);
-      return {
-        id: row.id,
-        title: work.title,
-        imageUrl,
-        href: sourceId ? `${base}/${sourceId}` : null,
-        status: row.status,
-        favorite: row.favorite,
-        addedAt: row.createdAt.toISOString(),
-      };
-    };
+      work: { title: string; coverUrl: string | null },
+      href: string | null,
+    ): AdminUserLibraryEntryResponseDto => ({
+      id: row.id,
+      title: work.title,
+      imageUrl: work.coverUrl,
+      href,
+      status: row.status,
+      favorite: row.favorite,
+      addedAt: row.createdAt.toISOString(),
+    });
 
     let items: AdminUserLibraryEntryResponseDto[];
 
@@ -519,7 +509,7 @@ export class AdminUsersController {
         include: { gameItem: { select: { ...item, coverUrl: true } } },
       });
       items = rows.map((r) =>
-        toDto(r, r.gameItem, r.gameItem.coverUrl, "/app/games"),
+        toDto(r, r.gameItem, itemHrefOrNull("GAMES", r.gameItem)),
       );
     } else if (kind === "books") {
       const rows = await this.prisma.bookEntry.findMany({
@@ -528,7 +518,7 @@ export class AdminUsersController {
         include: { bookItem: { select: { ...item, coverUrl: true } } },
       });
       items = rows.map((r) =>
-        toDto(r, r.bookItem, r.bookItem.coverUrl, "/app/books"),
+        toDto(r, r.bookItem, itemHrefOrNull("BOOKS", r.bookItem)),
       );
     } else if (kind === "music") {
       const rows = await this.prisma.musicEntry.findMany({
@@ -537,22 +527,21 @@ export class AdminUsersController {
         include: { musicItem: { select: { ...item, coverUrl: true } } },
       });
       items = rows.map((r) =>
-        toDto(r, r.musicItem, r.musicItem.coverUrl, "/app/music"),
+        toDto(r, r.musicItem, itemHrefOrNull("MUSIC", r.musicItem)),
       );
     } else {
-      const media = {
-        movies: { type: "MOVIE", route: "movie" },
-        series: { type: "SERIES", route: "series" },
-        anime: { type: "ANIME", route: "anime" },
-      } as const;
-      const { type, route } = media[kind];
+      const type = (
+        { movies: "MOVIE", series: "SERIES", anime: "ANIME" } as const
+      )[kind];
       const rows = await this.prisma.mediaEntry.findMany({
         where: { userId, mediaItem: { type } },
         ...paging,
-        include: { mediaItem: { select: { ...item, coverUrl: true } } },
+        include: {
+          mediaItem: { select: { ...item, coverUrl: true, type: true } },
+        },
       });
       items = rows.map((r) =>
-        toDto(r, r.mediaItem, r.mediaItem.coverUrl, `/app/media/${route}`),
+        toDto(r, r.mediaItem, itemHrefOrNull("MEDIA", r.mediaItem)),
       );
     }
 

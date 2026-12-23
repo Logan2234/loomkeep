@@ -1,4 +1,5 @@
 import {
+  LIST_ITEM_TARGET_TYPES,
   type ListItemTargetType,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
@@ -16,8 +17,8 @@ import {
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import {
-  type JwtPayload,
   CurrentUser,
+  type JwtPayload,
 } from "../auth/decorators/current-user.decorator";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
@@ -48,13 +49,6 @@ import { SocialFeatureGuard } from "./social-feature.guard";
 import { WorkFriendsService } from "./work-friends.service";
 
 // The whole controller is gated behind SOCIAL_ENABLED (404 when off).
-const WORK_TYPES: readonly ListItemTargetType[] = [
-  "MEDIA",
-  "GAME",
-  "BOOK",
-  "MUSIC",
-];
-
 @UseGuards(SocialFeatureGuard)
 @Controller("social")
 export class SocialController {
@@ -150,7 +144,7 @@ export class SocialController {
   ): Promise<WorkFriendsResponseDto> {
     return this.workFriendsService.forWork(
       user.sub,
-      parseEnumParam<ListItemTargetType>(type, WORK_TYPES, "type"),
+      parseEnumParam<ListItemTargetType>(type, LIST_ITEM_TARGET_TYPES, "type"),
       id,
     );
   }

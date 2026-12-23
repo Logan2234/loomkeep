@@ -1,3 +1,6 @@
+import type { WorkDomain } from "@loomkeep/shared/catalog";
+import { workPath } from "@loomkeep/shared/rules";
+
 // Maps a list of catalogue summaries to the item shape RelatedCarousel expects.
 
 interface CarouselSource {
@@ -15,15 +18,15 @@ export interface CarouselItem {
 
 /**
  * Builds RelatedCarousel items from summaries sharing a source id, linking each
- * to `${hrefPrefix}/${sourceId}` (e.g. "/app/games", "/app/books").
+ * to its page in `domain`.
  */
 export const toCarouselItems = (
   list: CarouselSource[],
-  hrefPrefix: string,
+  domain: Exclude<WorkDomain, "MEDIA">,
 ): CarouselItem[] =>
   list.map((x) => ({
     key: x.sourceId,
-    href: `${hrefPrefix}/${x.sourceId}`,
+    href: workPath({ domain, sourceId: x.sourceId }),
     cover: x.coverUrl,
     title: x.title,
   }));

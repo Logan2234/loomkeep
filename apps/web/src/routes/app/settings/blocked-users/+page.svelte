@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { UserSummaryDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
@@ -50,7 +51,7 @@
         <li class="inset-card flex items-center gap-3 p-4">
           <Avatar seed={user.username} url={user.avatarUrl} size={40} />
           <a
-            href="/app/u/{user.username}"
+            href={profilePath(user.username)}
             class="min-w-0 flex-1 rounded-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[var(--color-accent)]">
             <span class="block truncate font-semibold">{user.displayName}</span>
             <span class="text-dim block truncate text-sm">

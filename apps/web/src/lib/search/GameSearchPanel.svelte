@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { GameSummaryDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
@@ -135,7 +136,7 @@
     <PosterGrid>
       {#each shown as game (game.sourceId)}
         {@const entry = tracked.get(game.sourceId)}
-        {@const href = `/app/games/${game.sourceId}`}
+        {@const href = workPath({ domain: "GAMES", sourceId: game.sourceId })}
         <div
           data-search-work={href}
           data-tracked={entry ? "" : undefined}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { listPath } from "@loomkeep/shared/rules";
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import { getMyList } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -26,7 +27,7 @@
 <WidgetShell
   icon={def.icon}
   title={list?.title ?? def.title()}
-  href={list ? `/app/lists/${list.id}` : undefined}
+  href={list ? listPath(list.id) : undefined}
   linkLabel={m.home_list_content_see_list()}>
   {#if !listId}
     <p

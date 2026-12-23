@@ -561,6 +561,7 @@ describe("AdminUsersController.getUserLibrary", () => {
         createdAt,
         mediaItem: {
           title: "Dune",
+          type: "MOVIE",
           coverUrl: "https://img/dune.jpg",
           canonicalSource: "TMDB",
           externalIds: [{ source: "TMDB", externalId: "438631" }],

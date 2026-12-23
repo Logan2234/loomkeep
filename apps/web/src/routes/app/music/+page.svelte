@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { MusicEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
@@ -74,7 +75,7 @@
     updateMusicEntry(entry.id, { favorite: next });
 
   const itemView = (entry: MusicEntryDto): LibraryItemView => ({
-    href: `/app/music/${entry.album.sourceId}`,
+    href: workPath({ domain: "MUSIC", sourceId: entry.album.sourceId }),
     title: entry.album.title,
     subtitle: entry.album.artists.join(", ") || null,
     imageUrl: entry.album.coverUrl,
@@ -231,7 +232,7 @@
         </span>
       {/snippet}
       <PosterCard
-        href={`/app/music/${entry.album.sourceId}`}
+        href={workPath({ domain: "MUSIC", sourceId: entry.album.sourceId })}
         src={entry.album.coverUrl}
         title={entry.album.title}
         favorite={entry.favorite}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { CommentDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
@@ -766,7 +767,7 @@
             <Avatar seed={c.author.displayName} size={isReply ? 28 : 32} />
           </span>
         {:else}
-          <a href="/app/u/{c.author.username}" class="shrink-0">
+          <a href={profilePath(c.author.username)} class="shrink-0">
             <Avatar
               seed={c.author.username}
               url={c.author.avatarUrl}
@@ -789,7 +790,7 @@
                 {c.author.displayName}
               </span>
             {:else}
-              <a href="/app/u/{c.author.username}" class="btn-text text-sm">
+              <a href={profilePath(c.author.username)} class="btn-text text-sm">
                 {c.author.displayName}
               </a>
               {#if appConfig.gamificationEnabled}

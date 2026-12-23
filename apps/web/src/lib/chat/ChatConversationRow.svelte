@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { ConversationDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
@@ -230,7 +231,7 @@
             <a
               role="menuitem"
               class="menu-item"
-              href="/app/u/{peer.username}"
+              href={profilePath(peer.username)}
               onclick={() => {
                 close();
                 chat.close();

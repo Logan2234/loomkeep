@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
@@ -82,7 +83,11 @@
   ] satisfies SelectOption<MediaSortKey>[];
 
   const mediaHref = (entry: LibraryEntryDto) =>
-    `/app/media/${entry.mediaItem.type.toLowerCase()}/${entry.mediaItem.sourceId}`;
+    workPath({
+      domain: "MEDIA",
+      type: entry.mediaItem.type,
+      sourceId: entry.mediaItem.sourceId,
+    });
 
   const setFavorite = (entry: LibraryEntryDto, next: boolean) =>
     updateLibraryEntry(entry.id, { favorite: next });

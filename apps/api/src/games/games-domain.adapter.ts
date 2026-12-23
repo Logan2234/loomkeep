@@ -13,8 +13,9 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
-import { csvDate, itemHref, laterCompletions } from "../work/entry-export.util";
+import { csvDate, laterCompletions } from "../work/entry-export.util";
 import { LOAN_INCLUDE, loanFields } from "../work/entry-loan.util";
+import { itemHref } from "../work/item-href.util";
 import { bucketizeGameStatus } from "../work/status-bucket.util";
 import type { DataExportGameEntry } from "./game-export.types";
 
@@ -60,7 +61,7 @@ export class GamesDomainAdapter implements DomainAdapter<"GAMES"> {
       itemId: e.gameItem.id,
       title: e.gameItem.title,
       imageUrl: e.gameItem.coverUrl,
-      href: itemHref("games", e.gameItem),
+      href: itemHref("GAMES", e.gameItem),
     }));
   }
 

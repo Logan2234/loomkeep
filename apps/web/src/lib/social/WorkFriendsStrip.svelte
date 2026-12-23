@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { type WorkDomain } from "@loomkeep/shared/catalog";
+  import { profilePath } from "@loomkeep/shared/rules";
   import type {
     WorkFriendDto,
     WorkProgressDto,
@@ -21,7 +23,6 @@
     progressLabel,
     reelMode,
     toneCounts,
-    type WorkDomain,
   } from "#lib/social/work-friends.js";
   import type { ListItemTargetType } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
@@ -83,7 +84,7 @@
     name: f.user.displayName,
     username: f.user.username,
     avatarUrl: f.user.avatarUrl,
-    href: `/app/u/${f.user.username}`,
+    href: profilePath(f.user.username),
     me: false,
   });
   const people = $derived.by((): Person[] => {

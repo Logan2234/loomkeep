@@ -111,7 +111,7 @@ function make(
     },
     list: { findMany: vi.fn().mockResolvedValue([]) },
     review: { findMany: vi.fn().mockResolvedValue([]) },
-    mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+    mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
 
   const visibility = {
@@ -145,7 +145,7 @@ describe("ActivityService.emit", () => {
     // must not fail because the feed row couldn't be written.
     const { service, prisma } = make();
     vi.spyOn(service["logger"], "error").mockImplementation(() => undefined);
-    (prisma.mediaItem.findUnique as Mock).mockRejectedValue(new Error("boom"));
+    (prisma.mediaItem.findMany as Mock).mockRejectedValue(new Error("boom"));
 
     await expect(
       service.emit({

@@ -11,14 +11,13 @@ import {
   IsDateString,
   IsIn,
   IsInt,
-  IsNumber,
   IsOptional,
   IsString,
   Max,
   MaxLength,
   Min,
 } from "class-validator";
-import { IsRatingStep } from "../../common/rating-step.validator";
+import { IsRating } from "../../common/rating-step.validator";
 
 /** Body for patching an existing book library entry. */
 export class UpdateBookEntryDto {
@@ -27,10 +26,7 @@ export class UpdateBookEntryDto {
   status?: BookStatus;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10)
-  @IsRatingStep()
+  @IsRating()
   rating?: number | null;
 
   @IsOptional()

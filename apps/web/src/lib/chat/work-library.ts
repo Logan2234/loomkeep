@@ -9,7 +9,8 @@ import {
   type ListItemTargetType,
   type MessageWorkKind,
 } from "@loomkeep/shared/contracts";
-import { Domain, type MediaType } from "@loomkeep/shared/enums";
+import { Domain } from "@loomkeep/shared/enums";
+import { parseWorkPath } from "@loomkeep/shared/rules";
 
 const DOMAIN_OF: Record<MessageWorkKind, Domain> = {
   MOVIE: Domain.MEDIA,
@@ -25,9 +26,6 @@ export function workDomain(kind: MessageWorkKind): Domain {
   return DOMAIN_OF[kind];
 }
 
-const MEDIA_PAGE = /^\/app\/media\/(movie|series|anime)\/([^/?#]+)$/;
-const DOMAIN_PAGE = /^\/app\/(games|books|music)\/([^/?#]+)$/;
-
 /** The list target a work's library entry points at. */
 export interface WorkTarget {
   targetType: ListItemTargetType;
@@ -42,24 +40,21 @@ export interface WorkTarget {
 export async function addWorkToLibrary(
   work: Pick<MessageWorkDto, "href">,
 ): Promise<WorkTarget | null> {
-  const media = MEDIA_PAGE.exec(work.href);
+  const page = parseWorkPath(work.href);
+  if (!page) return null;
+  const { sourceId } = page;
 
-  if (media) {
-    const type = media[1].toUpperCase() as MediaType;
+  if (page.domain === "MEDIA") {
     const entry = await upsertLibraryEntry({
       source: "TMDB",
-      sourceId: media[2],
-      type,
+      sourceId,
+      type: page.type,
       status: "PLANNED",
     });
     return { targetType: "MEDIA", targetId: entry.mediaItem.id };
   }
 
-  const page = DOMAIN_PAGE.exec(work.href);
-  if (!page) return null;
-  const [, section, sourceId] = page;
-
-  if (section === "games") {
+  if (page.domain === "GAMES") {
     const entry = await upsertGameEntry({
       source: "IGDB",
       sourceId,
@@ -68,7 +63,7 @@ export async function addWorkToLibrary(
     return { targetType: "GAME", targetId: entry.game.id };
   }
 
-  if (section === "books") {
+  if (page.domain === "BOOKS") {
     const entry = await upsertBookEntry({
       source: "OPEN_LIBRARY",
       sourceId,

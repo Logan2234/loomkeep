@@ -3,6 +3,8 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { resolveWorkHref, resolveWorkLink } from "./work-href.util";
 
 const item = (over: Record<string, unknown> = {}) => ({
+  id: "w1",
+  coverUrl: null,
   title: "Hades",
   canonicalSource: "IGDB",
   externalIds: [
@@ -13,12 +15,12 @@ const item = (over: Record<string, unknown> = {}) => ({
 });
 
 function prismaWith(row: unknown): PrismaService {
-  const findUnique = vi.fn().mockResolvedValue(row);
+  const findMany = vi.fn().mockResolvedValue(row ? [row] : []);
   return {
-    mediaItem: { findUnique },
-    gameItem: { findUnique },
-    bookItem: { findUnique },
-    musicItem: { findUnique },
+    mediaItem: { findMany },
+    gameItem: { findMany },
+    bookItem: { findMany },
+    musicItem: { findMany },
   } as unknown as PrismaService;
 }
 
@@ -44,7 +46,7 @@ describe("resolveWorkLink", () => {
       }),
     );
 
-    expect(await resolveWorkLink(prisma, "MEDIA", "m1")).toEqual({
+    expect(await resolveWorkLink(prisma, "MEDIA", "w1")).toEqual({
       href: "/app/media/series/95396",
       title: "Severance",
     });
@@ -57,7 +59,7 @@ describe("resolveWorkLink", () => {
       await resolveWorkLink(
         prismaWith(item({ externalIds: [] })),
         "BOOK",
-        "b1",
+        "w1",
       ),
     ).toBeNull();
     expect(

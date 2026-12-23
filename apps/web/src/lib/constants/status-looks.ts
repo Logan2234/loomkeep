@@ -1,4 +1,5 @@
 import type { IconName } from "#lib/types/icon-name.js";
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 
 export type StatusTone = "idle" | "active" | "done" | "dropped";
 
@@ -7,7 +8,7 @@ export type StatusTone = "idle" | "active" | "done" | "dropped";
  * dropped — the status badge's colours, the friends' columns on a work.
  */
 export const STATUS_LOOKS: Record<
-  "MEDIA" | "BOOKS" | "GAMES" | "MUSIC",
+  WorkDomain,
   Record<string, { tone: StatusTone; icon: IconName }>
 > = {
   MEDIA: {

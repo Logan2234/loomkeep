@@ -12,7 +12,7 @@
     SpoilerSensitivity,
     type ReviewVoteValue,
   } from "@loomkeep/shared/enums";
-  import { levelProgress } from "@loomkeep/shared/rules";
+  import { levelProgress, profilePath } from "@loomkeep/shared/rules";
   import { tick, untrack } from "svelte";
   import Avatar from "../ui/Avatar.svelte";
   import Dropdown from "../ui/Dropdown.svelte";
@@ -224,7 +224,7 @@
           </span>
         {:else}
           <a
-            href="/app/u/{review.author.username}"
+            href={profilePath(review.author.username)}
             class="group flex min-w-0 items-center gap-2">
             <Avatar
               seed={review.author.username}

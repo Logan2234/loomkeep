@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { PremiereDto } from "#lib/api/generated/contracts.js";
   import { getPremieres, upsertLibraryEntry } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
@@ -136,7 +137,9 @@
 {#snippet tile(p: PremiereDto)}
   {@const origin = originLabel(p)}
   <!-- The home widgets' poster: the frame lights up, nothing moves. -->
-  <a href="/app/media/series/{p.sourceId}" class="block w-28 sm:w-32">
+  <a
+    href={workPath({ domain: "MEDIA", type: "SERIES", sourceId: p.sourceId })}
+    class="block w-28 sm:w-32">
     <div
       class="card hover:border-accent relative overflow-hidden transition-[border-color]">
       <Poster src={p.coverUrl} title={p.title} alt="" />
@@ -226,7 +229,11 @@
               <h2
                 class="font-display text-2xl leading-tight font-extrabold text-balance md:text-4xl">
                 <a
-                  href="/app/media/series/{headliner.sourceId}"
+                  href={workPath({
+                    domain: "MEDIA",
+                    type: "SERIES",
+                    sourceId: headliner.sourceId,
+                  })}
                   class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-white">
                   {headliner.title}
                 </a>

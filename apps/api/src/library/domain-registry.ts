@@ -1,9 +1,10 @@
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 import { Injectable } from "@nestjs/common";
 import { BooksDomainAdapter } from "../books/books-domain.adapter";
 import { GamesDomainAdapter } from "../games/games-domain.adapter";
 import { MediaDomainAdapter } from "../media/media-domain.adapter";
 import { MusicDomainAdapter } from "../music/music-domain.adapter";
-import type { DomainAdapter, TrackedDomain } from "../work/domain-adapter";
+import type { DomainAdapter } from "../work/domain-adapter";
 
 /**
  * Every domain's adapter, keyed by domain: what the modules reading all the
@@ -13,7 +14,7 @@ import type { DomainAdapter, TrackedDomain } from "../work/domain-adapter";
  */
 @Injectable()
 export class DomainRegistry {
-  private readonly adapters: { [D in TrackedDomain]: DomainAdapter<D> };
+  private readonly adapters: { [D in WorkDomain]: DomainAdapter<D> };
 
   constructor(
     private readonly media: MediaDomainAdapter,
@@ -25,11 +26,11 @@ export class DomainRegistry {
   }
 
   /** Whether the domain has tables, and so an adapter. */
-  has(domain: string): domain is TrackedDomain {
+  has(domain: string): domain is WorkDomain {
     return Object.hasOwn(this.adapters, domain);
   }
 
-  get<D extends TrackedDomain>(domain: D): DomainAdapter<D> {
+  get<D extends WorkDomain>(domain: D): DomainAdapter<D> {
     return this.adapters[domain];
   }
 

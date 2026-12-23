@@ -1,4 +1,5 @@
 import { episodeCode } from "@loomkeep/shared/contracts";
+import { workPath } from "@loomkeep/shared/rules";
 import { utcDateKey } from "../../common/date.util";
 import type { CalendarEntryResponseDto } from "../../library/dto/calendar-entry-response.dto";
 import type { PremiereResponseDto } from "../../media/dto/premiere-response.dto";
@@ -91,7 +92,7 @@ export function buildPremieresIcs(
   const lines = calendarHeader(options.name);
 
   for (const premiere of premieres) {
-    const url = `${options.webOrigin}/app/media/series/${premiere.sourceId}`;
+    const url = `${options.webOrigin}${workPath({ domain: "MEDIA", type: "SERIES", sourceId: premiere.sourceId })}`;
     lines.push(
       "BEGIN:VEVENT",
       `UID:${premiere.sourceId}-premiere@loomkeep.app`,

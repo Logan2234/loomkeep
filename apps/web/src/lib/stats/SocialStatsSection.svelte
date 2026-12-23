@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { RATING_MAX } from "@loomkeep/shared/contracts";
   import { m } from "#lib/paraglide/messages.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -155,13 +156,13 @@
       <div class="bg-surface-2 relative h-2 rounded-full">
         <span
           class="border-fg absolute top-1/2 h-3 w-0.5 -translate-y-1/2 border-l-2"
-          style="left:{(cmp.communityAverage / 10) * 100}%"
+          style="left:{(cmp.communityAverage / RATING_MAX) * 100}%"
           title={m.stats_social_community_rating({
             rating: formatNumber(cmp.communityAverage),
           })}></span>
         <span
           class="bg-accent absolute top-1/2 h-3 w-0.5 -translate-y-1/2"
-          style="left:{(cmp.yourAverage / 10) * 100}%"
+          style="left:{(cmp.yourAverage / RATING_MAX) * 100}%"
           title={m.stats_social_your_rating({
             rating: formatNumber(cmp.yourAverage),
           })}></span>

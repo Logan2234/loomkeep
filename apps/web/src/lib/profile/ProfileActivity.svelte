@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import { formatRating } from "#lib/ui/format.js";
   import Poster from "#lib/work/Poster.svelte";
@@ -88,7 +89,7 @@
           class="-mx-2 flex items-center gap-3 rounded-lg px-2 py-2.5">
           {#snippet children(reactions)}
             <a
-              href="/app/u/{event.actor.username}"
+              href={profilePath(event.actor.username)}
               class="border-bg absolute -left-8.5 h-7 w-7 overflow-hidden rounded-full border-2">
               <Avatar
                 seed={event.actor.username}
@@ -99,7 +100,7 @@
             <div class="min-w-0 flex-1">
               <p class="text-sm leading-snug wrap-anywhere">
                 <a
-                  href="/app/u/{event.actor.username}"
+                  href={profilePath(event.actor.username)}
                   class="btn-text text-fg hover:text-accent text-sm">
                   {event.actor.displayName}
                 </a>

@@ -8,14 +8,11 @@ import {
   IsBoolean,
   IsDateString,
   IsIn,
-  IsNumber,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
 } from "class-validator";
-import { IsRatingStep } from "../../common/rating-step.validator";
+import { IsRating } from "../../common/rating-step.validator";
 
 export class UpdateEntryDto {
   @IsOptional()
@@ -23,10 +20,7 @@ export class UpdateEntryDto {
   status?: EntryStatus;
 
   @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(10)
-  @IsRatingStep()
+  @IsRating()
   rating?: number | null;
 
   @IsOptional()

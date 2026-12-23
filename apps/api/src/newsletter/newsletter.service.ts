@@ -1,11 +1,10 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
+import { ErrorCode, FEEDBACK_URL } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { NewsletterSend } from "@prisma/client";
 import type { MailTemplatePreviewResponseDto } from "../admin/dto/mail-template-preview-response.dto";
 import { AppException } from "../common/app.exception";
 import { randomToken } from "../common/crypto.util";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
-import { QUACKBACK_ORIGIN } from "../common/instance-defaults";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -14,7 +13,7 @@ import { optOutOfNewsletter } from "../users/user-preferences.writer";
 import { saveUserUrlToken } from "../users/user-url-token.writer";
 import type { NewsletterSendResponseDto } from "./dto/newsletter-send-response.dto";
 
-const QUACKBACK_CHANGELOG_API_URL = `${QUACKBACK_ORIGIN}/api/v1/changelog`;
+const QUACKBACK_CHANGELOG_API_URL = `${FEEDBACK_URL}/api/v1/changelog`;
 /** Matches MailService's pool of newsletter connections. */
 const SEND_CONCURRENCY = 5;
 const MAX_FAILURES_IN_A_ROW = 10;
