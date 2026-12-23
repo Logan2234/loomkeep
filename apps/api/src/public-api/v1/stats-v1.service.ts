@@ -3,6 +3,7 @@ import { STATS_DOMAINS, StatsStatusBucket } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ReadingGoalService } from "../../books/reading-goal.service";
 import { StatsService } from "../../stats/stats.service";
+import { VideoStatsService } from "../../stats/video-stats.service";
 import { DomainGateService } from "../../users/domain-gate.service";
 import type { ApiV1Phase } from "./api-v1.types";
 import type { ApiV1StatsSummaryResponseDto } from "./dto/api-v1-stats-summary-response.dto";
@@ -15,6 +16,7 @@ const FREE_TIER = false;
 export class StatsV1Service {
   constructor(
     private readonly stats: StatsService,
+    private readonly videoStats: VideoStatsService,
     private readonly goals: ReadingGoalService,
     private readonly domainGate: DomainGateService,
   ) {}
@@ -27,7 +29,7 @@ export class StatsV1Service {
     const [overview, video, games, books, readingGoal, music] =
       await Promise.all([
         this.stats.getOverview(userId, "ALL", FREE_TIER),
-        has("MEDIA") ? this.stats.getVideoStats(userId, FREE_TIER) : null,
+        has("MEDIA") ? this.videoStats.getVideoStats(userId, FREE_TIER) : null,
         has("GAMES") ? this.stats.getGameStats(userId, FREE_TIER) : null,
         has("BOOKS") ? this.stats.getBookStats(userId, FREE_TIER) : null,
         has("BOOKS") ? this.goals.getReadingGoal(userId, year) : null,

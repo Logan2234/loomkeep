@@ -29,6 +29,7 @@ import { VideoStatsResponseDto } from "./dto/video-stats-response.dto";
 import { VideoTemporalResponseDto } from "./dto/video-temporal-response.dto";
 import { PileService } from "./pile.service";
 import { StatsService } from "./stats.service";
+import { VideoStatsService } from "./video-stats.service";
 
 const DOMAIN_CHOICES = ["ALL", ...STATS_DOMAINS] as const;
 
@@ -36,6 +37,7 @@ const DOMAIN_CHOICES = ["ALL", ...STATS_DOMAINS] as const;
 export class StatsController {
   constructor(
     private readonly statsService: StatsService,
+    private readonly videoStats: VideoStatsService,
     private readonly domainGate: DomainGateService,
     private readonly entitlements: EntitlementService,
     private readonly piles: PileService,
@@ -92,7 +94,7 @@ export class StatsController {
   ): Promise<VideoStatsResponseDto> {
     await this.domainGate.assertEnabled(user.sub, Domain.MEDIA);
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
-    return this.statsService.getVideoStats(user.sub, premium);
+    return this.videoStats.getVideoStats(user.sub, premium);
   }
 
   @Get("video/series")
@@ -107,7 +109,7 @@ export class StatsController {
       WATCH_STALENESS,
       "series kind",
     ) as WatchStaleness;
-    return this.statsService.getVideoSeries(user.sub, kind);
+    return this.videoStats.getVideoSeries(user.sub, kind);
   }
 
   @Get("video/temporal")
@@ -123,7 +125,7 @@ export class StatsController {
       "stats window",
     ) as StatsWindow;
     const premium = await this.entitlements.isEffectivelyPremium(user.sub);
-    return this.statsService.getVideoTemporal(user.sub, period, premium);
+    return this.videoStats.getVideoTemporal(user.sub, period, premium);
   }
 
   @Get("games")

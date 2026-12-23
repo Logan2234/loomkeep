@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import type { ProfileService } from "../social/profile.service";
 import { HomeStatsController } from "./home-stats.controller";
 import type { HomeStatsService } from "./home-stats.service";
+import type { OnThisDayService } from "./on-this-day.service";
 
 const FIGURES = {
   thisYear: {
@@ -25,6 +26,7 @@ function makeController(
     {
       profileFigures: vi.fn().mockResolvedValue(FIGURES),
     } as unknown as HomeStatsService,
+    {} as unknown as OnThisDayService,
     {
       libraryVisibility: vi
         .fn()

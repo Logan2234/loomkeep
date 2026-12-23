@@ -10,8 +10,8 @@ import { computeRatingDistribution } from "./rating-distribution.util";
 import { computeHourCounts, computeWeekdayCounts } from "./video-temporal.util";
 
 // The advanced statistics are a premium feature under LICENSE-EE: ee/stats
-// computes them and hands itself to StatsService at startup, so the AGPL core
-// never imports ee/. The core computes the free fields and, without ee/ (or
+// computes them and hands itself to AdvancedStatsHolder at startup, so the AGPL
+// core never imports ee/. The core computes the free fields and, without ee/ (or
 // for a free account), fills the advanced ones with the empty values below —
 // the locked shape the stats page renders its teasers from.
 

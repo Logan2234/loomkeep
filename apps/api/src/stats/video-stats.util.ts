@@ -4,6 +4,7 @@ import {
   GHOST_AFTER_DAYS,
 } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
+import { DAY_MS } from "../common/date.util";
 import type { VideoTypeSplitResponseDto } from "./dto/video-stats-response.dto";
 
 export interface TypeSplitInput {
@@ -63,7 +64,7 @@ export function classifyStaleness(
   lastTouched: Date,
   now: Date = new Date(),
 ): WatchStaleness | null {
-  const days = (now.getTime() - lastTouched.getTime()) / (24 * 60 * 60 * 1000);
+  const days = (now.getTime() - lastTouched.getTime()) / DAY_MS;
   if (days >= GHOST_AFTER_DAYS) return "GHOST";
   if (days >= DORMANT_AFTER_DAYS) return "PAUSED";
   return null;
