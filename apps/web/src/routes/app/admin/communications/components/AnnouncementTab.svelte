@@ -34,6 +34,7 @@
     maintenance_scheduled: () =>
       m.admin_announcement_template_maintenance_scheduled(),
     degraded_service: () => m.admin_announcement_template_degraded_service(),
+    work_in_progress: () => m.admin_announcement_template_work_in_progress(),
     custom: () => m.admin_announcement_template_custom(),
   };
   const placementLabels = {

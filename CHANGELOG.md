@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- Admin › Communications › Banner has a "Work in progress" preset: a reassuring
+  note that brief interruptions may happen while you work on the instance.
 - The video library has an "Up to date" status: series seen in full and still
   airing were under none.
 - Exports and lists saved as a file download again in a browser: they were

@@ -252,6 +252,7 @@
   "news_banner_maintenance_same_day": "È prevista una manutenzione il {date}, dalle {start} alle {end}: nel frattempo Loomkeep non sarà disponibile.",
   "news_banner_maintenance_range": "È prevista una manutenzione dal {start} al {end}: nel frattempo Loomkeep non sarà disponibile.",
   "news_banner_degraded_service": "Alcuni servizi sono al momento disturbati. Stiamo lavorando per ripristinare tutto il prima possibile.",
+  "news_banner_work_in_progress": "Stiamo lavorando su Loomkeep proprio in questo momento. Potrebbe esserci qualche breve interruzione, ma niente paura: tutto tornerà presto alla normalità.",
   "home_played_hours_suffix": "h giocate",
   "stats_ownership_owned": "Posseduto",
   "stats_trend_accessible": "Tendenza nel periodo selezionato",
