@@ -143,16 +143,24 @@
       class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-5 py-3">
       <!-- A self-host's name arrives with the config: nothing rather than
            Loomkeep's name swapping under the visitor's eyes. -->
-      <a
-        href="/"
-        class="font-display min-w-0 truncate text-xl font-extrabold tracking-tight"
-        class:invisible={!hosted && !bootstrap.ready}>
-        {#if appConfig.instanceName}
-          {appConfig.instanceName}
-        {:else}
-          <Wordmark />
+      <div class="relative min-w-0">
+        <a
+          href="/"
+          class="font-display block truncate text-xl font-extrabold tracking-tight"
+          class:invisible={!hosted && !bootstrap.ready}>
+          {#if appConfig.instanceName}
+            {appConfig.instanceName}
+          {:else}
+            <Wordmark />
+          {/if}
+        </a>
+        <!-- Beside the link, which cuts what overflows it. -->
+        {#if !appConfig.instanceName && (hosted || bootstrap.ready)}
+          <span class="absolute top-0 -left-1 h-9 w-9">
+            <SeasonDecor slot="logo" />
+          </span>
         {/if}
-      </a>
+      </div>
 
       <div class="flex shrink-0 items-center gap-2">
         <button

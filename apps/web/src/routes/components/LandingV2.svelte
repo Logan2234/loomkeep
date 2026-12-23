@@ -125,7 +125,12 @@
         {#if appConfig.instanceName}
           <span class="truncate">{appConfig.instanceName}</span>
         {:else}
-          <BrandMark class="h-8 w-8 shrink-0" />
+          <span class="relative shrink-0">
+            <BrandMark class="h-8 w-8" />
+            <span class="absolute top-0 left-2 h-10 w-10">
+              <SeasonDecor slot="logo" />
+            </span>
+          </span>
           <Wordmark />
         {/if}
       </a>
