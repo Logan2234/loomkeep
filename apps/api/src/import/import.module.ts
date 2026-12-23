@@ -14,6 +14,7 @@ import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { ImportAlertService } from "./import-alert.service";
 import { ImportJobService } from "./import-job.service";
+import { ImportRunService } from "./import-run.service";
 import { IMPORT_SOURCES, type ImportReq } from "./import-source";
 import { ImportController } from "./import.controller";
 import { BabelioImportSource } from "./sources/books/babelio.source";
@@ -59,6 +60,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
   providers: [
     ImportJobService,
     ImportAlertService,
+    ImportRunService,
     MediaMatchResolver,
     MyAnimeListMatchResolver,
     TvTimeImportSource,

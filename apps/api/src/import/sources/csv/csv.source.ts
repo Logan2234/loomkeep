@@ -1,12 +1,8 @@
-import {
-  LIST_LIMITS,
-  type ListItemTargetType,
-} from "@loomkeep/shared/contracts";
+import { type ListItemTargetType } from "@loomkeep/shared/contracts";
 import type {
   BookSource,
   CatalogSource,
   GameSource,
-  MediaType,
   MusicSource,
 } from "@loomkeep/shared/enums";
 import {
@@ -31,7 +27,6 @@ import { ReviewService } from "../../../reviews/review.service";
 import { AgeGateService } from "../../../users/age-gate.service";
 import { DomainGateService } from "../../../users/domain-gate.service";
 import { isItemUpcoming } from "../../../work/release-date.util";
-import type { ImportItemContext } from "../../dto/import-item-context-response.dto";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type {
@@ -48,35 +43,39 @@ import type {
   ProgressReporter,
 } from "../../import-source";
 import { hasTitle, RESOLVE_CONCURRENCY } from "../../import-values.util";
-import type {
-  ImportMovie,
-  ImportShow,
-  ParsedImport,
-} from "../../media-import-model";
+import type { ParsedImport } from "../../media-import-model";
 import { BookCsvSource, type ParsedCsvBookRow } from "../books/book-csv.source";
-import {
-  MediaImportSource,
-  movieKey,
-  showKey,
-} from "../media/media-import.source";
+import { MediaImportSource } from "../media/media-import.source";
 import { MediaMatchResolver, toMatch } from "../media/media-match-resolver";
-import { parseImportCsv, type CsvKind, type CsvRow } from "./csv.parser";
-
-/** Each part of the file goes to its domain's importer under a key prefix. */
-const PREFIX = { media: "m|", book: "b|", game: "g|", album: "a|" } as const;
-type Part = keyof typeof PREFIX;
-
-const DOMAIN_OF: Record<CsvKind, Domain> = {
-  movie: Domain.MEDIA,
-  series: Domain.MEDIA,
-  anime: Domain.MEDIA,
-  game: Domain.GAMES,
-  book: Domain.BOOKS,
-  album: Domain.MUSIC,
-};
-
-/** The plan's sections, one per kind of work, in this order. */
-const GROUPS = ["movies", "series", "games", "books", "albums"] as const;
+import {
+  addTile,
+  bookIndex,
+  DOMAIN_OF,
+  GAME_STATUS,
+  groupOf,
+  GROUPS,
+  indexMatches,
+  keyOf,
+  listTitle,
+  mediaSearchType,
+  MUSIC_STATUS,
+  partition,
+  partOf,
+  planItem,
+  PREFIX,
+  prefixed,
+  rowContext,
+  searchable,
+  sharedProgress,
+  toBookRow,
+  toDate,
+  toParsedImport,
+  unprefixedDecisions,
+  unprefixedPlan,
+  type Indexed,
+  type Part,
+} from "./csv-row.mapper";
+import { parseImportCsv, type CsvRow } from "./csv.parser";
 
 /** Films and series go through the media importers' own resolve and write. */
 class CsvMediaPart extends MediaImportSource<ParsedImport> {
@@ -121,7 +120,7 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
     private readonly prisma: PrismaService,
     private readonly mediaItems: MediaItemService,
     matchResolver: MediaMatchResolver,
-    private readonly bookItems: BookItemService,
+    bookItems: BookItemService,
     private readonly gameItems: GameItemService,
     private readonly igdb: IgdbProvider,
     private readonly tmdb: TmdbProvider,
@@ -634,336 +633,4 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       }
     }
   }
-}
-
-/** A row with its position among the rows of its part. */
-interface Indexed {
-  row: CsvRow;
-  index: number;
-}
-
-function partOf(kind: CsvKind): Part {
-  return kind === "book"
-    ? "book"
-    : kind === "game"
-      ? "game"
-      : kind === "album"
-        ? "album"
-        : "media";
-}
-
-function partition(rows: CsvRow[]): Record<Part, Indexed[]> {
-  const parts: Record<Part, Indexed[]> = {
-    media: [],
-    book: [],
-    game: [],
-    album: [],
-  };
-
-  for (const row of rows) {
-    const part = parts[partOf(row.kind)];
-    part.push({ row, index: part.length });
-  }
-
-  return parts;
-}
-
-/** The row's key in the plan, as its part's importer keys it. */
-function keyOf(part: Part, { row, index }: Indexed): string {
-  if (part === "book") return `${PREFIX.book}b${index}`;
-
-  if (part === "media") {
-    return (
-      PREFIX.media +
-      (row.kind === "movie" ? movieKey(toMovie(row)) : showKey(toShow(row)))
-    );
-  }
-
-  return `${PREFIX[part]}${index}`;
-}
-
-function toParsedImport(rows: Indexed[]): ParsedImport {
-  return {
-    source: "csv",
-    movies: rows
-      .filter(({ row }) => row.kind === "movie")
-      .map(({ row }) => toMovie(row)),
-    shows: rows
-      .filter(({ row }) => row.kind !== "movie")
-      .map(({ row }) => toShow(row)),
-  };
-}
-
-function toMovie(row: CsvRow): ImportMovie {
-  const watched = row.status === "completed";
-  return {
-    title: row.title,
-    year: row.year,
-    watched,
-    status:
-      row.status === "in_progress"
-        ? "WATCHING"
-        : row.status === "dropped"
-          ? "DROPPED"
-          : undefined,
-    watchedAt: watched ? toDate(row.finishedAt ?? row.startedAt) : null,
-    rewatchedAt: [],
-    rating: row.rating,
-    notes: row.privateNote,
-    review: row.review,
-    externalIds: {
-      ...(row.tmdbId && { tmdb: row.tmdbId }),
-      ...(row.imdbId && { imdb: row.imdbId }),
-    },
-  };
-}
-
-function toShow(row: CsvRow): ImportShow {
-  return {
-    title: row.title,
-    externalIds: {
-      ...(row.tmdbId && { tmdb: row.tmdbId }),
-      ...(row.imdbId && { imdb: row.imdbId }),
-    },
-    // No progress column: "in progress" is followed with nothing watched,
-    // "completed" is every aired episode.
-    episodes: [],
-    status: SERIES_STATUS[row.status],
-    watchAllAired: row.status === "completed",
-    rating: row.rating,
-    review: row.review,
-    startedAt: toDate(row.startedAt),
-    finishedAt: toDate(row.finishedAt),
-    notes: row.privateNote,
-  };
-}
-
-function toBookRow({ row }: Indexed): ParsedCsvBookRow {
-  return {
-    title: row.title,
-    authors: row.creator ? [row.creator] : [],
-    isbn: row.isbn,
-    status: BOOK_STATUS[row.status],
-    rating: row.rating,
-    notes: row.privateNote,
-    review: row.review,
-    startedAt: row.startedAt,
-    finishedAt: row.finishedAt,
-    ownershipStatus: "NONE",
-    readCount: row.status === "completed" ? 1 : 0,
-  };
-}
-
-const SERIES_STATUS = {
-  planned: "PLANNED",
-  in_progress: "WATCHING",
-  completed: "COMPLETED",
-  dropped: "DROPPED",
-} as const;
-
-const BOOK_STATUS = {
-  planned: "TO_READ",
-  in_progress: "READING",
-  completed: "READ",
-  dropped: "DROPPED",
-} as const;
-
-const MUSIC_STATUS = {
-  planned: MusicStatus.TO_LISTEN,
-  in_progress: MusicStatus.LISTENING,
-  completed: MusicStatus.LISTENED,
-  dropped: MusicStatus.DROPPED,
-} as const;
-
-const GAME_STATUS = {
-  planned: GameStatus.BACKLOG,
-  in_progress: GameStatus.PLAYING,
-  completed: GameStatus.COMPLETED,
-  dropped: GameStatus.DROPPED,
-} as const;
-
-function toDate(iso: string | null): Date | null {
-  return iso ? new Date(iso) : null;
-}
-
-function listTitle(row: CsvRow): string {
-  return row.list?.trim().slice(0, LIST_LIMITS.title) ?? "";
-}
-
-function planItem({
-  key,
-  row,
-  domain,
-  match,
-  apiError,
-}: {
-  key: string;
-  row: CsvRow;
-  domain: Domain;
-  match: ImportMatchResponseDto | null;
-  apiError: boolean;
-}): ImportPlanItemResponseDto {
-  return {
-    key,
-    title: match?.title ?? row.title,
-    sourceTitle: row.title,
-    context: rowContext(row),
-    coverUrl: match?.coverUrl ?? null,
-    match,
-    include: match !== null,
-    alreadyInLibrary: false,
-    defaultStatus: null,
-    searchDomain: domain,
-    ...(apiError && { apiError }),
-  };
-}
-
-/** An item of a part's plan, keyed for the whole file. */
-function prefixed(
-  plan: ImportPlanResponseDto | null,
-  prefix: string,
-): ImportPlanItemResponseDto[] {
-  return (plan?.groups ?? []).flatMap((group) =>
-    group.items.map((item) => ({
-      ...item,
-      key: prefix + item.key,
-      // The file states each row's status: no per-item picker.
-      defaultStatus: null,
-    })),
-  );
-}
-
-function searchable(
-  item: ImportPlanItemResponseDto,
-  domain: Domain,
-  mediaType?: MediaType,
-): ImportPlanItemResponseDto {
-  return {
-    ...item,
-    searchDomain: domain,
-    ...(mediaType && { searchMediaType: mediaType }),
-  };
-}
-
-/** A film's manual search looks among films; a series' among every show. */
-function mediaSearchType(
-  item: ImportPlanItemResponseDto,
-): MediaType | undefined {
-  return item.context.kind === "movie" ? "MOVIE" : undefined;
-}
-
-function rowContext(row: CsvRow): ImportItemContext {
-  return {
-    kind: "row",
-    year: row.year,
-    status: row.status,
-    rating: row.rating,
-  };
-}
-
-/** A book item's position among the book rows, from its key `b|b{index}`. */
-function bookIndex(item: ImportPlanItemResponseDto): number {
-  return Number(item.key.slice(`${PREFIX.book}b`.length));
-}
-
-function groupOf(item: ImportPlanItemResponseDto): (typeof GROUPS)[number] {
-  if (item.key.startsWith(PREFIX.book)) return "books";
-  if (item.key.startsWith(PREFIX.game)) return "games";
-  if (item.key.startsWith(PREFIX.album)) return "albums";
-  return item.context.kind === "movie" ? "movies" : "series";
-}
-
-/** A part's own plan, back under its importer's keys. */
-function unprefixedPlan(
-  plan: ImportPlanResponseDto,
-  prefix: string,
-): ImportPlanResponseDto {
-  return {
-    ...plan,
-    groups: plan.groups.map((group) => ({
-      ...group,
-      items: group.items
-        .filter((item) => item.key.startsWith(prefix))
-        .map((item) => ({ ...item, key: item.key.slice(prefix.length) })),
-    })),
-  };
-}
-
-function unprefixedDecisions(
-  decisions: CommitDecisions,
-  prefix: string,
-): CommitDecisions {
-  const strip = (key: string) =>
-    key.startsWith(prefix) ? key.slice(prefix.length) : null;
-  const include = new Set<string>();
-
-  for (const key of decisions.include) {
-    const own = strip(key);
-    if (own !== null) include.add(own);
-  }
-
-  const overrides = new Map(
-    [...decisions.overrides].flatMap(([key, override]) => {
-      const own = strip(key);
-      return own === null ? [] : [[own, override] as const];
-    }),
-  );
-  return { include, statuses: new Map(), overrides, overwrite: false };
-}
-
-/** Every kept key's write target: a manual match wins over the plan's. */
-function indexMatches(
-  plan: ImportPlanResponseDto,
-  decisions: CommitDecisions,
-): Map<string, ImportMatchResponseDto> {
-  const byKey = new Map<string, ImportMatchResponseDto>();
-
-  for (const group of plan.groups) {
-    for (const item of group.items) {
-      if (!decisions.include.has(item.key)) continue;
-      const override = decisions.overrides.get(item.key);
-      const match = override
-        ? {
-            source: override.source,
-            sourceId: override.sourceId,
-            title: item.title,
-            year: null,
-            coverUrl: null,
-            ...(override.type && { type: override.type }),
-          }
-        : item.match;
-      if (match) byKey.set(item.key, match);
-    }
-  }
-
-  return byKey;
-}
-
-function addTile(
-  tiles: ImportReportTileResponseDto[],
-  id: ImportReportTileResponseDto["id"],
-  value: number,
-): void {
-  const tile = tiles.find((t) => t.id === id);
-  if (tile) tile.value += value;
-  else tiles.push({ id, value });
-}
-
-/**
- * One progress bar over several importers that each set their own total:
- * every share's total adds to the bar's, so it never runs backwards.
- */
-function sharedProgress(progress: ProgressReporter): () => ProgressReporter {
-  const totals: number[] = [];
-
-  return () => {
-    const slot = totals.push(0) - 1;
-    return {
-      setTotal(total) {
-        totals[slot] = total;
-        progress.setTotal(totals.reduce((sum, n) => sum + n, 0));
-      },
-      tick: () => progress.tick(),
-    };
-  };
 }
