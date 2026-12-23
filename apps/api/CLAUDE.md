@@ -6,7 +6,8 @@ NestJS + Prisma + PostgreSQL. Root rules: [../../CLAUDE.md](../../CLAUDE.md).
 
 - Modules sit in layers (infra, platform, community, domains, cross-domain,
   features) and import only their layer or below; a new module goes in
-  `src/module-layers.spec.ts`. To tell a higher layer something, publish an
+  `src/module-layers.spec.ts`. The same goes for file imports, except
+  `.events`, `.writer`, `.queries`, `.util` files and `work/`. To tell a higher layer something, publish an
   event (`<module>.events.ts`, `emitAsync()`, `@OnEvent` in a `*.listener.ts`)
   ([ADR 0004](../../docs/adr/0004-api-structure.md)).
 - A library write publishes the shared entry events (`work/entry.events.ts`);

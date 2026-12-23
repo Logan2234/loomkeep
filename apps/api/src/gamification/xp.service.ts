@@ -10,11 +10,11 @@ import { AppException } from "../common/app.exception";
 import { sinceDaysAgo } from "../common/date.util";
 import { toJsonInput } from "../common/json.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { isSocialEnabled } from "../social/social.config";
-import { isGamificationEnabled } from "./gamification.config";
 import { XP_RULES } from "./xp-rules";
 import {
   SUBJECT_SOURCE_TYPES,

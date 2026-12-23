@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { workPath } from "@loomkeep/shared/rules";
+  import { workPath, isSessionPaused } from "@loomkeep/shared/rules";
   import type { GameEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
@@ -58,7 +58,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { Domain } from "@loomkeep/shared/enums";
   import {
-    isSessionPaused,
     type GameSortKey,
     type GameFilterStatus,
     SESSION_FILTER_PAUSED,

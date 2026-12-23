@@ -33,15 +33,15 @@ import {
   ACHIEVEMENT_KEYS_ON_REVIEW_VOTE_UP,
   ACHIEVEMENT_KEYS_ON_REVIEW_WRITTEN,
 } from "../gamification/achievements/triggers";
-import { isGamificationEnabled } from "../gamification/gamification.config";
 import { fetchXpByUser, withXp } from "../gamification/xp-lookup.util";
 import { isDetailedReview, isWrittenReview } from "../gamification/xp-rules";
 import { XpService } from "../gamification/xp.service";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ActivityService } from "../social/activity.service";
 import { anonymizeAuthor } from "../social/pseudonym.util";
-import { isSocialEnabled } from "../social/social.config";
 import { VisibilityService } from "../social/visibility.service";
 import { resolveReviewVisibility } from "../social/visibility.util";
 import { toUserSummaryDto } from "../users/avatar.util";

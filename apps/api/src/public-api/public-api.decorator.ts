@@ -2,9 +2,9 @@ import type { ApiKeyResource } from "@loomkeep/shared/contracts";
 import { applyDecorators, UseGuards } from "@nestjs/common";
 import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
 import { SkipThrottle } from "@nestjs/throttler";
-import { ApiV1CommonErrors } from "../public-api/v1/api-responses";
-import { AllowApiKey } from "./api-key-access.decorator";
-import { PublicApiGuard } from "./public-api.guard";
+import { AllowApiKey } from "../api-keys/api-key-access.decorator";
+import { PublicApiGuard } from "../api-keys/public-api.guard";
+import { ApiV1CommonErrors } from "./v1/api-responses";
 
 /**
  * Everything a public API controller needs: opened to API keys for one

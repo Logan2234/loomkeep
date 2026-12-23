@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
-import { AdminOnly } from "../admin/admin-only.decorator";
-import { MailTemplatePreviewResponseDto } from "../admin/dto/mail-template-preview-response.dto";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
+import { MailTemplatePreviewResponseDto } from "../mail/dto/mail-template-preview-response.dto";
 import { NewsletterSendResponseDto } from "./dto/newsletter-send-response.dto";
 import { NewsletterService } from "./newsletter.service";
 

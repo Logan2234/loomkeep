@@ -1,9 +1,9 @@
 import { Injectable, type OnModuleInit } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { isChatEnabled } from "../instance-settings/chat.config";
 import { NotificationService } from "../notifications/notification.service";
 import { PushService } from "../notifications/push.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { isChatEnabled } from "./chat.config";
 import { ChatService } from "./chat.service";
 import { WorkThreadService } from "./work-thread.service";
 

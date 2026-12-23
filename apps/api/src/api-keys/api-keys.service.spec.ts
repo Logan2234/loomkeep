@@ -1,4 +1,3 @@
-import { MAX_API_KEYS_PER_USER } from "@loomkeep/shared/contracts";
 import { vi } from "vitest";
 import type { InstanceSettingsService } from "../instance-settings/instance-settings.service";
 import type { MailService } from "../mail/mail.service";
@@ -8,6 +7,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import type { SecurityEventService } from "../security/security-event.service";
 import type { ApiKeyAuthService } from "./api-key-auth.service";
 import { hashApiKey } from "./api-key-auth.service";
+import { MAX_API_KEYS_PER_USER } from "./api-key.constants";
 import { ApiKeysService } from "./api-keys.service";
 
 const NOW = new Date("2026-10-01T12:00:00Z");

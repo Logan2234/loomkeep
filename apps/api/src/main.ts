@@ -17,11 +17,10 @@ import {
 import { IoAdapter } from "@nestjs/platform-socket.io";
 import * as Sentry from "@sentry/node";
 import { Logger } from "nestjs-pino";
-import { readFile } from "node:fs/promises";
-import { join } from "path";
 import { registerDumpUploadParser } from "./admin/backup-upload-parser";
 import { AppModule } from "./app.module";
 import { enableApiVersioning } from "./common/api-versioning";
+import { appVersion } from "./common/app-version";
 import { DEFAULT_BODY_LIMIT, registerBodyLimits } from "./common/body-limit";
 import { corsOptionsFor } from "./common/cors";
 import { registerRequestContext } from "./common/request-context";
@@ -167,17 +166,11 @@ async function bootstrap() {
   // regardless (the nest-cli swagger plugin injects it into every compiled
   // file using @Api* decorators), but the UI itself is still gated to dev.
   if (isDev) {
-    // __dirname-relative, not cwd-relative: cwd depends on how the process
-    // was launched, __dirname (apps/api/src, ts-node's own file location in
-    // dev) doesn't.
-    const raw = await readFile(join(__dirname, "../package.json"), "utf-8");
-    const { version } = JSON.parse(raw) as { version: string };
-
     const { SwaggerModule, DocumentBuilder } = await import("@nestjs/swagger");
     const swaggerConfig = new DocumentBuilder()
       .setTitle("Loomkeep API")
       .setDescription("REST API contract")
-      .setVersion(version)
+      .setVersion(await appVersion())
       .addBearerAuth()
       .build();
 

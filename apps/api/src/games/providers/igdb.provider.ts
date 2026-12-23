@@ -20,15 +20,15 @@ import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
 import { fetchJson } from "../../common/http.util";
-import type { FranchisePageResponseDto } from "../../creators/dto/franchise-page-response.dto";
-import type { CreatorWorkResponseDto } from "../../creators/dto/person-page-response.dto";
-import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
 import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
   type ProviderHttpClient,
   ProviderHttpService,
 } from "../../quota/provider-http.service";
+import type { FranchisePageResponseDto } from "../../work/dto/franchise-page-response.dto";
+import type { CreatorWorkResponseDto } from "../../work/dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "../../work/dto/studio-page-response.dto";
 import type {
   GameFranchiseResponseDto,
   GameLanguageResponseDto,

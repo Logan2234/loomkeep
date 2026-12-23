@@ -1,5 +1,5 @@
 import type { ConfigService } from "@nestjs/config";
-import { instanceSetting } from "../instance-settings/instance-settings.store";
+import { instanceSetting } from "./instance-settings.store";
 
 /**
  * Whether the social features are enabled on this instance: Admin › Settings,

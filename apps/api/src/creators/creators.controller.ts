@@ -16,13 +16,13 @@ import { parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { LISTED_GAMES_PAGE } from "../games/providers/igdb.provider";
 import { DomainGateService } from "../users/domain-gate.service";
-import { CreatorService } from "./creator.service";
-import { FranchisePageResponseDto } from "./dto/franchise-page-response.dto";
+import { FranchisePageResponseDto } from "../work/dto/franchise-page-response.dto";
 import {
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "./dto/person-page-response.dto";
-import { StudioPageResponseDto } from "./dto/studio-page-response.dto";
+} from "../work/dto/person-page-response.dto";
+import { StudioPageResponseDto } from "../work/dto/studio-page-response.dto";
+import { CreatorService } from "./creator.service";
 
 /** The domain a person page belongs to, which the viewer must keep on. */
 const PERSON_DOMAIN: Record<CreatorSource, Domain> = {

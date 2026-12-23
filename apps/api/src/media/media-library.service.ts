@@ -1,7 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  isDormant,
-  isGhost,
   MEDIA_FILTER_STATUSES,
   MEDIA_SORT_KEYS,
   MEDIA_SYNTHETIC_STATUS,
@@ -17,6 +15,8 @@ import {
 } from "@loomkeep/shared/enums";
 import {
   episodesTimeLeft,
+  isDormant,
+  isGhost,
   isRuntimeKnown,
   runtimeFor,
 } from "@loomkeep/shared/rules";

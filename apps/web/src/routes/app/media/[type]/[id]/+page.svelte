@@ -64,14 +64,12 @@
   import { timeLeftToWatch } from "#lib/library/pile.js";
   import { type MediaType } from "@loomkeep/shared/enums";
   import {
-    isDormant,
-    isGhost,
-    progressPercent,
-  } from "@loomkeep/shared/contracts";
-  import {
     isAnimeUnaired,
     isMovieUpcoming,
     workPath,
+    isDormant,
+    isGhost,
+    progressPercent,
   } from "@loomkeep/shared/rules";
 
   import { useQueryClient } from "@tanstack/svelte-query";

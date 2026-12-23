@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { ApiKeyScope } from "@loomkeep/shared/contracts";
-import {
-  API_KEY_SCOPES,
-  MAX_API_KEYS_PER_USER,
-} from "@loomkeep/shared/contracts";
 import { NotificationType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { ApiKey } from "@prisma/client";
@@ -16,6 +12,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { ApiKeyAuthService, hashApiKey } from "./api-key-auth.service";
 import { generateApiKeySecret } from "./api-key-format";
+import { API_KEY_SCOPES, MAX_API_KEYS_PER_USER } from "./api-key.constants";
 import type { ApiKeyResponseDto } from "./dto/api-key-response.dto";
 import type { CreateApiKeyRequestDto } from "./dto/create-api-key.dto";
 import type { CreatedApiKeyResponseDto } from "./dto/created-api-key-response.dto";

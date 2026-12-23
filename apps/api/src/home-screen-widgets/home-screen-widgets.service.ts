@@ -14,13 +14,13 @@ import { MediaEpisodesService } from "../media/media-episodes.service";
 import { MediaLibraryService } from "../media/media-library.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SessionTimerService } from "../session-timer/session-timer.service";
-import { activityDates } from "../stats/activity-dates";
 import {
   computeStreak,
   isStreakSecuredToday,
 } from "../stats/video-temporal.util";
 import { DomainGateService } from "../users/domain-gate.service";
 import { isSuspended } from "../users/suspension.util";
+import { activityDates } from "../work/activity-dates.queries";
 import { itemHref } from "../work/item-href.util";
 import {
   type HomeScreenWidgetAddedDto,

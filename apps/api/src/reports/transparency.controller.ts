@@ -1,7 +1,7 @@
 import { Controller, Get, Query, UseGuards } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { Public } from "../auth/decorators/public.decorator";
-import { SocialFeatureGuard } from "../social/social-feature.guard";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { ModerationTransparencyResponseDto } from "./dto/moderation-transparency-response.dto";
 import { TransparencyQueryDto } from "./dto/transparency-query.dto";
 import { TransparencyService } from "./transparency.service";

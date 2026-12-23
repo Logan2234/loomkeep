@@ -7,7 +7,7 @@
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import { formatRuntime } from "#lib/ui/format.js";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
-  import { timerMinutes } from "@loomkeep/shared/contracts";
+  import { timerMinutes } from "@loomkeep/shared/rules";
   import type { QueryKey } from "@tanstack/svelte-query";
   import type {
     CreateSessionLike,

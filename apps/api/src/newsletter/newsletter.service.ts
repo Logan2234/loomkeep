@@ -1,11 +1,11 @@
 import { ErrorCode, FEEDBACK_URL } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { NewsletterSend } from "@prisma/client";
-import type { MailTemplatePreviewResponseDto } from "../admin/dto/mail-template-preview-response.dto";
 import { AppException } from "../common/app.exception";
 import { randomToken } from "../common/crypto.util";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import type { MailTemplatePreviewResponseDto } from "../mail/dto/mail-template-preview-response.dto";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";

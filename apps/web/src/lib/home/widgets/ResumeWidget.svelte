@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isGhost } from "@loomkeep/shared/rules";
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { useQueryClient } from "@tanstack/svelte-query";
 
@@ -13,7 +14,7 @@
   import { tapFeedback } from "#lib/native/haptics.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isGhost, MEDIA_SYNTHETIC_STATUS } from "@loomkeep/shared/contracts";
+  import { MEDIA_SYNTHETIC_STATUS } from "@loomkeep/shared/contracts";
 
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";

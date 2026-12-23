@@ -2,12 +2,12 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron } from "@nestjs/schedule";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { appVersion } from "../common/app-version";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
-import { isHostedOrigin } from "../common/instance-defaults";
-import { primaryWebOrigin } from "../common/web-origin.util";
-import { instanceSetting } from "../instance-settings/instance-settings.store";
+import {
+  instanceSetting,
+  isHostedConfig,
+} from "../instance-settings/instance-settings.store";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
@@ -59,7 +59,6 @@ export function isNewerVersion(candidate: string, current: string): boolean {
 @Injectable()
 export class UpdateCheckService {
   private readonly logger = new Logger(UpdateCheckService.name);
-  private currentVersion: string | null = null;
   // Keyed by "current→latest": the CHANGELOG is fetched once per pair.
   private notesCache: {
     key: string;
@@ -92,7 +91,7 @@ export class UpdateCheckService {
 
   async status(): Promise<AdminUpdateStatusResponseDto> {
     const [currentVersion, row] = await Promise.all([
-      this.readCurrentVersion(),
+      appVersion(),
       this.prisma.updateCheck.findUnique({ where: { id: 1 } }),
     ]);
     const latestVersion = row?.latestVersion ?? null;
@@ -138,7 +137,7 @@ export class UpdateCheckService {
       },
     });
 
-    const current = await this.readCurrentVersion();
+    const current = await appVersion();
 
     if (isNewerVersion(latest, current) && row.notifiedVersion !== latest) {
       await this.notifyAdmins(current, latest);
@@ -181,7 +180,7 @@ export class UpdateCheckService {
       instanceSetting(this.config, "telemetryEnabled") &&
       nodeEnv !== "development" &&
       nodeEnv !== "test" &&
-      !isHostedOrigin(primaryWebOrigin(this.config.get<string>("WEB_ORIGIN")))
+      !isHostedConfig(this.config)
     );
   }
 
@@ -228,7 +227,7 @@ export class UpdateCheckService {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           instanceId: await this.instanceId(),
-          version: await this.readCurrentVersion(),
+          version: await appVersion(),
         } satisfies InstancePingRequestDto),
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
       });
@@ -282,17 +281,5 @@ export class UpdateCheckService {
       );
       return null;
     }
-  }
-
-  private async readCurrentVersion(): Promise<string> {
-    if (this.currentVersion === null) {
-      const raw = await readFile(
-        join(__dirname, "../../package.json"),
-        "utf-8",
-      );
-      this.currentVersion = (JSON.parse(raw) as { version: string }).version;
-    }
-
-    return this.currentVersion;
   }
 }

@@ -1,8 +1,12 @@
 import {
   type ChatPresenceEvent,
   type ChatTypingEvent,
+  type CommentChangedEvent,
+  type CommentPresenceEvent,
   RealtimeCommand,
   RealtimeEvent,
+  type RealtimePayloads,
+  SOCKET_PATH,
 } from "@loomkeep/shared/contracts";
 import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -27,14 +31,14 @@ import {
 } from "../auth/jwt.constants";
 import { SessionCacheService } from "../auth/session-cache.service";
 import { isSessionLive } from "../auth/session-live.util";
-import { isChatEnabled } from "../chat/chat.config";
 import { webOrigins } from "../common/web-origin.util";
+import { isChatEnabled } from "../instance-settings/chat.config";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import {
   MetricsService,
   type WsRejectionReason,
 } from "../metrics/metrics.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { isSocialEnabled } from "../social/social.config";
 import { preferencesOf } from "../users/preferences.util";
 import { workTargetExists } from "../work/work-href.util";
 
@@ -110,7 +114,7 @@ const allowedWebOrigins = webOrigins(process.env.WEB_ORIGIN);
   // (confirmed with an instrumented WebSocket: connect → auth-reject
   // disconnect in under 5ms, every time, independent of token freshness).
   // Nesting under `/api` puts the handshake back in the cookie's path.
-  path: "/api/socket.io",
+  path: SOCKET_PATH,
 })
 // The global ThrottlerGuard (APP_GUARD) runs for every context type too, and
 // tries to set rate-limit headers on a `res` that doesn't exist in a WS
@@ -445,10 +449,16 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
       targetType,
       targetId,
       count,
-    });
+    } satisfies CommentPresenceEvent);
   }
 
-  emitToUser(userId: string, event: RealtimeEvent, payload?: unknown): void {
+  emitToUser<E extends RealtimeEvent>(
+    userId: string,
+    event: E,
+    ...[payload]: RealtimePayloads[E] extends void
+      ? []
+      : [payload: RealtimePayloads[E]]
+  ): void {
     this.server.to(userRoom(userId)).emit(event, payload);
   }
 
@@ -484,7 +494,7 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
     this.server.in(sessionRoom(sessionId)).disconnectSockets(true);
   }
 
-  emitToList(listId: string, event: RealtimeEvent): void {
+  emitToList(listId: string, event: typeof RealtimeEvent.LIST_UPDATED): void {
     this.server.to(listRoom(listId)).emit(event);
   }
 
@@ -507,11 +517,11 @@ export class EventsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   emitToCommentsThread(
     targetType: string,
     targetId: string,
-    event: RealtimeEvent,
+    event: typeof RealtimeEvent.COMMENT_CHANGED,
   ): void {
     this.server.to(commentsRoom(targetType, targetId)).emit(event, {
       targetType,
       targetId,
-    });
+    } satisfies CommentChangedEvent);
   }
 }

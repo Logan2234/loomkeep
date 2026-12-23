@@ -2,8 +2,8 @@ import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { OnEvent } from "@nestjs/event-emitter";
 import { PersonalInvitationAcceptedEvent } from "../auth/auth.events";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { FollowService } from "./follow.service";
-import { isSocialEnabled } from "./social.config";
 
 /**
  * What a personal invitation link adds on a social instance (SOC-02): the

@@ -5,7 +5,7 @@ import {
   type JwtPayload,
 } from "../../auth/decorators/current-user.decorator";
 import { GamificationFeatureGuard } from "../../gamification/gamification-feature.guard";
-import { SocialFeatureGuard } from "../social-feature.guard";
+import { SocialFeatureGuard } from "../../instance-settings/social-feature.guard";
 import { LeaderboardQueryDto } from "./dto/leaderboard-query.dto";
 import { LeaderboardResponseDto } from "./dto/leaderboard-response.dto";
 import { LeaderboardService } from "./leaderboard.service";

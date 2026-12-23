@@ -8,7 +8,8 @@ import { chatPreview } from "#lib/chat/chat-markdown.js";
 import { localDayKey } from "#lib/gamification/xp-history.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatDate, formatTime } from "#lib/ui/format.js";
-import { episodeCode, type MessageWorkKind } from "@loomkeep/shared/contracts";
+import { type MessageWorkKind } from "@loomkeep/shared/contracts";
+import { episodeCode } from "@loomkeep/shared/rules";
 import { typingInField } from "./MarkdownField.svelte";
 
 export function conversationName(conversation: ConversationDto): string {

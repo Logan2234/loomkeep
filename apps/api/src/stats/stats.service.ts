@@ -1,11 +1,14 @@
 import {
-  isSessionPaused,
   type StatsDomain,
   type StatsWindow,
   type WatchStaleness,
 } from "@loomkeep/shared/contracts";
 import type { MediaType } from "@loomkeep/shared/enums";
-import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
+import {
+  episodeRuntimeFor,
+  isSessionPaused,
+  runtimeFor,
+} from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { DomainRegistry } from "../library/domain-registry";
@@ -452,9 +455,7 @@ export class StatsService {
     // history is scoped to those rather than loaded whole. Sequential instead
     // of parallel with the query above, which is what makes the scoping
     // possible — and the second query is now a fraction of its old size.
-    const inProgressIds = entries
-      .filter((e) => e.mediaItem.type !== "MOVIE")
-      .map((e) => e.mediaItem.id);
+    const inProgressIds = entries.map((e) => e.mediaItem.id);
     const watches =
       inProgressIds.length > 0
         ? await this.prisma.episodeWatch.findMany({
@@ -491,7 +492,6 @@ export class StatsService {
     }[] = [];
 
     for (const e of entries) {
-      if (e.mediaItem.type === "MOVIE") continue;
       const lastTouched = lastWatchedMap.get(e.mediaItem.id);
       if (!lastTouched) continue;
       const staleness = classifyStaleness(lastTouched);

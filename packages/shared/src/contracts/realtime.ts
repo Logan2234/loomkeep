@@ -28,6 +28,12 @@ export const RealtimeEvent = {
 } as const;
 export type RealtimeEvent = (typeof RealtimeEvent)[keyof typeof RealtimeEvent];
 
+/**
+ * socket.io's path, on both sides. Nested under `/api`: the access-token
+ * cookie is scoped to it, so any other path would never carry the session.
+ */
+export const SOCKET_PATH = "/api/socket.io";
+
 export const IMPORT_JOB_STATUSES = ["running", "completed", "failed"] as const;
 export type ImportJobStatus = (typeof IMPORT_JOB_STATUSES)[number];
 export const RealtimeCommand = {
@@ -86,4 +92,29 @@ export interface ChatWorkActivityEvent {
 export interface ChatPresenceEvent {
   userId: string;
   online: boolean;
+}
+
+/** A comment or a reaction changed in this discussion. */
+export interface CommentChangedEvent {
+  targetType: string;
+  targetId: string;
+}
+
+/** What each event carries; `void` for a plain "something changed" signal. */
+export interface RealtimePayloads<Message = unknown> {
+  [RealtimeEvent.NOTIFICATION]: void;
+  [RealtimeEvent.REPORTS_COUNT]: void;
+  [RealtimeEvent.ACHIEVEMENT_UNLOCKED]: void;
+  [RealtimeEvent.IMPORT_PROGRESS]: ImportProgressEvent;
+  [RealtimeEvent.COMMENT_CHANGED]: CommentChangedEvent;
+  [RealtimeEvent.COMMENT_PRESENCE]: CommentPresenceEvent;
+  [RealtimeEvent.LIST_UPDATED]: void;
+  [RealtimeEvent.ONBOARDING_UPDATED]: void;
+  [RealtimeEvent.EMAIL_VERIFIED]: void;
+  [RealtimeEvent.FOLLOW_REQUEST_CHANGED]: void;
+  [RealtimeEvent.CHAT_MESSAGE]: ChatMessageEvent<Message>;
+  [RealtimeEvent.CHAT_READ]: ChatReadEvent;
+  [RealtimeEvent.CHAT_TYPING]: ChatTypingEvent;
+  [RealtimeEvent.CHAT_PRESENCE]: ChatPresenceEvent;
+  [RealtimeEvent.CHAT_WORK_ACTIVITY]: ChatWorkActivityEvent;
 }

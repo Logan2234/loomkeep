@@ -6,10 +6,10 @@ import {
   Injectable,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { AuthenticatedRequest } from "../auth/decorators/current-user.decorator";
-import { AppException } from "../common/app.exception";
-import { isHardened } from "../common/hardening.util";
-import { PrismaService } from "../prisma/prisma.service";
+import { AppException } from "../../common/app.exception";
+import { isHardened } from "../../common/hardening.util";
+import { PrismaService } from "../../prisma/prisma.service";
+import type { AuthenticatedRequest } from "../decorators/current-user.decorator";
 
 /**
  * Route guard restricting access to admin accounts. Runs after the global

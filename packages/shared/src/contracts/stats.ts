@@ -27,13 +27,6 @@ export const StatsStatusBucket = {
 export type StatsStatusBucket =
   (typeof StatsStatusBucket)[keyof typeof StatsStatusBucket];
 
-/**
- * Ratio of entries with an opt-in ownership status (i.e. not NONE) below
- * which the possession breakdown reads as noise rather than signal — the UI
- * shows a "pas assez de données" guard instead of a near-empty chart.
- */
-export const POSSESSION_MIN_RATIO = 0.3;
-
 /** A possession breakdown either has enough opt-in data to show, or doesn't. */
 export type PossessionBreakdownDto =
   | { sufficientData: true; byStatus: { status: string; count: number }[] }
@@ -50,13 +43,6 @@ export type StatsWindow = (typeof STATS_WINDOWS)[number];
 /** Staleness bucket for a WATCHING series/anime — mutually exclusive. */
 export const WATCH_STALENESS = ["PAUSED", "GHOST"] as const;
 export type WatchStaleness = (typeof WATCH_STALENESS)[number];
-
-/**
- * "Your average vs the community" needs enough works rated by both you and
- * at least one other user to mean anything — below the threshold it reads
- * as noise, so the front shows a "pas assez de données" guard instead.
- */
-export const RATING_VS_COMMUNITY_MIN_SAMPLE = 10;
 
 export type RatingVsCommunityDto =
   | {

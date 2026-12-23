@@ -25,9 +25,9 @@ import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { REPORT_THROTTLE } from "../common/throttle.constants";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
-import { SocialFeatureGuard } from "../social/social-feature.guard";
 import { DomainGateService } from "../users/domain-gate.service";
 import {
   BatchDeleteReviewsBody,

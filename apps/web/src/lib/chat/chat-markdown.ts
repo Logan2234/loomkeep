@@ -1,4 +1,4 @@
-import { MESSAGE_LINK, profilePath } from "@loomkeep/shared/rules";
+import { episodeCode, MESSAGE_LINK, profilePath } from "@loomkeep/shared/rules";
 
 /**
  * The restricted markdown a message — or a work's comment — is written in:
@@ -185,7 +185,7 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
         type: "episode",
         season,
         episode: number,
-        code: `S${String(season).padStart(2, "0")}E${String(number).padStart(2, "0")}`,
+        code: episodeCode(season, number),
       });
       i += episode[0].length;
       continue;

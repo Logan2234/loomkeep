@@ -13,15 +13,15 @@ import { AppException } from "../../common/app.exception";
 import { mapWithConcurrency } from "../../common/concurrency.util";
 import { utcDateKey } from "../../common/date.util";
 import { ExpiringCache } from "../../common/expiring-cache.util";
-import type {
-  CreatorWorkResponseDto,
-  PersonPageResponseDto,
-} from "../../creators/dto/person-page-response.dto";
-import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
 import {
   ProviderHttpService,
   type ProviderHttpClient,
 } from "../../quota/provider-http.service";
+import type {
+  CreatorWorkResponseDto,
+  PersonPageResponseDto,
+} from "../../work/dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "../../work/dto/studio-page-response.dto";
 import type { EpisodeMediaResponseDto } from "../dto/episode-media-response.dto";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
 import type { MediaSagaResponseDto } from "../dto/media-saga-response.dto";

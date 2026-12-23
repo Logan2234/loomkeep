@@ -21,6 +21,3 @@ export const ANNOUNCEMENT_MAX_LENGTH = {
   text: 280,
   href: 500,
 } as const;
-
-/** How often an open page asks whether the announcement changed. */
-export const ANNOUNCEMENT_REFRESH_SECONDS = 120;

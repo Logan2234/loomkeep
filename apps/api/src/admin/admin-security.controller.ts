@@ -2,15 +2,15 @@ import type { PagedResult } from "@loomkeep/shared/contracts";
 import { SecurityEventType } from "@loomkeep/shared/enums";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { parsePageQuery } from "../common/pagination.util";
+import { AdminSecuritySummaryResponseDto } from "../security/dto/admin-security-summary-response.dto";
+import { SecurityEventResponseDto } from "../security/dto/security-event-response.dto";
 import {
   SECURITY_EVENT_PAGE_SIZE,
   SecurityEventService,
 } from "../security/security-event.service";
-import { AdminOnly } from "./admin-only.decorator";
-import { AdminSecuritySummaryResponseDto } from "./dto/admin-security-summary-response.dto";
-import { SecurityEventResponseDto } from "./dto/security-event-response.dto";
 
 const SECURITY_EVENT_TYPES = Object.values(SecurityEventType);
 

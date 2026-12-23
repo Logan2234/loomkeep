@@ -1,8 +1,11 @@
 import { API_URL, tryRefresh } from "#lib/api/core.js";
+import type { MessageDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import {
   type RealtimeEvent,
+  type RealtimePayloads,
   RealtimeCommand,
+  SOCKET_PATH,
 } from "@loomkeep/shared/contracts";
 import { io } from "socket.io-client";
 
@@ -31,7 +34,7 @@ export const socket = io(API_ORIGIN, {
   // this wrong doesn't error, it just silently never sends the cookie:
   // handleConnection rejects every connection immediately, regardless of
   // how fresh the token is.
-  path: "/api/socket.io",
+  path: SOCKET_PATH,
 });
 
 export function connectRealtimeSocket(): void {
@@ -78,14 +81,15 @@ function refreshThenReconnect(): void {
   );
 }
 
-export function onRealtimeEvent<T = void>(
-  event: RealtimeEvent,
-  handler: (payload: T) => void,
+export function onRealtimeEvent<E extends RealtimeEvent>(
+  event: E,
+  handler: (payload: RealtimePayloads<MessageDto>[E]) => void,
 ): () => void {
-  socket.on(event, handler);
+  const listener = handler as (payload: unknown) => void;
+  socket.on<string>(event, listener);
 
   return () => {
-    socket.off(event, handler);
+    socket.off<string>(event, listener);
   };
 }
 

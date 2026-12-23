@@ -6,8 +6,8 @@ import { ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { ProfileService } from "../social/profile.service";
-import { isSocialEnabled } from "../social/social.config";
 import {
   type FiguresResponseDto,
   MyYearResponseDto,

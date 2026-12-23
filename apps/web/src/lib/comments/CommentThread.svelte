@@ -110,10 +110,7 @@
 
   // EventsGateway pushes comment and reaction changes while the thread is open.
   $effect(() => {
-    const off = onRealtimeEvent<{
-      targetType: string;
-      targetId: string;
-    }>("comment-changed", (event) => {
+    const off = onRealtimeEvent("comment-changed", (event) => {
       if (event.targetType !== targetType || event.targetId !== targetId) {
         return;
       }

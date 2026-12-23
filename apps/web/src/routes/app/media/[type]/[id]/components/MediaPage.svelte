@@ -46,8 +46,7 @@
   import WorkActions from "#lib/work/stage/WorkActions.svelte";
   import WorkProgress from "#lib/work/stage/WorkProgress.svelte";
   import WorkStage from "#lib/work/stage/WorkStage.svelte";
-  import { isDormant, isGhost } from "@loomkeep/shared/contracts";
-  import { workPath } from "@loomkeep/shared/rules";
+  import { isDormant, isGhost, workPath } from "@loomkeep/shared/rules";
   import type { ComponentProps } from "svelte";
   import CastSection from "./CastSection.svelte";
   import EpisodesSection from "./EpisodesSection.svelte";

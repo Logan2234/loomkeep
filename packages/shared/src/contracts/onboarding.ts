@@ -21,9 +21,3 @@ export const ONBOARDING_STEP_KEYS = [
 ] as const;
 
 export type OnboardingStepKey = (typeof ONBOARDING_STEP_KEYS)[number];
-
-/** Steps that only make sense — and only ever get offered — when `SOCIAL_ENABLED`. */
-export const ONBOARDING_SOCIAL_STEPS: OnboardingStepKey[] = [
-  "create_list",
-  "comment",
-];
