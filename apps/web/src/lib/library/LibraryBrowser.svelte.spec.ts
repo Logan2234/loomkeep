@@ -590,6 +590,36 @@ describe("LibraryBrowser", () => {
     );
   });
 
+  it("brings the loan filter back with a saved view", async () => {
+    const user = userEvent.setup();
+    const load = vi.fn(async () => pageOf([DUNE]));
+    server.use(
+      http.get(apiUrl("/saved-views"), () =>
+        HttpResponse.json([
+          {
+            id: "v1",
+            name: "Lent out",
+            domain: "BOOKS",
+            filters: { loan: "LENT" },
+            createdAt: "2026-09-01T00:00:00.000Z",
+            updatedAt: "2026-09-01T00:00:00.000Z",
+          },
+        ]),
+      ),
+    );
+    renderBrowser(load);
+    await screen.findByText("Dune");
+
+    await openPanel(user);
+    await user.click(await screen.findByRole("button", { name: "Lent out" }));
+
+    await waitFor(() =>
+      expect(load).toHaveBeenLastCalledWith(
+        expect.objectContaining({ loan: "LENT" }),
+      ),
+    );
+  });
+
   it("adds what's left in the pile to the header, summed over the list's filters", async () => {
     const pile: PileSummaryDto = {
       unit: "PAGES",
