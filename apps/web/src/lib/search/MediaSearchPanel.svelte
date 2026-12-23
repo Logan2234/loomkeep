@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
   import { workPath } from "@loomkeep/shared/rules";
   import { longpress } from "#lib/actions/longpress.js";
   import {
@@ -7,7 +8,6 @@
     selectableWork,
   } from "#lib/search/search-selection.svelte.js";
   import SearchSelectMark from "./SearchSelectMark.svelte";
-  import { inView } from "#lib/actions/inView.js";
 
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
@@ -142,8 +142,6 @@
     reduced = prefersReducedMotion();
   });
 
-  // Infinite scroll: load the next page when the sentinel nears the viewport.
-
   // Only on the search page itself: a library page's preview has none.
   const selection = getSearchSelection();
 </script>
@@ -227,15 +225,8 @@
     </PosterGrid>
   </div>
 
-  {#if searchQuery.hasNextPage && !limit}
-    <!-- Sentinel: entering the viewport triggers the next page. -->
-    <div
-      use:inView={{
-        onEnter: () => searchQuery.fetchNextPage(),
-        rootMargin: "400px",
-      }}
-      class="h-10">
-    </div>
+  {#if !limit}
+    <LoadMoreSentinel query={searchQuery} />
   {/if}
   {#if searchQuery.isFetchingNextPage && !limit}
     <PosterGrid>

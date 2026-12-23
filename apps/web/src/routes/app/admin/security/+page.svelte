@@ -17,7 +17,7 @@
     getAdminSecurityEvents,
     getAdminSecuritySummary,
   } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Combobox from "#lib/ui/Combobox.svelte";
@@ -32,7 +32,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { securityEventLabels } from "#lib/constants/security-events.js";
   import type { SecurityEventType } from "@loomkeep/shared/enums";
-  import type { PagedResult } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
   import { onDestroy } from "svelte";
@@ -104,11 +103,7 @@
     await copyFeedback.copy(content, event.id, 1500);
   }
 
-  const eventsQuery = createApiInfiniteQuery<
-    PagedResult<SecurityEventDto>,
-    number,
-    SecurityEventDto
-  >(() => ({
+  const eventsQuery = createPagedQuery(() => ({
     key: keys.admin.securityEvents({
       type: activeType,
       identifier: identifierFilter,
@@ -119,10 +114,6 @@
         identifier: identifierFilter || undefined,
         page,
       }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   function resetFilters() {
     identifierDebounce.cancel();

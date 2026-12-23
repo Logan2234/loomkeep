@@ -58,6 +58,24 @@ export function flattenInfinitePages<TPage, TItem>(
   );
 }
 
+/** A list the API serves by page number (`PagedResult`). */
+export function createPagedQuery<
+  TPage extends { items: unknown[]; hasMore: boolean },
+>(
+  optionsFn: () => Omit<
+    ApiInfiniteQueryOptions<TPage, number, TPage["items"][number]>,
+    "getPageItems" | "initialPageParam" | "getNextPageParam"
+  >,
+) {
+  return createApiInfiniteQuery<TPage, number, TPage["items"][number]>(() => ({
+    ...optionsFn(),
+    getPageItems: (page) => page.items,
+    initialPageParam: 1,
+    getNextPageParam: (last, pages) =>
+      last.hasMore ? pages.length + 1 : undefined,
+  }));
+}
+
 export function createApiInfiniteQuery<TPage, TPageParam, TItem>(
   optionsFn: () => ApiInfiniteQueryOptions<TPage, TPageParam, TItem>,
 ) {

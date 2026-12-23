@@ -1,7 +1,6 @@
 <script lang="ts">
-  import type { AdminUserLibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { getAdminUserLibrary } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Banner from "#lib/ui/Banner.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -14,10 +13,7 @@
   } from "#lib/constants/status-labels.js";
   import { formatDate } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    AdminUserLibraryKind,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { AdminUserLibraryKind } from "@loomkeep/shared/contracts";
 
   let {
     userId,
@@ -31,15 +27,9 @@
     onClose: () => void;
   } = $props();
 
-  const query = createApiInfiniteQuery(() => ({
+  const query = createPagedQuery(() => ({
     key: keys.admin.userLibrary(userId, kind),
-    fetch: (page: number) => getAdminUserLibrary(userId, kind, page),
-    getPageItems: (page: PagedResult<AdminUserLibraryEntryDto>) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (
-      last: PagedResult<AdminUserLibraryEntryDto>,
-      all: PagedResult<AdminUserLibraryEntryDto>[],
-    ) => (last.hasMore ? all.length + 1 : undefined),
+    fetch: (page) => getAdminUserLibrary(userId, kind, page),
   }));
 
   function statusLabel(status: string): string {

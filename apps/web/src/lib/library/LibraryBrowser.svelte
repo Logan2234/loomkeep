@@ -1,4 +1,5 @@
 <script module lang="ts">
+  import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
   import type {
     BulkEntriesResultDto,
     BulkEntriesTargetBody,
@@ -6,7 +7,6 @@
     SavedViewFiltersDto,
   } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
-  import { inView } from "#lib/actions/inView.js";
 
   import { ALBUM_TYPE_OPTIONS } from "#lib/constants/album-types.js";
   import { MEDIA_TYPE_OPTIONS } from "#lib/constants/media-types.js";
@@ -64,7 +64,7 @@
   import { page } from "$app/state";
   import { resolveApiError } from "#lib/api/errors.js";
   import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { getSavedViews } from "#lib/api/client.js";
   import { getLibraryDomainCounts } from "#lib/api/library.js";
@@ -388,7 +388,7 @@
     }),
   );
 
-  const browseQuery = createApiInfiniteQuery<PagedResult<T>, number, T>(() => ({
+  const browseQuery = createPagedQuery(() => ({
     key: browseKey,
     fetch: (pageNum) =>
       load({
@@ -402,10 +402,6 @@
         order: reversed ? "asc" : "desc",
         page: pageNum,
       }),
-    getPageItems: (p) => p.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
     keepPreviousData: true,
   }));
 
@@ -444,8 +440,6 @@
     const timer = setTimeout(() => (showSkeleton = true), 200);
     return () => clearTimeout(timer);
   });
-
-  // Infinite scroll: load the next page when the sentinel nears the viewport.
 
   // ── Selection mode (UX-04)
   const queryClient = useQueryClient();
@@ -1278,16 +1272,7 @@
         {/if}
       </div>
     {/key}
-    {#if browseQuery.hasNextPage}
-      <!-- Sentinel: entering the viewport triggers the next page. -->
-      <div
-        use:inView={{
-          onEnter: () => browseQuery.fetchNextPage(),
-          rootMargin: "400px",
-        }}
-        class="absolute h-10">
-      </div>
-    {/if}
+    <LoadMoreSentinel query={browseQuery} class="absolute h-10" />
     {#if loadingMore}
       <div class="mt-4">
         {@render skeleton(5)}

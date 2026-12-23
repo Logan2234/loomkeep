@@ -32,7 +32,7 @@
     takeDownAdminReport,
   } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -62,7 +62,6 @@
     ModerationLegalBasis,
     ReportStatus,
   } from "@loomkeep/shared/enums";
-  import type { PagedResult } from "@loomkeep/shared/contracts";
   import type { Snippet } from "svelte";
   import { flip } from "svelte/animate";
   import { SvelteSet } from "svelte/reactivity";
@@ -121,11 +120,7 @@
     keys.admin.reports({ status: activeStatus, reporterId }),
   );
 
-  const reportsQuery = createApiInfiniteQuery<
-    PagedResult<ReportDto>,
-    number,
-    ReportDto
-  >(() => ({
+  const reportsQuery = createPagedQuery(() => ({
     key: reportsKey,
     fetch: (page) =>
       getAdminReports({
@@ -133,10 +128,6 @@
         page,
         reporterId: reporterId ?? undefined,
       }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   // A decision stays hidden, not applied, while its undo toast shows.
   const settledReportIds = new SvelteSet<string>();

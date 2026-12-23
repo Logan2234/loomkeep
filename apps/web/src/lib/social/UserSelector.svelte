@@ -8,7 +8,7 @@
     normalizeAdminUserOptionsPage,
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import Combobox from "../ui/Combobox.svelte";
 
@@ -41,9 +41,9 @@
     return () => searchDebounce.cancel();
   });
 
-  const usersQuery = createApiInfiniteQuery(() => ({
+  const usersQuery = createPagedQuery(() => ({
     key: keys.admin.userOptions(search),
-    fetch: async (page: number) =>
+    fetch: async (page) =>
       normalizeAdminUserOptionsPage(
         await getAdminUserOptions({
           search: search || undefined,
@@ -52,10 +52,6 @@
         }),
         search,
       ),
-    getPageItems: (result) => result.items,
-    initialPageParam: 1,
-    getNextPageParam: (lastPage, pages) =>
-      lastPage.hasMore ? pages.length + 1 : undefined,
     keepPreviousData: true,
   }));
 

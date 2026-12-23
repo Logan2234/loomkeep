@@ -1,14 +1,10 @@
 <script lang="ts">
+  import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
   import type { PageProps } from "./$types";
   import { getDiscover, getDiscoverShelf } from "#lib/api/client.js";
-  import type {
-    DiscoverItemDto,
-    PagedResponseDiscoverItemDto,
-  } from "#lib/api/generated/contracts.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { inView } from "#lib/actions/inView.js";
   import { m } from "#lib/paraglide/messages.js";
   import DiscoverCard from "#lib/search/discover/DiscoverCard.svelte";
   import { createMediaQuickAdd } from "#lib/search/discover/media-quick-add.svelte.js";
@@ -33,17 +29,9 @@
   }));
   const region = $derived(discoverQuery.data?.region ?? null);
 
-  const shelfQuery = createApiInfiniteQuery<
-    PagedResponseDiscoverItemDto,
-    number,
-    DiscoverItemDto
-  >(() => ({
+  const shelfQuery = createPagedQuery(() => ({
     key: keys.catalog.discoverShelfPages(data.shelf),
     fetch: (page) => getDiscoverShelf(data.shelf, page),
-    getPageItems: (p) => p.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, pages) =>
-      last.hasMore ? pages.length + 1 : undefined,
     enabled: videoOn,
   }));
 
@@ -88,15 +76,7 @@
           onadd={() => quickAdd.add(item)} />
       {/each}
     </PosterGrid>
-    {#if shelfQuery.hasNextPage}
-      <div
-        use:inView={{
-          onEnter: () => shelfQuery.fetchNextPage(),
-          rootMargin: "400px",
-        }}
-        class="h-10">
-      </div>
-    {/if}
+    <LoadMoreSentinel query={shelfQuery} />
   {/if}
 
   {#if region}

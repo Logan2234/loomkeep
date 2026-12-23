@@ -1,8 +1,5 @@
 <script lang="ts">
-  import type {
-    AdminCacheItemDto,
-    AdminCacheListResultDto,
-  } from "#lib/api/generated/contracts.js";
+  import type { AdminCacheItemDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { typedEntries } from "#lib/ui/object.js";
@@ -23,7 +20,7 @@
     resyncAdminCacheStale,
   } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -84,11 +81,7 @@
     }),
   );
 
-  const cacheQuery = createApiInfiniteQuery<
-    AdminCacheListResultDto,
-    number,
-    AdminCacheItemDto
-  >(() => ({
+  const cacheQuery = createPagedQuery(() => ({
     key: cacheKey,
     fetch: (page) =>
       getAdminCache({
@@ -98,10 +91,6 @@
         orphans: orphansOnly || undefined,
         page,
       }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
 
   const items = $derived(cacheQuery.data);

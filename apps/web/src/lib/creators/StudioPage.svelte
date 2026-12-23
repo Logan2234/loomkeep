@@ -4,13 +4,12 @@
   // 20 at a time, each with the viewer's status. No "in my library" filter:
   // the catalogue comes from the source a page at a time, and the library
   // stores no studio to filter on.
-  import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import {
     getStudioPage,
     getStudioWorks,
     type StudioTab,
   } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import CreatorPageSkeleton from "#lib/creators/CreatorPageSkeleton.svelte";
@@ -30,7 +29,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import type {
     CreatorSource,
-    PagedResult,
     StudioKind,
     StudioWorkOrder,
   } from "@loomkeep/shared/contracts";
@@ -71,16 +69,10 @@
     chosenType ?? types[0]?.[0] ?? (isGames ? "DEVELOPED" : "SERIES"),
   );
 
-  const worksQuery = createApiInfiniteQuery(() => ({
+  const worksQuery = createPagedQuery(() => ({
     key: keys.creators.studioWorks(kind, source, id, type, order),
-    fetch: (page: number) =>
+    fetch: (page) =>
       getStudioWorks(kind, source, id, { tab: type, order, page }),
-    getPageItems: (page: PagedResult<CreatorWorkDto>) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (
-      last: PagedResult<CreatorWorkDto>,
-      all: PagedResult<CreatorWorkDto>[],
-    ) => (last.hasMore ? all.length + 1 : undefined),
     enabled: !!studio && types.length > 0,
     keepPreviousData: true,
   }));

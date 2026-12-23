@@ -1,6 +1,5 @@
 <script lang="ts">
   import { profilePath } from "@loomkeep/shared/rules";
-  import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import { formatRating } from "#lib/ui/format.js";
   import Poster from "#lib/work/Poster.svelte";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
@@ -11,7 +10,7 @@
   } from "#lib/social/activity-phrase.js";
   import { getUserActivity } from "#lib/api/client.js";
   import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -24,7 +23,6 @@
   import ActivityReactable from "#lib/social/ActivityReactable.svelte";
   import ActivityReactionChips from "#lib/social/ActivityReactionChips.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type { PagedResult } from "@loomkeep/shared/contracts";
 
   let {
     username,
@@ -40,17 +38,9 @@
   const feedLocked = $derived(eeLock.locked);
   let showSubscribeModal = $state(false);
 
-  const activity = createApiInfiniteQuery<
-    PagedResult<ActivityEventDto>,
-    number,
-    ActivityEventDto
-  >(() => ({
+  const activity = createPagedQuery(() => ({
     key: keys.profile.activity(username, preview),
     fetch: (page) => getUserActivity(username, page, preview),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
 </script>
 

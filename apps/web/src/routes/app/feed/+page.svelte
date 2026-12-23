@@ -1,6 +1,5 @@
 <script lang="ts">
   import { withSearchParams } from "#lib/shell/url-params.js";
-  import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { type SelectOption } from "#lib/types/select-option.js";
@@ -9,7 +8,7 @@
   import { page } from "$app/state";
   import { getFeed } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import ActivityItem from "#lib/social/ActivityItem.svelte";
   import MemberSuggestionStrip from "#lib/social/MemberSuggestionStrip.svelte";
@@ -26,7 +25,6 @@
   } from "#lib/work/domain-availability.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { Domain } from "@loomkeep/shared/enums";
-  import type { PagedResult } from "@loomkeep/shared/contracts";
 
   type Tab = "ALL" | Domain;
 
@@ -61,17 +59,9 @@
     );
   }
 
-  const feed = createApiInfiniteQuery<
-    PagedResult<ActivityEventDto>,
-    number,
-    ActivityEventDto
-  >(() => ({
+  const feed = createPagedQuery(() => ({
     key: keys.feed.list(domain),
     fetch: (page) => getFeed(page, domain ?? undefined),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
 </script>
 

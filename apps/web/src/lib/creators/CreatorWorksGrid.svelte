@@ -1,8 +1,8 @@
 <script lang="ts">
   // The works of a franchise or a studio, 20 at a time as the page scrolls,
   // under their sort order.
+  import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
   import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
-  import { inView } from "#lib/actions/inView.js";
   import CreatorWorkCard from "#lib/creators/CreatorWorkCard.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
@@ -67,14 +67,7 @@
   </div>
   {#if query.isFetchingNextPage}
     <div class="mt-5"><PosterGridSkeleton size="small" count={6} /></div>
-  {:else if query.hasNextPage}
-    <div
-      aria-hidden="true"
-      class="h-px"
-      use:inView={{
-        onEnter: () => query.fetchNextPage(),
-        rootMargin: "400px",
-      }}>
-    </div>
+  {:else}
+    <LoadMoreSentinel {query} class="h-px" />
   {/if}
 {/if}

@@ -12,7 +12,7 @@
     unvoteReview,
     voteReview,
   } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -71,16 +71,10 @@
 
   // Others' reviews, a page at a time in the chosen order: the viewer's own
   // has its own query, and the server leaves it out of these pages.
-  const communityQuery = createApiInfiniteQuery(() => ({
+  const communityQuery = createPagedQuery(() => ({
     key: keys.reviews.community(targetType, targetId, arrangement),
-    fetch: (page: number) =>
+    fetch: (page) =>
       getReviewsForTarget(targetType, targetId, { sort: arrangement, page }),
-    getPageItems: (page: PagedResponseReviewDto) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (
-      last: PagedResponseReviewDto,
-      all: PagedResponseReviewDto[],
-    ) => (last.hasMore ? all.length + 1 : undefined),
     enabled: appConfig.socialEnabled,
     keepPreviousData: true,
   }));
