@@ -39,6 +39,7 @@ import { toUserSummaryDto } from "../users/avatar.util";
 import { preferencesOf } from "../users/preferences.util";
 import { isSuspended } from "../users/suspension.util";
 import { USER_SUMMARY_SELECT, userNameMatches } from "../users/user.queries";
+import { ownedWorks } from "../work/owned-works.queries";
 import type { WorkCard } from "./chat-work.service";
 import type {
   ConversationResponseDto,
@@ -1151,57 +1152,17 @@ export class ChatService {
   }
 
   /** The works among these cards the viewer already tracks. */
-  private async ownedWorks(
+  private ownedWorks(
     userId: string,
     embeds: { targetType: string | null; targetId: string | null }[],
   ): Promise<Set<string>> {
-    const idsOf = (type: string) => [
-      ...new Set(
-        embeds
-          .filter((embed) => embed.targetType === type)
-          .flatMap((embed) =>
-            embed.targetId === null ? [] : [embed.targetId],
-          ),
+    return ownedWorks(
+      this.prisma,
+      userId,
+      embeds.flatMap(({ targetType, targetId }) =>
+        targetType && targetId ? [{ targetType, targetId }] : [],
       ),
-    ];
-    const media = idsOf("MEDIA");
-    const games = idsOf("GAME");
-    const books = idsOf("BOOK");
-    const music = idsOf("MUSIC");
-    const owned = new Set<string>();
-
-    const [mediaRows, gameRows, bookRows, musicRows] = await Promise.all([
-      media.length > 0
-        ? this.prisma.mediaEntry.findMany({
-            where: { userId, mediaItemId: { in: media } },
-            select: { mediaItemId: true },
-          })
-        : [],
-      games.length > 0
-        ? this.prisma.gameEntry.findMany({
-            where: { userId, gameItemId: { in: games } },
-            select: { gameItemId: true },
-          })
-        : [],
-      books.length > 0
-        ? this.prisma.bookEntry.findMany({
-            where: { userId, bookItemId: { in: books } },
-            select: { bookItemId: true },
-          })
-        : [],
-      music.length > 0
-        ? this.prisma.musicEntry.findMany({
-            where: { userId, musicItemId: { in: music } },
-            select: { musicItemId: true },
-          })
-        : [],
-    ]);
-
-    for (const row of mediaRows) owned.add(`MEDIA:${row.mediaItemId}`);
-    for (const row of gameRows) owned.add(`GAME:${row.gameItemId}`);
-    for (const row of bookRows) owned.add(`BOOK:${row.bookItemId}`);
-    for (const row of musicRows) owned.add(`MUSIC:${row.musicItemId}`);
-    return owned;
+    );
   }
 
   private async viewer(userId: string): Promise<Viewer> {

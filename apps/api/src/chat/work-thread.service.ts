@@ -10,7 +10,12 @@ import { AppException } from "../common/app.exception";
 import { isForeignKeyViolation } from "../common/prisma-error.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { DomainGateService } from "../users/domain-gate.service";
-import { resolveWorkSummaries, targetKey } from "../work/work-summary.queries";
+import { ownedWorks } from "../work/owned-works.queries";
+import {
+  resolveWorkSummaries,
+  targetKey,
+  type WorkTargetRef,
+} from "../work/work-summary.queries";
 import type { WorkThreadResponseDto } from "./dto/chat-response.dto";
 
 /** Discussions the "Œuvres" tab lists, at most. */
@@ -38,7 +43,7 @@ const TARGETS_OF: Partial<Record<Domain, WorkTargetType[]>> = {
 type Described = Pick<
   WorkThreadResponseDto,
   "title" | "kind" | "seasonNumber" | "episodeNumber" | "imageUrl" | "href"
-> & { libraryKey: string | null };
+> & { work: WorkTargetRef };
 
 const key = (type: string, id: string) => `${type}:${id}`;
 
@@ -268,24 +273,28 @@ export class WorkThreadService {
       this.describe(rows),
       this.lastComments(rows),
     ]);
-    const tracked = await this.tracked(userId, [...described.values()]);
+    const tracked = await ownedWorks(
+      this.prisma,
+      userId,
+      [...described.values()].map(({ work }) => work),
+    );
 
     return rows.flatMap((row) => {
       const target = described.get(key(row.targetType, row.targetId));
       if (!target) return [];
       const last = lastComments.get(key(row.targetType, row.targetId));
-      const { libraryKey, ...work } = target;
+      const { work, ...summary } = target;
 
       return [
         {
           targetType: row.targetType,
           targetId: row.targetId,
-          ...work,
+          ...summary,
           unread: Number(row.unread),
           muted: row.muted,
           pinned: row.pinned,
           lastReadAt: row.readAt?.toISOString() ?? null,
-          canParticipate: !!libraryKey && tracked.has(libraryKey),
+          canParticipate: tracked.has(targetKey(work)),
           lastActivityAt: (row.lastAt ?? row.mineAt).toISOString(),
           lastComment: last
             ? {
@@ -341,46 +350,9 @@ export class WorkThreadService {
             href && summary.episodeNumber !== undefined
               ? `${href}#s${summary.seasonNumber}e${summary.episodeNumber}`
               : href,
-          libraryKey: targetKey(work),
+          work,
         },
       ]),
     );
-  }
-
-  /** Library entries the member holds among these works. */
-  private async tracked(
-    userId: string,
-    works: Described[],
-  ): Promise<Set<string>> {
-    const idsOf = (type: string) =>
-      works.flatMap((w) =>
-        w.libraryKey?.startsWith(`${type}:`)
-          ? [w.libraryKey.slice(type.length + 1)]
-          : [],
-      );
-    const [media, games, books, music] = await Promise.all([
-      this.prisma.mediaEntry.findMany({
-        where: { userId, mediaItemId: { in: idsOf("MEDIA") } },
-        select: { mediaItemId: true },
-      }),
-      this.prisma.gameEntry.findMany({
-        where: { userId, gameItemId: { in: idsOf("GAME") } },
-        select: { gameItemId: true },
-      }),
-      this.prisma.bookEntry.findMany({
-        where: { userId, bookItemId: { in: idsOf("BOOK") } },
-        select: { bookItemId: true },
-      }),
-      this.prisma.musicEntry.findMany({
-        where: { userId, musicItemId: { in: idsOf("MUSIC") } },
-        select: { musicItemId: true },
-      }),
-    ]);
-    return new Set([
-      ...media.map((e) => key("MEDIA", e.mediaItemId)),
-      ...games.map((e) => key("GAME", e.gameItemId)),
-      ...books.map((e) => key("BOOK", e.bookItemId)),
-      ...music.map((e) => key("MUSIC", e.musicItemId)),
-    ]);
   }
 }

@@ -45,6 +45,8 @@ import { anonymizeAuthor } from "../social/pseudonym.util";
 import { VisibilityService } from "../social/visibility.service";
 import { toUserSummaryDto } from "../users/avatar.util";
 import { USER_SUMMARY_SELECT } from "../users/user.queries";
+import { ownedWorks } from "../work/owned-works.queries";
+import type { WorkTargetRef } from "../work/work-summary.queries";
 import type { CommentMentionResponseDto } from "./dto/comment-mention-response.dto";
 import type { CommentMentionBody } from "./dto/comment-mention.dto";
 import type { CommentResponseDto } from "./dto/comment-response.dto";
@@ -772,80 +774,33 @@ export class CommentService {
     targetType: WorkTargetType,
     targetId: string,
   ): Promise<void> {
-    let entry: unknown = null;
+    const work = await this.libraryWork({ targetType, targetId });
+    const owned = work && (await ownedWorks(this.prisma, userId, [work]));
 
-    switch (targetType) {
-      case "MEDIA":
-        entry = await this.prisma.mediaEntry.findUnique({
-          where: { userId_mediaItemId: { userId, mediaItemId: targetId } },
-          select: { id: true },
-        });
-        break;
-      case "GAME":
-        entry = await this.prisma.gameEntry.findUnique({
-          where: { userId_gameItemId: { userId, gameItemId: targetId } },
-          select: { id: true },
-        });
-        break;
-      case "BOOK":
-        entry = await this.prisma.bookEntry.findUnique({
-          where: { userId_bookItemId: { userId, bookItemId: targetId } },
-          select: { id: true },
-        });
-        break;
-      case "MUSIC":
-        entry = await this.prisma.musicEntry.findUnique({
-          where: { userId_musicItemId: { userId, musicItemId: targetId } },
-          select: { id: true },
-        });
-        break;
-
-      case "SEASON": {
-        const season = await this.prisma.season.findUnique({
-          where: { id: targetId },
-          select: { mediaItemId: true },
-        });
-
-        if (season) {
-          entry = await this.prisma.mediaEntry.findUnique({
-            where: {
-              userId_mediaItemId: { userId, mediaItemId: season.mediaItemId },
-            },
-            select: { id: true },
-          });
-        }
-
-        break;
-      }
-
-      case "EPISODE": {
-        const episode = await this.prisma.episode.findUnique({
-          where: { id: targetId },
-          select: { season: { select: { mediaItemId: true } } },
-        });
-
-        if (episode) {
-          entry = await this.prisma.mediaEntry.findUnique({
-            where: {
-              userId_mediaItemId: {
-                userId,
-                mediaItemId: episode.season.mediaItemId,
-              },
-            },
-            select: { id: true },
-          });
-        }
-
-        break;
-      }
-    }
-
-    if (!entry) {
+    if (!owned?.size) {
       throw new AppException(
         HttpStatus.FORBIDDEN,
         ErrorCode.CommentParticipationRequiresLibrary,
       );
     }
+  }
+
+  /** The work a library would hold for this target: a season's or an episode's series. */
+  private async libraryWork(
+    target: WorkTargetRef,
+  ): Promise<WorkTargetRef | null> {
+    if (target.targetType !== "SEASON" && target.targetType !== "EPISODE") {
+      return target;
+    }
+
+    const season = await this.prisma.season.findFirst({
+      where:
+        target.targetType === "SEASON"
+          ? { id: target.targetId }
+          : { episodes: { some: { id: target.targetId } } },
+      select: { mediaItemId: true },
+    });
+    return season && { targetType: "MEDIA", targetId: season.mediaItemId };
   }
 
   private async ensureInteractionNotBlocked(
