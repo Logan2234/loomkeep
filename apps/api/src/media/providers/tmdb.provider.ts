@@ -21,7 +21,6 @@ import {
   ProviderHttpService,
   type ProviderHttpClient,
 } from "../../quota/provider-http.service";
-import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
 import type { EpisodeMediaResponseDto } from "../dto/episode-media-response.dto";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
 import type { MediaSagaResponseDto } from "../dto/media-saga-response.dto";
@@ -39,7 +38,6 @@ import {
   isTmdbAnime,
   TMDB_ANIMATION_GENRE_ID,
   tmdbPosterUrl,
-  toCastDetail,
   toCompanyMatch,
   toEpisodeMedia,
   toExtras,
@@ -599,16 +597,6 @@ export class TmdbProvider implements CatalogProvider {
     );
 
     return toExtras(type, sourceId, data, omdbRatings, watchRegion);
-  }
-
-  /** Live detail of a TMDB person for the cast modal. */
-  async getPerson(id: string): Promise<CastDetailResponseDto> {
-    assertTmdbId(id, ErrorCode.CatalogPersonNotFound);
-    const p = await this.get<TmdbPersonDetails>(`/person/${id}`, {
-      append_to_response: "combined_credits,external_ids",
-    });
-
-    return toCastDetail(p);
   }
 
   /**

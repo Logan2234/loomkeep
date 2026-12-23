@@ -4,7 +4,6 @@ import type {
   MediaType,
 } from "@loomkeep/shared/enums";
 import type { ProviderExternalId as GenericProviderExternalId } from "../../common/provider-external-id";
-import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
 import type { MediaSummaryResponseDto } from "../dto/media-summary-response.dto";
 
@@ -99,6 +98,4 @@ export interface CatalogProvider {
     lang: string | undefined,
     watchRegion: string,
   ): Promise<MediaExtrasResponseDto>;
-  /** Live detail of a cast entity (a TMDB person). */
-  getPerson?(id: string): Promise<CastDetailResponseDto>;
 }

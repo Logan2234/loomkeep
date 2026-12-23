@@ -1,5 +1,5 @@
 export class CastMemberResponseDto {
-  /** TMDB person id, used to open its detail; null when not linkable. */
+  /** TMDB person id, used to open their page; null when not linkable. */
   id!: string | null;
   name!: string;
 
