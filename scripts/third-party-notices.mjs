@@ -16,7 +16,7 @@ import { pathToFileURL } from "node:url";
 const LICENSE_FILE = /^(licen[cs]e|copying|notice)(\.|-|_|$)/i;
 
 /** The license files at the root of a package, in a stable order. */
-export function licenseTexts(dir) {
+function licenseTexts(dir) {
   try {
     return readdirSync(dir)
       .filter((file) => LICENSE_FILE.test(file))
