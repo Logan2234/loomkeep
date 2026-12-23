@@ -8,6 +8,8 @@
     selectableWork,
   } from "#lib/search/search-selection.svelte.js";
   import SearchSelectMark from "./SearchSelectMark.svelte";
+  import ResultTiles, { type ResultTile } from "./ResultTiles.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     fetchAllPages,
     listBooks,
@@ -128,13 +130,33 @@
 
   // Only on the search page itself: a library page's preview has none.
   const selection = getSearchSelection();
+
+  const v2 = isUiV2();
+  const tiles = $derived(
+    shown.map((book): ResultTile => {
+      const status = tracked.get(book.sourceId)?.status;
+      return {
+        href: workPath({ domain: "BOOKS", sourceId: book.sourceId }),
+        title: book.title,
+        coverUrl: book.coverUrl,
+        adult: book.isAdult,
+        status: status ? { domain: "BOOKS", status } : null,
+        meta: String(book.year ?? ""),
+        note: book.authors[0],
+      };
+    }),
+  );
 </script>
 
 {#if searchQuery.error}
   <Banner variant="error" class="mb-4">{searchQuery.error}</Banner>
 {/if}
 
-{#if queryFilter && searchQuery.loading}
+{#if v2 && queryFilter && searchQuery.loading}
+  <ResultTiles works={[]} onadd={() => {}} loading={14} />
+{:else if v2 && results.length > 0}
+  <ResultTiles works={tiles} onadd={(i) => addBook(shown[i])} />
+{:else if queryFilter && searchQuery.loading}
   <PosterGrid>
     {#each { length: 10 } as _, i (i)}
       <div class="card flex flex-col">

@@ -18,7 +18,8 @@
 
 {#if members.length > 0}
   <section class="mt-8" in:fade={{ duration: reduced ? 0 : 160 }}>
-    <h2 class="text-dim mb-2.5 text-sm font-semibold">
+    <h2
+      class="text-dim v2:text-fg v2:font-display v2:text-xl v2:font-bold mb-2.5 text-sm font-semibold">
       {m.members_title()}
     </h2>
     <ul class="flex flex-wrap items-center gap-2">
@@ -26,7 +27,7 @@
         <li>
           <a
             href={profilePath(member.username)}
-            class="group/chip bg-surface hover:bg-surface-2 flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-semibold transition-colors duration-150">
+            class="group/chip bg-surface hover:bg-surface-2 v2:rounded-[10px] v2:pl-1.5 flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-sm font-semibold transition-colors duration-150">
             <Avatar seed={member.username} url={member.avatarUrl} size={28} />
             <span
               class="max-w-40 truncate underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 group-hover/chip:decoration-current">

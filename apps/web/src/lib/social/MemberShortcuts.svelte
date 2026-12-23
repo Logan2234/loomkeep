@@ -37,16 +37,16 @@
 </script>
 
 <ul
-  class="grid gap-2 md:max-w-md"
+  class="v2:md:flex v2:md:max-w-none grid gap-2 md:max-w-md"
   style:grid-template-columns={`repeat(${shortcuts.length}, minmax(0, 1fr))`}>
   {#each shortcuts as shortcut (shortcut.icon)}
     <li>
       <button
         type="button"
-        class="group/shortcut bg-surface hover:bg-surface-2 flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-xs font-semibold transition-colors duration-150"
+        class="group/shortcut bg-surface hover:bg-surface-2 v2:bg-surface-2 v2:hover:bg-border v2:rounded-[10px] v2:md:h-11 v2:md:flex-row v2:md:gap-2 v2:md:px-4.5 v2:md:py-0 v2:md:text-sm flex w-full flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-xs font-semibold transition-colors duration-150"
         onclick={shortcut.run}>
         <span
-          class="bg-accent/10 text-accent grid h-9 w-9 place-items-center rounded-full transition-[scale] duration-200 group-hover/shortcut:scale-110 motion-reduce:transition-none">
+          class="bg-accent/10 text-accent v2:h-5 v2:w-5 v2:bg-transparent v2:text-current grid h-9 w-9 place-items-center rounded-full transition-[scale] duration-200 group-hover/shortcut:scale-110 motion-reduce:transition-none">
           <Icon name={shortcut.icon} class="h-4.5 w-4.5" />
         </span>
         {shortcut.label}

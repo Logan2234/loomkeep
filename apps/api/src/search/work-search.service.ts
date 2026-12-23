@@ -53,6 +53,7 @@ interface CatalogWork {
   sourceId: string;
   kind: MessageWorkKind;
   title: string;
+  by: string | null;
   imageUrl: string | null;
   year: number | null;
   isAdult: boolean;
@@ -63,6 +64,7 @@ interface LocalRow {
   sourceId: string;
   kind: string;
   title: string;
+  by: string | null;
   imageUrl: string | null;
   year: number | null;
   isAdult: boolean;
@@ -85,6 +87,7 @@ const TABLES: Record<
     entries: Prisma.Sql;
     itemKey: Prisma.Sql;
     image: Prisma.Sql;
+    by: Prisma.Sql;
     kind: Prisma.Sql;
     adult: Prisma.Sql;
   }
@@ -95,6 +98,7 @@ const TABLES: Record<
     entries: Prisma.raw(`"MediaEntry"`),
     itemKey: Prisma.raw(`"mediaItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`NULL::text`),
     kind: Prisma.raw(`i.type::text`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -104,6 +108,7 @@ const TABLES: Record<
     entries: Prisma.raw(`"GameEntry"`),
     itemKey: Prisma.raw(`"gameItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`NULL::text`),
     kind: Prisma.raw(`'GAME'`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -113,6 +118,7 @@ const TABLES: Record<
     entries: Prisma.raw(`"BookEntry"`),
     itemKey: Prisma.raw(`"bookItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`NULLIF(i.authors[1], '')`),
     kind: Prisma.raw(`'BOOK'`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -122,6 +128,7 @@ const TABLES: Record<
     entries: Prisma.raw(`"MusicEntry"`),
     itemKey: Prisma.raw(`"musicItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`NULLIF(array_to_string(i.artists, ', '), '')`),
     kind: Prisma.raw(`'MUSIC'`),
     adult: Prisma.raw(`false`),
   },
@@ -216,6 +223,7 @@ export class WorkSearchService {
           hit: {
             kind: work.kind,
             title: work.title,
+            by: work.by,
             imageUrl: work.imageUrl,
             href,
             year: work.year,
@@ -265,6 +273,7 @@ export class WorkSearchService {
         x."externalId" AS "sourceId",
         ${t.kind} AS kind,
         i.title,
+        ${t.by} AS by,
         ${t.image} AS "imageUrl",
         EXTRACT(YEAR FROM i."releaseDate")::int AS year,
         ${t.adult} AS "isAdult",
@@ -286,6 +295,7 @@ export class WorkSearchService {
       hit: {
         kind: row.kind as MessageWorkKind,
         title: row.title,
+        by: row.by,
         imageUrl: row.imageUrl,
         href: workHref(domain, row.kind, row.sourceId),
         year: row.year,
@@ -332,6 +342,7 @@ export class WorkSearchService {
           sourceId: media.sourceId,
           kind: media.type,
           title: media.title,
+          by: null,
           imageUrl: media.coverUrl,
           year: media.year,
           isAdult: media.isAdult,
@@ -345,6 +356,7 @@ export class WorkSearchService {
             sourceId: game.sourceId,
             kind: "GAME",
             title: game.title,
+            by: null,
             imageUrl: game.coverUrl,
             year: game.year,
             isAdult: game.isAdult,
@@ -357,6 +369,7 @@ export class WorkSearchService {
           sourceId: book.sourceId,
           kind: "BOOK",
           title: book.title,
+          by: book.authors[0] ?? null,
           imageUrl: book.coverUrl,
           year: book.year,
           isAdult: book.isAdult,
@@ -368,6 +381,7 @@ export class WorkSearchService {
           sourceId: album.sourceId,
           kind: "MUSIC",
           title: album.title,
+          by: album.artists.join(", ") || null,
           imageUrl: album.coverUrl,
           year: album.year,
           isAdult: false,

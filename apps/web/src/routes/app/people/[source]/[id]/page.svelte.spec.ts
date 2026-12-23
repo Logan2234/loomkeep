@@ -3,12 +3,13 @@ import type {
   PersonPageDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, within } from "@testing-library/svelte";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PersonPage from "./+page.svelte";
 
 const route = vi.hoisted(() => ({
@@ -420,5 +421,59 @@ describe("an artist's page (MUS-31)", () => {
     expect(
       screen.getByRole("link", { name: /Discovery/ }).getAttribute("href"),
     ).toBe("/app/music/discovery");
+  });
+});
+
+describe("a person's V2 page", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("counts what was seen of the open tab, and says each work's status", async () => {
+    servePerson(villeneuve);
+    renderWithQuery(PersonPage, {});
+
+    expect(
+      await screen.findByText(m.media_saga_progress_one({ seen: 1, total: 1 })),
+    ).toBeTruthy();
+    expect(screen.getByText(m.work_seen_once())).toBeTruthy();
+    expect(screen.queryByText("Director")).toBeNull();
+
+    await userEvent.click(
+      screen.getByRole("tab", { name: new RegExp(m.creator_group_acting()) }),
+    );
+    // Nothing seen there: no bar.
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("Denis")).toBeTruthy();
+  });
+
+  it("adds a work to the library from its cover", async () => {
+    servePerson(villeneuve);
+    const added = vi.fn();
+    server.use(
+      http.put(apiUrl("/media"), async ({ request }) => {
+        added(await request.json());
+        return HttpResponse.json({ mediaItem: { id: "m" } });
+      }),
+    );
+    renderWithQuery(PersonPage, {});
+
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: m.chat_work_add({ title: "Next Floor" }),
+      }),
+    );
+    await waitFor(() =>
+      expect(added).toHaveBeenCalledWith({
+        source: "TMDB",
+        sourceId: "99343",
+        type: "MOVIE",
+        status: "PLANNED",
+      }),
+    );
+    expect(
+      screen.queryByRole("button", {
+        name: m.chat_work_add({ title: "Dune" }),
+      }),
+    ).toBeNull();
   });
 });

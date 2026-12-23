@@ -15,6 +15,7 @@ import ListAddWork from "./ListAddWork.svelte";
 const hit = (title: string, href: string): WorkSearchHitDto => ({
   kind: "MOVIE",
   title,
+  by: null,
   imageUrl: null,
   href,
   year: 2021,

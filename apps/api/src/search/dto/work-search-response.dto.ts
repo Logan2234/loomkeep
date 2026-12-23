@@ -5,6 +5,9 @@ import type { Domain } from "@loomkeep/shared/enums";
 export class WorkSearchHitResponseDto {
   kind!: MessageWorkKind;
   title!: string;
+
+  /** A book's first author or an album's artists; null for the other works. */
+  by!: string | null;
   imageUrl!: string | null;
 
   /** Client route to the work's page. */

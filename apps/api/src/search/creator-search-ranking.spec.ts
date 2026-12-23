@@ -16,6 +16,7 @@ const person = (id: string, name: string, popularity: number) => ({
   photoUrl: null,
   role: "DIRECTING" as const,
   knownFor: ["Dune"],
+  coverUrls: [],
   popularity,
 });
 

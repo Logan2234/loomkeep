@@ -192,6 +192,14 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       }
     }
 
+    /* A row of covers: their light is tighter, to end within the room kept for
+       it. That room lies over what surrounds the row, which stays clickable. */
+    .carousel-strip {
+      --cover-glow: 14px;
+
+      pointer-events: none;
+    }
+
     /* Over a work's artwork: dark glass in both themes, so that a pill reads
        the same on any picture. */
     .stage-pill {

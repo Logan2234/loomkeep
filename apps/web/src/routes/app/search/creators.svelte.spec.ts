@@ -2,10 +2,11 @@ import type { CreatorSearchHitDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { readRecentSearches } from "#lib/search/recent-searches.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen, within } from "@testing-library/svelte";
+import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -187,5 +188,131 @@ describe("Search page creators", () => {
         name: "Denis Villeneuve",
       }),
     ]);
+  });
+});
+
+describe("SearchPage, V2", () => {
+  beforeEach(() => {
+    applyUiVersion(true);
+    auth.user = {
+      id: "user-1",
+      enabledDomains: ["MEDIA", "BOOKS", "GAMES"],
+    } as unknown as typeof auth.user;
+  });
+  afterEach(() => {
+    applyUiVersion(false);
+    auth.user = null;
+    localStorage.clear();
+  });
+
+  it("answers a person's name with that person, the others beside", async () => {
+    serve([VILLENEUVE, FROMSOFTWARE], ["Villeneuve Pironi"]);
+    visit("/app/search?query=denis%20villeneuve");
+    renderWithQuery(SearchPage, {});
+
+    const best = await screen.findByRole("heading", {
+      name: "Denis Villeneuve",
+    });
+    expect(within(best).getByRole("link").getAttribute("href")).toBe(
+      "/app/people/tmdb/137427",
+    );
+    expect(screen.getByRole("link", { name: /FromSoftware/ })).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "Villeneuve Pironi" }),
+    ).toBeTruthy();
+  });
+
+  it("puts the work titled as typed first, once, with a button to add it", async () => {
+    serve([], ["Dune", "Dune Messiah"]);
+    const added = vi.fn();
+    server.use(
+      http.put(apiUrl("/media"), async ({ request }) => {
+        added(await request.json());
+        return HttpResponse.json({ mediaItem: { id: "m" } });
+      }),
+    );
+    visit("/app/search?query=dune");
+    renderWithQuery(SearchPage, {});
+
+    await screen.findByRole("heading", { name: "Dune" });
+    expect(screen.getAllByRole("link", { name: "Dune" })).toHaveLength(1);
+    await userEvent.click(
+      screen.getByRole("button", { name: m.library_add() }),
+    );
+    await waitFor(() => expect(added).toHaveBeenCalledOnce());
+  });
+
+  it("clears the field, and switches domain with its button", async () => {
+    serve([], ["Dune"]);
+    visit("/app/search?query=dune");
+    renderWithQuery(SearchPage, {});
+
+    const field = () => screen.getByRole<HTMLInputElement>("searchbox");
+    await userEvent.click(
+      screen.getByRole("button", { name: m.common_clear() }),
+    );
+    expect(field().value).toBe("");
+    expect(document.activeElement).toBe(field());
+
+    const books = screen.getByRole("button", { name: m.common_Books() });
+    await userEvent.click(books);
+    expect(books.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: m.book_isbn() })).toBeTruthy();
+  });
+
+  it("selects several results from the button beside the filter", async () => {
+    serve([], []);
+    server.use(
+      http.get(apiUrl("/games/search"), () =>
+        HttpResponse.json({
+          results: ["Hades", "Hades II"].map((title) => ({
+            source: "IGDB",
+            sourceId: title,
+            title,
+            year: 2020,
+            coverUrl: null,
+            isAdult: false,
+            kind: null,
+            via: [],
+          })),
+        }),
+      ),
+      http.get(apiUrl("/games"), () =>
+        HttpResponse.json({ items: [], total: 0, hasMore: false }),
+      ),
+    );
+    visit("/app/search?query=hades&type=GAMES");
+    renderWithQuery(SearchPage, {});
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.library_select_start() }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Hades II" }));
+    expect(
+      screen.getByRole("toolbar", { name: m.search_selection_toolbar() }),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Hades II" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("keeps the best match level with three people, the others unfolding", async () => {
+    serve(
+      ["A", "B", "C", "D", "E"].map((name) =>
+        creator({ id: name, name: `Dune ${name}` }),
+      ),
+      ["Dune"],
+    );
+    visit("/app/search?query=dune");
+    renderWithQuery(SearchPage, {});
+
+    await screen.findByRole("link", { name: /Dune C/ });
+    expect(screen.queryByRole("link", { name: /Dune D/ })).toBeNull();
+    await userEvent.click(
+      screen.getByRole("button", { name: m.work_see_more_count({ count: 2 }) }),
+    );
+    expect(screen.getByRole("link", { name: /Dune E/ })).toBeTruthy();
   });
 });
