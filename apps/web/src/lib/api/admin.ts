@@ -19,7 +19,10 @@ import type {
   PagedResult,
   TrendPeriod,
 } from "@loomkeep/shared/contracts";
-import { type ReportResolution } from "@loomkeep/shared/contracts";
+import {
+  type ReportResolution,
+  type SortOrder,
+} from "@loomkeep/shared/contracts";
 import type {
   Domain,
   Plan,
@@ -143,7 +146,7 @@ export function getAdminUsers(
     session?: string;
     domain?: string;
     sort?: AdminUserSort;
-    dir?: "asc" | "desc";
+    dir?: SortOrder;
   } = {},
 ) {
   return typedRequest("/admin/users", {

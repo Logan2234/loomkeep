@@ -1,5 +1,8 @@
 import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
-import type { CreatorSource } from "@loomkeep/shared/contracts";
+import type {
+  CreatorSearchKind,
+  CreatorSource,
+} from "@loomkeep/shared/contracts";
 
 const MAX = 6;
 
@@ -7,7 +10,7 @@ const MAX = 6;
 export interface RecentCreator {
   href: string;
   name: string;
-  kind: "PERSON" | "STUDIO" | "FRANCHISE";
+  kind: CreatorSearchKind;
   imageUrl: string | null;
   source: CreatorSource;
 }
