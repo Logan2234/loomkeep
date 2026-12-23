@@ -500,7 +500,7 @@ function ownershipFormatOf(release: MusicBrainzRelease): string | null {
     const format = medium.format ?? "";
     if (/vinyl/i.test(format)) return "VINYL";
     if (/cassette/i.test(format)) return "CASSETTE";
-    if (/(^|[\s-])CD(-R)?$/i.test(format)) return "CD";
+    if (/(^|[\s-]|HD)CD(-R)?$/i.test(format)) return "CD";
   }
 
   return null;
