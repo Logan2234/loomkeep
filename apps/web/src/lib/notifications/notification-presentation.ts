@@ -69,7 +69,7 @@ export function notificationView(n: NotificationDto): NotificationView {
         work
           ? m.notif_comment_reply({ work })
           : m.notif_comment_reply_generic(),
-        n.body,
+        n.body ?? m.notif_comment_spoiler(),
       );
     case NotificationType.COMMENT_MENTION:
       return by(
@@ -77,7 +77,7 @@ export function notificationView(n: NotificationDto): NotificationView {
         work
           ? m.notif_comment_mention({ work })
           : m.notif_comment_mention_generic(),
-        n.body,
+        n.body ?? m.notif_comment_spoiler(),
       );
 
     case NotificationType.LIST_ITEM_ADDED: {

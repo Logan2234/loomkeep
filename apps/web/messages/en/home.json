@@ -381,6 +381,7 @@
   "notif_comment_reply_generic": "replied to you",
   "notif_comment_mention": "mentioned you on “{work}”",
   "notif_comment_mention_generic": "mentioned you",
+  "notif_comment_spoiler": "Contains a spoiler",
   "notif_saga_sequel_title": "“{work}” has been announced",
   "notif_reactions_on": "Your comment on “{work}” is getting reactions",
   "notif_review_votes_on": "People like your review of “{work}”",

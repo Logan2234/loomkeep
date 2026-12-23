@@ -1165,13 +1165,16 @@ export class CommentService {
       row.targetType,
       row.targetId,
     );
-    const excerpt = (row.text ?? "").slice(0, EXCERPT_LENGTH);
+    const masked = this.isMasked(
+      row.targetType as WorkTargetType,
+      row.spoilerTag,
+    );
 
     await this.notifications.create({
       userId: recipientId,
       type,
       title: row.author.displayName,
-      body: excerpt,
+      body: masked ? null : (row.text ?? "").slice(0, EXCERPT_LENGTH),
       url: work
         ? `${work.href}?comment=${row.id}&commentTarget=${row.targetType}:${row.targetId}`
         : null,

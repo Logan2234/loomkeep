@@ -1313,6 +1313,24 @@ describe("CommentService — with Messages on", () => {
     );
   });
 
+  it("keeps a comment tagged as spoiler out of the notification", async () => {
+    const { svc, prisma, notifications } = replying();
+    vi.mocked(prisma.comment.create).mockResolvedValue(
+      commentRow({
+        id: "reply1",
+        parentId: "root1",
+        authorId: "viewer",
+        text: "he dies",
+        spoilerTag: true,
+      }) as never,
+    );
+    await svc.create("viewer", { ...reply, spoilerTag: true });
+
+    expect(notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "COMMENT_REPLY", body: null }),
+    );
+  });
+
   it("marks the discussion read for its author", async () => {
     const { svc, prisma } = replying();
     await svc.create("viewer", reply);

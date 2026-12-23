@@ -107,6 +107,7 @@ const COPY = {
       commentReply: (actor: string) => `${actor} t'a répondu`,
       commentMention: (actor: string) => `${actor} t'a mentionné`,
     },
+    commentSpoiler: "Contient un spoiler",
     listItemsAdded: (count: number, listTitle: string) =>
       `a ajouté ${count} titres à « ${listTitle} »`,
     activityReaction: {
@@ -286,6 +287,7 @@ const COPY = {
       commentReply: (actor: string) => `${actor} replied to you`,
       commentMention: (actor: string) => `${actor} mentioned you`,
     },
+    commentSpoiler: "Contains a spoiler",
     listItemsAdded: (count: number, listTitle: string) =>
       `added ${count} titles to “${listTitle}”`,
     activityReaction: {
@@ -468,6 +470,7 @@ const COPY = {
       commentReply: (actor: string) => `${actor} ti ha risposto`,
       commentMention: (actor: string) => `${actor} ti ha menzionato`,
     },
+    commentSpoiler: "Contiene uno spoiler",
     listItemsAdded: (count: number, listTitle: string) =>
       `ha aggiunto ${count} titoli a “${listTitle}”`,
     activityReaction: {
@@ -620,6 +623,8 @@ export interface NotificationCopy {
     commentReply: (actor: string) => string;
     commentMention: (actor: string) => string;
   };
+  /** Stands for the text of a comment tagged as a spoiler. */
+  commentSpoiler: string;
   listItemsAdded: (count: number, listTitle: string) => string;
   activityReaction: {
     body: (emote: string, title: string) => string;
