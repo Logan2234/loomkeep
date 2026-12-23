@@ -20,7 +20,7 @@ import {
   type ProviderGameFranchise,
 } from "../games/providers/igdb.provider";
 import { MediaProgressService } from "../media/media-progress.service";
-import { TmdbProvider } from "../media/providers/tmdb.provider";
+import { TmdbCreatorProvider } from "../media/providers/tmdb-creator.provider";
 import { MusicArtistService } from "../music/music-artist.service";
 import { MusicLibraryService } from "../music/music-library.service";
 import { AgeGateService } from "../users/age-gate.service";
@@ -46,7 +46,7 @@ export class CreatorService {
   );
 
   constructor(
-    private readonly tmdb: TmdbProvider,
+    private readonly tmdbCreators: TmdbCreatorProvider,
     private readonly openLibrary: OpenLibraryProvider,
     private readonly igdb: IgdbProvider,
     private readonly library: MediaProgressService,
@@ -134,7 +134,7 @@ export class CreatorService {
         case CreatorSource.MUSICBRAINZ:
           return this.musicArtists.getArtistPage(id, lang ?? "en");
         default:
-          return this.tmdb.getPersonPage(id, lang);
+          return this.tmdbCreators.getPersonPage(id, lang);
       }
     });
   }
@@ -160,7 +160,7 @@ export class CreatorService {
 
     const page = await this.cached(
       `studio:${source}:${kind}:${id}:${lang ?? ""}`,
-      () => this.tmdb.getStudioPage(kind, id, lang),
+      () => this.tmdbCreators.getStudioPage(kind, id, lang),
     );
     return {
       ...page,
@@ -181,7 +181,7 @@ export class CreatorService {
     const { type, order, page } = query;
     const result = await this.cached(
       `works:${source}:${kind}:${id}:${type}:${order}:${page}:${lang ?? ""}`,
-      () => this.tmdb.getStudioWorks(kind, id, type, order, page, lang),
+      () => this.tmdbCreators.getStudioWorks(kind, id, type, order, page, lang),
     );
     return {
       ...result,

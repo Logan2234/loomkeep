@@ -2,7 +2,8 @@ import { ConfigService } from "@nestjs/config";
 import { vi, type Mock } from "vitest";
 import { mockFetchByUrl as routedFetch } from "../../test-utils/mock-fetch";
 import { providerHttp } from "../../test-utils/stubs";
-import { addonTitle, IgdbProvider } from "./igdb.provider";
+import { addonTitle } from "./igdb.mapper";
+import { IgdbProvider } from "./igdb.provider";
 
 // Node defines global fetch lazily, which confuses vi.spyOn on restore;
 // plain assignment + manual restore is more reliable.

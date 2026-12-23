@@ -4,7 +4,7 @@ import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { sleep } from "../common/async.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
 import { IgdbProvider } from "../games/providers/igdb.provider";
-import { TmdbProvider } from "../media/providers/tmdb.provider";
+import { TmdbCreatorProvider } from "../media/providers/tmdb-creator.provider";
 import { MusicArtistService } from "../music/music-artist.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import {
@@ -34,7 +34,7 @@ export class CreatorSearchService {
   private readonly cache = new ExpiringCache<unknown>(CACHE_TTL_MS, CACHE_MAX);
 
   constructor(
-    private readonly tmdb: TmdbProvider,
+    private readonly tmdbCreators: TmdbCreatorProvider,
     private readonly igdb: IgdbProvider,
     private readonly openLibrary: OpenLibraryProvider,
     private readonly domainGate: DomainGateService,
@@ -65,10 +65,10 @@ export class CreatorSearchService {
     const [tmdbPeople, studios, authors, gameCompanies, franchises, artists] =
       await Promise.all([
         ask("tmdb-people", on(Domain.MEDIA), () =>
-          this.tmdb.searchPeople(text, options.lang),
+          this.tmdbCreators.searchPeople(text, options.lang),
         ),
         ask("tmdb-studios", on(Domain.MEDIA) && !people, () =>
-          this.tmdb.searchCompanies(text),
+          this.tmdbCreators.searchCompanies(text),
         ),
         ask("ol-authors", on(Domain.BOOKS), () =>
           this.openLibrary.searchAuthors(text),

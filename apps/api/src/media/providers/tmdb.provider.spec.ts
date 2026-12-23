@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import { mockFetchByUrl } from "../../test-utils/mock-fetch";
 import { providerHttp } from "../../test-utils/stubs";
 import { OmdbService } from "../omdb.service";
+import { TmdbCreatorProvider } from "./tmdb-creator.provider";
 import { TmdbProvider } from "./tmdb.provider";
 
 const FIXTURES = join(__dirname, "..", "..", "..", "test", "fixtures");
@@ -21,6 +22,7 @@ const originalFetch = global.fetch;
 
 describe("TmdbProvider", () => {
   let provider: TmdbProvider;
+  let tmdbCreators: TmdbCreatorProvider;
 
   beforeEach(() => {
     const config = { getOrThrow: vi.fn().mockReturnValue("test-token") };
@@ -31,6 +33,7 @@ describe("TmdbProvider", () => {
       omdb as unknown as OmdbService,
       providerHttp(quota),
     );
+    tmdbCreators = new TmdbCreatorProvider(provider);
   });
 
   afterEach(() => {
@@ -593,7 +596,7 @@ describe("TmdbProvider", () => {
         "/discover/movie": noShorts,
       });
 
-      const page = await provider.getPersonPage("137427", "fr");
+      const page = await tmdbCreators.getPersonPage("137427", "fr");
 
       expect(page).toMatchObject({
         source: "tmdb",
@@ -628,7 +631,7 @@ describe("TmdbProvider", () => {
         "/discover/movie": noShorts,
       });
 
-      const page = await provider.getPersonPage("137427", "fr");
+      const page = await tmdbCreators.getPersonPage("137427", "fr");
       const group = (key: string) => page.groups.find((g) => g.key === key)!;
 
       expect(group("ACTING").works).toEqual([
@@ -662,7 +665,7 @@ describe("TmdbProvider", () => {
         ["language=en-US", { id: 137427, biography: "Quebec filmmaker." }],
       ]);
 
-      const page = await provider.getPersonPage("137427", "fr");
+      const page = await tmdbCreators.getPersonPage("137427", "fr");
 
       expect(page.description).toBe("Quebec filmmaker.");
       expect(fetch).toHaveBeenCalledTimes(3);
@@ -726,7 +729,7 @@ describe("TmdbProvider", () => {
         ],
       ]);
 
-      const page = await provider.getPersonPage("137427", "fr");
+      const page = await tmdbCreators.getPersonPage("137427", "fr");
       const kinds = (key: string) =>
         Object.fromEntries(
           page.groups
@@ -764,7 +767,9 @@ describe("TmdbProvider", () => {
     it("never puts a non-numeric id into a TMDB path", async () => {
       mockFetchByUrl({});
 
-      await expect(provider.getPersonPage("../account")).rejects.toMatchObject({
+      await expect(
+        tmdbCreators.getPersonPage("../account"),
+      ).rejects.toMatchObject({
         code: ErrorCode.CatalogPersonNotFound,
       });
       expect(global.fetch).not.toHaveBeenCalled();
@@ -1492,7 +1497,7 @@ describe("TmdbProvider", () => {
         ],
       ]);
 
-      const page = await provider.getStudioPage("COMPANY", "3", "fr");
+      const page = await tmdbCreators.getStudioPage("COMPANY", "3", "fr");
 
       expect(page).toMatchObject({
         kind: "COMPANY",
@@ -1525,7 +1530,7 @@ describe("TmdbProvider", () => {
         },
       });
 
-      const works = await provider.getStudioWorks(
+      const works = await tmdbCreators.getStudioWorks(
         "NETWORK",
         "49",
         MediaType.SERIES,
@@ -1533,7 +1538,7 @@ describe("TmdbProvider", () => {
         2,
         "fr",
       );
-      const films = await provider.getStudioWorks(
+      const films = await tmdbCreators.getStudioWorks(
         "NETWORK",
         "49",
         MediaType.MOVIE,
@@ -1559,7 +1564,7 @@ describe("TmdbProvider", () => {
       mockFetchByUrl({});
 
       await expect(
-        provider.getStudioPage("COMPANY", "../account"),
+        tmdbCreators.getStudioPage("COMPANY", "../account"),
       ).rejects.toMatchObject({ code: ErrorCode.CatalogStudioNotFound });
       expect(global.fetch).not.toHaveBeenCalled();
     });
