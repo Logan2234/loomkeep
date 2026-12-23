@@ -1,18 +1,15 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
 import { episodeCode } from "@loomkeep/shared/contracts";
 import {
   gameReleaseAlertDay,
   movieReleaseDates,
   movieReleaseInfo,
 } from "@loomkeep/shared/rules";
-import { HttpStatus, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { AppException } from "../../common/app.exception";
 import {
   type CopyLocale,
   resolveCopyLocale,
 } from "../../common/copy-locale.util";
-import { randomToken } from "../../common/crypto.util";
 import { sinceDaysAgo, utcDateKey } from "../../common/date.util";
 import { primaryWebOrigin } from "../../common/web-origin.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
@@ -21,7 +18,10 @@ import { TmdbProvider } from "../../media/providers/tmdb.provider";
 import { resolveWatchRegion } from "../../media/watch-region.util";
 import { notificationCopy } from "../../notifications/notification-copy";
 import { PrismaService } from "../../prisma/prisma.service";
-import { saveUserUrlToken } from "../../users/user-url-token.writer";
+import {
+  getOrCreateFeedToken,
+  renewFeedToken,
+} from "../../users/user-url-token.writer";
 import { itemHref } from "../../work/item-href.util";
 import type { CalendarTokenResponseDto } from "./dto/calendar-token-response.dto";
 import type { ReleaseFeed, ReleaseFeedEntry } from "./feed.util";
@@ -284,40 +284,17 @@ export class CalendarFeedService {
    * `regenerateToken` revokes a previously shared link.
    */
   async getToken(userId: string): Promise<CalendarTokenResponseDto> {
-    await this.requirePremium(userId);
-
-    const row = await this.prisma.userUrlToken.findUnique({
-      where: { userId },
-      select: { calendarToken: true },
-    });
-
-    if (row?.calendarToken) {
-      return { token: row.calendarToken };
-    }
-
-    return this.issueToken(userId);
+    await this.entitlements.assertPremium(userId);
+    return {
+      token: await getOrCreateFeedToken(this.prisma, userId, "calendarToken"),
+    };
   }
 
   async regenerateToken(userId: string): Promise<CalendarTokenResponseDto> {
-    await this.requirePremium(userId);
-    return this.issueToken(userId);
-  }
-
-  private async issueToken(userId: string): Promise<CalendarTokenResponseDto> {
-    const token = randomToken(24, "base64url");
-    await saveUserUrlToken(this.prisma, userId, "calendarToken", token);
-    return { token };
-  }
-
-  private async requirePremium(userId: string): Promise<void> {
-    if (!(await this.entitlements.isEffectivelyPremium(userId))) {
-      throw new AppException(
-        HttpStatus.FORBIDDEN,
-        ErrorCode.UserPremiumRequired,
-        undefined,
-        "This feature is reserved for premium accounts",
-      );
-    }
+    await this.entitlements.assertPremium(userId);
+    return {
+      token: await renewFeedToken(this.prisma, userId, "calendarToken"),
+    };
   }
 }
 

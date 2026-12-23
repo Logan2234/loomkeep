@@ -1,19 +1,19 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
 import { profilePath } from "@loomkeep/shared/rules";
-import { HttpStatus, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { AppException } from "../../common/app.exception";
 import {
   type CopyLocale,
   resolveCopyLocale,
 } from "../../common/copy-locale.util";
-import { randomToken } from "../../common/crypto.util";
 import { primaryWebOrigin } from "../../common/web-origin.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ActivityService } from "../../social/activity.service";
 import type { ActivityEventResponseDto } from "../../social/dto/activity-event-response.dto";
-import { saveUserUrlToken } from "../../users/user-url-token.writer";
+import {
+  getOrCreateFeedToken,
+  renewFeedToken,
+} from "../../users/user-url-token.writer";
 import { type ReleaseFeed } from "../calendar/feed.util";
 import type { ActivityFeedTokenResponseDto } from "./dto/activity-feed-token-response.dto";
 
@@ -202,41 +202,20 @@ export class ActivityFeedService {
    * `regenerateToken` revokes a previously shared link.
    */
   async getToken(userId: string): Promise<ActivityFeedTokenResponseDto> {
-    await this.requirePremium(userId);
-
-    const row = await this.prisma.userUrlToken.findUnique({
-      where: { userId },
-      select: { activityFeedToken: true },
-    });
-
-    if (row?.activityFeedToken) {
-      return { token: row.activityFeedToken };
-    }
-
-    return this.issueToken(userId);
+    await this.entitlements.assertPremium(userId);
+    return {
+      token: await getOrCreateFeedToken(
+        this.prisma,
+        userId,
+        "activityFeedToken",
+      ),
+    };
   }
 
   async regenerateToken(userId: string): Promise<ActivityFeedTokenResponseDto> {
-    await this.requirePremium(userId);
-    return this.issueToken(userId);
-  }
-
-  private async issueToken(
-    userId: string,
-  ): Promise<ActivityFeedTokenResponseDto> {
-    const token = randomToken(24, "base64url");
-    await saveUserUrlToken(this.prisma, userId, "activityFeedToken", token);
-    return { token };
-  }
-
-  private async requirePremium(userId: string): Promise<void> {
-    if (!(await this.entitlements.isEffectivelyPremium(userId))) {
-      throw new AppException(
-        HttpStatus.FORBIDDEN,
-        ErrorCode.UserPremiumRequired,
-        undefined,
-        "This feature is reserved for premium accounts",
-      );
-    }
+    await this.entitlements.assertPremium(userId);
+    return {
+      token: await renewFeedToken(this.prisma, userId, "activityFeedToken"),
+    };
   }
 }

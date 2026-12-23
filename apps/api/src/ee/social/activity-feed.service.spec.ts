@@ -1,4 +1,5 @@
 import { vi } from "vitest";
+import { stubEntitlements } from "../../test-utils/stubs";
 import { ActivityFeedService } from "./activity-feed.service";
 
 describe("ActivityFeedService tokens", () => {
@@ -9,14 +10,12 @@ describe("ActivityFeedService tokens", () => {
         upsert: vi.fn().mockResolvedValue({}),
       },
     };
-    const entitlements = {
-      isEffectivelyPremium: vi.fn().mockResolvedValue(true),
-    };
+    const entitlements = stubEntitlements(true);
     return {
       prisma,
       service: new ActivityFeedService(
         prisma as never,
-        entitlements as never,
+        entitlements,
         null!,
         null!,
       ),

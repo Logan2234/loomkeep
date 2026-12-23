@@ -1,6 +1,7 @@
-import { FeatureFlag } from "@loomkeep/shared/catalog";
-import { Injectable } from "@nestjs/common";
+import { ErrorCode, FeatureFlag } from "@loomkeep/shared/catalog";
+import { HttpStatus, Injectable } from "@nestjs/common";
 import type { Plan, UserEntitlement } from "@prisma/client";
+import { AppException } from "../common/app.exception";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { LicenseStatus } from "./license-status.types";
@@ -69,6 +70,18 @@ export class EntitlementService {
   async isEffectivelyPremium(userId: string): Promise<boolean> {
     if (!this.flags.isEnabled(FeatureFlag.PREMIUM_FEATURES, false)) return true;
     return this.hasPremium(userId);
+  }
+
+  /** Refuses a premium feature to an account that doesn't have it. */
+  async assertPremium(userId: string): Promise<void> {
+    if (await this.isEffectivelyPremium(userId)) return;
+
+    throw new AppException(
+      HttpStatus.FORBIDDEN,
+      ErrorCode.UserPremiumRequired,
+      undefined,
+      "This feature is reserved for premium accounts",
+    );
   }
 
   /**
