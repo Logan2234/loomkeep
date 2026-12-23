@@ -1,4 +1,4 @@
-import type { ApiV1LibraryEntryDto } from "./api-v1.types";
+import type { ApiV1LibraryEntryResponseDto } from "./dto/api-v1-library-entry-response.dto";
 import { compareEntries, statusesFor } from "./library-v1.service";
 
 describe("statusesFor", () => {
@@ -33,7 +33,7 @@ describe("compareEntries", () => {
       rating,
       finishedAt: null,
       work: { title },
-    }) as ApiV1LibraryEntryDto;
+    }) as ApiV1LibraryEntryResponseDto;
 
   it("keeps each sort's natural order when merging domains", () => {
     const a = entry("Arrival", "2026-09-01T00:00:00Z", 8);

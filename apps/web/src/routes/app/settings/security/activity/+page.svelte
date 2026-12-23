@@ -1,9 +1,8 @@
 <script lang="ts">
-  import type { AccountSecurityEventDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { getAccountSecurityEvents } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Banner from "#lib/ui/Banner.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
@@ -13,7 +12,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import { type SecurityEventType } from "@loomkeep/shared/enums";
-  import { type PagedResult } from "@loomkeep/shared/contracts";
   import { deviceLabel } from "@loomkeep/shared/rules";
   import SettingsSection from "../../components/SettingsSection.svelte";
 
@@ -75,17 +73,9 @@
     return "lock";
   }
 
-  const eventsQuery = createApiInfiniteQuery<
-    PagedResult<AccountSecurityEventDto>,
-    number,
-    AccountSecurityEventDto
-  >(() => ({
+  const eventsQuery = createPagedQuery(() => ({
     key: keys.securityEvents.all(),
     fetch: getAccountSecurityEvents,
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   const events = $derived(eventsQuery.data);
 </script>

@@ -17,7 +17,7 @@
     revokeAdminInvitation,
   } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
@@ -28,10 +28,7 @@
   import { formatDate } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    AdminInvitationStatus,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { AdminInvitationStatus } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
   import { SvelteMap } from "svelte/reactivity";
@@ -68,17 +65,9 @@
   function resetFilters() {
     filter({ invitationQ: null, invitationStatus: null });
   }
-  const invitationsQuery = createApiInfiniteQuery<
-    PagedResult<AdminInvitationDto>,
-    number,
-    AdminInvitationDto
-  >(() => ({
+  const invitationsQuery = createPagedQuery(() => ({
     key: queryKey,
     fetch: (page) => getAdminInvitations({ page, query, status: activeStatus }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   // Shown as revoked while the undo toast shows, then revoked for real.
   const revokedIds = new SvelteMap<string, string>();

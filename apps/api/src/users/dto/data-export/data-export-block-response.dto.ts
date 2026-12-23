@@ -1,6 +1,4 @@
-import type { DataExportBlock } from "../../../account/data-export.types";
-
-export class DataExportBlockResponseDto implements DataExportBlock {
+export class DataExportBlockResponseDto {
   /**
    * The blocked account.
    * @example "spammer42"

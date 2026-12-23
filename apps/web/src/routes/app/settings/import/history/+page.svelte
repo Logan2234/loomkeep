@@ -3,7 +3,7 @@
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { getImportHistory } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Banner from "#lib/ui/Banner.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
@@ -16,19 +16,10 @@
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { Domain } from "@loomkeep/shared/enums";
-  import type { PagedResult } from "@loomkeep/shared/contracts";
 
-  const historyQuery = createApiInfiniteQuery<
-    PagedResult<ImportHistoryRunDto>,
-    number,
-    ImportHistoryRunDto
-  >(() => ({
+  const historyQuery = createPagedQuery(() => ({
     key: keys.import.history(),
     fetch: getImportHistory,
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   const runs = $derived(historyQuery.data);
 

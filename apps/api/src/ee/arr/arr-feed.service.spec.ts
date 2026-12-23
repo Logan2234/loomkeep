@@ -1,6 +1,6 @@
 import { vi } from "vitest";
-import type { EntitlementService } from "../../entitlements/entitlement.service";
 import type { PrismaService } from "../../prisma/prisma.service";
+import { stubEntitlements } from "../../test-utils/stubs";
 import type { DomainGateService } from "../../users/domain-gate.service";
 import { ArrFeedService } from "./arr-feed.service";
 
@@ -20,16 +20,14 @@ function makeService(
     musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
     musicItem: { findMany: vi.fn().mockResolvedValue([]) },
   };
-  const entitlements = {
-    isEffectivelyPremium: vi.fn().mockResolvedValue(premium),
-  };
+  const entitlements = stubEntitlements(premium);
   const domains = {
     getEnabledDomains: vi.fn().mockResolvedValue(enabledDomains),
   };
   return {
     service: new ArrFeedService(
       prisma as unknown as PrismaService,
-      entitlements as unknown as EntitlementService,
+      entitlements,
       domains as unknown as DomainGateService,
     ),
     prisma,

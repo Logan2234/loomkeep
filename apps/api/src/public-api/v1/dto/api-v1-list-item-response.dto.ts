@@ -1,7 +1,5 @@
-import type { ApiV1ListItemDto } from "../api-v1.types";
-
 import { ApiV1TargetResponseDto } from "./api-v1-target-response.dto";
-export class ApiV1ListItemResponseDto implements ApiV1ListItemDto {
+export class ApiV1ListItemResponseDto {
   /**
    * The item's id within the list.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

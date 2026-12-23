@@ -43,10 +43,12 @@ import {
   typedFinishOf,
 } from "../work/entry-lifecycle.util";
 import {
-  CycleCompletionChangedEvent,
+  publishCycleCompletionChange,
+  publishStatusChange,
+} from "../work/entry-publish.util";
+import {
   EntryAddedEvent,
   EntryRemovedEvent,
-  EntryStatusChangedEvent,
   SagaCompletedEvent,
 } from "../work/entry.events";
 
@@ -68,9 +70,7 @@ import type {
 } from "../work/dto/bulk-entries.dto";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import {
-  isLoanActive,
   LOAN_INCLUDE,
-  loanFields,
   loanUpdate,
   loanWhere,
   ownershipSourceUpdate,
@@ -82,32 +82,13 @@ import type { GameEntryResponseDto } from "./dto/game-entry-response.dto";
 import type { GameItemResponseDto } from "./dto/game-item-response.dto";
 import { UpdateGameEntryDto } from "./dto/update-game-entry.dto";
 import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
-import { toGameItemDto } from "./game-item.mapper";
+import { ENTRY_INCLUDE, toEntryDto } from "./game-entry.mapper";
 import { GameItemService } from "./game-item.service";
-import { toPlaythroughDto } from "./game-playthrough.mapper";
 import { assertGameReleased, isGameItemUpcoming } from "./game-release.util";
 import { GameSagaService } from "./game-saga.service";
 
 // Entries always need the game + its external IDs (canonical sourceId), plus
 // its playthrough history, most recent first.
-const ENTRY_INCLUDE = {
-  gameItem: { include: { externalIds: true } },
-  ...LOAN_INCLUDE,
-  playthroughs: {
-    orderBy: { number: "desc" },
-    include: { _count: { select: { sessions: true } } },
-  },
-  sessions: {
-    orderBy: { occurredAt: "desc" },
-    take: 1,
-    select: { occurredAt: true },
-  },
-} satisfies Prisma.GameEntryInclude;
-
-type EntryWithGame = Prisma.GameEntryGetPayload<{
-  include: typeof ENTRY_INCLUDE;
-}>;
-
 /** The shared list filters, plus the platforms played on. */
 export interface GameListFilters extends ListEntriesFilters {
   platforms?: string[];
@@ -221,36 +202,29 @@ export class GameLibraryService {
   ) {}
 
   /**
-   * Publishes a playthrough reaching COMPLETED, or leaving it, with the
-   * game's length (IGDB's average time to beat, which gamification pays a
-   * finish by). Resolves whether it was a finish.
+   * Publishes a playthrough reaching COMPLETED, or leaving it; a game's
+   * length is IGDB's average time to beat.
    */
-  private async publishCycleCompletion(
+  private publishCycleCompletion(
     userId: string,
     gameItemId: string,
     previousStatus: string | null | undefined,
     nextStatus: string,
     playthrough: { id: string; number: number },
   ): Promise<boolean> {
-    const wasDone = previousStatus === GameStatus.COMPLETED;
-    const isDone = nextStatus === GameStatus.COMPLETED;
-    if (wasDone === isDone) return false;
-
-    const item = await this.prisma.gameItem.findUnique({
-      where: { id: gameItemId },
-      select: { timeToBeatNormallyMin: true },
-    });
-    await this.eventBus.emitAsync(
-      CycleCompletionChangedEvent.NAME,
-      new CycleCompletionChangedEvent(
-        userId,
-        Domain.GAMES,
-        playthrough,
-        isDone,
-        item?.timeToBeatNormallyMin ?? null,
-      ),
+    return publishCycleCompletionChange(
+      this.eventBus,
+      { userId, domain: Domain.GAMES, cycle: playthrough },
+      previousStatus === GameStatus.COMPLETED,
+      nextStatus === GameStatus.COMPLETED,
+      async () => {
+        const item = await this.prisma.gameItem.findUnique({
+          where: { id: gameItemId },
+          select: { timeToBeatNormallyMin: true },
+        });
+        return item?.timeToBeatNormallyMin ?? null;
+      },
     );
-    return isDone;
   }
 
   /**
@@ -276,32 +250,6 @@ export class GameLibraryService {
         Domain.GAMES,
         { key: item.sagaKey, title: saga.title },
         saga.works,
-      ),
-    );
-  }
-
-  /** Tells social what a write did to the entry's status and favourite. */
-  private async publishStatusChange(
-    userId: string,
-    gameItemId: string,
-    before: { status: string; favorite: boolean } | null,
-    after: { status: string; favorite: boolean },
-  ): Promise<void> {
-    await this.eventBus.emitAsync(
-      EntryStatusChangedEvent.NAME,
-      new EntryStatusChangedEvent(
-        {
-          userId,
-          domain: Domain.GAMES,
-          targetType: WorkTargetType.GAME,
-          targetId: gameItemId,
-        },
-        {
-          prevStatus: before?.status ?? null,
-          nextStatus: after.status,
-          prevFavorite: before?.favorite ?? false,
-          nextFavorite: after.favorite,
-        },
       ),
     );
   }
@@ -365,7 +313,17 @@ export class GameLibraryService {
       });
     }
 
-    await this.publishStatusChange(userId, gameItem.id, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.GAMES,
+        targetType: WorkTargetType.GAME,
+        targetId: gameItem.id,
+      },
+      before,
+      entry,
+    );
 
     if (before === null) {
       const count = await this.prisma.gameEntry.count({ where: { userId } });
@@ -757,7 +715,17 @@ export class GameLibraryService {
       await this.moveLatestFinish(entryId, typedFinish);
     }
 
-    await this.publishStatusChange(userId, entry.gameItemId, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.GAMES,
+        targetType: WorkTargetType.GAME,
+        targetId: entry.gameItemId,
+      },
+      before,
+      entry,
+    );
 
     if (
       completedPlaythrough &&
@@ -1065,33 +1033,4 @@ export class GameLibraryService {
       },
     });
   }
-}
-
-function toEntryDto(
-  entry: EntryWithGame,
-  rating: number | null,
-): GameEntryResponseDto {
-  return {
-    id: entry.id,
-    game: toGameItemDto(entry.gameItem),
-    status: entry.status,
-    rating,
-    notes: entry.notes,
-    favorite: entry.favorite,
-    playtimeMinutes: entry.playtimeMinutes,
-    trackedPlaytimeMinutes: entry.trackedPlaytimeMinutes,
-    steamPlaytimeMinutes: entry.steamPlaytimeMinutes,
-    steamSyncedAt: entry.steamSyncedAt?.toISOString() ?? null,
-    lastSessionAt: entry.sessions[0]?.occurredAt.toISOString() ?? null,
-    startedAt: entry.startedAt?.toISOString() ?? null,
-    finishedAt: entry.finishedAt?.toISOString() ?? null,
-    createdAt: entry.createdAt.toISOString(),
-    playthroughs: entry.playthroughs.map(toPlaythroughDto),
-    ownershipStatus: entry.ownershipStatus as GameOwnershipStatus,
-    ownershipSource: entry.ownershipSource,
-    ...loanFields(entry),
-    loanActive: isLoanActive(entry),
-    platform: entry.platform,
-    releaseAlertsEnabled: entry.releaseReminderAt !== null,
-  };
 }

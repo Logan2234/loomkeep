@@ -1,11 +1,10 @@
 import type { ReviewVisibility } from "@loomkeep/shared/enums";
-import type { ApiV1ReviewDto } from "../api-v1.types";
 
 import { ReviewVisibility as ReviewVisibilityValues } from "@loomkeep/shared/enums";
 
 import { ApiProperty } from "@nestjs/swagger";
 import { ApiV1TargetResponseDto } from "./api-v1-target-response.dto";
-export class ApiV1ReviewResponseDto implements ApiV1ReviewDto {
+export class ApiV1ReviewResponseDto {
   /**
    * The review's id.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

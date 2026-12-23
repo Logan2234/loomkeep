@@ -21,6 +21,12 @@ history from before it was started.
 
 ### Other changes
 
+- Exports and lists saved as a file download again in a browser: they were
+  handed to the Android app's share sheet.
+- Marking a film no longer seen, or an album no longer listened to, takes its
+  XP back at once instead of overnight.
+- The barcode and profile scanners tell a camera you refused from one that
+  doesn't work.
 - Scanning a profile's QR code works again in browsers without a built-in QR
   reader: the page's security policy blocked the decoder.
 - Removing two works from the library in a row, then going back to the first

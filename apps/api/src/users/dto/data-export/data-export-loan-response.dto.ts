@@ -1,7 +1,8 @@
 import type { Domain } from "@loomkeep/shared/enums";
-import type { DataExportLoan } from "../../../account/data-export.types";
+import type { LoanDirection } from "@prisma/client";
 
-export class DataExportLoanResponseDto implements DataExportLoan {
+/** A loan of a library entry, returned or not. */
+export class DataExportLoanResponseDto {
   /**
    * The library the entry belongs to.
    * @example "BOOKS"
@@ -18,7 +19,7 @@ export class DataExportLoanResponseDto implements DataExportLoan {
    * LENT or BORROWED.
    * @example "LENT"
    */
-  direction!: DataExportLoan["direction"];
+  direction!: LoanDirection;
 
   /**
    * Who it was lent to or borrowed from.

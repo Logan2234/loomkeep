@@ -1,9 +1,9 @@
 import type { MediaType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
+import { SAGA_TTL_MS } from "../work/saga-progress.util";
 import type { MediaSagaResponseDto } from "./dto/media-saga-response.dto";
 import { TmdbProvider } from "./providers/tmdb.provider";
-import { SAGA_TTL_MS } from "./saga-progress.util";
 
 const MAX_CACHED_WORKS = 5000;
 

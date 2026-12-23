@@ -3,12 +3,8 @@ import type {
   ListVisibility,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
-import type {
-  DataExportList,
-  DataExportListItem,
-} from "../../../account/data-export.types";
 
-export class DataExportListItemResponseDto implements DataExportListItem {
+export class DataExportListItemResponseDto {
   /**
    * A work, a SEASON or an EPISODE.
    * @example "BOOK"
@@ -40,7 +36,7 @@ export class DataExportListItemResponseDto implements DataExportListItem {
   note!: string | null;
 }
 
-export class DataExportListResponseDto implements DataExportList {
+export class DataExportListResponseDto {
   /**
    * The list's name.
    * @example "Sci-fi to watch together"

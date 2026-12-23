@@ -44,6 +44,13 @@ function makeRow(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
+/** A viewing as the progress query reads it. */
+const watchOf = <T extends { episodeId: string }>(watch: T) => ({
+  watchedAt: null as Date | null,
+  ...watch,
+  episode: { season: { mediaItemId: "media-1", number: 1 } },
+});
+
 describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () => {
   it("sets finishedAt when a movie's status is patched to COMPLETED", async () => {
     const entryRow = makeRow({ id: "e1", type: "MOVIE", status: "PLANNED" });
@@ -71,7 +78,7 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
       mediaEntry: { findUnique, update },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
-        aggregate: vi.fn().mockResolvedValue({ _max: { watchedAt: null } }),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as unknown as PrismaService;
     const reviews = {
@@ -124,7 +131,7 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
       mediaEntry: { findUnique, update },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
-        aggregate: vi.fn().mockResolvedValue({ _max: { watchedAt: null } }),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as unknown as PrismaService;
     const reviews = {
@@ -165,8 +172,18 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
       episode: {
         findUnique: vi.fn().mockResolvedValue(episode),
         findMany: vi.fn().mockResolvedValue([
-          { id: "ep1", number: 1, airDate: null, season: { number: 1 } },
-          { id: "ep2", number: 2, airDate: null, season: { number: 1 } },
+          {
+            id: "ep1",
+            number: 1,
+            airDate: null,
+            season: { number: 1, mediaItemId: "media-1" },
+          },
+          {
+            id: "ep2",
+            number: 2,
+            airDate: null,
+            season: { number: 1, mediaItemId: "media-1" },
+          },
         ]),
       },
       // watchEpisode's replay check runs in a transaction: nothing logged yet.
@@ -181,7 +198,10 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
         }),
         findMany: vi
           .fn()
-          .mockResolvedValue([{ episodeId: "ep1" }, { episodeId: "ep2" }]),
+          .mockResolvedValue([
+            watchOf({ episodeId: "ep1" }),
+            watchOf({ episodeId: "ep2" }),
+          ]),
       },
       // syncSeasonAndSeriesXp's own lookup — no seasons found is enough to
       // short-circuit it for this test, which isn't exercising completion.
@@ -222,8 +242,18 @@ describe("MediaLibraryService.unwatchSeason", () => {
   it("clears every watch for the season's episodes and re-syncs finishedAt", async () => {
     const seasonEpisodes = [{ id: "ep1" }, { id: "ep2" }];
     const progressEpisodes = [
-      { id: "ep1", number: 1, airDate: null, season: { number: 1 } },
-      { id: "ep2", number: 2, airDate: null, season: { number: 1 } },
+      {
+        id: "ep1",
+        number: 1,
+        airDate: null,
+        season: { number: 1, mediaItemId: "media-1" },
+      },
+      {
+        id: "ep2",
+        number: 2,
+        airDate: null,
+        season: { number: 1, mediaItemId: "media-1" },
+      },
     ];
 
     const deleteMany = vi.fn().mockResolvedValue({ count: 2 });
@@ -293,7 +323,13 @@ describe("MediaLibraryService.unwatchSeason", () => {
         }),
         findMany: vi.fn().mockResolvedValue([]),
       },
-      episode: { findMany: vi.fn().mockResolvedValue([{ id: "ep1" }]) },
+      episode: {
+        findMany: vi
+          .fn()
+          .mockResolvedValue([
+            { id: "ep1", season: { number: 1, mediaItemId: "media-1" } },
+          ]),
+      },
       episodeWatch: {
         deleteMany: vi.fn().mockResolvedValue({ count: 2 }),
         findMany: vi
@@ -566,7 +602,7 @@ describe("MediaLibraryService — XP wiring", () => {
       mediaEntry: { findUnique, upsert, count },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
-        aggregate: vi.fn().mockResolvedValue({ _max: { watchedAt: null } }),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as unknown as PrismaService;
     const xp = stubXp();
@@ -651,7 +687,7 @@ describe("MediaLibraryService — XP wiring", () => {
       mediaEntry: { findUnique, upsert, count },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
-        aggregate: vi.fn().mockResolvedValue({ _max: { watchedAt: null } }),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as unknown as PrismaService;
     const xp = stubXp();
@@ -711,7 +747,6 @@ describe("MediaLibraryService — XP wiring", () => {
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
         findMany: vi.fn().mockResolvedValue([]),
-        aggregate: vi.fn().mockResolvedValue({ _max: { watchedAt: null } }),
       },
     } as unknown as PrismaService;
     const xp = stubXp();
@@ -743,6 +778,52 @@ describe("MediaLibraryService — XP wiring", () => {
     );
   });
 
+  it("takes MOVIE_WATCHED back as soon as a film is no longer marked seen", async () => {
+    const findUnique = vi.fn().mockResolvedValue({
+      userId: "user-1",
+      status: "COMPLETED",
+      favorite: false,
+    });
+    const update = vi
+      .fn()
+      .mockResolvedValue(entryRow({ status: "PLANNED", type: "MOVIE" }));
+    const prisma = {
+      mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaEntry: { findUnique, update },
+      episode: { findMany: vi.fn().mockResolvedValue([]) },
+      episodeWatch: {
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+    } as unknown as PrismaService;
+    const xp = stubXp();
+    const achievements = stubAchievements();
+
+    const service = mediaFacade(
+      prisma,
+      {} as MediaItemService,
+      {} as AgeGateService,
+      {
+        getRating: vi.fn().mockResolvedValue(null),
+      } as unknown as ReviewService,
+      { emit: vi.fn() } as unknown as ActivityService,
+      xp,
+      achievements,
+      stubEvents(),
+      {} as import("../lists/list.service").ListService,
+    );
+
+    await service.updateEntry("user-1", "entry-1", {
+      status: "PLANNED",
+    } as never);
+
+    expect(xp.award).not.toHaveBeenCalled();
+    expect(xp.revokeBySource).toHaveBeenCalledExactlyOnceWith(
+      "user-1",
+      "MediaEntry",
+      ["entry-1"],
+    );
+  });
+
   it("does not award WORK_ADDED/DOMAIN_STARTED on an update (before !== null)", async () => {
     const findUnique = vi
       .fn()
@@ -754,7 +835,7 @@ describe("MediaLibraryService — XP wiring", () => {
       mediaEntry: { findUnique, upsert, count: vi.fn() },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
-        aggregate: vi.fn().mockResolvedValue({ _max: { watchedAt: null } }),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as unknown as PrismaService;
     const xp = stubXp();
@@ -819,7 +900,7 @@ describe("MediaLibraryService — XP wiring", () => {
       },
       episode: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
-        aggregate: vi.fn().mockResolvedValue({ _max: { watchedAt: null } }),
+        findMany: vi.fn().mockResolvedValue([]),
       },
     } as unknown as PrismaService;
     const xp = stubXp();
@@ -868,8 +949,18 @@ describe("MediaLibraryService — XP wiring", () => {
       episode: {
         findUnique: vi.fn().mockResolvedValue(episode),
         findMany: vi.fn().mockResolvedValue([
-          { id: "ep1", number: 1, airDate: null, season: { number: 1 } },
-          { id: "ep2", number: 2, airDate: null, season: { number: 1 } },
+          {
+            id: "ep1",
+            number: 1,
+            airDate: null,
+            season: { number: 1, mediaItemId: "media-1" },
+          },
+          {
+            id: "ep2",
+            number: 2,
+            airDate: null,
+            season: { number: 1, mediaItemId: "media-1" },
+          },
         ]),
         count: vi.fn().mockResolvedValue(2),
       },
@@ -885,7 +976,10 @@ describe("MediaLibraryService — XP wiring", () => {
         }),
         findMany: vi
           .fn()
-          .mockResolvedValue([{ episodeId: "ep1" }, { episodeId: "ep2" }]),
+          .mockResolvedValue([
+            watchOf({ episodeId: "ep1" }),
+            watchOf({ episodeId: "ep2" }),
+          ]),
       },
       season: {
         findMany: vi
@@ -1086,7 +1180,7 @@ describe("MediaLibraryService — bulk episode watches", () => {
       },
       season: { findMany: vi.fn().mockResolvedValue([]) },
       episodeWatch: {
-        findMany: vi.fn().mockResolvedValue(watches),
+        findMany: vi.fn().mockResolvedValue(watches.map(watchOf)),
         createManyAndReturn: created,
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
       },

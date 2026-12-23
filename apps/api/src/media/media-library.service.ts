@@ -60,11 +60,10 @@ import {
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
 import {
-  EntryAddedEvent,
-  EntryCompletedEvent,
-  EntryRemovedEvent,
-  EntryStatusChangedEvent,
-} from "../work/entry.events";
+  publishCompletionChange,
+  publishStatusChange,
+} from "../work/entry-publish.util";
+import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
 import { AddMovieReplayDto } from "./dto/add-movie-replay.dto";
 import type { BulkUpdateEntriesBody } from "./dto/bulk-update-entries.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
@@ -90,6 +89,7 @@ import {
   MediaRow,
   type PileTitle,
 } from "./media-entries.util";
+import { toEntryDto } from "./media-entry.mapper";
 import { MediaEpisodesService } from "./media-episodes.service";
 import { MediaProgressService } from "./media-progress.service";
 
@@ -159,7 +159,17 @@ export class MediaLibraryService {
       mediaItem.type,
     );
 
-    await this.publishStatusChange(userId, mediaItem.id, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.MEDIA,
+        targetType: WorkTargetType.MEDIA,
+        targetId: mediaItem.id,
+      },
+      before,
+      entry,
+    );
 
     if (before === null) {
       const count = await this.prisma.mediaEntry.count({ where: { userId } });
@@ -169,7 +179,9 @@ export class MediaLibraryService {
       );
     }
 
-    if (await this.publishFilmWatched(userId, mediaItem.type, before, entry)) {
+    if (
+      await this.publishFilmCompletion(userId, mediaItem.type, before, entry)
+    ) {
       await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
     }
 
@@ -189,14 +201,9 @@ export class MediaLibraryService {
     // would cost as much as the emit is worth avoiding.
     this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    return this.progress.toEntryDto(
+    return this.progress.entryDto(
+      userId,
       entry,
-      await this.progress.computeProgress(
-        userId,
-        mediaItem.id,
-        entry.rewatchStartedAt,
-      ),
-      await this.progress.lastWatchedAt(userId, mediaItem.id),
       await this.reviews.getRating(userId, WorkTargetType.MEDIA, mediaItem.id),
     );
   }
@@ -245,7 +252,7 @@ export class MediaLibraryService {
         ]);
         return entries.map((entry) => {
           const p = progressByMedia.get(entry.mediaItemId);
-          return this.progress.toEntryDto(
+          return toEntryDto(
             entry,
             p?.progress ?? null,
             p?.lastWatchedAt ?? null,
@@ -615,14 +622,9 @@ export class MediaLibraryService {
         include: ENTRY_INCLUDE,
       }),
     );
-    return this.progress.toEntryDto(
+    return this.progress.entryDto(
+      userId,
       entry,
-      await this.progress.computeProgress(
-        userId,
-        entry.mediaItemId,
-        entry.rewatchStartedAt,
-      ),
-      await this.progress.lastWatchedAt(userId, entry.mediaItemId),
       await this.reviews.getRating(
         userId,
         WorkTargetType.MEDIA,
@@ -701,10 +703,25 @@ export class MediaLibraryService {
       );
     }
 
-    await this.publishStatusChange(userId, entry.mediaItemId, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.MEDIA,
+        targetType: WorkTargetType.MEDIA,
+        targetId: entry.mediaItemId,
+      },
+      before,
+      entry,
+    );
 
     if (
-      await this.publishFilmWatched(userId, entry.mediaItem.type, before, entry)
+      await this.publishFilmCompletion(
+        userId,
+        entry.mediaItem.type,
+        before,
+        entry,
+      )
     ) {
       await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
     }
@@ -720,14 +737,9 @@ export class MediaLibraryService {
 
     this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    return this.progress.toEntryDto(
+    return this.progress.entryDto(
+      userId,
       entry,
-      await this.progress.computeProgress(
-        userId,
-        entry.mediaItemId,
-        entry.rewatchStartedAt,
-      ),
-      await this.progress.lastWatchedAt(userId, entry.mediaItemId),
       await this.reviews.getRating(
         userId,
         WorkTargetType.MEDIA,
@@ -811,56 +823,25 @@ export class MediaLibraryService {
     );
   }
 
-  /** Tells social what a write did to the entry's status and favourite. */
-  private async publishStatusChange(
-    userId: string,
-    mediaItemId: string,
-    before: { status: string; favorite: boolean } | null,
-    after: { status: string; favorite: boolean },
-  ): Promise<void> {
-    await this.eventBus.emitAsync(
-      EntryStatusChangedEvent.NAME,
-      new EntryStatusChangedEvent(
-        {
-          userId,
-          domain: Domain.MEDIA,
-          targetType: WorkTargetType.MEDIA,
-          targetId: mediaItemId,
-        },
-        {
-          prevStatus: before?.status ?? null,
-          nextStatus: after.status,
-          prevFavorite: before?.favorite ?? false,
-          nextFavorite: after.favorite,
-        },
-      ),
-    );
-  }
-
   /**
-   * Publishes a film newly marked seen (gamification pays MOVIE_WATCHED).
-   * A series completes through its episodes, never its status. Resolves
-   * whether it was one.
+   * Publishes a film marked seen or no longer seen (gamification pays
+   * MOVIE_WATCHED, or takes it back). A series completes through its episodes, never its status. Resolves
+   * whether it was newly seen.
    */
-  private async publishFilmWatched(
+  private async publishFilmCompletion(
     userId: string,
     type: string,
     before: { status: string } | null,
     entry: { id: string; status: string },
   ): Promise<boolean> {
-    if (
-      type !== "MOVIE" ||
-      before?.status === "COMPLETED" ||
-      entry.status !== "COMPLETED"
-    ) {
-      return false;
-    }
+    if (type !== "MOVIE") return false;
 
-    await this.eventBus.emitAsync(
-      EntryCompletedEvent.NAME,
-      new EntryCompletedEvent(userId, Domain.MEDIA, entry.id),
+    return publishCompletionChange(
+      this.eventBus,
+      { userId, domain: Domain.MEDIA, entryId: entry.id },
+      before?.status === EntryStatus.COMPLETED,
+      entry.status === EntryStatus.COMPLETED,
     );
-    return true;
   }
 
   /**

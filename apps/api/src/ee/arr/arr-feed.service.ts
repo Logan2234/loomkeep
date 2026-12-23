@@ -1,12 +1,12 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
 import { Domain } from "@loomkeep/shared/enums";
-import { HttpStatus, Injectable } from "@nestjs/common";
-import { AppException } from "../../common/app.exception";
-import { randomToken } from "../../common/crypto.util";
+import { Injectable } from "@nestjs/common";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { DomainGateService } from "../../users/domain-gate.service";
-import { saveUserUrlToken } from "../../users/user-url-token.writer";
+import {
+  getOrCreateFeedToken,
+  renewFeedToken,
+} from "../../users/user-url-token.writer";
 import type { ArrFeedArtist, ArrFeedItem } from "./arr-feed.util";
 import type { ArrTokenResponseDto } from "./dto/arr-token-response.dto";
 
@@ -126,23 +126,15 @@ export class ArrFeedService {
    * `regenerateToken` revokes every link handed to Radarr, Sonarr or Lidarr.
    */
   async getToken(userId: string): Promise<ArrTokenResponseDto> {
-    await this.requirePremium(userId);
-
-    const row = await this.prisma.userUrlToken.findUnique({
-      where: { userId },
-      select: { arrToken: true },
-    });
-
-    if (row?.arrToken) {
-      return { token: row.arrToken };
-    }
-
-    return this.issueToken(userId);
+    await this.entitlements.assertPremium(userId);
+    return {
+      token: await getOrCreateFeedToken(this.prisma, userId, "arrToken"),
+    };
   }
 
   async regenerateToken(userId: string): Promise<ArrTokenResponseDto> {
-    await this.requirePremium(userId);
-    return this.issueToken(userId);
+    await this.entitlements.assertPremium(userId);
+    return { token: await renewFeedToken(this.prisma, userId, "arrToken") };
   }
 
   /**
@@ -167,22 +159,5 @@ export class ArrFeedService {
     if (!enabled.includes(domain)) return null;
 
     return { id: row.userId };
-  }
-
-  private async issueToken(userId: string): Promise<ArrTokenResponseDto> {
-    const token = randomToken(24, "base64url");
-    await saveUserUrlToken(this.prisma, userId, "arrToken", token);
-    return { token };
-  }
-
-  private async requirePremium(userId: string): Promise<void> {
-    if (!(await this.entitlements.isEffectivelyPremium(userId))) {
-      throw new AppException(
-        HttpStatus.FORBIDDEN,
-        ErrorCode.UserPremiumRequired,
-        undefined,
-        "This feature is reserved for premium accounts",
-      );
-    }
   }
 }

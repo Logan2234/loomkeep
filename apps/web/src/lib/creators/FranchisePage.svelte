@@ -2,9 +2,8 @@
   // A game franchise's page: its name, then every game of it that has a page
   // of its own, 20 at a time, with the viewer's status. One grid, no grouping:
   // IGDB's sub-series ("collections") are too uneven to group by.
-  import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import { getFranchisePage, getFranchiseWorks } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import CreatorPageSkeleton from "#lib/creators/CreatorPageSkeleton.svelte";
@@ -18,7 +17,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import type {
     CreatorSource,
-    PagedResult,
     StudioWorkOrder,
   } from "@loomkeep/shared/contracts";
 
@@ -33,15 +31,9 @@
   }));
   const franchise = $derived(franchiseQuery.data);
 
-  const worksQuery = createApiInfiniteQuery(() => ({
+  const worksQuery = createPagedQuery(() => ({
     key: keys.creators.franchiseWorks(source, id, order),
-    fetch: (page: number) => getFranchiseWorks(source, id, { order, page }),
-    getPageItems: (page: PagedResult<CreatorWorkDto>) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (
-      last: PagedResult<CreatorWorkDto>,
-      all: PagedResult<CreatorWorkDto>[],
-    ) => (last.hasMore ? all.length + 1 : undefined),
+    fetch: (page) => getFranchiseWorks(source, id, { order, page }),
     enabled: !!franchise && franchise.gameCount > 0,
     keepPreviousData: true,
   }));

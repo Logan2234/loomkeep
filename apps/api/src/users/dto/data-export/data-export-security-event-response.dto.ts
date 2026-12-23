@@ -1,7 +1,6 @@
 import type { SecurityEventType } from "@loomkeep/shared/enums";
-import type { DataExportSecurityEvent } from "../../../account/data-export.types";
 
-export class DataExportSecurityEventResponseDto implements DataExportSecurityEvent {
+export class DataExportSecurityEventResponseDto {
   /**
    * What happened.
    * @example "NEW_DEVICE_LOGIN"

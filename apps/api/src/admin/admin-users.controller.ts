@@ -13,7 +13,6 @@ import {
   ModerationMeasure,
   ReportTargetType,
 } from "@loomkeep/shared/enums";
-import { type UserDataExportDto } from "../account/data-export.types";
 import { itemHrefOrNull } from "../work/item-href.util";
 
 import {
@@ -363,7 +362,9 @@ export class AdminUsersController {
   /** Full portable dump of one account's data (GDPR "download my data"), admin-triggered. */
   @Get("users/:userId/export")
   @ApiOkResponse({ type: UserDataExportResponseDto })
-  getUserExport(@Param("userId") userId: string): Promise<UserDataExportDto> {
+  getUserExport(
+    @Param("userId") userId: string,
+  ): Promise<UserDataExportResponseDto> {
     return this.dataExport.buildExport(userId);
   }
 

@@ -1,6 +1,4 @@
-import type { DataExportActivity } from "../../../account/data-export.types";
-
-export class DataExportActivityResponseDto implements DataExportActivity {
+export class DataExportActivityResponseDto {
   /**
    * What happened.
    * @example "COMPLETED"

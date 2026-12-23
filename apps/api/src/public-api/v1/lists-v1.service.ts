@@ -6,7 +6,8 @@ import { AppException } from "../../common/app.exception";
 import type { ListResponseDto } from "../../lists/dto/list-response.dto";
 import { ListService } from "../../lists/list.service";
 import { isSocialEnabled } from "../../social/social.config";
-import type { ApiV1ListDetailDto, ApiV1ListDto } from "./api-v1.types";
+import type { ApiV1ListDetailResponseDto } from "./dto/api-v1-list-detail-response.dto";
+import type { ApiV1ListResponseDto } from "./dto/api-v1-list-response.dto";
 import { webOriginOf } from "./library-v1.service";
 import { toTarget } from "./v1.mapper";
 import { WorkTitlesService } from "./work-titles.service";
@@ -27,7 +28,7 @@ export class ListsV1Service {
     this.webOrigin = webOriginOf(config);
   }
 
-  async list(userId: string): Promise<ApiV1ListDto[]> {
+  async list(userId: string): Promise<ApiV1ListResponseDto[]> {
     const social = isSocialEnabled(this.config);
     const lists = await this.lists.listEditable(userId);
     return lists
@@ -39,7 +40,7 @@ export class ListsV1Service {
     userId: string,
     id: string,
     lang: Locale | undefined,
-  ): Promise<ApiV1ListDetailDto> {
+  ): Promise<ApiV1ListDetailResponseDto> {
     const list = await this.lists.getEditable(userId, id);
     const role = list.viewerRole;
 
@@ -74,7 +75,7 @@ function toList(
   list: ListResponseDto,
   role: "OWNER" | "EDITOR",
   itemCount: number,
-): ApiV1ListDto {
+): ApiV1ListResponseDto {
   return {
     id: list.id,
     title: list.title,

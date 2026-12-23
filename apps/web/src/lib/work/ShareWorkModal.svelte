@@ -2,6 +2,7 @@
   // "Partager" on a work page, laid out like a phone's share sheet: friends
   // first (sent into their conversation), then the system share sheet, the
   // link and the QR code.
+  import QrCode from "#lib/ui/QrCode.svelte";
   import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { recommendWork } from "#lib/api/chat.js";
   import { invalidate } from "#lib/api/invalidations.js";
@@ -11,14 +12,10 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import {
-    canShareNatively,
-    shareWorkNatively,
-    workUrl,
-  } from "#lib/share/share-work.js";
+  import { canShareLink, shareLink, workUrl } from "#lib/share/share.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { MESSAGE_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
-  import { fade, slide } from "svelte/transition";
+  import { slide } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";
   import Poster from "./Poster.svelte";
@@ -41,7 +38,6 @@
   let note = $state("");
   let copied = $state(false);
   let qrOpen = $state(false);
-  let qrSvg = $state("");
 
   const sendMut = createApiMutation(() => ({
     mutate: () =>
@@ -71,24 +67,6 @@
       toast.error(m.share_work_copy_failed());
     }
   }
-
-  $effect(() => {
-    if (!qrOpen || qrSvg) return;
-    const target = url;
-    let cancelled = false;
-    void (async () => {
-      const { default: QRCode } = await import("qrcode");
-      const svg = await QRCode.toString(target, {
-        type: "svg",
-        margin: 1,
-        color: { dark: "#000000", light: "#ffffff" },
-      });
-      if (!cancelled) qrSvg = svg;
-    })();
-    return () => {
-      cancelled = true;
-    };
-  });
 </script>
 
 {#snippet row(
@@ -166,12 +144,12 @@
     {/if}
 
     <section class="-mx-2 flex flex-col">
-      {#if canShareNatively()}
+      {#if canShareLink()}
         {@render row(
           "share",
           m.share_work_via(),
           m.share_work_via_hint(),
-          () => void shareWorkNatively(work.title, work.href),
+          () => void shareLink({ title: work.title, url }),
         )}
       {/if}
       {@render row(
@@ -190,28 +168,9 @@
         <div
           transition:slide={{ duration: reduced ? 0 : 200 }}
           class="flex justify-center pt-2">
-          {#if qrSvg}
-            <!-- White backing in both themes: the code needs the contrast. -->
-            <div
-              in:fade={{ duration: reduced ? 0 : 150 }}
-              class="qr-frame rounded-xl bg-white p-3">
-              <!-- svg is qrcode's own generated markup, not user input -->
-              <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-              {@html qrSvg}
-            </div>
-          {:else}
-            <div class="bg-surface-2 h-44 w-44 animate-pulse rounded-xl"></div>
-          {/if}
+          <QrCode text={url} class="h-46 w-46" />
         </div>
       {/if}
     </section>
   </div>
 </Modal>
-
-<style>
-  /* qrcode's SVG output has no intrinsic size beyond its viewBox — pin one. */
-  .qr-frame :global(svg) {
-    width: 160px;
-    height: 160px;
-  }
-</style>

@@ -1,5 +1,4 @@
 import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
-import type { SagaMemberResponseDto } from "./dto/media-saga-response.dto";
 
 /** How long a saga read from its source stays fresh: as long as a cached work. */
 export const SAGA_TTL_MS = 24 * 60 * 60 * 1000;
@@ -21,15 +20,6 @@ export interface SagaStatusReader<M> {
   /** Announced, not out yet: never counted. Books are only ever catalogued once out. */
   isUpcoming?: (member: M) => boolean;
 }
-
-/** A film or an anime: one caught up on, still airing, counts as seen. */
-export const MEDIA_SAGA_STATUS: SagaStatusReader<
-  Pick<SagaMemberResponseDto, "status" | "upcoming">
-> = {
-  isSeen: (m) => m.status === "COMPLETED" || m.status === "UP_TO_DATE",
-  isDropped: (m) => m.status === "DROPPED",
-  isUpcoming: (m) => m.upcoming,
-};
 
 /**
  * Where the viewer stands in a saga. In progress: a work finished and a

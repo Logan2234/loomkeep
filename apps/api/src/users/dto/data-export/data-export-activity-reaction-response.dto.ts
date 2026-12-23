@@ -1,7 +1,6 @@
 import type { Emote } from "@loomkeep/shared/enums";
-import type { DataExportActivityReaction } from "../../../account/data-export.types";
 
-export class DataExportActivityReactionResponseDto implements DataExportActivityReaction {
+export class DataExportActivityReactionResponseDto {
   /**
    * The activity reacted to.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

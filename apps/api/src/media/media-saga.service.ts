@@ -1,5 +1,3 @@
-import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
-import { type SortOrder } from "@loomkeep/shared/contracts";
 import type {
   CatalogSource,
   EntryStatus,
@@ -10,26 +8,24 @@ import type { SagaMember } from "@prisma/client";
 import { forEachIsolated } from "../jobs/for-each-isolated";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
+import {
+  listSagasByProgress,
+  sagaDates,
+  type SagaListFilters,
+} from "../work/saga-list.util";
 import type {
   LibrarySagasResponseDto,
   MediaSagaResponseDto,
   SagaMemberResponseDto,
 } from "./dto/media-saga-response.dto";
+import { MEDIA_SAGA_STATUS } from "./media-entries.util";
 import { MediaProgressService } from "./media-progress.service";
-import {
-  MEDIA_SAGA_STATUS,
-  sagaComparator,
-  sagaProgress,
-} from "./saga-progress.util";
 import { SagaSyncService } from "./saga-sync.service";
 
 type SagaTitles = { title: string; members: Record<string, string> };
 
-export interface LibrarySagaFilters {
+export interface LibrarySagaFilters extends SagaListFilters {
   types?: MediaType[];
-  q?: string;
-  sort?: LibrarySagaSort;
-  order?: SortOrder;
   lang?: string;
 }
 
@@ -113,67 +109,23 @@ export class MediaSagaService {
         mediaItem: { select: { sagaKey: true } },
       },
     });
-    const lastActivity = new Map<string, Date>();
-    const lastFinished = new Map<string, Date>();
+    const dates = sagaDates(
+      entries.map(({ mediaItem, ...entry }) => ({
+        ...entry,
+        key: mediaItem.sagaKey!,
+      })),
+    );
 
-    for (const { updatedAt, finishedAt, mediaItem } of entries) {
-      const key = mediaItem.sagaKey!;
-      const last = lastActivity.get(key);
-      if (!last || updatedAt > last) lastActivity.set(key, updatedAt);
-      const finished = lastFinished.get(key);
-
-      if (finishedAt && (!finished || finishedAt > finished)) {
-        lastFinished.set(key, finishedAt);
-      }
-    }
-
-    const q = filters.q?.trim().toLowerCase();
     const sagas = await this.viewerSagas(
       userId,
       await this.prisma.saga.findMany({
-        where: { key: { in: [...lastActivity.keys()] } },
+        where: { key: { in: [...dates.keys()] } },
         include: { members: { orderBy: { position: "asc" } } },
       }),
       filters.lang,
     );
 
-    const result: LibrarySagasResponseDto = {
-      inProgress: [],
-      waiting: [],
-      finished: [],
-    };
-
-    for (const { key, title, members } of sagas) {
-      if (
-        q &&
-        !title.toLowerCase().includes(q) &&
-        !members.some((m) => m.title.toLowerCase().includes(q))
-      ) {
-        continue;
-      }
-
-      const progress = sagaProgress(members, MEDIA_SAGA_STATUS);
-      if (progress.state === "none") continue;
-      result[progress.state].push({
-        key,
-        title,
-        members,
-        next: progress.next,
-        seen: progress.seen,
-        released: progress.released,
-        lastActivityAt: lastActivity.get(key)!.toISOString(),
-        finishedAt: lastFinished.get(key)?.toISOString() ?? null,
-      });
-    }
-
-    const compare = sagaComparator(filters.sort ?? "recent");
-    const direction = filters.order === "asc" ? -1 : 1;
-
-    for (const list of [result.inProgress, result.waiting, result.finished]) {
-      list.sort((a, b) => compare(a, b) * direction);
-    }
-
-    return result;
+    return listSagasByProgress(sagas, dates, MEDIA_SAGA_STATUS, filters);
   }
 
   /**

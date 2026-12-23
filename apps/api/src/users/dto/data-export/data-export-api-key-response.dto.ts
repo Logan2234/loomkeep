@@ -1,6 +1,5 @@
-import type { DataExportApiKey } from "../../../account/data-export.types";
-
-export class DataExportApiKeyResponseDto implements DataExportApiKey {
+/** A personal API key — never its secret. */
+export class DataExportApiKeyResponseDto {
   /**
    * The name it was given.
    * @example "Home Assistant"

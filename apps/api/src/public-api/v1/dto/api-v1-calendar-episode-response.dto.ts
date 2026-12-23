@@ -1,7 +1,5 @@
-import type { ApiV1CalendarEpisodeDto } from "../api-v1.types";
-
 import { ApiV1WorkResponseDto } from "./api-v1-work-response.dto";
-export class ApiV1CalendarEpisodeResponseDto implements ApiV1CalendarEpisodeDto {
+export class ApiV1CalendarEpisodeResponseDto {
   /**
    * When the episode airs.
    * @example "2026-10-03T00:00:00.000Z"

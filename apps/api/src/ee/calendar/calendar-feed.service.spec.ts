@@ -1,9 +1,9 @@
 import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
-import type { EntitlementService } from "../../entitlements/entitlement.service";
 import type { CalendarService } from "../../library/calendar.service";
 import type { TmdbProvider } from "../../media/providers/tmdb.provider";
 import type { PrismaService } from "../../prisma/prisma.service";
+import { stubEntitlements } from "../../test-utils/stubs";
 import { CalendarFeedService } from "./calendar-feed.service";
 
 function makeService(
@@ -24,9 +24,7 @@ function makeService(
     mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
     gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
-  const entitlements = {
-    isEffectivelyPremium: vi.fn().mockResolvedValue(hasPremium),
-  } as unknown as EntitlementService;
+  const entitlements = stubEntitlements(hasPremium);
   const config = {
     get: vi.fn().mockReturnValue("https://loomkeep.app,http://localhost:5173"),
   } as unknown as ConfigService;

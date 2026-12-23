@@ -1,9 +1,9 @@
-import type { ApiV1StatsSummaryDto } from "../api-v1.types";
+import type { ApiV1StatsSummaryResponseDto } from "./api-v1-stats-summary-response.dto";
 
 import { ApiProperty } from "@nestjs/swagger";
 import { ApiV1ReadingGoalResponseDto } from "./api-v1-reading-goal-response.dto";
 export class ApiV1BookStatsResponseDto implements NonNullable<
-  ApiV1StatsSummaryDto["books"]
+  ApiV1StatsSummaryResponseDto["books"]
 > {
   /**
    * Pages read in total.

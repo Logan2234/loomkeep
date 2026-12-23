@@ -4,7 +4,7 @@ import { OnEvent } from "@nestjs/event-emitter";
 import {
   CycleCompletionChangedEvent,
   EntryAddedEvent,
-  EntryCompletedEvent,
+  EntryCompletionChangedEvent,
   EntryRemovedEvent,
 } from "../work/entry.events";
 import { AchievementService } from "./achievements/achievement.service";
@@ -19,10 +19,12 @@ import { XpService } from "./xp.service";
  * The XP a domain's finished status earns. Domains join as they move to the
  * entry events (API-08); one missing here earns nothing on completion.
  */
-const COMPLETION_XP: Partial<Record<Domain, XpReason>> = {
-  MUSIC: XpReason.ALBUM_LISTENED,
+const COMPLETION_XP: Partial<
+  Record<Domain, { sourceType: string; reason: XpReason }>
+> = {
+  MUSIC: { sourceType: "MusicEntry", reason: XpReason.ALBUM_LISTENED },
   // A film; a series completes through its episodes, not its status.
-  MEDIA: XpReason.MOVIE_WATCHED,
+  MEDIA: { sourceType: "MediaEntry", reason: XpReason.MOVIE_WATCHED },
 };
 
 /**
@@ -81,10 +83,19 @@ export class EntryXpListener {
     );
   }
 
-  @OnEvent(EntryCompletedEvent.NAME)
-  async onEntryCompleted(event: EntryCompletedEvent): Promise<void> {
-    const reason = COMPLETION_XP[event.domain];
-    if (!reason) return;
+  /** A finished entry pays; one that leaves its finished status gives it back. */
+  @OnEvent(EntryCompletionChangedEvent.NAME)
+  async onEntryCompletionChanged(
+    event: EntryCompletionChangedEvent,
+  ): Promise<void> {
+    const rule = COMPLETION_XP[event.domain];
+    if (!rule) return;
+    const { sourceType, reason } = rule;
+
+    if (!event.completed) {
+      await this.xp.revokeBySource(event.userId, sourceType, [event.entryId]);
+      return;
+    }
 
     await this.xp.award(event.userId, reason, event.entryId);
     const achievements = ACHIEVEMENT_KEYS_BY_XP_REASON[reason];

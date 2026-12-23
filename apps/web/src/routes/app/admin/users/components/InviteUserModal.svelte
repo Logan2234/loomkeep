@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QrCode from "#lib/ui/QrCode.svelte";
   import type { AdminInvitationLinkDto } from "#lib/api/generated/contracts.js";
   import { type SelectOption } from "#lib/types/select-option.js";
 
@@ -16,8 +17,7 @@
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { formatDate } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { isNativeShareAvailable, shareNatively } from "#lib/native/share.js";
-  import { canShareNatively } from "#lib/share/share-work.js";
+  import { canShareLink, shareLink } from "#lib/share/share.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
     INVITATION_MAX_USES,
@@ -55,7 +55,6 @@
   let label = $state("");
   let validity = $state<Validity>(7);
 
-  let qrSvg = $state("");
   const copyFeedback = new CopyFeedback();
   const copied = $derived(copyFeedback.value === true);
   $effect(() => () => copyFeedback.reset());
@@ -90,28 +89,7 @@
   ];
 
   const canSubmit = $derived(mode === "link" || email.trim().length > 0);
-  const canShare = canShareNatively();
-
-  $effect(() => {
-    const url = result?.url;
-    if (!url) return;
-    qrSvg = "";
-    let cancelled = false;
-
-    (async () => {
-      const { default: QRCode } = await import("qrcode");
-      const svg = await QRCode.toString(url, {
-        type: "svg",
-        margin: 1,
-        color: { dark: "#000000", light: "#ffffff" },
-      });
-      if (!cancelled) qrSvg = svg;
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  });
+  const canShare = canShareLink();
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -139,16 +117,9 @@
     await copyFeedback.copy(result.url, true);
   }
 
-  async function shareLink() {
+  async function shareInvitation() {
     if (!result) return;
-    const share = { title: m.auth_invitation_generic(), url: result.url };
-    try {
-      await (isNativeShareAvailable()
-        ? shareNatively(share)
-        : navigator.share(share));
-    } catch {
-      // Sheet dismissed — nothing to do, the link is still on screen.
-    }
+    await shareLink({ title: m.auth_invitation_generic(), url: result.url });
   }
 
   function inviteAnother() {
@@ -337,22 +308,7 @@
         {/if}
 
         <div class="flex flex-col items-center gap-2">
-          <div
-            class="qr-frame grid h-44 w-44 place-items-center rounded-xl bg-white p-2.5 shadow-sm">
-            {#if qrSvg}
-              <!-- svg is qrcode's own generated markup (rects/paths only), not user input -->
-              <div in:fade={{ duration: reduced ? 0 : 200 }}>
-                <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-                {@html qrSvg}
-              </div>
-            {:else}
-              <div
-                class="h-full w-full rounded-lg bg-black/5 {reduced
-                  ? ''
-                  : 'animate-pulse'}">
-              </div>
-            {/if}
-          </div>
+          <QrCode text={result.url} class="h-44 w-44" />
           <p class="text-dim text-xs">{m.admin_invitations_scan_hint()}</p>
         </div>
 
@@ -449,7 +405,7 @@
               <button
                 type="button"
                 class="btn btn-ghost mr-auto"
-                onclick={shareLink}>
+                onclick={shareInvitation}>
                 <Icon name="share" class="h-4 w-4" />
                 {m.common_share()}
               </button>
@@ -466,16 +422,3 @@
     </div>
   {/snippet}
 </Modal>
-
-<style>
-  /* qrcode's SVG output has no intrinsic size beyond its viewBox — pin one. */
-  .qr-frame :global(svg) {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .qr-frame > div {
-    width: 100%;
-    height: 100%;
-  }
-</style>

@@ -21,7 +21,7 @@
     type AdminUserAdvancedKey,
   } from "#lib/admin/admin-user-filters.js";
   import { getAdminUsers } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
@@ -39,7 +39,6 @@
   import {
     type AdminUserFilter,
     type AdminUserSort,
-    type PagedResult,
     ADMIN_USER_FILTERS,
     ADMIN_USER_SORTS,
   } from "@loomkeep/shared/contracts";
@@ -117,11 +116,7 @@
     keys.admin.users({ query: queryFilter, filter, ...advanced, sort, dir }),
   );
 
-  const usersQuery = createApiInfiniteQuery<
-    PagedResult<AdminUserDto>,
-    number,
-    AdminUserDto
-  >(() => ({
+  const usersQuery = createPagedQuery(() => ({
     key: usersKey,
     fetch: (pageNum) =>
       getAdminUsers({
@@ -140,10 +135,6 @@
         sort,
         dir,
       }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
     keepPreviousData: true,
   }));
 

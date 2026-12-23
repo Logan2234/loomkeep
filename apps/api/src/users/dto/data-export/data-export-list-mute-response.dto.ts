@@ -1,6 +1,5 @@
-import type { DataExportListMute } from "../../../account/data-export.types";
-
-export class DataExportListMuteResponseDto implements DataExportListMute {
+/** A shared list whose notifications are muted. */
+export class DataExportListMuteResponseDto {
   /**
    * The shared list muted.
    * @example "À voir ensemble"

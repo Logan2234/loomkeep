@@ -1,11 +1,10 @@
 <script lang="ts">
   import { profilePath } from "@loomkeep/shared/rules";
-  import type { UserSummaryDto } from "#lib/api/generated/contracts.js";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
 
   import { getBlockedUsers, unblockUser } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Avatar from "#lib/ui/Avatar.svelte";
@@ -13,20 +12,11 @@
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import type { PagedResult } from "@loomkeep/shared/contracts";
   import SettingsSection from "../components/SettingsSection.svelte";
 
-  const blockedQuery = createApiInfiniteQuery<
-    PagedResult<UserSummaryDto>,
-    number,
-    UserSummaryDto
-  >(() => ({
+  const blockedQuery = createPagedQuery(() => ({
     key: keys.social.blockedUsers(),
     fetch: getBlockedUsers,
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   const blockedUsers = $derived(blockedQuery.data);
 

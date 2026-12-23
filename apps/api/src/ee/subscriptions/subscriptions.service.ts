@@ -1,8 +1,6 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
 import { MediaType } from "@loomkeep/shared/enums";
 import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
-import { HttpStatus, Injectable } from "@nestjs/common";
-import { AppException } from "../../common/app.exception";
+import { Injectable } from "@nestjs/common";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import { MediaLibraryService } from "../../media/media-library.service";
 import { MediaProgressService } from "../../media/media-progress.service";
@@ -34,7 +32,7 @@ export class SubscriptionsService {
     userId: string,
     acceptLanguage?: string,
   ): Promise<SubscriptionsBilanResponseDto> {
-    await this.requirePremium(userId);
+    await this.entitlements.assertPremium(userId);
     const services = await this.progress.myServices(userId, acceptLanguage);
     const since = new Date(Date.now() - RECENT_DAYS * DAY_MS);
     const [pile, recentMinutes, lastWatchedAt, priceRows] = await Promise.all([
@@ -81,7 +79,7 @@ export class SubscriptionsService {
     providerId: number,
     body: SetSubscriptionPriceBody | null,
   ): Promise<void> {
-    await this.requirePremium(userId);
+    await this.entitlements.assertPremium(userId);
     await saveSubscriptionPrice(
       this.prisma,
       userId,
@@ -196,16 +194,5 @@ export class SubscriptionsService {
       }),
     );
     return new Map(entries);
-  }
-
-  private async requirePremium(userId: string): Promise<void> {
-    if (!(await this.entitlements.isEffectivelyPremium(userId))) {
-      throw new AppException(
-        HttpStatus.FORBIDDEN,
-        ErrorCode.UserPremiumRequired,
-        undefined,
-        "This feature is reserved for premium accounts",
-      );
-    }
   }
 }

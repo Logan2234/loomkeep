@@ -16,7 +16,7 @@
     getAdminImportRuns,
     getAdminImportSummary,
   } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Combobox from "#lib/ui/Combobox.svelte";
@@ -33,10 +33,7 @@
     formatNumber,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    AdminImportStatus,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { AdminImportStatus } from "@loomkeep/shared/contracts";
 
   const sourceLabel = (id: string) =>
     Object.entries(IMPORTS_DEFINITION).find(([source, _]) => source === id)?.[1]
@@ -134,11 +131,7 @@
       : []),
   ]);
 
-  const runsQuery = createApiInfiniteQuery<
-    PagedResult<AdminImportRunDto>,
-    number,
-    AdminImportRunDto
-  >(() => ({
+  const runsQuery = createPagedQuery(() => ({
     key: keys.admin.importRuns({
       source: activeSource,
       status: activeStatus,
@@ -155,11 +148,7 @@
         to: dateBoundary(to, true),
         page,
       }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
     refetchInterval: 5000,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   const runs = $derived(runsQuery.data);
   const error = $derived(runsQuery.error);

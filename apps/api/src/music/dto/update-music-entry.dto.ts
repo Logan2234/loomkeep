@@ -1,74 +1,16 @@
-import {
-  ENTRY_NOTES_MAX_LENGTH,
-  LOAN_PERSON_MAX_LENGTH,
-  OWNERSHIP_SOURCE_MAX_LENGTH,
-} from "@loomkeep/shared/contracts";
 import { MusicOwnershipStatus, MusicStatus } from "@loomkeep/shared/enums";
-import {
-  IsBoolean,
-  IsDateString,
-  IsIn,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from "class-validator";
-import { IsRating } from "../../common/rating-step.validator";
+import { IsBoolean, IsIn, IsOptional } from "class-validator";
+import { UpdateEntryBaseDto } from "../../work/dto/entry-base.dto";
 
 /** Body for patching an existing music library entry. */
-export class UpdateMusicEntryDto {
+export class UpdateMusicEntryDto extends UpdateEntryBaseDto {
   @IsOptional()
   @IsIn(Object.values(MusicStatus))
   status?: MusicStatus;
 
   @IsOptional()
-  @IsRating()
-  rating?: number | null;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(ENTRY_NOTES_MAX_LENGTH)
-  notes?: string | null;
-
-  @IsOptional()
-  @IsBoolean()
-  favorite?: boolean;
-
-  @IsOptional()
-  @IsDateString()
-  startedAt?: string | null;
-
-  @IsOptional()
-  @IsDateString()
-  finishedAt?: string | null;
-
-  @IsOptional()
   @IsIn(Object.values(MusicOwnershipStatus))
   ownershipStatus?: MusicOwnershipStatus;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(OWNERSHIP_SOURCE_MAX_LENGTH)
-  ownershipSource?: string | null;
-
-  /** See the entry's `lentOut`; only kept while the copy is PHYSICAL. */
-  @IsOptional()
-  @IsBoolean()
-  lentOut?: boolean;
-
-  /** true: the running loan comes back; false: undoes that (the undo toast). */
-  @IsOptional()
-  @IsBoolean()
-  loanReturned?: boolean;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(LOAN_PERSON_MAX_LENGTH)
-  loanPerson?: string | null;
-
-  /** YYYY-MM-DD, not in the future. */
-  @IsOptional()
-  @IsDateString({ strict: true })
-  loanSince?: string | null;
 
   @IsOptional()
   @IsBoolean()
