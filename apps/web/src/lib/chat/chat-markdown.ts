@@ -1,4 +1,4 @@
-import { profilePath } from "@loomkeep/shared/rules";
+import { MESSAGE_LINK, profilePath } from "@loomkeep/shared/rules";
 
 /**
  * The restricted markdown a message — or a work's comment — is written in:
@@ -35,14 +35,13 @@ const MARKERS: [string, Wrapper[]][] = [
   ["*", ["em"]],
 ];
 
-const LINK = /https?:\/\/[^\s<>]+[^\s<>.,;:!?)\]'"]/y;
+const LINK = new RegExp(MESSAGE_LINK.source, "y");
 /** A work page's path, the only target a mention may point at. */
 const WORK_PATH =
   "\\/app\\/(?:media\\/(?:movie|series|anime)|games|books|music)\\/[^\\s()]+";
-const MENTION = new RegExp(
-  `#\\[([^\\]\\n]{1,120})\\]\\((${WORK_PATH})\\)`,
-  "y",
-);
+/** A stored mention, `#[Title](/app/games/1942)`: its title, then its path. */
+export const MENTION_PATTERN = `#\\[([^\\]\\n]{1,120})\\]\\((${WORK_PATH})\\)`;
+const MENTION = new RegExp(MENTION_PATTERN, "y");
 const USER = /@\[([^\]\n]{1,60})\]\((\/app\/u\/[\w.-]+)\)/y;
 const EPISODE = /S(\d{1,2}) ?E(\d{1,3})/iy;
 const WORD = /[\p{L}\p{N}]/u;

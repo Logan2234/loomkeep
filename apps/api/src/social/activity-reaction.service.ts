@@ -1,4 +1,8 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
+import {
+  ACTIVITY_EMOTES,
+  EMOTE_GLYPHS,
+  ErrorCode,
+} from "@loomkeep/shared/catalog";
 import { NotificationType, type Emote } from "@loomkeep/shared/enums";
 import { profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -11,17 +15,7 @@ import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { ActivityService } from "./activity.service";
 import { BlockService } from "./block.service";
 import type { ActivityReactorResponseDto } from "./dto/activity-reactor-response.dto";
-import { ACTIVITY_EMOTES } from "./dto/react-activity.dto";
 import { anonymizeAuthor } from "./pseudonym.util";
-
-const EMOTE_GLYPHS: Record<Emote, string> = {
-  LIKE: "👍",
-  LOVE: "❤️",
-  LAUGH: "😂",
-  WOW: "😮",
-  SAD: "😢",
-  DISLIKE: "👎",
-};
 
 /** The names a grouped notification spells out before "and N others". */
 const NAMED_REACTORS = 2;

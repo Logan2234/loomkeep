@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { type ActivityEmote } from "@loomkeep/shared/catalog";
   import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
   import { doubletap } from "#lib/actions/doubletap.js";
   import { longpress } from "#lib/actions/longpress.js";
@@ -15,10 +16,7 @@
   import ActivityReactionBar from "./ActivityReactionBar.svelte";
   import ActivityReactionWheel from "./ActivityReactionWheel.svelte";
   import ActivityReactorsSheet from "./ActivityReactorsSheet.svelte";
-  import {
-    ActivityReactionState,
-    type ActivityEmote,
-  } from "./activity-reactions.svelte.js";
+  import { ActivityReactionState } from "./activity-reactions.svelte.js";
 
   let {
     event,

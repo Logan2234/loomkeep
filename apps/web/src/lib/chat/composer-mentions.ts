@@ -1,4 +1,10 @@
-import { liveStyles, mentionToken, type LiveStyle } from "./chat-markdown";
+import { MESSAGE_LINK } from "@loomkeep/shared/rules";
+import {
+  liveStyles,
+  MENTION_PATTERN,
+  mentionToken,
+  type LiveStyle,
+} from "./chat-markdown";
 
 /** A work mentioned while writing: shown as `#Title`, sent as a token. */
 export interface Mention {
@@ -6,9 +12,7 @@ export interface Mention {
   href: string;
 }
 
-const TOKEN =
-  /#\[([^\]\n]{1,120})\]\((\/app\/(?:media\/(?:movie|series|anime)|games|books|music)\/[^\s()]+)\)/g;
-const LINK = /https?:\/\/[^\s<>]+[^\s<>.,;:!?)\]'"]/g;
+const TOKEN = new RegExp(MENTION_PATTERN, "g");
 
 /** `#Title` as written becomes the token a message stores. */
 export function serializeMentions(text: string, mentions: Mention[]): string {
@@ -76,7 +80,7 @@ export function composerRuns(
     for (let k = from; k < to; k++) underlined[k] = true;
   };
 
-  for (const match of text.matchAll(LINK)) {
+  for (const match of text.matchAll(MESSAGE_LINK)) {
     underline(match.index, match.index + match[0].length);
   }
 

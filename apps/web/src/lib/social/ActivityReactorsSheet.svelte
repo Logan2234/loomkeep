@@ -5,7 +5,7 @@
   import { getActivityReactors } from "#lib/api/activity.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
+  import { EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
   import { m } from "#lib/paraglide/messages.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
@@ -65,7 +65,7 @@
       {#each counts as { emote, count } (emote)}
         {@render tabButton(
           emote,
-          `${COMMENT_EMOTE_DISPLAY[emote]} ${formatNumber(count)}`,
+          `${EMOTE_GLYPHS[emote]} ${formatNumber(count)}`,
         )}
       {/each}
     </div>
@@ -98,7 +98,7 @@
                   </span>
                 </span>
                 <span class="ml-auto text-base" aria-hidden="true">
-                  {COMMENT_EMOTE_DISPLAY[emote]}
+                  {EMOTE_GLYPHS[emote]}
                 </span>
                 <Icon
                   name="chevron-right"
@@ -112,7 +112,7 @@
                   {user.displayName}
                 </span>
                 <span class="ml-auto text-base" aria-hidden="true">
-                  {COMMENT_EMOTE_DISPLAY[emote]}
+                  {EMOTE_GLYPHS[emote]}
                 </span>
               </div>
             {/if}

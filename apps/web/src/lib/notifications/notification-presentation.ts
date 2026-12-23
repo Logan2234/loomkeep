@@ -1,9 +1,9 @@
 import type { NotificationDto } from "#lib/api/generated/contracts.js";
-import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
 import { m } from "#lib/paraglide/messages.js";
 import { activityPhrase } from "#lib/social/activity-phrase.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { formatNumber } from "#lib/ui/format.js";
+import { EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
 import {
   IMPORT_SOURCE_NAMES,
   type ImportSource,
@@ -155,7 +155,7 @@ export function notificationView(n: NotificationDto): NotificationView {
           ? Object.entries(d.emotes as Record<string, unknown>)
               .map(
                 ([emote, count]) =>
-                  `${COMMENT_EMOTE_DISPLAY[emote as Emote] ?? ""} ${formatNumber(num(count, 0))}`,
+                  `${EMOTE_GLYPHS[emote as Emote] ?? ""} ${formatNumber(num(count, 0))}`,
               )
               .join(" · ")
           : null;
