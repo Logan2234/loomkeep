@@ -15,7 +15,7 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 114 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 109 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés. Dans l'autre sens, 114 exports de `packages/shared` ne servent qu'à une app (SH-14).
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
@@ -48,7 +48,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-114 pistes : 0 en P0, 18 en P1, 55 en P2, 41 en P3.
+109 pistes : 0 en P0, 18 en P1, 51 en P2, 40 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -93,7 +93,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-09 | 2   | Cache borné réécrit à six endroits                                            | moyen  | S      | faible | P2       | L31 |
 | HL-10 | 2   | Jeton signé HMAC écrit deux fois                                              | moyen  | S      | moyen  | P2       | L20 |
 | HL-12 | 2   | 🐛 Archives d'import : quatre boucles, et deux sources sans message d'erreur  | moyen  | S      | faible | P2       | L06 |
-| HL-13 | 2   | Petits doublons des imports                                                   | moyen  | S      | faible | P2       | L06 |
 | HL-14 | 2   | « Pas encore sorti » et tri des dates absentes                                | faible | S      | faible | P2       | L05 |
 | HL-15 | 2   | Petites briques répétées de l'API                                             | moyen  | S      | faible | P2       | L21 |
 | CT-01 | 3   | Un jour en millisecondes : 23 déclarations                                    | moyen  | S      | faible | P2       | L15 |
@@ -107,7 +106,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RF-07 | 5   | Coquille commune des fiches livre, jeu et album                               | fort   | L      | moyen  | P2       | L26 |
 | RF-08 | 5   | Rappel de sortie écrit trois fois                                             | moyen  | M      | faible | P2       | L26 |
 | RF-09 | 5   | `ActionBar` copie `WorkActionBar`                                             | moyen  | M      | moyen  | P2       | L26 |
-| RF-12 | 5   | « Erreur, réessayer » : plusieurs versions                                    | moyen  | S      | faible | P2       | L07 |
 | RF-16 | 5   | 🐛 Filtres des listes admin réécrits sept fois                                | fort   | M      | moyen  | P2       | L27 |
 | RF-18 | 5   | Découper `EpisodesSection.svelte` (1036 l.)                                   | moyen  | M      | moyen  | P2       | L26 |
 | RF-21 | 5   | Découper sécurité et connexion                                                | moyen  | M      | moyen  | P2       | L30 |
@@ -115,13 +113,11 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RF-29 | 5   | Composants doublés dans social et critiques                                   | faible | S      | faible | P2       | L24 |
 | RF-30 | 5   | Phrases recollées par morceaux                                                | moyen  | S      | faible | P2       | L30 |
 | RF-31 | 5   | 🐛 Objectif de lecture chargé hors du cache                                   | moyen  | S      | faible | P2       | L08 |
-| RB-04 | 5   | Notes, critiques et listes importées                                          | moyen  | M      | faible | P2       | L06 |
 | RB-05 | 5   | Révocation de session réécrite                                                | moyen  | M      | moyen  | P2       | L18 |
 | RB-08 | 5   | Relations demandées une par une                                               | moyen  | M      | moyen  | P2       | L17 |
 | RB-09 | 5   | « Est-ce dans ma bibliothèque ? » trois fois                                  | moyen  | S      | faible | P2       | L17 |
 | RB-10 | 5   | Modération dans un contrôleur                                                 | fort   | M      | moyen  | P2       | L21 |
 | RB-12 | 5   | Vérification de jeton : HTTP et temps réel                                    | moyen  | S      | moyen  | P2       | L18 |
-| RB-13 | 5   | Détection des sorties : jeux et albums jumeaux                                | moyen  | M      | faible | P2       | L33 |
 | RB-15 | 5   | Dépendances entre couches invisibles au test                                  | moyen  | S      | faible | P2       | L19 |
 | RB-17 | 5   | Découper `auth.service.ts` (1470 l.)                                          | fort   | L      | moyen  | P2       | L31 |
 | RB-25 | 5   | Code mort et gardes sans objet dans l'API                                     | faible | S      | faible | P2       | L23 |
@@ -147,7 +143,6 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | RF-04 | 5   | Alléger `CommentThread.svelte` (1036 l.)                                      | moyen  | M      | faible | P3       | L28 |
 | RF-06 | 5   | Découper `ImportWizard.svelte` (945 l.)                                       | moyen  | M      | faible | P3       | L32 |
 | RF-10 | 5   | Pages d'index des quatre domaines                                             | moyen  | M      | moyen  | P3       | L29 |
-| RF-13 | 5   | Pastilles de couleur écrites en classes Tailwind                              | moyen  | M      | faible | P3       | L24 |
 | RF-15 | 5   | Page d'accueil publique V1 et V2                                              | moyen  | S      | faible | P3       | L35 |
 | RF-17 | 5   | Découper `UserAccount.svelte` (1506 l., le plus gros du web)                  | moyen  | L      | faible | P3       | L32 |
 | RF-19 | 5   | Découper la page de recherche (1039 l.)                                       | moyen  | M      | faible | P3       | L32 |
@@ -243,7 +238,7 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 - **Bénéfice** : `contracts` = formes et limites, `rules` = calculs, comme prévu.
 - **Risques** : Déplacement d'imports des deux côtés ; à grouper avec SH-14.
 
-### Axe 2 — Helpers et utilitaires (16 pistes)
+### Axe 2 — Helpers et utilitaires (15 pistes)
 
 #### HL-01 · 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis
 
@@ -363,15 +358,6 @@ _P2 · impact moyen · effort S · risque faible · lot L06_
 - **Bénéfice** : Même message quelle que soit la source ; le plafond de décompression est vérifié à un seul endroit.
 - **Risques** : Garder la lecture entrée par entrée pour ListenBrainz (plus de 100 Mo).
 
-#### HL-13 · Petits doublons des imports
-
-_P2 · impact moyen · effort S · risque faible · lot L06_
-
-- **Constat** : `indexPlanMatches` : `A/import/import-source.ts:119` et `A/import/sources/media/media-import.source.ts:1053`. `parseYear` : `A/import/sources/imdb/imdb.parser.ts:261` et `A/import/sources/letterboxd/letterboxd.parser.ts:309`. Classement des statuts : `A/import/entry-status.util.ts:14` et `A/books/book-entry-import.writer.ts:16`. Concurrence 5 : `A/import/sources/csv/csv.source.ts:65`, `A/import/sources/media/media-import.source.ts:70`, `A/import/sources/books/book-csv.source.ts:34`, `A/import/sources/imdb/imdb.source.ts:26`. Comparaison de titres : `A/import/sources/csv/csv.source.ts:296-302`, `A/import/sources/myanimelist/myanimelist-match-resolver.ts:22-29`, `A/import/sources/media/media-match-resolver.ts:119-125`.
-- **Proposition** : `import/import-values.util.ts` pour `parseYear`, `sameTitle`, `RESOLVE_CONCURRENCY` ; exporter l'`indexPlanMatches` existant.
-- **Bénéfice** : Moins de variantes à corriger.
-- **Risques** : `sameTitle` diffère légèrement selon la source : comparer les trois avant de fusionner.
-
 #### HL-14 · « Pas encore sorti » et tri des dates absentes
 
 _P2 · impact faible · effort S · risque faible · lot L05_
@@ -432,7 +418,7 @@ _P2 · impact moyen · effort S · risque faible · lot L24_
 
 _P2 · impact moyen · effort S · risque moyen · lot L33_
 
-- **Constat** : Produits dans `A/notifications/notification.service.ts:266,271,611,681,749,777,866`, puis redécoupés dans `A/notifications/notification-digest.service.ts:204-259,357-361`.
+- **Constat** : Produits dans `A/notifications/release-scan.service.ts` et `A/notifications/notification.service.ts`, puis redécoupés dans `A/notifications/notification-digest.service.ts:204-259,357-361`.
 - **Proposition** : `apps/api/src/notifications/release-dedupe-key.util.ts` : `buildReleaseKey` et `parseReleaseKey`, avec un test aller-retour.
 - **Bénéfice** : Le résumé par e-mail ne peut plus perdre en silence un type de sortie.
 - **Risques** : Des clés existent en base : format inchangé.
@@ -513,7 +499,7 @@ _P3 · impact moyen · effort M · risque faible · lot L19_
 - **Bénéfice** : Validation déclarative ; rend HL-08 en partie inutile.
 - **Risques** : `transform: true` et les tableaux d'un seul élément : couvrir par un test.
 
-### Axe 5 — Autres refactorings (80 pistes)
+### Axe 5 — Autres refactorings (76 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -630,7 +616,7 @@ _P1 · impact moyen · effort S · risque faible · lot L08_
 _P2 · impact moyen · effort S · risque faible · lot L07_
 
 - **Constat** : `R/settings/communications/+page.svelte:112-114` compare à `undefined` une valeur qui vaut `null` tant qu'elle charge (`L/api/query.svelte.ts:89-91`) : interrupteurs grisés. `R/admin/users/components/UserAccount.svelte:259-288,1270-1276` : une requête désactivée est « en attente », donc six lignes affichent « Chargement… » indéfiniment. `R/settings/components/MfaSection.svelte:279-296` : une panne affiche la double authentification comme désactivée. `R/reviews/+page.svelte:63-68,258` et `R/lists/+page.svelte:44-51` : une erreur s'affiche comme une liste vide.
-- **Proposition** : Comparer à `null` ; distinguer « désactivée » de « en cours » (`isLoading` de TanStack plutôt que `isPending`) ; `QueryErrorBanner` (RF-12) sur les autres.
+- **Proposition** : Comparer à `null` ; distinguer « désactivée » de « en cours » (`isLoading` de TanStack plutôt que `isPending`) ; `QueryErrorBanner` sur les autres.
 - **Bénéfice** : Plus d'information fausse, notamment sur la sécurité du compte.
 - **Risques** : Aucun.
 
@@ -906,24 +892,6 @@ _P3 · impact moyen · effort M · risque moyen · lot L29_
 - **Bénéfice** : Modéré : ce qui reste est surtout de la configuration.
 - **Risques** : S'arrêter avant la page générique.
 
-#### RF-12 · « Erreur, réessayer » : plusieurs versions
-
-_P2 · impact moyen · effort S · risque faible · lot L07_
-
-- **Constat** : `AdminQueryError.svelte` et `StatsSectionError.svelte` font la même chose ; refait à la main dans `R/admin/users/components/UserAccount.svelte:850-865,1006-1021`, `R/admin/users/components/UserActivityModal.svelte:58-66`, `R/admin/communications/components/EmailTab.svelte:391-403`.
-- **Proposition** : `ui/QueryErrorBanner.svelte`, à la place des deux.
-- **Bénéfice** : Prérequis de BG-21.
-- **Risques** : Aucun.
-
-#### RF-13 · Pastilles de couleur écrites en classes Tailwind
-
-_P3 · impact moyen · effort M · risque faible · lot L24_
-
-- **Constat** : `border-X/40 bg-X/10 text-X` : 24 fois dans `R/admin/security/+page.svelte:43-68`, et dans `R/admin/users/components/InvitationsPanel.svelte:128-146`, `R/admin/services/+page.svelte:131-162`, `R/admin/imports/+page.svelte:319-341`, `R/admin/users/components/UserAccount.svelte:484-508`. Même table `FILL` dans `R/achievements/components/AchievementLadder.svelte:32-36` et `R/achievements/components/TierPips.svelte:8-12`.
-- **Proposition** : `ui/Pill.svelte` avec un ton ; la table de sécurité devient `Record<SecurityEventType, Tone>`.
-- **Bénéfice** : Un thème change à un endroit.
-- **Risques** : Aucun.
-
 #### RF-15 · Page d'accueil publique V1 et V2
 
 _P3 · impact moyen · effort S · risque faible · lot L35_
@@ -1052,15 +1020,6 @@ _P2 · impact moyen · effort S · risque faible · lot L08_
 
 #### 5.3 Back (RB)
 
-#### RB-04 · Notes, critiques et listes importées
-
-_P2 · impact moyen · effort M · risque faible · lot L06_
-
-- **Constat** : Notes : `A/import/sources/csv/csv.source.ts:511-557`, `A/import/sources/media/media-import.source.ts:706-735,780-790`, `A/import/sources/books/book-csv.source.ts:240-255,323-344`. Listes : `A/import/sources/csv/csv.source.ts:560-638` et `A/import/sources/media/media-import.source.ts:301-323,814-872`.
-- **Proposition** : `import/import-review.writer.ts` et `import/import-list.writer.ts`.
-- **Bénéfice** : Environ 180 lignes en moins.
-- **Risques** : Conserver la règle « un titre de liste déjà pris est sauté ».
-
 #### RB-05 · Révocation de session réécrite
 
 _P2 · impact moyen · effort M · risque moyen · lot L18_
@@ -1114,15 +1073,6 @@ _P2 · impact moyen · effort S · risque moyen · lot L18_
 - **Proposition** : `AccessTokenService.verify(token)` et une fabrique `bearerSecretGuard(settingName)`.
 - **Bénéfice** : Une règle d'accès ajoutée vaut aussi pour le temps réel.
 - **Risques** : Sécurité : même exigence que RB-05.
-
-#### RB-13 · Détection des sorties : jeux et albums jumeaux
-
-_P2 · impact moyen · effort M · risque faible · lot L33_
-
-- **Constat** : `A/notifications/notification.service.ts:635-696` et `A/notifications/notification.service.ts:702-764` ; les scans d'épisodes de tous et d'un seul compte (`A/notifications/notification.service.ts:201-341,790-904`).
-- **Proposition** : `notifications/release-scan.service.ts`, un scan paramétré.
-- **Bénéfice** : Le plus gros morceau de `notification.service.ts` (1303 l.) sort du fichier.
-- **Risques** : Avec CT-06.
 
 #### RB-15 · Dépendances entre couches invisibles au test
 
@@ -1263,8 +1213,8 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | --- | ------------------------------------------------ | ------------------------------------------------------------- | ------------------- |
 | L04 | Statut calculé des séries                        | BG-07                                                         | —                   |
 | L05 | Imports et lots : résultats justes               | HL-14, BG-08, BG-09, BG-16, BG-31                             | —                   |
-| L06 | Imports : code commun (≥ 2 PR)                   | HL-12, HL-13, RB-04                                           | L05                 |
-| L07 | Erreurs toujours visibles                        | BG-05, BG-21, RF-12                                           | —                   |
+| L06 | Imports : code commun (≥ 2 PR)                   | HL-12                                                         | L05                 |
+| L07 | Erreurs toujours visibles                        | BG-05, BG-21                                                  | —                   |
 | L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31                                    | —                   |
 | L10 | Pseudos et lecture d'adresses                    | SH-03, TY-04                                                  | D5                  |
 | L11 | Progression et séances de lecture                | SH-02, BG-24                                                  | —                   |
@@ -1280,7 +1230,7 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L21 | Modération et administration API (≥ 2 PR)        | HL-15, HL-23, RB-10, RB-11                                    | L14                 |
 | L22 | Contenu de `packages/shared`                     | SH-07, SH-09, SH-14, SH-16                                    | L12                 |
 | L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07                                           | —                   |
-| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, TY-03, RF-13, RF-29                      | L15                 |
+| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05, TY-03, RF-29                             | L15                 |
 | L25 | Panneaux de recherche                            | RF-01                                                         | L08                 |
 | L26 | Fiches d'œuvre (≥ 2 PR)                          | CT-11, RF-07, RF-08, RF-09, RF-18                             | L08, L23 pour CT-11 |
 | L27 | Listes admin                                     | BG-22, RF-16, RF-20                                           | —                   |
@@ -1289,7 +1239,7 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L30 | Connexion et réglages (≥ 2 PR)                   | CT-10, BG-38, RF-21, RF-22, RF-30                             | —                   |
 | L31 | Découpe des services API (une PR par fichier)    | HL-09, TY-01, RB-17, RB-18, RB-19, RB-20, RB-21, RB-22, RB-23 | L17, L18, L19       |
 | L32 | Découpe des écrans web (une PR par fichier)      | RF-06, RF-17, RF-19, RF-25, RF-27, RF-28                      | L07, L24            |
-| L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36, RB-13, RB-26                             | —                   |
+| L33 | Notifications et e-mails                         | CT-06, BG-34, BG-36, RB-26                                    | —                   |
 | L34 | Statistiques et calendrier                       | BG-18, BG-25, BG-26, BG-37                                    | D2, D3              |
 | L35 | Page d'accueil publique                          | RF-15                                                         | D8                  |
 
@@ -1312,27 +1262,27 @@ Autre choix produit, sans piste associée : une critique Goodreads ou StoryGraph
 
 ## 7. Points écartés
 
-| Sujet                                                                              | Pourquoi ne rien faire                                                                                             |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Classe de base pour les quatre bibliothèques, ou repository générique              | Refusé par les ADR : les delegates Prisma imposeraient des transtypages. Des fonctions libres suffisent (`work/`). |
-| Schémas zod ou DTO dans `packages/shared`                                          | Contraire à l'ADR 0005 : la classe Nest est le contrat, l'OpenAPI type le web.                                     |
-| Partager le repli d'accents                                                        | Celui de l'API suit le `translate()` SQL. Une fonction par app (HL-01).                                            |
-| `DAY_MS` dans `packages/shared`                                                    | Ce n'est pas une règle métier. Une constante par app (CT-01).                                                      |
-| Fusionner `utcDateKey` (API) et `localDateInput` (web)                             | Deux notions : jour UTC et jour de l'utilisateur.                                                                  |
-| Les 9 `as unknown as` restants                                                     | Isolés et bornés : WebAuthn, clés typées, lecture d'images. Aucun ne masque un désaccord constaté.                 |
-| Quatre `bucketize…` séparés par domaine                                            | Des `switch` exhaustifs, vérifiés par le compilateur. SH-09 seulement si un statut change.                         |
-| Écrivains d'import fusionnés                                                       | Les tables et les règles diffèrent. Seuls notes et listes se partagent (RB-04).                                    |
-| Relation d'amitié calculée de deux façons                                          | Voulu : l'une lit la base, l'autre une relation déjà chargée.                                                      |
-| Formats de chiffrement AES-GCM distincts                                           | Données déjà écrites ; unifier demanderait une migration sans bénéfice.                                            |
-| Limiteurs d'export et copies de messages d'alerte                                  | Ressemblance de forme, règles différentes.                                                                         |
-| Table d'erreurs `api/errors.ts`, `settings/nav.ts` (1 178 l.), `enums.ts` (914 l.) | Longs mais déclaratifs : les découper ne rend rien plus clair.                                                     |
-| `HomeWidget.svelte` et ses 21 branches                                             | Correspondance type → composant, bien typée. Une table dynamique perdrait ce typage.                               |
-| Textes juridiques et vitrine de composants admin                                   | Texte versionné ; duplication voulue.                                                                              |
-| Libellés d'événements de sécurité, côté compte et côté admin                       | Formulations volontairement différentes, deux tables exhaustives.                                                  |
-| Coque unique pour les trois vues de messagerie                                     | Trois mises en page réelles ; seules les données se partagent (RF-05).                                             |
-| Migrer les 342 durées d'animation d'un coup                                        | Diff énorme, gain nul par ligne. Corriger les 6 oublis et bloquer les nouveaux (HL-06).                            |
-| Copies d'ADR dans les migrations appliquées                                        | Une migration appliquée ne se modifie pas.                                                                         |
-| Bibliothèques navigateur déclarées en `dependencies` du web                        | Sans effet : l'app est construite en fichiers statiques.                                                           |
+| Sujet                                                                              | Pourquoi ne rien faire                                                                                                   |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Classe de base pour les quatre bibliothèques, ou repository générique              | Refusé par les ADR : les delegates Prisma imposeraient des transtypages. Des fonctions libres suffisent (`work/`).       |
+| Schémas zod ou DTO dans `packages/shared`                                          | Contraire à l'ADR 0005 : la classe Nest est le contrat, l'OpenAPI type le web.                                           |
+| Partager le repli d'accents                                                        | Celui de l'API suit le `translate()` SQL. Une fonction par app (HL-01).                                                  |
+| `DAY_MS` dans `packages/shared`                                                    | Ce n'est pas une règle métier. Une constante par app (CT-01).                                                            |
+| Fusionner `utcDateKey` (API) et `localDateInput` (web)                             | Deux notions : jour UTC et jour de l'utilisateur.                                                                        |
+| Les 9 `as unknown as` restants                                                     | Isolés et bornés : WebAuthn, clés typées, lecture d'images. Aucun ne masque un désaccord constaté.                       |
+| Quatre `bucketize…` séparés par domaine                                            | Des `switch` exhaustifs, vérifiés par le compilateur. SH-09 seulement si un statut change.                               |
+| Écrivains d'import fusionnés                                                       | Les tables et les règles diffèrent. Seuls notes et listes se partagent, dans `ImportReviewWriter` et `ImportListWriter`. |
+| Relation d'amitié calculée de deux façons                                          | Voulu : l'une lit la base, l'autre une relation déjà chargée.                                                            |
+| Formats de chiffrement AES-GCM distincts                                           | Données déjà écrites ; unifier demanderait une migration sans bénéfice.                                                  |
+| Limiteurs d'export et copies de messages d'alerte                                  | Ressemblance de forme, règles différentes.                                                                               |
+| Table d'erreurs `api/errors.ts`, `settings/nav.ts` (1 178 l.), `enums.ts` (914 l.) | Longs mais déclaratifs : les découper ne rend rien plus clair.                                                           |
+| `HomeWidget.svelte` et ses 21 branches                                             | Correspondance type → composant, bien typée. Une table dynamique perdrait ce typage.                                     |
+| Textes juridiques et vitrine de composants admin                                   | Texte versionné ; duplication voulue.                                                                                    |
+| Libellés d'événements de sécurité, côté compte et côté admin                       | Formulations volontairement différentes, deux tables exhaustives.                                                        |
+| Coque unique pour les trois vues de messagerie                                     | Trois mises en page réelles ; seules les données se partagent (RF-05).                                                   |
+| Migrer les 342 durées d'animation d'un coup                                        | Diff énorme, gain nul par ligne. Corriger les 6 oublis et bloquer les nouveaux (HL-06).                                  |
+| Copies d'ADR dans les migrations appliquées                                        | Une migration appliquée ne se modifie pas.                                                                               |
+| Bibliothèques navigateur déclarées en `dependencies` du web                        | Sans effet : l'app est construite en fichiers statiques.                                                                 |
 
 ### Suites de l'audit d'octobre
 
