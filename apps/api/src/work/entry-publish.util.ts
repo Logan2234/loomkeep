@@ -2,6 +2,7 @@ import type { Domain } from "@loomkeep/shared/enums";
 import type { EventEmitter2 } from "@nestjs/event-emitter";
 import type { EntryActivityTarget } from "./entry-lifecycle.util";
 import {
+  CycleCompletionChangedEvent,
   EntryCompletionChangedEvent,
   EntryStatusChangedEvent,
 } from "./entry.events";
@@ -48,6 +49,37 @@ export async function publishCompletionChange(
       entry.domain,
       entry.entryId,
       isCompleted,
+    ),
+  );
+  return isCompleted;
+}
+
+/**
+ * Publishes a cycle (a reading, a playthrough) finished, or reopened, with
+ * the work's catalogued length: gamification pays a finish by it. Resolves
+ * whether it was a finish.
+ */
+export async function publishCycleCompletionChange(
+  eventBus: EventEmitter2,
+  target: {
+    userId: string;
+    domain: Domain;
+    cycle: { id: string; number: number };
+  },
+  wasCompleted: boolean,
+  isCompleted: boolean,
+  readWorkLength: () => Promise<number | null>,
+): Promise<boolean> {
+  if (wasCompleted === isCompleted) return false;
+
+  await eventBus.emitAsync(
+    CycleCompletionChangedEvent.NAME,
+    new CycleCompletionChangedEvent(
+      target.userId,
+      target.domain,
+      target.cycle,
+      isCompleted,
+      await readWorkLength(),
     ),
   );
   return isCompleted;

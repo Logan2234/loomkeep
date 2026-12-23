@@ -42,9 +42,11 @@ import {
   titleContains,
   typedFinishOf,
 } from "../work/entry-lifecycle.util";
-import { publishStatusChange } from "../work/entry-publish.util";
 import {
-  CycleCompletionChangedEvent,
+  publishCycleCompletionChange,
+  publishStatusChange,
+} from "../work/entry-publish.util";
+import {
   EntryAddedEvent,
   EntryRemovedEvent,
   SagaCompletedEvent,
@@ -185,36 +187,29 @@ export class GameLibraryService {
   ) {}
 
   /**
-   * Publishes a playthrough reaching COMPLETED, or leaving it, with the
-   * game's length (IGDB's average time to beat, which gamification pays a
-   * finish by). Resolves whether it was a finish.
+   * Publishes a playthrough reaching COMPLETED, or leaving it; a game's
+   * length is IGDB's average time to beat.
    */
-  private async publishCycleCompletion(
+  private publishCycleCompletion(
     userId: string,
     gameItemId: string,
     previousStatus: string | null | undefined,
     nextStatus: string,
     playthrough: { id: string; number: number },
   ): Promise<boolean> {
-    const wasDone = previousStatus === GameStatus.COMPLETED;
-    const isDone = nextStatus === GameStatus.COMPLETED;
-    if (wasDone === isDone) return false;
-
-    const item = await this.prisma.gameItem.findUnique({
-      where: { id: gameItemId },
-      select: { timeToBeatNormallyMin: true },
-    });
-    await this.eventBus.emitAsync(
-      CycleCompletionChangedEvent.NAME,
-      new CycleCompletionChangedEvent(
-        userId,
-        Domain.GAMES,
-        playthrough,
-        isDone,
-        item?.timeToBeatNormallyMin ?? null,
-      ),
+    return publishCycleCompletionChange(
+      this.eventBus,
+      { userId, domain: Domain.GAMES, cycle: playthrough },
+      previousStatus === GameStatus.COMPLETED,
+      nextStatus === GameStatus.COMPLETED,
+      async () => {
+        const item = await this.prisma.gameItem.findUnique({
+          where: { id: gameItemId },
+          select: { timeToBeatNormallyMin: true },
+        });
+        return item?.timeToBeatNormallyMin ?? null;
+      },
     );
-    return isDone;
   }
 
   /**

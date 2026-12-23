@@ -65,12 +65,11 @@ import {
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
-import { publishStatusChange } from "../work/entry-publish.util";
 import {
-  CycleCompletionChangedEvent,
-  EntryAddedEvent,
-  EntryRemovedEvent,
-} from "../work/entry.events";
+  publishCycleCompletionChange,
+  publishStatusChange,
+} from "../work/entry-publish.util";
+import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
 import { SessionRemovedEvent } from "../work/session.events";
 import { ENTRY_INCLUDE, toEntryDto } from "./book-entry.mapper";
 import { BookItemService } from "./book-item.service";
@@ -198,36 +197,29 @@ export class BookLibraryService {
   ) {}
 
   /**
-   * Publishes a reading reaching READ, or leaving it, with the book's
-   * catalogued length (gamification pays a finish by it, never by the
-   * edition's page count the reader types). Resolves whether it was a finish.
+   * Publishes a reading reaching READ, or leaving it; a book's length is the
+   * catalogued one, never the edition's page count the reader types.
    */
-  private async publishCycleCompletion(
+  private publishCycleCompletion(
     userId: string,
     bookItemId: string,
     previousStatus: string | null | undefined,
     nextStatus: string,
     reading: { id: string; number: number },
   ): Promise<boolean> {
-    const wasRead = previousStatus === BookStatus.READ;
-    const isRead = nextStatus === BookStatus.READ;
-    if (wasRead === isRead) return false;
-
-    const item = await this.prisma.bookItem.findUnique({
-      where: { id: bookItemId },
-      select: { pageCount: true },
-    });
-    await this.eventBus.emitAsync(
-      CycleCompletionChangedEvent.NAME,
-      new CycleCompletionChangedEvent(
-        userId,
-        Domain.BOOKS,
-        reading,
-        isRead,
-        item?.pageCount ?? null,
-      ),
+    return publishCycleCompletionChange(
+      this.eventBus,
+      { userId, domain: Domain.BOOKS, cycle: reading },
+      previousStatus === BookStatus.READ,
+      nextStatus === BookStatus.READ,
+      async () => {
+        const item = await this.prisma.bookItem.findUnique({
+          where: { id: bookItemId },
+          select: { pageCount: true },
+        });
+        return item?.pageCount ?? null;
+      },
     );
-    return isRead;
   }
 
   /** First touch of a book persists it (on-demand cache), then upserts the entry. */
