@@ -317,6 +317,7 @@
     addMut.loading ||
       patchMut.loading ||
       addReplayMut.loading ||
+      ownMut.loading ||
       listenRemovals.busy,
   );
 
@@ -501,7 +502,7 @@
         <button
           type="button"
           class="btn btn-primary btn-sm"
-          disabled={ownMut.loading}
+          disabled={saving}
           onclick={() => ownMut.mutate()}>
           {m.music_scanned_add()}
         </button>
