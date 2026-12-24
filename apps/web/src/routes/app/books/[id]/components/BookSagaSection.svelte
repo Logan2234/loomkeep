@@ -45,7 +45,7 @@
 
   const addMut = createApiMutation(() => ({
     mutate: (view: SagaMemberView) => save(view, "TO_READ"),
-    invalidates: invalidate.shown(sagaKey),
+    invalidates: invalidate.libraryEntry(sagaKey),
     errorToast: true,
   }));
 </script>

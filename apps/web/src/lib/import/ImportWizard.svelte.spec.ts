@@ -3,6 +3,7 @@ import type {
   ImportJobDto,
   ImportPlanDto,
 } from "#lib/api/generated/contracts.js";
+import { keys } from "#lib/api/keys.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -107,7 +108,7 @@ function serveImport(analysis: ImportJobDto = job("analysis", { plan: PLAN })) {
 
 async function analyzeExport() {
   const user = userEvent.setup();
-  renderWithQuery(ImportWizard, { source: "goodreads" });
+  const { client } = renderWithQuery(ImportWizard, { source: "goodreads" });
 
   const analyze = screen.getByRole<HTMLButtonElement>("button", {
     name: m.common_analyze(),
@@ -123,7 +124,7 @@ async function analyzeExport() {
   await waitFor(() => expect(analyze.disabled).toBe(false));
   await user.click(analyze);
 
-  return user;
+  return Object.assign(user, { client });
 }
 
 beforeEach(() => {
@@ -142,11 +143,15 @@ describe("ImportWizard", () => {
       screen.getByText(m.import_unmatched_count({ count: 1 })),
     ).toBeTruthy();
 
+    // Read before the import: stale once it wrote to the library.
+    const home = keys.home.myYear(2026);
+    user.client.setQueryData(home, {});
     await user.click(
       screen.getByRole("button", { name: m.common_import_action() }),
     );
 
     expect(await screen.findByText(m.import_completed_title())).toBeTruthy();
+    expect(user.client.getQueryState(home)?.isInvalidated).toBe(true);
     expect(commitBody).toEqual({
       include: ["dune"],
       statuses: { dune: "READ" },

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import type { ReadingGoalDto } from "#lib/api/generated/contracts.js";
+  import { keys } from "#lib/api/keys.js";
+  import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getReadingGoal } from "#lib/api/books.js";
   import { m } from "#lib/paraglide/messages.js";
   import ReadingGoalEditModal from "./ReadingGoalEditModal.svelte";
@@ -7,12 +8,12 @@
 
   const year = new Date().getFullYear();
 
-  let goal = $state<ReadingGoalDto | null>(null);
+  const goalQuery = createApiQuery(() => ({
+    key: keys.books.readingGoal(year),
+    fetch: () => getReadingGoal(year),
+  }));
+  const goal = $derived(goalQuery.data);
   let editing = $state(false);
-
-  $effect(() => {
-    getReadingGoal(year).then((g) => (goal = g));
-  });
 
   const hasGoal = $derived(!!goal && goal.target > 0);
 </script>
@@ -33,10 +34,6 @@
   </button>
 
   {#if editing}
-    <ReadingGoalEditModal
-      {year}
-      {goal}
-      onSaved={(g) => (goal = g)}
-      onclose={() => (editing = false)} />
+    <ReadingGoalEditModal {year} {goal} onclose={() => (editing = false)} />
   {/if}
 {/if}

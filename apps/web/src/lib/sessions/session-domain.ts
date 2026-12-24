@@ -77,8 +77,6 @@ export interface SessionDomainAdapter<
   keys: {
     root: (entryId: string) => QueryKey;
     page: (entryId: string, page: number) => QueryKey;
-    /** The domain's stats, which a session changes. */
-    stats: () => QueryKey;
   };
   api: {
     list: (entryId: string, page: number) => Promise<Sum>;

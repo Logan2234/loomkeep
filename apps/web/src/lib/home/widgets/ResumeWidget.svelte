@@ -53,6 +53,8 @@
 
   const queryClient = useQueryClient();
   const resumeMut = createApiMutation(() => ({
+    // Busy until the list knows the next episode: a second tap would mark the
+    // same one again.
     mutate: async (entry: LibraryEntryDto) => {
       await watchEpisode(entry.progress!.nextEpisode!.episodeId);
       await Promise.all([
@@ -60,7 +62,10 @@
         queryClient.invalidateQueries({ queryKey: keys.library.watching() }),
       ]);
     },
-    invalidates: invalidate.earnings(auth.user?.username ?? ""),
+    invalidates: invalidate.all(
+      invalidate.library(),
+      invalidate.earnings(auth.user?.username ?? ""),
+    ),
     onSuccess: tapFeedback,
     errorToast: true,
   }));

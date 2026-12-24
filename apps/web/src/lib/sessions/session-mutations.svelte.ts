@@ -37,12 +37,9 @@ export function createSessionMutations<
 ) {
   // Everything a session changes, besides the timer.
   const changed = (progression = true) =>
-    invalidate.session(
-      domain.keys.root(opts.entryId()),
-      opts.detailKey(),
-      domain.keys.stats(),
-      { progression },
-    );
+    invalidate.session(domain.keys.root(opts.entryId()), opts.detailKey(), {
+      progression,
+    });
 
   const createMut = createApiMutation<Create, unknown>(() => ({
     mutate: (body) => domain.api.create(opts.entryId(), body),

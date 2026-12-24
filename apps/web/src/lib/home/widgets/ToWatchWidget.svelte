@@ -84,7 +84,10 @@
       await tick();
       carousel?.scrollToStart();
     },
-    invalidates: invalidate.earnings(auth.user?.username ?? ""),
+    invalidates: invalidate.all(
+      invalidate.library(),
+      invalidate.earnings(auth.user?.username ?? ""),
+    ),
     onSuccess: tapFeedback,
     errorToast: true,
   }));
@@ -96,7 +99,7 @@
     mutate: (entry: LibraryEntryDto) =>
       updateLibraryEntry(entry.id, { status: "COMPLETED" }),
     invalidates: invalidate.all(
-      invalidate.shown(keys.library.plannedMovies()),
+      invalidate.library(),
       invalidate.earnings(auth.user?.username ?? ""),
     ),
     onSuccess: tapFeedback,

@@ -118,7 +118,7 @@
             })}{/if}{#if remaining !== null && summary?.estimatedCompletionDate}
             ·
           {/if}{#if summary?.estimatedCompletionDate}{m.book_session_eta({
-              date: formatDate(`${summary.estimatedCompletionDate}T12:00:00`),
+              date: formatDate(summary.estimatedCompletionDate),
             })}{/if}
         </p>
       </div>
