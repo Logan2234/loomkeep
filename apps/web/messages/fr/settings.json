@@ -747,5 +747,6 @@
   "settings_import_opml_hint": "ou depuis toute appli qui donne un fichier OPML. Il contient tes abonnements, pas tes écoutes : chaque émission est suivie à partir d'aujourd'hui. Les adresses des flux privés ne sortent jamais de Loomkeep.",
   "settings_navigation_title": "Navigation",
   "settings_navigation_description": "La forme du menu, sur ordinateur et sur téléphone.",
-  "settings_reading_comfort": "Confort de lecture"
+  "settings_reading_comfort": "Confort de lecture",
+  "settings_import_coming_soon": "Bientôt :"
 }

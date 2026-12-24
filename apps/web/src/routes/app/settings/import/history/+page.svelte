@@ -32,7 +32,7 @@
   }
 </script>
 
-<div class="max-w-3xl">
+<div class="v2:max-w-none max-w-3xl">
   <PageHeader
     icon="download"
     title={m.settings_import_history_title()}
@@ -48,15 +48,16 @@
       <p class="text-sm">{m.settings_import_history_empty_body()}</p>
     </EmptyState>
   {:else}
-    <ul class="flex flex-col gap-2.5">
+    <ul class="v2:gap-1 flex flex-col gap-2.5">
       {#each runs as run (run.id)}
         {@const succeeded = run.status === "SUCCESS"}
         {@const domain = domainLabel(run.domain)}
-        <li class="inset-card flex items-start gap-3 p-4">
+        <li
+          class="inset-card v2:bg-transparent v2:gap-4 v2:px-0 v2:py-3 flex items-start gap-3 p-4">
           <Icon
             name={run.domain ? DOMAINS[run.domain].icon : "download"}
             class="mt-0.5 h-5 w-5 shrink-0 {succeeded
-              ? 'text-accent'
+              ? 'v2:text-soft text-accent'
               : 'text-danger'}" />
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -88,6 +89,7 @@
             {/if}
           </div>
           <span
+            class:v2:hidden={succeeded}
             class="shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold {succeeded
               ? 'bg-success/10 text-success'
               : 'bg-danger/10 text-danger'}">

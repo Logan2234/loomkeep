@@ -476,5 +476,14 @@
   "calendar_week_one": "1 sortie dans les 7 prochains jours",
   "calendar_week_many": "{count} sorties dans les 7 prochains jours",
   "calendar_premieres_day_on": "{day} sur {network}",
-  "import_noun_podcasts": "podcasts"
+  "import_noun_podcasts": "podcasts",
+  "import_steps_label": "Étapes de l'import",
+  "import_step_input": "Tes données",
+  "import_step_review": "Vérifier",
+  "import_step_done": "Terminé",
+  "import_tab_todo": "À associer",
+  "import_tab_selected": "{selected} sur {total} sélectionnés",
+  "import_review_tabs": "Ce qu'il y a à importer",
+  "import_done_title": "C'est dans ta bibliothèque",
+  "import_done_from": "Ton import {source} est terminé."
 }

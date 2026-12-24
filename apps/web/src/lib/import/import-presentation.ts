@@ -122,7 +122,24 @@ export function importItemTitle(item: ImportPlanItemDto): string {
     : item.sourceTitle;
 }
 
-export function importItemSubtitle(item: ImportPlanItemDto): string | null {
+/** The rating and the favorite mark, where a row draws them on their own. */
+export function importItemMarks(item: ImportPlanItemDto): {
+  rating: number | null;
+  favorite: boolean;
+} {
+  const context = item.context;
+  return {
+    rating: context && "rating" in context ? context.rating : null,
+    favorite: !!context && "favorite" in context && context.favorite,
+  };
+}
+
+export function importItemSubtitle(
+  item: ImportPlanItemDto,
+  {
+    marks = true,
+  }: { /** With the rating and the favorite. */ marks?: boolean } = {},
+): string | null {
   const context = item.context;
   // Older APIs only provide French prose: omit it instead of guessing its meaning.
   if (!context) return null;
@@ -210,9 +227,12 @@ export function importItemSubtitle(item: ImportPlanItemDto): string | null {
       break;
   }
 
-  if (context.rating !== null) parts.push(`★ ${number(context.rating)}/10`);
-  if ("favorite" in context && context.favorite)
-    parts.push(`♥ ${m.common_favorite()}`);
+  if (marks) {
+    if (context.rating !== null) parts.push(`★ ${number(context.rating)}/10`);
+    if ("favorite" in context && context.favorite)
+      parts.push(`♥ ${m.common_favorite()}`);
+  }
+
   return parts.length > 0 ? parts.join(" · ") : null;
 }
 

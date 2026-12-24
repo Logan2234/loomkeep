@@ -5,6 +5,7 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
@@ -12,7 +13,7 @@ import { Domain } from "@loomkeep/shared/enums";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { importJobError } from "./import-presentation";
 import ImportWizard from "./ImportWizard.svelte";
 
@@ -591,5 +592,64 @@ describe("podcast subscriptions (OPML)", () => {
       statuses: { "feed-0": "LISTENING", "feed-1": "LISTENING" },
       overrides: { "feed-1": { sourceId: "guid-2" } },
     });
+  });
+});
+
+describe("ImportWizard in the V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  async function giveFile() {
+    const user = userEvent.setup();
+    renderWithQuery(ImportWizard, { source: "goodreads" });
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["Title,Author\nDune,Frank Herbert\n"], "goodreads.csv", {
+        type: "text/csv",
+      }),
+    );
+    return user;
+  }
+
+  it("goes from the file to the library, one tab per group", async () => {
+    serveImport();
+    const user = await giveFile();
+
+    // No button to press: the file was enough.
+    expect(await screen.findByText("Dune")).toBeTruthy();
+    expect(
+      screen.getByText(m.import_tab_selected({ selected: "1", total: "2" })),
+    ).toBeTruthy();
+
+    // From the bar to the tab of what found no match.
+    await user.click(
+      screen.getByRole("button", {
+        name: m.import_unmatched_count({ count: 1 }),
+      }),
+    );
+    const todo = screen.getByRole("tab", {
+      name: (name) => name.startsWith(m.import_tab_todo()),
+    });
+    expect(todo.getAttribute("aria-selected")).toBe("true");
+    await waitFor(() => expect(screen.queryByText("Dune")).toBe(null));
+    expect(screen.getByText("Hyperion (Cantos)")).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: m.common_import_action() }),
+    );
+    expect(await screen.findByText(m.import_done_title())).toBeTruthy();
+    expect(commitBody?.include).toEqual(["dune"]);
+  });
+
+  it("offers to try again when the analysis fails", async () => {
+    serveImport(job("analysis", { status: "failed" }));
+    await giveFile();
+
+    expect(await screen.findByText(m.import_processing_failed())).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: m.common_analyze(),
+      }).disabled,
+    ).toBe(false);
   });
 });
