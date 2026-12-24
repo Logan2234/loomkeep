@@ -11,12 +11,13 @@ import { episodeCode, MESSAGE_LINK, profilePath } from "@loomkeep/shared/rules";
  * it may become markup.
  *
  * A private note (`note`) also has `#`, `##` and `###` headings, `---`
- * separators and `1. ` lists, which would be out of scale in a bubble.
+ * separators, `1. ` and `- [ ] ` lists, which would be out of scale in a
+ * bubble, and `[label](https://…)` links.
  */
 export type ChatNode =
   | { type: "text"; text: string }
   | { type: "code"; text: string }
-  | { type: "link"; href: string }
+  | { type: "link"; href: string; label?: string }
   | { type: "mention"; title: string; href: string }
   | { type: "user"; label: string; href: string }
   | { type: "episode"; season: number; episode: number; code: string }
@@ -26,9 +27,17 @@ export type ChatNode =
     }
   | { type: "list"; items: ChatNode[][] }
   | { type: "ordered"; items: { number: number; children: ChatNode[] }[] }
+  | { type: "tasks"; items: ChatTask[] }
   | { type: "heading"; level: 1 | 2 | 3; children: ChatNode[] }
   | { type: "separator" }
   | { type: "codeblock"; text: string };
+
+/** A box to tick, with the line of the text it is written on. */
+interface ChatTask {
+  checked: boolean;
+  line: number;
+  children: ChatNode[];
+}
 
 interface MarkdownOptions {
   /** A private note, not a message or a comment. */
@@ -59,6 +68,10 @@ const WORD = /[\p{L}\p{N}]/u;
 const HEADING = /^(#{1,3}) +(?=\S)/;
 const SEPARATOR = /^-{3,}\s*$/;
 const ORDERED = /^(\d{1,3})\. /;
+const TASK = /^[-*] \[([ xX])\] /;
+// An address may hold one pair of brackets, as Wikipedia's do.
+const NAMED_LINK =
+  /\[([^\]\n]{1,200})\]\((https?:\/\/[^\s()<>]+(?:\([^\s()<>]*\)[^\s()<>]*)*)\)/y;
 
 export function parseChatMarkdown(
   source: string,
@@ -73,7 +86,7 @@ export function parseChatMarkdown(
     const joined = paragraph.join("\n");
     // A note's blocks have margins of their own.
     const text = note ? joined.replace(/^\n+|\n+$/g, "") : joined;
-    nodes.push(...parseInline(text, 0, text.length));
+    nodes.push(...parseInline(text, 0, text.length, note));
     paragraph = [];
   };
 
@@ -109,18 +122,40 @@ export function parseChatMarkdown(
       flush();
       nodes.push({
         type: "quote",
-        children: parseInline(text, 0, text.length),
+        children: parseInline(text, 0, text.length, note),
       });
       i += quoted.length - 1;
       continue;
     }
 
+    if (note && TASK.test(line)) {
+      const items = run(i, (other) => TASK.test(other));
+      const first = i;
+      flush();
+      nodes.push({
+        type: "tasks",
+        items: items.map((item, index) => {
+          const [prefix, box] = TASK.exec(item)!;
+          return {
+            checked: box !== " ",
+            line: first + index,
+            children: parseInline(item, prefix.length, item.length, note),
+          };
+        }),
+      });
+      i += items.length - 1;
+      continue;
+    }
+
     if (/^[-*] /.test(line)) {
-      const items = run(i, (other) => /^[-*] /.test(other));
+      const items = run(
+        i,
+        (other) => /^[-*] /.test(other) && !(note && TASK.test(other)),
+      );
       flush();
       nodes.push({
         type: "list",
-        items: items.map((item) => parseInline(item, 2, item.length)),
+        items: items.map((item) => parseInline(item, 2, item.length, note)),
       });
       i += items.length - 1;
       continue;
@@ -134,7 +169,7 @@ export function parseChatMarkdown(
         nodes.push({
           type: "heading",
           level: heading[1].length as 1 | 2 | 3,
-          children: parseInline(line, heading[0].length, line.length),
+          children: parseInline(line, heading[0].length, line.length, note),
         });
         continue;
       }
@@ -154,7 +189,7 @@ export function parseChatMarkdown(
             const [prefix, number] = ORDERED.exec(item)!;
             return {
               number: Number(number),
-              children: parseInline(item, prefix.length, item.length),
+              children: parseInline(item, prefix.length, item.length, note),
             };
           }),
         });
@@ -170,7 +205,26 @@ export function parseChatMarkdown(
   return nodes;
 }
 
-function parseInline(source: string, start: number, end: number): ChatNode[] {
+/**
+ * Whether a backslash here makes the next character plain text: a marker
+ * anywhere, a block's own at the start of a line. Any other backslash is
+ * kept, `C:\\Users` and `¯\\_(ツ)_/¯` included.
+ */
+function isEscape(source: string, i: number, note: boolean): boolean {
+  if (source[i] !== "\\") return false;
+  const next = source[i + 1] ?? "";
+  if (next !== "" && "*~|`".includes(next)) return true;
+  if (note && next === "[") return true;
+  const startsLine = i === 0 || source[i - 1] === "\n";
+  return startsLine && next !== "" && (note ? ">-#" : ">-").includes(next);
+}
+
+function parseInline(
+  source: string,
+  start: number,
+  end: number,
+  note: boolean,
+): ChatNode[] {
   const nodes: ChatNode[] = [];
   let text = "";
   let i = start;
@@ -181,6 +235,12 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
   };
 
   while (i < end) {
+    if (i + 1 < end && isEscape(source, i, note)) {
+      text += source[i + 1];
+      i += 2;
+      continue;
+    }
+
     if (source[i] === "`") {
       const close = source.indexOf("`", i + 1);
 
@@ -190,6 +250,15 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
         i = close + 1;
         continue;
       }
+    }
+
+    const named = note ? namedLinkAt(source, i, end) : null;
+
+    if (named) {
+      flush();
+      nodes.push({ type: "link", href: named.href, label: named.label });
+      i += named.length;
+      continue;
     }
 
     LINK.lastIndex = i;
@@ -258,7 +327,7 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
         nodes.push(
           ...types.reduceRight<ChatNode[]>(
             (children, type) => [{ type, children }],
-            parseInline(source, i + token.length, close),
+            parseInline(source, i + token.length, close, note),
           ),
         );
         i = close + token.length;
@@ -272,6 +341,19 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
 
   flush();
   return nodes;
+}
+
+/** `[label](https://…)`, a private note's: a message could hide where it leads. */
+function namedLinkAt(
+  source: string,
+  i: number,
+  end: number,
+): { label: string; href: string; length: number } | null {
+  if (source[i] !== "[") return null;
+  NAMED_LINK.lastIndex = i;
+  const match = NAMED_LINK.exec(source);
+  if (!match || i + match[0].length > end) return null;
+  return { label: match[1], href: match[2], length: match[0].length };
 }
 
 /**
@@ -288,6 +370,11 @@ function findClose(
   let i = from;
 
   while (i < end) {
+    if (source[i] === "\\" && "*~|`".includes(source[i + 1] ?? " ")) {
+      i += 2;
+      continue;
+    }
+
     if (source[i] === "`") {
       const close = source.indexOf("`", i + 1);
 
@@ -332,6 +419,7 @@ export type LiveStyle =
   | "strike"
   | "code"
   | "spoiler"
+  | "link"
   | "heading1"
   | "heading2"
   | "heading3"
@@ -374,6 +462,26 @@ export function liveStyles(
     let i = start;
 
     while (i < end) {
+      if (i + 1 < end && isEscape(source, i, note)) {
+        mark(i, i + 1, "marker");
+        span(i, i + 2, 1, 0);
+        i += 2;
+        continue;
+      }
+
+      const named = note ? namedLinkAt(source, i, end) : null;
+
+      if (named) {
+        const label = i + 1 + named.label.length;
+        const to = i + named.length;
+        mark(i, i + 1, "marker");
+        mark(i + 1, label, "link");
+        mark(label, to, "marker");
+        span(i, to, 1, to - label);
+        i = to;
+        continue;
+      }
+
       if (source[i] === "`") {
         const close = source.indexOf("`", i + 1);
 
@@ -439,7 +547,8 @@ export function liveStyles(
       scan(text, end);
     } else {
       const prefix =
-        /^(?:> ?|[-*] )/.exec(line) ?? (note ? ORDERED.exec(line) : null);
+        (note ? (TASK.exec(line) ?? ORDERED.exec(line)) : null) ??
+        /^(?:> ?|[-*] )/.exec(line);
       if (prefix) mark(offset, offset + prefix[0].length, "marker");
       scan(offset + (prefix?.[0].length ?? 0), end);
     }
@@ -470,7 +579,7 @@ function flatten(nodes: ChatNode[]): string {
         case "codeblock":
           return ` ${node.text} `;
         case "link":
-          return node.href;
+          return node.label ?? node.href;
         case "mention":
           return `#${node.title}`;
         case "user":
@@ -482,6 +591,7 @@ function flatten(nodes: ChatNode[]): string {
         case "list":
           return ` ${node.items.map(flatten).join(" · ")} `;
         case "ordered":
+        case "tasks":
           return ` ${node.items.map((item) => flatten(item.children)).join(" · ")} `;
         case "separator":
           return " ";
@@ -521,7 +631,7 @@ export function episodeSeries(
         series.add(node.href);
       } else if (node.type === "list") {
         node.items.forEach(visit);
-      } else if (node.type === "ordered") {
+      } else if (node.type === "ordered" || node.type === "tasks") {
         node.items.forEach((item) => visit(item.children));
       } else if ("children" in node) {
         visit(node.children);

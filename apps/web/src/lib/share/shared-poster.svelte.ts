@@ -1,8 +1,9 @@
+import { WORK_PATH } from "@loomkeep/shared/rules";
+
 // The poster that becomes the work's page: a View Transition carrying it from
 // wherever it was tapped to the hero of the page it opens, and back.
 
 const TRANSITION_NAME = "work-poster";
-const WORK_PATH = /^\/app\/(media\/[^/]+|games|books|music)\/[^/]+$/;
 /** A card's link can sit beside its poster (PosterCard) rather than around it. */
 const MAX_ANCESTORS = 3;
 

@@ -1,6 +1,6 @@
 /** What a line of a private note can be, as its toolbar offers it. */
 export type NoteBlock =
-  "heading1" | "heading2" | "heading3" | "list" | "ordered" | "quote";
+  "heading1" | "heading2" | "heading3" | "list" | "task" | "ordered" | "quote";
 
 /** A note's new text, with where its selection goes. */
 export interface NoteEdit {
@@ -9,7 +9,7 @@ export interface NoteEdit {
   end: number;
 }
 
-const PREFIX = /^(?:#{1,3} +|[-*] |\d{1,3}\. |> ?)/;
+const PREFIX = /^(?:#{1,3} +|[-*] \[[ xX]\] |[-*] |\d{1,3}\. |> ?)/;
 
 const prefixOf = (line: string) => PREFIX.exec(line)?.[0] ?? "";
 
@@ -18,7 +18,8 @@ function blockOf(prefix: string): NoteBlock | null {
   if (prefix.startsWith("#"))
     return `heading${prefix.trimEnd().length as 1 | 2 | 3}`;
   if (prefix.startsWith(">")) return "quote";
-  return /^\d/.test(prefix) ? "ordered" : "list";
+  if (/^\d/.test(prefix)) return "ordered";
+  return prefix.includes("[") ? "task" : "list";
 }
 
 function prefixFor(block: NoteBlock, position: number): string {
@@ -31,6 +32,8 @@ function prefixFor(block: NoteBlock, position: number): string {
       return "### ";
     case "list":
       return "- ";
+    case "task":
+      return "- [ ] ";
     case "ordered":
       return `${position}. `;
     case "quote":
@@ -125,10 +128,47 @@ export function continueBlock(value: string, at: number): NoteEdit | null {
   }
 
   const next =
-    block === "ordered" ? `${Number.parseInt(prefix) + 1}. ` : prefix;
+    block === "ordered"
+      ? `${Number.parseInt(prefix) + 1}. `
+      : block === "task"
+        ? prefixFor("task", 1)
+        : prefix;
   const caret = at + 1 + next.length;
   return {
     value: `${value.slice(0, at)}\n${next}${value.slice(at)}`,
+    start: caret,
+    end: caret,
+  };
+}
+
+/** Ticks or unticks the box written on that line. */
+export function toggleTask(value: string, line: number): string {
+  const lines = value.split("\n");
+  lines[line] = lines[line].replace(
+    /^([-*] \[)([ xX])/,
+    (_, open: string, box: string) => open + (box === " " ? "x" : " "),
+  );
+  return lines.join("\n");
+}
+
+const ADDRESS = "https://";
+
+/**
+ * Names a link after the selection, the address left to type; a selected
+ * address is kept, its name left to type.
+ */
+export function insertLink(
+  value: string,
+  start: number,
+  end: number,
+): NoteEdit {
+  const selected = value.slice(start, end);
+  const isAddress = /^https?:\/\/\S+$/.test(selected);
+  const label = isAddress ? "" : selected;
+  const link = `[${label}](${isAddress ? selected : ADDRESS})`;
+  const caret = start + (isAddress || label === "" ? 1 : link.length - 1);
+  return {
+    value: value.slice(0, start) + link + value.slice(end),
     start: caret,
     end: caret,
   };

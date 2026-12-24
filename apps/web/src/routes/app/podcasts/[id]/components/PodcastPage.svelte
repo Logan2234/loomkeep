@@ -226,7 +226,9 @@
       data={friendsQuery.data} />
   {/if}
   {#if entry}
-    <TrackingBlock note={entry.notes}>
+    <TrackingBlock
+      note={entry.notes}
+      onNoteChange={(notes) => onPatch({ notes })}>
       {#key entry.id}
         <NoteField
           value={entry.notes}

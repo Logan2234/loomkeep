@@ -20,6 +20,7 @@ describe("isWorkPath", () => {
       "/app/games/119133",
       "/app/books/OL893414W",
       "/app/music/abc",
+      "/app/podcasts/920666",
     ]) {
       expect(isWorkPath(path)).toBe(true);
     }

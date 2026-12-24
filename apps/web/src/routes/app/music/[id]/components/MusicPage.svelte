@@ -427,7 +427,8 @@
   {#if entry}
     <TrackingBlock
       facts={trackingFacts(entry, MUSIC_OWNERSHIP_STATUS_OPTIONS)}
-      note={entry.notes}>
+      note={entry.notes}
+      onNoteChange={(notes) => onPatch({ notes })}>
       <OwnershipField
         status={entry.ownershipStatus}
         source={entry.ownershipSource}

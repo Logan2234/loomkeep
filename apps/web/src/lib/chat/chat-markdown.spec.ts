@@ -401,3 +401,79 @@ describe("a lone star", () => {
     });
   });
 });
+
+describe("a backslash", () => {
+  it("makes a marker plain text, in a message as in a note", () => {
+    for (const note of [false, true]) {
+      expect(
+        parseChatMarkdown("\\*pas\\* *a \\* b* \\||non||", { note }),
+      ).toEqual([
+        { type: "text", text: "*pas* " },
+        { type: "em", children: [{ type: "text", text: "a * b" }] },
+        { type: "text", text: " ||non||" },
+      ]);
+    }
+  });
+
+  it("keeps a line from being a list, a quote or a heading", () => {
+    expect(parseChatMarkdown("\\- a\n\\> b")).toEqual([
+      { type: "text", text: "- a\n> b" },
+    ]);
+    expect(parseChatMarkdown("\\# a", { note: true })).toEqual([
+      { type: "text", text: "# a" },
+    ]);
+  });
+
+  it("stays anywhere else", () => {
+    for (const text of ["¯\\_(ツ)_/¯", "C:\\Users", "fin\\"]) {
+      expect(parseChatMarkdown(text)).toEqual([{ type: "text", text }]);
+    }
+
+    expect(parseChatMarkdown("`\\*`")).toEqual([{ type: "code", text: "\\*" }]);
+  });
+
+  it("is hidden in the field like the marker it cancels", () => {
+    const { spanOf } = liveStyles("\\*a\\*");
+    expect(spanOf).toEqual([0, -1, -1, 1, -1]);
+  });
+});
+
+describe("a note's links and boxes", () => {
+  it("names a link, brackets in its address included", () => {
+    const href = "https://fr.wikipedia.org/wiki/Dune_(film)";
+    expect(parseChatMarkdown(`(voir [Dune](${href}))`, { note: true })).toEqual(
+      [
+        { type: "text", text: "(voir " },
+        { type: "link", label: "Dune", href },
+        { type: "text", text: ")" },
+      ],
+    );
+  });
+
+  it("only links to the web", () => {
+    const text = "[a](javascript:alert(1))";
+    expect(parseChatMarkdown(text, { note: true })).toEqual([
+      { type: "text", text },
+    ]);
+  });
+
+  it("shows a message's address in full", () => {
+    expect(parseChatMarkdown("[banque](https://x.org)")).toContainEqual({
+      type: "link",
+      href: "https://x.org",
+    });
+  });
+
+  it("reads boxes with their line, apart from the list around them", () => {
+    expect(parseChatMarkdown("- a\n- [ ] b\n- [x] c", { note: true })).toEqual([
+      { type: "list", items: [[{ type: "text", text: "a" }]] },
+      {
+        type: "tasks",
+        items: [
+          { checked: false, line: 1, children: [{ type: "text", text: "b" }] },
+          { checked: true, line: 2, children: [{ type: "text", text: "c" }] },
+        ],
+      },
+    ]);
+  });
+});

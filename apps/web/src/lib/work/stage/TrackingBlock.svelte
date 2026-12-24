@@ -12,6 +12,7 @@
     facts,
     note,
     seriesHref,
+    onNoteChange,
     children,
     extra,
   }: {
@@ -20,6 +21,8 @@
     note: string | null;
     /** The series the note's episode codes point at. */
     seriesHref?: string | null;
+    /** A box of the note was ticked. */
+    onNoteChange?: (note: string) => void;
     /** The fields. */
     children: Snippet;
     /** Always shown, under the summary. */
@@ -61,7 +64,7 @@
     {#if facts}<p class="text-soft">{facts}</p>{/if}
     {#if note}
       <div class="bg-surface rounded-xl px-4 py-3.5 {facts ? 'mt-3' : ''}">
-        <NoteText {note} {seriesHref} />
+        <NoteText {note} {seriesHref} onChange={onNoteChange} />
       </div>
     {/if}
   {/if}

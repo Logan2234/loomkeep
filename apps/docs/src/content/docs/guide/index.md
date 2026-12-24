@@ -81,11 +81,15 @@ It understands the same formatting as [Messages](/guide/messages/#writing)
 | ------------------- | ------------------------- |
 | `# `, `## `, `### ` | a heading, in three sizes |
 | `1. `               | a numbered list           |
+| `- [ ] `, `- [x] `  | a box to tick, or ticked  |
 | `---` alone         | a separator               |
+
+`[a name](https://…)` names a link, anywhere in the text.
 
 The buttons under the field do the same for the line you are on. **Enter**
 goes on with a list or a quote, and leaves it on an empty line. In a series'
-note, an episode code such as `S02E05` opens that episode.
+note, an episode code such as `S02E05` opens that episode. The notes of your [sessions](#sessions) are
+written the same way.
 
 ## History
 
