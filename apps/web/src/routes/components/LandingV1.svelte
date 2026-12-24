@@ -501,7 +501,8 @@
                         style={salle.shipped
                           ? `color: ${salle.color}; background: color-mix(in srgb, ${salle.color} 15%, transparent)`
                           : "color: var(--dim); border: 1px dashed var(--border)"}>
-                        {salle.label()}{#if !salle.shipped}&nbsp;· {m.landing_comparator_bientot()}{/if}
+                        {salle.label()}{#if salle.earlyAccess}&nbsp;· {m.common_early_access()}{:else if !salle.shipped}&nbsp;·
+                          {m.landing_comparator_bientot()}{/if}
                       </span>
                     {/each}
                   </span>
