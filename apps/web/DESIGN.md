@@ -203,7 +203,8 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   bar under the header come from one plain function per domain
   (`media-progress.ts`…), tested on its own.
 - Header: the poster on the left with its glow, the picture sliding under the
-  menu. The status is the only solid pill and opens a small menu to change it;
+  menu. Only a picture gives it a minimum height: without one, it is as tall
+  as what it says. The status is the only solid pill and opens a small menu to change it;
   the other pills, the ratings and the back button are dark glass, in both
   themes. On a phone, no poster over a picture; a cover alone is centred.
 - One yellow button per page: the next step ("S3 E1 watched", "Reading
@@ -294,7 +295,7 @@ nothing out of season. Screens never name a season.
 - Reviews: one column, the rating large. The bars above count each rating, and
   keep the reviews that have it. The domains are pills: they filter.
 - Lists: a hand of covers (`ListFan`), the first work in front. A list's page has
-  a work's header, no taller than what it says. Ranked, every work is a row with its number, all the same
+  a work's header. Ranked, every work is a row with its number, all the same
   size; the domain is only said when there are several. What can be done to a
   work shows when pointed at, or by holding a finger on it. Nothing about the
   viewer's own library.

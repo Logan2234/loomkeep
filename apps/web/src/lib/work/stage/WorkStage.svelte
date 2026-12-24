@@ -47,8 +47,7 @@
     summary?: string;
     /** The header's own buttons are off screen. */
     passed?: boolean;
-    /** What stands for the cover, a list's covers say. Without a picture to
-     * make room for, the header is only as tall as what it says. */
+    /** What stands for the cover, a list's covers say. */
     art?: Snippet;
     onEnlargeCover?: () => void;
     pills: Snippet;
@@ -125,14 +124,14 @@
 
   <div
     class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:px-8 md:pt-6 {backdropUrl
-      ? 'min-h-[30rem]'
-      : ''} {art ? '' : 'md:min-h-[min(33rem,72svh)]'}">
+      ? 'min-h-[30rem] md:min-h-[min(33rem,72svh)]'
+      : ''}">
     <StageBack href={backHref} label={backLabel} />
 
     <div
       class="flex flex-1 flex-col {backdropUrl
-        ? 'mt-22'
-        : 'mt-6'} justify-end gap-6 md:mt-6 md:flex-row md:items-end md:justify-start md:gap-9">
+        ? 'mt-22 md:mt-6'
+        : 'mt-6 md:mt-9'} justify-end gap-6 md:flex-row md:items-end md:justify-start md:gap-9">
       {#if art}
         {@render art()}
       {:else if coverShown}
