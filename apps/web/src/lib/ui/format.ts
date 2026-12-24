@@ -231,6 +231,31 @@ export function formatRelative(iso: string, locale?: string): string {
   return formatDate(iso, DATE_OPTIONS, resolved);
 }
 
+const AGE_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+};
+const AGE_UNITS: [seconds: number, unit: "minute" | "hour" | "day"][] = [
+  [86_400, "day"],
+  [3600, "hour"],
+  [60, "minute"],
+];
+
+/** How long ago in the fewest letters: "12 min", "3 h", then the date. */
+export function formatAge(iso: string): string {
+  const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return m.common_just_now();
+  if (seconds >= 604_800) return formatDate(iso, AGE_DATE_OPTIONS);
+  const [size, unit] = AGE_UNITS.find(([size]) => seconds >= size)!;
+  return formatNumber(Math.floor(seconds / size), {
+    style: "unit",
+    unit,
+    // "Short" is still "4 days" in English and "4 giorni" in Italian, while
+    // "narrow" glues the French together ("12min").
+    unitDisplay: resolveLocale().startsWith("fr") ? "short" : "narrow",
+  });
+}
+
 /**
  * A `Retry-After` delay as a phrase, e.g. "dans 1 heure", "in 5 minutes".
  *

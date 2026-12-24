@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The friend search of Messages. The input itself carries the field's
+  // The search of Messages' lists. The input itself carries the field's
   // frame, as SettingsSearchField does, so keyboard focus rings the field.
   import Icon from "#lib/ui/Icon.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -7,11 +7,13 @@
   let {
     value = $bindable(""),
     height = "h-9",
+    label = m.chat_search_friends(),
     oninput,
   }: {
     value?: string;
     /** The field's height class: the sheet's is taller, for touch. */
     height?: string;
+    label?: string;
     oninput?: () => void;
   } = $props();
 </script>
@@ -24,7 +26,7 @@
     bind:value
     {oninput}
     enterkeyhint="search"
-    aria-label={m.chat_search_friends()}
-    placeholder={m.chat_search_friends()}
-    class="input focus:border-accent py-0 pl-9 text-sm transition-colors duration-150 {height}" />
+    aria-label={label}
+    placeholder={label}
+    class="input focus:border-accent v2:bg-hover v2:border-transparent v2:rounded-xl v2:text-base py-0 pl-9 text-sm transition-colors duration-150 {height}" />
 </div>

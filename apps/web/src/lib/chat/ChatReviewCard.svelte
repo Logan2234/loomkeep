@@ -5,6 +5,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fade } from "svelte/transition";
 
@@ -25,19 +26,21 @@
   function cellTone(cell: number) {
     if (cell <= review.rating) return "bg-accent";
     if (cell - 0.5 === review.rating) {
-      return "bg-[linear-gradient(90deg,var(--accent)_50%,var(--surface-2)_50%)]";
+      return "bg-[linear-gradient(90deg,var(--accent)_50%,var(--gauge-off)_50%)]";
     }
-    return "bg-surface-2";
+    return "bg-(--gauge-off)";
   }
 </script>
 
 <!-- The reviewer's words first, the rating as a gauge under them. -->
 <figure
-  class="border-border bg-surface text-fg flex w-72 max-w-full flex-col gap-2.5 rounded-2xl border p-3.5">
+  class="v2:[--gauge-off:var(--surface)] v2:border-transparent v2:bg-surface-2 border-border bg-surface text-fg flex w-72 max-w-full flex-col gap-2.5 rounded-2xl border p-3.5 [--gauge-off:var(--surface-2)]">
   {#if review.spoiler && !revealed}
     <button
       type="button"
-      class="text-fg flex items-center gap-2 rounded-xl bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)] px-3.5 py-3 text-left text-sm font-bold transition-[filter] duration-150 hover:brightness-110"
+      class="text-fg flex items-center gap-2 rounded-xl {isUiV2()
+        ? 'bg-surface'
+        : 'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)]'} px-3.5 py-3 text-left text-sm font-bold transition-[filter] duration-150 hover:brightness-110"
       onclick={() => (revealed = true)}>
       <Icon name="eye-off" class="h-4 w-4 shrink-0" />
       {m.chat_review_spoiler()}
@@ -88,7 +91,8 @@
         {/if}
         · {mine ? m.chat_review_mine() : m.chat_review_theirs()}
       </span>
-      <span class="text-accent ml-auto shrink-0 font-mono text-base font-bold">
+      <span
+        class="text-accent v2:font-display v2:text-xl v2:font-extrabold ml-auto shrink-0 font-mono text-base font-bold">
         {ratingLabel(review.rating)}
       </span>
     </span>

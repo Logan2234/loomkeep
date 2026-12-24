@@ -14,6 +14,7 @@
   import Banner from "#lib/ui/Banner.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { formatDate } from "#lib/ui/format.js";
+  import type { IconName } from "#lib/types/icon-name.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { orderedDomains } from "#lib/work/domain-availability.js";
   import { SvelteSet } from "svelte/reactivity";
@@ -46,6 +47,14 @@
     game: m.common_Games,
     album: m.common_Music,
     muted: m.calendar_alerts_muted,
+  };
+  const FILTER_ICON: Record<CalendarFilter, IconName> = {
+    series: "tv",
+    anime: "sparkles",
+    movie: "clapperboard",
+    game: "gamepad",
+    album: "music",
+    muted: "bell-off",
   };
   const DOMAIN_FILTERS: Partial<Record<string, CalendarFilter[]>> = {
     MEDIA: ["series", "anime", "movie"],
@@ -214,9 +223,7 @@
               : ''}"
             aria-pressed={filters.has(filter)}
             onclick={() => toggleFilter(filter)}>
-            {#if filter === "muted"}<Icon
-                name="bell-off"
-                class="h-4 w-4" />{/if}
+            <Icon name={FILTER_ICON[filter]} class="h-4.5 w-4.5" />
             {FILTER_LABEL[filter]()}
           </button>
         {/each}

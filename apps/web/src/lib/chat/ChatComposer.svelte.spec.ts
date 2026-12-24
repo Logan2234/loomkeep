@@ -6,6 +6,7 @@ import type {
 import { chatDrafts } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { fieldText, focusField, selectInField } from "#lib/test/field.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -97,6 +98,7 @@ beforeEach(() => {
 
 afterEach(() => {
   layout.compact = true;
+  applyUiVersion(false);
 });
 
 function review(id: string, title: string, rating: number) {
@@ -891,5 +893,45 @@ describe("ChatComposer", () => {
 
     expect(sent).toEqual([]);
     expect(fieldText(box)).toBe("Salut\n");
+  });
+});
+
+describe("the V2's + button", () => {
+  it("offers the commands, and gives back what was being written", async () => {
+    applyUiVersion(true);
+    const user = userEvent.setup();
+    renderWithQuery(ChatComposer, {
+      conversationId: "cv1",
+      peerName: "Alice",
+      editing: null,
+      oncanceledit: () => {},
+    });
+    const field = await screen.findByRole("textbox", {
+      name: m.chat_message_label(),
+    });
+    await focusField(field);
+    await user.type(field, "Regarde", { skipClick: true });
+
+    const plus = screen.getByRole("button", { name: m.chat_commands_open() });
+    await user.click(plus);
+    expect(
+      screen.getByRole("listbox", { name: m.chat_commands() }),
+    ).toBeTruthy();
+
+    // Pressed again, it folds them.
+    await user.click(plus);
+    expect(
+      screen.queryByRole("listbox", { name: m.chat_commands() }),
+    ).toBeNull();
+    await waitFor(() => expect(fieldText(field)).toBe("Regarde"));
+
+    // A spoiler masks what was written.
+    await user.click(plus);
+    await user.click(screen.getByRole("option", { name: /spoiler/ }));
+    await waitFor(() => expect(fieldText(field)).toBe("/spoiler Regarde"));
+    await user.click(screen.getByRole("button", { name: m.common_send() }));
+    await waitFor(() =>
+      expect(sent[0]).toMatchObject({ text: "Regarde", spoiler: true }),
+    );
   });
 });

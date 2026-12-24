@@ -6,8 +6,9 @@
     isDomainEnabled,
     pathDomain,
   } from "#lib/work/domain-availability.js";
-  import { formatRelative } from "#lib/ui/format.js";
+  import { formatAge, formatRelative } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import {
     cascade,
@@ -39,6 +40,7 @@
   } = $props();
 
   const SWIPE_THRESHOLD = 72;
+  const v2 = isUiV2();
 
   const view = $derived(notificationView(entry));
   const unread = $derived(entry.readAt === null);
@@ -103,7 +105,8 @@
   }
 </script>
 
-<div class="group relative">
+<div
+  class="group v2:overflow-clip v2:rounded-xl v2:md:overflow-visible relative">
   {#if layout.compact}
     <div
       class="absolute inset-0 flex text-xs font-bold {dx === 0
@@ -152,36 +155,50 @@
       : dx
         ? `translateX(${dx}px)`
         : undefined}
-    class="row-flash relative flex touch-pan-y items-start gap-3 py-2.5 pr-11 pl-6 select-none max-md:pr-4
+    class="row-flash relative flex touch-pan-y items-start select-none
+      {v2
+      ? 'gap-4 rounded-xl px-3.5 py-3'
+      : 'gap-3 py-2.5 pr-11 pl-6 max-md:pr-4'}
       {dragging
       ? ''
       : 'transition-[transform,background-color] duration-200 motion-reduce:transition-none'}
-      {unread
-      ? 'bg-[color-mix(in_srgb,var(--color-accent)_6%,var(--color-surface))]'
-      : 'bg-surface'}
-      {href
+      {v2
       ? unread
-        ? 'hover:bg-[color-mix(in_srgb,var(--color-accent)_10%,var(--color-surface))]'
-        : 'hover:bg-surface-2'
-      : ''}">
-    <span
-      class="bg-accent absolute top-6 left-2.5 h-1.5 w-1.5 rounded-full transition-[opacity,scale] duration-200 {unread
-        ? 'ease-out'
-        : 'scale-95 opacity-0 ease-in'}"
-      style:transition-delay={delay}
-      aria-hidden="true"></span>
+        ? 'bg-[color-mix(in_srgb,var(--btn)_9%,var(--row-base,var(--bg)))]'
+        : 'bg-(--row-base,var(--bg))'
+      : unread
+        ? 'bg-[color-mix(in_srgb,var(--color-accent)_6%,var(--color-surface))]'
+        : 'bg-surface'}
+      {!href
+      ? ''
+      : v2
+        ? unread
+          ? 'hover:bg-[color-mix(in_srgb,var(--btn)_15%,var(--row-base,var(--bg)))]'
+          : 'hover:bg-hover'
+        : unread
+          ? 'hover:bg-[color-mix(in_srgb,var(--color-accent)_10%,var(--color-surface))]'
+          : 'hover:bg-surface-2'}"
+    style:transition-delay={v2 && !dragging ? delay : undefined}>
+    {#if !v2}
+      <span
+        class="bg-accent absolute top-6 left-2.5 h-1.5 w-1.5 rounded-full transition-[opacity,scale] duration-200 {unread
+          ? 'ease-out'
+          : 'scale-95 opacity-0 ease-in'}"
+        style:transition-delay={delay}
+        aria-hidden="true"></span>
+    {/if}
 
     {#if view.actor}
       <span class="relative shrink-0">
-        <Avatar seed={view.actor.username} size={36} />
+        <Avatar seed={view.actor.username} size={v2 ? 40 : 36} />
         <span
-          class="bg-surface border-border text-accent absolute -right-1 -bottom-1 grid h-[1.1rem] w-[1.1rem] place-items-center rounded-full border">
-          <Icon name={view.icon} class="h-2.5 w-2.5" />
+          class="v2:bg-(--row-base,var(--bg)) v2:border-transparent v2:h-5.5 v2:w-5.5 v2:-right-1.5 v2:-bottom-1.5 bg-surface border-border text-accent absolute -right-1 -bottom-1 grid h-[1.1rem] w-[1.1rem] place-items-center rounded-full border">
+          <Icon name={view.icon} class="v2:h-3.5 v2:w-3.5 h-2.5 w-2.5" />
         </span>
       </span>
     {:else}
       <span
-        class="grid h-9 w-9 shrink-0 place-items-center rounded-xl {view.tone ===
+        class="v2:h-10 v2:w-10 v2:rounded-[10px] grid h-9 w-9 shrink-0 place-items-center rounded-xl {view.tone ===
         'warning'
           ? 'bg-warning/15 text-warning'
           : view.tone === 'plain'
@@ -193,9 +210,9 @@
 
     <span class="min-w-0 flex-1">
       <span
-        class="block text-sm leading-snug transition-colors duration-200 {unread
+        class="v2:text-base v2:leading-snug block text-sm leading-snug transition-colors duration-200 {unread
           ? 'text-fg'
-          : 'text-fg/80'}">
+          : 'v2:text-soft text-fg/80'}">
         {#if view.actor}
           <span class="font-bold">{view.actor.name}</span>
           {view.text}
@@ -205,15 +222,29 @@
         {#if unread}<span class="sr-only">· {m.notif_unread()}</span>{/if}
       </span>
       {#if view.body}
-        <span class="text-dim mt-0.5 line-clamp-2 block text-[0.82rem]">
+        <span
+          class="text-dim v2:text-sm mt-0.5 line-clamp-2 block text-[0.82rem]">
           {view.body}
         </span>
       {/if}
     </span>
 
-    <span class="timecode text-micro shrink-0 pt-0.5 whitespace-nowrap">
-      {formatRelative(entry.createdAt)}
-    </span>
+    {#if v2}
+      <!-- On a desktop it makes way for the menu, in the same corner. -->
+      <span
+        class="shrink-0 pt-0.5 text-sm whitespace-nowrap transition-opacity duration-150 {unread
+          ? 'text-accent font-semibold'
+          : 'text-dim'} {layout.compact
+          ? ''
+          : 'group-focus-within:opacity-0 group-hover:opacity-0 group-has-[[aria-expanded=true]]:opacity-0'}">
+        <span aria-hidden="true">{formatAge(entry.createdAt)}</span>
+        <span class="sr-only">{formatRelative(entry.createdAt)}</span>
+      </span>
+    {:else}
+      <span class="timecode text-micro shrink-0 pt-0.5 whitespace-nowrap">
+        {formatRelative(entry.createdAt)}
+      </span>
+    {/if}
     {#if domain && off}
       <DomainOffMark {domain} class="-my-1.5 shrink-0" />
     {/if}

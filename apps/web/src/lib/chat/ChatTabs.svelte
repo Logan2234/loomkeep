@@ -1,6 +1,8 @@
 <script lang="ts">
   // "Amis" and "Œuvres" over a conversation list, each with its unread count.
+  import Tabs from "#lib/ui/Tabs.svelte";
   import { chat } from "#lib/chat/chat.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
 
   let {
@@ -16,6 +18,8 @@
     /** Once back on the friends' tab. */
     onfriends: () => void;
   } = $props();
+
+  const v2 = isUiV2();
 </script>
 
 {#snippet tab(
@@ -41,15 +45,32 @@
   </button>
 {/snippet}
 
-<div role="tablist" class="bg-bg grid grid-cols-2 gap-1 rounded-xl p-1">
-  {@render tab("friends", m.common_friends(), unread, () => {
-    chat.tab = "friends";
-    onfriends();
-  })}
-  {@render tab(
-    "works",
-    m.common_works(),
-    worksUnread,
-    () => (chat.tab = "works"),
-  )}
-</div>
+{#if v2}
+  <!-- The list slides between them on its own (tabSwipe around it). -->
+  <Tabs
+    class="px-2"
+    swipe={false}
+    label={m.chat_title()}
+    tabs={[
+      { value: "friends", label: m.common_friends(), count: unread },
+      { value: "works", label: m.common_works(), count: worksUnread },
+    ]}
+    current={chat.tab}
+    onSelect={(next) => {
+      chat.tab = next;
+      if (next === "friends") onfriends();
+    }} />
+{:else}
+  <div role="tablist" class="bg-bg grid grid-cols-2 gap-1 rounded-xl p-1">
+    {@render tab("friends", m.common_friends(), unread, () => {
+      chat.tab = "friends";
+      onfriends();
+    })}
+    {@render tab(
+      "works",
+      m.common_works(),
+      worksUnread,
+      () => (chat.tab = "works"),
+    )}
+  </div>
+{/if}

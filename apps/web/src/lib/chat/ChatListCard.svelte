@@ -21,15 +21,15 @@
 <!-- A film strip of the list's first works, numbered when it's a ranking. -->
 <a
   href={listPath(list.id)}
-  class="border-border bg-surface text-fg hover:border-accent flex w-72 max-w-full flex-col gap-2 rounded-2xl border p-3 no-underline transition-[border-color,transform] duration-150 hover:-translate-y-px motion-reduce:transition-none"
+  class="v2:border-transparent v2:bg-surface-2 border-border bg-surface text-fg hover:border-accent flex w-72 max-w-full flex-col gap-2 rounded-2xl border p-3 no-underline transition-[border-color,transform] duration-150 hover:-translate-y-px motion-reduce:transition-none"
   onclick={() => chat.close()}>
   <span class="flex items-center justify-between gap-2">
     <span
-      class="text-accent text-micro font-mono font-bold tracking-wider uppercase">
+      class="v2:text-dim v2:text-sm v2:font-sans v2:font-medium v2:tracking-normal v2:normal-case text-accent text-micro font-mono font-bold tracking-wider uppercase">
       {ranked ? m.chat_list_ranked() : m.chat_list_collection()} · {list.itemCount}
     </span>
     <span
-      class="bg-surface-2 text-dim rounded-full px-2 py-0.5 text-[0.7rem] font-bold">
+      class="v2:bg-surface bg-surface-2 text-dim rounded-full px-2 py-0.5 text-[0.7rem] font-bold">
       {LIST_VISIBILITY_LABEL[list.visibility]}
     </span>
   </span>
@@ -55,13 +55,13 @@
       {/each}
       {#if overflow}
         <span
-          class="bg-surface-2 text-dim grid aspect-2/3 place-items-center rounded-md font-mono text-xs font-bold">
+          class="v2:bg-surface v2:font-sans bg-surface-2 text-dim grid aspect-2/3 place-items-center rounded-md font-mono text-xs font-bold">
           +{list.itemCount - shown.length}
         </span>
       {/if}
     </span>
   {/if}
-  <span class="text-dim text-micro font-mono">
+  <span class="text-dim text-micro v2:text-sm v2:font-sans font-mono">
     {m.chat_list_footer({
       by: list.mine
         ? m.chat_list_by_you()

@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- The activity feed and its notifications read more clearly: "watched 4 episodes
+  of The Bear", "loved that you finished Severance".
 - Podcasts, in early access: turn them on in Settings › Domains to search
   shows, follow them with a status, a rating and notes, put them in lists and
   export them. No episode yet. Self-hosting: they need a free Podcast Index key

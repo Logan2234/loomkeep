@@ -24,14 +24,14 @@
   const STEP_CLASS: Record<SagaStep, string> = {
     done: "bg-accent",
     active:
-      "bg-[linear-gradient(90deg,var(--accent)_50%,var(--surface-2)_50%)]",
-    none: "bg-surface-2",
+      "bg-[linear-gradient(90deg,var(--accent)_50%,var(--gauge-off)_50%)]",
+    none: "bg-(--gauge-off)",
   };
 </script>
 
 <!-- The works in order, then one progress row per member. -->
 <div
-  class="border-border bg-surface text-fg flex w-80 max-w-full flex-col gap-2.5 rounded-2xl border p-3">
+  class="v2:[--gauge-off:var(--surface)] v2:border-transparent v2:bg-surface-2 border-border bg-surface text-fg flex w-80 max-w-full flex-col gap-2.5 rounded-2xl border p-3 [--gauge-off:var(--surface-2)]">
   {#if saga}
     <div>
       <p class="font-display text-[1.05rem] leading-tight font-extrabold">
@@ -85,13 +85,15 @@
         {#each member.steps as step, i (i)}
           <i class="block h-1.5 rounded-full {STEP_CLASS[step]}"></i>
         {/each}
-        <span class="text-dim text-right font-mono text-[0.7rem] font-bold">
+        <span
+          class="text-dim v2:font-sans v2:text-xs text-right font-mono text-[0.7rem] font-bold">
           {done}/{member.steps.length}
         </span>
       </div>
     {/each}
   {:else}
-    <div class="bg-surface-2 h-4 w-2/3 animate-pulse rounded"></div>
-    <div class="bg-surface-2 h-16 animate-pulse rounded"></div>
+    <div class="v2:bg-surface bg-surface-2 h-4 w-2/3 animate-pulse rounded">
+    </div>
+    <div class="v2:bg-surface bg-surface-2 h-16 animate-pulse rounded"></div>
   {/if}
 </div>

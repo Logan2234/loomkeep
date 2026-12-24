@@ -48,6 +48,8 @@
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { Domain } from "@loomkeep/shared/enums";
   import { STATS_DOMAINS } from "@loomkeep/shared/contracts";
+  import { DOMAINS } from "#lib/constants/domains.js";
+  import type { IconName } from "#lib/types/icon-name.js";
 
   // Tabs also carry the planned domains, which are never selectable.
   type TabValue =
@@ -60,10 +62,14 @@
   // The two domains with no stats yet show up greyed out, and only for
   // accounts that turned them on — same gate as the live ones.
   const domainTabs = $derived<
-    (SelectOption<TabValue> & { disabled?: boolean })[]
+    (SelectOption<TabValue> & { disabled?: boolean; icon?: IconName })[]
   >([
     { value: "ALL", label: m.common_all() },
-    ...enabledDomains.map((d) => ({ value: d, label: STATS_DOMAIN_LABEL[d] })),
+    ...enabledDomains.map((d) => ({
+      value: d,
+      label: STATS_DOMAIN_LABEL[d],
+      icon: DOMAINS[d].icon,
+    })),
     ...(
       [
         [Domain.PODCASTS, m.common_Podcasts()],
@@ -73,6 +79,7 @@
       .filter(([d]) => auth.user?.enabledDomains?.includes(d) ?? false)
       .map(([d, label]) => ({
         value: d,
+        icon: DOMAINS[d].icon,
         label,
         disabled: true,
       })),

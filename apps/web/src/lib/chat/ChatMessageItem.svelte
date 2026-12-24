@@ -20,7 +20,9 @@
   import { tapFeedback } from "#lib/native/haptics.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { joinMeta } from "#lib/ui/format.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { deferUndoable } from "#lib/ui/deferred-action.js";
   import { type Emote } from "@loomkeep/shared/enums";
@@ -66,6 +68,8 @@
     /** Brings the quoted message into view. */
     onquote?: (messageId: string) => void;
   } = $props();
+
+  const v2 = isUiV2();
 
   const reduced = prefersReducedMotion();
   // Shown as deleted while the undo toast shows, then deleted for real.
@@ -169,6 +173,58 @@
     sheetOpen = true;
   }
 </script>
+
+{#snippet words()}
+  {#if message.replyTo}
+    {@const quoted = message.replyTo}
+    <button
+      type="button"
+      class="border-accent flex w-full items-center gap-2.5 border-l-[3px] text-left {v2
+        ? 'pl-2.5'
+        : 'bg-bg/55 min-w-44 rounded-lg px-2.5 py-1.5'} leading-snug transition-[filter] duration-150 hover:brightness-110
+                  {message.text ? '' : 'mb-0.5'}"
+      aria-label={m.chat_quote_open()}
+      onclick={() => onquote?.(quoted.id)}>
+      <ChatQuote
+        quote={quoted}
+        label={quoted.mine ? m.common_you() : peerName} />
+    </button>
+  {/if}
+  {#if message.text}
+    <ChatMessageText
+      text={message.text}
+      cardHrefs={message.works.map((work) => work.href)} />
+  {/if}
+{/snippet}
+
+{#snippet cards()}
+  {#if message.pick && message.works[0]}
+    <ChatPickCard pick={message.pick} work={message.works[0]} />
+  {:else if message.where && message.works[0]}
+    <ChatWhereCard messageId={message.id} work={message.works[0]} />
+  {/if}
+  {#each commandCard ? message.works.slice(1) : message.works as work (work.href)}
+    <div in:fade={{ duration: reduced ? 0 : 150 }}>
+      <ChatWorkCard {work} />
+    </div>
+  {/each}
+  {#if message.poll}
+    <ChatPollCard {message} poll={message.poll} {writable} />
+  {/if}
+  {#if message.saga}
+    <ChatSagaCard messageId={message.id} />
+  {/if}
+  {#if message.review}
+    <ChatReviewCard review={message.review} mine={message.mine} />
+  {:else if message.list}
+    <ChatListCard list={message.list} />
+  {:else if message.gone}
+    <p
+      class="border-border text-dim rounded-xl border border-dashed px-3 py-2 text-sm italic">
+      {message.gone === "review" ? m.chat_review_gone() : m.chat_list_gone()}
+    </p>
+  {/if}
+{/snippet}
 
 {#snippet emotePicker(onpicked: () => void)}
   <div class="flex gap-0.5" role="group" aria-label={m.common_react()}>
@@ -287,7 +343,7 @@
 {/snippet}
 
 <div
-  class="group relative flex max-w-[78%] flex-col
+  class="group v2:md:max-w-[90%] relative flex max-w-[78%] flex-col
     {message.mine ? 'items-end self-end' : 'items-start self-start'}"
   data-message-id={message.id}>
   {#if message.forwarded && !message.deleted}
@@ -349,71 +405,53 @@
         {:else if message.spoiler && !wallRevealed}
           <button
             type="button"
-            class="text-fg flex items-center gap-2 rounded-2xl bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)] px-3.5 py-2.5 text-sm font-semibold transition-[filter] duration-150
+            class="text-fg flex items-center gap-2 rounded-2xl px-3.5 py-2.5 font-semibold {v2
+              ? 'bg-surface-2'
+              : 'bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)] text-sm'} transition-[filter] duration-150
               hover:brightness-110
-              {message.mine ? 'rounded-br-md' : 'rounded-bl-md'}"
+              {message.mine
+              ? 'v2:rounded-br-[4px] rounded-br-md'
+              : 'v2:rounded-bl-[4px] rounded-bl-md'}"
             onclick={() => (wallRevealed = true)}>
             <Icon name="eye-off" class="h-4 w-4" />
             {m.chat_spoiler_reveal()}
           </button>
         {:else}
-          <div
-            in:fade={{ duration: reduced ? 0 : 150 }}
-            class="flex flex-col gap-1.5 rounded-2xl
+          {#if v2}
+            <div
+              in:fade={{ duration: reduced ? 0 : 150 }}
+              class="flex flex-col gap-2 {message.mine
+                ? 'items-end'
+                : 'items-start'}">
+              {#if message.replyTo || message.text}
+                <div
+                  class="flex flex-col gap-1.5 {jumbo
+                    ? 'text-[2.5rem] leading-tight'
+                    : `rounded-2xl px-3.5 py-2.5 leading-snug ${
+                        message.mine
+                          ? 'rounded-br-[4px] bg-[color-mix(in_srgb,var(--btn)_24%,var(--surface))]'
+                          : 'bg-surface-2 rounded-bl-[4px]'
+                      }`}">
+                  {@render words()}
+                </div>
+              {/if}
+              {@render cards()}
+            </div>
+          {:else}
+            <div
+              in:fade={{ duration: reduced ? 0 : 150 }}
+              class="flex flex-col gap-1.5 rounded-2xl
               {jumbo
-              ? 'text-[2.5rem] leading-tight'
-              : `text-sm leading-relaxed ${message.text ? 'px-3 py-2' : 'p-1.5'} ${
-                  message.mine
-                    ? 'bg-accent/20 text-fg rounded-br-md'
-                    : 'bg-surface-2 rounded-bl-md'
-                }`}">
-            {#if message.replyTo}
-              {@const quoted = message.replyTo}
-              <button
-                type="button"
-                class="bg-bg/55 border-accent flex w-full min-w-44 items-center gap-2.5 rounded-lg border-l-[3px] px-2.5 py-1.5 text-left leading-snug transition-[filter] duration-150 hover:brightness-110
-                  {message.text ? '' : 'mb-0.5'}"
-                aria-label={m.chat_quote_open()}
-                onclick={() => onquote?.(quoted.id)}>
-                <ChatQuote
-                  quote={quoted}
-                  label={quoted.mine ? m.common_you() : peerName} />
-              </button>
-            {/if}
-            {#if message.text}
-              <ChatMessageText
-                text={message.text}
-                cardHrefs={message.works.map((work) => work.href)} />
-            {/if}
-            {#if message.pick && message.works[0]}
-              <ChatPickCard pick={message.pick} work={message.works[0]} />
-            {:else if message.where && message.works[0]}
-              <ChatWhereCard messageId={message.id} work={message.works[0]} />
-            {/if}
-            {#each commandCard ? message.works.slice(1) : message.works as work (work.href)}
-              <div in:fade={{ duration: reduced ? 0 : 150 }}>
-                <ChatWorkCard {work} />
-              </div>
-            {/each}
-            {#if message.poll}
-              <ChatPollCard {message} poll={message.poll} {writable} />
-            {/if}
-            {#if message.saga}
-              <ChatSagaCard messageId={message.id} />
-            {/if}
-            {#if message.review}
-              <ChatReviewCard review={message.review} mine={message.mine} />
-            {:else if message.list}
-              <ChatListCard list={message.list} />
-            {:else if message.gone}
-              <p
-                class="border-border text-dim rounded-xl border border-dashed px-3 py-2 text-sm italic">
-                {message.gone === "review"
-                  ? m.chat_review_gone()
-                  : m.chat_list_gone()}
-              </p>
-            {/if}
-          </div>
+                ? 'text-[2.5rem] leading-tight'
+                : `text-sm leading-relaxed ${message.text ? 'px-3 py-2' : 'p-1.5'} ${
+                    message.mine
+                      ? 'bg-accent/20 text-fg rounded-br-md'
+                      : 'bg-surface-2 rounded-bl-md'
+                  }`}">
+              {@render words()}
+              {@render cards()}
+            </div>
+          {/if}
         {/if}
       </div>
       {#if heartShown}
@@ -491,32 +529,46 @@
         <button
           type="button"
           disabled={!writable}
-          class="flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors duration-150
+          class="v2:h-7 v2:rounded-[9px] v2:border-transparent v2:px-2.5 v2:text-sm flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors duration-150
             {message.myReaction === reaction.emote
             ? 'border-accent bg-accent/15'
-            : 'border-border bg-surface'}"
+            : 'v2:bg-surface-2 border-border bg-surface'}"
           aria-pressed={message.myReaction === reaction.emote}
           onclick={() => react(reaction.emote)}>
           {EMOTE_GLYPHS[reaction.emote]}
-          <span class="font-mono font-bold">{reaction.count}</span>
+          <span class="v2:font-sans v2:font-semibold font-mono font-bold">
+            {reaction.count}
+          </span>
         </button>
       {/each}
     </div>
   {/if}
 
-  {#if endOfGroup && !message.deleted}
-    <p class="text-dim text-micro mx-1 mt-1 flex items-center gap-1 font-mono">
-      {message.edited ? `${time} · ${m.chat_edited()}` : time}
-    </p>
-  {/if}
+  {#if v2}
+    {#if (endOfGroup || seenAt) && !message.deleted}
+      <p class="text-dim mx-1 mt-1 text-sm">
+        {joinMeta(
+          message.edited ? m.chat_edited() : null,
+          seenAt ? m.chat_seen_at({ time: seenAt }) : time,
+        )}
+      </p>
+    {/if}
+  {:else}
+    {#if endOfGroup && !message.deleted}
+      <p
+        class="text-dim text-micro mx-1 mt-1 flex items-center gap-1 font-mono">
+        {message.edited ? `${time} · ${m.chat_edited()}` : time}
+      </p>
+    {/if}
 
-  {#if seenAt}
-    <p
-      transition:fade={{ duration: reduced ? 0 : 150 }}
-      class="text-dim mt-0.5 flex items-center gap-1 text-[0.7rem]">
-      <Icon name="check" class="text-accent h-3.5 w-3.5" />
-      {m.chat_seen_at({ time: seenAt })}
-    </p>
+    {#if seenAt}
+      <p
+        transition:fade={{ duration: reduced ? 0 : 150 }}
+        class="text-dim mt-0.5 flex items-center gap-1 text-[0.7rem]">
+        <Icon name="check" class="text-accent h-3.5 w-3.5" />
+        {m.chat_seen_at({ time: seenAt })}
+      </p>
+    {/if}
   {/if}
 </div>
 
