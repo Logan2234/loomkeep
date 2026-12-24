@@ -205,18 +205,18 @@
         out:panelOut
         role="dialog"
         aria-label={m.common_notifications()}
-        class="border-border bg-surface absolute top-[calc(100%+0.5rem)] right-0 flex max-h-[min(34rem,80svh)] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border shadow-xl"
+        class="border-border bg-surface v2:[--row-base:var(--surface)] v2:max-h-[min(40rem,80svh)] v2:w-[min(27rem,calc(100vw-1.5rem))] absolute top-[calc(100%+0.5rem)] right-0 flex max-h-[min(34rem,80svh)] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border shadow-xl"
         class:bell-opening={opening}>
         <header
-          class="flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5">
-          <h2 class="font-display text-base font-bold">
+          class="v2:px-5 v2:pt-4.5 v2:pb-2 flex items-center justify-between gap-3 px-4 pt-3.5 pb-2.5">
+          <h2 class="font-display v2:text-xl text-base font-bold">
             {m.common_notifications()}
           </h2>
           {#if unread > 0}
             <button
               type="button"
               transition:fade={{ duration: reduced ? 0 : 150 }}
-              class="link-accent inline-flex items-center gap-1 text-xs"
+              class="link-accent v2:text-sm inline-flex items-center gap-1 text-xs"
               onclick={() => actions.readAll(entries.length)}>
               <Icon name="check-check" class="h-3.5 w-3.5" />
               {m.notif_mark_all_read()}
@@ -224,17 +224,21 @@
           {/if}
         </header>
 
-        <div class="min-h-0 flex-1 overflow-y-auto pb-1">
+        <div class="v2:px-1.5 v2:pb-2 min-h-0 flex-1 overflow-y-auto pb-1">
           {#if requests.length > 0}
-            <h3 class="section-label">{m.notif_follow_requests()}</h3>
+            <h3 class={v2 ? "sr-only" : "section-label"}>
+              {m.notif_follow_requests()}
+            </h3>
             <FollowRequests {requests} onopen={close} />
           {/if}
 
           {#if entries.length > 0}
             {#if requests.length > 0}
-              <h3 class="section-label">{m.notif_recent()}</h3>
+              <h3 class={v2 ? "sr-only" : "section-label"}>
+                {m.notif_recent()}
+              </h3>
             {/if}
-            <ul>
+            <ul class={v2 ? "flex flex-col gap-0.5" : ""}>
               {#each entries as entry, i (entry.id)}
                 <li
                   in:rowIn={{ flash: entry.createdAt > mountedAt }}

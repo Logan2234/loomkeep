@@ -313,6 +313,25 @@ nothing out of season. Screens never name a season.
 - Premieres: the most awaited across the page over its own picture, then rows of
   `WorkTile` by week, with "+" on each.
 
+**Activity feed, notifications, discussions** (`routes/app/feed`,
+`routes/app/notifications`, `lib/notifications`, `lib/comments`):
+
+- The feed is filed by day, a frameless row per activity: the sentence, the
+  rating in large amber figures, the cover. "You may know" closes the day the
+  third activity falls in; its follow buttons are quiet, a row of amber ones
+  would outshine the feed.
+- An unread notification is an amber wash and an amber time, no dot. Times are
+  the shortest there are ("12 min", "3 h", `formatAge`), and make way for the
+  menu on hover. The bell's panel holds the same rows on its own surface
+  (`--row-base`).
+- A follow request says "Accept" in words; declining is a cross.
+- Under a comment, reacting and replying are always in sight; what's rare stays
+  in the "…" of the hover. The level beside a name is grey (`LevelBadge quiet`).
+- A comment is written on one line that grows, with a send icon. The count only
+  shows near the limit.
+- Filters by domain carry the domain's icon everywhere, as chips (`Tabs pills`)
+  over a list, as underlined tabs over sections.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

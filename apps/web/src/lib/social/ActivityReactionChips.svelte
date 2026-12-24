@@ -50,10 +50,10 @@
 {#snippet chip(emote: Emote, count: number)}
   <button
     type="button"
-    class="flex h-[22px] items-center gap-[3px] rounded-full border px-[7px] text-xs transition-[background-color,translate] duration-150 hover:-translate-y-px motion-reduce:transition-none
+    class="v2:h-7 v2:rounded-[9px] v2:border-transparent v2:px-2.5 v2:text-sm v2:font-semibold flex h-[22px] items-center gap-[3px] rounded-full border px-[7px] text-xs transition-[background-color,translate] duration-150 hover:-translate-y-px motion-reduce:transition-none
       {current.mine === emote
       ? 'bg-accent/15 text-accent border-transparent font-bold'
-      : 'border-border text-fg'}"
+      : 'v2:bg-surface-2 border-border text-fg'}"
     aria-pressed={current.canReact ? current.mine === emote : undefined}
     onclick={() => press(emote)}>
     {EMOTE_GLYPHS[emote]}
@@ -63,7 +63,7 @@
 
 {#if current.counts.length > 0}
   <div
-    class="flex flex-wrap gap-1 {className}"
+    class="v2:gap-1.5 flex flex-wrap gap-1 {className}"
     data-reaction-chips
     role="group"
     aria-label={m.activity_reactors_title()}
