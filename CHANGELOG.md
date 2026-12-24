@@ -23,13 +23,20 @@ history from before it was started.
 
 - Your profile opens its lists at the first one, no longer at the end of the
   strip.
+- Private notes understand Markdown: headings (`#` to `###`), lists, quotes,
+  separators, bold… with a small toolbar, shown formatted as you write. On the
+  new interface, a long note unfolds in place.
+- In messages and comments, `2 * 3 * 4` no longer turns italic, and italics
+  are slanted once sent.
+- A podcast mentioned with `#` in a message or a comment links to its page,
+  instead of showing its raw code.
 - The longest and shortest titles of the statistics no longer write over each
   other.
 - The activity feed and its notifications read more clearly: "watched 4 episodes
   of The Bear", "loved that you finished Severance".
 - Podcasts, in early access: turn them on in Settings › Domains to search
-  shows, follow them with a status, a rating and notes, put them in lists and
-  export them. No episode yet. Self-hosting: they need a free Podcast Index key
+  shows, follow them with a status, a rating and notes, tick the episodes you
+  listen to, put them in lists and export them. Self-hosting: they need a free Podcast Index key
   (`PODCASTINDEX_API_KEY`, `PODCASTINDEX_API_SECRET`), and stay hidden without
   it; `PODCASTS_DOMAIN_ENABLED=false` turns them off.
 - Import from TMDB: your ratings, watchlist and favorites, from its CSV

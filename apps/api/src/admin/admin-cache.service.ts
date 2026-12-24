@@ -66,6 +66,12 @@ const MEDIA_PURGEABLE_WHERE = {
   },
 } satisfies Prisma.MediaItemWhereInput;
 
+/** A podcast's episodes go with it, so their listens count too. */
+const PODCAST_PURGEABLE_WHERE = {
+  ...PURGEABLE_WHERE,
+  episodes: { none: { listens: { some: {} } } },
+} satisfies Prisma.PodcastItemWhereInput;
+
 /** A cached item row as this service reads it — the fields all four models share, plus MEDIA's own. */
 interface CacheRow {
   id: string;
@@ -174,7 +180,7 @@ export class AdminCacheService {
       PODCASTS: {
         model: (db) => db.podcastItem,
         targetType: "PODCAST",
-        purgeableWhere: PURGEABLE_WHERE,
+        purgeableWhere: PODCAST_PURGEABLE_WHERE,
         detailPath: (_row, sourceId) =>
           workPath({ domain: "PODCASTS", sourceId }),
         forceRefresh: (id) => podcastItems.forceRefresh(id),

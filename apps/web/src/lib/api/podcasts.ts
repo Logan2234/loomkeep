@@ -1,6 +1,8 @@
 import type {
   BulkEntriesTargetBody,
   BulkUpdatePodcastEntriesBody,
+  EpisodeListensBatchDto,
+  UndoEpisodeListensDto,
   UpdatePodcastEntryDto,
   UpsertPodcastEntryDto,
 } from "#lib/api/generated/contracts.js";
@@ -60,3 +62,34 @@ export const bulkUpdatePodcastEntries = (body: BulkUpdatePodcastEntriesBody) =>
 
 export const bulkDeletePodcastEntries = (body: BulkEntriesTargetBody) =>
   typedRequest("/podcasts/entries/bulk-delete", { method: "POST", body });
+
+/** Short pages: the reviews and the discussion come after the list. */
+const EPISODES_PER_PAGE = 20;
+
+export const listPodcastEpisodes = (
+  source: string,
+  sourceId: string,
+  filters: { order: "asc" | "desc"; unheard: boolean; page: number },
+) =>
+  typedRequest("/podcasts/{source}/{sourceId}/episodes", {
+    params: { source: source.toLowerCase(), sourceId },
+    query: {
+      order: filters.order,
+      unheard: filters.unheard ? "true" : undefined,
+      page: String(filters.page),
+      limit: String(EPISODES_PER_PAGE),
+    },
+  });
+
+export const batchEpisodeListens = (body: EpisodeListensBatchDto) =>
+  typedRequest("/podcasts/episodes/listens/batch", { method: "POST", body });
+
+/** Everything out up to this episode, itself included. */
+export const listenThrough = (episodeId: string) =>
+  typedRequest("/podcasts/episodes/{episodeId}/listen-through", {
+    method: "POST",
+    params: { episodeId },
+  });
+
+export const undoEpisodeListens = (body: UndoEpisodeListensDto) =>
+  typedRequest("/podcasts/episodes/listens/undo", { method: "POST", body });

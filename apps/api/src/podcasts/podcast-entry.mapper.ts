@@ -14,6 +14,7 @@ export type EntryWithPodcast = Prisma.PodcastEntryGetPayload<{
 export function toEntryDto(
   entry: EntryWithPodcast,
   rating: number | null,
+  episodesToListen: number,
 ): PodcastEntryResponseDto {
   const podcast = entry.podcastItem;
   return {
@@ -33,5 +34,6 @@ export function toEntryDto(
     startedAt: entry.startedAt?.toISOString() ?? null,
     finishedAt: entry.finishedAt?.toISOString() ?? null,
     createdAt: entry.createdAt.toISOString(),
+    episodesToListen,
   };
 }

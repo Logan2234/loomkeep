@@ -9,3 +9,5 @@ export const PODCAST_SORT_KEYS = [
   "status",
 ] as const;
 export type PodcastSortKey = (typeof PODCAST_SORT_KEYS)[number];
+
+export type EpisodeListenBatchAction = "listen" | "relisten" | "unlisten";

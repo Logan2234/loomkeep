@@ -39,6 +39,11 @@ jamais un album déjà suivi).
   vide garde ses épisodes : une lecture ratée n'est pas un retrait. Jusqu'au
   04/12/2026, rien n'était retiré, et un épisode annoncé puis abandonné
   bloquait la série sous 100 % (audit du 17/11, BUG-15).
+- Les épisodes d'un podcast se lisent à la première ouverture de sa fiche.
+  Podcast Index n'en donne que les 1 000 derniers : une lecture complète, une
+  fois par semaine, retire ceux qu'il ne liste plus et que personne n'a
+  écoutés, jamais ceux qui sont hors de sa portée. Entre deux, seuls les
+  30 derniers jours sont relus.
 - `QuotaTrackerService` compte chaque appel, et Admin alerte à l'approche
   d'une limite quotidienne.
 
@@ -76,6 +81,10 @@ de la bibliothèque agrégeait `Season × Episode × EpisodeWatch`.
   marchent pas dessus.
 - L'app ne les écrit jamais (`src/prisma/trigger-columns.spec.ts`, et un
   commentaire `///` sur chaque champ du schéma).
+
+Les podcasts n'ont pas de compteur : leur retard (épisodes sortis depuis le
+début du suivi, non écoutés) dépend de l'entrée et ne se trie pas, donc
+`podcast-backlog.queries.ts` le compte pour les seules entrées affichées.
 
 ### 4. `WorkTarget` pour les cibles d'œuvre
 
@@ -121,14 +130,14 @@ doit les traiter.
 Chaque relation choisit son `onDelete` d'après ce que la ligne fille
 représente (audit des règles de suppression du 30/11/2026) :
 
-| La ligne fille est…                                 | Règle                     | Exemples                                                                                                              |
-| --------------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| une donnée du compte                                | `Cascade` depuis `User`   | entrées, visionnages, XP, notifications, sessions de connexion                                                        |
-| écrite par un membre, lue ou complétée par d'autres | `SetNull` sur l'auteur    | `Review.userId`, `Comment.authorId`, `Message.authorId`, `ListItem.addedById`                                         |
-| le travail d'un membre sur une œuvre                | `Restrict` vers l'œuvre   | `MediaEntry`, `GameEntry`, `BookEntry`, `MusicEntry`, `PodcastEntry`, `EpisodeWatch`, `Review`, `ListItem`, `Comment` |
-| une réponse                                         | `Restrict` vers le parent | `Comment.parentId` : un commentaire est vidé, jamais supprimé                                                         |
-| un détail de sa ligne mère                          | `Cascade`                 | saisons et épisodes, traductions, sessions d'une entrée, votes d'une critique, pièces d'un message                    |
-| une trace qui survit sans son lien                  | `SetNull`                 | `SecurityEvent`, `ImportRun`, `Report`, `ModerationDecision`, `MessageEmbed`                                          |
+| La ligne fille est…                                 | Règle                     | Exemples                                                                                                                               |
+| --------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| une donnée du compte                                | `Cascade` depuis `User`   | entrées, visionnages, XP, notifications, sessions de connexion                                                                         |
+| écrite par un membre, lue ou complétée par d'autres | `SetNull` sur l'auteur    | `Review.userId`, `Comment.authorId`, `Message.authorId`, `ListItem.addedById`                                                          |
+| le travail d'un membre sur une œuvre                | `Restrict` vers l'œuvre   | `MediaEntry`, `GameEntry`, `BookEntry`, `MusicEntry`, `PodcastEntry`, `EpisodeWatch`, `PodcastListen`, `Review`, `ListItem`, `Comment` |
+| une réponse                                         | `Restrict` vers le parent | `Comment.parentId` : un commentaire est vidé, jamais supprimé                                                                          |
+| un détail de sa ligne mère                          | `Cascade`                 | saisons et épisodes, traductions, sessions d'une entrée, votes d'une critique, pièces d'un message                                     |
+| une trace qui survit sans son lien                  | `SetNull`                 | `SecurityEvent`, `ImportRun`, `Report`, `ModerationDecision`, `MessageEmbed`                                                           |
 
 - Seule la purge du cache (Admin › Cache) supprime une œuvre. Elle saute
   celles qu'une entrée, un contenu (sur l'œuvre, une saison ou un épisode) ou

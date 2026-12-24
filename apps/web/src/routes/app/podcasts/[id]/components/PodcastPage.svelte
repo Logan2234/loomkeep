@@ -31,6 +31,7 @@
   import WorkActions from "#lib/work/stage/WorkActions.svelte";
   import WorkStage from "#lib/work/stage/WorkStage.svelte";
   import { workPath } from "@loomkeep/shared/rules";
+  import PodcastEpisodes from "./PodcastEpisodes.svelte";
   import type { PodcastFact } from "./podcast-facts";
 
   // A podcast's page in the V2. The route keeps the query and the mutations;
@@ -40,6 +41,7 @@
     entry,
     saving,
     facts,
+    source,
     onAdd,
     onPatch,
     onRemove,
@@ -50,6 +52,7 @@
     entry: PodcastEntryDto | null;
     saving: boolean;
     facts: PodcastFact[];
+    source: string;
     onAdd: () => void;
     onPatch: (
       changes: Partial<Pick<PodcastEntryDto, "status" | "favorite" | "notes">>,
@@ -223,11 +226,13 @@
       data={friendsQuery.data} />
   {/if}
   {#if entry}
-    <TrackingBlock facts="" note={entry.notes}>
-      <NoteField
-        value={entry.notes}
-        placeholder={m.music_note_placeholder()}
-        onChange={(notes) => onPatch({ notes })} />
+    <TrackingBlock note={entry.notes}>
+      {#key entry.id}
+        <NoteField
+          value={entry.notes}
+          placeholder={m.music_note_placeholder()}
+          onChange={(notes) => onPatch({ notes })} />
+      {/key}
     </TrackingBlock>
   {/if}
   {#if facts.length > 0}
@@ -278,6 +283,7 @@
   {#if layout.compact}
     <div class="mt-9 flex flex-col gap-10">
       {@render about()}
+      <PodcastEpisodes {detail} {source} {entry} />
       {@render side()}
       {@render talk()}
     </div>
@@ -285,6 +291,7 @@
     <div class="mt-10 grid grid-cols-[minmax(0,1fr)_18.5rem] gap-x-12">
       <div class="flex min-w-0 flex-col gap-11">
         {@render about()}
+        <PodcastEpisodes {detail} {source} {entry} />
         {@render talk()}
       </div>
       <aside class="flex min-w-0 flex-col gap-10">{@render side()}</aside>

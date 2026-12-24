@@ -25,6 +25,7 @@
     LibraryLoadParams,
     PileLoadParams,
   } from "#lib/library/LibraryBrowser.svelte";
+  import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
   import PosterCard from "#lib/work/PosterCard.svelte";
   import SagasModeSwitch, {
@@ -181,7 +182,7 @@
       label: m.library_col_notes(),
       defaultHidden: true,
       truncate: true,
-      value: (e) => e.notes,
+      value: (e) => notePreview(e.notes),
     },
   ];
 

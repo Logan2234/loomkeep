@@ -450,6 +450,16 @@ export const PodcastStatus = {
 
 export type PodcastStatus = (typeof PodcastStatus)[keyof typeof PodcastStatus];
 
+/** What the feed says an episode is. A trailer never counts as late. */
+export const PodcastEpisodeType = {
+  FULL: "FULL",
+  TRAILER: "TRAILER",
+  BONUS: "BONUS",
+} as const;
+
+export type PodcastEpisodeType =
+  (typeof PodcastEpisodeType)[keyof typeof PodcastEpisodeType];
+
 /**
  * Kind of sensitive account action tracked on the admin "Sécurité" page.
  * LOGIN_FAILED is included alongside the account-lifecycle/credential events

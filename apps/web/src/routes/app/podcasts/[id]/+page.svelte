@@ -41,6 +41,7 @@
   import WorkActionBar from "#lib/work/WorkActionBar.svelte";
   import WorkHero from "#lib/work/WorkHero.svelte";
   import WorkTrackingFold from "#lib/work/WorkTrackingFold.svelte";
+  import PodcastEpisodes from "./components/PodcastEpisodes.svelte";
   import { podcastFacts } from "./components/podcast-facts.js";
   import PodcastPage from "./components/PodcastPage.svelte";
 
@@ -105,6 +106,7 @@
     {entry}
     {saving}
     {facts}
+    source={SOURCE}
     onAdd={() => addMut.mutate()}
     onPatch={(changes) => patchMut.mutate(changes)}
     onRemove={tracking.remove}
@@ -235,12 +237,18 @@
         </div>
       {/if}
 
+      <div class="mt-8">
+        <PodcastEpisodes {detail} source={SOURCE} {entry} />
+      </div>
+
       {#if entry}
         <WorkTrackingFold summary={m.library_col_notes()}>
-          <NoteField
-            value={entry.notes}
-            placeholder={m.music_note_placeholder()}
-            onChange={(notes) => patchMut.mutate({ notes })} />
+          {#key entry.id}
+            <NoteField
+              value={entry.notes}
+              placeholder={m.music_note_placeholder()}
+              onChange={(notes) => patchMut.mutate({ notes })} />
+          {/key}
         </WorkTrackingFold>
       {/if}
 

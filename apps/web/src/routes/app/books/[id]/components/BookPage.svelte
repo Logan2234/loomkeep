@@ -465,10 +465,12 @@
             ownershipStatus: status as BookEntryDto["ownershipStatus"],
             ownershipSource,
           })} />
-      <NoteField
-        value={entry.notes}
-        placeholder={m.book_note_placeholder()}
-        onChange={(notes) => onPatch({ notes })} />
+      {#key entry.id}
+        <NoteField
+          value={entry.notes}
+          placeholder={m.book_note_placeholder()}
+          onChange={(notes) => onPatch({ notes })} />
+      {/key}
     </TrackingBlock>
   {/if}
 {/snippet}

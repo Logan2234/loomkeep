@@ -49,7 +49,7 @@ export class ApiV1LibraryEntryResponseDto {
   rating!: number | null;
 
   /**
-   * Private notes on the entry.
+   * Private notes on the entry, in Markdown.
    * @example "Rewatch season 1 before season 2"
    */
   notes!: string | null;
