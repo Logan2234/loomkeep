@@ -127,9 +127,6 @@ export interface LibraryItemView {
   progress: {
     percent: number;
     label: string;
-    paused: boolean;
-    /** Paused for so long it's a ghost — media only. */
-    ghost?: boolean;
   } | null;
   /** How long it is, for a work not started: "2 h 49", "544 pages". */
   length: string | null;

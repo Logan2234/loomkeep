@@ -64,6 +64,7 @@ function renderTable(
     reversed?: boolean;
     edit?: LibraryInlineEdit<Entry>;
     columns?: LibraryColumn<Entry>[];
+    view?: Partial<LibraryItemView>;
   } = {},
 ) {
   const onSort = vi.fn();
@@ -85,6 +86,7 @@ function renderTable(
     onHold: null,
     finishedAt: null,
     releaseYear: null,
+    ...overrides.view,
   });
   render(LibraryTable<Entry>, {
     props: {
@@ -228,5 +230,36 @@ describe("LibraryTable", () => {
     );
 
     expect(edit.review).toHaveBeenCalledWith(ENTRIES[1]);
+  });
+
+  // The cards said it, the table didn't: a game has no progress column, and
+  // a book's length can be unknown.
+  describe("a work on hold", () => {
+    const progress: LibraryColumn<Entry> = {
+      key: "progress",
+      kind: "progress",
+      label: "Progression",
+    };
+
+    it.each([
+      ["beside its status", COLUMNS, null],
+      ["beside its progress", [...COLUMNS, progress], half()],
+      ["with no known progress", [...COLUMNS, progress], null],
+    ])("says so %s", (_, columns, itemProgress) => {
+      renderTable({
+        columns,
+        view: { onHold: "paused", progress: itemProgress },
+      });
+
+      const rows = screen.getAllByRole("row").slice(1);
+      for (const row of rows)
+        expect(within(row).getAllByText(m.media_status_paused())).toHaveLength(
+          1,
+        );
+    });
+
+    function half() {
+      return { percent: 50, label: "50 / 100" };
+    }
   });
 });

@@ -124,8 +124,6 @@
       ? {
           percent: progressPercent(entry.progress),
           label: `${entry.progress.watchedEpisodes} / ${entry.progress.totalEpisodes} ${m.media_episode_short()}`,
-          paused: isDormant(entry),
-          ghost: isGhost(entry),
         }
       : null,
     length: entry.progress?.totalEpisodes

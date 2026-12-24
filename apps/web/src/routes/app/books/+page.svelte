@@ -105,7 +105,6 @@
       ? {
           percent: pct(entry),
           label: `${entry.currentPage} / ${entry.book.pageCount} ${m.book_pages_lower()}`,
-          paused: false,
         }
       : null,
     length: entry.book.pageCount

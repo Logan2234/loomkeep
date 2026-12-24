@@ -82,10 +82,13 @@
   }
 
   function pausedLabel(item: LibraryItemView): string {
-    return item.progress?.ghost
+    return item.onHold === "ghost"
       ? m.media_status_ghost()
       : m.media_status_paused();
   }
+
+  // Without a progress column (games, or one hidden), the status says it.
+  const saysProgress = $derived(columns.some((c) => c.kind === "progress"));
 
   function rowMeta(item: LibraryItemView): string {
     return joinMeta(
@@ -93,7 +96,7 @@
       item.status.label,
       item.rating !== null ? `★ ${formatRating(item.rating)}` : null,
       item.progress?.label,
-      item.progress?.paused ? pausedLabel(item) : null,
+      item.onHold ? pausedLabel(item) : null,
     );
   }
 </script>
@@ -131,6 +134,22 @@
       e.stopPropagation();
       selection.toggle(entry, e.shiftKey);
     }} />
+{/snippet}
+
+{#snippet onHoldChip(item: LibraryItemView)}
+  {#if item.onHold && v2}
+    <span class="text-dim flex items-center gap-1 text-xs whitespace-nowrap">
+      <Icon
+        name={item.onHold === "ghost" ? "ghost" : "pause"}
+        class="h-3.5 w-3.5" />
+      {pausedLabel(item)}
+    </span>
+  {:else if item.onHold}
+    <span
+      class="border-border text-dim rounded border px-1 font-mono text-[0.65rem] whitespace-nowrap">
+      {pausedLabel(item)}
+    </span>
+  {/if}
 {/snippet}
 
 {#snippet savedCheck()}
@@ -276,14 +295,8 @@
       <span class="flex items-center gap-1 {item.position ? '' : 'text-dim'}">
         {text}
         {#if item.onHold}
-          <span class="text-dim inline-flex items-center gap-1 text-xs">
-            · <Icon
-              name={item.onHold === "ghost" ? "ghost" : "pause"}
-              class="h-3.5 w-3.5" />
-            {item.onHold === "ghost"
-              ? m.media_status_ghost()
-              : m.media_status_paused()}
-          </span>
+          <span class="text-dim text-xs">·</span>
+          {@render onHoldChip(item)}
         {/if}
       </span>
       {#if bar}
@@ -426,6 +439,7 @@
                   {:else}
                     {@render status(item)}
                   {/if}
+                  {#if !saysProgress}{@render onHoldChip(item)}{/if}
                 {:else if column.kind === "progress"}
                   {#if v2}
                     {@render progressV2(item)}
@@ -441,15 +455,11 @@
                       <span class="timecode text-xs whitespace-nowrap">
                         {item.progress.label}
                       </span>
-                      {#if item.progress.paused}
-                        <span
-                          class="border-border text-dim rounded border px-1 font-mono text-[0.65rem] whitespace-nowrap">
-                          {pausedLabel(item)}
-                        </span>
-                      {/if}
+                      {@render onHoldChip(item)}
                     </div>
                   {:else}
                     <span class="text-dim">—</span>
+                    {@render onHoldChip(item)}
                   {/if}
                 {:else if column.kind === "rating"}
                   {#if editing}
