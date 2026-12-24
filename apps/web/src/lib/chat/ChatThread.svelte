@@ -136,6 +136,8 @@
         if (!line) return;
         stuckToBottom = false;
         line.scrollIntoView({ block: "center" });
+        // No scroll event when the line was in view already, at the bottom.
+        onscroll();
       }),
     );
   });
