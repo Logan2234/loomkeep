@@ -340,7 +340,7 @@
     brand={IMPORT_SOURCE_BRANDS[source]}
     title={m.import_title({ source: descriptor.label })}
     back="/app/settings/import"
-    class={v2 ? "mb-5" : ""} />
+    class={v2 ? "mb-5" : undefined} />
 
   {#if v2}<ImportSteps current={STEP[phase]} />{/if}
 
