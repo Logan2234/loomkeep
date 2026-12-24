@@ -12,8 +12,7 @@ const REFRESHES =
   /createEntryTrackingMutations\(|invalidate\s*\.(library|libraryEntry|searchResults|quickAdd|session|starterAnswer)\(/;
 
 // Only mutes a release alert, and patches the one screen showing it.
-const NOT_A_LIBRARY_CHANGE =
-  "routes/app/calendar/components/MyCalendarView.svelte";
+const NOT_A_LIBRARY_CHANGE = "routes/app/calendar/calendar-alerts.svelte.ts";
 
 // A write that only refreshed its own screen left the home page, the
 // statistics and the lists on the old state until their next fetch.
