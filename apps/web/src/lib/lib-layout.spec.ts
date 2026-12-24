@@ -8,6 +8,7 @@ const ROOT_SPECS = [
   "lib-layout.spec.ts",
   "messages-fr.spec.ts",
   "module-level-messages.spec.ts",
+  "page-exit.spec.ts",
 ];
 
 describe("src/lib layout", () => {

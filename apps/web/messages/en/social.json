@@ -557,5 +557,8 @@
   "share_work_through": "Share via",
   "share_work_through_what": "another app",
   "share_work_qr": "QR code",
-  "share_work_qr_what": "to scan"
+  "share_work_qr_what": "to scan",
+  "reviews_stat_count": "reviews",
+  "reviews_stat_average": "on average",
+  "reviews_stat_public": "public"
 }

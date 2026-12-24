@@ -45,6 +45,10 @@
   import { joinRealtimeRoom, onRealtimeEvent } from "#lib/realtime/socket.js";
   import { RealtimeCommand } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import StageSkeleton from "#lib/work/stage/StageSkeleton.svelte";
+  import ListStage from "./components/ListStage.svelte";
+  import ListWorks from "./components/ListWorks.svelte";
   import ListItemNoteModal from "./components/ListItemNoteModal.svelte";
   import ArrFeedModal from "#lib/ee/arr/ArrFeedModal.svelte";
   import { arrDomains, arrToolNames } from "#lib/ee/arr/arr-tools.js";
@@ -316,6 +320,42 @@
     });
   }
 
+  const v2 = isUiV2();
+  const canSendToArr = $derived(
+    isOwner && !eeLock.locked && (arrDomains().media || arrDomains().music),
+  );
+  const stageMenu = $derived([
+    ...(canSendToArr
+      ? [
+          {
+            label: m.settings_arr_send({ tools: arrToolNames("disjunction") }),
+            icon: "download" as const,
+            onSelect: () => (sendingToArr = true),
+          },
+        ]
+      : []),
+    ...(role === "EDITOR"
+      ? [
+          {
+            label: m.list_leave(),
+            icon: "logout" as const,
+            danger: true,
+            onSelect: leaveList,
+          },
+        ]
+      : []),
+    ...(role === "VIEWER" && appConfig.socialEnabled
+      ? [
+          {
+            label: m.common_report(),
+            icon: "flag" as const,
+            danger: true,
+            onSelect: () => (reporting = true),
+          },
+        ]
+      : []),
+  ]);
+
   // A work of a domain the viewer can't open stays listed — it's still part
   // of the list — but with a warning instead of a link to its page.
   function itemHref(item: ListItemDto): string | null {
@@ -411,6 +451,48 @@
   {/if}
 {/snippet}
 
+{#snippet moderationNotice(cls: string)}
+  <Banner variant="info" class={cls}>
+    {m.list_moderating()}
+    <a href="/app/admin/reports" class="link-accent">
+      {m.list_moderating_back()}
+    </a>
+  </Banner>
+{/snippet}
+
+<!-- Holding a finger on a work isn't guessed: said until it was done once. -->
+{#snippet longPressHint()}
+  {#if layout.compact && canEditList && dragItems.length > 0 && !longPressKnown}
+    <p class="text-dim mt-6 text-xs">{m.list_item_longpress_hint()}</p>
+  {/if}
+{/snippet}
+
+{#snippet emptyList()}
+  <EmptyState
+    class="mt-6"
+    art="list"
+    title={canEditList ? m.list_empty_title() : m.list_empty()}>
+    {#if canEditList}
+      <p class="text-sm">{m.list_empty_hint()}</p>
+    {/if}
+  </EmptyState>
+{/snippet}
+
+{#snippet arrangeBar()}
+  {#if arranging}
+    <div
+      class="card bg-surface sticky top-2 z-10 mt-6 flex items-center justify-between gap-3 p-3">
+      <p class="text-dim text-sm">{m.list_item_arrange_hint()}</p>
+      <button
+        type="button"
+        class="btn btn-primary btn-sm shrink-0"
+        onclick={() => (arranging = false)}>
+        {m.list_item_arrange_done()}
+      </button>
+    </div>
+  {/if}
+{/snippet}
+
 {#if conflictNotice}
   <div class="mx-auto max-w-3xl px-4 pt-6 md:pt-8">
     <Banner variant="error">{m.list_reorder_conflict()}</Banner>
@@ -421,6 +503,8 @@
   <div class="mx-auto max-w-3xl px-4 py-6 md:py-8">
     <Banner variant="error">{error}</Banner>
   </div>
+{:else if loading && v2}
+  <StageSkeleton backHref="/app/lists" backLabel={m.lists_title()} portrait />
 {:else if loading}
   <div class="mx-auto max-w-3xl px-4 py-6 md:py-8">
     <div class="skeleton h-8 w-48 rounded"></div>
@@ -430,16 +514,46 @@
       {/each}
     </div>
   </div>
+{:else if list && v2}
+  <ListStage
+    {list}
+    covers={dragItems.map((item) => item.target?.imageUrl ?? null)}
+    {inList}
+    muting={muteMut.loading}
+    onMembers={isOwner && appConfig.socialEnabled
+      ? () => (managingMembers = true)
+      : undefined}
+    onMute={canAdd && list.collaborative && appConfig.socialEnabled
+      ? () => muteMut.mutate(!list.notificationsMuted)
+      : undefined}
+    onEdit={canEditList ? () => (editing = true) : undefined}
+    menu={stageMenu} />
+  <div class="mx-auto max-w-6xl px-5 pb-14 md:px-8">
+    {#if isModerator}{@render moderationNotice("mt-7")}{/if}
+    {@render longPressHint()}
+    {#if dragItems.length === 0}
+      {@render emptyList()}
+    {:else}
+      {#if list.kind === "RANKED"}{@render arrangeBar()}{/if}
+      <ListWorks
+        items={dragItems}
+        kind={list.kind}
+        canEdit={canEditList}
+        canNote={canAdd}
+        {arranging}
+        {reordering}
+        {itemHref}
+        {addedByMark}
+        onconsider={handleDndConsider}
+        onfinalize={handleDndFinalize}
+        onNote={(itemId) => (notingItemId = itemId)}
+        onRemove={removeItem}
+        onActions={openItemActions} />
+    {/if}
+  </div>
 {:else if list}
   <div class="mx-auto max-w-3xl px-4 py-6 md:py-8">
-    {#if isModerator}
-      <Banner variant="info" class="mb-5">
-        {m.list_moderating()}
-        <a href="/app/admin/reports" class="link-accent">
-          {m.list_moderating_back()}
-        </a>
-      </Banner>
-    {/if}
+    {#if isModerator}{@render moderationNotice("mb-5")}{/if}
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div class="min-w-0">
         <div class="flex items-start gap-2 text-3xl">
@@ -515,7 +629,7 @@
             {m.list_leave()}
           </button>
         {/if}
-        {#if isOwner && !eeLock.locked && (arrDomains().media || arrDomains().music)}
+        {#if canSendToArr}
           <Dropdown placement="bottom-end" role="menu" class="min-w-52">
             {#snippet trigger({ open, toggle, onkeydown })}
               <button
@@ -578,32 +692,12 @@
 
     <hr class="border-border mt-5" />
 
-    {#if layout.compact && canEditList && dragItems.length > 0 && !longPressKnown}
-      <p class="text-dim mt-6 text-xs">{m.list_item_longpress_hint()}</p>
-    {/if}
+    {@render longPressHint()}
 
     {#if dragItems.length === 0}
-      <EmptyState
-        class="mt-6"
-        art="list"
-        title={canEditList ? m.list_empty_title() : m.list_empty()}>
-        {#if canEditList}
-          <p class="text-sm">{m.list_empty_hint()}</p>
-        {/if}
-      </EmptyState>
+      {@render emptyList()}
     {:else if list.kind === "RANKED"}
-      {#if arranging}
-        <div
-          class="card bg-surface sticky top-2 z-10 mt-6 flex items-center justify-between gap-3 p-3">
-          <p class="text-dim text-sm">{m.list_item_arrange_hint()}</p>
-          <button
-            type="button"
-            class="btn btn-primary btn-sm shrink-0"
-            onclick={() => (arranging = false)}>
-            {m.list_item_arrange_done()}
-          </button>
-        </div>
-      {/if}
+      {@render arrangeBar()}
       <ol
         class="mt-6 flex flex-col gap-2"
         use:dndzone={{

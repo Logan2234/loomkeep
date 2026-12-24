@@ -557,5 +557,8 @@
   "share_work_through": "Condividi con",
   "share_work_through_what": "un'altra app",
   "share_work_qr": "Codice QR",
-  "share_work_qr_what": "da scansionare"
+  "share_work_qr_what": "da scansionare",
+  "reviews_stat_count": "recensioni",
+  "reviews_stat_average": "di media",
+  "reviews_stat_public": "pubbliche"
 }

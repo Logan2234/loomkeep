@@ -263,5 +263,18 @@
   "gamification_streak_count_one": "{days} jour d'affilée",
   "gamification_streak_count_many": "{days} jours d'affilée",
   "gamification_week_active": "Jours actifs cette semaine : {days}",
-  "gamification_week_none": "Aucun jour actif cette semaine"
+  "gamification_week_none": "Aucun jour actif cette semaine",
+  "gamification_progress": "{current} / {target}",
+  "gamification_locked": "À débloquer",
+  "gamification_unlocked_of": "succès sur {total}",
+  "gamification_showcase_title": "Sur ton profil",
+  "gamification_showcase_free": "Libre",
+  "gamification_showcase_pick": "Choisir un succès à montrer",
+  "gamification_closest_title": "Bientôt à toi",
+  "gamification_family_count": "{unlocked} sur {total}",
+  "gamification_secrets_found_one": "{found} secret trouvé sur {total}",
+  "gamification_standing_first": "Tu es en tête.",
+  "gamification_standing": "Tu es {rank}e.",
+  "gamification_standing_ahead": "{xp} XP d'avance sur {name}.",
+  "gamification_standing_behind": "Encore {xp} XP pour rejoindre {name}."
 }

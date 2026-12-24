@@ -1,11 +1,5 @@
 <script lang="ts">
-  import type { AchievementDto } from "#lib/api/generated/contracts.js";
-  import {
-    equipAchievement,
-    unequipAchievement,
-  } from "#lib/api/gamification.js";
-  import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
+  import { createEquip } from "#lib/gamification/equip.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { formatNumber } from "#lib/ui/format.js";
@@ -27,30 +21,7 @@
 
   const note = $derived(contextNote(group));
 
-  const equipMut = createApiMutation<string, string[]>(() => ({
-    mutate: (key) => equipAchievement(key),
-    invalidates: invalidate.achievements(),
-    errorToast: true,
-  }));
-
-  const unequipMut = createApiMutation<string, string[]>(() => ({
-    mutate: (key) => unequipAchievement(key),
-    invalidates: invalidate.achievements(),
-    errorToast: true,
-  }));
-
-  function toggle(entry: AchievementDto) {
-    if (!entry.key) return;
-    if (entry.equipped) unequipMut.mutate(entry.key);
-    else equipMut.mutate(entry.key);
-  }
-
-  function busy(key: string | null) {
-    return (
-      (equipMut.loading && equipMut.variables === key) ||
-      (unequipMut.loading && unequipMut.variables === key)
-    );
-  }
+  const { toggle, busy } = createEquip();
 </script>
 
 <!-- One grid, rows as subgrids: every column lines up from one tier to the

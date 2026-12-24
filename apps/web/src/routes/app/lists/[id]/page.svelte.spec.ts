@@ -1,7 +1,9 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
+import { REVIEW_TARGET_LABEL } from "#lib/constants/review-targets.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -29,6 +31,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   layout.compact = true;
+  applyUiVersion(false);
   for (const item of toast.items) toast.dismiss(item.id);
   auth.user = null;
 });
@@ -60,7 +63,13 @@ const list = {
   members: [],
 };
 
-describe("list action failures", () => {
+// Both interfaces share the page's logic, each with its own markup.
+describe.each([
+  ["V1", false],
+  ["V2", true],
+])("list action failures, %s", (_, v2) => {
+  beforeEach(() => applyUiVersion(v2));
+
   it("keeps an item and shows an error when removal fails", async () => {
     server.use(
       http.get(apiUrl("/lists/me/list"), () => HttpResponse.json(list)),
@@ -345,5 +354,51 @@ describe("a list on a phone", () => {
     expect(
       screen.getByRole("menuitem", { name: m.list_item_remove() }),
     ).toBeTruthy();
+  });
+});
+
+describe("a list in the V2", () => {
+  beforeEach(() => applyUiVersion(true));
+
+  const serve = (over: object) =>
+    server.use(
+      http.get(apiUrl("/lists/me/list"), () =>
+        HttpResponse.json({
+          ...list,
+          author: list.owner,
+          description: null,
+          ...over,
+        }),
+      ),
+    );
+
+  it("only lets a viewer look, and names its author", async () => {
+    serve({ viewerRole: "VIEWER" });
+    renderWithQuery(ListPage, {});
+
+    expect(
+      await screen.findByRole("heading", { name: "Reading" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Owner/ })).toBeTruthy();
+    for (const name of [
+      m.common_add(),
+      m.lists_edit(),
+      m.list_item_remove(),
+      m.list_item_note_add(),
+    ])
+      expect(screen.queryByRole("button", { name })).toBeNull();
+  });
+
+  it("says the domain of each work only when there are several", async () => {
+    serve({});
+    const { unmount } = renderWithQuery(ListPage, {});
+    await screen.findAllByText("first");
+    expect(screen.queryByText(REVIEW_TARGET_LABEL.BOOK)).toBeNull();
+    unmount();
+
+    serve({ items: [items[0], { ...items[1], targetType: "GAME" }] });
+    renderWithQuery(ListPage, {});
+    expect(await screen.findByText(REVIEW_TARGET_LABEL.GAME)).toBeTruthy();
+    expect(screen.getByText(REVIEW_TARGET_LABEL.BOOK)).toBeTruthy();
   });
 });

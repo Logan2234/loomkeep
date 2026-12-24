@@ -3,6 +3,7 @@
   // catalogue of conditions forms a behavioral fingerprint.
   import { page } from "$app/state";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { getAchievements } from "#lib/api/gamification.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -22,6 +23,7 @@
   import AchievementCard from "./components/AchievementCard.svelte";
   import AchievementDrawer from "./components/AchievementDrawer.svelte";
   import AchievementsHero from "./components/AchievementsHero.svelte";
+  import AchievementsView from "./components/AchievementsView.svelte";
   import { familyLabel } from "./labels";
 
   const achievementsQuery = createApiQuery(() => ({
@@ -40,7 +42,8 @@
   // mount, so it must not be mounted at all on a wide viewport. Follows the
   // app shell (layout.svelte.ts) so a phone in landscape, which keeps the
   // compact bar, keeps the drawer too.
-  const compact = $derived(layout.compact);
+  const v2 = isUiV2();
+  const compact = $derived(!v2 && layout.compact);
 
   let openGroup = $state<AchievementGroup | null>(null);
 
@@ -52,7 +55,8 @@
 
 <!-- Same width container as the other app pages (see routes/app/+page.svelte):
      the layout itself constrains nothing. -->
-<div class="mx-auto max-w-6xl px-5 pt-6 pb-56 md:px-8 md:pt-10 md:pb-64">
+<div
+  class="v2:pb-24 v2:md:pb-24 mx-auto max-w-6xl px-5 pt-6 pb-56 md:px-8 md:pt-10 md:pb-64">
   <PageHeader
     icon="trophy"
     back="/app/profile"
@@ -63,6 +67,18 @@
     <EmptyState>{m.gamification_disabled()}</EmptyState>
   {:else if achievementsQuery.error}
     <Banner variant="error">{achievementsQuery.error}</Banner>
+  {:else if achievementsQuery.loading && v2}
+    <div class="skeleton h-18 w-40 rounded-xl"></div>
+    <div class="skeleton mt-4 h-2 max-w-xl rounded-full"></div>
+    <div
+      class="mt-14 grid grid-cols-3 gap-x-2 gap-y-8 sm:grid-cols-4 lg:grid-cols-6">
+      {#each { length: 12 } as _, i (i)}
+        <div class="flex flex-col items-center gap-3">
+          <div class="skeleton h-22 w-22 rounded-full"></div>
+          <div class="skeleton h-4 w-20 rounded"></div>
+        </div>
+      {/each}
+    </div>
   {:else if achievementsQuery.loading}
     <!-- The families are known before the data is: naming them keeps the
          page's shape while it loads, instead of a bar and a void. Counts are
@@ -84,6 +100,8 @@
     {/each}
   {:else if list.length === 0}
     <EmptyState art="trophy">{m.gamification_empty()}</EmptyState>
+  {:else if v2}
+    <AchievementsView {list} {highlightKey} />
   {:else}
     <AchievementsHero {summary} />
 

@@ -76,6 +76,9 @@ A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
 closer inside its frame: the frame, and what lies over it, don't move.
 A container that would cut that light keeps room for it (`Carousel`).
 
+**Leaving a page**: nothing fades out with it, the next page would show under it
+(`page-exit.spec.ts`).
+
 **Loading**: placeholders stand for what isn't known yet only; the way back is
 real and works at once (`StageBack`).
 
@@ -200,7 +203,8 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
   bar under the header come from one plain function per domain
   (`media-progress.ts`…), tested on its own.
 - Header: the poster on the left with its glow, the picture sliding under the
-  menu. The status is the only solid pill and opens a small menu to change it;
+  menu. Only a picture gives it a minimum height: without one, it is as tall
+  as what it says. The status is the only solid pill and opens a small menu to change it;
   the other pills, the ratings and the back button are dark glass, in both
   themes. On a phone, no poster over a picture; a cover alone is centred.
 - One yellow button per page: the next step ("S3 E1 watched", "Reading
@@ -279,6 +283,22 @@ nothing out of season. Screens never name a season.
   blocks around, hold still under reduced motion, and are checked in both themes.
   Nothing falls endlessly inside the app: only on the loading screen and the
   public walls. A season may use its own colours, red included.
+
+**Achievements, leaderboard, reviews, lists**:
+
+- Achievements: a medal (`Medal`) in the metal reached, its ring the way to the
+  next tier; a blank when nothing is earned. The goal shows on hover, the tiers,
+  rarity and pin once opened. On top, the badges worn on the profile with their
+  free places, then the three nearest to being earned.
+- Leaderboard: a podium, then rows whose bar compares the XP to the leader's.
+  The level is the account's, whatever the period.
+- Reviews: one column, the rating large. The bars above count each rating, and
+  keep the reviews that have it. The domains are pills: they filter.
+- Lists: a hand of covers (`ListFan`), the first work in front. A list's page has
+  a work's header. Ranked, every work is a row with its number, all the same
+  size; the domain is only said when there are several. What can be done to a
+  work shows when pointed at, or by holding a finger on it. Nothing about the
+  viewer's own library.
 
 # V1 — "Séance"
 

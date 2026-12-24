@@ -285,7 +285,7 @@
     style="top: {panelPos.top}px; left: {panelPos.left}px; {positioned
       ? `max-width: ${panelPos.maxWidth}px; max-height: ${panelPos.maxHeight}px; transform-origin: center ${panelPos.originY};`
       : 'visibility: hidden;'}"
-    transition:scale|global={{ duration: reduced ? 0 : 120, start: 0.95 }}
+    transition:scale={{ duration: reduced ? 0 : 120, start: 0.95 }}
     onkeydown={onPanelKeydown}
     class="border-border bg-surface fixed z-40 flex flex-col overflow-hidden rounded-lg border shadow-lg {panelClass}">
     {@render children({ close })}

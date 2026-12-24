@@ -444,7 +444,7 @@
           </button>
           {#if historyOpen}
             <p
-              transition:slide|global={{ duration: reduced ? 0 : 200 }}
+              transition:slide={{ duration: reduced ? 0 : 200 }}
               class="text-dim mt-2 px-4.5 whitespace-pre-line">
               {detail.storyline}
             </p>

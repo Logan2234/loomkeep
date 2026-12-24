@@ -2,6 +2,7 @@ import type { MyReviewDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { formatNumber } from "#lib/ui/format.js";
@@ -68,6 +69,7 @@ afterEach(() => {
   for (const item of toast.items) toast.dismiss(item.id);
   appConfig.socialEnabled = false;
   auth.user = null;
+  applyUiVersion(false);
 });
 
 const titles = () =>
@@ -285,6 +287,37 @@ describe("Reviews page", () => {
     expect(
       screen.getByRole("img", {
         name: m.common_work_domain_off({ domain: m.common_Games() }),
+      }),
+    ).toBeTruthy();
+  });
+});
+
+describe("Reviews page in the V2", () => {
+  beforeEach(() => applyUiVersion(true));
+
+  it("keeps the reviews of a rating's bar, then all of them again", async () => {
+    renderWithQuery(ReviewsPage, {});
+    const nine = await screen.findByRole("button", {
+      name: m.reviews_distribution_bar({ count: 1, rating: "9" }),
+    });
+
+    await userEvent.click(nine);
+    await waitFor(() => expect(titles()).toEqual(["Dune : Deuxième partie"]));
+    await userEvent.click(nine);
+    await waitFor(() => expect(titles()).toHaveLength(3));
+  });
+
+  it("turns each review into a choice while selecting", async () => {
+    renderWithQuery(ReviewsPage, {});
+    await screen.findByText("Oppenheimer");
+    await userEvent.click(
+      screen.getByRole("button", { name: m.library_select_start() }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Oppenheimer" }));
+
+    expect(
+      screen.getByRole("region", {
+        name: m.reviews_selection_count({ count: 1 }),
       }),
     ).toBeTruthy();
   });

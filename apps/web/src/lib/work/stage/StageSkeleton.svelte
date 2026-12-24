@@ -18,7 +18,8 @@
     /** The cover already known, carried over from the page before. */
     imageUrl?: string | null;
     square?: boolean;
-    /** False when a phone opens on a backdrop, without the cover. */
+    /** False when the page opens on a backdrop: taller, and without the cover
+     * on a phone. */
     cover?: boolean;
     /** A person or a studio rather than a work. */
     portrait?: boolean;
@@ -28,13 +29,15 @@
 
 <div>
   <div
-    class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:min-h-[min(33rem,72svh)] md:px-8 md:pt-6 {cover
+    class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:px-8 md:pt-6 {cover
       ? ''
-      : 'min-h-[30rem]'}">
+      : 'min-h-[30rem] md:min-h-[min(33rem,72svh)]'}">
     <StageBack href={backHref} label={backLabel} />
     <div
       aria-hidden="true"
-      class="mt-6 flex flex-1 flex-col justify-end gap-6 md:flex-row md:items-end md:justify-start md:gap-9">
+      class="mt-6 flex flex-1 flex-col justify-end gap-6 md:flex-row md:items-end md:justify-start md:gap-9 {cover
+        ? 'md:mt-9'
+        : ''}">
       {#if cover || !layout.compact}
         <div
           data-detail-poster={portrait ? undefined : ""}

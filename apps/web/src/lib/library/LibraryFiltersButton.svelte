@@ -15,7 +15,7 @@
     expanded: boolean;
     /** In a phone's title row (V2): the icon, with its count on the corner. */
     iconOnly?: boolean;
-    onclick: () => void;
+    onclick: (event: MouseEvent) => void;
   } = $props();
 </script>
 

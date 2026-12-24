@@ -540,7 +540,7 @@
                 <tr
                   animate:flip={{ duration: reduced ? 0 : 160 }}
                   in:fade|global={{ duration: reduced ? 0 : 140 }}
-                  out:fade|global={{ duration: reduced ? 0 : 100 }}
+                  out:fade={{ duration: reduced ? 0 : 100 }}
                   class="border-border hover:bg-surface-2/60 border-b transition-colors last:border-b-0">
                   <td class="px-4 py-3">
                     <a

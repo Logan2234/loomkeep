@@ -22,6 +22,7 @@
     backLabel,
     summary,
     passed = $bindable(false),
+    art,
     onEnlargeCover,
     pills,
     children,
@@ -46,6 +47,8 @@
     summary?: string;
     /** The header's own buttons are off screen. */
     passed?: boolean;
+    /** What stands for the cover, a list's covers say. */
+    art?: Snippet;
     onEnlargeCover?: () => void;
     pills: Snippet;
     /** Under the title: tagline, meta, ratings. */
@@ -120,16 +123,18 @@
   </div>
 
   <div
-    class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:min-h-[min(33rem,72svh)] md:px-8 md:pt-6 {backdropUrl
-      ? 'min-h-[30rem]'
+    class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:px-8 md:pt-6 {backdropUrl
+      ? 'min-h-[30rem] md:min-h-[min(33rem,72svh)]'
       : ''}">
     <StageBack href={backHref} label={backLabel} />
 
     <div
       class="flex flex-1 flex-col {backdropUrl
-        ? 'mt-22'
-        : 'mt-6'} justify-end gap-6 md:mt-6 md:flex-row md:items-end md:justify-start md:gap-9">
-      {#if coverShown}
+        ? 'mt-22 md:mt-6'
+        : 'mt-6 md:mt-9'} justify-end gap-6 md:flex-row md:items-end md:justify-start md:gap-9">
+      {#if art}
+        {@render art()}
+      {:else if coverShown}
         <svelte:element
           this={onEnlargeCover ? "button" : "div"}
           type={onEnlargeCover ? "button" : undefined}
