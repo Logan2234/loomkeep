@@ -56,6 +56,7 @@ import type { PodcastDetailResponseDto } from "./dto/podcast-detail-response.dto
 import type { PodcastEntryResponseDto } from "./dto/podcast-entry-response.dto";
 import { UpdatePodcastEntryDto } from "./dto/update-podcast-entry.dto";
 import { UpsertPodcastEntryDto } from "./dto/upsert-podcast-entry.dto";
+import { episodesToListen } from "./podcast-backlog.queries";
 import { ENTRY_INCLUDE, toEntryDto } from "./podcast-entry.mapper";
 import { PodcastItemService } from "./podcast-item.service";
 
@@ -268,14 +269,15 @@ export class PodcastLibraryService {
     userId: string,
     entry: Parameters<typeof toEntryDto>[0],
   ): Promise<PodcastEntryResponseDto> {
-    return toEntryDto(
-      entry,
-      await this.reviews.getRating(
+    const [rating, toListen] = await Promise.all([
+      this.reviews.getRating(
         userId,
         WorkTargetType.PODCAST,
         entry.podcastItemId,
       ),
-    );
+      episodesToListen(this.prisma, [entry.id]),
+    ]);
+    return toEntryDto(entry, rating, toListen.get(entry.id) ?? 0);
   }
 
   async listEntries(
@@ -324,9 +326,16 @@ export class PodcastLibraryService {
           where: { id: { in: ids } },
           include: ENTRY_INCLUDE,
         });
-        const ratings = await ratingsOf(entries.map((e) => e.podcastItemId));
+        const [ratings, toListen] = await Promise.all([
+          ratingsOf(entries.map((e) => e.podcastItemId)),
+          episodesToListen(this.prisma, ids),
+        ]);
         return entries.map((e) =>
-          toEntryDto(e, ratings.get(e.podcastItemId) ?? null),
+          toEntryDto(
+            e,
+            ratings.get(e.podcastItemId) ?? null,
+            toListen.get(e.id) ?? 0,
+          ),
         );
       },
     });
@@ -454,6 +463,9 @@ export class PodcastLibraryService {
         [WorkTargetType.PODCAST],
         [podcastItemId],
       ),
+      this.prisma.podcastListen.deleteMany({
+        where: { userId, episode: { podcastItemId } },
+      }),
       this.prisma.podcastEntry.delete({ where: { id: entryId } }),
     ]);
 

@@ -4,7 +4,10 @@ process.env.PODCASTINDEX_API_SECRET = "secret";
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
+import type { MockInstance } from "vitest";
+import { PodcastItemService } from "../src/podcasts/podcast-item.service";
 import { PodcastIndexProvider } from "../src/podcasts/providers/podcast-index.provider";
+import type { ProviderPodcastEpisode } from "../src/podcasts/providers/podcast-provider.types";
 import type { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
@@ -16,6 +19,22 @@ const SUMMARY = {
   author: "WNYC Studios",
   coverUrl: "https://example.org/radiolab.jpg",
 };
+const HOUR = 3_600_000;
+/** The newest first, as the source gives them: 1,000 of them, its limit. */
+const EPISODES: ProviderPodcastEpisode[] = Array.from(
+  { length: 1000 },
+  (_, i) => ({
+    guid: `ep-${1000 - i}`,
+    title: `Episode ${1000 - i}`,
+    type: "FULL",
+    publishedAt: new Date(Date.now() - (i + 1) * 24 * HOUR),
+    durationSec: 1800,
+    season: null,
+    number: 1000 - i,
+    overview: null,
+    url: null,
+  }),
+);
 const PATH = `/api/podcasts/podcast_index/${GUID}`;
 
 /** A podcast from its search to its removal, against a real database. */
@@ -26,6 +45,7 @@ describe("Podcasts (e2e)", () => {
   let cookie: string;
   let userId: string;
   let entryId: string;
+  let getEpisodes: MockInstance<PodcastIndexProvider["getEpisodes"]>;
 
   const get = (path: string) =>
     request(http).get(path).set("Cookie", cookie).expect(200);
@@ -45,7 +65,10 @@ describe("Podcasts (e2e)", () => {
       language: "en",
       siteUrl: "https://radiolab.org/",
       latestEpisodeAt: "2026-12-18T15:00:00.000Z",
+      serial: false,
     });
+    getEpisodes = vi.spyOn(provider, "getEpisodes");
+    getEpisodes.mockResolvedValue(EPISODES);
     const user = e2eUser("podcasts");
     cookie = authCookies(
       await request(http).post("/api/auth/register").send(user).expect(201),
@@ -76,6 +99,11 @@ describe("Podcasts (e2e)", () => {
     expect(search.body.results).toEqual([SUMMARY]);
 
     const page = await get(PATH);
+    const episodes = await get(`${PATH}/episodes`);
+    expect(episodes.body).toMatchObject({ next: null, hasMore: false });
+    expect(getEpisodes).toHaveBeenCalledWith(GUID, { max: 20 });
+    expect(await prisma.podcastEpisode.count()).toBe(0);
+    getEpisodes.mockClear();
     expect(page.body).toMatchObject({
       title: "Radiolab",
       overview: "Curiosity on bended knee.",
@@ -128,6 +156,193 @@ describe("Podcasts (e2e)", () => {
     });
   });
 
+  describe("episodes", () => {
+    const LIST = `${PATH}/episodes`;
+    const post = (path: string, body: object = {}) =>
+      request(http)
+        .post(`/api/podcasts${path}`)
+        .set("Cookie", cookie)
+        .send(body);
+    const idOf = async (title: string) =>
+      (
+        await prisma.podcastEpisode.findFirstOrThrow({
+          where: { title, podcastItem: { title: "Radiolab" } },
+        })
+      ).id;
+    const toListen = async () =>
+      (await get(`/api/podcasts/entries/${entryId}`)).body.episodesToListen;
+
+    it("reads them at the first visit, a page at a time", async () => {
+      const first = await get(LIST);
+      expect(first.body).toMatchObject({
+        total: 1000,
+        hasMore: true,
+        hasOlderEpisodes: true,
+        next: { title: "Episode 1000" },
+      });
+      expect(first.body.items[0].title).toBe("Episode 1000");
+
+      const second = await get(`${LIST}?page=2&order=asc`);
+      expect(second.body.items[0].number).toBe(first.body.items.length + 1);
+      expect(getEpisodes).toHaveBeenCalledOnce();
+    });
+
+    it("counts as late only what came out since the show was started", async () => {
+      expect(await toListen()).toBe(0);
+
+      const item = await prisma.podcastItem.findFirstOrThrow({
+        where: { title: "Radiolab" },
+      });
+      await prisma.podcastEntry.update({
+        where: { id: entryId },
+        data: { startedAt: new Date(Date.now() - 3.5 * 24 * HOUR) },
+      });
+      await prisma.podcastEpisode.create({
+        data: {
+          podcastItemId: item.id,
+          guid: "trailer",
+          title: "Trailer",
+          type: "TRAILER",
+          publishedAt: new Date(Date.now() - HOUR),
+        },
+      });
+      expect(await toListen()).toBe(3);
+      expect((await get("/api/podcasts")).body.items[0].episodesToListen).toBe(
+        3,
+      );
+    });
+
+    it("marks an episode once, however fast it is tapped twice", async () => {
+      const body = {
+        action: "listen",
+        episodeIds: [await idOf("Episode 1000")],
+      };
+      const [a, b] = await Promise.all([
+        post("/episodes/listens/batch", body),
+        post("/episodes/listens/batch", body),
+      ]);
+      expect(a.body.createdIds.length + b.body.createdIds.length).toBe(1);
+      expect(await toListen()).toBe(2);
+      expect((await get(LIST)).body.next.title).toBe("Episode 999");
+
+      const again = await post("/episodes/listens/batch", {
+        ...body,
+        action: "relisten",
+      }).expect(200);
+      expect(again.body.createdIds).toHaveLength(1);
+      const episode = (await get(LIST)).body.items.find(
+        (e: { title: string }) => e.title === "Episode 1000",
+      );
+      expect(episode).toMatchObject({
+        listenCount: 2,
+        lastListenedAt: expect.any(String),
+      });
+    });
+
+    it("marks a whole past undated, and takes it back", async () => {
+      const through = await post(
+        `/episodes/${await idOf("Episode 999")}/listen-through`,
+      ).expect(200);
+      expect(through.body.createdIds).toHaveLength(999);
+      expect((await get(`${LIST}?unheard=true`)).body.total).toBe(1);
+      expect(await toListen()).toBe(0);
+
+      await post("/episodes/listens/undo", {
+        deleteListenIds: through.body.createdIds,
+      }).expect(204);
+      expect(await toListen()).toBe(2);
+    });
+
+    it("gives back the listens it removed, with their dates", async () => {
+      const id = await idOf("Episode 1000");
+      const removed = await post("/episodes/listens/batch", {
+        action: "unlisten",
+        episodeIds: [id],
+      }).expect(200);
+      expect(removed.body.removed).toHaveLength(2);
+
+      await post("/episodes/listens/undo", {
+        restore: removed.body.removed,
+      }).expect(204);
+      const listens = await prisma.podcastListen.findMany({
+        where: { episodeId: id },
+        select: { listenedAt: true },
+      });
+      expect(listens.map((l) => l.listenedAt?.toISOString()).sort()).toEqual(
+        removed.body.removed
+          .map((l: { listenedAt: string }) => l.listenedAt)
+          .sort(),
+      );
+    });
+
+    it("keeps an episode the source withdrew when it was listened to", async () => {
+      const service = app.get(PodcastItemService, { strict: false });
+      const item = await prisma.podcastItem.findFirstOrThrow({
+        where: { title: "Radiolab" },
+      });
+      getEpisodes.mockResolvedValue(EPISODES.slice(2));
+      await service.forceRefresh(item.id);
+
+      const newest = (await get(LIST)).body.items;
+      expect(newest[0].title).toBe("Episode 1000");
+      expect(newest[1].title).toBe("Episode 998");
+    });
+
+    it("is closed to someone who doesn't follow the show, until they start it", async () => {
+      const other = e2eUser("podcasts-other");
+      const otherCookie = authCookies(
+        await request(http).post("/api/auth/register").send(other).expect(201),
+      );
+      await prisma.user.update({
+        where: { email: other.email },
+        data: { enabledDomains: ["PODCASTS"] },
+      });
+      const asOther = (path: string, body: object) =>
+        request(http)
+          .post(`/api/podcasts${path}`)
+          .set("Cookie", otherCookie)
+          .send(body);
+      const episodeIds = [await idOf("Episode 1000")];
+
+      await asOther("/episodes/listens/batch", {
+        action: "listen",
+        episodeIds,
+      }).expect(403);
+      const [mine] = await prisma.podcastListen.findMany({
+        where: { userId, episodeId: episodeIds[0] },
+      });
+      await asOther("/episodes/listens/undo", { deleteListenIds: [mine.id] });
+      expect(await prisma.podcastListen.count({ where: { id: mine.id } })).toBe(
+        1,
+      );
+
+      await prisma.podcastItem.updateMany({
+        where: { title: "Radiolab" },
+        data: { serial: true },
+      });
+      await request(http)
+        .put("/api/podcasts")
+        .set("Cookie", otherCookie)
+        .send({ source: "PODCAST_INDEX", sourceId: GUID })
+        .expect(200);
+      const next = async () =>
+        (await request(http).get(LIST).set("Cookie", otherCookie)).body.next;
+      // A serial show is heard from its first episode, then in order.
+      expect((await next()).title).toBe("Episode 1");
+      const started = await asOther("/episodes/listens/batch", {
+        action: "listen",
+        episodeIds: [await idOf("Episode 41")],
+      }).expect(200);
+      expect(started.body.started).toBe(true);
+      expect((await next()).title).toBe("Episode 42");
+      expect(
+        await prisma.podcastEntry.findFirst({
+          where: { user: { email: other.email } },
+        }),
+      ).toMatchObject({ status: "LISTENING", startedAt: expect.any(Date) });
+    });
+  });
+
   it("goes in a list like any other work", async () => {
     const list = await request(http)
       .post("/api/lists")
@@ -154,6 +369,13 @@ describe("Podcasts (e2e)", () => {
         status: "LISTENING",
         rating: 8.5,
       }),
+    ]);
+    expect(json.body.podcastListens).toEqual([
+      expect.objectContaining({
+        podcast: { title: "Radiolab", sourceId: GUID },
+        episodeGuid: "ep-1000",
+      }),
+      expect.objectContaining({ episodeTitle: "Episode 1000" }),
     ]);
   });
 
@@ -185,5 +407,6 @@ describe("Podcasts (e2e)", () => {
     expect(
       await prisma.review.count({ where: { userId, targetType: "PODCAST" } }),
     ).toBe(0);
+    expect(await prisma.podcastListen.count({ where: { userId } })).toBe(0);
   });
 });

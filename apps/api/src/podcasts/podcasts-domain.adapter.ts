@@ -12,7 +12,10 @@ import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
 import { csvDate } from "../work/entry-export.util";
 import { itemHref } from "../work/item-href.util";
 import { bucketizePodcastStatus } from "../work/status-bucket.util";
-import type { DataExportPodcastEntry } from "./podcast-export.types";
+import type {
+  DataExportPodcastEntry,
+  DataExportPodcastListen,
+} from "./podcast-export.types";
 
 /** The podcast library, as the modules that read every domain see it. */
 @Injectable()
@@ -67,10 +70,22 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
     return new Map(items.map((i) => [i.id, i.title]));
   }
 
-  async exportEntries(
-    userId: string,
-  ): Promise<{ podcasts: DataExportPodcastEntry[] }> {
-    const { entries, ratings } = await this.entriesWithRatings(userId);
+  async exportEntries(userId: string): Promise<{
+    podcasts: DataExportPodcastEntry[];
+    podcastListens: DataExportPodcastListen[];
+  }> {
+    const [{ entries, ratings }, listens] = await Promise.all([
+      this.entriesWithRatings(userId),
+      this.prisma.podcastListen.findMany({
+        where: { userId },
+        include: {
+          episode: {
+            include: { podcastItem: { include: { externalIds: true } } },
+          },
+        },
+        orderBy: { listenedAt: "asc" },
+      }),
+    ]);
 
     return {
       podcasts: entries.map((entry) => ({
@@ -91,6 +106,19 @@ export class PodcastsDomainAdapter implements DomainAdapter<"PODCASTS"> {
         startedAt: entry.startedAt?.toISOString() ?? null,
         finishedAt: entry.finishedAt?.toISOString() ?? null,
         createdAt: entry.createdAt.toISOString(),
+      })),
+      podcastListens: listens.map(({ episode, listenedAt }) => ({
+        podcast: {
+          title: episode.podcastItem.title,
+          sourceId: canonicalExternalId(
+            episode.podcastItem,
+            episode.podcastItem.externalIds,
+          ),
+        },
+        episodeGuid: episode.guid,
+        episodeTitle: episode.title,
+        episodePublishedAt: episode.publishedAt.toISOString(),
+        listenedAt: listenedAt?.toISOString() ?? null,
       })),
     };
   }

@@ -28,6 +28,7 @@ import { DataExportMusicEntryResponseDto } from "./data-export-music-entry-respo
 import { DataExportNotificationResponseDto } from "./data-export-notification-response.dto";
 import { DataExportPasskeyResponseDto } from "./data-export-passkey-response.dto";
 import { DataExportPodcastEntryResponseDto } from "./data-export-podcast-entry-response.dto";
+import { DataExportPodcastListenResponseDto } from "./data-export-podcast-listen-response.dto";
 import { DataExportProgressionResponseDto } from "./data-export-progression-response.dto";
 import { DataExportPushSubscriptionResponseDto } from "./data-export-push-subscription-response.dto";
 import { DataExportReadingGoalResponseDto } from "./data-export-reading-goal-response.dto";
@@ -89,6 +90,9 @@ export class UserDataExportResponseDto {
 
   /** Podcasts tracked. */
   podcasts!: DataExportPodcastEntryResponseDto[];
+
+  /** Every podcast episode listened to, relistens included. */
+  podcastListens!: DataExportPodcastListenResponseDto[];
 
   /**
    * Reserved for a future domain; always empty.

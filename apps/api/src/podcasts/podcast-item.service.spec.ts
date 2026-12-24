@@ -5,7 +5,10 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { makeConfig } from "../test-utils/stubs";
 import { PodcastItemService } from "./podcast-item.service";
 import type { PodcastIndexProvider } from "./providers/podcast-index.provider";
-import type { ProviderPodcastDetails } from "./providers/podcast-provider.types";
+import type {
+  ProviderPodcastDetails,
+  ProviderPodcastEpisode,
+} from "./providers/podcast-provider.types";
 
 const details: ProviderPodcastDetails = {
   summary: {
@@ -21,7 +24,23 @@ const details: ProviderPodcastDetails = {
   language: "en",
   siteUrl: null,
   latestEpisodeAt: null,
+  serial: false,
 };
+
+const episode = (
+  guid: string,
+  publishedAt = "2026-12-01",
+): ProviderPodcastEpisode => ({
+  guid,
+  title: `Episode ${guid}`,
+  type: "FULL",
+  publishedAt: new Date(publishedAt),
+  durationSec: null,
+  season: null,
+  number: null,
+  overview: null,
+  url: null,
+});
 
 const KEYS = { PODCASTINDEX_API_KEY: "key", PODCASTINDEX_API_SECRET: "secret" };
 
@@ -31,6 +50,8 @@ function makeService(
     getDetails?: Mock;
     search?: Mock;
     staleItems?: { id: string }[];
+    getEpisodes?: Mock;
+    storedEpisodes?: unknown[];
     config?: Record<string, string>;
   } = {},
 ) {
@@ -47,8 +68,16 @@ function makeService(
     ),
     updateMany: vi.fn().mockResolvedValue({ count: 0 }),
   };
+  const podcastEpisode = {
+    findMany: vi.fn().mockResolvedValue(overrides.storedEpisodes ?? []),
+    createMany: vi.fn(),
+    update: vi.fn(),
+    deleteMany: vi.fn(),
+  };
+  const getEpisodes = overrides.getEpisodes ?? vi.fn().mockResolvedValue([]);
   const prisma = {
     podcastItem,
+    podcastEpisode,
     podcastExternalId: {
       findUnique: vi.fn().mockResolvedValue(overrides.ref ?? null),
     },
@@ -56,13 +85,17 @@ function makeService(
   const getDetails = overrides.getDetails ?? vi.fn().mockResolvedValue(details);
   const service = new PodcastItemService(
     prisma,
-    { getDetails, search: overrides.search } as unknown as PodcastIndexProvider,
+    {
+      getDetails,
+      getEpisodes,
+      search: overrides.search,
+    } as unknown as PodcastIndexProvider,
     {
       record: vi.fn((_key: string, fn: () => Promise<unknown>) => fn()),
     } as unknown as JobRunService,
     makeConfig(overrides.config ?? KEYS),
   );
-  return { service, podcastItem, getDetails };
+  return { service, podcastItem, podcastEpisode, getDetails, getEpisodes };
 }
 
 beforeEach(() => {
@@ -158,5 +191,90 @@ describe("PodcastItemService.refreshStale", () => {
 
     await expect(service.refreshStale()).resolves.toBe(0);
     expect(podcastItem.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("PodcastItemService.syncEpisodes", () => {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
+
+  it("reads every episode at first, and drops the ones withdrawn unheard", async () => {
+    const { service, podcastItem, podcastEpisode, getEpisodes } = makeService({
+      getEpisodes: vi.fn().mockResolvedValue([episode("b"), episode("a")]),
+      storedEpisodes: [{ id: "row-a", ...episode("a") }],
+    });
+
+    await service.syncEpisodes({ id: "item", episodesSyncedAt: null }, "guid");
+
+    expect(getEpisodes).toHaveBeenCalledWith("guid", {});
+    expect(podcastEpisode.createMany.mock.calls[0][0].data).toEqual([
+      { podcastItemId: "item", ...episode("b") },
+    ]);
+    // Unchanged: nothing to write.
+    expect(podcastEpisode.update).not.toHaveBeenCalled();
+    expect(podcastEpisode.deleteMany).toHaveBeenCalledWith({
+      where: {
+        podcastItemId: "item",
+        guid: { notIn: ["b", "a"] },
+        publishedAt: undefined,
+        listens: { none: {} },
+      },
+    });
+    expect(podcastItem.update).toHaveBeenCalledWith({
+      where: { id: "item" },
+      data: { episodesSyncedAt: expect.any(Date), hasOlderEpisodes: false },
+    });
+  });
+
+  it("keeps the episodes past the source's limit, only out of its reach", async () => {
+    const all = Array.from({ length: 1000 }, (_, i) =>
+      episode(String(i), new Date(Date.UTC(2026, 0, 1000 - i)).toISOString()),
+    );
+    const { service, podcastItem, podcastEpisode } = makeService({
+      getEpisodes: vi.fn().mockResolvedValue(all),
+    });
+
+    await service.syncEpisodes({ id: "item", episodesSyncedAt: null }, "guid");
+
+    expect(podcastEpisode.deleteMany.mock.calls[0][0].where).toMatchObject({
+      publishedAt: { gt: all[999].publishedAt },
+    });
+    expect(podcastItem.update.mock.calls[0][0].data.hasOlderEpisodes).toBe(
+      true,
+    );
+  });
+
+  it("asks only for the recent ones in between, and withdraws nothing", async () => {
+    const { service, podcastItem, podcastEpisode, getEpisodes } = makeService({
+      getEpisodes: vi
+        .fn()
+        .mockResolvedValue([{ ...episode("a"), title: "Renamed" }]),
+      storedEpisodes: [{ id: "row-a", ...episode("a") }],
+    });
+
+    await service.syncEpisodes(
+      { id: "item", episodesSyncedAt: daysAgo(2) },
+      "guid",
+    );
+
+    expect(getEpisodes).toHaveBeenCalledWith("guid", {
+      since: expect.any(Date),
+    });
+    expect(podcastEpisode.update.mock.calls[0][0]).toMatchObject({
+      where: { id: "row-a" },
+      data: { title: "Renamed" },
+    });
+    expect(podcastEpisode.deleteMany).not.toHaveBeenCalled();
+    expect(podcastItem.update).not.toHaveBeenCalled();
+  });
+
+  it("deletes nothing when the source suddenly answers no episode", async () => {
+    const { service, podcastEpisode } = makeService();
+
+    await service.syncEpisodes(
+      { id: "item", episodesSyncedAt: daysAgo(8) },
+      "guid",
+    );
+
+    expect(podcastEpisode.deleteMany).not.toHaveBeenCalled();
   });
 });

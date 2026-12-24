@@ -35,6 +35,7 @@ describe("DomainRegistry", () => {
       bookEntry: empty,
       musicEntry: empty,
       podcastEntry: empty,
+      podcastListen: empty,
     } as unknown as PrismaService).exportEntries("u1");
 
     expect(merged).toEqual({
@@ -44,6 +45,7 @@ describe("DomainRegistry", () => {
       books: [],
       music: [],
       podcasts: [],
+      podcastListens: [],
     });
   });
 });

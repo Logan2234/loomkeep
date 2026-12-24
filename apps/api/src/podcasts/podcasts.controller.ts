@@ -19,6 +19,7 @@ import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
+import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { DomainGated } from "../users/domain-gate.guard";
 import {
@@ -29,12 +30,20 @@ import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto"
 import { ListEntriesQueryDto } from "../work/dto/list-entries-query.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { BulkUpdatePodcastEntriesBody } from "./dto/bulk-update-podcast-entries.dto";
+import {
+  EpisodeListensBatchDto,
+  EpisodeListensResponseDto,
+  UndoEpisodeListensDto,
+} from "./dto/episode-listens.dto";
 import { PodcastDetailResponseDto } from "./dto/podcast-detail-response.dto";
 import { PodcastStatusCountsQueryDto } from "./dto/podcast-entries-query.dto";
 import { PodcastEntryResponseDto } from "./dto/podcast-entry-response.dto";
+import { PodcastEpisodesResponseDto } from "./dto/podcast-episode-response.dto";
+import { PodcastEpisodesQueryDto } from "./dto/podcast-episodes-query.dto";
 import { PodcastSearchResponseDto } from "./dto/podcast-search-response.dto";
 import { UpdatePodcastEntryDto } from "./dto/update-podcast-entry.dto";
 import { UpsertPodcastEntryDto } from "./dto/upsert-podcast-entry.dto";
+import { PodcastEpisodesService } from "./podcast-episodes.service";
 import { PodcastItemService } from "./podcast-item.service";
 import { PodcastLibraryService } from "./podcast-library.service";
 
@@ -44,6 +53,7 @@ export class PodcastsController {
   constructor(
     private readonly podcastItems: PodcastItemService,
     private readonly library: PodcastLibraryService,
+    private readonly episodes: PodcastEpisodesService,
   ) {}
 
   /** Live catalogue search (Podcast Index). */
@@ -139,6 +149,57 @@ export class PodcastsController {
     await this.library.deleteEntry(user.sub, entryId);
   }
 
+  /** Marks picked episodes of one show, or takes their listens away. */
+  @HttpCode(HttpStatus.OK)
+  @Post("episodes/listens/batch")
+  @ApiOkResponse({ type: EpisodeListensResponseDto })
+  batchEpisodeListens(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: EpisodeListensBatchDto,
+  ): Promise<EpisodeListensResponseDto> {
+    return this.episodes.batchListens(user.sub, dto.action, dto.episodeIds);
+  }
+
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post("episodes/listens/undo")
+  async undoEpisodeListens(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: UndoEpisodeListensDto,
+  ): Promise<void> {
+    await this.episodes.undoListens(user.sub, dto);
+  }
+
+  /** Marks everything out up to this episode, itself included. */
+  @HttpCode(HttpStatus.OK)
+  @Post("episodes/:episodeId/listen-through")
+  @ApiOkResponse({ type: EpisodeListensResponseDto })
+  listenThrough(
+    @CurrentUser() user: JwtPayload,
+    @Param("episodeId") episodeId: string,
+  ): Promise<EpisodeListensResponseDto> {
+    return this.episodes.listenThrough(user.sub, episodeId);
+  }
+
+  @Get(":source/:sourceId/episodes")
+  @ApiOkResponse({ type: PodcastEpisodesResponseDto })
+  listEpisodes(
+    @CurrentUser() user: JwtPayload,
+    @Param("source") sourceParam: string,
+    @Param("sourceId") sourceId: string,
+    @Query() query: PodcastEpisodesQueryDto,
+  ): Promise<PodcastEpisodesResponseDto> {
+    return this.episodes.listEpisodes(
+      user.sub,
+      parsePodcastSource(sourceParam),
+      sourceId,
+      {
+        page: parsePageQuery(query.page, query.limit, DEFAULT_PAGE_SIZE),
+        order: query.order ?? "desc",
+        unheard: query.unheard === "true",
+      },
+    );
+  }
+
   /** The show's page: catalogue metadata + the user's library state. */
   @Get(":source/:sourceId")
   @ApiOkResponse({ type: PodcastDetailResponseDto })
@@ -149,12 +210,11 @@ export class PodcastsController {
   ): Promise<PodcastDetailResponseDto> {
     return this.library.getPodcastDetail(
       user.sub,
-      parseEnumParam(
-        sourceParam,
-        [PodcastSource.PODCAST_INDEX],
-        "podcast source",
-      ),
+      parsePodcastSource(sourceParam),
       sourceId,
     );
   }
 }
+
+const parsePodcastSource = (value: string): PodcastSource =>
+  parseEnumParam(value, [PodcastSource.PODCAST_INDEX], "podcast source");

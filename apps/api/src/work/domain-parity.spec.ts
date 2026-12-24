@@ -84,6 +84,9 @@ function prismaDouble(overrides: Record<string, Record<string, Mock>> = {}) {
           );
         }
 
+        // Counts read in SQL: none.
+        if (key === "$queryRaw") return vi.fn(async () => []);
+
         if (!models.has(key)) {
           models.set(
             key,
