@@ -35,9 +35,9 @@
       ? m.settings_search_count_many({ count: results.length, query })
       : m.settings_search_count_one({ count: results.length, query })}
   </p>
-  <div class="space-y-3">
+  <div class="v2:space-y-5 space-y-3">
     {#each resultGroups as group (group.section.slug)}
-      <section class="inset-card overflow-hidden">
+      <section class="setting-list">
         <SettingsLinkRow
           icon={group.section.icon}
           iconClass="h-5 w-5 shrink-0 {group.section.danger
@@ -52,20 +52,21 @@
               {group.section.label}
             </span>
             {#if group.section.description}
-              <span class="timecode block truncate text-[0.7rem]">
+              <span
+                class="timecode v2:font-sans v2:text-sm block truncate text-[0.7rem]">
                 {group.section.description}
               </span>
             {/if}
           </span>
         </SettingsLinkRow>
         {#if group.entries.length > 0}
-          <ul class="divide-border border-border divide-y border-t">
+          <ul class="setting-rows">
             {#each group.entries as hit (hit.entryId)}
               <li>
                 <a
                   href={hitHref(hit)}
                   onclick={() => settingsSearch.clear()}
-                  class="hover:bg-surface-2 text-dim hover:text-fg block py-3 pr-4 pl-12 text-sm transition-colors">
+                  class="hover:bg-surface-2 v2:hover:bg-hover v2:-mx-3 v2:rounded-xl v2:py-2.5 v2:pl-11 v2:text-[15px] text-dim hover:text-fg block py-3 pr-4 pl-12 text-sm transition-colors">
                   {hit.entryLabel}
                 </a>
               </li>

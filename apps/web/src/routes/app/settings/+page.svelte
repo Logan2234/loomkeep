@@ -20,6 +20,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { DOMAIN_IDS } from "#lib/constants/domains.js";
@@ -76,6 +77,28 @@
       : m.settings_preview_adult_off();
   });
 
+  const v2 = isUiV2();
+
+  const recovery = $derived.by(() => {
+    if (!mfa) return "";
+    return mfa.recoveryCodesRemaining > 1
+      ? m.settings_health_recovery_many({ count: mfa.recoveryCodesRemaining })
+      : m.settings_health_recovery_one({ count: mfa.recoveryCodesRemaining });
+  });
+
+  // The V2 has no row of account health above the list: each section says
+  // its own, under its name.
+  const accountPreview = $derived.by(() => {
+    if (!auth.user) return undefined;
+    if (v2 && !auth.user.emailVerified) return m.settings_email_not_verified();
+    return `${auth.user.username} · ${auth.user.email}`;
+  });
+  const mfaPreview = $derived(
+    v2
+      ? `${m.settings_health_mfa_on()} · ${recovery}`
+      : m.settings_health_mfa_on(),
+  );
+
   const importPreview = $derived.by(() => {
     if (!lastRun) return m.settings_preview_no_import();
     const source = IMPORTS_DEFINITION[lastRun.sourceId]?.label;
@@ -87,12 +110,10 @@
   });
 
   const previews = $derived({
-    security: auth.user
-      ? `${auth.user.username} · ${auth.user.email}`
-      : undefined,
+    security: accountPreview,
     "two-factor-authentication": mfa
       ? mfaOn
-        ? m.settings_health_mfa_on()
+        ? mfaPreview
         : m.settings_preview_mfa_off()
       : undefined,
     content: contentPreview,
@@ -115,20 +136,25 @@
     "data-sources": m.settings_preview_datasources(),
   });
 
-  const alerts = $derived({ "two-factor-authentication": recoveryLow });
+  const alerts = $derived({
+    security: v2 && auth.user?.emailVerified === false,
+    "two-factor-authentication": recoveryLow,
+  });
 </script>
 
 <!-- lg:hidden on the wrapper rather than per-block: above lg this route has
      already handed over to the first section. -->
 <div class="lg:hidden">
-  <PageHeader
-    icon="gear"
-    back="/app/profile"
-    backInHistory
-    title={m.common_settings()}
-    class="mb-6" />
+  {#if !v2}
+    <PageHeader
+      icon="gear"
+      back="/app/profile"
+      backInHistory
+      title={m.common_settings()}
+      class="mb-6" />
+  {/if}
 
-  {#if auth.user}
+  {#if auth.user && !v2}
     <div class="mb-6 flex flex-wrap gap-2">
       <span
         class="border-border flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold">
@@ -161,13 +187,7 @@
                 ? 'bg-warning'
                 : 'bg-success'}"
               aria-hidden="true"></span>
-            {mfa.recoveryCodesRemaining > 1
-              ? m.settings_health_recovery_many({
-                  count: mfa.recoveryCodesRemaining,
-                })
-              : m.settings_health_recovery_one({
-                  count: mfa.recoveryCodesRemaining,
-                })}
+            {recovery}
           </span>
         {/if}
       {/if}
@@ -183,7 +203,9 @@
         </a>
       {/if}
     </div>
+  {/if}
 
+  {#if auth.user}
     <SettingsNav variant="list" {previews} {alerts} />
   {/if}
 </div>

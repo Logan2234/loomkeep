@@ -242,10 +242,10 @@
       role={searchable ? undefined : "combobox"}
       class={inline
         ? "decoration-dim/50 hover:text-accent inline-flex max-w-full items-center gap-1 text-left underline underline-offset-4 transition-colors hover:decoration-current"
-        : `relative inline-flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40 ${
+        : `v2:min-h-10.5 v2:rounded-[10px] relative inline-flex max-w-[calc(100vw-1rem)] items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40 ${
             multiselect && values.length > 0
               ? "border-accent text-accent"
-              : "border-border text-dim hover:text-fg"
+              : "v2:border-transparent v2:bg-hover v2:text-fg v2:hover:bg-surface-2 border-border text-dim hover:text-fg"
           }`}
       aria-haspopup="listbox"
       aria-expanded={open}

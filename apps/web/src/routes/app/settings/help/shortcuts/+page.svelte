@@ -191,9 +191,12 @@
   rowPadding = "py-3",
 )}
   {#if title}
-    <p class="text-dim mb-2 text-sm font-semibold">{title}</p>
+    <h2
+      class="text-dim v2:font-display v2:text-fg v2:mt-10 v2:text-xl v2:font-bold mb-2 text-sm font-semibold">
+      {title}
+    </h2>
   {/if}
-  <section class="inset-card divide-border mb-4 divide-y p-5 last:mb-0 md:p-6">
+  <section class="setting-block setting-rows mb-4 last:mb-0">
     {#each shortcuts as { icon, label, keys } (label)}
       <div
         class="flex items-center justify-between gap-4 first:pt-0 last:pb-0 {rowPadding}">

@@ -318,7 +318,7 @@
             m.settings_data_overview_q2_answer(),
           )}
         </div>
-        <ul class="inset-card divide-border mt-4 divide-y">
+        <ul class="setting-list mt-4">
           {@render countRow(
             m.settings_data_overview_private_sessions(),
             overview.private.sessions,
@@ -394,7 +394,7 @@
             m.settings_data_overview_q4_answer(),
           )}
         </div>
-        <ul class="inset-card divide-border mt-4 divide-y">
+        <ul class="setting-list mt-4">
           {@render keepRow(
             m.settings_data_overview_keep_account_when(),
             m.settings_data_overview_keep_account(),

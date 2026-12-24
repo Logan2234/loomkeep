@@ -214,8 +214,8 @@
 </script>
 
 {#if auth.user}
-  <section class="inset-card p-5 md:p-6">
-    <div class="divide-border divide-y">
+  <section class="setting-block">
+    <div class="setting-rows">
       <div
         id="username"
         use:flashAnchor={{ anchor: "username", hash: page.url.hash }}
@@ -306,14 +306,14 @@
 
   <AppLockSetting />
 
-  <p class="timecode text-micro mt-6 mb-2 block tracking-[0.14em] uppercase">
+  <p class="setting-heading">
     {m.settings_go_further()}
   </p>
-  <ul class="inset-card divide-border divide-y">
+  <ul class="setting-list">
     <li>
       <SettingsLinkRow
         icon="monitor"
-        iconClass="text-accent h-5 w-5 shrink-0"
+        iconClass="text-accent v2:text-soft h-5 w-5 shrink-0"
         chevronClass="text-dim h-5 w-5 shrink-0"
         href={sectionHref("security/devices")}
         class="hover:bg-surface-2 flex items-center gap-3 px-4 py-3.5 transition-colors">
@@ -330,7 +330,7 @@
     <li>
       <SettingsLinkRow
         icon="activity"
-        iconClass="text-accent h-5 w-5 shrink-0"
+        iconClass="text-accent v2:text-soft h-5 w-5 shrink-0"
         chevronClass="text-dim h-5 w-5 shrink-0"
         href={sectionHref("security/activity")}
         class="hover:bg-surface-2 flex items-center gap-3 px-4 py-3.5 transition-colors">
