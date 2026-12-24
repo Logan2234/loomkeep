@@ -106,7 +106,7 @@
         sourceId: game.sourceId,
         status: "BACKLOG",
       }),
-    invalidates: invalidate.tracked("games"),
+    invalidates: invalidate.library(),
     errorToast: true,
   }));
 

@@ -120,7 +120,7 @@
         sourceId: book.sourceId,
         status: "TO_READ",
       }),
-    invalidates: invalidate.tracked("books"),
+    invalidates: invalidate.library(),
     errorToast: true,
   }));
 

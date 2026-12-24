@@ -817,7 +817,11 @@
       commit: async () => {
         try {
           await inBatches(target, bulk!.remove);
-          await queryClient.invalidateQueries({ queryKey: keys.library.all() });
+          await Promise.all(
+            invalidate
+              .library()
+              .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+          );
         } catch (err) {
           toast.error(resolveApiError(err));
         } finally {

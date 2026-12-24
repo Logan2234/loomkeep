@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { invalidate } from "#lib/api/invalidations.js";
+  import { useQueryClient } from "@tanstack/svelte-query";
   import { useImportJob } from "./import-job.svelte";
   import ImportPlanItems from "./ImportPlanItems.svelte";
   import { useMatchSearch } from "./match-search.svelte";
@@ -74,6 +76,8 @@
   const descriptor: AvailableImportSourceDescriptor =
     IMPORTS_DEFINITION[source];
 
+  const queryClient = useQueryClient();
+
   let analyzeJobId = $state<string | null>(null);
   let plan = $state<ImportPlanDto | null>(null);
 
@@ -81,6 +85,11 @@
   let pollingNext = $state<"review" | "done">("review");
   const tracked = useImportJob(() => source, {
     onsettled: (settled) => {
+      // A commit that failed halfway wrote what came before.
+      if (pollingNext === "done") {
+        for (const queryKey of invalidate.imported())
+          void queryClient.invalidateQueries({ queryKey });
+      }
       if (settled.status === "failed") {
         jobError = importJobError(settled);
         phase = pollingNext === "review" ? "input" : "review";

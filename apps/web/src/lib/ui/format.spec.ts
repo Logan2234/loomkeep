@@ -8,6 +8,7 @@ import {
   formatDurationMs,
   formatHours,
   formatLanguage,
+  formatMonth,
   formatPercent,
   formatRelative,
   formatRuntime,
@@ -20,6 +21,21 @@ import {
 vi.mock("../auth/auth.svelte", () => ({ auth: { user: { locale: "en" } } }));
 const originalGetLocale = getLocale;
 const originalUser = auth.user;
+
+describe("formatMonth", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+
+  // A month's first midnight UTC is still the month before in New York.
+  it("names the month whatever the reader's time zone", () => {
+    process.env.TZ = "America/New_York";
+
+    expect(formatMonth("2026-01", "en")).toBe("Jan");
+    expect(formatMonth("2026-12", "en")).toBe("Dec");
+  });
+});
 
 describe("localized presentation helpers", () => {
   it("formats percentages and keeps separate KPI units", () => {

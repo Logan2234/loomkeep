@@ -58,7 +58,7 @@
 
   const addMut = createApiMutation(() => ({
     mutate: add,
-    invalidates: invalidate.shown(sagaKey),
+    invalidates: invalidate.libraryEntry(sagaKey),
     errorToast: true,
   }));
 </script>

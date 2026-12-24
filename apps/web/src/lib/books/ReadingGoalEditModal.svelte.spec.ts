@@ -24,7 +24,6 @@ it("says so when the API refuses the field", async () => {
   renderWithQuery(ReadingGoalEditModal, {
     year: 2026,
     goal: null,
-    onSaved: vi.fn(),
     onclose: vi.fn(),
   });
 

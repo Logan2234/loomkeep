@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { invalidate } from "#lib/api/invalidations.js";
   import { episodeCode } from "@loomkeep/shared/rules";
   import type {
     EpisodeWatchRestoreBodyDto,
@@ -122,6 +123,7 @@
       popCheck(episodeId);
       if (ask) rewatchPrompt = { count: 1 };
     },
+    invalidates: invalidate.library(),
     onError: (err) => onError(resolveApiError(err)),
   }));
   const markUnwatchMut = createApiMutation(() => ({
@@ -130,6 +132,7 @@
       await reload();
       offerUndo(m.media_bulk_unwatched_one(), { restore: removed });
     },
+    invalidates: invalidate.library(),
     onError: (err) => onError(resolveApiError(err)),
   }));
   const confirmCatchupYesMut = createApiMutation(() => ({
@@ -138,6 +141,7 @@
       await reload();
       tapFeedback();
     },
+    invalidates: invalidate.library(),
     onError: (err) => onError(resolveApiError(err)),
   }));
   const markSeasonMut = createApiMutation(() => ({
@@ -146,6 +150,7 @@
       await reload();
       tapFeedback();
     },
+    invalidates: invalidate.library(),
     onError: (err) => onError(resolveApiError(err)),
   }));
   const unwatchSeasonMut = createApiMutation(() => ({
@@ -155,6 +160,7 @@
       const count = new Set(removed.map((watch) => watch.episodeId)).size;
       offerUndo(bulkMessage("unwatch", count), { restore: removed });
     },
+    invalidates: invalidate.library(),
     onError: (err) => onError(resolveApiError(err)),
   }));
 
@@ -185,6 +191,7 @@
       );
       if (ask && touched > 0) rewatchPrompt = { count: touched };
     },
+    invalidates: invalidate.library(),
     onError: (err) => onError(resolveApiError(err)),
   }));
   const undoMut = createApiMutation(() => ({
@@ -196,6 +203,7 @@
       await reload();
       toast.success(m.media_action_undone(), 2000);
     },
+    invalidates: invalidate.library(),
     onError: (err) => onError(resolveApiError(err)),
   }));
 
@@ -207,6 +215,7 @@
       rewatchPrompt = null;
       await reload();
     },
+    invalidates: invalidate.library(),
     onError: (err) => onError(resolveApiError(err)),
   }));
 

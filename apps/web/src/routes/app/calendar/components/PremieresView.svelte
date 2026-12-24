@@ -51,7 +51,7 @@
         type: "SERIES",
         status: "PLANNED",
       }),
-    invalidates: invalidate.premiereFollow(),
+    invalidates: invalidate.library(),
     successToast: (_, p) =>
       m.calendar_premieres_added_toast({ title: p.title }),
     errorToast: true,

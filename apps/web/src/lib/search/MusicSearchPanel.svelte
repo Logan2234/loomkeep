@@ -113,7 +113,7 @@
         sourceId: album.sourceId,
         status: "TO_LISTEN",
       }),
-    invalidates: invalidate.tracked("music"),
+    invalidates: invalidate.library(),
     errorToast: true,
   }));
 
