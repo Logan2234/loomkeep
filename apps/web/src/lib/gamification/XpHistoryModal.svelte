@@ -65,7 +65,7 @@
 
   // Noon, so no timezone shift can move a "YYYY-MM-DD" onto its neighbour.
   const dayDate = (day: string, options: Intl.DateTimeFormatOptions) =>
-    formatDate(`${day}T12:00:00`, options);
+    formatDate(day, options);
 
   function dayLabel(day: string): string {
     const date = dayDate(day, {

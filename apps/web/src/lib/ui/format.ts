@@ -105,6 +105,10 @@ export const formatDate = (
       : options,
   ).format(new Date(date));
 
+/** Formats a "YYYY-MM" month, e.g. "janv." by default. */
+export const formatMonth = (yearMonth: string, locale?: string): string =>
+  formatDate(`${yearMonth}-01`, MONTH_SHORT_OPTIONS, locale);
+
 /** Formats a date as a time, e.g. "14:32" by default. Accepts an ISO string or a `Date`. */
 export function formatTime(
   date: string | Date,

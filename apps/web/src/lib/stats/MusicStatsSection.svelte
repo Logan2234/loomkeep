@@ -5,11 +5,7 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { getMusicStats } from "#lib/api/stats.js";
-  import {
-    formatDate,
-    formatPercent,
-    MONTH_SHORT_OPTIONS,
-  } from "#lib/ui/format.js";
+  import { formatPercent, formatMonth } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import PremiumTeaser from "../premium/PremiumTeaser.svelte";
   import HistogramBars from "./HistogramBars.svelte";
@@ -52,7 +48,7 @@
       );
       const key = month.toISOString().slice(0, 7);
       return {
-        label: formatDate(`${key}-01`, MONTH_SHORT_OPTIONS),
+        label: formatMonth(key),
         value: counts.get(key) ?? 0,
       };
     });
