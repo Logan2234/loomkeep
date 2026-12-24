@@ -1,0 +1,37 @@
+---
+title: TMDB
+description: Your ratings, watchlist and favorites from TMDB.
+sidebar:
+  order: 2.7
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+**What comes in:** the films and series you rated, your watchlist and your
+favorites. TMDB's export carries no reviews, no custom lists and no viewing
+history, and rated episodes aren't imported yet.
+
+<Steps>
+
+1. On TMDB, open your ratings, your watchlist and your favorites, and export
+   each one as CSV from the page's menu. TMDB sends the files by email.
+2. In Loomkeep, open **Settings › Import › TMDB** and drop all the CSV files at
+   once.
+3. Review and import: see [how an import works](/guide/imports/#how-an-import-works).
+
+</Steps>
+
+Loomkeep's films and series come from TMDB, so its ids match exactly.
+
+A few things to know:
+
+- **Watched or not:** TMDB has no "watched" status. A film you rated or marked
+  as a favorite counts as watched, a series as being watched. A favorite you
+  haven't rated and that is also on your watchlist stays to watch. A film you
+  saw without rating it can't be told apart: TMDB doesn't export it.
+- **File names:** TMDB gives the watchlist and the favorites the same columns.
+  Keep "watchlist" or "favorites" in the file's name, or add it: Loomkeep asks
+  for it rather than guessing.
+- **Dates:** TMDB dates the rating, not the viewing, so the watch stays undated.
+  That date becomes the one the title joined your library.
+- **Episodes:** a rated episode is skipped, and the review step doesn't list it.

@@ -16,7 +16,7 @@ export type AvailableImportSourceDescriptor = ImportSourceBase & {
     placeholder?: string;
     textEncoding?: string;
     /**
-     * Several files in one run (IMDb's ratings, watchlist and lists), sent as
+     * Several files in one run (IMDb's or TMDB's ratings, watchlist…), sent as
      * a JSON array of `{ name, text }` — the name tells them apart.
      */
     multiple?: boolean;

@@ -29,6 +29,7 @@ import { MyAnimeListMatchResolver } from "./sources/myanimelist/myanimelist-matc
 import { MyAnimeListImportSource } from "./sources/myanimelist/myanimelist.source";
 import { SimklImportSource } from "./sources/simkl/simkl.source";
 import { SteamImportSource } from "./sources/steam/steam.source";
+import { TmdbImportSource } from "./sources/tmdb/tmdb.source";
 import { TraktImportSource } from "./sources/trakt/trakt.source";
 import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
 
@@ -69,6 +70,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
     MyAnimeListImportSource,
     LetterboxdImportSource,
     ImdbImportSource,
+    TmdbImportSource,
     StoryGraphImportSource,
     GoodreadsImportSource,
     BabelioImportSource,
@@ -85,6 +87,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
         MyAnimeListImportSource,
         LetterboxdImportSource,
         ImdbImportSource,
+        TmdbImportSource,
         StoryGraphImportSource,
         GoodreadsImportSource,
         BabelioImportSource,
