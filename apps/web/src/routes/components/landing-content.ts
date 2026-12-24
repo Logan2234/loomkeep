@@ -15,6 +15,8 @@ export const SALLES: {
   catalog: string | null;
   color: string | null;
   shipped: boolean;
+  /** Shipped, but not finished: never sold as the equal of the others. */
+  earlyAccess?: boolean;
 }[] = [
   {
     id: "video",
@@ -52,9 +54,10 @@ export const SALLES: {
     id: "podcasts",
     label: m.common_Podcasts,
     detail: m.landing_salle_podcasts_detail,
-    catalog: null,
-    color: null,
-    shipped: false,
+    catalog: "Podcast Index",
+    color: "var(--stat-podcasts)",
+    shipped: true,
+    earlyAccess: true,
   },
   {
     id: "boardgames",
@@ -206,7 +209,7 @@ export const SALLES_V2: typeof SALLES = [
   {
     id: "manga",
     label: m.landing_salle_manga_label,
-    detail: m.landing_salle_podcasts_detail,
+    detail: m.landing_salle_boardgames_detail,
     catalog: null,
     color: null,
     shipped: false,

@@ -41,8 +41,8 @@ La preuve vient du produit et de sa transparence.
 
 Autorisé :
 
-- Des chiffres vérifiables sur le produit : 4 domaines ouverts, 11 sources
-  d'import, 3 langues, une app Android.
+- Des chiffres vérifiables sur le produit : 4 domaines ouverts et les podcasts
+  en accès anticipé, 11 sources d'import, 3 langues, une app Android.
 - Le produit montré : affiches réelles, captures, comparateur interactif.
 - La transparence : code public, feuille de route publique
   (feedback.loomkeep.app), notes de version, prix des concurrents datés.
@@ -53,8 +53,9 @@ Jamais :
 
 - « Rejoins des milliers d'utilisateurs », « la communauté », ou un chiffre
   d'usage qui n'est pas réel et mesuré (avec sa date).
-- Les domaines annoncés (podcasts, jeux de société) présentés comme
-  disponibles.
+- Les domaines annoncés (jeux de société, mangas) présentés comme
+  disponibles, ni les podcasts sans dire « accès anticipé » : on y suit des
+  émissions, pas encore des épisodes.
 - Un superlatif indémontrable : « le meilleur », « le seul ».
 - Un fait sur un concurrent sans source publique ni date.
 - « Gratuit pour toujours » : premium existe comme amorce. On dit « gratuit »,
@@ -93,7 +94,7 @@ paragraphe qui suit. Une phrase ne porte jamais plus d'une métaphore.
 | Billet       | Le compte unique                             | Titre seulement, suivi d'une explication                                      |
 | Entrée libre | Gratuit                                      | Surtitre, avec « gratuit » écrit en clair au-dessus de la ligne de flottaison |
 
-Six salles : quatre ouvertes, deux en préparation, dit une fois par section.
+Six salles : quatre ouvertes, une en accès anticipé, une en préparation, dit une fois par section.
 
 ## Ton
 
