@@ -9,6 +9,9 @@ import { episodeCode, MESSAGE_LINK, profilePath } from "@loomkeep/shared/rules";
  * `- ` lists and ``` code blocks. Parsed into nodes the component renders
  * itself, never into HTML: a message is someone else's text, so nothing in
  * it may become markup.
+ *
+ * A private note (`note`) also has `#`, `##` and `###` headings, `---`
+ * separators and `1. ` lists, which would be out of scale in a bubble.
  */
 export type ChatNode =
   | { type: "text"; text: string }
@@ -22,7 +25,15 @@ export type ChatNode =
       children: ChatNode[];
     }
   | { type: "list"; items: ChatNode[][] }
+  | { type: "ordered"; items: { number: number; children: ChatNode[] }[] }
+  | { type: "heading"; level: 1 | 2 | 3; children: ChatNode[] }
+  | { type: "separator" }
   | { type: "codeblock"; text: string };
+
+interface MarkdownOptions {
+  /** A private note, not a message or a comment. */
+  note?: boolean;
+}
 
 type Wrapper = "strong" | "em" | "strike" | "spoiler";
 
@@ -45,15 +56,23 @@ const MENTION = new RegExp(MENTION_PATTERN, "y");
 const USER = /@\[([^\]\n]{1,60})\]\((\/app\/u\/[\w.-]+)\)/y;
 const EPISODE = /S(\d{1,2}) ?E(\d{1,3})/iy;
 const WORD = /[\p{L}\p{N}]/u;
+const HEADING = /^(#{1,3}) +(?=\S)/;
+const SEPARATOR = /^-{3,}\s*$/;
+const ORDERED = /^(\d{1,3})\. /;
 
-export function parseChatMarkdown(source: string): ChatNode[] {
+export function parseChatMarkdown(
+  source: string,
+  { note = false }: MarkdownOptions = {},
+): ChatNode[] {
   const lines = source.split("\n");
   const nodes: ChatNode[] = [];
   let paragraph: string[] = [];
 
   const flush = () => {
     if (paragraph.length === 0) return;
-    const text = paragraph.join("\n");
+    const joined = paragraph.join("\n");
+    // A note's blocks have margins of their own.
+    const text = note ? joined.replace(/^\n+|\n+$/g, "") : joined;
     nodes.push(...parseInline(text, 0, text.length));
     paragraph = [];
   };
@@ -105,6 +124,43 @@ export function parseChatMarkdown(source: string): ChatNode[] {
       });
       i += items.length - 1;
       continue;
+    }
+
+    if (note) {
+      const heading = HEADING.exec(line);
+
+      if (heading) {
+        flush();
+        nodes.push({
+          type: "heading",
+          level: heading[1].length as 1 | 2 | 3,
+          children: parseInline(line, heading[0].length, line.length),
+        });
+        continue;
+      }
+
+      if (SEPARATOR.test(line)) {
+        flush();
+        nodes.push({ type: "separator" });
+        continue;
+      }
+
+      if (ORDERED.test(line)) {
+        const items = run(i, (other) => ORDERED.test(other));
+        flush();
+        nodes.push({
+          type: "ordered",
+          items: items.map((item) => {
+            const [prefix, number] = ORDERED.exec(item)!;
+            return {
+              number: Number(number),
+              children: parseInline(item, prefix.length, item.length),
+            };
+          }),
+        });
+        i += items.length - 1;
+        continue;
+      }
     }
 
     paragraph.push(line);
@@ -218,13 +274,17 @@ function parseInline(source: string, start: number, end: number): ChatNode[] {
   return nodes;
 }
 
-/** The closing marker, skipping code spans; an empty pair is no pair. */
+/**
+ * The closing marker, skipping code spans; an empty pair is no pair, and a
+ * lone star with a space on its inner side is a multiplication: `2 * 3 * 4`.
+ */
 function findClose(
   source: string,
   token: string,
   from: number,
   end: number,
 ): number {
+  if (token === "*" && /\s/.test(source[from] ?? "")) return -1;
   let i = from;
 
   while (i < end) {
@@ -241,6 +301,11 @@ function findClose(
       // `**` closing a `*` span would read the first star as the end.
       if (token === "*" && source.startsWith("**", i) && i + 2 <= end) {
         i += 2;
+        continue;
+      }
+
+      if (token === "*" && /\s/.test(source[i - 1])) {
+        i++;
         continue;
       }
 
@@ -261,7 +326,16 @@ function findClose(
 
 /** How a character of the composer reads while typing, before it's sent. */
 export type LiveStyle =
-  "marker" | "strong" | "em" | "strike" | "code" | "spoiler";
+  | "marker"
+  | "strong"
+  | "em"
+  | "strike"
+  | "code"
+  | "spoiler"
+  | "heading1"
+  | "heading2"
+  | "heading3"
+  | "separator";
 
 /**
  * The composer's text styled as it'll read once sent, character by
@@ -270,7 +344,10 @@ export type LiveStyle =
  * markers only while the caret is in it. Read line by line, as most of what
  * people type spans one; a fenced block is code from fence to fence.
  */
-export function liveStyles(source: string): {
+export function liveStyles(
+  source: string,
+  { note = false }: MarkdownOptions = {},
+): {
   styles: Set<LiveStyle>[];
   spanOf: number[];
   spans: { from: number; to: number }[];
@@ -350,8 +427,19 @@ export function liveStyles(source: string): {
       fenced = !fenced;
     } else if (fenced) {
       mark(offset, end, "code");
+    } else if (note && SEPARATOR.test(line)) {
+      mark(offset, end, "separator");
+      span(offset, end, line.length, 0);
+    } else if (note && HEADING.test(line)) {
+      const [prefix, hashes] = HEADING.exec(line)!;
+      const text = offset + prefix.length;
+      mark(offset, text, "marker");
+      mark(offset, end, `heading${hashes.length as 1 | 2 | 3}`);
+      span(offset, end, prefix.length, 0);
+      scan(text, end);
     } else {
-      const prefix = /^(?:> ?|[-*] )/.exec(line);
+      const prefix =
+        /^(?:> ?|[-*] )/.exec(line) ?? (note ? ORDERED.exec(line) : null);
       if (prefix) mark(offset, offset + prefix[0].length, "marker");
       scan(offset + (prefix?.[0].length ?? 0), end);
     }
@@ -365,6 +453,11 @@ export function liveStyles(source: string): {
 /** One line for a conversation list: spoilers dotted out, markers dropped. */
 export function chatPreview(source: string): string {
   return flatten(parseChatMarkdown(source));
+}
+
+/** One line for a library's notes column, null without a note. */
+export function notePreview(source: string | null): string | null {
+  return source && flatten(parseChatMarkdown(source, { note: true }));
 }
 
 function flatten(nodes: ChatNode[]): string {
@@ -388,6 +481,11 @@ function flatten(nodes: ChatNode[]): string {
           return "•••";
         case "list":
           return ` ${node.items.map(flatten).join(" · ")} `;
+        case "ordered":
+          return ` ${node.items.map((item) => flatten(item.children)).join(" · ")} `;
+        case "separator":
+          return " ";
+        case "heading":
         case "quote":
           return ` ${flatten(node.children)} `;
         default:
@@ -423,6 +521,8 @@ export function episodeSeries(
         series.add(node.href);
       } else if (node.type === "list") {
         node.items.forEach(visit);
+      } else if (node.type === "ordered") {
+        node.items.forEach((item) => visit(item.children));
       } else if ("children" in node) {
         visit(node.children);
       }
@@ -510,6 +610,14 @@ function wrapSelection(
   format: ChatFormat,
 ): { value: string; start: number; end: number } {
   const marker = CHAT_FORMATS[format];
+  // A double-click takes the space after the word, and `*word *` is no italic.
+  const selected = value.slice(start, end);
+
+  if (selected.trim()) {
+    start += selected.length - selected.trimStart().length;
+    end -= selected.length - selected.trimEnd().length;
+  }
+
   return {
     value:
       value.slice(0, start) +

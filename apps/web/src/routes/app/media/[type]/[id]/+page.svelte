@@ -599,10 +599,12 @@
                     ownershipSource: source,
                   })} />
 
-              <NoteField
-                value={entry.notes}
-                placeholder={m.media_note_placeholder()}
-                onChange={(v) => patchMut.mutate({ notes: v })} />
+              {#key entry.id}
+                <NoteField
+                  value={entry.notes}
+                  placeholder={m.media_note_placeholder()}
+                  onChange={(v) => patchMut.mutate({ notes: v })} />
+              {/key}
 
               {#if isMovie && (entry.status === "COMPLETED" || replays.length > 0)}
                 <hr class="border-border" />

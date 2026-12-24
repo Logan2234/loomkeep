@@ -13,15 +13,18 @@
     text,
     cardHrefs = [],
     fallbackSeries = null,
+    note = false,
   }: {
     text: string;
     /** The message's work cards: an episode code may belong to their series. */
     cardHrefs?: string[];
     /** A work's discussion: the series its episode codes mean by default. */
     fallbackSeries?: string | null;
+    /** A private note: headings, separators and numbered lists too. */
+    note?: boolean;
   } = $props();
 
-  const nodes = $derived(parseChatMarkdown(text));
+  const nodes = $derived(parseChatMarkdown(text, { note }));
   const series = $derived(episodeSeries(nodes, cardHrefs, fallbackSeries));
   let revealed = $state<Set<ChatNode>>(new Set());
 
@@ -76,17 +79,30 @@
           {node.code}
         </span>{/if}{:else if node.type === "strong"}<strong>
         {@render render(node.children)}
-      </strong>{:else if node.type === "em"}<em>
+      </strong>{:else if node.type === "em"}<em class="[font-synthesis:style]">
         {@render render(node.children)}
       </em>{:else if node.type === "strike"}<s>
         {@render render(node.children)}
       </s>{:else if node.type === "quote"}<blockquote
-        class="border-accent/60 text-dim my-0.5 border-l-2 pl-2.5">
+        class="border-accent/60 text-dim border-l-2 pl-2.5 {note
+          ? 'my-2'
+          : 'my-0.5'}">
         {@render render(node.children)}
       </blockquote>{:else if node.type === "list"}<ul
-        class="my-0.5 list-disc pl-5">
+        class="list-disc pl-5 {note ? 'my-2' : 'my-0.5'}">
         {#each node.items as item, j (j)}<li>{@render render(item)}</li>{/each}
-      </ul>{:else if node.type === "codeblock"}<pre
+      </ul>{:else if node.type === "ordered"}<ol class="my-2 list-decimal pl-6">
+        {#each node.items as item, j (j)}<li value={item.number}>
+            {@render render(item.children)}
+          </li>{/each}
+      </ol>{:else if node.type === "heading"}<svelte:element
+        this={`h${node.level + 2}`}
+        class="text-fg mt-4 mb-1 font-bold first:mt-0 {node.level === 3
+          ? 'text-sm'
+          : `font-display leading-tight ${node.level === 1 ? 'text-xl' : 'text-base'}`}">
+        {@render render(node.children)}
+      </svelte:element>{:else if node.type === "separator"}<hr
+        class="border-border my-4" />{:else if node.type === "codeblock"}<pre
         class="bg-surface-2 my-1 overflow-x-auto rounded-lg px-2.5 py-2 font-mono text-[0.8em] whitespace-pre">{node.text}</pre>{:else if revealed.has(node)}<span
         class="decoration-dim underline decoration-dotted underline-offset-2">
         {@render render(node.children)}

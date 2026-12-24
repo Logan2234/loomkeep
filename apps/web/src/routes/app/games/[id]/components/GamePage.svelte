@@ -531,10 +531,12 @@
           platforms={detail.platforms}
           onChange={(platform) => onPatch({ platform })} />
       {/if}
-      <NoteField
-        value={entry.notes}
-        placeholder={m.game_note_placeholder()}
-        onChange={(notes) => onPatch({ notes })} />
+      {#key entry.id}
+        <NoteField
+          value={entry.notes}
+          placeholder={m.game_note_placeholder()}
+          onChange={(notes) => onPatch({ notes })} />
+      {/key}
     </TrackingBlock>
   {/if}
 {/snippet}

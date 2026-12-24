@@ -73,6 +73,7 @@ export function composerRuns(
   text: string,
   mentions: Mention[],
   caret: { start: number; end: number } | null = null,
+  options: { note?: boolean } = {},
 ): ComposerRun[] {
   const underlined = Array.from({ length: text.length }, () => false);
 
@@ -94,7 +95,7 @@ export function composerRuns(
     }
   }
 
-  const { styles, spanOf, spans } = liveStyles(text);
+  const { styles, spanOf, spans } = liveStyles(text, options);
   const hidden = spanOf.map((index) => {
     if (index === -1) return false;
     const { from, to } = spans[index];
@@ -109,9 +110,13 @@ export function composerRuns(
     if (k < text.length && keyOf(k) === keyOf(start)) continue;
     runs.push({
       text: text.slice(start, k),
-      styles: [...styles[start]].sort(),
+      styles:
+        styles[start].has("separator") && !hidden[start]
+          ? ["marker"]
+          : [...styles[start]].sort(),
       underlined: underlined[start],
-      hidden: hidden[start],
+      // A separator is drawn as a rule in place of its dashes.
+      hidden: hidden[start] && !styles[start].has("separator"),
     });
     start = k;
   }
@@ -129,6 +134,11 @@ const STYLE_CLASS: Record<LiveStyle, string> = {
   code: "bg-surface-2 text-accent rounded-sm px-0.5 font-mono text-[0.9em]",
   spoiler:
     "rounded-sm bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_6px,transparent_6px_12px)]",
+  heading1: "font-display text-xl font-bold",
+  heading2: "font-display text-base font-bold",
+  heading3: "text-sm font-bold",
+  separator:
+    "inline-block w-full overflow-hidden text-transparent bg-[linear-gradient(var(--border),var(--border))] bg-[length:100%_1px] bg-center bg-no-repeat",
 };
 
 /** The classes a visible run is drawn with in the field. */

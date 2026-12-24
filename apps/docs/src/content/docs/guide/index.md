@@ -65,6 +65,25 @@ logs one for you while you play or read.
 Logging sessions is optional: a book marked Read without any session still
 counts as finished.
 
+## Private notes
+
+Each title you track has a private note, that only you can read, under **My
+tracking** on its page. It is saved when you leave the field, and holds up to
+5,000 characters.
+
+It understands the same formatting as [Messages](/guide/messages/#writing)
+(bold, italic, quotes, `- ` lists, code…), plus, at the start of a line:
+
+| Type                | Shows                     |
+| ------------------- | ------------------------- |
+| `# `, `## `, `### ` | a heading, in three sizes |
+| `1. `               | a numbered list           |
+| `---` alone         | a separator               |
+
+The buttons under the field do the same for the line you are on. **Enter**
+goes on with a list or a quote, and leaves it on an empty line. In a series'
+note, an episode code such as `S02E05` opens that episode.
+
 ## History
 
 Everything you watch, play, read and listen to is dated, so your history and
