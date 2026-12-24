@@ -192,7 +192,7 @@ it("starts the week on Monday, and narrows only when one watches", async () => {
   renderWithQuery(StatsPage, {});
 
   const week = await screen.findByRole("img", {
-    name: new RegExp(`^${m.stats_video_weekday().replace(/[?()]/g, "\\$&")}`),
+    name: (name) => name.startsWith(m.stats_video_weekday()),
   });
   expect(week.getAttribute("aria-label")).toMatch(/Mon: 10.*Sat: 60, Sun: 0$/);
 
