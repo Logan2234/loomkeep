@@ -21,6 +21,11 @@ history from before it was started.
 
 ### Other changes
 
+- Podcasts, in early access: turn them on in Settings › Domains to search
+  shows, follow them with a status, a rating and notes, put them in lists and
+  export them. No episode yet. Self-hosting: they need a free Podcast Index key
+  (`PODCASTINDEX_API_KEY`, `PODCASTINDEX_API_SECRET`), and stay hidden without
+  it; `PODCASTS_DOMAIN_ENABLED=false` turns them off.
 - From December 1st to January 1st, Loomkeep dresses up for Christmas: snow on
   the loading screen, the home's posters and the public pages, a Santa hat on
   the logo, a string of lights on the home and candy cane progress bars there.

@@ -19,6 +19,7 @@ export const STORAGE_KEYS = {
   openInAppDismissed: "lk-open-in-app-dismissed",
   discoverInviteDismissed: "lk-discover-invite-dismissed",
   recentSearches: "lk-recent-searches",
+  podcastsEarlyAccessDismissed: "lk-podcasts-early-access-dismissed",
   nativePushToken: "lk-native-push-token",
   libraryView: (domain: SavedViewDomain) =>
     `lk-library-view-${domain.toLowerCase()}`,

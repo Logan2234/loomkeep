@@ -7,6 +7,7 @@ import {
   GAME_STATUS_META,
   MEDIA_STATUS_META,
   MUSIC_STATUS_META,
+  PODCAST_STATUS_META,
 } from "#lib/constants/status-labels.js";
 import { STATUS_LOOKS, type StatusTone } from "#lib/constants/status-looks.js";
 import { m } from "#lib/paraglide/messages.js";
@@ -18,6 +19,7 @@ const LABELS: Record<WorkDomain, Record<string, { label: string }>> = {
   BOOKS: BOOK_STATUS_META,
   GAMES: GAME_STATUS_META,
   MUSIC: MUSIC_STATUS_META,
+  PODCASTS: PODCAST_STATUS_META,
 };
 
 const toneOf = (domain: WorkDomain, p: WorkProgressDto): StatusTone =>
@@ -140,6 +142,12 @@ const DID: Record<WorkDomain, Partial<Record<StatusTone, () => string>>> = {
     dropped: m.work_friends_did_games_dropped,
   },
   MUSIC: {
+    done: m.work_friends_did_music_done,
+    active: m.work_friends_did_music_active,
+    idle: m.work_friends_did_music_idle,
+    dropped: m.work_friends_did_music_dropped,
+  },
+  PODCASTS: {
     done: m.work_friends_did_music_done,
     active: m.work_friends_did_music_active,
     idle: m.work_friends_did_music_idle,

@@ -745,5 +745,18 @@
   "creator_job_makeup": "Trucco",
   "creator_job_stunts": "Acrobazie",
   "creator_job_presenter": "Presentazione",
-  "creator_job_thanks": "Ringraziamenti"
+  "creator_job_thanks": "Ringraziamenti",
+  "podcast_library_count_one": "{count} podcast",
+  "podcast_library_count_many": "{count} podcast",
+  "podcast_author": "Autore",
+  "podcast_status_to_listen_description": "Nella tua lista, non ancora iniziato.",
+  "podcast_status_listening_description": "Stai seguendo questo podcast.",
+  "podcast_status_listened_description": "Hai finito questo podcast.",
+  "podcast_start_listening": "Inizia ad ascoltare",
+  "podcast_mark_listened": "L'ho finito",
+  "podcast_latest_episode": "Ultimo episodio",
+  "podcast_categories": "Categorie",
+  "podcast_website": "Sito web",
+  "podcast_early_access_banner": "I podcast sono in accesso anticipato: puoi seguire i programmi, gli episodi arriveranno dopo. Alcuni programmi possono mancare dal catalogo.",
+  "podcast_kind": "Podcast"
 }

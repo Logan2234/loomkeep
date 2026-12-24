@@ -1,6 +1,9 @@
 <script lang="ts">
   import { isCoarsePointer } from "#lib/ui/pointer.js";
-  import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
+  import {
+    STARTER_DOMAINS,
+    type StarterDomain,
+  } from "@loomkeep/shared/catalog";
   import type { StarterCardDto } from "#lib/api/generated/contracts.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
@@ -51,7 +54,7 @@
     aside = false,
     onfinish,
   }: {
-    initialDomain?: WorkDomain;
+    initialDomain?: StarterDomain;
     /** Blur the top card's cover behind the whole page. */
     backdrop?: boolean;
     /** From `md` up, tabs, progress and keys in a column beside the deck. */
@@ -59,9 +62,9 @@
     onfinish: () => void;
   } = $props();
 
-  const domains = $derived(WORK_DOMAINS.filter(isDomainEnabled));
+  const domains = $derived(STARTER_DOMAINS.filter(isDomainEnabled));
   // svelte-ignore state_referenced_locally
-  let domain = $state<WorkDomain>(initialDomain);
+  let domain = $state<StarterDomain>(initialDomain);
   // Every deal is a new key, even back on a domain already played: the
   // cached lot would hand out works answered since.
   let deal = $state(0);
@@ -74,15 +77,15 @@
   let lotsBefore = $state(0);
   let shuffling = $state(false);
   let tint = $state<string | null>(null);
-  let tabs = $state<Partial<Record<WorkDomain, HTMLElement>>>({});
+  let tabs = $state<Partial<Record<StarterDomain, HTMLElement>>>({});
   // Bumped as a "+1" lands on a tab, to bounce its count.
-  let landed = $state<Record<WorkDomain, number>>({
+  let landed = $state<Record<StarterDomain, number>>({
     MEDIA: 0,
     GAMES: 0,
     BOOKS: 0,
     MUSIC: 0,
   });
-  let added = $state<Record<WorkDomain, number>>({
+  let added = $state<Record<StarterDomain, number>>({
     MEDIA: 0,
     GAMES: 0,
     BOOKS: 0,
@@ -195,7 +198,7 @@
 
   const queryClient = useQueryClient();
   const lotFinished = createApiMutation(() => ({
-    mutate: (d: WorkDomain) => queued(() => finishStarterLot(d)),
+    mutate: (d: StarterDomain) => queued(() => finishStarterLot(d)),
     // Books and games are slow to deal: the next lot is fetched while the
     // recap shows, once the lot is counted so it wears the right frame.
     onSuccess: (_, d) => {
@@ -243,7 +246,7 @@
     deal++;
   }
 
-  function moveTo(next: WorkDomain) {
+  function moveTo(next: StarterDomain) {
     if (next === domain) return;
     domain = next;
     deal++;

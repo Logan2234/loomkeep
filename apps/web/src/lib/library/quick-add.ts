@@ -9,18 +9,22 @@ import {
   deleteGameEntry,
   deleteLibraryEntry,
   deleteMusicEntry,
+  deletePodcastEntry,
   getBookDetail,
   getGameDetail,
   getMediaDetail,
   getMusicDetail,
+  getPodcastDetail,
   updateBookEntry,
   updateGameEntry,
   updateLibraryEntry,
   updateMusicEntry,
+  updatePodcastEntry,
   upsertBookEntry,
   upsertGameEntry,
   upsertLibraryEntry,
   upsertMusicEntry,
+  upsertPodcastEntry,
 } from "#lib/api/client.js";
 import { keys } from "#lib/api/keys.js";
 import {
@@ -28,6 +32,7 @@ import {
   GAME_STATUS_LABELS,
   MEDIA_STATUS_META,
   MUSIC_STATUS_LABELS,
+  PODCAST_STATUS_LABELS,
 } from "#lib/constants/status-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import { presentParts } from "#lib/ui/format.js";
@@ -38,6 +43,7 @@ import type {
   GameStatus,
   MediaType,
   MusicStatus,
+  PodcastStatus,
 } from "@loomkeep/shared/enums";
 import { type WorkPage, isAnimeUnaired } from "@loomkeep/shared/rules";
 
@@ -78,6 +84,7 @@ type MediaDetail = Awaited<ReturnType<typeof getMediaDetail>>;
 type GameDetail = Awaited<ReturnType<typeof getGameDetail>>;
 type BookDetail = Awaited<ReturnType<typeof getBookDetail>>;
 type MusicDetail = Awaited<ReturnType<typeof getMusicDetail>>;
+type PodcastDetail = Awaited<ReturnType<typeof getPodcastDetail>>;
 
 // A series is "seen" once its aired episodes are: the bulk endpoint marks
 // them, as the library's bulk "Terminé" does. A plain status patch wouldn't.
@@ -262,6 +269,45 @@ function musicDomain(id: string): QuickAddDomain {
   };
 }
 
+function podcastDomain(id: string): QuickAddDomain {
+  return {
+    listType: "PODCAST",
+    statuses: labeledOptions<PodcastStatus>(PODCAST_STATUS_LABELS, [
+      "TO_LISTEN",
+      "LISTENING",
+      "LISTENED",
+    ]),
+    labels: PODCAST_STATUS_LABELS,
+    completedHint: null,
+    key: keys.podcasts.detail("podcast_index", id),
+    fetch: () => getPodcastDetail("podcast_index", id),
+    view: (raw) => {
+      const d = raw as PodcastDetail;
+      return {
+        title: d.title,
+        coverUrl: d.coverUrl,
+        meta: presentParts(m.podcast_kind(), d.author),
+        entryId: d.entry?.id ?? null,
+        itemId: d.entry?.podcast.id ?? null,
+        status: d.entry?.status ?? null,
+        progress: null,
+      };
+    },
+    add: async (raw, status) => {
+      const d = raw as PodcastDetail;
+      const entry = await upsertPodcastEntry({
+        source: d.source,
+        sourceId: d.sourceId,
+        status: status as PodcastStatus,
+      });
+      return { entryId: entry.id, itemId: entry.podcast.id };
+    },
+    setStatus: (entryId, status) =>
+      updatePodcastEntry(entryId, { status: status as PodcastStatus }),
+    remove: deletePodcastEntry,
+  };
+}
+
 export function quickAddDomain(target: WorkPage): QuickAddDomain {
   switch (target.domain) {
     case "MEDIA":
@@ -272,5 +318,7 @@ export function quickAddDomain(target: WorkPage): QuickAddDomain {
       return bookDomain(target.sourceId);
     case "MUSIC":
       return musicDomain(target.sourceId);
+    case "PODCASTS":
+      return podcastDomain(target.sourceId);
   }
 }

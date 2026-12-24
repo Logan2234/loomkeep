@@ -154,5 +154,7 @@
   "search_example_studio": "a studio",
   "search_example_franchise": "a franchise",
   "search_example_isbn": "an ISBN",
-  "search_example_band": "a band"
+  "search_example_band": "a band",
+  "search_podcast_empty": "No podcasts found.",
+  "search_podcast_hint": "Search for a podcast to add."
 }

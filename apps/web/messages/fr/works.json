@@ -745,5 +745,18 @@
   "creator_job_makeup": "Maquillage",
   "creator_job_stunts": "Cascades",
   "creator_job_presenter": "Présentation",
-  "creator_job_thanks": "Remerciements"
+  "creator_job_thanks": "Remerciements",
+  "podcast_library_count_one": "{count} podcast",
+  "podcast_library_count_many": "{count} podcasts",
+  "podcast_author": "Auteur",
+  "podcast_status_to_listen_description": "Dans ta liste, pas encore commencé.",
+  "podcast_status_listening_description": "Tu suis ce podcast.",
+  "podcast_status_listened_description": "Tu as fini ce podcast.",
+  "podcast_start_listening": "Commencer l'écoute",
+  "podcast_mark_listened": "Je l'ai fini",
+  "podcast_latest_episode": "Dernier épisode",
+  "podcast_categories": "Catégories",
+  "podcast_website": "Site web",
+  "podcast_early_access_banner": "Les podcasts sont en accès anticipé : tu peux suivre des émissions, les épisodes viendront ensuite. Certaines émissions peuvent manquer au catalogue.",
+  "podcast_kind": "Podcast"
 }

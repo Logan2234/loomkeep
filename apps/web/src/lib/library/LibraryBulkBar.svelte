@@ -165,7 +165,9 @@
       </button>
     {/if}
     {@render action("flag", m.common_status(), statusItems)}
-    {@render action("archive", m.ownership_title(), ownershipItems)}
+    {#if bulk.ownershipOptions.length > 0}
+      {@render action("archive", m.ownership_title(), ownershipItems)}
+    {/if}
     {@render action("star", m.common_favorite(), favoriteItems)}
     {@render action("list", m.add_to_list_button(), listItems)}
     <button

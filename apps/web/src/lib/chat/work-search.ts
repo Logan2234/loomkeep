@@ -7,10 +7,12 @@ import type {
   MediaSummaryDto,
   MessageWorkDto,
   MusicSummaryDto,
+  PodcastSummaryDto,
   WorkSearchResultDto,
 } from "#lib/api/generated/contracts.js";
 import { resolveLink } from "#lib/api/links.js";
 import { getMusicDetail } from "#lib/api/music.js";
+import { getPodcastDetail } from "#lib/api/podcasts.js";
 import { parseWorkPath, workPath } from "@loomkeep/shared/rules";
 
 export const mediaWork = (media: MediaSummaryDto): MessageWorkDto => ({
@@ -51,6 +53,15 @@ export const musicWork = (album: MusicSummaryDto): MessageWorkDto => ({
   imageUrl: album.coverUrl,
   href: workPath({ domain: "MUSIC", sourceId: album.sourceId }),
   year: album.year,
+  inLibrary: false,
+});
+
+export const podcastWork = (podcast: PodcastSummaryDto): MessageWorkDto => ({
+  kind: "PODCAST",
+  title: podcast.title,
+  imageUrl: podcast.coverUrl,
+  href: workPath({ domain: "PODCASTS", sourceId: podcast.sourceId }),
+  year: null,
   inLibrary: false,
 });
 
@@ -97,5 +108,9 @@ export async function previewLinkedWork(
     return detail.isAdult ? null : bookWork(detail);
   }
 
-  return musicWork(await getMusicDetail("musicbrainz", sourceId));
+  if (page.domain === "MUSIC") {
+    return musicWork(await getMusicDetail("musicbrainz", sourceId));
+  }
+
+  return podcastWork(await getPodcastDetail("podcast_index", sourceId));
 }

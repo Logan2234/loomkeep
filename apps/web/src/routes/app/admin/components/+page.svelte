@@ -97,7 +97,13 @@
     { label: "Semantic", swatches: ["success", "danger", "warning"] },
     {
       label: "Domains",
-      swatches: ["stat-media", "stat-games", "stat-books", "stat-music"],
+      swatches: [
+        "stat-media",
+        "stat-games",
+        "stat-books",
+        "stat-music",
+        "stat-podcasts",
+      ],
     },
     { label: "Tiers", swatches: ["tier-bronze", "tier-silver", "tier-gold"] },
   ];

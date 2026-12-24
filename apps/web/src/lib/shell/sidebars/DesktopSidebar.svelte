@@ -8,6 +8,8 @@
   import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import { useMyLevel } from "#lib/gamification/my-level.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { DOMAINS } from "#lib/constants/domains.js";
+  import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
   import NewBadge from "#lib/premium/NewBadge.svelte";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -446,6 +448,9 @@
                     {item.label}
                     {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
                       <NewBadge />
+                    {/if}
+                    {#if item.domain && DOMAINS[item.domain].earlyAccess}
+                      <EarlyAccessBadge />
                     {/if}
                     {#if item.href === MESSAGES_HREF && chatUnread.count > 0}
                       <span

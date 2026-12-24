@@ -3,6 +3,7 @@ import {
   upsertGameEntry,
   upsertLibraryEntry,
   upsertMusicEntry,
+  upsertPodcastEntry,
 } from "#lib/api/client.js";
 import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
 import {
@@ -19,6 +20,7 @@ const DOMAIN_OF: Record<MessageWorkKind, Domain> = {
   GAME: Domain.GAMES,
   BOOK: Domain.BOOKS,
   MUSIC: Domain.MUSIC,
+  PODCAST: Domain.PODCASTS,
 };
 
 /** The domain a work belongs to: off, its page can't open. */
@@ -72,10 +74,19 @@ export async function addWorkToLibrary(
     return { targetType: "BOOK", targetId: entry.book.id };
   }
 
-  const entry = await upsertMusicEntry({
-    source: "MUSICBRAINZ",
+  if (page.domain === "MUSIC") {
+    const entry = await upsertMusicEntry({
+      source: "MUSICBRAINZ",
+      sourceId,
+      status: "TO_LISTEN",
+    });
+    return { targetType: "MUSIC", targetId: entry.album.id };
+  }
+
+  const entry = await upsertPodcastEntry({
+    source: "PODCAST_INDEX",
     sourceId,
     status: "TO_LISTEN",
   });
-  return { targetType: "MUSIC", targetId: entry.album.id };
+  return { targetType: "PODCAST", targetId: entry.podcast.id };
 }

@@ -6,6 +6,7 @@
     listGames,
     listLibrary,
     listMusic,
+    listPodcasts,
   } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -96,12 +97,34 @@
     enabled: shows(Domain.MUSIC),
   }));
 
-  const queries = [mediaQuery, gamesQuery, booksQuery, musicQuery];
+  const podcastsQuery = createApiQuery(() => ({
+    key: keys.home.favorites(Domain.PODCASTS),
+    fetch: () =>
+      listPodcasts({ favorite: true }).then((r) =>
+        r.items.map((e): Favorite => ({
+          id: e.id,
+          href: workPath({ domain: "PODCASTS", sourceId: e.podcast.sourceId }),
+          title: e.podcast.title,
+          imageUrl: e.podcast.coverUrl,
+          addedAt: e.createdAt,
+        })),
+      ),
+    enabled: shows(Domain.PODCASTS),
+  }));
+
+  const queries = [
+    mediaQuery,
+    gamesQuery,
+    booksQuery,
+    musicQuery,
+    podcastsQuery,
+  ];
   const FAVORITE_DOMAINS = [
     Domain.MEDIA,
     Domain.GAMES,
     Domain.BOOKS,
     Domain.MUSIC,
+    Domain.PODCASTS,
   ];
   // Every domain mixed, the most recently added first.
   const favorites = $derived(

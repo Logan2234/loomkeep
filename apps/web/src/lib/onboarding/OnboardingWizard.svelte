@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
+  import { STARTER_DOMAINS } from "@loomkeep/shared/catalog";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import {
     STORAGE_KEYS,
@@ -57,7 +57,12 @@
   } from "#lib/notifications/push.js";
   import { createWatchProviderToggle } from "#lib/media/watch-provider-toggle.svelte.js";
   import type { IconName } from "#lib/types/icon-name.js";
-  import { DigestCadence, Domain, ProfileAccess } from "@loomkeep/shared/enums";
+  import {
+    DigestCadence,
+    Domain,
+    PREMIUM_DOMAINS,
+    ProfileAccess,
+  } from "@loomkeep/shared/enums";
   import { USER_LIMITS } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import type { Snippet } from "svelte";
@@ -67,6 +72,7 @@
   import BrandMark from "../ui/BrandMark.svelte";
   import EditAvatarModal from "../profile/EditAvatarModal.svelte";
   import GhostSwitchModal from "../profile/GhostSwitchModal.svelte";
+  import EarlyAccessBadge from "../premium/EarlyAccessBadge.svelte";
   import Icon from "../ui/Icon.svelte";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
   import Switch from "../ui/Switch.svelte";
@@ -81,7 +87,17 @@
     { id: Domain.GAMES, example: m.onboarding_domain_games_example },
     { id: Domain.BOOKS, example: m.onboarding_domain_books_example },
     { id: Domain.MUSIC, example: m.common_albums },
+    { id: Domain.PODCASTS, example: m.onboarding_domain_podcasts_example },
   ];
+
+  // One the instance offers, and that this account's plan can open.
+  const pickableDomains = $derived(
+    PICKABLE_DOMAINS.filter(
+      ({ id }) =>
+        isDomainOffered(id) &&
+        !(auth.isPremiumLocked && PREMIUM_DOMAINS.includes(id)),
+    ),
+  );
 
   // The starter deck only for a domain it can deal from (UX-09).
   const MAX_STEPS = 6;
@@ -89,7 +105,7 @@
     { id: "welcome", label: m.common_welcome() },
     { id: "domains", label: m.common_domains() },
     ...((auth.user?.enabledDomains ?? []).some((id) =>
-      (WORK_DOMAINS as readonly Domain[]).includes(id),
+      (STARTER_DOMAINS as readonly Domain[]).includes(id),
     )
       ? [{ id: "starter", label: m.onboarding_step_starter() }]
       : []),
@@ -676,7 +692,7 @@
   {:else if stepId === "domains"}
     {@render title(m.onboarding_domains_title(), m.onboarding_domains_intro())}
     <div class="grid max-w-4xl grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-      {#each PICKABLE_DOMAINS.filter( ({ id }) => isDomainOffered(id) ) as { id, example } (id)}
+      {#each pickableDomains as { id, example } (id)}
         {@const on = picked.includes(id)}
         {@const accent = DOMAINS[id].accent}
         <button
@@ -714,6 +730,9 @@
           <span class="font-display text-xl font-extrabold md:text-2xl">
             {DOMAINS[id].label}
           </span>
+          {#if DOMAINS[id].earlyAccess}
+            <EarlyAccessBadge class="self-start" />
+          {/if}
           <span class="text-dim text-xs md:text-sm">{example()}</span>
         </button>
       {/each}

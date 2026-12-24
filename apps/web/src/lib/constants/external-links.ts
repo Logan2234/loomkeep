@@ -20,6 +20,7 @@ export const OMDB_API = "https://www.omdbapi.com/";
 export const IGDB_API = "https://www.igdb.com/";
 export const OPENLIBRARY_API = "https://openlibrary.org/";
 export const MUSICBRAINZ_API = "https://musicbrainz.org/";
+export const PODCAST_INDEX = "https://podcastindex.org/";
 
 /** The license of Wikipedia's text. */
 export const CC_BY_SA = {

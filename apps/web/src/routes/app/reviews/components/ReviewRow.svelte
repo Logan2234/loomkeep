@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { MyReviewDto } from "#lib/api/generated/contracts.js";
   import { REVIEW_TARGET_LABEL } from "#lib/constants/review-targets.js";
-  import { Domain } from "@loomkeep/shared/enums";
+  import { hasSquareCovers } from "#lib/constants/domains.js";
   import SelectionTick from "#lib/library/SelectionTick.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { seasonEpisodeLabel } from "#lib/reviews/review-target-label.js";
@@ -55,7 +55,7 @@
         {title}
         alt=""
         caption={false}
-        square={domain === Domain.MUSIC} />
+        square={hasSquareCovers(domain)} />
     </CoverFrame>
     {#if selecting}
       <SelectionTick

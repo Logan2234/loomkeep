@@ -80,8 +80,8 @@ const titles = () =>
 describe("Reviews page", () => {
   it("keeps domain filters visible before the first review", async () => {
     auth.user = {
-      enabledDomains: ["MEDIA", "PODCASTS"],
-      domainOrder: ["PODCASTS", "MEDIA"],
+      enabledDomains: ["MEDIA", "BOARDGAMES"],
+      domainOrder: ["BOARDGAMES", "MEDIA"],
     } as UserDto;
     server.use(http.get(apiUrl("/reviews/me"), () => HttpResponse.json([])));
     renderWithQuery(ReviewsPage, {});
@@ -90,14 +90,14 @@ describe("Reviews page", () => {
       name: m.reviews_filter_domain(),
     });
     expect(
-      within(group).getByRole("tab", { name: m.common_Podcasts() }),
+      within(group).getByRole("tab", { name: m.common_Boardgames() }),
     ).toBeTruthy();
   });
 
   it("orders domain filters and includes enabled planned domains", async () => {
     auth.user = {
-      enabledDomains: ["MEDIA", "GAMES", "PODCASTS"],
-      domainOrder: ["PODCASTS", "GAMES", "MEDIA"],
+      enabledDomains: ["MEDIA", "GAMES", "BOARDGAMES"],
+      domainOrder: ["BOARDGAMES", "GAMES", "MEDIA"],
     } as UserDto;
     renderWithQuery(ReviewsPage, {});
     const group = await screen.findByRole("tablist", {
@@ -109,19 +109,19 @@ describe("Reviews page", () => {
         .map((tab) => tab.textContent?.trim()),
     ).toEqual([
       m.common_all(),
-      m.common_Podcasts(),
+      m.common_Boardgames(),
       m.common_Games(),
       m.common_Media(),
     ]);
     expect(
       (
         within(group).getByRole("tab", {
-          name: m.common_Podcasts(),
+          name: m.common_Boardgames(),
         }) as HTMLButtonElement
       ).disabled,
     ).toBe(true);
     expect(
-      within(group).queryByRole("tab", { name: m.common_Boardgames() }),
+      within(group).queryByRole("tab", { name: m.common_Podcasts() }),
     ).toBeNull();
   });
 

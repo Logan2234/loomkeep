@@ -745,5 +745,18 @@
   "creator_job_makeup": "Make-up",
   "creator_job_stunts": "Stunts",
   "creator_job_presenter": "Presenter",
-  "creator_job_thanks": "Thanks"
+  "creator_job_thanks": "Thanks",
+  "podcast_library_count_one": "{count} podcast",
+  "podcast_library_count_many": "{count} podcasts",
+  "podcast_author": "Author",
+  "podcast_status_to_listen_description": "In your list, not started yet.",
+  "podcast_status_listening_description": "You're following this podcast.",
+  "podcast_status_listened_description": "You're done with this podcast.",
+  "podcast_start_listening": "Start listening",
+  "podcast_mark_listened": "I've finished it",
+  "podcast_latest_episode": "Latest episode",
+  "podcast_categories": "Categories",
+  "podcast_website": "Website",
+  "podcast_early_access_banner": "Podcasts are in early access: you can follow shows, episodes come next. Some shows may be missing from the catalogue.",
+  "podcast_kind": "Podcast"
 }

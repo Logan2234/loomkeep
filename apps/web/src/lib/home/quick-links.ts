@@ -99,6 +99,13 @@ const APP_DESTINATIONS: AppDestination[] = [
     domain: Domain.MUSIC,
   },
   {
+    id: "podcasts",
+    href: DOMAINS.PODCASTS.href,
+    label: () => DOMAINS.PODCASTS.label,
+    icon: DOMAINS.PODCASTS.icon,
+    domain: Domain.PODCASTS,
+  },
+  {
     id: "calendar",
     href: "/app/calendar",
     label: () => m.common_calendar(),

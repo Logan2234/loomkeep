@@ -146,7 +146,7 @@
   "settings_domain_games_description": "I giochi a cui giochi",
   "settings_domain_books_description": "I libri che leggi",
   "settings_domain_music_description": "Album e artisti",
-  "settings_domain_podcasts_description": "Programmi ed episodi",
+  "settings_domain_podcasts_description": "Programmi",
   "settings_domain_boardgames_description": "Giochi da tavolo e partite",
   "settings_domain_last_required": "Almeno un dominio deve restare attivo.",
   "settings_nav_style_label": "Stile di navigazione",
@@ -737,5 +737,7 @@
   "settings_alert_activity_reactions": "Reazioni alle tue attività",
   "settings_alert_activity_reactions_hint": "Raggruppate per attività finché non le leggi.",
   "settings_privacy_discoverable": "Comparire nella ricerca",
-  "settings_privacy_discoverable_desc": "Se disattivato, solo i tuoi amici ti trovano e non compari più nei suggerimenti."
+  "settings_privacy_discoverable_desc": "Se disattivato, solo i tuoi amici ti trovano e non compari più nei suggerimenti.",
+  "settings_delete_account_podcasts": "Libreria podcast",
+  "settings_datasources_podcastindex_notice": "Dati dei podcast forniti da Podcast Index."
 }

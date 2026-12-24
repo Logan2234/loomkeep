@@ -21,6 +21,8 @@ export function searchExamples(domain: Domain): string[] {
       return [m.search_domain_books(), m.search_example_isbn()];
     case Domain.MUSIC:
       return [m.search_domain_music(), m.search_example_band()];
+    case Domain.PODCASTS:
+      return [m.search_domain_podcasts()];
     default:
       return [];
   }

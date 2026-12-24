@@ -441,5 +441,6 @@
   "home_editor_autosave": "Le modifiche si salvano man mano.",
   "home_editor_undone": "Ultima modifica annullata",
   "home_quick_links_icon": "Icona di \"{name}\"",
-  "home_quick_links_icon_own": "Oppure un emoji a tua scelta"
+  "home_quick_links_icon_own": "Oppure un emoji a tua scelta",
+  "onboarding_domain_podcasts_example": "Programmi da seguire"
 }
