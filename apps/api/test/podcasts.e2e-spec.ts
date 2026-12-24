@@ -157,6 +157,24 @@ describe("Podcasts (e2e)", () => {
     ]);
   });
 
+  it("changes and removes in bulk what a filter shows", async () => {
+    const post = (path: string, body: object) =>
+      request(http).post(path).set("Cookie", cookie).send(body);
+
+    const changed = await post("/api/podcasts/entries/bulk", {
+      filters: { q: "radio" },
+      favorite: false,
+    });
+    expect(changed.body).toMatchObject({ updated: 1 });
+    expect((await get("/api/podcasts?favorite=true")).body.total).toBe(0);
+
+    const removed = await post("/api/podcasts/entries/bulk-delete", {
+      filters: { statuses: ["DROPPED"] },
+    });
+    expect(removed.body).toMatchObject({ updated: 0 });
+    expect((await get("/api/podcasts")).body.total).toBe(1);
+  });
+
   it("leaves the library with its rating", async () => {
     await request(http)
       .delete(`/api/podcasts/entries/${entryId}`)
