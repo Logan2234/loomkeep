@@ -140,7 +140,7 @@ describe("OpmlImportSource", () => {
     const { source, upsert, upsertFromSource } = build({
       byTitle: {
         Free: [show("one", "Free")],
-        Paid: [show("one", "Free")],
+        Paid: [show("one", "Free", "https://example.org/Paid")],
         Later: [show("later", "Later")],
         Broken: [show("broken", "Broken")],
       },
