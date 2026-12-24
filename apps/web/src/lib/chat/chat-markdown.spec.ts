@@ -130,6 +130,19 @@ describe("blocks", () => {
 });
 
 describe("work mentions and episode codes", () => {
+  it.each([
+    "/app/media/movie/693134",
+    "/app/media/anime/1429",
+    "/app/games/1942",
+    "/app/books/OL893415W",
+    "/app/music/f5093c06-23e3-404f-aeaa-40f72885ee3a",
+    "/app/podcasts/920666",
+  ])("links a mention to %s", (href) => {
+    expect(parseChatMarkdown(mentionToken("Titre", href))).toEqual([
+      { type: "mention", title: "Titre", href },
+    ]);
+  });
+
   it("reads a work mention and a padded episode code", () => {
     expect(
       parseChatMarkdown(

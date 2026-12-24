@@ -49,7 +49,7 @@ const MARKERS: [string, Wrapper[]][] = [
 const LINK = new RegExp(MESSAGE_LINK.source, "y");
 /** A work page's path, the only target a mention may point at. */
 const WORK_PATH =
-  "\\/app\\/(?:media\\/(?:movie|series|anime)|games|books|music)\\/[^\\s()]+";
+  "\\/app\\/(?:media\\/(?:movie|series|anime)|games|books|music|podcasts)\\/[^\\s()]+";
 /** A stored mention, `#[Title](/app/games/1942)`: its title, then its path. */
 export const MENTION_PATTERN = `#\\[([^\\]\\n]{1,120})\\]\\((${WORK_PATH})\\)`;
 const MENTION = new RegExp(MENTION_PATTERN, "y");
