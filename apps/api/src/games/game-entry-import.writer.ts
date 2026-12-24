@@ -1,5 +1,8 @@
 import type { GameStatus } from "@loomkeep/shared/enums";
-import { GameOwnershipStatus } from "@loomkeep/shared/enums";
+import {
+  GameOwnershipStatus,
+  TrackingCycleStatus,
+} from "@loomkeep/shared/enums";
 import type { PrismaService } from "../prisma/prisma.service";
 
 /**
@@ -36,6 +39,7 @@ export class GameEntryImportWriter {
         steamSyncedAt: game.syncedAt,
         ownershipStatus: GameOwnershipStatus.DIGITAL,
         ownershipSource: "Steam",
+        playthroughs: finishedPlaythrough(game),
       },
     });
   }
@@ -59,7 +63,12 @@ export class GameEntryImportWriter {
     await this.prisma.gameEntry.upsert({
       where: { userId_gameItemId: { userId, gameItemId } },
       update: {},
-      create: { userId, gameItemId, ...game },
+      create: {
+        userId,
+        gameItemId,
+        ...game,
+        playthroughs: finishedPlaythrough(game),
+      },
     });
   }
 
@@ -67,4 +76,21 @@ export class GameEntryImportWriter {
   async removeTitle(userId: string, gameItemId: string): Promise<void> {
     await this.prisma.gameEntry.deleteMany({ where: { userId, gameItemId } });
   }
+}
+
+/** A finished game's first playthrough: what the yearly and all-time figures count. */
+function finishedPlaythrough(game: {
+  status: GameStatus;
+  startedAt?: Date | null;
+  finishedAt?: Date | null;
+}) {
+  if (game.status !== "COMPLETED") return undefined;
+  return {
+    create: {
+      number: 1,
+      status: TrackingCycleStatus.COMPLETED,
+      startedAt: game.startedAt ?? null,
+      finishedAt: game.finishedAt ?? null,
+    },
+  };
 }
