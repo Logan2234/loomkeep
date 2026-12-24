@@ -199,6 +199,9 @@ describe("StarterService", () => {
         create: expect.objectContaining({
           status: "COMPLETED",
           favorite: true,
+          playthroughs: {
+            create: expect.objectContaining({ number: 1, status: "COMPLETED" }),
+          },
         }),
       }),
     );

@@ -15,8 +15,8 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 76 pistes, 48 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
-- **Des chiffres sont faux** : séries finies comptées « à voir » (BG-07), jeux importés absents du bilan (BG-08), progression d'un livre différente selon l'écran (SH-02).
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 72 pistes, 44 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Des chiffres sont faux** : séries finies ignorées par les succès (BG-43), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés.
 - **Plus gros gains en lignes** : panneaux de recherche, environ 400 (RF-01) ; coquille des fiches, environ 300 (RF-07).
 - **Découper les gros fichiers** (24 dépassent 1 000 lignes) vient après : ces PR deviennent plus petites une fois les doublons retirés.
@@ -47,14 +47,12 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-76 pistes : 0 en P0, 17 en P1, 39 en P2, 20 en P3.
+72 pistes : 0 en P0, 14 en P1, 38 en P2, 20 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
 | BG-05 | 5   | 🐛 Actions dont l'échec n'est affiché nulle part                              | moyen  | M      | faible | P1       | L07 |
-| BG-07 | 5   | 🐛 Statut d'une série lu tel que stocké, donc faux                            | fort   | S      | moyen  | P1       | L04 |
-| BG-08 | 5   | 🐛 Jeux terminés importés sans partie terminée                                | fort   | S      | moyen  | P1       | L05 |
-| BG-09 | 5   | 🐛 Relectures importées toutes datées du même jour                            | fort   | S      | faible | P1       | L05 |
+| BG-43 | 5   | 🐛 Succès et premiers pas : séries terminées ignorées                         | fort   | M      | moyen  | P1       | L04 |
 | BG-11 | 5   | 🐛 Écrans périmés après une écriture                                          | fort   | M      | faible | P1       | L08 |
 | BG-13 | 5   | 🐛 Deux façons d'enregistrer une note, dont une sans verrou                   | fort   | M      | moyen  | P1       | L13 |
 | BG-19 | 5   | 🐛 « En pause » absent hors de la vue en cartes                               | moyen  | S      | faible | P1       | L08 |
@@ -66,9 +64,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | HL-01 | 2   | 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis         | moyen  | S      | faible | P1       | L16 |
 | HL-02 | 2   | 🐛 Jours locaux et jours UTC mélangés dans le web                             | moyen  | S      | faible | P1       | L15 |
 | HL-03 | 2   | 🐛 Mois et jours décalés à l'ouest de Greenwich                               | moyen  | S      | faible | P1       | L15 |
-| HL-08 | 2   | 🐛 Filtres d'énumération passés à Prisma sans contrôle                        | moyen  | S      | faible | P1       | L14 |
 | RF-01 | 5   | Quatre panneaux de recherche presque identiques                               | fort   | M      | moyen  | P1       | L25 |
-| BG-15 | 5   | 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité              | moyen  | S      | faible | P2       | L14 |
 | BG-16 | 5   | 🐛 Panne de TMDB présentée comme « titre introuvable »                        | moyen  | S      | faible | P2       | L05 |
 | BG-17 | 5   | 🐛 Bonus « déjà dans ma bibliothèque » jamais appliqué à la recherche         | moyen  | S      | faible | P2       | L16 |
 | BG-18 | 5   | 🐛 Page studio : animes sans statut personnel                                 | moyen  | S      | faible | P2       | L34 |
@@ -186,7 +182,7 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 - **Bénéfice** : Une seule limite entre « en pause » et « en cours ».
 - **Risques** : Le résultat change pour une œuvre vue il y a exactement 30 jours.
 
-### Axe 2 — Helpers et utilitaires (11 pistes)
+### Axe 2 — Helpers et utilitaires (10 pistes)
 
 #### HL-01 · 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis
 
@@ -270,15 +266,6 @@ _P2 · impact moyen · effort S · risque faible · lot L14_
 - **Bénéfice** : Même réponse partout.
 - **Risques** : Un lien admin enregistré avec une date fausse recevra un 400.
 
-#### HL-08 · 🐛 Filtres d'énumération passés à Prisma sans contrôle
-
-_P1 · impact moyen · effort S · risque faible · lot L14_
-
-- **Constat** : `A/media/media-library.controller.ts:90,112,131`, `A/games/game-library.service.ts:569`, `A/books/book-library.service.ts:548`, `A/music/music-library.service.ts:507` transtypent le paramètre reçu. Une valeur inconnue (`?status=foo`) atteint Prisma, qui lève une erreur que le filtre global ne traduit pas : réponse 500 attendue à la lecture.
-- **Proposition** : `parseEnumList(values, allowed)` dans `apps/api/src/common/query-array.util.ts`, à côté de `parseEnumParam`.
-- **Bénéfice** : Un 400 propre, sans bruit dans les alertes.
-- **Risques** : Garder les pseudo-statuts (« en pause ») admis en plus des valeurs de la base.
-
 #### HL-10 · Jeton signé HMAC écrit deux fois
 
 _P2 · impact moyen · effort S · risque moyen · lot L20_
@@ -337,9 +324,18 @@ _P2 · impact moyen · effort M · risque faible · lot L29_
 - **Bénéfice** : Les erreurs entre domaines deviennent visibles à la compilation.
 - **Risques** : Génériques Svelte à garder lisibles : s'arrêter si la signature devient plus obscure que les transtypages.
 
-### Axe 5 — Autres refactorings (56 pistes)
+### Axe 5 — Autres refactorings (53 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
+
+#### BG-43 · 🐛 Succès et premiers pas : séries terminées ignorées
+
+_P1 · impact fort · effort M · risque moyen · lot L04_
+
+- **Constat** : Une série cochée épisode par épisode reste stockée PLANNED (`A/media/status.util.ts`). Les succès comptent pourtant `status: "COMPLETED"` : paliers de séries terminées (`A/gamification/achievements/checks/shared.ts`, `checkSeriesFinisherTier`), `checkWorldTourTier`, `checkBigScreen`, `checkWellRounded` (`A/gamification/achievements/checks/media.ts`), `checkGuiltyPleasure` (`A/gamification/achievements/checks/profile.ts`), « phénix » (`A/gamification/achievements/checks/finishers.ts`). Même filtre pour « marquer un titre terminé » (`A/gamification/onboarding/onboarding.util.ts`). Seules les séries importées comptent. Mineur : `bulkUpdate` (`A/media/media-library.service.ts`) compare aussi le statut stocké.
+- **Proposition** : Une requête `completedMediaEntries(userId)` fondée sur `materializedStatus`, commune à ces lectures. Nommer le champ de la base pour ce qu'il est.
+- **Bénéfice** : Des succès attribués à qui les a gagnés.
+- **Risques** : Des succès se débloquent d'un coup, avec leurs notifications, au premier passage.
 
 #### BG-05 · 🐛 Actions dont l'échec n'est affiché nulle part
 
@@ -349,33 +345,6 @@ _P1 · impact moyen · effort M · risque faible · lot L07_
 - **Proposition** : Propriété `error` sur `ConfirmationModal` ; `errorToast: true` ailleurs. À terme, une règle : `createApiMutation` exige l'un des deux.
 - **Bénéfice** : Révoquer une clé d'API ou bloquer quelqu'un ne peut plus échouer en silence.
 - **Risques** : Aucun.
-
-#### BG-07 · 🐛 Statut d'une série lu tel que stocké, donc faux
-
-_P1 · impact fort · effort S · risque moyen · lot L04_
-
-- **Constat** : Une série est stockée PLANNED ou DROPPED quoi qu'on ait regardé (`A/media/status.util.ts:58-62`). Trois lecteurs l'ignorent. (1) Statistiques générales : `A/media/media-domain.adapter.ts:52`, une série finie est comptée « à voir » et le taux de complétion est sous-évalué. (2) Export du compte, JSON et CSV : `A/media/media-domain.adapter.ts:119,175`. (3) Import : `A/import/entry-status.util.ts:14-33` appelé par `A/import/sources/media/media-import.writer.ts` (`upsertSeriesEntry`), un import « abandonné » écrase une série terminée. Même confusion, mineure, dans `A/media/media-library.service.ts:415`.
-- **Proposition** : Sélectionner les compteurs et passer par `materializedStatus(entry)`, qui existe. Pour l'empêcher de revenir : nommer le champ lu `storedStatus` dans les sélections.
-- **Bénéfice** : Statistiques et exports justes pour les séries et les animes.
-- **Risques** : L'export est un format public : entrée CHANGELOG. En profiter pour y ajouter possession et prêts, absents du JSON (`A/media/media-export.types.ts:10-31`).
-
-#### BG-08 · 🐛 Jeux terminés importés sans partie terminée
-
-_P1 · impact fort · effort S · risque moyen · lot L05_
-
-- **Constat** : `A/games/game-entry-import.writer.ts:18-64` crée l'entrée COMPLETED sans `GamePlaythrough`. Or l'accueil compte les parties (`A/stats/home-stats.service.ts:121-128`) : 0 jeu fini après un import CSV ou Steam. Les livres créent bien leurs lectures.
-- **Proposition** : Créer la partie dans l'écrivain, comme `book-entry-import.writer.ts`.
-- **Bénéfice** : « Mon année » juste après un import.
-- **Risques** : Les imports déjà faits restent faux : migration de rattrapage à décider (D4).
-
-#### BG-09 · 🐛 Relectures importées toutes datées du même jour
-
-_P1 · impact fort · effort S · risque faible · lot L05_
-
-- **Constat** : `A/import/sources/books/book-csv.source.ts:347-371` donne la même date de fin aux `readCount` lectures. Un livre lu 5 fois compte pour 5 livres cette année-là et avance d'autant l'objectif (`A/stats/home-stats.service.ts:145-151`, `A/books/book-milestones.service.ts:61-72`).
-- **Proposition** : Dater seulement la dernière lecture ; les autres sans date.
-- **Bénéfice** : Objectif et bilan annuels justes.
-- **Risques** : Même question de rattrapage que BG-08.
 
 #### BG-11 · 🐛 Écrans périmés après une écriture
 
@@ -394,15 +363,6 @@ _P1 · impact fort · effort M · risque moyen · lot L13_
 - **Proposition** : `writeReview(tx, …)` privé, appelé par les deux.
 - **Bénéfice** : Un seul chemin d'écriture, environ 80 lignes en moins.
 - **Risques** : Les effets (activité, XP) doivent rester après la validation de la transaction.
-
-#### BG-15 · 🐛 Admin : le filtre « inactifs » écrasé par la plage d'activité
-
-_P2 · impact moyen · effort S · risque faible · lot L14_
-
-- **Constat** : `adminUserWhere` (`A/admin/admin-user-filter.util.ts`) : deux clés `lastActiveAt` dans le même objet, la seconde remplace la première.
-- **Proposition** : `adminUserWhere(filters)`, pure et testée, dans `admin/admin-user.queries.ts`, avec un tableau `AND`.
-- **Bénéfice** : Filtres réellement cumulables.
-- **Risques** : Aucun.
 
 #### BG-16 · 🐛 Panne de TMDB présentée comme « titre introuvable »
 
@@ -855,13 +815,10 @@ _P3 · impact faible · effort S · risque faible · lot L23_
 
 Effort S et risque faible, sauf mention. Dans l'ordre conseillé :
 
-| Piste        | Ce que ça règle                                                                                   |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| BG-07        | Statut des séries faux dans les statistiques, l'export et l'import (risque moyen : export public) |
-| BG-09        | Relectures importées qui gonflent l'objectif annuel                                               |
-| HL-01        | Recherches sensibles aux accents                                                                  |
-| BG-19, BG-20 | Pause et filtres manquants à l'écran                                                              |
-| HL-08        | Erreur 500 sur un filtre inconnu                                                                  |
+| Piste        | Ce que ça règle                      |
+| ------------ | ------------------------------------ |
+| HL-01        | Recherches sensibles aux accents     |
+| BG-19, BG-20 | Pause et filtres manquants à l'écran |
 
 ## 6. Plan d'exécution
 
@@ -869,8 +826,8 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 
 | Lot | Contenu                                          | Pistes                     | Dépend de     |
 | --- | ------------------------------------------------ | -------------------------- | ------------- |
-| L04 | Statut calculé des séries                        | BG-07                      | —             |
-| L05 | Imports et lots : résultats justes               | BG-08, BG-09, BG-16, BG-31 | —             |
+| L04 | Statut calculé des séries                        | BG-43                      | —             |
+| L05 | Imports et lots : résultats justes               | BG-16, BG-31               | —             |
 | L06 | Imports : code commun (≥ 2 PR)                   | HL-12                      | L05           |
 | L07 | Erreurs toujours visibles                        | BG-05, BG-21               | —             |
 | L08 | Cache et invalidations                           | BG-11, BG-19, BG-20, RF-31 | —             |
@@ -878,7 +835,7 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L11 | Progression et séances de lecture                | SH-02, BG-24               | —             |
 | L12 | Limites de saisie                                | SH-04, BG-40               | —             |
 | L13 | Écriture des notes                               | BG-13, BG-42               | D1 pour BG-42 |
-| L14 | Paramètres de requête de l'API                   | HL-07, HL-08, BG-15, BG-39 | —             |
+| L14 | Paramètres de requête de l'API                   | HL-07, BG-39               | —             |
 | L15 | Dates, durées et pluriels du web (≥ 2 PR)        | HL-02, HL-03, HL-04, HL-05 | —             |
 | L16 | Recherche                                        | HL-01, BG-17               | —             |
 | L17 | Visibilité et appartenance                       | BG-35, RB-08               | L10 conseillé |
@@ -904,16 +861,15 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 
 ### Décisions à prendre
 
-|     | Question                                                                   | Recommandation                                                                                                                                          |
-| --- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| D1  | Une note de 0 est-elle une barre à part ? (BG-42)                          | Oui : 11 barres, comme les critiques.                                                                                                                   |
-| D2  | « Mon année » : réécoutes, épisodes spéciaux, fuseau ? (BG-26)             | Réécoutes comptées, spéciaux exclus, année dans le fuseau du compte.                                                                                    |
-| D3  | Le calendrier masque-t-il les séries si le domaine est désactivé ? (BG-25) | Oui, comme les jeux et les albums.                                                                                                                      |
-| D4  | Rattraper les imports passés ? (BG-08, BG-09)                              | Oui pour les jeux : créer une partie par entrée terminée qui n'en a pas. Non pour les livres : une date importée ne se distingue pas d'une date saisie. |
-| D5  | Quels caractères dans un pseudo ? (SH-03)                                  | Lettres, chiffres, `.`, `_`, `-` pour les nouveaux choix ; les anciens restent valides.                                                                 |
-| D6  | Changer la clé d'appareil ? (SH-13)                                        | Oui, en reconnaissant l'ancienne clé pendant quelques mois.                                                                                             |
-| D7  | Bloquer un compte fantôme répond-il 404 ? (`block`, `follow.service.ts`)   | Oui, sauf si une relation ou un échange existe déjà.                                                                                                    |
-| D8  | La V1 de la page d'accueil disparaît-elle bientôt ? (RF-15)                | Si oui, la supprimer sans rien factoriser.                                                                                                              |
+|     | Question                                                                   | Recommandation                                                                          |
+| --- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| D1  | Une note de 0 est-elle une barre à part ? (BG-42)                          | Oui : 11 barres, comme les critiques.                                                   |
+| D2  | « Mon année » : réécoutes, épisodes spéciaux, fuseau ? (BG-26)             | Réécoutes comptées, spéciaux exclus, année dans le fuseau du compte.                    |
+| D3  | Le calendrier masque-t-il les séries si le domaine est désactivé ? (BG-25) | Oui, comme les jeux et les albums.                                                      |
+| D5  | Quels caractères dans un pseudo ? (SH-03)                                  | Lettres, chiffres, `.`, `_`, `-` pour les nouveaux choix ; les anciens restent valides. |
+| D6  | Changer la clé d'appareil ? (SH-13)                                        | Oui, en reconnaissant l'ancienne clé pendant quelques mois.                             |
+| D7  | Bloquer un compte fantôme répond-il 404 ? (`block`, `follow.service.ts`)   | Oui, sauf si une relation ou un échange existe déjà.                                    |
+| D8  | La V1 de la page d'accueil disparaît-elle bientôt ? (RF-15)                | Si oui, la supprimer sans rien factoriser.                                              |
 
 Autre choix produit, sans piste associée : une critique Goodreads ou StoryGraph est importée en **note privée** (`A/import/sources/books/goodreads.parser.ts:49,102-110`), alors que celles de Letterboxd et du CSV deviennent des critiques. C'est documenté dans le code ; à confirmer.
 

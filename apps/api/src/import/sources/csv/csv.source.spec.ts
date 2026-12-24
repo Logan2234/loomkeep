@@ -196,6 +196,37 @@ describe("CsvImportSource", () => {
     ]);
   });
 
+  // The home page and the statistics count playthroughs, not entries.
+  it("gives a finished game its playthrough, on the row's dates", async () => {
+    const { source, prisma } = setup();
+    const rows = parseImportCsv(CSV.replace(",in_progress,", ",completed,"));
+    const plan = await source.buildPlan("u1", rows, progress);
+
+    await source.commit(
+      "u1",
+      rows,
+      plan,
+      {
+        include: new Set(["g|0"]),
+        statuses: new Map(),
+        overrides: new Map(),
+        overwrite: false,
+      },
+      progress,
+    );
+
+    const { create } = prisma.gameEntry.upsert.mock.calls[0][0];
+    expect(create).toMatchObject({ status: "COMPLETED" });
+    expect(create.playthroughs).toEqual({
+      create: {
+        number: 1,
+        status: "COMPLETED",
+        startedAt: create.startedAt,
+        finishedAt: create.finishedAt,
+      },
+    });
+  });
+
   it("puts what isn't out yet on the pile, undated and unrated", async () => {
     const { source, prisma, musicItems, gameItems, reviews } = setup();
     const unreleased = {

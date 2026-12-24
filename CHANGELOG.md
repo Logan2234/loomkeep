@@ -199,6 +199,14 @@ history from before it was started.
   French one.
 - A hidden profile's pseudonym reads "Figurant #123456" in every language;
   the avatar drawn from it changes with it.
+- The statistics and the account export show a series under the status the
+  library gives it: finished or in progress, it counted as "to watch". An
+  import no longer marks as dropped a series you finished.
+- A finished game added by a CSV or Steam import, or by the first picks,
+  counts among your finished games, and in your year when the import dates
+  it. Games already imported stay as they are.
+- A book imported with several readings dates the last one only: each of them
+  counted in that year's reading goal.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

@@ -310,6 +310,9 @@ export abstract class BookCsvSource<
 
     if (!existing && status !== "TO_READ") {
       const count = status === "READ" ? Math.max(1, row.readCount) : 1;
+      // The source dates the latest reading only: on the earlier ones too, a
+      // book read five times counted as five books that year.
+      const isLatest = (index: number) => index === count - 1;
       await this.entryWriter.backfillReadings(
         Array.from({ length: count }, (_, index) => ({
           bookEntryId: entry.id,
@@ -324,11 +327,12 @@ export abstract class BookCsvSource<
           referencePageCount: details.pageCount,
           baselinePage: index === 0 ? currentPage : 0,
           currentPage: status === "READ" ? currentPage : 0,
-          startedAt: row.startedAt ? new Date(row.startedAt) : null,
+          startedAt:
+            isLatest(index) && row.startedAt ? new Date(row.startedAt) : null,
           // No date from the source stays no date: "today" put a whole
           // imported library in this year's stats and reading goal.
           finishedAt:
-            status === "READ" && row.finishedAt
+            isLatest(index) && status === "READ" && row.finishedAt
               ? new Date(row.finishedAt)
               : null,
           legacyIncomplete: count > 1,

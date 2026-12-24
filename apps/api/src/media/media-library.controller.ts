@@ -1,8 +1,7 @@
 import { Locale } from "@loomkeep/shared/catalog";
 import type { PagedResult } from "@loomkeep/shared/contracts";
 import { LIBRARY_SAGA_SORTS } from "@loomkeep/shared/contracts";
-import type { MediaType } from "@loomkeep/shared/enums";
-import { Domain } from "@loomkeep/shared/enums";
+import { Domain, MediaType } from "@loomkeep/shared/enums";
 import {
   Body,
   Controller,
@@ -21,6 +20,7 @@ import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
+import { parseEnumList } from "../common/parse-enum-param.util";
 import { toQueryArray } from "../common/query-array.util";
 import { DomainGated } from "../users/domain-gate.guard";
 import {
@@ -75,7 +75,7 @@ export class MediaLibraryController {
   ): Promise<PagedResult<LibraryEntryResponseDto>> {
     return this.libraryService.listEntries(user.sub, {
       ...parseListEntriesQuery(query),
-      types: (query.type ?? []) as MediaType[],
+      types: parseEnumList(query.type ?? [], Object.values(MediaType), "type"),
       onMyServices: query.services === "mine",
       acceptLanguage,
     });
@@ -91,7 +91,7 @@ export class MediaLibraryController {
   ): Promise<PileSummaryResponseDto> {
     return this.libraryService.getPile(user.sub, {
       ...parseListEntriesQuery(query),
-      types: (query.type ?? []) as MediaType[],
+      types: parseEnumList(query.type ?? [], Object.values(MediaType), "type"),
       onMyServices: query.services === "mine",
       acceptLanguage,
     });
@@ -107,7 +107,7 @@ export class MediaLibraryController {
   ): Promise<EntryStatusCountResponseDto[]> {
     return this.libraryService.countStatuses(user.sub, {
       ...parseListEntriesQuery(query),
-      types: (query.type ?? []) as MediaType[],
+      types: parseEnumList(query.type ?? [], Object.values(MediaType), "type"),
       onMyServices: query.services === "mine",
       acceptLanguage,
     });
