@@ -2,6 +2,7 @@
   import { isExternalAnnouncementHref } from "@loomkeep/shared/rules";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { formatDateTime } from "#lib/ui/format.js";
+  import { layout } from "#lib/shell/layout.svelte.js";
   import { customText, type NewsBanner } from "#lib/shell/news-banner.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
@@ -71,48 +72,51 @@
 <div
   role="status"
   class="border-b text-sm {warning
-    ? 'border-accent/40 bg-accent/10'
-    : 'border-border bg-surface'}">
-  <!-- In the app, the notification bell is pinned to the top-right corner:
-       keep the close button out from under it. -->
+    ? 'border-warning/50 bg-warning/15'
+    : 'border-accent/25 bg-accent/10'}">
+  <!-- Lined up with the page under it. In the app, the notification bell is
+       pinned to the top-right corner: the close button stays out from under
+       it. A phone has the bell at the edge. -->
   <div
-    class="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 {inApp
-      ? 'pr-16'
-      : ''}">
-    <!-- The label sits inside the sentence, so a long message wraps under
-         it rather than leaving it stranded beside a tall block of text. -->
-    <p class="text-fg min-w-0 flex-1 basis-64 leading-relaxed">
-      <span
-        class="mr-2 inline-block rounded-sm border px-1.5 py-0.5 align-[1px] font-mono text-[0.6rem] leading-none font-bold tracking-widest uppercase {warning
-          ? 'border-accent/60 text-accent'
-          : 'border-border text-dim'}">
+    class="flex items-start gap-3 px-5 py-3 md:px-8 {inApp
+      ? layout.compact
+        ? ''
+        : 'md:pr-20'
+      : 'mx-auto max-w-6xl'}">
+    <Icon
+      name={warning ? "warning" : "info"}
+      class="mt-px h-5 w-5 shrink-0 {warning
+        ? 'text-warning'
+        : 'text-accent'}" />
+    <p class="text-fg min-w-0 flex-1 leading-snug text-pretty">
+      <span class="sr-only">
         {warning ? m.news_banner_label_warning() : m.news_banner_label_info()}
-      </span>{text}
+      </span>
+      {text}
+      {#if banner.href}
+        {@const external = isExternalAnnouncementHref(banner.href)}
+        <!-- Follows the sentence; on a phone, under it, where a thumb has room. -->
+        <a
+          class="link-accent relative items-center gap-1 font-semibold whitespace-nowrap after:absolute after:-inset-x-2 after:-inset-y-2.5 {layout.compact
+            ? 'mt-1.5 flex w-fit'
+            : 'ml-1.5 inline-flex'}"
+          href={banner.href}
+          target={external ? "_blank" : undefined}
+          rel={external ? "noopener noreferrer" : undefined}>
+          {m.common_learn_more()}
+          <Icon name="chevron-right" class="h-3.5 w-3.5" />
+        </a>
+      {/if}
     </p>
-    {#if banner.href || banner.dismissible}
-      <div class="ml-auto flex shrink-0 items-center gap-1">
-        {#if banner.href}
-          {@const external = isExternalAnnouncementHref(banner.href)}
-          <a
-            class="btn btn-ghost btn-sm"
-            href={banner.href}
-            target={external ? "_blank" : undefined}
-            rel={external ? "noopener noreferrer" : undefined}>
-            {m.common_learn_more()}
-            <Icon name="chevron-right" class="h-3.5 w-3.5" />
-          </a>
-        {/if}
-        {#if banner.dismissible}
-          <button
-            type="button"
-            class="btn-icon"
-            aria-label={m.common_close()}
-            title={m.common_close()}
-            onclick={onDismiss}>
-            <Icon name="x" class="h-4 w-4" />
-          </button>
-        {/if}
-      </div>
+    {#if banner.dismissible}
+      <button
+        type="button"
+        class="btn-icon -my-2 -mr-2 shrink-0"
+        aria-label={m.common_close()}
+        title={m.common_close()}
+        onclick={onDismiss}>
+        <Icon name="x" class="h-4 w-4" />
+      </button>
     {/if}
   </div>
 </div>

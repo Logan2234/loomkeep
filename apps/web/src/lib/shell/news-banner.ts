@@ -43,12 +43,15 @@ export function isNewsBannerLive(
   return true;
 }
 
+/** Whether `pathname` is a signed-in page, which has the app's navigation. */
+export const isAppPath = (pathname: string): boolean =>
+  pathname === "/app" || pathname.startsWith("/app/");
+
 /** Whether the announcement is meant for the page at `pathname`. */
 export function newsBannerFitsPage(
   { placement }: Pick<AnnouncementDto, "placement">,
   pathname: string,
 ): boolean {
   if (placement === "all") return true;
-  const inApp = pathname === "/app" || pathname.startsWith("/app/");
-  return placement === "app" ? inApp : !inApp;
+  return (placement === "app") === isAppPath(pathname);
 }

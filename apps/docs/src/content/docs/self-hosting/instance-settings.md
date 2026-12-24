@@ -43,8 +43,8 @@ already have an account are not asked again.
 
 ## The announcement strip
 
-A strip across the top of every page, to warn people ahead of a maintenance
-or tell them something is wrong. Write it in **Admin › Communications ›
+A strip at the top of every page, beside the navigation in the app, to warn
+people ahead of a maintenance or tell them something is wrong. Write it in **Admin › Communications ›
 Banner**: it shows within a couple of minutes for everyone, with no redeploy,
 and **Remove** takes it down.
 

@@ -60,7 +60,7 @@ export class ApiV1HistoryEventResponseDto {
   pages!: ApiV1HistoryPagesResponseDto | null;
 
   /**
-   * The session's own notes; null otherwise.
+   * The session's own notes, in Markdown; null otherwise.
    * @example "Finally beat the second boss"
    */
   notes!: string | null;

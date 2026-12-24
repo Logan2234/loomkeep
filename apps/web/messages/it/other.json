@@ -46,6 +46,8 @@
   "notefield_placeholder": "Note personali…",
   "notefield_heading": "Titolo {level}",
   "notefield_list": "Elenco puntato",
+  "notefield_task": "Elenco da spuntare",
+  "notefield_link": "Link",
   "notefield_ordered": "Elenco numerato",
   "notefield_quote": "Citazione",
   "notefield_separator": "Separatore",

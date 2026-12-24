@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   blockAt,
   continueBlock,
+  insertLink,
   insertSeparator,
   toggleBlock,
+  toggleTask,
 } from "./note-editing";
 
 /** `|` marks the caret, or both ends of the selection. */
@@ -83,6 +85,11 @@ describe("continueBlock", () => {
     expect(enter("> ci|té")).toBe("> ci\n> |té");
   });
 
+  it("starts the next box unticked", () => {
+    expect(enter("- [x] vu|")).toBe("- [x] vu\n- [ ] |");
+    expect(enter("- [ ] |")).toBe("|");
+  });
+
   it("leaves the list on an empty item", () => {
     expect(enter("- un\n- |")).toBe("- un\n|");
   });
@@ -92,5 +99,26 @@ describe("continueBlock", () => {
     expect(enter("# Titre|")).toBe(null);
     expect(enter("|- un")).toBe(null);
     expect(enter("```\n- code|")).toBe(null);
+  });
+});
+
+describe("toggleTask", () => {
+  it("ticks and unticks the box of that line only", () => {
+    const note = "- [ ] a\n- [ ] b";
+    expect(toggleTask(note, 1)).toBe("- [ ] a\n- [x] b");
+    expect(toggleTask(toggleTask(note, 1), 1)).toBe(note);
+  });
+});
+
+describe("insertLink", () => {
+  const link = (marked: string) => {
+    const { value, start, end } = read(marked);
+    return show(insertLink(value, start, end));
+  };
+
+  it("asks for what the selection doesn't give", () => {
+    expect(link("voir |Dune|")).toBe("voir [Dune](https://|)");
+    expect(link("|https://x.org|")).toBe("[|](https://x.org)");
+    expect(link("|")).toBe("[|](https://)");
   });
 });

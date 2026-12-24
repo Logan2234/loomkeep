@@ -512,7 +512,8 @@
         GAME_OWNERSHIP_STATUS_OPTIONS,
         entry.platform && m.game_on_platform({ platform: entry.platform }),
       )}
-      note={entry.notes}>
+      note={entry.notes}
+      onNoteChange={(notes) => onPatch({ notes })}>
       <OwnershipField
         status={entry.ownershipStatus}
         source={entry.ownershipSource}

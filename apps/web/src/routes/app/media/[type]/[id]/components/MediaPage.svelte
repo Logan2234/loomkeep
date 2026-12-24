@@ -525,6 +525,7 @@
     <TrackingBlock
       facts={trackingFacts(entry, MEDIA_OWNERSHIP_STATUS_OPTIONS)}
       note={entry.notes}
+      onNoteChange={(notes) => onPatch({ notes })}
       seriesHref={isMovie
         ? null
         : workPath({
