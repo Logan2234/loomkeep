@@ -389,7 +389,7 @@
   "chat_copy_text": "Copier le texte",
   "chat_text_copied": "Texte copié",
   "chat_copy_failed": "Impossible de copier le texte.",
-  "chat_spoiler_reveal": "Spoiler · toucher pour voir",
+  "chat_spoiler_reveal": "Spoiler, toucher pour voir",
   "chat_reveal_spoiler": "Révéler le spoiler",
   "chat_preview_mine": "Toi : {text}",
   "chat_report_title": "Signaler le message",
@@ -560,5 +560,7 @@
   "share_work_qr_what": "à scanner",
   "reviews_stat_count": "critiques",
   "reviews_stat_average": "de moyenne",
-  "reviews_stat_public": "publiques"
+  "reviews_stat_public": "publiques",
+  "chat_pins_of": "1 sur {count}",
+  "chat_commands_open": "Joindre quelque chose"
 }

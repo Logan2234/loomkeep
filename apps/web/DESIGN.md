@@ -332,6 +332,21 @@ nothing out of season. Screens never name a season.
 - Filters by domain carry the domain's icon everywhere, as chips (`Tabs pills`)
   over a list, as underlined tabs over sections.
 
+**Messages** (`lib/chat`, `routes/app/messages`), one markup for the page, the
+floating window and the phone's sheet:
+
+- The list is frameless rows under underlined tabs; the one being read is filled,
+  or ringed in amber in the window's folded rail. Works are searched too.
+- What's written is in a bubble, the viewer's in an amber wash. A card (work,
+  poll, review…) is never in a bubble: it is one itself. A work's card opens
+  whole, and says what adding does in its domain's words ("To read").
+- Searching and the shared works are in the header, the pinned message in a band
+  under it: alone, it is reached and unpinned there; several open their list.
+- "+" opens the commands, and gives back what was being written. Typing "/"
+  still does.
+- "Seen at" takes the place of the time. Days and the unread line are plain
+  words.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

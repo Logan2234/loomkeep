@@ -1,9 +1,13 @@
 <script lang="ts">
   // The "Œuvres" tab as a list: the sheet's and the full-screen page's.
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { getWorkThreads } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import type { WorkThreadRef } from "#lib/chat/chat.svelte.js";
+  import { m } from "#lib/paraglide/messages.js";
+  import ChatSearchField from "./ChatSearchField.svelte";
+  import { matchingWorkThreads } from "./conversation-presentation";
   import ChatWorksEmpty from "./ChatWorksEmpty.svelte";
   import ChatWorkRow from "./ChatWorkRow.svelte";
 
@@ -15,11 +19,15 @@
     onselect: (work: WorkThreadRef) => void;
   } = $props();
 
+  const v2 = isUiV2();
+
   const threadsQuery = createApiQuery(() => ({
     key: keys.chat.workThreads(),
     fetch: getWorkThreads,
   }));
   const threads = $derived(threadsQuery.data ?? []);
+  let search = $state("");
+  const shown = $derived(matchingWorkThreads(threads, search));
 </script>
 
 {#if threadsQuery.loading}
@@ -37,14 +45,27 @@
 {:else if threads.length === 0}
   <ChatWorksEmpty />
 {:else}
-  <div class="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2">
-    {#each threads as thread (`${thread.targetType}:${thread.targetId}`)}
+  {#if v2}
+    <div class="max-md:px-4 max-md:pb-1.5">
+      <ChatSearchField
+        bind:value={search}
+        label={m.reviews_search()}
+        height="h-11.5" />
+    </div>
+  {/if}
+  <div
+    class="v2:md:px-0 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto px-2">
+    {#each shown as thread (`${thread.targetType}:${thread.targetId}`)}
       <ChatWorkRow
         {thread}
         active={active?.targetType === thread.targetType &&
           active.targetId === thread.targetId}
         onselect={(t) =>
           onselect({ targetType: t.targetType, targetId: t.targetId })} />
+    {:else}
+      <p class="text-dim px-3 py-6 text-center text-sm">
+        {m.common_no_results()}
+      </p>
     {/each}
   </div>
 {/if}

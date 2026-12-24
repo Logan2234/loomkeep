@@ -1,6 +1,7 @@
 import type { MessageWorkDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
@@ -20,6 +21,7 @@ const OUTER_WILDS: MessageWorkDto = {
 
 afterEach(() => {
   auth.user = null;
+  applyUiVersion(false);
 });
 
 describe("ChatWorkCard", () => {
@@ -103,5 +105,18 @@ describe("ChatWorkCard", () => {
         name: m.chat_work_add({ title: "Outer Wilds" }),
       }),
     ).toBe(null);
+  });
+
+  it("names in the V2 what adding it does, in its domain's words", () => {
+    applyUiVersion(true);
+    auth.user = { enabledDomains: ["GAMES"] } as unknown as UserDto;
+    renderWithQuery(ChatWorkCard, { work: OUTER_WILDS });
+
+    expect(
+      screen.getByRole("link", { name: "Outer Wilds" }).getAttribute("href"),
+    ).toBe("/app/games/11737");
+    expect(
+      screen.getByText(m.game_status_backlog(), { selector: "button" }),
+    ).toBeTruthy();
   });
 });

@@ -389,7 +389,7 @@
   "chat_copy_text": "Copy text",
   "chat_text_copied": "Text copied",
   "chat_copy_failed": "Couldn't copy the text.",
-  "chat_spoiler_reveal": "Spoiler · tap to see",
+  "chat_spoiler_reveal": "Spoiler, tap to see",
   "chat_reveal_spoiler": "Reveal the spoiler",
   "chat_preview_mine": "You: {text}",
   "chat_report_title": "Report the message",
@@ -560,5 +560,7 @@
   "share_work_qr_what": "to scan",
   "reviews_stat_count": "reviews",
   "reviews_stat_average": "on average",
-  "reviews_stat_public": "public"
+  "reviews_stat_public": "public",
+  "chat_pins_of": "1 of {count}",
+  "chat_commands_open": "Attach something"
 }

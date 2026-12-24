@@ -16,6 +16,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fade } from "svelte/transition";
   import {
@@ -36,6 +37,8 @@
     size?: number;
     onselect: (id: string) => void;
   } = $props();
+
+  const v2 = isUiV2();
 
   const reduced = prefersReducedMotion();
   const peer = $derived(conversation.peer);
@@ -86,14 +89,25 @@
   }
 </script>
 
+{#snippet badge()}
+  {#if unread > 0}
+    <span
+      class="text-micro v2:font-sans v2:rounded-lg grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 font-mono font-bold {badgeTone(
+        conversation.muted,
+      )}">
+      {unread > 99 ? "99+" : unread}
+    </span>
+  {/if}
+{/snippet}
+
 <button
   type="button"
-  class="hover:bg-surface-2 relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors duration-150
+  class="hover:bg-surface-2 v2:rounded-[14px] v2:px-2.5 v2:py-2.5 relative flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors duration-150
     {active ? 'bg-surface-2' : ''}"
   aria-current={active ? "true" : undefined}
   use:longpress={{ onLongPress: openSheet, enabled: layout.compact }}
   onclick={() => onselect(conversation.id)}>
-  {#if active}
+  {#if active && !v2}
     <span
       class="bg-accent absolute top-1/2 left-0 h-8 w-1 -translate-y-1/2 rounded-r"
       aria-hidden="true"></span>
@@ -122,7 +136,7 @@
         {conversationName(conversation)}
       </span>
       <span
-        class="text-micro flex shrink-0 items-center gap-1 font-mono {unread
+        class="text-micro v2:text-sm v2:font-sans flex shrink-0 items-center gap-1 font-mono {unread
           ? 'text-accent'
           : 'text-dim'}">
         {#if conversation.pinned}
@@ -134,23 +148,19 @@
       </span>
     </span>
     <span
-      class="flex items-center gap-1 truncate text-[0.8rem] {unread
+      class="v2:gap-2 v2:text-[0.95rem] flex items-center gap-1 truncate text-[0.8rem] {unread
         ? 'text-fg'
         : 'text-dim'}">
       {#if conversation.readOnly}
         <Icon name="lock" class="h-3 w-3 shrink-0" />
       {/if}
-      <span class="truncate">{conversationPreview(conversation)}</span>
+      <span class="v2:flex-1 truncate">
+        {conversationPreview(conversation)}
+      </span>
+      {#if v2}{@render badge()}{/if}
     </span>
   </span>
-  {#if unread > 0}
-    <span
-      class="text-micro grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 font-mono font-bold {badgeTone(
-        conversation.muted,
-      )}">
-      {unread > 99 ? "99+" : unread}
-    </span>
-  {/if}
+  {#if !v2}{@render badge()}{/if}
 </button>
 
 {#if sheetOpen}

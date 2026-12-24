@@ -67,7 +67,7 @@
 </script>
 
 <header
-  class="border-border flex shrink-0 items-center gap-2 border-b py-2.5 pr-2.5
+  class="border-border v2:border-b-0 v2:py-3.5 flex shrink-0 items-center gap-2 border-b py-2.5 pr-2.5
     {mode === 'sheet' ? 'pl-1' : 'pl-4'}">
   {#if mode === "sheet"}
     <button
@@ -78,7 +78,10 @@
       <Icon name="chevron-left" class="h-5 w-5" />
     </button>
   {/if}
-  <h2 class="min-w-0 flex-1 truncate font-semibold">{m.chat_new_message()}</h2>
+  <h2
+    class="v2:font-display v2:text-xl v2:font-bold min-w-0 flex-1 truncate font-semibold">
+    {m.chat_new_message()}
+  </h2>
   {#if mode === "panel"}
     <button
       type="button"
@@ -91,7 +94,7 @@
 </header>
 
 <div class="px-4 pt-3 pb-1">
-  <ChatSearchField bind:value={search} height="h-10" {oninput} />
+  <ChatSearchField bind:value={search} height="v2:h-11.5 h-10" {oninput} />
   <p class="text-dim mt-2 text-xs">
     {auth.isAdmin ? m.chat_friends_only_admin() : m.chat_friends_only()}
   </p>
