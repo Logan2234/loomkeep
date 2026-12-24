@@ -65,7 +65,7 @@ function renderPage(detail: PodcastDetailDto) {
       return HttpResponse.json(ENTRY);
     }),
   );
-  renderWithQuery(Page);
+  renderWithQuery(Page, {});
   return patches;
 }
 
