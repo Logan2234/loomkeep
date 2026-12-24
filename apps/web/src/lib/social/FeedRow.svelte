@@ -15,7 +15,14 @@
 
   // One activity of the V2's feed: the sentence first, the rating in large,
   // then the cover.
-  let { event }: { event: ActivityEventDto } = $props();
+  let {
+    event,
+    anonymous = false,
+  }: {
+    event: ActivityEventDto;
+    /** Without its author: on their own profile, every line is theirs. */
+    anonymous?: boolean;
+  } = $props();
 
   const rating = $derived(activityRating(event));
   const square = $derived(
@@ -27,20 +34,27 @@
   {event}
   class="hover:bg-hover -mx-3 flex items-center gap-3 rounded-xl px-3 py-3 transition-colors duration-150 md:gap-4.5">
   {#snippet children(reactions)}
-    <a href={profilePath(event.actor.username)} class="shrink-0">
-      <Avatar
-        seed={event.actor.username}
-        url={event.actor.avatarUrl}
-        size={44} />
-    </a>
+    {#if !anonymous}
+      <a href={profilePath(event.actor.username)} class="shrink-0">
+        <Avatar
+          seed={event.actor.username}
+          url={event.actor.avatarUrl}
+          size={44} />
+      </a>
+    {/if}
 
     <div class="min-w-0 flex-1">
-      <p class="leading-snug wrap-anywhere">
-        <a
-          href={profilePath(event.actor.username)}
-          class="font-bold underline-offset-4 hover:underline">
-          {event.actor.displayName}
-        </a>
+      <p
+        class="leading-snug wrap-anywhere {anonymous
+          ? 'first-letter:uppercase'
+          : ''}">
+        {#if !anonymous}
+          <a
+            href={profilePath(event.actor.username)}
+            class="font-bold underline-offset-4 hover:underline">
+            {event.actor.displayName}
+          </a>
+        {/if}
         <span class="text-soft">{activityPhrase(event)}</span>
         {#if event.href}
           <a
@@ -72,7 +86,7 @@
         href={event.href ?? undefined}
         aria-hidden={event.href ? "true" : undefined}
         tabindex={event.href ? -1 : undefined}
-        class="w-13 shrink-0 md:w-16">
+        class="shrink-0 {anonymous ? 'w-11' : 'w-13 md:w-16'}">
         <Poster
           src={event.imageUrl}
           title={event.title}

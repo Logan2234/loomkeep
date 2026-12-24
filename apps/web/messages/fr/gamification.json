@@ -276,5 +276,6 @@
   "gamification_standing_first": "Tu es en tête.",
   "gamification_standing": "Tu es {rank}e.",
   "gamification_standing_ahead": "{xp} XP d'avance sur {name}.",
-  "gamification_standing_behind": "Encore {xp} XP pour rejoindre {name}."
+  "gamification_standing_behind": "Encore {xp} XP pour rejoindre {name}.",
+  "gamification_level_xp_before_next": "encore {xp} XP avant le niveau {level}"
 }

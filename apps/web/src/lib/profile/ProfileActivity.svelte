@@ -11,6 +11,9 @@
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import SideBlock from "#lib/work/stage/SideBlock.svelte";
+  import FeedRow from "#lib/social/FeedRow.svelte";
   import ProfileSectionHeading from "#lib/profile/ProfileSectionHeading.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
@@ -28,6 +31,7 @@
     preview?: ProfilePreviewAudience;
   } = $props();
 
+  const v2 = isUiV2();
   const eeLock = useEeLock();
   const feedLocked = $derived(eeLock.locked);
   let showSubscribeModal = $state(false);
@@ -38,29 +42,48 @@
   }));
 </script>
 
-{#if !activity.loading && activity.data.length > 0}
+{#snippet subscribe()}
+  {#snippet feedButton()}
+    <button
+      type="button"
+      class={v2 ? "link-accent inline-flex items-center gap-1.5" : "btn-text"}
+      disabled={feedLocked}
+      onclick={() => (showSubscribeModal = true)}>
+      <Icon name="rss" class="h-3.5 w-3.5" />
+      {m.activity_feed_subscribe_button()}
+    </button>
+  {/snippet}
+  {#if feedLocked}
+    <Tooltip text={m.premium_locked()} class="inline-flex shrink-0">
+      {@render feedButton()}
+      <PremiumLockBadge />
+    </Tooltip>
+  {:else}
+    {@render feedButton()}
+  {/if}
+{/snippet}
+
+{#snippet subscribeOwn()}
+  {#if selfManage}{@render subscribe()}{/if}
+{/snippet}
+
+{#if v2 && activity.data.length > 0}
+  <SideBlock title={m.profile_recent_activity()} action={subscribeOwn}>
+    <ul>
+      {#each activity.data as event (event.id)}
+        <FeedRow {event} anonymous />
+      {/each}
+    </ul>
+    {#if activity.hasNextPage}
+      <LoadMoreButton query={activity} class="btn btn-ghost btn-sm mt-3" />
+    {/if}
+  </SideBlock>
+{:else if !activity.loading && activity.data.length > 0}
   <section>
     <ProfileSectionHeading label={m.profile_recent_activity()}>
       {#snippet action()}
         {#if selfManage}
-          {#snippet feedButton()}
-            <button
-              type="button"
-              class="btn-text"
-              disabled={feedLocked}
-              onclick={() => (showSubscribeModal = true)}>
-              <Icon name="rss" class="h-3.5 w-3.5" />
-              {m.activity_feed_subscribe_button()}
-            </button>
-          {/snippet}
-          {#if feedLocked}
-            <Tooltip text={m.premium_locked()} class="inline-flex shrink-0">
-              {@render feedButton()}
-              <PremiumLockBadge />
-            </Tooltip>
-          {:else}
-            {@render feedButton()}
-          {/if}
+          {@render subscribe()}
         {/if}
       {/snippet}
     </ProfileSectionHeading>

@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- Your profile opens its lists at the first one, no longer at the end of the
+  strip.
 - Private notes understand Markdown: headings (`#` to `###`), lists, quotes,
   separators, bold… with a small toolbar, shown formatted as you write. On the
   new interface, a long note unfolds in place.

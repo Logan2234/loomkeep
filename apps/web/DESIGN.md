@@ -360,6 +360,16 @@ floating window and the phone's sheet:
 - The period only narrows "When do you watch?": most figures have no date.
 - What's social is on "All" only, its essentials first, the rest unfolded.
 
+**Profile** (`lib/profile`):
+
+- Who they are sits straight on the page; the level is the only framed block.
+- A domain is named once (`ProfileDomains`): what it holds, then what was made of
+  it.
+- The level block holds the medals put forward and links to achievements, history
+  and leaderboard. It doesn't show them again.
+- Lines of activity don't repeat whose profile it is (`FeedRow anonymous`).
+- One amber button at most: follow, or message once followed.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.
