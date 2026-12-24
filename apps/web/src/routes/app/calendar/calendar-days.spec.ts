@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type CalendarFilter,
   calendarBand,
+  calendarPlan,
   groupByDay,
   matchesFilter,
   matchesFilters,
@@ -154,5 +155,27 @@ describe("matchesFilters", () => {
   it("narrows the kinds kept to muted shows", () => {
     expect(kept(["muted"])).toEqual([muted]);
     expect(kept(["anime", "muted"])).toEqual([]);
+  });
+});
+
+describe("calendarPlan", () => {
+  it("sets today apart, keeps the week by day and gathers what follows", () => {
+    const plan = calendarPlan(
+      groupByDay(
+        [0, 3, 8, 9, 30].map((offset) =>
+          entry(at(offset), { entryId: `in-${offset}` }),
+        ),
+        NOW,
+      ),
+    );
+
+    expect(plan.today?.items.map((e) => e.entryId)).toEqual(["in-0"]);
+    expect(plan.week.map((day) => day.offset)).toEqual([3]);
+    expect(plan.nextWeek.map((e) => e.entryId)).toEqual(["in-8", "in-9"]);
+    expect(plan.later.map((e) => e.entryId)).toEqual(["in-30"]);
+  });
+
+  it("has no today when nothing comes out", () => {
+    expect(calendarPlan(groupByDay([], NOW)).today).toBeNull();
   });
 });

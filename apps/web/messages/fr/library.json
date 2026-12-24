@@ -469,5 +469,11 @@
   "session_figure_sessions_many": "sessions",
   "session_figure_week": "cette semaine",
   "session_figure_steam": "sur Steam",
-  "session_figure_pace": "pages par jour"
+  "session_figure_pace": "pages par jour",
+  "calendar_season_episode": "Saison {season}, épisode {episode}",
+  "calendar_strip_more": "+{count}",
+  "calendar_week_none": "Aucune sortie dans les 7 prochains jours",
+  "calendar_week_one": "1 sortie dans les 7 prochains jours",
+  "calendar_week_many": "{count} sorties dans les 7 prochains jours",
+  "calendar_premieres_day_on": "{day} sur {network}"
 }

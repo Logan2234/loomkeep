@@ -20,6 +20,7 @@
     coverUrl,
     status = null,
     meta = "",
+    eyebrow,
     note,
     square = false,
     adult = false,
@@ -35,6 +36,8 @@
     status?: WorkStatus | null;
     /** After the status: "Film · 2021". */
     meta?: string;
+    /** Above the title, in amber: the day it starts. */
+    eyebrow?: string;
     /** A line of its own: the part played, what the search matched. */
     note?: string | null;
     square?: boolean;
@@ -73,7 +76,13 @@
       </span>
     {/if}
   </div>
-  <p class="mt-2 line-clamp-2 text-sm leading-snug font-semibold">
+  {#if eyebrow}
+    <p class="text-accent mt-2 truncate text-sm font-semibold">{eyebrow}</p>
+  {/if}
+  <p
+    class="line-clamp-2 text-sm leading-snug font-semibold {eyebrow
+      ? 'mt-0.5'
+      : 'mt-2'}">
     <!-- Stretched over the tile, so the tile is the link. -->
     <a
       {href}
