@@ -24,7 +24,7 @@ redeploy.
 | Go straight to sign-in   | off     | Signed-out visitors skip the home page.                                                             |
 | Terms of service address | empty   | Your own terms, linked at sign-up and in the footers.                                               |
 | Privacy policy address   | empty   | Your own privacy policy, same places.                                                               |
-| Domains                  | on      | One switch per domain (films and series, games, books, music): see [below](#domains).               |
+| Domains                  | on      | One switch per domain (films and series, games, books, music, podcasts): see [below](#domains).     |
 
 A new instance starts with registration off, but still takes its first
 account, so you can sign up before inviting anyone. With `ADMIN_EMAIL` set,
@@ -69,8 +69,8 @@ is down. To take the whole site down for a while, see
 
 ## Domains
 
-Each domain (films and series, games, books, music) can be turned off for
-the whole instance. A domain that is off disappears from the app for every
+Each domain (films and series, games, books, music, podcasts) can be turned
+off for the whole instance. A domain that is off disappears from the app for every
 account: navigation, search, home page, statistics, alerts. Library entries
 are kept, still appear in exports, and come back when the domain is turned
 on again. At least one domain stays on.
@@ -78,7 +78,8 @@ on again. At least one domain stays on.
 A domain whose [catalogue key](/self-hosting/catalogues/) is missing is off
 whatever its switch says, and the admin page names the missing key: films
 and series need `TMDB_API_TOKEN`, games `TWITCH_CLIENT_ID` and
-`TWITCH_CLIENT_SECRET`. Books and music need no key.
+`TWITCH_CLIENT_SECRET`, podcasts `PODCASTINDEX_API_KEY` and
+`PODCASTINDEX_API_SECRET`. Books and music need no key.
 
 ## Setting them from the environment
 
@@ -109,6 +110,7 @@ page.
 | Games                    | `GAMES_DOMAIN_ENABLED`              |
 | Books                    | `BOOKS_DOMAIN_ENABLED`              |
 | Music                    | `MUSIC_DOMAIN_ENABLED`              |
+| Podcasts                 | `PODCASTS_DOMAIN_ENABLED`           |
 
 The first time the instance starts with this page, its values are taken from
 these variables. After that, remove a variable from `.env` to unlock its

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { hasSquareCovers } from "#lib/constants/domains.js";
+  import { targetDomain } from "#lib/work/domain-availability.js";
   import { parseWorkPath } from "@loomkeep/shared/rules";
   import { recordFrom } from "#lib/ui/object.js";
 
@@ -37,7 +39,7 @@
 
   const reduced = prefersReducedMotion();
   const domain = $derived(quickAddDomain(parseWorkPath(href)!));
-  const square = $derived(domain.listType === "MUSIC");
+  const square = $derived(hasSquareCovers(targetDomain(domain.listType)));
   const host = $derived.by(() => {
     try {
       return new URL(link).hostname.replace(/^www\./, "");

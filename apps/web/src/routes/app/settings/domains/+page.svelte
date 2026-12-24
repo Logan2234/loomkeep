@@ -8,6 +8,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
+  import EarlyAccessBadge from "#lib/premium/EarlyAccessBadge.svelte";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
@@ -42,7 +43,7 @@
     [Domain.GAMES]: "var(--stat-games)",
     [Domain.BOOKS]: "var(--stat-books)",
     [Domain.MUSIC]: "var(--stat-music)",
-    [Domain.PODCASTS]: "var(--dim)",
+    [Domain.PODCASTS]: "var(--stat-podcasts)",
     [Domain.BOARDGAMES]: "var(--dim)",
   };
 
@@ -144,6 +145,10 @@
                 class="btn-icon absolute top-2 right-2 z-10 cursor-grab touch-none active:cursor-grabbing">
                 <Icon name="grip" class="h-3.5 w-3.5" />
               </span>
+              {#if d.earlyAccess && !showLock}
+                <EarlyAccessBadge
+                  class="bg-bg absolute -top-1.5 -right-1.5 z-10" />
+              {/if}
               {#if d.comingSoon && !showLock}
                 <span
                   class="bg-surface-2 text-dim absolute -top-1.5 -right-1.5 z-10 rounded-full px-1.5 py-0.5 text-[0.55rem] font-bold">

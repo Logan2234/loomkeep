@@ -4,6 +4,7 @@ import type {
   EntryStatus,
   GameStatus,
   MusicStatus,
+  PodcastStatus,
 } from "@loomkeep/shared/enums";
 
 /**
@@ -53,6 +54,21 @@ export function bucketizeBookStatus(status: BookStatus): StatsStatusBucket {
 }
 
 export function bucketizeMusicStatus(status: MusicStatus): StatsStatusBucket {
+  switch (status) {
+    case "TO_LISTEN":
+      return "PLANNED";
+    case "LISTENING":
+      return "IN_PROGRESS";
+    case "LISTENED":
+      return "DONE";
+    case "DROPPED":
+      return "DROPPED";
+  }
+}
+
+export function bucketizePodcastStatus(
+  status: PodcastStatus,
+): StatsStatusBucket {
   switch (status) {
     case "TO_LISTEN":
       return "PLANNED";

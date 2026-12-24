@@ -112,6 +112,7 @@ const JOB_LABELS = {
   "games.refreshStale": () => m.admin_job_games_refresh(),
   "books.refreshStale": () => m.admin_job_books_refresh(),
   "music.refreshStale": () => m.admin_job_music_refresh(),
+  "podcasts.refreshStale": () => m.admin_job_podcasts_refresh(),
   "reports.digest": () => m.admin_job_reports_digest(),
   "backup.run": () => m.admin_job_backup(),
   "users.inactiveAccountsScan": () => m.admin_job_inactive_accounts(),
@@ -143,6 +144,7 @@ const JOB_DESCRIPTIONS = {
   "games.refreshStale": () => m.admin_job_games_refresh_description(),
   "books.refreshStale": () => m.admin_job_books_refresh_description(),
   "music.refreshStale": () => m.admin_job_music_refresh_description(),
+  "podcasts.refreshStale": () => m.admin_job_podcasts_refresh_description(),
   "reports.digest": () => m.admin_job_reports_digest_description(),
   "backup.run": () => m.admin_job_backup_description(),
   "users.inactiveAccountsScan": () =>
@@ -191,6 +193,7 @@ export function adminJobSchedule(key: string): string | null {
     case "games.refreshStale":
     case "books.refreshStale":
     case "music.refreshStale":
+    case "podcasts.refreshStale":
       return m.admin_job_every_hours({ hours: 6 });
     case "reports.digest":
       return m.admin_job_daily_at({ time: "07:00" });

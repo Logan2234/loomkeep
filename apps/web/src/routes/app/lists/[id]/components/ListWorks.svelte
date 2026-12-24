@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { hasSquareCovers } from "#lib/constants/domains.js";
   import { longpress } from "#lib/actions/longpress.js";
   import type { ListItemDto } from "#lib/api/generated/contracts.js";
   import { REVIEW_TARGET_LABEL } from "#lib/constants/review-targets.js";
@@ -12,7 +13,7 @@
   } from "#lib/work/domain-availability.js";
   import DomainOffMark from "#lib/work/DomainOffMark.svelte";
   import Poster from "#lib/work/Poster.svelte";
-  import { Domain, type ListKind } from "@loomkeep/shared/enums";
+  import type { ListKind } from "@loomkeep/shared/enums";
   import type { Snippet } from "svelte";
   import { type DndEvent, dndzone } from "svelte-dnd-action";
 
@@ -61,7 +62,7 @@
   const isOff = (item: ListItemDto) =>
     !isDomainEnabled(targetDomain(item.targetType));
   const isSquare = (item: ListItemDto) =>
-    targetDomain(item.targetType) === Domain.MUSIC;
+    hasSquareCovers(targetDomain(item.targetType));
 </script>
 
 {#snippet cover(item: ListItemDto)}

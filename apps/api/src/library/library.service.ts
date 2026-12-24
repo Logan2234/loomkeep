@@ -15,8 +15,8 @@ export class LibraryService {
    * Tracked-item count per domain, hidden domains included. Deliberately not
    * routed through the stats endpoints: those are scoped to the user's
    * `enabledDomains`, and the settings tiles need to say what switching a
-   * domain *off* would hide. PODCASTS/BOARDGAMES have no table yet, so they
-   * are absent rather than zero.
+   * domain *off* would hide. BOARDGAMES has no table yet, so it is absent
+   * rather than zero.
    */
   async getDomainCounts(
     userId: string,

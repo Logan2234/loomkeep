@@ -51,7 +51,7 @@
 </script>
 
 <script lang="ts" generics="T extends { favorite: boolean }">
-  import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
+  import { STARTER_DOMAINS } from "@loomkeep/shared/catalog";
   // Generic library browser shared by the games / books / media / music list
   // pages: server-paginated infinite scroll (mirrors MediaSearchPanel's
   // debounce + sentinel pattern), text filter, status pills on a sticky
@@ -157,6 +157,7 @@
     columns: domainColumns,
     catalogPreview,
     headerActions,
+    notice,
     bulk,
     setFavorite,
     platformOptions = [],
@@ -199,6 +200,8 @@
     catalogPreview?: Snippet<[string, (count: number) => void]>;
     /** Rendered beside the title, e.g. books' reading-goal chip. */
     headerActions?: Snippet;
+    /** A notice between the header and the filters (a domain in early access). */
+    notice?: Snippet;
     /** The selection mode's actions (UX-04); without them there's no selection mode. */
     bulk?: LibraryBulkActions;
     /** Saves an entry's favorite flag; the list shows it at once. */
@@ -209,14 +212,16 @@
 
   const v2 = isUiV2();
 
-  // The release year sorts and shows in every library of the V2.
+  // The release year sorts and shows in every library of the V2 whose works
+  // have one: a podcast runs over years.
+  const showsYear = $derived(v2 && domain !== "PODCASTS");
   const sorts = $derived(
-    !v2 || domainSorts.some((option) => option.value === "released")
+    !showsYear || domainSorts.some((option) => option.value === "released")
       ? domainSorts
       : [...domainSorts, { value: "released", label: m.common_year() }],
   );
   const columns = $derived<LibraryColumn<T>[]>(
-    v2
+    showsYear
       ? [
           ...domainColumns,
           {
@@ -238,6 +243,7 @@
     GAMES: "controller",
     BOOKS: "book",
     MUSIC: "vinyl",
+    PODCASTS: "chat",
   };
 
   let previewCount = $state<number | null>(null);
@@ -498,7 +504,12 @@
   const loading = $derived(browseQuery.loading);
   const loadingMore = $derived(browseQuery.isFetchingNextPage);
   const headerSubtitle = $derived(
-    [subtitle(total), pileQuery.data && pileHeaderLabel(domain, pileQuery.data)]
+    [
+      subtitle(total),
+      domain !== "PODCASTS" &&
+        pileQuery.data &&
+        pileHeaderLabel(domain, pileQuery.data),
+    ]
       .filter(Boolean)
       .join(" · "),
   );
@@ -1119,6 +1130,8 @@
     actions={v2 ? pageActionsV2 : pageActions}
     class="mb-4 md:mb-6" />
 
+  {@render notice?.()}
+
   {#if layout.compact && searchOpen}
     <div class="mb-3 flex" transition:slide={{ duration: reduced ? 0 : 180 }}>
       {@render searchField()}
@@ -1310,7 +1323,7 @@
                 <a href="/app/settings/import" class="btn btn-ghost">
                   {m.library_empty_import()}
                 </a>
-                {#if (WORK_DOMAINS as readonly string[]).includes(domain)}
+                {#if (STARTER_DOMAINS as readonly string[]).includes(domain)}
                   <a
                     href={`/app/starter?domain=${domain}`}
                     class="btn btn-ghost">
@@ -1533,22 +1546,27 @@
     }}
     bind:favoritesOnly
     switches={[
-      {
-        key: "loan-lent",
-        label: m.library_loan_lent(),
-        icon: "share",
-        hint: m.library_loan_lent_hint(),
-        checked: loan === "LENT",
-        onChange: (next: boolean) => (loan = next ? "LENT" : null),
-      },
-      {
-        key: "loan-borrowed",
-        label: m.library_loan_borrowed(),
-        icon: "reply",
-        hint: m.library_loan_borrowed_hint(),
-        checked: loan === "BORROWED",
-        onChange: (next: boolean) => (loan = next ? "BORROWED" : null),
-      },
+      // Nobody lends a podcast.
+      ...(domain === "PODCASTS"
+        ? []
+        : [
+            {
+              key: "loan-lent",
+              label: m.library_loan_lent(),
+              icon: "share" as const,
+              hint: m.library_loan_lent_hint(),
+              checked: loan === "LENT",
+              onChange: (next: boolean) => (loan = next ? "LENT" : null),
+            },
+            {
+              key: "loan-borrowed",
+              label: m.library_loan_borrowed(),
+              icon: "reply" as const,
+              hint: m.library_loan_borrowed_hint(),
+              checked: loan === "BORROWED",
+              onChange: (next: boolean) => (loan = next ? "BORROWED" : null),
+            },
+          ]),
       ...(domain === "BOOKS"
         ? [
             {

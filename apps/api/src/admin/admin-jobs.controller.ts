@@ -27,6 +27,7 @@ import { NotificationDigestService } from "../notifications/notification-digest.
 import { NotificationService } from "../notifications/notification.service";
 import { PausedReminderService } from "../notifications/paused-reminder.service";
 import { ReleaseScanService } from "../notifications/release-scan.service";
+import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { ReportService } from "../reports/report.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { ActivityRetentionService } from "../social/activity-retention.service";
@@ -51,6 +52,7 @@ export class AdminJobsController {
     private readonly gameItems: GameItemService,
     private readonly bookItems: BookItemService,
     private readonly musicItems: MusicItemService,
+    private readonly podcastItems: PodcastItemService,
     private readonly reports: ReportService,
     private readonly backup: BackupService,
     private readonly inactiveAccount: InactiveAccountService,
@@ -91,6 +93,7 @@ export class AdminJobsController {
       [JOB_KEYS.GAMES_REFRESH_STALE]: () => this.gameItems.refreshStale(),
       [JOB_KEYS.BOOKS_REFRESH_STALE]: () => this.bookItems.refreshStale(),
       [JOB_KEYS.MUSIC_REFRESH_STALE]: () => this.musicItems.refreshStale(),
+      [JOB_KEYS.PODCASTS_REFRESH_STALE]: () => this.podcastItems.refreshStale(),
       [JOB_KEYS.REPORTS_DIGEST]: () => this.reports.sendDailyDigest(),
       [JOB_KEYS.BACKUP]: () => this.backup.runScheduled(),
       [JOB_KEYS.INACTIVE_ACCOUNTS_SCAN]: () => this.inactiveAccount.scan(),

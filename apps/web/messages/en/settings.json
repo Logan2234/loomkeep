@@ -146,7 +146,7 @@
   "settings_domain_games_description": "Games you play",
   "settings_domain_books_description": "Books you read",
   "settings_domain_music_description": "Albums and artists",
-  "settings_domain_podcasts_description": "Shows and episodes",
+  "settings_domain_podcasts_description": "Shows",
   "settings_domain_boardgames_description": "Board games and sessions",
   "settings_domain_last_required": "At least one domain must stay active.",
   "settings_nav_style_label": "Navigation style",
@@ -739,5 +739,7 @@
   "settings_alert_activity_reactions": "Reactions to your activity",
   "settings_alert_activity_reactions_hint": "Grouped per activity until you read them.",
   "settings_privacy_discoverable": "Appear in the member search",
-  "settings_privacy_discoverable_desc": "Off, only your friends find you, and you no longer appear in suggestions."
+  "settings_privacy_discoverable_desc": "Off, only your friends find you, and you no longer appear in suggestions.",
+  "settings_delete_account_podcasts": "Podcast library",
+  "settings_datasources_podcastindex_notice": "Podcast data provided by Podcast Index."
 }

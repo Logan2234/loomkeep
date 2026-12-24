@@ -185,6 +185,10 @@
     { domain: Domain.GAMES, hint: m.settings_domain_games_description() },
     { domain: Domain.BOOKS, hint: m.settings_domain_books_description() },
     { domain: Domain.MUSIC, hint: m.settings_domain_music_description() },
+    {
+      domain: Domain.PODCASTS,
+      hint: m.settings_domain_podcasts_description(),
+    },
   ];
   // Mirrors the API's instanceDomains: on, and with its catalogue key.
   const offered = $derived(

@@ -25,6 +25,8 @@ describe("DomainGateService", () => {
       TMDB_API_TOKEN: "token",
       TWITCH_CLIENT_ID: "id",
       TWITCH_CLIENT_SECRET: "secret",
+      PODCASTINDEX_API_KEY: "key",
+      PODCASTINDEX_API_SECRET: "secret",
       ...Object.fromEntries(
         instanceOffDomains.map((d) => [`${d}_DOMAIN_ENABLED`, "false"]),
       ),

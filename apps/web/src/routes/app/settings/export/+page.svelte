@@ -46,7 +46,6 @@
       domain: Domain.PODCASTS,
       label: DOMAINS.PODCASTS.label,
       slug: "podcasts",
-      comingSoon: true,
     },
     {
       domain: Domain.BOARDGAMES,

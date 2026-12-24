@@ -394,7 +394,7 @@
     </p>
     <p>
       Selon la catégorie concernée, ces services peuvent notamment inclure TMDB,
-      OMDb, IGDB, Open Library et MusicBrainz.
+      OMDb, IGDB, Open Library, MusicBrainz et Podcast Index.
     </p>
     <p>
       Loomkeep n'est pas propriétaire des bases de données ou contenus fournis

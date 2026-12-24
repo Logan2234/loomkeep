@@ -88,6 +88,7 @@ const KIND_LABELS: Record<MessageWorkKind, () => string> = {
   GAME: m.game_type,
   BOOK: m.common_Book,
   MUSIC: m.music_album,
+  PODCAST: m.podcast_kind,
 };
 
 export function workKindLabel(kind: MessageWorkKind): string {

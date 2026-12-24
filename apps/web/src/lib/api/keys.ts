@@ -84,6 +84,12 @@ export const keys = {
     tracked: () => ["music", "tracked"] as const,
     search: (query: string) => ["music", "search", query] as const,
   },
+  podcasts: {
+    detail: (source: string, sourceId: string) =>
+      ["podcasts", "detail", source, sourceId] as const,
+    tracked: () => ["podcasts", "tracked"] as const,
+    search: (query: string) => ["podcasts", "search", query] as const,
+  },
   media: {
     detail: (type: string, sourceId: string) =>
       ["media", "detail", type, sourceId] as const,

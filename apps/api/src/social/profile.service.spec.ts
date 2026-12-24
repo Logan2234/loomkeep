@@ -113,6 +113,7 @@ describe("ProfileService.getProfile xp", () => {
       },
       gameEntry: { count: vi.fn().mockResolvedValue(0) },
       bookEntry: { count: vi.fn().mockResolvedValue(0) },
+      podcastEntry: { count: vi.fn().mockResolvedValue(0) },
       musicEntry: {
         count: vi.fn().mockResolvedValue(0),
         findMany: vi.fn().mockResolvedValue([]),
@@ -230,6 +231,7 @@ describe("ProfileService.getProfile xp", () => {
       },
       gameEntry: { count: vi.fn().mockResolvedValue(0) },
       bookEntry: { count: vi.fn().mockResolvedValue(0) },
+      podcastEntry: { count: vi.fn().mockResolvedValue(0) },
       musicEntry: {
         count: vi.fn().mockResolvedValue(0),
         findMany: vi.fn().mockResolvedValue([]),
@@ -288,6 +290,7 @@ describe("ProfileService.getProfile streak", () => {
         findMany: vi.fn().mockResolvedValue([{ occurredAt: today }]),
       },
       bookSession: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastEntry: { count: vi.fn().mockResolvedValue(0) },
       musicEntry: {
         count: vi.fn().mockResolvedValue(0),
         findMany: vi.fn().mockResolvedValue([]),
@@ -370,7 +373,7 @@ describe("ProfileService.libraryVisibility", () => {
     await expect(svc.libraryVisibility("viewer", "alice")).resolves.toEqual({
       userId: "target",
       isSelf: false,
-      domains: ["MEDIA", "MUSIC"],
+      domains: ["MEDIA", "MUSIC", "PODCASTS"],
     });
   });
 

@@ -14,6 +14,7 @@ export const LIST_ITEM_TARGET_TYPES = [
   "GAME",
   "BOOK",
   "MUSIC",
+  "PODCAST",
 ] as const satisfies WorkTargetType[];
 export type ListItemTargetType = (typeof LIST_ITEM_TARGET_TYPES)[number];
 

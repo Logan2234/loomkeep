@@ -154,5 +154,7 @@
   "search_example_studio": "uno studio",
   "search_example_franchise": "una saga",
   "search_example_isbn": "un ISBN",
-  "search_example_band": "un gruppo"
+  "search_example_band": "un gruppo",
+  "search_podcast_empty": "Nessun podcast trovato.",
+  "search_podcast_hint": "Cerca un podcast da aggiungere."
 }

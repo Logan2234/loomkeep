@@ -9,7 +9,8 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { workKindLabel } from "#lib/chat/conversation-presentation.js";
   import { addWorkToLibrary } from "#lib/chat/work-library.js";
-  import { DOMAINS } from "#lib/constants/domains.js";
+  import { workDomain } from "#lib/chat/work-library.js";
+  import { DOMAINS, hasSquareCovers } from "#lib/constants/domains.js";
   import SelectionTick from "#lib/library/SelectionTick.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import Banner from "#lib/ui/Banner.svelte";
@@ -245,7 +246,7 @@
                       title={hit.title}
                       alt=""
                       caption={false}
-                      square={hit.kind === "MUSIC"}
+                      square={hasSquareCovers(workDomain(hit.kind))}
                       adult={hit.isAdult} />
                   </span>
                   <span class="min-w-0">

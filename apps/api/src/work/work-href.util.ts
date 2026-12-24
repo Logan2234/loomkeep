@@ -56,6 +56,8 @@ export async function workTargetExists(
       return (await prisma.bookItem.findUnique({ where, select })) !== null;
     case "MUSIC":
       return (await prisma.musicItem.findUnique({ where, select })) !== null;
+    case "PODCAST":
+      return (await prisma.podcastItem.findUnique({ where, select })) !== null;
     default:
       return false;
   }

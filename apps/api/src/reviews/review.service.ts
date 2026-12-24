@@ -178,6 +178,8 @@ export class ReviewService {
         return this.prisma.bookItem.count(where);
       case WorkTargetType.MUSIC:
         return this.prisma.musicItem.count(where);
+      case WorkTargetType.PODCAST:
+        return this.prisma.podcastItem.count(where);
       default:
         return Promise.resolve(0);
     }

@@ -32,6 +32,7 @@
   --color-stat-games: var(--stat-games);
   --color-stat-books: var(--stat-books);
   --color-stat-music: var(--stat-music);
+  --color-stat-podcasts: var(--stat-podcasts);
   --color-tier-bronze: var(--tier-bronze);
   --color-tier-silver: var(--tier-silver);
   --color-tier-gold: var(--tier-gold);
@@ -71,6 +72,7 @@
   --stat-games: #0c7a87;
   --stat-books: #be3d80;
   --stat-music: #3b6dc8;
+  --stat-podcasts: #5b2a8c;
   /* One ring color per achievement tier, never reused for
      anything else — same rule as the per-domain stat hues above. */
   --tier-bronze: #8a5423;
@@ -98,6 +100,7 @@
   --stat-games: #1f9dae;
   --stat-books: #d866a0;
   --stat-music: #6e97e0;
+  --stat-podcasts: #c3a5f5;
   --tier-bronze: #b87333;
   --tier-silver: #a8b0bd;
   --tier-gold: #f5b841;

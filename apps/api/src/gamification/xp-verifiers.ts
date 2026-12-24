@@ -249,8 +249,8 @@ export const XP_VERIFIERS: Partial<Record<XpReason, XpVerifier>> = {
 
   // `sourceType` is the domain-agnostic "Entry" (see xp-rules.ts). The id is
   // a cuid, globally
-  // unique across tables, so checking all four is unambiguous. Four queries
-  // per batch, not four per row.
+  // unique across tables, so checking them all is unambiguous. One query per
+  // table and batch, not per row.
   WORK_ADDED: async (prisma, entries) => {
     const ids = [...new Set(entries.map((e) => e.sourceId))];
     if (ids.length === 0) return new Set();
@@ -262,6 +262,7 @@ export const XP_VERIFIERS: Partial<Record<XpReason, XpVerifier>> = {
       prisma.gameEntry.findMany({ where, select }),
       prisma.bookEntry.findMany({ where, select }),
       prisma.musicEntry.findMany({ where, select }),
+      prisma.podcastEntry.findMany({ where, select }),
     ]);
     const validSources = new Set(found.flat().map((row) => row.id));
 

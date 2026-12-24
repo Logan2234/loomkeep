@@ -17,6 +17,9 @@ Loomkeep tracks four domains, each with its own library:
 | Books                | Open Library |
 | Music (albums)       | MusicBrainz  |
 
+Podcasts are in early access: you can follow shows, from Podcast Index, but not
+episodes yet.
+
 Turn on only the ones you use in **Settings › Domains**; the others disappear
 from menus, search and stats. Catalogues are searched live: a title is only
 copied into Loomkeep once someone tracks it.
@@ -31,6 +34,7 @@ Every title in your library has a status. Each domain has its own:
 | Games                | Backlog     | Playing   | Completed             | Dropped  |
 | Books                | To read     | Reading   | Read                  | Dropped  |
 | Music                | To listen   | —         | Listened              | —        |
+| Podcasts             | To listen   | Listening | Listened              | Dropped  |
 
 For films, series and anime, the status **follows from what you watch**:
 tick episodes and a series moves to Watching, then Completed. **Up to date**

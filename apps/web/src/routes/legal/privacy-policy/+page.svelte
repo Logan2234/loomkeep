@@ -18,7 +18,7 @@
   </header>
 
   <article class="legal-document">
-    <p><em>Dernière mise à jour : 06/12/2026</em></p>
+    <p><em>Dernière mise à jour : 24/12/2026</em></p>
     <p>
       La présente politique explique comment Loomkeep traite les données
       personnelles des utilisateurs de l'instance officielle accessible à
@@ -361,6 +361,7 @@
       <li>IGDB ;</li>
       <li>Open Library ;</li>
       <li>MusicBrainz ;</li>
+      <li>Podcast Index ;</li>
       <li>
         Wikipédia, Wikidata et Wikimedia Commons (Wikimedia Foundation), pour la
         biographie et la photo des artistes.
@@ -383,6 +384,11 @@
       Wikimedia Commons), et non via les serveurs de Loomkeep. Ces fournisseurs
       reçoivent donc l'adresse IP du visiteur à chaque affichage d'une fiche, y
       compris en dehors de toute recherche active.
+    </p>
+    <p>
+      Les couvertures des podcasts, en accès anticipé, sont chargées de la même
+      façon depuis l'hébergeur que l'éditeur de chaque podcast a choisi, qui
+      reçoit donc lui aussi l'adresse IP du visiteur.
     </p>
     <h3>Protection contre les inscriptions automatisées</h3>
     <p>

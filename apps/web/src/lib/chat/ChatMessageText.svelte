@@ -30,6 +30,7 @@
     games: Domain.GAMES,
     books: Domain.BOOKS,
     music: Domain.MUSIC,
+    podcasts: Domain.PODCASTS,
   };
 
   // A domain the viewer turned off has no page to open.

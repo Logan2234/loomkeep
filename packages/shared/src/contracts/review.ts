@@ -1,13 +1,14 @@
+import type { WorkDomain } from "../catalog/work-domains";
 import type { WorkTargetType } from "../enums";
-import type { StatsDomain } from "./stats";
 
-export const REVIEW_TARGET_DOMAIN: Record<WorkTargetType, StatsDomain> = {
+export const REVIEW_TARGET_DOMAIN: Record<WorkTargetType, WorkDomain> = {
   MEDIA: "MEDIA",
   SEASON: "MEDIA",
   EPISODE: "MEDIA",
   GAME: "GAMES",
   BOOK: "BOOKS",
   MUSIC: "MUSIC",
+  PODCAST: "PODCASTS",
 };
 
 /** Max length of a review's optional text (frontend + backend DTO). */

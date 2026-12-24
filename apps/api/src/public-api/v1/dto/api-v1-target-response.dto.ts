@@ -4,8 +4,8 @@ import { ApiProperty } from "@nestjs/swagger";
 /** A list item, or a review's target: any work, season or episode. */
 export class ApiV1TargetResponseDto {
   /**
-   * What the target is: a work (MEDIA, GAME, BOOK, MUSIC), a SEASON or an
-   * EPISODE.
+   * What the target is: a work (MEDIA, GAME, BOOK, MUSIC, PODCAST), a SEASON
+   * or an EPISODE.
    * @example "MEDIA"
    */
   @ApiProperty({ enum: Object.values(WorkTargetType) })

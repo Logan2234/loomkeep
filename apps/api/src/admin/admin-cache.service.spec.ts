@@ -3,6 +3,7 @@ import type { BookItemService } from "../books/book-item.service";
 import type { GameItemService } from "../games/game-item.service";
 import type { MediaItemService } from "../media/media-item.service";
 import type { MusicItemService } from "../music/music-item.service";
+import type { PodcastItemService } from "../podcasts/podcast-item.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AdminCacheService } from "./admin-cache.service";
 
@@ -71,6 +72,7 @@ function makeService(
     {} as GameItemService,
     {} as BookItemService,
     {} as MusicItemService,
+    {} as PodcastItemService,
   );
 
   return { service, prisma, mediaItems };

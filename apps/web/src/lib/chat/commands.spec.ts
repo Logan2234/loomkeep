@@ -9,7 +9,12 @@ describe("/pick", () => {
       "",
     );
 
-    expect(choices.map((c) => c.name)).toEqual(["books", "video", "games"]);
+    expect(choices.map((c) => c.name)).toEqual([
+      "books",
+      "podcasts",
+      "video",
+      "games",
+    ]);
   });
 
   it("narrows to what's typed after /pick", () => {

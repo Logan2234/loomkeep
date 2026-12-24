@@ -441,5 +441,6 @@
   "home_editor_autosave": "Tout est enregistré au fur et à mesure.",
   "home_editor_undone": "Dernier changement annulé",
   "home_quick_links_icon": "Icône de « {name} »",
-  "home_quick_links_icon_own": "Ou un emoji de ton choix"
+  "home_quick_links_icon_own": "Ou un emoji de ton choix",
+  "onboarding_domain_podcasts_example": "Des émissions à suivre"
 }
