@@ -83,7 +83,7 @@ describe.each([
       (await screen.findAllByText("Curiosity on bended knee.")).length,
     ).toBeGreaterThan(0);
     expect(
-      screen.getAllByRole("link", { name: /radiolab\.org/ })[0],
+      screen.getAllByRole("link", { name: "radiolab.org ↗" })[0],
     ).toHaveProperty("href", "https://radiolab.org/");
 
     await userEvent.click(

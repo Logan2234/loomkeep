@@ -17,3 +17,5 @@ paths-ignore:
 # a credential hash: its js/insufficient-password-hash alert is dismissed as a
 # false positive in code scanning, like the other files where that rule
 # misfires, rather than hiding the whole file from every other query.
+# podcast-index.provider.ts's SHA-1 is the same: the request signature Podcast
+# Index requires, over a random API key and secret, never a password.
