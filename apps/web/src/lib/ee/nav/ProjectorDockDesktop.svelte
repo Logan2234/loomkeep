@@ -11,6 +11,7 @@
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { useChatUnreadCount } from "#lib/chat/chat-unread.svelte.js";
+  import NewsBanner from "#lib/shell/NewsBanner.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     MESSAGES_HREF,
@@ -233,6 +234,7 @@
   </div>
 
   <main id="main" class="min-w-0 flex-1">
+    <NewsBanner />
     {#key page.url.pathname}
       {@render children()}
     {/key}

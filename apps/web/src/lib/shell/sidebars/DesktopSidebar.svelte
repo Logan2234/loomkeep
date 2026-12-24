@@ -19,6 +19,7 @@
     profileHref as resolveProfileHref,
     visibleNavSections,
   } from "#lib/shell/navigation.js";
+  import NewsBanner from "#lib/shell/NewsBanner.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import type { IconName } from "#lib/types/icon-name.js";
   import Avatar from "#lib/ui/Avatar.svelte";
@@ -564,6 +565,7 @@
   </aside>
 
   <main id="main" class="min-w-0 flex-1">
+    <NewsBanner />
     {#key page.url.pathname}
       {@render children()}
     {/key}
