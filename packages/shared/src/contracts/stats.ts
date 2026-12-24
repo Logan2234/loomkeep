@@ -2,8 +2,8 @@ import { Domain } from "../enums";
 
 /**
  * The domains covered by the stats feature today. A subset of `Domain`:
- * PODCASTS/BOARDGAMES are scaffolded but have no catalogue data yet, so they
- * stay out of stats aggregation until their own increment.
+ * PODCASTS has no listening data yet (shows only) and BOARDGAMES no catalogue,
+ * so both stay out of stats aggregation until their own increment.
  */
 export const STATS_DOMAINS = [
   Domain.MEDIA,

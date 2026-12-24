@@ -33,6 +33,7 @@ export class AdminOverviewService {
       games,
       books,
       music,
+      podcasts,
     ] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.user.count({ where: { createdAt: { gte: since } } }),
@@ -43,6 +44,7 @@ export class AdminOverviewService {
       this.prisma.gameItem.count(),
       this.prisma.bookItem.count(),
       this.prisma.musicItem.count(),
+      this.prisma.podcastItem.count(),
     ]);
 
     return {
@@ -51,7 +53,7 @@ export class AdminOverviewService {
       connectedNow,
       accountsWithPush,
       pushDevices,
-      cachedItems: media + games + books + music,
+      cachedItems: media + games + books + music + podcasts,
     };
   }
 }

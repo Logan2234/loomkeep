@@ -8,6 +8,7 @@ import type { MediaItemService } from "../media/media-item.service";
 import type { MediaProgressService } from "../media/media-progress.service";
 import type { MusicSummaryResponseDto } from "../music/dto/music-summary-response.dto";
 import type { MusicItemService } from "../music/music-item.service";
+import type { PodcastItemService } from "../podcasts/podcast-item.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { AgeGateService } from "../users/age-gate.service";
 import type { DomainGateService } from "../users/domain-gate.service";
@@ -70,6 +71,7 @@ function setup({
     {} as GameItemService,
     books as unknown as BookItemService,
     music as unknown as MusicItemService,
+    {} as PodcastItemService,
     library as unknown as MediaProgressService,
   );
 

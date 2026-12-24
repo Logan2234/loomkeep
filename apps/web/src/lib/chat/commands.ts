@@ -16,6 +16,7 @@ const PICK_NAMES: Record<PickDomain, string> = {
   GAMES: "games",
   BOOKS: "books",
   MUSIC: "music",
+  PODCASTS: "podcasts",
 };
 
 /** Where a work starts, in its domain's words. */
@@ -24,6 +25,7 @@ export const PILE: Record<PickDomain, () => string> = {
   GAMES: m.game_status_backlog,
   BOOKS: m.book_status_to_read,
   MUSIC: m.pile_tile_to_listen,
+  PODCASTS: m.pile_tile_to_listen,
 };
 
 export interface PickChoice {

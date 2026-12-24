@@ -1,0 +1,76 @@
+// A podcast's library status, the same four steps as MusicStatus: LISTENING is
+// a show being followed, LISTENED one that is over and heard. TO_LISTEN
+// doubles as the wishlist.
+enum PodcastStatus {
+  TO_LISTEN
+  LISTENING
+  LISTENED
+  DROPPED
+}
+
+// On-demand cache for podcasts, mirroring MusicItem: a show exists here only
+// once at least one user references it. Shows only, for now: no episode.
+model PodcastItem {
+  id              String         @id @default(cuid())
+  canonicalSource ExternalSource
+  title           String
+  // Who makes it, as the feed says ("WNYC Studios").
+  author          String?
+  coverUrl        String?
+  // Plain text: the source's HTML is stripped before it is stored.
+  overview        String?
+  genres          String[]
+  // The feed's own language tag ("fr", "en-us").
+  language        String?
+  // The show's website.
+  siteUrl         String?
+  // When its newest known episode came out: tells a show still running.
+  latestEpisodeAt DateTime?
+  lastSyncedAt    DateTime       @default(now())
+  // Last failed background refresh: keeps the item out of the refresh
+  // job for one cycle (see notFailedSince), cleared by the next sync.
+  syncFailedAt    DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  externalIds PodcastExternalId[]
+  entries     PodcastEntry[]
+  workTarget  WorkTarget?
+
+  @@index([lastSyncedAt])
+}
+
+model PodcastExternalId {
+  podcastItemId String
+  source        ExternalSource
+  // The show's podcast:guid, which follows it when it changes host.
+  externalId    String
+
+  podcastItem PodcastItem @relation(fields: [podcastItemId], references: [id], onDelete: Cascade)
+
+  @@id([source, externalId])
+  @@index([podcastItemId])
+}
+
+// No ownership, unlike the other domains: nobody owns or lends a podcast.
+model PodcastEntry {
+  id            String        @id @default(cuid())
+  userId        String
+  podcastItemId String
+  status        PodcastStatus @default(TO_LISTEN)
+  notes         String?
+  favorite      Boolean       @default(false)
+  startedAt     DateTime?
+  finishedAt    DateTime?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Keeps its work from being deleted: a cache purge never takes a library
+  // with it (docs/adr/0003-data-model.md).
+  podcastItem PodcastItem @relation(fields: [podcastItemId], references: [id], onDelete: Restrict)
+
+  @@unique([userId, podcastItemId])
+  // "Who tracks this work" (see MediaEntry).
+  @@index([podcastItemId])
+}

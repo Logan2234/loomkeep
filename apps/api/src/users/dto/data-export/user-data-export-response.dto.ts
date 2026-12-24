@@ -27,6 +27,7 @@ import { DataExportModerationDecisionResponseDto } from "./data-export-moderatio
 import { DataExportMusicEntryResponseDto } from "./data-export-music-entry-response.dto";
 import { DataExportNotificationResponseDto } from "./data-export-notification-response.dto";
 import { DataExportPasskeyResponseDto } from "./data-export-passkey-response.dto";
+import { DataExportPodcastEntryResponseDto } from "./data-export-podcast-entry-response.dto";
 import { DataExportProgressionResponseDto } from "./data-export-progression-response.dto";
 import { DataExportPushSubscriptionResponseDto } from "./data-export-push-subscription-response.dto";
 import { DataExportReadingGoalResponseDto } from "./data-export-reading-goal-response.dto";
@@ -86,6 +87,9 @@ export class UserDataExportResponseDto {
   /** Albums tracked. */
   music!: DataExportMusicEntryResponseDto[];
 
+  /** Podcasts tracked. */
+  podcasts!: DataExportPodcastEntryResponseDto[];
+
   /**
    * Reserved for a future domain; always empty.
    * @example []
@@ -94,13 +98,6 @@ export class UserDataExportResponseDto {
   // swagger plugin mistake the property for a self-reference and throw a
   // "circular dependency" error at generation time — an explicit primitive
   // array type sidesteps its type-reference resolution entirely.
-  @ApiProperty({ type: [String] })
-  podcasts!: never[];
-
-  /**
-   * Reserved for a future domain; always empty.
-   * @example []
-   */
   @ApiProperty({ type: [String] })
   boardGames!: never[];
 

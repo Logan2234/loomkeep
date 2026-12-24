@@ -458,5 +458,6 @@
   "home_editor_autosave": "Changes are saved as you go.",
   "home_editor_undone": "Last change undone",
   "home_quick_links_icon": "Icon for \"{name}\"",
-  "home_quick_links_icon_own": "Or an emoji of your choice"
+  "home_quick_links_icon_own": "Or an emoji of your choice",
+  "onboarding_domain_podcasts_example": "Shows to follow"
 }

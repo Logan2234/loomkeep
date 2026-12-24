@@ -326,6 +326,14 @@ export class ChatCommandsService {
         });
         return new Set(rows.map((r) => r.musicItemId));
       }
+
+      case Domain.PODCASTS: {
+        const rows = await this.prisma.podcastEntry.findMany({
+          where: { userId, status: "TO_LISTEN" },
+          select: { podcastItemId: true },
+        });
+        return new Set(rows.map((r) => r.podcastItemId));
+      }
     }
   }
 
@@ -492,6 +500,7 @@ const PICK_TARGET: Record<PickDomain, string> = {
   GAMES: "GAME",
   BOOKS: "BOOK",
   MUSIC: "MUSIC",
+  PODCASTS: "PODCAST",
 };
 
 function notFound(): AppException {

@@ -106,7 +106,8 @@
       <li>OMDb ;</li>
       <li>IGDB ;</li>
       <li>Open Library ;</li>
-      <li>MusicBrainz.</li>
+      <li>MusicBrainz ;</li>
+      <li>Podcast Index.</li>
     </ul>
     <p>
       Ces services disposent de leurs propres conditions d'utilisation, licences

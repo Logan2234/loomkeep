@@ -24,5 +24,5 @@ These sources are planned. Each will get its own page once it ships.
 | OPML          | Podcasts    | Subscriptions from Apple Podcasts, Pocket Casts… |
 | BoardGameGeek | Board games | Collection and plays (CSV export)                |
 
-Podcasts and board games are domains Loomkeep doesn't track yet: their
-imports come with them.
+Podcasts are in early access, without imports yet. Board games are a domain
+Loomkeep doesn't track yet: their import comes with it.

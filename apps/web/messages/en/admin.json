@@ -1039,5 +1039,7 @@
   "admin_announcement_href_hint": "A page of this site (/app/…) or a full https:// address: adds a “Learn more” button.",
   "admin_announcement_preview": "Preview",
   "admin_announcement_published": "Banner published.",
-  "admin_announcement_removed": "Banner removed."
+  "admin_announcement_removed": "Banner removed.",
+  "admin_job_podcasts_refresh": "Podcast refresh",
+  "admin_job_podcasts_refresh_description": "Refreshes metadata for podcasts with stale cache entries."
 }

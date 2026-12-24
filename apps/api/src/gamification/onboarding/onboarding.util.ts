@@ -1,5 +1,10 @@
 import { type OnboardingStepKey } from "@loomkeep/shared/contracts";
-import { BookStatus, GameStatus, MusicStatus } from "@loomkeep/shared/enums";
+import {
+  BookStatus,
+  GameStatus,
+  MusicStatus,
+  PodcastStatus,
+} from "@loomkeep/shared/enums";
 import type { PrismaService } from "../../prisma/prisma.service";
 
 /**
@@ -20,10 +25,12 @@ export async function computeOnboardingDoneMap(
     gameEntry,
     bookEntry,
     musicEntry,
+    podcastEntry,
     completedLibraryEntry,
     completedGameEntry,
     completedBookEntry,
     completedMusicEntry,
+    completedPodcastEntry,
     review,
     user,
     importRun,
@@ -34,6 +41,7 @@ export async function computeOnboardingDoneMap(
     prisma.gameEntry.findFirst({ where: { userId }, select: { id: true } }),
     prisma.bookEntry.findFirst({ where: { userId }, select: { id: true } }),
     prisma.musicEntry.findFirst({ where: { userId }, select: { id: true } }),
+    prisma.podcastEntry.findFirst({ where: { userId }, select: { id: true } }),
     prisma.mediaEntry.findFirst({
       where: { userId, status: "COMPLETED" },
       select: { id: true },
@@ -48,6 +56,10 @@ export async function computeOnboardingDoneMap(
     }),
     prisma.musicEntry.findFirst({
       where: { userId, status: MusicStatus.LISTENED },
+      select: { id: true },
+    }),
+    prisma.podcastEntry.findFirst({
+      where: { userId, status: PodcastStatus.LISTENED },
       select: { id: true },
     }),
     prisma.review.findFirst({ where: { userId }, select: { id: true } }),
@@ -67,12 +79,19 @@ export async function computeOnboardingDoneMap(
   ]);
 
   return {
-    add_title: !!(mediaEntry ?? gameEntry ?? bookEntry ?? musicEntry),
+    add_title: !!(
+      mediaEntry ??
+      gameEntry ??
+      bookEntry ??
+      musicEntry ??
+      podcastEntry
+    ),
     mark_complete: !!(
       completedLibraryEntry ??
       completedGameEntry ??
       completedBookEntry ??
-      completedMusicEntry
+      completedMusicEntry ??
+      completedPodcastEntry
     ),
     rate: review !== null,
     complete_profile: !!user?.avatarUpdatedAt && !!user.bio?.trim(),

@@ -9,11 +9,17 @@ export const DOMAINS: Record<
     href: string;
     icon: IconName;
     comingSoon?: boolean;
+    /**
+     * Usable but unfinished, with gaps. Flagged with an "Early access" badge
+     * wherever the domain is offered or picked, so nobody expects the polish
+     * of the other domains.
+     */
+    earlyAccess?: boolean;
     /** What a search box looks for: "Chercher {searchHint}…". */
     searchHint: string;
     /**
      * The domain's hue, the stats charts' own (`--stat-*` in app.css);
-     * "Bientôt" domains fall back to the neutral `--dim`.
+     * a "Bientôt" domain falls back to the neutral `--dim`.
      */
     accent: string;
   }
@@ -68,11 +74,11 @@ export const DOMAINS: Record<
       return m.common_Podcasts();
     },
     icon: "podcast",
-    comingSoon: true,
+    earlyAccess: true,
     get searchHint() {
       return m.search_domain_podcasts();
     },
-    accent: "var(--dim)",
+    accent: "var(--stat-podcasts)",
   },
   [Domain.BOARDGAMES]: {
     href: "/app/boardgames",
@@ -89,3 +95,7 @@ export const DOMAINS: Record<
 };
 
 export const DOMAIN_IDS = Object.keys(DOMAINS) as Domain[];
+
+/** Album and podcast covers are square; every other domain has posters. */
+export const hasSquareCovers = (domain: Domain): boolean =>
+  domain === Domain.MUSIC || domain === Domain.PODCASTS;

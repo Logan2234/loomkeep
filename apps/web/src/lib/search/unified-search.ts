@@ -23,6 +23,7 @@ const SEARCHABLE: Domain[] = [
   Domain.GAMES,
   Domain.BOOKS,
   Domain.MUSIC,
+  Domain.PODCASTS,
 ];
 
 /** Works a shelf shows; the rest is the domain's own tab away. */
@@ -71,6 +72,7 @@ export function statusLabel(hit: WorkSearchHitDto): string | null {
       return GAME_STATUS_LABELS[hit.status as GameStatus] ?? null;
     case Domain.BOOKS:
       return BOOK_STATUS_LABELS[hit.status as BookStatus] ?? null;
+    // A podcast's statuses read as an album's.
     default:
       return MUSIC_STATUS_LABELS[hit.status as MusicStatus] ?? null;
   }

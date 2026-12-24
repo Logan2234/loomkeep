@@ -17,7 +17,7 @@ plusieurs fichiers partagent.
 | Groupe                     | Fichiers                                                                                  |
 | -------------------------- | ----------------------------------------------------------------------------------------- |
 | Compte et identité         | `users`, `account`, `auth`, `api-keys`, `security`                                        |
-| Catalogue et bibliothèques | `media`, `games`, `books`, `music`, `work`                                                |
+| Catalogue et bibliothèques | `media`, `games`, `books`, `music`, `podcasts`, `work`                                    |
 | Communauté                 | `social`, `reviews`, `comments`, `lists`, `chat`, `reports`                               |
 | Plateforme                 | `notifications`, `gamification`, `entitlements`, `saved-views`, `session-timer`, `import` |
 | Instance                   | `admin`, `instance-settings`, `jobs`, `quota`, `newsletter`                               |
@@ -28,10 +28,10 @@ plusieurs fichiers partagent.
   ses relations (cascade, anonymisation ou transfert), et l'export de ses
   données doit toutes les couvrir (`src/account/data-export-coverage.spec.ts`).
 - **Une table par domaine** pour le catalogue (`MediaItem`, `GameItem`,
-  `BookItem`, `MusicItem`) et la bibliothèque (`…Entry`), avec leurs tables
+  `BookItem`, `MusicItem`, `PodcastItem`) et la bibliothèque (`…Entry`), avec leurs tables
   filles : saisons, épisodes et visionnages pour les médias, parties et
   sessions pour les jeux, lectures et sessions pour les livres. `work.prisma`
-  porte ce que les quatre partagent (les prêts).
+  porte ce que les quatre premiers partagent (les prêts).
 - **Le catalogue est un cache** : une œuvre n'existe en base que tant que
   quelqu'un la suit, et un rafraîchissement ne retire une saison ou un
   épisode abandonné par la source que si rien ne le vise.

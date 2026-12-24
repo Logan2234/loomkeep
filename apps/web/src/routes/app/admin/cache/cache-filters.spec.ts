@@ -19,7 +19,7 @@ describe("parseCacheFilters", () => {
 
   it("falls back to usable defaults for invalid or unavailable values", () => {
     const params = new URLSearchParams(
-      "domain=PODCASTS&sort=unknown&orphans=false",
+      "domain=BOARDGAMES&sort=unknown&orphans=false",
     );
 
     expect(parseCacheFilters(params)).toEqual({

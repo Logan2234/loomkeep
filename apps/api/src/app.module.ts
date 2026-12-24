@@ -44,6 +44,7 @@ import { NativeAppAdultImagesInterceptor } from "./native-app/native-app-adult-i
 import { NewsletterModule } from "./newsletter/newsletter.module";
 import { NotificationActionsModule } from "./notification-actions/notification-actions.module";
 import { NotificationsModule } from "./notifications/notifications.module";
+import { PodcastsModule } from "./podcasts/podcasts.module";
 import { PrismaModule } from "./prisma/prisma.module";
 import { PublicApiModule } from "./public-api/public-api.module";
 import { QuotaModule } from "./quota/quota.module";
@@ -96,6 +97,7 @@ import { UsersModule } from "./users/users.module";
     GamificationModule,
     BooksModule,
     MusicModule,
+    PodcastsModule,
     LibraryModule,
     CreatorsModule,
     LinksModule,

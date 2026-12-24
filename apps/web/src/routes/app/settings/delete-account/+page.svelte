@@ -49,6 +49,7 @@
     SESSION_TIMER: m.settings_delete_account_session_timer(),
     MUSIC: m.settings_delete_account_music(),
     MUSIC_RELISTENS: m.settings_delete_account_music_relistens(),
+    PODCASTS: m.settings_delete_account_podcasts(),
     LISTS: m.settings_delete_account_lists(),
     LIST_MEMBERSHIPS: m.settings_delete_account_list_memberships(),
     LIST_MUTES: m.settings_delete_account_list_mutes(),

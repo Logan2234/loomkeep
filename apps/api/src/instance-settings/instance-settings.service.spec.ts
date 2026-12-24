@@ -105,6 +105,10 @@ describe("InstanceSettingsService", () => {
       missingEnv: {
         mediaDomainEnabled: ["TMDB_API_TOKEN"],
         gamesDomainEnabled: ["TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET"],
+        podcastsDomainEnabled: [
+          "PODCASTINDEX_API_KEY",
+          "PODCASTINDEX_API_SECRET",
+        ],
       },
     });
   });
@@ -120,7 +124,7 @@ describe("InstanceSettingsService", () => {
   });
 
   it("refuses a change that would leave the instance without a domain", async () => {
-    // No catalogue key: media and games are off already, whatever their toggle.
+    // No catalogue key: media, games and podcasts are off already, whatever their toggle.
     const { service, prisma } = setup();
     await service.onModuleInit();
 
@@ -139,6 +143,7 @@ describe("InstanceSettingsService", () => {
       GAMES: 2,
       BOOKS: 2,
       MUSIC: 2,
+      PODCASTS: 2,
     });
   });
 

@@ -8,6 +8,8 @@
     MEDIA_STATUS_META,
     MUSIC_STATUS_DESC,
     MUSIC_STATUS_META,
+    PODCAST_STATUS_DESC,
+    PODCAST_STATUS_META,
   } from "#lib/constants/status-labels.js";
   import {
     STATUS_LOOKS,
@@ -18,6 +20,7 @@
     EntryStatus,
     GameStatus,
     MusicStatus,
+    PodcastStatus,
   } from "@loomkeep/shared/enums";
   import Icon from "../ui/Icon.svelte";
 
@@ -32,6 +35,7 @@
     | { domain: "BOOKS"; status: BookStatus }
     | { domain: "GAMES"; status: GameStatus }
     | { domain: "MUSIC"; status: MusicStatus }
+    | { domain: "PODCASTS"; status: PodcastStatus }
   ) & {
     /** Over a backdrop image, where the tinted fills wouldn't read. */
     onImage?: boolean;
@@ -48,6 +52,7 @@
     BOOKS: { meta: BOOK_STATUS_META, desc: BOOK_STATUS_DESC },
     GAMES: { meta: GAME_STATUS_META, desc: GAME_STATUS_DESC },
     MUSIC: { meta: MUSIC_STATUS_META, desc: MUSIC_STATUS_DESC },
+    PODCASTS: { meta: PODCAST_STATUS_META, desc: PODCAST_STATUS_DESC },
   };
 
   const TONES: Record<StatusTone, string> = {

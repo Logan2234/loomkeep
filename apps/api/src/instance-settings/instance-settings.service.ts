@@ -148,6 +148,7 @@ function toValues(row: InstanceSettings): InstanceSettingsValues {
     gamesDomainEnabled: row.gamesDomainEnabled,
     booksDomainEnabled: row.booksDomainEnabled,
     musicDomainEnabled: row.musicDomainEnabled,
+    podcastsDomainEnabled: row.podcastsDomainEnabled,
     termsUrl: row.termsUrl,
     privacyUrl: row.privacyUrl,
     instanceName: row.instanceName,

@@ -25,6 +25,9 @@ import { MediaController } from "../media/media.controller";
 import { MusicItemService } from "../music/music-item.service";
 import { MusicLibraryService } from "../music/music-library.service";
 import { MusicController } from "../music/music.controller";
+import { PodcastItemService } from "../podcasts/podcast-item.service";
+import { PodcastLibraryService } from "../podcasts/podcast-library.service";
+import { PodcastsController } from "../podcasts/podcasts.controller";
 import type { PrismaService } from "../prisma/prisma.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import { mediaServices } from "../test-utils/media-services";
@@ -33,11 +36,11 @@ import { AgeGateService } from "../users/age-gate.service";
 import { DOMAIN_GATE, DomainGateGuard } from "../users/domain-gate.guard";
 
 /**
- * Parity across the four library domains. Each has its own services and
+ * Parity across the library domains. Each has its own services and
  * Prisma models, tested in isolation — which is how a fix kept landing in
  * one domain out of four (a first-track race handled for media only, XP left
  * behind by a deleted entry, an orphan purge that could delete a fresh
- * entry). Every case here runs the same scenario against all four.
+ * entry). Every case here runs the same scenario against all of them.
  */
 
 const USER = "user-1";
@@ -58,6 +61,7 @@ function prismaDouble(overrides: Record<string, Record<string, Mock>> = {}) {
     gameItemId: "item-1",
     bookItemId: "item-1",
     musicItemId: "item-1",
+    podcastItemId: "item-1",
     createdAt: new Date(),
     _count: { entries: 0 },
   });
@@ -200,6 +204,21 @@ const FIRST_TRACK: Record<
         allDomainsConfig(),
       ).persistDetails("MUSICBRAINZ", providerDetails("MUSICBRAINZ") as never),
   },
+  PODCASTS: {
+    externalIdModel: "podcastExternalId",
+    itemModel: "podcastItem",
+    itemKey: "podcastItem",
+    persist: (prisma) =>
+      new PodcastItemService(
+        prisma,
+        provider("PODCAST_INDEX") as never,
+        jobRuns,
+        allDomainsConfig(),
+      ).persistDetails(
+        "PODCAST_INDEX",
+        providerDetails("PODCAST_INDEX") as never,
+      ),
+  },
 };
 
 describe.each(Object.keys(FIRST_TRACK) as WorkDomain[])(
@@ -291,6 +310,17 @@ const STALE_TRACK: Record<
         allDomainsConfig(),
       ).upsertFromSource("MUSICBRAINZ", "42"),
   },
+  PODCASTS: {
+    externalIdModel: "podcastExternalId",
+    itemKey: "podcastItem",
+    track: (prisma, outage) =>
+      new PodcastItemService(
+        prisma,
+        { getDetails: vi.fn().mockRejectedValue(outage) } as never,
+        jobRuns,
+        allDomainsConfig(),
+      ).upsertFromSource("PODCAST_INDEX", "42"),
+  },
 };
 
 // A provider outage used to fail tracking a work the cache already held,
@@ -350,6 +380,7 @@ const ENTRY_XP_SOURCES: Record<WorkDomain, string[]> = {
   GAMES: ["Entry", "GamePlaythrough", "Review"],
   BOOKS: ["Entry", "BookReading", "Review"],
   MUSIC: ["MusicEntry", "Entry", "MusicRelisten", "Review"],
+  PODCASTS: ["Entry", "Review"],
 };
 
 /** XP sources an entry removal leaves alone, each for its own reason. */
@@ -449,6 +480,15 @@ const DELETE_ENTRY: Record<
       unused,
       unused,
     ),
+  PODCASTS: (prisma, { xp, activity }) =>
+    new PodcastLibraryService(
+      prisma,
+      unused,
+      unused,
+      entryEventBus({ xp, activity }),
+      unused,
+      unused,
+    ),
 };
 
 describe.each(Object.keys(DELETE_ENTRY) as WorkDomain[])(
@@ -516,6 +556,7 @@ const CACHE_MODEL: Record<WorkDomain, string> = {
   GAMES: "gameItem",
   BOOKS: "bookItem",
   MUSIC: "musicItem",
+  PODCASTS: "podcastItem",
 };
 
 describe.each(Object.keys(CACHE_MODEL) as WorkDomain[])(
@@ -535,6 +576,7 @@ describe.each(Object.keys(CACHE_MODEL) as WorkDomain[])(
       });
       const service = new AdminCacheService(
         prisma,
+        unused,
         unused,
         unused,
         unused,
@@ -568,12 +610,12 @@ describe.each(Object.keys(CACHE_MODEL) as WorkDomain[])(
 );
 
 /**
- * A detail page's first paint, from the stored row alone (media already reads
- * its page from the cache). Built without its constructor: the call only
+ * A detail page's first paint, from the stored row alone (media and podcasts
+ * already read their page from the cache). Built without its constructor: the call only
  * reaches prisma, the age gate and the user's rating.
  */
 const STORED_DETAIL: Record<
-  Exclude<WorkDomain, "MEDIA">,
+  Exclude<WorkDomain, "MEDIA" | "PODCASTS">,
   {
     externalIdModel: string;
     entryModel: string;
@@ -611,66 +653,65 @@ const STORED_DETAIL: Record<
   },
 };
 
-describe.each(Object.keys(STORED_DETAIL) as Exclude<WorkDomain, "MEDIA">[])(
-  "%s stored detail",
-  (domain) => {
-    const { externalIdModel, entryModel, itemKey, adultGated, proto, read } =
-      STORED_DETAIL[domain];
-    const item = (isAdult = false) => ({
-      id: "item-1",
+describe.each(
+  Object.keys(STORED_DETAIL) as Exclude<WorkDomain, "MEDIA" | "PODCASTS">[],
+)("%s stored detail", (domain) => {
+  const { externalIdModel, entryModel, itemKey, adultGated, proto, read } =
+    STORED_DETAIL[domain];
+  const item = (isAdult = false) => ({
+    id: "item-1",
+    title: "Stored title",
+    authors: [],
+    artists: [],
+    credits: [],
+    genres: ["Drama"],
+    platforms: [],
+    coverUrl: null,
+    overview: null,
+    releaseDate: new Date("2020-05-01"),
+    releaseDatePrecision: "DAY",
+    timeToBeatHastilyMin: null,
+    timeToBeatNormallyMin: null,
+    timeToBeatCompletelyMin: null,
+    isAdult,
+  });
+
+  function storedDetail(ref: unknown, allowsAdult = true) {
+    const prisma = prismaDouble({
+      [externalIdModel]: { findUnique: vi.fn().mockResolvedValue(ref) },
+      // The user hasn't tracked it: someone else's entry put it in the cache.
+      [entryModel]: { findUnique: vi.fn().mockResolvedValue(null) },
+    });
+    const service = Object.assign(Object.create(proto), {
+      prisma,
+      ageGate: { allowsAdultContent: vi.fn().mockResolvedValue(allowsAdult) },
+      reviews: { getRating: vi.fn().mockResolvedValue(7) },
+    });
+    return read(service)(USER, "SOURCE" as never, "42");
+  }
+
+  it("is null for a work nobody tracks yet", async () => {
+    await expect(storedDetail(null)).resolves.toBeNull();
+  });
+
+  it("answers from the stored row", async () => {
+    await expect(storedDetail({ [itemKey]: item() })).resolves.toMatchObject({
       title: "Stored title",
-      authors: [],
-      artists: [],
-      credits: [],
+      year: 2020,
       genres: ["Drama"],
-      platforms: [],
-      coverUrl: null,
-      overview: null,
-      releaseDate: new Date("2020-05-01"),
-      releaseDatePrecision: "DAY",
-      timeToBeatHastilyMin: null,
-      timeToBeatNormallyMin: null,
-      timeToBeatCompletelyMin: null,
-      isAdult,
+      commentTargetId: "item-1",
+      entry: null,
     });
+  });
 
-    function storedDetail(ref: unknown, allowsAdult = true) {
-      const prisma = prismaDouble({
-        [externalIdModel]: { findUnique: vi.fn().mockResolvedValue(ref) },
-        // The user hasn't tracked it: someone else's entry put it in the cache.
-        [entryModel]: { findUnique: vi.fn().mockResolvedValue(null) },
-      });
-      const service = Object.assign(Object.create(proto), {
-        prisma,
-        ageGate: { allowsAdultContent: vi.fn().mockResolvedValue(allowsAdult) },
-        reviews: { getRating: vi.fn().mockResolvedValue(7) },
-      });
-      return read(service)(USER, "SOURCE" as never, "42");
-    }
-
-    it("is null for a work nobody tracks yet", async () => {
-      await expect(storedDetail(null)).resolves.toBeNull();
+  if (adultGated) {
+    it("shows nothing of an 18+ title the account can't see", async () => {
+      await expect(
+        storedDetail({ [itemKey]: item(true) }, false),
+      ).resolves.toBeNull();
     });
-
-    it("answers from the stored row", async () => {
-      await expect(storedDetail({ [itemKey]: item() })).resolves.toMatchObject({
-        title: "Stored title",
-        year: 2020,
-        genres: ["Drama"],
-        commentTargetId: "item-1",
-        entry: null,
-      });
-    });
-
-    if (adultGated) {
-      it("shows nothing of an 18+ title the account can't see", async () => {
-        await expect(
-          storedDetail({ [itemKey]: item(true) }, false),
-        ).resolves.toBeNull();
-      });
-    }
-  },
-);
+  }
+});
 
 /**
  * Each cached domain re-syncs stale works on a schedule: music had none, so a
@@ -693,6 +734,10 @@ const REFRESH_CRON: Record<WorkDomain, { proto: object; jobKey: string }> = {
   MUSIC: {
     proto: MusicItemService.prototype,
     jobKey: JOB_KEYS.MUSIC_REFRESH_STALE,
+  },
+  PODCASTS: {
+    proto: PodcastItemService.prototype,
+    jobKey: JOB_KEYS.PODCASTS_REFRESH_STALE,
   },
 };
 
@@ -830,6 +875,20 @@ const UPSERT_ENTRY: Record<
         anything(),
       ).upsertEntry(USER, { source: "MUSICBRAINZ", sourceId: "42" } as never),
   },
+  PODCASTS: {
+    entryModel: "podcastEntry",
+    add: (prisma) =>
+      new PodcastLibraryService(
+        prisma,
+        {
+          upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
+        } as never,
+        anything(),
+        entryEventBus(),
+        anything(),
+        anything(),
+      ).upsertEntry(USER, { source: "PODCAST_INDEX", sourceId: "42" } as never),
+  },
 };
 
 /**
@@ -838,7 +897,7 @@ const UPSERT_ENTRY: Record<
  * one (audit 2026-11-17, SEC-27; media since #680).
  */
 const ADULT_ADD: Record<
-  Exclude<WorkDomain, "MUSIC">,
+  Exclude<WorkDomain, "MUSIC" | "PODCASTS">,
   {
     proto: object;
     itemService: string;
@@ -873,34 +932,33 @@ const ADULT_ADD: Record<
   },
 };
 
-describe.each(Object.keys(ADULT_ADD) as Exclude<WorkDomain, "MUSIC">[])(
-  "%s add of an 18+ work",
-  (domain) => {
-    it("is refused to an account that can't see it, before any write", async () => {
-      const { proto, itemService, entryModel, add } = ADULT_ADD[domain];
-      const upsert = vi.fn();
-      const ageGate = Object.assign(Object.create(AgeGateService.prototype), {
-        allowsAdultContent: vi.fn().mockResolvedValue(false),
-      });
-      const service = Object.assign(Object.create(proto), {
-        prisma: prismaDouble({
-          [entryModel]: { findUnique: vi.fn(), upsert },
-        }),
-        [itemService]: {
-          upsertFromSource: vi
-            .fn()
-            .mockResolvedValue({ id: "item-1", type: "MOVIE", isAdult: true }),
-        },
-        ageGate,
-      });
-
-      await expect(add(service as never)).rejects.toMatchObject({
-        code: ErrorCode.UserAdultContentDisabled,
-      });
-      expect(upsert).not.toHaveBeenCalled();
+describe.each(
+  Object.keys(ADULT_ADD) as Exclude<WorkDomain, "MUSIC" | "PODCASTS">[],
+)("%s add of an 18+ work", (domain) => {
+  it("is refused to an account that can't see it, before any write", async () => {
+    const { proto, itemService, entryModel, add } = ADULT_ADD[domain];
+    const upsert = vi.fn();
+    const ageGate = Object.assign(Object.create(AgeGateService.prototype), {
+      allowsAdultContent: vi.fn().mockResolvedValue(false),
     });
-  },
-);
+    const service = Object.assign(Object.create(proto), {
+      prisma: prismaDouble({
+        [entryModel]: { findUnique: vi.fn(), upsert },
+      }),
+      [itemService]: {
+        upsertFromSource: vi
+          .fn()
+          .mockResolvedValue({ id: "item-1", type: "MOVIE", isAdult: true }),
+      },
+      ageGate,
+    });
+
+    await expect(add(service as never)).rejects.toMatchObject({
+      code: ErrorCode.UserAdultContentDisabled,
+    });
+    expect(upsert).not.toHaveBeenCalled();
+  });
+});
 
 describe.each(Object.keys(UPSERT_ENTRY) as WorkDomain[])(
   "%s concurrent add of the same work",
@@ -937,6 +995,7 @@ const GATED_CONTROLLER: Record<WorkDomain, [Type[], Domain]> = {
   GAMES: [[GamesController], Domain.GAMES],
   BOOKS: [[BooksController], Domain.BOOKS],
   MUSIC: [[MusicController], Domain.MUSIC],
+  PODCASTS: [[PodcastsController], Domain.PODCASTS],
 };
 
 describe.each(Object.keys(GATED_CONTROLLER) as WorkDomain[])(

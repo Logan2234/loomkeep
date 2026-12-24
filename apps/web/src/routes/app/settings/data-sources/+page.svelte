@@ -6,6 +6,7 @@
     MUSICBRAINZ_API,
     OMDB_API,
     OPENLIBRARY_API,
+    PODCAST_INDEX,
     TMDB_API,
   } from "#lib/constants/external-links.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -56,6 +57,11 @@
       name: "Cover Art Archive",
       href: "https://coverartarchive.org/",
       notice: m.settings_datasources_coverart_notice(),
+    },
+    {
+      name: "Podcast Index",
+      href: PODCAST_INDEX,
+      notice: m.settings_datasources_podcastindex_notice(),
     },
     {
       brand: "justwatch",

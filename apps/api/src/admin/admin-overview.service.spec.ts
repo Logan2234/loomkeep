@@ -12,6 +12,7 @@ function makeService(connected = 3) {
     gameItem: { count: vi.fn().mockResolvedValue(0) },
     bookItem: { count: vi.fn().mockResolvedValue(0) },
     musicItem: { count: vi.fn().mockResolvedValue(0) },
+    podcastItem: { count: vi.fn().mockResolvedValue(0) },
   } as unknown as PrismaService;
   const events = {
     connectedUserCount: vi.fn().mockResolvedValue(connected),

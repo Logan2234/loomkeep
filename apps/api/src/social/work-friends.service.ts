@@ -214,6 +214,19 @@ export class WorkFriendsService {
           seasons: [],
         };
       }
+
+      case "PODCAST": {
+        const rows = await this.prisma.podcastEntry.findMany({
+          where: { podcastItemId: itemId, userId: { in: userIds } },
+          select: { userId: true, status: true, updatedAt: true },
+        });
+        return {
+          byUser: new Map(
+            rows.map((r) => [r.userId, blank(r.status, r.updatedAt)]),
+          ),
+          seasons: [],
+        };
+      }
     }
   }
 

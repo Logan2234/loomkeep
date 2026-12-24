@@ -17,6 +17,9 @@ export const REVIEW_TARGET_LABEL: Record<WorkTargetType, string> = {
   get MUSIC() {
     return DOMAINS.MUSIC.label;
   },
+  get PODCAST() {
+    return DOMAINS.PODCASTS.label;
+  },
   get SEASON() {
     return m.common_season();
   },
@@ -33,7 +36,8 @@ export function activityTargetHue(type: string): string {
   return type === "MEDIA" ||
     type === "GAME" ||
     type === "BOOK" ||
-    type === "MUSIC"
+    type === "MUSIC" ||
+    type === "PODCAST"
     ? REVIEW_TARGET_HUE[type]
     : "var(--dim)";
 }

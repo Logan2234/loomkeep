@@ -14,8 +14,8 @@ datasource db {
 // Top-level content domain a user can compose their app from. MEDIA groups
 // MOVIE/SERIES/ANIME; BOOKS/GAMES/MUSIC each have their own screens (search,
 // library, stats). `User.enabledDomains` drives the nav (see web isDomainEnabled).
-// PODCASTS/BOARDGAMES are planned P3 placeholders — no backing tables yet,
-// surfaced as "coming soon" and kept out of the enabledDomains default (opt-in).
+// PODCASTS is in early access (shows only). BOARDGAMES is a placeholder: no
+// backing tables yet, surfaced as "coming soon". Both are opt-in.
 // A new value also goes into ActivityDomain below.
 enum Domain {
   MEDIA
@@ -33,7 +33,7 @@ enum RunStatus {
 }
 
 // What a review, a comment thread, a list item or a chat card targets: a work
-// (MEDIA/GAME/BOOK/MUSIC), or a finer media level.
+// (MEDIA/GAME/BOOK/MUSIC/PODCAST), or a finer media level.
 enum WorkTargetType {
   MEDIA
   SEASON
@@ -41,6 +41,7 @@ enum WorkTargetType {
   GAME
   BOOK
   MUSIC
+  PODCAST
 }
 
 // A review's audience (no PRIVATE — a review is at least FRIENDS). Only felt
@@ -102,12 +103,12 @@ enum TrackingCycleStatus {
   DROPPED
 }
 
-// Every catalogue a work or one of its ids comes from, across the four
+// Every catalogue a work or one of its ids comes from, across the
 // domains. Each column takes only its own domain's subset, enforced in SQL
 // (like OwnershipStatus): TMDB (TVDB/IMDB as secondary ids kept for
 // reconciliation, e.g. the TV Time import, and ANILIST the id an anime had
 // before it moved to TMDB, for AniList links) for media, IGDB for games,
-// OPEN_LIBRARY for books, MUSICBRAINZ for music.
+// OPEN_LIBRARY for books, MUSICBRAINZ for music, PODCAST_INDEX for podcasts.
 enum ExternalSource {
   TMDB
   ANILIST
@@ -116,4 +117,5 @@ enum ExternalSource {
   IGDB
   OPEN_LIBRARY
   MUSICBRAINZ
+  PODCAST_INDEX
 }

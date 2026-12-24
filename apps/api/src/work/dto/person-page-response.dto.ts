@@ -15,6 +15,9 @@ import {
 } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 
+/** A podcast has no creator page: its feed only gives a name. */
+const CREATOR_DOMAINS = WORK_DOMAINS.filter((d) => d !== "PODCASTS");
+
 export class CreatorSeriesRefResponseDto {
   key!: string;
   name!: string;
@@ -30,9 +33,9 @@ export class CreatorSeriesRefResponseDto {
 export class CreatorWorkResponseDto {
   /** MEDIA for a TMDB person's works, BOOKS for an author's, GAMES for an IGDB company's, MUSIC for an artist's albums. */
   @ApiProperty({
-    enum: WORK_DOMAINS,
+    enum: CREATOR_DOMAINS,
   })
-  domain!: WorkDomain;
+  domain!: Exclude<WorkDomain, "PODCASTS">;
 
   /** MOVIE or SERIES for a TMDB person; null for a book or a game. */
   @ApiProperty({ enum: MediaType, nullable: true })

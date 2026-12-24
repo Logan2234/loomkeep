@@ -32,6 +32,7 @@ export interface InstanceSettingsValues {
   gamesDomainEnabled: boolean;
   booksDomainEnabled: boolean;
   musicDomainEnabled: boolean;
+  podcastsDomainEnabled: boolean;
   /**
    * The settings below are read on self-hosted instances only, except
    * `supportEmail`. An empty string means unset.
@@ -66,6 +67,7 @@ export const INSTANCE_SETTING_ENV: Record<InstanceSettingKey, string> = {
   gamesDomainEnabled: "GAMES_DOMAIN_ENABLED",
   booksDomainEnabled: "BOOKS_DOMAIN_ENABLED",
   musicDomainEnabled: "MUSIC_DOMAIN_ENABLED",
+  podcastsDomainEnabled: "PODCASTS_DOMAIN_ENABLED",
   termsUrl: "TERMS_URL",
   privacyUrl: "PRIVACY_URL",
   instanceName: "INSTANCE_NAME",
@@ -77,13 +79,14 @@ export const INSTANCE_SETTING_ENV: Record<InstanceSettingKey, string> = {
 
 /**
  * The switch of each domain the instance can turn off. The "coming soon"
- * placeholders have none: there is nothing behind them to turn off.
+ * BOARDGAMES has none: there is nothing behind it to turn off.
  */
 export const DOMAIN_SETTING = {
   [Domain.MEDIA]: "mediaDomainEnabled",
   [Domain.GAMES]: "gamesDomainEnabled",
   [Domain.BOOKS]: "booksDomainEnabled",
   [Domain.MUSIC]: "musicDomainEnabled",
+  [Domain.PODCASTS]: "podcastsDomainEnabled",
 } as const satisfies Partial<Record<Domain, InstanceSettingKey>>;
 
 export type InstanceDomain = keyof typeof DOMAIN_SETTING;
@@ -108,6 +111,7 @@ export const DEFAULT_INSTANCE_SETTINGS: InstanceSettingsValues = {
   gamesDomainEnabled: true,
   booksDomainEnabled: true,
   musicDomainEnabled: true,
+  podcastsDomainEnabled: true,
   termsUrl: "",
   privacyUrl: "",
   instanceName: "",

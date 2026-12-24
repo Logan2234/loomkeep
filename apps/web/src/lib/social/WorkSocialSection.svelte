@@ -12,7 +12,7 @@
     canParticipate,
     finished,
   }: {
-    targetType: "GAME" | "BOOK" | "MUSIC";
+    targetType: "GAME" | "BOOK" | "MUSIC" | "PODCAST";
     reviewTargetId: string | null;
     commentTargetId: string | null;
     title: string;

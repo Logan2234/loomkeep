@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { ActivityEventDto } from "#lib/api/generated/contracts.js";
+  import { hasSquareCovers } from "#lib/constants/domains.js";
   import {
     activityPhrase,
     activityRating,
@@ -17,6 +18,9 @@
   let { event }: { event: ActivityEventDto } = $props();
 
   const rating = $derived(activityRating(event));
+  const square = $derived(
+    event.domain !== "LISTS" && hasSquareCovers(event.domain),
+  );
 </script>
 
 <ActivityReactable
@@ -74,9 +78,7 @@
           title={event.title}
           alt=""
           caption={false}
-          containerClass="{event.domain === 'MUSIC'
-            ? 'aspect-square'
-            : 'aspect-2/3'} w-full"
+          containerClass="{square ? 'aspect-square' : 'aspect-2/3'} w-full"
           class="h-full w-full rounded-lg object-cover" />
       </svelte:element>
     {/if}

@@ -197,6 +197,7 @@ export type BulkUpdateEntries = Omit<
 /** A library's bulk actions, wired to its domain's endpoints. */
 export interface LibraryBulkActions {
   statusOptions: SelectOption[];
+  /** Empty where a work can't be owned: a podcast. */
   ownershipOptions: SelectOption[];
   /** Presets offered in a submenu of their ownership status. */
   ownershipSources: Record<string, string[]>;

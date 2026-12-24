@@ -1,13 +1,13 @@
 import { m } from "#lib/paraglide/messages.js";
 import type { SwipeAction } from "#lib/ui/SwipeDeck.svelte";
-import type { WorkDomain } from "@loomkeep/shared/catalog";
+import type { StarterDomain } from "@loomkeep/shared/catalog";
 import type { StarterCardKind } from "@loomkeep/shared/enums";
 
 /** The starter deck's answers, as the API names them. */
 export type StarterAnswer = "SEEN" | "WANT" | "SKIP";
 
 const WORDS: Record<
-  WorkDomain,
+  StarterDomain,
   { seen: () => string; want: () => string; skip: () => string }
 > = {
   MEDIA: {
@@ -33,7 +33,7 @@ const WORDS: Record<
 };
 
 /** A domain's three throws: seen to the right, to watch up, not seen left. */
-export function starterActions(domain: WorkDomain): SwipeAction[] {
+export function starterActions(domain: StarterDomain): SwipeAction[] {
   const words = WORDS[domain];
   return [
     {
@@ -66,7 +66,7 @@ export function starterActions(domain: WorkDomain): SwipeAction[] {
   ];
 }
 
-const TALLY: Record<WorkDomain, Record<StarterAnswer, () => string>> = {
+const TALLY: Record<StarterDomain, Record<StarterAnswer, () => string>> = {
   MEDIA: {
     SEEN: m.starter_tally_seen_media,
     WANT: m.starter_tally_want_media,
@@ -90,11 +90,11 @@ const TALLY: Record<WorkDomain, Record<StarterAnswer, () => string>> = {
 };
 
 /** The word under a count of the lot's recap: "seen", "to play"… */
-export function tallyLabel(domain: WorkDomain, answer: StarterAnswer) {
+export function tallyLabel(domain: StarterDomain, answer: StarterAnswer) {
   return TALLY[domain][answer]();
 }
 
-const MOVE_TO: Record<WorkDomain, () => string> = {
+const MOVE_TO: Record<StarterDomain, () => string> = {
   MEDIA: m.starter_move_to_media,
   GAMES: m.starter_move_to_games,
   BOOKS: m.starter_move_to_books,
@@ -106,14 +106,14 @@ const MOVE_TO: Record<WorkDomain, () => string> = {
  * the user has only this one.
  */
 export function nextDomain(
-  domain: WorkDomain,
-  domains: WorkDomain[],
-): WorkDomain | null {
+  domain: StarterDomain,
+  domains: StarterDomain[],
+): StarterDomain | null {
   if (domains.length < 2) return null;
   return domains[(domains.indexOf(domain) + 1) % domains.length];
 }
 
-const ANOTHER: Record<WorkDomain, () => string> = {
+const ANOTHER: Record<StarterDomain, () => string> = {
   MEDIA: m.starter_another_media,
   GAMES: m.starter_another_games,
   BOOKS: m.starter_another_books,
@@ -121,12 +121,12 @@ const ANOTHER: Record<WorkDomain, () => string> = {
 };
 
 /** "Another batch of games": the recap's main button. */
-export function anotherLabel(domain: WorkDomain): string {
+export function anotherLabel(domain: StarterDomain): string {
   return ANOTHER[domain]();
 }
 
 /** "Move on to games": the recap's button to the next domain. */
-export function moveToLabel(domain: WorkDomain): string {
+export function moveToLabel(domain: StarterDomain): string {
   return MOVE_TO[domain]();
 }
 
@@ -177,7 +177,7 @@ export function tierLabel(tier: StarterTier): string {
   return TIER_LABEL[tier]();
 }
 
-const RANK: Record<WorkDomain, Record<StarterTier, () => string>> = {
+const RANK: Record<StarterDomain, Record<StarterTier, () => string>> = {
   MEDIA: {
     bronze: m.starter_rank_media_bronze,
     silver: m.starter_rank_media_silver,
@@ -205,6 +205,6 @@ const RANK: Record<WorkDomain, Record<StarterTier, () => string>> = {
 };
 
 /** The recap's title for a frame: "Regular", "Connoisseur", "Film buff"… */
-export function rankLabel(domain: WorkDomain, tier: StarterTier): string {
+export function rankLabel(domain: StarterDomain, tier: StarterTier): string {
   return RANK[domain][tier]();
 }

@@ -43,6 +43,7 @@
   import GameSearchPanel from "#lib/search/GameSearchPanel.svelte";
   import MediaSearchPanel from "#lib/search/MediaSearchPanel.svelte";
   import MusicSearchPanel from "#lib/search/MusicSearchPanel.svelte";
+  import PodcastSearchPanel from "#lib/search/PodcastSearchPanel.svelte";
   import UnifiedSearchPanel from "#lib/search/UnifiedSearchPanel.svelte";
   import DiscoverShelves from "#lib/search/discover/DiscoverShelves.svelte";
   import QuickAddPanel from "#lib/library/QuickAddPanel.svelte";
@@ -730,9 +731,7 @@
     </section>
   {:else if comingSoon}
     <EmptyState padding="py-14" class="flex flex-col items-center gap-2">
-      <Icon
-        name={domain === Domain.PODCASTS ? "podcast" : "boardgame"}
-        class="text-dim/60 h-8 w-8" />
+      <Icon name="boardgame" class="text-dim/60 h-8 w-8" />
       <p class="text-fg font-semibold">{m.common_coming_soon()}</p>
       <p class="max-w-xs text-sm">
         {m.search_coming_soon_desc()}
@@ -817,6 +816,10 @@
           onSettled={(count) => (worksSettled = count)} />
       {:else if domain === Domain.MUSIC}
         <MusicSearchPanel
+          {query}
+          onSettled={(count) => (worksSettled = count)} />
+      {:else if domain === Domain.PODCASTS}
+        <PodcastSearchPanel
           {query}
           onSettled={(count) => (worksSettled = count)} />
       {/if}

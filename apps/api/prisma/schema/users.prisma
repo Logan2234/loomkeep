@@ -158,6 +158,7 @@ model User {
   bookEntries                BookEntry[]
   readingGoals               ReadingGoal[]
   musicEntries               MusicEntry[]
+  podcastEntries             PodcastEntry[]
   tokens                     UserToken[]
   emailChangeRequests        EmailChangeRequest[]
   securityEvents             SecurityEvent[]
