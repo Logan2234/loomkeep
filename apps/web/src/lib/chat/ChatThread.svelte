@@ -421,6 +421,7 @@
     {#each pins as pin (pin.id)}
       <div class="group/pin relative">
         <button
+          role="menuitem"
           type="button"
           class="btn-icon absolute top-1.5 right-1.5 h-7 w-7 opacity-0 transition-opacity duration-150 group-focus-within/pin:opacity-100 group-hover/pin:opacity-100 focus-visible:opacity-100"
           aria-label={m.chat_unpin()}
