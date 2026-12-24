@@ -205,6 +205,14 @@ history from before it was started.
   it. Games already imported stay as they are.
 - A book imported with several readings dates the last one only: each of them
   counted in that year's reading goal.
+- Ticking an episode, adding a title from a search or a message, or finishing
+  an import refreshes the home page, the statistics and the lists at once.
+- The reading goal follows a book you just finished.
+- The table of games and books says which ones are on hold, as the cards do.
+- The "saved view" widget applies the view's platforms, "free to read" and "on
+  my services" filters.
+- West of Greenwich, the statistics no longer name each month and day as the
+  one before.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 
