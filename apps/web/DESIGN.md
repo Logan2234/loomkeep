@@ -227,7 +227,7 @@ a 404, torn as the page arrives for any failure, which also offers a retry.
 - Rewards: "+XP" beside the tick, the segments of a finished season lighting up
   in turn, and the poster's gleam for a finished season only. "+XP" goes with
   gamification, and nothing moves with reduced motion.
-- Private note (`NoteField`, `NoteText`): written on one block with its toolbar
+- Private and session notes (`NoteEditor`, `NoteText`): written on one block with its toolbar
   at the foot, which wears a field's outline and focus; read on a `surface`
   block, formatted, folded after eight lines.
 - A physical copy is named by its format alone ("Vinyl").

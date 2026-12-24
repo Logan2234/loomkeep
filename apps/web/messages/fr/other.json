@@ -46,6 +46,8 @@
   "notefield_placeholder": "Notes personnelles…",
   "notefield_heading": "Titre {level}",
   "notefield_list": "Liste à puces",
+  "notefield_task": "Liste à cocher",
+  "notefield_link": "Lien",
   "notefield_ordered": "Liste numérotée",
   "notefield_quote": "Citation",
   "notefield_separator": "Séparateur",

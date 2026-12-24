@@ -46,6 +46,8 @@
   "notefield_placeholder": "Personal notes…",
   "notefield_heading": "Heading {level}",
   "notefield_list": "Bulleted list",
+  "notefield_task": "To-do list",
+  "notefield_link": "Link",
   "notefield_ordered": "Numbered list",
   "notefield_quote": "Quote",
   "notefield_separator": "Separator",

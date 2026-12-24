@@ -79,6 +79,16 @@ describe("NoteField", () => {
     expect(fieldText(box)).toBe("- un\n- deux");
   });
 
+  it("offers emoji by their code, and takes the one picked", async () => {
+    const { box, user } = await setup("Bien ");
+
+    await user.type(box, ":fire", { skipClick: true });
+    await screen.findByRole("listbox", { name: m.chat_emoji() });
+    await user.keyboard("{Enter}");
+
+    expect(fieldText(box)).toBe("Bien 🔥 ");
+  });
+
   it("puts the selection in bold with the shortcut", async () => {
     const { box, user } = await setup("très bon");
 

@@ -134,6 +134,7 @@ const STYLE_CLASS: Record<LiveStyle, string> = {
   code: "bg-surface-2 text-accent rounded-sm px-0.5 font-mono text-[0.9em]",
   spoiler:
     "rounded-sm bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_6px,transparent_6px_12px)]",
+  link: "decoration-accent underline decoration-2 underline-offset-[3px]",
   heading1: "font-display text-xl font-bold",
   heading2: "font-display text-base font-bold",
   heading3: "text-sm font-bold",

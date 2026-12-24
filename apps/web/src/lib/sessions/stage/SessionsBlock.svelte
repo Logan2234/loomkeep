@@ -2,6 +2,7 @@
   lang="ts"
   generics="S extends SessionLike, C extends CycleLike, Sum extends SessionSummaryLike<S>, Create extends CreateSessionLike, Update extends UpdateSessionLike">
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { notePreview } from "#lib/chat/chat-markdown.js";
   import { m } from "#lib/paraglide/messages.js";
   import Banner from "#lib/ui/Banner.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
@@ -179,7 +180,9 @@
           <div class="min-w-0">
             <p class="font-semibold">{domain.messages.historyItem(session)}</p>
             {#if session.notes}
-              <p class="text-soft line-clamp-2 text-sm">{session.notes}</p>
+              <p class="text-soft line-clamp-2 text-sm">
+                {notePreview(session.notes)}
+              </p>
             {/if}
           </div>
           {#if session.durationMinutes > 0}
