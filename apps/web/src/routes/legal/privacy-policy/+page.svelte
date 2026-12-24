@@ -360,7 +360,11 @@
       <li>OMDb ;</li>
       <li>IGDB ;</li>
       <li>Open Library ;</li>
-      <li>MusicBrainz.</li>
+      <li>MusicBrainz ;</li>
+      <li>
+        Wikipédia, Wikidata et Wikimedia Commons (Wikimedia Foundation), pour la
+        biographie et la photo des artistes.
+      </li>
     </ul>
     <p>
       Les recherches de catalogue sont effectuées par l'application et ne
@@ -375,10 +379,10 @@
     <p>
       Par ailleurs, les jaquettes et visuels des œuvres affichées dans Loomkeep
       sont chargés directement par le navigateur de l'utilisateur depuis les
-      serveurs (CDN) de ces fournisseurs (notamment TMDB et Open Library), et
-      non via les serveurs de Loomkeep. Ces fournisseurs reçoivent donc
-      l'adresse IP du visiteur à chaque affichage d'une fiche, y compris en
-      dehors de toute recherche active.
+      serveurs (CDN) de ces fournisseurs (notamment TMDB, Open Library et
+      Wikimedia Commons), et non via les serveurs de Loomkeep. Ces fournisseurs
+      reçoivent donc l'adresse IP du visiteur à chaque affichage d'une fiche, y
+      compris en dehors de toute recherche active.
     </p>
     <h3>Protection contre les inscriptions automatisées</h3>
     <p>
@@ -824,9 +828,9 @@
       </li>
       <li>
         les fournisseurs de données et d'images de catalogue basés hors UE
-        (notamment TMDB, IGDB, Open Library et MusicBrainz), qui reçoivent l'IP
-        du visiteur lors des recherches et de l'affichage des jaquettes (voir
-        section 6) ;
+        (notamment TMDB, IGDB, Open Library, MusicBrainz et la Wikimedia
+        Foundation), qui reçoivent l'IP du visiteur lors des recherches et de
+        l'affichage des jaquettes (voir section 6) ;
       </li>
       <li>
         les services de notification push des navigateurs (notamment Google via
