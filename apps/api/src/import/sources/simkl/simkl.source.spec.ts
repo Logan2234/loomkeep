@@ -182,7 +182,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
       unresolved: 0,
       apiErrors: 0,
     });
-    expect(byKey(job.plan!, "tmdb:1396")).toMatchObject({
+    expect(byKey(job.plan!, "tmdb-tv:1396")).toMatchObject({
       title: "Breaking Bad",
       context: { kind: "series", episodesWatched: 1 },
       include: true,
@@ -272,7 +272,7 @@ describe("SimklImportSource (via ImportJobService)", () => {
     await runToEnd(service, "u1", analyzed.id);
 
     const committed = service.commit("u1", "simkl", analyzed.id, {
-      include: ["tmdb:1396"],
+      include: ["tmdb-tv:1396"],
     });
     const job = await runToEnd(service, "u1", committed.id);
 
@@ -359,7 +359,7 @@ describe("SimklImportSource commit writes", () => {
     });
     await runToEnd(service, "u1", analyzed.id);
     const committed = service.commit("u1", "simkl", analyzed.id, {
-      include: ["tmdb:1396"],
+      include: ["tmdb-tv:1396"],
     });
     const job = await runToEnd(service, "u1", committed.id);
 

@@ -23,6 +23,10 @@ history from before it was started.
 
 - The activity feed and its notifications read more clearly: "watched 4 episodes
   of The Bear", "loved that you finished Severance".
+- Import from TMDB: your ratings, watchlist and favorites, from its CSV
+  exports (Settings › Import).
+- An import holding a film and a series with the same TMDB number (Mirror and
+  Breaking Bad, both 1396) no longer writes one in place of the other.
 - From December 1st to January 1st, Loomkeep dresses up for Christmas: snow on
   the loading screen, the home's posters and the public pages, a Santa hat on
   the logo, a string of lights on the home and candy cane progress bars there.

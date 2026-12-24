@@ -142,6 +142,7 @@ function providerStubs() {
         .fn()
         .mockResolvedValue({ movie: null, series: null, episode: null }),
       getSeriesSummaryByTmdbId: vi.fn(),
+      getMovieSummaryByTmdbId: vi.fn(),
     },
   };
 }
