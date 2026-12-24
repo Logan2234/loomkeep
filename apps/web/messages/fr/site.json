@@ -332,5 +332,6 @@
   "accessibility_form_page": "Page concernée (facultatif)",
   "accessibility_form_email": "Ton e-mail (facultatif)",
   "accessibility_form_email_hint": "Seulement pour te répondre. Sans adresse, le signalement reste anonyme.",
-  "accessibility_form_sent": "Merci, ton signalement est envoyé. S'il comporte ton adresse, tu recevras une réponse par e-mail."
+  "accessibility_form_sent": "Merci, ton signalement est envoyé. S'il comporte ton adresse, tu recevras une réponse par e-mail.",
+  "landing_import_done_opml_what": "Abonnements aux podcasts"
 }

@@ -96,6 +96,27 @@ describe("PodcastIndexProvider", () => {
     ]);
   });
 
+  it("gives the addresses a title's feeds have or had, one show's together", async () => {
+    const { provider, fetchMock } = setup({
+      feeds: [
+        { ...FEED, url: "https://new.example.org", originalUrl: "https://old" },
+        { ...FEED, url: "https://double.example.org", originalUrl: null },
+      ],
+    });
+
+    await expect(provider.searchByTitle("Batman")).resolves.toEqual([
+      {
+        summary: expect.objectContaining({ sourceId: FEED.podcastGuid }),
+        feedUrls: [
+          "https://new.example.org",
+          "https://old",
+          "https://double.example.org",
+        ],
+      },
+    ]);
+    expect(fetchMock.mock.calls[0][0].pathname).toBe("/api/1.0/search/bytitle");
+  });
+
   it("reads a show's details, its description as plain text", async () => {
     const { provider } = setup({ feed: FEED });
 

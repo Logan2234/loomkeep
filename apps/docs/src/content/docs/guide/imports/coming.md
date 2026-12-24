@@ -8,21 +8,20 @@ sidebar:
 
 These sources are planned. Each will get its own page once it ships.
 
-| Source        | Domain      | What it will bring                               |
-| ------------- | ----------- | ------------------------------------------------ |
-| Serializd     | Series      | Watched shows and episodes                       |
-| Last.fm       | Music       | Listening history (scrobbles)                    |
-| RateYourMusic | Music       | Rated albums                                     |
-| Discogs       | Music       | Physical collection (CSV export)                 |
-| Hardcover     | Books       | Library, statuses and ratings (CSV export)       |
-| Calibre       | Books       | Library and metadata (CSV catalog)               |
-| Libib         | Books       | Library (CSV export)                             |
-| Kitsu         | Anime       | Anime list, matched on TMDB                      |
-| LibraryThing  | Books       | Library and reading history                      |
-| BookWyrm      | Books       | Library and reading history                      |
-| Spotify       | Podcasts    | Followed podcasts                                |
-| OPML          | Podcasts    | Subscriptions from Apple Podcasts, Pocket Casts… |
-| BoardGameGeek | Board games | Collection and plays (CSV export)                |
+| Source        | Domain      | What it will bring                         |
+| ------------- | ----------- | ------------------------------------------ |
+| Serializd     | Series      | Watched shows and episodes                 |
+| Last.fm       | Music       | Listening history (scrobbles)              |
+| RateYourMusic | Music       | Rated albums                               |
+| Discogs       | Music       | Physical collection (CSV export)           |
+| Hardcover     | Books       | Library, statuses and ratings (CSV export) |
+| Calibre       | Books       | Library and metadata (CSV catalog)         |
+| Libib         | Books       | Library (CSV export)                       |
+| Kitsu         | Anime       | Anime list, matched on TMDB                |
+| LibraryThing  | Books       | Library and reading history                |
+| BookWyrm      | Books       | Library and reading history                |
+| Spotify       | Podcasts    | Followed podcasts                          |
+| BoardGameGeek | Board games | Collection and plays (CSV export)          |
 
-Podcasts are in early access, without imports yet. Board games are a domain
-Loomkeep doesn't track yet: their import comes with it.
+Board games are a domain Loomkeep doesn't track yet: their import comes with
+it.

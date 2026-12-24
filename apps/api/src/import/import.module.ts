@@ -10,6 +10,7 @@ import { MediaModule } from "../media/media.module";
 import { MusicModule } from "../music/music.module";
 import { AdminAlertModule } from "../notifications/admin-alert.module";
 import { NotificationsModule } from "../notifications/notifications.module";
+import { PodcastsModule } from "../podcasts/podcasts.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { ImportAlertService } from "./import-alert.service";
@@ -27,6 +28,7 @@ import { ListenBrainzImportSource } from "./sources/listenbrainz/listenbrainz.so
 import { MediaMatchResolver } from "./sources/media/media-match-resolver";
 import { MyAnimeListMatchResolver } from "./sources/myanimelist/myanimelist-match-resolver";
 import { MyAnimeListImportSource } from "./sources/myanimelist/myanimelist.source";
+import { OpmlImportSource } from "./sources/opml/opml.source";
 import { SimklImportSource } from "./sources/simkl/simkl.source";
 import { SteamImportSource } from "./sources/steam/steam.source";
 import { TmdbImportSource } from "./sources/tmdb/tmdb.source";
@@ -45,6 +47,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
     MediaModule,
     BooksModule,
     MusicModule,
+    PodcastsModule,
     GamesModule,
     UserGatesModule,
     ReviewsModule,
@@ -76,6 +79,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
     BabelioImportSource,
     SteamImportSource,
     ListenBrainzImportSource,
+    OpmlImportSource,
     CsvImportSource,
     {
       provide: IMPORT_SOURCES,
@@ -93,6 +97,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
         BabelioImportSource,
         SteamImportSource,
         ListenBrainzImportSource,
+        OpmlImportSource,
         CsvImportSource,
       ],
     },
