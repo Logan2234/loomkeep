@@ -27,6 +27,9 @@
   import EditAvatarModal from "#lib/profile/EditAvatarModal.svelte";
   import EditProfileModal from "#lib/profile/EditProfileModal.svelte";
   import ListFormModal from "#lib/lists/ListFormModal.svelte";
+  import ProfileDomains from "#lib/profile/ProfileDomains.svelte";
+  import ProfileLevel from "#lib/profile/ProfileLevel.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import ProfileActivity from "#lib/profile/ProfileActivity.svelte";
   import ProfileConnectionsModal from "#lib/profile/ProfileConnectionsModal.svelte";
   import ProfileFiguresSection from "#lib/profile/ProfileFiguresSection.svelte";
@@ -65,6 +68,7 @@
   } = $props();
   const view = $derived(preview ?? "self");
 
+  const v2 = isUiV2();
   const queryClient = useQueryClient();
 
   // notFound is set from the query's onError, and cleared once a fetch for
@@ -260,6 +264,35 @@
   }
 </script>
 
+{#snippet header(profile: SocialProfileDto)}
+  <ProfileHeader
+    {profile}
+    {rel}
+    {selfManage}
+    {busy}
+    {followLabel}
+    onToggleFollow={toggleFollow}
+    onUnfriend={() => (confirmUnfriend = true)}
+    onToggleBlock={toggleBlock}
+    onReport={() => (reporting = true)}
+    onOpenAvatarZoom={() => (avatarZoomed = true)}
+    onOpenAvatarModal={() => (avatarModalOpen = true)}
+    onOpenEditProfile={() => (editProfileModalOpen = true)}
+    onOpenShareModal={() => (shareModalOpen = true)}
+    onOpenConnections={openConnections} />
+{/snippet}
+
+{#snippet status(profile: SocialProfileDto)}
+  <p class="text-dim v2:mt-0 v2:text-sm mt-8 text-xs">
+    {profile.profileAccess === "PUBLIC"
+      ? m.profile_status_public()
+      : profile.profileAccess === "PRIVATE"
+        ? m.profile_status_private()
+        : m.profile_ghost()}
+    · {m.profile_member_since({ date: memberSince })}
+  </p>
+{/snippet}
+
 <div class="mx-auto max-w-5xl px-5 py-6 md:px-8 md:py-10">
   {#if previewAudiences && preview}
     <ProfilePreviewBar
@@ -267,7 +300,16 @@
       audiences={previewAudiences}
       current={preview} />
   {/if}
-  {#if loading}
+  {#if loading && v2}
+    <div class="flex items-center gap-4.5 md:gap-7.5">
+      <div class="skeleton h-23 w-23 rounded-2xl md:h-32 md:w-32"></div>
+      <div class="flex-1 space-y-3">
+        <div class="skeleton h-9 w-48 rounded-lg"></div>
+        <div class="skeleton h-4 w-24 rounded"></div>
+      </div>
+    </div>
+    <div class="skeleton mt-8.5 h-64 rounded-[20px]"></div>
+  {:else if loading}
     <div class="card p-6">
       <div class="flex items-center gap-4">
         <div class="skeleton h-20 w-20 rounded-md"></div>
@@ -278,7 +320,8 @@
       </div>
     </div>
   {:else if notFound || !profile}
-    <div class="card flex flex-col items-center gap-3 p-10 text-center">
+    <div
+      class="card v2:border-0 v2:bg-transparent v2:pt-20 flex flex-col items-center gap-3 p-10 text-center">
       <p class="font-display text-xl font-bold">
         {m.profile_not_found_title()}
       </p>
@@ -290,7 +333,8 @@
   {:else if profile.locked}
     <!-- Private profile the viewer can't see yet: identity only, under embargo.
          The server withholds bio/counts/library entirely. -->
-    <section class="card flex flex-col items-center gap-4 p-8 text-center">
+    <section
+      class="card v2:border-0 v2:bg-transparent v2:pt-20 flex flex-col items-center gap-4 p-8 text-center">
       <div class="relative">
         <div class="blur-[6px] select-none" aria-hidden="true">
           <Avatar seed={profile.username} url={profile.avatarUrl} size={88} />
@@ -331,6 +375,42 @@
         </button>
       {/if}
     </section>
+  {:else if v2}
+    {@const xp = profile.xp}
+    <div class="flex flex-col gap-11.5">
+      <div class="flex flex-col gap-8.5">
+        {@render header(profile)}
+        {#if appConfig.gamificationEnabled && xp !== null}
+          <ProfileLevel
+            {profile}
+            {xp}
+            selfManage={!!selfManage}
+            onOpenHistory={() => (xpHistoryOpen = true)} />
+        {/if}
+      </div>
+      <ProfileDomains
+        username={profile.username}
+        domains={profile.domains}
+        selfManage={!!selfManage}
+        {preview} />
+      {#if appConfig.socialEnabled && !listsQuery.loading && listTiles.length > 0}
+        <ProfileListsSection
+          {listTiles}
+          {selfManage}
+          hasOwnLists={lists.length > 0}
+          onCreateList={() => (creatingList = true)} />
+      {/if}
+      <div
+        class="grid gap-x-14 gap-y-11.5 {selfManage
+          ? 'lg:grid-cols-[repeat(2,minmax(0,1fr))]'
+          : 'max-w-2xl'}">
+        {#if selfManage}<div><ProfileReviews /></div>{/if}
+        <div>
+          <ProfileActivity username={profile.username} {selfManage} {preview} />
+        </div>
+      </div>
+      {@render status(profile)}
+    </div>
   {:else}
     <!-- Identity + progression, side by side: two cards of matching chrome
          rather than one card that grows to swallow the other. No
@@ -345,21 +425,7 @@
       class="grid gap-5 lg:gap-7 {appConfig.gamificationEnabled && xp !== null
         ? 'lg:grid-cols-[1fr_358px]'
         : ''}">
-      <ProfileHeader
-        {profile}
-        {rel}
-        {selfManage}
-        {busy}
-        {followLabel}
-        onToggleFollow={toggleFollow}
-        onUnfriend={() => (confirmUnfriend = true)}
-        onToggleBlock={toggleBlock}
-        onReport={() => (reporting = true)}
-        onOpenAvatarZoom={() => (avatarZoomed = true)}
-        onOpenAvatarModal={() => (avatarModalOpen = true)}
-        onOpenEditProfile={() => (editProfileModalOpen = true)}
-        onOpenShareModal={() => (shareModalOpen = true)}
-        onOpenConnections={openConnections} />
+      {@render header(profile)}
       {#if appConfig.gamificationEnabled && xp !== null}
         <aside class="card self-start p-5 md:p-6">
           <LevelCard
@@ -404,14 +470,7 @@
       <ProfileActivity username={profile.username} {selfManage} {preview} />
     </div>
 
-    <p class="text-dim mt-8 text-xs">
-      {profile.profileAccess === "PUBLIC"
-        ? m.profile_status_public()
-        : profile.profileAccess === "PRIVATE"
-          ? m.profile_status_private()
-          : m.profile_ghost()}
-      · {m.profile_member_since({ date: memberSince })}
-    </p>
+    {@render status(profile)}
   {/if}
 </div>
 

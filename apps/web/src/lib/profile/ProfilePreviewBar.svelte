@@ -22,7 +22,7 @@
 </script>
 
 <div
-  class="border-accent/40 bg-accent/10 mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-4 py-3 text-sm">
+  class="border-accent/40 bg-accent/10 v2:mb-10 v2:rounded-xl v2:border-transparent v2:md:mr-14 mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-4 py-3 text-sm">
   <p class="min-w-0 font-semibold">
     {#if audiences.length === 0}
       {m.profile_preview_nobody()}

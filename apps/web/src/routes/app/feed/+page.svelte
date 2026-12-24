@@ -12,7 +12,7 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import { DAY_SECTION_TITLE, groupByDay } from "#lib/ui/day-sections.js";
-  import FeedRow from "./components/FeedRow.svelte";
+  import FeedRow from "#lib/social/FeedRow.svelte";
   import ActivityItem from "#lib/social/ActivityItem.svelte";
   import MemberSuggestionStrip from "#lib/social/MemberSuggestionStrip.svelte";
   import Icon from "#lib/ui/Icon.svelte";

@@ -6,9 +6,11 @@ import type {
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen } from "@testing-library/svelte";
+import { screen, within } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import ProfileView from "./ProfileView.svelte";
@@ -132,6 +134,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  applyUiVersion(false);
   auth.user = null;
 });
 
@@ -159,5 +162,61 @@ describe("ProfileView", () => {
     expect(
       await screen.findByRole("button", { name: m.common_create() }),
     ).toBeTruthy();
+  });
+});
+
+describe("ProfileView in the V2", () => {
+  beforeEach(() => applyUiVersion(true));
+
+  it("puts what a domain holds and its figures on one row", async () => {
+    serve(true);
+    const user = userEvent.setup();
+    renderWithQuery(ProfileView, { username: "lea" });
+
+    const row = await screen.findByRole("link", {
+      name: (name) => name.includes(m.common_Media()) && name.includes("38"),
+    });
+    expect(row.textContent).toContain("12");
+    expect(row.getAttribute("href")).toBe("/app/media");
+    // A private domain says so, and nothing else.
+    expect(screen.getByText(m.common_private())).toBeTruthy();
+
+    await user.click(
+      screen.getByRole("button", { name: m.profile_figures_all_time() }),
+    );
+    expect(row.textContent).toContain("611");
+    expect(row.textContent).toContain("12");
+  });
+
+  it("leads to the pages behind the level from one's own profile", async () => {
+    serve(true);
+    renderWithQuery(ProfileView, { username: "lea" });
+
+    const level = await screen.findByRole("region", { name: m.common_level() });
+    expect(
+      within(level).getByText(m.gamification_streak_count_many({ days: 36 })),
+    ).toBeTruthy();
+    expect(
+      within(level)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href")),
+    ).toEqual(["/app/achievements", "/app/leaderboard"]);
+    // The address is in the settings, not on a page shown around.
+    expect(screen.queryByText("lea@example.com")).toBe(null);
+  });
+
+  it("keeps someone else's profile to what they show", async () => {
+    auth.user = { ...auth.user!, username: "sam" };
+    serve(false);
+    renderWithQuery(ProfileView, { username: "lea", publicView: true });
+
+    const level = await screen.findByRole("region", { name: m.common_level() });
+    expect(within(level).queryByRole("link")).toBe(null);
+    expect(screen.queryByRole("button", { name: m.common_create() })).toBe(
+      null,
+    );
+    // Their name is at the top: the activity doesn't repeat it.
+    await screen.findByText("Hades");
+    expect(screen.getAllByText("Léa")).toHaveLength(1);
   });
 });
