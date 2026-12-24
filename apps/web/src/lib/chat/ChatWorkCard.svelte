@@ -9,6 +9,7 @@
   import Poster from "#lib/work/Poster.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
+  import { hasSquareCovers } from "#lib/constants/domains.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { PickDomain } from "@loomkeep/shared/contracts";
   import { PILE } from "./commands";
@@ -68,7 +69,12 @@
 
 {#snippet body()}
   <span class="w-15.5 shrink-0 overflow-hidden rounded-[7px]">
-    <Poster src={work.imageUrl} title={work.title} alt="" caption={false} />
+    <Poster
+      src={work.imageUrl}
+      title={work.title}
+      alt=""
+      caption={false}
+      square={hasSquareCovers(domain)} />
   </span>
   <span class="min-w-0 flex-1 leading-snug">
     {#if available}

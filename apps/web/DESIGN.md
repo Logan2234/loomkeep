@@ -347,6 +347,16 @@ floating window and the phone's sheet:
 - "Seen at" takes the place of the time. Days and the unread line are plain
   words.
 
+**Statistics** (`routes/app/stats`, `lib/stats`):
+
+- "All" sums up; each domain keeps its detail in its own tab, one card away. The
+  tab is in the URL.
+- Figures are large and straight on the page (`Figure`), never in a box each.
+- Values are bars, not curves (`Columns`): days and hours don't run into each
+  other. All in the same amber; the one under the pointer says its number.
+- The period only narrows "When do you watch?": most figures have no date.
+- What's social is on "All" only, its essentials first, the rest unfolded.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

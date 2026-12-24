@@ -124,11 +124,13 @@
         <PremiumTeaser {locked} class="mt-4">
           <div class="grid grid-cols-2 gap-2 text-xs">
             {#if longestFilm}
-              <a href={longestFilm.href} class="hover:text-accent">
+              <a href={longestFilm.href} class="hover:text-accent min-w-0">
                 <span class="text-dim block uppercase">
                   {m.stats_video_longest()}
                 </span>
-                <span class="truncate font-semibold">{longestFilm.title}</span>
+                <span class="block truncate font-semibold">
+                  {longestFilm.title}
+                </span>
                 <span class="timecode block">
                   {Math.floor(
                     longestFilm.minutes / 60,
@@ -139,11 +141,13 @@
               </a>
             {/if}
             {#if shortestFilm}
-              <a href={shortestFilm.href} class="hover:text-accent">
+              <a href={shortestFilm.href} class="hover:text-accent min-w-0">
                 <span class="text-dim block uppercase">
                   {m.stats_video_shortest()}
                 </span>
-                <span class="truncate font-semibold">{shortestFilm.title}</span>
+                <span class="block truncate font-semibold">
+                  {shortestFilm.title}
+                </span>
                 <span class="timecode block">
                   {shortestFilm.minutes}{m.common_minutes_short()}
                 </span>

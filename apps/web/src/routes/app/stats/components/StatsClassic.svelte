@@ -1,0 +1,391 @@
+<script lang="ts">
+  import { type SelectOption } from "#lib/types/select-option.js";
+
+  import { keys } from "#lib/api/keys.js";
+  import { createApiQuery } from "#lib/api/query.svelte.js";
+  import {
+    getStatsOverview,
+    getStatsPiles,
+    getStatsWorksByDecade,
+    getStatsWorksByRating,
+  } from "#lib/api/stats.js";
+  import { auth } from "#lib/auth/auth.svelte.js";
+  import Banner from "#lib/ui/Banner.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
+  import PremiumTeaser from "#lib/premium/PremiumTeaser.svelte";
+  import BookStatsSection from "#lib/stats/BookStatsSection.svelte";
+  import GameStatsSection from "#lib/stats/GameStatsSection.svelte";
+  import HistogramBars from "#lib/stats/HistogramBars.svelte";
+  import StatsPremiumBlock from "#lib/stats/StatsPremiumBlock.svelte";
+  import InsufficientDataNotice from "#lib/stats/InsufficientDataNotice.svelte";
+  import MusicStatsSection from "#lib/stats/MusicStatsSection.svelte";
+  import PeriodFilter from "#lib/stats/PeriodFilter.svelte";
+  import RankBars from "#lib/stats/RankBars.svelte";
+  import SectionLabel from "#lib/stats/SectionLabel.svelte";
+  import SocialStatsSection from "#lib/stats/SocialStatsSection.svelte";
+  import StackedBar from "#lib/stats/StackedBar.svelte";
+  import StatTile from "#lib/stats/StatTile.svelte";
+  import StatsWorksModal from "#lib/stats/StatsWorksModal.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
+  import VideoStatsSection from "#lib/stats/VideoStatsSection.svelte";
+  import VideoTemporalSection from "#lib/stats/VideoTemporalSection.svelte";
+  import { POSSESSION_STATUS_LABEL } from "#lib/stats/possession-labels.js";
+  import {
+    STATS_DOMAIN_COLOR_VAR,
+    STATS_DOMAIN_LABEL,
+    STATUS_BUCKET_COLOR,
+    STATUS_BUCKET_LABEL,
+    STATUS_BUCKET_ORDER,
+    type StatsDomainChoice,
+  } from "#lib/stats/stats-domain.js";
+  import { appConfig } from "#lib/shell/config.svelte.js";
+  import { useEeLock } from "#lib/ee/license.svelte.js";
+  import { formatNumber, PERCENT_OPTIONS } from "#lib/ui/format.js";
+  import { isPileEmpty, pileTile } from "#lib/library/pile.js";
+  import { m } from "#lib/paraglide/messages.js";
+  import type { StatsDomain, StatsWindow } from "@loomkeep/shared/contracts";
+  import { isDomainEnabled } from "#lib/work/domain-availability.js";
+  import { Domain } from "@loomkeep/shared/enums";
+  import { STATS_DOMAINS } from "@loomkeep/shared/contracts";
+  import { DOMAINS } from "#lib/constants/domains.js";
+  import type { IconName } from "#lib/types/icon-name.js";
+
+  // Tabs also carry the planned domains, which are never selectable.
+  type TabValue =
+    StatsDomainChoice | typeof Domain.PODCASTS | typeof Domain.BOARDGAMES;
+
+  const enabledDomains = $derived<StatsDomain[]>(
+    STATS_DOMAINS.filter(isDomainEnabled),
+  );
+
+  // The two domains with no stats yet show up greyed out, and only for
+  // accounts that turned them on — same gate as the live ones.
+  const domainTabs = $derived<
+    (SelectOption<TabValue> & { disabled?: boolean; icon?: IconName })[]
+  >([
+    { value: "ALL", label: m.common_all() },
+    ...enabledDomains.map((d) => ({
+      value: d,
+      label: STATS_DOMAIN_LABEL[d],
+      icon: DOMAINS[d].icon,
+    })),
+    ...(
+      [
+        [Domain.PODCASTS, m.common_Podcasts()],
+        [Domain.BOARDGAMES, m.common_Boardgames()],
+      ] as const
+    )
+      .filter(([d]) => auth.user?.enabledDomains?.includes(d) ?? false)
+      .map(([d, label]) => ({
+        value: d,
+        icon: DOMAINS[d].icon,
+        label,
+        disabled: true,
+      })),
+  ]);
+
+  // Gates the "deep analysis" stats (rankings, distributions, temporal
+  // breakdowns) — the "counting" stats stay free everywhere. The advanced
+  // fields are computed by the API's ee/stats (LICENSE-EE) and arrive empty
+  // for a non-premium account or an unlicensed instance; this flag only
+  // drives which sections show a fake/blurred preview instead of the
+  // (already-empty) real data.
+  const eeLock = useEeLock();
+  const statsLocked = $derived(eeLock.locked);
+
+  let selected = $state<StatsDomainChoice>("ALL");
+  // Narrows the "Activité dans le temps" weekday/hour curves only — see
+  // PeriodFilter.
+  let period = $state<StatsWindow>("ALL");
+
+  const overviewQuery = createApiQuery(() => ({
+    key: keys.stats.overview(selected),
+    fetch: () => getStatsOverview(selected),
+  }));
+  const overview = $derived(overviewQuery.data);
+  const error = $derived(overviewQuery.error);
+
+  // A present state, not a history: it follows the domain filter, never the
+  // period one.
+  const pilesQuery = createApiQuery(() => ({
+    key: keys.stats.piles(selected),
+    fetch: () => getStatsPiles(selected),
+  }));
+  const pileTiles = $derived(
+    (pilesQuery.data ?? [])
+      .filter(({ pile }) => !isPileEmpty(pile))
+      .map(({ domain, pile }) => ({ domain, ...pileTile(domain, pile) })),
+  );
+
+  // "Tous" shows the domain split; a single domain shows its status funnel.
+  const compositionSegments = $derived.by(() => {
+    if (!overview) return [];
+    const { breakdowns } = overview;
+    if (selected === "ALL") {
+      return breakdowns.map((b) => ({
+        label: STATS_DOMAIN_LABEL[b.domain],
+        color: STATS_DOMAIN_COLOR_VAR[b.domain],
+        value: b.total,
+      }));
+    }
+    return STATUS_BUCKET_ORDER.map((bucket) => ({
+      label: STATUS_BUCKET_LABEL[bucket],
+      color: STATUS_BUCKET_COLOR[bucket],
+      value:
+        breakdowns[0]?.byStatus.find((s) => s.bucket === bucket)?.count ?? 0,
+    }));
+  });
+
+  const ratingBars = $derived(
+    overview
+      ? overview.ratingDistribution.map((b) => ({
+          label: String(b.rating),
+          value: b.count,
+        }))
+      : [],
+  );
+  const decadeBars = $derived(
+    overview
+      ? overview.decades.map((b) => ({
+          label: String(b.decade),
+          value: b.count,
+        }))
+      : [],
+  );
+  const possessionBars = $derived(
+    overview?.possession.sufficientData
+      ? overview.possession.byStatus
+          .map((s) => ({
+            label: POSSESSION_STATUS_LABEL[s.status] ?? s.status,
+            value: s.count,
+          }))
+          .sort((a, b) => b.value - a.value)
+      : [],
+  );
+
+  const isEmpty = $derived(!!overview && overview.total === 0);
+
+  // A domain's deep section shows when the user enabled it and the filter
+  // doesn't exclude it; it reuses the status breakdown the overview loaded.
+  const showSection = (domain: StatsDomain): boolean =>
+    enabledDomains.includes(domain) &&
+    (selected === "ALL" || selected === domain);
+
+  const breakdownOf = (domain: StatsDomain) =>
+    overview?.breakdowns.find((b) => b.domain === domain);
+
+  // Works drill-down modal, opened from a clicked rating/decade bar. Keyed
+  // on what was clicked, so a slow answer to an earlier click can never land
+  // under a later one's title.
+  let drill = $state<{ by: "rating" | "decade"; value: number } | null>(null);
+  const drillQuery = createApiQuery(() => {
+    const current = drill;
+    const domain = selected;
+    return {
+      key: keys.stats.works(
+        domain,
+        current?.by ?? "rating",
+        current?.value ?? 0,
+      ),
+      fetch: () =>
+        current?.by === "decade"
+          ? getStatsWorksByDecade(domain, current.value)
+          : getStatsWorksByRating(domain, current?.value ?? 0),
+      enabled: current !== null,
+    };
+  });
+  const modalTitle = $derived(
+    drill?.by === "decade"
+      ? m.stats_modal_released({ decade: drill.value })
+      : m.stats_modal_rated({ rating: drill?.value ?? 0 }),
+  );
+
+  function openRatingModal(ratingLabel: string) {
+    drill = { by: "rating", value: Number(ratingLabel) };
+  }
+
+  function openDecadeModal(decadeLabel: string) {
+    drill = { by: "decade", value: Number(decadeLabel) };
+  }
+</script>
+
+<div class="mx-auto max-w-4xl px-5 py-6 md:px-8 md:py-10">
+  <PageHeader
+    back="/app"
+    backInHistory
+    backOnPhoneOnly
+    icon="stats"
+    title={m.common_stats()} />
+
+  <Tabs
+    class="mb-6"
+    label={m.common_stats()}
+    tabs={domainTabs}
+    current={selected}
+    onSelect={(c) => {
+      if (c !== Domain.PODCASTS && c !== Domain.BOARDGAMES) selected = c;
+    }} />
+
+  {#if error}
+    <Banner variant="error">{error}</Banner>
+  {:else if isEmpty}
+    <EmptyState art="chart">
+      {m.stats_empty()}
+    </EmptyState>
+  {:else if overview}
+    <SectionLabel label={m.common_overview()} />
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <StatTile value={formatNumber(overview.total)} label={m.common_works()} />
+      <StatTile
+        value={formatNumber(overview.completionRate, PERCENT_OPTIONS)}
+        label={m.stats_completion_rate()} />
+      <StatTile
+        value={formatNumber(overview.abandonRate, PERCENT_OPTIONS)}
+        label={m.stats_abandon_rate()} />
+      <StatTile
+        value={overview.averageRating ?? "—"}
+        unit="/10"
+        label={m.stats_avg_rating()} />
+    </div>
+
+    {#if pileTiles.length > 0}
+      <SectionLabel label={m.pile_title()} class="mt-8" />
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {#each pileTiles as tile (tile.domain)}
+          <StatTile
+            value={tile.value}
+            unit={tile.unit}
+            label={tile.label}
+            hint={tile.hint} />
+        {/each}
+      </div>
+    {/if}
+
+    <div class="mt-5 grid gap-5 md:grid-cols-2">
+      <section class="panel md:p-5">
+        <h2 class="panel-head font-display text-lg font-bold md:mb-4">
+          {selected === "ALL" ? m.stats_composition() : m.stats_progression()}
+        </h2>
+        <div class="panel-body">
+          <StackedBar segments={compositionSegments} />
+        </div>
+      </section>
+
+      <PremiumTeaser locked={statsLocked}>
+        <section class="panel md:p-5">
+          <h2 class="panel-head font-display text-lg font-bold md:mb-4">
+            {m.stats_rating_distribution()}
+          </h2>
+          <div class="panel-body">
+            {#if overview.ratedCount > 0}
+              <HistogramBars bars={ratingBars} onSelect={openRatingModal} />
+            {:else}
+              <p class="text-dim text-sm">{m.stats_no_rated()}</p>
+            {/if}
+          </div>
+        </section>
+      </PremiumTeaser>
+    </div>
+
+    <div class="mt-5 grid gap-5 md:grid-cols-2">
+      <PremiumTeaser locked={statsLocked}>
+        <section class="panel md:p-5">
+          <h2 class="panel-head font-display text-lg font-bold md:mb-4">
+            {m.stats_decade()}
+          </h2>
+          <div class="panel-body">
+            {#if decadeBars.length > 0}
+              <HistogramBars bars={decadeBars} onSelect={openDecadeModal} />
+            {:else}
+              <p class="text-dim text-sm">{m.stats_no_decade()}</p>
+            {/if}
+          </div>
+        </section>
+      </PremiumTeaser>
+
+      <PremiumTeaser locked={statsLocked}>
+        <section class="panel md:p-5">
+          <h2 class="panel-head font-display text-lg font-bold md:mb-4">
+            {m.stats_possession()}
+          </h2>
+          <div class="panel-body">
+            {#if overview.possession.sufficientData}
+              <RankBars items={possessionBars} />
+            {:else}
+              <InsufficientDataNotice
+                renseignedRatio={overview.possession.renseignedRatio} />
+            {/if}
+          </div>
+        </section>
+      </PremiumTeaser>
+    </div>
+
+    {#if showSection("MEDIA")}
+      <SectionLabel
+        label="{m.common_Media()}{m.stats_detail_suffix()}"
+        class="mt-10" />
+      <VideoStatsSection
+        mediaBreakdown={breakdownOf("MEDIA")}
+        locked={statsLocked} />
+    {/if}
+
+    {#if showSection("GAMES")}
+      <SectionLabel
+        label="{m.common_Games()}{m.stats_detail_suffix()}"
+        class="mt-10" />
+      <GameStatsSection
+        gameBreakdown={breakdownOf("GAMES")}
+        locked={statsLocked} />
+    {/if}
+
+    {#if showSection("BOOKS")}
+      <SectionLabel
+        label="{m.common_Books()}{m.stats_detail_suffix()}"
+        class="mt-10" />
+      <BookStatsSection
+        bookBreakdown={breakdownOf("BOOKS")}
+        locked={statsLocked} />
+    {/if}
+
+    {#if showSection("MUSIC")}
+      <SectionLabel
+        label="{m.common_Music()}{m.stats_detail_suffix()}"
+        class="mt-10" />
+      <MusicStatsSection
+        musicBreakdown={breakdownOf("MUSIC")}
+        locked={statsLocked} />
+    {/if}
+
+    <!-- Entirely premium sections come last: a free account sees plenty of
+         real content first, rather than landing on a locked block right
+         after the overview. -->
+    {#if showSection("MEDIA") && !statsLocked}
+      <div class="mt-10 flex flex-wrap items-center gap-3">
+        <SectionLabel label={m.stats_temporal_section()} class="mb-0 flex-1" />
+        <PeriodFilter selected={period} onSelect={(w) => (period = w)} />
+      </div>
+      <div class="mt-4">
+        <VideoTemporalSection {period} />
+      </div>
+    {/if}
+
+    {#if appConfig.socialEnabled && !statsLocked}
+      <SectionLabel label={m.common_social()} class="mt-10" />
+      <SocialStatsSection />
+    {/if}
+
+    {#if statsLocked}
+      <StatsPremiumBlock />
+    {/if}
+  {/if}
+</div>
+
+{#if drill}
+  <StatsWorksModal
+    title={modalTitle}
+    works={drillQuery.data ?? []}
+    loading={drillQuery.loading}
+    error={drillQuery.error}
+    onclose={() => (drill = null)} />
+{/if}
