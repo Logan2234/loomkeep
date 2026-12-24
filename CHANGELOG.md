@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- The activity feed and its notifications read more clearly: "watched 4 episodes
+  of The Bear", "loved that you finished Severance".
 - From December 1st to January 1st, Loomkeep dresses up for Christmas: snow on
   the loading screen, the home's posters and the public pages, a Santa hat on
   the logo, a string of lights on the home and candy cane progress bars there.

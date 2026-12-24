@@ -85,31 +85,31 @@ describe("notification view", () => {
   });
 
   it("names who reacted to an activity, two at most, and tallies the emotes", () => {
-    const reacted = (total: number) =>
+    const reacted = (
+      total: number,
+      emotes: Record<string, number> = { LOVE: total },
+    ) =>
       notificationView(
         notification("ACTIVITY_REACTION", {
           ...alice,
           reactors: [{ displayName: "Alice" }, { displayName: "Karim" }],
           total,
-          emotes: { LOVE: 2, WOW: 1 },
+          emotes,
           workTitle: "Dune",
           activityType: "FINISHED",
         }),
       );
-    const activity = `${m.activity_finished()} Dune`;
 
-    expect(reacted(1).text).toBe(m.notif_activity_reaction_one({ activity }));
-    expect(reacted(2).text).toBe(
-      m.notif_activity_reaction_two({ activity, other: "Karim" }),
-    );
+    expect(reacted(1).text).toBe("loved that you finished “Dune”");
+    expect(reacted(2).text).toBe("and Karim loved that you finished “Dune”");
     expect(reacted(3).actor?.name).toBe("Alice, Karim");
-    expect(reacted(3).text).toBe(
-      m.notif_activity_reaction_others_one({ activity }),
-    );
-    expect(reacted(5).text).toBe(
-      m.notif_activity_reaction_others_many({ activity, count: "3" }),
-    );
-    expect(reacted(3).body).toBe("❤️ 2 · 😮 1");
+    expect(reacted(3).text).toBe("and 1 other loved that you finished “Dune”");
+    expect(reacted(5).text).toBe("and 3 others loved that you finished “Dune”");
+
+    // "Loved" would be wrong of a sad face.
+    const mixed = reacted(3, { LOVE: 2, WOW: 1 });
+    expect(mixed.text).toBe("and 1 other reacted when you finished “Dune”");
+    expect(mixed.body).toBe("❤️ 2 · 😮 1");
   });
 
   it("names the list someone made you an editor of", () => {
