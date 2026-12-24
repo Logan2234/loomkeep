@@ -34,6 +34,7 @@ const RELEASE_TYPES: NotificationType[] = [
   NotificationType.NEW_MOVIE,
   NotificationType.NEW_GAME,
   NotificationType.NEW_ALBUM,
+  NotificationType.NEW_PODCAST_EPISODE,
 ];
 /** Kinds excluded from the bell feed: releases (push/email only) and FOLLOW_REQUEST (superseded by the live, actionable `Follow` list). */
 const FEED_EXCLUDED_TYPES: NotificationType[] = [

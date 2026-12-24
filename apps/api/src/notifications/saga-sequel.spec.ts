@@ -41,6 +41,7 @@ function makeService({
     },
     episode: { findMany: vi.fn().mockResolvedValue([]) },
     musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
     gameEntry: {
       findMany: vi.fn((args: { where: Record<string, unknown> }) =>
         Promise.resolve(args.where.finishedAt ? gameRecipients : []),

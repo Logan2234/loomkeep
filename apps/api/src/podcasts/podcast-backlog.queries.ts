@@ -1,32 +1,62 @@
 import { Prisma } from "@prisma/client";
 import type { PrismaService } from "../prisma/prisma.service";
 
+/** The most shows the home page can show waiting. */
+const MAX_SHOWS_TO_LISTEN = 50;
+
 /**
- * Of these entries, how many episodes wait to be heard: those out since the
- * member started following the show, not its whole past, which would read as
- * hundreds late the day they start. Only a show being listened to has any.
+ * The episodes waiting to be heard, joined to their entries: those out since
+ * the member started following the show, not its whole past, which would read
+ * as hundreds late the day they start. Only a show being listened to has any.
  */
+const WAITING_EPISODES = Prisma.sql`
+  FROM "PodcastEntry" entry
+  JOIN "PodcastEpisode" episode
+    ON episode."podcastItemId" = entry."podcastItemId"
+    AND episode."publishedAt" >= COALESCE(entry."startedAt", entry."createdAt")
+    AND episode."type" <> 'TRAILER'
+  WHERE entry."status" = 'LISTENING'
+    AND NOT EXISTS (
+      SELECT 1 FROM "PodcastListen" listen
+      WHERE listen."episodeId" = episode."id"
+        AND listen."userId" = entry."userId"
+    )
+`;
+
+type Row = { id: string; count: number };
+
+const countsOf = (rows: Row[]) =>
+  new Map(rows.map((row) => [row.id, row.count]));
+
+/** Of these entries, how many episodes wait for each; one with none is absent. */
 export async function episodesToListen(
   prisma: PrismaService,
   entryIds: string[],
 ): Promise<Map<string, number>> {
   if (entryIds.length === 0) return new Map();
+  return countsOf(
+    await prisma.$queryRaw<Row[]>`
+      SELECT entry."id", COUNT(*)::int AS "count"
+      ${WAITING_EPISODES}
+      AND entry."id" IN (${Prisma.join(entryIds)})
+      GROUP BY entry."id"
+    `,
+  );
+}
 
-  const rows = await prisma.$queryRaw<{ id: string; count: number }[]>`
-    SELECT entry."id", COUNT(*)::int AS "count"
-    FROM "PodcastEntry" entry
-    JOIN "PodcastEpisode" episode
-      ON episode."podcastItemId" = entry."podcastItemId"
-      AND episode."publishedAt" >= COALESCE(entry."startedAt", entry."createdAt")
-      AND episode."type" <> 'TRAILER'
-    WHERE entry."id" IN (${Prisma.join(entryIds)})
-      AND entry."status" = 'LISTENING'
-      AND NOT EXISTS (
-        SELECT 1 FROM "PodcastListen" listen
-        WHERE listen."episodeId" = episode."id"
-          AND listen."userId" = entry."userId"
-      )
-    GROUP BY entry."id"
-  `;
-  return new Map(rows.map((row) => [row.id, row.count]));
+/** A member's entries with episodes waiting, the freshest episode first. */
+export async function showsToListen(
+  prisma: PrismaService,
+  userId: string,
+): Promise<Map<string, number>> {
+  return countsOf(
+    await prisma.$queryRaw<Row[]>`
+      SELECT entry."id", COUNT(*)::int AS "count"
+      ${WAITING_EPISODES}
+      AND entry."userId" = ${userId}
+      GROUP BY entry."id"
+      ORDER BY MAX(episode."publishedAt") DESC
+      LIMIT ${MAX_SHOWS_TO_LISTEN}
+    `,
+  );
 }

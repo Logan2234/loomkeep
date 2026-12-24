@@ -35,6 +35,8 @@ function makeService(opts: {
   /** Episode ids whose show the user muted alerts for. */
   mutedEpisodeIds?: string[];
   activeMovieIds?: string[];
+  /** Podcast episodes whose bell is on, not heard yet. */
+  awaitedPodcastEpisodeIds?: string[];
 }) {
   const {
     notifyEmail = DigestCadence.WEEKLY,
@@ -43,6 +45,7 @@ function makeService(opts: {
     isPremium = false,
     mutedEpisodeIds = [],
     activeMovieIds = [],
+    awaitedPodcastEpisodeIds = [],
   } = opts;
 
   const prisma = {
@@ -68,6 +71,11 @@ function makeService(opts: {
       findMany: vi
         .fn()
         .mockResolvedValue(mutedEpisodeIds.map((id) => ({ id }))),
+    },
+    podcastEpisode: {
+      findMany: vi
+        .fn()
+        .mockResolvedValue(awaitedPodcastEpisodeIds.map((id) => ({ id }))),
     },
   } as unknown as PrismaService;
   const push = {
@@ -115,6 +123,38 @@ describe("NotificationDigestService.resolveEffectiveCadence", () => {
         expect.objectContaining({ title: "Future movie" }),
       ],
       "weekly",
+    );
+  });
+  it("folds a podcast's episodes, leaves out the ones heard, and links to podcasts", async () => {
+    vi.useFakeTimers().setSystemTime(new Date("2026-08-24T07:00:00Z"));
+    const episode = (id: string, show: string) => ({
+      ...pendingRow,
+      id: `n-${id}`,
+      title: show,
+      body: `Episode ${id}`,
+      dedupeKey: `podcast:${id}`,
+      url: `/app/podcasts/${show}`,
+      data: { podcastItemId: show },
+    });
+    const { service, push } = makeService({
+      notifyEmail: DigestCadence.DISABLED,
+      notifyPush: DigestCadence.WEEKLY,
+      pending: [
+        episode("1", "Daily"),
+        episode("2", "Daily"),
+        episode("3", "Weekly"),
+        episode("4", "Heard"),
+      ],
+      awaitedPodcastEpisodeIds: ["1", "2", "3"],
+    });
+
+    expect(await service.runDigests()).toBe(1);
+    expect(push.sendToUserDetailed).toHaveBeenCalledWith(
+      "u1",
+      expect.objectContaining({
+        body: "2 new releases in the last 7 days: Daily, Weekly.",
+        url: "/app/podcasts",
+      }),
     );
   });
   it("does not deliver a movie reminder cancelled before the summary", async () => {
@@ -498,6 +538,7 @@ describe("NotificationDigestService.runDigests", () => {
               NotificationType.NEW_MOVIE,
               NotificationType.NEW_GAME,
               NotificationType.NEW_ALBUM,
+              NotificationType.NEW_PODCAST_EPISODE,
             ],
           },
           emailDigestedAt: null,

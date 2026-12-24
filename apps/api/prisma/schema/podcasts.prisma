@@ -114,6 +114,9 @@ model PodcastEntry {
   status        PodcastStatus @default(TO_LISTEN)
   notes         String?
   favorite      Boolean       @default(false)
+  // When the member asked to be told of new episodes; null when not. Only
+  // the episodes out since then are.
+  episodeAlertsAt DateTime?
   startedAt     DateTime?
   finishedAt    DateTime?
   createdAt     DateTime      @default(now())

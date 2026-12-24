@@ -24,9 +24,11 @@
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
   import { toast } from "#lib/ui/toast-store.svelte.js";
+  import Tooltip from "#lib/ui/Tooltip.svelte";
   import SideBlock from "#lib/work/stage/SideBlock.svelte";
   import type { EpisodeListenBatchAction } from "@loomkeep/shared/contracts";
   import { SvelteSet } from "svelte/reactivity";
+  import { releaseDigestOff } from "#lib/work/release-alerts.js";
   import { episodeFacts } from "./episode-label";
   import PodcastEpisodeRow from "./PodcastEpisodeRow.svelte";
 
@@ -129,6 +131,15 @@
     errorToast: true,
   }));
 
+  const alertsMut = createApiMutation(() => ({
+    mutate: (episodeAlertsEnabled: boolean) =>
+      updatePodcastEntry(entry!.id, { episodeAlertsEnabled }),
+    invalidates: touched,
+    errorToast: true,
+  }));
+  // The bell only feeds the release summary: without one, it would do nothing.
+  const digestOff = $derived(releaseDigestOff());
+
   const busy = $derived(listenMut.loading || throughMut.loading);
 
   const act = (action: EpisodeListenBatchAction, episodeIds: string[]) =>
@@ -169,9 +180,34 @@
     onToggle={() => toggle(episode.id)} />
 {/snippet}
 
+{#snippet bellButton(entry: PodcastEntryDto)}
+  {@const on = entry.episodeAlertsEnabled}
+  <button
+    type="button"
+    class="btn btn-ghost"
+    aria-pressed={on}
+    title={digestOff ? undefined : m.podcast_alerts_hint()}
+    disabled={digestOff || alertsMut.loading}
+    onclick={() => alertsMut.mutate(!on)}>
+    <Icon name={on ? "bell" : "bell-off"} class="h-4 w-4" />
+    {on ? m.work_alerts_on() : m.work_notify_me()}
+  </button>
+{/snippet}
+
+{#snippet bell()}
+  {#if entry && digestOff}
+    <Tooltip text={m.release_alerts_channels_off()}>
+      {@render bellButton(entry)}
+    </Tooltip>
+  {:else if entry}
+    {@render bellButton(entry)}
+  {/if}
+{/snippet}
+
 <SideBlock
   title={entry ? m.media_episodes() : m.podcast_episodes_latest()}
-  {note}>
+  {note}
+  action={bell}>
   {#if query.error}
     <Banner variant="error">{query.error}</Banner>
   {:else if query.loading}

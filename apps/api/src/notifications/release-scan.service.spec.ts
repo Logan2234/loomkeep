@@ -54,6 +54,7 @@ describe("ReleaseScanService.scanAll", () => {
       sagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       mediaEntry: {
         findMany: vi
@@ -245,6 +246,7 @@ describe("ReleaseScanService.scan", () => {
       },
       gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
       musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       user: {
         findUnique: vi.fn().mockResolvedValue({

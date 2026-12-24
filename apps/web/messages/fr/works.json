@@ -757,7 +757,7 @@
   "podcast_latest_episode": "Dernier épisode",
   "podcast_categories": "Catégories",
   "podcast_website": "Site web",
-  "podcast_early_access_banner": "Les podcasts sont en accès anticipé : les stats et les alertes de nouvel épisode viendront ensuite. Certaines émissions peuvent manquer au catalogue.",
+  "podcast_early_access_banner": "Les podcasts sont en accès anticipé : les stats et les succès viendront ensuite. Certaines émissions peuvent manquer au catalogue.",
   "podcast_kind": "Podcast",
   "podcast_to_listen_one": "{count} à écouter",
   "podcast_to_listen_many": "{count} à écouter",
@@ -782,5 +782,6 @@
   "podcast_listens_marked_one": "Épisode marqué comme écouté.",
   "podcast_listens_marked_many": "{count} épisodes marqués comme écoutés.",
   "podcast_listens_removed_one": "Épisode marqué comme non écouté.",
-  "podcast_listens_removed_many": "{count} épisodes marqués comme non écoutés."
+  "podcast_listens_removed_many": "{count} épisodes marqués comme non écoutés.",
+  "podcast_alerts_hint": "Les nouveaux épisodes seront dans ton résumé des sorties"
 }

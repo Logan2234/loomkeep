@@ -490,5 +490,9 @@
   "stats_vs_lower": "Tu notes plus bas que les autres : {yours} contre {community}, sur {count} œuvres en commun.",
   "stats_vs_same": "Tu notes comme les autres : {yours} en moyenne, sur {count} œuvres en commun.",
   "stats_social_detail": "Voir le détail",
-  "stats_social_started": "Commentaires lancés"
+  "stats_social_started": "Commentaires lancés",
+  "home_title_podcasts": "Podcasts à écouter",
+  "home_podcasts_to_listen": "À écouter",
+  "home_widget_podcasts_description": "Les émissions qui ont des épisodes en attente, et combien.",
+  "home_podcasts_up_to_date": "Tu es à jour dans tes podcasts."
 }

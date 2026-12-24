@@ -36,6 +36,7 @@ const libraryScreens = (): QueryKey[] => [
   keys.games.tracked(),
   keys.music.toListenAll(),
   keys.music.tracked(),
+  keys.podcasts.toListen(),
   keys.podcasts.tracked(),
 ];
 

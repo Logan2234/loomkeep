@@ -1,4 +1,4 @@
-const RELEASE_KINDS = ["episode", "movie", "game", "album"] as const;
+const RELEASE_KINDS = ["episode", "movie", "game", "album", "podcast"] as const;
 
 export type ReleaseKind = (typeof RELEASE_KINDS)[number];
 

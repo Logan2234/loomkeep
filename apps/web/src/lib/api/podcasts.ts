@@ -33,6 +33,9 @@ export const getPodcastStatusCounts = (
     query: libraryFilterQuery(filters),
   });
 
+/** The shows with episodes waiting, the freshest one first. */
+export const listPodcastsToListen = () => typedRequest("/podcasts/to-listen");
+
 export const getPodcastDetail = (source: string, sourceId: string) =>
   typedRequest("/podcasts/{source}/{sourceId}", {
     params: { source: source.toLowerCase(), sourceId },

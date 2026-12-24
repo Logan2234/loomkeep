@@ -55,7 +55,7 @@ Jamais :
   d'usage qui n'est pas réel et mesuré (avec sa date).
 - Les domaines annoncés (jeux de société, mangas) présentés comme
   disponibles, ni les podcasts sans dire « accès anticipé » : on y suit
-  émissions et épisodes, sans stats ni alertes.
+  émissions et épisodes, sans stats ni succès.
 - Un superlatif indémontrable : « le meilleur », « le seul ».
 - Un fait sur un concurrent sans source publique ni date.
 - « Gratuit pour toujours » : premium existe comme amorce. On dit « gratuit »,
