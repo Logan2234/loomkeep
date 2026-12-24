@@ -59,6 +59,26 @@ const stepButton = (dialog: HTMLElement, title: string) =>
   within(dialog).getByRole("button", { name: new RegExp(title) });
 
 describe("Account deletion timeline", () => {
+  // The rows are grouped by hand: one left out of the groups is erased unsaid.
+  it("lists the podcasts and the episodes listened to", async () => {
+    const { user, dialog } = await openModal(
+      summary({
+        deleted: [
+          { category: "PODCASTS", count: 7 },
+          { category: "PODCAST_LISTENS", count: 318 },
+        ],
+      }),
+    );
+
+    await user.click(
+      stepButton(dialog, m.settings_delete_account_deleted_title()),
+    );
+    expect(
+      within(dialog).getByText(m.settings_delete_account_podcasts()),
+    ).toBeTruthy();
+    expect(within(dialog).getByText("318")).toBeTruthy();
+  });
+
   it("starts with every step closed, and opens one at a time", async () => {
     const { user, dialog } = await openModal(summary());
 

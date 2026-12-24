@@ -115,3 +115,13 @@ describe.each([
     ).toBeGreaterThan(0);
   });
 });
+
+it("offers a note on the V2 page, not an ownership no podcast has", async () => {
+  applyUiVersion(true);
+  renderPage(DETAIL);
+
+  expect(
+    await screen.findByRole("button", { name: m.list_item_note_add() }),
+  ).toBeTruthy();
+  expect(screen.queryByText(m.tracking_add_details())).toBeNull();
+});
