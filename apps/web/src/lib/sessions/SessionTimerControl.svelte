@@ -33,7 +33,7 @@
 
 {#if timer.state === "idle"}
   <button
-    transition:slide|global={{ duration: reduced ? 0 : 180 }}
+    transition:slide={{ duration: reduced ? 0 : 180 }}
     type="button"
     class="btn btn-ghost border-border border {compact
       ? 'px-3 text-sm'
@@ -45,7 +45,7 @@
   </button>
 {:else if timer.state === "here"}
   <div
-    transition:slide|global={{ duration: reduced ? 0 : 220 }}
+    transition:slide={{ duration: reduced ? 0 : 220 }}
     class="border-accent/35 bg-accent/6 w-full basis-full rounded-xl border p-3">
     <div class="flex items-center justify-between gap-3">
       <div>
@@ -83,7 +83,7 @@
   </div>
 {:else}
   <p
-    transition:slide|global={{ duration: reduced ? 0 : 180 }}
+    transition:slide={{ duration: reduced ? 0 : 180 }}
     class="border-border text-dim w-full basis-full rounded-xl border px-3 py-2.5 text-sm">
     {m.session_timer_other_work()}
   </p>

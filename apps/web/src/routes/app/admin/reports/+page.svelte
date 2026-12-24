@@ -334,7 +334,7 @@
         <li
           animate:flip={{ duration: reduced ? 0 : 160 }}
           in:fade|global={{ duration: reduced ? 0 : 140 }}
-          out:fade|global={{ duration: reduced ? 0 : 100 }}
+          out:fade={{ duration: reduced ? 0 : 100 }}
           class="card p-3.5">
           <div class="flex flex-wrap items-center gap-2">
             <Pill tone={REPORT_STATUS_TONES[r.status]}>

@@ -310,7 +310,7 @@
         {#if historyOpen}
           <div
             id="job-history-{job.key}"
-            transition:slide|global={{ duration: reduced ? 0 : 180 }}
+            transition:slide={{ duration: reduced ? 0 : 180 }}
             class="overflow-hidden">
             <div class="max-h-96 overflow-y-auto overscroll-contain">
               <div

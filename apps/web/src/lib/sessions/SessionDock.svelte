@@ -491,7 +491,7 @@
             x: reduced ? 0 : historyDirection * 28,
             duration: reduced ? 0 : 220,
           }}
-          out:fly|global={{
+          out:fly={{
             x: reduced ? 0 : historyDirection * -28,
             duration: reduced ? 0 : 180,
           }}

@@ -139,7 +139,7 @@
     aria-label={m.library_bulk_toolbar()}
     class="border-border bg-surface text-fg pointer-events-auto flex w-full items-center justify-between gap-0.5 rounded-2xl border p-1.5 shadow-2xl shadow-black/25 sm:w-auto sm:justify-start sm:pl-4"
     in:fly|global={{ y: 24, duration: reduced ? 0 : 260 }}
-    out:fly|global={{ y: 24, duration: reduced ? 0 : 180 }}>
+    out:fly={{ y: 24, duration: reduced ? 0 : 180 }}>
     <span aria-live="polite" class="sm:mr-2">
       <!-- Phones: the count alone, as a badge, so the whole bar fits one row. -->
       <span

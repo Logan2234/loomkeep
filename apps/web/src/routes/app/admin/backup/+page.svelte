@@ -203,7 +203,7 @@
           <li
             animate:flip={{ duration: reduced ? 0 : 160 }}
             in:fade|global={{ duration: reduced ? 0 : 140 }}
-            out:fade|global={{ duration: reduced ? 0 : 100 }}
+            out:fade={{ duration: reduced ? 0 : 100 }}
             class="flex items-center gap-3 px-3 py-2.5">
             <div class="min-w-0 flex-1">
               <p class="text-fg truncate text-sm font-semibold">
@@ -262,7 +262,7 @@
           <li
             animate:flip={{ duration: reduced ? 0 : 160 }}
             in:fade|global={{ duration: reduced ? 0 : 140 }}
-            out:fade|global={{ duration: reduced ? 0 : 100 }}
+            out:fade={{ duration: reduced ? 0 : 100 }}
             class="flex items-center gap-3 px-3 py-2.5">
             <div class="min-w-0 flex-1">
               <p class="text-fg truncate text-sm font-semibold">

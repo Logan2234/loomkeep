@@ -47,7 +47,8 @@
     summary?: string;
     /** The header's own buttons are off screen. */
     passed?: boolean;
-    /** What stands for the cover, a list's covers say. */
+    /** What stands for the cover, a list's covers say. Without a picture to
+     * make room for, the header is only as tall as what it says. */
     art?: Snippet;
     onEnlargeCover?: () => void;
     pills: Snippet;
@@ -123,9 +124,9 @@
   </div>
 
   <div
-    class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:min-h-[min(33rem,72svh)] md:px-8 md:pt-6 {backdropUrl
+    class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:px-8 md:pt-6 {backdropUrl
       ? 'min-h-[30rem]'
-      : ''}">
+      : ''} {art ? '' : 'md:min-h-[min(33rem,72svh)]'}">
     <StageBack href={backHref} label={backLabel} />
 
     <div

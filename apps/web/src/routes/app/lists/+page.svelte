@@ -152,7 +152,7 @@
             class="min-w-0"
             animate:flip={{ duration: reduced ? 0 : 250 }}
             in:fade|global={{ duration: reduced ? 0 : 150 }}
-            out:fade|global={{ duration: reduced ? 0 : 100 }}>
+            out:fade={{ duration: reduced ? 0 : 100 }}>
             <ListCard {list} />
           </div>
         {/each}
@@ -231,7 +231,7 @@
             class="group"
             animate:flip={{ duration: reduced ? 0 : 250 }}
             in:fade|global={{ duration: reduced ? 0 : 150 }}
-            out:fade|global={{ duration: reduced ? 0 : 100 }}>
+            out:fade={{ duration: reduced ? 0 : 100 }}>
             <div
               class="card group-hover:border-accent overflow-hidden transition-colors">
               <ListCoverGrid

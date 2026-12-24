@@ -12,6 +12,7 @@
     cover = true,
     portrait = false,
     actions = true,
+    short = false,
   }: {
     backHref: string;
     backLabel: string;
@@ -23,14 +24,16 @@
     /** A person or a studio rather than a work. */
     portrait?: boolean;
     actions?: boolean;
+    /** A list: no picture to make room for. */
+    short?: boolean;
   } = $props();
 </script>
 
 <div>
   <div
-    class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:min-h-[min(33rem,72svh)] md:px-8 md:pt-6 {cover
+    class="mx-auto flex max-w-6xl flex-col px-5 pt-4 md:px-8 md:pt-6 {cover
       ? ''
-      : 'min-h-[30rem]'}">
+      : 'min-h-[30rem]'} {short ? '' : 'md:min-h-[min(33rem,72svh)]'}">
     <StageBack href={backHref} label={backLabel} />
     <div
       aria-hidden="true"

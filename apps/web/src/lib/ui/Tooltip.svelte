@@ -212,7 +212,7 @@
         : 'hidden'}; transform-origin: center {pos.placement === 'top'
         ? 'bottom'
         : 'top'}; z-index: {TOOLTIP_Z_INDEX};"
-      transition:scale|global={{ duration: reduced ? 0 : 120, start: 0.9 }}
+      transition:scale={{ duration: reduced ? 0 : 120, start: 0.9 }}
       class="border-border bg-surface text-fg pointer-events-none fixed max-w-[min(20rem,calc(100vw-1rem))] rounded-lg border px-2.5 py-1.5 text-xs font-medium break-words whitespace-pre-line shadow-lg">
       {text}
     </span>

@@ -134,7 +134,7 @@
                 )}"
                 animate:flip={{ duration: reduced ? 0 : 200 }}
                 in:fade|global={{ duration: reduced ? 0 : 120 }}
-                out:fade|global={{ duration: reduced ? 0 : 100 }}>
+                out:fade={{ duration: reduced ? 0 : 100 }}>
                 <span
                   class="w-7 text-center text-lg font-bold {rankTextClass(
                     entry,

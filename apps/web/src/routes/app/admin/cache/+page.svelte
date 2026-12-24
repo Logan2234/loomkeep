@@ -326,7 +326,7 @@
         <li
           animate:flip={{ duration: reduced ? 0 : 160 }}
           in:fade|global={{ duration: reduced ? 0 : 140 }}
-          out:fade|global={{ duration: reduced ? 0 : 100 }}
+          out:fade={{ duration: reduced ? 0 : 100 }}
           class="card hover:bg-surface-2 flex items-center gap-3 p-3 transition-colors {selected?.id ===
           item.id
             ? 'ring-accent ring-1'

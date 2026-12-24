@@ -504,7 +504,11 @@
     <Banner variant="error">{error}</Banner>
   </div>
 {:else if loading && v2}
-  <StageSkeleton backHref="/app/lists" backLabel={m.lists_title()} portrait />
+  <StageSkeleton
+    backHref="/app/lists"
+    backLabel={m.lists_title()}
+    portrait
+    short />
 {:else if loading}
   <div class="mx-auto max-w-3xl px-4 py-6 md:py-8">
     <div class="skeleton h-8 w-48 rounded"></div>

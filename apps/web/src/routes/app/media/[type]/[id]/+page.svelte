@@ -585,7 +585,7 @@
           {#if trackingExpanded}
             <div
               class="flex flex-col gap-4 px-4 py-4"
-              transition:slide|global={{ duration: reduced ? 0 : 200 }}>
+              transition:slide={{ duration: reduced ? 0 : 200 }}>
               <OwnershipField
                 status={entry.ownershipStatus}
                 source={entry.ownershipSource}

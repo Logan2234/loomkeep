@@ -76,6 +76,9 @@ A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
 closer inside its frame: the frame, and what lies over it, don't move.
 A container that would cut that light keeps room for it (`Carousel`).
 
+**Leaving a page**: nothing fades out with it, the next page would show under it
+(`page-exit.spec.ts`).
+
 **Loading**: placeholders stand for what isn't known yet only; the way back is
 real and works at once (`StageBack`).
 
@@ -291,7 +294,7 @@ nothing out of season. Screens never name a season.
 - Reviews: one column, the rating large. The bars above count each rating, and
   keep the reviews that have it. The domains are pills: they filter.
 - Lists: a hand of covers (`ListFan`), the first work in front. A list's page has
-  a work's header. Ranked, every work is a row with its number, all the same
+  a work's header, no taller than what it says. Ranked, every work is a row with its number, all the same
   size; the domain is only said when there are several. What can be done to a
   work shows when pointed at, or by holding a finger on it. Nothing about the
   viewer's own library.
