@@ -48,7 +48,7 @@
       {offer.members.length > 0 ? 'v2:bg-surface bg-surface-2' : ''}
       {highlighted ? 'shadow-[inset_3px_0_0_var(--accent)]' : ''}
       {offer.members.length === 0 && offer.kind === 'flatrate'
-      ? 'opacity-60'
+      ? 'v2:opacity-80 opacity-60'
       : ''}">
     {#if offer.provider.logoUrl}
       <img
