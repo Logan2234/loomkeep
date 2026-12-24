@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { jobsLabel } from "#lib/creators/job-labels.js";
   import WikipediaCredit from "#lib/work/WikipediaCredit.svelte";
   import { imdbPersonUrl, wikidataUrl } from "#lib/constants/external-links.js";
   import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
@@ -110,7 +111,7 @@
     if (work.domain === "BOOKS") return editions(work.editionCount) ?? "";
     if (work.domain === "MUSIC") return "";
     const role =
-      group?.key === "ACTING" ? work.character : work.jobs.join(", ");
+      group?.key === "ACTING" ? work.character : jobsLabel(work.jobs);
     return joinMeta(role, episodes(work));
   }
 </script>
