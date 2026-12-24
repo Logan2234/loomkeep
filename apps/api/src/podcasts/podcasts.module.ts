@@ -27,6 +27,6 @@ import { PodcastIndexProvider } from "./providers/podcast-index.provider";
     PodcastEpisodesService,
     PodcastIndexProvider,
   ],
-  exports: [PodcastsDomainAdapter, PodcastItemService],
+  exports: [PodcastsDomainAdapter, PodcastItemService, PodcastIndexProvider],
 })
 export class PodcastsModule {}

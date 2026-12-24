@@ -13,6 +13,7 @@ import type { PodcastSummaryResponseDto } from "../dto/podcast-summary-response.
 import type {
   ProviderPodcastDetails,
   ProviderPodcastEpisode,
+  ProviderPodcastFeeds,
 } from "./podcast-provider.types";
 
 export const PODCAST_INDEX_API_URL = "https://api.podcastindex.org/api/1.0";
@@ -35,6 +36,9 @@ const MAX_INT = 2_147_483_647;
 interface PodcastIndexFeed {
   podcastGuid?: string | null;
   title?: string | null;
+  /** The feed's address, and the one it had before moving. */
+  url?: string | null;
+  originalUrl?: string | null;
   author?: string | null;
   ownerName?: string | null;
   description?: string | null;
@@ -93,20 +97,43 @@ export class PodcastIndexProvider {
   }
 
   async search(query: string): Promise<PodcastSummaryResponseDto[]> {
-    const { feeds } = await this.get<{ feeds?: PodcastIndexFeed[] }>(
-      "/search/byterm",
-      { q: query, max: String(MAX_SEARCH_RESULTS) },
-    );
-    const shows = new Map<string, PodcastSummaryResponseDto>();
+    const shows = await this.searchFeeds("/search/byterm", query);
+    return shows.map(({ summary }) => summary);
+  }
+
+  /** The shows with exactly this title, whatever its case. */
+  searchByTitle(title: string): Promise<ProviderPodcastFeeds[]> {
+    return this.searchFeeds("/search/bytitle", title);
+  }
+
+  /** As {@link search}, with the address of each show's feeds. */
+  searchByTerm(query: string): Promise<ProviderPodcastFeeds[]> {
+    return this.searchFeeds("/search/byterm", query);
+  }
+
+  private async searchFeeds(
+    path: string,
+    query: string,
+  ): Promise<ProviderPodcastFeeds[]> {
+    const { feeds } = await this.get<{ feeds?: PodcastIndexFeed[] }>(path, {
+      q: query,
+      max: String(MAX_SEARCH_RESULTS),
+    });
+    const shows = new Map<string, ProviderPodcastFeeds>();
 
     for (const feed of feeds ?? []) {
       if (feed.dead || (feed.medium && !SHOW_MEDIA.has(feed.medium))) continue;
       const summary = toSummary(feed);
+      if (!summary) continue;
 
       // The index can hold one show under two feeds.
-      if (summary && !shows.has(summary.sourceId)) {
-        shows.set(summary.sourceId, summary);
-      }
+      const show = shows.get(summary.sourceId) ?? { summary, feedUrls: [] };
+      show.feedUrls.push(
+        ...[feed.url, feed.originalUrl].filter(
+          (url) => typeof url === "string",
+        ),
+      );
+      shows.set(summary.sourceId, show);
     }
 
     return [...shows.values()];

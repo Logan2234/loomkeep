@@ -37,6 +37,8 @@
     BOOK_STATUS_ORDER,
     GAME_STATUS_LABELS,
     GAME_STATUS_ORDER,
+    PODCAST_STATUS_LABELS,
+    PODCAST_STATUS_ORDER,
   } from "../constants/status-labels";
   import {
     importGroupLabel,
@@ -116,13 +118,15 @@
   // Shows only items still needing a manual match; toggled from the recap bar.
   let filterUnresolved = $state(false);
 
-  // Per-item status options (books/games); media derives status server-side.
+  // Per-item status options (books, games, podcasts); media derives status server-side.
   const statusOptions = $derived(
     descriptor.domain === Domain.BOOKS
       ? labeledOptions(BOOK_STATUS_LABELS, BOOK_STATUS_ORDER)
       : descriptor.domain === Domain.GAMES
         ? labeledOptions(GAME_STATUS_LABELS, GAME_STATUS_ORDER)
-        : [],
+        : descriptor.domain === Domain.PODCASTS
+          ? labeledOptions(PODCAST_STATUS_LABELS, PODCAST_STATUS_ORDER)
+          : [],
   );
 
   const isFileInput = $derived(

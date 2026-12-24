@@ -66,6 +66,7 @@ export type ImportReportTileId =
   | "books"
   | "games"
   | "albums"
+  | "podcasts"
   | "series"
   | "movies"
   | "episodes"
