@@ -44,11 +44,11 @@
     type="search"
     autocomplete="off"
     enterkeyhint="search"
-    class="input py-2 pr-16 pl-9 text-sm"
+    class="input v2:border-transparent v2:bg-surface py-2 pr-16 pl-9 text-sm"
     placeholder={m.settings_search_placeholder()}
     onkeydown={onKeydown} />
   <kbd
-    class="border-border text-dim pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[0.65rem] whitespace-nowrap md:block">
+    class="border-border v2:border-0 v2:font-sans v2:text-xs text-dim pointer-events-none absolute top-1/2 right-2.5 hidden -translate-y-1/2 rounded border px-1.5 py-0.5 font-mono text-[0.65rem] whitespace-nowrap md:block">
     {shortcutLabel}
   </kbd>
 </div>

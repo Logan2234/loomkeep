@@ -344,15 +344,15 @@
 {/snippet}
 
 {#if eeLock.locked && auth.isPremiumLocked}
-  <p class="inset-card text-dim p-5 text-sm md:p-6">
+  <p class="setting-block text-dim text-sm">
     {m.settings_streaming_bilan_locked()}
   </p>
 {:else if !eeLock.locked}
   <section
     id="streaming-bilan"
-    class="inset-card p-5 md:p-6"
+    class="setting-block"
     aria-labelledby="streaming-bilan-title">
-    <h2 id="streaming-bilan-title" class="font-semibold">
+    <h2 id="streaming-bilan-title" class="setting-title">
       {m.settings_streaming_bilan_title()}
       {#if isFeatureNew("subscriptions-bilan")}<NewBadge />{/if}
     </h2>

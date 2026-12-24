@@ -3,6 +3,7 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
 import { mobileNav } from "#lib/shell/mobile-nav.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
@@ -27,6 +28,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  applyUiVersion(false);
   auth.user = null;
 });
 
@@ -75,4 +77,24 @@ it("leaves the bottom bar out on a desktop", () => {
   expect(
     screen.getByText(m.settings_nav_style_label(), { exact: false }),
   ).toBeTruthy();
+});
+
+it("groups everything under three titles in the V2, the phone's bar apart", () => {
+  layout.compact = false;
+  applyUiVersion(true);
+  renderWithQuery(AppearanceSection, {});
+
+  expect(
+    screen.getAllByRole("heading").map((title) => title.textContent?.trim()),
+  ).toEqual([
+    m.common_theme(),
+    m.settings_navigation_title(),
+    m.settings_reading_comfort(),
+  ]);
+  // The V2's home is arranged in place, not on a page of its own.
+  expect(
+    screen
+      .getByRole("link", { name: m.settings_home_layout_open() })
+      .getAttribute("href"),
+  ).toBe("/app?customize");
 });

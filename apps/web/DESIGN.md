@@ -370,6 +370,19 @@ floating window and the phone's sheet:
 - Lines of activity don't repeat whose profile it is (`FeedRow anonymous`).
 - One amber button at most: follow, or message once followed.
 
+**Settings** (`routes/app/settings`):
+
+- A subject is a title and its rows straight on the page, set apart by space:
+  `.setting-block`, `.setting-title`, `.setting-rows`, `.setting-list` and
+  `.setting-heading` in `app.css` carry the frame of the V1 and the space of the
+  V2, so a page writes neither.
+- Only what is picked or opened keeps a surface: a style, a tile, a link out.
+- "Saved" shows beside the control that changed, never at the top: these pages
+  are long.
+- The menu doesn't print its shortcuts; they are on the shortcuts page.
+- A phone's list says each section's state under its name. No status chips above.
+- Nothing is previewed that already applies at once.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

@@ -26,7 +26,7 @@
 </script>
 
 {#if supported && status}
-  <section class="inset-card mt-3 flex items-center gap-4 p-5 md:p-6">
+  <section class="setting-block v2:mt-10 mt-3 flex items-center gap-4">
     <div class="min-w-0 flex-1">
       <p class="text-sm font-semibold">
         {m.settings_app_lock_label()}

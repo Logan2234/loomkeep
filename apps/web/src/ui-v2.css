@@ -176,6 +176,23 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       border-color: transparent;
     }
 
+    :is(.setting-block, .setting-list) {
+      @apply overflow-visible rounded-none border-0 bg-transparent p-0;
+    }
+
+    :is(.setting-rows, .setting-list) > * {
+      border-block-width: 0;
+    }
+
+    .setting-title,
+    .setting-heading {
+      @apply font-display text-fg text-xl leading-tight font-bold;
+    }
+
+    .setting-heading {
+      @apply mt-10 tracking-normal normal-case;
+    }
+
     .chip {
       @apply rounded-[10px] border-transparent transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.96];
 

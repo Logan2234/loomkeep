@@ -10,6 +10,8 @@
   import { getMfaStatus } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import LegalLinks from "#lib/auth/LegalLinks.svelte";
   import { m } from "#lib/paraglide/messages.js";
@@ -49,6 +51,9 @@
   const mfa = $derived(mfaQuery.data);
   const recoveryLow = $derived(recoveryCodesLow(mfa));
   const alerts = $derived({ "two-factor-authentication": recoveryLow });
+
+  const v2 = isUiV2();
+  const onIndex = $derived(page.url.pathname === "/app/settings");
 
   const visibleSections = $derived(SETTINGS_SECTIONS.filter(isSectionVisible));
 
@@ -105,7 +110,8 @@
       </Banner>
     {/if}
 
-    <div class="flex-1 lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-10">
+    <div
+      class="v2:lg:gap-13 flex-1 lg:grid lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-10">
       <!-- The index *is* the nav on a phone, so the rail only ever shows from
            lg up; below that it would be a second copy of the same list. -->
       <aside class="hidden lg:sticky lg:top-8 lg:block lg:h-fit">
@@ -119,7 +125,15 @@
         <!-- On a phone the field heads the index instead, since the rail it
              normally sits in isn't rendered. A section keeps its first screen
              for itself. -->
-        {#if page.url.pathname === "/app/settings" || settingsSearch.active}
+        {#if v2 && onIndex}
+          <PageHeader
+            icon="gear"
+            back="/app/profile"
+            backInHistory
+            title={m.common_settings()}
+            class="mb-3 lg:hidden" />
+        {/if}
+        {#if onIndex || settingsSearch.active}
           <div class="mb-6 lg:hidden">
             <SettingsSearchField id="settings-search-content" />
           </div>

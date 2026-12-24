@@ -78,7 +78,7 @@
   }));
 </script>
 
-<SettingRow {anchor} label={title} {description} {mutation}>
+<SettingRow {anchor} label={title} heading={!!title} {description} {mutation}>
   {@render notice?.()}
   <table class="mt-2 w-full table-fixed border-collapse text-sm">
     <colgroup>
@@ -109,24 +109,28 @@
               id={headerId("group", index)}
               scope="rowgroup"
               colspan={columns.length + 1}
-              class="text-accent text-micro pb-1 text-left font-mono font-normal tracking-[0.12em] uppercase
-                {index === 0 ? 'pt-1' : 'pt-4'}">
+              class="text-accent v2:text-dim v2:font-sans v2:text-[15px] v2:font-semibold v2:tracking-normal v2:normal-case text-micro pb-1 text-left font-mono font-normal tracking-[0.12em] uppercase
+                {index === 0 ? 'pt-1' : 'v2:pt-6 pt-4'}">
               <span class="flex items-center gap-2">
                 {group.label}
-                <span class="bg-border h-px flex-1" aria-hidden="true"></span>
+                <span class="bg-border v2:hidden h-px flex-1" aria-hidden="true"
+                ></span>
               </span>
             </th>
           </tr>
         {/if}
         {#each group.alerts as alert (alert.key)}
-          <tr class="border-border border-t">
+          <tr class="border-border v2:border-t-0 border-t">
             <th
               id={headerId("row", alert.key)}
               scope="row"
-              class="py-3 pr-2 text-left font-normal">
+              class="v2:text-base v2:font-semibold py-3 pr-2 text-left font-normal">
               {alert.label}
               {#if alert.hint}
-                <span class="text-dim block text-xs">{alert.hint}</span>
+                <span
+                  class="text-dim v2:text-soft v2:text-[15px] v2:font-normal block text-xs">
+                  {alert.hint}
+                </span>
               {/if}
             </th>
             {#each columns as column (column)}

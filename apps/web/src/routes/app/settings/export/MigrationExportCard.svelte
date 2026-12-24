@@ -81,18 +81,21 @@
 <section
   id="export-services"
   use:flashAnchor={{ anchor: "export-services", hash: page.url.hash }}
-  class="inset-card p-5 md:p-6">
-  <p class="font-semibold">
+  class="setting-block">
+  <h2 class="setting-title">
     {m.settings_export_services_title()}
-  </p>
+  </h2>
   <p class="text-dim mt-1 max-w-xl text-sm">
     {m.settings_export_services_body()}
   </p>
 
-  <div class="border-border mt-4 flex items-start gap-4 border-t py-4">
+  <div
+    class="border-border v2:mt-1 v2:border-t-0 mt-4 flex items-start gap-4 border-t py-4">
     <div class="min-w-0 flex-1">
-      <p class="text-sm font-medium">{m.settings_export_reviews_label()}</p>
-      <p class="text-dim mt-0.5 max-w-xl text-xs">
+      <p class="v2:text-base v2:font-semibold text-sm font-medium">
+        {m.settings_export_reviews_label()}
+      </p>
+      <p class="text-dim v2:text-soft v2:text-[15px] mt-0.5 max-w-xl text-xs">
         {m.settings_export_reviews_hint()}
       </p>
     </div>
@@ -104,14 +107,14 @@
 
   {#each SERVICES as service (service.id)}
     <div
-      class="border-border flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-4 last:pb-0">
+      class="border-border v2:border-t-0 v2:py-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t py-4 last:pb-0">
       <div class="flex min-w-0 flex-[1_1_14rem] items-start gap-3">
         <ProviderMark
           brand={service.brand}
           decorative
           class="mt-0.5 h-5 w-5 shrink-0" />
         <div class="min-w-0">
-          <p class="font-medium">{service.name}</p>
+          <p class="v2:font-semibold font-medium">{service.name}</p>
           <p class="text-dim text-sm">{service.description}</p>
         </div>
       </div>

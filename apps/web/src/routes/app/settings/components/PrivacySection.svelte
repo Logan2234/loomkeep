@@ -230,13 +230,13 @@
 {#if appConfig.socialEnabled && settingsQuery.loading}
   <CardRowSkeleton count={3} />
 {:else if appConfig.socialEnabled && settings}
-  <section class="inset-card p-5 md:p-6">
+  <section class="setting-block">
     <div
       id="profile-access"
       use:flashAnchor={{ anchor: "profile-access", hash: page.url.hash }}
-      class="border-border mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+      class="border-border v2:mb-3 v2:border-b-0 v2:pb-0 mb-6 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
       <div>
-        <p class="font-semibold">{m.settings_profile_visibility()}</p>
+        <h2 class="setting-title">{m.settings_profile_visibility()}</h2>
         <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           {#if settings.previewAudiences.length === 0}
             <span class="text-dim">{m.settings_privacy_preview_nobody()}</span>
@@ -270,7 +270,8 @@
     </div>
 
     {#if settings.profileAccess !== ProfileAccess.GHOST}
-      <div class="border-border mb-6 border-b pb-5">
+      <div
+        class="border-border v2:mb-4 v2:border-b-0 v2:pb-0 mb-6 border-b pb-5">
         <SettingRow
           anchor="member-search"
           label={m.settings_privacy_discoverable()}
@@ -300,7 +301,7 @@
           </thead>
           <tbody>
             {#if visibleDomainEntries.length > 1}
-              <tr class="border-border border-b">
+              <tr class="border-border v2:border-b-0 border-b">
                 <th scope="row" class="py-2 pr-3 text-left font-semibold">
                   {m.settings_privacy_all_domains()}
                 </th>
@@ -342,7 +343,7 @@
 
       {#if auth.user}
         {@const user = auth.user}
-        <div class="border-border mt-6 border-t pt-6">
+        <div class="border-border v2:mt-0 v2:border-t-0 mt-6 border-t pt-6">
           <SettingRow
             anchor="review-visibility"
             label={m.settings_privacy_default_reviews()}
@@ -384,7 +385,7 @@
 
     {#if appConfig.gamificationEnabled && auth.user}
       {@const gamificationUser = auth.user}
-      <div class="border-border mt-6 border-t pt-6">
+      <div class="border-border v2:mt-0 v2:border-t-0 mt-6 border-t pt-6">
         <SettingRow
           anchor="hide-progression"
           label={m.settings_hide_progression()}
@@ -400,19 +401,19 @@
       </div>
     {/if}
 
-    <p class="text-dim mt-4 text-xs">
+    <p class="text-dim v2:mt-2 v2:text-sm mt-4 text-xs">
       {m.settings_privacy_content_hint()}
     </p>
   </section>
 
   {#if appConfig.chatEnabled && auth.user}
     {@const chatUser = auth.user}
-    <section class="inset-card mt-5 p-5 md:p-6">
-      <p class="font-semibold">{m.settings_chat_title()}</p>
-      <p class="text-dim mt-0.5 mb-2 text-xs">
+    <section class="setting-block v2:mt-10 mt-5">
+      <h2 class="setting-title">{m.settings_chat_title()}</h2>
+      <p class="text-dim v2:text-soft v2:text-[15px] mt-0.5 mb-2 text-xs">
         {m.settings_chat_description()}
       </p>
-      <div class="divide-border divide-y">
+      <div class="setting-rows">
         <SettingRow
           anchor="chat-presence"
           label={m.settings_chat_presence()}
@@ -454,10 +455,10 @@
   {/if}
 {/if}
 
-<p class="timecode text-micro mt-6 mb-2 block tracking-[0.14em] uppercase">
+<p class="setting-heading">
   {m.settings_go_further()}
 </p>
-<ul class="inset-card divide-border divide-y">
+<ul class="setting-list">
   <li>
     <SettingsLinkRow icon="eye" href={sectionHref("export/what-we-know")}>
       <span class="min-w-0 flex-1">

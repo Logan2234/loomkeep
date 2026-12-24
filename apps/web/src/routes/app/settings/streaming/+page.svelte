@@ -133,14 +133,14 @@
 {/snippet}
 
 <SettingsSection slug="streaming">
-  <div class="space-y-3">
+  <div class="v2:space-y-10 space-y-3">
     {#if videoOn}
       <SubscriptionsBilan />
 
       <section
         id="streaming-region"
         use:flashAnchor={{ anchor: "streaming-region", hash: page.url.hash }}
-        class="inset-card flex flex-wrap items-center justify-between gap-3 p-5 md:p-6">
+        class="setting-block flex flex-wrap items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="font-semibold">{m.settings_streaming_region_label()}</p>
           <p class="text-dim mt-1 max-w-xl text-sm">
@@ -162,9 +162,9 @@
       <section
         id="streaming-services"
         use:flashAnchor={{ anchor: "streaming-services", hash: page.url.hash }}
-        class="inset-card p-5 md:p-6">
+        class="setting-block">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <p class="font-semibold">{m.settings_streaming_title()}</p>
+          <h2 class="setting-title">{m.settings_streaming_title()}</h2>
           <span class="timecode text-xs">{countLabel(mine.size)}</span>
         </div>
         <p class="text-dim mt-1 max-w-xl text-sm">
@@ -244,7 +244,7 @@
       <section
         id="streaming-music"
         use:flashAnchor={{ anchor: "streaming-music", hash: page.url.hash }}
-        class="inset-card p-5 md:p-6">
+        class="setting-block">
         <div class="flex flex-wrap items-baseline justify-between gap-2">
           <p class="font-semibold">
             {m.settings_streaming_music_title()}
