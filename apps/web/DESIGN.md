@@ -300,6 +300,19 @@ nothing out of season. Screens never name a season.
   work shows when pointed at, or by holding a finger on it. Nothing about the
   viewer's own library.
 
+**Calendar** (`routes/app/calendar`):
+
+- The week is seven tiles in the light of what comes out on them, today ringed.
+  A day leads to its section; past the tiles, a phone keeps a thin row of them.
+- Today's releases stand in large with their light ("Tonight" when an episode
+  airs), then a row per release, day by day. Past the week, two stretches, "Next
+  week" and "Later", where each row says its date.
+- Filters by kind, only those that match something, and "All" to drop them.
+- An episode is written "Season 1, episode 12". A backlog and a season finale are
+  words in amber, not badges.
+- Premieres: the most awaited across the page over its own picture, then rows of
+  `WorkTile` by week, with "+" on each.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

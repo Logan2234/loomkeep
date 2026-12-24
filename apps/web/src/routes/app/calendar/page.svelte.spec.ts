@@ -4,6 +4,7 @@ import type {
 } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -400,5 +401,60 @@ describe("calendar page", () => {
     // e1 and e2 air tomorrow: the only link in the strip.
     expect(strip.querySelectorAll("a")).toHaveLength(1);
     expect(document.querySelectorAll("section[id]")).toHaveLength(2);
+  });
+});
+
+describe("calendar page in the V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("counts the week, and leads each day of it to its section", async () => {
+    renderWithQuery(CalendarPage, {});
+
+    expect(
+      await screen.findByText(m.calendar_week_many({ count: 2 })),
+    ).toBeTruthy();
+    const strip = screen.getByRole("navigation", {
+      name: m.calendar_week_strip(),
+    });
+    const [day] = within(strip).getAllByRole("link");
+    const target = document.querySelector(day.getAttribute("href")!)!;
+    expect(target.textContent).toContain("Lanterns");
+    expect(target.textContent).toContain(
+      m.calendar_season_episode({ season: 1, episode: 7 }),
+    );
+  });
+
+  it("offers the filters the calendar can fill, and All to drop them", async () => {
+    serveCalendar([
+      upcoming("e1", "Lanterns", 7, 1),
+      upcoming("e2", "Futurama", 10, 1, { episodeAlertsMuted: true }),
+    ]);
+    renderWithQuery(CalendarPage, {});
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.calendar_alerts_muted() }),
+    );
+    expect(screen.queryByRole("link", { name: "Lanterns" })).toBeNull();
+    expect(screen.queryByRole("button", { name: m.media_movies() })).toBeNull();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: m.search_tab_all() }),
+    );
+    expect(await screen.findByRole("link", { name: "Lanterns" })).toBeTruthy();
+  });
+
+  it("mutes a show from its bell", async () => {
+    renderWithQuery(CalendarPage, {});
+    const [bell] = await screen.findAllByRole("button", {
+      name: m.calendar_mute_series({ title: "Lanterns" }),
+    });
+    await userEvent.click(bell);
+
+    await waitFor(() =>
+      expect(patched).toEqual([
+        { id: "e1", body: { episodeAlertsMuted: true } },
+      ]),
+    );
   });
 });

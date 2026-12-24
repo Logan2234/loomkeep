@@ -1,6 +1,7 @@
 import type { PremiereDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { formatDate, formatRegion } from "#lib/ui/format.js";
@@ -153,5 +154,45 @@ describe("premieres page", () => {
         { source: "TMDB", sourceId: "2", type: "SERIES", status: "PLANNED" },
       ]),
     );
+  });
+});
+
+describe("premieres in the V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("adds any premiere from its cover", async () => {
+    renderWithQuery(PremieresView, {});
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: m.chat_work_add({ title: "Harry Potter" }),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(upserts).toEqual([
+        expect.objectContaining({ sourceId: "3", status: "PLANNED" }),
+      ]),
+    );
+  });
+
+  it("says the status of the ones already tracked, without a button", async () => {
+    server.use(
+      http.get(apiUrl("/media/tracked"), () =>
+        HttpResponse.json([
+          { source: "TMDB", sourceId: "3", type: "SERIES", status: "PLANNED" },
+        ]),
+      ),
+    );
+    renderWithQuery(PremieresView, {});
+
+    expect(
+      await screen.findByText(m.media_status_planned(), { selector: "span" }),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("button", {
+        name: m.chat_work_add({ title: "Harry Potter" }),
+      }),
+    ).toBeNull();
   });
 });

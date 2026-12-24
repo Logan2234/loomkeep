@@ -36,7 +36,7 @@
 {#snippet bell()}
   <button
     type="button"
-    class="btn-icon-bordered"
+    class="btn-icon-bordered v2:h-10 v2:w-10 v2:rounded-[10px] v2:border-transparent v2:text-soft"
     disabled={disabled || digestOff}
     title={digestOff ? undefined : label}
     aria-label={label}

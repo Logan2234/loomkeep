@@ -12,9 +12,12 @@
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import CalendarView from "./components/CalendarView.svelte";
   import MyCalendarView from "./components/MyCalendarView.svelte";
   import PremieresView from "./components/PremieresView.svelte";
 
+  const v2 = isUiV2();
   const eeLock = useEeLock();
   const calendarLocked = $derived(eeLock.locked);
 
@@ -36,7 +39,7 @@
   }
 </script>
 
-<div class="mx-auto max-w-4xl px-5 py-6 md:px-8 md:py-10">
+<div class="v2:max-w-5xl mx-auto max-w-4xl px-5 py-6 md:px-8 md:py-10">
   <div class="relative">
     <PageHeader
       back="/app"
@@ -45,10 +48,25 @@
       icon="calendar"
       title={m.common_calendar()}>
       {#snippet actions()}
-        {#if !layout.compact}
+        {#if v2 && layout.compact}
+          <button
+            type="button"
+            class="btn-icon relative h-11 w-11"
+            disabled={calendarLocked}
+            aria-label={m.calendar_subscribe_button()}
+            title={calendarLocked
+              ? m.premium_locked()
+              : m.calendar_subscribe_button()}
+            onclick={() => (showSubscribeModal = true)}>
+            <Icon name="calendar" class="h-5.5 w-5.5" />
+            {#if calendarLocked}<PremiumLockBadge />{/if}
+          </button>
+        {:else if !layout.compact}
           {#snippet calendarButton()}
             <button
-              class="btn btn-ghost shrink-0"
+              class="btn btn-ghost shrink-0 {calendarLocked
+                ? ''
+                : 'v2:md:max-2xl:mr-14'}"
               disabled={calendarLocked}
               onclick={() => (showSubscribeModal = true)}>
               <Icon name="calendar" class="mr-1.5 inline h-4 w-4" />
@@ -56,7 +74,9 @@
             </button>
           {/snippet}
           {#if calendarLocked}
-            <Tooltip text={m.premium_locked()} class="inline-flex shrink-0">
+            <Tooltip
+              text={m.premium_locked()}
+              class="v2:md:max-2xl:mr-14 inline-flex shrink-0">
               {@render calendarButton()}
               <PremiumLockBadge />
             </Tooltip>
@@ -66,7 +86,7 @@
         {/if}
       {/snippet}
     </PageHeader>
-    {#if layout.compact}
+    {#if layout.compact && !v2}
       <!-- On the title's line: a phone has no room to wrap it below. -->
       <div class="absolute top-0 right-0">
         <Dropdown placement="bottom-end" class="min-w-60">
@@ -116,6 +136,8 @@
   <TabPanels current={view} idPrefix="calendar-view">
     {#if view === "premieres"}
       <PremieresView />
+    {:else if v2}
+      <CalendarView />
     {:else}
       <MyCalendarView />
     {/if}

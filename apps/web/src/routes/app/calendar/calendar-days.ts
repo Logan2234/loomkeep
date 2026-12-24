@@ -1,5 +1,7 @@
 import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
+import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 import { calendarDayIso } from "#lib/media/calendar-entry.js";
+import { m } from "#lib/paraglide/messages.js";
 import { DAY_MS, localDateInput } from "#lib/ui/date.js";
 
 export type CalendarFilter =
@@ -38,6 +40,12 @@ export function matchesFilter(
     default:
       return true;
   }
+}
+
+/** "Series", "Film", "Game": what comes out, in a word. */
+export function releaseKind(entry: CalendarEntryDto): string {
+  if (entry.mediaItem) return MEDIA_TYPE_LABEL[entry.mediaItem.type];
+  return entry.album ? m.music_album() : m.game_type();
 }
 
 export interface CalendarDay {
@@ -106,4 +114,29 @@ export function groupByDay(
   }
 
   return [...days.values()].sort((a, b) => a.offset - b.offset);
+}
+
+export interface CalendarPlan {
+  /** What comes out today, if anything does. */
+  today: CalendarDay | null;
+  /** The rest of the week, day by day, those with nothing left out. */
+  week: CalendarDay[];
+  /** Past the week, by stretch: each release says its own date. */
+  nextWeek: CalendarEntryDto[];
+  later: CalendarEntryDto[];
+}
+
+/** The days of {@link groupByDay}, as the V2 lays them out. */
+export function calendarPlan(days: CalendarDay[]): CalendarPlan {
+  const filled = days.filter((day) => day.items.length > 0);
+  const inBand = (band: ReturnType<typeof calendarBand>) =>
+    filled.filter((day) => calendarBand(day.offset) === band);
+  const week = inBand("week");
+
+  return {
+    today: week.find((day) => day.offset === 0) ?? null,
+    week: week.filter((day) => day.offset > 0),
+    nextWeek: inBand("nextWeek").flatMap((day) => day.items),
+    later: inBand("later").flatMap((day) => day.items),
+  };
 }

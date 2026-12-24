@@ -1,5 +1,6 @@
 import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { formatRegion } from "#lib/ui/format.js";
 import { episodeCode, workPath } from "@loomkeep/shared/rules";
 
 // A calendar entry holds a show/movie, a game or an album; these read it whichever.
@@ -45,4 +46,16 @@ export function calendarCode(e: CalendarEntryDto): string {
   if (e.mediaItem?.type === "MOVIE")
     return `${e.releaseType === "cinema" ? m.media_release_cinema() : m.media_release_digital()} · ${e.releaseRegion}`;
   return episodeCode(e.seasonNumber, e.episodeNumber);
+}
+
+/** "Saison 1, épisode 12", "Au cinéma, France": the V2's words for it. */
+export function calendarDetail(e: CalendarEntryDto): string {
+  if (e.seasonNumber !== null && e.episodeNumber !== null)
+    return m.calendar_season_episode({
+      season: e.seasonNumber,
+      episode: e.episodeNumber,
+    });
+  if (e.mediaItem?.type === "MOVIE" && e.releaseRegion)
+    return `${e.releaseType === "cinema" ? m.media_release_cinema() : m.media_release_digital()}, ${formatRegion(e.releaseRegion)}`;
+  return calendarCode(e);
 }
