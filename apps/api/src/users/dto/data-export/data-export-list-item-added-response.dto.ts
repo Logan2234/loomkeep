@@ -1,7 +1,7 @@
 import type { WorkTargetType } from "@loomkeep/shared/enums";
-import type { DataExportListItemAdded } from "../../../account/data-export.types";
 
-export class DataExportListItemAddedResponseDto implements DataExportListItemAdded {
+/** A work this account added to a list it doesn't own. */
+export class DataExportListItemAddedResponseDto {
   /**
    * The list it was added to.
    * @example "À voir ensemble"

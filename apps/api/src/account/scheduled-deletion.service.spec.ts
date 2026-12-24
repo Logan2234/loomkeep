@@ -21,9 +21,7 @@ function make(user: Record<string, unknown> | null = { ...ALICE }) {
     },
   } as unknown as PrismaService;
   const mail = {
-    sendAccountDeletionScheduled: vi.fn(),
-    sendAccountDeletionReminder: vi.fn(),
-    sendAccountDeletionCancelled: vi.fn(),
+    send: vi.fn(),
   } as unknown as MailService;
   const accountDeletion = {
     deleteAccount: vi.fn(),
@@ -51,9 +49,7 @@ describe("ScheduledDeletionService.schedule", () => {
     const [[{ where, data }]] = (prisma.user.updateMany as Mock).mock.calls;
     expect(where).toEqual({ id: "user-1", deletionScheduledFor: null });
     expect(data.deletionReason).toBe("PRIVACY");
-    const [[recipient, date, token]] = (
-      mail.sendAccountDeletionScheduled as Mock
-    ).mock.calls;
+    const [[, recipient, date, token]] = (mail.send as Mock).mock.calls;
     expect(recipient).toEqual(ALICE);
     expect(date.toISOString()).toBe(scheduledFor);
     expect(data.deletionCancelTokenHash).toBe(sha256Hex(token));
@@ -70,7 +66,7 @@ describe("ScheduledDeletionService.schedule", () => {
       scheduledFor: first.toISOString(),
     });
     expect(prisma.user.updateMany).not.toHaveBeenCalled();
-    expect(mail.sendAccountDeletionScheduled).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("leaves a concurrent request's date and link alone, without a second email", async () => {
@@ -84,7 +80,7 @@ describe("ScheduledDeletionService.schedule", () => {
     await expect(service.schedule("user-1")).resolves.toEqual({
       scheduledFor: theirs.toISOString(),
     });
-    expect(mail.sendAccountDeletionScheduled).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 });
 
@@ -124,7 +120,7 @@ describe("ScheduledDeletionService cancellation", () => {
 
     await service.cancelByAdmin("user-1");
 
-    expect(mail.sendAccountDeletionCancelled).toHaveBeenCalledWith(ALICE);
+    expect(mail.send).toHaveBeenCalledWith("accountDeletionCancelled", ALICE);
   });
 
   it("lets an administrator know there was nothing to cancel", async () => {
@@ -156,7 +152,11 @@ describe("ScheduledDeletionService.scan", () => {
       Math.round((window.lte.getTime() - Date.now()) / (60 * 60 * 1000)),
     ).toBe(48);
     expect(dueQuery.where.deletionScheduledFor.lte).toBeInstanceOf(Date);
-    expect(mail.sendAccountDeletionReminder).toHaveBeenCalledWith(ALICE, due);
+    expect(mail.send).toHaveBeenCalledWith(
+      "accountDeletionReminder",
+      ALICE,
+      due,
+    );
     expect(accountDeletion.deleteAccount).toHaveBeenCalledWith(
       "user-2",
       "self",

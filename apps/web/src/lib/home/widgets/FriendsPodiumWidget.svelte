@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { LEADERBOARD_PERIOD_LABELS } from "#lib/constants/leaderboard-labels.js";
   import type {
     HomeWidgetBody,
     LeaderboardEntryDto,
@@ -11,7 +12,6 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { HOME_WIDGETS } from "#lib/home/widgets.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { LeaderboardPeriod } from "@loomkeep/shared/contracts";
   import WidgetShell from "../WidgetShell.svelte";
 
   let { widget }: { widget: HomeWidgetBody } = $props();
@@ -25,11 +25,6 @@
     key: keys.gamification.leaderboard(scope, period),
     fetch: () => getLeaderboard(scope, period),
   }));
-  const PERIOD_LABELS: Record<LeaderboardPeriod, () => string> = {
-    month: m.gamification_leaderboard_period_month,
-    year: m.gamification_leaderboard_period_year,
-    all: m.gamification_leaderboard_period_all,
-  };
   const top = $derived((boardQuery.data?.entries ?? []).slice(0, 3));
   // The viewer's own line, when they're ranked but not on the podium.
   const viewer = $derived.by((): LeaderboardEntryDto | null => {
@@ -53,7 +48,7 @@
   title={scope === "friends"
     ? def.title()
     : m.gamification_widget_podium_global_title()}
-  tag={PERIOD_LABELS[period]()}
+  tag={LEADERBOARD_PERIOD_LABELS[period]()}
   href="/app/leaderboard"
   linkLabel={m.common_see()}>
   {#if boardQuery.loading}
@@ -106,7 +101,7 @@
       {/if}
     </div>
   {:else}
-    <div class="flex h-full items-center">
+    <div class="v2:items-start flex h-full items-center">
       <EmptyState compact art="trophy">
         {m.gamification_podium_empty()}
       </EmptyState>

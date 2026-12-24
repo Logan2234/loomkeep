@@ -7,7 +7,7 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { resolveBottomShortcuts } from "#lib/shell/navigation.js";
+  import { resolveBottomShortcuts, tabLabel } from "#lib/shell/navigation.js";
   import { mobileNav } from "#lib/shell/mobile-nav.svelte.js";
   import type { NavTabLook } from "#lib/shell/sidebars/NavTab.svelte";
   import LibraryTab from "#lib/shell/sidebars/LibraryTab.svelte";
@@ -83,7 +83,7 @@
               aria-hidden="true"></span>
           {/if}
         </span>
-        <span class={active ? "text-fg" : "text-dim"}>{item.label}</span>
+        <span class={active ? "text-fg" : "text-dim"}>{tabLabel(item)}</span>
       </a>
     {/if}
   {/each}

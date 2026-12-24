@@ -3,7 +3,7 @@
   import { getActivityReactors } from "#lib/api/activity.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
+  import { EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
   import { m } from "#lib/paraglide/messages.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import Tooltip from "#lib/ui/Tooltip.svelte";
@@ -56,7 +56,7 @@
       : 'border-border text-fg'}"
     aria-pressed={current.canReact ? current.mine === emote : undefined}
     onclick={() => press(emote)}>
-    {COMMENT_EMOTE_DISPLAY[emote]}
+    {EMOTE_GLYPHS[emote]}
     <span class="tabular-nums">{formatNumber(count)}</span>
   </button>
 {/snippet}

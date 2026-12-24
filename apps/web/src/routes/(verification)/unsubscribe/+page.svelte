@@ -1,30 +1,34 @@
 <script lang="ts">
   import { page } from "$app/state";
   import { unsubscribeNewsletter } from "#lib/api/client.js";
-  import { keys } from "#lib/api/keys.js";
-  import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
+  import { onMount } from "svelte";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   const token = page.url.searchParams.get("token") ?? "";
 
-  const unsubscribeQuery = createApiQuery(() => ({
-    key: keys.verification.newsletterUnsubscribe(token),
-    fetch: async () => {
-      await unsubscribeNewsletter(token);
-      return true;
-    },
-    enabled: !!token,
+  let unsubscribed = $state(false);
+
+  // A mutation, sent once: the token is reusable, and a query's refetch (tab
+  // focus) unsubscribed again someone who had subscribed back meanwhile.
+  const unsubscribeMut = createApiMutation(() => ({
+    mutate: unsubscribeNewsletter,
+    onSuccess: () => (unsubscribed = true),
   }));
+  onMount(() => {
+    if (token) unsubscribeMut.mutate(token);
+  });
 
   const status = $derived<"pending" | "done" | "error">(
-    !token || unsubscribeQuery.error
-      ? "error"
-      : unsubscribeQuery.loading
-        ? "pending"
-        : "done",
+    unsubscribed
+      ? "done"
+      : !token || unsubscribeMut.error
+        ? "error"
+        : "pending",
   );
   const error = $derived(
-    !token ? m.link_invalid_missing_token() : unsubscribeQuery.error,
+    !token ? m.link_invalid_missing_token() : unsubscribeMut.error,
   );
 </script>
 
@@ -36,7 +40,7 @@
   <div class="w-full max-w-sm">
     <div class="mb-8 text-center">
       <p class="font-display text-3xl font-extrabold tracking-tight">
-        {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+        <Wordmark />
       </p>
     </div>
 

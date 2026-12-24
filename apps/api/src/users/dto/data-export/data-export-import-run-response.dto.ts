@@ -1,6 +1,4 @@
-import type { DataExportImportRun } from "../../../account/data-export.types";
-
-export class DataExportImportRunResponseDto implements DataExportImportRun {
+export class DataExportImportRunResponseDto {
   /**
    * The source imported from.
    * @example "tvtime"

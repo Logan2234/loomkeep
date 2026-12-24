@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import type { UpdateInstanceSettingsRequestDto } from "#lib/api/generated/contracts.js";
   import {
@@ -12,7 +13,6 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { initConfig, loadInstanceContact } from "#lib/api/config.js";
   import { auth } from "#lib/auth/auth.svelte.js";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import CardRowSkeleton from "#lib/ui/CardRowSkeleton.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -301,7 +301,7 @@
   {#if settingsQuery.loading}
     <CardRowSkeleton count={4} />
   {:else if settingsQuery.error}
-    <AdminQueryError
+    <QueryErrorBanner
       message={settingsQuery.error}
       queryKey={keys.admin.instanceSettings()} />
   {:else if settings}

@@ -1,6 +1,4 @@
-import type { ApiV1NotificationDto } from "../api-v1.types";
-
-export class ApiV1NotificationResponseDto implements ApiV1NotificationDto {
+export class ApiV1NotificationResponseDto {
   /**
    * The notification's id.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

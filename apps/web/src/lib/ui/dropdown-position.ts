@@ -22,6 +22,8 @@ type PositionInput = {
   viewport: Viewport;
   placement: DropdownPlacement;
   bottomInset: number;
+  /** A long menu worth showing whole, past the usual cap. */
+  maxPanelHeight?: number;
 };
 
 export type DropdownPosition = {
@@ -45,6 +47,7 @@ export function computeDropdownPosition({
   viewport,
   placement,
   bottomInset,
+  maxPanelHeight = MAX_PANEL_HEIGHT,
 }: PositionInput): DropdownPosition {
   const viewportTop = viewport.top + VIEWPORT_MARGIN;
   const viewportLeft = viewport.left + VIEWPORT_MARGIN;
@@ -62,7 +65,7 @@ export function computeDropdownPosition({
     panel.height > availableBelow && availableAbove > availableBelow;
   const maxHeight = Math.min(
     panel.height,
-    MAX_PANEL_HEIGHT,
+    maxPanelHeight,
     placeAbove ? availableAbove : availableBelow,
   );
   const anchoredLeft =

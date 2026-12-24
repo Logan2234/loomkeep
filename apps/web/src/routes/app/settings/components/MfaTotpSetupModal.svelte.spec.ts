@@ -8,7 +8,7 @@ describe("TOTP setup modal", () => {
     const onconfirm = vi.fn();
     render(MfaTotpSetupModal, {
       step: "confirm",
-      qrSvg: "",
+      otpauthUri: "",
       secret: "",
       busy: false,
       invalid: false,

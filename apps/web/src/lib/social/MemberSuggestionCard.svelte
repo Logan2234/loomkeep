@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { MemberDto } from "#lib/api/generated/contracts.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -19,7 +20,7 @@
 <div
   class="group/card bg-surface flex h-full flex-col items-center gap-1.5 rounded-2xl px-2 pt-3 pb-2.5 text-center">
   <a
-    href="/app/u/{member.username}"
+    href={profilePath(member.username)}
     class="flex min-w-0 flex-col items-center gap-1.5">
     <span
       class="transition-[scale] duration-200 group-hover/card:scale-105 motion-reduce:transition-none">
@@ -35,7 +36,7 @@
   </span>
   {#if action === "profile"}
     <a
-      href="/app/u/{member.username}"
+      href={profilePath(member.username)}
       class="btn btn-sm btn-ghost mt-auto w-full">
       {memberActionLabel(action)}
     </a>

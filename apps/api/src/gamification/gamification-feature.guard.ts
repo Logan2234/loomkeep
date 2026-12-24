@@ -2,7 +2,7 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type CanActivate, HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../common/app.exception";
-import { isGamificationEnabled } from "./gamification.config";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
 
 /**
  * Gates a gamification-dependent endpoint behind the runtime

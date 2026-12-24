@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AuthTitle from "#lib/auth/AuthTitle.svelte";
+  import AuthField from "#lib/auth/AuthField.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import {
@@ -10,7 +12,6 @@
     verifyWebauthnMfaLogin,
   } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import FieldError from "#lib/ui/FieldError.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import OtpInput from "#lib/auth/OtpInput.svelte";
@@ -256,11 +257,11 @@
 )}
   <button
     type="button"
-    class="border-border hover:border-accent hover:bg-accent/5 focus-visible:border-accent flex min-h-16 items-center gap-3 rounded-xl border px-4 py-3 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
+    class="border-border hover:border-accent hover:bg-accent/5 focus-visible:border-accent v2:border-transparent v2:bg-surface-2 v2:hover:bg-(--surface-2-hover) flex min-h-16 items-center gap-3 rounded-xl border px-4 py-3 text-left transition-[border-color,background-color,transform] duration-150 active:scale-[0.99] disabled:pointer-events-none disabled:opacity-50"
     {disabled}
     {onclick}>
     <span
-      class="bg-accent/12 text-accent grid size-10 shrink-0 place-items-center rounded-full"
+      class="bg-accent/12 text-accent v2:bg-transparent v2:text-fg grid size-10 shrink-0 place-items-center rounded-full"
       class:animate-pulse={busy}>
       <Icon name={icon} class="h-5 w-5" />
     </span>
@@ -279,35 +280,40 @@
     in:fly={{ y: reduced ? 0 : 10, duration: reduced ? 0 : 220 }}>
     {#if step === "credentials"}
       <form onsubmit={submit} class="flex flex-1 flex-col gap-4 lg:flex-none">
-        <h1 class="font-display text-2xl font-bold">
+        <AuthTitle>
           {m.auth_login_title()}
-        </h1>
-        <input
-          type="text"
-          name="identifier"
-          autocomplete="name"
-          autocapitalize="words"
-          enterkeyhint="next"
-          aria-label={m.auth_login_identifier_placeholder()}
-          aria-invalid={loginMut.fieldErrors.identifier ? "true" : undefined}
-          aria-describedby={loginMut.fieldErrors.identifier
-            ? "login-identifier-error"
-            : undefined}
-          placeholder={m.auth_login_identifier_placeholder()}
-          bind:value={identifier}
-          required
-          class="input" />
-        <FieldError
-          id="login-identifier-error"
-          message={loginMut.fieldErrors.identifier} />
-        <PasswordInput
-          placeholder={m.common_password()}
-          name="password"
-          ariaLabel={m.common_password()}
-          autocomplete="current-password"
-          enterkeyhint="go"
-          bind:value={password}
-          required />
+        </AuthTitle>
+        <AuthField
+          label={m.auth_login_identifier_placeholder()}
+          error={loginMut.fieldErrors.identifier}>
+          {#snippet children(field)}
+            <input
+              {...field}
+              type="text"
+              name="identifier"
+              autocomplete="name"
+              autocapitalize="words"
+              enterkeyhint="next"
+              aria-label={m.auth_login_identifier_placeholder()}
+              placeholder={m.auth_login_identifier_placeholder()}
+              bind:value={identifier}
+              required
+              class="input" />
+          {/snippet}
+        </AuthField>
+        <AuthField label={m.common_password()}>
+          {#snippet children(field)}
+            <PasswordInput
+              id={field.id}
+              placeholder={m.common_password()}
+              name="password"
+              ariaLabel={m.common_password()}
+              autocomplete="current-password"
+              enterkeyhint="go"
+              bind:value={password}
+              required />
+          {/snippet}
+        </AuthField>
         <p class="text-dim -mt-2 text-right text-sm">
           <a href="/forgot-password" class="link-accent text-sm">
             {m.auth_forgot_password()}
@@ -350,7 +356,7 @@
         <!-- A security key is offered once it knows whose account to open. -->
         <button
           type="button"
-          class="btn border-accent text-accent hover:bg-accent/10 border"
+          class="btn border-accent text-accent hover:bg-accent/10 v2:border-transparent v2:bg-surface-2 v2:text-fg v2:hover:bg-(--surface-2-hover) border"
           disabled={!identifier.trim() || passwordlessMut.loading}
           onclick={() => passwordlessMut.mutate()}>
           <Icon name="key" class="h-4 w-4" />
@@ -384,9 +390,9 @@
       </form>
     {:else if step === "choose-method"}
       <div class="flex flex-1 flex-col gap-4 lg:flex-none">
-        <h1 class="font-display text-2xl font-bold">
+        <AuthTitle>
           {m.auth_mfa_choose_method_title()}
-        </h1>
+        </AuthTitle>
         <div class="flex flex-col gap-3">
           {#if availableMethods.includes("totp")}
             {@render method(
@@ -443,9 +449,9 @@
         onsubmit={verifyCode}
         class="flex flex-1 flex-col gap-4 lg:flex-none">
         <div>
-          <h1 class="font-display text-2xl font-bold">
+          <AuthTitle>
             {m.auth_mfa_code_title()}
-          </h1>
+          </AuthTitle>
           {#if selectedMethod !== "webauthn"}
             <p class="text-dim mt-2 text-sm">
               {selectedMethod === "email"

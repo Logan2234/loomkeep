@@ -9,6 +9,9 @@
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import type { HomeWidgetDisplay } from "@loomkeep/shared/contracts";
   import Carousel from "#lib/ui/Carousel.svelte";
+  import ProgressBar from "#lib/ui/ProgressBar.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
   import Poster from "#lib/work/Poster.svelte";
   import {
     bodyOf,
@@ -24,6 +27,8 @@
     imageUrl: string | null;
     /** Second line of a list row (an episode code, a page count…). */
     subtitle?: string;
+    /** How far along, as a bar under a V2 list row. */
+    progress?: { value: number; label: string };
   }
 
   let {
@@ -83,13 +88,20 @@
       square,
     }),
   );
+
+  const v2 = isUiV2();
 </script>
 
-{#snippet cover(item: T, entry: ItemInfo)}
+{#snippet cover(item: T, entry: ItemInfo, seasonal: boolean)}
   {#if image}
     {@render image(item)}
   {:else}
-    <Poster src={entry.imageUrl} title={entry.title} alt="" {square} />
+    <Poster
+      src={entry.imageUrl}
+      title={entry.title}
+      alt=""
+      {square}
+      {seasonal} />
   {/if}
 {/snippet}
 
@@ -122,7 +134,7 @@
     </div>
   {/if}
 {:else if items.length === 0}
-  <div class="flex h-full items-center">
+  <div class="v2:items-start flex h-full items-center">
     <EmptyState compact art={emptyArt}>{empty}</EmptyState>
   </div>
 {:else if layout.mode === "strip"}
@@ -141,11 +153,20 @@
         <svelte:element
           this={entry.href ? "a" : "div"}
           href={entry.href ?? undefined}
-          class="block">
-          <div
-            class="card hover:border-accent overflow-hidden transition-[border-color]">
-            {@render cover(item, entry)}
-          </div>
+          class="group block">
+          {#if v2}
+            <CoverFrame
+              src={entry.imageUrl}
+              glow={false}
+              class="card rounded-xl border-0">
+              {@render cover(item, entry, true)}
+            </CoverFrame>
+          {:else}
+            <div
+              class="card hover:border-accent overflow-hidden transition-[border-color]">
+              {@render cover(item, entry, true)}
+            </div>
+          {/if}
           <p
             class="font-display mt-1.5 h-4 truncate text-xs leading-4 font-semibold">
             {entry.title}
@@ -169,7 +190,7 @@
   {@const filled = rows.length === layout.rows}
   <!-- When the rows are all filled, they share the height left over rather
        than leaving it under the last one. -->
-  <ul class="divide-border flex h-full flex-col divide-y">
+  <ul class="divide-border v2:divide-none flex h-full flex-col divide-y">
     {#each rows as item (keyOf(item))}
       {@const entry = info(item)}
       <li class="flex items-center gap-3 {filled ? 'min-h-14 flex-1' : 'h-14'}">
@@ -181,7 +202,7 @@
             class="h-12 {square
               ? 'w-12'
               : 'w-8'} shrink-0 overflow-hidden rounded-md">
-            {@render cover(item, entry)}
+            {@render cover(item, entry, false)}
           </div>
           <div class="min-w-0 flex-1">
             <p class="font-display truncate text-sm font-semibold">
@@ -189,6 +210,9 @@
             </p>
             {#if entry.subtitle}
               <p class="timecode truncate text-xs">{entry.subtitle}</p>
+            {/if}
+            {#if entry.progress && isUiV2()}
+              <ProgressBar {...entry.progress} height="h-1" class="mt-1" />
             {/if}
           </div>
         </svelte:element>

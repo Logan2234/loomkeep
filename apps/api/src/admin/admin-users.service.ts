@@ -1,18 +1,27 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { type AdminUserSort } from "@loomkeep/shared/contracts";
-import { type Domain } from "@loomkeep/shared/enums";
+import {
+  type AdminUserLibraryKind,
+  type AdminUserSort,
+  type PagedResult,
+} from "@loomkeep/shared/contracts";
+import { type Domain, type Role } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { type Plan, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
+import { type ParsedPage, toPagedResult } from "../common/pagination.util";
 import { effectivePlan } from "../entitlements/entitlement.service";
 import { EventsGateway } from "../events/events.gateway";
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
+import { liftSuspension, saveRole } from "../users/user.writer";
+import { itemHrefOrNull } from "../work/item-href.util";
 import { ageBracket } from "./admin-accounts-stats.util";
+import {
+  accountMatches,
+  type AdminUserQuery,
+  adminUserWhere,
+} from "./admin-user-filter.util";
 import {
   ADMIN_USER_INCLUDE,
   type AdminUserRow,
@@ -23,6 +32,9 @@ import type {
   AdminUserDetailResponseDto,
   AdminUserRecentAdditionResponseDto,
 } from "./dto/admin-user-detail-response.dto";
+import type { AdminUserLibraryEntryResponseDto } from "./dto/admin-user-library-entry-response.dto";
+import type { AdminUserLibraryStatsResponseDto } from "./dto/admin-user-library-stats-response.dto";
+import type { AdminUserOptionResponseDto } from "./dto/admin-user-option-response.dto";
 import type {
   AdminUserLibraryCountsResponseDto,
   AdminUserResponseDto,
@@ -39,12 +51,183 @@ export class AdminUsersService {
     private readonly events: EventsGateway,
   ) {}
 
+  async list(
+    query: AdminUserQuery,
+    sort: AdminUserSort,
+    descending: boolean,
+    { skip, take, limit }: ParsedPage,
+  ): Promise<PagedResult<AdminUserResponseDto>> {
+    const rows = await this.page(
+      adminUserWhere(query),
+      sort,
+      descending,
+      skip,
+      take + 1,
+    );
+    const { items, hasMore } = toPagedResult(rows, limit);
+    return { hasMore, items: await this.toRows(items) };
+  }
+
+  /** The compact list of the admin pickers; `search` may also be an account's id. */
+  async options(
+    search: string | undefined,
+    { skip, take, limit }: ParsedPage,
+  ): Promise<PagedResult<AdminUserOptionResponseDto>> {
+    const query = search?.trim();
+    const rows = await this.prisma.user.findMany({
+      where: query ? { OR: [{ id: query }, ...accountMatches(query)] } : {},
+      orderBy: [{ displayName: "asc" }, { id: "asc" }],
+      select: { id: true, displayName: true, email: true },
+      skip,
+      take: take + 1,
+    });
+    return toPagedResult(rows, limit);
+  }
+
+  async requireAccount(
+    userId: string,
+  ): Promise<{ email: string; locale: string; username: string }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true, locale: true, username: true },
+    });
+
+    if (!user) {
+      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    }
+
+    return user;
+  }
+
+  async setRole(userId: string, role: Role): Promise<Role> {
+    return (await saveRole(this.prisma, userId, role)).role;
+  }
+
+  async reactivate(userId: string): Promise<void> {
+    const { count } = await liftSuspension(this.prisma, userId);
+
+    if (count === 0) {
+      throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
+    }
+  }
+
+  async libraryStats(
+    userId: string,
+  ): Promise<AdminUserLibraryStatsResponseDto> {
+    const [movies, series, anime, games, books, music] = await Promise.all([
+      this.prisma.mediaEntry.count({
+        where: { userId, mediaItem: { type: "MOVIE" } },
+      }),
+      this.prisma.mediaEntry.count({
+        where: { userId, mediaItem: { type: "SERIES" } },
+      }),
+      this.prisma.mediaEntry.count({
+        where: { userId, mediaItem: { type: "ANIME" } },
+      }),
+      this.prisma.gameEntry.count({ where: { userId } }),
+      this.prisma.bookEntry.count({ where: { userId } }),
+      this.prisma.musicEntry.count({ where: { userId } }),
+    ]);
+
+    return {
+      movies,
+      series,
+      anime,
+      games,
+      books,
+      music,
+      total: movies + series + anime + games + books + music,
+    };
+  }
+
+  async library(
+    userId: string,
+    kind: AdminUserLibraryKind,
+    { skip, take, limit }: ParsedPage,
+  ): Promise<PagedResult<AdminUserLibraryEntryResponseDto>> {
+    const paging = {
+      skip,
+      take: take + 1,
+      orderBy: [
+        { createdAt: Prisma.SortOrder.desc },
+        { id: Prisma.SortOrder.asc },
+      ],
+    };
+    const item = { title: true, ...CANONICAL_EXTERNAL_ID_SELECT } as const;
+
+    const toDto = (
+      row: {
+        id: string;
+        status: string;
+        favorite: boolean;
+        createdAt: Date;
+      },
+      work: { title: string; coverUrl: string | null },
+      href: string | null,
+    ): AdminUserLibraryEntryResponseDto => ({
+      id: row.id,
+      title: work.title,
+      imageUrl: work.coverUrl,
+      href,
+      status: row.status,
+      favorite: row.favorite,
+      addedAt: row.createdAt.toISOString(),
+    });
+
+    let items: AdminUserLibraryEntryResponseDto[];
+
+    if (kind === "games") {
+      const rows = await this.prisma.gameEntry.findMany({
+        where: { userId },
+        ...paging,
+        include: { gameItem: { select: { ...item, coverUrl: true } } },
+      });
+      items = rows.map((r) =>
+        toDto(r, r.gameItem, itemHrefOrNull("GAMES", r.gameItem)),
+      );
+    } else if (kind === "books") {
+      const rows = await this.prisma.bookEntry.findMany({
+        where: { userId },
+        ...paging,
+        include: { bookItem: { select: { ...item, coverUrl: true } } },
+      });
+      items = rows.map((r) =>
+        toDto(r, r.bookItem, itemHrefOrNull("BOOKS", r.bookItem)),
+      );
+    } else if (kind === "music") {
+      const rows = await this.prisma.musicEntry.findMany({
+        where: { userId },
+        ...paging,
+        include: { musicItem: { select: { ...item, coverUrl: true } } },
+      });
+      items = rows.map((r) =>
+        toDto(r, r.musicItem, itemHrefOrNull("MUSIC", r.musicItem)),
+      );
+    } else {
+      const type = (
+        { movies: "MOVIE", series: "SERIES", anime: "ANIME" } as const
+      )[kind];
+      const rows = await this.prisma.mediaEntry.findMany({
+        where: { userId, mediaItem: { type } },
+        ...paging,
+        include: {
+          mediaItem: { select: { ...item, coverUrl: true, type: true } },
+        },
+      });
+      items = rows.map((r) =>
+        toDto(r, r.mediaItem, itemHrefOrNull("MEDIA", r.mediaItem)),
+      );
+    }
+
+    return toPagedResult(items, limit);
+  }
+
   /**
    * One page of the accounts matching `where`, in the order the table asks
    * for. `take` is the page size plus one, so the caller can tell whether
    * another page follows.
    */
-  async page(
+  private async page(
     where: Prisma.UserWhereInput,
     sort: AdminUserSort,
     descending: boolean,
@@ -96,7 +279,7 @@ export class AdminUsersService {
   }
 
   /** The table rows for `users`, with what a `User` row alone doesn't hold. */
-  async toRows(users: AdminUserRow[]): Promise<AdminUserResponseDto[]> {
+  private async toRows(users: AdminUserRow[]): Promise<AdminUserResponseDto[]> {
     const userIds = users.map((u) => u.id);
     // Most accounts have no entitlement row yet (FREE, see EntitlementService).
     const [entitlements, counts, online] = await Promise.all([
@@ -352,36 +535,30 @@ export class AdminUsersService {
 
     const toDto = (
       row: { id: string; createdAt: Date },
-      work: {
-        title: string;
-        canonicalSource: string;
-        externalIds: { source: string; externalId: string }[];
-      },
+      { title }: { title: string },
       domain: Domain,
-      base: string,
-    ): AdminUserRecentAdditionResponseDto => {
-      const sourceId = canonicalExternalId(work, work.externalIds);
-      return {
-        id: row.id,
-        title: work.title,
-        domain,
-        href: sourceId ? `${base}/${sourceId}` : null,
-        addedAt: row.createdAt.toISOString(),
-      };
-    };
+      href: string | null,
+    ): AdminUserRecentAdditionResponseDto => ({
+      id: row.id,
+      title,
+      domain,
+      href,
+      addedAt: row.createdAt.toISOString(),
+    });
 
     return [
       ...media.map((r) =>
-        toDto(
-          r,
-          r.mediaItem,
-          "MEDIA",
-          `/app/media/${r.mediaItem.type.toLowerCase()}`,
-        ),
+        toDto(r, r.mediaItem, "MEDIA", itemHrefOrNull("MEDIA", r.mediaItem)),
       ),
-      ...games.map((r) => toDto(r, r.gameItem, "GAMES", "/app/games")),
-      ...books.map((r) => toDto(r, r.bookItem, "BOOKS", "/app/books")),
-      ...music.map((r) => toDto(r, r.musicItem, "MUSIC", "/app/music")),
+      ...games.map((r) =>
+        toDto(r, r.gameItem, "GAMES", itemHrefOrNull("GAMES", r.gameItem)),
+      ),
+      ...books.map((r) =>
+        toDto(r, r.bookItem, "BOOKS", itemHrefOrNull("BOOKS", r.bookItem)),
+      ),
+      ...music.map((r) =>
+        toDto(r, r.musicItem, "MUSIC", itemHrefOrNull("MUSIC", r.musicItem)),
+      ),
     ]
       .sort((a, b) => b.addedAt.localeCompare(a.addedAt))
       .slice(0, RECENT_COUNT);

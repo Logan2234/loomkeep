@@ -5,8 +5,12 @@ import { typedRequest } from "./generated/typed-request";
 
 export type DiscoverShelf = DiscoverDto["shelves"][number];
 
-/** Covers for the sign-in page's backdrop, public. */
-export const getShowcase = () => typedRequest("/showcase");
+/** Past this, a backdrop does better with its own fallback. */
+const SHOWCASE_TIMEOUT_MS = 5000;
+
+/** Covers for the backdrop of the landing and sign-in pages, public. */
+export const getShowcase = () =>
+  typedRequest("/showcase", { timeoutMs: SHOWCASE_TIMEOUT_MS });
 
 export function searchCatalog(query: string, type?: MediaType, page = 1) {
   return typedRequest("/media/search", {
@@ -66,11 +70,6 @@ export const getDiscoverShelf = (shelf: DiscoverShelf, page = 1) =>
 
 export const getWatchProviderCatalog = (region: string | undefined) =>
   typedRequest("/media/watch-providers", { query: { region } });
-
-export const getCastDetail = (source: string, id: string) =>
-  typedRequest("/media/{source}/person/{id}", {
-    params: { source: source.toLowerCase(), id },
-  });
 
 // Addressed by catalogue identity — `type` implies the source, so no source
 // segment is needed in the URL.

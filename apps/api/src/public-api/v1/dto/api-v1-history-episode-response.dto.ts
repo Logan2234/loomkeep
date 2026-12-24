@@ -1,7 +1,7 @@
-import type { ApiV1HistoryEventDto } from "../api-v1.types";
+import type { ApiV1HistoryEventResponseDto } from "./api-v1-history-event-response.dto";
 
 export class ApiV1HistoryEpisodeResponseDto implements NonNullable<
-  ApiV1HistoryEventDto["episode"]
+  ApiV1HistoryEventResponseDto["episode"]
 > {
   /**
    * Season number; 0 holds the specials.

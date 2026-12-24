@@ -7,10 +7,8 @@ import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
 import type { CommitDecisions, ProgressReporter } from "../../import-source";
 import type { ParsedImport } from "../../media-import-model";
-import {
-  MediaImportSource,
-  type ResolvedMatch,
-} from "../media/media-import.source";
+import { MediaImportSource } from "../media/media-import.source";
+import type { ResolvedMatch } from "../media/media-import.writer";
 import { MyAnimeListMatchResolver } from "./myanimelist-match-resolver";
 import { parseMyAnimeListXml } from "./myanimelist.parser";
 

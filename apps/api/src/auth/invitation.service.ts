@@ -7,8 +7,6 @@ import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron } from "@nestjs/schedule";
 import type { Invitation, Prisma } from "@prisma/client";
-import type { AdminInvitationLinkResponseDto } from "../admin/dto/admin-invitation-link-response.dto";
-import type { AdminInvitationResponseDto } from "../admin/dto/admin-invitation-response.dto";
 import { AppException } from "../common/app.exception";
 import { randomToken, sha256Hex } from "../common/crypto.util";
 import { addDays, sinceDaysAgo } from "../common/date.util";
@@ -19,6 +17,8 @@ import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
+import type { AdminInvitationLinkResponseDto } from "./dto/admin-invitation-link-response.dto";
+import type { AdminInvitationResponseDto } from "./dto/admin-invitation-response.dto";
 import type { InvitationPreviewResponseDto } from "./dto/invitation-preview-response.dto";
 import type { PersonalInvitationResponseDto } from "./dto/personal-invitation-response.dto";
 import { isRegistrationEnabled } from "./registration.config";
@@ -473,7 +473,8 @@ export class InvitationService {
         select: { displayName: true, locale: true },
       });
       // The invitee has no locale yet: the inviter's is the best guess.
-      emailed = await this.mail.sendInvitation(
+      emailed = await this.mail.send(
+        "invitation",
         { email: invitation.email, locale: creator?.locale ?? "fr" },
         creator?.displayName ?? null,
         url,

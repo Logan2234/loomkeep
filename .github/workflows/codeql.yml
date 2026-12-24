@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - if: matrix.language == 'java-kotlin'
-        uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - if: matrix.language == 'java-kotlin'
         uses: ./.github/actions/setup
         with:
@@ -54,7 +54,7 @@ jobs:
         run: echo "$GOOGLE_SERVICES" | base64 -d > apps/mobile/android/app/google-services.json
       - if: matrix.language == 'java-kotlin'
         run: pnpm --filter @loomkeep/mobile exec cap sync android
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      - uses: github/codeql-action/init@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
@@ -65,7 +65,7 @@ jobs:
         if: matrix.language == 'java-kotlin'
         working-directory: apps/mobile/android
         run: ./gradlew :app:compileDebugSources --no-daemon -Pkotlin.compiler.execution.strategy=in-process
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      - uses: github/codeql-action/analyze@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           category: "/language:${{ matrix.language }}"
           upload: ${{ matrix.language == 'java-kotlin' && 'never' || 'always' }}
@@ -83,7 +83,7 @@ jobs:
               and ($uri | endswith(".kt")) | not)
           ))' sarif/java.sarif > java-filtered.sarif
       - if: matrix.language == 'java-kotlin'
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4
         with:
           sarif_file: java-filtered.sarif
           category: "/language:${{ matrix.language }}"

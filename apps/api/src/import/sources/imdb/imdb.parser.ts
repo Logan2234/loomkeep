@@ -1,5 +1,6 @@
 import { parseCsv } from "../../../common/csv.util";
 import { parseDateOrNull } from "../../import-date.util";
+import { parseYear } from "../../import-values.util";
 import type {
   ImportList,
   ImportListFilm,
@@ -256,11 +257,6 @@ function titleKind(raw: string | undefined): TitleKind | null {
  */
 function stripBom(text: string): string {
   return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-}
-
-function parseYear(raw: string | undefined): number | null {
-  const year = Number.parseInt(raw ?? "", 10);
-  return Number.isFinite(year) ? year : null;
 }
 
 /** IMDb already rates out of 10, which is Loomkeep's own scale. */

@@ -1,5 +1,4 @@
 import { utcDateKey } from "../common/date.util";
-import { canonicalExternalId } from "../common/external-id.util";
 
 /** A date cell of a CSV export: `YYYY-MM-DD`, or empty. */
 export const csvDate = (d: Date | null): string => (d ? utcDateKey(d) : "");
@@ -13,15 +12,4 @@ export function laterCompletions(
       ? [cycle.finishedAt.toISOString()]
       : [],
   );
-}
-
-/** Web route of a cached item under its domain's prefix, without `/app`. */
-export function itemHref(
-  prefix: string,
-  item: {
-    canonicalSource: string;
-    externalIds: { source: string; externalId: string }[];
-  },
-): string {
-  return `/${prefix}/${canonicalExternalId(item, item.externalIds)}`;
 }

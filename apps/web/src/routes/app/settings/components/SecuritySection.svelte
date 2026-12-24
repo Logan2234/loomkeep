@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ModalFormActions from "#lib/ui/ModalFormActions.svelte";
+  import { VERIFICATION_RESEND_SECONDS } from "#lib/auth/resend-delay.js";
   import AppLockSetting from "./AppLockSetting.svelte";
   import SettingsLinkRow from "./SettingsLinkRow.svelte";
   import { page } from "$app/state";
@@ -80,7 +82,6 @@
 
   const saveUsernameMut = createApiMutation(() => ({
     mutate: () => updateUsername({ username: usernameInput.trim() }),
-    coveredFields: ["username"],
     onSuccess: () => {
       openModal = null;
       toast.success(m.settings_username_updated());
@@ -109,7 +110,6 @@
 
   const saveEmailMut = createApiMutation(() => ({
     mutate: () => changeEmail({ newEmail: emailInput.trim() }),
-    coveredFields: ["newEmail"],
     onSuccess: () => (emailStep = "code"),
   }));
 
@@ -126,7 +126,6 @@
 
   const confirmEmailMut = createApiMutation(() => ({
     mutate: () => confirmEmailChange({ code: emailCodeInput.trim() }),
-    coveredFields: ["code"],
     onSuccess: () => {
       openModal = null;
       toast.success(m.settings_email_updated());
@@ -140,7 +139,7 @@
   const resendVerificationMut = createApiMutation(() => ({
     mutate: resendVerificationEmail,
     errorToast: true,
-    onSuccess: () => verificationCooldown.start(60),
+    onSuccess: () => verificationCooldown.start(VERIFICATION_RESEND_SECONDS),
   }));
 
   function resendVerification() {
@@ -176,7 +175,6 @@
         currentPassword: currentPasswordInput,
         newPassword: newPasswordInput,
       }),
-    coveredFields: ["currentPassword"],
     onSuccess: () => {
       openModal = null;
       toast.success(m.settings_password_updated());
@@ -392,19 +390,11 @@
         {#if saveUsernameMut.error}
           <p class="text-danger text-sm">{saveUsernameMut.error}</p>
         {/if}
-        <div class="mt-2 flex justify-end gap-2">
-          <button type="button" class="btn btn-ghost" onclick={closeModal}>
-            {m.common_cancel()}
-          </button>
-          <button
-            type="submit"
-            class="btn btn-primary"
-            disabled={saveUsernameMut.loading || usernameCheck !== "available"}>
-            {saveUsernameMut.loading
-              ? m.common_save_loading()
-              : m.common_save()}
-          </button>
-        </div>
+        <ModalFormActions
+          label={m.common_save()}
+          busy={saveUsernameMut.loading}
+          disabled={usernameCheck !== "available"}
+          oncancel={closeModal} />
       </form>
     </Modal>
   {/if}
@@ -437,19 +427,12 @@
           {#if emailError}
             <p class="text-danger text-sm">{emailError}</p>
           {/if}
-          <div class="mt-2 flex justify-end gap-2">
-            <button type="button" class="btn btn-ghost" onclick={closeModal}>
-              {m.common_cancel()}
-            </button>
-            <button
-              type="submit"
-              class="btn btn-primary"
-              disabled={saveEmailMut.loading ||
-                !emailInput.trim() ||
-                emailInput.trim() === auth.user?.email}>
-              {saveEmailMut.loading ? m.common_save_loading() : m.common_save()}
-            </button>
-          </div>
+          <ModalFormActions
+            label={m.common_save()}
+            busy={saveEmailMut.loading}
+            disabled={!emailInput.trim() ||
+              emailInput.trim() === auth.user?.email}
+            oncancel={closeModal} />
         </form>
       {:else}
         <form
@@ -485,23 +468,13 @@
           {#if confirmEmailMut.error}
             <p class="text-danger text-sm">{confirmEmailMut.error}</p>
           {/if}
-          <div class="mt-2 flex justify-end gap-2">
-            <button
-              type="button"
-              class="btn btn-ghost"
-              onclick={() => (emailStep = "form")}>
-              {m.common_back()}
-            </button>
-            <button
-              type="submit"
-              class="btn btn-primary"
-              disabled={confirmEmailMut.loading ||
-                emailCodeInput.trim().length !== OTP_CODE_LENGTH}>
-              {confirmEmailMut.loading
-                ? m.common_verifying()
-                : m.common_confirm()}
-            </button>
-          </div>
+          <ModalFormActions
+            label={m.common_confirm()}
+            busyLabel={m.common_verifying()}
+            busy={confirmEmailMut.loading}
+            disabled={emailCodeInput.trim().length !== OTP_CODE_LENGTH}
+            cancelLabel={m.common_back()}
+            oncancel={() => (emailStep = "form")} />
         </form>
       {/if}
     </Modal>
@@ -559,22 +532,13 @@
         {#if passwordError}
           <p class="text-danger text-sm">{passwordError}</p>
         {/if}
-        <div class="mt-2 flex justify-end gap-2">
-          <button type="button" class="btn btn-ghost" onclick={closeModal}>
-            {m.common_cancel()}
-          </button>
-          <button
-            type="submit"
-            class="btn btn-primary"
-            disabled={savePasswordMut.loading ||
-              !currentPasswordInput ||
-              !isPasswordValid(newPasswordInput) ||
-              !confirmPasswordInput}>
-            {savePasswordMut.loading
-              ? m.common_save_loading()
-              : m.common_save()}
-          </button>
-        </div>
+        <ModalFormActions
+          label={m.common_save()}
+          busy={savePasswordMut.loading}
+          disabled={!currentPasswordInput ||
+            !isPasswordValid(newPasswordInput) ||
+            !confirmPasswordInput}
+          oncancel={closeModal} />
       </form>
     </Modal>
   {/if}

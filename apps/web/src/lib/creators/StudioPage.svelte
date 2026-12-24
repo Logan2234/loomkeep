@@ -4,55 +4,46 @@
   // 20 at a time, each with the viewer's status. No "in my library" filter:
   // the catalogue comes from the source a page at a time, and the library
   // stores no studio to filter on.
-  import type { CreatorWorkDto } from "#lib/api/generated/contracts.js";
   import {
     getStudioPage,
     getStudioWorks,
     type StudioTab,
   } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { inView } from "#lib/actions/inView.js";
+  import CreatorPageSkeleton from "#lib/creators/CreatorPageSkeleton.svelte";
+  import CreatorWorksGrid from "#lib/creators/CreatorWorksGrid.svelte";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import ClampedText from "#lib/ui/ClampedText.svelte";
-  import Combobox from "#lib/ui/Combobox.svelte";
   import DetailsCard from "#lib/work/DetailsCard.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import PosterGrid from "#lib/work/PosterGrid.svelte";
-  import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
+  import CreatorNames from "./CreatorNames.svelte";
+  import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import DetailRow from "#lib/work/stage/DetailRow.svelte";
+  import SideBlock from "#lib/work/stage/SideBlock.svelte";
+  import WorkStage from "#lib/work/stage/WorkStage.svelte";
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import TabPanels from "#lib/ui/TabPanels.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
-  import CreatorWorkCard from "#lib/creators/CreatorWorkCard.svelte";
   import { creatorPeek } from "#lib/creators/peek/peek.svelte.js";
   import { studioHref } from "#lib/creators/creator-href.js";
   import { formatRegion, joinMeta } from "#lib/ui/format.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type {
     CreatorSource,
-    PagedResult,
     StudioKind,
     StudioWorkOrder,
   } from "@loomkeep/shared/contracts";
-  import { flip } from "svelte/animate";
-  import { fade } from "svelte/transition";
 
   let {
     kind,
     source,
     id,
   }: { kind: StudioKind; source: CreatorSource; id: string } = $props();
-
-  const ORDER_OPTIONS = [
-    { label: m.creator_order_known(), value: "known" },
-    { label: m.creator_order_newest(), value: "newest" },
-    { label: m.creator_order_oldest(), value: "oldest" },
-  ];
-  const reduced = prefersReducedMotion();
 
   const studioQuery = createApiQuery(() => ({
     key: keys.creators.studio(kind, source, id),
@@ -84,20 +75,16 @@
     chosenType ?? types[0]?.[0] ?? (isGames ? "DEVELOPED" : "SERIES"),
   );
 
-  const worksQuery = createApiInfiniteQuery(() => ({
-    key: keys.creators.studioWorks(kind, source, id, type, order),
-    fetch: (page: number) =>
+  const worksKey = $derived(
+    keys.creators.studioWorks(kind, source, id, type, order),
+  );
+  const worksQuery = createPagedQuery(() => ({
+    key: worksKey,
+    fetch: (page) =>
       getStudioWorks(kind, source, id, { tab: type, order, page }),
-    getPageItems: (page: PagedResult<CreatorWorkDto>) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (
-      last: PagedResult<CreatorWorkDto>,
-      all: PagedResult<CreatorWorkDto>[],
-    ) => (last.hasMore ? all.length + 1 : undefined),
     enabled: !!studio && types.length > 0,
     keepPreviousData: true,
   }));
-  const works = $derived(worksQuery.data);
 
   const TAB_LABEL: Record<StudioTab, () => string> = {
     MOVIE: () => m.media_movies(),
@@ -125,46 +112,91 @@
   );
 </script>
 
+<svelte:head>
+  <title
+    >{studio
+      ? `${studio.name} · ${m.common_loomkeep()}`
+      : m.common_loomkeep()}</title>
+</svelte:head>
+
 {#snippet grid()}
-  <div class="mt-4 flex flex-wrap items-center gap-2">
-    <Combobox
-      label={m.common_sort()}
-      options={ORDER_OPTIONS}
-      values={[order]}
-      onChange={(v) => (order = (v[0] as StudioWorkOrder) ?? order)} />
+  <div class="mt-4">
+    <CreatorWorksGrid query={worksQuery} bind:order shownKey={worksKey} />
   </div>
-  {#if worksQuery.loading}
-    <div class="mt-5"><PosterGridSkeleton size="small" count={12} /></div>
-  {:else if worksQuery.error}
-    <div class="mt-5"><Banner variant="error">{worksQuery.error}</Banner></div>
-  {:else if works.length === 0}
-    <EmptyState padding="py-12"><p>{m.creator_no_works()}</p></EmptyState>
+{/snippet}
+
+{#snippet catalogue()}
+  {#if types.length > 1}
+    <Tabs
+      tabs={types.map(([t, count]) => ({
+        value: t,
+        label: `${TAB_LABEL[t]()} · ${count}`,
+      }))}
+      current={type}
+      onSelect={(t) => (chosenType = t as StudioTab)}
+      label={m.creator_work_type()}
+      idPrefix="studio-type" />
+    <TabPanels current={type} idPrefix="studio-type">
+      {@render grid()}
+    </TabPanels>
+  {:else if types.length === 1}
+    <p class="timecode text-dim text-xs">
+      {countLabel(types[0][0], types[0][1])}
+    </p>
+    {@render grid()}
   {:else}
-    <div class="mt-5">
-      <PosterGrid size="small">
-        {#each works as work (`${work.type}:${work.sourceId}`)}
-          <div
-            class="min-w-0"
-            animate:flip={{ duration: reduced ? 0 : 250 }}
-            in:fade|global={{ duration: reduced ? 0 : 150 }}
-            out:fade={{ duration: reduced ? 0 : 100 }}>
-            <CreatorWorkCard {work} />
-          </div>
-        {/each}
-      </PosterGrid>
-    </div>
-    {#if worksQuery.isFetchingNextPage}
-      <div class="mt-5"><PosterGridSkeleton size="small" count={6} /></div>
-    {:else if worksQuery.hasNextPage}
-      <div
-        aria-hidden="true"
-        class="h-px"
-        use:inView={{
-          onEnter: () => worksQuery.fetchNextPage(),
-          rootMargin: "400px",
-        }}>
-      </div>
-    {/if}
+    <EmptyState padding="py-12"><p>{m.creator_no_works()}</p></EmptyState>
+  {/if}
+{/snippet}
+
+{#snippet about()}
+  {#if studio?.description}
+    <SideBlock title={m.work_about()}>
+      <ClampedText
+        text={studio.description}
+        lines={layout.compact ? 4 : 9}
+        class="text-soft whitespace-pre-line" />
+    </SideBlock>
+  {/if}
+{/snippet}
+
+{#snippet details()}
+  {#if studio && (studio.headquarters || studio.country || studio.foundedYear || studio.parent || studio.homepage)}
+    <SideBlock title={m.common_details()}>
+      <dl>
+        {#if studio.headquarters}
+          <DetailRow label={m.creator_headquarters()}>
+            {studio.headquarters}
+          </DetailRow>
+        {/if}
+        {#if studio.country}
+          <DetailRow label={m.creator_country()}>
+            {formatRegion(studio.country)}
+          </DetailRow>
+        {/if}
+        {#if studio.foundedYear}
+          <DetailRow label={m.creator_founded()}>
+            {studio.foundedYear}
+          </DetailRow>
+        {/if}
+        {#if studio.parent}
+          <DetailRow label={m.creator_parent()}>
+            <CreatorNames refs={[studio.parent]} studio="COMPANY" />
+          </DetailRow>
+        {/if}
+        {#if studio.homepage}
+          <DetailRow label={m.common_links()}>
+            <a
+              href={studio.homepage}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="decoration-dim/50 hover:text-accent underline underline-offset-4 transition-colors hover:decoration-current">
+              {m.media_official_site()}
+            </a>
+          </DetailRow>
+        {/if}
+      </dl>
+    </SideBlock>
   {/if}
 {/snippet}
 
@@ -174,6 +206,56 @@
     <a href={home} onclick={goBack} class="btn btn-ghost mt-4">
       ← {m.common_back()}
     </a>
+  </div>
+{:else if studio && isUiV2()}
+  <WorkStage
+    title={studio.name}
+    backdropUrl={null}
+    coverUrl={studio.logoUrl}
+    glowUrl={studio.knownFor.find((work) => work.coverUrl)?.coverUrl ?? null}
+    square
+    logo
+    backHref={home}
+    backLabel={m.common_back()}
+    summary={kindLabel}>
+    {#snippet pills()}
+      <span class="stage-pill">{kindLabel}</span>
+    {/snippet}
+    {#if studio.headquarters || studio.country || studio.foundedYear}
+      <p class="text-soft mt-2.5">
+        {joinMeta(
+          studio.headquarters,
+          studio.country ? formatRegion(studio.country) : null,
+          studio.foundedYear
+            ? m.creator_founded_in({ year: studio.foundedYear })
+            : null,
+        )}
+      </p>
+    {/if}
+  </WorkStage>
+  <div class="mx-auto max-w-6xl px-5 pb-10 md:px-8 md:pb-14">
+    {#if layout.compact}
+      <div class="mt-9 flex flex-col gap-10">
+        {@render about()}
+        <div>{@render catalogue()}</div>
+        {@render details()}
+      </div>
+    {:else}
+      <div class="mt-10 grid grid-cols-[minmax(0,1fr)_18.5rem] gap-x-12">
+        <div class="min-w-0">{@render catalogue()}</div>
+        <aside class="flex min-w-0 flex-col gap-10">
+          {@render about()}
+          {@render details()}
+        </aside>
+      </div>
+    {/if}
+    <footer class="text-dim mt-12 flex items-center gap-1.5 text-xs">
+      <ProviderMark
+        brand={isGames ? "igdb" : "tmdb"}
+        decorative
+        class="h-3 w-3 shrink-0" />
+      {isGames ? m.datasource_igdb_notice() : m.datasource_tmdb_notice()}
+    </footer>
   </div>
 {:else if studio}
   <div class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8">
@@ -278,27 +360,7 @@
     </div>
 
     <div class="mt-8">
-      {#if types.length > 1}
-        <Tabs
-          tabs={types.map(([t, count]) => ({
-            value: t,
-            label: `${TAB_LABEL[t]()} · ${count}`,
-          }))}
-          current={type}
-          onSelect={(t) => (chosenType = t as StudioTab)}
-          label={m.creator_work_type()}
-          idPrefix="studio-type" />
-        <TabPanels current={type} idPrefix="studio-type">
-          {@render grid()}
-        </TabPanels>
-      {:else if types.length === 1}
-        <p class="timecode text-dim text-xs">
-          {countLabel(types[0][0], types[0][1])}
-        </p>
-        {@render grid()}
-      {:else}
-        <EmptyState padding="py-12"><p>{m.creator_no_works()}</p></EmptyState>
-      {/if}
+      {@render catalogue()}
     </div>
 
     <p class="text-dim text-micro mt-8 flex items-center gap-1.5">
@@ -310,22 +372,5 @@
     </p>
   </div>
 {:else}
-  <div
-    class="mx-auto max-w-5xl px-5 pt-2 pb-10 md:px-8 md:pt-8"
-    aria-hidden="true">
-    <div class="flex min-h-14 items-center">
-      <div class="skeleton h-7 w-2/3 max-w-xs rounded"></div>
-    </div>
-    <div
-      class="mt-4 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 md:grid-cols-[8rem_minmax(0,1fr)] md:gap-x-6">
-      <div class="skeleton aspect-square rounded-xl"></div>
-      <div class="flex flex-col gap-2 pt-1">
-        <div class="skeleton h-3 w-1/2 max-w-40 rounded"></div>
-        <div class="skeleton h-3 w-1/3 max-w-32 rounded"></div>
-      </div>
-    </div>
-    <div class="mt-10">
-      <PosterGridSkeleton size="small" count={12} />
-    </div>
-  </div>
+  <CreatorPageSkeleton cover="logo" backHref={home} />
 {/if}

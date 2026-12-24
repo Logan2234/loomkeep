@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type {
     ConnectionDto,
     RelationshipDto,
@@ -272,7 +273,7 @@
                 out:slide={{ duration: reduced ? 0 : 200 }}>
                 <div class="flex items-center gap-3 rounded-lg p-2">
                   <a
-                    href="/app/u/{user.username}"
+                    href={profilePath(user.username)}
                     class="flex min-w-0 flex-1 items-center gap-3"
                     onclick={onClose}>
                     <Avatar

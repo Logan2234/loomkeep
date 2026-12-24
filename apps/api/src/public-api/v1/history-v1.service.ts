@@ -6,11 +6,9 @@ import type { Prisma } from "@prisma/client";
 import { canonicalExternalId } from "../../common/external-id.util";
 import { ValidationException } from "../../common/validation.exception";
 import { PrismaService } from "../../prisma/prisma.service";
-import type {
-  ApiV1HistoryEventDto,
-  ApiV1HistoryEventType,
-  ApiV1WorkDto,
-} from "./api-v1.types";
+import type { ApiV1HistoryEventType } from "./api-v1.types";
+import type { ApiV1HistoryEventResponseDto } from "./dto/api-v1-history-event-response.dto";
+import type { ApiV1WorkResponseDto } from "./dto/api-v1-work-response.dto";
 import { LibraryV1Service, webOriginOf } from "./library-v1.service";
 import { albumWork, bookWork, gameWork, mediaWork } from "./v1.mapper";
 import { WorkTitlesService } from "./work-titles.service";
@@ -45,7 +43,7 @@ type Scope =
 interface HistorySource {
   count(scope: Scope): Promise<number>;
   /** Newest first, undated last; `take` caps it for a window merge. */
-  find(scope: Scope, take?: number): Promise<ApiV1HistoryEventDto[]>;
+  find(scope: Scope, take?: number): Promise<ApiV1HistoryEventResponseDto[]>;
 }
 
 const EXTERNAL_IDS = { select: { source: true, externalId: true } } as const;
@@ -121,7 +119,7 @@ export class HistoryV1Service {
   async list(
     userId: string,
     query: HistoryV1Query,
-  ): Promise<PagedResult<ApiV1HistoryEventDto>> {
+  ): Promise<PagedResult<ApiV1HistoryEventResponseDto>> {
     const domains = await this.library.domainsFor(userId, query.domain);
     const scope: Scope = {
       userId,
@@ -149,7 +147,7 @@ export class HistoryV1Service {
     userId: string,
     entryId: string,
     query: Page & { lang?: Locale },
-  ): Promise<PagedResult<ApiV1HistoryEventDto>> {
+  ): Promise<PagedResult<ApiV1HistoryEventResponseDto>> {
     const domain = await this.library.entryDomain(userId, entryId);
     const scope: Scope = { userId, entryId };
     const events = (
@@ -173,7 +171,7 @@ export class HistoryV1Service {
   private async translate(
     userId: string,
     lang: Locale | undefined,
-    events: ApiV1HistoryEventDto[],
+    events: ApiV1HistoryEventResponseDto[],
   ): Promise<void> {
     await this.titles.translateWorks(
       await this.titles.languageFor(userId, lang),
@@ -320,14 +318,7 @@ export class HistoryV1Service {
           orderBy: [{ finishedAt: "asc" }, { id: "asc" }],
           select: { id: true, mediaEntryId: true },
         });
-        const rank = new Map<string, number>();
-        const seen = new Map<string, number>();
-
-        for (const { id, mediaEntryId } of order) {
-          const n = (seen.get(mediaEntryId) ?? 0) + 1;
-          seen.set(mediaEntryId, n);
-          rank.set(id, n);
-        }
+        const rank = rankWithin(order, (row) => row.mediaEntryId);
 
         return replays.map((replay) => {
           const media = replay.mediaEntry.mediaItem;
@@ -593,14 +584,7 @@ export class HistoryV1Service {
           orderBy: [{ finishedAt: "asc" }, { id: "asc" }],
           select: { id: true, musicEntryId: true },
         });
-        const rank = new Map<string, number>();
-        const seen = new Map<string, number>();
-
-        for (const { id, musicEntryId } of order) {
-          const n = (seen.get(musicEntryId) ?? 0) + 1;
-          seen.set(musicEntryId, n);
-          rank.set(id, n);
-        }
+        const rank = rankWithin(order, (row) => row.musicEntryId);
 
         return relistens.map((relisten) => {
           const album = relisten.musicEntry.musicItem;
@@ -619,20 +603,20 @@ export class HistoryV1Service {
 
   private mediaWorkOf(
     media: Prisma.MediaItemGetPayload<typeof MEDIA_ITEM>,
-  ): ApiV1WorkDto {
+  ): ApiV1WorkResponseDto {
     return mediaWork(withSourceId(media), this.webOrigin);
   }
 
   private event(
     type: ApiV1HistoryEventType,
-    fields: Pick<ApiV1HistoryEventDto, "id" | "entryId" | "work"> &
+    fields: Pick<ApiV1HistoryEventResponseDto, "id" | "entryId" | "work"> &
       Partial<
         Pick<
-          ApiV1HistoryEventDto,
+          ApiV1HistoryEventResponseDto,
           "episode" | "cycle" | "durationMinutes" | "pages" | "notes"
         >
       > & { date: Date | null },
-  ): ApiV1HistoryEventDto {
+  ): ApiV1HistoryEventResponseDto {
     return {
       id: fields.id,
       type,
@@ -664,8 +648,8 @@ function withSourceId<
 
 /** Newest first, undated last, then by id so a merge across tables is stable. */
 export function newestFirst(
-  a: ApiV1HistoryEventDto,
-  b: ApiV1HistoryEventDto,
+  a: ApiV1HistoryEventResponseDto,
+  b: ApiV1HistoryEventResponseDto,
 ): number {
   if (a.date !== b.date) {
     if (a.date === null) return 1;
@@ -674,6 +658,23 @@ export function newestFirst(
   }
 
   return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}
+
+/** Each row's 1-based rank among those of its entry, `rows` being in order. */
+function rankWithin<T extends { id: string }>(
+  rows: T[],
+  entryOf: (row: T) => string,
+): Map<string, number> {
+  const rank = new Map<string, number>();
+  const seen = new Map<string, number>();
+
+  for (const row of rows) {
+    const n = (seen.get(entryOf(row)) ?? 0) + 1;
+    seen.set(entryOf(row), n);
+    rank.set(row.id, n);
+  }
+
+  return rank;
 }
 
 /**

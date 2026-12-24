@@ -1,8 +1,9 @@
 import type { GameSource } from "@loomkeep/shared/enums";
 import type { GameExternalId, GameItem } from "@prisma/client";
+import { yearOf } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
+import { isItemUpcoming } from "../work/release-date.util";
 import type { GameItemResponseDto } from "./dto/game-item-response.dto";
-import { isGameItemUpcoming } from "./game-release.util";
 
 export function toGameItemDto(
   game: GameItem & { externalIds: GameExternalId[] },
@@ -13,6 +14,7 @@ export function toGameItemDto(
     coverUrl: game.coverUrl,
     canonicalSource: game.canonicalSource as GameSource,
     sourceId: canonicalExternalId(game, game.externalIds),
-    ...(isGameItemUpcoming(game) ? { upcoming: true } : {}),
+    releaseYear: yearOf(game.releaseDate),
+    ...(isItemUpcoming(game) ? { upcoming: true } : {}),
   };
 }

@@ -13,6 +13,7 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import Combobox from "#lib/ui/Combobox.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
   import ThemePreview from "#lib/shell/ThemePreview.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
@@ -23,7 +24,7 @@
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { languageOptions } from "#lib/shell/locales.js";
-  import type { MobileDestination } from "#lib/shell/navigation.js";
+  import type { Destination } from "#lib/shell/navigation.js";
   import {
     resolveBottomShortcuts,
     resolveShortcutChoices,
@@ -33,16 +34,21 @@
     navStyle,
     type NavStyle,
   } from "#lib/shell/nav-style.svelte.js";
-  import { mobileNav } from "#lib/shell/mobile-nav.svelte.js";
+  import {
+    mobileNav,
+    MOBILE_NAV_SHORTCUT_LIMITS,
+    REQUIRED_SHORTCUT,
+  } from "#lib/shell/mobile-nav.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { flashAnchor } from "#lib/shell/flash-anchor.js";
+  import {
+    chatBubble,
+    chatBubbleSettingShown,
+  } from "#lib/shell/corner-launchers.svelte.js";
+  import Switch from "#lib/ui/Switch.svelte";
   import SettingRow from "./SettingRow.svelte";
   import { getLocale, setLocale } from "#lib/paraglide/runtime.js";
-  import {
-    MOBILE_NAV_SHORTCUT_LIMITS,
-    REQUIRED_SHORTCUT,
-  } from "@loomkeep/shared/contracts";
   import { type Locale } from "@loomkeep/shared/catalog";
   import { dragHandle, dragHandleZone } from "svelte-dnd-action";
   import { flip } from "svelte/animate";
@@ -90,7 +96,7 @@
   // Writable derived: mirrors `selected`, but svelte-dnd-action reassigns it
   // directly mid-drag; it resets to `selected` whenever that changes
   // underneath (e.g. after a save, or a domain being disabled elsewhere).
-  let dragItems: MobileDestination[] = $derived(selected);
+  let dragItems: Destination[] = $derived(selected);
 
   // Pinnable destinations not already in the bar.
   const choices = $derived(
@@ -117,11 +123,11 @@
     saveLocaleMut.mutate(next);
   }
 
-  function handleDndConsider(e: CustomEvent<{ items: MobileDestination[] }>) {
+  function handleDndConsider(e: CustomEvent<{ items: Destination[] }>) {
     dragItems = e.detail.items;
   }
 
-  function handleDndFinalize(e: CustomEvent<{ items: MobileDestination[] }>) {
+  function handleDndFinalize(e: CustomEvent<{ items: Destination[] }>) {
     dragItems = e.detail.items;
     void save(others(dragItems.map((d) => d.id)));
   }
@@ -256,7 +262,7 @@
       <p class="text-dim text-sm">{m.settings_home_layout_description()}</p>
     </div>
     <a
-      href="/app/settings/appearance/home"
+      href={isUiV2() ? "/app?customize" : "/app/settings/appearance/home"}
       class="btn btn-primary group shrink-0 gap-1.5 self-start sm:self-center">
       <Icon
         name="layout"
@@ -302,6 +308,22 @@
       {/each}
     </div>
   </section>
+
+  {#if chatBubbleSettingShown()}
+    <section class="inset-card p-5 md:p-6">
+      <SettingRow
+        anchor="chat-bubble"
+        label={m.settings_chat_bubble()}
+        description={m.settings_chat_bubble_desc()}>
+        {#snippet control()}
+          <Switch
+            label={m.settings_chat_bubble()}
+            checked={!chatBubble.hidden}
+            onChange={(shown) => chatBubble.setHidden(!shown)} />
+        {/snippet}
+      </SettingRow>
+    </section>
+  {/if}
 
   <!-- The bottom bar only exists on a phone, and is kept on this device. -->
   {#if layout.compact}

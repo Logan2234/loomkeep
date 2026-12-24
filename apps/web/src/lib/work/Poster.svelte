@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import { type Snippet } from "svelte";
 
   // 2:3 poster, or square for an album cover. Falls back to a deterministic gradient (stable per title) with
@@ -14,6 +15,7 @@
     containerClass = "",
     draggable,
     square = false,
+    seasonal = false,
   }: {
     src?: string | null;
     title: string;
@@ -30,6 +32,8 @@
     draggable?: boolean;
     /** An album cover: square rather than a poster's 2:3. */
     square?: boolean;
+    /** Wears the season's decoration: the home's large posters only. */
+    seasonal?: boolean;
   } = $props();
 
   const aspect = $derived(square ? "aspect-square" : "aspect-2/3");
@@ -77,9 +81,10 @@
       {/if}
     </div>
   {/if}
+  {#if seasonal}<SeasonDecor slot="poster" />{/if}
   {#if adult}
     <span
-      class="bg-danger text-btn-fg absolute top-2 right-2 rounded-full px-1.5 py-0.5 text-[0.6rem] font-black shadow">
+      class="bg-danger text-btn-fg v2:text-bg absolute top-2 right-2 rounded-full px-1.5 py-0.5 text-[0.6rem] font-black shadow">
       18+
     </span>
   {/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type {
     ConversationDto,
     MessageDto,
@@ -14,7 +15,7 @@
     reportMessage,
   } from "#lib/api/chat.js";
   import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -66,13 +67,9 @@
   }));
   const conversation = $derived(conversationQuery.data);
 
-  const messagesQuery = createApiInfiniteQuery(() => ({
+  const messagesQuery = createPagedQuery(() => ({
     key: keys.chat.messages(conversationId),
-    fetch: (page: number) => getMessages(conversationId, page),
-    getPageItems: (page: PagedResult<MessageDto>) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last: PagedResult<MessageDto>, all) =>
-      last.hasMore ? all.length + 1 : undefined,
+    fetch: (page) => getMessages(conversationId, page),
   }));
   const messages = $derived(chronological(messagesQuery.pages));
 
@@ -445,7 +442,7 @@
           aria-label={m.common_loading()}></span>
       {:else if peer}
         <a
-          href="/app/u/{peer.username}"
+          href={profilePath(peer.username)}
           class="truncate underline decoration-transparent underline-offset-4 transition-[text-decoration-color] duration-150 hover:decoration-current"
           onclick={() => chat.close()}>
           {peerName}
@@ -549,7 +546,7 @@
           <a
             role="menuitem"
             class="menu-item"
-            href="/app/u/{peer.username}"
+            href={profilePath(peer.username)}
             onclick={() => chat.close()}>
             <Icon name="user" class="h-4 w-4" />
             {m.chat_view_profile()}

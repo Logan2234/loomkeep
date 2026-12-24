@@ -1,3 +1,4 @@
+import { ageInYears } from "@loomkeep/shared/rules";
 import type {
   AdminAgeBucketResponseDto,
   AdminCohortRowResponseDto,
@@ -93,17 +94,6 @@ const AGE_BUCKETS: { label: string; min: number; max: number | null }[] = [
   { label: "55-64", min: 55, max: 64 },
   { label: "65+", min: 65, max: null },
 ];
-
-/** Age in whole years at `now`, accounting for whether this year's birthday has passed yet. */
-export function ageInYears(birthDate: Date, now: Date): number {
-  let age = now.getUTCFullYear() - birthDate.getUTCFullYear();
-  const hadBirthdayThisYear =
-    now.getUTCMonth() > birthDate.getUTCMonth() ||
-    (now.getUTCMonth() === birthDate.getUTCMonth() &&
-      now.getUTCDate() >= birthDate.getUTCDate());
-  if (!hadBirthdayThisYear) age -= 1;
-  return age;
-}
 
 /** The bracket `birthDate` falls in at `now`, its label as the histogram shows it. */
 export function ageBracket(birthDate: Date, now: Date): string | null {

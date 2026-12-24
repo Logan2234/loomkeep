@@ -25,9 +25,11 @@
     card,
     label,
     gap = "gap-4",
-    wrapClass = "-mx-5 md:mx-0",
-    innerClass = "px-5 pt-2 pb-2 md:px-0",
-    snapPad = "scroll-pl-5 md:scroll-pl-0",
+    // In the V2, as much room around the cards as the light of the one pointed
+    // at spreads (`.carousel-strip`): the strip cuts whatever pokes out of it.
+    wrapClass = "-mx-5 md:mx-0 v2:md:-mx-8",
+    innerClass = "px-5 pt-2 pb-2 md:px-0 v2:-mt-6 v2:-mb-6 v2:pt-8 v2:pb-8 v2:md:px-8",
+    snapPad = "scroll-pl-5 md:scroll-pl-0 v2:md:scroll-pl-8",
     alwaysDots = false,
   }: {
     items: T[];
@@ -202,7 +204,7 @@
       role="region"
       aria-label={label}
       tabindex={hasFocusableChildren ? undefined : 0}
-      class="no-scrollbar focus-visible:outline-accent flex snap-x {gap} {innerClass} {snapPad} overflow-x-auto overflow-y-hidden select-none focus-visible:outline-2 focus-visible:outline-offset-2 {dragging
+      class="carousel-strip no-scrollbar focus-visible:outline-accent flex snap-x {gap} {innerClass} {snapPad} overflow-x-auto overflow-y-hidden select-none focus-visible:outline-2 focus-visible:outline-offset-2 {dragging
         ? 'cursor-grabbing'
         : 'cursor-grab'}"
       onscroll={updateEdges}
@@ -211,7 +213,7 @@
       onclickcapture={onClickCapture}>
       {#each items as item (keyOf(item))}
         <div
-          class="w-fit shrink-0 snap-start"
+          class="pointer-events-auto w-fit shrink-0 snap-start"
           animate:flip={{ duration: reduced ? 0 : 250 }}>
           {@render card(item)}
         </div>

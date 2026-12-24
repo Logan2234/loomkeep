@@ -6,6 +6,7 @@ import type { CommitImportDto } from "../../dto/commit-import.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
+import { ImportRunService } from "../../import-run.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { TvTimeImportSource } from "./tvtime.source";
 
@@ -60,7 +61,10 @@ function makeService() {
     vi.fn<(args: { data: { episodeId: string }[] }) => void>();
   const prisma = {
     season: { findMany: vi.fn() },
-    review: { findUnique: vi.fn().mockResolvedValue(null) },
+    review: {
+      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
     episode: { count: vi.fn() },
     episodeWatch: {
       count: vi.fn().mockResolvedValue(0),
@@ -93,6 +97,9 @@ function makeService() {
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
     importRun: { create: vi.fn(), upsert: vi.fn() },
+    importAnalysisCounter: {
+      upsert: vi.fn().mockResolvedValue({ count: 1 }),
+    },
     $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
   };
   const mediaItemService = {
@@ -119,14 +126,21 @@ function makeService() {
     [source],
     prisma as never,
     {} as never,
-    { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never, // XpService stub
-    { evaluate: vi.fn() } as never, // AchievementService stub
     {
       emitToUser: vi.fn(),
       isOnline: vi.fn().mockResolvedValue(true),
-    } as never, // EventsGateway stub
-    { create: vi.fn() } as never, // NotificationService stub
-    { importFailed: vi.fn() } as never, // ImportAlertService stub
+    } as never,
+    { create: vi.fn() } as never,
+    { importFailed: vi.fn() } as never,
+    new ImportRunService(
+      prisma as never,
+      { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never,
+      { evaluate: vi.fn() } as never,
+      {
+        emitToUser: vi.fn(),
+        isOnline: vi.fn().mockResolvedValue(true),
+      } as never,
+    ),
   );
   return { prisma, mediaItemService, tmdb, reviews, lists, service };
 }
@@ -312,7 +326,11 @@ describe("TvTimeImportSource (via ImportJobService)", () => {
       "500",
       "SERIES",
     );
-    expect(prisma.episodeWatch.createMany).toHaveBeenCalledTimes(2);
+    // Both watched episodes of the one series, in a single insert.
+    expect(prisma.episodeWatch.createMany).toHaveBeenCalledTimes(1);
+    expect(prisma.episodeWatch.createMany.mock.calls[0][0].data).toHaveLength(
+      2,
+    );
     const tile = (id: string) => job.report!.tiles.find((t) => t.id === id);
     expect(tile("series")!.value).toBe(1);
     expect(tile("episodes")!.value).toBe(2);

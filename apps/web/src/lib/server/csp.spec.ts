@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { extendCsp, integrationSources } from "./csp";
+import {
+  CATALOG_IMAGE_SOURCES,
+  extendCsp,
+  integrationSources,
+  WORKER_SOURCES,
+} from "./csp";
 
 describe("integrationSources", () => {
   it("allows the origin of each configured integration where it's used", () => {
@@ -36,6 +41,19 @@ describe("integrationSources", () => {
       "frame-src": [],
       "img-src": [],
     });
+  });
+});
+
+describe("CATALOG_IMAGE_SOURCES", () => {
+  // The API sends artists' photos as links to Wikimedia Commons' own files.
+  it("lets an artist's photo through", () => {
+    expect(CATALOG_IMAGE_SOURCES).toContain("https://upload.wikimedia.org");
+  });
+});
+
+describe("WORKER_SOURCES", () => {
+  it("lets qr-scanner's decoder and the service worker start", () => {
+    expect(WORKER_SOURCES).toEqual(["self", "blob:"]);
   });
 });
 

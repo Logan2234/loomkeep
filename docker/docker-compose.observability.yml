@@ -137,7 +137,7 @@ services:
       - /var/lib/docker:/var/lib/docker:ro
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     logging: *default-logging
     command:

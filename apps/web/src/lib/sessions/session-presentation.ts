@@ -1,3 +1,7 @@
+import { m } from "#lib/paraglide/messages.js";
+import { formatDate } from "#lib/ui/format.js";
+import { localDateInput } from "../ui/date";
+
 export { localDateInput } from "../ui/date";
 
 export function sessionDateToIso(value: string): string {
@@ -50,4 +54,22 @@ export function groupSessionsByCycle<S extends { durationMinutes: number }>(
   }
 
   return [...groups.values()];
+}
+
+/** "Today", "Yesterday", then "21 Dec", with its year when it isn't this one. */
+export function shortDay(occurredAt: string, now: Date): string {
+  const date = new Date(occurredAt);
+  const day = localDateInput(date);
+  if (day === localDateInput(now)) return m.common_today();
+  const yesterday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate() - 1,
+  );
+  if (day === localDateInput(yesterday)) return m.common_yesterday();
+  return formatDate(date, {
+    day: "numeric",
+    month: "short",
+    ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }),
+  });
 }

@@ -4,11 +4,11 @@ import {
   type JwtPayload,
   CurrentUser,
 } from "../auth/decorators/current-user.decorator";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { GhostSwitchImpactResponseDto } from "./dto/ghost-switch-impact-response.dto";
 import { UpdateVisibilitySettingsBody } from "./dto/update-visibility.dto";
 import { VisibilitySettingsResponseDto } from "./dto/visibility-settings-response.dto";
 import { PrivacyService } from "./privacy.service";
-import { SocialFeatureGuard } from "./social-feature.guard";
 
 // Own privacy config (profile access + the visibility matrix). Gated by the FF.
 @UseGuards(SocialFeatureGuard)

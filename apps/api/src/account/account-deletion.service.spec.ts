@@ -2,7 +2,8 @@ import { Prisma } from "@prisma/client";
 import { vi, type Mock } from "vitest";
 import type { AuthService } from "../auth/auth.service";
 import type { ChatService } from "../chat/chat.service";
-import type { ListService } from "../lists/list.service";
+import { ConversationService } from "../chat/conversation.service";
+import type { ListMemberService } from "../lists/list-member.service";
 import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { SecurityEventService } from "../security/security-event.service";
@@ -27,20 +28,20 @@ function makeService() {
   } as unknown as PrismaService;
   const lists = {
     reassignOwnedListsOnAccountDeletion: vi.fn(),
-  } as unknown as ListService;
+  } as unknown as ListMemberService;
   const security = {
     record: vi.fn(),
     forgetIps: vi.fn(),
   } as unknown as SecurityEventService;
 
-  const mail = { sendAccountDeleted: vi.fn() } as unknown as MailService;
+  const mail = { send: vi.fn() } as unknown as MailService;
 
   const auth = { revokeAllSessions: vi.fn() } as unknown as AuthService;
 
-  const chat = {
-    eraseAuthor: vi.fn(),
+  const chat = { eraseAuthor: vi.fn() } as unknown as ChatService;
+  const conversations = {
     purgeEmptyConversations: vi.fn(),
-  } as unknown as ChatService;
+  } as unknown as ConversationService;
 
   const service = new AccountDeletionService(
     prisma,
@@ -49,8 +50,9 @@ function makeService() {
     mail,
     auth,
     chat,
+    conversations,
   );
-  return { service, prisma, lists, security, mail, auth, chat };
+  return { service, prisma, lists, security, mail, auth, chat, conversations };
 }
 
 describe("AccountDeletionService.deleteAccount", () => {
@@ -115,7 +117,7 @@ describe("AccountDeletionService.deleteAccount", () => {
   // GDPR erasure: unlinking the author alone would leave text that can
   // still identify them in the other member's conversation.
   it("erases the account's messages before it goes, then drops the conversations left empty", async () => {
-    const { service, prisma, chat } = makeService();
+    const { service, prisma, chat, conversations } = makeService();
     const calls: string[] = [];
     (chat.eraseAuthor as Mock).mockImplementation(async () => {
       calls.push("erase");
@@ -123,9 +125,11 @@ describe("AccountDeletionService.deleteAccount", () => {
     (prisma.user.delete as Mock).mockImplementation(async () => {
       calls.push("delete");
     });
-    (chat.purgeEmptyConversations as Mock).mockImplementation(async () => {
-      calls.push("purge");
-    });
+    (conversations.purgeEmptyConversations as Mock).mockImplementation(
+      async () => {
+        calls.push("purge");
+      },
+    );
 
     await service.deleteAccount("user-1", "self", "Suppression demandée");
 
@@ -188,13 +192,14 @@ describe("AccountDeletionService.deleteAccount", () => {
     (prisma.user.delete as Mock).mockImplementation(async () => {
       calls.push("delete");
     });
-    (mail.sendAccountDeleted as Mock).mockImplementation(async () => {
+    (mail.send as Mock).mockImplementation(async () => {
       calls.push("mail");
     });
 
     await service.deleteAccount("user-1", "self", "Suppression demandée");
 
-    expect(mail.sendAccountDeleted).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "accountDeleted",
       { email: "alice@example.com", locale: "en" },
       "self",
     );

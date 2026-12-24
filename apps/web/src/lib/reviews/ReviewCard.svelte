@@ -5,15 +5,15 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { flashAnchor, isFlashTarget } from "#lib/shell/flash-anchor.js";
-  import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { TextClamp } from "#lib/ui/text-clamp.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import { ratingWord } from "#lib/reviews/rating-words.js";
   import {
     SpoilerSensitivity,
     type ReviewVoteValue,
   } from "@loomkeep/shared/enums";
-  import { levelProgress } from "@loomkeep/shared/rules";
-  import { tick, untrack } from "svelte";
+  import { levelProgress, profilePath } from "@loomkeep/shared/rules";
+  import { untrack } from "svelte";
   import Avatar from "../ui/Avatar.svelte";
   import Dropdown from "../ui/Dropdown.svelte";
   import Icon from "../ui/Icon.svelte";
@@ -45,17 +45,12 @@
     onReport?: () => void;
   } = $props();
 
-  const RESIZE_MS = 260;
-  const RESIZE_EASING = "cubic-bezier(0.2, 0.7, 0.2, 1)";
-  const reduced = prefersReducedMotion();
-
   const anchor = $derived(`review-${review.id}`);
-  let expanded = $state(false);
-  // Opened from a message's "Lire la critique entière": unfolded, once its
-  // text turns out to need it.
-  let unfoldOnArrival = untrack(() => isFlashTarget(anchor, page.url.hash));
-  let overflowing = $state(false);
-  let resizing = $state(false);
+  const clamp = new TextClamp(() => review.text, {
+    lines: () => 2,
+    // Opened from a message's "Lire la critique entière".
+    unfold: untrack(() => isFlashTarget(anchor, page.url.hash)),
+  });
   // The viewer wrote it, so there's nothing to hide from them. AUTO and
   // ALWAYS_HIDDEN read the same here — reviews have no per-item "already
   // finished this" signal the way episodes/seasons do (see CommentsPanel's
@@ -68,58 +63,6 @@
       auth.user?.spoilerSensitivity !== SpoilerSensitivity.ALWAYS_REVEALED,
   );
   const masked = $derived(spoilerApplies && !revealed);
-
-  let textEl = $state<HTMLParagraphElement>();
-
-  $effect(() => {
-    void review.text;
-    if (!textEl || expanded) return;
-    overflowing = textEl.scrollHeight > textEl.clientHeight + 1;
-    if (overflowing && unfoldOnArrival) expanded = true;
-    unfoldOnArrival = false;
-  });
-
-  // line-clamp can't be transitioned, so the height is animated explicitly
-  // between the clamped and full measurements. The clamp (and its ellipsis)
-  // only comes back once the collapse has finished.
-  async function toggleExpanded() {
-    if (!textEl || resizing) return;
-
-    if (reduced) {
-      expanded = !expanded;
-      return;
-    }
-
-    const from = textEl.offsetHeight;
-    resizing = true;
-
-    if (expanded) {
-      const to = clampedHeight(textEl);
-      const collapse = textEl.animate(
-        [{ height: `${from}px` }, { height: `${to}px` }],
-        { duration: RESIZE_MS, easing: RESIZE_EASING, fill: "forwards" },
-      );
-      await collapse.finished;
-      expanded = false;
-      await tick();
-      collapse.cancel();
-    } else {
-      expanded = true;
-      await tick();
-      const to = textEl.scrollHeight;
-      await textEl.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-        duration: RESIZE_MS,
-        easing: RESIZE_EASING,
-      }).finished;
-    }
-
-    resizing = false;
-  }
-
-  function clampedHeight(el: HTMLElement): number {
-    const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
-    return Math.round(lineHeight * 2);
-  }
 
   const xp = $derived(review.author?.xp);
   const level = $derived(
@@ -160,9 +103,9 @@
   {#if review.text}
     <div class="relative overflow-hidden rounded-lg">
       <p
-        bind:this={textEl}
+        bind:this={clamp.el}
         class="spoiler-text overflow-hidden text-sm leading-relaxed wrap-break-word"
-        class:line-clamp-2={!expanded}
+        class:line-clamp-2={!clamp.expanded}
         class:masked
         aria-hidden={masked}>
         {review.text}
@@ -224,7 +167,7 @@
           </span>
         {:else}
           <a
-            href="/app/u/{review.author.username}"
+            href={profilePath(review.author.username)}
             class="group flex min-w-0 items-center gap-2">
             <Avatar
               seed={review.author.username}
@@ -248,10 +191,10 @@
 
     <span class="flex-1"></span>
 
-    {#if overflowing || expanded}
+    {#if clamp.overflowing || clamp.expanded}
       <SeeMore
-        {expanded}
-        onclick={toggleExpanded}
+        expanded={clamp.expanded}
+        onclick={clamp.toggle}
         more={m.reviews_read_more()}
         less={m.reviews_read_less()}
         class="shrink-0" />

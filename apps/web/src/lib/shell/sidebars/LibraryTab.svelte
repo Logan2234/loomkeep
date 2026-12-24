@@ -21,7 +21,8 @@
   import {
     resolveLibraryDomains,
     scrollUpOnReselect,
-    type MobileDestination,
+    tabLabel,
+    type Destination,
   } from "#lib/shell/navigation.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fade } from "svelte/transition";
@@ -49,7 +50,7 @@
   let drag: { x: number; y: number; id: number; moved: boolean } | null = null;
   let swallowClick = false;
 
-  const tint = (d: MobileDestination) =>
+  const tint = (d: Destination) =>
     d.domain ? DOMAINS[d.domain].accent : "var(--accent)";
 
   function show(focusFirst = false) {
@@ -129,7 +130,7 @@
     else show(event.detail === 0);
   }
 
-  function pick(event: MouseEvent, domain: MobileDestination) {
+  function pick(event: MouseEvent, domain: Destination) {
     scrollUpOnReselect(event, domain.href, page.url);
     hide();
   }
@@ -153,7 +154,8 @@
 {:else if domains.length > 1}
   <NavTab
     icon={current?.icon ?? "library"}
-    label={current?.label ?? m.common_library()}
+    label={current?.label ??
+      tabLabel({ id: "library", label: m.common_library() })}
     ariaLabel={current
       ? m.nav_library_current({ domain: current.label })
       : m.nav_library_choose()}

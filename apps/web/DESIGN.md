@@ -1,4 +1,306 @@
-# Visual identity — "Séance"
+# Visual identity
+
+Two interfaces ship side by side until the V2 is finished. The V2 replaces the
+V1 screen by screen, for the accounts on the `ui-v2` flag only; everything
+after its section describes the V1, still what everyone else sees.
+
+## V2 (in progress, flag `ui-v2`)
+
+**Concept:** dark first, clean and quiet; the posters give the light and the
+colour. No loom or weaving imagery.
+
+**Rules of the redesign**
+
+- A V2 screen keeps every function of its V1. Whatever adds, removes, moves or
+  renames something is listed and decided by Logan before it is coded.
+- Nothing assumes four domains. Podcasts, board games and manga are coming: a
+  row of domains wraps, a table takes seven columns, a sentence doesn't list
+  or count them by hand. A planned domain shows its icon and its name in
+  `dim`, says it is planned, and gets its hue when it opens.
+- The V1 must not change: check it when a shared component is touched.
+- Tokens and shared classes live in `src/ui-v2.css`. Inside a component, a
+  `v2:` utility restyles, and `v2:hidden` / `hidden v2:block` swap markup.
+- The flag can only follow the signed-in device: the docs, the app icon and the
+  share image change for everyone on launch day.
+
+**Palette**: amber is the main action, progress and the active item, nothing
+else.
+
+| Token            | Dark                  | Light     | Use                                    |
+| ---------------- | --------------------- | --------- | -------------------------------------- |
+| `bg`             | `#0E0F13`             | `#F7F5F3` | page                                   |
+| `surface`        | `#15171D`             | `#FFFFFF` | block                                  |
+| `hover`          | `#1A1C23`             | `#EFECE6` | hovered row or chip, segmented track   |
+| `surface-2`      | `#23262F`             | `#EBE8E2` | secondary button, selected chip        |
+| `border`         | `#2A2D37`             | `#DEDAD2` | separator inside a block               |
+| `--field`        | `#6D7282`             | `#8A8172` | field and switch outline, 3:1 at least |
+| `fg`             | `#F1EFE9`             | `#1C1712` | text                                   |
+| `soft`           | `#C9CCD4`             | `#4A4338` | secondary text, unselected control     |
+| `dim`            | `#A3A8B5`             | `#645C4E` | metadata                               |
+| `accent`         | `#F5B841`             | `#7F5708` | progress, active item, link            |
+| `btn` / `btn-fg` | `#F5B841` / `#1A1406` | same      | main action                            |
+
+Success, danger, warning, the domain hues and the tiers are the V1's. A domain
+hue always comes with its icon and its name: games and books are too close for
+some colour-blind readers.
+
+**Type**: Bricolage Grotesque for titles, Hanken Grotesk for the rest, with
+tabular figures. No mono voice: `font-mono` and `.timecode` render in Hanken,
+only `code`, `kbd` and `pre` stay monospaced. Sizes are 13 (`text-xs`,
+`.text-micro`), 15 (`text-sm`), 16, 20 (`text-xl`), 28 (`text-3xl`) and 44 px
+(`text-5xl`); a redone screen uses no other, the landing's headline aside.
+Titles are in sentence case, never small capitals.
+
+**Shapes**: space separates blocks, not lines; a block gets a background when
+it can be moved or clicked. Radius 10px for controls, 44px high at least on
+their own (`.btn-sm` and `.btn-icon` extend their touch area instead).
+
+**Icons** (`lib/ui/Icon.svelte`, both versions): one hand. A 24 px grid, a
+1.75 stroke with round ends, corners of 3 on a container and 1.6 on a bar, the
+drawing within 3 to 21. One icon per meaning: the crown is the leaderboard,
+the cup an achievement, the piece board games. The five shortcuts of the
+installed app (`static/shortcut-*.svg`, and their Android glyphs) repeat them.
+
+**Fields**: a text field, a checkbox and a radio answer the pointer (the outline
+brightens), the press (a box shrinks to 0.9, its tick springs in) and the focus.
+The focus ring hugs the border, so both share one curve; a button keeps a gap
+around its own, and a bare link gets 6px corners.
+
+**Logo**: a poster beside a cover (`BrandMark`), and the name in one colour
+(`Wordmark`).
+
+**Motion**: what the V1 section says under "Motion", plus: a control shrinks to
+0.96 when pressed, the main button glows when hovered. An animation explains a
+change (progress, XP, a season finished) and never plays under reduced motion.
+A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
+closer inside its frame: the frame, and what lies over it, don't move.
+A container that would cut that light keeps room for it (`Carousel`).
+
+**Leaving a page**: nothing fades out with it, the next page would show under it
+(`page-exit.spec.ts`).
+
+**Loading**: placeholders stand for what isn't known yet only; the way back is
+real and works at once (`StageBack`).
+
+**Landing** (`routes/components/LandingV2.svelte`): the server reads the `lk-ui`
+cookie and loads one version only. Sections in order: hero, playable demo,
+import, domains, "what if it stops", phone, questions, final call; a
+self-hosted instance drops the ones that speak for loomkeep.app.
+
+- The wall wears the sign-in wall's trending covers (`landing-wall.ts`), each in
+  the place of a work of the same catalog, so books and albums keep their share.
+  Without an answer, it shows the covers picked by hand.
+- The poster wall is lit by a projector that follows the mouse; still on a
+  touch screen and under reduced motion. Scrims keep the text on a near-solid
+  ground wherever the light goes.
+- The demo gives the XP the app really gives (`landing-demo.ts`), and casts
+  the light of the poster it shows.
+- What an import brings or leaves behind repeats its guide in `apps/docs`.
+
+**Sign-in, errors, legal pages**: the sign-in wall drifts slowly under the same
+projector (`lib/ui/projector.ts`), the form on `surface` beside it. A field's
+name sits above it, never in its placeholder (`AuthField`). An error says what
+happened in plain words: no cinema vocabulary, someone may only track books.
+Its number is on an amber ticket (`ErrorTicket`): whole and "valid nowhere" for
+a 404, torn as the page arrives for any failure, which also offers a retry.
+
+**Menu** (the V1 components, restyled with `v2:`):
+
+- Desktop: the menu blends into the page, without panel or rule. Section
+  titles in sentence case ("Library", "Tracking"), "Activity feed" for the
+  feed. The amber ground keeps sliding to the active item. Messages (with its
+  count) joins the list; the chat bubble stays, with a setting to hide it (kept
+  on the device). Hidden, it still shows beside an open panel, to close it.
+- Settings, Admin and the profile (name, level, sign out) stay at the bottom of
+  the screen, apart from the list: they don't move when a domain is turned off.
+- The menu is open or folded, never unfolded by hovering. Its one button shows
+  under the pointer: in place of the logo when folded, right of the name when
+  open. The choice is kept on the device; without one, it starts open from
+  1024px. The settings, which have a column of their own, fold it.
+- The first-steps pill, the floating bell and the three navigation
+  styles stay; the V2 menu takes the place of Marquee. Dock sizes its buttons on
+  the height of the window, so seven domains still fit.
+- Phone: "Library" and "Profile" get short labels (`tabLabel`), the avatar stays. The active
+  tab's amber disc, the menu handle and the edge tab (alerts and messages)
+  don't change: icons beside a long page title don't fit.
+
+**Home** (`lib/home/`, the V1's blocks and grid):
+
+- Blocks sit on the page without a frame, lined up with its title; the frames
+  come back while customising. Titles keep their icon and lose the domain
+  prefix ("Games in progress"); in a narrow block they stay at 16px.
+- "To watch" has a third display, `featured`: one large work, its next step and
+  the others as thumbnails. It is the default of a home never customised; a
+  customised home keeps its row of posters until its owner picks it. The page
+  then glows with the poster's colour (`glow.svelte.ts`).
+- Level and streak: the days of the week (UTC, like the streak; sent to the
+  profile's owner only) and "36 XP to go". No sentence that nudges. The XP
+  gained floats up on both shells.
+- "What to watch tonight?" shows the day's pick, then "Another idea" goes
+  through the others, each once.
+- Default page: tonight's pick and music in the right column, quick links across
+  the bottom. The search ("Search" is one click away in the menu), "A year ago"
+  and the version number are left out; the search block can still be added.
+  Counts are written out ("Page 212 of 544").
+- Quick links: a list in one column, pills once there is room for several. A
+  link to a site wears an icon of the set or an emoji.
+- "Customize home" is a quiet link at the very end of the home, on both shells:
+  it serves twice a year, so it takes no room at the top.
+- Customising happens on the home itself (`/app?customize`, where the settings
+  lead), saved as you go with an undo (`layout-autosave.svelte.ts`). The title
+  names the mode, one line under it says what matters now, and the actions float
+  in a bar at the bottom, like a selection's: nothing crosses the page. A phone
+  edits its own home as a list.
+- Phone: a block is only as tall as what it shows. The level and streak pills,
+  the first-steps card and the dots under a row stay.
+
+**Library** (`lib/library/`, `lib/sagas/`):
+
+- Works/Sagas sits against the title. "10 titles · 81 h to watch" stays under it.
+- On the page: the saved views, a line of their own above the statuses (none
+  until there is one); a count beside each status, which follows the search and
+  the filters; four icons for the display mode; an icon for selecting. "Sorted
+  by" opens a small sort menu in place.
+- Cards: the progress bar under the poster, only once started (the room stays,
+  so titles line up). A work not started says its length, or its status when
+  the length is unknown. Paused and ghost come first, with their icon ("On
+  hold, 16 / 20"). Hover: `CoverFrame`, and the favourite star.
+- Table: no frame, status as text, progress under its count. Every column, sort,
+  star and in-place edit stays. Release year becomes a sort and a hidden column.
+- Wall: eight or ten a row, with progress, star and title on hover.
+- Compact: titles on several columns, with their progress and star.
+- A finished work says its rating, or the day it was finished, without a bar. A
+  game says its hours played, a book "Page 212 of 544"; an album keeps its
+  artist and drops its status.
+- Statuses are evenly spaced. When they and the icons don't fit side by side, the
+  icons join the sort's line, the statuses tighten and the search shrinks.
+- Filters open beside the works, which close up without dimming, and stay open:
+  the panel slides in and every poster glides to its new place, both ways. Under
+  1024px they open over the page.
+  Yes/no filters are buttons with an icon. Every sort, both orders, the loans and
+  the table's columns stay; the size of the posters (cards and wall) joins
+  them.
+- Selecting: a round tick at the top right and a ring around the poster; the star
+  hides meanwhile. One centred bar holds every action and "Select all".
+- Sagas: a large fan of posters without a frame, the count, the next work and its
+  button. One segment per work keeps its status colour and leads to the work;
+  pointing at one brings its poster to the front. A line filters by state (in
+  progress, waiting, finished), and the sections stay. "Mark all as seen", for
+  every work already out, is in a menu on the row and on a work's page; with
+  nothing left to mark, there is no menu.
+- Artists: round pictures (the latest album's cover: the library has no portraits)
+  in a grid, ringed by the share of the discography heard. Sections, next album
+  and its button stay.
+- Phone: search and filters are icons on the title's row, Works/Sagas is beside
+  the count, and the statuses take the full width. Saved views stay on the page;
+  display and selection stay in the filters. A long press on a saga with
+  something left to mark opens its works and its actions.
+
+**Work pages** (`lib/work/stage/`, one page component per domain):
+
+- The route keeps the queries, the mutations and the windows; `MediaPage`,
+  `GamePage`, `BookPage` and `MusicPage` only lay them out. The sentence and the
+  bar under the header come from one plain function per domain
+  (`media-progress.ts`…), tested on its own.
+- Header: the poster on the left with its glow, the picture sliding under the
+  menu. Only a picture gives it a minimum height: without one, it is as tall
+  as what it says. The status is the only solid pill and opens a small menu to change it;
+  the other pills, the ratings and the back button are dark glass, in both
+  themes. On a phone, no poster over a picture; a cover alone is centred.
+- One yellow button per page: the next step ("S3 E1 watched", "Reading
+  session"). Done, it turns quiet ("Rewatch"). Not tracked, "Add to my library"
+  stands with lists, the discussion and sharing only (listing a work doesn't
+  track it). A small bar repeats the title and
+  the actions once the header is out of sight.
+- One bar the width of the page, in amber, with friends where they stand and the
+  percentage on hover. Up to date and finished, it is green; up to date, its end
+  is dashed. A film or an album has no bar, only its sentence. A game's runs to
+  100% and marks the usual lengths; without a known length there is none.
+- Right column: rating, where to watch, friends, tracking, details. A block with
+  nothing to say isn't drawn. A phone gets one column, what the page is opened
+  for first and the details last.
+- Rating: the wave (`RatingWave`), twenty bars for half points. It is a slider:
+  arrows, drag or tap.
+- Sessions (`lib/sessions/stage/`): a week of bars (time for a game, pages for a
+  book), the latest ones, then the history in a window. Logging asks for one
+  large number, already set; the rest is optional.
+- Rewards: "+XP" beside the tick, the segments of a finished season lighting up
+  in turn, and the poster's gleam for a finished season only. "+XP" goes with
+  gamification, and nothing moves with reduced motion.
+- A physical copy is named by its format alone ("Vinyl").
+- What unfolds ("See more", "View all") stays unfolded: its button goes away.
+- On a wide screen the "Up next" bar leaves at the end of the episode list; on a
+  phone it stays above the tab bar.
+- A text link that leaves the app ends with ↗; a service with its logo needs none.
+
+**Search** (`lib/search/`):
+
+- The field is the page's title, the domains are pills under it (they filter one
+  same search). "All" answers with the best match, large, in its cover's light,
+  the people and studios beside it, then a list per domain with the domain's icon
+  in its colour. A person, studio or franchise named exactly as typed is the best
+  match, unless a work has that very title.
+- A light spreads behind the field in use, amber or in the open domain's colour,
+  then in the colours of the best match; the glass takes the domain's icon and a
+  line runs while the catalogues answer. The empty field names what it can find,
+  in turn.
+- Three people beside the best match, no taller than its cover; "See more" opens
+  the others across the page, under both, not down the column.
+- A tick for "already in the library" is amber; the best match says it in words.
+- The best match shows once every catalogue answered: it never jumps.
+- A domain's results: its filter, or how many there are, and the round icon that
+  starts a selection, as in the library. A long press and X still do.
+- `WorkTile` is a catalogue's work everywhere: a cover without a frame, the
+  status in words, and "+" always visible when it isn't tracked.
+- A list of members has quiet buttons: the page keeps its one yellow button.
+
+**Person, studio and franchise pages** (`lib/creators/`, on `WorkStage`):
+
+- Same header as a work, in the colours of the portrait, or of the best known
+  work: a logo on white gives none. The logo stays on white in both themes.
+- Tabs, not pills, switch between trades: the content changes, nothing is
+  filtered. "5 of 12 watched" follows the open tab, short films and announcements
+  aside, and only shows from the first one on. None for a studio or a franchise,
+  whose works come a page at a time.
+- Biography, details and links on the right; the photo's credit at the bottom.
+
+# Seasons (V1 and V2)
+
+A few weeks a year, the app dresses up (`src/lib/seasons/`). The current season
+fills fixed places (`SeasonSlot`: loading screen, logo, home title, home posters,
+avatars, public poster wall) through `<SeasonDecor slot="…" />`, which draws
+nothing out of season. Screens never name a season.
+
+- **Adding one**: a folder beside `christmas/`, exporting a `Season` (its dates,
+  its components by place), and its line in `SEASONS` (`seasons.ts`). Leave out
+  the places it doesn't decorate. On overlapping dates, the first of the list wins.
+- **Dates** are the viewer's own, and come back every year (`between("12-01",
+"01-01")`); a movable feast writes its own `Period`. One place can have a
+  shorter period: Christmas puts hats on avatars on the 24th and 25th only.
+- **Progress bars**: the home carries `data-season`; the season's stylesheet sets
+  `--season-progress` there, an image over the amber. Other pages keep the amber.
+- Decorations are `aria-hidden`, let clicks through, never move the layout's
+  blocks around, hold still under reduced motion, and are checked in both themes.
+  Nothing falls endlessly inside the app: only on the loading screen and the
+  public walls. A season may use its own colours, red included.
+
+**Achievements, leaderboard, reviews, lists**:
+
+- Achievements: a medal (`Medal`) in the metal reached, its ring the way to the
+  next tier; a blank when nothing is earned. The goal shows on hover, the tiers,
+  rarity and pin once opened. On top, the badges worn on the profile with their
+  free places, then the three nearest to being earned.
+- Leaderboard: a podium, then rows whose bar compares the XP to the leader's.
+  The level is the account's, whatever the period.
+- Reviews: one column, the rating large. The bars above count each rating, and
+  keep the reviews that have it. The domains are pills: they filter.
+- Lists: a hand of covers (`ListFan`), the first work in front. A list's page has
+  a work's header. Ranked, every work is a row with its number, all the same
+  size; the domain is only said when there are several. What can be done to a
+  work shows when pointed at, or by holding a finger on it. Nothing about the
+  viewer's own library.
+
+# V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.
 Applies to the whole `apps/web` front. The semantic custom properties in

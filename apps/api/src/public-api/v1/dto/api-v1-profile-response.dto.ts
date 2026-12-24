@@ -1,8 +1,6 @@
-import type { ApiV1ProfileDto } from "../api-v1.types";
-
 import { ApiProperty } from "@nestjs/swagger";
 import { ApiV1ProgressionResponseDto } from "./api-v1-progression-response.dto";
-export class ApiV1ProfileResponseDto implements ApiV1ProfileDto {
+export class ApiV1ProfileResponseDto {
   /**
    * The account's id.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

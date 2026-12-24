@@ -6,12 +6,14 @@ import type { ScheduledDeletionService } from "../account/scheduled-deletion.ser
 import type { AuthService } from "../auth/auth.service";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import type { ChatService } from "../chat/chat.service";
+import { ConversationService } from "../chat/conversation.service";
 import type { CommentService } from "../comments/comment.service";
 import { AppException } from "../common/app.exception";
 import { DEFAULT_PAGE_SIZE } from "../common/pagination.util";
 import type { EntitlementService } from "../entitlements/entitlement.service";
 import type { EventsGateway } from "../events/events.gateway";
 import type { XpService } from "../gamification/xp.service";
+import type { ListMemberService } from "../lists/list-member.service";
 import type { ListService } from "../lists/list.service";
 import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
@@ -99,10 +101,10 @@ function makeController() {
     listFollowing: vi.fn(),
   } as unknown as FollowService;
   const reports = { listAgainstUser: vi.fn() } as unknown as ReportService;
-  const lists = {
+  const lists = { listEditable: vi.fn() } as unknown as ListService;
+  const listMembers = {
     reassignOwnedListsOnAccountDeletion: vi.fn(),
-    listEditable: vi.fn(),
-  } as unknown as ListService;
+  } as unknown as ListMemberService;
   const moderationDecisions = {
     record: vi.fn(),
   } as unknown as ModerationDecisionService;
@@ -110,24 +112,21 @@ function makeController() {
     setPlan: vi.fn().mockResolvedValue({ plan: "PREMIUM" }),
   } as unknown as EntitlementService;
   const xp = { adjust: vi.fn().mockResolvedValue(150) } as unknown as XpService;
-  const mail = { sendAccountDeleted: vi.fn() } as unknown as MailService;
+  const mail = { send: vi.fn() } as unknown as MailService;
   const accountDeletion = new AccountDeletionService(
     prisma,
-    lists,
+    listMembers,
     securityEvents,
     mail,
     authService,
-    {
-      eraseAuthor: vi.fn(),
-      purgeEmptyConversations: vi.fn(),
-    } as unknown as ChatService,
+    { eraseAuthor: vi.fn() } as unknown as ChatService,
+    { purgeEmptyConversations: vi.fn() } as unknown as ConversationService,
   );
 
   const scheduledDeletions = {
     cancelByAdmin: vi.fn(),
   } as unknown as ScheduledDeletionService;
   const controller = new AdminUsersController(
-    prisma,
     authService,
     dataExport,
     securityEvents,
@@ -155,6 +154,7 @@ function makeController() {
     entitlements,
     xp,
     lists,
+    listMembers,
     mail,
   };
 }
@@ -561,6 +561,7 @@ describe("AdminUsersController.getUserLibrary", () => {
         createdAt,
         mediaItem: {
           title: "Dune",
+          type: "MOVIE",
           coverUrl: "https://img/dune.jpg",
           canonicalSource: "TMDB",
           externalIds: [{ source: "TMDB", externalId: "438631" }],
@@ -770,6 +771,7 @@ describe("AdminUsersController.sendPasswordResetLink", () => {
 
     expect(authService.requestPasswordReset).toHaveBeenCalledWith(
       "alice@example.com",
+      { required: true },
     );
   });
 });
@@ -805,7 +807,7 @@ describe("AdminUsersController.deleteUser", () => {
       controller,
       prisma,
       authService,
-      lists,
+      listMembers,
       mail,
       moderationDecisions,
     } = makeController();
@@ -827,9 +829,9 @@ describe("AdminUsersController.deleteUser", () => {
     });
     await controller.deleteUser("user-2", jwtPayload("user-1"), REASON_BODY);
     expect(calls).toEqual(["notice", "revoke", "delete"]);
-    expect(lists.reassignOwnedListsOnAccountDeletion).toHaveBeenCalledWith(
-      "user-2",
-    );
+    expect(
+      listMembers.reassignOwnedListsOnAccountDeletion,
+    ).toHaveBeenCalledWith("user-2");
     expect(prisma.securityEvent.updateMany).toHaveBeenCalledWith({
       where: { userId: "user-2", type: { not: "USER_DELETED" } },
       data: { detail: null },
@@ -839,7 +841,7 @@ describe("AdminUsersController.deleteUser", () => {
       data: { email: null },
     });
     expect(prisma.reviewRevision.deleteMany).toHaveBeenCalled();
-    expect(mail.sendAccountDeleted).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
   it("rejects an admin deleting their own account", async () => {
     const { controller } = makeController();

@@ -5,6 +5,7 @@ import type { PushService } from "../notifications/push.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AppBadgeService } from "./app-badge.service";
 import type { ChatService } from "./chat.service";
+import { ConversationService } from "./conversation.service";
 import type { WorkThreadService } from "./work-thread.service";
 
 function makeService(chatEnabled: boolean) {
@@ -32,7 +33,7 @@ function makeService(chatEnabled: boolean) {
       prisma,
       config,
       notifications,
-      chat,
+      chat as unknown as ConversationService,
       threads,
       push,
     ),

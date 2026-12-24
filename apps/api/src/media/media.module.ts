@@ -15,8 +15,10 @@ import { MediaLibraryController } from "./media-library.controller";
 import { MediaLibraryService } from "./media-library.service";
 import { MediaProgressService } from "./media-progress.service";
 import { MediaSagaService } from "./media-saga.service";
+import { MediaWatchBatchService } from "./media-watch-batch.service";
 import { MediaController } from "./media.controller";
 import { OmdbService } from "./omdb.service";
+import { TmdbCreatorProvider } from "./providers/tmdb-creator.provider";
 import { TmdbProvider } from "./providers/tmdb.provider";
 import { SagaSyncService } from "./saga-sync.service";
 
@@ -42,11 +44,13 @@ import { SagaSyncService } from "./saga-sync.service";
     MediaDomainAdapter,
     MediaItemService,
     TmdbProvider,
+    TmdbCreatorProvider,
     OmdbService,
     SagaSyncService,
     MediaProgressService,
     MediaLibraryService,
     MediaEpisodesService,
+    MediaWatchBatchService,
     MediaDetailService,
     MediaSagaService,
     MediaDiscoverService,
@@ -57,6 +61,7 @@ import { SagaSyncService } from "./saga-sync.service";
     MediaDomainAdapter,
     MediaItemService,
     TmdbProvider,
+    TmdbCreatorProvider,
     SagaSyncService,
     MediaProgressService,
     MediaLibraryService,

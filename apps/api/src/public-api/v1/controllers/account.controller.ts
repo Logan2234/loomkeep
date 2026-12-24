@@ -4,8 +4,6 @@ import { Controller, Get, Param, Query, UseGuards } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ApiOperation, ApiParam } from "@nestjs/swagger";
 import { DataExportService } from "../../../account/data-export.service";
-import type { UserDataExportDto } from "../../../account/data-export.types";
-import { PublicApi } from "../../../api-keys/public-api.decorator";
 import type { JwtPayload } from "../../../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../../../auth/decorators/current-user.decorator";
 import { parsePageQuery } from "../../../common/pagination.util";
@@ -13,20 +11,12 @@ import { GamificationFeatureGuard } from "../../../gamification/gamification-fea
 import { NotificationService } from "../../../notifications/notification.service";
 import { ReviewService } from "../../../reviews/review.service";
 import { UserDataExportResponseDto } from "../../../users/dto/data-export/user-data-export-response.dto";
+import { PublicApi } from "../../public-api.decorator";
 import {
   ApiV1BadRequest,
   ApiV1NotFound,
   ApiV1OkResponse,
 } from "../api-responses";
-import type {
-  ApiV1AchievementDto,
-  ApiV1ListDetailDto,
-  ApiV1ListDto,
-  ApiV1NotificationsDto,
-  ApiV1ProfileDto,
-  ApiV1ReviewDto,
-  ApiV1StatsSummaryDto,
-} from "../api-v1.types";
 import { LangQueryDto, ReviewsQueryDto } from "../dto/queries.dto";
 import {
   ApiV1AchievementResponseDto,
@@ -66,7 +56,7 @@ export class ListsV1Controller {
     description: "The caller's lists, plus the ones shared with them.",
   })
   @ApiV1OkResponse({ type: ApiV1ListResponseDto, isArray: true })
-  list(@CurrentUser() user: JwtPayload): Promise<ApiV1ListDto[]> {
+  list(@CurrentUser() user: JwtPayload): Promise<ApiV1ListResponseDto[]> {
     return this.lists.list(user.sub);
   }
 
@@ -92,7 +82,7 @@ export class ListsV1Controller {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
     @Query() query: LangQueryDto,
-  ): Promise<ApiV1ListDetailDto> {
+  ): Promise<ApiV1ListDetailResponseDto> {
     return this.lists.get(user.sub, id, query.lang);
   }
 }
@@ -110,7 +100,9 @@ export class StatsV1Controller {
       "Counts per domain and normalised status, time spent, and this year's reading goal.",
   })
   @ApiV1OkResponse({ type: ApiV1StatsSummaryResponseDto })
-  summary(@CurrentUser() user: JwtPayload): Promise<ApiV1StatsSummaryDto> {
+  summary(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ApiV1StatsSummaryResponseDto> {
     return this.stats.summary(user.sub);
   }
 }
@@ -140,7 +132,7 @@ export class ReviewsV1Controller {
   async list(
     @CurrentUser() user: JwtPayload,
     @Query() query: ReviewsQueryDto,
-  ): Promise<ApiV1ReviewDto[]> {
+  ): Promise<ApiV1ReviewResponseDto[]> {
     const reviews = await this.reviews.listMine(user.sub);
     const targets = query.domain ? REVIEW_TARGETS[query.domain] : null;
     const items = reviews
@@ -181,7 +173,7 @@ export class ProfileV1Controller {
       "`progression` is null when gamification is off on this instance.",
   })
   @ApiV1OkResponse({ type: ApiV1ProfileResponseDto })
-  get(@CurrentUser() user: JwtPayload): Promise<ApiV1ProfileDto> {
+  get(@CurrentUser() user: JwtPayload): Promise<ApiV1ProfileResponseDto> {
     return this.profile.get(user.sub);
   }
 
@@ -200,7 +192,7 @@ export class ProfileV1Controller {
   @ApiV1OkResponse({ type: ApiV1AchievementResponseDto, isArray: true })
   achievements(
     @CurrentUser() user: JwtPayload,
-  ): Promise<ApiV1AchievementDto[]> {
+  ): Promise<ApiV1AchievementResponseDto[]> {
     return this.profile.achievements(user.sub);
   }
 }
@@ -225,7 +217,9 @@ export class NotificationsV1Controller {
       "The 50 most recent notifications, read or not, newest first, with how many are still unread. Read ones are kept 90 days.",
   })
   @ApiV1OkResponse({ type: ApiV1NotificationsResponseDto })
-  async list(@CurrentUser() user: JwtPayload): Promise<ApiV1NotificationsDto> {
+  async list(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<ApiV1NotificationsResponseDto> {
     const [page, counts] = await Promise.all([
       this.notifications.history(
         user.sub,
@@ -264,7 +258,7 @@ export class ExportV1Controller {
       "Everything the account holds, in the same format as Settings › Export: a backup, or a way to move elsewhere. Once an hour per account: a second call within the hour gets a `429` (`api.rate_limited`) and a `Retry-After`.",
   })
   @ApiV1OkResponse({ type: UserDataExportResponseDto })
-  export(@CurrentUser() user: JwtPayload): Promise<UserDataExportDto> {
+  export(@CurrentUser() user: JwtPayload): Promise<UserDataExportResponseDto> {
     return this.dataExport.buildExport(user.sub);
   }
 }

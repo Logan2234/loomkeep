@@ -107,6 +107,7 @@ const COPY = {
       commentReply: (actor: string) => `${actor} t'a répondu`,
       commentMention: (actor: string) => `${actor} t'a mentionné`,
     },
+    commentSpoiler: "Contient un spoiler",
     listItemsAdded: (count: number, listTitle: string) =>
       `a ajouté ${count} titres à « ${listTitle} »`,
     activityReaction: {
@@ -165,6 +166,10 @@ const COPY = {
       importFailed: (source: string) => ({
         title: "Import en échec",
         body: `Un import ${source} a échoué.`,
+      }),
+      mailFailed: () => ({
+        title: "E-mails en échec",
+        body: "Le serveur d'e-mail n'a pas pu envoyer un message malgré les nouvelles tentatives.",
       }),
       quota: (provider: string, percent: number) => ({
         title: "Quota d'un catalogue",
@@ -282,6 +287,7 @@ const COPY = {
       commentReply: (actor: string) => `${actor} replied to you`,
       commentMention: (actor: string) => `${actor} mentioned you`,
     },
+    commentSpoiler: "Contains a spoiler",
     listItemsAdded: (count: number, listTitle: string) =>
       `added ${count} titles to “${listTitle}”`,
     activityReaction: {
@@ -339,6 +345,10 @@ const COPY = {
       importFailed: (source: string) => ({
         title: "Import failed",
         body: `A ${source} import failed.`,
+      }),
+      mailFailed: () => ({
+        title: "Emails failing",
+        body: "The mail server couldn't send a message, even after retrying.",
       }),
       quota: (provider: string, percent: number) => ({
         title: "Catalogue quota",
@@ -460,6 +470,7 @@ const COPY = {
       commentReply: (actor: string) => `${actor} ti ha risposto`,
       commentMention: (actor: string) => `${actor} ti ha menzionato`,
     },
+    commentSpoiler: "Contiene uno spoiler",
     listItemsAdded: (count: number, listTitle: string) =>
       `ha aggiunto ${count} titoli a “${listTitle}”`,
     activityReaction: {
@@ -518,6 +529,10 @@ const COPY = {
       importFailed: (source: string) => ({
         title: "Importazione non riuscita",
         body: `Un'importazione ${source} non è riuscita.`,
+      }),
+      mailFailed: () => ({
+        title: "E-mail non inviate",
+        body: "Il server di posta non è riuscito a inviare un messaggio, nemmeno riprovando.",
       }),
       quota: (provider: string, percent: number) => ({
         title: "Quota di un catalogo",
@@ -608,6 +623,8 @@ export interface NotificationCopy {
     commentReply: (actor: string) => string;
     commentMention: (actor: string) => string;
   };
+  /** Stands for the text of a comment tagged as a spoiler. */
+  commentSpoiler: string;
   listItemsAdded: (count: number, listTitle: string) => string;
   activityReaction: {
     body: (emote: string, title: string) => string;
@@ -637,6 +654,7 @@ export interface NotificationCopy {
     jobFailed: (job: string) => PushText;
     jobRecovered: (job: string) => PushText;
     importFailed: (source: string) => PushText;
+    mailFailed: () => PushText;
     quota: (provider: string, percent: number) => PushText;
     newUser: (name: string) => PushText;
     updateAvailable: (version: string) => PushText;

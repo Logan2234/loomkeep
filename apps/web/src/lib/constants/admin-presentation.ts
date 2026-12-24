@@ -3,15 +3,19 @@ import { m } from "#lib/paraglide/messages.js";
 import { DATE_MEDIUM_OPTIONS, formatDate } from "#lib/ui/format.js";
 import type { ServiceArea } from "@loomkeep/shared/contracts";
 
-// These French strings are wire identifiers in ServiceArea, not display labels.
+/** Share of a provider's quota past which it is flagged, before calls start failing. */
+export const QUOTA_WARN_PERCENT = 80;
+
+export const BACKUP_JOB_KEY = "backup.run";
+
 const AREA_LABELS = {
-  Vidéo: () => m.common_Media(),
-  Jeux: () => m.common_Games(),
-  Livres: () => m.common_Books(),
-  Musique: () => m.common_Music(),
-  Podcasts: () => m.common_Podcasts(),
-  "Jeux de société": () => m.common_Boardgames(),
-  Système: () => m.common_system(),
+  MEDIA: () => m.common_Media(),
+  GAMES: () => m.common_Games(),
+  BOOKS: () => m.common_Books(),
+  MUSIC: () => m.common_Music(),
+  PODCASTS: () => m.common_Podcasts(),
+  BOARDGAMES: () => m.common_Boardgames(),
+  SYSTEM: () => m.common_system(),
 } satisfies Record<ServiceArea, () => string>;
 
 export function groupAdminServices(services: ServiceStatusItemDto[]) {
@@ -24,11 +28,17 @@ export function groupAdminServices(services: ServiceStatusItemDto[]) {
     .filter((group) => group.items.length > 0);
 }
 
+/** The services whose name reads differently from one language to another. */
+const SERVICE_LABELS: Partial<Record<string, () => string>> = {
+  omdb: m.admin_service_omdb,
+  license: m.admin_service_license,
+  backupEncryption: m.admin_service_backup_encryption,
+};
+
 export function adminServiceLabel(key: string, label: string): string {
-  // The statistics endpoint exposes this provider's legacy label without its key.
-  return key === "omdb" || label === "OMDb (notes)"
-    ? m.admin_service_omdb()
-    : label;
+  // The statistics endpoint exposes this provider's label without its key.
+  const known = label === "OMDb (ratings)" ? "omdb" : key;
+  return SERVICE_LABELS[known]?.() ?? label;
 }
 
 const PROBE_FAILURES = {
@@ -115,6 +125,7 @@ const JOB_LABELS = {
   "security.purge": () => m.admin_job_security_purge(),
   "invitations.purge": () => m.admin_job_invitations_purge(),
   "notifications.purge": () => m.admin_job_notifications_purge(),
+  "activity.purge": () => m.admin_job_activity_purge(),
   "music.catalogImport": () => m.admin_job_music_catalog_import(),
   "backup.offsite": () => m.admin_job_backup_offsite(),
 };
@@ -149,6 +160,7 @@ const JOB_DESCRIPTIONS = {
   "security.purge": () => m.admin_job_security_purge_description(),
   "invitations.purge": () => m.admin_job_invitations_purge_description(),
   "notifications.purge": () => m.admin_job_notifications_purge_description(),
+  "activity.purge": () => m.admin_job_activity_purge_description(),
   "music.catalogImport": () => m.admin_job_music_catalog_import_description(),
   "backup.offsite": () => m.admin_job_backup_offsite_description(),
 };
@@ -204,6 +216,8 @@ export function adminJobSchedule(key: string): string | null {
       return m.admin_job_daily_at({ time: "06:30" });
     case "notifications.purge":
       return m.admin_job_daily_at({ time: "07:00" });
+    case "activity.purge":
+      return m.admin_job_daily_at({ time: "07:15" });
     case "music.catalogImport":
     case "backup.offsite":
       return m.admin_job_host_cron();

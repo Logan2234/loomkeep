@@ -292,3 +292,16 @@ export function playlist(
       s.episodes.map((e) => ({ season: s.number, episode: e.number })),
     );
 }
+
+export type EpisodeSlide =
+  { kind: "image"; src: string } | { kind: "video"; key: string };
+
+/** An episode's gallery: the main still, its videos, then the other stills. */
+export const episodeSlides = (
+  images: string[],
+  videos: { key: string }[],
+): EpisodeSlide[] => [
+  ...images.slice(0, 1).map((src) => ({ kind: "image" as const, src })),
+  ...videos.map(({ key }) => ({ kind: "video" as const, key })),
+  ...images.slice(1).map((src) => ({ kind: "image" as const, src })),
+];

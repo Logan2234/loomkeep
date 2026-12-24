@@ -4,8 +4,10 @@
   // four modes, then the poster size in cards mode.
   import { TABLET_QUERY } from "#lib/constants/media-queries.js";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     LIBRARY_VIEW_MODES,
+    viewModeLabel,
     type LibraryPosterSize,
     type LibraryViewMode,
   } from "#lib/library/library-view.js";
@@ -27,19 +29,6 @@
   // Below md the table renders as rows.
   const wide = new MediaQuery(TABLET_QUERY);
 
-  function modeLabel(value: LibraryViewMode): string {
-    switch (value) {
-      case "cards":
-        return m.library_view_cards();
-      case "table":
-        return wide.current ? m.library_view_table() : m.library_view_rows();
-      case "wall":
-        return m.library_view_wall();
-      case "compact":
-        return m.library_view_compact();
-    }
-  }
-
   const SIZES: LibraryPosterSize[] = ["large", "small"];
 
   // Posters per row in each picture: the phone's 2 or 3 columns, or a wide
@@ -49,7 +38,7 @@
   );
 
   function sizeLabel(size: LibraryPosterSize): string {
-    if (layout.compact)
+    if (layout.compact && mode === "cards")
       return size === "large"
         ? m.library_columns_two()
         : m.library_columns_three();
@@ -157,13 +146,13 @@
         class="truncate text-xs font-semibold transition-colors {on
           ? 'text-accent'
           : 'text-dim group-hover:text-fg'}">
-        {modeLabel(value)}
+        {viewModeLabel(value, wide.current)}
       </span>
     </button>
   {/each}
 </div>
 
-{#if mode === "cards"}
+{#if mode === "cards" || (mode === "wall" && isUiV2())}
   <div
     class="mt-2 grid grid-cols-2 gap-2"
     role="group"
@@ -179,7 +168,7 @@
           {#each Array(perRow[size]) as _, i (i)}
             <span class="flex min-w-0 flex-1 flex-col gap-[3px]">
               {@render poster(i, "aspect-2/3 w-full")}
-              {@render line("w-3/4")}
+              {#if mode === "cards"}{@render line("w-3/4")}{/if}
             </span>
           {/each}
         </span>

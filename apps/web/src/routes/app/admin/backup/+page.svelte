@@ -1,4 +1,6 @@
 <script lang="ts">
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
+  import { BACKUP_JOB_KEY } from "#lib/constants/admin-presentation.js";
   import type {
     AdminBackupFileDto,
     AdminOrphanBackupFileDto,
@@ -15,7 +17,6 @@
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import Banner from "#lib/ui/Banner.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import Icon from "#lib/ui/Icon.svelte";
@@ -38,8 +39,7 @@
   // Mirrors JOB_KEYS.BACKUP in apps/api/src/jobs/job-keys.ts — the daily
   // 3h cron this button also triggers on demand (same code path either way,
   // see BackupService.runScheduled).
-  const BACKUP_JOB_KEY = "backup.run";
-  const CONFIRM_PHRASE = "RESTAURER";
+  const confirmPhrase = m.admin_backup_confirm_phrase();
   const reduced = prefersReducedMotion();
 
   const filesQuery = createApiQuery(() => ({
@@ -161,7 +161,7 @@
   }));
 
   function confirmRestore() {
-    if (!pendingFile || confirmText !== CONFIRM_PHRASE) return;
+    if (!pendingFile || confirmText !== confirmPhrase) return;
     restoreMut.mutate(pendingFile);
   }
 </script>
@@ -189,7 +189,7 @@
     <h2 class="font-display mb-3 text-lg font-bold">{m.admin_backups()}</h2>
 
     {#if loadError}
-      <AdminQueryError message={loadError} queryKey={keys.admin.backups()} />
+      <QueryErrorBanner message={loadError} queryKey={keys.admin.backups()} />
     {:else if loading}
       <div transition:fade={{ duration: reduced ? 0 : 120 }} class="space-y-2">
         {#each { length: 3 } as _, i (i)}
@@ -203,7 +203,7 @@
           <li
             animate:flip={{ duration: reduced ? 0 : 160 }}
             in:fade|global={{ duration: reduced ? 0 : 140 }}
-            out:fade|global={{ duration: reduced ? 0 : 100 }}
+            out:fade={{ duration: reduced ? 0 : 100 }}
             class="flex items-center gap-3 px-3 py-2.5">
             <div class="min-w-0 flex-1">
               <p class="text-fg truncate text-sm font-semibold">
@@ -262,7 +262,7 @@
           <li
             animate:flip={{ duration: reduced ? 0 : 160 }}
             in:fade|global={{ duration: reduced ? 0 : 140 }}
-            out:fade|global={{ duration: reduced ? 0 : 100 }}
+            out:fade={{ duration: reduced ? 0 : 100 }}
             class="flex items-center gap-3 px-3 py-2.5">
             <div class="min-w-0 flex-1">
               <p class="text-fg truncate text-sm font-semibold">
@@ -365,7 +365,7 @@
         <strong>{m.admin_backup_overwrite_all()}</strong>
         {m.admin_backup_overwrite_warning()}
         <code class="bg-surface-2 rounded px-1.5 py-0.5 text-xs font-bold">
-          {CONFIRM_PHRASE}
+          {confirmPhrase}
         </code>
         {m.admin_confirmation_below()}
       </p>
@@ -375,7 +375,7 @@
         aria-labelledby="restore-confirmation"
         bind:value={confirmText}
         disabled={restoreMut.loading}
-        placeholder={CONFIRM_PHRASE}
+        placeholder={confirmPhrase}
         class="input mt-3 text-sm" />
       {#if restoreMut.error}
         <Banner variant="error" class="mt-3">{restoreMut.error}</Banner>
@@ -400,7 +400,7 @@
           <button
             type="button"
             class="btn btn-danger"
-            disabled={restoreMut.loading || confirmText !== CONFIRM_PHRASE}
+            disabled={restoreMut.loading || confirmText !== confirmPhrase}
             onclick={confirmRestore}>
             {restoreMut.loading
               ? m.admin_backup_restoring()

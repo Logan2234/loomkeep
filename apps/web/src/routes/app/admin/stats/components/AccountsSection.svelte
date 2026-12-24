@@ -2,6 +2,7 @@
   // "Comptes & engagement": who is on the instance and how alive they are.
   // Everything activity-related comes from refresh-token usage (see the API
   // service) — ActivityEvent only exists since P4 and would bury old accounts.
+  import StatsCard from "./StatsCard.svelte";
   import type { AdminAccountsSectionDto } from "#lib/api/generated/contracts.js";
   import { getAdminNewAccountsTrend } from "#lib/api/client.js";
   import HistogramBars from "#lib/stats/HistogramBars.svelte";
@@ -143,62 +144,42 @@
   </TrendPeriodCard>
 
   {#if hosted}
-    <div class="card p-4">
-      <h3 class="font-display text-[0.9375rem] font-bold">
-        {m.admin_accounts_retention_title()}
-      </h3>
-      <p class="text-dim mt-0.5 mb-3.5 text-xs">
-        {m.admin_accounts_retention_desc()}
-      </p>
+    <StatsCard
+      title={m.admin_accounts_retention_title()}
+      description={m.admin_accounts_retention_desc()}>
       <CohortTable cohorts={stats.cohorts} />
-    </div>
+    </StatsCard>
   {/if}
 </div>
 
 <div class="mt-3.5 grid gap-3.5 lg:grid-cols-3">
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_accounts_domains_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_accounts_domains_desc()}
-    </p>
+  <StatsCard
+    title={m.admin_accounts_domains_title()}
+    description={m.admin_accounts_domains_desc()}>
     <RankBars items={domainItems} initialCount={6} />
-  </div>
+  </StatsCard>
 
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_accounts_privacy_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_accounts_privacy_desc()}
-    </p>
+  <StatsCard
+    title={m.admin_accounts_privacy_title()}
+    description={m.admin_accounts_privacy_desc()}>
     <RankBars items={accessItems} />
-  </div>
+  </StatsCard>
 
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_accounts_health_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_accounts_health_desc()}
-    </p>
+  <StatsCard
+    title={m.admin_accounts_health_title()}
+    description={m.admin_accounts_health_desc()}>
     <div class="grid grid-cols-2 gap-3">
       {#each healthItems as item (item.label)}
         <StatFigure value={formatNumber(item.value)} label={item.label} />
       {/each}
     </div>
-  </div>
+  </StatsCard>
 </div>
 
 <div class="mt-3.5 grid gap-3.5 lg:grid-cols-2">
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_accounts_age_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_accounts_age_desc()}
-    </p>
+  <StatsCard
+    title={m.admin_accounts_age_title()}
+    description={m.admin_accounts_age_desc()}>
     <HistogramBars bars={ageBars} />
     <div class="border-border mt-3.5 grid grid-cols-2 gap-3 border-t pt-3.5">
       <StatFigure
@@ -208,47 +189,35 @@
         value={formatPercent(stats.age.adultContentPercent)}
         label={m.admin_accounts_age_adult_percent()} />
     </div>
-  </div>
+  </StatsCard>
 
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_accounts_locale_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.admin_accounts_locale_desc()}
-    </p>
+  <StatsCard
+    title={m.admin_accounts_locale_title()}
+    description={m.admin_accounts_locale_desc()}>
     <RankBars items={localeItems} />
-  </div>
+  </StatsCard>
 
   {#if hosted}
-    <div class="card p-4">
-      <h3 class="font-display text-[0.9375rem] font-bold">
-        {m.admin_accounts_departures_title()}
-      </h3>
-      <p class="text-dim mt-0.5 mb-3.5 text-xs">
-        {m.admin_accounts_departures_desc({
-          answers: formatNumber(departureAnswers),
-          departures: formatNumber(stats.departures),
-        })}
-      </p>
+    <StatsCard
+      title={m.admin_accounts_departures_title()}
+      description={m.admin_accounts_departures_desc({
+        answers: formatNumber(departureAnswers),
+        departures: formatNumber(stats.departures),
+      })}>
       {#if departureItems.length}
         <RankBars items={departureItems} />
       {:else}
         <p class="text-dim text-sm">{m.admin_accounts_departures_empty()}</p>
       {/if}
-    </div>
+    </StatsCard>
   {/if}
 
   {#if showAcquisition}
-    <div class="card p-4">
-      <h3 class="font-display text-[0.9375rem] font-bold">
-        {m.admin_accounts_acquisition_title()}
-      </h3>
-      <p class="text-dim mt-0.5 mb-3.5 text-xs">
-        {m.admin_accounts_acquisition_desc({
-          answers: formatNumber(acquisitionAnswers),
-        })}
-      </p>
+    <StatsCard
+      title={m.admin_accounts_acquisition_title()}
+      description={m.admin_accounts_acquisition_desc({
+        answers: formatNumber(acquisitionAnswers),
+      })}>
       {#if acquisitionItems.length}
         <RankBars items={acquisitionItems} initialCount={6} />
       {:else}
@@ -264,6 +233,6 @@
           {/each}
         </ul>
       {/if}
-    </div>
+    </StatsCard>
   {/if}
 </div>

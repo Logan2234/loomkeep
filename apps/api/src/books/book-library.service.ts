@@ -7,38 +7,33 @@ import {
   SESSION_FILTER_PAUSED,
 } from "@loomkeep/shared/contracts";
 import {
-  type BookOwnershipStatus,
   type BookSource,
   BookStatus,
   Domain,
-  TrackingCycleStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type {
-  BookExternalId,
-  BookItem,
-  BookStatus as DbBookStatus,
-  Prisma,
-} from "@prisma/client";
+import type { BookStatus as DbBookStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
-import { canonicalExternalId } from "../common/external-id.util";
-import { bookSessionAggregate } from "../common/session-aggregate.util";
-import { compareTitles, timeMs } from "../common/sort.util";
+import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
   addToList,
+  afterCursor,
   applyBulkUpdate,
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
+  filterBatchQuery,
+  splitBatch,
 } from "../work/bulk-entries.util";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
   listEntryPage,
+  nullableDateSort,
   pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
@@ -51,70 +46,45 @@ import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
-import {
-  BOOK_PILE_STATUSES,
-  bookPileItem,
-  summarizePile,
-} from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
-  isLoanActive,
   LOAN_INCLUDE,
-  loanFields,
   loanUpdate,
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import { publishStatusChange } from "../work/entry-publish.util";
+import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
 import {
-  CycleCompletionChangedEvent,
-  EntryAddedEvent,
-  EntryRemovedEvent,
-  EntryStatusChangedEvent,
-} from "../work/entry.events";
+  BOOK_PILE_STATUSES,
+  bookPileItem,
+  summarizePile,
+} from "../work/pile.util";
 import { SessionRemovedEvent } from "../work/session.events";
+import { ENTRY_INCLUDE, toEntryDto } from "./book-entry.mapper";
 import { BookItemService } from "./book-item.service";
 import { BookMilestonesService } from "./book-milestones.service";
-import { toReadingDto } from "./book-reading.mapper";
+import { BookReadingService } from "./book-reading.service";
 import type { BookDetailResponseDto } from "./dto/book-detail-response.dto";
 import type { BookEntryResponseDto } from "./dto/book-entry-response.dto";
 import type { BookItemResponseDto } from "./dto/book-item-response.dto";
 import type { BulkUpdateBookEntriesBody } from "./dto/bulk-update-book-entries.dto";
-import type { ReadingGoalResponseDto } from "./dto/reading-goal-response.dto";
 import { UpdateBookEntryDto } from "./dto/update-book-entry.dto";
 import { UpsertBookEntryDto } from "./dto/upsert-book-entry.dto";
-import { UpsertReadingGoalDto } from "./dto/upsert-reading-goal.dto";
 
 // Entries always need the book + its external IDs (canonical sourceId), plus
 // its reading history, most recent first.
-
-const ENTRY_INCLUDE = {
-  bookItem: { include: { externalIds: true } },
-  ...LOAN_INCLUDE,
-  readings: {
-    orderBy: { number: "desc" },
-    include: { _count: { select: { sessions: true } } },
-  },
-  sessions: {
-    orderBy: { occurredAt: "desc" },
-    take: 1,
-    select: { occurredAt: true },
-  },
-} satisfies Prisma.BookEntryInclude;
-
 /** The shared list filters, plus books anyone can read online for free. */
 export interface BookListFilters extends ListEntriesFilters {
   freeToRead?: boolean;
 }
-
-type EntryWithBook = Prisma.BookEntryGetPayload<{
-  include: typeof ENTRY_INCLUDE;
-}>;
 
 const BOOK_STATUS_SORT_ORDER = [
   "TO_READ",
@@ -133,7 +103,11 @@ type BookRow = Pick<
   | "startedAt"
   | "finishedAt"
   | "createdAt"
-> & { book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount"> };
+> & {
+  book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount"> & {
+    releaseDate: string | null;
+  };
+};
 
 const BOOK_ROW_SELECT = {
   id: true,
@@ -143,7 +117,9 @@ const BOOK_ROW_SELECT = {
   startedAt: true,
   finishedAt: true,
   createdAt: true,
-  bookItem: { select: { title: true, authors: true, pageCount: true } },
+  bookItem: {
+    select: { title: true, authors: true, pageCount: true, releaseDate: true },
+  },
 } satisfies Prisma.BookEntrySelect;
 
 // The sorts on a stored column, which Postgres pages itself. Unset dates go
@@ -159,12 +135,19 @@ const BOOK_SQL_SORTS: Partial<
   added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
   finished: (asc) => [
     {
-      finishedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      finishedAt: nullableDateSort(asc),
     },
   ],
   started: (asc) => [
     {
-      startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      startedAt: nullableDateSort(asc),
+    },
+  ],
+  released: (asc) => [
+    {
+      bookItem: {
+        releaseDate: nullableDateSort(asc),
+      },
     },
   ],
 };
@@ -199,6 +182,8 @@ function compareBookEntries(
       return timeMs(b.finishedAt) - timeMs(a.finishedAt);
     case "started":
       return timeMs(b.startedAt) - timeMs(a.startedAt);
+    case "released":
+      return compareReleases(a.book.releaseDate, b.book.releaseDate);
     case "status":
       return (
         BOOK_STATUS_SORT_ORDER.indexOf(a.status) -
@@ -220,66 +205,8 @@ export class BookLibraryService {
     private readonly events: EventsGateway,
     private readonly lists: ListService,
     private readonly milestones: BookMilestonesService,
+    private readonly readings: BookReadingService,
   ) {}
-
-  /**
-   * Publishes a reading reaching READ, or leaving it, with the book's
-   * catalogued length (gamification pays a finish by it, never by the
-   * edition's page count the reader types). Resolves whether it was a finish.
-   */
-  private async publishCycleCompletion(
-    userId: string,
-    bookItemId: string,
-    previousStatus: string | null | undefined,
-    nextStatus: string,
-    reading: { id: string; number: number },
-  ): Promise<boolean> {
-    const wasRead = previousStatus === BookStatus.READ;
-    const isRead = nextStatus === BookStatus.READ;
-    if (wasRead === isRead) return false;
-
-    const item = await this.prisma.bookItem.findUnique({
-      where: { id: bookItemId },
-      select: { pageCount: true },
-    });
-    await this.eventBus.emitAsync(
-      CycleCompletionChangedEvent.NAME,
-      new CycleCompletionChangedEvent(
-        userId,
-        Domain.BOOKS,
-        reading,
-        isRead,
-        item?.pageCount ?? null,
-      ),
-    );
-    return isRead;
-  }
-
-  /** Tells social what a write did to the entry's status and favourite. */
-  private async publishStatusChange(
-    userId: string,
-    bookItemId: string,
-    before: { status: string; favorite: boolean } | null,
-    after: { status: string; favorite: boolean },
-  ): Promise<void> {
-    await this.eventBus.emitAsync(
-      EntryStatusChangedEvent.NAME,
-      new EntryStatusChangedEvent(
-        {
-          userId,
-          domain: Domain.BOOKS,
-          targetType: WorkTargetType.BOOK,
-          targetId: bookItemId,
-        },
-        {
-          prevStatus: before?.status ?? null,
-          nextStatus: after.status,
-          prevFavorite: before?.favorite ?? false,
-          nextFavorite: after.favorite,
-        },
-      ),
-    );
-  }
 
   /** First touch of a book persists it (on-demand cache), then upserts the entry. */
   async upsertEntry(
@@ -290,6 +217,13 @@ export class BookLibraryService {
       dto.source,
       dto.sourceId,
     );
+
+    // The detail page checks the catalogue's own flag, and so must
+    // tracking the work straight from a search or an import.
+    if (bookItem.isAdult) {
+      const allowAdult = await this.ageGate.allowsAdultContent(userId);
+      this.ageGate.assertAdultAllowed(true, allowAdult);
+    }
 
     const before = await this.prisma.bookEntry.findUnique({
       where: { userId_bookItemId: { userId, bookItemId: bookItem.id } },
@@ -318,12 +252,12 @@ export class BookLibraryService {
       }),
     );
 
-    entry.finishedAt = await this.syncFinishedAt(userId, bookItem.id);
+    entry.finishedAt = await this.readings.syncFinishedAt(userId, bookItem.id);
     const statusReading =
       dto.status &&
       before?.status !== dto.status &&
       (before !== null || dto.status !== BookStatus.TO_READ)
-        ? await this.syncReadingStatus(entry.id, dto.status)
+        ? await this.readings.syncReadingStatus(entry.id, dto.status)
         : null;
 
     if (statusReading) {
@@ -333,7 +267,17 @@ export class BookLibraryService {
       });
     }
 
-    await this.publishStatusChange(userId, bookItem.id, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.BOOKS,
+        targetType: WorkTargetType.BOOK,
+        targetId: bookItem.id,
+      },
+      before,
+      entry,
+    );
 
     if (before === null) {
       const count = await this.prisma.bookEntry.count({ where: { userId } });
@@ -345,7 +289,7 @@ export class BookLibraryService {
 
     if (
       statusReading &&
-      (await this.publishCycleCompletion(
+      (await this.readings.publishCycleCompletion(
         userId,
         entry.bookItemId,
         before?.status,
@@ -429,6 +373,7 @@ export class BookLibraryService {
             title: r.bookItem.title,
             authors: r.bookItem.authors,
             pageCount: r.bookItem.pageCount,
+            releaseDate: r.bookItem.releaseDate?.toISOString() ?? null,
           },
         }));
       },
@@ -473,6 +418,29 @@ export class BookLibraryService {
   }
 
   /**
+   * How many entries each status pill stands for under the list's other
+   * filters. A paused one counts as in progress too, as it filters.
+   */
+  async countStatuses(
+    userId: string,
+    filters: BookListFilters,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    const where = this.entryWhere(userId, { ...filters, statuses: [] });
+    const [byStatus, paused] = await Promise.all([
+      this.prisma.bookEntry.groupBy({ by: ["status"], where, _count: true }),
+      this.prisma.bookEntry.count({
+        where: {
+          AND: [where, pausedStatusClause(BookStatus.READING, new Date())],
+        },
+      }),
+    ]);
+    return [
+      ...byStatus.map((row) => ({ status: row.status, count: row._count })),
+      { status: SESSION_FILTER_PAUSED, count: paused },
+    ];
+  }
+
+  /**
    * Applies one change to every targeted entry, each through updateEntry
    * (or the list's addItem), so the side effects match a single update's.
    */
@@ -481,9 +449,11 @@ export class BookLibraryService {
     dto: BulkUpdateBookEntriesBody,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
-    const entries = await this.prisma.bookEntry.findMany({
+    const batchQuery = filterBatchQuery(dto);
+    const rows = await this.prisma.bookEntry.findMany({
       where: this.bulkWhere(userId, dto),
-      orderBy: RECENTLY_UPDATED_FIRST,
+      orderBy: batchQuery?.orderBy ?? RECENTLY_UPDATED_FIRST,
+      take: batchQuery?.take,
       select: {
         id: true,
         bookItemId: true,
@@ -493,7 +463,8 @@ export class BookLibraryService {
         ownershipSource: true,
       },
     });
-    return applyBulkUpdate(
+    const { batch: entries, next } = splitBatch(rows, dto);
+    const result = await applyBulkUpdate(
       entries.map((e) => ({ ...e, itemId: e.bookItemId })),
       dto,
       {
@@ -503,6 +474,7 @@ export class BookLibraryService {
           addToList(this.lists, userId, listId, "BOOK", itemId),
       },
     );
+    return { ...result, next };
   }
 
   /** Removes every targeted entry, each through deleteEntry. */
@@ -511,14 +483,17 @@ export class BookLibraryService {
     target: BulkEntriesTargetBody,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
-    const entries = await this.prisma.bookEntry.findMany({
+    const rows = await this.prisma.bookEntry.findMany({
       where: this.bulkWhere(userId, target),
+      ...filterBatchQuery(target),
       select: { id: true },
     });
-    return applyToEntries(entries, async (e) => {
+    const { batch, next } = splitBatch(rows, target);
+    const result = await applyToEntries(batch, async (e) => {
       await this.deleteEntry(userId, e.id);
       return true;
     });
+    return { ...result, next };
   }
 
   private bulkWhere(
@@ -526,7 +501,7 @@ export class BookLibraryService {
     target: BulkEntriesTargetBody,
   ): Prisma.BookEntryWhereInput {
     return target.filters
-      ? this.entryWhere(userId, target.filters)
+      ? { AND: [this.entryWhere(userId, target.filters), afterCursor(target)] }
       : { userId, id: { in: target.ids ?? [] } };
   }
 
@@ -609,7 +584,11 @@ export class BookLibraryService {
     const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedReading =
       dto.status && before?.status !== dto.status
-        ? await this.syncReadingStatus(entryId, dto.status, typedFinish)
+        ? await this.readings.syncReadingStatus(
+            entryId,
+            dto.status,
+            typedFinish,
+          )
         : null;
     const correctedPage =
       dto.status === BookStatus.READ
@@ -642,7 +621,7 @@ export class BookLibraryService {
     });
 
     if (dto.currentPage !== undefined && entry.status === BookStatus.READING) {
-      entry.currentPage = await this.moveActiveReadingTo(
+      entry.currentPage = await this.readings.moveActiveReadingTo(
         entryId,
         dto.currentPage,
       );
@@ -651,14 +630,24 @@ export class BookLibraryService {
     // The finish of a book already read, corrected: its reading follows, or
     // it would keep counting for the year it was marked read in.
     if (typedFinish && !completedReading && entry.status === BookStatus.READ) {
-      await this.moveLatestFinish(entryId, typedFinish);
+      await this.readings.moveLatestFinish(entryId, typedFinish);
     }
 
-    await this.publishStatusChange(userId, entry.bookItemId, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.BOOKS,
+        targetType: WorkTargetType.BOOK,
+        targetId: entry.bookItemId,
+      },
+      before,
+      entry,
+    );
 
     if (
       completedReading &&
-      (await this.publishCycleCompletion(
+      (await this.readings.publishCycleCompletion(
         userId,
         entry.bookItemId,
         before?.status,
@@ -864,270 +853,4 @@ export class BookLibraryService {
       }),
     );
   }
-
-  /**
-   * A page typed by hand moves the active reading's baseline so that, with
-   * its sessions so far, it lands on that page: the next session then counts
-   * from there instead of from the old baseline. Resolves the page reached
-   * (the typed one, unless page ranges of earlier sessions go further).
-   */
-  private async moveActiveReadingTo(
-    entryId: string,
-    page: number,
-  ): Promise<number> {
-    const active = await this.prisma.bookReading.findFirst({
-      where: { bookEntryId: entryId, status: TrackingCycleStatus.ACTIVE },
-      select: {
-        id: true,
-        baselinePage: true,
-        referencePageCount: true,
-        sessions: {
-          orderBy: [{ occurredAt: "asc" }, { createdAt: "asc" }],
-          select: {
-            durationMinutes: true,
-            pagesRead: true,
-            startPage: true,
-            endPage: true,
-            occurredAt: true,
-          },
-        },
-      },
-    });
-    if (!active) return page;
-
-    const reached = (baselinePage: number) =>
-      bookSessionAggregate(
-        baselinePage,
-        active.referencePageCount,
-        active.sessions,
-      ).currentPage;
-    const baselinePage = Math.max(
-      0,
-      active.baselinePage + page - reached(active.baselinePage),
-    );
-    const currentPage = reached(baselinePage);
-
-    await this.prisma.bookReading.update({
-      where: { id: active.id },
-      data: { baselinePage, currentPage },
-    });
-    await this.prisma.bookEntry.update({
-      where: { id: entryId },
-      data: { currentPage, readingBaselinePage: baselinePage },
-    });
-    return currentPage;
-  }
-
-  private async moveLatestFinish(entryId: string, finishedAt: Date) {
-    const latest = await this.prisma.bookReading.findFirst({
-      where: { bookEntryId: entryId, status: TrackingCycleStatus.COMPLETED },
-      orderBy: { number: "desc" },
-      select: { id: true },
-    });
-
-    if (latest) {
-      await this.prisma.bookReading.update({
-        where: { id: latest.id },
-        data: { finishedAt },
-      });
-    }
-  }
-
-  /**
-   * `finishedAt` is the finish the reader typed, for a book logged after the
-   * fact: it decides which year's reading goal the book counts for.
-   */
-  private async syncReadingStatus(
-    entryId: string,
-    status: DbBookStatus,
-    finishedAt?: Date,
-  ) {
-    const [entry, active] = await Promise.all([
-      this.prisma.bookEntry.findUniqueOrThrow({
-        where: { id: entryId },
-        select: {
-          editionKey: true,
-          referencePageCount: true,
-          readingBaselinePage: true,
-          currentPage: true,
-        },
-      }),
-      this.prisma.bookReading.findFirst({
-        where: { bookEntryId: entryId, status: TrackingCycleStatus.ACTIVE },
-        include: { _count: { select: { sessions: true } } },
-      }),
-    ]);
-    const latest =
-      active ??
-      (await this.prisma.bookReading.findFirst({
-        where: { bookEntryId: entryId },
-        orderBy: { number: "desc" },
-        include: { _count: { select: { sessions: true } } },
-      }));
-
-    if (status === BookStatus.TO_READ) {
-      if (active && active._count.sessions === 0) {
-        await this.prisma.bookReading.delete({ where: { id: active.id } });
-      }
-
-      return null;
-    }
-
-    if (status === BookStatus.READING) {
-      if (active) return active;
-
-      if (latest) {
-        return this.prisma.bookReading.update({
-          where: { id: latest.id },
-          data: { status: TrackingCycleStatus.ACTIVE, finishedAt: null },
-        });
-      }
-
-      return this.prisma.bookReading.create({
-        data: {
-          bookEntryId: entryId,
-          number: 1,
-          status: TrackingCycleStatus.ACTIVE,
-          editionKey: entry.editionKey,
-          referencePageCount: entry.referencePageCount,
-          baselinePage: entry.readingBaselinePage,
-          currentPage: entry.currentPage,
-          startedAt: new Date(),
-        },
-      });
-    }
-
-    const target =
-      active ??
-      latest ??
-      (await this.prisma.bookReading.create({
-        data: {
-          bookEntryId: entryId,
-          number: 1,
-          status: TrackingCycleStatus.ACTIVE,
-          editionKey: entry.editionKey,
-          referencePageCount: entry.referencePageCount,
-          baselinePage: entry.readingBaselinePage,
-          currentPage: entry.currentPage,
-          startedAt: new Date(),
-        },
-      }));
-    return this.prisma.bookReading.update({
-      where: { id: target.id },
-      data: {
-        status:
-          status === BookStatus.READ
-            ? TrackingCycleStatus.COMPLETED
-            : TrackingCycleStatus.DROPPED,
-        ...(status === BookStatus.READ && target.referencePageCount !== null
-          ? { currentPage: target.referencePageCount }
-          : {}),
-        finishedAt: finishedAt ?? new Date(),
-      },
-    });
-  }
-
-  /**
-   * Keeps `finishedAt` in sync with "has the reader finished this book" —
-   * nothing in the UI sets it directly. Mirrors MediaLibraryService.syncFinishedAt
-   * for MEDIA; books have no progress model beyond the raw status, so a
-   * finished book is simply one marked READ.
-   */
-  private async syncFinishedAt(
-    userId: string,
-    bookItemId: string,
-  ): Promise<Date | null> {
-    const entry = await this.prisma.bookEntry.findUnique({
-      where: { userId_bookItemId: { userId, bookItemId } },
-      select: { status: true, finishedAt: true },
-    });
-    if (!entry) return null;
-
-    if (entry.status !== "READ" || entry.finishedAt) return entry.finishedAt;
-
-    const finishedAt = new Date();
-    await this.prisma.bookEntry.update({
-      where: { userId_bookItemId: { userId, bookItemId } },
-      data: { finishedAt },
-    });
-    return finishedAt;
-  }
-
-  /**
-   * The user's reading goal for `year` plus their progress: books finished
-   * that year (finishedAt-based, regardless of current status — a book
-   * reread and put back to READING should stay counted). Every completed
-   * BookReading counts once. `target` is 0 with no goal set.
-   */
-  async getReadingGoal(
-    userId: string,
-    year: number,
-  ): Promise<ReadingGoalResponseDto> {
-    const [goal, completed] = await Promise.all([
-      this.prisma.readingGoal.findUnique({
-        where: { userId_year: { userId, year } },
-      }),
-      this.milestones.countFinishedInYear(userId, year),
-    ]);
-
-    return { year, target: goal?.target ?? 0, completed };
-  }
-
-  async upsertReadingGoal(
-    userId: string,
-    dto: UpsertReadingGoalDto,
-  ): Promise<ReadingGoalResponseDto> {
-    await this.prisma.readingGoal.upsert({
-      where: { userId_year: { userId, year: dto.year } },
-      update: { target: dto.target },
-      create: { userId, year: dto.year, target: dto.target },
-    });
-
-    const completed = await this.milestones.countFinishedInYear(
-      userId,
-      dto.year,
-    );
-    return { year: dto.year, target: dto.target, completed };
-  }
-}
-
-function toBookItemDto(
-  book: BookItem & { externalIds: BookExternalId[] },
-): BookItemResponseDto {
-  return {
-    id: book.id,
-    title: book.title,
-    authors: book.authors,
-    coverUrl: book.coverUrl,
-    pageCount: book.pageCount,
-    canonicalSource: book.canonicalSource as BookSource,
-    sourceId: canonicalExternalId(book, book.externalIds),
-  };
-}
-
-function toEntryDto(
-  entry: EntryWithBook,
-  rating: number | null,
-): BookEntryResponseDto {
-  return {
-    id: entry.id,
-    book: toBookItemDto(entry.bookItem),
-    status: entry.status,
-    rating,
-    notes: entry.notes,
-    favorite: entry.favorite,
-    currentPage: entry.currentPage,
-    editionKey: entry.editionKey,
-    referencePageCount: entry.referencePageCount,
-    trackedReadingMinutes: entry.trackedReadingMinutes,
-    lastSessionAt: entry.sessions[0]?.occurredAt.toISOString() ?? null,
-    startedAt: entry.startedAt?.toISOString() ?? null,
-    finishedAt: entry.finishedAt?.toISOString() ?? null,
-    createdAt: entry.createdAt.toISOString(),
-    readings: entry.readings.map(toReadingDto),
-    ownershipStatus: entry.ownershipStatus as BookOwnershipStatus,
-    ownershipSource: entry.ownershipSource,
-    ...loanFields(entry),
-    loanActive: isLoanActive(entry),
-  };
 }

@@ -21,7 +21,11 @@ import { toPagedResult } from "../common/pagination.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { bookSessionAggregate } from "../common/session-aggregate.util";
 import { sessionPeriodMinutes } from "../common/session-period.util";
-import { normalizeSessionNotes, sessionDate } from "../common/session.util";
+import {
+  normalizeSessionNotes,
+  SESSION_PAGE_SIZE,
+  sessionDate,
+} from "../common/session.util";
 import { BOOK_STATUS_BY_CYCLE } from "../common/tracking-cycle-status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -36,15 +40,14 @@ import {
 } from "../work/session.events";
 import { BookMilestonesService } from "./book-milestones.service";
 import { toReadingDto } from "./book-reading.mapper";
+import { toBookSessionDto } from "./book-session.mapper";
 import type {
   BookSessionMutationResponseDto,
-  BookSessionResponseDto,
   BookSessionSummaryResponseDto,
 } from "./dto/book-session-response.dto";
 import { CreateBookSessionDto } from "./dto/create-book-session.dto";
 import { UpdateBookSessionDto } from "./dto/update-book-session.dto";
 
-const PAGE_SIZE = 10;
 const PACE_WINDOW_DAYS = 30;
 
 /** What the reading's aggregate reads of a session. */
@@ -151,7 +154,7 @@ export class BookSessionService {
     await this.publishCompletion(userId, reading, completed);
 
     return {
-      session: toDto(session, reading?.number ?? null),
+      session: toBookSessionDto(session, reading?.number ?? null),
       summary: await this.summary(entry.id, 1),
     };
   }
@@ -249,7 +252,7 @@ export class BookSessionService {
     );
     await this.publishCompletion(userId, before.reading, completed);
     return {
-      session: toDto(session, before.reading?.number ?? null),
+      session: toBookSessionDto(session, before.reading?.number ?? null),
       summary: await this.summary(before.bookEntryId, 1),
     };
   }
@@ -586,8 +589,8 @@ export class BookSessionService {
       this.prisma.bookSession.findMany({
         where: { bookEntryId: entryId },
         orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE + 1,
+        skip: (page - 1) * SESSION_PAGE_SIZE,
+        take: SESSION_PAGE_SIZE + 1,
         include: { reading: { select: { number: true } } },
       }),
       this.prisma.bookSession.findMany({
@@ -648,10 +651,10 @@ export class BookSessionService {
         ? utcDateKey(addDays(now, Math.ceil(remaining / averagePagesPerDay)))
         : null;
 
-    const { items, hasMore } = toPagedResult(rows, PAGE_SIZE);
+    const { items, hasMore } = toPagedResult(rows, SESSION_PAGE_SIZE);
     return {
       items: items.map((session) =>
-        toDto(session, session.reading?.number ?? null),
+        toBookSessionDto(session, session.reading?.number ?? null),
       ),
       hasMore,
       totalSessions: totals._count,
@@ -876,24 +879,4 @@ export class BookSessionService {
       occurredAt: session.occurredAt.toISOString(),
     };
   }
-}
-
-function toDto(
-  session: BookSession,
-  readingNumber: number | null = null,
-): BookSessionResponseDto {
-  return {
-    id: session.id,
-    readingId: session.readingId,
-    readingNumber,
-    durationMinutes: session.durationMinutes,
-    pagesRead: session.pagesRead,
-    startPage: session.startPage,
-    endPage: session.endPage,
-    notes: session.notes,
-    occurredAt: session.occurredAt.toISOString(),
-    source: session.source,
-    createdAt: session.createdAt.toISOString(),
-    updatedAt: session.updatedAt.toISOString(),
-  };
 }

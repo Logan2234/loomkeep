@@ -1,7 +1,7 @@
-import type { ApiV1StatsSummaryDto } from "../api-v1.types";
+import type { ApiV1StatsSummaryResponseDto } from "./api-v1-stats-summary-response.dto";
 
 export class ApiV1MusicStatsResponseDto implements NonNullable<
-  ApiV1StatsSummaryDto["music"]
+  ApiV1StatsSummaryResponseDto["music"]
 > {
   /**
    * Length of the albums listened to, in minutes.

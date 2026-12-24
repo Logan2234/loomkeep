@@ -1,3 +1,4 @@
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import {
   BookSource,
@@ -16,6 +17,7 @@ import { EventsGateway } from "../events/events.gateway";
 import { GameEntryImportWriter } from "../games/game-entry-import.writer";
 import { GameItemService } from "../games/game-item.service";
 import { IgdbProvider } from "../games/providers/igdb.provider";
+import { airedWhere } from "../media/airing-status.util";
 import { MediaEntryImportWriter } from "../media/media-entry-import.writer";
 import { MediaItemService } from "../media/media-item.service";
 import { TmdbProvider } from "../media/providers/tmdb.provider";
@@ -48,13 +50,7 @@ const VIDEO_PATTERN: StarterCardKind[] = [
   StarterCardKind.SERIES,
 ];
 
-type DeckDomain =
-  | typeof Domain.MEDIA
-  | typeof Domain.GAMES
-  | typeof Domain.BOOKS
-  | typeof Domain.MUSIC;
-
-const DOMAIN_OF: Record<StarterCardKind, DeckDomain> = {
+const DOMAIN_OF: Record<StarterCardKind, WorkDomain> = {
   MOVIE: Domain.MEDIA,
   SERIES: Domain.MEDIA,
   ANIME: Domain.MEDIA,
@@ -102,7 +98,7 @@ export class StarterService {
   /** The next lot of a domain: works the user neither tracks nor skipped. */
   async deck(
     userId: string,
-    domain: DeckDomain,
+    domain: WorkDomain,
     lang?: string,
   ): Promise<StarterDeckResponseDto> {
     await this.domains.assertEnabled(userId, domain);
@@ -172,7 +168,7 @@ export class StarterService {
   }
 
   /** Counts a lot played to the end; returns how many the domain has now. */
-  async finishLot(userId: string, domain: DeckDomain): Promise<number> {
+  async finishLot(userId: string, domain: WorkDomain): Promise<number> {
     await this.domains.assertEnabled(userId, domain);
     const lots = await this.prisma.starterLot.upsert({
       where: { userId_domain: { userId, domain } },
@@ -328,71 +324,60 @@ export class StarterService {
   /** What the user tracks or skipped in a domain, as card keys. */
   private async answeredKeys(
     userId: string,
-    domain: DeckDomain,
+    domain: WorkDomain,
   ): Promise<Set<string>> {
     const skips = await this.prisma.starterSkip.findMany({
       where: { userId },
       select: { kind: true, sourceId: true },
     });
-    const keys = new Set(skips.map(keyOf));
+    const tracked = await this.trackedCards(userId, domain);
+    return new Set([...skips, ...tracked].map(keyOf));
+  }
 
-    if (domain === Domain.MEDIA) {
-      const tracked = await this.prisma.mediaExternalId.findMany({
-        where: {
-          source: CatalogSource.TMDB,
-          mediaItem: { entries: { some: { userId } } },
-        },
-        select: { externalId: true, type: true },
-      });
+  /** The works of a domain the user tracks, as the deck's cards name them. */
+  private async trackedCards(
+    userId: string,
+    domain: WorkDomain,
+  ): Promise<{ kind: StarterCardKind; sourceId: string }[]> {
+    const entries = { some: { userId } };
+    const select = { externalId: true };
+    const cards = (kind: StarterCardKind, refs: { externalId: string }[]) =>
+      refs.map((ref) => ({ kind, sourceId: ref.externalId }));
 
-      for (const ref of tracked) {
-        keys.add(keyOf({ kind: ref.type, sourceId: ref.externalId }));
+    switch (domain) {
+      case Domain.MEDIA: {
+        const refs = await this.prisma.mediaExternalId.findMany({
+          where: { source: CatalogSource.TMDB, mediaItem: { entries } },
+          select: { ...select, type: true },
+        });
+        return refs.flatMap((ref) => cards(ref.type, [ref]));
       }
-    } else if (domain === Domain.GAMES) {
-      const tracked = await this.prisma.gameExternalId.findMany({
-        where: {
-          source: GameSource.IGDB,
-          gameItem: { entries: { some: { userId } } },
-        },
-        select: { externalId: true },
-      });
 
-      for (const ref of tracked) {
-        keys.add(
-          keyOf({ kind: StarterCardKind.GAME, sourceId: ref.externalId }),
+      case Domain.GAMES:
+        return cards(
+          StarterCardKind.GAME,
+          await this.prisma.gameExternalId.findMany({
+            where: { source: GameSource.IGDB, gameItem: { entries } },
+            select,
+          }),
         );
-      }
-    } else if (domain === Domain.MUSIC) {
-      const tracked = await this.prisma.musicExternalId.findMany({
-        where: {
-          source: MusicSource.MUSICBRAINZ,
-          musicItem: { entries: { some: { userId } } },
-        },
-        select: { externalId: true },
-      });
-
-      for (const ref of tracked) {
-        keys.add(
-          keyOf({ kind: StarterCardKind.ALBUM, sourceId: ref.externalId }),
+      case Domain.MUSIC:
+        return cards(
+          StarterCardKind.ALBUM,
+          await this.prisma.musicExternalId.findMany({
+            where: { source: MusicSource.MUSICBRAINZ, musicItem: { entries } },
+            select,
+          }),
         );
-      }
-    } else {
-      const tracked = await this.prisma.bookExternalId.findMany({
-        where: {
-          source: BookSource.OPEN_LIBRARY,
-          bookItem: { entries: { some: { userId } } },
-        },
-        select: { externalId: true },
-      });
-
-      for (const ref of tracked) {
-        keys.add(
-          keyOf({ kind: StarterCardKind.BOOK, sourceId: ref.externalId }),
+      default:
+        return cards(
+          StarterCardKind.BOOK,
+          await this.prisma.bookExternalId.findMany({
+            where: { source: BookSource.OPEN_LIBRARY, bookItem: { entries } },
+            select,
+          }),
         );
-      }
     }
-
-    return keys;
   }
 
   private async answerMedia(
@@ -437,8 +422,7 @@ export class StarterService {
     const aired = await this.prisma.episode.findMany({
       where: {
         season: { mediaItemId: item.id, number: { gt: 0 } },
-        // As a bulk "completed": an undated episode counts as aired.
-        OR: [{ airDate: null }, { airDate: { lte: new Date() } }],
+        ...airedWhere(),
       },
       select: { id: true },
     });

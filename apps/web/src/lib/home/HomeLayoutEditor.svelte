@@ -1,8 +1,9 @@
 <script lang="ts">
   // The home page editor: the same widgets, with their data, on the same
   // grid — dragged by their grip, resized by their corner, removed, added
-  // from the catalog, set up when their kind has settings. Nothing reaches
-  // the page until "Enregistrer".
+  // from the catalog, set up when their kind has settings. In the settings
+  // (V1), nothing reaches the page until "Enregistrer"; on the home itself
+  // (V2), every change is saved at once and can be undone.
   //
   // On a screen too narrow for the page's own grid, the widgets become plain
   // tiles on a scaled-down plan of it: the page stacks them there anyway, so
@@ -16,10 +17,12 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
+  import Dropdown from "#lib/ui/Dropdown.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { bottomRow, compact, moveItem, resizeItem } from "#lib/home/grid.js";
   import { currentHomeGate } from "#lib/home/gate.js";
   import { hiddenWidgets, resolveHomeLayout } from "#lib/home/layout.js";
+  import { LayoutAutosave } from "#lib/home/layout-autosave.svelte.js";
   import { DEFAULT_QUICK_LINKS } from "#lib/home/quick-links.js";
   import {
     HOME_GAP,
@@ -27,6 +30,7 @@
     HOME_ROW_HEIGHT,
     HOME_WIDGETS,
     isDivider,
+    isUntitled,
   } from "#lib/home/widgets.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -36,11 +40,19 @@
     type HomeWidgetType,
   } from "@loomkeep/shared/contracts";
   import { tick, untrack } from "svelte";
-  import { fade, scale } from "svelte/transition";
+  import { fade, fly, scale } from "svelte/transition";
   import HomeWidget from "./HomeWidget.svelte";
   import WidgetCatalogModal from "./WidgetCatalogModal.svelte";
   import WidgetConfigModal from "./WidgetConfigModal.svelte";
 
+  let {
+    ondone,
+  }: {
+    /** Customising on the home itself: leaves it, once everything is saved. */
+    ondone?: () => void;
+  } = $props();
+
+  const inPlace = $derived(!!ondone);
   const reduced = prefersReducedMotion();
   const gate = $derived(currentHomeGate());
 
@@ -52,11 +64,62 @@
   let saved = $state<HomeWidgetBody[]>(untrack(current));
   let draft = $state<HomeWidgetBody[]>(untrack(() => clone(saved)));
   const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(saved));
-  const usingDefault = $derived(!auth.user?.homeLayout && !dirty);
+  let isDefault = $state(untrack(() => !auth.user?.homeLayout));
+  const usingDefault = $derived(
+    inPlace ? isDefault : !auth.user?.homeLayout && !dirty,
+  );
   const full = $derived(draft.length >= HOME_LAYOUT_LIMITS.widgets);
   // Dividers only arrange the others: a page needs one real widget to save.
   const hasContent = $derived(draft.some((w) => !isDivider(w.type)));
   const placedTypes = $derived(new Set(draft.map((w) => w.type)));
+
+  // Widgets hidden by a disabled domain are written back untouched, so they
+  // return where they were once it's turned on again.
+  let hidden = $state.raw(
+    untrack(() => hiddenWidgets(auth.user?.homeLayout, gate)),
+  );
+
+  let announcement = $state("");
+
+  interface PageState {
+    widgets: HomeWidgetBody[];
+    hidden: HomeWidgetBody[];
+    /** The page nobody edited, which keeps following the enabled domains. */
+    isDefault: boolean;
+  }
+  const autosave = new LayoutAutosave<PageState>((page) => {
+    if (page.isDefault) return resetHomeLayout();
+    // The API refuses an empty page: it is saved once a widget comes back.
+    if (!page.widgets.some((w) => !isDivider(w.type))) return Promise.resolve();
+    return saveHomeLayout({ widgets: [...page.widgets, ...page.hidden] });
+  });
+  const pageState = (widgets = draft): PageState => ({
+    widgets: clone(widgets),
+    hidden,
+    isDefault,
+  });
+
+  /** Saves the page as it is now, `before` being what undoing returns to. */
+  function commit(before: PageState) {
+    if (!inPlace) return;
+    if (JSON.stringify(before.widgets) === JSON.stringify(draft)) return;
+    isDefault = false;
+    autosave.change(before, pageState());
+  }
+
+  function undo() {
+    const previous = autosave.undo();
+    if (!previous) return;
+    draft = clone(previous.widgets);
+    hidden = previous.hidden;
+    isDefault = previous.isDefault;
+    announcement = m.home_editor_undone();
+  }
+
+  async function done() {
+    await autosave.settled();
+    ondone?.();
+  }
 
   // Geometry. The plan keeps the page's proportions but not its sizes.
   let width = $state(0);
@@ -175,6 +238,7 @@
     if (!drag) return;
     active = null;
     cancelAnimationFrame(scrollFrame);
+    commit(pageState(drag.start));
     announcePosition(drag.id);
   }
 
@@ -215,6 +279,7 @@
     const arrow = ARROWS[event.key];
     if (!arrow) return;
     event.preventDefault();
+    const before = pageState();
     const [dx, dy] = arrow;
     if (resize) {
       const { min, max } = HOME_WIDGETS[widget.type];
@@ -244,10 +309,10 @@
         if (dx !== 0) break;
       }
     }
+    commit(before);
     announcePosition(widget.id);
   }
 
-  let announcement = $state("");
   function announcePosition(id: string) {
     const widget = draft.find((w) => w.id === id);
     if (!widget) return;
@@ -280,7 +345,9 @@
         ? { config: { links: DEFAULT_QUICK_LINKS } }
         : {}),
     };
+    const before = pageState();
     draft = compact([...draft, widget]);
+    commit(before);
     catalogOpen = false;
     announcement = m.home_editor_added({ name: def.title() });
     arrived = id;
@@ -296,19 +363,25 @@
   }
 
   function remove(widget: HomeWidgetBody) {
+    const before = pageState();
     draft = compact(draft.filter((w) => w.id !== widget.id));
+    commit(before);
     announcement = m.home_editor_removed({
       name: HOME_WIDGETS[widget.type].title(),
     });
   }
 
   function removeAll() {
+    const before = pageState();
     draft = [];
+    commit(before);
     announcement = m.home_editor_removed_all();
   }
 
   function applyConfig(id: string, config: HomeWidgetConfigBody) {
+    const before = pageState();
     draft = draft.map((w) => (w.id === id ? { ...w, config } : w));
+    commit(before);
   }
 
   const saveMut = createApiMutation(() => ({
@@ -330,13 +403,18 @@
     errorToast: true,
   }));
 
+  function reset() {
+    if (!inPlace) return resetMut.mutate();
+    const before = pageState();
+    draft = resolveHomeLayout(null, gate);
+    hidden = [];
+    isDefault = true;
+    autosave.change(before, pageState());
+    confirmingReset = false;
+  }
+
   function save() {
-    // Widgets hidden by a disabled domain are written back untouched, so
-    // they return where they were once it's turned on again.
-    saveMut.mutate([
-      ...clone(draft),
-      ...hiddenWidgets(auth.user?.homeLayout, gate),
-    ]);
+    saveMut.mutate([...clone(draft), ...hidden]);
   }
 
   // In the Android app, confirm() would open a native dialog with
@@ -345,7 +423,7 @@
   let leaveConfirmed = false;
 
   beforeNavigate(({ cancel, type, to }) => {
-    if (!dirty || leaveConfirmed) return;
+    if (inPlace || !dirty || leaveConfirmed) return;
     cancel();
     // Closing the tab: cancelling is what makes the browser ask.
     if (type === "leave" || !to) return;
@@ -390,64 +468,82 @@
   </button>
 {/snippet}
 
-<div
-  class="bg-bg/85 border-border sticky top-[env(safe-area-inset-top)] z-40 -mx-5 mb-4 flex flex-wrap items-center gap-2 border-b px-5 py-3 backdrop-blur md:-mx-8 md:px-8">
-  <div class="min-w-0 flex-1 text-xs">
-    {#if dirty && !hasContent}
-      <span class="text-dim" in:fade={{ duration: reduced ? 0 : 150 }}>
+{#if inPlace}
+  <div class="text-dim mb-6 text-sm">
+    <p>
+      {#if draft.length === 0}
         {m.home_editor_needs_widget()}
-      </span>
-    {:else if dirty}
-      <span
-        class="text-accent inline-flex items-center gap-1.5 font-semibold"
-        in:fade={{ duration: reduced ? 0 : 150 }}>
-        <span
-          class="bg-accent h-1.5 w-1.5 rounded-full motion-safe:animate-pulse"
-        ></span>
-        {m.home_editor_unsaved()}
-      </span>
+      {:else if usingDefault}
+        {m.home_editor_using_default()}
+      {:else}
+        {m.home_editor_autosave()}
+      {/if}
+    </p>
+    {#if plan && width > 0}
+      <p>{m.home_editor_narrow_hint()}</p>
     {/if}
   </div>
+{:else}
+  <div
+    class="bg-bg/85 border-border sticky top-[env(safe-area-inset-top)] z-40 -mx-5 mb-4 flex flex-wrap items-center gap-2 border-b px-5 py-3 backdrop-blur md:-mx-8 md:px-8">
+    <div class="min-w-0 flex-1 text-xs">
+      {#if dirty && !hasContent}
+        <span class="text-dim" in:fade={{ duration: reduced ? 0 : 150 }}>
+          {m.home_editor_needs_widget()}
+        </span>
+      {:else if dirty}
+        <span
+          class="text-accent inline-flex items-center gap-1.5 font-semibold"
+          in:fade={{ duration: reduced ? 0 : 150 }}>
+          <span
+            class="bg-accent h-1.5 w-1.5 rounded-full motion-safe:animate-pulse"
+          ></span>
+          {m.home_editor_unsaved()}
+        </span>
+      {/if}
+    </div>
 
-  <button
-    type="button"
-    class="btn-text text-xs"
-    disabled={usingDefault || resetMut.loading}
-    onclick={() => (confirmingReset = true)}>
-    {m.home_editor_reset()}
-  </button>
-  <button
-    type="button"
-    class="btn btn-ghost btn-sm"
-    disabled={draft.length === 0 || saveMut.loading}
-    onclick={removeAll}>
-    {m.home_editor_remove_all()}
-  </button>
-  <button
-    type="button"
-    class="btn btn-primary btn-sm"
-    disabled={!dirty || !hasContent || saveMut.loading}
-    onclick={save}>
-    {m.common_save()}
-  </button>
-</div>
+    <button
+      type="button"
+      class="btn-text text-xs"
+      disabled={usingDefault || resetMut.loading}
+      onclick={() => (confirmingReset = true)}>
+      {m.home_editor_reset()}
+    </button>
+    <button
+      type="button"
+      class="btn btn-ghost btn-sm"
+      disabled={draft.length === 0 || saveMut.loading}
+      onclick={removeAll}>
+      {m.home_editor_remove_all()}
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary btn-sm"
+      disabled={!dirty || !hasContent || saveMut.loading}
+      onclick={save}>
+      {m.common_save()}
+    </button>
+  </div>
 
-<div class="text-dim mb-4 space-y-1 text-xs">
-  {#if usingDefault}
-    <p class="flex items-start gap-1.5">
-      <Icon name="sparkles" class="text-accent mt-px h-3.5 w-3.5 shrink-0" />
-      {m.home_editor_using_default()}
-    </p>
-  {/if}
-  {#if plan && width > 0}
-    <p>{m.home_editor_narrow_hint()}</p>
-  {/if}
-  <p class="hidden md:block">{m.home_editor_keyboard_hint()}</p>
-</div>
+  <div class="text-dim mb-4 space-y-1 text-xs">
+    {#if usingDefault}
+      <p class="flex items-start gap-1.5">
+        <Icon name="sparkles" class="text-accent mt-px h-3.5 w-3.5 shrink-0" />
+        {m.home_editor_using_default()}
+      </p>
+    {/if}
+    {#if plan && width > 0}
+      <p>{m.home_editor_narrow_hint()}</p>
+    {/if}
+    <p class="hidden md:block">{m.home_editor_keyboard_hint()}</p>
+  </div>
+{/if}
 
 <p class="sr-only" aria-live="polite">{announcement}</p>
 
-<div bind:clientWidth={width}>
+<!-- 17px: as in HomeGrid, so nothing moves when the frames come back. -->
+<div bind:clientWidth={width} class="v2:-mx-[17px]">
   {#if width > 0}
     <div
       bind:this={canvas}
@@ -506,10 +602,10 @@
           <div
             class="relative h-full rounded-xl transition-[box-shadow,scale] duration-150 {lifted
               ? 'ring-accent scale-[1.015] shadow-2xl ring-2'
-              : 'group-hover:ring-accent/50 group-focus-within:ring-accent/70 ring-1 ring-transparent'} {arrived ===
-            widget.id
-              ? 'arrive'
-              : ''}"
+              : 'group-hover:ring-accent/50 group-focus-within:ring-accent/70 ring-1 ring-transparent'} {!lifted &&
+            !isUntitled(widget.type)
+              ? 'v2:bg-surface v2:shadow-[0_0_0_1px_var(--border)]'
+              : 'v2:bg-surface'} {arrived === widget.id ? 'arrive' : ''}"
             onanimationend={(e) => {
               if (e.target === e.currentTarget) arrived = null;
             }}>
@@ -622,18 +718,96 @@
       {/each}
     </div>
 
-    <button
-      type="button"
-      class="group border-border text-dim hover:border-accent hover:text-accent hover:bg-accent/5 mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50"
-      disabled={full}
-      onclick={() => (catalogOpen = true)}>
-      <Icon
-        name="plus"
-        class="h-5 w-5 transition-transform duration-200 group-hover:rotate-90" />
-      {m.home_editor_add()}
-    </button>
+    {#if inPlace}
+      <p class="text-dim mt-6 hidden text-center text-xs md:block">
+        {m.home_editor_keyboard_hint()}
+      </p>
+    {:else}
+      <button
+        type="button"
+        class="group border-border text-dim hover:border-accent hover:text-accent hover:bg-accent/5 mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed p-6 text-sm font-semibold transition-colors disabled:pointer-events-none disabled:opacity-50"
+        disabled={full}
+        onclick={() => (catalogOpen = true)}>
+        <Icon
+          name="plus"
+          class="h-5 w-5 transition-transform duration-200 group-hover:rotate-90" />
+        {m.home_editor_add()}
+      </button>
+    {/if}
   {/if}
 </div>
+
+{#if inPlace}
+  <!-- Follows the page from below: the title and the blocks stay as the home
+       shows them, and "Done" is always at hand. -->
+  <div
+    class="pointer-events-none sticky bottom-6 z-40 mt-8 flex justify-center"
+    in:fly={{ y: 24, duration: reduced ? 0 : 200 }}>
+    <div
+      role="toolbar"
+      aria-label={m.home_customize()}
+      class="border-border bg-surface pointer-events-auto flex items-center gap-1 rounded-2xl border p-1.5 shadow-2xl">
+      <button
+        type="button"
+        class="dock-action"
+        disabled={!autosave.canUndo}
+        onclick={undo}>
+        {m.common_undo()}
+      </button>
+      <button
+        type="button"
+        class="dock-action"
+        disabled={full}
+        onclick={() => (catalogOpen = true)}>
+        <Icon name="plus" class="h-4 w-4" />
+        {m.home_editor_add()}
+      </button>
+      <!-- Lifted clear of the bar its button sits in. -->
+      <Dropdown
+        placement="bottom-end"
+        role="menu"
+        class="min-w-56 -translate-y-2">
+        {#snippet trigger({ open, toggle, onkeydown })}
+          <button
+            type="button"
+            class="dock-action"
+            aria-label={m.common_more_actions()}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            {onkeydown}
+            onclick={toggle}>
+            <Icon name="dots-horizontal" class="h-4 w-4" />
+          </button>
+        {/snippet}
+        {#snippet children({ close })}
+          <button
+            role="menuitem"
+            class="menu-item"
+            disabled={usingDefault || resetMut.loading}
+            onclick={() => {
+              close();
+              confirmingReset = true;
+            }}>
+            {m.home_editor_reset()}
+          </button>
+          <button
+            role="menuitem"
+            class="menu-item"
+            disabled={draft.length === 0}
+            onclick={() => {
+              close();
+              removeAll();
+            }}>
+            {m.home_editor_remove_all()}
+          </button>
+        {/snippet}
+      </Dropdown>
+      <button type="button" class="btn btn-primary ml-1" onclick={done}>
+        {m.common_finish()}
+      </button>
+    </div>
+  </div>
+{/if}
 
 {#if catalogOpen}
   <WidgetCatalogModal
@@ -665,7 +839,7 @@
     message={m.home_editor_reset_confirm()}
     confirmLabel={m.common_reset()}
     busy={resetMut.loading}
-    onConfirm={() => resetMut.mutate()}
+    onConfirm={reset}
     onCancel={() => (confirmingReset = false)} />
 {/if}
 
@@ -694,6 +868,25 @@
       transparent
     );
     border-inline: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .dock-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    height: 2.5rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    transition: background-color 150ms;
+  }
+  .dock-action:hover {
+    background-color: var(--surface-2);
+  }
+  .dock-action:disabled {
+    pointer-events: none;
+    opacity: 0.4;
   }
 
   .control {

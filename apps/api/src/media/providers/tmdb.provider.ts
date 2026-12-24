@@ -4,24 +4,17 @@ import {
   PREMIERE_NETWORKS,
   regionalLocale,
 } from "@loomkeep/shared/catalog";
-import type { PagedResult } from "@loomkeep/shared/contracts";
-import { StudioKind, StudioWorkOrder } from "@loomkeep/shared/contracts";
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { AppException } from "../../common/app.exception";
 import { mapWithConcurrency } from "../../common/concurrency.util";
-import { utcDateKey } from "../../common/date.util";
-import type {
-  CreatorWorkResponseDto,
-  PersonPageResponseDto,
-} from "../../creators/dto/person-page-response.dto";
-import type { StudioPageResponseDto } from "../../creators/dto/studio-page-response.dto";
+import { DAY_MS, HOUR_MS, utcDateKey } from "../../common/date.util";
+import { ExpiringCache } from "../../common/expiring-cache.util";
 import {
   ProviderHttpService,
   type ProviderHttpClient,
 } from "../../quota/provider-http.service";
-import type { CastDetailResponseDto } from "../dto/cast-detail-response.dto";
 import type { EpisodeMediaResponseDto } from "../dto/episode-media-response.dto";
 import type { MediaExtrasResponseDto } from "../dto/media-extras-response.dto";
 import type { MediaSagaResponseDto } from "../dto/media-saga-response.dto";
@@ -39,39 +32,27 @@ import {
   isTmdbAnime,
   TMDB_ANIMATION_GENRE_ID,
   tmdbPosterUrl,
-  toCastDetail,
-  toCompanyMatch,
   toEpisodeMedia,
   toExtras,
   toMovieDetails,
   toMovieSagaMember,
   toMovieSummary,
-  toPersonMatch,
-  toPersonPage,
   toPremiere,
   toSeasonImages,
-  toStudioPage,
-  toStudioWork,
   toTvDetails,
   toTvSeason,
   toTvSummary,
   toWatchProviders,
   type TmdbCollection,
-  type TmdbCompanyMatch,
-  type TmdbCompanySearchResult,
   type TmdbDiscoverPage,
   type TmdbEpisodeMedia,
   type TmdbExtras,
   type TmdbFindResult,
   type TmdbMovieDetails,
   type TmdbMovieResult,
-  type TmdbPersonDetails,
-  type TmdbPersonMatch,
-  type TmdbPersonSearchResult,
   type TmdbPremiereResult,
   type TmdbSeasonDetails,
   type TmdbSeasonImages,
-  type TmdbStudio,
   type TmdbTvDetails,
   type TmdbTvResult,
   type TmdbWatchProvider,
@@ -82,27 +63,19 @@ export const TMDB_API_URL = "https://api.themoviedb.org/3";
 // instance stays under it, imports included.
 const MIN_REQUEST_INTERVAL_MS = 25;
 
-// Discover's "popularity" follows this week's trend: an A24 page would open
-// on its latest releases. The vote count reads as how known a title is.
-const STUDIO_SORT: Record<StudioWorkOrder, Record<"movie" | "tv", string>> = {
-  known: { movie: "vote_count.desc", tv: "vote_count.desc" },
-  newest: { movie: "primary_release_date.desc", tv: "first_air_date.desc" },
-  oldest: { movie: "primary_release_date.asc", tv: "first_air_date.asc" },
-};
-// Discover serves no page past 500.
-const DISCOVER_MAX_PAGE = 500;
-const STUDIO_KNOWN_FOR = 4;
-
 // The provider lists barely move: a day-old copy spares two TMDB calls each
 // time someone opens their services settings.
-const WATCH_LIST_TTL_MS = 24 * 60 * 60 * 1000;
+const WATCH_LIST_TTL_MS = DAY_MS;
+// Above the number of countries there are.
+const WATCH_LIST_CACHE_SIZE = 300;
 
-const GALLERY_TTL_MS = 6 * 60 * 60 * 1000;
+const GALLERY_TTL_MS = 6 * HOUR_MS;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 // Eight weeks of premieres; TMDB dates the further ones as they get announced.
 const PREMIERE_DAYS = 57;
-const PREMIERE_TTL_MS = 6 * 60 * 60 * 1000;
+const PREMIERE_TTL_MS = 6 * HOUR_MS;
+// One list per language and day.
+const PREMIERE_CACHE_SIZE = 50;
 // A network airs a few premieres a week: three pages of 20 cover eight weeks.
 const PREMIERE_MAX_PAGES = 3;
 const GALLERY_CACHE_SIZE = 500;
@@ -110,7 +83,7 @@ const GALLERY_CACHE_SIZE = 500;
 // The search page's discovery shelves. A page is cached per service and
 // region, not per user, so people sharing a service share its pages.
 const DISCOVER_RECENT_DAYS = 90;
-const DISCOVER_TTL_MS = 6 * 60 * 60 * 1000;
+const DISCOVER_TTL_MS = 6 * HOUR_MS;
 const DISCOVER_CACHE_SIZE = 2000;
 // What counts as "on my services", the same offers as the library filter.
 const SUBSCRIPTION_OFFERS = "flatrate|free|ads";
@@ -124,10 +97,6 @@ export interface DiscoverPage {
   hasMore: boolean;
 }
 
-// The Academy's definition of a short film.
-const SHORT_FILM_MAX_MINUTES = 40;
-// 20 films a page: past 100 shorts the rest stay listed as works.
-const SHORT_FILM_MAX_PAGES = 5;
 const SEASON_FETCH_CONCURRENCY = 4;
 
 /** Films and (western) series, from The Movie Database. */
@@ -138,29 +107,28 @@ export class TmdbProvider implements CatalogProvider {
 
   // Episode and season galleries barely move either, and a panel tends to
   // be reopened while browsing a season.
-  private readonly galleries = new Map<
-    string,
-    {
-      fetchedAt: number;
-      media: EpisodeMediaResponseDto | SeasonImagesResponseDto;
-    }
-  >();
+  private readonly galleries = new ExpiringCache<
+    EpisodeMediaResponseDto | SeasonImagesResponseDto
+  >(GALLERY_TTL_MS, GALLERY_CACHE_SIZE);
 
-  private readonly watchProviderLists = new Map<
-    string,
-    { fetchedAt: number; providers: WatchProviderResponseDto[] }
-  >();
+  private readonly watchProviderLists = new ExpiringCache<
+    WatchProviderResponseDto[]
+  >(WATCH_LIST_TTL_MS, WATCH_LIST_CACHE_SIZE);
 
-  private watchRegions: { fetchedAt: number; codes: string[] } | null = null;
-  private readonly premieres = new Map<
-    string,
-    { fetchedAt: number; items: PremiereResponseDto[] }
-  >();
+  private readonly watchRegions = new ExpiringCache<string[]>(
+    WATCH_LIST_TTL_MS,
+    1,
+  );
 
-  private readonly discoverPages = new Map<
-    string,
-    { fetchedAt: number; page: DiscoverPage }
-  >();
+  private readonly premieres = new ExpiringCache<PremiereResponseDto[]>(
+    PREMIERE_TTL_MS,
+    PREMIERE_CACHE_SIZE,
+  );
+
+  private readonly discoverPages = new ExpiringCache<DiscoverPage>(
+    DISCOVER_TTL_MS,
+    DISCOVER_CACHE_SIZE,
+  );
 
   constructor(
     private readonly configService: ConfigService,
@@ -177,15 +145,15 @@ export class TmdbProvider implements CatalogProvider {
   private readonly client: ProviderHttpClient;
 
   /** Every provider JustWatch lists in a region, the most used there first. */
-  async listWatchProviders(
+  listWatchProviders(region: string): Promise<WatchProviderResponseDto[]> {
+    return this.watchProviderLists.getOrLoad(region, () =>
+      this.fetchWatchProviders(region),
+    );
+  }
+
+  private async fetchWatchProviders(
     region: string,
   ): Promise<WatchProviderResponseDto[]> {
-    const cached = this.watchProviderLists.get(region);
-
-    if (cached && Date.now() - cached.fetchedAt < WATCH_LIST_TTL_MS) {
-      return cached.providers;
-    }
-
     // Films and series have a list each: some services only carry one kind.
     const [movie, tv] = await Promise.all(
       ["movie", "tv"].map((kind) =>
@@ -205,31 +173,20 @@ export class TmdbProvider implements CatalogProvider {
       p.display_priorities?.[region] ??
       p.display_priority ??
       Number.MAX_SAFE_INTEGER;
-    const providers = toWatchProviders(
+    return toWatchProviders(
       [...byId.values()].sort((a, b) => rank(a) - rank(b)),
     );
-
-    this.watchProviderLists.set(region, { fetchedAt: Date.now(), providers });
-    return providers;
   }
 
   /** ISO 3166-1 codes of the countries JustWatch covers. */
-  async listWatchRegions(): Promise<string[]> {
-    if (
-      this.watchRegions &&
-      Date.now() - this.watchRegions.fetchedAt < WATCH_LIST_TTL_MS
-    ) {
-      return this.watchRegions.codes;
-    }
-
-    const data = await this.get<{ results?: { iso_3166_1: string }[] }>(
-      "/watch/providers/regions",
-      {},
-    );
-    const codes = (data.results ?? []).map((r) => r.iso_3166_1);
-
-    this.watchRegions = { fetchedAt: Date.now(), codes };
-    return codes;
+  listWatchRegions(): Promise<string[]> {
+    return this.watchRegions.getOrLoad("all", async () => {
+      const data = await this.get<{ results?: { iso_3166_1: string }[] }>(
+        "/watch/providers/regions",
+        {},
+      );
+      return (data.results ?? []).map((r) => r.iso_3166_1);
+    });
   }
 
   async search(
@@ -284,27 +241,6 @@ export class TmdbProvider implements CatalogProvider {
       ],
       hasMore: movies.results.length > 0 || series.results.length > 0,
     };
-  }
-
-  /** People whose name matches, in TMDB's order; adult performers left out. */
-  async searchPeople(query: string, lang?: string): Promise<TmdbPersonMatch[]> {
-    const data = await this.get<{ results: TmdbPersonSearchResult[] }>(
-      "/search/person",
-      { query, include_adult: "false", language: regionalLocale(lang) },
-    );
-    return data.results.map(toPersonMatch);
-  }
-
-  /**
-   * Production companies whose name matches. TMDB doesn't rank them by how
-   * known they are: "warner" lists "ware\ner" before Warner Bros.
-   */
-  async searchCompanies(query: string): Promise<TmdbCompanyMatch[]> {
-    const data = await this.get<{ results: TmdbCompanySearchResult[] }>(
-      "/search/company",
-      { query },
-    );
-    return data.results.map(toCompanyMatch);
   }
 
   async getDetails(
@@ -552,25 +488,10 @@ export class TmdbProvider implements CatalogProvider {
     );
   }
 
-  private async cachedGallery<
+  private cachedGallery<
     T extends EpisodeMediaResponseDto | SeasonImagesResponseDto,
   >(key: string, fetch: () => Promise<T>): Promise<T> {
-    const cached = this.galleries.get(key);
-
-    if (cached && Date.now() - cached.fetchedAt < GALLERY_TTL_MS) {
-      return cached.media as T;
-    }
-
-    const media = await fetch();
-    // Oldest entry out first (a Map iterates in insertion order).
-    this.galleries.delete(key);
-    this.galleries.set(key, { fetchedAt: Date.now(), media });
-
-    if (this.galleries.size > GALLERY_CACHE_SIZE) {
-      this.galleries.delete(this.galleries.keys().next().value!);
-    }
-
-    return media;
+    return this.galleries.getOrLoad(key, fetch) as Promise<T>;
   }
 
   /** Live extras (where to watch, cast, similar) in a single append call. */
@@ -601,190 +522,28 @@ export class TmdbProvider implements CatalogProvider {
     return toExtras(type, sourceId, data, omdbRatings, watchRegion);
   }
 
-  /** Live detail of a TMDB person for the cast modal. */
-  async getPerson(id: string): Promise<CastDetailResponseDto> {
-    assertTmdbId(id, ErrorCode.CatalogPersonNotFound);
-    const p = await this.get<TmdbPersonDetails>(`/person/${id}`, {
-      append_to_response: "combined_credits,external_ids",
-    });
-
-    return toCastDetail(p);
-  }
-
-  /**
-   * A person's page: identity and every film and series credit, titles and
-   * biography in `lang`. TMDB doesn't fall back to English for a missing
-   * translated biography, so a second, lighter call fetches it then.
-   */
-  async getPersonPage(
-    id: string,
-    lang?: string,
-  ): Promise<PersonPageResponseDto> {
-    // The id comes straight from the page's URL: anything but digits could
-    // reach another TMDB endpoint with our token.
-    if (!/^\d+$/.test(id)) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.CatalogPersonNotFound,
-        undefined,
-        `Not a TMDB person id: ${id}`,
-      );
-    }
-
-    const language = regionalLocale(lang);
-    const [person, shortFilmIds] = await Promise.all([
-      this.get<TmdbPersonDetails>(`/person/${id}`, {
-        append_to_response: "combined_credits,external_ids",
-        language,
-      }),
-      this.shortFilmIds(id),
-    ]);
-
-    if (!person.biography?.trim() && !language.startsWith("en")) {
-      const english = await this.get<TmdbPersonDetails>(`/person/${id}`, {
-        language: "en-US",
-      }).catch(() => null);
-      person.biography = english?.biography ?? null;
-    }
-
-    return toPersonPage(person, utcDateKey(new Date()), shortFilmIds);
-  }
-
-  /**
-   * The person's films of 40 minutes or less. Their credits carry no
-   * runtime, and Discover filters on it across all their films at once,
-   * where reading each film would cost one call per credit.
-   */
-  private async shortFilmIds(personId: string): Promise<Set<string>> {
-    type Page = { results: { id: number }[]; total_pages: number };
-    const page = (n: number) =>
-      this.get<Page>("/discover/movie", {
-        with_people: personId,
-        "with_runtime.gte": "1",
-        "with_runtime.lte": String(SHORT_FILM_MAX_MINUTES),
-        include_adult: "true",
-        page: String(n),
-      });
-
-    const first = await page(1);
-    const lastPage = Math.min(first.total_pages, SHORT_FILM_MAX_PAGES);
-    const rest = await Promise.all(
-      Array.from({ length: lastPage - 1 }, (_, i) => page(i + 2)),
-    );
-    return new Set(
-      [first, ...rest].flatMap((p) => p.results.map((m) => String(m.id))),
-    );
-  }
-
-  /** A production company's or a network's identity, with how many titles each type has. */
-  async getStudioPage(
-    kind: StudioKind,
-    id: string,
-    lang?: string,
-  ): Promise<StudioPageResponseDto> {
-    assertTmdbId(id);
-    const language = regionalLocale(lang);
-    const [studio, movies, series] = await Promise.all([
-      this.get<TmdbStudio>(
-        `/${kind === StudioKind.COMPANY ? "company" : "network"}/${id}`,
-        {},
-      ),
-      kind === StudioKind.COMPANY
-        ? this.discoverStudio(kind, id, MediaType.MOVIE, "known", 1, language)
-        : null,
-      this.discoverStudio(kind, id, MediaType.SERIES, "known", 1, language),
-    ]);
-    const today = utcDateKey(new Date());
-    const main =
-      (movies?.total_results ?? 0) >= series.total_results
-        ? { page: movies, type: MediaType.MOVIE }
-        : { page: series, type: MediaType.SERIES };
-
-    return toStudioPage(
-      kind,
-      studio,
-      {
-        movies: movies?.total_results ?? 0,
-        series: series.total_results,
-      },
-      (main.page?.results ?? [])
-        .slice(0, STUDIO_KNOWN_FOR)
-        .map((r) => toStudioWork(r, main.type, today)),
-    );
-  }
-
-  /** One page of a studio's films or series, 20 at a time as Discover serves them. */
-  async getStudioWorks(
-    kind: StudioKind,
-    id: string,
-    type: MediaType,
-    order: StudioWorkOrder,
-    page: number,
-    lang?: string,
-  ): Promise<PagedResult<CreatorWorkResponseDto>> {
-    assertTmdbId(id);
-
-    // A network airs series only.
-    if (kind === StudioKind.NETWORK && type === MediaType.MOVIE) {
-      return { items: [], hasMore: false, total: 0 };
-    }
-
-    const data = await this.discoverStudio(
-      kind,
-      id,
-      type,
-      order,
-      Math.min(page, DISCOVER_MAX_PAGE),
-      regionalLocale(lang),
-    );
-    const today = utcDateKey(new Date());
-    return {
-      items: data.results.map((r) => toStudioWork(r, type, today)),
-      hasMore: data.page < Math.min(data.total_pages, DISCOVER_MAX_PAGE),
-      total: data.total_results,
-    };
-  }
-
-  private discoverStudio(
-    kind: StudioKind,
-    id: string,
-    type: MediaType,
-    order: StudioWorkOrder,
-    page: number,
-    language: string,
-  ) {
-    const media = type === MediaType.MOVIE ? "movie" : "tv";
-    return this.get<TmdbDiscoverPage<TmdbMovieResult & TmdbTvResult>>(
-      `/discover/${media}`,
-      {
-        [kind === StudioKind.COMPANY ? "with_companies" : "with_networks"]: id,
-        sort_by: STUDIO_SORT[order][media],
-        include_adult: "false",
-        page: String(page),
-        language,
-      },
-    );
-  }
-
   /**
    * Series whose first episode airs from yesterday (the viewer's day may
    * still be UTC's previous one) to eight weeks out, soonest first. The list
    * is the same for everyone reading a language, so it is shared and cached.
    */
-  async listPremieres(
+  listPremieres(
     lang?: string,
     now = new Date(),
   ): Promise<PremiereResponseDto[]> {
     const language = regionalLocale(lang);
     const from = utcDateKey(new Date(now.getTime() - DAY_MS));
-    const key = `${language}|${from}`;
-    const cached = this.premieres.get(key);
-
-    if (cached && now.getTime() - cached.fetchedAt < PREMIERE_TTL_MS) {
-      return cached.items;
-    }
-
     const to = utcDateKey(new Date(now.getTime() + PREMIERE_DAYS * DAY_MS));
+    return this.premieres.getOrLoad(`${language}|${from}`, () =>
+      this.fetchPremieres(from, to, language),
+    );
+  }
+
+  private async fetchPremieres(
+    from: string,
+    to: string,
+    language: string,
+  ): Promise<PremiereResponseDto[]> {
     const perNetwork = await Promise.all(
       PREMIERE_NETWORKS.map((network) =>
         this.discoverPremieres(network, from, to, language),
@@ -793,7 +552,7 @@ export class TmdbProvider implements CatalogProvider {
     // A series on two listed networks keeps the first one of the list,
     // which puts the worldwide streamers ahead of their partners.
     const seen = new Set<string>();
-    const items = perNetwork
+    return perNetwork
       .flat()
       .filter((p) => !seen.has(p.sourceId) && seen.add(p.sourceId))
       .sort(
@@ -801,17 +560,6 @@ export class TmdbProvider implements CatalogProvider {
           a.firstAirDate.localeCompare(b.firstAirDate) ||
           b.popularity - a.popularity,
       );
-
-    // Yesterday's lists are stale for good: drop them rather than let the
-    // map grow by one key per day and language.
-    for (const [k, entry] of this.premieres) {
-      if (now.getTime() - entry.fetchedAt >= PREMIERE_TTL_MS) {
-        this.premieres.delete(k);
-      }
-    }
-
-    this.premieres.set(key, { fetchedAt: now.getTime(), items });
-    return items;
   }
 
   private async discoverPremieres(
@@ -875,7 +623,7 @@ export class TmdbProvider implements CatalogProvider {
       kind === "movie" ? "primary_release_date" : "first_air_date";
     const key = `service|${kind}|${providerId}|${region}|${window}|${language}|${today}|${page}`;
 
-    return this.cachedDiscover(key, now, async () => {
+    return this.discoverPages.getOrLoad(key, async () => {
       const data = await this.get<
         TmdbDiscoverPage<TmdbMovieResult | TmdbTvResult>
       >(`/discover/${kind}`, {
@@ -916,12 +664,11 @@ export class TmdbProvider implements CatalogProvider {
     region: string,
     page: number,
     lang?: string,
-    now = new Date(),
   ): Promise<DiscoverPage> {
     const language = regionalLocale(lang);
     const key = `cinema|${region}|${language}|${page}`;
 
-    return this.cachedDiscover(key, now, async () => {
+    return this.discoverPages.getOrLoad(key, async () => {
       const data = await this.get<TmdbDiscoverPage<TmdbMovieResult>>(
         "/movie/now_playing",
         { region, language, page: String(page) },
@@ -942,12 +689,11 @@ export class TmdbProvider implements CatalogProvider {
     kind: "movie" | "series" | "anime",
     page: number,
     lang?: string,
-    now = new Date(),
   ): Promise<DiscoverPage> {
     const language = regionalLocale(lang);
     const key = `most-voted|${kind}|${language}|${page}`;
 
-    return this.cachedDiscover(key, now, async () => {
+    return this.discoverPages.getOrLoad(key, async () => {
       const data = await this.get<
         TmdbDiscoverPage<TmdbMovieResult | TmdbTvResult>
       >(`/discover/${kind === "movie" ? "movie" : "tv"}`, {
@@ -984,15 +730,11 @@ export class TmdbProvider implements CatalogProvider {
   }
 
   /** This week's trending films and series, people and adult titles left out. */
-  async trendingPage(
-    page: number,
-    lang?: string,
-    now = new Date(),
-  ): Promise<DiscoverPage> {
+  async trendingPage(page: number, lang?: string): Promise<DiscoverPage> {
     const language = regionalLocale(lang);
     const key = `trending|${language}|${page}`;
 
-    return this.cachedDiscover(key, now, async () => {
+    return this.discoverPages.getOrLoad(key, async () => {
       const data = await this.get<
         TmdbDiscoverPage<
           (TmdbMovieResult | TmdbTvResult) & { media_type?: string }
@@ -1013,30 +755,6 @@ export class TmdbProvider implements CatalogProvider {
         hasMore: page < data.total_pages,
       };
     });
-  }
-
-  private async cachedDiscover(
-    key: string,
-    now: Date,
-    load: () => Promise<DiscoverPage>,
-  ): Promise<DiscoverPage> {
-    const cached = this.discoverPages.get(key);
-
-    if (cached && now.getTime() - cached.fetchedAt < DISCOVER_TTL_MS) {
-      return cached.page;
-    }
-
-    const page = await load();
-
-    // Oldest first: a Map iterates in insertion order.
-    if (this.discoverPages.size >= DISCOVER_CACHE_SIZE) {
-      const oldest = this.discoverPages.keys().next().value;
-      if (oldest !== undefined) this.discoverPages.delete(oldest);
-    }
-
-    this.discoverPages.delete(key);
-    this.discoverPages.set(key, { fetchedAt: now.getTime(), page });
-    return page;
   }
 
   /** This week's trending films and series, adult titles left out. */
@@ -1063,10 +781,7 @@ export class TmdbProvider implements CatalogProvider {
       );
   }
 
-  private async get<T>(
-    path: string,
-    params: Record<string, string>,
-  ): Promise<T> {
+  async get<T>(path: string, params: Record<string, string>): Promise<T> {
     const url = new URL(`${TMDB_API_URL}${path}`);
 
     for (const [key, value] of Object.entries(params)) {
@@ -1105,7 +820,7 @@ function byRelease(
 }
 
 /** An id from a page's URL, interpolated into a TMDB path: digits only. */
-function assertTmdbId(
+export function assertTmdbId(
   id: string,
   code: ErrorCode = ErrorCode.CatalogStudioNotFound,
 ): void {

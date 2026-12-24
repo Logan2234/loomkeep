@@ -17,6 +17,7 @@ import {
   type ReportStatus,
   type ReportTargetType,
 } from "@loomkeep/shared/enums";
+import { listPath, profilePath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { Prisma } from "@prisma/client";
@@ -50,21 +51,12 @@ const EXCERPT_LENGTH = 120;
 const MESSAGE_CONTEXT_BEFORE = 5;
 const MESSAGE_CONTEXT_AFTER = 2;
 
-type ReportRow = {
-  id: string;
-  targetType: string;
-  targetId: string;
-  category: string | null;
-  motif: string | null;
-  profilePart: string | null;
-  reason: string | null;
-  status: string;
-  createdAt: Date;
-  resolvedAt: Date | null;
-  targetOwnerId: string | null;
-  targetOwner: { username: string } | null;
-  reporter: Parameters<typeof toUserSummaryDto>[0] | null;
-};
+const REPORT_INCLUDE = {
+  reporter: { select: USER_SUMMARY_SELECT },
+  targetOwner: { select: { username: true } },
+} satisfies Prisma.ReportInclude;
+
+type ReportRow = Prisma.ReportGetPayload<{ include: typeof REPORT_INCLUDE }>;
 
 type ReviewTarget = {
   rating: number;
@@ -74,6 +66,16 @@ type ReviewTarget = {
   targetId: string;
   user: { username: string } | null;
 };
+
+interface NewReport {
+  reporterId: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  category: ReportCategory;
+  motif?: ReportMotif;
+  reason?: string;
+  profilePart?: ReportProfilePart;
+}
 
 @Injectable()
 export class ReportService {
@@ -102,15 +104,15 @@ export class ReportService {
    * undue delay" could beat that. See notifyReporterOfResolution for the
    * art. 16(5) notice sent once the report is resolved.
    */
-  async create(
-    reporterId: string,
-    targetType: ReportTargetType,
-    targetId: string,
-    category: ReportCategory,
-    motif?: ReportMotif,
-    reason?: string,
-    profilePart?: ReportProfilePart,
-  ): Promise<void> {
+  async create({
+    reporterId,
+    targetType,
+    targetId,
+    category,
+    motif,
+    reason,
+    profilePart,
+  }: NewReport): Promise<void> {
     const partAllows =
       targetType !== "USER" ||
       (profilePart !== undefined &&
@@ -290,10 +292,10 @@ export class ReportService {
     });
     return report
       ? {
-          targetType: report.targetType as ReportTargetType,
+          targetType: report.targetType,
           targetId: report.targetId,
-          category: report.category as ReportCategory | null,
-          motif: report.motif as ReportMotif | null,
+          category: report.category,
+          motif: report.motif,
         }
       : null;
   }
@@ -312,10 +314,7 @@ export class ReportService {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       skip,
       take: take + 1,
-      include: {
-        reporter: { select: USER_SUMMARY_SELECT },
-        targetOwner: { select: { username: true } },
-      },
+      include: REPORT_INCLUDE,
     });
     const { items: pageRows, hasMore } = toPagedResult(rows, limit);
 
@@ -408,10 +407,7 @@ export class ReportService {
       },
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: DEFAULT_PAGE_SIZE,
-      include: {
-        reporter: { select: USER_SUMMARY_SELECT },
-        targetOwner: { select: { username: true } },
-      },
+      include: REPORT_INCLUDE,
     });
 
     return this.toDtos(rows);
@@ -441,13 +437,13 @@ export class ReportService {
     return Promise.all(
       rows.map(async (r): Promise<ReportResponseDto> => ({
         id: r.id,
-        targetType: r.targetType as ReportTargetType,
+        targetType: r.targetType,
         targetId: r.targetId,
-        category: r.category as ReportCategory | null,
-        motif: r.motif as ReportMotif | null,
-        profilePart: r.profilePart as ReportProfilePart | null,
+        category: r.category,
+        motif: r.motif,
+        profilePart: r.profilePart,
         reason: r.reason,
-        status: r.status as ReportResponseDto["status"],
+        status: r.status,
         createdAt: r.createdAt.toISOString(),
         resolvedAt: r.resolvedAt?.toISOString() ?? null,
         reporter: r.reporter ? toUserSummaryDto(r.reporter) : null,
@@ -459,7 +455,7 @@ export class ReportService {
               }
             : null,
         target: await this.resolveTarget(
-          r.targetType as ReportTargetType,
+          r.targetType,
           r.targetId,
           r.createdAt,
           reviews,
@@ -548,7 +544,7 @@ export class ReportService {
     if (pending === 0) return 0;
 
     return this.adminAlerts.notify("ADMIN_REPORTS_PENDING", {
-      email: (admin) => this.mail.sendReportsDigest(admin, pending),
+      email: (admin) => this.mail.send("reportsDigest", admin, pending),
       push: (copy) => ({
         ...copy.adminAlerts.reportsPending(pending),
         url: "/app/admin/reports",
@@ -638,7 +634,7 @@ export class ReportService {
         // every sign-in).
         editedAfterReport: false,
         authorDeleted: false,
-        href: `/app/u/${user.username}`,
+        href: profilePath(user.username),
         targetOwnerUsername: user.username,
       };
     }
@@ -658,7 +654,7 @@ export class ReportService {
         deleted: false,
         editedAfterReport: editedSince(list.updatedAt),
         authorDeleted: false,
-        href: `/app/lists/${targetId}`,
+        href: listPath(targetId),
         targetOwnerUsername: list.user.username,
       };
     }

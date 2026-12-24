@@ -24,7 +24,7 @@ import { SessionActivityListener } from "../social/session-activity.listener";
 import {
   CycleCompletionChangedEvent,
   EntryAddedEvent,
-  EntryCompletedEvent,
+  EntryCompletionChangedEvent,
   EntryRemovedEvent,
   EntryStatusChangedEvent,
   SagaCompletedEvent,
@@ -74,8 +74,8 @@ export function entryEventBus(
     bus.on(name, handle as (event: E) => void);
 
   on(EntryAddedEvent.NAME, (e: EntryAddedEvent) => xp.onEntryAdded(e));
-  on(EntryCompletedEvent.NAME, (e: EntryCompletedEvent) =>
-    xp.onEntryCompleted(e),
+  on(EntryCompletionChangedEvent.NAME, (e: EntryCompletionChangedEvent) =>
+    xp.onEntryCompletionChanged(e),
   );
   on(CycleCompletionChangedEvent.NAME, (e: CycleCompletionChangedEvent) =>
     xp.onCycleCompletionChanged(e),

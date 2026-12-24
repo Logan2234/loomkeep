@@ -3,6 +3,7 @@ import type {
   SagaMemberDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -12,7 +13,7 @@ import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { flushSync } from "svelte";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import SagaSection from "./SagaSection.svelte";
 
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
@@ -198,5 +199,53 @@ describe("SagaSection", () => {
     expect(toast.items[0].message).toBe(
       m.media_saga_next_toast({ title: "The Final Season Partie 2" }),
     );
+  });
+
+  it("finishes the whole saga from its menu in the V2, announced works aside", async () => {
+    applyUiVersion(true);
+    onTestFinished(() => applyUiVersion(false));
+    serveSaga(titans);
+    const finished: string[] = [];
+    server.use(
+      http.put(apiUrl("/media"), async ({ request }) => {
+        const { sourceId } = (await request.json()) as { sourceId: string };
+        return HttpResponse.json({ id: sourceId });
+      }),
+      http.post(apiUrl("/media/entries/bulk"), async ({ request }) => {
+        const { ids } = (await request.json()) as { ids: string[] };
+        finished.push(...ids);
+        return HttpResponse.json({ updated: 1, skipped: 0, next: null });
+      }),
+    );
+    renderSaga();
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.common_more_actions() }),
+    );
+    await userEvent.click(
+      await screen.findByRole("menuitem", { name: m.media_saga_finish_all() }),
+    );
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.common_confirm() }),
+    );
+
+    await waitFor(() => expect(finished).toEqual(["4", "5", "6"]));
+  });
+
+  it("has no menu in the V2 once every work already out is finished", async () => {
+    applyUiVersion(true);
+    onTestFinished(() => applyUiVersion(false));
+    serveSaga({
+      ...titans,
+      members: titans.members.map((x) =>
+        x.upcoming ? x : { ...x, status: "COMPLETED" as const },
+      ),
+    });
+    renderSaga("COMPLETED");
+
+    await screen.findByText(m.work_saga_of({ title: "L'Attaque des Titans" }));
+    expect(
+      screen.queryByRole("button", { name: m.common_more_actions() }),
+    ).toBeNull();
   });
 });

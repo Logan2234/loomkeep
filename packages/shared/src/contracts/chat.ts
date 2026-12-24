@@ -1,4 +1,5 @@
-import type { Domain, MediaType } from "../enums";
+import type { WorkDomain } from "../catalog/work-domains";
+import type { MediaType } from "../enums";
 
 /** Max length of a message's text (frontend + backend DTO). */
 export const MESSAGE_TEXT_MAX_LENGTH = 2000;
@@ -14,6 +15,11 @@ export type ConversationReadOnlyReason = "unfollowed" | "blocked" | "deleted";
 
 /** Labels a work card: a media's own type, otherwise its domain. */
 export type MessageWorkKind = MediaType | "GAME" | "BOOK" | "MUSIC";
+
+/** Cards a message's links turn into, at most. */
+export const MAX_LINKED_WORKS = 3;
+/** Links looked at, at most: each unknown one costs a catalogue call. */
+export const MAX_SCANNED_LINKS = 10;
 
 /** Works a list's card shows, at most. */
 export const MESSAGE_LIST_WORKS = 5;
@@ -31,10 +37,15 @@ export const POLL_QUESTION_MAX_LENGTH = 200;
 export const POLL_OPTION_MAX_LENGTH = 80;
 
 /** Domains `/saga` shares a saga of. */
-export type SagaDomain = Extract<Domain, "MEDIA" | "GAMES" | "BOOKS">;
+export const SAGA_DOMAINS = [
+  "MEDIA",
+  "GAMES",
+  "BOOKS",
+] as const satisfies WorkDomain[];
+export type SagaDomain = (typeof SAGA_DOMAINS)[number];
 
 /** Domains `/pick` draws in: the ones with a pile. */
-export type PickDomain = Extract<Domain, "MEDIA" | "GAMES" | "BOOKS" | "MUSIC">;
+export type PickDomain = WorkDomain;
 
 /** Where someone stands in a work of a saga. */
 export type SagaStep = "done" | "active" | "none";
@@ -44,9 +55,6 @@ export type WatchOfferKind = "flatrate" | "free" | "ads" | "rent" | "buy";
 
 /** Shortest query `GET /chat/conversations/:id/search` looks for. */
 export const CHAT_SEARCH_MIN_LENGTH = 2;
-
-/** Pins a conversation keeps, at most. */
-export const PINNED_MESSAGES_MAX = 50;
 
 /** Max friends one recommendation goes to. */
 export const RECOMMEND_MAX_FRIENDS = 20;

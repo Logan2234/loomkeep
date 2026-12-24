@@ -60,6 +60,9 @@ beforeEach(() => {
     http.get(apiUrl("/users/me/entitlement"), () =>
       HttpResponse.json({ isPremium: false }),
     ),
+    http.get(apiUrl("/feature-flags/mine"), () =>
+      HttpResponse.json({ uiV2: false }),
+    ),
     http.post(apiUrl("/auth/mfa/verify"), async ({ request }) => {
       posted["/auth/mfa/verify"] = await request.json();
       return HttpResponse.json({ user: USER });

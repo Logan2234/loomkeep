@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { HomeWidgetBody } from "#lib/api/generated/contracts.js";
   import { listGames } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -46,7 +47,7 @@
     items={gamesQuery.data ?? []}
     keyOf={(e) => e.id}
     info={(e) => ({
-      href: `/app/games/${e.game.sourceId}`,
+      href: workPath({ domain: "GAMES", sourceId: e.game.sourceId }),
       title: e.game.title,
       imageUrl: e.game.coverUrl,
       subtitle: e.playtimeMinutes > 0 ? hours(e.playtimeMinutes) : undefined,

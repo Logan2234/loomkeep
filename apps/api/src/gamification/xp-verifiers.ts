@@ -1,6 +1,11 @@
 import { MusicStatus, ReviewVoteValue, XpReason } from "@loomkeep/shared/enums";
-import { isAiringFinished } from "../media/airing-status.util";
+import { isAired, isAiringFinished } from "../media/airing-status.util";
 import type { PrismaService } from "../prisma/prisma.service";
+import {
+  isCommentWorthXp,
+  isDetailedReview,
+  isWrittenReview,
+} from "./xp-rules";
 
 /**
  * One check per XpReason: do the source rows the XpEntries point at still
@@ -90,16 +95,6 @@ function perUser(
 }
 
 /**
- * Word count used by both the reconciliation verifiers below and the live
- * award sites (review.service.ts) — a single implementation so the two can
- * never silently disagree on the REVIEW_WRITTEN/REVIEW_DETAILED thresholds.
- */
-export function wordCount(text: string | null | undefined): number {
-  if (!text) return 0;
-  return text.trim().split(/\s+/).filter(Boolean).length;
-}
-
-/**
  * True only if every already-aired episode among `episodes` has at least one
  * watch by `userId` — the shared core of the SEASON_COMPLETED/
  * SERIES_COMPLETED checks below. Mirrors `MediaLibraryService.computeProgress`'s
@@ -113,7 +108,7 @@ async function allAiredEpisodesWatched(
   episodes: { id: string; airDate: Date | null }[],
 ): Promise<boolean> {
   const now = new Date();
-  const aired = episodes.filter((e) => !e.airDate || e.airDate <= now);
+  const aired = episodes.filter((e) => isAired(e, now));
   // No aired episodes at all isn't a valid "completed" state to have been
   // credited for in the first place.
   if (aired.length === 0) return false;
@@ -294,7 +289,7 @@ export const XP_VERIFIERS: Partial<Record<XpReason, XpVerifier>> = {
         where: { id: { in: ids } },
         select: { id: true, text: true },
       }),
-    (review) => wordCount(review.text) >= 40,
+    (review) => isWrittenReview(review.text),
   ),
 
   REVIEW_DETAILED: byExistingRow(
@@ -303,7 +298,7 @@ export const XP_VERIFIERS: Partial<Record<XpReason, XpVerifier>> = {
         where: { id: { in: ids } },
         select: { id: true, text: true },
       }),
-    (review) => wordCount(review.text) >= 150,
+    (review) => isDetailedReview(review.text),
   ),
 
   // Comment.deletedAt is set by soft-delete; a tombstone must not keep
@@ -314,8 +309,7 @@ export const XP_VERIFIERS: Partial<Record<XpReason, XpVerifier>> = {
         where: { id: { in: ids } },
         select: { id: true, deletedAt: true, text: true },
       }),
-    (comment) =>
-      comment.deletedAt === null && (comment.text?.trim().length ?? 0) >= 15,
+    (comment) => comment.deletedAt === null && isCommentWorthXp(comment.text),
   ),
 
   // An upsert can flip UP -> DOWN in place, so existence alone isn't enough.

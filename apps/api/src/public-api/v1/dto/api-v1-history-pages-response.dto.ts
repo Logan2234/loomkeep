@@ -1,7 +1,7 @@
-import type { ApiV1HistoryEventDto } from "../api-v1.types";
+import type { ApiV1HistoryEventResponseDto } from "./api-v1-history-event-response.dto";
 
 export class ApiV1HistoryPagesResponseDto implements NonNullable<
-  ApiV1HistoryEventDto["pages"]
+  ApiV1HistoryEventResponseDto["pages"]
 > {
   /**
    * Pages read during the session.

@@ -3,6 +3,11 @@ export function timeMs(iso: string | null): number {
   return iso ? new Date(iso).getTime() : 0;
 }
 
+/** Newest release first, unknown ones last. As text: a date before 1970 is a negative time, which `timeMs` would rank under an unknown one. */
+export function compareReleases(a: string | null, b: string | null): number {
+  return (b ?? "").localeCompare(a ?? "");
+}
+
 const DEFAULT_COLLATION_LOCALE = "en";
 const collators = new Map<string, Intl.Collator>();
 

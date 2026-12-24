@@ -1,9 +1,14 @@
 import { vi } from "vitest";
-import type { EntitlementService } from "../../entitlements/entitlement.service";
 import type { PrismaService } from "../../prisma/prisma.service";
+import { stubEntitlements } from "../../test-utils/stubs";
+import type { DomainGateService } from "../../users/domain-gate.service";
 import { ArrFeedService } from "./arr-feed.service";
 
-function makeService(user: { id: string } | null, premium = true) {
+function makeService(
+  user: { id: string } | null,
+  premium = true,
+  enabledDomains = ["MEDIA", "MUSIC"],
+) {
   const prisma = {
     userUrlToken: {
       findUnique: vi.fn().mockResolvedValue(user ? { userId: user.id } : null),
@@ -12,14 +17,18 @@ function makeService(user: { id: string } | null, premium = true) {
     mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
     list: { findFirst: vi.fn().mockResolvedValue(null) },
     mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
+    musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    musicItem: { findMany: vi.fn().mockResolvedValue([]) },
   };
-  const entitlements = {
-    isEffectivelyPremium: vi.fn().mockResolvedValue(premium),
+  const entitlements = stubEntitlements(premium);
+  const domains = {
+    getEnabledDomains: vi.fn().mockResolvedValue(enabledDomains),
   };
   return {
     service: new ArrFeedService(
       prisma as unknown as PrismaService,
-      entitlements as unknown as EntitlementService,
+      entitlements,
+      domains as unknown as DomainGateService,
     ),
     prisma,
   };
@@ -100,5 +109,70 @@ describe("ArrFeedService", () => {
         where: { userId: "alice", status: "PLANNED" },
       }),
     );
+  });
+
+  it("feeds the artists of the pile's albums still to listen", async () => {
+    const { service, prisma } = makeService({ id: "alice" });
+    prisma.musicEntry.findMany.mockResolvedValue([
+      { musicItem: { credits: [{ artistId: "a1", name: "A" }] } },
+      {
+        musicItem: {
+          credits: [
+            { artistId: "b1", name: "B" },
+            { artistId: "c1", name: "C" },
+          ],
+        },
+      },
+    ]);
+
+    const artists = await service.pileArtists("tok");
+
+    expect(artists?.map((a) => a.artistId)).toEqual(["a1", "b1", "c1"]);
+    expect(prisma.musicEntry.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: "alice", status: "TO_LISTEN" },
+      }),
+    );
+  });
+
+  it("feeds the artists of a list's albums, in the list's order", async () => {
+    const { service, prisma } = makeService({ id: "alice" });
+    prisma.list.findFirst.mockResolvedValue({
+      items: [{ targetId: "y" }, { targetId: "x" }],
+    });
+    prisma.musicItem.findMany.mockResolvedValue([
+      { id: "x", credits: [{ artistId: "x1", name: "X" }] },
+      { id: "y", credits: [{ artistId: "y1", name: "Y" }] },
+    ]);
+
+    const artists = await service.listArtists("tok", "list-1");
+
+    expect(artists?.map((a) => a.artistId)).toEqual(["y1", "x1"]);
+    expect(prisma.list.findFirst.mock.calls[0][0].select.items.where).toEqual({
+      targetType: "MUSIC",
+    });
+  });
+
+  it("serves no artists for someone else's list", async () => {
+    const { service, prisma } = makeService({ id: "alice" });
+
+    expect(await service.listArtists("tok", "bobs-list")).toBeNull();
+    expect(prisma.musicItem.findMany).not.toHaveBeenCalled();
+  });
+
+  it("feeds Radarr and Sonarr nothing once films and series are off", async () => {
+    const { service, prisma } = makeService({ id: "alice" }, true, ["MUSIC"]);
+
+    expect(await service.pile("tok")).toBeNull();
+    expect(await service.list("tok", "list-1")).toBeNull();
+    expect(prisma.mediaEntry.findMany).not.toHaveBeenCalled();
+  });
+
+  it("feeds Lidarr nothing once music is off", async () => {
+    const { service, prisma } = makeService({ id: "alice" }, true, ["MEDIA"]);
+
+    expect(await service.pileArtists("tok")).toBeNull();
+    expect(await service.listArtists("tok", "list-1")).toBeNull();
+    expect(prisma.musicEntry.findMany).not.toHaveBeenCalled();
   });
 });

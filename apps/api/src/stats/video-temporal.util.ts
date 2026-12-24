@@ -1,5 +1,5 @@
 import type { StatsWindow } from "@loomkeep/shared/contracts";
-import { utcDateKey } from "../common/date.util";
+import { DAY_MS, utcDateKey } from "../common/date.util";
 import type { MonthCountResponseDto } from "./dto/social-stats-response.dto";
 import type {
   HeatmapDayResponseDto,
@@ -8,8 +8,6 @@ import type {
   WeekdayCountResponseDto,
   YearMinutesResponseDto,
 } from "./dto/video-temporal-response.dto";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Cutoff date for a rolling window, or null for "ALL" (no filter). */
 export function windowStart(period: StatsWindow, now: Date): Date | null {
@@ -192,4 +190,17 @@ export function isStreakSecuredToday(
 ): boolean {
   const today = utcDateKey(now);
   return watchedAt.some((d) => utcDateKey(d) === today);
+}
+
+/** Whether each UTC day of `now`'s week, Monday first, has an activity. */
+export function activeWeekDays(
+  activityAt: Date[],
+  now: Date = new Date(),
+): boolean[] {
+  const days = new Set(activityAt.map(utcDateKey));
+  const sinceMonday = (now.getUTCDay() + 6) % 7;
+
+  return Array.from({ length: 7 }, (_, i) =>
+    days.has(utcDateKey(new Date(now.getTime() + (i - sinceMonday) * DAY_MS))),
+  );
 }

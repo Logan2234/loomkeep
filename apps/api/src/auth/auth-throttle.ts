@@ -1,3 +1,5 @@
+import { Throttle } from "@nestjs/throttler";
+
 /**
  * Rate limit for the credential-handling auth routes (register, login, MFA
  * verification), on top of the app-wide 60 req/min default.
@@ -26,3 +28,9 @@ export function readLimit(raw: string | undefined, fallback: number): number {
   const parsed = Number(raw);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
 }
+
+/** The credential routes' own budget, in place of the app-wide one. */
+export const AuthThrottle = () =>
+  Throttle({
+    default: { limit: AUTH_THROTTLE_LIMIT, ttl: AUTH_THROTTLE_TTL_MS },
+  });

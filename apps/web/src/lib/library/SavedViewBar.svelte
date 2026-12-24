@@ -22,6 +22,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { sameFilters } from "#lib/library/saved-views.js";
   import {
     SAVED_VIEW_LIMITS,
@@ -168,7 +169,9 @@
     </h3>
   {/if}
   <div
-    class="mb-4 flex flex-wrap items-center gap-2"
+    class="{heading
+      ? 'mb-4'
+      : 'md:mb-2 md:-ml-3.5'} max-md:v2:no-scrollbar max-md:v2:flex-nowrap max-md:v2:-mx-5 max-md:v2:px-2 max-md:v2:overflow-x-auto flex flex-wrap items-center gap-2"
     role="group"
     aria-label={m.saved_views_label()}>
     {#each views as view (view.id)}
@@ -179,6 +182,7 @@
         class:chip-on={on}
         aria-pressed={on}
         onclick={() => toggle(view)}>
+        <Icon name="star" class="v2:block hidden h-4 w-4 shrink-0" />
         {view.name}
         {#if on && modified}
           <span class="italic opacity-80">· {m.saved_view_modified()}</span>
@@ -245,7 +249,7 @@
         class="btn btn-ghost btn-sm inline-flex items-center gap-1.5"
         onclick={() => openNaming(null)}>
         <Icon name="plus" class="h-4 w-4" />
-        {m.saved_view_save()}
+        {isUiV2() ? m.saved_view_save_this() : m.saved_view_save()}
       </button>
     {/if}
   </div>

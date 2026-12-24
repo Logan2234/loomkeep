@@ -24,6 +24,7 @@ const METHOD_DEFLATE = 8;
 const ZIP64_SENTINEL = 0xffffffff;
 const MAX_ENTRY_UNCOMPRESSED_BYTES = 32 * 1024 * 1024;
 const MAX_TOTAL_UNCOMPRESSED_BYTES = 64 * 1024 * 1024;
+const MAX_STREAMED_UNCOMPRESSED_BYTES = 512 * 1024 * 1024;
 
 interface CentralEntry {
   name: string;
@@ -123,6 +124,38 @@ export function readZipEntriesMatching(
   }
 
   return result;
+}
+
+/**
+ * Hand each entry whose **full path** (lowercased, separators normalised to
+ * `/`) satisfies `predicate` to `onEntry`, one at a time, as UTF-8 text.
+ *
+ * For an export too large to hold whole (a ListenBrainz history runs past
+ * 100 MB of JSON lines): the caller keeps what it needs of each entry, and
+ * only one entry's text is in memory at a time. The total cap stays, to bound
+ * the inflating work, but higher than what the map readers above may hold.
+ */
+export function forEachZipEntryByPath(
+  buf: Buffer,
+  predicate: (pathLower: string) => boolean,
+  onEntry: (pathLower: string, text: string) => void,
+): void {
+  let extractedBytes = 0;
+
+  for (const entry of readCentralDirectory(buf)) {
+    const path = entry.name
+      .replace(/\\/g, "/")
+      .replace(/^\/+/, "")
+      .toLowerCase();
+    if (!predicate(path)) continue;
+    const decoded = decodeEntry(
+      buf,
+      entry,
+      MAX_STREAMED_UNCOMPRESSED_BYTES - extractedBytes,
+    );
+    extractedBytes += decoded.length;
+    onEntry(path, decoded.toString("utf8"));
+  }
 }
 
 /**

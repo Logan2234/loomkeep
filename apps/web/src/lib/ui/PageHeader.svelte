@@ -25,6 +25,7 @@
     title,
     subtitle,
     actions,
+    beside,
     back,
     backInHistory = false,
     backOnPhoneOnly = false,
@@ -39,6 +40,9 @@
     title: string;
     subtitle?: string;
     actions?: Snippet;
+    /** Belongs to the title (V2): against it, or under it on a phone, where
+     * the actions also stay in the compact bar. */
+    beside?: Snippet;
     /** Where the "<" leads. Set on pages reached from another one (the
      * profile hub, a settings sub-page), omitted on nav destinations. */
     back?: string;
@@ -108,6 +112,9 @@
       </a>
     {/if}
     <span class="font-display min-w-0 flex-1 truncate font-bold">{title}</span>
+    {#if beside && actions}
+      <div class="-mr-2 flex shrink-0 items-center">{@render actions()}</div>
+    {/if}
   </div>
 {/if}
 
@@ -146,24 +153,33 @@
         <div class="flex shrink-0 items-center gap-1">{@render actions()}</div>
       {/if}
     </div>
-    {#if subtitle}
+    {#if beside}
+      <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+        {@render beside()}
+        {#if subtitle}<p class="text-dim text-sm">{subtitle}</p>{/if}
+      </div>
+    {:else if subtitle}
       <p class="text-dim -mt-1 text-sm">{subtitle}</p>
     {/if}
   {:else}
-    <div class="flex flex-wrap items-start justify-between gap-4">
+    <div
+      class="max-md:v2:flex-nowrap max-md:v2:items-center max-md:v2:gap-2 flex flex-wrap items-start justify-between gap-4">
       <div>
         <!-- `items-start` plus a 1lh-tall slot per adornment: centring the
              whole row pushed the chevron and icon halfway down whenever the
              title wrapped to two lines. The slot keeps them centred on the
              first line at both text sizes. -->
-        <div class="flex items-start gap-2 text-3xl md:text-4xl">
+        <div class="v2:md:text-3xl flex items-start gap-2 text-3xl md:text-4xl">
           {#if backHref}{@render backLink("h-lh")}{/if}
           {#if brand}
             <span class="flex h-lh shrink-0 items-center">
               <ProviderMark {brand} decorative class="h-7 w-7" />
             </span>
           {:else if icon}
-            <span class="flex h-lh shrink-0 items-center">
+            <span
+              class="flex h-lh shrink-0 items-center {hero
+                ? 'max-md:v2:hidden'
+                : ''}">
               <Icon name={icon} class="text-accent h-7 w-7" />
             </span>
           {/if}
@@ -172,6 +188,11 @@
           </h1>
           {#if isNew}
             <span class="flex h-lh shrink-0 items-center"><NewBadge /></span>
+          {/if}
+          {#if beside}
+            <span class="ml-2 flex h-lh shrink-0 items-center gap-2 text-base">
+              {@render beside()}
+            </span>
           {/if}
         </div>
         {#if subtitle}

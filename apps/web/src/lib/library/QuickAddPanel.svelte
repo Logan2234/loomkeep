@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { parseWorkPath } from "@loomkeep/shared/rules";
   import { recordFrom } from "#lib/ui/object.js";
 
   import {
@@ -12,7 +13,7 @@
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { quickAddDomain, quickAddTarget } from "#lib/library/quick-add.js";
+  import { quickAddDomain } from "#lib/library/quick-add.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { scale } from "svelte/transition";
   import Banner from "../ui/Banner.svelte";
@@ -35,7 +36,7 @@
   } = $props();
 
   const reduced = prefersReducedMotion();
-  const domain = $derived(quickAddDomain(quickAddTarget(href)!));
+  const domain = $derived(quickAddDomain(parseWorkPath(href)!));
   const square = $derived(domain.listType === "MUSIC");
   const host = $derived.by(() => {
     try {

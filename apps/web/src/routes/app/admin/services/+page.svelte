@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { type Tone, toneClasses } from "#lib/ui/tone.js";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
@@ -7,7 +9,6 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { scrollToAdminAnchor } from "#lib/admin/admin-anchor.js";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import UpdateCard from "./UpdateCard.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import ProgressBar from "#lib/ui/ProgressBar.svelte";
@@ -18,6 +19,7 @@
     groupAdminServices,
     adminServiceLabel,
     adminServiceDetail,
+    QUOTA_WARN_PERCENT,
   } from "#lib/constants/admin-presentation.js";
   import {
     formatNumber,
@@ -89,7 +91,7 @@
     {
       ...percentParts(busiestQuota),
       label: m.admin_services_kpi_busiest_quota(),
-      alert: busiestQuota >= 80,
+      alert: busiestQuota >= QUOTA_WARN_PERCENT,
     },
   ]);
 
@@ -106,8 +108,9 @@
         display: `${formatNumber(quotaUsage(s))} / ${formatNumber(s.limit?.max ?? 0)}`,
         badge: {
           text: formatPercent(s.percentUsed ?? 0),
-          tone: ((s.percentUsed ?? 0) >= 80 ? "warn" : "neutral") as
-            "warn" | "neutral",
+          tone: ((s.percentUsed ?? 0) >= QUOTA_WARN_PERCENT
+            ? "warn"
+            : "neutral") as "warn" | "neutral",
         },
       })),
   );
@@ -123,49 +126,49 @@
       })),
   );
 
-  type Health = { label: string; cls: string };
+  type Health = { label: string; tone: Tone };
 
   /** Overall health badge for one service, combining config + probe. */
   function health(s: ServiceStatusItemDto): Health {
     if (s.comingSoon) {
       return {
         label: m.common_coming_soon(),
-        cls: "border-border bg-surface-2 text-dim",
+        tone: "neutral",
       };
     }
     if (!s.configured) {
       return s.required
         ? {
             label: m.admin_services_not_configured(),
-            cls: "border-danger/40 bg-danger/10 text-danger",
+            tone: "danger",
           }
         : {
             label: m.admin_services_not_configured(),
-            cls: "border-border bg-surface-2 text-dim",
+            tone: "neutral",
           };
     }
     if (s.reachable === true) {
       return {
         label: m.common_ok(),
-        cls: "border-success/40 bg-success/10 text-success",
+        tone: "success",
       };
     }
     if (s.reachable === false) {
       return {
         label: m.admin_services_down(),
-        cls: "border-danger/40 bg-danger/10 text-danger",
+        tone: "danger",
       };
     }
     // Configured but not probed (no cheap ping, e.g. VAPID).
     return {
       label: m.admin_services_configured_badge(),
-      cls: "border-accent/40 bg-accent/10 text-accent",
+      tone: "accent",
     };
   }
 
   /** Hairline gauge fill color once a documented quota is approached or exceeded. */
   const gaugeCls = (percentUsed: number): string =>
-    percentUsed >= 80 ? "bg-danger" : "bg-accent";
+    percentUsed >= QUOTA_WARN_PERCENT ? "bg-danger" : "bg-accent";
 </script>
 
 {#snippet serviceRow(s: ServiceStatusItemDto, i: number)}
@@ -211,7 +214,9 @@
         </span>
       {/if}
       <span
-        class="shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold {h.cls}">
+        class="shrink-0 rounded-full border px-2.5 py-1 text-xs font-semibold {toneClasses(
+          h.tone,
+        )}">
         {h.label}
       </span>
     </div>
@@ -264,7 +269,7 @@
   <UpdateCard />
 
   {#if error}
-    <AdminQueryError message={error} queryKey={keys.admin.services()} />
+    <QueryErrorBanner message={error} queryKey={keys.admin.services()} />
   {:else if loading && !services}
     <div class="animate-pulse">
       <KpiStripSkeleton count={3} valueClass="skeleton h-6 w-1/2 rounded" />

@@ -5,8 +5,9 @@ import type {
 import { achievementNameByKey } from "#lib/gamification/achievement-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
+import { DAY_MS } from "#lib/ui/date.js";
 import { type XpReason } from "@loomkeep/shared/enums";
-import { levelForXp } from "@loomkeep/shared/rules";
+import { episodeCode, levelForXp } from "@loomkeep/shared/rules";
 
 const REASON_LABEL: Record<XpReason, () => string> = {
   EPISODE_WATCHED: m.gamification_xp_reason_episode_watched,
@@ -137,7 +138,7 @@ export function chartBars(
   const end = Date.parse(`${today}T00:00:00Z`);
 
   return Array.from({ length: count }, (_, i) => {
-    const day = new Date(end - (count - 1 - i) * 86_400_000)
+    const day = new Date(end - (count - 1 - i) * DAY_MS)
       .toISOString()
       .slice(0, 10);
     const view = byDay.get(day);
@@ -202,8 +203,6 @@ const DOMAIN_LABEL: Record<string, () => string> = {
   MUSIC: m.common_Music,
 };
 
-const pad2 = (n: number) => String(n).padStart(2, "0");
-
 /** What one line is about: "The Bear · S03E02", an achievement, a domain. */
 export function itemLabel(item: XpHistoryItemDto): string {
   if (item.achievementKey) {
@@ -225,8 +224,8 @@ export function itemLabel(item: XpHistoryItemDto): string {
   if (item.seasonNumber === null) return item.title;
   const code =
     item.episodeNumber === null
-      ? `S${pad2(item.seasonNumber)}`
-      : `S${pad2(item.seasonNumber)}E${pad2(item.episodeNumber)}`;
+      ? `S${String(item.seasonNumber).padStart(2, "0")}`
+      : episodeCode(item.seasonNumber, item.episodeNumber);
   return `${item.title} · ${code}`;
 }
 

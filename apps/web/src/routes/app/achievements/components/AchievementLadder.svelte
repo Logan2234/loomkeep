@@ -1,24 +1,16 @@
 <script lang="ts">
-  import type { AchievementDto } from "#lib/api/generated/contracts.js";
-  import {
-    equipAchievement,
-    unequipAchievement,
-  } from "#lib/api/gamification.js";
-  import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
+  import { createEquip } from "#lib/gamification/equip.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { formatNumber } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import {
-    MAX_EQUIPPED_BADGES,
-    type AchievementTier,
-  } from "@loomkeep/shared/contracts";
+  import { MAX_EQUIPPED_BADGES } from "@loomkeep/shared/contracts";
   import type { AchievementGroup } from "../achievements";
   import {
     contextNote,
     rarityLabel,
     rarityPercent,
+    TIER_FILL,
     tierLabel,
   } from "../labels";
 
@@ -29,36 +21,7 @@
 
   const note = $derived(contextNote(group));
 
-  const FILL: Record<AchievementTier, string> = {
-    bronze: "border-tier-bronze bg-tier-bronze",
-    silver: "border-tier-silver bg-tier-silver",
-    gold: "border-tier-gold bg-tier-gold",
-  };
-
-  const equipMut = createApiMutation<string, string[]>(() => ({
-    mutate: (key) => equipAchievement(key),
-    invalidates: invalidate.achievements(),
-    errorToast: true,
-  }));
-
-  const unequipMut = createApiMutation<string, string[]>(() => ({
-    mutate: (key) => unequipAchievement(key),
-    invalidates: invalidate.achievements(),
-    errorToast: true,
-  }));
-
-  function toggle(entry: AchievementDto) {
-    if (!entry.key) return;
-    if (entry.equipped) unequipMut.mutate(entry.key);
-    else equipMut.mutate(entry.key);
-  }
-
-  function busy(key: string | null) {
-    return (
-      (equipMut.loading && equipMut.variables === key) ||
-      (unequipMut.loading && unequipMut.variables === key)
-    );
-  }
+  const { toggle, busy } = createEquip();
 </script>
 
 <!-- One grid, rows as subgrids: every column lines up from one tier to the
@@ -77,7 +40,7 @@
       <span class="flex items-center gap-2">
         <i
           class="block h-1 w-3.5 shrink-0 rounded-full border {entry.unlocked
-            ? FILL[entry.tier ?? 'gold']
+            ? TIER_FILL[entry.tier ?? 'gold']
             : 'border-border bg-surface-2'}">
         </i>
         <span class="sr-only">{tierLabel(entry.tier)}</span>

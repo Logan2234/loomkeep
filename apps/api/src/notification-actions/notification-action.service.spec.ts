@@ -6,6 +6,7 @@ import {
 import { GameSource, GameStatus } from "@loomkeep/shared/enums";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ChatService } from "../chat/chat.service";
+import { ConversationService } from "../chat/conversation.service";
 import type { CommentService } from "../comments/comment.service";
 import type { GameLibraryService } from "../games/game-library.service";
 import type { MediaLibraryService } from "../media/media-library.service";
@@ -50,6 +51,7 @@ function make(subscription: unknown = { user: ACCOUNT }) {
   const service = new NotificationActionService(
     prisma as unknown as PrismaService,
     chat as unknown as ChatService,
+    chat as unknown as ConversationService,
     follows as unknown as FollowService,
     comments as unknown as CommentService,
     library as unknown as MediaLibraryService,

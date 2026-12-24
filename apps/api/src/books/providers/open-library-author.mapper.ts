@@ -8,7 +8,7 @@ import type {
   CreatorSeriesRefResponseDto,
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "../../creators/dto/person-page-response.dto";
+} from "../../work/dto/person-page-response.dto";
 import { coverUrl, description } from "./open-library.format";
 
 /** `/authors/{id}.json`, the fields an author page reads. */
@@ -56,7 +56,7 @@ const MAX_COAUTHORS = 3;
 // "The Colour of Magic / The Light Fantastic", "Coffret"…
 const OMNIBUS =
   /\[\d+\/\d+\]|\(.*\/.*\)|\s\/\s|^(novels|works|short stories|collected works|complete works|omnibus)\b|\b(box(ed)? set|trilogy|coffret|intégrale)\b/i;
-const WHOLE_NUMBER = /^\d+$/;
+export const WHOLE_NUMBER = /^\d+$/;
 const PHOTOS_URL = "https://covers.openlibrary.org/a/id";
 
 export function toAuthorPage(

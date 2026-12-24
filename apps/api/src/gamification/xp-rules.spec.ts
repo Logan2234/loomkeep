@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   bookFinishedXp,
   gameFinishedXp,
+  isCommentWorthXp,
+  isDetailedReview,
+  isWrittenReview,
   readingGoalXp,
   replayXp,
   sagaCompletionXp,
@@ -129,5 +132,23 @@ describe("progressive XP", () => {
   it("pays a replay half its first finish, matching the flat fallbacks", () => {
     expect(replayXp(bookFinishedXp(null))).toBe(XP_RULES.BOOK_REPLAYED.amount);
     expect(replayXp(gameFinishedXp(null))).toBe(XP_RULES.GAME_REPLAYED.amount);
+  });
+});
+
+describe("text thresholds", () => {
+  const words = (count: number) => Array(count).fill("word").join(" \n ");
+
+  it("counts a review as written from 40 words and detailed from 150", () => {
+    expect(isWrittenReview(null)).toBe(false);
+    expect(isWrittenReview(words(39))).toBe(false);
+    expect(isWrittenReview(words(40))).toBe(true);
+    expect(isDetailedReview(words(149))).toBe(false);
+    expect(isDetailedReview(words(150))).toBe(true);
+  });
+
+  it("pays a comment from 15 characters, surrounding spaces aside", () => {
+    expect(isCommentWorthXp(null)).toBe(false);
+    expect(isCommentWorthXp(`  ${"a".repeat(14)}  `)).toBe(false);
+    expect(isCommentWorthXp("a".repeat(15))).toBe(true);
   });
 });

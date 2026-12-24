@@ -3,7 +3,6 @@ import {
   type CatalogSource,
   Domain,
   EntryStatus,
-  type MediaOwnershipStatus,
   MediaType,
 } from "@loomkeep/shared/enums";
 
@@ -21,25 +20,26 @@ import { resolveWatchRegion } from "./watch-region.util";
 
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
-import {
-  isLoanActive,
-  LOAN_INCLUDE,
-  loanFields,
-} from "../work/entry-loan.util";
-import { toMediaItemDto } from "./media-item.mapper";
-import { completedSagaWorks, MEDIA_SAGA_STATUS } from "./saga-progress.util";
+import { LOAN_INCLUDE } from "../work/entry-loan.util";
+import { completedSagaWorks } from "../work/saga-progress.util";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
 import {
   EntryWithMedia,
-  inViewing,
   materializedProgress,
+  MEDIA_SAGA_STATUS,
   nextEpisodeOf,
   seenInViewing,
-  toReplayDto,
 } from "./media-entries.util";
+import { toEntryDto } from "./media-entry.mapper";
+
+/** Where a user stands in one work. */
+interface Viewing {
+  progress: ProgressResponseDto | null;
+  lastWatchedAt: Date | null;
+}
 
 /**
  * What every part of a media entry builds on: its progress (watched
@@ -95,11 +95,6 @@ export class MediaProgressService {
     return finishedAt;
   }
 
-  /**
-   * Create a watch for each of the given episodes the user hasn't watched
-   * yet, and credit EPISODE_WATCHED for each newly created watch (the batch
-   * still respects the daily cap — see `XpService.awardMany`).
-   */
   async watchedEpisodeIds(
     userId: string,
     where: Prisma.EpisodeWatchWhereInput,
@@ -363,26 +358,19 @@ export class MediaProgressService {
   }
 
   /**
-   * Batched form of `computeProgress` + `lastWatchedAt` for `listEntries`:
-   * that call site was doing 2-3 DB round trips *per entry* (fine for
-   * `getEntry`'s single row, but a query storm across a whole library),
-   * so this fetches every relevant episode/watch once and reduces them
-   * per media item in memory instead.
+   * The progress and last viewing of each of these works, in two queries
+   * however many they are. Progress is null for a movie, or a work without
+   * any episode listing.
+   *
+   * Season 0 holds specials on TMDB: they are watchable but excluded from the
+   * watched/total progress so "100%" means the regular run is complete.
    */
   async computeProgressBatch(
     userId: string,
     mediaItemIds: string[],
     rewatchStartedAt: Map<string, Date> = new Map(),
-  ): Promise<
-    Map<
-      string,
-      { progress: ProgressResponseDto | null; lastWatchedAt: Date | null }
-    >
-  > {
-    const result = new Map<
-      string,
-      { progress: ProgressResponseDto | null; lastWatchedAt: Date | null }
-    >();
+  ): Promise<Map<string, Viewing>> {
+    const result = new Map<string, Viewing>();
     if (mediaItemIds.length === 0) return result;
 
     const episodes = await this.prisma.episode.findMany({
@@ -484,113 +472,44 @@ export class MediaProgressService {
     return result;
   }
 
-  /**
-   * Season 0 holds specials on TMDB: they are watchable but excluded from the
-   * watched/total progress so "100%" means the regular run is complete.
-   */
   async computeProgress(
     userId: string,
     mediaItemId: string,
     rewatchStartedAt: Date | null = null,
   ): Promise<ProgressResponseDto | null> {
-    const regularEpisodes: Prisma.EpisodeWhereInput = {
-      season: { mediaItemId, number: { gt: 0 } },
-    };
-
-    const episodes = await this.prisma.episode.findMany({
-      where: regularEpisodes,
-      orderBy: [{ season: { number: "asc" } }, { number: "asc" }],
-      select: {
-        id: true,
-        number: true,
-        airDate: true,
-        season: { select: { number: true } },
-      },
-    });
-
-    if (episodes.length === 0) {
-      return null; // Movies (or media without any episode listing).
-    }
-
-    // During a rewatch only the viewings since it began count.
-    const watchedIds = await this.watchedEpisodeIds(userId, {
-      episode: regularEpisodes,
-      ...inViewing(rewatchStartedAt),
-    });
-
-    const next = nextEpisodeOf(
-      episodes,
-      watchedIds,
-      !!rewatchStartedAt,
-      new Date(),
+    const { progress } = await this.viewingOf(
+      userId,
+      mediaItemId,
+      rewatchStartedAt,
     );
-
-    return {
-      watchedEpisodes: watchedIds.size,
-      totalEpisodes: episodes.length,
-      nextEpisode: next
-        ? {
-            episodeId: next.id,
-            seasonNumber: next.season.number,
-            episodeNumber: next.number,
-          }
-        : null,
-    };
+    return progress;
   }
 
-  /** Most recent viewing of a media (max episode watch), or null if never. */
-  async lastWatchedAt(
+  /** The DTO of one entry, with its progress read now. */
+  async entryDto(
+    userId: string,
+    entry: EntryWithMedia,
+    rating: number | null,
+  ): Promise<LibraryEntryResponseDto> {
+    const { progress, lastWatchedAt } = await this.viewingOf(
+      userId,
+      entry.mediaItemId,
+      entry.rewatchStartedAt,
+    );
+    return toEntryDto(entry, progress, lastWatchedAt, rating);
+  }
+
+  private async viewingOf(
     userId: string,
     mediaItemId: string,
-  ): Promise<Date | null> {
-    const agg = await this.prisma.episodeWatch.aggregate({
-      where: { userId, episode: { season: { mediaItemId } } },
-      _max: { watchedAt: true },
-    });
-    return agg._max.watchedAt;
-  }
-
-  toEntryDto(
-    entry: EntryWithMedia,
-    progress: ProgressResponseDto | null,
-    watchedAt: Date | null,
-    rating: number | null,
-    translatedTitle?: string,
-  ): LibraryEntryResponseDto {
-    const media = entry.mediaItem;
-    const status = deriveStatus(
-      media.type,
-      progress,
-      normalizeAiringFinished(media.status),
-      entry.status,
-      !!entry.rewatchStartedAt,
+    rewatchStartedAt: Date | null,
+  ): Promise<Viewing> {
+    const viewings = await this.computeProgressBatch(
+      userId,
+      [mediaItemId],
+      rewatchStartedAt ? new Map([[mediaItemId, rewatchStartedAt]]) : undefined,
     );
-    // Movies have no episode watches: fall back to when it was marked finished.
-    const lastWatchedAt = watchedAt ?? entry.finishedAt;
-    return {
-      id: entry.id,
-      mediaItem: toMediaItemDto(media, translatedTitle),
-      status,
-      rating,
-      notes: entry.notes,
-      favorite: entry.favorite,
-      startedAt: entry.startedAt?.toISOString() ?? null,
-      finishedAt: entry.finishedAt?.toISOString() ?? null,
-      createdAt: entry.createdAt.toISOString(),
-      updatedAt: entry.updatedAt.toISOString(),
-      lastWatchedAt: lastWatchedAt?.toISOString() ?? null,
-      progress,
-      ownershipStatus: entry.ownershipStatus as MediaOwnershipStatus,
-      ownershipSource: entry.ownershipSource,
-      ...loanFields(entry),
-      loanActive: isLoanActive(entry),
-      episodeAlertsMuted: entry.episodeAlertsMuted,
-      rewatching: !!entry.rewatchStartedAt,
-      ...(entry.movieReleaseReminderAt
-        ? { movieReleaseAlertsEnabled: true }
-        : {}),
-      replays: entry.replays.map(toReplayDto),
-    };
+    return viewings.get(mediaItemId)!;
   }
 
   async movieRegion(userId: string, acceptLanguage?: string): Promise<string> {

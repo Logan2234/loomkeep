@@ -3,7 +3,7 @@ import request from "supertest";
 import { App } from "supertest/types";
 import { PausedReminderService } from "../src/notifications/paused-reminder.service";
 import type { PrismaService } from "../src/prisma/prisma.service";
-import { StatsService } from "../src/stats/stats.service";
+import { VideoStatsService } from "../src/stats/video-stats.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
 /**
@@ -109,7 +109,7 @@ describe("In-progress series (e2e)", () => {
     expect(paused).not.toContain(waiting);
 
     const stale = (
-      await app.get(StatsService).fetchInProgressStaleness(userId)
+      await app.get(VideoStatsService).fetchInProgressStaleness(userId)
     ).map((s) => s.mediaItem.title);
     expect(stale).toContain(started);
     expect(stale).not.toContain(finished);

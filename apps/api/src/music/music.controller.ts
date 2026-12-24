@@ -21,13 +21,13 @@ import { AppException } from "../common/app.exception";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { safeLang } from "../common/locale.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
-import { toQueryArray } from "../common/query-array.util";
-import { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import { DomainGated } from "../users/domain-gate.guard";
 import {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import { parseListEntriesQuery } from "../work/entry-lifecycle.util";
 import { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
@@ -42,6 +42,11 @@ import {
   LibraryArtistsResponseDto,
   MusicDiscographyResponseDto,
 } from "./dto/music-discography-response.dto";
+import {
+  MusicEntriesQueryDto,
+  MusicPileQueryDto,
+  MusicStatusCountsQueryDto,
+} from "./dto/music-entries-query.dto";
 import { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
 import { MusicSearchResponseDto } from "./dto/music-search-response.dto";
 import { MusicTrackCreditsResponseDto } from "./dto/music-track-credits-response.dto";
@@ -51,6 +56,7 @@ import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
 import { MusicDiscographyService } from "./music-discography.service";
 import { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
+import { RelistenService } from "./relisten.service";
 
 @DomainGated(Domain.MUSIC)
 @Controller("music")
@@ -58,6 +64,7 @@ export class MusicController {
   constructor(
     private readonly musicItemService: MusicItemService,
     private readonly musicLibraryService: MusicLibraryService,
+    private readonly relistens: RelistenService,
     private readonly discography: MusicDiscographyService,
   ) {}
 
@@ -101,30 +108,11 @@ export class MusicController {
   @ApiOkResponse({ type: PagedResponseDto(MusicEntryResponseDto) })
   async listEntries(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("sort") sort?: string,
-    @Query("order") order?: string,
-    @Query("page") page?: string,
-    @Query("limit") limit?: string,
-    @Query("lang") lang?: string,
-    @Query("loan") loan?: string,
-    @Query("type") type?: string | string[],
+    @Query() query: MusicEntriesQueryDto,
   ): Promise<PagedResult<MusicEntryResponseDto>> {
     return this.musicLibraryService.listEntries(user.sub, {
-      albumTypes: toQueryArray(type),
-      ...parseListEntriesQuery({
-        q,
-        favorite,
-        status,
-        sort,
-        order,
-        page,
-        limit,
-        lang,
-        loan,
-      }),
+      albumTypes: query.type ?? [],
+      ...parseListEntriesQuery(query),
     });
   }
 
@@ -133,16 +121,24 @@ export class MusicController {
   @ApiOkResponse({ type: PileSummaryResponseDto })
   async getPile(
     @CurrentUser() user: JwtPayload,
-    @Query("q") q?: string,
-    @Query("favorite") favorite?: string,
-    @Query("status") status?: string | string[],
-    @Query("lang") lang?: string,
-    @Query("loan") loan?: string,
-    @Query("type") type?: string | string[],
+    @Query() query: MusicPileQueryDto,
   ): Promise<PileSummaryResponseDto> {
     return this.musicLibraryService.getPile(user.sub, {
-      albumTypes: toQueryArray(type),
-      ...parseListEntriesQuery({ q, favorite, status, lang, loan }),
+      albumTypes: query.type ?? [],
+      ...parseListEntriesQuery(query),
+    });
+  }
+
+  /** How many entries each status holds under the list's other filters. */
+  @Get("status-counts")
+  @ApiOkResponse({ type: EntryStatusCountResponseDto, isArray: true })
+  async countStatuses(
+    @CurrentUser() user: JwtPayload,
+    @Query() query: MusicStatusCountsQueryDto,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    return this.musicLibraryService.countStatuses(user.sub, {
+      albumTypes: query.type ?? [],
+      ...parseListEntriesQuery(query),
     });
   }
 
@@ -203,7 +199,7 @@ export class MusicController {
     @Param("id") entryId: string,
     @Body() dto: AddAlbumRelistenDto,
   ): Promise<MusicEntryResponseDto> {
-    return this.musicLibraryService.addRelisten(user.sub, entryId, dto);
+    return this.relistens.addRelisten(user.sub, entryId, dto);
   }
 
   /** Stars a track of an album in the library (private). */
@@ -244,7 +240,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
   ): Promise<MusicEntryResponseDto> {
-    return this.musicLibraryService.removeFirstListen(user.sub, entryId);
+    return this.relistens.removeFirstListen(user.sub, entryId);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)
@@ -253,7 +249,7 @@ export class MusicController {
     @CurrentUser() user: JwtPayload,
     @Param("id") relistenId: string,
   ): Promise<void> {
-    await this.musicLibraryService.deleteRelisten(user.sub, relistenId);
+    await this.relistens.deleteRelisten(user.sub, relistenId);
   }
 
   @HttpCode(HttpStatus.NO_CONTENT)

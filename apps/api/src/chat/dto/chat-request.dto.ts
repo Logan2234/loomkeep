@@ -1,14 +1,17 @@
+import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
 import {
   MESSAGE_TEXT_MAX_LENGTH,
-  POLL_OPTION_MAX_LENGTH,
   POLL_OPTIONS_MAX,
   POLL_OPTIONS_MIN,
+  POLL_OPTION_MAX_LENGTH,
   POLL_QUESTION_MAX_LENGTH,
   RECOMMEND_MAX_FRIENDS,
+  SAGA_DOMAINS,
   type PickDomain,
   type SagaDomain,
 } from "@loomkeep/shared/contracts";
 import { Emote, type Emote as CommentEmoteT } from "@loomkeep/shared/enums";
+import { WORK_PATH } from "@loomkeep/shared/rules";
 import { Type } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -25,10 +28,6 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator";
-
-// A work page's path, the way the web links to it.
-const WORK_PATH =
-  /^\/app\/(media\/(movie|series|anime)|games|books|music)\/[^/?#\s]+$/;
 
 export class OpenConversationBody {
   @IsString()
@@ -53,9 +52,6 @@ export class EditMessageBody {
   @IsString({ each: true })
   skipLinks?: string[];
 }
-
-const SAGA_DOMAINS: SagaDomain[] = ["MEDIA", "GAMES", "BOOKS"];
-const PICK_DOMAINS: PickDomain[] = ["MEDIA", "GAMES", "BOOKS", "MUSIC"];
 
 /** An option is text, or a work by its page's path. */
 export class PollOptionBody {
@@ -100,7 +96,7 @@ export class SagaRefBody {
 
 /** `POST /chat/conversations/:id/pick`: a draw, before it's sent. */
 export class PickBody {
-  @IsIn(PICK_DOMAINS)
+  @IsIn(WORK_DOMAINS)
   domain!: PickDomain;
 
   @IsBoolean()

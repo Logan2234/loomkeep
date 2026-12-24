@@ -1,9 +1,9 @@
 import { type TrendPeriod, TREND_PERIODS } from "@loomkeep/shared/contracts";
 import { Controller, Get, Query } from "@nestjs/common";
 import { ApiExtraModels, ApiOkResponse, getSchemaPath } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { AdminAccountsStatsService } from "./admin-accounts-stats.service";
 import { AdminCatalogueStatsService } from "./admin-catalogue-stats.service";
-import { AdminOnly } from "./admin-only.decorator";
 import { AdminSocialStatsService } from "./admin-social-stats.service";
 import { AdminSystemStatsService } from "./admin-system-stats.service";
 import { AdminAccountsSectionResponseDto } from "./dto/admin-accounts-section-response.dto";

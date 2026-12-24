@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./ui-v2.css";
 /* stylelint-disable at-rule-no-unknown */
 
 /* Loomkeep — "Séance" design system.
@@ -15,8 +16,10 @@
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-hover: var(--hover);
   --color-border: var(--border);
   --color-fg: var(--fg);
+  --color-soft: var(--soft);
   --color-dim: var(--dim);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
@@ -35,7 +38,7 @@
 
   --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
   --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
-  --font-mono: "Space Mono", ui-monospace, monospace;
+  --font-mono: var(--font-data);
 }
 
 /* Make `dark:` utilities respond to the `.dark` class (manual toggle), not the
@@ -43,6 +46,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
+  --font-data: "Space Mono", ui-monospace, monospace;
   /* Light — "le programme" (warm manila paper). Cards are pure white so they
      lift cleanly off the cream shell; the border carries the separation,
      not background saturation — a saturated bg read as dirty/kraft. */

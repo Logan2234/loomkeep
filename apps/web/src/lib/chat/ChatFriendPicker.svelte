@@ -68,7 +68,7 @@
       class="hover:bg-surface-2 flex w-16 shrink-0 flex-col items-center gap-1.5 rounded-xl px-1 py-2 text-xs font-semibold transition-colors duration-150"
       onclick={() => toggle(friend.username)}>
       <span
-        class="relative rounded-full transition-shadow duration-150
+        class="v2:rounded-xl relative rounded-full transition-shadow duration-150
           {selected
           ? 'ring-accent ring-offset-surface ring-2 ring-offset-2'
           : ''}">

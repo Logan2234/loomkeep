@@ -38,7 +38,7 @@
 {#if current}
   <RelatedCarousel
     title={m.game_franchise_title({ name: current.name })}
-    items={toCarouselItems(current.games, "/app/games")}
+    items={toCarouselItems(current.games, "GAMES")}
     more={{
       href: franchiseHref(current),
       label: m.game_franchise_see_all(),

@@ -1,21 +1,22 @@
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { vi } from "vitest";
 import type { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { EntitlementService } from "./entitlement.service";
 
-describe("EntitlementService.isEffectivelyPremium", () => {
-  function makeService(plan: "FREE" | "PREMIUM", flagEnabled: boolean) {
-    const prisma = {
-      userEntitlement: {
-        upsert: vi.fn().mockResolvedValue({ plan }),
-      },
-    } as unknown as PrismaService;
-    const flags = {
-      isEnabled: vi.fn().mockReturnValue(flagEnabled),
-    } as unknown as FeatureFlagsService;
-    return new EntitlementService(prisma, flags);
-  }
+function makeService(plan: "FREE" | "PREMIUM", flagEnabled: boolean) {
+  const prisma = {
+    userEntitlement: {
+      upsert: vi.fn().mockResolvedValue({ plan }),
+    },
+  } as unknown as PrismaService;
+  const flags = {
+    isEnabled: vi.fn().mockReturnValue(flagEnabled),
+  } as unknown as FeatureFlagsService;
+  return new EntitlementService(prisma, flags);
+}
 
+describe("EntitlementService.isEffectivelyPremium", () => {
   it("treats every user as premium when the premium-features flag is off, regardless of plan", async () => {
     const service = makeService("FREE", false);
     await expect(service.isEffectivelyPremium("u1")).resolves.toBe(true);
@@ -90,5 +91,19 @@ describe("EntitlementService premium expiry", () => {
     expect(upsert.mock.calls[0][0].update.expiresAt).toEqual(expiresAt);
     expect(upsert.mock.calls[0][0].create.expiresAt).toEqual(expiresAt);
     expect(upsert.mock.calls[1][0].update.expiresAt).toBeNull();
+  });
+});
+
+describe("EntitlementService.assertPremium", () => {
+  it("lets a premium account through and refuses the others", async () => {
+    await expect(
+      makeService("PREMIUM", true).assertPremium("u1"),
+    ).resolves.toBeUndefined();
+    await expect(
+      makeService("FREE", true).assertPremium("u1"),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: ErrorCode.UserPremiumRequired,
+    });
   });
 });

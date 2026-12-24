@@ -5,6 +5,7 @@ import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { Cron } from "@nestjs/schedule";
 import { AppException } from "../common/app.exception";
 import { randomToken, sha256Hex } from "../common/crypto.util";
+import { DAY_MS, HOUR_MS } from "../common/date.util";
 import { forEachIsolated } from "../jobs/for-each-isolated";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
@@ -12,9 +13,6 @@ import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AccountDeletionScheduleResponseDto } from "../users/dto/account-deletion-schedule-response.dto";
 import { AccountDeletionService } from "./account-deletion.service";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * Self-requested deletion, deferred by ACCOUNT_DELETION_GRACE_DAYS so a
@@ -79,7 +77,8 @@ export class ScheduledDeletionService {
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.UserNotFound);
     }
 
-    await this.mail.sendAccountDeletionScheduled(
+    await this.mail.send(
+      "accountDeletionScheduled",
       { email: user.email, locale: user.locale },
       scheduledFor,
       token,
@@ -129,7 +128,7 @@ export class ScheduledDeletionService {
     }
 
     await this.clear({ id: userId });
-    await this.mail.sendAccountDeletionCancelled({
+    await this.mail.send("accountDeletionCancelled", {
       email: user.email,
       locale: user.locale,
     });
@@ -166,7 +165,8 @@ export class ScheduledDeletionService {
     const { succeeded: reminded } = await forEachIsolated(
       toRemind,
       async (user) => {
-        await this.mail.sendAccountDeletionReminder(
+        await this.mail.send(
+          "accountDeletionReminder",
           { email: user.email, locale: user.locale },
           user.deletionScheduledFor!,
         );
@@ -187,9 +187,9 @@ export class ScheduledDeletionService {
         await this.accountDeletion.deleteAccount(
           user.id,
           "self",
-          "Suppression demandée par l'utilisateur",
+          "Deleted at the user's request",
         );
-        this.logger.log(`Compte ${user.id} supprimé à sa demande`);
+        this.logger.log(`Account ${user.id} deleted at its owner's request`);
       },
       {
         logger: this.logger,

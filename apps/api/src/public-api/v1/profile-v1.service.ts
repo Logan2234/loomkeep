@@ -4,7 +4,8 @@ import { AchievementService } from "../../gamification/achievements/achievement.
 import { XpService } from "../../gamification/xp.service";
 import { PrismaService } from "../../prisma/prisma.service";
 import { avatarUrl } from "../../users/avatar.util";
-import type { ApiV1AchievementDto, ApiV1ProfileDto } from "./api-v1.types";
+import type { ApiV1AchievementResponseDto } from "./dto/api-v1-achievement-response.dto";
+import type { ApiV1ProfileResponseDto } from "./dto/api-v1-profile-response.dto";
 
 @Injectable()
 export class ProfileV1Service {
@@ -14,7 +15,7 @@ export class ProfileV1Service {
     private readonly achievementService: AchievementService,
   ) {}
 
-  async get(userId: string): Promise<ApiV1ProfileDto> {
+  async get(userId: string): Promise<ApiV1ProfileResponseDto> {
     const [user, xp] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({
         where: { id: userId },
@@ -43,7 +44,7 @@ export class ProfileV1Service {
     };
   }
 
-  async achievements(userId: string): Promise<ApiV1AchievementDto[]> {
+  async achievements(userId: string): Promise<ApiV1AchievementResponseDto[]> {
     const achievements = await this.achievementService.list(userId);
     return achievements.map((a) => ({
       key: a.key,

@@ -139,8 +139,6 @@ export const keys = {
     all: () => ["security-events", "all"] as const,
   },
   verification: {
-    newsletterUnsubscribe: (token: string) =>
-      ["verification", "newsletter-unsubscribe", token] as const,
     invitation: (token: string) =>
       ["verification", "invitation", token] as const,
   },
@@ -177,8 +175,13 @@ export const keys = {
   reviews: {
     mine: (targetType: string, targetId: string) =>
       ["reviews", "mine", targetType, targetId] as const,
-    community: (targetType: string, targetId: string) =>
-      ["reviews", "community", targetType, targetId] as const,
+    /** Every sort of a target's community reviews, or one of them. */
+    community: (targetType: string, targetId: string, sort?: string) =>
+      sort
+        ? (["reviews", "community", targetType, targetId, sort] as const)
+        : (["reviews", "community", targetType, targetId] as const),
+    summary: (targetType: string, targetId: string) =>
+      ["reviews", "summary", targetType, targetId] as const,
     revisions: (targetType: string, targetId: string) =>
       ["reviews", "revisions", targetType, targetId] as const,
   },
@@ -303,6 +306,16 @@ export const keys = {
         extra: unknown;
       },
     ) => ["library", "browse", domain, "pile", filters] as const,
+    statusCounts: (
+      domain: string,
+      filters: {
+        query: string;
+        favoritesOnly: boolean;
+        loan: string | null;
+        onMyServices: boolean;
+        extra: unknown;
+      },
+    ) => ["library", "browse", domain, "status-counts", filters] as const,
     // Whole library, catalogue-identity-keyed — drives the "already
     // tracked" flag on search results.
     tracked: () => ["library", "tracked"] as const,
@@ -313,8 +326,6 @@ export const keys = {
   catalog: {
     search: (filters: { query: string; type: string | undefined }) =>
       ["catalog", "search", filters] as const,
-    castDetail: (source: string, personId: string) =>
-      ["catalog", "cast-detail", source, personId] as const,
     watchProviders: (region: string | null) =>
       ["catalog", "watch-providers", region] as const,
     // Not keyed by the user's services, like the subscriptions bilan:

@@ -9,6 +9,7 @@ import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -17,7 +18,15 @@ import { type MediaType } from "@loomkeep/shared/enums";
 import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import { scoreLabel, upcomingLabel } from "./episode-format";
 import EpisodesSection from "./EpisodesSection.svelte";
 
@@ -986,3 +995,162 @@ describe("EpisodesSection", () => {
 function openableRowText(title: string): HTMLElement {
   return screen.getByText(title);
 }
+
+describe("EpisodesSection, V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("marks an episode from its tick, and undoes it from there", async () => {
+    const { user } = renderSection([season(1, [1])]);
+
+    await user.click(markButtons()[0]);
+    await waitFor(() =>
+      expect(requests).toEqual(["POST /media/episodes/s1e2/watches"]),
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: `${m.media_episode_watched()} S01E01`,
+      }),
+    );
+    await user.click(
+      await screen.findByRole("menuitem", { name: m.media_undo_watch() }),
+    );
+    await waitFor(() =>
+      expect(requests).toContain("DELETE /media/episodes/s1e1/watches"),
+    );
+  });
+
+  it("says which season is done and offers the rest of the others", async () => {
+    const { user } = renderSection([season(1, [1, 2, 3]), season(2, [1])]);
+
+    expect(
+      screen.getByRole("tab", {
+        name: `${m.common_season()} 2, ${m.work_count_of({ count: 1, total: 3 })}`,
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText(m.media_season_all_seen())).toBeTruthy();
+
+    await user.click(screen.getAllByRole("tab")[0]);
+    expect(await screen.findByText(m.media_season_seen())).toBeTruthy();
+  });
+
+  it("keeps a season's synopsis folded until asked for", async () => {
+    const { user } = renderSection([
+      { ...season(1), overview: "Inès prend la garde." },
+    ]);
+
+    expect(screen.queryByText("Inès prend la garde.")).toBeNull();
+    await user.click(screen.getByRole("button", { name: m.work_about() }));
+    expect(await screen.findByText("Inès prend la garde.")).toBeTruthy();
+  });
+
+  it("leaves the next episode to the page's button while it is on screen", async () => {
+    const props = $state({
+      seasons: [season(1, [1])],
+      entry: ENTRY,
+      mediaType: "SERIES" as const,
+      sourceId: "1396",
+      reload: vi.fn(async () => {}),
+      onError: vi.fn(),
+      upNextShown: false,
+    });
+    renderWithQuery(EpisodesSection, props);
+    const bar = m.media_go_to_code({ code: "S01E02" });
+
+    expect(screen.queryByRole("button", { name: bar })).toBeNull();
+    props.upNextShown = true;
+    expect(await screen.findByRole("button", { name: bar })).toBeTruthy();
+  });
+
+  it("puts the up next bar away at the end of the list on a wide screen", async () => {
+    layout.compact = false;
+    onTestFinished(() => {
+      layout.compact = true;
+      vi.unstubAllGlobals();
+    });
+
+    let reachEnd = (_atEnd: boolean) => {};
+
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: IntersectionObserverCallback) {
+          reachEnd = (isIntersecting) =>
+            callback(
+              [
+                { isIntersecting, boundingClientRect: { top: 500 } },
+              ] as IntersectionObserverEntry[],
+              this as unknown as IntersectionObserver,
+            );
+        }
+
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const bar = { name: m.media_go_to_code({ code: "S01E02" }) };
+    renderWithQuery(EpisodesSection, {
+      seasons: [season(1, [1])],
+      entry: ENTRY,
+      mediaType: "SERIES",
+      sourceId: "1",
+      reload: vi.fn(),
+      onError: vi.fn(),
+    });
+    await screen.findByRole("button", bar);
+
+    reachEnd(true);
+    await waitFor(() => expect(screen.queryByRole("button", bar)).toBeNull());
+    reachEnd(false);
+    expect(await screen.findByRole("button", bar)).toBeTruthy();
+  });
+
+  it("tells the page when a season has just been watched to its end", async () => {
+    const onSeasonFinished = vi.fn();
+    const props = $state({
+      seasons: [season(1, [1, 2])],
+      entry: ENTRY,
+      mediaType: "SERIES" as const,
+      sourceId: "1396",
+      reload: vi.fn(async () => {}),
+      onError: vi.fn(),
+      onSeasonFinished,
+    });
+    renderWithQuery(EpisodesSection, props);
+    expect(onSeasonFinished).not.toHaveBeenCalled();
+
+    props.seasons = [season(1, [1, 2, 3])];
+    await waitFor(() => expect(onSeasonFinished).toHaveBeenCalledOnce());
+  });
+
+  it("opens an episode on its facts, then steps to its neighbour", async () => {
+    const s = season(1, [1], 2);
+    s.episodes[0] = {
+      ...episode(1, 1, 2),
+      overview: "Le pilote.",
+      runtimeMin: 48,
+    };
+    const { user } = renderSection([s]);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: m.media_episode_open({ code: "S01E01" }),
+      }),
+    );
+
+    const dialog = within(panel());
+    expect(
+      dialog.getByText(m.media_episode_place({ season: 1, episode: 1 })),
+    ).toBeTruthy();
+    expect(dialog.getByText("48 min")).toBeTruthy();
+    expect(dialog.getByText("Le pilote.")).toBeTruthy();
+    expect(dialog.getByText(m.media_episode_viewings())).toBeTruthy();
+    expect(dialog.getByText(m.media_episode_rewatched())).toBeTruthy();
+
+    await user.click(dialog.getByRole("button", { name: /Episode 1\.2/ }));
+    expect(
+      await screen.findByRole("heading", { name: /Episode 1\.2/ }),
+    ).toBeTruthy();
+  });
+});

@@ -3,9 +3,6 @@
   import { tabSwipe } from "#lib/ui/tab-swipe.js";
   // Messages on the compact shell: a full-screen veil, list then
   // conversation, opened from the bottom bar's Messages tab.
-  import { getChatUnread, getConversations } from "#lib/api/chat.js";
-  import { keys } from "#lib/api/keys.js";
-  import { createApiQuery } from "#lib/api/query.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
@@ -14,13 +11,14 @@
   import ChatSearchField from "./ChatSearchField.svelte";
   import { cubicOut } from "svelte/easing";
   import { fly } from "svelte/transition";
+  import { useChatInbox } from "./chat-inbox.svelte";
+  import ChatTabs from "./ChatTabs.svelte";
   import ChatConversationRow from "./ChatConversationRow.svelte";
   import ChatNewMessage from "./ChatNewMessage.svelte";
   import ChatThread from "./ChatThread.svelte";
   import ChatWorkList from "./ChatWorkList.svelte";
   import ChatWorkThread from "./ChatWorkThread.svelte";
   import InviteFriendModal from "./InviteFriendModal.svelte";
-  import { shownUnread } from "./conversation-presentation";
 
   const reduced = prefersReducedMotion();
 
@@ -43,29 +41,7 @@
   );
   const paneOpen = $derived(showsWork || chat.composing || showsConversation);
 
-  const conversationsQuery = createApiQuery(() => ({
-    key: keys.chat.conversations(),
-    fetch: () => getConversations(),
-  }));
-  const conversations = $derived(conversationsQuery.data?.items ?? []);
-  const unread = $derived(
-    conversations.reduce((sum, c) => sum + shownUnread(c), 0),
-  );
-
-  const unreadQuery = createApiQuery(() => ({
-    key: keys.chat.unread(),
-    fetch: getChatUnread,
-  }));
-  const worksUnread = $derived(unreadQuery.data?.works ?? 0);
-
-  let search = $state("");
-  const shown = $derived(
-    conversations.filter((c) =>
-      (c.peer?.displayName ?? "")
-        .toLowerCase()
-        .includes(search.trim().toLowerCase()),
-    ),
-  );
+  const inbox = useChatInbox();
 </script>
 
 <div
@@ -111,62 +87,38 @@
     </header>
 
     <div class="px-4 pt-1 pb-2.5">
-      <div role="tablist" class="bg-bg grid grid-cols-2 gap-1 rounded-xl p-1">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={chat.tab === "friends"}
-          class="flex h-10 items-center justify-center gap-2 rounded-lg font-semibold transition-colors duration-150
-            {chat.tab === 'friends' ? 'bg-surface-2 text-fg' : 'text-dim'}"
-          onclick={() => {
-            // The tabs show from the list: a conversation still selected
-            // from before (a work opened over it) mustn't open instead.
-            chat.tab = "friends";
-            chat.activeId = null;
-          }}>
-          {m.common_friends()}
-          {#if unread > 0}
-            <span
-              class="bg-accent text-accent-fg grid h-5 min-w-5 place-items-center rounded-full px-1.5 font-mono text-[0.68rem] font-bold">
-              {unread > 99 ? "99+" : unread}
-            </span>
-          {/if}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={chat.tab === "works"}
-          class="flex h-10 items-center justify-center gap-2 rounded-lg font-semibold transition-colors duration-150
-            {chat.tab === 'works' ? 'bg-surface-2 text-fg' : 'text-dim'}"
-          onclick={() => (chat.tab = "works")}>
-          {m.common_works()}
-          {#if worksUnread > 0}
-            <span
-              class="bg-accent text-accent-fg grid h-5 min-w-5 place-items-center rounded-full px-1.5 font-mono text-[0.68rem] font-bold">
-              {worksUnread > 99 ? "99+" : worksUnread}
-            </span>
-          {/if}
-        </button>
-      </div>
+      <ChatTabs
+        unread={inbox.unread}
+        worksUnread={inbox.worksUnread}
+        size="h-10"
+        onfriends={() => {
+          // The tabs show from the list: a conversation still selected from before
+          // (a work opened over it) mustn't open instead.
+          chat.activeId = null;
+        }} />
     </div>
 
     {#if chat.tab === "friends"}
       <div class="px-4 pb-1.5">
-        <ChatSearchField bind:value={search} height="h-11 text-base" />
+        <ChatSearchField bind:value={inbox.search} height="h-11 text-base" />
       </div>
       <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-2">
-        {#each shown as conversation (conversation.id)}
+        {#each inbox.shown as conversation (conversation.id)}
           <ChatConversationRow
             {conversation}
             size={48}
             onselect={(id) => chat.select(id)} />
         {:else}
-          {#if !conversationsQuery.loading}
+          {#if !inbox.loading}
             <div
               class="text-dim flex flex-col items-center gap-3 px-6 py-10 text-center text-sm">
-              {#if !search}<EmptyArt name="chat" class="h-20 w-28" />{/if}
-              <p>{search ? m.common_no_results() : m.chat_no_conversation()}</p>
-              {#if !search}
+              {#if !inbox.search}<EmptyArt name="chat" class="h-20 w-28" />{/if}
+              <p>
+                {inbox.search
+                  ? m.common_no_results()
+                  : m.chat_no_conversation()}
+              </p>
+              {#if !inbox.search}
                 <button
                   type="button"
                   class="btn btn-primary btn-sm"

@@ -1,6 +1,6 @@
 import type { Locale } from "@loomkeep/shared/catalog";
+import { CHANGELOG_URL } from "@loomkeep/shared/catalog";
 import { resolveCopyLocale } from "../../common/copy-locale.util";
-import { QUACKBACK_ORIGIN } from "../../common/instance-defaults";
 import { COLOR_BORDER, escapeHtml } from "../mail-html";
 import { MailLayout } from "../mail-layout";
 import { MAIL_COPY } from "../mail.i18n";
@@ -126,17 +126,16 @@ export function buildUpdateAvailable(
 ): TemplateBody {
   const copy = MAIL_COPY[resolveCopyLocale(locale)].updateAvailable;
   const url = `${layout.webOrigin}/app/admin/services`;
-  const changelogUrl = `${QUACKBACK_ORIGIN}/changelog`;
   return {
     subject: `[Admin] ${copy.subject(latest)}`,
-    text: `${copy.intro(current, latest)}\n\n${copy.steps}\n${url}\n\n${copy.changelog}: ${changelogUrl}`,
+    text: `${copy.intro(current, latest)}\n\n${copy.steps}\n${url}\n\n${copy.changelog}: ${CHANGELOG_URL}`,
     html: layout.wrapEmail(
       locale,
       copy.heading,
       `<p>${escapeHtml(copy.intro(current, latest))}</p>
          <p>${escapeHtml(copy.steps)}</p>
          ${layout.button(url, copy.button)}
-         <p><a href="${changelogUrl}">${escapeHtml(copy.changelog)}</a></p>`,
+         <p><a href="${CHANGELOG_URL}">${escapeHtml(copy.changelog)}</a></p>`,
       { template: "updateAvailable", footer: { type: "admin" } },
     ),
   };

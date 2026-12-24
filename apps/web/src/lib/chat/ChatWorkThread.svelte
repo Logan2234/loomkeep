@@ -24,12 +24,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { joinRealtimeRoom, onRealtimeEvent } from "#lib/realtime/socket.js";
   import { revealSpoilersOnOpen } from "#lib/work/spoiler-default.js";
-  import {
-    RealtimeEvent,
-    type ChatWorkActivityEvent,
-    type CommentPresenceEvent,
-    RealtimeCommand,
-  } from "@loomkeep/shared/contracts";
+  import { RealtimeEvent, RealtimeCommand } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { untrack } from "svelte";
   import ChatSearchBar from "./ChatSearchBar.svelte";
@@ -174,24 +169,18 @@
       },
     );
     const offs = [
-      onRealtimeEvent<CommentPresenceEvent>("comment-presence", (event) => {
+      onRealtimeEvent("comment-presence", (event) => {
         if (isThis(event)) peopleHere = event.count;
       }),
-      onRealtimeEvent<{ targetType: string; targetId: string }>(
-        "comment-changed",
-        (event) => {
-          if (!isThis(event)) return;
-          void queryClient.invalidateQueries({
-            queryKey: keys.chat.workThreads(),
-          });
-        },
-      ),
-      onRealtimeEvent<ChatWorkActivityEvent>(
-        RealtimeEvent.CHAT_WORK_ACTIVITY,
-        (event) => {
-          if (isThis(event)) markRead();
-        },
-      ),
+      onRealtimeEvent("comment-changed", (event) => {
+        if (!isThis(event)) return;
+        void queryClient.invalidateQueries({
+          queryKey: keys.chat.workThreads(),
+        });
+      }),
+      onRealtimeEvent(RealtimeEvent.CHAT_WORK_ACTIVITY, (event) => {
+        if (isThis(event)) markRead();
+      }),
     ];
 
     return () => {

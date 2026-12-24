@@ -20,6 +20,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import GameLanguagePill from "#lib/games/GameLanguagePill.svelte";
   import GameSessionDock from "#lib/games/GameSessionDock.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
@@ -72,6 +73,7 @@
   import { isVagueGameRelease } from "@loomkeep/shared/rules";
   import { slide } from "svelte/transition";
   import GameAddonsSection from "./components/GameAddonsSection.svelte";
+  import GamePage from "./components/GamePage.svelte";
   import GamePlatformField from "./components/GamePlatformField.svelte";
   import GameSagaSection from "./components/GameSagaSection.svelte";
   import GameTimeToBeat from "./components/GameTimeToBeat.svelte";
@@ -245,7 +247,24 @@
   </div>
 {/if}
 
-{#if detail}
+{#if detail && isUiV2()}
+  <GamePage
+    {detail}
+    {detailKey}
+    {entry}
+    saga={sagaQuery.data ?? null}
+    {sagaKey}
+    {shownIds}
+    {saving}
+    {reviewMeta}
+    onAdd={() => addMut.mutate()}
+    onPatch={(changes) => patchMut.mutate(changes)}
+    onRemove={entryTracking.remove}
+    onToggleAlerts={() => releaseAlertsMut.mutate(!entry?.releaseAlertsEnabled)}
+    onShare={() => (sharing = true)}
+    onTrailer={detail.trailerVideoId ? openTrailer : undefined}
+    onEnlargeCover={() => openLightbox(detail.coverUrl ?? null)} />
+{:else if detail}
   <WorkHero
     title={detail.title}
     backdropUrl={detail.backdropUrl || null}
@@ -425,7 +444,7 @@
           </button>
           {#if historyOpen}
             <p
-              transition:slide|global={{ duration: reduced ? 0 : 200 }}
+              transition:slide={{ duration: reduced ? 0 : 200 }}
               class="text-dim mt-2 px-4.5 whitespace-pre-line">
               {detail.storyline}
             </p>
@@ -489,7 +508,7 @@
 
       <RelatedCarousel
         title={m.media_similar_titles()}
-        items={toCarouselItems(detail.similarGames, "/app/games")} />
+        items={toCarouselItems(detail.similarGames, "GAMES")} />
 
       <WorkSocialSection
         targetType="GAME"
@@ -652,13 +671,6 @@
     </DetailsCard>
   {/snippet}
 
-  {#if sharing && work}
-    <ShareWorkModal
-      {work}
-      sendable={!detail?.isAdult}
-      onclose={() => (sharing = false)} />
-  {/if}
-
   {#if statusEditorOpen && entry}
     <StatusCorrectionModal
       onclose={() => (statusEditorOpen = false)}
@@ -673,6 +685,18 @@
         patchMut.mutate({ status });
       }} />
   {/if}
+{:else if !error}
+  <DetailHeroSkeleton backHref="/app/games" backLabel={m.common_Games()} />
+{/if}
+
+{#if detail}
+  {#if sharing && work}
+    <ShareWorkModal
+      backdropUrl={detail.backdropUrl || null}
+      {work}
+      sendable={!detail?.isAdult}
+      onclose={() => (sharing = false)} />
+  {/if}
 
   {#if lightboxOpen}
     <Lightbox
@@ -683,6 +707,4 @@
       bind:index={lightboxIndex}
       onClose={() => (lightboxOpen = false)} />
   {/if}
-{:else if !error}
-  <DetailHeroSkeleton />
 {/if}

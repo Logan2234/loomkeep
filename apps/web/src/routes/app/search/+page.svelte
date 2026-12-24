@@ -1,7 +1,8 @@
 <script lang="ts">
+  import { parseWorkPath, workPath } from "@loomkeep/shared/rules";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { flip } from "svelte/animate";
-  import { scale } from "svelte/transition";
+  import { fade, scale } from "svelte/transition";
   import type { CreatorSearchHitDto } from "#lib/api/generated/contracts.js";
   import {
     forgetSearch,
@@ -12,7 +13,15 @@
     type RecentSearch,
   } from "#lib/search/recent-searches.js";
   import CreatorAvatar from "#lib/search/CreatorAvatar.svelte";
+  import CreatorResults from "#lib/search/CreatorResults.svelte";
   import CreatorRow from "#lib/search/CreatorRow.svelte";
+  import SearchHeader, {
+    type SearchTab,
+  } from "#lib/search/SearchHeader.svelte";
+  import { searchExamples } from "#lib/search/search-examples.js";
+  import SearchTools from "#lib/search/SearchTools.svelte";
+  import UnifiedResults from "#lib/search/UnifiedResults.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     creatorHitHref,
     parseCreatorQuery,
@@ -57,7 +66,6 @@
   import { findMusicByBarcode } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
-  import { quickAddTarget } from "#lib/library/quick-add.js";
   import {
     SearchSelection,
     setSearchSelection,
@@ -122,7 +130,7 @@
     pastedLink ? (linkQuery.data?.match?.href ?? null) : null,
   );
   const pastedWork = $derived(
-    pastedHref !== null && quickAddTarget(pastedHref) !== null,
+    pastedHref !== null && parseWorkPath(pastedHref) !== null,
   );
 
   // Planned domains show a "coming soon" placeholder instead of a search panel.
@@ -291,6 +299,50 @@
       : undefined,
   );
 
+  const v2 = isUiV2();
+  const headerTabs = $derived<SearchTab[]>([
+    ...(hasAllTab
+      ? [
+          {
+            value: ALL,
+            label: m.search_tab_all(),
+            icon: "search" as const,
+            color: "var(--btn)",
+            examples: enabledTabs.flatMap(([d]) =>
+              searchExamples(d).slice(0, 1),
+            ),
+          },
+        ]
+      : []),
+    ...enabledTabs.map(([value, tab]) => ({
+      value,
+      label: tab.label,
+      icon: tab.icon,
+      color: tab.accent,
+      examples: searchExamples(value),
+      soon: tab.comingSoon,
+    })),
+    ...(hasMembersTab
+      ? [
+          {
+            value: MEMBERS,
+            label: m.members_title(),
+            icon: "users" as const,
+            color: "var(--btn)",
+            examples: [],
+          },
+        ]
+      : []),
+  ]);
+  let bestCover = $state<string | null>(null);
+  const searching = $derived(
+    typed.length >= 2 &&
+      worksSettled === null &&
+      domain !== MEMBERS &&
+      !comingSoon &&
+      !pastedLink &&
+      !peopleMode,
+  );
   function openCreator(hit: CreatorSearchHitDto) {
     recent = rememberCreator({
       href: creatorHitHref(hit),
@@ -343,6 +395,12 @@
     typeof window !== "undefined" &&
     (isNativeScanAvailable() || "BarcodeDetector" in window);
 
+  const scannable = $derived(
+    (domain === Domain.BOOKS || domain === Domain.MUSIC) &&
+      barcodeSupported &&
+      layout.compact,
+  );
+
   function onIsbnScanned(isbn: string) {
     bookMode = "isbn";
     query = isbn;
@@ -375,7 +433,9 @@
     onSuccess: (match) => {
       const params = new URLSearchParams({ scanned: "1" });
       if (match.format) params.set("format", match.format);
-      void goto(`/app/music/${match.sourceId}?${params}`);
+      void goto(
+        `${workPath({ domain: "MUSIC", sourceId: match.sourceId })}?${params}`,
+      );
     },
     errorToast: true,
   }));
@@ -431,151 +491,183 @@
   });
 </script>
 
-<div class="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
-  <PageHeader
-    back="/app"
-    backInHistory
-    backOnPhoneOnly
-    icon="search"
-    title={m.common_search()}
-    class="mb-6" />
+<svelte:head>
+  <title>{m.common_search()} · {m.common_loomkeep()}</title>
+</svelte:head>
 
-  <div
-    class="guichet mb-5"
-    style={`--domain-accent: ${domain === ALL || domain === MEMBERS ? "var(--accent)" : DOMAINS[domain].accent}`}>
-    {#if showTabs}
-      <div class="guichet-tabs no-scrollbar">
-        {#if hasAllTab}
-          <button
-            type="button"
-            class="guichet-tab"
-            class:guichet-tab-active={domain === ALL}
-            onclick={() => (domain = ALL)}>
-            <Icon name="search" class="h-3.5 w-3.5" />
-            {m.search_tab_all()}
-          </button>
-        {/if}
-        {#each enabledTabs as tab (tab[0])}
-          <button
-            type="button"
-            class="guichet-tab"
-            class:guichet-tab-active={domain === tab[0]}
-            onclick={() => (domain = tab[0])}>
-            <Icon name={tab[1].icon} class="h-3.5 w-3.5" />
-            {tab[1].label}
-            {#if tab[1].comingSoon}
-              <span class="guichet-tab-soon">{m.common_coming_soon()}</span>
-            {/if}
-          </button>
-        {/each}
-        {#if hasMembersTab}
-          <button
-            type="button"
-            class="guichet-tab"
-            class:guichet-tab-active={domain === MEMBERS}
-            onclick={() => (domain = MEMBERS)}>
-            <Icon name="users" class="h-3.5 w-3.5" />
-            {m.members_title()}
-            {#if isFeatureNew("member-search")}
-              <NewBadge />
-            {/if}
-          </button>
-        {/if}
-      </div>
-    {/if}
+<div class="mx-auto max-w-6xl px-5 py-6 md:px-8 {v2 ? 'md:py-8' : 'md:py-10'}">
+  {#if v2}
+    <SearchHeader
+      bind:query
+      {placeholder}
+      tabs={headerTabs}
+      current={domain}
+      busy={searching}
+      lightUrl={typed && domain === ALL && !searching ? bestCover : null}
+      onSelect={(tab) => (domain = tab as Tab)}
+      onkeydown={handleSearchKeydown}
+      scan={scannable
+        ? {
+            label:
+              domain === Domain.MUSIC
+                ? m.scan_disc_title()
+                : m.scan_isbn_title(),
+            disabled:
+              domain === Domain.MUSIC && (discScanning || discMut.loading),
+            onclick: domain === Domain.MUSIC ? scanDisc : scanIsbn,
+          }
+        : null} />
+  {:else}
+    <PageHeader
+      back="/app"
+      backInHistory
+      backOnPhoneOnly
+      icon="search"
+      title={m.common_search()}
+      class="mb-6" />
 
-    <div class="guichet-bar" class:guichet-bar-solo={!showTabs}>
-      <Icon name="search" class="text-dim h-5 w-5 shrink-0" />
-      <div class="guichet-input-wrap">
-        <input
-          type="search"
-          name="query"
-          data-tab-focus
-          aria-label={placeholder}
-          enterkeyhint="search"
-          {placeholder}
-          bind:value={query}
-          onkeydown={handleSearchKeydown}
-          class="guichet-input" />
-
-        {#if showTabs}
-          <!-- Overlaid, not a flex sibling — as a real layout child it would
-               steal width (and thus click area) from the input even while
-               invisible, leaving a dead zone that doesn't focus it. -->
-          <span class="guichet-hint hidden items-center gap-1 md:flex">
-            <kbd>Tab</kbd>
-            {m.search_domain_switch_hint()}
-          </span>
-        {/if}
-      </div>
-
-      {#if hasFilter}
-        <div class="guichet-filter">
-          <button
-            type="button"
-            bind:this={filterBtnEl}
-            class="guichet-filter-btn"
-            aria-expanded={filterOpen}
-            onclick={() => (filterOpen = !filterOpen)}>
-            {filterLabel}
-            <Icon name="chevron-down" class="h-3 w-3" />
-          </button>
-          {#if filterOpen}
-            <div bind:this={filterMenuEl} class="guichet-filter-menu shadow-xl">
-              {#if domain === Domain.MEDIA}
-                {#each TYPE_OPTIONS as opt (opt.label)}
-                  <button
-                    type="button"
-                    class="guichet-filter-option"
-                    class:guichet-filter-option-active={mediaType === opt.value}
-                    onclick={() => {
-                      mediaType = opt.value;
-                      closeFilter();
-                    }}>
-                    {opt.label}
-                  </button>
-                {/each}
-              {:else if domain === Domain.BOOKS}
-                {#each BOOK_MODE_OPTIONS as opt (opt.label)}
-                  <button
-                    type="button"
-                    class="guichet-filter-option"
-                    class:guichet-filter-option-active={bookMode === opt.value}
-                    onclick={() => {
-                      bookMode = opt.value;
-                      closeFilter();
-                    }}>
-                    {opt.label}
-                  </button>
-                {/each}
+    <div
+      class="guichet mb-5"
+      style={`--domain-accent: ${domain === ALL || domain === MEMBERS ? "var(--accent)" : DOMAINS[domain].accent}`}>
+      {#if showTabs}
+        <div class="guichet-tabs no-scrollbar">
+          {#if hasAllTab}
+            <button
+              type="button"
+              class="guichet-tab"
+              class:guichet-tab-active={domain === ALL}
+              onclick={() => (domain = ALL)}>
+              <Icon name="search" class="h-3.5 w-3.5" />
+              {m.search_tab_all()}
+            </button>
+          {/if}
+          {#each enabledTabs as tab (tab[0])}
+            <button
+              type="button"
+              class="guichet-tab"
+              class:guichet-tab-active={domain === tab[0]}
+              onclick={() => (domain = tab[0])}>
+              <Icon name={tab[1].icon} class="h-3.5 w-3.5" />
+              {tab[1].label}
+              {#if tab[1].comingSoon}
+                <span class="guichet-tab-soon">{m.common_coming_soon()}</span>
               {/if}
-            </div>
+            </button>
+          {/each}
+          {#if hasMembersTab}
+            <button
+              type="button"
+              class="guichet-tab"
+              class:guichet-tab-active={domain === MEMBERS}
+              onclick={() => (domain = MEMBERS)}>
+              <Icon name="users" class="h-3.5 w-3.5" />
+              {m.members_title()}
+              {#if isFeatureNew("member-search")}
+                <NewBadge />
+              {/if}
+            </button>
           {/if}
         </div>
       {/if}
 
-      {#if (domain === Domain.BOOKS || domain === Domain.MUSIC) && barcodeSupported && layout.compact}
-        <button
-          type="button"
-          class="guichet-scan-btn"
-          aria-label={domain === Domain.MUSIC
-            ? m.scan_disc_title()
-            : m.scan_isbn_title()}
-          disabled={domain === Domain.MUSIC &&
-            (discScanning || discMut.loading)}
-          onclick={domain === Domain.MUSIC ? scanDisc : scanIsbn}>
-          <Icon name="camera" class="h-4 w-4" />
-        </button>
-      {/if}
+      <div class="guichet-bar" class:guichet-bar-solo={!showTabs}>
+        <Icon name="search" class="text-dim h-5 w-5 shrink-0" />
+        <div class="guichet-input-wrap">
+          <input
+            type="search"
+            name="query"
+            data-tab-focus
+            aria-label={placeholder}
+            enterkeyhint="search"
+            {placeholder}
+            bind:value={query}
+            onkeydown={handleSearchKeydown}
+            class="guichet-input" />
+
+          {#if showTabs}
+            <!-- Overlaid, not a flex sibling — as a real layout child it would
+               steal width (and thus click area) from the input even while
+               invisible, leaving a dead zone that doesn't focus it. -->
+            <span class="guichet-hint hidden items-center gap-1 md:flex">
+              <kbd>Tab</kbd>
+              {m.search_domain_switch_hint()}
+            </span>
+          {/if}
+        </div>
+
+        {#if hasFilter}
+          <div class="guichet-filter">
+            <button
+              type="button"
+              bind:this={filterBtnEl}
+              class="guichet-filter-btn"
+              aria-expanded={filterOpen}
+              onclick={() => (filterOpen = !filterOpen)}>
+              {filterLabel}
+              <Icon name="chevron-down" class="h-3 w-3" />
+            </button>
+            {#if filterOpen}
+              <div
+                bind:this={filterMenuEl}
+                class="guichet-filter-menu shadow-xl">
+                {#if domain === Domain.MEDIA}
+                  {#each TYPE_OPTIONS as opt (opt.label)}
+                    <button
+                      type="button"
+                      class="guichet-filter-option"
+                      class:guichet-filter-option-active={mediaType ===
+                        opt.value}
+                      onclick={() => {
+                        mediaType = opt.value;
+                        closeFilter();
+                      }}>
+                      {opt.label}
+                    </button>
+                  {/each}
+                {:else if domain === Domain.BOOKS}
+                  {#each BOOK_MODE_OPTIONS as opt (opt.label)}
+                    <button
+                      type="button"
+                      class="guichet-filter-option"
+                      class:guichet-filter-option-active={bookMode ===
+                        opt.value}
+                      onclick={() => {
+                        bookMode = opt.value;
+                        closeFilter();
+                      }}>
+                      {opt.label}
+                    </button>
+                  {/each}
+                {/if}
+              </div>
+            {/if}
+          </div>
+        {/if}
+
+        {#if (domain === Domain.BOOKS || domain === Domain.MUSIC) && barcodeSupported && layout.compact}
+          <button
+            type="button"
+            class="guichet-scan-btn"
+            aria-label={domain === Domain.MUSIC
+              ? m.scan_disc_title()
+              : m.scan_isbn_title()}
+            disabled={domain === Domain.MUSIC &&
+              (discScanning || discMut.loading)}
+            onclick={domain === Domain.MUSIC ? scanDisc : scanIsbn}>
+            <Icon name="camera" class="h-4 w-4" />
+          </button>
+        {/if}
+      </div>
     </div>
-  </div>
+  {/if}
 
   {#if domain === MEMBERS}
     <MemberSearchPanel {query} />
   {:else if !query.trim() && !comingSoon && (recent.length > 0 || showDiscover)}
     {#if recent.length > 0}
       <section class={showDiscover ? "mb-8" : ""}>
-        <h2 class="text-dim mb-2.5 text-sm font-semibold">
+        <h2
+          class="text-dim v2:text-fg v2:font-display v2:text-xl v2:font-bold mb-2.5 text-sm font-semibold">
           {m.search_recent_title()}
         </h2>
         <ul class="flex flex-wrap gap-2">
@@ -647,7 +739,12 @@
       </p>
     </EmptyState>
   {:else if peopleMode}
-    {#if people && people.length > 0}
+    {#if people && people.length > 0 && v2}
+      <CreatorResults
+        hits={people}
+        title={m.search_creators_people()}
+        onopen={openCreator} />
+    {:else if people && people.length > 0}
       <CreatorRow
         hits={people}
         title={m.search_creators_people()}
@@ -665,23 +762,45 @@
       <MembersShelf {query} onshowall={() => (domain = MEMBERS)} />
     {/if}
   {:else}
-    {#if creatorRow}
+    {#if creatorRow && !v2}
       <CreatorRow
         hits={creatorRow.hits}
         title={creatorRow.title}
         onopen={openCreator} />
+    {:else if creatorRow && domain !== ALL}
+      <div class="mb-9" in:fade={{ duration: reducedMotion ? 0 : 180 }}>
+        <CreatorResults
+          hits={creatorRow.hits}
+          title={creatorRow.title}
+          onopen={openCreator} />
+      </div>
+    {/if}
+    {#if v2 && domain !== ALL}
+      <SearchTools
+        {domain}
+        bind:mediaType
+        bind:bookMode
+        count={worksSettled}
+        {selection} />
     {/if}
     <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
     <div onclick={rememberOnOpen}>
-      {#if domain === ALL}
+      {#if domain === ALL && v2}
+        <UnifiedResults
+          {query}
+          order={enabledTabs.map(([d]) => d)}
+          creators={creatorRow}
+          creatorsReady={creators.hits !== undefined || !creators.loading}
+          onseeall={(d) => (domain = d)}
+          onSettled={(count) => (worksSettled = count)}
+          onBest={(cover) => (bestCover = cover)}
+          onopencreator={openCreator} />
+      {:else if domain === ALL}
         <UnifiedSearchPanel
           {query}
           order={enabledTabs.map(([d]) => d)}
           onseeall={(d) => (domain = d)}
           onSettled={(count) => (worksSettled = count)} />
-        {#if hasMembersTab}
-          <MembersShelf {query} onshowall={() => (domain = MEMBERS)} />
-        {/if}
       {:else if domain === Domain.MEDIA}
         <MediaSearchPanel
           {query}
@@ -700,6 +819,9 @@
         <MusicSearchPanel
           {query}
           onSettled={(count) => (worksSettled = count)} />
+      {/if}
+      {#if domain === ALL && hasMembersTab}
+        <MembersShelf {query} onshowall={() => (domain = MEMBERS)} />
       {/if}
     </div>
   {/if}
@@ -739,7 +861,18 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--surface);
-    transition: border-color 0.2s ease;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  :global(html[data-ui="v2"]) .recent-term {
+    border-color: transparent;
+    border-radius: 10px;
+  }
+
+  :global(html[data-ui="v2"]) .recent-term:hover {
+    background: var(--surface-2);
   }
 
   .recent-term:hover,

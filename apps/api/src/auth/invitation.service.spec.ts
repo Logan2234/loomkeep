@@ -59,7 +59,7 @@ function makeService({
   } as unknown as PrismaService;
   const mail = {
     isConfigured: vi.fn().mockReturnValue(smtp),
-    sendInvitation: vi.fn().mockResolvedValue(true),
+    send: vi.fn().mockResolvedValue(true),
   } as unknown as MailService;
   const config = {
     get: vi.fn((key: string) =>
@@ -155,7 +155,8 @@ describe("InvitationService.create", () => {
 
     const { data } = (prisma.invitation.create as Mock).mock.calls[0][0];
     expect(data.maxUses).toBe(1);
-    expect(mail.sendInvitation).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "invitation",
       { email: "bob@example.com", locale: "fr" },
       "Logan",
       result.url,
@@ -170,7 +171,7 @@ describe("InvitationService.create", () => {
   // 2026-11-17, BUG-50).
   it("leaves the invitation unmailed when the SMTP send failed", async () => {
     const { service, mail } = makeService();
-    (mail.sendInvitation as Mock).mockResolvedValueOnce(false);
+    (mail.send as Mock).mockResolvedValueOnce(false);
 
     const result = await service.create("admin-1", {
       email: "bob@example.com",
@@ -191,7 +192,7 @@ describe("InvitationService.create", () => {
       validityDays: 7,
     });
 
-    expect(mail.sendInvitation).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
     expect(result.emailed).toBe(false);
     expect(result.url).toContain("/register?invite=");
   });

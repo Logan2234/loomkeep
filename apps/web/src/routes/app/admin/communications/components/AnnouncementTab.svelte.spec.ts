@@ -67,6 +67,31 @@ describe("AnnouncementTab", () => {
     );
   });
 
+  it("publishes the work in progress preset as it is, with its preview", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(AnnouncementTab, {});
+
+    await user.click(
+      await screen.findByRole("combobox", {
+        name: new RegExp(m.admin_announcement_template()),
+      }),
+    );
+    await user.click(
+      screen.getByRole("option", {
+        name: new RegExp(m.admin_announcement_template_work_in_progress()),
+      }),
+    );
+
+    expect(
+      screen.getByText(m.news_banner_work_in_progress(), { exact: false }),
+    ).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: m.common_publish() }));
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({ template: "work_in_progress" }),
+    );
+  });
+
   it("starts from what is published, and removes it", async () => {
     serve({
       template: "degraded_service",

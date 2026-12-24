@@ -11,12 +11,14 @@ import { ApiOkResponse } from "@nestjs/swagger";
 import { InactiveAccountService } from "../account/inactive-account.service";
 import { ScheduledDeletionService } from "../account/scheduled-deletion.service";
 import { ApiKeyLifecycleService } from "../api-keys/api-key-lifecycle.service";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { InvitationService } from "../auth/invitation.service";
 import { BookItemService } from "../books/book-item.service";
 import { AppException } from "../common/app.exception";
 import { GameItemService } from "../games/game-item.service";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 import { XpService } from "../gamification/xp.service";
+import { JobListResponseResponseDto } from "../jobs/dto/job-list-response.dto";
 import { JOB_KEYS, type JobKey } from "../jobs/job-keys";
 import { JOB_SKIPPED, JobRunService } from "../jobs/job-run.service";
 import { MediaItemService } from "../media/media-item.service";
@@ -24,11 +26,11 @@ import { MusicItemService } from "../music/music-item.service";
 import { NotificationDigestService } from "../notifications/notification-digest.service";
 import { NotificationService } from "../notifications/notification.service";
 import { PausedReminderService } from "../notifications/paused-reminder.service";
+import { ReleaseScanService } from "../notifications/release-scan.service";
 import { ReportService } from "../reports/report.service";
 import { SecurityEventService } from "../security/security-event.service";
-import { AdminOnly } from "./admin-only.decorator";
+import { ActivityRetentionService } from "../social/activity-retention.service";
 import { BackupService } from "./backup.service";
-import { JobListResponseResponseDto } from "./dto/job-list-response.dto";
 import { UpdateCheckService } from "./update-check.service";
 
 /** Narrows a raw path segment to a known job key, rather than trusting it as an index. */
@@ -43,6 +45,7 @@ export class AdminJobsController {
   constructor(
     private readonly jobRuns: JobRunService,
     private readonly notifications: NotificationService,
+    private readonly releaseScan: ReleaseScanService,
     private readonly notificationDigests: NotificationDigestService,
     private readonly mediaItems: MediaItemService,
     private readonly gameItems: GameItemService,
@@ -59,6 +62,7 @@ export class AdminJobsController {
     private readonly pausedReminders: PausedReminderService,
     private readonly securityEvents: SecurityEventService,
     private readonly invitations: InvitationService,
+    private readonly activityRetention: ActivityRetentionService,
   ) {}
 
   /** Every known scheduled job, with its recent run history. */
@@ -80,7 +84,7 @@ export class AdminJobsController {
    */
   private get runners(): Record<JobKey, () => Promise<unknown>> {
     return {
-      [JOB_KEYS.NOTIFICATIONS_SCAN]: () => this.notifications.scanAll(),
+      [JOB_KEYS.NOTIFICATIONS_SCAN]: () => this.releaseScan.scanAll(),
       [JOB_KEYS.NOTIFICATIONS_DIGEST]: () =>
         this.notificationDigests.runDigests(),
       [JOB_KEYS.MEDIA_REFRESH_STALE]: () => this.mediaItems.refreshStale(),
@@ -101,6 +105,7 @@ export class AdminJobsController {
       [JOB_KEYS.SECURITY_PURGE]: () => this.securityEvents.runPurgeJob(),
       [JOB_KEYS.INVITATIONS_PURGE]: () => this.invitations.runPurgeJob(),
       [JOB_KEYS.NOTIFICATIONS_PURGE]: () => this.notifications.runPurgeJob(),
+      [JOB_KEYS.ACTIVITY_PURGE]: () => this.activityRetention.runPurgeJob(),
     };
   }
 

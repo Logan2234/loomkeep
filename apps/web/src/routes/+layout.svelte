@@ -10,6 +10,7 @@
   import OpenInAppBanner from "#lib/shell/OpenInAppBanner.svelte";
   import Toast from "#lib/ui/Toast.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { chatBubble } from "#lib/shell/corner-launchers.svelte.js";
   import { mobileNav } from "#lib/shell/mobile-nav.svelte.js";
   import { navStyle } from "#lib/shell/nav-style.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -58,6 +59,10 @@
 
   $effect(() => {
     mobileNav.init();
+  });
+
+  $effect(() => {
+    chatBubble.init();
   });
 
   $effect(() => {

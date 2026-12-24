@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { ANNOUNCEMENT_REFRESH_SECONDS } from "@loomkeep/shared/contracts";
   import {
     STORAGE_KEYS,
     LEGACY_STORAGE_KEYS,
@@ -17,6 +16,9 @@
   } from "#lib/shell/news-banner.js";
   import NewsBannerStrip from "#lib/shell/NewsBannerStrip.svelte";
   import { readStorage, writeStorage } from "#lib/ui/local-storage.js";
+
+  /** How often an open page asks whether the announcement changed. */
+  const ANNOUNCEMENT_REFRESH_SECONDS = 120;
 
   const DISMISSED_KEY = STORAGE_KEYS.dismissedNews;
 

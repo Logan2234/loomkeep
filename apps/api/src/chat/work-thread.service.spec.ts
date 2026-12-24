@@ -59,3 +59,58 @@ describe("WorkThreadService read markers", () => {
     });
   });
 });
+
+describe("WorkThreadService targets", () => {
+  it("opens an episode at its row on the series page, and keys the library by series", async () => {
+    const table = (rows: object[]) => ({
+      findMany: vi.fn().mockResolvedValue(rows),
+    });
+    const service = new WorkThreadService(
+      {
+        episode: table([
+          { id: "e1", number: 4, season: { number: 2, mediaItemId: "m1" } },
+        ]),
+        season: table([{ id: "s1", number: 1, mediaItemId: "m1" }]),
+        mediaItem: table([
+          {
+            id: "m1",
+            title: "Severance",
+            coverUrl: null,
+            type: "SERIES",
+            canonicalSource: "TMDB",
+            externalIds: [{ source: "TMDB", externalId: "95396" }],
+          },
+        ]),
+      } as unknown as PrismaService,
+      {} as DomainGateService,
+    );
+
+    const described = await (
+      service as unknown as {
+        describe: (rows: object[]) => Promise<Map<string, object>>;
+      }
+    ).describe([
+      { targetType: "EPISODE", targetId: "e1" },
+      { targetType: "SEASON", targetId: "s1" },
+    ]);
+
+    const series = {
+      title: "Severance",
+      kind: "SERIES",
+      imageUrl: null,
+      work: { targetType: "MEDIA", targetId: "m1" },
+    };
+    expect(described.get("EPISODE:e1")).toEqual({
+      ...series,
+      seasonNumber: 2,
+      episodeNumber: 4,
+      href: "/app/media/series/95396#s2e4",
+    });
+    expect(described.get("SEASON:s1")).toEqual({
+      ...series,
+      seasonNumber: 1,
+      episodeNumber: null,
+      href: "/app/media/series/95396",
+    });
+  });
+});

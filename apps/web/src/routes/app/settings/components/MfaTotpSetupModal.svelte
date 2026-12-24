@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ModalFormActions from "#lib/ui/ModalFormActions.svelte";
+  import QrCode from "#lib/ui/QrCode.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { normalizeCodeInput } from "#lib/auth/one-time-code.js";
@@ -6,7 +8,7 @@
   let {
     step = $bindable<"scan" | "confirm">("scan"),
     code = $bindable(""),
-    qrSvg,
+    otpauthUri,
     secret,
     busy,
     invalid,
@@ -15,7 +17,7 @@
   }: {
     step?: "scan" | "confirm";
     code?: string;
-    qrSvg: string;
+    otpauthUri: string;
     secret: string;
     busy: boolean;
     invalid: boolean;
@@ -27,14 +29,7 @@
 <Modal title={m.settings_mfa_totp_setup_title()} {onclose}>
   {#if step === "scan"}
     <div class="flex flex-col items-center gap-4">
-      {#if qrSvg}
-        <div class="qr-frame rounded-xl bg-white p-3">
-          <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-          {@html qrSvg}
-        </div>
-      {:else}
-        <div class="bg-surface-2 h-48 w-48 animate-pulse rounded-xl"></div>
-      {/if}
+      <QrCode text={otpauthUri} />
       <p class="text-dim max-w-xs text-center text-sm">
         {m.settings_mfa_totp_scan_hint()}
       </p>
@@ -51,7 +46,7 @@
       <button
         type="button"
         class="btn btn-primary w-full"
-        disabled={!qrSvg}
+        disabled={!otpauthUri}
         onclick={() => (step = "confirm")}>
         {m.common_next()}
       </button>
@@ -87,27 +82,12 @@
           {m.settings_mfa_totp_invalid_code()}
         </p>
       {/if}
-      <div class="mt-2 flex justify-end gap-2">
-        <button
-          type="button"
-          class="btn btn-ghost"
-          onclick={() => (step = "scan")}>
-          {m.common_back()}
-        </button>
-        <button
-          type="submit"
-          class="btn btn-primary"
-          disabled={busy || code.trim().length !== OTP_CODE_LENGTH}>
-          {busy ? m.common_save_loading() : m.common_enable()}
-        </button>
-      </div>
+      <ModalFormActions
+        label={m.common_enable()}
+        {busy}
+        disabled={code.trim().length !== OTP_CODE_LENGTH}
+        cancelLabel={m.common_back()}
+        oncancel={() => (step = "scan")} />
     </form>
   {/if}
 </Modal>
-
-<style>
-  .qr-frame :global(svg) {
-    width: 200px;
-    height: 200px;
-  }
-</style>

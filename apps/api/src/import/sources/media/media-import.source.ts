@@ -1,42 +1,27 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { ImportSource } from "@loomkeep/shared/contracts";
-import {
-  LIST_LIMITS,
-  REVIEW_TEXT_MAX_LENGTH,
-} from "@loomkeep/shared/contracts";
-import type {
-  CatalogSource,
-  EntryStatus,
-  MediaType,
-} from "@loomkeep/shared/enums";
-import { Domain, ListKind, WorkTargetType } from "@loomkeep/shared/enums";
+import { LIST_LIMITS } from "@loomkeep/shared/contracts";
+import type { CatalogSource, MediaType } from "@loomkeep/shared/enums";
+import { Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import { Logger } from "@nestjs/common";
-import type { ExternalSource as DbExternalSource } from "@prisma/client";
-import { AppException } from "../../../common/app.exception";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
 import type { ListService } from "../../../lists/list.service";
 import { MediaEntryImportWriter } from "../../../media/media-entry-import.writer";
 import { MediaItemService } from "../../../media/media-item.service";
-import { assertMediaReleased } from "../../../media/movie-release.util";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
-import type {
-  ImportPlanListResponseDto,
-  ImportPlanResponseDto,
-} from "../../dto/import-plan-response.dto";
+import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
+import { ImportListWriter } from "../../import-list.writer";
 import {
-  entryStatusFromProgress,
-  furthestStatus,
-} from "../../entry-status.util";
-import type {
-  CommitDecisions,
-  ImportReq,
-  ProgressReporter,
+  type CommitDecisions,
+  type ImportReq,
+  indexPlanMatches,
+  type ProgressReporter,
 } from "../../import-source";
+import { RESOLVE_CONCURRENCY } from "../../import-values.util";
 import type {
   ImportList,
   ImportListFilm,
@@ -44,42 +29,12 @@ import type {
   ImportShow,
   ParsedImport,
 } from "../../media-import-model";
+import {
+  type CommitTally,
+  MediaImportWriter,
+  type ResolvedMatch,
+} from "./media-import.writer";
 import type { MediaImportMatchResolver } from "./media-match-resolver";
-
-/** No one rewatches an episode more than this; anything above is corrupt input. */
-const MAX_WATCHES_PER_EPISODE = 100;
-
-/** A catalogue match resolved to its required media type, ready to write. */
-export type ResolvedMatch = {
-  source: CatalogSource;
-  sourceId: string;
-  type: MediaType;
-};
-
-/** Season/episode listing reduced to what episode matching needs. */
-interface EpisodeIndex {
-  mediaItemId: string;
-  /** "season|episode" → persisted episode id. */
-  byKey: Map<string, string>;
-  /** Total episodes outside season 0 — the denominator for completion. */
-  totalRegular: number;
-}
-
-// Shows/movies are resolved against the catalogue a few at a time — fast
-// enough for a typical export while staying polite to the TMDB API.
-const RESOLVE_CONCURRENCY = 5;
-
-/** Running tallies a commit turns into the report tiles. */
-interface CommitTally {
-  showsImported: number;
-  showsWatchlist: number;
-  episodesCreated: number;
-  moviesImported: number;
-  moviesWatchlist: number;
-  listsCreated: number;
-  /** Films a list left out past LIST_LIMITS.items. */
-  listItemsOverLimit: number;
-}
 
 /**
  * Shared mechanics of a **media** import (TV Time, Trakt, and future sources)
@@ -105,15 +60,24 @@ export abstract class MediaImportSource<
     protected readonly prisma: PrismaService,
     protected readonly mediaItemService: MediaItemService,
     protected readonly matchResolver: MediaImportMatchResolver,
-    protected readonly reviews: ReviewService,
+    reviews: ReviewService,
     /** Only for sources that export lists (Letterboxd, IMDb). */
-    protected readonly lists?: ListService,
+    lists?: ListService,
   ) {
     this.entryWriter = new MediaEntryImportWriter(prisma);
+    this.titleWriter = new MediaImportWriter(
+      prisma,
+      mediaItemService,
+      reviews,
+      this.entryWriter,
+    );
+    this.listWriter = lists && new ImportListWriter(prisma, lists);
   }
 
   /** The library module's writes: an import never writes its tables itself. */
   protected readonly entryWriter: MediaEntryImportWriter;
+  private readonly titleWriter: MediaImportWriter;
+  private readonly listWriter: ImportListWriter | undefined;
 
   abstract parseInput(input: string): TParsed;
 
@@ -287,7 +251,14 @@ export abstract class MediaImportSource<
       parsed.movies.length +
       listOnlyFilms.length +
       unplaced;
-    const lists = await this.plannedLists(userId, parsed.lists ?? []);
+    const lists =
+      (await this.listWriter?.plan(
+        userId,
+        titledLists(parsed.lists).map(({ list, title }) => ({
+          name: title,
+          itemCount: list.items.length,
+        })),
+      )) ?? [];
     return {
       groups,
       counts: { total, matched: total - unresolved, unresolved, apiErrors: 0 },
@@ -295,31 +266,6 @@ export abstract class MediaImportSource<
       searchMediaType: this.manualSearchMediaType,
       ...(lists.length > 0 && { lists }),
     };
-  }
-
-  /** The lists {@link writeLists} will create, which skips a title the user has. */
-  private async plannedLists(
-    userId: string,
-    lists: ImportList[],
-  ): Promise<ImportPlanListResponseDto[]> {
-    if (!this.lists) return [];
-    const titled = lists
-      .map((list) => ({ list, title: listTitle(list) }))
-      .filter(({ title }) => title !== "");
-    if (titled.length === 0) return [];
-
-    const existing = await this.prisma.list.findMany({
-      where: { userId, title: { in: titled.map(({ title }) => title) } },
-      select: { title: true },
-    });
-    const taken = new Set(existing.map(({ title }) => title));
-
-    return titled
-      .filter(({ title }) => !taken.has(title))
-      .map(({ list, title }) => ({
-        name: title,
-        itemCount: list.items.length,
-      }));
   }
 
   async commit(
@@ -392,7 +338,7 @@ export abstract class MediaImportSource<
       if (match) {
         await writeTitle(show.title, async () => {
           await replaceTitle(match);
-          await this.writeShow(userId, show, match, tally);
+          await this.titleWriter.writeShow(userId, show, match, tally);
         });
       }
 
@@ -405,7 +351,7 @@ export abstract class MediaImportSource<
       if (match) {
         await writeTitle(movie.title, async () => {
           await replaceTitle(match);
-          await this.writeMovie(userId, movie, match, tally);
+          await this.titleWriter.writeMovie(userId, movie, match, tally);
         });
       }
 
@@ -466,21 +412,18 @@ export abstract class MediaImportSource<
   protected resolvedMatch(
     key: string,
     decisions: CommitDecisions,
-    matchByKey: Map<string, ResolvedMatch>,
+    matchByKey: Map<string, ImportMatchResponseDto>,
   ): ResolvedMatch | null {
     const override = decisions.overrides.get(key);
+    const chosen = override?.type ? override : matchByKey.get(key);
+    if (!chosen?.type) return null;
 
-    if (override && override.type) {
-      const match = {
-        source: override.source as CatalogSource,
-        sourceId: override.sourceId,
-        type: override.type,
-      };
-      return this.acceptsMatch(match) ? match : null;
-    }
-
-    const match = matchByKey.get(key) ?? null;
-    return match && this.acceptsMatch(match) ? match : null;
+    const match = {
+      source: chosen.source as CatalogSource,
+      sourceId: chosen.sourceId,
+      type: chosen.type,
+    };
+    return this.acceptsMatch(match) ? match : null;
   }
 
   /** Sources may constrain manual overrides to a single catalogue. */
@@ -488,439 +431,67 @@ export abstract class MediaImportSource<
     return true;
   }
 
-  private async writeShow(
-    userId: string,
-    show: ImportShow,
-    match: ResolvedMatch,
-    tally: CommitTally,
-  ): Promise<void> {
-    if (show.episodes.length === 0) {
-      const media = await this.mediaItemService.upsertFromSource(
-        match.source,
-        match.sourceId,
-        match.type,
-      );
-      const status = await this.upsertSeriesEntry(
-        userId,
-        match.source,
-        match.sourceId,
-        match.type,
-        show.status ?? "PLANNED",
-        show,
-      );
-
-      if (show.watchAllAired && status === "COMPLETED") {
-        await this.watchAiredEpisodes(userId, media.id);
-      }
-
-      await this.writeSeasonAndEpisodeRatings(userId, media.id, show);
-      if (status === "PLANNED") tally.showsWatchlist++;
-      else tally.showsImported++;
-      return;
-    }
-
-    const index = await this.persistSeriesIndex(
-      match.source,
-      match.sourceId,
-      match.type,
-    );
-
-    for (const ep of show.episodes) {
-      const episodeId = index.byKey.get(`${ep.season}|${ep.episode}`);
-      if (episodeId === undefined) continue; // numbering gap — no target
-      tally.episodesCreated += await this.recordWatches(
-        userId,
-        episodeId,
-        ep.totalWatches,
-        ep.watchedAt,
-      );
-      // A rated episode keeps its own rating, apart from the show's
-      // (WorkTargetType.EPISODE).
-      await this.writeRating(
-        userId,
-        WorkTargetType.EPISODE,
-        episodeId,
-        ep.rating,
-      );
-    }
-
-    // Progress counts every watch the user has, not only this run's: a
-    // source rating a few episodes of a series already finished here must
-    // not make it "watching" again.
-    const watchedRegular = await this.prisma.episodeWatch.findMany({
-      where: {
-        userId,
-        episode: {
-          season: { mediaItemId: index.mediaItemId, number: { gt: 0 } },
-        },
-      },
-      distinct: ["episodeId"],
-      select: { episodeId: true },
-    });
-    const status = await this.upsertSeriesEntry(
-      userId,
-      match.source,
-      match.sourceId,
-      match.type,
-      show.status ??
-        entryStatusFromProgress(watchedRegular.length, index.totalRegular),
-      show,
-    );
-    await this.writeSeasonAndEpisodeRatings(userId, index.mediaItemId, show);
-    if (status === "PLANNED") tally.showsWatchlist++;
-    else tally.showsImported++;
-  }
-
-  /** One undated watch of every aired episode outside the specials. */
-  private async watchAiredEpisodes(
-    userId: string,
-    mediaItemId: string,
-  ): Promise<void> {
-    const aired = await this.prisma.episode.findMany({
-      where: {
-        season: { mediaItemId, number: { gt: 0 } },
-        // As a bulk "completed": an undated episode counts as aired.
-        OR: [{ airDate: null }, { airDate: { lte: new Date() } }],
-      },
-      select: { id: true },
-    });
-    await this.entryWriter.watchEpisodesOnce(
-      userId,
-      aired.map((episode) => episode.id),
-    );
-  }
-
-  /**
-   * Ratings that ride on no watch: a season's, and an episode's the user
-   * rated without watching. Each lands on the catalogue's season or episode
-   * of that number, if it has one.
-   */
-  private async writeSeasonAndEpisodeRatings(
-    userId: string,
-    mediaItemId: string,
-    show: ImportShow,
-  ): Promise<void> {
-    if (!show.seasonRatings?.length && !show.episodeRatings?.length) return;
-
-    const seasons = await this.prisma.season.findMany({
-      where: { mediaItemId },
-      select: {
-        id: true,
-        number: true,
-        episodes: { select: { id: true, number: true } },
-      },
-    });
-
-    for (const { season, rating } of show.seasonRatings ?? []) {
-      const target = seasons.find((s) => s.number === season);
-      if (!target) continue;
-      await this.writeRating(userId, WorkTargetType.SEASON, target.id, rating);
-    }
-
-    for (const { season, episode, rating } of show.episodeRatings ?? []) {
-      const target = seasons
-        .find((s) => s.number === season)
-        ?.episodes.find((e) => e.number === episode);
-      if (!target) continue;
-      await this.writeRating(userId, WorkTargetType.EPISODE, target.id, rating);
-    }
-  }
-
-  private async writeMovie(
-    userId: string,
-    movie: ImportMovie,
-    match: ResolvedMatch,
-    tally: CommitTally,
-  ): Promise<void> {
-    const media = await this.mediaItemService.upsertFromSource(
-      match.source,
-      match.sourceId,
-      match.type,
-    );
-    // A film TMDB still lists as upcoming (seen at a festival, say) cannot be
-    // completed here yet: it is followed instead, without dates or rating.
-    const watched = movie.watched && (await this.isReleased(media.id));
-    // A movie is a single sitting — start and finish share the same instant.
-    const watchedAt = watched ? movie.watchedAt : null;
-    const existing = await this.entryWriter.findForMerge(userId, media.id);
-    const status = furthestStatus(
-      existing?.status ?? null,
-      movie.status ?? (watched ? "COMPLETED" : "PLANNED"),
-    );
-    // Only ever turns favorite ON — an importer never has grounds to unset
-    // something the user set manually in the app.
-    const favorite = movie.favorite === true;
-    const entry = await this.entryWriter.mergeMovie(
-      userId,
-      media.id,
-      existing,
-      {
-        status,
-        watchedAt,
-        favorite,
-        notes: movie.notes,
-        addedAt: movie.addedAt,
-      },
-    );
-
-    if (watched && movie.rewatchedAt.length > 0) {
-      await this.recordMovieReplays(entry.id, movie.rewatchedAt);
-    }
-
-    // Kept on a film still to watch too: a source can rate without a watch
-    // (Trakt). An upcoming film refuses it, and writeRating skips it then.
-    await this.writeRating(
-      userId,
-      WorkTargetType.MEDIA,
-      media.id,
-      movie.rating,
-      movie.review,
-    );
-
-    if (status === "PLANNED") tally.moviesWatchlist++;
-    else tally.moviesImported++;
-  }
-
-  /**
-   * Writes the source's rating, carrying its review body when there is one.
-   *
-   * A review needs a rating to exist at all (`Review.rating` is mandatory), so
-   * text without stars — possible on Letterboxd — is dropped rather than
-   * invented as a 0. Visibility is left to `upsert`, which applies the user's
-   * own default: an import must not decide who sees their writing. A rating
-   * or review the user already has here is theirs: the import leaves it.
-   *
-   * A title that is not out yet refuses a rating; the import skips it rather
-   * than failing on one row.
-   */
-  private async writeRating(
-    userId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-    rating: number | null | undefined,
-    review?: string | null,
-  ): Promise<void> {
-    if (rating === null || rating === undefined) return;
-
-    try {
-      if (await this.hasRating(userId, targetType, targetId)) return;
-
-      if (review) {
-        await this.reviews.upsert(
-          userId,
-          targetType,
-          targetId,
-          { rating, text: review.slice(0, REVIEW_TEXT_MAX_LENGTH) },
-          { imported: true },
-        );
-        return;
-      }
-
-      await this.reviews.setRating(userId, targetType, targetId, rating, {
-        imported: true,
-      });
-    } catch (error) {
-      if (!isUnreleased(error)) throw error;
-    }
-  }
-
-  /** A review row always carries a rating (`Review.rating` is mandatory). */
-  private async hasRating(
-    userId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-  ): Promise<boolean> {
-    const existing = await this.prisma.review.findUnique({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      select: { id: true },
-    });
-    return existing !== null;
-  }
-
-  /** Whether the title is out, by the same rule the library enforces. */
-  private async isReleased(mediaItemId: string): Promise<boolean> {
-    try {
-      await assertMediaReleased(this.prisma, mediaItemId);
-      return true;
-    } catch (error) {
-      if (isUnreleased(error)) return false;
-      throw error;
-    }
-  }
-
   /**
    * Recreates the source's custom lists, reusing the matches the plan already
    * settled so a list never re-resolves a film.
-   *
-   * A list whose title the user already has is skipped rather than merged: a
-   * re-run must not append the same films twice, and quietly editing a list
-   * they have since curated would be worse than doing nothing.
-   *
-   * Created through {@link ListService}, so it gets the user's default
-   * visibility (and a Figurant's forced privacy) like any list they make.
    */
   private async writeLists(
     userId: string,
     lists: ImportList[],
     decisions: CommitDecisions,
-    matchByKey: Map<string, ResolvedMatch>,
+    matchByKey: Map<string, ImportMatchResponseDto>,
     tally: CommitTally,
   ): Promise<void> {
-    if (!this.lists) return;
+    if (!this.listWriter) return;
 
-    for (const list of lists) {
-      const title = listTitle(list);
-      if (!title) continue;
-      const existing = await this.prisma.list.findFirst({
-        where: { userId, title },
-        select: { id: true },
-      });
-      if (existing) continue;
-
-      const items: { targetId: string; note: string | null }[] = [];
-
-      for (const film of list.items) {
-        const key = listItemKey(film);
-        if (!decisions.include.has(key)) continue;
-
-        const match = this.resolvedMatch(key, decisions, matchByKey);
-        if (!match) continue;
-
-        try {
-          const media = await this.mediaItemService.upsertFromSource(
-            match.source,
-            match.sourceId,
-            match.type,
-          );
-          if (items.some((item) => item.targetId === media.id)) continue;
-          items.push({
-            targetId: media.id,
-            note: film.note?.trim().slice(0, LIST_LIMITS.itemNote) || null,
-          });
-        } catch (error) {
-          throw this.contextualize(error, film.title);
-        }
-      }
-
-      if (items.length === 0) continue;
-
-      const created = await this.lists.create(userId, {
+    const { created, overLimit } = await this.listWriter.write(
+      userId,
+      titledLists(lists).map(({ list, title }) => ({
         title,
         description:
           list.description?.trim().slice(0, LIST_LIMITS.description) || null,
-        kind: ListKind.COLLECTION,
-      });
-      tally.listItemsOverLimit += await this.lists.addImportedItems(
-        userId,
-        created.id,
-        items.map((item) => ({ ...item, targetType: WorkTargetType.MEDIA })),
-      );
-      tally.listsCreated++;
-    }
-  }
-
-  private async recordMovieReplays(
-    mediaEntryId: string,
-    dates: Date[],
-  ): Promise<void> {
-    await this.entryWriter.addMovieReplays(mediaEntryId, dates);
-  }
-
-  /** Persist the series (on-demand cache) and index its stored episodes. */
-  private async persistSeriesIndex(
-    source: CatalogSource,
-    sourceId: string,
-    type: MediaType,
-  ): Promise<EpisodeIndex> {
-    const media = await this.mediaItemService.upsertFromSource(
-      source,
-      sourceId,
-      type,
+        items: () => this.listItems(list, decisions, matchByKey),
+      })),
     );
-    const seasons = await this.prisma.season.findMany({
-      where: { mediaItemId: media.id },
-      include: { episodes: { select: { id: true, number: true } } },
-    });
+    tally.listsCreated += created;
+    tally.listItemsOverLimit += overLimit;
+  }
 
-    const byKey = new Map<string, string>();
-    let totalRegular = 0;
+  private async listItems(
+    list: ImportList,
+    decisions: CommitDecisions,
+    matchByKey: Map<string, ImportMatchResponseDto>,
+  ) {
+    const items: {
+      targetType: typeof WorkTargetType.MEDIA;
+      targetId: string;
+      note: string | null;
+    }[] = [];
 
-    for (const season of seasons) {
-      for (const episode of season.episodes) {
-        byKey.set(`${season.number}|${episode.number}`, episode.id);
-        if (season.number > 0) totalRegular++;
+    for (const film of list.items) {
+      const key = listItemKey(film);
+      if (!decisions.include.has(key)) continue;
+
+      const match = this.resolvedMatch(key, decisions, matchByKey);
+      if (!match) continue;
+
+      try {
+        const media = await this.mediaItemService.upsertFromSource(
+          match.source,
+          match.sourceId,
+          match.type,
+        );
+        items.push({
+          targetType: WorkTargetType.MEDIA,
+          targetId: media.id,
+          note: film.note?.trim().slice(0, LIST_LIMITS.itemNote) || null,
+        });
+      } catch (error) {
+        throw this.contextualize(error, film.title);
       }
     }
 
-    return { mediaItemId: media.id, byKey, totalRegular };
-  }
-
-  private async recordWatches(
-    userId: string,
-    episodeId: string,
-    totalWatches: number,
-    watchedAt: Date | null,
-  ): Promise<number> {
-    // One row per watch: an export claiming millions (a corrupt or forged
-    // TV Time `cpt`) would otherwise be allocated in full and take the API down.
-    totalWatches = Math.min(totalWatches, MAX_WATCHES_PER_EPISODE);
-    return this.entryWriter.addEpisodeWatches(
-      userId,
-      episodeId,
-      totalWatches,
-      watchedAt,
-    );
-  }
-
-  private async upsertSeriesEntry(
-    userId: string,
-    source: CatalogSource,
-    sourceId: string,
-    type: MediaType,
-    incoming: EntryStatus,
-    show: ImportShow,
-  ): Promise<EntryStatus> {
-    const ref = await this.prisma.mediaExternalId.findUnique({
-      where: {
-        source_externalId_type: {
-          source: source as DbExternalSource,
-          externalId: sourceId,
-          type,
-        },
-      },
-    });
-    if (!ref) return incoming; // upsertFromSource ran just before, so this always exists.
-
-    const existing = await this.entryWriter.findForMerge(
-      userId,
-      ref.mediaItemId,
-    );
-    const status = furthestStatus(existing?.status ?? null, incoming);
-    const inferredWindow = watchWindow(show, status === "COMPLETED");
-    const startedAt = show.startedAt ?? inferredWindow.startedAt;
-    const finishedAt = show.finishedAt ?? inferredWindow.finishedAt;
-    // Only ever turns favorite ON — an importer never has grounds to unset
-    // something the user set manually in the app.
-    const favorite = show.favorite === true;
-    await this.entryWriter.mergeSeries(userId, ref.mediaItemId, existing, {
-      status,
-      startedAt,
-      finishedAt,
-      favorite,
-      notes: show.notes,
-      ownershipStatus: show.ownershipStatus,
-      ownershipSource: show.ownershipSource,
-      addedAt: show.addedAt,
-    });
-
-    await this.writeRating(
-      userId,
-      WorkTargetType.MEDIA,
-      ref.mediaItemId,
-      show.rating,
-      show.review,
-    );
-    return status;
+    return items;
   }
 }
 
@@ -937,15 +508,6 @@ async function settle(
   const match = await resolve();
   progress.tick();
   return match;
-}
-
-/** A rating or completion refused because the title is not out yet. */
-function isUnreleased(error: unknown): boolean {
-  return (
-    error instanceof AppException &&
-    (error.code === ErrorCode.LibraryMovieNotReleased ||
-      error.code === ErrorCode.LibraryAnimeNotAired)
-  );
 }
 
 /** Stable per-item id carried through analyze → review → commit. */
@@ -1005,6 +567,13 @@ function listTitle(list: ImportList): string {
   return list.name.trim().slice(0, LIST_LIMITS.title);
 }
 
+/** The export's lists under the title each will have, the unnamed ones left out. */
+function titledLists(lists: ImportList[] = []) {
+  return lists
+    .map((list) => ({ list, title: listTitle(list) }))
+    .filter(({ title }) => title !== "");
+}
+
 /** A list entry as the matcher's input, which reads nothing else. */
 function asMovie(film: ImportListFilm): ImportMovie {
   return { ...film, watched: false, watchedAt: null, rewatchedAt: [] };
@@ -1012,41 +581,4 @@ function asMovie(film: ImportListFilm): ImportMovie {
 
 function asShow(film: ImportListFilm): ImportShow {
   return { title: film.title, externalIds: film.externalIds, episodes: [] };
-}
-
-/** Flatten a plan's auto-resolved matches into a key → write-target lookup. */
-function indexPlanMatches(
-  plan: ImportPlanResponseDto,
-): Map<string, ResolvedMatch> {
-  const byKey = new Map<string, ResolvedMatch>();
-
-  for (const group of plan.groups) {
-    for (const item of group.items) {
-      if (item.match && item.match.type) {
-        byKey.set(item.key, {
-          source: item.match.source as CatalogSource,
-          sourceId: item.match.sourceId,
-          type: item.match.type,
-        });
-      }
-    }
-  }
-
-  return byKey;
-}
-
-/** Earliest and latest watch dates; finishedAt only makes sense when complete. */
-function watchWindow(
-  show: ImportShow,
-  completed: boolean,
-): { startedAt: Date | null; finishedAt: Date | null } {
-  const dates = show.episodes
-    .map((e) => e.watchedAt)
-    .filter((d): d is Date => d !== null)
-    .sort((a, b) => a.getTime() - b.getTime());
-  if (dates.length === 0) return { startedAt: null, finishedAt: null };
-  return {
-    startedAt: dates[0],
-    finishedAt: completed ? dates[dates.length - 1] : null,
-  };
 }

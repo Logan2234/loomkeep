@@ -8,6 +8,7 @@ function makeController() {
   const scanAll = vi.fn().mockResolvedValue(undefined);
   const controller = new AdminJobsController(
     {} as never,
+    { runPurgeJob: vi.fn() } as never,
     { scanAll } as never,
     { runDigests: vi.fn() } as never,
     { refreshStale: vi.fn() } as never,
@@ -23,6 +24,7 @@ function makeController() {
     { runScheduled: vi.fn() } as never,
     { scan: vi.fn() } as never,
     { runReminders: vi.fn() } as never,
+    { runPurgeJob: vi.fn() } as never,
     { runPurgeJob: vi.fn() } as never,
     { runPurgeJob: vi.fn() } as never,
   );

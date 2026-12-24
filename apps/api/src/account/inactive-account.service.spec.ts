@@ -22,7 +22,7 @@ function makeService(env: Record<string, string> = {}) {
     },
   } as unknown as PrismaService;
   const mail = {
-    sendInactivityWarning: vi.fn().mockResolvedValue(true),
+    send: vi.fn().mockResolvedValue(true),
   } as unknown as MailService;
   const accountDeletion = {
     deleteAccount: vi.fn(),
@@ -80,7 +80,8 @@ describe("InactiveAccountService.scan", () => {
       },
       select: { id: true, email: true, locale: true, lastActiveAt: true },
     });
-    expect(mail.sendInactivityWarning).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "inactivityWarning",
       { email: "alice@example.com", locale: "en" },
       new Date("2027-01-01T00:00:00.000Z"),
     );
@@ -93,7 +94,7 @@ describe("InactiveAccountService.scan", () => {
 
   it("doesn't mark an account as warned when the email didn't go out", async () => {
     const { service, prisma, mail } = makeService();
-    (mail.sendInactivityWarning as Mock).mockResolvedValue(false);
+    (mail.send as Mock).mockResolvedValue(false);
     (prisma.user.findMany as Mock)
       .mockResolvedValueOnce([
         {
@@ -145,8 +146,11 @@ describe("InactiveAccountService.scan", () => {
 
     await service.scan();
 
-    const [, announcedDeletion] = (mail.sendInactivityWarning as Mock).mock
-      .calls[0] as [unknown, Date];
+    const [, , announcedDeletion] = (mail.send as Mock).mock.calls[0] as [
+      string,
+      unknown,
+      Date,
+    ];
     expect(announcedDeletion.getTime()).toBeGreaterThanOrEqual(
       before + 30 * 24 * 60 * 60 * 1000,
     );
@@ -180,7 +184,7 @@ describe("InactiveAccountService.scan", () => {
 
     const result = await service.scan();
 
-    expect(mail.sendInactivityWarning).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
     expect(accountDeletion.deleteAccount).not.toHaveBeenCalled();
     expect(result).toEqual({ warned: 0, deleted: 0 });
   });

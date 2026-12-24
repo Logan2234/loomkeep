@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { VERIFICATION_RESEND_SECONDS } from "#lib/auth/resend-delay.js";
   import { Cooldown } from "#lib/ui/cooldown.svelte.js";
 
   import { goto } from "$app/navigation";
@@ -27,7 +28,7 @@
   const resendMut = createApiMutation(() => ({
     mutate: resendVerificationEmail,
     onSuccess: () => {
-      cooldown.start(60);
+      cooldown.start(VERIFICATION_RESEND_SECONDS);
     },
   }));
 
@@ -87,7 +88,7 @@
       </div>
 
       <h1
-        class="font-display text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance">
+        class="font-display v2:text-3xl text-[1.65rem] leading-tight font-extrabold tracking-tight text-balance">
         {m.auth_register_check_email_ready({
           name: auth.user?.displayName ?? "",
         })}

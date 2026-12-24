@@ -1,7 +1,7 @@
-import type { ApiV1AchievementDto } from "../api-v1.types";
+import type { ApiV1AchievementResponseDto } from "./api-v1-achievement-response.dto";
 
 export class ApiV1AchievementProgressResponseDto implements NonNullable<
-  ApiV1AchievementDto["progress"]
+  ApiV1AchievementResponseDto["progress"]
 > {
   /**
    * Progress so far.

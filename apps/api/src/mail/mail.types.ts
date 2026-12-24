@@ -1,8 +1,8 @@
-import { type Locale } from "@loomkeep/shared/catalog";
 import {
   ModerationLegalBasis,
   ModerationMeasure,
 } from "@loomkeep/shared/enums";
+import type { MailTemplateKey, MailTemplateParams } from "./mail-templates";
 
 /** A provider reaching one of its daily-quota alert thresholds. */
 export interface QuotaAlert {
@@ -47,7 +47,7 @@ export interface SendArgs {
   subject: string;
   text: string;
   html: string;
-  /** Overrides the default no-reply `from` for replies — see sendModerationDecision. */
+  /** Overrides the default no-reply `from` for replies — see `MailService.send`. */
   replyTo?: string;
   headers?: Record<string, string>;
 }
@@ -84,7 +84,7 @@ export interface ModerationDecisionMail {
 }
 
 /** One editable sample-data field for a gallery template (e.g. the recipient's display name). */
-export interface MailTemplateField {
+interface MailTemplateField {
   key: string;
   label: string;
   default: string;
@@ -107,8 +107,8 @@ export interface DigestMailItem {
 }
 
 /** One template of the admin preview/test-send gallery (see mail-gallery.ts). */
-export interface GalleryTemplate {
+export interface GalleryTemplate<K extends MailTemplateKey> {
   label: string;
   fields: MailTemplateField[];
-  build: (locale: Locale, values: Record<string, string>) => TemplateBody;
+  params: (values: Record<string, string>) => MailTemplateParams<K>;
 }

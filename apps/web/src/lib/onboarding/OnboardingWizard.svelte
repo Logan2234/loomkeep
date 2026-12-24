@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import {
     STORAGE_KEYS,
@@ -48,7 +49,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
   import { ACCESS } from "#lib/social/privacy-options.js";
-  import { STARTER_DOMAINS } from "#lib/starter/starter-deck.js";
   import StarterWall from "#lib/starter/StarterWall.svelte";
   import {
     disablePush,
@@ -74,6 +74,7 @@
   import Wizard from "../ui/Wizard.svelte";
   import AcquisitionSourcePrompt from "./AcquisitionSourcePrompt.svelte";
   import { deriveStepViews, stepLabel } from "./onboarding-checklist";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   const PICKABLE_DOMAINS: { id: Domain; example: () => string }[] = [
     { id: Domain.MEDIA, example: m.onboarding_domain_media_example },
@@ -88,7 +89,7 @@
     { id: "welcome", label: m.common_welcome() },
     { id: "domains", label: m.common_domains() },
     ...((auth.user?.enabledDomains ?? []).some((id) =>
-      (STARTER_DOMAINS as Domain[]).includes(id),
+      (WORK_DOMAINS as readonly Domain[]).includes(id),
     )
       ? [{ id: "starter", label: m.onboarding_step_starter() }]
       : []),
@@ -274,7 +275,6 @@
 
   const saveUsernameMut = createApiMutation(() => ({
     mutate: (value: string) => updateUsername({ username: value }),
-    coveredFields: ["username"],
     onSuccess: () => {
       usernameCheck = "idle";
       activeIndex++;
@@ -566,9 +566,7 @@
   <p
     class="font-display mb-10 ml-2.5 flex items-center gap-2 text-xl font-extrabold tracking-tight">
     <BrandMark class="h-6 w-6" />
-    <span>
-      {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
-    </span>
+    <Wordmark />
   </p>
 {/snippet}
 
@@ -645,11 +643,7 @@
           <p
             class="font-display absolute bottom-1.5 left-5 z-10 flex items-center gap-2 text-lg font-extrabold">
             <BrandMark class="h-5 w-5" />
-            <span>
-              {m.common_LOOM()}<span class="text-accent">
-                {m.common_KEEP()}
-              </span>
-            </span>
+            <Wordmark />
           </p>
         </div>
         {@render title(

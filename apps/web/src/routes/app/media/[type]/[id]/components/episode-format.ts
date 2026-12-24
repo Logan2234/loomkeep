@@ -1,4 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
+import { DAY_MS } from "#lib/ui/date.js";
 import {
   DATE_MEDIUM_OPTIONS,
   formatDate,
@@ -38,7 +39,7 @@ export function upcomingLabel(
     air.getUTCDate(),
   );
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const days = Math.round((airDay.getTime() - today.getTime()) / 86_400_000);
+  const days = Math.round((airDay.getTime() - today.getTime()) / DAY_MS);
 
   if (days <= 0) return null;
   return days === 1 ? m.common_tomorrow() : m.media_airing_in_days({ days });

@@ -14,6 +14,7 @@ import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { ImportAlertService } from "./import-alert.service";
 import { ImportJobService } from "./import-job.service";
+import { ImportRunService } from "./import-run.service";
 import { IMPORT_SOURCES, type ImportReq } from "./import-source";
 import { ImportController } from "./import.controller";
 import { BabelioImportSource } from "./sources/books/babelio.source";
@@ -22,6 +23,7 @@ import { StoryGraphImportSource } from "./sources/books/storygraph.source";
 import { CsvImportSource } from "./sources/csv/csv.source";
 import { ImdbImportSource } from "./sources/imdb/imdb.source";
 import { LetterboxdImportSource } from "./sources/letterboxd/letterboxd.source";
+import { ListenBrainzImportSource } from "./sources/listenbrainz/listenbrainz.source";
 import { MediaMatchResolver } from "./sources/media/media-match-resolver";
 import { MyAnimeListMatchResolver } from "./sources/myanimelist/myanimelist-match-resolver";
 import { MyAnimeListImportSource } from "./sources/myanimelist/myanimelist.source";
@@ -58,6 +60,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
   providers: [
     ImportJobService,
     ImportAlertService,
+    ImportRunService,
     MediaMatchResolver,
     MyAnimeListMatchResolver,
     TvTimeImportSource,
@@ -70,6 +73,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
     GoodreadsImportSource,
     BabelioImportSource,
     SteamImportSource,
+    ListenBrainzImportSource,
     CsvImportSource,
     {
       provide: IMPORT_SOURCES,
@@ -85,6 +89,7 @@ import { TvTimeImportSource } from "./sources/tvtime/tvtime.source";
         GoodreadsImportSource,
         BabelioImportSource,
         SteamImportSource,
+        ListenBrainzImportSource,
         CsvImportSource,
       ],
     },

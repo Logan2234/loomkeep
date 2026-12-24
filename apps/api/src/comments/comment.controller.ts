@@ -22,10 +22,14 @@ import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { parsePageQuery } from "../common/pagination.util";
 import { parseEnumParam } from "../common/parse-enum-param.util";
-import { REPORT_THROTTLE } from "../common/throttle.constants";
+import {
+  COMMENT_THROTTLE,
+  REPORT_THROTTLE,
+} from "../common/throttle.constants";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
-import { SocialFeatureGuard } from "../social/social-feature.guard";
+import { CommentMentionService } from "./comment-mention.service";
 import { COMMENT_PAGE_SIZE, CommentService } from "./comment.service";
 import { CommentCountResponseDto } from "./dto/comment-count-response.dto";
 import { CommentResponseDto } from "./dto/comment-response.dto";
@@ -50,6 +54,7 @@ export function parseTarget(type: string): WorkTargetType {
 export class CommentController {
   constructor(
     private readonly comments: CommentService,
+    private readonly mentions: CommentMentionService,
     private readonly reports: ReportService,
   ) {}
 
@@ -73,7 +78,7 @@ export class CommentController {
     @Param("id") id: string,
     @Query("q") query?: string,
   ) {
-    return this.comments.participants(user.sub, parseTarget(type), id, query);
+    return this.mentions.participants(user.sub, parseTarget(type), id, query);
   }
 
   @Get(":type/:id/search")
@@ -122,10 +127,7 @@ export class CommentController {
     return this.comments.listReplies(user.sub, id, parsed);
   }
 
-  // Anti-flood: comments (unlike reviews) have no per-target cap, so without a
-  // per-user throttle a single person could post unbounded top-level comments
-  // and replies back-to-back.
-  @Throttle(REPORT_THROTTLE)
+  @Throttle(COMMENT_THROTTLE)
   @Post()
   @ApiCreatedResponse({ type: CommentResponseDto })
   create(
@@ -177,13 +179,13 @@ export class CommentController {
     @Param("id") id: string,
     @Body() body: CreateReportBody,
   ): Promise<void> {
-    return this.reports.create(
-      user.sub,
-      "COMMENT",
-      id,
-      body.category,
-      body.motif,
-      body.reason,
-    );
+    return this.reports.create({
+      reporterId: user.sub,
+      targetType: "COMMENT",
+      targetId: id,
+      category: body.category,
+      motif: body.motif,
+      reason: body.reason,
+    });
   }
 }

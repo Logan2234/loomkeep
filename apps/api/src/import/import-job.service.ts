@@ -7,22 +7,30 @@ import {
   type ImportSource,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
-import { Domain, NotificationType, XpReason } from "@loomkeep/shared/enums";
-import { toJsonInput } from "../common/json.util";
+import { Domain, NotificationType } from "@loomkeep/shared/enums";
+import {
+  ImportRunService,
+  INTERRUPTED_IMPORT_ERROR,
+} from "./import-run.service";
 
-import { HttpStatus, Inject, Injectable, Logger } from "@nestjs/common";
+import {
+  HttpStatus,
+  Inject,
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+} from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { randomUUID } from "node:crypto";
 import { AppException } from "../common/app.exception";
-import { toPagedResult, type ParsedPage } from "../common/pagination.util";
+import { HOUR_MS, startOfUtcDay } from "../common/date.util";
+import { type ParsedPage } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
-import { AchievementService } from "../gamification/achievements/achievement.service";
 
 import type {
   AdminImportRunResponseDto,
   ImportDetailsResponseDto,
 } from "../admin/dto/admin-import-run-response.dto";
-import { XpService } from "../gamification/xp.service";
 import { notificationCopy } from "../notifications/notification-copy";
 import { NotificationService } from "../notifications/notification.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -34,7 +42,6 @@ import type { ImportJobResponseDto } from "./dto/import-job-response.dto";
 import type { ImportLastRunResponseDto } from "./dto/import-last-run-response.dto";
 import type { ImportPlanResponseDto } from "./dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "./dto/import-report-response.dto";
-import type { ImportReportTileResponseDto } from "./dto/import-report-tile-response.dto";
 import { ImportAlertService } from "./import-alert.service";
 import {
   IMPORT_SOURCES,
@@ -43,7 +50,7 @@ import {
   type ProgressReporter,
 } from "./import-source";
 
-const JOB_RETENTION_MS = 60 * 60 * 1000;
+const JOB_RETENTION_MS = HOUR_MS;
 /**
  * How long a finished analysis stays committable. Its parse model can weigh
  * hundreds of MB, and an analysis left without a commit (the tab closed)
@@ -53,6 +60,18 @@ const ANALYSIS_PAYLOAD_RETENTION_MS = 15 * 60 * 1000;
 const MAX_RETAINED_JOBS_PER_USER = 20;
 /** Caps how often a live progress push goes out during a hot tick loop (a large CSV can tick thousands of times). */
 const PROGRESS_EMIT_THROTTLE_MS = 250;
+/**
+ * How long a stopping server waits for running commits. Kept under the api
+ * service's `stop_grace_period` (docker-compose.yml, 2 minutes), so Prisma
+ * still disconnects cleanly before Docker kills the process.
+ */
+export const SHUTDOWN_DRAIN_MS = 110 * 1000;
+/**
+ * Analyses one account may start per UTC day, premium or not. One analysis
+ * resolves up to every title of an export on TMDB, whose rate limit the whole
+ * instance shares.
+ */
+export const MAX_ANALYSES_PER_DAY = 10;
 
 interface JobRecord {
   id: string;
@@ -75,14 +94,6 @@ interface JobRecord {
 }
 
 /**
- * What a commit's record says until it finishes: written as a failure before
- * the first write, so a restart mid-way (every merge redeploys) leaves a
- * trace instead of nothing. The final record replaces it.
- */
-export const INTERRUPTED_IMPORT_ERROR =
-  "Interrupted before it finished: the server restarted";
-
-/**
  * The one async job engine behind every import. It owns the in-memory job
  * store, the analyze → poll → commit → poll lifecycle, progress and ownership
  * guards; each {@link ImportReq} plugs in its own parse/resolve/write. Jobs
@@ -90,20 +101,24 @@ export const INTERRUPTED_IMPORT_ERROR =
  * finish.
  */
 @Injectable()
-export class ImportJobService {
+export class ImportJobService implements OnModuleDestroy {
   private readonly logger = new Logger(ImportJobService.name);
   private readonly jobs = new Map<string, JobRecord>();
   private readonly sources: Map<ImportSource, ImportReq>;
+  /** Each running commit, settled once its final record is written. */
+  private readonly commitsInFlight = new Set<Promise<void>>();
+  private stopping = false;
+  /** Set when the drain gave up: a commit ending later must not touch its record. */
+  private abandoned = false;
 
   constructor(
     @Inject(IMPORT_SOURCES) sources: ImportReq[],
     private readonly prisma: PrismaService,
     private readonly config: ConfigService,
-    private readonly xp: XpService,
-    private readonly achievements: AchievementService,
     private readonly events: EventsGateway,
     private readonly notifications: NotificationService,
     private readonly importAlerts: ImportAlertService,
+    private readonly runs: ImportRunService,
   ) {
     this.sources = new Map(sources.map((s) => [s.id, s]));
   }
@@ -128,81 +143,15 @@ export class ImportJobService {
     return availability;
   }
 
-  /**
-   * The user's last import attempt, success or failure. Shown at the top of
-   * the import screen so coming back answers "did it work?" without opening
-   * anything. `null` until they have run one.
-   */
-  async getLastRun(userId: string): Promise<ImportLastRunResponseDto> {
-    const run = await this.prisma.importRun.findFirst({
-      where: { userId, id: { notIn: this.unrecordedCommitIds() } },
-      orderBy: { finishedAt: "desc" },
-      select: {
-        sourceId: true,
-        domain: true,
-        status: true,
-        itemCount: true,
-        reportTiles: true,
-        summary: true,
-        finishedAt: true,
-      },
-    });
-
-    if (!run) return { run: null };
-
-    return {
-      run: {
-        sourceId: run.sourceId as ImportSource,
-        domain: run.domain as Domain | null,
-        status: run.status,
-        itemCount: run.itemCount,
-        tiles: run.reportTiles as ImportReportTileResponseDto[] | null,
-        summary: run.summary,
-        finishedAt: run.finishedAt.toISOString(),
-      },
-    };
+  getLastRun(userId: string): Promise<ImportLastRunResponseDto> {
+    return this.runs.lastRun(userId, this.unrecordedCommitIds());
   }
 
-  async getHistory(
+  getHistory(
     userId: string,
     page: ParsedPage,
   ): Promise<PagedResult<ImportHistoryRunResponseDto>> {
-    const { skip, take, limit } = page;
-    const rows = await this.prisma.importRun.findMany({
-      where: { userId, id: { notIn: this.unrecordedCommitIds() } },
-      orderBy: { finishedAt: "desc" },
-      skip,
-      take: take + 1,
-      select: {
-        id: true,
-        sourceId: true,
-        domain: true,
-        status: true,
-        itemCount: true,
-        overwrite: true,
-        reportTiles: true,
-        summary: true,
-        startedAt: true,
-        finishedAt: true,
-      },
-    });
-    const { items: pageRows, hasMore } = toPagedResult(rows, limit);
-
-    return {
-      hasMore,
-      items: pageRows.map((run) => ({
-        id: run.id,
-        sourceId: run.sourceId as ImportSource,
-        domain: run.domain as Domain | null,
-        status: run.status,
-        itemCount: run.itemCount,
-        overwrite: run.overwrite,
-        tiles: run.reportTiles as ImportReportTileResponseDto[] | null,
-        summary: run.summary,
-        startedAt: run.startedAt.toISOString(),
-        finishedAt: run.finishedAt.toISOString(),
-      })),
-    };
+    return this.runs.history(userId, page, this.unrecordedCommitIds());
   }
 
   /**
@@ -214,6 +163,7 @@ export class ImportJobService {
     sourceId: ImportSource,
     dto: AnalyzeImportDto,
   ): Promise<ImportJobResponseDto> {
+    this.assertNotStopping();
     this.pruneOldJobs();
     this.assertNoRunningJob(userId);
     this.pruneExcessJobs(userId);
@@ -245,6 +195,13 @@ export class ImportJobService {
       );
     }
 
+    try {
+      await this.countAnalysis(userId);
+    } catch (error) {
+      this.jobs.delete(job.id);
+      throw error;
+    }
+
     // Only the newest analysis can still be committed, so no older one needs
     // to keep its parse model alive. Released once the new file is read, not
     // before: a wrong file mustn't cost the analysis the user already
@@ -266,6 +223,7 @@ export class ImportJobService {
     jobId: string,
     dto: CommitImportDto,
   ): ImportJobResponseDto {
+    this.assertNotStopping();
     this.pruneOldJobs();
     this.assertNoRunningJob(userId);
     this.pruneExcessJobs(userId);
@@ -335,8 +293,12 @@ export class ImportJobService {
     this.jobs.set(job.id, job);
 
     const progress = this.progressFor(job);
-    void this.run(job, async () => {
-      await this.recordStart(userId, job, decisions.overwrite);
+    const settled = this.run(job, async () => {
+      await this.runs.recordStart(
+        job,
+        source.searchDomain,
+        decisions.overwrite,
+      );
       job.report = await source.commit(
         userId,
         parsed,
@@ -345,11 +307,15 @@ export class ImportJobService {
         progress,
       );
     }).then(() => {
+      // The server stopped without it: its record already says
+      // "interrupted", which is what happened.
+      if (this.abandoned) return;
+
       // Only on success: a failed commit is still retryable from the same
       // analysis, so its payload has to survive.
       if (job.status === "completed") this.releasePayload(analyzed);
 
-      return this.recordRun(userId, job, decisions.overwrite)
+      return this.recordEnd(job, source.searchDomain, decisions.overwrite)
         .catch((err) => {
           // Audit logging must never take the request path down with it.
           this.logger.error(`Failed to record import run ${job.id}`, err);
@@ -358,8 +324,37 @@ export class ImportJobService {
           job.recorded = true;
         });
     });
+    this.commitsInFlight.add(settled);
+    const forget = () => this.commitsInFlight.delete(settled);
+    settled.then(forget, forget);
 
     return toDto(job);
+  }
+
+  /**
+   * Every merge redeploys: a commit cut mid-way leaves a half-written
+   * library. Runs before Prisma disconnects (global modules are destroyed
+   * last), and the HTTP server still answers meanwhile, hence the refusal of
+   * new imports. Analyses are not waited for: they write nothing.
+   */
+  async onModuleDestroy(): Promise<void> {
+    this.stopping = true;
+    if (this.commitsInFlight.size === 0) return;
+
+    this.logger.log(
+      `Waiting for ${this.commitsInFlight.size} import(s) before shutting down`,
+    );
+    let timer: NodeJS.Timeout | undefined;
+    const timedOut = new Promise<boolean>((resolve) => {
+      timer = setTimeout(() => resolve(true), SHUTDOWN_DRAIN_MS);
+    });
+    const drained = Promise.allSettled(this.commitsInFlight).then(() => false);
+    this.abandoned = await Promise.race([drained, timedOut]);
+    clearTimeout(timer);
+
+    if (this.abandoned) {
+      this.logger.warn("Shutting down with imports still running");
+    }
   }
 
   /**
@@ -486,87 +481,14 @@ export class ImportJobService {
     };
   }
 
-  /** The interrupted-until-proven-otherwise record, see INTERRUPTED_IMPORT_ERROR. */
-  private async recordStart(
-    userId: string,
+  private async recordEnd(
     job: JobRecord,
+    domain: Domain,
     overwrite: boolean,
   ): Promise<void> {
-    try {
-      await this.prisma.importRun.create({
-        data: {
-          id: job.id,
-          userId,
-          sourceId: job.sourceId,
-          domain: this.sourceOrThrow(job.sourceId).searchDomain,
-          status: "FAILURE",
-          itemCount: job.progress.total,
-          overwrite,
-          error: INTERRUPTED_IMPORT_ERROR,
-          details: job.details ? toJsonInput(job.details) : undefined,
-          startedAt: new Date(job.startedAt),
-          finishedAt: new Date(job.startedAt),
-        },
-      });
-    } catch (err) {
-      // The import itself matters more than its breadcrumb: the final
-      // record is still written (as a create) once it ends.
-      this.logger.error(`Failed to record the start of import ${job.id}`, err);
-    }
-  }
-
-  private async recordRun(
-    userId: string,
-    job: JobRecord,
-    overwrite: boolean,
-  ): Promise<void> {
-    const domain = this.sourceOrThrow(job.sourceId).searchDomain;
-    const outcome = {
-      userId,
-      sourceId: job.sourceId,
-      domain,
-      status:
-        job.status === "failed" ? ("FAILURE" as const) : ("SUCCESS" as const),
-      itemCount: job.progress.total,
-      overwrite,
-      reportTiles: job.report ? toJsonInput(job.report.tiles) : undefined,
-      error: job.error,
-      details: job.details
-        ? toJsonInput({
-            ...job.details,
-            report: job.report,
-          })
-        : undefined,
-      startedAt: new Date(job.startedAt),
-      finishedAt: new Date(job.finishedAt ?? Date.now()),
-    };
-
-    await this.prisma.importRun.upsert({
-      where: { id: job.id },
-      create: { id: job.id, ...outcome },
-      update: outcome,
-    });
-
+    await this.runs.recordEnd(job, domain, overwrite);
     job.recorded = true;
-
-    // One-off milestone per domain, deduped by the XpEntry unique
-    // constraint (see XP_RULES.IMPORT_COMPLETED) — a re-import or overwrite
-    // on the same domain simply no-ops here. Credited even when the run
-    // imported zero rows (an empty library, or everything already present):
-    // this is a forfeit for connecting the source, not a per-item reward.
-    // `commit()` is the single call site for every ImportReq implementation
-    // (media/Steam/book-csv), so this is the one place that needs the hook.
-    if (job.status === "completed") {
-      await this.xp.award(userId, XpReason.IMPORT_COMPLETED, domain);
-      // The whole catalogue: imported rows publish no entry or watch event.
-      await this.achievements.evaluate(userId);
-      // "import" (and often add_title/mark_complete/rate alongside it) is
-      // one of the onboarding checklist's steps (see OnboardingService) —
-      // this also covers ratings the import itself set via ReviewService,
-      // since a full checklist recompute follows any onboarding-updated
-      // event rather than one keyed to a specific step.
-      this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
-    }
+    await this.runs.reward(job, domain);
   }
 
   private progressFor(job: JobRecord): ProgressReporter {
@@ -703,6 +625,34 @@ export class ImportJobService {
       if (job.finishedAt !== null && job.finishedAt < cutoff) {
         this.jobs.delete(id);
       }
+    }
+  }
+
+  /** Counted once the file reads: a wrong file costs no TMDB call. */
+  private async countAnalysis(userId: string): Promise<void> {
+    const day = startOfUtcDay(new Date());
+    const { count } = await this.prisma.importAnalysisCounter.upsert({
+      where: { userId_day: { userId, day } },
+      update: { count: { increment: 1 } },
+      create: { userId, day, count: 1 },
+      select: { count: true },
+    });
+
+    if (count > MAX_ANALYSES_PER_DAY) {
+      throw new AppException(
+        HttpStatus.TOO_MANY_REQUESTS,
+        ErrorCode.ImportDailyLimitReached,
+        { limit: MAX_ANALYSES_PER_DAY },
+      );
+    }
+  }
+
+  private assertNotStopping(): void {
+    if (this.stopping) {
+      throw new AppException(
+        HttpStatus.SERVICE_UNAVAILABLE,
+        ErrorCode.ImportServerRestarting,
+      );
     }
   }
 

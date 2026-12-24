@@ -40,14 +40,15 @@ export class EntryStatusChangedEvent {
   ) {}
 }
 
-/** An entry reached its domain's finished status (an album listened to). */
-export class EntryCompletedEvent {
-  static readonly NAME = "entry.completed";
+/** An entry reached its domain's finished status (an album listened to), or left it. */
+export class EntryCompletionChangedEvent {
+  static readonly NAME = "entry.completion-changed";
 
   constructor(
     readonly userId: string,
     readonly domain: Domain,
     readonly entryId: string,
+    readonly completed: boolean,
   ) {}
 }
 

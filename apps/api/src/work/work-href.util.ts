@@ -1,8 +1,5 @@
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
 import type { PrismaService } from "../prisma/prisma.service";
+import { resolveWorkSummary } from "./work-summary.queries";
 
 /**
  * Client route to a work's detail page from a WorkTargetType/
@@ -25,52 +22,8 @@ export async function resolveWorkLink(
   targetType: string,
   targetId: string,
 ): Promise<{ href: string; title: string } | null> {
-  const where = { id: targetId };
-  const select = { title: true, ...CANONICAL_EXTERNAL_ID_SELECT };
-
-  switch (targetType) {
-    case "MEDIA": {
-      const item = await prisma.mediaItem.findUnique({
-        where,
-        select: { ...select, type: true },
-      });
-      return item && link(item, `/app/media/${item.type.toLowerCase()}`);
-    }
-
-    case "GAME":
-      return link(
-        await prisma.gameItem.findUnique({ where, select }),
-        "/app/games",
-      );
-
-    case "BOOK":
-      return link(
-        await prisma.bookItem.findUnique({ where, select }),
-        "/app/books",
-      );
-
-    case "MUSIC":
-      return link(
-        await prisma.musicItem.findUnique({ where, select }),
-        "/app/music",
-      );
-
-    default:
-      return null;
-  }
-}
-
-function link(
-  item: {
-    title: string;
-    canonicalSource: string;
-    externalIds: { source: string; externalId: string }[];
-  } | null,
-  base: string,
-): { href: string; title: string } | null {
-  if (!item) return null;
-  const sourceId = canonicalExternalId(item, item.externalIds);
-  return sourceId ? { href: `${base}/${sourceId}`, title: item.title } : null;
+  const work = await resolveWorkSummary(prisma, { targetType, targetId });
+  return work?.href ? { href: work.href, title: work.title } : null;
 }
 
 /**

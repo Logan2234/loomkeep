@@ -11,6 +11,7 @@
     HOME_GAP,
     HOME_GRID_MIN_WIDTH,
     HOME_ROW_HEIGHT,
+    isUntitled,
     rowsToPixels,
   } from "#lib/home/widgets.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -37,7 +38,9 @@
   });
 </script>
 
-<div bind:clientWidth={width}>
+<!-- 17px: a block's border and padding, so that without its frame the content
+     lines up with the page title. -->
+<div bind:clientWidth={width} class="v2:-mx-[17px]">
   {#if width > 0 && placed}
     <div
       class="grid"
@@ -46,7 +49,7 @@
       style:gap={`${HOME_GAP}px`}>
       {#each widgets as widget (widget.id)}
         <div
-          class="min-w-0"
+          class="min-w-0 {isUntitled(widget.type) ? 'v2:px-[17px]' : ''}"
           style:grid-column={`${widget.x + 1} / span ${widget.w}`}
           style:grid-row={`${widget.y + 1} / span ${widget.h}`}
           data-welcome-land
@@ -64,6 +67,7 @@
     <div class="flex flex-col" style:gap={`${HOME_GAP}px`}>
       {#each stacked as widget (widget.id)}
         <div
+          class={isUntitled(widget.type) ? "v2:px-[17px]" : ""}
           style:height={widget.type === "quickLinks"
             ? undefined
             : `${rowsToPixels(widget.h)}px`}

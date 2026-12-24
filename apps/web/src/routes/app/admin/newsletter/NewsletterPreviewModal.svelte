@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { NewsletterSendDto } from "#lib/api/generated/contracts.js";
   import { getAdminNewsletterPreview } from "#lib/api/client.js";
   import { keys } from "#lib/api/keys.js";
@@ -8,7 +9,6 @@
   import { DATETIME_NUMERIC_OPTIONS, formatDateTime } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
-  import AdminQueryError from "../AdminQueryError.svelte";
 
   let { send, onclose }: { send: NewsletterSendDto; onclose: () => void } =
     $props();
@@ -31,7 +31,7 @@
   {onclose}>
   <div class="flex flex-col gap-3">
     {#if previewQuery.error}
-      <AdminQueryError
+      <QueryErrorBanner
         message={previewQuery.error}
         queryKey={keys.admin.newsletterPreview(send.id, locale)} />
     {:else if previewQuery.data}

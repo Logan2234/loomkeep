@@ -355,3 +355,124 @@ describe("ImportWizard", () => {
     });
   });
 });
+
+describe("ImportWizard, a listening history", () => {
+  const album = (key: string, listens: number) => ({
+    key,
+    title: key,
+    sourceTitle: key,
+    context: {
+      kind: "album" as const,
+      artist: "Radiohead",
+      listens,
+      tracksHeard: 5,
+    },
+    coverUrl: null,
+    match: {
+      source: "MUSICBRAINZ",
+      sourceId: key,
+      title: key,
+      year: null,
+      coverUrl: null,
+    },
+    include: listens > 0,
+    alreadyInLibrary: false,
+    defaultStatus: listens > 0 ? "LISTENED" : "TO_LISTEN",
+  });
+
+  const HISTORY: ImportPlanDto = {
+    groups: [
+      { id: "LISTENED", items: [album("OK Computer", 2)] },
+      { id: "TO_LISTEN", items: [album("Kid A", 0)], unchecked: true },
+    ],
+    counts: { total: 2, matched: 2, unresolved: 0, apiErrors: 0 },
+    searchDomain: Domain.MUSIC,
+    historyLimit: 10_000,
+  };
+
+  let analyzedInput: string | null;
+
+  beforeEach(() => {
+    analyzedInput = null;
+    server.use(
+      http.post(apiUrl("/import/listenbrainz/analyze"), async ({ request }) => {
+        analyzedInput = ((await request.json()) as { input: string }).input;
+        return HttpResponse.json(running("history"));
+      }),
+      http.get(apiUrl("/import/history"), () =>
+        HttpResponse.json(job("history", { plan: HISTORY })),
+      ),
+      http.post(
+        apiUrl("/import/listenbrainz/history/commit"),
+        async ({ request }) => {
+          commitBody = (await request.json()) as CommitImportDto;
+          return HttpResponse.json(running("commit"));
+        },
+      ),
+      http.get(apiUrl("/import/commit"), () =>
+        HttpResponse.json(
+          job("commit", {
+            report: {
+              overwrite: false,
+              tiles: [
+                { id: "albums", value: 1 },
+                { id: "listens", value: 2 },
+              ],
+            },
+          }),
+        ),
+      ),
+    );
+  });
+
+  it("leaves the albums only started unchecked, and offers the export past the API's reach", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(ImportWizard, { source: "listenbrainz" });
+
+    await user.type(
+      screen.getByRole("textbox", { name: m.common_identifier() }),
+      "logan",
+    );
+    await user.click(screen.getByRole("button", { name: m.common_analyze() }));
+
+    expect(await screen.findByText("OK Computer")).toBeTruthy();
+    expect(analyzedInput).toBe("logan");
+    expect(
+      screen.getByRole("button", { name: m.import_send_export() }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: "OK Computer" })
+        .checked,
+    ).toBe(true);
+    expect(
+      screen.getByRole<HTMLInputElement>("checkbox", { name: "Kid A" }).checked,
+    ).toBe(false);
+    // Only adds listens: nothing to overwrite.
+    expect(screen.queryByText(m.import_overwrite_data())).toBeNull();
+
+    await user.click(
+      screen.getByRole("button", { name: m.common_import_action() }),
+    );
+
+    await screen.findByText(m.import_completed_title());
+    expect(commitBody?.include).toEqual(["OK Computer"]);
+  });
+
+  it("sends the export ZIP instead of a username", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(ImportWizard, { source: "listenbrainz" });
+
+    // "PK\x03\x04": what a ZIP starts with.
+    await user.upload(
+      document.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04, 0])], "export.zip", {
+        type: "application/zip",
+      }),
+    );
+    expect(await screen.findByText("export.zip")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: m.common_analyze() }));
+
+    await screen.findByText("OK Computer");
+    expect(analyzedInput).toMatch(/^UEsD/);
+  });
+});

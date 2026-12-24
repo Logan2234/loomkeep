@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { BACKUP_JOB_KEY } from "#lib/constants/admin-presentation.js";
   import type { AdminUpdateStatusDto } from "#lib/api/generated/contracts.js";
   import {
     checkAdminUpdate,
@@ -69,7 +70,7 @@
   }));
 
   const backupMut = createApiMutation(() => ({
-    mutate: () => runAdminJob("backup.run"),
+    mutate: () => runAdminJob(BACKUP_JOB_KEY),
     invalidates: invalidate.adminBackups(),
     successToast: m.admin_update_backup_done(),
     errorToast: true,

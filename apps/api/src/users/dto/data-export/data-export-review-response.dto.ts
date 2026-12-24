@@ -1,5 +1,4 @@
 import type { ReviewVisibility, WorkTargetType } from "@loomkeep/shared/enums";
-import type { DataExportReview } from "../../../account/data-export.types";
 
 export class DataExportReviewRevisionResponseDto {
   /**
@@ -21,7 +20,7 @@ export class DataExportReviewRevisionResponseDto {
   createdAt!: string;
 }
 
-export class DataExportReviewResponseDto implements DataExportReview {
+export class DataExportReviewResponseDto {
   /**
    * What is reviewed: a work, a SEASON or an EPISODE.
    * @example "MEDIA"

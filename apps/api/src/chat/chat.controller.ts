@@ -33,11 +33,11 @@ import { ReportService } from "../reports/report.service";
 import { ChatCommandsService } from "./chat-commands.service";
 import { ChatFeatureGuard } from "./chat-feature.guard";
 import { ChatWorkService } from "./chat-work.service";
+import { ChatService, MESSAGE_PAGE_SIZE } from "./chat.service";
 import {
   CONVERSATION_PAGE_SIZE,
-  ChatService,
-  MESSAGE_PAGE_SIZE,
-} from "./chat.service";
+  ConversationService,
+} from "./conversation.service";
 import {
   EditMessageBody,
   ForwardMessageBody,
@@ -69,6 +69,7 @@ import { WorkThreadService } from "./work-thread.service";
 export class ChatController {
   constructor(
     private readonly chat: ChatService,
+    private readonly conversations: ConversationService,
     private readonly works: ChatWorkService,
     private readonly commands: ChatCommandsService,
     private readonly threads: WorkThreadService,
@@ -82,7 +83,7 @@ export class ChatController {
     @Query("page") page?: string,
     @Query("limit") limit?: string,
   ): Promise<PagedResult<ConversationResponseDto>> {
-    return this.chat.list(
+    return this.conversations.list(
       user.sub,
       parsePageQuery(page, limit, CONVERSATION_PAGE_SIZE),
     );
@@ -95,7 +96,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Body() body: OpenConversationBody,
   ): Promise<ConversationResponseDto> {
-    return this.chat.open(user.sub, body.username);
+    return this.conversations.open(user.sub, body.username);
   }
 
   @Get("conversations/:id")
@@ -104,7 +105,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<ConversationResponseDto> {
-    return this.chat.get(user.sub, id);
+    return this.conversations.get(user.sub, id);
   }
 
   /** Newest first. */
@@ -252,7 +253,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<void> {
-    return this.chat.markRead(user.sub, id);
+    return this.conversations.markRead(user.sub, id);
   }
 
   @Put("conversations/:id/mute")
@@ -261,7 +262,7 @@ export class ChatController {
     @Param("id") id: string,
     @Body() body: MuteConversationBody,
   ): Promise<void> {
-    return this.chat.mute(user.sub, id, body.muted);
+    return this.conversations.mute(user.sub, id, body.muted);
   }
 
   @Put("conversations/:id/pin")
@@ -270,7 +271,7 @@ export class ChatController {
     @Param("id") id: string,
     @Body() body: PinConversationBody,
   ): Promise<void> {
-    return this.chat.setPinned(user.sub, id, body.pinned);
+    return this.conversations.setPinned(user.sub, id, body.pinned);
   }
 
   /** Off the viewer's list, history kept: the next message brings it back. */
@@ -279,7 +280,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<void> {
-    return this.chat.hide(user.sub, id);
+    return this.conversations.hide(user.sub, id);
   }
 
   /** Friends to start a conversation with. */
@@ -289,7 +290,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
     @Query("q") query?: string,
   ): Promise<UserSummaryResponseDto[]> {
-    return this.chat.friends(user.sub, query);
+    return this.conversations.friends(user.sub, query);
   }
 
   @Get("unread")
@@ -298,7 +299,7 @@ export class ChatController {
     @CurrentUser() user: JwtPayload,
   ): Promise<ChatUnreadResponseDto> {
     const [count, works] = await Promise.all([
-      this.chat.unreadTotal(user.sub),
+      this.conversations.unreadTotal(user.sub),
       this.threads.unreadTotal(user.sub),
     ]);
     return { count, works };
@@ -491,13 +492,13 @@ export class ChatController {
     @Body() body: CreateReportBody,
   ): Promise<void> {
     await this.chat.ensureReportable(user.sub, id);
-    await this.reports.create(
-      user.sub,
-      "MESSAGE",
-      id,
-      body.category,
-      body.motif,
-      body.reason,
-    );
+    await this.reports.create({
+      reporterId: user.sub,
+      targetType: "MESSAGE",
+      targetId: id,
+      category: body.category,
+      motif: body.motif,
+      reason: body.reason,
+    });
   }
 }

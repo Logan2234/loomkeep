@@ -5,15 +5,16 @@ import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import type { Prisma } from "@prisma/client";
 import { randomUUID } from "node:crypto";
+import { lockFor } from "../common/advisory-lock.util";
 import { AppException } from "../common/app.exception";
 import { sinceDaysAgo } from "../common/date.util";
 import { toJsonInput } from "../common/json.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { isSocialEnabled } from "../social/social.config";
-import { isGamificationEnabled } from "./gamification.config";
 import { XP_RULES } from "./xp-rules";
 import {
   SUBJECT_SOURCE_TYPES,
@@ -115,7 +116,7 @@ export class XpService {
     return this.prisma.$transaction(async (tx) => {
       // Two adjustments read-then-write the same total: serialise them so
       // both can't pass the check against a total the other is changing.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext(${XpReason.ADMIN_ADJUSTMENT}::text))`;
+      await lockFor(tx, userId, XpReason.ADMIN_ADJUSTMENT);
 
       const agg = await tx.xpEntry.aggregate({
         where: { userId, revokedAt: null },
@@ -246,7 +247,7 @@ export class XpService {
         // two parallel requests both see the cap as not yet reached and both
         // credit, which the unique constraint can't catch (different
         // sources). Released on commit/rollback, hence _xact_.
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext(${reason}::text))`;
+        await lockFor(tx, userId, reason);
 
         if (await this.dailyCapReached(tx, userId, reason, cap)) {
           return "capped" as const;

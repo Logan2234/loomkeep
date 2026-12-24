@@ -13,6 +13,91 @@ history from before it was started.
 
 ## [Unreleased]
 
+### Breaking changes
+
+- A start with pending migrations now dumps the database first, into the
+  backups volume: keep room there. If the dump fails, the API stops before
+  migrating; `PRE_MIGRATION_BACKUP=false` starts without it.
+
+### Other changes
+
+- From December 1st to January 1st, Loomkeep dresses up for Christmas: snow on
+  the loading screen, the home's posters and the public pages, a Santa hat on
+  the logo, a string of lights on the home and candy cane progress bars there.
+  Profile pictures get a hat on the 24th and 25th.
+- Admin › Communications › Banner has a "Work in progress" preset: a reassuring
+  note that brief interruptions may happen while you work on the instance.
+- Opening a list no longer shows its page under the one being left for an
+  instant, nor does leaving a search or library with a selection.
+- The leaderboard shows everyone's real level: over a month or a year, it was
+  worked out from that period's XP alone.
+- The search and the pages of people, studios and franchises name their
+  browser tab.
+- The video library has an "Up to date" status: series seen in full and still
+  airing were under none.
+- Exports and lists saved as a file download again in a browser: they were
+  handed to the Android app's share sheet.
+- Marking a film no longer seen, or an album no longer listened to, takes its
+  XP back at once instead of overnight.
+- The barcode and profile scanners tell a camera you refused from one that
+  doesn't work.
+- Scanning a profile's QR code works again in browsers without a built-in QR
+  reader: the page's security policy blocked the decoder.
+- Removing two works from the library in a row, then going back to the first
+  within the undo delay, no longer shows it as still tracked, nor deletes it
+  after it was added back.
+- Scanning the barcode of an HDCD now fills in the CD format.
+- The Docker images ship the licenses of the open-source packages they
+  carry: `THIRD_PARTY_NOTICES.txt` in the API image, and at
+  `/THIRD_PARTY_NOTICES.txt` on the web app, linked from the legal notice.
+- An email that fails for a temporary reason (connection, SMTP 4xx) is
+  retried twice. A sign-in or email-change code, a resent verification or an
+  administrator's reset link that still can't go out now shows an error
+  instead of a silent success; administrators get a push, at most hourly.
+- The newsletter goes out five at a time over reused connections, shows
+  what was sent and what failed in Admin › Newsletter, and stops after ten
+  failures in a row.
+- A link to a member whose username holds a `?`, a `#` or a `/` now opens
+  their profile.
+- A long series one episode short of its end (466 of 467) keeps its progress
+  bar, instead of passing for finished.
+- Artists' photos, which the browser was blocking, show up again. They load
+  from Wikimedia (`upload.wikimedia.org`).
+- A bulk action on everything a library's filters match runs 100 entries at
+  a time, with its progress and a Stop button.
+- Stopping the API (a redeploy, `docker compose down`) now waits up to two
+  minutes for a running import to finish, instead of cutting it mid-way;
+  new imports are refused meanwhile.
+- An account can start 10 import analyses a day, and an export over 2
+  million CSV cells is refused with a clear message.
+- Importing a large TV history writes each series' episodes in one go,
+  much faster than one episode at a time.
+- "Episode watched" events older than 2 years leave the activity feeds
+  (daily, 7:15 a.m.); the watches stay in the library.
+- Icons are redrawn as one set: same line weight, same corners. The library is
+  now a shelf, board games a playing piece.
+- A work's reviews load 20 at a time, with "Load more"; the average, the
+  spread and the sorts still count every review you may see.
+- Marking an episode or a film from the home now updates your level and streak
+  there straight away, instead of at the next visit.
+- Books whose Open Library subjects mark them as erotica are now hidden from
+  accounts without adult content, like 18+ films and games, and no game or
+  book flagged 18+ can be added by them from a search.
+- Security: the API refuses a signed-in write coming from another site,
+  including a sibling subdomain of the instance.
+- The installed app opened without a connection shows its reconnect screen,
+  which retries on its own, instead of the browser's error page.
+- loomkeep.app shows its maintenance page during a deploy instead of errors.
+- Lidarr (premium), next to Radarr and Sonarr: an import list with the
+  artists of your pile's albums to listen to, or of a list's albums.
+- Music imports from ListenBrainz, by username or with its export ZIP for
+  a longer history: the albums listened to in full come as listened, each
+  sitting a dated listen; the ones only started come unticked.
+- Settings › Import lists, among the sources on their way, TMDB, Serializd,
+  Last.fm, RateYourMusic, Discogs, ListenBrainz, Hardcover, Calibre and Libib,
+  like the landing page and the docs.
+- A work opened from a list, or from a stats card (longest and shortest
+  works), now lands on its page instead of a 404.
 - On a phone, the search's Music tab scans a CD's, vinyl's or cassette's
   barcode: it opens the album and offers to add it as owned, in its format.
 - An album's tracks unfold to show their credits: producers, vocals,
@@ -87,6 +172,31 @@ history from before it was started.
 - The starter deck gets a Music tab: the albums most listened to on
   ListenBrainz, to answer listened, to listen or not listened, with the track
   list on the back of each card.
+- In a library filtered on loans, "Select all" acts on the works shown only,
+  no longer on the whole library; a saved view and its widget keep that
+  filter too.
+- Sign-up works again on a self-hosted instance with no terms or privacy
+  policy.
+- A comment tagged as a spoiler no longer shows its text in the bell or a
+  push.
+- Forms that could be refused without a word (email, username, review,
+  list…) now say so.
+- Unsubscribing from the newsletter is no longer replayed when coming back
+  to the tab.
+- Marking several films as watched skips those not out yet instead of
+  stopping halfway. In a CSV import, a game or an album still to come goes on
+  the pile, without dates or rating.
+- Citing a work in a message right after searching for it no longer fails.
+- A profile's lists show whatever the case of its address, and a member or a
+  friend is found the same way.
+- The sidebar names the domains in your language from the first screen: they
+  could show in the browser's.
+- On a phone, the sheet a long press opens on a comment works: editing,
+  replying, reacting and the rest did nothing.
+- Restoring a backup asks for a word in your own language, no longer the
+  French one.
+- A hidden profile's pseudonym reads "Figurant #123456" in every language;
+  the avatar drawn from it changes with it.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

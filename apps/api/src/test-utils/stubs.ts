@@ -1,6 +1,7 @@
 import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
 import type { BookSagaService } from "../books/book-saga.service";
+import { EntitlementService } from "../entitlements/entitlement.service";
 import type { EventsGateway } from "../events/events.gateway";
 import type { GameSagaService } from "../games/game-saga.service";
 import type { AchievementService } from "../gamification/achievements/achievement.service";
@@ -78,4 +79,11 @@ export function providerHttp(
   service.client = (options) =>
     client({ ...options, minIntervalMs: undefined });
   return service;
+}
+
+/** The real entitlement rules over an account whose plan is given. */
+export function stubEntitlements(premium: boolean): EntitlementService {
+  const entitlements = new EntitlementService(null!, null!);
+  vi.spyOn(entitlements, "isEffectivelyPremium").mockResolvedValue(premium);
+  return entitlements;
 }

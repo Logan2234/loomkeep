@@ -1,3 +1,5 @@
+import { DAY_MS } from "../common/date.util";
+
 /** Stable identifiers for the app's scheduled jobs, shared by their owning service and the admin registry. */
 export const JOB_KEYS = {
   NOTIFICATIONS_SCAN: "notifications.scan",
@@ -18,6 +20,7 @@ export const JOB_KEYS = {
   SECURITY_PURGE: "security.purge",
   INVITATIONS_PURGE: "invitations.purge",
   NOTIFICATIONS_PURGE: "notifications.purge",
+  ACTIVITY_PURGE: "activity.purge",
 } as const;
 
 export type JobKey = (typeof JOB_KEYS)[keyof typeof JOB_KEYS];
@@ -38,7 +41,7 @@ export type HostJobKey = (typeof HOST_JOB_KEYS)[keyof typeof HOST_JOB_KEYS];
  * import gets a week of slack: the live MusicBrainz API covers the gap.
  */
 export const HOST_JOB_MAX_AGE_MS: Partial<Record<HostJobKey, number>> = {
-  [HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT]: 14 * 24 * 60 * 60 * 1000,
+  [HOST_JOB_KEYS.MUSIC_CATALOG_IMPORT]: 14 * DAY_MS,
 };
 
 /**
@@ -66,4 +69,5 @@ export const JOB_HEALTHCHECK_ENV: Record<JobKey, string> = {
   [JOB_KEYS.SECURITY_PURGE]: "HEALTHCHECKS_SECURITY_PURGE_URL",
   [JOB_KEYS.INVITATIONS_PURGE]: "HEALTHCHECKS_INVITATIONS_PURGE_URL",
   [JOB_KEYS.NOTIFICATIONS_PURGE]: "HEALTHCHECKS_NOTIFICATIONS_PURGE_URL",
+  [JOB_KEYS.ACTIVITY_PURGE]: "HEALTHCHECKS_ACTIVITY_PURGE_URL",
 };

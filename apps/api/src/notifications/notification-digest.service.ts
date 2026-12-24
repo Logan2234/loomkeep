@@ -14,6 +14,7 @@ import { preferencesOf } from "../users/preferences.util";
 import { notSuspended } from "../users/suspension.util";
 import { notificationCopy, type DigestPeriod } from "./notification-copy";
 import { PushService } from "./push.service";
+import { parseReleaseKey, type ReleaseKind } from "./release-dedupe-key.util";
 
 interface DigestItem {
   title: string;
@@ -51,7 +52,7 @@ function pushBody(
 /**
  * Delivers the "new episode" digest at each user's local hour, cadenced
  * independently per channel (email/push). Content is whatever `NEW_EPISODE` / `NEW_MOVIE` / `NEW_GAME` / `NEW_ALBUM`
- * ledger rows (created by `NotificationService.scan()`) haven't been
+ * ledger rows (created by `ReleaseScanService.scan()`) haven't been
  * digested yet on that channel — no date-window recomputation needed, just
  * `[channel]DigestedAt IS NULL`.
  */
@@ -197,13 +198,17 @@ export class NotificationDigestService {
     });
     if (pending.length === 0) return 0;
 
+    const releases = new Map(
+      pending.map((n) => [n.id, parseReleaseKey(n.dedupeKey)]),
+    );
+    const idsOf = (kind: ReleaseKind) =>
+      [...releases.values()].flatMap((r) => (r?.kind === kind ? [r.id] : []));
+
     // Shows the user muted, dropped or removed are filtered here rather than
     // at scan time: their rows are still marked digested below, so an episode
     // that aired meanwhile never resurfaces once the show is back.
-    const muted = await this.suppressedEpisodeIds(user.id, pending);
-    const movieIds = pending.flatMap((n) =>
-      n.dedupeKey?.startsWith("movie:") ? [n.dedupeKey.slice(6)] : [],
-    );
+    const muted = await this.suppressedEpisodeIds(user.id, idsOf("episode"));
+    const movieIds = idsOf("movie");
     const activeMovies =
       movieIds.length === 0
         ? []
@@ -217,9 +222,7 @@ export class NotificationDigestService {
             select: { mediaItemId: true },
           });
     const activeMovieIds = new Set(activeMovies.map((e) => e.mediaItemId));
-    const gameIds = pending.flatMap((n) =>
-      n.dedupeKey?.startsWith("game:") ? [n.dedupeKey.slice(5)] : [],
-    );
+    const gameIds = idsOf("game");
     const activeGames =
       gameIds.length === 0
         ? []
@@ -233,9 +236,7 @@ export class NotificationDigestService {
             select: { gameItemId: true },
           });
     const activeGameIds = new Set(activeGames.map((e) => e.gameItemId));
-    const albumIds = pending.flatMap((n) =>
-      n.dedupeKey?.startsWith("album:") ? [n.dedupeKey.slice(6)] : [],
-    );
+    const albumIds = idsOf("album");
     const activeAlbums =
       albumIds.length === 0
         ? []
@@ -249,15 +250,22 @@ export class NotificationDigestService {
             select: { musicItemId: true },
           });
     const activeAlbumIds = new Set(activeAlbums.map((e) => e.musicItemId));
-    const deliverable = pending.filter((n) =>
-      n.dedupeKey?.startsWith("movie:")
-        ? activeMovieIds.has(n.dedupeKey.slice(6))
-        : n.dedupeKey?.startsWith("game:")
-          ? activeGameIds.has(n.dedupeKey.slice(5))
-          : n.dedupeKey?.startsWith("album:")
-            ? activeAlbumIds.has(n.dedupeKey.slice(6))
-            : !muted.has(episodeIdOf(n.dedupeKey)),
-    );
+    const deliverable = pending.filter((n) => {
+      const release = releases.get(n.id);
+
+      switch (release?.kind) {
+        case "movie":
+          return activeMovieIds.has(release.id);
+        case "game":
+          return activeGameIds.has(release.id);
+        case "album":
+          return activeAlbumIds.has(release.id);
+        case "episode":
+          return !muted.has(release.id);
+        default:
+          return true;
+      }
+    });
 
     const now = new Date();
     const markDigested = () =>
@@ -284,7 +292,8 @@ export class NotificationDigestService {
       effective === DigestCadence.DAILY ? "daily" : "weekly";
 
     if (channel === "email") {
-      await this.mail.sendEpisodeDigest(
+      await this.mail.send(
+        "episodeDigest",
         { email: user.email, locale: user.locale },
         items,
         period,
@@ -297,10 +306,7 @@ export class NotificationDigestService {
           period,
           items,
           deliverable.some(
-            (n) =>
-              n.dedupeKey?.startsWith("movie:") ||
-              n.dedupeKey?.startsWith("game:") ||
-              n.dedupeKey?.startsWith("album:"),
+            (n) => (releases.get(n.id)?.kind ?? "episode") !== "episode",
           ),
         ),
         url: items.length === 1 ? items[0].url : "/app/calendar",
@@ -318,20 +324,16 @@ export class NotificationDigestService {
   }
 
   /**
-   * Episode ids, among these rows, the user mustn't be told about: shows they
+   * Among these episodes, the ones the user mustn't be told about: shows they
    * muted episode alerts for, dropped, or no longer have in their library.
    */
   private async suppressedEpisodeIds(
     userId: string,
-    rows: { dedupeKey: string | null }[],
-  ): Promise<Set<string | null>> {
+    episodeIds: string[],
+  ): Promise<Set<string>> {
     const episodes = await this.prisma.episode.findMany({
       where: {
-        id: {
-          in: rows
-            .map((n) => episodeIdOf(n.dedupeKey))
-            .filter((id): id is string => id !== null),
-        },
+        id: { in: episodeIds },
         season: {
           mediaItem: {
             OR: [
@@ -352,11 +354,4 @@ export class NotificationDigestService {
     });
     return new Set(episodes.map((e) => e.id));
   }
-}
-
-/** `episode:<id>` (see `NotificationService`) back to the bare episode id. */
-function episodeIdOf(dedupeKey: string | null): string | null {
-  return dedupeKey?.startsWith("episode:")
-    ? dedupeKey.slice("episode:".length)
-    : null;
 }

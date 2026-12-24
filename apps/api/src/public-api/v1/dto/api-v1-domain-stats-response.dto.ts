@@ -1,11 +1,10 @@
 import type { StatsDomain } from "@loomkeep/shared/contracts";
-import type { ApiV1DomainStatsDto } from "../api-v1.types";
 
 import { STATS_DOMAINS } from "@loomkeep/shared/contracts";
 
 import { ApiProperty } from "@nestjs/swagger";
 import { ApiV1PhaseCountsResponseDto } from "./api-v1-phase-counts-response.dto";
-export class ApiV1DomainStatsResponseDto implements ApiV1DomainStatsDto {
+export class ApiV1DomainStatsResponseDto {
   /**
    * The domain counted.
    * @example "MEDIA"

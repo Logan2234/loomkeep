@@ -1,5 +1,4 @@
 import { ApiProperty } from "@nestjs/swagger";
-import type { UserDataExportDto } from "../../../account/data-export.types";
 import { SavedViewResponseDto } from "../../../saved-views/dto/saved-view.dto";
 import { UserResponseDto } from "../user-response.dto";
 import { DataExportAccountRecordResponseDto } from "./data-export-account-record-response.dto";
@@ -58,7 +57,8 @@ export class DataExportBlocksResponseDto {
   blocking!: DataExportBlockResponseDto[];
 }
 
-export class UserDataExportResponseDto implements UserDataExportDto {
+/** Full portable dump of everything the account holds (GDPR "download my data"). */
+export class UserDataExportResponseDto {
   /**
    * When the export was made.
    * @example "2026-09-30T21:00:00.000Z"

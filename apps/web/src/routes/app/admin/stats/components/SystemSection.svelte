@@ -3,19 +3,19 @@
   // snapshot — nothing here is historised. Database size / per-table
   // breakdown deliberately isn't here — see the Homepage dashboard's "DB"
   // tile (docker/hosted/homepage/services.yaml), sourced from Prometheus instead.
+  import StatsCard from "./StatsCard.svelte";
   import type { AdminSystemSectionDto } from "#lib/api/generated/contracts.js";
   import { formatBytes, formatNumber, formatRelative } from "#lib/ui/format.js";
   import RankBars from "#lib/stats/RankBars.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { adminServiceLabel } from "#lib/constants/admin-presentation.js";
+  import {
+    adminServiceLabel,
+    QUOTA_WARN_PERCENT,
+  } from "#lib/constants/admin-presentation.js";
   import StatFigure from "#lib/stats/StatFigure.svelte";
   import { surveyAnswerLabel } from "#lib/constants/instance-survey.js";
 
   let { stats }: { stats: AdminSystemSectionDto } = $props();
-
-  // A provider is flagged once it has burnt 80 % of its documented daily
-  // quota — early enough to react before the day's calls start failing.
-  const QUOTA_WARN_PERCENT = 80;
 
   const providerItems = $derived(
     stats.providerCalls.map((p) => ({
@@ -128,13 +128,9 @@
 </script>
 
 <div class="grid gap-3.5 lg:grid-cols-2">
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_system_api_calls_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">
-      {m.common_today()}
-    </p>
+  <StatsCard
+    title={m.admin_system_api_calls_title()}
+    description={m.common_today()}>
     {#if providerItems.length === 0}
       <p class="text-dim text-sm">{m.admin_system_no_calls_today()}</p>
     {:else}
@@ -146,13 +142,11 @@
         {m.admin_services_title()}
       </a>.
     </p>
-  </div>
+  </StatsCard>
 
-  <div class="card p-4">
-    <h3 class="font-display text-[0.9375rem] font-bold">
-      {m.admin_system_ops_signals_title()}
-    </h3>
-    <p class="text-dim mt-0.5 mb-3.5 text-xs">{m.admin_system_misc()}</p>
+  <StatsCard
+    title={m.admin_system_ops_signals_title()}
+    description={m.admin_system_misc()}>
     <div class="grid grid-cols-2 gap-3">
       {#each opsItems as item (item.label)}
         <StatFigure value={item.value} label={item.label} />
@@ -161,16 +155,12 @@
     <p class="text-dim mt-3 text-xs italic">
       {m.admin_system_ops_hint()}
     </p>
-  </div>
+  </StatsCard>
 
   {#if stats.selfHostedInstances}
-    <div class="card p-4">
-      <h3 class="font-display text-[0.9375rem] font-bold">
-        {m.admin_system_instances_title()}
-      </h3>
-      <p class="text-dim mt-0.5 mb-3.5 text-xs">
-        {m.admin_system_instances_period()}
-      </p>
+    <StatsCard
+      title={m.admin_system_instances_title()}
+      description={m.admin_system_instances_period()}>
       {#if stats.selfHostedInstances.active30d === 0}
         <p class="text-dim text-sm">{m.admin_system_instances_empty()}</p>
       {:else}
@@ -184,17 +174,14 @@
       <p class="text-dim mt-3 text-xs italic">
         {m.admin_system_instances_hint()}
       </p>
-    </div>
+    </StatsCard>
   {/if}
 
   {#if survey}
-    <div class="card p-4 lg:col-span-2">
-      <h3 class="font-display text-[0.9375rem] font-bold">
-        {m.admin_survey_stats_title()}
-      </h3>
-      <p class="text-dim mt-0.5 mb-3.5 text-xs">
-        {m.admin_survey_stats_total({ count: survey.total })}
-      </p>
+    <StatsCard
+      title={m.admin_survey_stats_title()}
+      description={m.admin_survey_stats_total({ count: survey.total })}
+      class="lg:col-span-2">
       {#if survey.total === 0}
         <p class="text-dim text-sm">{m.admin_survey_stats_empty()}</p>
       {:else}
@@ -246,6 +233,6 @@
       <p class="text-dim mt-3 text-xs italic">
         {m.admin_survey_stats_hint()}
       </p>
-    </div>
+    </StatsCard>
   {/if}
 </div>

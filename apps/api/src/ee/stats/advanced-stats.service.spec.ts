@@ -1,15 +1,16 @@
 import { vi } from "vitest";
 import type { PrismaService } from "../../prisma/prisma.service";
 import type { ReviewService } from "../../reviews/review.service";
-import type { StatsService } from "../../stats/stats.service";
+import { AdvancedStatsHolder } from "../../stats/advanced-stats.holder";
+import type { VideoStatsService } from "../../stats/video-stats.service";
 import type { LicenseService } from "../licensing/license.service";
 import { AdvancedStatsService } from "./advanced-stats.service";
 
 function makeService(prisma: unknown = {}, licensed = true) {
-  const stats = {
-    setAdvancedStatsSource: vi.fn(),
+  const holder = new AdvancedStatsHolder();
+  const videoStats = {
     fetchInProgressStaleness: vi.fn().mockResolvedValue([]),
-  } as unknown as StatsService;
+  } as unknown as VideoStatsService;
   const license = {
     isActive: vi.fn().mockReturnValue(licensed),
   } as unknown as LicenseService;
@@ -20,17 +21,18 @@ function makeService(prisma: unknown = {}, licensed = true) {
       {
         getRatings: vi.fn().mockResolvedValue(new Map()),
       } as unknown as ReviewService,
-      stats,
+      videoStats,
       license,
+      holder,
     ),
-    stats,
+    holder,
   };
 }
 
 describe("AdvancedStatsService", () => {
-  it("hands itself to the core StatsService at startup", () => {
-    const { service, stats } = makeService();
-    expect(stats.setAdvancedStatsSource).toHaveBeenCalledWith(service);
+  it("hands itself to the core at startup", () => {
+    const { service, holder } = makeService();
+    expect(holder.source).toBe(service);
   });
 
   it("computes nothing on an unlicensed instance", async () => {
@@ -94,7 +96,7 @@ describe("AdvancedStatsService", () => {
       ],
       releaseTypeSplit: [
         { label: "Album", count: 2 },
-        { label: "Autre", count: 1 },
+        { label: "Other", count: 1 },
       ],
       mostRelistened: [{ label: "Moon Safari", count: 3 }],
       relistenShare: 3 / 5,
@@ -123,7 +125,7 @@ describe("AdvancedStatsService", () => {
           title: "Arrival",
           runtimeMin: 116,
           genres: ["Drama"],
-          href: "/media/movie/1",
+          href: "/app/media/movie/1",
           viewings: 2,
         },
       ],
@@ -133,7 +135,7 @@ describe("AdvancedStatsService", () => {
     expect(video?.longestFilm).toEqual({
       title: "Arrival",
       minutes: 116,
-      href: "/media/movie/1",
+      href: "/app/media/movie/1",
     });
   });
 

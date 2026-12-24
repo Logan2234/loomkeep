@@ -1,8 +1,11 @@
 import type { WorkTargetType } from "@loomkeep/shared/enums";
-import type { DataExportMention } from "../../../account/data-export.types";
 
 /** Where and when someone named this account; their comment stays theirs. */
-export class DataExportMentionResponseDto implements DataExportMention {
+/**
+ * A comment of someone else's that names this account: where and when, not
+ * its text nor its author, which are theirs.
+ */
+export class DataExportMentionResponseDto {
   /**
    * What the comment is about.
    * @example "MEDIA"

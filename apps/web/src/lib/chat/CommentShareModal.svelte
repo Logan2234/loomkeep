@@ -4,15 +4,10 @@
   // in its discussion — a comment's "Transférer".
   import type { CommentDto } from "#lib/api/generated/contracts.js";
   import { recommendWork } from "#lib/api/chat.js";
-  import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import { chatPreview, mentionToken } from "#lib/chat/chat-markdown.js";
-  import Icon from "#lib/ui/Icon.svelte";
-  import Modal from "#lib/ui/Modal.svelte";
   import { m } from "#lib/paraglide/messages.js";
-  import { toast } from "#lib/ui/toast-store.svelte.js";
   import type { WorkTargetType } from "@loomkeep/shared/enums";
-  import ChatFriendPicker from "./ChatFriendPicker.svelte";
+  import SendToFriendsModal from "./SendToFriendsModal.svelte";
 
   let {
     comment,
@@ -31,8 +26,6 @@
     onclose: () => void;
   } = $props();
 
-  let picked = $state<string[]>([]);
-
   const QUOTE_MAX = 280;
 
   // The comment quoted line by line — still behind a spoiler if it was one —
@@ -48,48 +41,18 @@
     const link = `${href}?work=${targetType}:${targetId}&comment=${comment.id}`;
     return `${quote}\n— ${author} · ${mentionToken(title, link)}`;
   }
-
-  const shareMut = createApiMutation(() => ({
-    mutate: () =>
-      recommendWork({ usernames: picked, text: messageText(), work: href }),
-    onSuccess: ({ sent }) => {
-      toast.success(
-        sent > 1
-          ? m.chat_forward_sent_many({ count: sent })
-          : m.chat_forward_sent_one(),
-      );
-      onclose();
-    },
-    invalidates: invalidate.chatConversations(),
-    errorToast: true,
-  }));
 </script>
 
-<Modal title={m.chat_share_comment()} {onclose}>
-  <div class="flex flex-col gap-4">
-    <p class="bg-surface-2 text-dim line-clamp-3 rounded-xl px-3 py-2 text-sm">
-      {comment.spoilerTag
-        ? m.chat_spoiler_reveal()
-        : chatPreview(comment.text ?? "")}
-    </p>
-    <ChatFriendPicker bind:picked label={m.chat_forward_to()} />
-  </div>
-
-  {#snippet actions()}
-    <div class="flex justify-end gap-2">
-      <button type="button" class="btn btn-ghost" onclick={onclose}>
-        {m.common_cancel()}
-      </button>
-      <button
-        type="button"
-        class="btn btn-primary"
-        disabled={picked.length === 0 || shareMut.loading}
-        onclick={() => shareMut.mutate()}>
-        <Icon name="send" class="h-4 w-4" />
-        {picked.length > 1
-          ? m.chat_recommend_send_many({ count: picked.length })
-          : m.chat_recommend_send_one()}
-      </button>
-    </div>
-  {/snippet}
-</Modal>
+<SendToFriendsModal
+  title={m.chat_share_comment()}
+  preview={comment.spoilerTag
+    ? m.chat_spoiler_reveal()
+    : chatPreview(comment.text ?? "")}
+  icon="send"
+  sendLabel={(count) =>
+    count > 1
+      ? m.chat_recommend_send_many({ count })
+      : m.chat_recommend_send_one()}
+  send={(usernames) =>
+    recommendWork({ usernames, text: messageText(), work: href })}
+  {onclose} />

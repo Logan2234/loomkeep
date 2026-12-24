@@ -1,14 +1,11 @@
 import type { TrendPeriod } from "@loomkeep/shared/contracts";
 import type { ReportCategory } from "@loomkeep/shared/enums";
-import {
-  FollowStatus,
-  ReportStatus,
-  ReviewVoteValue,
-} from "@loomkeep/shared/enums";
+import { FollowStatus, ReviewVoteValue } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { PrismaService } from "../prisma/prisma.service";
-import { isSocialEnabled } from "../social/social.config";
+import { reportFigures } from "../reports/report-figures.queries";
 import {
   computeAverageRating,
   computeRatingDistribution,
@@ -16,13 +13,13 @@ import {
 import { percent } from "./admin-catalogue-stats.util";
 import {
   contributorIds,
-  foundedPercent,
-  medianResolutionHours,
   rankByCategory,
   rankContributors,
+  rankReporters,
   type ContributionCounts,
 } from "./admin-social-stats.util";
 import { bucketize, trendBucketStarts } from "./admin-stats.util";
+import type { AdminReportsSummaryResponseDto } from "./dto/admin-reports-summary-response.dto";
 import type { AdminSocialActivityTrendResponseDto } from "./dto/admin-social-activity-trend-response.dto";
 import type { AdminSocialSectionDto } from "./dto/admin-social-section-response.dto";
 import type { AdminSocialStatsResponseDto } from "./dto/admin-social-stats-response.dto";
@@ -137,18 +134,44 @@ export class AdminSocialStatsService {
     };
   }
 
+  /**
+   * Page-header figures over the whole queue, not the current page on screen.
+   * Same figures as the stats page's, so the two can't disagree.
+   */
+  async reportQueueSummary(): Promise<AdminReportsSummaryResponseDto> {
+    const [figures, byReporter] = await Promise.all([
+      reportFigures(this.prisma),
+      this.prisma.report.groupBy({
+        by: ["reporterId"],
+        _count: { _all: true },
+      }),
+    ]);
+
+    // Reports from a deleted reporter (reporterId SetNull) aren't attributable
+    // to anyone, so they're excluded from the per-reporter ranking below.
+    const counts = new Map(
+      byReporter
+        .filter((r) => r.reporterId !== null)
+        .map((r) => [r.reporterId as string, r._count._all] as const),
+    );
+    const users = await this.prisma.user.findMany({
+      where: { id: { in: [...counts.keys()] } },
+      select: { id: true, username: true },
+    });
+
+    return {
+      ...figures,
+      topReporters: rankReporters(
+        counts,
+        new Map(users.map((u) => [u.id, u.username])),
+      ),
+    };
+  }
+
   private async reports(): Promise<AdminSocialStatsResponseDto["reports"]> {
-    const [pending, resolved, dismissed, closed, byCategory] =
+    const [{ dismissed: _dismissed, ...figures }, byCategory] =
       await Promise.all([
-        this.prisma.report.count({ where: { status: ReportStatus.PENDING } }),
-        this.prisma.report.count({ where: { status: ReportStatus.RESOLVED } }),
-        this.prisma.report.count({
-          where: { status: ReportStatus.DISMISSED },
-        }),
-        this.prisma.report.findMany({
-          where: { resolvedAt: { not: null } },
-          select: { createdAt: true, resolvedAt: true },
-        }),
+        reportFigures(this.prisma),
         this.prisma.report.groupBy({
           by: ["category"],
           where: { category: { not: null } },
@@ -157,16 +180,7 @@ export class AdminSocialStatsService {
       ]);
 
     return {
-      pending,
-      resolved,
-      medianResolutionHours: medianResolutionHours(
-        closed.map((r) => ({
-          createdAt: r.createdAt,
-          // Narrowed by the `not: null` filter above.
-          resolvedAt: r.resolvedAt as Date,
-        })),
-      ),
-      foundedPercent: foundedPercent(resolved, dismissed),
+      ...figures,
       byCategory: rankByCategory(
         new Map(
           byCategory.map((r) => [

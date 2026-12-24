@@ -1,6 +1,6 @@
 import type { Locale } from "@loomkeep/shared/catalog";
+import { CHANGELOG_URL } from "@loomkeep/shared/catalog";
 import { resolveCopyLocale } from "../../common/copy-locale.util";
-import { QUACKBACK_ORIGIN } from "../../common/instance-defaults";
 import { renderQuackbackEmojiAliases, sanitizeHtmlUrls } from "../mail-html";
 import {
   type MailLayout,
@@ -23,8 +23,7 @@ export function buildNewsletter(
 ): TemplateBody {
   const copy = MAIL_COPY[resolveCopyLocale(locale)].newsletter;
   const entryUrl =
-    layout.umamiLink(UMAMI_LINK_SLUG_NEWSLETTER_CHANGELOG) ??
-    `${QUACKBACK_ORIGIN}/changelog`;
+    layout.umamiLink(UMAMI_LINK_SLUG_NEWSLETTER_CHANGELOG) ?? CHANGELOG_URL;
   const prefsUrl =
     layout.umamiLink(UMAMI_LINK_SLUG_NEWSLETTER_NOTIFICATIONS) ??
     `${layout.webOrigin}/app/settings/communications`;

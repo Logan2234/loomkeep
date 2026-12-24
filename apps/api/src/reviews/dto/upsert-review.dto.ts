@@ -6,21 +6,15 @@ import {
 import {
   IsBoolean,
   IsIn,
-  IsNumber,
   IsOptional,
   IsString,
-  Max,
   MaxLength,
-  Min,
 } from "class-validator";
-import { IsRatingStep } from "../../common/rating-step.validator";
+import { IsRating } from "../../common/rating-step.validator";
 
 export class UpsertReviewBody {
   // Mandatory /10 rating, in half points.
-  @IsNumber()
-  @Min(0)
-  @Max(10)
-  @IsRatingStep()
+  @IsRating()
   rating!: number;
 
   @IsOptional()

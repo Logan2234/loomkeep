@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { albumTypeLabel } from "#lib/constants/album-types.js";
   import type { DomainStatusBreakdownDto } from "#lib/api/generated/contracts.js";
   import { m } from "#lib/paraglide/messages.js";
   import { keys } from "#lib/api/keys.js";
@@ -87,7 +88,7 @@
   ];
   const typeSegments = $derived(
     (music ? music.releaseTypeSplit : []).map((t, i) => ({
-      label: t.label,
+      label: albumTypeLabel(t.label),
       color: TYPE_TINTS[i % TYPE_TINTS.length],
       value: t.count,
     })),

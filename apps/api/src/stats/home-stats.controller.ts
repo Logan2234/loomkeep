@@ -6,8 +6,8 @@ import { ApiOkResponse } from "@nestjs/swagger";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { ProfileService } from "../social/profile.service";
-import { isSocialEnabled } from "../social/social.config";
 import {
   type FiguresResponseDto,
   MyYearResponseDto,
@@ -15,6 +15,7 @@ import {
 import { OnThisDayEntryResponseDto } from "./dto/on-this-day-entry-response.dto";
 import { ProfileFiguresResponseDto } from "./dto/profile-figures-response.dto";
 import { HomeStatsService } from "./home-stats.service";
+import { OnThisDayService } from "./on-this-day.service";
 
 const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -24,6 +25,7 @@ const LOCAL_DAY = /^\d{4}-\d{2}-\d{2}$/;
 export class HomeStatsController {
   constructor(
     private readonly homeStats: HomeStatsService,
+    private readonly anniversaries: OnThisDayService,
     private readonly profiles: ProfileService,
     private readonly config: ConfigService,
   ) {}
@@ -36,7 +38,7 @@ export class HomeStatsController {
   ): Promise<OnThisDayEntryResponseDto[]> {
     if (!LOCAL_DAY.test(date) || Number.isNaN(Date.parse(date)))
       throw invalid("date", date);
-    return this.homeStats.onThisDay(user.sub, date);
+    return this.anniversaries.onThisDay(user.sub, date);
   }
 
   /** The « Mon année » widget: the client sends its own year, as above. */

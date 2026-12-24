@@ -4,8 +4,8 @@ import {
   type ReportCategory,
   type ReportStatus,
 } from "@loomkeep/shared/enums";
-import { medianResolutionHours } from "../admin/admin-social-stats.util";
 import type { ModerationTransparencyResponseDto } from "./dto/moderation-transparency-response.dto";
+import { medianResolutionHours } from "./report-figures.util";
 
 export interface TransparencyReportRow {
   category: ReportCategory | null;

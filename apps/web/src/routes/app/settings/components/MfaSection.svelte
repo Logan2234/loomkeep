@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ModalFormActions from "#lib/ui/ModalFormActions.svelte";
+  import { hasMfa, recoveryCodesLow } from "#lib/auth/mfa-status.js";
   import type {
     MfaStatusDto,
     WebauthnCredentialDto,
@@ -37,7 +39,6 @@
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { browserSupportsWebAuthn } from "@simplewebauthn/browser";
   import { useQueryClient } from "@tanstack/svelte-query";
-  import { RECOVERY_CODES_LOW_THRESHOLD } from "../nav";
   import SettingRow from "./SettingRow.svelte";
 
   // WebAuthn additionally needs a secure context (HTTPS, or localhost) — a
@@ -78,27 +79,14 @@
   let totpStep: "scan" | "confirm" = $state("scan");
   let totpOtpauthUri = $state("");
   let totpSecret = $state("");
-  let totpQrSvg = $state("");
   let totpCodeInput = $state("");
 
   const totpSetupMut = createApiMutation(() => ({
     mutate: setupTotp,
     errorToast: true,
-    onSuccess: async (setup) => {
+    onSuccess: (setup) => {
       totpOtpauthUri = setup.otpauthUri;
       totpSecret = setup.secret;
-      // Loaded on demand: qrcode is only ever needed once the user opens the
-      // TOTP setup modal, so it stays out of the settings route's chunk.
-      const { default: QRCode } = await import("qrcode");
-      const svg = await QRCode.toString(totpOtpauthUri, {
-        type: "svg",
-        margin: 1,
-        color: { dark: "#000000", light: "#ffffff" },
-      });
-      // The modal may have been closed while the module was loading; assigning
-      // then would re-show a stale QR on the next open (openTotpSetup clears it
-      // before the mutation resolves).
-      if (openModal === "totp-setup") totpQrSvg = svg;
     },
     onError: () => (openModal = null),
   }));
@@ -106,7 +94,7 @@
   function openTotpSetup() {
     totpStep = "scan";
     totpCodeInput = "";
-    totpQrSvg = "";
+    totpOtpauthUri = "";
     openModal = "totp-setup";
     totpSetupMut.mutate();
   }
@@ -264,16 +252,7 @@
     openModal = null;
   }
 
-  const hasAnyMfa = $derived(
-    !!status &&
-      (status.totpEnabled ||
-        status.emailEnabled ||
-        status.webauthnCredentials.length > 0),
-  );
-
-  const recoveryLow = $derived(
-    !!status && status.recoveryCodesRemaining <= RECOVERY_CODES_LOW_THRESHOLD,
-  );
+  const recoveryLow = $derived(recoveryCodesLow(status));
 </script>
 
 {#if statusQuery.loading}
@@ -410,7 +389,7 @@
       </section>
     {/if}
 
-    {#if hasAnyMfa && status}
+    {#if status && hasMfa(status)}
       <section class="inset-card p-5 md:p-6">
         <p class="text-dim mb-3 text-sm font-semibold">
           {m.settings_mfa_account_recovery()}
@@ -441,7 +420,7 @@
   <MfaTotpSetupModal
     bind:step={totpStep}
     bind:code={totpCodeInput}
-    qrSvg={totpQrSvg}
+    otpauthUri={totpOtpauthUri}
     secret={totpSecret}
     busy={totpConfirmMut.loading}
     invalid={!!totpConfirmMut.error}
@@ -485,17 +464,11 @@
       {#if webauthnAddMut.error}
         <p class="text-danger text-sm">{webauthnAddMut.error}</p>
       {/if}
-      <div class="mt-2 flex justify-end gap-2">
-        <button type="button" class="btn btn-ghost" onclick={closeModal}>
-          {m.common_cancel()}
-        </button>
-        <button
-          type="submit"
-          class="btn btn-primary"
-          disabled={webauthnAddMut.loading || !webauthnNameInput.trim()}>
-          {webauthnAddMut.loading ? m.common_save_loading() : m.common_next()}
-        </button>
-      </div>
+      <ModalFormActions
+        label={m.common_next()}
+        busy={webauthnAddMut.loading}
+        disabled={!webauthnNameInput.trim()}
+        oncancel={closeModal} />
     </form>
   </Modal>
 {/if}
@@ -524,19 +497,11 @@
       {#if webauthnRenameMut.error}
         <p class="text-danger text-sm">{webauthnRenameMut.error}</p>
       {/if}
-      <div class="mt-2 flex justify-end gap-2">
-        <button type="button" class="btn btn-ghost" onclick={closeModal}>
-          {m.common_cancel()}
-        </button>
-        <button
-          type="submit"
-          class="btn btn-primary"
-          disabled={webauthnRenameMut.loading || !webauthnNameInput.trim()}>
-          {webauthnRenameMut.loading
-            ? m.common_save_loading()
-            : m.common_save()}
-        </button>
-      </div>
+      <ModalFormActions
+        label={m.common_save()}
+        busy={webauthnRenameMut.loading}
+        disabled={!webauthnNameInput.trim()}
+        oncancel={closeModal} />
     </form>
   </Modal>
 {/if}

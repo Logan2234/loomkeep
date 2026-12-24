@@ -4,13 +4,13 @@ import { BookSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../common/app.exception";
 import { chunk } from "../../common/array.util";
-import type { PersonPageResponseDto } from "../../creators/dto/person-page-response.dto";
 import type { CreatorRefResponseDto } from "../../media/dto/creator-ref-response.dto";
 import type { RatingResponseDto } from "../../media/dto/rating-response.dto";
 import {
   type ProviderHttpClient,
   ProviderHttpService,
 } from "../../quota/provider-http.service";
+import type { PersonPageResponseDto } from "../../work/dto/person-page-response.dto";
 import type { BookEditionResponseDto } from "../dto/book-edition-response.dto";
 import type { BookSummaryResponseDto } from "../dto/book-summary-response.dto";
 import type {
@@ -21,7 +21,9 @@ import type {
 import {
   type OpenLibraryAuthor,
   toAuthorPage,
+  WHOLE_NUMBER,
 } from "./open-library-author.mapper";
+import { isAdultBySubjects } from "./open-library-maturity";
 import {
   coverUrl,
   description,
@@ -391,7 +393,7 @@ export class OpenLibraryProvider implements BookCatalogProvider {
           coverUrl:
             coverUrl(firstPositiveCover(editionDetail?.covers)) ??
             coverUrl(work.covers?.[0]),
-          isAdult: false,
+          isAdult: isAdultBySubjects(work.subjects),
         };
 
     // Links to the specific, concrete edition rather than the abstract work
@@ -740,8 +742,8 @@ export class OpenLibraryProvider implements BookCatalogProvider {
       coverUrl:
         coverUrl(firstPositiveCover(editionOverride?.covers)) ??
         coverUrl(doc.cover_i),
-      // Open Library carries no maturity rating — see BookSummaryResponseDto.isAdult.
-      isAdult: false,
+      // Every subject, not the first ten displaySubjects keeps.
+      isAdult: isAdultBySubjects(doc.subject),
     };
   }
 
@@ -785,7 +787,6 @@ const MAX_REDIRECT_HOPS = 3;
 /** An Open Library series id. */
 const SERIES_KEY = /^OL\d+L$/;
 const AUTHOR_KEY = /^OL\d+A$/;
-const WHOLE_NUMBER = /^\d+$/;
 
 /**
  * Each author with their key. Solr returns `author_name` and `author_key`

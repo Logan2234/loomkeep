@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
+import { DAY_MS } from "../common/date.util";
 import { EventsGateway } from "../events/events.gateway";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AdminOverviewResponseDto } from "./dto/admin-overview-response.dto";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const NEW_ACCOUNTS_WINDOW_DAYS = 7;
 
 /**

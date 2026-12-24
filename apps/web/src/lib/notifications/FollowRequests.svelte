@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   // Pending follow requests, answered in place: on the bell and on top of
   // the notifications page. An accepted one says so for a moment, then goes.
   import type { FollowRequestDto } from "#lib/api/generated/contracts.js";
@@ -66,7 +67,7 @@
         </p>
       {:else}
         <div class="flex items-center gap-3 py-2.5 pr-4 pl-6">
-          <a href="/app/u/{req.user.username}" onclick={onopen}>
+          <a href={profilePath(req.user.username)} onclick={onopen}>
             <Avatar
               seed={req.user.username}
               url={req.user.avatarUrl}
@@ -74,7 +75,7 @@
           </a>
           <div class="min-w-0 flex-1">
             <a
-              href="/app/u/{req.user.username}"
+              href={profilePath(req.user.username)}
               onclick={onopen}
               class="block truncate text-sm font-semibold hover:underline">
               {req.user.displayName}

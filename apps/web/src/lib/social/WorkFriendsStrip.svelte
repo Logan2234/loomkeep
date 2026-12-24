@@ -1,6 +1,9 @@
 <script lang="ts">
+  import { type WorkDomain } from "@loomkeep/shared/catalog";
+  import { profilePath } from "@loomkeep/shared/rules";
   import type {
     WorkFriendDto,
+    WorkFriendsDto,
     WorkProgressDto,
   } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
@@ -21,7 +24,6 @@
     progressLabel,
     reelMode,
     toneCounts,
-    type WorkDomain,
   } from "#lib/social/work-friends.js";
   import type { ListItemTargetType } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
@@ -35,12 +37,15 @@
     targetType,
     targetId,
     revision = "",
+    reelOnly = false,
   }: {
     domain: WorkDomain;
     targetType: ListItemTargetType;
     targetId: string;
     /** Changes with the viewer's own entry: their place on the reel follows. */
     revision?: string;
+    /** The reel without its folded line, in a window of its own. */
+    reelOnly?: boolean;
   } = $props();
 
   const reduced = prefersReducedMotion();
@@ -83,7 +88,7 @@
     name: f.user.displayName,
     username: f.user.username,
     avatarUrl: f.user.avatarUrl,
-    href: `/app/u/${f.user.username}`,
+    href: profilePath(f.user.username),
     me: false,
   });
   const people = $derived.by((): Person[] => {
@@ -197,7 +202,120 @@
   {/if}
 {/snippet}
 
-{#if data && data.friends.length > 0}
+{#snippet reel(data: WorkFriendsDto)}
+  {#if mode !== "lanes"}
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+      <h3 class="font-display font-bold">
+        {mode === "episodes"
+          ? m.work_friends_season({ season, count: episodes })
+          : m.work_friends_pages({ count: pageCount ?? 0 })}
+      </h3>
+      {#if mode === "episodes" && data.seasons.length > 1}
+        <span class="ml-auto flex gap-1" role="group">
+          {#each data.seasons as _, i (i)}
+            <button
+              type="button"
+              aria-pressed={season === i + 1}
+              class="rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold transition-colors duration-150
+                      {season === i + 1
+                ? 'bg-fg text-bg border-fg'
+                : 'border-border text-dim hover:text-fg bg-surface'}"
+              onclick={() => (picked = i + 1)}>
+              {m.work_friends_season_tab({ season: i + 1 })}
+            </button>
+          {/each}
+        </span>
+      {/if}
+    </div>
+  {/if}
+
+  {#if mode === "episodes"}
+    <div class="relative pt-9 pb-1">
+      {#each inSeason as p, i (p.key)}
+        <!-- Two friends on one episode sit side by side. -->
+        {@render pin(
+          p,
+          ((p.episode ?? 1) - 0.5) / episodes,
+          inSeason.slice(0, i).filter((o) => o.episode === p.episode).length,
+        )}
+      {/each}
+      <div
+        class="grid gap-1"
+        style:grid-template-columns={`repeat(${episodes}, minmax(0, 1fr))`}>
+        {#each { length: episodes } as _, i (i)}
+          <span
+            class="h-4 rounded-sm border transition-colors duration-300 motion-reduce:transition-none {data
+              .me?.season === season && data.me.episode === i + 1
+              ? 'bg-accent border-accent'
+              : seenUpTo(season, i + 1)
+                ? 'bg-accent/40 border-transparent'
+                : 'bg-surface border-border'}"
+            style:transition-delay={`${Math.max(0, i + 1 - fillFrom) * STEP_MS}ms`}
+          ></span>
+        {/each}
+      </div>
+    </div>
+    <div class="text-dim flex justify-between font-mono text-xs">
+      <span>{m.work_friends_episode_tick({ episode: 1 })}</span>
+      <span>
+        {m.work_friends_episode_tick({
+          episode: Math.ceil(episodes / 2),
+        })}
+      </span>
+      <span>{m.work_friends_episode_tick({ episode: episodes })}</span>
+    </div>
+    {@render others(elsewhere)}
+  {:else if mode === "pages"}
+    <div class="relative pt-9 pb-1">
+      {#each placed as p (p.key)}
+        {@render pin(p, Math.min(0.97, Math.max(0.03, position(p) ?? 0)))}
+      {/each}
+      <div
+        class="bg-surface border-border relative h-4 overflow-hidden rounded-full border">
+        <span
+          class="bg-accent absolute inset-y-0 left-0 transition-[width] duration-700 ease-out motion-reduce:transition-none"
+          style:width="{(data.me ? (position(people[0]) ?? 0) : 0) * 100}%"
+        ></span>
+      </div>
+    </div>
+    <div class="text-dim flex justify-between font-mono text-xs">
+      <span>{m.work_friends_page({ page: 1 })}</span>
+      <span>{m.work_friends_page({ page: pageCount ?? 0 })}</span>
+    </div>
+    {@render others(unplaced)}
+  {:else}
+    <div class="grid gap-2 sm:grid-cols-3">
+      {#each lanes(domain, people) as lane (lane.tone)}
+        <div class="bg-surface flex min-w-0 flex-col gap-2 rounded-xl p-3">
+          <h3 class="text-dim font-mono text-xs tracking-widest uppercase">
+            {lane.title}
+          </h3>
+          <ul class="flex flex-col gap-1.5">
+            {#each lane.people as p (p.key)}
+              <li class="flex min-w-0 items-center gap-2 text-sm">
+                <span class="shrink-0">
+                  {@render face(p, 24)}
+                </span>
+                <svelte:element
+                  this={p.href ? "a" : "span"}
+                  href={p.href}
+                  class="truncate {p.href
+                    ? 'hover:text-accent transition-colors'
+                    : 'font-semibold'}">
+                  {label(p)}
+                </svelte:element>
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/each}
+    </div>
+  {/if}
+{/snippet}
+
+{#if reelOnly && data}
+  <div class="flex flex-col gap-4">{@render reel(data)}</div>
+{:else if data && data.friends.length > 0}
   <section
     class="border-border bg-surface mt-4 rounded-xl border"
     aria-label={m.work_friends_toggle()}
@@ -312,117 +430,7 @@
       <div
         transition:slide={{ duration: reduced ? 0 : 220 }}
         class="bg-surface-2/50 border-border flex flex-col gap-3 rounded-b-xl border-t px-4 py-3.5">
-        {#if mode !== "lanes"}
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-            <h3 class="font-display font-bold">
-              {mode === "episodes"
-                ? m.work_friends_season({ season, count: episodes })
-                : m.work_friends_pages({ count: pageCount ?? 0 })}
-            </h3>
-            {#if mode === "episodes" && data.seasons.length > 1}
-              <span class="ml-auto flex gap-1" role="group">
-                {#each data.seasons as _, i (i)}
-                  <button
-                    type="button"
-                    aria-pressed={season === i + 1}
-                    class="rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold transition-colors duration-150
-                      {season === i + 1
-                      ? 'bg-fg text-bg border-fg'
-                      : 'border-border text-dim hover:text-fg bg-surface'}"
-                    onclick={() => (picked = i + 1)}>
-                    {m.work_friends_season_tab({ season: i + 1 })}
-                  </button>
-                {/each}
-              </span>
-            {/if}
-          </div>
-        {/if}
-
-        {#if mode === "episodes"}
-          <div class="relative pt-9 pb-1">
-            {#each inSeason as p, i (p.key)}
-              <!-- Two friends on one episode sit side by side. -->
-              {@render pin(
-                p,
-                ((p.episode ?? 1) - 0.5) / episodes,
-                inSeason.slice(0, i).filter((o) => o.episode === p.episode)
-                  .length,
-              )}
-            {/each}
-            <div
-              class="grid gap-1"
-              style:grid-template-columns={`repeat(${episodes}, minmax(0, 1fr))`}>
-              {#each { length: episodes } as _, i (i)}
-                <span
-                  class="h-4 rounded-sm border transition-colors duration-300 motion-reduce:transition-none {data
-                    .me?.season === season && data.me.episode === i + 1
-                    ? 'bg-accent border-accent'
-                    : seenUpTo(season, i + 1)
-                      ? 'bg-accent/40 border-transparent'
-                      : 'bg-surface border-border'}"
-                  style:transition-delay={`${Math.max(0, i + 1 - fillFrom) * STEP_MS}ms`}
-                ></span>
-              {/each}
-            </div>
-          </div>
-          <div class="text-dim flex justify-between font-mono text-xs">
-            <span>{m.work_friends_episode_tick({ episode: 1 })}</span>
-            <span>
-              {m.work_friends_episode_tick({
-                episode: Math.ceil(episodes / 2),
-              })}
-            </span>
-            <span>{m.work_friends_episode_tick({ episode: episodes })}</span>
-          </div>
-          {@render others(elsewhere)}
-        {:else if mode === "pages"}
-          <div class="relative pt-9 pb-1">
-            {#each placed as p (p.key)}
-              {@render pin(p, Math.min(0.97, Math.max(0.03, position(p) ?? 0)))}
-            {/each}
-            <div
-              class="bg-surface border-border relative h-4 overflow-hidden rounded-full border">
-              <span
-                class="bg-accent absolute inset-y-0 left-0 transition-[width] duration-700 ease-out motion-reduce:transition-none"
-                style:width="{(data.me ? (position(people[0]) ?? 0) : 0) *
-                  100}%"></span>
-            </div>
-          </div>
-          <div class="text-dim flex justify-between font-mono text-xs">
-            <span>{m.work_friends_page({ page: 1 })}</span>
-            <span>{m.work_friends_page({ page: pageCount ?? 0 })}</span>
-          </div>
-          {@render others(unplaced)}
-        {:else}
-          <div class="grid gap-2 sm:grid-cols-3">
-            {#each lanes(domain, people) as lane (lane.tone)}
-              <div
-                class="bg-surface flex min-w-0 flex-col gap-2 rounded-xl p-3">
-                <h3
-                  class="text-dim font-mono text-xs tracking-widest uppercase">
-                  {lane.title}
-                </h3>
-                <ul class="flex flex-col gap-1.5">
-                  {#each lane.people as p (p.key)}
-                    <li class="flex min-w-0 items-center gap-2 text-sm">
-                      <span class="shrink-0">
-                        {@render face(p, 24)}
-                      </span>
-                      <svelte:element
-                        this={p.href ? "a" : "span"}
-                        href={p.href}
-                        class="truncate {p.href
-                          ? 'hover:text-accent transition-colors'
-                          : 'font-semibold'}">
-                        {label(p)}
-                      </svelte:element>
-                    </li>
-                  {/each}
-                </ul>
-              </div>
-            {/each}
-          </div>
-        {/if}
+        {@render reel(data)}
       </div>
     {/if}
   </section>

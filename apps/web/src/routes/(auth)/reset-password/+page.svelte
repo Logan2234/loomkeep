@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AuthTitle from "#lib/auth/AuthTitle.svelte";
+  import AuthField from "#lib/auth/AuthField.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { resetPassword } from "#lib/api/client.js";
@@ -43,9 +45,9 @@
 </svelte:head>
 
 <div class="flex flex-col gap-4">
-  <h1 class="font-display text-2xl font-bold">
+  <AuthTitle>
     {m.common_new_password()}
-  </h1>
+  </AuthTitle>
 
   {#if !token}
     <p class="text-danger text-sm">
@@ -53,27 +55,37 @@
     </p>
   {:else}
     <form onsubmit={submit} class="flex flex-col gap-4">
-      <PasswordInput
-        placeholder={m.common_new_password()}
-        name="newPassword"
-        ariaLabel={m.common_new_password()}
-        autocomplete="new-password"
-        enterkeyhint="next"
-        bind:value={newPassword}
-        minlength={PASSWORD_MIN_LENGTH}
-        maxlength={PASSWORD_MAX_LENGTH}
-        required />
+      <AuthField label={m.common_new_password()}>
+        {#snippet children(field)}
+          <PasswordInput
+            id={field.id}
+            placeholder={m.common_new_password()}
+            name="newPassword"
+            ariaLabel={m.common_new_password()}
+            autocomplete="new-password"
+            enterkeyhint="next"
+            bind:value={newPassword}
+            minlength={PASSWORD_MIN_LENGTH}
+            maxlength={PASSWORD_MAX_LENGTH}
+            required />
+        {/snippet}
+      </AuthField>
       <PasswordRequirements value={newPassword} />
-      <PasswordInput
-        placeholder={m.auth_reset_password_confirm_placeholder()}
-        name="confirmPassword"
-        ariaLabel={m.auth_reset_password_confirm_placeholder()}
-        autocomplete="new-password"
-        enterkeyhint="done"
-        bind:value={confirmPassword}
-        minlength={PASSWORD_MIN_LENGTH}
-        maxlength={PASSWORD_MAX_LENGTH}
-        required />
+      <AuthField label={m.auth_reset_password_confirm_placeholder()}>
+        {#snippet children(field)}
+          <PasswordInput
+            id={field.id}
+            placeholder={m.auth_reset_password_confirm_placeholder()}
+            name="confirmPassword"
+            ariaLabel={m.auth_reset_password_confirm_placeholder()}
+            autocomplete="new-password"
+            enterkeyhint="done"
+            bind:value={confirmPassword}
+            minlength={PASSWORD_MIN_LENGTH}
+            maxlength={PASSWORD_MAX_LENGTH}
+            required />
+        {/snippet}
+      </AuthField>
       {#if error}<p class="text-danger text-sm">{error}</p>{/if}
       <button
         type="submit"

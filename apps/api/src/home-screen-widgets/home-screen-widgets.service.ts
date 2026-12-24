@@ -1,9 +1,10 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type SessionDomain } from "@loomkeep/shared/contracts";
-import { Domain } from "@loomkeep/shared/enums";
-import { levelProgress } from "@loomkeep/shared/rules";
+import { Domain, type MediaType } from "@loomkeep/shared/enums";
+import { levelProgress, workPath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
+import { DAY_MS } from "../common/date.util";
 import { canonicalExternalId } from "../common/external-id.util";
 import { localDay, localDayOrUtc } from "../common/local-day.util";
 import { XpService } from "../gamification/xp.service";
@@ -14,13 +15,14 @@ import { MediaEpisodesService } from "../media/media-episodes.service";
 import { MediaLibraryService } from "../media/media-library.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SessionTimerService } from "../session-timer/session-timer.service";
-import { activityDates } from "../stats/activity-dates";
 import {
   computeStreak,
   isStreakSecuredToday,
 } from "../stats/video-temporal.util";
 import { DomainGateService } from "../users/domain-gate.service";
 import { isSuspended } from "../users/suspension.util";
+import { activityDates } from "../work/activity-dates.queries";
+import { itemHref } from "../work/item-href.util";
 import {
   type HomeScreenWidgetAddedDto,
   type HomeScreenWidgetFeedDto,
@@ -41,10 +43,9 @@ const FEED_LENGTH = 9;
 const SHOWS_SCANNED = 50;
 /** Sessions read to find FEED_LENGTH distinct games and books. */
 const SESSIONS_SCANNED = 40;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
-const mediaPath = (item: { type: string; sourceId: string }) =>
-  `/app/media/${item.type.toLowerCase()}/${item.sourceId}`;
+const mediaPath = (item: { type: MediaType; sourceId: string }) =>
+  workPath({ domain: "MEDIA", type: item.type, sourceId: item.sourceId });
 
 type Work = { title: string; coverUrl: string | null; path: string };
 type ItemWithIds = {
@@ -56,13 +57,13 @@ type ItemWithIds = {
 const gameWork = (item: ItemWithIds & { coverUrl: string | null }): Work => ({
   title: item.title,
   coverUrl: item.coverUrl,
-  path: `/app/games/${canonicalExternalId(item, item.externalIds)}`,
+  path: itemHref("GAMES", item),
 });
 
 const bookWork = (item: ItemWithIds & { coverUrl: string | null }): Work => ({
   title: item.title,
   coverUrl: item.coverUrl,
-  path: `/app/books/${canonicalExternalId(item, item.externalIds)}`,
+  path: itemHref("BOOKS", item),
 });
 
 const ENTRY_ITEM = { include: { externalIds: true } } as const;
@@ -420,7 +421,7 @@ export class HomeScreenWidgetsService {
         kind: "ALBUM" as const,
         title: entry.musicItem.title,
         coverUrl: entry.musicItem.coverUrl,
-        path: `/app/music/${canonicalExternalId(entry.musicItem, entry.musicItem.externalIds)}`,
+        path: itemHref("MUSIC", entry.musicItem),
         addedAt: entry.createdAt.toISOString(),
       })),
     ]
@@ -448,7 +449,7 @@ function toRelease(
       kind: "GAME",
       title: entry.game.title,
       coverUrl: entry.game.coverUrl,
-      path: `/app/games/${entry.game.sourceId}`,
+      path: workPath({ domain: "GAMES", sourceId: entry.game.sourceId }),
     };
   }
 
@@ -458,7 +459,7 @@ function toRelease(
       kind: "ALBUM",
       title: entry.album.title,
       coverUrl: entry.album.coverUrl,
-      path: `/app/music/${entry.album.sourceId}`,
+      path: workPath({ domain: "MUSIC", sourceId: entry.album.sourceId }),
     };
   }
 

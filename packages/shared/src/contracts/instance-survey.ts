@@ -1,6 +1,3 @@
-/** Days after an instance first knew of the survey before it is offered. */
-export const INSTANCE_SURVEY_DELAY_DAYS = 3;
-
 export const INSTANCE_SURVEY_MAX_LENGTH = {
   missing: 280,
   email: 254,

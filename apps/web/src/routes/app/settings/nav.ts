@@ -8,16 +8,11 @@ import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
 
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { chatBubbleSettingShown } from "#lib/shell/corner-launchers.svelte.js";
 import { isHostedInstance } from "#lib/shell/hosted.js";
 import type { IconName } from "#lib/types/icon-name.js";
 import { Domain } from "@loomkeep/shared/enums";
 
-/**
- * Below this many unused recovery codes, running out stops being a detail of
- * the 2FA screen and becomes an account-level warning — the settings layout
- * shows a banner on every section, not just the one you have to scroll to.
- */
-export const RECOVERY_CODES_LOW_THRESHOLD = 2;
 /** One searchable control inside a section — a row, a toggle, a field. */
 interface SettingsEntryDef {
   /**
@@ -209,6 +204,7 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
               "flux",
               "radarr",
               "sonarr",
+              "lidarr",
             ],
           },
         ],
@@ -519,6 +515,14 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
             ],
           },
           {
+            id: "chat-bubble",
+            get label() {
+              return m.settings_chat_bubble();
+            },
+            shown: chatBubbleSettingShown,
+            keywords: ["messages", "chat", "bulle", "bubble", "bouton"],
+          },
+          {
             id: "mobile-nav",
             get label() {
               return m.settings_mobile_nav_bar_label();
@@ -767,12 +771,21 @@ export const SETTINGS_GROUPS: SettingsGroupDef[] = [
           "anilist",
           "simkl",
           "letterboxd",
+          "tmdb",
           "kitsu",
           "librarything",
           "bookwyrm",
           "opml",
           "spotify",
           "boardgamegeek",
+          "serializd",
+          "last.fm",
+          "rateyourmusic",
+          "discogs",
+          "listenbrainz",
+          "hardcover",
+          "calibre",
+          "libib",
           "history",
           "historique",
           "past imports",

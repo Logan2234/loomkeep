@@ -7,11 +7,11 @@ import {
   Post,
 } from "@nestjs/common";
 import { ApiNoContentResponse, ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import {
   CurrentUser,
   type JwtPayload,
 } from "../auth/decorators/current-user.decorator";
-import { AdminOnly } from "./admin-only.decorator";
 import { InstanceSurveyAnswersRequestDto } from "./dto/instance-survey-answers-request.dto";
 import { InstanceSurveyStateResponseDto } from "./dto/instance-survey-state-response.dto";
 import { InstanceSurveyService } from "./instance-survey.service";

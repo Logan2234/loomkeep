@@ -20,11 +20,22 @@ export type AvailableImportSourceDescriptor = ImportSourceBase & {
      * a JSON array of `{ name, text }` — the name tells them apart.
      */
     multiple?: boolean;
+    /**
+     * A username source whose API reaches only part of the history: its
+     * export ZIP can be sent instead, under this label.
+     */
+    orZip?: { label: string };
   };
   noun: {
     one: string;
     many: string;
   };
+  /** Never offers to replace the library with the export. */
+  addsOnly?: boolean;
+  /** The review's button, when it isn't "Import". */
+  commitLabel?: string;
+  /** A line under a finished import. */
+  doneNote?: string;
   newBadgeKey?: FeatureBadgeKey;
   /** The docs page walking through this source's import. */
   guide?: string;

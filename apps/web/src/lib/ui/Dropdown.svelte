@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isCoarsePointer } from "#lib/ui/pointer.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
@@ -21,6 +22,7 @@
     role = "menu",
     class: panelClass = "",
     sheetTitle,
+    maxHeight,
     trigger,
     children,
   }: {
@@ -29,6 +31,8 @@
     class?: string;
     /** Makes a `presentation` panel a sheet on a phone too, under this title. */
     sheetTitle?: string;
+    /** In pixels, for a menu worth showing whole past the usual cap. */
+    maxHeight?: number;
     trigger: Snippet<
       [
         {
@@ -95,6 +99,7 @@
       },
       viewport,
       placement,
+      maxPanelHeight: maxHeight,
       bottomInset: bottomNavigationInset(viewport),
     });
     if (
@@ -114,7 +119,7 @@
     positioned = false;
     asSheet =
       layout.compact &&
-      matchMedia("(pointer: coarse)").matches &&
+      isCoarsePointer() &&
       (role !== "presentation" || !!sheetTitle);
     open = true;
     void tick().then(() => {
@@ -280,7 +285,7 @@
     style="top: {panelPos.top}px; left: {panelPos.left}px; {positioned
       ? `max-width: ${panelPos.maxWidth}px; max-height: ${panelPos.maxHeight}px; transform-origin: center ${panelPos.originY};`
       : 'visibility: hidden;'}"
-    transition:scale|global={{ duration: reduced ? 0 : 120, start: 0.95 }}
+    transition:scale={{ duration: reduced ? 0 : 120, start: 0.95 }}
     onkeydown={onPanelKeydown}
     class="border-border bg-surface fixed z-40 flex flex-col overflow-hidden rounded-lg border shadow-lg {panelClass}">
     {@render children({ close })}

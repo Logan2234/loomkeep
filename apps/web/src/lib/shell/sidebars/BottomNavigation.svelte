@@ -6,7 +6,7 @@
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import { mobileNav } from "#lib/shell/mobile-nav.svelte.js";
-  import { resolveBottomShortcuts } from "#lib/shell/navigation.js";
+  import { resolveBottomShortcuts, tabLabel } from "#lib/shell/navigation.js";
   import LibraryTab from "./LibraryTab.svelte";
   import MenuGrabber from "./MenuGrabber.svelte";
   import Avatar from "../../ui/Avatar.svelte";
@@ -30,7 +30,7 @@
   use:pullMenu
   style="view-transition-name: mobile-nav"
   class="
-    border-border bg-surface fixed inset-x-0
+    border-border bg-surface v2:border-transparent fixed inset-x-0
     bottom-0
     z-30 flex
     touch-none border-t
@@ -46,7 +46,7 @@
       <NavTab
         href={item.href}
         icon={item.icon}
-        label={item.label}
+        label={tabLabel(item)}
         active={item.match(page.url.pathname)}
         glyph={item.id === "profile" && auth.user ? avatar : undefined}>
         {#snippet badge()}

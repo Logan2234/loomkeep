@@ -4,7 +4,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
-import { screen, waitFor } from "@testing-library/svelte";
+import { fireEvent, screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -93,6 +93,55 @@ describe("CommentThread", () => {
       m.chat_copy_text(),
       m.common_delete(),
     ]);
+  });
+
+  // The sheet closes as the action runs: the comment it was opened on must
+  // still be the one acted on.
+  describe("the long-press sheet", () => {
+    async function openSheet() {
+      auth.user = { id: "me" } as UserDto;
+      const reactions: unknown[] = [];
+      server.use(
+        http.get(apiUrl("/comments/MEDIA/m1"), () =>
+          HttpResponse.json({ items: [comment("c1", "me")], hasMore: false }),
+        ),
+        http.all(apiUrl("/comments/c1/react"), async ({ request }) => {
+          reactions.push(await request.json());
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+      renderWithQuery(CommentThread, {
+        targetType: "MEDIA",
+        targetId: "m1",
+        canParticipate: true,
+      });
+      await fireEvent.pointerDown(await screen.findByText("Commentaire c1"), {
+        pointerType: "touch",
+      });
+      const sheet = await screen.findByRole("menu");
+      // The press's own click, which the long press swallows.
+      await fireEvent.click(sheet);
+      return { user: userEvent.setup(), reactions };
+    }
+
+    it("edits the comment pressed", async () => {
+      const { user } = await openSheet();
+
+      await user.click(screen.getByRole("menuitem", { name: m.common_edit() }));
+
+      expect(
+        await screen.findByRole("textbox", { name: m.common_edit() }),
+      ).toBeTruthy();
+    });
+
+    it("reacts to the comment pressed", async () => {
+      const { user, reactions } = await openSheet();
+
+      const picker = screen.getAllByRole("group", { name: m.common_react() });
+      await user.click(within(picker.at(-1)!).getAllByRole("button")[0]);
+
+      await waitFor(() => expect(reactions).toHaveLength(1));
+    });
   });
 
   it("drops a deleted comment at once and deletes it once the undo toast leaves", async () => {

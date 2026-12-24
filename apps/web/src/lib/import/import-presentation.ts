@@ -21,6 +21,8 @@ const LABELS = {
   PLAYING: () => m.game_status_playing(),
   BACKLOG: () => m.game_status_backlog(),
   COMPLETED: () => m.library_status_completed(),
+  LISTENED: () => m.music_status_listened(),
+  TO_LISTEN: () => m.music_status_to_listen(),
   books: () => m.common_Books(),
   games: () => m.common_Games(),
   albums: () => m.common_albums(),
@@ -28,6 +30,7 @@ const LABELS = {
   movies: () => m.media_movies(),
   episodes: () => m.media_episodes(),
   playtime: () => m.game_playtime(),
+  listens: () => m.import_report_listens(),
   lists: () => m.common_lists(),
   listItemsOverLimit: () => m.import_report_list_items_over_limit(),
   notFound: () => m.import_report_not_found(),
@@ -43,7 +46,9 @@ const LABELS = {
   | "seriesWatchlist"
   | "moviesWatched"
   | "moviesWatchlist"
-  | "listFilms",
+  | "listFilms"
+  | "LISTENED"
+  | "TO_LISTEN",
   () => string
 >;
 
@@ -177,6 +182,23 @@ export function importItemSubtitle(item: ImportPlanItemDto): string | null {
         );
       if (context.status) parts.push(SERIES_STATUS[context.status]());
       break;
+
+    case "album":
+      if (context.artist) parts.push(context.artist);
+
+      if (context.listens > 0) {
+        parts.push(
+          context.listens === 1
+            ? m.import_album_listen()
+            : m.import_album_listens({ count: number(context.listens) }),
+        );
+      } else {
+        parts.push(
+          m.import_tracks_heard({ count: number(context.tracksHeard) }),
+        );
+      }
+
+      return parts.join(" · ");
 
     case "row":
       if (context.year !== null) parts.push(String(context.year));

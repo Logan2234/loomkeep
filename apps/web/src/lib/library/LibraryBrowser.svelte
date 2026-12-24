@@ -1,12 +1,13 @@
 <script module lang="ts">
+  import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
   import type {
     BulkEntriesResultDto,
     BulkEntriesTargetBody,
+    EntryStatusCountDto,
     PileSummaryDto,
     SavedViewFiltersDto,
   } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
-  import { inView } from "#lib/actions/inView.js";
 
   import { ALBUM_TYPE_OPTIONS } from "#lib/constants/album-types.js";
   import { MEDIA_TYPE_OPTIONS } from "#lib/constants/media-types.js";
@@ -50,6 +51,7 @@
 </script>
 
 <script lang="ts" generics="T extends { favorite: boolean }">
+  import { WORK_DOMAINS } from "@loomkeep/shared/catalog";
   // Generic library browser shared by the games / books / media / music list
   // pages: server-paginated infinite scroll (mirrors MediaSearchPanel's
   // debounce + sentinel pattern), text filter, status pills on a sticky
@@ -63,7 +65,7 @@
   import { page } from "$app/state";
   import { resolveApiError } from "#lib/api/errors.js";
   import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { getSavedViews } from "#lib/api/client.js";
   import { getLibraryDomainCounts } from "#lib/api/library.js";
@@ -71,9 +73,12 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Banner from "#lib/ui/Banner.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import { STARTER_DOMAINS } from "#lib/starter/starter-deck.js";
   import type { EmptyArtName } from "#lib/ui/EmptyArt.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import LibraryCard from "#lib/library/LibraryCard.svelte";
+  import LibraryCompactList from "#lib/library/LibraryCompactList.svelte";
+  import LibraryToolbar from "#lib/library/LibraryToolbar.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import LibraryBulkBar from "#lib/library/LibraryBulkBar.svelte";
   import LibraryEntrySheet from "#lib/library/LibraryEntrySheet.svelte";
   import LibraryFiltersButton from "#lib/library/LibraryFiltersButton.svelte";
@@ -87,6 +92,12 @@
   import PosterGridSkeleton from "#lib/work/PosterGridSkeleton.svelte";
   import SavedViewBar from "#lib/library/SavedViewBar.svelte";
   import { debounce } from "#lib/ui/debounce.js";
+  import { DESKTOP_QUERY } from "#lib/constants/media-queries.js";
+  import {
+    glideBeside,
+    panelIn,
+    panelOut,
+  } from "#lib/library/filters-beside.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import {
     readLibraryColumns,
@@ -116,9 +127,11 @@
     PagedResult,
     SavedViewDomain,
   } from "@loomkeep/shared/contracts";
-  import type { Snippet } from "svelte";
+  import type { ComponentProps, Snippet } from "svelte";
   import { useQueryClient, type InfiniteData } from "@tanstack/svelte-query";
-  import { untrack } from "svelte";
+  import { onDestroy, untrack } from "svelte";
+  import { runInBatches } from "#lib/library/bulk-batches.js";
+  import { formatNumber } from "#lib/ui/format.js";
   import { flip } from "svelte/animate";
   import { MediaQuery, SvelteSet } from "svelte/reactivity";
   import { fade, fly, scale, slide } from "svelte/transition";
@@ -133,14 +146,15 @@
     domain,
     load,
     loadPile,
+    loadStatusCounts,
     keyOf,
     statusOptions,
     unpickedStatuses = [],
-    sorts,
+    sorts: domainSorts,
     defaultSort,
     card,
     itemView,
-    columns,
+    columns: domainColumns,
     catalogPreview,
     headerActions,
     bulk,
@@ -158,6 +172,10 @@
     load: (params: LibraryLoadParams) => Promise<PagedResult<T>>;
     /** What's left in the pile under the same filters, for the header. */
     loadPile?: (params: PileLoadParams) => Promise<PileSummaryDto>;
+    /** How many entries each status pill holds, whatever pills are picked (V2). */
+    loadStatusCounts?: (
+      params: PileLoadParams,
+    ) => Promise<EntryStatusCountDto[]>;
     /** Stable key for the poster grid's keyed each. */
     keyOf: (entry: T) => string;
     statusOptions: Option[];
@@ -188,6 +206,30 @@
     /** GAMES only: the platforms played on, for the platform filter. */
     platformOptions?: Option[];
   } = $props();
+
+  const v2 = isUiV2();
+
+  // The release year sorts and shows in every library of the V2.
+  const sorts = $derived(
+    !v2 || domainSorts.some((option) => option.value === "released")
+      ? domainSorts
+      : [...domainSorts, { value: "released", label: m.common_year() }],
+  );
+  const columns = $derived<LibraryColumn<T>[]>(
+    v2
+      ? [
+          ...domainColumns,
+          {
+            key: "year",
+            kind: "text",
+            label: m.common_year(),
+            sort: "released",
+            defaultHidden: true,
+            value: (entry) => itemView(entry).releaseYear?.toString() ?? null,
+          },
+        ]
+      : domainColumns,
+  );
 
   // Result count reported by `catalogPreview`, reset whenever the query
   // changes so a stale count never lingers across searches.
@@ -271,6 +313,17 @@
   }
 
   let filtersOpen = $state(false);
+  // The V2's panel sits beside the works on a wide screen.
+  const roomy = new MediaQuery(DESKTOP_QUERY);
+  const filtersBeside = $derived(v2 && !layout.compact && roomy.current);
+  let list = $state<HTMLElement>();
+
+  function setFilters(open: boolean) {
+    const toggle = () => (filtersOpen = open);
+    if (filtersBeside) void glideBeside(list, mode !== "table", toggle);
+    else toggle();
+  }
+
   // On a phone the search hides behind a magnifier, unless a query is set.
   let searchOpen = $state(!!initialParams.get("q"));
   let searchInput = $state<HTMLInputElement | null>(null);
@@ -303,6 +356,7 @@
     q: queryFilter,
     statuses,
     favorite: favoritesOnly,
+    loan: loan ?? undefined,
     types,
     platforms,
     albumTypes,
@@ -316,6 +370,7 @@
     query = queryFilter = filters.q ?? "";
     statuses = filters.statuses ?? [];
     favoritesOnly = filters.favorite ?? false;
+    loan = filters.loan ?? null;
     types = filters.types ?? [];
     platforms = filters.platforms ?? [];
     albumTypes = filters.albumTypes ?? [];
@@ -384,7 +439,7 @@
     }),
   );
 
-  const browseQuery = createApiInfiniteQuery<PagedResult<T>, number, T>(() => ({
+  const browseQuery = createPagedQuery(() => ({
     key: browseKey,
     fetch: (pageNum) =>
       load({
@@ -398,10 +453,6 @@
         order: reversed ? "asc" : "desc",
         page: pageNum,
       }),
-    getPageItems: (p) => p.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
     keepPreviousData: true,
   }));
 
@@ -419,6 +470,27 @@
     enabled: !!loadPile,
     keepPreviousData: true,
   }));
+
+  const statusCountsQuery = createApiQuery(() => {
+    const { statuses: _picked, ...filters } = pileParams;
+    return {
+      key: keys.library.statusCounts(domain, filters),
+      fetch: () => loadStatusCounts!(pileParams),
+      enabled: v2 && !!loadStatusCounts,
+      keepPreviousData: true,
+    };
+  });
+  // The API leaves out the statuses nothing is in.
+  const statusCounts = $derived(
+    statusCountsQuery.data &&
+      new Map(
+        statusOptions.map(({ value }) => [
+          value,
+          statusCountsQuery.data!.find((row) => row.status === value)?.count ??
+            0,
+        ]),
+      ),
+  );
 
   const items = $derived(browseQuery.data);
   const error = $derived(browseQuery.error);
@@ -440,8 +512,6 @@
     const timer = setTimeout(() => (showSkeleton = true), 200);
     return () => clearTimeout(timer);
   });
-
-  // Infinite scroll: load the next page when the sentinel nears the viewport.
 
   // ── Selection mode (UX-04)
   const queryClient = useQueryClient();
@@ -500,6 +570,32 @@
     clearSelection();
   }
 
+  // One button for the three steps: what's loaded, everything the filters
+  // match, nothing.
+  const selectAll = $derived<
+    ComponentProps<typeof LibraryBulkBar>["selectAll"]
+  >(
+    allMatching || (allLoaded && total <= shown.length)
+      ? {
+          label: m.library_clear_selection(),
+          icon: "minus",
+          onclick: clearSelection,
+        }
+      : allLoaded
+        ? {
+            label: m.library_select_all_matching({
+              count: formatNumber(total),
+            }),
+            icon: "check-check",
+            onclick: () => (allMatching = true),
+          }
+        : {
+            label: m.common_select_all(),
+            icon: "check-check",
+            onclick: selectLoaded,
+          },
+  );
+
   const selection: LibrarySelection<T> = {
     get active() {
       return selecting;
@@ -529,14 +625,54 @@
       : { ids: [...selected] };
   }
 
-  function resultMessage(result: BulkEntriesResultDto): string {
+  function resultMessage(
+    result: Pick<BulkEntriesResultDto, "updated" | "skipped"> & {
+      stopped?: boolean;
+    },
+  ): string {
     const done =
       result.updated === 1
         ? m.library_bulk_done_one({ count: result.updated })
         : m.library_bulk_done_many({ count: result.updated });
-    return result.skipped > 0
-      ? `${done} · ${m.library_bulk_skipped({ count: result.skipped })}`
-      : done;
+    const parts = [done];
+    if (result.skipped > 0)
+      parts.push(m.library_bulk_skipped({ count: result.skipped }));
+    if (result.stopped) parts.push(m.library_bulk_stopped());
+    return parts.join(" · ");
+  }
+
+  // A target given by the filters runs a batch per call (the API caps it):
+  // its progress shows, and it can be stopped between two batches. Leaving
+  // the page stops it too.
+  let bulkRun = $state<{ done: number; total: number } | null>(null);
+  let bulkStopping = $state(false);
+  const bulkStop = { requested: false };
+  onDestroy(() => (bulkStop.requested = true));
+
+  async function inBatches<D extends BulkEntriesTargetBody>(
+    dto: D,
+    call: (dto: D) => Promise<BulkEntriesResultDto>,
+  ) {
+    const total = selectedCount;
+    bulkStop.requested = false;
+    bulkStopping = false;
+    if (dto.filters) bulkRun = { done: 0, total };
+
+    try {
+      return await runInBatches(dto, call, {
+        stop: bulkStop,
+        onProgress: (done) => {
+          if (bulkRun) bulkRun = { done, total };
+        },
+      });
+    } finally {
+      bulkRun = null;
+    }
+  }
+
+  function stopBulk() {
+    bulkStop.requested = true;
+    bulkStopping = true;
   }
 
   // The list's pages come from the query cache, not a deep $state: flipping
@@ -652,7 +788,7 @@
   };
 
   const bulkMut = createApiMutation(() => ({
-    mutate: (dto: BulkUpdateEntries) => bulk!.update(dto),
+    mutate: (dto: BulkUpdateEntries) => inBatches(dto, bulk!.update),
     invalidates: invalidate.library(),
     successToast: resultMessage,
     errorToast: true,
@@ -680,7 +816,7 @@
       // stay hidden until the refetch lands, or they would flash back in.
       commit: async () => {
         try {
-          await bulk!.remove(target);
+          await inBatches(target, bulk!.remove);
           await queryClient.invalidateQueries({ queryKey: keys.library.all() });
         } catch (err) {
           toast.error(resolveApiError(err));
@@ -743,7 +879,8 @@
       target.closest<HTMLElement>("[data-library-item]")!,
     );
     const key = e.key.toLowerCase();
-    const grid = mode === "cards" || mode === "wall";
+    const grid =
+      mode === "cards" || mode === "wall" || (v2 && mode === "compact");
     const [next, previous] = grid
       ? ["ArrowRight", "ArrowLeft"]
       : ["ArrowDown", "ArrowUp"];
@@ -877,7 +1014,8 @@
   // What the panel filters on, kept in sight on the toolbar and removable
   // without opening it.
   const tokens = $derived([
-    ...(activeView
+    // The V2 marks it on the page itself, among the saved views.
+    ...(activeView && !v2
       ? [
           {
             key: `view-${activeView.id}`,
@@ -973,7 +1111,8 @@
     {icon}
     {title}
     subtitle={headerSubtitle}
-    actions={pageActions}
+    beside={v2 ? headerActions : undefined}
+    actions={v2 ? pageActionsV2 : pageActions}
     class="mb-4 md:mb-6" />
 
   {#if layout.compact && searchOpen}
@@ -982,78 +1121,101 @@
     </div>
   {/if}
 
-  <!-- Under the phone's compact title bar once the header scrolls away. -->
-  <div
-    class="bg-bg sticky z-20 -mx-5 px-5 py-2 md:-mx-8 md:px-8"
-    style:top={layout.compact
-      ? "calc(env(safe-area-inset-top) + 3rem)"
-      : "0px"}>
-    <div class="flex items-center gap-2">
-      <div
-        class="flex min-w-0 flex-1 gap-2 {layout.compact
-          ? 'no-scrollbar -my-1 overflow-x-auto py-1'
-          : 'flex-wrap items-center'}">
+  {#if v2}
+    {@render savedViews()}
+    <LibraryToolbar
+      alwaysShown={alwaysShownOptions}
+      pickToShow={pickToShowOptions}
+      {statuses}
+      counts={statusCounts ?? undefined}
+      onStatus={toggleStatus}
+      tokens={tokens.length > 0 ? tokenList : undefined}
+      {mode}
+      onMode={setMode}
+      {selecting}
+      onSelecting={bulk
+        ? () => (selecting ? exitSelecting() : (selecting = true))
+        : undefined}
+      filterCount={panelFilterCount}
+      {filtersOpen}
+      onFilters={() => setFilters(!filtersOpen)}
+      {sorts}
+      bind:sort
+      bind:reversed />
+  {:else}
+    <!-- Under the phone's compact title bar once the header scrolls away. -->
+    <div
+      class="bg-bg sticky z-20 -mx-5 px-5 py-2 md:-mx-8 md:px-8"
+      style:top={layout.compact
+        ? "calc(env(safe-area-inset-top) + 3rem)"
+        : "0px"}>
+      <div class="flex items-center gap-2">
         <div
-          class="flex shrink-0 gap-2"
-          role="group"
-          aria-label={m.common_status()}>
-          {#each alwaysShownOptions as option (option.value)}
-            {@render statusPill(option)}
-          {/each}
-          {#if pickToShowOptions.length > 0}
-            <!-- Left: what the list shows unpicked. Right: what only
-                 shows once picked (finished, dropped). -->
-            <span
-              class="bg-border mx-0.5 w-px shrink-0 self-stretch"
-              aria-hidden="true"></span>
-            {#each pickToShowOptions as option (option.value)}
+          class="flex min-w-0 flex-1 gap-2 {layout.compact
+            ? 'no-scrollbar -my-1 overflow-x-auto py-1'
+            : 'flex-wrap items-center'}">
+          <div
+            class="flex shrink-0 gap-2"
+            role="group"
+            aria-label={m.common_status()}>
+            {#each alwaysShownOptions as option (option.value)}
               {@render statusPill(option)}
             {/each}
+            {#if pickToShowOptions.length > 0}
+              <!-- Left: what the list shows unpicked. Right: what only
+                 shows once picked (finished, dropped). -->
+              <span
+                class="bg-border mx-0.5 w-px shrink-0 self-stretch"
+                aria-hidden="true"></span>
+              {#each pickToShowOptions as option (option.value)}
+                {@render statusPill(option)}
+              {/each}
+            {/if}
+          </div>
+          {#if !layout.compact && tokens.length > 0}
+            <span class="bg-border mx-1 h-5 w-px shrink-0" aria-hidden="true"
+            ></span>
+            {@render tokenList()}
           {/if}
         </div>
-        {#if !layout.compact && tokens.length > 0}
-          <span class="bg-border mx-1 h-5 w-px shrink-0" aria-hidden="true"
-          ></span>
-          {@render tokenList()}
+        {#if layout.compact}
+          <button
+            type="button"
+            class="btn-icon h-9 w-9 rounded-full {searchOpen
+              ? 'bg-accent/14 text-accent hover:bg-accent/22 hover:text-accent'
+              : ''}"
+            aria-label={m.library_filter_placeholder()}
+            aria-pressed={searchOpen}
+            onclick={() => (searchOpen ? closeSearch() : openSearch())}>
+            <Icon name="search" class="h-5 w-5" />
+          </button>
         {/if}
+        <LibraryFiltersButton
+          count={panelFilterCount}
+          expanded={filtersOpen}
+          onclick={() => (filtersOpen = true)} />
       </div>
-      {#if layout.compact}
-        <button
-          type="button"
-          class="btn-icon h-9 w-9 rounded-full {searchOpen
-            ? 'bg-accent/14 text-accent hover:bg-accent/22 hover:text-accent'
-            : ''}"
-          aria-label={m.library_filter_placeholder()}
-          aria-pressed={searchOpen}
-          onclick={() => (searchOpen ? closeSearch() : openSearch())}>
-          <Icon name="search" class="h-5 w-5" />
-        </button>
+      {#if layout.compact && tokens.length > 0}
+        <div class="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto">
+          {@render tokenList()}
+        </div>
       {/if}
-      <LibraryFiltersButton
-        count={panelFilterCount}
-        expanded={filtersOpen}
-        onclick={() => (filtersOpen = true)} />
     </div>
-    {#if layout.compact && tokens.length > 0}
-      <div class="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto">
-        {@render tokenList()}
-      </div>
-    {/if}
-  </div>
 
-  {#if layout.compact}
-    <div class="mb-3"></div>
-  {:else}
-    <button
-      type="button"
-      class="timecode hover:text-fg mt-1 mb-4 text-xs transition-colors"
-      onclick={() => (filtersOpen = true)}>
-      {m.library_sorted_by({ sort: sortLabel.toLowerCase() })}
-      {reversed ? "↑" : "↓"}
-    </button>
+    {#if layout.compact}
+      <div class="mb-3"></div>
+    {:else}
+      <button
+        type="button"
+        class="timecode hover:text-fg mt-1 mb-4 text-xs transition-colors"
+        onclick={() => (filtersOpen = true)}>
+        {m.library_sorted_by({ sort: sortLabel.toLowerCase() })}
+        {reversed ? "↑" : "↓"}
+      </button>
+    {/if}
   {/if}
 
-  {#if selecting}
+  {#if selecting && !v2}
     <div
       transition:slide={{ duration: reduced ? 0 : 180 }}
       class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm {allMatching ||
@@ -1091,177 +1253,240 @@
     </div>
   {/if}
 
-  {#if error}
-    <Banner variant="error">{error}</Banner>
-  {:else if showSkeleton}
-    {@render skeleton(10)}
-  {:else if items.length === 0 && hasQuery && !hasFilters && !loading}
-    <!-- No local match: a live catalogue preview instead of only a link out
+  <div class="relative flex items-start gap-6">
+    <div bind:this={list} class="min-w-0 flex-1">
+      {#if error}
+        <Banner variant="error">{error}</Banner>
+      {:else if showSkeleton}
+        {@render skeleton(10)}
+      {:else if items.length === 0 && hasQuery && !hasFilters && !loading}
+        <!-- No local match: a live catalogue preview instead of only a link out
          to /search — `previewCount` (reported by the panel) decides whether
          we're still waiting, have suggestions, or truly found nothing. -->
-    {#if catalogPreview}
-      {#if previewCount === 0}
-        <p class="text-dim py-10 text-center text-sm">
-          {m.library_empty_search_catalog({ noun, query: query.trim() })}
-        </p>
-      {:else if previewCount !== null}
-        <p class="text-dim mb-3 text-xs font-semibold tracking-wide uppercase">
-          {m.library_catalog_suggestions()}
-        </p>
-      {/if}
-      {@render catalogPreview(query.trim(), (n) => (previewCount = n))}
-      {#if previewCount !== null && previewCount > 0}
-        <div class="mt-4 text-center">
-          <a
-            href={`/app/search?query=${encodeURIComponent(query.trim())}&type=${domain}`}
-            class="btn btn-ghost">
-            {m.library_catalog_more()}
-            <Icon name="chevron-right" class="h-4 w-4" />
-          </a>
-        </div>
-      {/if}
-    {:else}
-      <p class="text-dim py-10 text-center text-sm">
-        {m.library_empty_search({ noun, query: query.trim() })}
-      </p>
-    {/if}
-  {:else if items.length === 0 && !loading && !awaitingCounts}
-    <div in:fade|global={{ duration: reduced ? 0 : 150 }}>
-      <EmptyState
-        art={libraryEmpty ? DOMAIN_ART[domain] : undefined}
-        title={libraryEmpty ? m.library_empty_domain({ noun }) : undefined}>
-        {#if libraryEmpty}
-          <div class="mt-4 flex flex-wrap justify-center gap-2">
-            <a href={`/app/search?type=${domain}`} class="btn btn-primary">
-              <Icon name="search" class="h-4 w-4" />
-              {domain === "MUSIC"
-                ? m.library_search_album()
-                : m.library_search_noun({ noun })}
-            </a>
-            <a href="/app/settings/import" class="btn btn-ghost">
-              {m.library_empty_import()}
-            </a>
-            {#if (STARTER_DOMAINS as string[]).includes(domain)}
-              <a href={`/app/starter?domain=${domain}`} class="btn btn-ghost">
-                {m.starter_entry_action()}
+        {#if catalogPreview}
+          {#if previewCount === 0}
+            <p class="text-dim py-10 text-center text-sm">
+              {m.library_empty_search_catalog({ noun, query: query.trim() })}
+            </p>
+          {:else if previewCount !== null}
+            <p
+              class="text-dim mb-3 text-xs font-semibold tracking-wide uppercase">
+              {m.library_catalog_suggestions()}
+            </p>
+          {/if}
+          {@render catalogPreview(query.trim(), (n) => (previewCount = n))}
+          {#if previewCount !== null && previewCount > 0}
+            <div class="mt-4 text-center">
+              <a
+                href={`/app/search?query=${encodeURIComponent(query.trim())}&type=${domain}`}
+                class="btn btn-ghost">
+                {m.library_catalog_more()}
+                <Icon name="chevron-right" class="h-4 w-4" />
               </a>
-            {/if}
-          </div>
-        {:else if narrowedUnpicked && !hasQuery && !hasPanelFilters}
-          <!-- Everything here is done: nothing to clear, only pills to pick. -->
-          <p>{m.library_empty_unpicked()}</p>
+            </div>
+          {/if}
         {:else}
-          <p>
-            {#if hasQuery}
-              {m.library_empty_filters_query({ noun, query: query.trim() })}
-            {:else}
-              {m.library_empty_filters({ noun })}
-            {/if}
+          <p class="text-dim py-10 text-center text-sm">
+            {m.library_empty_search({ noun, query: query.trim() })}
           </p>
-          <button class="btn btn-ghost mt-4" onclick={clearFilters}>
-            {m.common_clear_filters()}
-          </button>
         {/if}
-      </EmptyState>
-    </div>
-  {:else if items.length > 0}
-    {#key mode}
-      <!-- Long press opens an entry's shortcuts on touch, selection mode
-           among them; the keyboard has X and the panel. -->
-      <div
-        bind:this={container}
-        in:fly={{ y: 8, duration: reduced ? 0 : 220 }}
-        use:longpress={{
-          onLongPress,
-          enabled: !!bulk,
-          pick: (target) => target.closest<HTMLElement>("[data-library-item]"),
-        }}>
-        {#if mode === "cards"}
-          <PosterGrid size={posterSize}>
-            {#each shown as entry (keyOf(entry))}
-              {@const on = selection.has(entry)}
-              <div
-                class="has-focus-visible:ring-accent has-focus-visible:ring-offset-bg relative rounded-lg transition-shadow has-focus-visible:ring-2 has-focus-visible:ring-offset-2"
-                data-library-item={keyOf(entry)}
-                animate:flip={{ duration: reduced ? 0 : 250 }}
-                in:fade|global={{ duration: reduced ? 0 : 150 }}
-                out:fade={{ duration: reduced ? 0 : 100 }}>
-                {@render card(entry, (next) => toggleFavorite(entry, next))}
-                {#if selecting}
-                  <button
-                    type="button"
-                    class="absolute inset-0 z-20 rounded-lg transition-[background-color,box-shadow] duration-150 active:bg-black/10 {on
-                      ? 'bg-accent/10 ring-accent ring-2'
-                      : ''}"
-                    aria-pressed={on}
-                    aria-label={itemView(entry).title}
-                    in:fade={{ duration: reduced ? 0 : 120 }}
-                    onclick={(e) => toggle(entry, e.shiftKey)}>
-                    <span
-                      class="absolute top-2 left-2 grid h-6 w-6 place-items-center rounded-lg border-2 transition-colors {on
-                        ? 'border-accent bg-accent text-accent-fg'
-                        : 'border-white bg-black/40'}">
-                      {#if on}
-                        <span
-                          in:scale={{
-                            duration: reduced ? 0 : 160,
-                            start: 0.4,
-                          }}>
-                          <Icon name="check" class="h-3.5 w-3.5" />
-                        </span>
-                      {/if}
-                    </span>
-                  </button>
+      {:else if items.length === 0 && !loading && !awaitingCounts}
+        <div in:fade|global={{ duration: reduced ? 0 : 150 }}>
+          <EmptyState
+            art={libraryEmpty ? DOMAIN_ART[domain] : undefined}
+            title={libraryEmpty ? m.library_empty_domain({ noun }) : undefined}>
+            {#if libraryEmpty}
+              <div class="mt-4 flex flex-wrap justify-center gap-2">
+                <a href={`/app/search?type=${domain}`} class="btn btn-primary">
+                  <Icon name="search" class="h-4 w-4" />
+                  {domain === "MUSIC"
+                    ? m.library_search_album()
+                    : m.library_search_noun({ noun })}
+                </a>
+                <a href="/app/settings/import" class="btn btn-ghost">
+                  {m.library_empty_import()}
+                </a>
+                {#if (WORK_DOMAINS as readonly string[]).includes(domain)}
+                  <a
+                    href={`/app/starter?domain=${domain}`}
+                    class="btn btn-ghost">
+                    {m.starter_entry_action()}
+                  </a>
                 {/if}
               </div>
-            {/each}
-          </PosterGrid>
-        {:else if mode === "wall"}
-          <LibraryWall items={shown} {keyOf} {itemView} {selection} />
-        {:else}
-          <LibraryTable
-            items={shown}
-            {keyOf}
-            {itemView}
-            columns={shownColumns}
-            {sort}
-            {reversed}
-            onSort={sortBy}
-            {selection}
-            edit={inlineEdit}
-            onToggleFavorite={toggleFavorite}
-            compact={mode === "compact"} />
+            {:else if narrowedUnpicked && !hasQuery && !hasPanelFilters}
+              <!-- Everything here is done: nothing to clear, only pills to pick. -->
+              <p>{m.library_empty_unpicked()}</p>
+            {:else}
+              <p>
+                {#if hasQuery}
+                  {m.library_empty_filters_query({ noun, query: query.trim() })}
+                {:else}
+                  {m.library_empty_filters({ noun })}
+                {/if}
+              </p>
+              <button class="btn btn-ghost mt-4" onclick={clearFilters}>
+                {m.common_clear_filters()}
+              </button>
+            {/if}
+          </EmptyState>
+        </div>
+      {:else if items.length > 0}
+        {#key mode}
+          <!-- Long press opens an entry's shortcuts on touch, selection mode
+           among them; the keyboard has X and the panel. -->
+          <div
+            bind:this={container}
+            in:fly={{ y: 8, duration: reduced ? 0 : 220 }}
+            use:longpress={{
+              onLongPress,
+              enabled: !!bulk,
+              pick: (target) =>
+                target.closest<HTMLElement>("[data-library-item]"),
+            }}>
+            {#if mode === "cards"}
+              <PosterGrid
+                size={posterSize}
+                narrow={filtersOpen && filtersBeside}>
+                {#each shown as entry (keyOf(entry))}
+                  {@const on = selection.has(entry)}
+                  <!-- V1: the V2's card rings its poster alone. -->
+                  <div
+                    class={v2
+                      ? ""
+                      : "has-focus-visible:ring-accent has-focus-visible:ring-offset-bg relative rounded-lg transition-shadow has-focus-visible:ring-2 has-focus-visible:ring-offset-2"}
+                    data-library-item={keyOf(entry)}
+                    animate:flip={{ duration: reduced ? 0 : 250 }}
+                    in:fade|global={{ duration: reduced ? 0 : 150 }}
+                    out:fade={{ duration: reduced ? 0 : 100 }}>
+                    {#if v2}
+                      <LibraryCard
+                        item={itemView(entry)}
+                        onToggleFavorite={(next) => toggleFavorite(entry, next)}
+                        {selecting}
+                        selected={on}
+                        onSelect={(range) => toggle(entry, range)} />
+                    {:else}
+                      {@render card(entry, (next) =>
+                        toggleFavorite(entry, next),
+                      )}
+                    {/if}
+                    {#if selecting && !v2}
+                      <button
+                        type="button"
+                        class="absolute inset-0 z-20 rounded-lg transition-[background-color,box-shadow] duration-150 active:bg-black/10 {on
+                          ? 'bg-accent/10 ring-accent ring-2'
+                          : ''}"
+                        aria-pressed={on}
+                        aria-label={itemView(entry).title}
+                        in:fade={{ duration: reduced ? 0 : 120 }}
+                        onclick={(e) => toggle(entry, e.shiftKey)}>
+                        <span
+                          class="absolute top-2 left-2 grid h-6 w-6 place-items-center rounded-lg border-2 transition-colors {on
+                            ? 'border-accent bg-accent text-accent-fg'
+                            : 'border-white bg-black/40'}">
+                          {#if on}
+                            <span
+                              in:scale={{
+                                duration: reduced ? 0 : 160,
+                                start: 0.4,
+                              }}>
+                              <Icon name="check" class="h-3.5 w-3.5" />
+                            </span>
+                          {/if}
+                        </span>
+                      </button>
+                    {/if}
+                  </div>
+                {/each}
+              </PosterGrid>
+            {:else if mode === "wall"}
+              <LibraryWall
+                items={shown}
+                {keyOf}
+                {itemView}
+                {selection}
+                size={v2 ? posterSize : undefined}
+                narrow={filtersOpen && filtersBeside} />
+            {:else if v2 && mode === "compact"}
+              <LibraryCompactList
+                items={shown}
+                {keyOf}
+                {itemView}
+                {selection} />
+            {:else}
+              <LibraryTable
+                items={shown}
+                {keyOf}
+                {itemView}
+                columns={shownColumns}
+                {sort}
+                {reversed}
+                onSort={sortBy}
+                {selection}
+                edit={inlineEdit}
+                onToggleFavorite={toggleFavorite}
+                compact={mode === "compact"} />
+            {/if}
+          </div>
+        {/key}
+        <LoadMoreSentinel query={browseQuery} class="absolute h-10" />
+        {#if loadingMore}
+          <div class="mt-4">
+            {@render skeleton(5)}
+          </div>
         {/if}
-      </div>
-    {/key}
-    {#if browseQuery.hasNextPage}
-      <!-- Sentinel: entering the viewport triggers the next page. -->
+      {/if}
+    </div>
+    {#if filtersOpen && filtersBeside}
       <div
-        use:inView={{
-          onEnter: () => browseQuery.fetchNextPage(),
-          rootMargin: "400px",
-        }}
-        class="absolute h-10">
+        class="inset-y-0 right-0 w-72 shrink-0 self-stretch"
+        in:panelIn
+        out:panelOut>
+        {@render filtersPanel()}
       </div>
     {/if}
-    {#if loadingMore}
-      <div class="mt-4">
-        {@render skeleton(5)}
-      </div>
-    {/if}
-  {/if}
+  </div>
 </div>
 
 <svelte:window onkeydown={onKeydown} />
 
-{#if bulk && selecting && selectedCount > 0}
-  <LibraryBulkBar
-    count={selectedCount}
-    {bulk}
-    busy={bulkMut.loading}
-    onUpdate={(action) => bulkMut.mutate({ ...bulkTarget(), ...action })}
-    onRemove={removeSelection}
-    onExit={exitSelecting} />
+{#if bulkRun}
+  <div
+    class="pointer-events-none fixed inset-x-3 bottom-36 z-50 flex justify-center md:bottom-24">
+    <div
+      role="status"
+      class="border-border bg-surface text-fg pointer-events-auto flex items-center gap-3 rounded-2xl border py-1.5 pr-1.5 pl-4 shadow-2xl shadow-black/25">
+      <span class="font-mono text-sm font-bold tabular-nums">
+        {m.library_bulk_progress({
+          done: formatNumber(bulkRun.done),
+          total: formatNumber(bulkRun.total),
+        })}
+      </span>
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm"
+        disabled={bulkStopping}
+        onclick={stopBulk}>
+        {bulkStopping ? m.library_bulk_stopping() : m.library_bulk_stop()}
+      </button>
+    </div>
+  </div>
+{/if}
+
+{#if bulk && selecting && (v2 || selectedCount > 0)}
+  <!-- A fixed child of a flex row keeps its place in it: centred on the page,
+       not on the window. -->
+  <div class="flex justify-center">
+    <LibraryBulkBar
+      count={selectedCount}
+      {bulk}
+      busy={bulkMut.loading}
+      onUpdate={(action) => bulkMut.mutate({ ...bulkTarget(), ...action })}
+      onRemove={removeSelection}
+      onExit={exitSelecting}
+      selectAll={v2 ? selectAll : undefined} />
+  </div>
 {/if}
 
 {#if reviewing}
@@ -1270,11 +1495,16 @@
     onClose={() => (reviewing = null)} />
 {/if}
 
-{#if filtersOpen}
+{#if filtersOpen && !filtersBeside}
+  {@render filtersPanel()}
+{/if}
+
+{#snippet filtersPanel()}
   <LibraryFiltersPanel
-    onclose={() => (filtersOpen = false)}
+    beside={filtersBeside}
+    onclose={() => setFilters(false)}
     {total}
-    {savedViews}
+    savedViews={v2 ? undefined : savedViews}
     extraLabel={domain === "MEDIA"
       ? m.common_type()
       : domain === "GAMES"
@@ -1302,6 +1532,7 @@
       {
         key: "loan-lent",
         label: m.library_loan_lent(),
+        icon: "share",
         hint: m.library_loan_lent_hint(),
         checked: loan === "LENT",
         onChange: (next: boolean) => (loan = next ? "LENT" : null),
@@ -1309,6 +1540,7 @@
       {
         key: "loan-borrowed",
         label: m.library_loan_borrowed(),
+        icon: "reply",
         hint: m.library_loan_borrowed_hint(),
         checked: loan === "BORROWED",
         onChange: (next: boolean) => (loan = next ? "BORROWED" : null),
@@ -1318,6 +1550,8 @@
             {
               key: "free-to-read",
               label: m.library_free_to_read(),
+              short: m.library_free_to_read_chip(),
+              icon: "book-open" as const,
               hint: m.library_free_to_read_hint(),
               checked: freeToRead,
               onChange: (next: boolean) => (freeToRead = next),
@@ -1329,6 +1563,8 @@
             {
               key: "my-services",
               label: m.library_my_services(),
+              short: m.library_my_services_chip(),
+              icon: "tv" as const,
               hint:
                 (auth.user?.watchProviderIds.length ?? 0) > 0
                   ? m.library_my_services_hint()
@@ -1353,7 +1589,7 @@
     onToggleColumn={toggleColumn}
     onResetColumns={resetColumns}
     onReset={resetFilters} />
-{/if}
+{/snippet}
 
 {#if pressed}
   {@const entry = pressed}
@@ -1380,6 +1616,29 @@
       {@render searchField()}
     {/if}
   </div>
+{/snippet}
+
+{#snippet pageActionsV2()}
+  {#if layout.compact}
+    <button
+      type="button"
+      class="btn-icon h-11 w-11 {searchOpen ? 'text-accent' : ''}"
+      aria-label={m.library_filter_placeholder()}
+      aria-pressed={searchOpen}
+      onclick={() => (searchOpen ? closeSearch() : openSearch())}>
+      <Icon name="search" class="h-5.5 w-5.5" />
+    </button>
+    <LibraryFiltersButton
+      iconOnly
+      count={panelFilterCount}
+      expanded={filtersOpen}
+      onclick={() => (filtersOpen = true)} />
+  {:else}
+    <!-- Clear of the floating bell until the margins are wide enough. -->
+    <div class="-mt-1.5 flex min-w-44 flex-1 justify-end max-2xl:mr-10">
+      {@render searchField()}
+    </div>
+  {/if}
 {/snippet}
 
 {#snippet searchField()}
@@ -1426,7 +1685,7 @@
     {domain}
     {current}
     {defaultSort}
-    heading={m.saved_views_label()}
+    heading={v2 ? undefined : m.saved_views_label()}
     bind:activeId={activeViewId}
     onApply={applyFilters} />
 {/snippet}

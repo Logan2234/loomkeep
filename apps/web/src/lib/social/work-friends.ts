@@ -10,9 +10,8 @@ import {
 } from "#lib/constants/status-labels.js";
 import { STATUS_LOOKS, type StatusTone } from "#lib/constants/status-looks.js";
 import { m } from "#lib/paraglide/messages.js";
-import { formatHours } from "#lib/ui/format.js";
-
-export type WorkDomain = "MEDIA" | "BOOKS" | "GAMES" | "MUSIC";
+import { formatHours, formatRating, formatRuntime } from "#lib/ui/format.js";
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 
 const LABELS: Record<WorkDomain, Record<string, { label: string }>> = {
   MEDIA: MEDIA_STATUS_META,
@@ -211,3 +210,77 @@ export function friendsRating(
     count: ratings.length,
   };
 }
+
+/** How far someone got, in the unit the work is counted in. */
+function amountOf(data: WorkFriendsDto, p: WorkProgressDto): number | null {
+  if (p.season && p.episode && data.seasons.length > 0) {
+    return (
+      data.seasons.slice(0, p.season - 1).reduce((sum, n) => sum + n, 0) +
+      p.episode
+    );
+  }
+
+  return p.page ?? p.playtimeMinutes ?? null;
+}
+
+const amountLabel = (
+  data: WorkFriendsDto,
+  p: WorkProgressDto,
+  amount: number,
+): string => {
+  if (data.seasons.length > 0) {
+    return amount === 1
+      ? m.media_episode_count_one({ count: amount })
+      : m.media_season_episode_count({ count: amount });
+  }
+
+  if (p.page) {
+    return amount === 1
+      ? m.work_friend_page_one()
+      : m.work_friends_pages({ count: amount });
+  }
+
+  return formatRuntime(amount);
+};
+
+/**
+ * One friend in a sentence, measured against the viewer: "4 episodes, you are
+ * 14 episodes ahead". A finished work says its rating instead.
+ */
+export function friendLine(
+  domain: WorkDomain,
+  data: WorkFriendsDto,
+  friend: WorkFriendsDto["friends"][number],
+): string {
+  const theirs = amountOf(data, friend);
+
+  if (toneOf(domain, friend) !== "active" || theirs === null) {
+    return joinSentence(
+      progressLabel(domain, friend),
+      friend.rating === null
+        ? null
+        : m.work_friend_rating({ rating: formatRating(friend.rating) }),
+    );
+  }
+
+  const mine =
+    data.me && toneOf(domain, data.me) === "active"
+      ? amountOf(data, data.me)
+      : null;
+  const lead = mine === null ? null : mine - theirs;
+  return joinSentence(
+    friend.page
+      ? m.work_friend_page_at({ page: friend.page })
+      : amountLabel(data, friend, theirs),
+    lead === null
+      ? null
+      : lead === 0
+        ? m.work_friend_same()
+        : (lead > 0 ? m.work_friend_lead_you : m.work_friend_lead_them)({
+            amount: amountLabel(data, friend, Math.abs(lead)),
+          }),
+  );
+}
+
+const joinSentence = (...parts: (string | null)[]) =>
+  parts.filter(Boolean).join(", ");

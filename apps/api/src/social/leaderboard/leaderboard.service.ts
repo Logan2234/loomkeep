@@ -27,6 +27,7 @@ interface RankedRow {
     displayName: string;
     avatarUpdatedAt: Date | null;
     profileAccess: ProfileAccess;
+    score: { xp: number } | null;
   };
 }
 
@@ -77,6 +78,7 @@ export class LeaderboardService {
         avatarUpdatedAt: true,
         profileAccess: true,
         createdAt: true,
+        score: { select: { xp: true } },
       },
     });
     const userById = new Map(users.map((u) => [u.id, u]));
@@ -199,6 +201,7 @@ export class LeaderboardService {
         ? avatarUrl({ id: row.id, avatarUpdatedAt: row.user.avatarUpdatedAt })
         : null,
       xp: row.xp,
+      totalXp: row.user.score?.xp ?? row.xp,
       rank: row.rank,
       isViewer,
     };

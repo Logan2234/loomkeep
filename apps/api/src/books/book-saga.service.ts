@@ -1,16 +1,18 @@
-import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
-import { type SortOrder } from "@loomkeep/shared/contracts";
 import type { BookStatus } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { mapWithConcurrency } from "../common/concurrency.util";
+import { DAY_MS } from "../common/date.util";
+import { PrismaService } from "../prisma/prisma.service";
+import {
+  listSagasByProgress,
+  sagaDates,
+  type SagaListFilters,
+} from "../work/saga-list.util";
 import {
   completedSagaWorks,
-  sagaComparator,
-  sagaProgress,
   type SagaStatusReader,
-} from "../media/saga-progress.util";
-import { PrismaService } from "../prisma/prisma.service";
+} from "../work/saga-progress.util";
 import { BookItemService } from "./book-item.service";
 import type {
   BookSagaMemberResponseDto,
@@ -21,17 +23,14 @@ import type { ProviderBookSeries } from "./providers/book-provider.types";
 
 // A published series rarely changes; an announced volume shows up within
 // this, read again in the background once a saved series is older.
-const SERIES_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SERIES_TTL_MS = 7 * DAY_MS;
 
 const BOOK_SAGA_STATUS: SagaStatusReader<BookSagaMemberResponseDto> = {
   isSeen: (m) => m.status === "READ",
   isDropped: (m) => m.status === "DROPPED",
 };
 
-export interface LibraryBookSagaFilters {
-  q?: string;
-  sort?: LibrarySagaSort;
-  order?: SortOrder;
+export interface LibraryBookSagaFilters extends SagaListFilters {
   lang?: string;
 }
 
@@ -102,68 +101,31 @@ export class BookSagaService {
         bookItem: { select: { seriesKey: true } },
       },
     });
-    const lastActivity = new Map<string, Date>();
-    const lastFinished = new Map<string, Date>();
+    const dates = sagaDates(
+      entries.map(({ bookItem, ...entry }) => ({
+        ...entry,
+        key: bookItem.seriesKey!,
+      })),
+    );
 
-    for (const { updatedAt, finishedAt, bookItem } of entries) {
-      const key = bookItem.seriesKey!;
-      const last = lastActivity.get(key);
-      if (!last || updatedAt > last) lastActivity.set(key, updatedAt);
-      const finished = lastFinished.get(key);
-
-      if (finishedAt && (!finished || finishedAt > finished)) {
-        lastFinished.set(key, finishedAt);
-      }
-    }
-
-    const series = await this.readMany([...lastActivity.keys()], filters.lang);
+    const series = await this.readMany([...dates.keys()], filters.lang);
     const statuses = await this.statusesBySourceId(
       userId,
       series.flatMap((s) => s.members.map((m) => m.sourceId)),
     );
-    const q = filters.q?.trim().toLowerCase();
-    const result: LibraryBookSagasResponseDto = {
-      inProgress: [],
-      waiting: [],
-      finished: [],
-    };
-
-    for (const { key, title, members: volumes } of series) {
-      const members = volumes.map((m) => ({
-        ...m,
-        status: statuses.get(m.sourceId) ?? null,
-      }));
-
-      if (
-        q &&
-        !title.toLowerCase().includes(q) &&
-        !members.some((m) => m.title.toLowerCase().includes(q))
-      ) {
-        continue;
-      }
-
-      const progress = sagaProgress(members, BOOK_SAGA_STATUS);
-      if (progress.state === "none") continue;
-      result[progress.state].push({
+    return listSagasByProgress(
+      series.map(({ key, title, members }) => ({
         key,
         title,
-        members,
-        next: progress.next,
-        seen: progress.seen,
-        released: progress.released,
-        lastActivityAt: lastActivity.get(key)!.toISOString(),
-        finishedAt: lastFinished.get(key)?.toISOString() ?? null,
-      });
-    }
-
-    const compare = sagaComparator(filters.sort ?? "recent");
-    const direction = filters.order === "asc" ? -1 : 1;
-
-    for (const list of [result.inProgress, result.finished]) {
-      list.sort((a, b) => compare(a, b) * direction);
-    }
-
-    return result;
+        members: members.map((m) => ({
+          ...m,
+          status: statuses.get(m.sourceId) ?? null,
+        })),
+      })),
+      dates,
+      BOOK_SAGA_STATUS,
+      filters,
+    );
   }
 
   private async read(

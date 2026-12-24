@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { MediaDetailSeasonDto } from "#lib/api/generated/contracts.js";
   import { formatNumber } from "#lib/ui/format.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { m } from "#lib/paraglide/messages.js";
   import { ratingBand, RATING_BANDS } from "./episode-ratings";
 
@@ -11,6 +12,8 @@
     seasons: MediaDetailSeasonDto[];
     onOpen: (target: { season: number; episode: number }) => void;
   } = $props();
+
+  const v2 = isUiV2();
 
   // Specials have no place in a season-by-episode reading of the run.
   const rows = $derived(
@@ -30,13 +33,16 @@
 </script>
 
 <div class="overflow-x-auto pb-1">
-  <table class="border-separate border-spacing-[3px] text-xs">
+  <table
+    class="v2:border-spacing-1 v2:text-sm border-separate border-spacing-[3px] text-xs">
     <caption class="sr-only">{m.media_episode_ratings_title()}</caption>
     <thead>
       <tr>
         <th scope="col" class="w-8"></th>
         {#each { length: columns } as _, i (i)}
-          <th scope="col" class="text-dim w-9 font-mono font-normal">
+          <th
+            scope="col"
+            class="text-dim v2:w-11 v2:font-sans w-9 font-mono font-normal">
             {i + 1}
           </th>
         {/each}
@@ -47,7 +53,7 @@
         <tr>
           <th
             scope="row"
-            class="text-dim pr-1 text-right font-mono font-normal">
+            class="text-dim v2:pr-2 v2:font-sans pr-1 text-right font-mono font-normal">
             {m.media_season_short({ number: season.number })}
           </th>
           {#each { length: columns } as _, i (i)}
@@ -71,8 +77,9 @@
                   title={episode.title ?? undefined}
                   onclick={() =>
                     onOpen({ season: season.number, episode: episode.number })}
-                  class="relative grid h-7 w-9 place-items-center rounded-md font-mono font-bold transition-transform duration-150 hover:scale-105 motion-reduce:transition-none {band?.cls ??
-                    'bg-surface-2 text-dim'}">
+                  class="v2:h-9 v2:w-11 v2:rounded-lg v2:font-sans relative grid h-7 w-9 place-items-center rounded-md font-mono font-bold transition-transform duration-150 hover:scale-105 motion-reduce:transition-none {(v2
+                    ? band?.v2
+                    : band?.cls) ?? 'bg-surface-2 text-dim'}">
                   {episode.voteAverage === null
                     ? "·"
                     : score(episode.voteAverage)}
@@ -91,10 +98,13 @@
   </table>
 </div>
 
-<ul class="text-dim mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+<ul
+  class="text-dim v2:mt-4 v2:gap-x-4 v2:text-sm mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
   {#each RATING_BANDS as band (band.min)}
     <li class="flex items-center gap-1">
-      <span class="h-2.5 w-3.5 rounded-sm {band.cls}" aria-hidden="true"></span>
+      <span
+        class="h-2.5 w-3.5 rounded-sm {v2 ? band.v2 : band.cls}"
+        aria-hidden="true"></span>
       {band.label()}
     </li>
   {/each}

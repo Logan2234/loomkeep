@@ -115,7 +115,9 @@
       : ''} {fillClass} h-full {rounded ? 'rounded-full' : ''} {completing
       ? 'progress-complete'
       : ''}"
-    style="width: {value === null ? 35 : displayValue}%; {fillStyle}"
+    style="width: {value === null
+      ? 35
+      : displayValue}%; background-image: var(--season-progress, none); {fillStyle}"
     {title}>
   </div>
 </div>

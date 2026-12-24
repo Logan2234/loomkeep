@@ -7,6 +7,7 @@
 
   import {
     addListItem,
+    addWorkToList,
     createList,
     getEditableLists,
     getListMembership,
@@ -22,6 +23,9 @@
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
+  import SelectionTick from "#lib/library/SelectionTick.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import CoverFan from "./CoverFan.svelte";
   import ListCoverGrid from "./ListCoverGrid.svelte";
   import Modal from "../ui/Modal.svelte";
   import Switch from "../ui/Switch.svelte";
@@ -32,18 +36,28 @@
   let {
     targetType,
     targetId,
+    href,
+    onListed,
     onClose,
   }: {
     targetType: ListItemTargetType;
-    targetId: string;
+    /** Null for a work the instance doesn't hold yet: it is on no list. */
+    targetId: string | null;
+    /** The work's page: what a work without an id is added by. */
+    href?: string;
+    /** The id a work without one got with its first list. */
+    onListed?: (id: string) => void;
     onClose: () => void;
   } = $props();
 
+  const v2 = isUiV2();
   const reduced = prefersReducedMotion();
 
   let query = $state("");
 
-  const membershipKey = $derived(keys.lists.membership(targetType, targetId));
+  const membershipKey = $derived(
+    keys.lists.membership(targetType, targetId ?? href ?? ""),
+  );
 
   const listsQuery = createApiQuery(() => ({
     key: keys.lists.editable(),
@@ -51,12 +65,15 @@
   }));
   const membershipQuery = createApiQuery(() => ({
     key: membershipKey,
-    fetch: () => getListMembership(targetType, targetId),
+    fetch: () => getListMembership(targetType, targetId!),
+    enabled: targetId !== null,
   }));
 
   const lists = $derived(listsQuery.data ?? []);
   const itemIdByList = $derived(membershipQuery.data ?? {});
-  const loading = $derived(listsQuery.loading || membershipQuery.loading);
+  const loading = $derived(
+    listsQuery.loading || (targetId !== null && membershipQuery.loading),
+  );
   const error = $derived(listsQuery.error ?? membershipQuery.error);
 
   const normalize = (value: string) =>
@@ -82,6 +99,14 @@
       !lists.some((list) => normalize(list.title) === normalize(newTitle)),
   );
 
+  async function add(listId: string) {
+    if (targetId !== null) {
+      await addListItem(listId, targetType, targetId);
+    } else if (href) {
+      onListed?.((await addWorkToList(listId, href)).targetId);
+    }
+  }
+
   const toggleMut = createApiMutation(() => ({
     mutate: async ({ list }: { list: MyListDto }) => {
       const existingItemId = itemIdByList[list.id];
@@ -91,7 +116,7 @@
         return;
       }
 
-      await addListItem(list.id, targetType, targetId);
+      await add(list.id);
     },
     invalidates: invalidate.listMembership(membershipKey),
     errorToast: true,
@@ -105,7 +130,7 @@
     mutate: async (title: string) => {
       // No visibility: the API applies the account's default list visibility.
       const list = await createList({ title, kind: "COLLECTION" });
-      await addListItem(list.id, targetType, targetId);
+      await add(list.id);
     },
     invalidates: invalidate.listMembership(membershipKey),
     errorToast: true,
@@ -116,6 +141,42 @@
     if (canCreate) createMut.mutate(newTitle);
   }
 </script>
+
+{#snippet stageRow(list: MyListDto)}
+  {@const checked = !!itemIdByList[list.id]}
+  <button
+    type="button"
+    role="checkbox"
+    aria-checked={checked}
+    aria-label={list.title}
+    class="-mx-2.5 flex w-[calc(100%+1.25rem)] items-center gap-3.5 rounded-xl px-2.5 py-2 text-left transition-[background-color,opacity] duration-150 disabled:opacity-50 {checked
+      ? 'bg-btn/12'
+      : 'hover:bg-surface-2'}"
+    disabled={busyId === list.id}
+    onclick={() => toggleMut.mutate({ list })}>
+    <CoverFan covers={list.previewImageUrls} title={list.title} />
+    <span class="min-w-0 flex-1">
+      <span class="block truncate font-semibold">{list.title}</span>
+      <span class="text-dim block truncate text-sm">
+        {[
+          list.role === "EDITOR" &&
+            m.list_owned_by_editor({ name: list.author.displayName }),
+          workCountLabel(list.itemCount),
+          LIST_VISIBILITY_LABEL[list.visibility].toLowerCase(),
+        ]
+          .filter(Boolean)
+          .join(", ")}
+      </span>
+    </span>
+    {#if checked}
+      <SelectionTick on class="h-7 w-7" />
+    {:else}
+      <span
+        class="h-7 w-7 rounded-full border-2 border-(--field)"
+        aria-hidden="true"></span>
+    {/if}
+  </button>
+{/snippet}
 
 {#snippet row(list: MyListDto)}
   {@const checked = !!itemIdByList[list.id]}
@@ -148,12 +209,13 @@
 
 {#snippet group(title: string, items: MyListDto[])}
   <section in:fade={{ duration: reduced ? 0 : 160 }}>
-    <h3 class="timecode text-micro px-2 pt-3 pb-1 tracking-wide uppercase">
+    <h3
+      class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case v2:px-0 v2:pt-1 v2:font-semibold px-2 pt-3 pb-1 tracking-wide uppercase">
       {title}
     </h3>
     {#each items as list (list.id)}
       <div animate:flip={{ duration: reduced ? 0 : 240 }}>
-        {@render row(list)}
+        {#if v2}{@render stageRow(list)}{:else}{@render row(list)}{/if}
       </div>
     {/each}
   </section>

@@ -46,6 +46,7 @@ const game: GameEntryDto = {
     coverUrl: null,
     canonicalSource: "IGDB",
     sourceId: "1",
+    releaseYear: null,
   },
 };
 const book: BookEntryDto = {
@@ -64,6 +65,7 @@ const book: BookEntryDto = {
     pageCount: null,
     canonicalSource: "OPEN_LIBRARY",
     sourceId: "OL1W",
+    releaseYear: null,
   },
 };
 

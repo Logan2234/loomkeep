@@ -4,7 +4,7 @@
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
-  import { adminFilterHref } from "#lib/shell/url-params.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import TabPanels from "#lib/ui/TabPanels.svelte";
   import Tabs from "#lib/ui/Tabs.svelte";
@@ -30,7 +30,7 @@
 
   function changeTab(next: Tab) {
     void goto(
-      adminFilterHref(page.url, { tab: next === "email" ? null : next }),
+      withSearchParams(page.url, { tab: next === "email" ? null : next }),
       {
         reset: false,
       },

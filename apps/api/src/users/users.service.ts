@@ -5,16 +5,13 @@ import {
   RealtimeEvent,
 } from "@loomkeep/shared/contracts";
 import { AcquisitionSource, Domain, XpReason } from "@loomkeep/shared/enums";
+import { isAdult } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Prisma, type User } from "@prisma/client";
 import * as bcrypt from "bcryptjs";
 import { CsvExportService } from "../account/csv-export.service";
 import { DataExportService } from "../account/data-export.service";
-import {
-  type CsvExportDto,
-  type UserDataExportDto,
-} from "../account/data-export.types";
 import { ApiKeysService } from "../api-keys/api-keys.service";
 import {
   BCRYPT_ROUNDS,
@@ -25,6 +22,7 @@ import { SessionCacheService } from "../auth/session-cache.service";
 import { revokeSessionsWith } from "../auth/session-revocation.util";
 import { AppException } from "../common/app.exception";
 import { randomNumericCode, sha256Hex } from "../common/crypto.util";
+import { HOUR_MS } from "../common/date.util";
 import { HibpService } from "../common/hibp.service";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
@@ -42,16 +40,16 @@ import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
 import type { SocialProfileResponseDto } from "../social/dto/social-profile-response.dto";
 import { ProfileService } from "../social/profile.service";
-import { isAdult } from "./age.util";
 import {
   matchesMimeType,
   reencodeAvatar,
   STORED_AVATAR_MIME_TYPE,
 } from "./avatar.util";
-import type { AccountDeletionSummaryResponseDto } from "./dto/account-deletion-summary-response.dto";
 import type { ChangeEmailDto } from "./dto/change-email.dto";
 import type { ChangePasswordDto } from "./dto/change-password.dto";
 import type { ConfirmEmailChangeDto } from "./dto/confirm-email-change.dto";
+import type { CsvExportResponseDto } from "./dto/csv-export-response.dto";
+import type { UserDataExportResponseDto } from "./dto/data-export/user-data-export-response.dto";
 import type {
   HomeLayoutBody,
   HomePhoneLayoutBody,
@@ -67,7 +65,7 @@ import { toHomeLayoutJson } from "./home-layout.util";
 import { preferencesOf, upsertPreferences } from "./preferences.util";
 import { signWidgetToken } from "./widget-token.util";
 
-const FULL_EXPORT_INTERVAL_MS = 60 * 60 * 1000;
+const FULL_EXPORT_INTERVAL_MS = HOUR_MS;
 
 // Decoded byte ceiling for an uploaded avatar — base64 for this is checked by
 // UploadAvatarDto's MaxLength, this is the belt-and-suspenders check on the
@@ -108,21 +106,7 @@ export class UsersService {
   }
 
   async getMe(userId: string): Promise<UserResponseDto> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      include: USER_DTO_INCLUDE,
-    });
-
-    if (!user) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.UserAccountNotFound,
-        undefined,
-        "User not found",
-      );
-    }
-
-    return toUserDto(user);
+    return toUserDto(await this.requireUser(userId));
   }
 
   /**
@@ -275,7 +259,7 @@ export class UsersService {
   async exportData(
     userId: string,
     now = Date.now(),
-  ): Promise<UserDataExportDto> {
+  ): Promise<UserDataExportResponseDto> {
     for (const [id, at] of this.lastFullExportAt) {
       if (now - at >= FULL_EXPORT_INTERVAL_MS) this.lastFullExportAt.delete(id);
     }
@@ -304,7 +288,10 @@ export class UsersService {
    * GDPR dump above. Deliberately not gated by `enabledDomains` — a domain the
    * user hid from their own nav is still theirs to export.
    */
-  async exportCsv(userId: string, domainParam: string): Promise<CsvExportDto> {
+  async exportCsv(
+    userId: string,
+    domainParam: string,
+  ): Promise<CsvExportResponseDto> {
     const domain = parseEnumParam(domainParam, Object.values(Domain), "domain");
     return { csv: await this.csvExport.buildCsv(userId, domain) };
   }
@@ -684,7 +671,8 @@ export class UsersService {
         },
       }),
     ]);
-    await this.mail.sendEmailChangeCode(
+    await this.mail.sendRequired(
+      "emailChangeCode",
       { email: dto.newEmail, locale: current.locale },
       code,
     );
@@ -763,12 +751,22 @@ export class UsersService {
       detail: `${current.email} → ${stored.newEmail}`,
       userAgent,
     });
-    await this.mail.sendEmailChanged(
-      current.email,
-      stored.newEmail,
-      current.locale,
-      occurredAt,
-    );
+    const { email: oldEmail, locale } = current;
+    const { newEmail } = stored;
+    await Promise.all([
+      this.mail.send(
+        "emailChangedOld",
+        { email: oldEmail, locale },
+        newEmail,
+        occurredAt,
+      ),
+      this.mail.send(
+        "emailChangedNew",
+        { email: newEmail, locale },
+        oldEmail,
+        occurredAt,
+      ),
+    ]);
     return toUserDto(user);
   }
 
@@ -811,214 +809,12 @@ export class UsersService {
       userId,
       userAgent,
     });
-    await this.mail.sendPasswordChanged(
+    await this.mail.send(
+      "passwordChanged",
       { email: current.email, locale: current.locale },
       await this.apiKeys.reviewAfterPasswordChange(userId),
       occurredAt,
     );
-  }
-
-  /**
-   * Live preview of what deleting the account would do, for the confirmation
-   * modal — every category is always present, even at 0 rows, so the summary
-   * reads as exhaustive. Mirrors the `onDelete` behaviour in the Prisma schema and
-   * AccountDeletionService: owned rows cascade away; what other members can
-   * see (reviews, comments, items added to their lists) is detached
-   * (SetNull) instead; lists with editors change hands.
-   */
-  async deletionSummary(
-    userId: string,
-  ): Promise<AccountDeletionSummaryResponseDto> {
-    const own = { userId };
-    const [
-      sessions,
-      user,
-      library,
-      episodeWatches,
-      movieRewatches,
-      games,
-      gamePlaythroughs,
-      gameSessions,
-      books,
-      bookReadings,
-      bookSessions,
-      readingGoals,
-      sessionTimers,
-      music,
-      musicRelistens,
-      soloLists,
-      listMemberships,
-      listMutes,
-      follows,
-      blocks,
-      reviewVotes,
-      commentReactions,
-      activityReactions,
-      notifications,
-      activity,
-      achievements,
-      savedViews,
-      visibilitySettings,
-      devices,
-      apiKeys,
-      passkeys,
-      recoveryCodes,
-      pushSubscriptions,
-      emailChanges,
-      emailedLinks,
-      premiumPlans,
-      subscriptions,
-      reviews,
-      reviewRevisions,
-      comments,
-      listItemsAdded,
-      reports,
-      imports,
-      securityEvents,
-      moderationDecisions,
-      removedContentCopies,
-      sharedLists,
-    ] = await Promise.all([
-      this.prisma.refreshToken.count({ where: own }),
-      this.prisma.userMfa.findUnique({
-        where: { userId },
-        select: { totpEnabled: true, emailEnabled: true },
-      }),
-      this.prisma.mediaEntry.count({ where: own }),
-      this.prisma.episodeWatch.count({ where: own }),
-      this.prisma.movieReplay.count({ where: { mediaEntry: own } }),
-      this.prisma.gameEntry.count({ where: own }),
-      this.prisma.gamePlaythrough.count({ where: { gameEntry: own } }),
-      this.prisma.gameSession.count({ where: { gameEntry: own } }),
-      this.prisma.bookEntry.count({ where: own }),
-      this.prisma.bookReading.count({ where: { bookEntry: own } }),
-      this.prisma.bookSession.count({ where: { bookEntry: own } }),
-      this.prisma.readingGoal.count({ where: own }),
-      this.prisma.sessionTimer.count({ where: own }),
-      this.prisma.musicEntry.count({ where: own }),
-      this.prisma.musicRelisten.count({ where: { musicEntry: own } }),
-      this.prisma.list.count({ where: { userId, members: { none: {} } } }),
-      this.prisma.listMember.count({ where: own }),
-      this.prisma.listNotificationMute.count({ where: own }),
-      this.prisma.follow.count({
-        where: { OR: [{ followerId: userId }, { followeeId: userId }] },
-      }),
-      this.prisma.block.count({
-        where: { OR: [{ blockerId: userId }, { blockedId: userId }] },
-      }),
-      this.prisma.reviewVote.count({ where: own }),
-      this.prisma.commentReaction.count({ where: own }),
-      this.prisma.activityReaction.count({ where: own }),
-      this.prisma.notification.count({ where: own }),
-      this.prisma.activityEvent.count({ where: own }),
-      this.prisma.userAchievement.count({ where: own }),
-      this.prisma.savedView.count({ where: own }),
-      this.prisma.visibilitySetting.count({ where: own }),
-      this.prisma.userDevice.count({ where: own }),
-      this.prisma.apiKey.count({ where: own }),
-      this.prisma.webauthnCredential.count({ where: own }),
-      this.prisma.mfaRecoveryCode.count({ where: own }),
-      this.prisma.pushSubscription.count({ where: own }),
-      this.prisma.emailChangeRequest.count({ where: own }),
-      this.prisma.userToken.count({ where: own }),
-      this.prisma.userEntitlement.count({
-        where: { userId, plan: "PREMIUM" },
-      }),
-      this.prisma.subscription.count({ where: own }),
-      this.prisma.review.count({ where: own }),
-      this.prisma.reviewRevision.count({ where: { review: own } }),
-      this.prisma.comment.count({ where: { authorId: userId } }),
-      // Items in the account's own solo lists go with those lists.
-      this.prisma.listItem.count({
-        where: {
-          addedById: userId,
-          NOT: { list: { userId, members: { none: {} } } },
-        },
-      }),
-      this.prisma.report.count({ where: { reporterId: userId } }),
-      this.prisma.importRun.count({ where: own }),
-      this.prisma.securityEvent.count({ where: own }),
-      this.prisma.moderationDecision.count({
-        where: { subjectUserId: userId },
-      }),
-      this.prisma.moderationDecision.count({
-        where: { subjectUserId: userId, contentSnapshot: { not: null } },
-      }),
-      this.prisma.list.findMany({
-        where: { userId, members: { some: {} } },
-        orderBy: { title: "asc" },
-        select: {
-          title: true,
-          members: {
-            orderBy: { createdAt: "asc" },
-            take: 1,
-            select: { user: { select: { displayName: true } } },
-          },
-        },
-      }),
-    ]);
-
-    const twoFactor =
-      Number(user?.totpEnabled ?? false) +
-      Number(user?.emailEnabled ?? false) +
-      recoveryCodes;
-
-    return {
-      sessions,
-      deleted: [
-        { category: "LIBRARY", count: library },
-        { category: "EPISODE_WATCHES", count: episodeWatches },
-        { category: "MOVIE_REWATCHES", count: movieRewatches },
-        { category: "GAMES", count: games },
-        { category: "GAME_PLAYTHROUGHS", count: gamePlaythroughs },
-        { category: "GAME_SESSIONS", count: gameSessions },
-        { category: "BOOKS", count: books },
-        { category: "BOOK_READINGS", count: bookReadings },
-        { category: "BOOK_SESSIONS", count: bookSessions },
-        { category: "READING_GOALS", count: readingGoals },
-        { category: "SESSION_TIMER", count: sessionTimers },
-        { category: "MUSIC", count: music },
-        { category: "MUSIC_RELISTENS", count: musicRelistens },
-        { category: "LISTS", count: soloLists },
-        { category: "LIST_MEMBERSHIPS", count: listMemberships },
-        { category: "LIST_MUTES", count: listMutes },
-        { category: "FOLLOWS", count: follows },
-        { category: "BLOCKS", count: blocks },
-        {
-          category: "REACTIONS",
-          count: reviewVotes + commentReactions + activityReactions,
-        },
-        { category: "NOTIFICATIONS", count: notifications },
-        { category: "ACTIVITY", count: activity },
-        { category: "PROGRESSION", count: achievements },
-        { category: "SAVED_VIEWS", count: savedViews },
-        { category: "VISIBILITY_SETTINGS", count: visibilitySettings },
-        { category: "DEVICES", count: devices },
-        { category: "API_KEYS", count: apiKeys },
-        { category: "PASSKEYS", count: passkeys },
-        { category: "TWO_FACTOR", count: twoFactor },
-        { category: "PUSH_SUBSCRIPTIONS", count: pushSubscriptions },
-        { category: "PENDING_REQUESTS", count: emailChanges + emailedLinks },
-        { category: "PREMIUM", count: premiumPlans + subscriptions },
-        { category: "REVIEW_REVISIONS", count: reviewRevisions },
-      ],
-      anonymized: [
-        { category: "REVIEWS", count: reviews },
-        { category: "COMMENTS", count: comments },
-        { category: "LIST_ITEMS_ADDED", count: listItemsAdded },
-        { category: "REPORTS", count: reports },
-        { category: "IMPORTS", count: imports },
-      ],
-      transferredLists: sharedLists.map((list) => ({
-        title: list.title,
-        newOwner: list.members[0].user.displayName,
-      })),
-      kept: [
-        { category: "SECURITY_EVENTS", count: securityEvents },
-        { category: "MODERATION_DECISIONS", count: moderationDecisions },
-        { category: "REMOVED_CONTENT_COPIES", count: removedContentCopies },
-      ],
-    };
   }
 
   /** Live check backing the debounced availability hint in the username form. */
@@ -1064,14 +860,7 @@ export class UsersService {
     return toUserDto(user);
   }
 
-  /**
-   * Loads the account and re-confirms its password, which a password change
-   * still asks for itself on top of any recent confirmation.
-   */
-  private async requireVerifiedUser(
-    userId: string,
-    currentPassword: string,
-  ): Promise<User> {
+  private async requireUser(userId: string) {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
       include: USER_DTO_INCLUDE,
@@ -1085,6 +874,19 @@ export class UsersService {
         "User not found",
       );
     }
+
+    return user;
+  }
+
+  /**
+   * Loads the account and re-confirms its password, which a password change
+   * still asks for itself on top of any recent confirmation.
+   */
+  private async requireVerifiedUser(
+    userId: string,
+    currentPassword: string,
+  ): Promise<User> {
+    const user = await this.requireUser(userId);
 
     if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
       throw new AppException(

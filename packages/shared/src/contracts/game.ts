@@ -55,6 +55,7 @@ export const GAME_SORT_KEYS = [
   "playtime",
   "finished",
   "started",
+  "released",
   "status",
 ] as const;
 export type GameSortKey = (typeof GAME_SORT_KEYS)[number];

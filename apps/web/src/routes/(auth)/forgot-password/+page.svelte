@@ -1,7 +1,8 @@
 <script lang="ts">
+  import AuthTitle from "#lib/auth/AuthTitle.svelte";
+  import AuthField from "#lib/auth/AuthField.svelte";
   import { forgotPassword } from "#lib/api/client.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
-  import FieldError from "#lib/ui/FieldError.svelte";
   import { m } from "#lib/paraglide/messages.js";
 
   let email = $state("");
@@ -24,32 +25,30 @@
 </svelte:head>
 
 <div class="flex flex-col gap-4">
-  <h1 class="font-display text-2xl font-bold">
+  <AuthTitle>
     {m.auth_forgot_password_title()}
-  </h1>
+  </AuthTitle>
 
   {#if !submitted}
     <p class="text-dim text-sm">
       {m.auth_forgot_password_body()}
     </p>
     <form onsubmit={submit} class="flex flex-col gap-4">
-      <input
-        type="email"
-        name="email"
-        autocomplete="email"
-        enterkeyhint="send"
-        aria-label={m.common_email()}
-        aria-invalid={submitMut.fieldErrors.email ? "true" : undefined}
-        aria-describedby={submitMut.fieldErrors.email
-          ? "forgot-password-email-error"
-          : undefined}
-        placeholder={m.common_email()}
-        bind:value={email}
-        required
-        class="input" />
-      <FieldError
-        id="forgot-password-email-error"
-        message={submitMut.fieldErrors.email} />
+      <AuthField label={m.common_email()} error={submitMut.fieldErrors.email}>
+        {#snippet children(field)}
+          <input
+            {...field}
+            type="email"
+            name="email"
+            autocomplete="email"
+            enterkeyhint="send"
+            aria-label={m.common_email()}
+            placeholder={m.common_email()}
+            bind:value={email}
+            required
+            class="input" />
+        {/snippet}
+      </AuthField>
       {#if submitMut.error}
         <p class="text-danger text-sm">{submitMut.error}</p>
       {/if}

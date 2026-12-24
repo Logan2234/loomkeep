@@ -18,7 +18,7 @@ function make() {
       ]),
     },
   };
-  const mail = { sendJobAlert: vi.fn().mockResolvedValue(undefined) };
+  const mail = { send: vi.fn().mockResolvedValue(undefined) };
   const service = new JobAlertService(
     mail as unknown as MailService,
     new AdminAlertService(
@@ -38,8 +38,9 @@ describe("JobAlertService", () => {
 
     await service.jobFailed(JOB_KEYS.BACKUP, error);
 
-    expect(mail.sendJobAlert).toHaveBeenCalledTimes(2);
-    expect(mail.sendJobAlert).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledTimes(2);
+    expect(mail.send).toHaveBeenCalledWith(
+      "jobAlert",
       { email: "a@example.test", locale: "fr" },
       { jobKey: JOB_KEYS.BACKUP, error: "dump failed" },
     );
@@ -53,7 +54,8 @@ describe("JobAlertService", () => {
 
     await service.jobRecovered(JOB_KEYS.BACKUP);
 
-    expect(mail.sendJobAlert).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "jobAlert",
       { email: "b@example.test", locale: "en" },
       { jobKey: JOB_KEYS.BACKUP, error: null },
     );
@@ -62,7 +64,7 @@ describe("JobAlertService", () => {
 
   it("swallows a mail failure so the job's own outcome is untouched", async () => {
     const { service, mail } = make();
-    mail.sendJobAlert.mockRejectedValue(new Error("SMTP down"));
+    mail.send.mockRejectedValue(new Error("SMTP down"));
 
     await expect(
       service.jobFailed(JOB_KEYS.BACKUP, new Error("boom")),

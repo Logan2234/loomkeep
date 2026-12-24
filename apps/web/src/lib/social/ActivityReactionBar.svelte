@@ -1,11 +1,8 @@
 <script lang="ts">
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
+  import { ACTIVITY_EMOTES, EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import {
-    ACTIVITY_EMOTES,
-    type ActivityReactionState,
-  } from "./activity-reactions.svelte.js";
+  import { type ActivityReactionState } from "./activity-reactions.svelte.js";
 
   let {
     reactions,
@@ -41,7 +38,7 @@
         reactions.toggle(emote);
         releasePointerFocus(e);
       }}>
-      {COMMENT_EMOTE_DISPLAY[emote]}
+      {EMOTE_GLYPHS[emote]}
     </button>
   {/each}
   {#if onreply}

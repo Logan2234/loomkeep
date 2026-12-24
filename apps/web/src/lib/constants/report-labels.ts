@@ -1,5 +1,6 @@
 import { m } from "#lib/paraglide/messages.js";
 import { type SelectOption } from "#lib/types/select-option.js";
+import type { Tone } from "#lib/ui/tone.js";
 import type {
   ModerationLegalBasis,
   ReportCategory,
@@ -21,10 +22,10 @@ export const REPORT_STATUS_LABELS: Record<ReportStatus, string> = {
   },
 };
 
-export const REPORT_STATUS_COLORS: Record<ReportStatus, string> = {
-  PENDING: "border-accent/40 bg-accent/10 text-accent",
-  RESOLVED: "border-success/40 bg-success/10 text-success",
-  DISMISSED: "border-border bg-surface-2 text-dim",
+export const REPORT_STATUS_TONES: Record<ReportStatus, Tone> = {
+  PENDING: "accent",
+  RESOLVED: "success",
+  DISMISSED: "neutral",
 };
 
 export const REPORT_CATEGORY_ORDER: ReportCategory[] = [

@@ -13,7 +13,7 @@ import {
   type RefreshOutcome,
   summarizeRefresh,
 } from "../common/catalog-sync.util";
-import { startOfUtcDay } from "../common/date.util";
+import { DAY_MS, startOfUtcDay } from "../common/date.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
@@ -24,6 +24,7 @@ import {
   type JobSkipped,
 } from "../jobs/job-run.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { isItemUpcoming } from "../work/release-date.util";
 import type { MusicBarcodeResponseDto } from "./dto/music-barcode-response.dto";
 import type {
   MusicDetails,
@@ -31,7 +32,7 @@ import type {
 } from "./dto/music-detail-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import type { TrackCreditsResponseDto } from "./dto/music-track-credits-response.dto";
-import { isAlbumUpcoming, toReleasePrecision } from "./music-release.util";
+import { toReleasePrecision } from "./music-release.util";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {
   MusicCatalogProvider,
@@ -49,13 +50,13 @@ import {
 // MusicBrainz takes one request a second from the whole instance, shared with
 // every search and import. One album at a time, 100 a run: under two minutes
 // of the provider's time every 6 hours.
-const BACKGROUND_SYNC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const UPCOMING_SYNC_TTL_MS = 24 * 60 * 60 * 1000;
+const BACKGROUND_SYNC_TTL_MS = 7 * DAY_MS;
+const UPCOMING_SYNC_TTL_MS = DAY_MS;
 const MAX_REFRESHED_PER_RUN = 100;
 
 // MusicBrainz answers one request a second for the whole instance: a search,
 // an album page or its extras seen in the last day are answered from memory.
-const LIVE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const LIVE_CACHE_TTL_MS = DAY_MS;
 const LIVE_CACHE_MAX_ENTRIES = 500;
 
 @Injectable()
@@ -207,6 +208,42 @@ export class MusicItemService {
     };
   }
 
+  /**
+   * The title and primary type of each album known to the local catalog,
+   * else to the albums already stored. Never the live API: an import asks for
+   * hundreds at once. An album neither knows is left out.
+   */
+  async albumTypes(
+    sourceIds: string[],
+  ): Promise<Map<string, { title: string; type: string | null }>> {
+    const known = (await this.localCatalog.isReady())
+      ? await this.localCatalog.albumTypes(sourceIds).catch((err) => {
+          this.logger.warn("Local MusicBrainz album types unreadable", err);
+          return new Map<string, { title: string; type: string | null }>();
+        })
+      : new Map<string, { title: string; type: string | null }>();
+
+    const missing = sourceIds.filter((id) => !known.has(id));
+    if (missing.length === 0) return known;
+
+    const stored = await this.prisma.musicExternalId.findMany({
+      where: { source: MusicSource.MUSICBRAINZ, externalId: { in: missing } },
+      select: {
+        externalId: true,
+        musicItem: { select: { title: true, albumType: true } },
+      },
+    });
+
+    for (const ref of stored) {
+      known.set(ref.externalId, {
+        title: ref.musicItem.title,
+        type: ref.musicItem.albumType,
+      });
+    }
+
+    return known;
+  }
+
   /** Null when the local catalog can't answer: the live API does. */
   private async searchLocally(
     query: string,
@@ -281,7 +318,7 @@ export class MusicItemService {
       trackCount: details.trackCount,
       releaseDate: details.releaseDate,
       releaseDatePrecision: details.releaseDatePrecision,
-      upcoming: isAlbumUpcoming({
+      upcoming: isItemUpcoming({
         releaseDate: details.releaseDate ? new Date(details.releaseDate) : null,
         releaseDatePrecision: toReleasePrecision(details.releaseDatePrecision),
       }),

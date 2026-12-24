@@ -168,7 +168,7 @@
            not produce two notifications competing at the top. -->
       <p
         class="text-accent flex items-center gap-1.5 text-xs font-bold"
-        transition:fly|global={{
+        transition:fly={{
           y: reduced ? 0 : -6,
           duration: reduced ? 0 : 220,
         }}>

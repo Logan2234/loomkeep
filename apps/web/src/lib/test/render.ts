@@ -17,5 +17,6 @@ export function renderWithQuery<C extends Component<any>>(
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   const result = render(QueryHarness, { props: { client, component, props } });
-  return { ...result, client };
+  const instance = () => result.component.instance() as ReturnType<C>;
+  return { ...result, client, instance };
 }

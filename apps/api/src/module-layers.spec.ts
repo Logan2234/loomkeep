@@ -96,6 +96,16 @@ const LAYER_OF = new Map<string, number>(
     modules.map((module) => [module, index] as const),
   ),
 );
+const folderOf = (path: string) => path.split("/")[0];
+const layersOf = (folder: string) =>
+  [...LAYER_OF]
+    .filter(([module]) => folderOf(module) === folder)
+    .map(([, layer]) => layer);
+// Out of the table, a folder is neither above nor below anything.
+const lowestLayer = (folder: string) =>
+  layersOf(folder).length ? Math.min(...layersOf(folder)) : -Infinity;
+const highestLayer = (folder: string) =>
+  layersOf(folder).length ? Math.max(...layersOf(folder)) : Infinity;
 const layerName = (module: string) => LAYERS[LAYER_OF.get(module)!].name;
 
 describe("module layers", () => {
@@ -127,6 +137,39 @@ describe("module layers", () => {
 
     expect(offenders).toEqual([]);
   });
+
+  // `work/` has no module of its own, so the check above can't see it: it
+  // holds what the four domains share, and stays below whatever reads them.
+  it("keeps work/ below the modules that read every domain", () => {
+    const domains = LAYERS.findIndex(({ name }) => name === "domains");
+    const offenders = sourceImports()
+      .filter(({ file }) => folderOf(file) === "work")
+      .filter(({ imported }) => lowestLayer(folderOf(imported)) > domains)
+      .map(({ file, imported }) => `${file} imports ${imported}`);
+
+    expect(offenders).toEqual([]);
+  });
+
+  // A file ties its module to another one as surely as `imports: []` does. Any
+  // layer may read what an owner publishes on purpose, though: its events, its
+  // writers and queries, and the stateless rules of a `.util` or of `work/`.
+  // A DTO, guard, decorator, config or service read from below moves down.
+  it("reaches into a higher layer only for what its owner publishes", () => {
+    const offenders = sourceImports()
+      .filter(
+        ({ imported }) =>
+          folderOf(imported) !== "work" &&
+          !/\.(events|writer|queries|util)$/.test(imported),
+      )
+      .filter(
+        ({ file, imported }) =>
+          folderOf(file) !== folderOf(imported) &&
+          lowestLayer(folderOf(imported)) > highestLayer(folderOf(file)),
+      )
+      .map(({ file, imported }) => `${file} imports ${imported}`);
+
+    expect(offenders).toEqual([]);
+  });
 });
 
 function moduleFiles(dir: string): string[] {
@@ -137,6 +180,20 @@ function moduleFiles(dir: string): string[] {
       ? [posixRelative(full).replace(/\.ts$/, "")]
       : [];
   });
+}
+
+function sourceImports(): { file: string; imported: string }[] {
+  return readdirSync(__dirname, { recursive: true, encoding: "utf-8" })
+    .filter((file) => file.endsWith(".ts") && !file.endsWith(".spec.ts"))
+    .flatMap((file) => {
+      const path = join(__dirname, file);
+      return [
+        ...readFileSync(path, "utf-8").matchAll(/from\s+"(\.{1,2}\/[^"]+)"/g),
+      ].map((match) => ({
+        file: posixRelative(path),
+        imported: posixRelative(resolve(path, "..", match[1])),
+      }));
+    });
 }
 
 // The layer table is keyed by "folder/file", whatever the platform's separator.

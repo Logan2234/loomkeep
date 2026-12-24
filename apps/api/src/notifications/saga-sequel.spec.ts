@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import { allDomainsConfig } from "../test-utils/stubs";
 import { NotificationService } from "./notification.service";
+import { ReleaseScanService } from "./release-scan.service";
 
 const DUNE_3 = {
   id: "sm-3",
@@ -62,12 +63,16 @@ function makeService({
     },
   };
   const push = { sendToUser: vi.fn().mockResolvedValue(undefined) };
-  const mail = { sendSagaSequel: vi.fn().mockResolvedValue(undefined) };
-  const service = new NotificationService(
+  const mail = { send: vi.fn().mockResolvedValue(undefined) };
+  const service = new ReleaseScanService(
     prisma as never,
     { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
-    { emitToUser: vi.fn() } as never,
-    push as never,
+    new NotificationService(
+      prisma as never,
+      { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
+      { emitToUser: vi.fn() } as never,
+      push as never,
+    ),
     mail as never,
     allDomainsConfig(),
   );
@@ -84,7 +89,7 @@ const fan = (id: string, alertPrefs: object = {}) => ({
   },
 });
 
-describe("NotificationService · sequel announcements", () => {
+describe("ReleaseScanService · sequel announcements", () => {
   it("rings and pushes everyone who finished part of the saga, once", async () => {
     const { service, prisma, push, mail } = makeService({
       recipients: [fan("u1")],
@@ -107,7 +112,7 @@ describe("NotificationService · sequel announcements", () => {
     );
     expect(push.sendToUser).toHaveBeenCalledOnce();
     // Email is off by default for this alert.
-    expect(mail.sendSagaSequel).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
     expect(prisma.sagaMember.update).toHaveBeenCalledWith({
       where: { id: "sm-3" },
       data: { notifiedAt: expect.any(Date) },
@@ -121,7 +126,8 @@ describe("NotificationService · sequel announcements", () => {
 
     await service.scanAll();
 
-    expect(mail.sendSagaSequel).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "sagaSequel",
       expect.objectContaining({ id: "u1" }),
       "Dune: Part Three",
       "Dune Collection",
@@ -139,7 +145,7 @@ describe("NotificationService · sequel announcements", () => {
 
     await service.scanAll();
 
-    expect(mail.sendSagaSequel).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("only asks for finishers who don't already track the new work", async () => {

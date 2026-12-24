@@ -1,9 +1,12 @@
+import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
 import { type MessageWorkKind } from "@loomkeep/shared/contracts";
 import { CatalogSource, Domain, type MediaType } from "@loomkeep/shared/enums";
+import { workPath } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { BookItemService } from "../books/book-item.service";
 import { sleep } from "../common/async.util";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import { GameItemService } from "../games/game-item.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MediaProgressService } from "../media/media-progress.service";
@@ -19,9 +22,7 @@ import {
   foldForSearch,
   parseWorkQuery,
   rankWorks,
-  SEARCH_DOMAINS,
   type ParsedWorkQuery,
-  type SearchDomain,
   type WorkCandidate,
 } from "./work-search-ranking";
 
@@ -52,6 +53,7 @@ interface CatalogWork {
   sourceId: string;
   kind: MessageWorkKind;
   title: string;
+  by: string | null;
   imageUrl: string | null;
   year: number | null;
   isAdult: boolean;
@@ -62,6 +64,7 @@ interface LocalRow {
   sourceId: string;
   kind: string;
   title: string;
+  by: string | null;
   imageUrl: string | null;
   year: number | null;
   isAdult: boolean;
@@ -77,13 +80,14 @@ interface StatusRow {
 
 /** Each domain's tables, for the instance's own works. */
 const TABLES: Record<
-  SearchDomain,
+  WorkDomain,
   {
     item: Prisma.Sql;
     externals: Prisma.Sql;
     entries: Prisma.Sql;
     itemKey: Prisma.Sql;
     image: Prisma.Sql;
+    by: Prisma.Sql;
     kind: Prisma.Sql;
     adult: Prisma.Sql;
   }
@@ -94,6 +98,7 @@ const TABLES: Record<
     entries: Prisma.raw(`"MediaEntry"`),
     itemKey: Prisma.raw(`"mediaItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`NULL::text`),
     kind: Prisma.raw(`i.type::text`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -103,6 +108,7 @@ const TABLES: Record<
     entries: Prisma.raw(`"GameEntry"`),
     itemKey: Prisma.raw(`"gameItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`NULL::text`),
     kind: Prisma.raw(`'GAME'`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -112,6 +118,7 @@ const TABLES: Record<
     entries: Prisma.raw(`"BookEntry"`),
     itemKey: Prisma.raw(`"bookItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`NULLIF(i.authors[1], '')`),
     kind: Prisma.raw(`'BOOK'`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -121,21 +128,16 @@ const TABLES: Record<
     entries: Prisma.raw(`"MusicEntry"`),
     itemKey: Prisma.raw(`"musicItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`NULLIF(array_to_string(i.artists, ', '), '')`),
     kind: Prisma.raw(`'MUSIC'`),
     adult: Prisma.raw(`false`),
   },
 };
 
-const SECTION: Record<Exclude<SearchDomain, "MEDIA">, string> = {
-  [Domain.GAMES]: "games",
-  [Domain.BOOKS]: "books",
-  [Domain.MUSIC]: "music",
-};
-
-function workHref(domain: SearchDomain, kind: string, sourceId: string) {
+function workHref(domain: WorkDomain, kind: string, sourceId: string) {
   return domain === Domain.MEDIA
-    ? `/app/media/${kind.toLowerCase()}/${sourceId}`
-    : `/app/${SECTION[domain]}/${sourceId}`;
+    ? workPath({ domain, type: kind as MediaType, sourceId })
+    : workPath({ domain, sourceId });
 }
 
 const refKey = (ref: { source: string; sourceId: string; kind: string }) =>
@@ -148,10 +150,10 @@ const refKey = (ref: { source: string; sourceId: string; kind: string }) =>
  */
 @Injectable()
 export class WorkSearchService {
-  private readonly catalogCache = new Map<
-    string,
-    { at: number; works: Promise<CatalogWork[]> }
-  >();
+  private readonly catalogCache = new ExpiringCache<CatalogWork[]>(
+    CATALOG_CACHE_TTL_MS,
+    CATALOG_CACHE_MAX,
+  );
 
   constructor(
     private readonly prisma: PrismaService,
@@ -175,7 +177,7 @@ export class WorkSearchService {
       this.domainGate.getEnabledDomains(userId),
       this.ageGate.allowsAdultContent(userId),
     ]);
-    const domains = SEARCH_DOMAINS.filter(
+    const domains = WORK_DOMAINS.filter(
       (domain) =>
         enabled.includes(domain) && (!query.isbn || domain === Domain.BOOKS),
     );
@@ -221,6 +223,7 @@ export class WorkSearchService {
           hit: {
             kind: work.kind,
             title: work.title,
+            by: work.by,
             imageUrl: work.imageUrl,
             href,
             year: work.year,
@@ -231,7 +234,7 @@ export class WorkSearchService {
       }
     }
 
-    const kept = new Map<SearchDomain, number>();
+    const kept = new Map<WorkDomain, number>();
     const ranked = rankWorks([...byHref.values()], raw, query).filter(
       ({ domain }) => {
         const count = (kept.get(domain) ?? 0) + 1;
@@ -251,7 +254,7 @@ export class WorkSearchService {
 
   /** The instance's works of one domain whose title holds the query. */
   private async local(
-    domain: SearchDomain,
+    domain: WorkDomain,
     query: ParsedWorkQuery,
     allowAdult: boolean,
   ): Promise<WorkCandidate[]> {
@@ -270,6 +273,7 @@ export class WorkSearchService {
         x."externalId" AS "sourceId",
         ${t.kind} AS kind,
         i.title,
+        ${t.by} AS by,
         ${t.image} AS "imageUrl",
         EXTRACT(YEAR FROM i."releaseDate")::int AS year,
         ${t.adult} AS "isAdult",
@@ -291,6 +295,7 @@ export class WorkSearchService {
       hit: {
         kind: row.kind as MessageWorkKind,
         title: row.title,
+        by: row.by,
         imageUrl: row.imageUrl,
         href: workHref(domain, row.kind, row.sourceId),
         year: row.year,
@@ -305,37 +310,23 @@ export class WorkSearchService {
    * than {@link CATALOG_TIMEOUT_MS}.
    */
   private async catalog(
-    domain: SearchDomain,
+    domain: WorkDomain,
     query: ParsedWorkQuery,
     lang: string | undefined,
   ): Promise<CatalogWork[] | null> {
     const text = query.isbn ? `isbn:${query.isbn}` : query.text;
     const key = `${domain}|${lang ?? ""}|${foldForSearch(text)}`;
-    const now = Date.now();
-    let cached = this.catalogCache.get(key);
-
-    if (!cached || now - cached.at > CATALOG_CACHE_TTL_MS) {
-      const works = this.askCatalog(domain, text, lang);
-      cached = { at: now, works };
-      this.catalogCache.delete(key);
-      this.catalogCache.set(key, cached);
-      // A failed answer isn't kept: the next search asks again.
-      works.catch(() => this.catalogCache.delete(key));
-
-      if (this.catalogCache.size > CATALOG_CACHE_MAX) {
-        const oldest = this.catalogCache.keys().next().value as string;
-        this.catalogCache.delete(oldest);
-      }
-    }
 
     return Promise.race([
-      cached.works,
+      this.catalogCache.getOrLoad(key, () =>
+        this.askCatalog(domain, text, lang),
+      ),
       sleep(CATALOG_TIMEOUT_MS).then(() => null),
     ]).catch(() => null);
   }
 
   private async askCatalog(
-    domain: SearchDomain,
+    domain: WorkDomain,
     text: string,
     lang: string | undefined,
   ): Promise<CatalogWork[]> {
@@ -351,6 +342,7 @@ export class WorkSearchService {
           sourceId: media.sourceId,
           kind: media.type,
           title: media.title,
+          by: null,
           imageUrl: media.coverUrl,
           year: media.year,
           isAdult: media.isAdult,
@@ -364,6 +356,7 @@ export class WorkSearchService {
             sourceId: game.sourceId,
             kind: "GAME",
             title: game.title,
+            by: null,
             imageUrl: game.coverUrl,
             year: game.year,
             isAdult: game.isAdult,
@@ -376,6 +369,7 @@ export class WorkSearchService {
           sourceId: book.sourceId,
           kind: "BOOK",
           title: book.title,
+          by: book.authors[0] ?? null,
           imageUrl: book.coverUrl,
           year: book.year,
           isAdult: book.isAdult,
@@ -387,6 +381,7 @@ export class WorkSearchService {
           sourceId: album.sourceId,
           kind: "MUSIC",
           title: album.title,
+          by: album.artists.join(", ") || null,
           imageUrl: album.coverUrl,
           year: album.year,
           isAdult: false,
@@ -404,7 +399,7 @@ export class WorkSearchService {
     refs: WorkCandidate[],
   ): Promise<void> {
     const rows = await Promise.all([
-      ...SEARCH_DOMAINS.filter((domain) => domain !== Domain.MEDIA).map(
+      ...WORK_DOMAINS.filter((domain) => domain !== Domain.MEDIA).map(
         (domain) => {
           const ids = refs
             .filter((ref) => ref.domain === domain)

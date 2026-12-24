@@ -9,6 +9,7 @@ import type { AgeGateService } from "../../../users/age-gate.service";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
+import { ImportRunService } from "../../import-run.service";
 import { StoryGraphImportSource } from "./storygraph.source";
 
 const HEADER =
@@ -75,6 +76,9 @@ function setup(
       findUnique: vi.fn().mockResolvedValue({ email: "test@example.com" }),
     },
     importRun: { create: vi.fn(), upsert: vi.fn() },
+    importAnalysisCounter: {
+      upsert: vi.fn().mockResolvedValue({ count: 1 }),
+    },
   };
   const ageGate = {
     allowsAdultContent: vi.fn().mockResolvedValue(overrides.allowAdult ?? true),
@@ -91,14 +95,21 @@ function setup(
     [source],
     prisma as unknown as PrismaService,
     {} as never,
-    { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never, // XpService stub
-    { evaluate: vi.fn() } as never, // AchievementService stub
     {
       emitToUser: vi.fn(),
       isOnline: vi.fn().mockResolvedValue(true),
-    } as never, // EventsGateway stub
-    { create: vi.fn() } as never, // NotificationService stub
-    { importFailed: vi.fn() } as never, // ImportAlertService stub
+    } as never,
+    { create: vi.fn() } as never,
+    { importFailed: vi.fn() } as never,
+    new ImportRunService(
+      prisma as unknown as PrismaService,
+      { award: vi.fn(), awardMany: vi.fn(), revokeBySource: vi.fn() } as never,
+      { evaluate: vi.fn() } as never,
+      {
+        emitToUser: vi.fn(),
+        isOnline: vi.fn().mockResolvedValue(true),
+      } as never,
+    ),
   );
   return { service, bookItemService, upsert, createMany, deleteMany, reviews };
 }

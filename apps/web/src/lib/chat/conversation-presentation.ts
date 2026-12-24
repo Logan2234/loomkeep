@@ -8,11 +8,23 @@ import { chatPreview } from "#lib/chat/chat-markdown.js";
 import { localDayKey } from "#lib/gamification/xp-history.js";
 import { m } from "#lib/paraglide/messages.js";
 import { formatDate, formatTime } from "#lib/ui/format.js";
-import { episodeCode, type MessageWorkKind } from "@loomkeep/shared/contracts";
+import { type MessageWorkKind } from "@loomkeep/shared/contracts";
+import { episodeCode } from "@loomkeep/shared/rules";
 import { typingInField } from "./MarkdownField.svelte";
 
 export function conversationName(conversation: ConversationDto): string {
   return conversation.peer?.displayName ?? m.chat_deleted_account();
+}
+
+/** The conversations whose friend's name contains what was typed. */
+export function matchingConversations(
+  conversations: ConversationDto[],
+  search: string,
+): ConversationDto[] {
+  const needle = search.trim().toLowerCase();
+  return conversations.filter((conversation) =>
+    (conversation.peer?.displayName ?? "").toLowerCase().includes(needle),
+  );
 }
 
 /** A search result, from a conversation or a work's discussion. */

@@ -1,9 +1,12 @@
 import { vi } from "vitest";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { BooksController } from "../books/books.controller";
+import { ReadingGoalService } from "../books/reading-goal.service";
 import { GamesController } from "../games/games.controller";
 import { MediaLibraryController } from "../media/media-library.controller";
+import { MediaWatchBatchService } from "../media/media-watch-batch.service";
 import { MusicController } from "../music/music.controller";
+import { RelistenService } from "../music/relisten.service";
 import type { ListEntriesFilters } from "./entry-lifecycle.util";
 
 const viewer: JwtPayload = { sub: "viewer", email: "viewer@example.com" };
@@ -18,7 +21,14 @@ describe("library pagination boundaries", () => {
     return {
       service,
       controllers: [
-        new BooksController(null!, service as never, null!, null!, null!),
+        new BooksController(
+          null!,
+          service as never,
+          service as unknown as ReadingGoalService,
+          null!,
+          null!,
+          null!,
+        ),
         new GamesController(
           null!,
           service as never,
@@ -27,9 +37,19 @@ describe("library pagination boundaries", () => {
           null!,
           null!,
         ),
-        new MusicController(null!, service as never, null!),
+        new MusicController(
+          null!,
+          service as never,
+          service as unknown as RelistenService,
+          null!,
+        ),
       ],
-      media: new MediaLibraryController(service as never, null!, null!),
+      media: new MediaLibraryController(
+        service as never,
+        null!,
+        null! as unknown as MediaWatchBatchService,
+        null!,
+      ),
     };
   };
 
@@ -38,32 +58,22 @@ describe("library pagination boundaries", () => {
     async (page) => {
       const { service, controllers, media } = libraries();
 
+      const query = {
+        q: "book",
+        favorite: "true",
+        status: ["PLANNED"],
+        sort: "title",
+        order: "asc",
+        page,
+        limit: "9999",
+        lang: "fr",
+      };
+
       for (const controller of controllers) {
-        await controller.listEntries(
-          viewer,
-          "book",
-          "true",
-          ["PLANNED"],
-          "title",
-          "asc",
-          page,
-          "9999",
-          "fr",
-        );
+        await controller.listEntries(viewer, query);
       }
 
-      await media.listEntries(
-        viewer,
-        "book",
-        "true",
-        ["PLANNED"],
-        ["MOVIE"],
-        "title",
-        "asc",
-        page,
-        "9999",
-        "fr",
-      );
+      await media.listEntries(viewer, { ...query, type: ["MOVIE"] });
       expect(service.listEntries).toHaveBeenCalledTimes(4);
 
       for (const [, filters] of service.listEntries.mock.calls) {
@@ -84,6 +94,7 @@ describe("library pagination boundaries", () => {
     const books = new BooksController(
       null!,
       null!,
+      null! as unknown as ReadingGoalService,
       null!,
       sessions as never,
       null!,

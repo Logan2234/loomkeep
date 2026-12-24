@@ -258,8 +258,9 @@ describe("ProfileService.getProfile xp", () => {
 });
 
 describe("ProfileService.getProfile streak", () => {
-  // A stranger viewing a public profile that keeps every facet on "nobody".
-  function makeStatsProfile() {
+  // By default a stranger viewing a public profile that keeps every facet on
+  // "nobody".
+  function makeStatsProfile(viewer: Partial<ViewerRelation> = {}) {
     const today = new Date();
     const prisma = {
       user: {
@@ -279,17 +280,23 @@ describe("ProfileService.getProfile streak", () => {
       review: { findMany: vi.fn().mockResolvedValue([]) },
       comment: { count: vi.fn().mockResolvedValue(0) },
       list: { findMany: vi.fn().mockResolvedValue([]) },
+      mediaEntry: { count: vi.fn().mockResolvedValue(0) },
+      gameEntry: { count: vi.fn().mockResolvedValue(0) },
+      bookEntry: { count: vi.fn().mockResolvedValue(0) },
       episodeWatch: { findMany: vi.fn().mockResolvedValue([]) },
       gameSession: {
         findMany: vi.fn().mockResolvedValue([{ occurredAt: today }]),
       },
       bookSession: { findMany: vi.fn().mockResolvedValue([]) },
-      musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+      musicEntry: {
+        count: vi.fn().mockResolvedValue(0),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
       musicRelisten: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
 
     const visibility = {
-      getRelation: vi.fn().mockResolvedValue(relation({})),
+      getRelation: vi.fn().mockResolvedValue(relation(viewer)),
       getSettingsMap: vi.fn().mockResolvedValue(new Map()),
       audienceFor: vi.fn().mockReturnValue(VisibilityAudience.NONE),
       toRelationshipDto: vi.fn().mockReturnValue({}),
@@ -311,6 +318,17 @@ describe("ProfileService.getProfile streak", () => {
 
     expect(activityStats.streakDays).toBe(1);
     expect(activityStats.streakSecuredToday).toBe(true);
+  });
+
+  it("tells which days of the week were active to their owner only", async () => {
+    const own = await makeStatsProfile({ isSelf: true }).getProfile(
+      "target",
+      "alice",
+    );
+    const seen = await makeStatsProfile().getProfile("viewer", "alice");
+
+    expect(own.activityStats.week.filter(Boolean)).toHaveLength(1);
+    expect(seen.activityStats.week).toEqual([]);
   });
 });
 

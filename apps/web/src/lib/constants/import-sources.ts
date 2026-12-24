@@ -156,6 +156,14 @@ export const IMPORTS_DEFINITION = {
       },
     },
   },
+  tmdb: {
+    comingSoon: true,
+    domain: Domain.MEDIA,
+    label: IMPORT_SOURCE_NAMES.tmdb,
+    get description() {
+      return m.import_source_tmdb_description();
+    },
+  },
   kitsu: {
     comingSoon: true,
     domain: Domain.MEDIA,
@@ -185,6 +193,14 @@ export const IMPORTS_DEFINITION = {
       get many() {
         return m.common_games();
       },
+    },
+    // It resyncs its own counters.
+    addsOnly: true,
+    get commitLabel() {
+      return m.import_steam_sync_action();
+    },
+    get doneNote() {
+      return m.import_steam_no_sessions();
     },
     guide: `${DOCS_URL}/guide/imports/steam/`,
   },
@@ -276,6 +292,8 @@ export const IMPORTS_DEFINITION = {
         return m.common_works();
       },
     },
+    // It spans every domain, too wide to wipe.
+    addsOnly: true,
     guide: `${DOCS_URL}/guide/imports/csv/`,
     newBadgeKey: "csv-import",
   },
@@ -301,6 +319,93 @@ export const IMPORTS_DEFINITION = {
     label: IMPORT_SOURCE_NAMES.spotify,
     get description() {
       return m.import_source_spotify_description();
+    },
+  },
+  serializd: {
+    comingSoon: true,
+    domain: Domain.MEDIA,
+    label: IMPORT_SOURCE_NAMES.serializd,
+    get description() {
+      return m.import_source_serializd_description();
+    },
+  },
+  lastfm: {
+    comingSoon: true,
+    domain: Domain.MUSIC,
+    label: IMPORT_SOURCE_NAMES.lastfm,
+    get description() {
+      return m.import_source_lastfm_description();
+    },
+  },
+  rateyourmusic: {
+    comingSoon: true,
+    domain: Domain.MUSIC,
+    label: IMPORT_SOURCE_NAMES.rateyourmusic,
+    get description() {
+      return m.import_source_rym_description();
+    },
+  },
+  discogs: {
+    comingSoon: true,
+    domain: Domain.MUSIC,
+    label: IMPORT_SOURCE_NAMES.discogs,
+    get description() {
+      return m.import_source_discogs_description();
+    },
+  },
+  listenbrainz: {
+    comingSoon: false,
+    domain: Domain.MUSIC,
+    label: IMPORT_SOURCE_NAMES.listenbrainz,
+    get description() {
+      return m.import_source_listenbrainz_description();
+    },
+    href: "/app/settings/import/listenbrainz",
+    input: {
+      type: "username",
+      get placeholder() {
+        return m.import_source_listenbrainz_placeholder();
+      },
+      orZip: {
+        get label() {
+          return m.import_source_listenbrainz_zip();
+        },
+      },
+    },
+    noun: {
+      get one() {
+        return m.common_album();
+      },
+      get many() {
+        return m.common_albums_lower();
+      },
+    },
+    // A listening history only adds listens.
+    addsOnly: true,
+    guide: `${DOCS_URL}/guide/imports/listenbrainz/`,
+  },
+  hardcover: {
+    comingSoon: true,
+    domain: Domain.BOOKS,
+    label: IMPORT_SOURCE_NAMES.hardcover,
+    get description() {
+      return m.import_source_books_csv_description();
+    },
+  },
+  calibre: {
+    comingSoon: true,
+    domain: Domain.BOOKS,
+    label: IMPORT_SOURCE_NAMES.calibre,
+    get description() {
+      return m.import_source_calibre_description();
+    },
+  },
+  libib: {
+    comingSoon: true,
+    domain: Domain.BOOKS,
+    label: IMPORT_SOURCE_NAMES.libib,
+    get description() {
+      return m.import_source_books_csv_description();
     },
   },
   boardgamegeek: {

@@ -1,15 +1,11 @@
+import { DAY_MS } from "../../../common/date.util";
 import type { PrismaService } from "../../../prisma/prisma.service";
 
-import { activityDates } from "../../../stats/activity-dates";
 import { computeStreak } from "../../../stats/video-temporal.util";
+import { activityDates } from "../../../work/activity-dates.queries";
 
 import type { AchievementCheckResult } from "../types";
-import {
-  behaviourUser,
-  checkHourWindow,
-  DAY_MS,
-  knownWatchDates,
-} from "./shared";
+import { behaviourUser, checkHourWindow, knownWatchDates } from "./shared";
 export const checkNightOwl = checkHourWindow(2, 4);
 
 export const checkEarlyBird = checkHourWindow(5, 7);

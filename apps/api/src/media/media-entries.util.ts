@@ -1,17 +1,22 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { type MediaSortKey, progressPercent } from "@loomkeep/shared/contracts";
+import { type MediaSortKey } from "@loomkeep/shared/contracts";
 import { EntryStatus, MediaType } from "@loomkeep/shared/enums";
+import { progressPercent } from "@loomkeep/shared/rules";
+import { DAY_MS } from "../common/date.util";
 import { nextInRewatch } from "./rewatch.util";
 
 import { HttpStatus } from "@nestjs/common";
 import type { MovieReplay, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import { compareTitles, timeMs } from "../common/sort.util";
+import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import type { ListEntriesFilters as SharedListEntriesFilters } from "../work/entry-lifecycle.util";
 
 import { LOAN_INCLUDE } from "../work/entry-loan.util";
+import type { SagaStatusReader } from "../work/saga-progress.util";
+import { isAired } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { MediaItemResponseDto } from "./dto/media-item-response.dto";
+import type { SagaMemberResponseDto } from "./dto/media-saga-response.dto";
 import type { MovieReplayResponseDto } from "./dto/movie-replay-response.dto";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
 
@@ -70,7 +75,9 @@ export type MediaRow = Pick<
   | "createdAt"
   | "lastWatchedAt"
 > & {
-  mediaItem: Pick<MediaItemResponseDto, "title">;
+  mediaItem: Pick<MediaItemResponseDto, "title"> & {
+    releaseDate: string | null;
+  };
   progress: Pick<
     ProgressResponseDto,
     "watchedEpisodes" | "totalEpisodes"
@@ -88,7 +95,13 @@ export const MEDIA_ROW_SELECT = {
   lastWatchedAt: true,
   rewatchStartedAt: true,
   mediaItem: {
-    select: { type: true, status: true, title: true, episodeCount: true },
+    select: {
+      type: true,
+      status: true,
+      title: true,
+      episodeCount: true,
+      releaseDate: true,
+    },
   },
 } satisfies Prisma.MediaEntrySelect;
 
@@ -113,7 +126,7 @@ export function materializedProgress(entry: {
 // A day ahead covers a date the viewer picked in their own time zone (up to
 // UTC+14) and clock drift; anything beyond is a mistake, and a 2099 viewing
 // would pin the show at the top of "recent" for good.
-const WATCH_DATE_FUTURE_TOLERANCE_MS = 24 * 60 * 60 * 1000;
+const WATCH_DATE_FUTURE_TOLERANCE_MS = DAY_MS;
 
 export function assertWatchDateNotFuture(
   watchedAt: string | null | undefined,
@@ -159,7 +172,7 @@ export function nextEpisodeOf<E extends { id: string; airDate: Date | null }>(
   rewatching: boolean,
   now: Date,
 ): E | null {
-  const aired = run.filter((e) => e.airDate === null || e.airDate <= now);
+  const aired = run.filter((e) => isAired(e, now));
   return rewatching
     ? nextInRewatch(aired, (e) => watchedIds.has(e.id))
     : (aired.find((e) => !watchedIds.has(e.id)) ?? null);
@@ -186,6 +199,8 @@ export function compareMediaEntries(
       return timeMs(b.finishedAt) - timeMs(a.finishedAt);
     case "started":
       return timeMs(b.startedAt) - timeMs(a.startedAt);
+    case "released":
+      return compareReleases(a.mediaItem.releaseDate, b.mediaItem.releaseDate);
     case "status":
       return (
         MEDIA_STATUS_SORT_ORDER.indexOf(a.status) -
@@ -218,3 +233,12 @@ export const NO_COMMUNITY_RATING = {
 export function toReplayDto(replay: MovieReplay): MovieReplayResponseDto {
   return { id: replay.id, finishedAt: replay.finishedAt.toISOString() };
 }
+
+/** A film or an anime: one caught up on, still airing, counts as seen. */
+export const MEDIA_SAGA_STATUS: SagaStatusReader<
+  Pick<SagaMemberResponseDto, "status" | "upcoming">
+> = {
+  isSeen: (m) => m.status === "COMPLETED" || m.status === "UP_TO_DATE",
+  isDropped: (m) => m.status === "DROPPED",
+  isUpcoming: (m) => m.upcoming,
+};

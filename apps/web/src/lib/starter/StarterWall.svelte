@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { isCoarsePointer } from "#lib/ui/pointer.js";
+  import { WORK_DOMAINS, type WorkDomain } from "@loomkeep/shared/catalog";
   import type { StarterCardDto } from "#lib/api/generated/contracts.js";
   import { invalidate } from "#lib/api/invalidations.js";
   import { keys } from "#lib/api/keys.js";
@@ -9,7 +11,6 @@
     finishStarterLot,
     getStarterDeck,
     undoStarterCard,
-    type StarterDomain,
   } from "#lib/api/starter.js";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { fireConfetti } from "#lib/onboarding/onboarding-celebration.svelte.js";
@@ -36,7 +37,6 @@
     nextDomain,
     nextTierLot,
     rankLabel,
-    STARTER_DOMAINS,
     starterActions,
     tallyLabel,
     tierLabel,
@@ -51,7 +51,7 @@
     aside = false,
     onfinish,
   }: {
-    initialDomain?: StarterDomain;
+    initialDomain?: WorkDomain;
     /** Blur the top card's cover behind the whole page. */
     backdrop?: boolean;
     /** From `md` up, tabs, progress and keys in a column beside the deck. */
@@ -59,9 +59,9 @@
     onfinish: () => void;
   } = $props();
 
-  const domains = $derived(STARTER_DOMAINS.filter(isDomainEnabled));
+  const domains = $derived(WORK_DOMAINS.filter(isDomainEnabled));
   // svelte-ignore state_referenced_locally
-  let domain = $state<StarterDomain>(initialDomain);
+  let domain = $state<WorkDomain>(initialDomain);
   // Every deal is a new key, even back on a domain already played: the
   // cached lot would hand out works answered since.
   let deal = $state(0);
@@ -74,15 +74,15 @@
   let lotsBefore = $state(0);
   let shuffling = $state(false);
   let tint = $state<string | null>(null);
-  let tabs = $state<Partial<Record<StarterDomain, HTMLElement>>>({});
+  let tabs = $state<Partial<Record<WorkDomain, HTMLElement>>>({});
   // Bumped as a "+1" lands on a tab, to bounce its count.
-  let landed = $state<Record<StarterDomain, number>>({
+  let landed = $state<Record<WorkDomain, number>>({
     MEDIA: 0,
     GAMES: 0,
     BOOKS: 0,
     MUSIC: 0,
   });
-  let added = $state<Record<StarterDomain, number>>({
+  let added = $state<Record<WorkDomain, number>>({
     MEDIA: 0,
     GAMES: 0,
     BOOKS: 0,
@@ -195,7 +195,7 @@
 
   const queryClient = useQueryClient();
   const lotFinished = createApiMutation(() => ({
-    mutate: (d: StarterDomain) => queued(() => finishStarterLot(d)),
+    mutate: (d: WorkDomain) => queued(() => finishStarterLot(d)),
     // Books and games are slow to deal: the next lot is fetched while the
     // recap shows, once the lot is counted so it wears the right frame.
     onSuccess: (_, d) => {
@@ -243,7 +243,7 @@
     deal++;
   }
 
-  function moveTo(next: StarterDomain) {
+  function moveTo(next: WorkDomain) {
     if (next === domain) return;
     domain = next;
     deal++;
@@ -278,9 +278,7 @@
     return m.starter_next_bronze({ lot: at });
   }
 
-  const coarse =
-    typeof matchMedia !== "undefined" &&
-    matchMedia("(pointer: coarse)").matches;
+  const coarse = isCoarsePointer();
 
   function celebrate(node: HTMLElement) {
     if (answered === 0) return;

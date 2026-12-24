@@ -1,31 +1,20 @@
-import {
-  isSessionPaused,
-  type StatsDomain,
-  type StatsWindow,
-  type WatchStaleness,
-} from "@loomkeep/shared/contracts";
-import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
+import { type StatsDomain } from "@loomkeep/shared/contracts";
+import { isSessionPaused } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { DomainRegistry } from "../library/domain-registry";
-import {
-  materializedStatus,
-  withEpisodeLeftToWatch,
-} from "../media/status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import type { LibraryRow } from "../work/domain-adapter";
-import { itemHref } from "../work/entry-export.util";
+import { itemHref } from "../work/item-href.util";
+import { AdvancedStatsHolder } from "./advanced-stats.holder";
 import {
-  type AdvancedStatsSource,
   EMPTY_BOOK_ADVANCED,
   EMPTY_GAME_ADVANCED,
   EMPTY_MUSIC_ADVANCED,
   EMPTY_SOCIAL_STATS,
-  EMPTY_VIDEO_ADVANCED,
   emptyOverviewAdvanced,
-  emptyVideoTemporal,
 } from "./advanced-stats.source";
 import { sumStatusBreakdowns } from "./cross-domain-totals.util";
 import { decadeOf } from "./decade.util";
@@ -39,18 +28,9 @@ import type {
 } from "./dto/social-stats-response.dto";
 import type { StatsOverviewResponseDto } from "./dto/stats-overview-response.dto";
 import type { StatsWorkResponseDto } from "./dto/stats-work-response.dto";
-import type { VideoStatsResponseDto } from "./dto/video-stats-response.dto";
-import type { VideoTemporalResponseDto } from "./dto/video-temporal-response.dto";
 import { filterEnabledDomains } from "./enabled-domains.util";
 import { computeAverageRating } from "./rating-distribution.util";
 import { countByBucket } from "./status-bucket.util";
-import {
-  classifyStaleness,
-  computeTypeSplit,
-  countCompletedSeasons,
-  lastWatchedPerMediaItem,
-  type TypeSplitInput,
-} from "./video-stats.util";
 import { monthKey } from "./video-temporal.util";
 
 /**
@@ -75,19 +55,13 @@ function matchesFilter(
 
 @Injectable()
 export class StatsService {
-  private advanced: AdvancedStatsSource | null = null;
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly reviewService: ReviewService,
     private readonly domainGate: DomainGateService,
     private readonly registry: DomainRegistry,
+    private readonly advanced: AdvancedStatsHolder,
   ) {}
-
-  /** Called by ee/stats at startup — see advanced-stats.source.ts. */
-  setAdvancedStatsSource(source: AdvancedStatsSource): void {
-    this.advanced = source;
-  }
 
   async getOverview(
     userId: string,
@@ -117,7 +91,7 @@ export class StatsService {
     const allRows = domains.flatMap((d) => rows.get(d) ?? []);
     const ratings = await this.ratingsFor(userId, domains, rows);
     const advanced = premium
-      ? this.advanced?.overview({ ratings, rows: allRows })
+      ? this.advanced.source?.overview({ ratings, rows: allRows })
       : null;
 
     return {
@@ -211,304 +185,6 @@ export class StatsService {
     return new Map(rows);
   }
 
-  // Video is the one domain whose route carries the media type as well.
-  private mediaHref(item: {
-    type: string;
-    canonicalSource: string;
-    externalIds: { source: string; externalId: string }[];
-  }): string {
-    return itemHref(`media/${item.type.toLowerCase()}`, item);
-  }
-
-  async getVideoStats(
-    userId: string,
-    premium: boolean,
-  ): Promise<VideoStatsResponseDto> {
-    const [entries, watches] = await Promise.all([
-      this.prisma.mediaEntry.findMany({
-        where: { userId },
-        select: {
-          status: true,
-          mediaItem: {
-            select: {
-              id: true,
-              title: true,
-              type: true,
-              runtimeMin: true,
-              genres: true,
-              originCountries: true,
-              ...CANONICAL_EXTERNAL_ID_SELECT,
-            },
-          },
-          _count: { select: { replays: true } },
-        },
-      }),
-      this.prisma.episodeWatch.findMany({
-        // Season 0 (TMDB specials) never counts towards progression, so it
-        // is excluded here rather than loaded and dropped in memory.
-        where: { userId, episode: { season: { number: { not: 0 } } } },
-        select: {
-          watchedAt: true,
-          episode: {
-            select: {
-              id: true,
-              seasonId: true,
-              runtimeMin: true,
-              season: {
-                select: {
-                  mediaItemId: true,
-                  mediaItem: {
-                    select: {
-                      type: true,
-                      genres: true,
-                      runtimeMin: true,
-                      originCountries: true,
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-      }),
-    ]);
-
-    const regularWatches = watches.map((w) => {
-      const mi = w.episode.season.mediaItem;
-      return {
-        ...w,
-        minutes: episodeRuntimeFor(
-          mi.type,
-          w.episode.runtimeMin,
-          mi.runtimeMin,
-        ),
-      };
-    });
-    const typeSplitRows: TypeSplitInput[] = [];
-    let episodeMinutes = 0;
-
-    for (const w of regularWatches) {
-      episodeMinutes += w.minutes;
-      typeSplitRows.push({
-        type: w.episode.season.mediaItem.type,
-        minutes: w.minutes,
-      });
-    }
-
-    const completedMovies = entries.filter(
-      (e) => e.status === "COMPLETED" && e.mediaItem.type === "MOVIE",
-    );
-    let movieMinutes = 0;
-
-    for (const m of completedMovies) {
-      const minutes = runtimeFor("MOVIE", m.mediaItem.runtimeMin);
-      // Rewatches count too, same as episodes' regularWatches above.
-      const instances = 1 + m._count.replays;
-      movieMinutes += minutes * instances;
-
-      for (let i = 0; i < instances; i++) {
-        typeSplitRows.push({ type: "MOVIE", minutes });
-      }
-    }
-
-    // Distinct watched episode ids per season, to weigh against how many of
-    // that season's episodes have aired so far ("à jour" = completed).
-    const watchedEpisodesBySeason = new Map<string, Set<string>>();
-
-    for (const w of regularWatches) {
-      const set = watchedEpisodesBySeason.get(w.episode.seasonId) ?? new Set();
-      set.add(w.episode.id);
-      watchedEpisodesBySeason.set(w.episode.seasonId, set);
-    }
-
-    const seasonIds = [...watchedEpisodesBySeason.keys()];
-    const seasons =
-      seasonIds.length > 0
-        ? await this.prisma.season.findMany({
-            where: { id: { in: seasonIds } },
-            select: {
-              id: true,
-              episodes: { select: { id: true, airDate: true } },
-            },
-          })
-        : [];
-    const now = new Date();
-    const seasonProgress = seasons.map((s) => {
-      const released = s.episodes.filter(
-        (e) => e.airDate === null || e.airDate <= now,
-      );
-      return {
-        totalEpisodes: released.length,
-        watchedEpisodes: released.filter((e) =>
-          watchedEpisodesBySeason.get(s.id)?.has(e.id),
-        ).length,
-      };
-    });
-
-    const advanced = premium
-      ? await this.advanced?.video(userId, {
-          episodeWatches: regularWatches.map((w) => ({
-            watchedAt: w.watchedAt,
-            genres: w.episode.season.mediaItem.genres,
-            mediaItemId: w.episode.season.mediaItemId,
-            originCountries: w.episode.season.mediaItem.originCountries,
-            minutes: w.minutes,
-          })),
-          completedMovies: completedMovies.map((m) => ({
-            mediaItemId: m.mediaItem.id,
-            originCountries: m.mediaItem.originCountries,
-            title: m.mediaItem.title,
-            runtimeMin: m.mediaItem.runtimeMin,
-            genres: m.mediaItem.genres,
-            href: this.mediaHref(m.mediaItem),
-            viewings: 1 + m._count.replays,
-          })),
-        })
-      : null;
-
-    return {
-      totalMinutes: episodeMinutes + movieMinutes,
-      episodesWatched: regularWatches.length,
-      uniqueEpisodesWatched: new Set(regularWatches.map((w) => w.episode.id))
-        .size,
-      seasonsCompleted: countCompletedSeasons(seasonProgress),
-      typeSplit: computeTypeSplit(typeSplitRows),
-      avgEpisodeRuntimeMin:
-        regularWatches.length > 0
-          ? Math.round(episodeMinutes / regularWatches.length)
-          : null,
-      ...(advanced ?? EMPTY_VIDEO_ADVANCED),
-    };
-  }
-
-  async getVideoSeries(
-    userId: string,
-    kind: WatchStaleness,
-  ): Promise<StatsWorkResponseDto[]> {
-    const staleness = await this.fetchInProgressStaleness(userId);
-    const matching = staleness.filter((s) => s.staleness === kind);
-    const ratingMap = await this.reviewService.getRatings(
-      userId,
-      "MEDIA",
-      matching.map((s) => s.mediaItem.id),
-    );
-
-    return matching.map((s) => ({
-      domain: "MEDIA",
-      title: s.mediaItem.title,
-      imageUrl: s.mediaItem.coverUrl,
-      rating: ratingMap.get(s.mediaItem.id) ?? null,
-      href: this.mediaHref(s.mediaItem),
-    }));
-  }
-
-  // WATCHING series/anime (movies have no "in progress"), paired with how
-  // stale their last viewing is — only entries actually touched at least
-  // once (a never-started show is neither paused nor a ghost). Public for
-  // ee/stats, which counts the paused and ghost ones.
-  async fetchInProgressStaleness(userId: string): Promise<
-    {
-      mediaItem: {
-        id: string;
-        title: string;
-        coverUrl: string | null;
-        type: string;
-        canonicalSource: string;
-        externalIds: { source: string; externalId: string }[];
-      };
-      staleness: WatchStaleness;
-    }[]
-  > {
-    // In progress the way the library derives it: a series' stored status
-    // stays PLANNED however many episodes were ticked.
-    const started = (
-      await this.prisma.mediaEntry.findMany({
-        where: {
-          userId,
-          status: { not: "DROPPED" },
-          watchedEpisodes: { gt: 0 },
-          mediaItem: { type: { in: ["SERIES", "ANIME"] } },
-        },
-        select: {
-          status: true,
-          watchedEpisodes: true,
-          mediaItem: {
-            select: {
-              id: true,
-              title: true,
-              coverUrl: true,
-              type: true,
-              status: true,
-              episodeCount: true,
-              ...CANONICAL_EXTERNAL_ID_SELECT,
-            },
-          },
-        },
-      })
-    ).filter((entry) => materializedStatus(entry) === "WATCHING");
-    const leftToWatch = await withEpisodeLeftToWatch(
-      this.prisma,
-      userId,
-      started.map((entry) => entry.mediaItem.id),
-      new Date(),
-    );
-    const entries = started.filter((entry) =>
-      leftToWatch.has(entry.mediaItem.id),
-    );
-
-    // Only series still in progress are ever looked up below, so the watch
-    // history is scoped to those rather than loaded whole. Sequential instead
-    // of parallel with the query above, which is what makes the scoping
-    // possible — and the second query is now a fraction of its old size.
-    const inProgressIds = entries
-      .filter((e) => e.mediaItem.type !== "MOVIE")
-      .map((e) => e.mediaItem.id);
-    const watches =
-      inProgressIds.length > 0
-        ? await this.prisma.episodeWatch.findMany({
-            where: {
-              userId,
-              watchedAt: { not: null },
-              episode: { season: { mediaItemId: { in: inProgressIds } } },
-            },
-            select: {
-              watchedAt: true,
-              episode: {
-                select: { season: { select: { mediaItemId: true } } },
-              },
-            },
-          })
-        : [];
-
-    const lastWatchedMap = lastWatchedPerMediaItem(
-      watches.flatMap((w) =>
-        w.watchedAt
-          ? [
-              {
-                mediaItemId: w.episode.season.mediaItemId,
-                watchedAt: w.watchedAt,
-              },
-            ]
-          : [],
-      ),
-    );
-
-    const result: {
-      mediaItem: (typeof entries)[number]["mediaItem"];
-      staleness: WatchStaleness;
-    }[] = [];
-
-    for (const e of entries) {
-      if (e.mediaItem.type === "MOVIE") continue;
-      const lastTouched = lastWatchedMap.get(e.mediaItem.id);
-      if (!lastTouched) continue;
-      const staleness = classifyStaleness(lastTouched);
-      if (staleness) result.push({ mediaItem: e.mediaItem, staleness });
-    }
-
-    return result;
-  }
-
   async getGameStats(
     userId: string,
     premium: boolean,
@@ -551,11 +227,11 @@ export class StatsService {
       0,
     );
     const advanced = premium
-      ? await this.advanced?.games(userId, {
+      ? await this.advanced.source?.games(userId, {
           entries: entries.map((e) => ({
             itemId: e.gameItem.id,
             title: e.gameItem.title,
-            href: itemHref("games", e.gameItem),
+            href: itemHref("GAMES", e.gameItem),
             playtimeMinutes: e.playtimeMinutes,
             genres: e.gameItem.genres,
             // Where it's played, once the player says; until then, every
@@ -649,11 +325,11 @@ export class StatsService {
     ).length;
 
     const advanced = premium
-      ? this.advanced?.books({
+      ? this.advanced.source?.books({
           entries: entries.map((e) => ({
             status: e.status,
             title: e.bookItem.title,
-            href: itemHref("books", e.bookItem),
+            href: itemHref("BOOKS", e.bookItem),
             pageCount: e.bookItem.pageCount,
             authors: e.bookItem.authors,
           })),
@@ -713,7 +389,7 @@ export class StatsService {
       0,
     );
     const advanced = premium
-      ? this.advanced?.music({
+      ? this.advanced.source?.music({
           entries: entries.map((e) => ({
             title: e.musicItem.title,
             artists: e.musicItem.artists,
@@ -734,27 +410,17 @@ export class StatsService {
     };
   }
 
-  /** Entirely advanced: computed by ee/stats, empty without it. */
-  async getVideoTemporal(
-    userId: string,
-    period: StatsWindow,
-    premium: boolean,
-  ): Promise<VideoTemporalResponseDto> {
-    const advanced = premium
-      ? await this.advanced?.videoTemporal(userId, period)
-      : null;
-    return advanced ?? emptyVideoTemporal();
-  }
-
   /**
-   * Entirely advanced, like getVideoTemporal. The controller gates this
+   * Entirely advanced, like the video timelines. The controller gates this
    * section with SOCIAL_ENABLED. Stats are self-only.
    */
   async getSocialStats(
     userId: string,
     premium: boolean,
   ): Promise<SocialStatsResponseDto> {
-    const advanced = premium ? await this.advanced?.social(userId) : null;
+    const advanced = premium
+      ? await this.advanced.source?.social(userId)
+      : null;
     return advanced ?? EMPTY_SOCIAL_STATS;
   }
 }

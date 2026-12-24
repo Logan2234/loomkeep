@@ -1,8 +1,5 @@
 import type { ApiKeyScope } from "@loomkeep/shared/contracts";
-import {
-  API_KEY_NAME_MAX_LENGTH,
-  API_KEY_SCOPES,
-} from "@loomkeep/shared/contracts";
+import { API_KEY_NAME_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import { ApiProperty } from "@nestjs/swagger";
 import {
   ArrayNotEmpty,
@@ -15,6 +12,7 @@ import {
   MaxLength,
   ValidateIf,
 } from "class-validator";
+import { API_KEY_SCOPES } from "../api-key.constants";
 
 export class CreateApiKeyRequestDto {
   @IsString()

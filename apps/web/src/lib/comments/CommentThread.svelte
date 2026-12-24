@@ -1,14 +1,19 @@
 <script lang="ts">
+  import CommentComposer, { type CommentDraft } from "./CommentComposer.svelte";
+  import CommentMenuItems, {
+    type CommentActions,
+  } from "./CommentMenuItems.svelte";
+  import CommentActionRow from "./CommentActionRow.svelte";
+  import CommentCard from "./CommentCard.svelte";
+  import CommentEmotePicker from "./CommentEmotePicker.svelte";
   import type { CommentDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
   import { inView } from "#lib/actions/inView.js";
 
   import { keys } from "#lib/api/keys.js";
 
   import { Cooldown } from "#lib/ui/cooldown.svelte.js";
 
-  import { longpress } from "#lib/actions/longpress.js";
   import {
     createComment,
     deleteComment,
@@ -22,9 +27,6 @@
   import { resolveApiError } from "#lib/api/errors.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import Drawer from "#lib/ui/Drawer.svelte";
-  import Dropdown from "#lib/ui/Dropdown.svelte";
-  import RelativeTime from "#lib/ui/RelativeTime.svelte";
-  import { appConfig } from "#lib/shell/config.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { onRealtimeEvent } from "#lib/realtime/socket.js";
@@ -44,16 +46,10 @@
   } from "@tanstack/svelte-query";
   import { tick } from "svelte";
   import { fly } from "svelte/transition";
-  import Avatar from "../ui/Avatar.svelte";
-  import { withUserTokens } from "#lib/chat/chat-markdown.js";
-  import ChatMessageText from "../chat/ChatMessageText.svelte";
-  import CommentComposer, { type CommentDraft } from "./CommentComposer.svelte";
   import CommentShareModal from "../chat/CommentShareModal.svelte";
-  import CommentWorkCards from "./CommentWorkCards.svelte";
   import Icon from "../ui/Icon.svelte";
   import { deferUndoable } from "../ui/deferred-action.js";
   import { SvelteSet } from "svelte/reactivity";
-  import LevelBadge from "../gamification/LevelBadge.svelte";
   import ReportModal from "../reports/ReportModal.svelte";
 
   let {
@@ -89,7 +85,6 @@
   const key = $derived(keys.comments.thread(targetType, targetId));
   const countKey = $derived(keys.comments.count(targetType, targetId));
 
-  const expanded = true;
   let feed = $state<HTMLDivElement | null>(null);
 
   const query = createInfiniteQuery<
@@ -104,15 +99,11 @@
     initialPageParam: 1,
     getNextPageParam: (last, allPages) =>
       last.hasMore ? allPages.length + 1 : undefined,
-    enabled: expanded,
   }));
 
   // EventsGateway pushes comment and reaction changes while the thread is open.
   $effect(() => {
-    const off = onRealtimeEvent<{
-      targetType: string;
-      targetId: string;
-    }>("comment-changed", (event) => {
+    const off = onRealtimeEvent("comment-changed", (event) => {
       if (event.targetType !== targetType || event.targetId !== targetId) {
         return;
       }
@@ -170,7 +161,6 @@
       .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt)),
   );
 
-  const displayedComments = $derived(visibleComments);
   let latestCommentId: string | null = null;
   let showJumpToLatest = $state(false);
   let shouldPinToLatest = false;
@@ -221,18 +211,27 @@
     if (loadingReplies.has(id)) return;
     loadingReplies = new Set(loadingReplies).add(id);
 
-    try {
+    await runOrToast(async () => {
       const page = nextReplyPage.get(id) ?? 1;
       const result = await getCommentReplies(id, page);
       const merged = [...(loadedReplies.get(id) ?? []), ...result.items];
       loadedReplies = new Map(loadedReplies).set(id, merged);
       nextReplyPage = new Map(nextReplyPage).set(id, page + 1);
+    });
+
+    const next = new Set(loadingReplies);
+    next.delete(id);
+    loadingReplies = next;
+  }
+
+  /** Runs an action, its failure told in a toast; whether it went through. */
+  async function runOrToast(action: () => Promise<unknown>): Promise<boolean> {
+    try {
+      await action();
+      return true;
     } catch (err) {
       toast.error(resolveApiError(err));
-    } finally {
-      const next = new Set(loadingReplies);
-      next.delete(id);
-      loadingReplies = next;
+      return false;
     }
   }
 
@@ -394,14 +393,6 @@
   const cooldown = new Cooldown();
   $effect(() => () => cooldown.stop());
 
-  function startCooldown() {
-    cooldown.start(5);
-  }
-
-  function reveal(id: string) {
-    revealed = new Set(revealed).add(id);
-  }
-
   function expand(node: Element) {
     const style = getComputedStyle(node);
     const height = parseFloat(style.height);
@@ -418,47 +409,29 @@
     };
   }
 
-  async function submitTop(draft: CommentDraft): Promise<boolean> {
-    try {
-      await createMut.mutateAsync({
-        targetType,
-        targetId,
-        text: draft.text,
-        spoilerTag: draft.spoilerTag || undefined,
-        mentions: draft.mentions,
-      });
-      startCooldown();
-      shouldPinToLatest = true;
-      void tick().then(scrollToBottom);
-      return true;
-    } catch (err) {
-      toast.error(resolveApiError(err));
-      return false;
-    }
+  function submitTop(draft: CommentDraft): Promise<boolean> {
+    return runOrToast(() => publish(draft));
   }
 
-  async function submitReply(
-    parentId: string,
-    draft: CommentDraft,
-  ): Promise<boolean> {
-    try {
-      await createMut.mutateAsync({
-        targetType,
-        targetId,
-        parentId,
-        text: draft.text,
-        spoilerTag: draft.spoilerTag || undefined,
-        mentions: draft.mentions,
-      });
+  function submitReply(parentId: string, draft: CommentDraft) {
+    return runOrToast(async () => {
+      await publish(draft, parentId);
       replyToId = null;
-      startCooldown();
-      shouldPinToLatest = true;
-      void tick().then(scrollToBottom);
-      return true;
-    } catch (err) {
-      toast.error(resolveApiError(err));
-      return false;
-    }
+    });
+  }
+
+  async function publish(draft: CommentDraft, parentId?: string) {
+    await createMut.mutateAsync({
+      targetType,
+      targetId,
+      parentId,
+      text: draft.text,
+      spoilerTag: draft.spoilerTag || undefined,
+      mentions: draft.mentions,
+    });
+    cooldown.start(5);
+    shouldPinToLatest = true;
+    void tick().then(scrollToBottom);
   }
 
   function startEdit(c: CommentDto) {
@@ -488,8 +461,8 @@
     replyToId = null;
   }
 
-  async function submitEdit(id: string, draft: CommentDraft): Promise<boolean> {
-    try {
+  function submitEdit(id: string, draft: CommentDraft): Promise<boolean> {
+    return runOrToast(async () => {
       await updateMut.mutateAsync({
         id,
         text: draft.text,
@@ -497,11 +470,7 @@
         mentions: draft.mentions,
       });
       editingId = null;
-      return true;
-    } catch (err) {
-      toast.error(resolveApiError(err));
-      return false;
-    }
+    });
   }
 
   function remove(id: string) {
@@ -522,24 +491,13 @@
     }
   }
 
-  async function react(id: string, emote: Emote) {
-    try {
-      await reactMut.mutateAsync({ id, emote });
-    } catch (err) {
-      toast.error(resolveApiError(err));
-    }
-  }
-
-  async function unreact(id: string) {
-    try {
-      await unreactMut.mutateAsync(id);
-    } catch (err) {
-      toast.error(resolveApiError(err));
-    }
-  }
-
-  function openReport(id: string) {
-    reportingId = id;
+  /** Picking the reaction already given takes it back. */
+  function toggleReaction(c: CommentDto, emote: Emote) {
+    void runOrToast(() =>
+      c.myReaction === emote
+        ? unreactMut.mutateAsync(c.id)
+        : reactMut.mutateAsync({ id: c.id, emote }),
+    );
   }
 
   async function submitReport(report: {
@@ -562,313 +520,94 @@
       reportingId = null;
     }
   }
+
+  /** What its menu offers for a comment, to this viewer. */
+  function actionsOf(c: CommentDto, isReply: boolean): CommentActions {
+    const mine = c.author?.id === auth.user?.id;
+    return {
+      reply: !isReply && canParticipate ? () => startReply(c.id) : undefined,
+      edit: mine ? () => startEdit(c) : undefined,
+      copy:
+        c.text && (mine || !hiddenAsSpoiler(c))
+          ? () => void copyText(c)
+          : undefined,
+      markUnread: !mine && onmarkunread ? () => markUnread(c) : undefined,
+      share: share && c.text ? () => (sharing = c) : undefined,
+      ...(mine
+        ? { remove: () => remove(c.id) }
+        : { report: () => (reportingId = c.id) }),
+    };
+  }
+
+  const hiddenAsSpoiler = (c: CommentDto): boolean =>
+    c.masked &&
+    c.author?.id !== auth.user?.id &&
+    !showSpoilers &&
+    !revealed.has(c.id);
 </script>
 
-{#snippet emotePicker(c: CommentDto, onpicked: () => void)}
-  <div class="flex gap-0.5" role="group" aria-label={m.common_react()}>
-    {#each Object.entries(COMMENT_EMOTE_DISPLAY) as [emote, glyph] (emote)}
-      <button
-        type="button"
-        class="hover:bg-surface-2 grid h-9 w-9 place-items-center rounded-full text-lg transition-[transform,background-color] duration-150 hover:scale-110 motion-reduce:transition-none
-          {c.myReaction === emote ? 'bg-accent/20' : ''}"
-        aria-pressed={c.myReaction === emote}
-        onclick={() => {
-          onpicked();
-          if (c.myReaction === emote) void unreact(c.id);
-          else void react(c.id, emote as Emote);
-        }}>
-        {glyph}
-      </button>
-    {/each}
-  </div>
-{/snippet}
-
-{#snippet menuItems(c: CommentDto, isReply: boolean, close: () => void)}
-  {@const mine = c.author?.id === auth.user?.id}
-  {#if !isReply && canParticipate}
-    <button
-      role="menuitem"
-      class="menu-item"
-      onclick={() => {
-        close();
-        startReply(c.id);
-      }}>
-      <Icon name="reply" class="h-4 w-4" />
-      {m.common_reply()}
-    </button>
-  {/if}
-  {#if mine}
-    <button
-      role="menuitem"
-      class="menu-item"
-      onclick={() => {
-        close();
-        startEdit(c);
-      }}>
-      <Icon name="edit" class="h-4 w-4" />
-      {m.common_edit()}
-    </button>
-  {/if}
-  {#if c.text && (mine || !c.masked || showSpoilers || revealed.has(c.id))}
-    <button
-      role="menuitem"
-      class="menu-item"
-      onclick={() => {
-        close();
-        void copyText(c);
-      }}>
-      <Icon name="copy" class="h-4 w-4" />
-      {m.chat_copy_text()}
-    </button>
-  {/if}
-  {#if !mine && onmarkunread}
-    <button
-      role="menuitem"
-      class="menu-item"
-      onclick={() => {
-        close();
-        markUnread(c);
-      }}>
-      <Icon name="mark-unread" class="h-4 w-4" />
-      {m.chat_mark_unread()}
-    </button>
-  {/if}
-  {#if share && c.text}
-    <button
-      role="menuitem"
-      class="menu-item"
-      onclick={() => {
-        close();
-        sharing = c;
-      }}>
-      <Icon name="forward" class="h-4 w-4" />
-      {m.chat_share_comment_ellipsis()}
-    </button>
-  {/if}
-  {#if mine}
-    <button
-      role="menuitem"
-      class="menu-item menu-item-danger border-border border-t"
-      onclick={() => {
-        close();
-        remove(c.id);
-      }}>
-      <Icon name="trash" class="h-4 w-4" />
-      {m.common_delete()}
-    </button>
-  {:else}
-    <button
-      role="menuitem"
-      class="menu-item menu-item-danger border-border border-t"
-      onclick={() => {
-        close();
-        openReport(c.id);
-      }}>
-      <Icon name="flag" class="h-4 w-4" />
-      {m.common_report()}
-    </button>
-  {/if}
-{/snippet}
-
-{#snippet actionRow(c: CommentDto, isReply: boolean)}
-  <div class="relative mt-1 flex flex-wrap items-center gap-1">
-    {#each Object.entries(COMMENT_EMOTE_DISPLAY) as [emote, glyph] (emote)}
-      {@const count = c.reactions.find((r) => r.emote === emote)?.count ?? 0}
-      {#if count > 0 || c.myReaction === emote}
-        <button
-          class="rounded-full px-2 py-0.5 text-xs transition-[transform,background-color,color,box-shadow] hover:-translate-y-px hover:scale-[1.035] active:scale-95 {c.myReaction ===
-          emote
-            ? 'bg-accent/20 text-accent hover:bg-accent/30 hover:ring-accent/30 hover:ring-1'
-            : 'bg-surface-2 text-dim hover:bg-surface hover:text-fg hover:shadow-sm'}"
-          disabled={!canParticipate}
-          onclick={() =>
-            c.myReaction === emote
-              ? unreact(c.id)
-              : react(c.id, emote as Emote)}>
-          {glyph}
-          {count > 0 ? count : ""}
-        </button>
-      {/if}
-    {/each}
-
-    <!-- The same two pills as a message in Messages; a long press opens
-         their sheet on touch screens. -->
-    <div
-      class="pointer-events-none absolute -top-1 right-0 flex items-center gap-1 opacity-0 transition-opacity duration-150 group-focus-within:pointer-events-auto group-focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 has-[[aria-expanded=true]]:pointer-events-auto has-[[aria-expanded=true]]:opacity-100">
-      {#if canParticipate}
-        <Dropdown
-          placement="bottom-end"
-          role="presentation"
-          class="rounded-full! p-1!">
-          {#snippet trigger({ open, toggle, onkeydown })}
-            <button
-              type="button"
-              class="border-border bg-surface text-dim hover:text-fg grid h-7 w-7 place-items-center rounded-full border transition-colors duration-150"
-              aria-label={m.common_react()}
-              aria-haspopup="true"
-              aria-expanded={open}
-              {onkeydown}
-              onclick={toggle}>
-              <Icon name="smile" class="h-4 w-4" />
-            </button>
-          {/snippet}
-          {#snippet children({ close })}
-            {@render emotePicker(c, close)}
-          {/snippet}
-        </Dropdown>
-      {/if}
-      <Dropdown placement="bottom-end" class="min-w-52">
-        {#snippet trigger({ open, toggle, onkeydown })}
-          <button
-            type="button"
-            class="border-border bg-surface text-dim hover:text-fg grid h-7 w-7 place-items-center rounded-full border transition-colors duration-150"
-            aria-label={m.common_more_actions()}
-            aria-haspopup="menu"
-            aria-expanded={open}
-            {onkeydown}
-            onclick={toggle}>
-            <Icon name="dots-horizontal" class="h-4 w-4" />
-          </button>
-        {/snippet}
-        {#snippet children({ close })}
-          {@render menuItems(c, isReply, close)}
-        {/snippet}
-      </Dropdown>
-    </div>
-  </div>
-{/snippet}
-
 {#snippet commentCard(c: CommentDto, isReply: boolean)}
-  {@const mentioned = c.mentions.some(
-    (mention) => mention.id === auth.user?.id,
-  )}
-  <div
-    id="comment-{c.id}"
-    class="group relative overflow-visible rounded-lg transition-colors duration-500
-      {isReply ? 'py-2.5 pl-1' : '-mx-2 px-2 py-3.5'}
-      {highlightedId === c.id ? 'bg-accent/10' : ''}"
-    use:longpress={{ onLongPress: () => (focusedId = c.id) }}>
-    {#if c.deleted}
-      <p class="text-dim text-sm italic">
-        {c.deletedByAdmin ? m.comment_deleted_by_admin() : m.comment_deleted()}
-      </p>
-    {:else}
-      <div class="flex items-start gap-3">
-        {#if !c.author}
-          <span class="shrink-0">
-            <Avatar seed="utilisateur-supprime" size={isReply ? 28 : 32} />
-          </span>
-        {:else if c.author.anonymized}
-          <!-- Seeded on the derived pseudonym, never the real id — a stable
-               seed would let the same identicon resurface across unrelated
-               threads and quietly de-anonymize the author. -->
-          <span class="shrink-0">
-            <Avatar seed={c.author.displayName} size={isReply ? 28 : 32} />
-          </span>
-        {:else}
-          <a href="/app/u/{c.author.username}" class="shrink-0">
-            <Avatar
-              seed={c.author.username}
-              url={c.author.avatarUrl}
-              size={isReply ? 28 : 32} />
-          </a>
-        {/if}
-        <div class="min-w-0 flex-1">
-          <div class="flex items-baseline gap-2">
-            {#if mentioned}
-              <span
-                class="bg-accent inline-block h-1.5 w-1.5 shrink-0 rounded-full"
-                aria-hidden="true"></span>
-            {/if}
-            {#if !c.author}
-              <span class="text-dim truncate text-sm font-semibold italic">
-                {m.common_deleted_user()}
-              </span>
-            {:else if c.author.anonymized}
-              <span class="timecode truncate text-sm font-semibold">
-                {c.author.displayName}
-              </span>
-            {:else}
-              <a href="/app/u/{c.author.username}" class="btn-text text-sm">
-                {c.author.displayName}
-              </a>
-              {#if appConfig.gamificationEnabled}
-                <LevelBadge xp={c.author.xp} />
-              {/if}
-            {/if}
-            <RelativeTime iso={c.createdAt} class="timecode text-micro" />
-            {#if c.edited}
-              <span class="text-dim text-xs">{m.comment_edited_marker()}</span>
-            {/if}
-          </div>
+  <CommentCard
+    comment={c}
+    {isReply}
+    highlighted={highlightedId === c.id}
+    masked={hiddenAsSpoiler(c)}
+    {seriesHref}
+    onreveal={() => (revealed = new Set(revealed).add(c.id))}
+    onlongpress={() => (focusedId = c.id)}
+    editor={editingId === c.id ? editor : undefined}>
+    {#snippet footer()}
+      {#if editingId !== c.id && replyToId !== c.id}
+        <CommentActionRow
+          comment={c}
+          {canParticipate}
+          actions={actionsOf(c, isReply)}
+          onreact={(emote) => toggleReaction(c, emote)} />
+      {/if}
 
-          {#if editingId === c.id}
-            <div transition:expand class="mt-2">
-              <CommentComposer
-                id="comment-edit-{c.id}"
-                {targetType}
-                {targetId}
-                label={m.common_edit()}
-                submitLabel={m.common_save()}
-                initial={{
-                  text: c.text ?? "",
-                  spoilerTag: c.spoilerTag,
-                  mentions: c.mentions,
-                }}
-                {allowSpoilerTag}
-                busy={updateMut.isPending}
-                autofocus
-                oncancel={cancelEdit}
-                onsubmit={(draft) => submitEdit(c.id, draft)} />
-            </div>
-          {:else if c.masked && c.author?.id !== auth.user?.id && !showSpoilers && !revealed.has(c.id)}
-            <!-- The same hatched wall as a spoiler message in Messages. -->
-            <button
-              type="button"
-              class="text-fg mt-1.5 flex items-center gap-2 rounded-xl bg-[repeating-linear-gradient(135deg,color-mix(in_srgb,var(--accent)_22%,transparent)_0_8px,var(--surface-2)_8px_16px)] px-3.5 py-2.5 text-sm font-semibold transition-[filter] duration-150 hover:brightness-110"
-              onclick={() => reveal(c.id)}>
-              <Icon name="eye-off" class="h-4 w-4" />
-              {m.comment_reveal_spoiler()}
-            </button>
-          {:else}
-            <div class="mt-1 text-[0.95rem] leading-6">
-              <ChatMessageText
-                text={withUserTokens(c.text ?? "", c.mentions)}
-                fallbackSeries={seriesHref} />
-            </div>
-            {#if appConfig.chatEnabled}
-              <CommentWorkCards text={c.text ?? ""} />
-            {/if}
-          {/if}
-
-          {#if editingId !== c.id && replyToId !== c.id}
-            {@render actionRow(c, isReply)}
-          {/if}
-
-          {#if replyToId === c.id}
-            <div transition:expand class="mt-2">
-              <CommentComposer
-                id="comment-reply-{c.id}"
-                {targetType}
-                {targetId}
-                label={m.comment_reply_label()}
-                placeholder={!c.author
-                  ? m.comment_reply_placeholder()
-                  : c.author.anonymized
-                    ? m.comment_reply_to({ name: c.author.displayName })
-                    : m.comment_reply_to({ name: `@${c.author.username}` })}
-                submitLabel={m.common_reply()}
-                {allowSpoilerTag}
-                waitSeconds={cooldown.remaining}
-                busy={createMut.isPending}
-                autofocus
-                oncancel={cancelReply}
-                onsubmit={(draft) => submitReply(c.id, draft)} />
-            </div>
-          {/if}
+      {#if replyToId === c.id}
+        <div transition:expand class="mt-2">
+          <CommentComposer
+            id="comment-reply-{c.id}"
+            {targetType}
+            {targetId}
+            label={m.comment_reply_label()}
+            placeholder={!c.author
+              ? m.comment_reply_placeholder()
+              : c.author.anonymized
+                ? m.comment_reply_to({ name: c.author.displayName })
+                : m.comment_reply_to({ name: `@${c.author.username}` })}
+            submitLabel={m.common_reply()}
+            {allowSpoilerTag}
+            waitSeconds={cooldown.remaining}
+            busy={createMut.isPending}
+            autofocus
+            oncancel={cancelReply}
+            onsubmit={(draft) => submitReply(c.id, draft)} />
         </div>
-      </div>
-    {/if}
+      {/if}
+    {/snippet}
+  </CommentCard>
+{/snippet}
+
+{#snippet editor(c: CommentDto)}
+  <div transition:expand class="mt-2">
+    <CommentComposer
+      id="comment-edit-{c.id}"
+      {targetType}
+      {targetId}
+      label={m.common_edit()}
+      submitLabel={m.common_save()}
+      initial={{
+        text: c.text ?? "",
+        spoilerTag: c.spoilerTag,
+        mentions: c.mentions,
+      }}
+      {allowSpoilerTag}
+      busy={updateMut.isPending}
+      autofocus
+      oncancel={cancelEdit}
+      onsubmit={(draft) => submitEdit(c.id, draft)} />
   </div>
 {/snippet}
 
@@ -913,7 +652,7 @@
           {/if}
 
           <div class="flex flex-col">
-            {#each displayedComments as c (c.id)}
+            {#each visibleComments as c (c.id)}
               {@const shownReplies = repliesOf(c)}
               {@const hiddenReplyCount = Math.max(
                 0,
@@ -997,20 +736,23 @@
 </section>
 
 {#if focused}
+  {@const { comment, isReply } = focused}
+  {@const close = () => (focusedId = null)}
   <!-- Above the Messages sheet (z-50). -->
-  <Drawer onclose={() => (focusedId = null)} zIndex={60}>
+  <Drawer onclose={close} zIndex={60}>
     <div class="flex flex-col gap-2 px-3 pt-1 pb-3">
       {#if canParticipate}
         <div class="self-center">
-          {@render emotePicker(focused.comment, () => (focusedId = null))}
+          <CommentEmotePicker
+            current={comment.myReaction}
+            onpick={(emote) => {
+              toggleReaction(comment, emote);
+              close();
+            }} />
         </div>
       {/if}
       <div class="flex flex-col" data-menu-sheet role="menu">
-        {@render menuItems(
-          focused.comment,
-          focused.isReply,
-          () => (focusedId = null),
-        )}
+        <CommentMenuItems actions={actionsOf(comment, isReply)} {close} />
       </div>
     </div>
   </Drawer>

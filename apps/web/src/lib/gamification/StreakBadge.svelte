@@ -12,6 +12,7 @@
     securedToday,
     isSelf = false,
     trackKey,
+    spelled = false,
   }: {
     days: number | undefined;
     /**
@@ -33,6 +34,8 @@
      * and comment authors): a stranger's streak moving is not news.
      */
     trackKey?: string;
+    /** "36 days in a row" as a line of text, rather than a pill. */
+    spelled?: boolean;
   } = $props();
 
   // Rise only, never a fall. A shorter streak updates the stored value in
@@ -95,10 +98,22 @@
 
 {#if days && days > 0}
   <span
-    class="border-accent/40 bg-accent/10 text-accent inline-flex items-center gap-1 rounded-full border py-0.5 pr-2 pl-1.5 align-middle text-xs font-bold"
+    class={spelled
+      ? "inline-flex items-center gap-1.5 text-sm font-semibold"
+      : "border-accent/40 bg-accent/10 text-accent inline-flex items-center gap-1 rounded-full border py-0.5 pr-2 pl-1.5 align-middle text-xs font-bold"}
     {title}>
-    <Icon name="flame" class="h-3 w-3 {rising ? 'streak-rise' : ''}" />
-    {days}
+    <Icon
+      name="flame"
+      class="{spelled ? 'text-accent h-4 w-4' : 'h-3 w-3'} {rising
+        ? 'streak-rise'
+        : ''}" />
+    {#if spelled}
+      {(days === 1
+        ? m.gamification_streak_count_one
+        : m.gamification_streak_count_many)({ days })}
+    {:else}
+      {days}
+    {/if}
     {#if atRisk}
       <Icon name="hourglass" class="text-warning h-3 w-3" />
     {/if}

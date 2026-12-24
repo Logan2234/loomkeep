@@ -10,15 +10,21 @@
     value,
     oninput,
     input = $bindable(null),
+    placeholder = m.library_filter_placeholder(),
+    shortcut = true,
   }: {
     value: string;
     oninput: (value: string) => void;
     /** The field itself, for "/" and the phone's magnifier to focus. */
     input?: HTMLInputElement | null;
+    placeholder?: string;
+    /** False where "/" isn't bound to it. */
+    shortcut?: boolean;
   } = $props();
 </script>
 
-<div class="relative min-w-0 flex-1 md:w-72 md:flex-none">
+<div
+  class="v2:md:w-auto v2:md:flex-1 v2:lg:max-w-72 relative min-w-0 flex-1 md:w-72 md:flex-none">
   <span
     class="text-dim pointer-events-none absolute inset-y-0 left-3 flex items-center">
     <Icon name="search" class="h-4.5 w-4.5" />
@@ -27,13 +33,15 @@
     bind:this={input}
     type="search"
     name="query"
-    aria-label={m.library_filter_placeholder()}
+    aria-label={placeholder}
     enterkeyhint="search"
-    placeholder={m.library_filter_placeholder()}
+    {placeholder}
     {value}
     oninput={(e) => oninput(e.currentTarget.value)}
-    class="input pl-10 {layout.compact ? '' : 'pr-9'}" />
-  {#if !layout.compact && !value}
+    class="input v2:border-transparent v2:bg-hover pl-10 text-ellipsis {layout.compact
+      ? ''
+      : 'pr-9'}" />
+  {#if shortcut && !layout.compact && !value}
     <kbd
       class="border-border text-dim pointer-events-none absolute inset-y-0 right-3 my-auto h-fit rounded border px-1.5 font-mono text-[0.68rem]"
       aria-hidden="true">

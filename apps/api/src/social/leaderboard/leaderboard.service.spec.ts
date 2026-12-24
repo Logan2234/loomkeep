@@ -11,6 +11,7 @@ interface MockUser {
   avatarUpdatedAt: Date | null;
   profileAccess: ProfileAccess;
   createdAt: Date;
+  score: { xp: number } | null;
 }
 
 function makeUser(over: Partial<MockUser> & { id: string }): MockUser {
@@ -20,6 +21,7 @@ function makeUser(over: Partial<MockUser> & { id: string }): MockUser {
     avatarUpdatedAt: null,
     profileAccess: ProfileAccess.PUBLIC,
     createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    score: null,
     ...over,
   };
 }
@@ -86,6 +88,17 @@ describe("LeaderboardService.getLeaderboard", () => {
     expect(rankOf("b")).toBe(2);
     expect(rankOf("c")).toBe(2);
     expect(rankOf("d")).toBe(4);
+  });
+
+  it("tells an account's total XP, its level's source, apart from the period's", async () => {
+    const { service } = makeService({
+      sums: [{ userId: "a", _sum: { amount: 100 } }],
+      users: [makeUser({ id: "a", score: { xp: 5000 } })],
+    });
+
+    const { entries } = await service.getLeaderboard("a", "global", "month");
+
+    expect(entries[0]).toMatchObject({ xp: 100, totalXp: 5000 });
   });
 
   it("puts the viewer's row in viewerOutsideTop only past the Top 100 cutoff, not in entries", async () => {

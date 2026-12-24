@@ -20,6 +20,7 @@ export interface SessionLike {
 export interface CycleLike {
   number: number;
   status: TrackingCycleStatus;
+  sessionCount: number;
   trackedMinutes: number;
 }
 
@@ -55,7 +56,7 @@ export interface UpdateSessionLike {
  * fields only one domain has (pages read, Steam playtime) stay in that
  * domain's dock, which passes them to `SessionDock` as snippets.
  */
-export interface SessionDomain<
+export interface SessionDomainAdapter<
   S extends SessionLike,
   C extends CycleLike,
   Sum extends SessionSummaryLike<S>,
@@ -93,6 +94,21 @@ export interface SessionDomain<
   restoreBody: (session: S) => Omit<Create, keyof CreateSessionLike>;
 
   messages: {
+    /** What a session of a finished or dropped work can do, in short. */
+    again: () => string;
+    resume: () => string;
+    historyOnly: () => string;
+    /**
+     * What a week adds up to besides time (a book's pages), where a session's
+     * length can be left out.
+     */
+    amount?: { of: (session: S) => number; label: (count: number) => string };
+    /** What a cycle is. */
+    cycleHelp: () => string;
+    /** "finished", agreeing with the domain's word for a cycle. */
+    cycleDone: () => string;
+    /** What a session covered, beyond its length; null when that is all. */
+    rowLabel: (session: S) => string | null;
     addShort: () => string;
     addTitle: () => string;
     notesPlaceholder: () => string;

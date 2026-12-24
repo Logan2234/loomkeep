@@ -4,6 +4,7 @@ import { episodeRuntimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { ReviewService } from "../../reviews/review.service";
+import { AdvancedStatsHolder } from "../../stats/advanced-stats.holder";
 import type {
   AdvancedStatsSource,
   BookAdvanced,
@@ -20,7 +21,7 @@ import type {
 import type { SocialStatsResponseDto } from "../../stats/dto/social-stats-response.dto";
 import type { VideoTemporalResponseDto } from "../../stats/dto/video-temporal-response.dto";
 import { computeRatingDistribution } from "../../stats/rating-distribution.util";
-import { StatsService } from "../../stats/stats.service";
+import { VideoStatsService } from "../../stats/video-stats.service";
 import {
   computeHeatmap,
   computeHourCounts,
@@ -50,18 +51,19 @@ import {
 
 /**
  * The advanced statistics (rankings, comparisons, timelines). StatsService
- * computes the free fields and calls in here for the rest, only for a
- * premium account: this service only checks the instance license.
+ * and VideoStatsService compute the free fields and call in here for the rest,
+ * only for a premium account: this service only checks the instance license.
  */
 @Injectable()
 export class AdvancedStatsService implements AdvancedStatsSource {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reviewService: ReviewService,
-    private readonly stats: StatsService,
+    private readonly videoStats: VideoStatsService,
     private readonly license: LicenseService,
+    holder: AdvancedStatsHolder,
   ) {
-    stats.setAdvancedStatsSource(this);
+    holder.source = this;
   }
 
   overview({ ratings, rows }: OverviewInput): OverviewAdvanced | null {
@@ -83,7 +85,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
     if (!this.license.isActive()) return null;
 
     const [staleness, moviesRewatchedCount] = await Promise.all([
-      this.stats.fetchInProgressStaleness(userId),
+      this.videoStats.fetchInProgressStaleness(userId),
       this.prisma.movieReplay.count({
         where: { mediaEntry: { userId } },
       }),
@@ -247,7 +249,7 @@ export class AdvancedStatsService implements AdvancedStatsSource {
     let relistens = 0;
 
     for (const e of entries) {
-      const type = e.albumType ?? "Autre";
+      const type = e.albumType ?? "Other";
       typeCounts.set(type, (typeCounts.get(type) ?? 0) + 1);
       if (!e.listened) continue;
 

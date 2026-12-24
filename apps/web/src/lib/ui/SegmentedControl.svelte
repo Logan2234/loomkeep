@@ -44,7 +44,9 @@
   <button
     type="button"
     aria-pressed={on}
-    class="relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.25 text-[0.82rem] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow] after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40"
+    class="v2:min-h-9 v2:rounded-[9px] v2:text-sm v2:shadow-none v2:active:scale-[0.96] relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.25 text-[0.82rem] font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] after:absolute after:inset-x-0 after:-inset-y-1 disabled:pointer-events-none disabled:opacity-40 {on
+      ? 'v2:bg-fg v2:text-bg'
+      : 'v2:text-soft'}"
     class:bg-surface={on}
     class:text-fg={on}
     class:shadow-sm={on}
@@ -69,7 +71,7 @@
 <div
   role="group"
   aria-label={label}
-  class="border-border bg-surface-2 inline-flex shrink-0 gap-0.5 rounded-[9px] border p-0.75 {className}">
+  class="border-border bg-surface-2 v2:rounded-xl v2:border-transparent v2:bg-hover v2:p-1 inline-flex shrink-0 gap-0.5 rounded-[9px] border p-0.75 {className}">
   {#each options as opt (opt.value)}
     {#if opt.locked}
       <Tooltip text={m.premium_locked()}>

@@ -11,16 +11,19 @@
         android:translateX="36"
         android:translateY="36">
         <path
-            android:pathData="M5,4.5 h14 a2,2 0 0 1 2,2 v12 a2,2 0 0 1 -2,2 h-14 a2,2 0 0 1 -2,-2 v-12 a2,2 0 0 1 2,-2 Z"
+            android:pathData="M6.5,4.5 h11 a3.5,3.5 0 0,1 3.5,3.5 v9.5 a3.5,3.5 0 0,1 -3.5,3.5 h-11 a3.5,3.5 0 0,1 -3.5,-3.5 v-9.5 a3.5,3.5 0 0,1 3.5,-3.5 Z"
             android:strokeColor="#FFECECEA"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
-            android:strokeWidth="1.7" />
+            android:strokeWidth="1.75" />
         <path
-            android:pathData="M3,9 h18 M8,2.5 v4 M16,2.5 v4"
+            android:pathData="M3 10h18M8 2.75v3.5M16 2.75v3.5"
             android:strokeColor="#FFECECEA"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
-            android:strokeWidth="1.7" />
+            android:strokeWidth="1.75" />
+        <path
+            android:pathData="M14.6,15.5 a1.4,1.4 0 1,0 2.8,0 a1.4,1.4 0 1,0 -2.8,0"
+            android:fillColor="#FFECECEA" />
     </group>
 </vector>

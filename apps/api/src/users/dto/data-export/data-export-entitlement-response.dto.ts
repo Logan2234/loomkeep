@@ -1,7 +1,6 @@
 import type { Plan } from "@loomkeep/shared/enums";
-import type { DataExportEntitlement } from "../../../account/data-export.types";
 
-export class DataExportEntitlementResponseDto implements DataExportEntitlement {
+export class DataExportEntitlementResponseDto {
   /**
    * FREE or PREMIUM.
    * @example "FREE"

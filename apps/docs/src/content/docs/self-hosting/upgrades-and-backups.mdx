@@ -9,9 +9,13 @@ import { Aside, Steps } from "@astrojs/starlight/components";
 
 <Steps>
 
-1. Make a backup: **Admin › Backup**, **Back up now**. The new version
-   migrates the database as it starts, and a migration can't be undone: going
-   back to the previous version means restoring this backup.
+1. Nothing to back up by hand: the new version migrates the database as it
+   starts, and dumps it first whenever a migration is pending, encrypted like
+   the nightly backups and listed with them in **Admin › Backup**. A
+   migration can't be undone: going back to the previous version means
+   restoring that dump. If it can't be written (a full disk, a missing key),
+   the API stops before migrating; `PRE_MIGRATION_BACKUP=false` in `.env`
+   starts without it.
 
 2. From the repository's root, check out the files of the version you are
    moving to, then fetch its images and start it:
@@ -111,13 +115,14 @@ you resolve it:
 
 3. Start the API again: `docker compose up -d`.
 
-If you'd rather go back to where you were, restore the backup taken before
-the upgrade (see [Restoring](#restoring)) with the image you ran then.
+If you'd rather go back to where you were, restore the dump the API took
+just before migrating, the newest in **Admin › Backup** or `/data/backups`
+(see [Restoring](#restoring)), with the image you ran then.
 
 ## Backups
 
-Loomkeep backs its database up **every night at 3 a.m.** on its own, keeping
-the last seven. Each dump is encrypted before it touches the disk, for a key only
+Loomkeep backs its database up **every night at 3 a.m.** on its own, and
+before applying a migration, keeping the last seven. Each dump is encrypted before it touches the disk, for a key only
 you hold:
 
 <Steps>

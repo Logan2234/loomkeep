@@ -1,3 +1,5 @@
+import { DAY_MS } from "#lib/ui/date.js";
+
 const NEW_BADGE_DAYS = 21;
 
 const SHIPPED = {
@@ -32,6 +34,6 @@ export function isFeatureNew(key: FeatureBadgeKey): boolean {
  */
 export function isRecentlyShipped(shippedAt: string, now: number): boolean {
   const shippedDay = new Date(`${shippedAt}T00:00:00`).getTime();
-  const ageDays = (now - shippedDay) / 86_400_000;
+  const ageDays = (now - shippedDay) / DAY_MS;
   return ageDays >= 0 && ageDays < NEW_BADGE_DAYS;
 }

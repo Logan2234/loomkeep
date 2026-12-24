@@ -53,13 +53,13 @@ function make(
       findMany: vi.fn().mockResolvedValue([]),
       ...overrides.message,
     },
-    mediaItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    gameItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    bookItem: { findUnique: vi.fn().mockResolvedValue(null) },
-    musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
+    mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
+    gameItem: { findMany: vi.fn().mockResolvedValue([]) },
+    bookItem: { findMany: vi.fn().mockResolvedValue([]) },
+    musicItem: { findMany: vi.fn().mockResolvedValue([]) },
   } as unknown as PrismaService;
   const mail = {
-    sendReportsDigest: vi.fn(),
+    send: vi.fn(),
   } as unknown as MailService;
   const jobRuns = {
     record: vi.fn((_key, fn) => fn()),
@@ -82,7 +82,7 @@ function make(
       notifications,
       events,
       new AdminAlertService(prisma, {
-        sendToUser: vi.fn(),
+        send: vi.fn(),
       } as unknown as PushService),
     ),
     prisma,
@@ -96,13 +96,13 @@ describe("ReportService.create", () => {
   it("rejects a missing or deleted comment", async () => {
     const { svc } = make();
     await expect(
-      svc.create(
-        "reporter1",
-        "COMMENT" as never,
-        "missing",
-        "SPAM" as never,
-        "SPAM_PROMOTIONAL" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "COMMENT" as never,
+        targetId: "missing",
+        category: "SPAM" as never,
+        motif: "SPAM_PROMOTIONAL" as never,
+      }),
     ).rejects.toThrow();
   });
 
@@ -115,13 +115,13 @@ describe("ReportService.create", () => {
       },
     });
     await expect(
-      svc.create(
-        "reporter1",
-        "COMMENT" as never,
-        "c1",
-        "SPAM" as never,
-        "SPAM_PROMOTIONAL" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "COMMENT" as never,
+        targetId: "c1",
+        category: "SPAM" as never,
+        motif: "SPAM_PROMOTIONAL" as never,
+      }),
     ).rejects.toThrow();
   });
 
@@ -135,13 +135,13 @@ describe("ReportService.create", () => {
       report: { findFirst: vi.fn().mockResolvedValue({ id: "r1" }) },
     });
     await expect(
-      svc.create(
-        "reporter1",
-        "COMMENT" as never,
-        "c1",
-        "SPAM" as never,
-        "SPAM_PROMOTIONAL" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "COMMENT" as never,
+        targetId: "c1",
+        category: "SPAM" as never,
+        motif: "SPAM_PROMOTIONAL" as never,
+      }),
     ).rejects.toThrow();
   });
 
@@ -166,13 +166,13 @@ describe("ReportService.create", () => {
     });
 
     await expect(
-      svc.create(
-        "reporter1",
-        "COMMENT" as never,
-        "c1",
-        "SPAM" as never,
-        "SPAM_PROMOTIONAL" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "COMMENT" as never,
+        targetId: "c1",
+        category: "SPAM" as never,
+        motif: "SPAM_PROMOTIONAL" as never,
+      }),
     ).rejects.toMatchObject({ code: "reports.already_filed" });
   });
 
@@ -184,13 +184,13 @@ describe("ReportService.create", () => {
           .mockResolvedValue({ authorId: "author", deletedAt: null }),
       },
     });
-    await svc.create(
-      "reporter1",
-      "COMMENT" as never,
-      "c1",
-      "SPAM" as never,
-      "SPAM_PROMOTIONAL" as never,
-    );
+    await svc.create({
+      reporterId: "reporter1",
+      targetType: "COMMENT" as never,
+      targetId: "c1",
+      category: "SPAM" as never,
+      motif: "SPAM_PROMOTIONAL" as never,
+    });
     expect(prisma.report.create).toHaveBeenCalledWith({
       data: {
         reporterId: "reporter1",
@@ -213,14 +213,13 @@ describe("ReportService.create", () => {
           .mockResolvedValue({ authorId: "author", deletedAt: null }),
       },
     });
-    await svc.create(
-      "reporter1",
-      "COMMENT" as never,
-      "c1",
-      "OTHER" as never,
-      undefined,
-      "  something specific  ",
-    );
+    await svc.create({
+      reporterId: "reporter1",
+      targetType: "COMMENT" as never,
+      targetId: "c1",
+      category: "OTHER" as never,
+      reason: "  something specific  ",
+    });
     expect(prisma.report.create).toHaveBeenCalledWith({
       data: {
         reporterId: "reporter1",
@@ -237,27 +236,37 @@ describe("ReportService.create", () => {
   it("rejects OTHER with no reason", async () => {
     const { svc } = make();
     await expect(
-      svc.create("reporter1", "COMMENT" as never, "c1", "OTHER" as never),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "COMMENT" as never,
+        targetId: "c1",
+        category: "OTHER" as never,
+      }),
     ).rejects.toThrow();
   });
 
   it("rejects a motif that doesn't belong to the given category", async () => {
     const { svc } = make();
     await expect(
-      svc.create(
-        "reporter1",
-        "COMMENT" as never,
-        "c1",
-        "SPAM" as never,
-        "HARASSMENT_INSULTS" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "COMMENT" as never,
+        targetId: "c1",
+        category: "SPAM" as never,
+        motif: "HARASSMENT_INSULTS" as never,
+      }),
     ).rejects.toThrow();
   });
 
   it("rejects a non-OTHER category with no motif", async () => {
     const { svc } = make();
     await expect(
-      svc.create("reporter1", "COMMENT" as never, "c1", "SPAM" as never),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "COMMENT" as never,
+        targetId: "c1",
+        category: "SPAM" as never,
+      }),
     ).rejects.toThrow();
   });
 });
@@ -266,13 +275,13 @@ describe("ReportService.create — reviews", () => {
   it("rejects a missing review", async () => {
     const { svc } = make();
     await expect(
-      svc.create(
-        "reporter1",
-        "REVIEW" as never,
-        "missing",
-        "MISLEADING_REVIEW" as never,
-        "MISLEADING_REVIEW_MANIPULATION" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "REVIEW" as never,
+        targetId: "missing",
+        category: "MISLEADING_REVIEW" as never,
+        motif: "MISLEADING_REVIEW_MANIPULATION" as never,
+      }),
     ).rejects.toThrow();
   });
 
@@ -283,13 +292,13 @@ describe("ReportService.create — reviews", () => {
       },
     });
     await expect(
-      svc.create(
-        "reporter1",
-        "REVIEW" as never,
-        "r1",
-        "MISLEADING_REVIEW" as never,
-        "MISLEADING_REVIEW_MANIPULATION" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "REVIEW" as never,
+        targetId: "r1",
+        category: "MISLEADING_REVIEW" as never,
+        motif: "MISLEADING_REVIEW_MANIPULATION" as never,
+      }),
     ).rejects.toThrow();
     expect(prisma.report.create).not.toHaveBeenCalled();
   });
@@ -298,13 +307,13 @@ describe("ReportService.create — reviews", () => {
     const { svc, prisma } = make({
       review: { findUnique: vi.fn().mockResolvedValue({ userId: "author" }) },
     });
-    await svc.create(
-      "reporter1",
-      "REVIEW" as never,
-      "r1",
-      "SPOILER" as never,
-      "SPOILER_UNTAGGED" as never,
-    );
+    await svc.create({
+      reporterId: "reporter1",
+      targetType: "REVIEW" as never,
+      targetId: "r1",
+      category: "SPOILER" as never,
+      motif: "SPOILER_UNTAGGED" as never,
+    });
     expect(prisma.report.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ targetType: "REVIEW", targetId: "r1" }),
     });
@@ -321,13 +330,13 @@ describe("ReportService.create — category per target", () => {
       },
     });
     await expect(
-      svc.create(
-        "reporter1",
-        "COMMENT" as never,
-        "c1",
-        "MISLEADING_REVIEW" as never,
-        "MISLEADING_REVIEW_MANIPULATION" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "COMMENT" as never,
+        targetId: "c1",
+        category: "MISLEADING_REVIEW" as never,
+        motif: "MISLEADING_REVIEW_MANIPULATION" as never,
+      }),
     ).rejects.toThrow();
     expect(prisma.report.create).not.toHaveBeenCalled();
   });
@@ -336,13 +345,13 @@ describe("ReportService.create — category per target", () => {
     const { svc, prisma } = make({
       review: { findUnique: vi.fn().mockResolvedValue({ userId: "author" }) },
     });
-    await svc.create(
-      "reporter1",
-      "REVIEW" as never,
-      "r1",
-      "MISLEADING_REVIEW" as never,
-      "MISLEADING_REVIEW_OFF_TOPIC" as never,
-    );
+    await svc.create({
+      reporterId: "reporter1",
+      targetType: "REVIEW" as never,
+      targetId: "r1",
+      category: "MISLEADING_REVIEW" as never,
+      motif: "MISLEADING_REVIEW_OFF_TOPIC" as never,
+    });
     expect(prisma.report.create).toHaveBeenCalled();
   });
 });
@@ -353,15 +362,14 @@ describe("ReportService.create — profiles", () => {
 
   it("files a report on the part of the profile it is about", async () => {
     const { svc, prisma } = withUser();
-    await svc.create(
-      "reporter1",
-      "USER" as never,
-      "u2",
-      "HATE_SPEECH" as never,
-      "HATE_RACISM" as never,
-      undefined,
-      "PHOTO" as never,
-    );
+    await svc.create({
+      reporterId: "reporter1",
+      targetType: "USER" as never,
+      targetId: "u2",
+      category: "HATE_SPEECH" as never,
+      motif: "HATE_RACISM" as never,
+      profilePart: "PHOTO" as never,
+    });
     expect(prisma.report.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
         targetType: "USER",
@@ -374,13 +382,13 @@ describe("ReportService.create — profiles", () => {
   it("requires the part of the profile", async () => {
     const { svc, prisma } = withUser();
     await expect(
-      svc.create(
-        "reporter1",
-        "USER" as never,
-        "u2",
-        "SPAM" as never,
-        "SPAM_PROMOTIONAL" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "USER" as never,
+        targetId: "u2",
+        category: "SPAM" as never,
+        motif: "SPAM_PROMOTIONAL" as never,
+      }),
     ).rejects.toThrow();
     expect(prisma.report.create).not.toHaveBeenCalled();
   });
@@ -388,15 +396,14 @@ describe("ReportService.create — profiles", () => {
   it("rejects a category that can't happen on that part", async () => {
     const { svc, prisma } = withUser();
     await expect(
-      svc.create(
-        "reporter1",
-        "USER" as never,
-        "u2",
-        "VIOLENCE" as never,
-        "VIOLENCE_GRAPHIC" as never,
-        undefined,
-        "NAME" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "USER" as never,
+        targetId: "u2",
+        category: "VIOLENCE" as never,
+        motif: "VIOLENCE_GRAPHIC" as never,
+        profilePart: "NAME" as never,
+      }),
     ).rejects.toThrow();
     expect(prisma.report.create).not.toHaveBeenCalled();
   });
@@ -406,15 +413,14 @@ describe("ReportService.create — profiles", () => {
       user: { findUnique: vi.fn().mockResolvedValue({ id: "reporter1" }) },
     });
     await expect(
-      svc.create(
-        "reporter1",
-        "USER" as never,
-        "reporter1",
-        "NONCOMPLIANT_ACCOUNT" as never,
-        "ACCOUNT_BOT" as never,
-        undefined,
-        "BEHAVIOUR" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "USER" as never,
+        targetId: "reporter1",
+        category: "NONCOMPLIANT_ACCOUNT" as never,
+        motif: "ACCOUNT_BOT" as never,
+        profilePart: "BEHAVIOUR" as never,
+      }),
     ).rejects.toMatchObject({ code: "reports.cannot_report_own_content" });
   });
 });
@@ -432,26 +438,26 @@ describe("ReportService.create — lists", () => {
 
   it("files a report against someone else's list", async () => {
     const { svc, prisma } = withList();
-    await svc.create(
-      "reporter1",
-      "LIST" as never,
-      "l1",
-      "SPOILER" as never,
-      "SPOILER_UNTAGGED" as never,
-    );
+    await svc.create({
+      reporterId: "reporter1",
+      targetType: "LIST" as never,
+      targetId: "l1",
+      category: "SPOILER" as never,
+      motif: "SPOILER_UNTAGGED" as never,
+    });
     expect(prisma.report.create).toHaveBeenCalled();
   });
 
   it("won't let an editor report the list they edit", async () => {
     const { svc, prisma } = withList();
     await expect(
-      svc.create(
-        "editor",
-        "LIST" as never,
-        "l1",
-        "SPAM" as never,
-        "SPAM_PROMOTIONAL" as never,
-      ),
+      svc.create({
+        reporterId: "editor",
+        targetType: "LIST" as never,
+        targetId: "l1",
+        category: "SPAM" as never,
+        motif: "SPAM_PROMOTIONAL" as never,
+      }),
     ).rejects.toMatchObject({ code: "reports.cannot_report_own_content" });
     expect(prisma.report.create).not.toHaveBeenCalled();
   });
@@ -459,13 +465,13 @@ describe("ReportService.create — lists", () => {
   it("rejects impersonation, which a list can't do", async () => {
     const { svc, prisma } = withList();
     await expect(
-      svc.create(
-        "reporter1",
-        "LIST" as never,
-        "l1",
-        "IMPERSONATION" as never,
-        "IMPERSONATION_REAL_PERSON" as never,
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "LIST" as never,
+        targetId: "l1",
+        category: "IMPERSONATION" as never,
+        motif: "IMPERSONATION_REAL_PERSON" as never,
+      }),
     ).rejects.toThrow();
     expect(prisma.report.create).not.toHaveBeenCalled();
   });
@@ -473,14 +479,14 @@ describe("ReportService.create — lists", () => {
   it("requires the law at stake for another offence", async () => {
     const { svc, prisma } = withList();
     await expect(
-      svc.create(
-        "reporter1",
-        "LIST" as never,
-        "l1",
-        "ILLEGAL_CONTENT" as never,
-        "ILLEGAL_OTHER" as never,
-        "  ",
-      ),
+      svc.create({
+        reporterId: "reporter1",
+        targetType: "LIST" as never,
+        targetId: "l1",
+        category: "ILLEGAL_CONTENT" as never,
+        motif: "ILLEGAL_OTHER" as never,
+        reason: "  ",
+      }),
     ).rejects.toMatchObject({ code: "reports.reason_required" });
     expect(prisma.report.create).not.toHaveBeenCalled();
   });
@@ -945,7 +951,13 @@ describe("ReportService — a reported message", () => {
     });
 
     await expect(
-      svc.create("max", "MESSAGE", "m2", "HARASSMENT", "HARASSMENT_INSULTS"),
+      svc.create({
+        reporterId: "max",
+        targetType: "MESSAGE",
+        targetId: "m2",
+        category: "HARASSMENT",
+        motif: "HARASSMENT_INSULTS",
+      }),
     ).rejects.toBeInstanceOf(AppException);
   });
 });
@@ -957,7 +969,7 @@ describe("ReportService.sendDailyDigest", () => {
     });
     const sent = await svc.sendDailyDigest();
     expect(sent).toBe(0);
-    expect(mail.sendReportsDigest).not.toHaveBeenCalled();
+    expect(mail.send).not.toHaveBeenCalled();
   });
 
   it("emails every admin the pending count", async () => {
@@ -975,11 +987,13 @@ describe("ReportService.sendDailyDigest", () => {
     expect(prisma.user.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { role: "ADMIN" } }),
     );
-    expect(mail.sendReportsDigest).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "reportsDigest",
       { email: "a@x.com", locale: "fr" },
       2,
     );
-    expect(mail.sendReportsDigest).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "reportsDigest",
       { email: "b@x.com", locale: "en" },
       2,
     );

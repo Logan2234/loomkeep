@@ -10,6 +10,7 @@
   import Icon from "#lib/ui/Icon.svelte";
   import { dragShift, dropIndex } from "#lib/home/drag-order.js";
   import { currentHomeGate } from "#lib/home/gate.js";
+  import { LayoutAutosave } from "#lib/home/layout-autosave.svelte.js";
   import {
     PHONE_WIDGET_TYPES,
     resolvePhoneLayout,
@@ -22,9 +23,16 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import WidgetConfigModal from "./WidgetConfigModal.svelte";
 
+  let {
+    ondone,
+  }: {
+    /** Customising on the home itself: leaves it, once everything is saved. */
+    ondone?: () => void;
+  } = $props();
+
   // The phone home's editor (HOM-04): a list in reading order instead of the
   // desktop grid. Every change is saved at once — a phone has no room for a
-  // "save" bar, and a reorder is cheap to undo by dragging back.
+  // "save" bar. On the home itself (V2), they can be undone one by one.
   const gate = $derived(currentHomeGate());
   const reduced = prefersReducedMotion();
   let draft = $state<HomePhoneWidgetBody[]>(
@@ -49,9 +57,50 @@
     errorToast: true,
   }));
 
+  interface PageState {
+    widgets: HomePhoneWidgetBody[];
+    /** The page nobody edited, which keeps following the enabled domains. */
+    isDefault: boolean;
+  }
+  let isDefault = $state(!auth.user?.homePhoneLayout);
+  const pageState = (): PageState => ({
+    widgets: $state.snapshot(draft),
+    isDefault,
+  });
+  const autosave = new LayoutAutosave<PageState>((page) =>
+    page.isDefault
+      ? resetHomePhoneLayout()
+      : saveHomePhoneLayout({ widgets: page.widgets }),
+  );
+
   function commit(next: HomePhoneWidgetBody[]) {
+    const before = pageState();
     draft = next;
-    saveMut.mutate($state.snapshot(next));
+    isDefault = false;
+    if (ondone) autosave.change(before, pageState());
+    else saveMut.mutate($state.snapshot(next));
+  }
+
+  function undo() {
+    const previous = autosave.undo();
+    if (!previous) return;
+    draft = previous.widgets;
+    isDefault = previous.isDefault;
+    announcement = m.home_editor_undone();
+  }
+
+  function reset() {
+    if (!ondone) return resetMut.mutate();
+    const before = pageState();
+    draft = resolvePhoneLayout(null, gate);
+    isDefault = true;
+    autosave.change(before, pageState());
+    confirmingReset = false;
+  }
+
+  async function done() {
+    await autosave.settled();
+    ondone?.();
   }
 
   const title = (type: HomeWidgetType) => HOME_WIDGETS[type].title();
@@ -159,6 +208,24 @@
   const configured = $derived(draft.find((w) => w.id === configuring));
 </script>
 
+{#if ondone}
+  <!-- Under the bar PageHeader leaves once scrolled away. -->
+  <div
+    class="bg-bg/95 sticky top-[calc(env(safe-area-inset-top)+3rem)] z-20 -mx-5 mb-2 flex items-center gap-2 px-5 py-2 backdrop-blur">
+    <p class="text-dim min-w-0 flex-1 text-sm">{m.home_editor_autosave()}</p>
+    <button
+      type="button"
+      class="btn btn-ghost px-3"
+      disabled={!autosave.canUndo}
+      onclick={undo}>
+      {m.common_undo()}
+    </button>
+    <button type="button" class="btn btn-primary px-3" onclick={done}>
+      {m.common_finish()}
+    </button>
+  </div>
+{/if}
+
 <p class="text-dim mb-4 text-sm">{m.home_phone_editor_note()}</p>
 
 <h2 class="text-dim mb-2 px-1 text-sm font-semibold">
@@ -242,7 +309,7 @@
   </ul>
 {/if}
 
-{#if auth.user?.homePhoneLayout}
+{#if ondone ? !isDefault : auth.user?.homePhoneLayout}
   <div class="mt-6 flex justify-center">
     <button
       type="button"
@@ -269,6 +336,6 @@
     title={m.home_editor_reset()}
     message={m.home_editor_reset_confirm()}
     busy={resetMut.loading}
-    onConfirm={() => resetMut.mutate()}
+    onConfirm={reset}
     onCancel={() => (confirmingReset = false)} />
 {/if}

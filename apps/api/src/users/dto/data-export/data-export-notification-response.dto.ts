@@ -1,6 +1,4 @@
-import type { DataExportNotification } from "../../../account/data-export.types";
-
-export class DataExportNotificationResponseDto implements DataExportNotification {
+export class DataExportNotificationResponseDto {
   /**
    * What kind of notification it is.
    * @example "NEW_EPISODE"

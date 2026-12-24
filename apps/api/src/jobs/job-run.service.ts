@@ -2,10 +2,10 @@ import { Injectable, Logger } from "@nestjs/common";
 import { SchedulerRegistry } from "@nestjs/schedule";
 import type { JobRun } from "@prisma/client";
 import { randomUUID } from "node:crypto";
-import type { JobResponseDto } from "../admin/dto/job-list-response.dto";
-import type { JobRunResponseDto } from "../admin/dto/job-run-response.dto";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
 import { PrismaService } from "../prisma/prisma.service";
+import type { JobResponseDto } from "./dto/job-list-response.dto";
+import type { JobRunResponseDto } from "./dto/job-run-response.dto";
 import { JobAlertService } from "./job-alert.service";
 import {
   HOST_JOB_KEYS,

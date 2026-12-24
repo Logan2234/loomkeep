@@ -1,4 +1,7 @@
 <script lang="ts">
+  import type { Tone } from "#lib/ui/tone.js";
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type {
     AdminInvitationDto,
     AdminInvitationLinkDto,
@@ -8,7 +11,7 @@
 
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/shell/url-params.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import Combobox from "#lib/ui/Combobox.svelte";
   import AdminFilterBar from "../../AdminFilterBar.svelte";
   import {
@@ -17,21 +20,17 @@
     revokeAdminInvitation,
   } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
-  import AdminQueryError from "../../AdminQueryError.svelte";
   import ConfirmationModal from "#lib/ui/ConfirmationModal.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { formatDate } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    AdminInvitationStatus,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { AdminInvitationStatus } from "@loomkeep/shared/contracts";
   import { flip } from "svelte/animate";
   import { fade } from "svelte/transition";
   import { SvelteMap } from "svelte/reactivity";
@@ -60,7 +59,7 @@
     keys.admin.invitations({ query, status: activeStatus }),
   );
   function filter(updates: Record<string, string | null>) {
-    void goto(adminFilterHref(page.url, updates), {
+    void goto(withSearchParams(page.url, updates), {
       replace: true,
       reset: false,
     });
@@ -68,17 +67,9 @@
   function resetFilters() {
     filter({ invitationQ: null, invitationStatus: null });
   }
-  const invitationsQuery = createApiInfiniteQuery<
-    PagedResult<AdminInvitationDto>,
-    number,
-    AdminInvitationDto
-  >(() => ({
+  const invitationsQuery = createPagedQuery(() => ({
     key: queryKey,
     fetch: (page) => getAdminInvitations({ page, query, status: activeStatus }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   // Shown as revoked while the undo toast shows, then revoked for real.
   const revokedIds = new SvelteMap<string, string>();
@@ -123,26 +114,27 @@
 
   const STATUS: Record<
     AdminInvitationStatus,
-    { label: () => string; pill: string; dot: string }
+    { label: () => string; tone: Tone; outline?: boolean; dot: string }
   > = {
     pending: {
       label: m.common_pending,
-      pill: "border-accent/40 bg-accent/10 text-accent",
+      tone: "accent",
       dot: "bg-accent/15 text-accent",
     },
     used: {
       label: m.admin_invitations_status_used,
-      pill: "border-success/40 bg-success/10 text-success",
+      tone: "success",
       dot: "bg-success/15 text-success",
     },
     expired: {
       label: m.admin_invitations_status_expired,
-      pill: "border-border text-dim",
+      tone: "neutral",
+      outline: true,
       dot: "bg-surface-2 text-dim",
     },
     revoked: {
       label: m.admin_invitations_status_revoked,
-      pill: "border-danger/40 bg-danger/10 text-danger",
+      tone: "danger",
       dot: "bg-surface-2 text-dim",
     },
   };
@@ -233,7 +225,7 @@
 </AdminFilterBar>
 {#if invitationsQuery.error}
   <div transition:fade={{ duration: reduced ? 0 : 120 }}>
-    <AdminQueryError message={invitationsQuery.error} {queryKey} />
+    <QueryErrorBanner message={invitationsQuery.error} {queryKey} />
   </div>
 {:else if invitationsQuery.loading}
   <div
@@ -298,10 +290,9 @@
                 · {invitation.label}
               </span>
             {/if}
-            <span
-              class="rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase {status.pill}">
+            <Pill tone={status.tone} outline={status.outline} small>
               {status.label()}
-            </span>
+            </Pill>
           </div>
 
           <p class="text-dim mt-0.5 flex flex-wrap gap-x-1.5 text-xs">

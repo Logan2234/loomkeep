@@ -1,13 +1,16 @@
-import type { CreatorSource } from "@loomkeep/shared/contracts";
+import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
+import type {
+  CreatorSearchKind,
+  CreatorSource,
+} from "@loomkeep/shared/contracts";
 
-const KEY = "lk-recent-searches";
 const MAX = 6;
 
 /** A creator opened from the search, kept to reopen in one tap. */
 export interface RecentCreator {
   href: string;
   name: string;
-  kind: "PERSON" | "STUDIO" | "FRANCHISE";
+  kind: CreatorSearchKind;
   imageUrl: string | null;
   source: CreatorSource;
 }
@@ -31,7 +34,9 @@ function isRecent(value: unknown): value is RecentSearch {
 
 export function readRecentSearches(): RecentSearch[] {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    const stored: unknown = JSON.parse(
+      localStorage.getItem(STORAGE_KEYS.recentSearches) ?? "[]",
+    );
     return Array.isArray(stored) ? stored.filter(isRecent).slice(0, MAX) : [];
   } catch {
     return [];
@@ -40,7 +45,7 @@ export function readRecentSearches(): RecentSearch[] {
 
 function save(items: RecentSearch[]): RecentSearch[] {
   try {
-    localStorage.setItem(KEY, JSON.stringify(items));
+    localStorage.setItem(STORAGE_KEYS.recentSearches, JSON.stringify(items));
   } catch {
     // Only a convenience: the list just doesn't outlive this page.
   }

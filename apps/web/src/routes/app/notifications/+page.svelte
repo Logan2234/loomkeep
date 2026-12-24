@@ -1,9 +1,9 @@
 <script lang="ts">
-  import type { NotificationDto } from "#lib/api/generated/contracts.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import {
     getNotificationCounts,
@@ -27,7 +27,6 @@
   import { type DaySection, groupByDay } from "#lib/notifications/cache.js";
   import { rowIn, rowOut } from "#lib/notifications/transitions.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { PagedResult } from "@loomkeep/shared/contracts";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { fade } from "svelte/transition";
 
@@ -45,24 +44,16 @@
   );
 
   function changeFilter(next: Filter) {
-    const url = new URL(page.url.href);
-    if (next === "all") url.searchParams.delete("filter");
-    else url.searchParams.set("filter", next);
-    void goto(url, { replace: true, reset: false });
+    void goto(
+      withSearchParams(page.url, { filter: next === "all" ? null : next }),
+      { replace: true, reset: false },
+    );
   }
 
-  const history = createApiInfiniteQuery<
-    PagedResult<NotificationDto>,
-    number,
-    NotificationDto
-  >(() => ({
+  const history = createPagedQuery(() => ({
     key: keys.notifications.history(filter === "unread"),
     fetch: (pageParam) =>
       getNotificationHistory(pageParam, { unread: filter === "unread" }),
-    getPageItems: (p) => p.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, all) =>
-      last.hasMore ? all.length + 1 : undefined,
     // Switching filter, the rows that don't belong leave rather than the
     // whole list blinking out.
     keepPreviousData: true,

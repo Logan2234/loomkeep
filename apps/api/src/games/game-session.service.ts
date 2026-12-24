@@ -16,7 +16,11 @@ import {
 import { toPagedResult } from "../common/pagination.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { sessionPeriodMinutes } from "../common/session-period.util";
-import { normalizeSessionNotes, sessionDate } from "../common/session.util";
+import {
+  normalizeSessionNotes,
+  SESSION_PAGE_SIZE,
+  sessionDate,
+} from "../common/session.util";
 import { GAME_STATUS_BY_CYCLE } from "../common/tracking-cycle-status.util";
 import { PrismaService } from "../prisma/prisma.service";
 import {
@@ -37,8 +41,6 @@ import type {
 import { UpdateGameSessionDto } from "./dto/update-game-session.dto";
 import { toPlaythroughDto } from "./game-playthrough.mapper";
 import { assertGameReleased } from "./game-release.util";
-
-const PAGE_SIZE = 10;
 
 @Injectable()
 export class GameSessionService {
@@ -272,8 +274,8 @@ export class GameSessionService {
       this.prisma.gameSession.findMany({
         where: { gameEntryId: entry.id },
         orderBy: [{ occurredAt: "desc" }, { createdAt: "desc" }],
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE + 1,
+        skip: (page - 1) * SESSION_PAGE_SIZE,
+        take: SESSION_PAGE_SIZE + 1,
         include: { playthrough: { select: { number: true } } },
       }),
       this.prisma.gameEntry.findUniqueOrThrow({
@@ -326,7 +328,7 @@ export class GameSessionService {
             user.user.timezone ?? "UTC",
           )
         : null;
-    const { items, hasMore } = toPagedResult(rows, PAGE_SIZE);
+    const { items, hasMore } = toPagedResult(rows, SESSION_PAGE_SIZE);
     return {
       items: items.map((session) =>
         toDto(session, session.playthrough?.number ?? null),

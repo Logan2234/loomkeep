@@ -1,4 +1,6 @@
 <script lang="ts">
+  import AuthTitle from "#lib/auth/AuthTitle.svelte";
+  import AuthField from "#lib/auth/AuthField.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import * as env from "$app/env/public";
@@ -65,6 +67,7 @@
   let acceptedTerms = $state(false);
   // A self-host without texts of its own has nothing to accept.
   const documents = $derived(legalDocumentUrls());
+  const asksTerms = $derived(!!documents.terms || !!documents.privacy);
   let certifiedAge = $state(false);
 
   const registerMut = createApiMutation(() => ({
@@ -115,12 +118,12 @@
   </div>
 {:else}
   <form onsubmit={submit} class="flex flex-1 flex-col gap-4 lg:flex-none">
-    <h1 class="font-display text-2xl font-bold">
+    <AuthTitle>
       {m.common_register()}
-    </h1>
+    </AuthTitle>
     {#if invite}
       <div
-        class="border-accent/40 bg-accent/10 flex items-start gap-3 rounded-lg border px-3.5 py-3"
+        class="border-accent/40 bg-accent/10 v2:border-transparent v2:bg-hover flex items-start gap-3 rounded-lg border px-3.5 py-3"
         in:slide={{ duration: reduced ? 0 : 200 }}>
         <span
           class="bg-accent text-accent-fg grid h-8 w-8 shrink-0 place-items-center rounded-full">
@@ -138,58 +141,63 @@
     {:else if inviteQuery.error}
       <Banner variant="warning">{inviteQuery.error}</Banner>
     {/if}
-    <input
-      type="text"
-      name="displayName"
-      minlength="1"
-      maxlength={USER_LIMITS.displayName}
-      aria-label={m.common_username()}
-      aria-invalid={registerMut.fieldErrors.displayName ? "true" : undefined}
-      aria-describedby={registerMut.fieldErrors.displayName
-        ? "register-display-name-error"
-        : undefined}
-      enterkeyhint="next"
-      placeholder={m.common_username()}
-      bind:value={displayName}
-      required
-      class="input" />
-    <FieldError
-      id="register-display-name-error"
-      message={registerMut.fieldErrors.displayName} />
-    <input
-      type="email"
-      name="email"
-      autocomplete="email"
-      aria-label={m.common_email()}
-      aria-invalid={registerMut.fieldErrors.email ? "true" : undefined}
-      aria-describedby={registerMut.fieldErrors.email
-        ? "register-email-error"
-        : undefined}
-      enterkeyhint="next"
-      placeholder={m.common_email()}
-      bind:value={email}
-      readonly={!!invite?.email}
-      required
-      class="input {invite?.email ? 'text-dim' : ''}" />
-    {#if invite?.email}
-      <p class="text-dim -mt-2 flex items-center gap-1.5 text-xs">
-        <Icon name="lock" class="h-3 w-3" />
-        {m.auth_invitation_email_locked()}
-      </p>
-    {/if}
-    <FieldError
-      id="register-email-error"
-      message={registerMut.fieldErrors.email} />
-    <PasswordInput
-      placeholder={m.common_password()}
-      name="password"
-      ariaLabel={m.common_password()}
-      autocomplete="new-password"
-      enterkeyhint="done"
-      bind:value={password}
-      minlength={PASSWORD_MIN_LENGTH}
-      maxlength={PASSWORD_MAX_LENGTH}
-      required />
+    <AuthField
+      label={m.common_username()}
+      error={registerMut.fieldErrors.displayName}>
+      {#snippet children(field)}
+        <input
+          {...field}
+          type="text"
+          name="displayName"
+          minlength="1"
+          maxlength={USER_LIMITS.displayName}
+          aria-label={m.common_username()}
+          enterkeyhint="next"
+          placeholder={m.common_username()}
+          bind:value={displayName}
+          required
+          class="input" />
+      {/snippet}
+    </AuthField>
+    <AuthField label={m.common_email()} error={registerMut.fieldErrors.email}>
+      {#snippet children(field)}
+        <input
+          {...field}
+          type="email"
+          name="email"
+          autocomplete="email"
+          aria-label={m.common_email()}
+          enterkeyhint="next"
+          placeholder={m.common_email()}
+          bind:value={email}
+          readonly={!!invite?.email}
+          required
+          class="input {invite?.email ? 'text-dim' : ''}" />
+      {/snippet}
+      {#snippet note()}
+        {#if invite?.email}
+          <p class="text-dim -mt-2 flex items-center gap-1.5 text-xs">
+            <Icon name="lock" class="h-3 w-3" />
+            {m.auth_invitation_email_locked()}
+          </p>
+        {/if}
+      {/snippet}
+    </AuthField>
+    <AuthField label={m.common_password()}>
+      {#snippet children(field)}
+        <PasswordInput
+          id={field.id}
+          placeholder={m.common_password()}
+          name="password"
+          ariaLabel={m.common_password()}
+          autocomplete="new-password"
+          enterkeyhint="done"
+          bind:value={password}
+          minlength={PASSWORD_MIN_LENGTH}
+          maxlength={PASSWORD_MAX_LENGTH}
+          required />
+      {/snippet}
+    </AuthField>
     <PasswordRequirements value={password} />
     {#if turnstileSiteKey}
       <Turnstile
@@ -199,7 +207,7 @@
     {#if registerMut.error}
       <Banner variant="error">{registerMut.error}</Banner>
     {/if}
-    {#if documents.terms || documents.privacy}
+    {#if asksTerms}
       <label class="flex min-h-11 items-start gap-3 text-sm leading-relaxed">
         <input
           type="checkbox"
@@ -256,7 +264,7 @@
         !displayName ||
         !email ||
         !isPasswordValid(password) ||
-        !acceptedTerms ||
+        (asksTerms && !acceptedTerms) ||
         !certifiedAge ||
         (!!turnstileSiteKey && !turnstileToken)}>
       {registerMut.loading

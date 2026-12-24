@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from "#lib/ui/Icon.svelte";
+  import { modKeyLabel } from "#lib/ui/mod-key.js";
   import { m } from "#lib/paraglide/messages.js";
   import { settingsSearch } from "../search-state.svelte";
 
@@ -7,14 +8,7 @@
 
   let inputEl = $state<HTMLInputElement | null>(null);
 
-  // Named after the key it actually names on this machine, which is a
-  // platform fact rather than a language one.
-  const shortcutLabel = $derived(
-    typeof navigator !== "undefined" &&
-      /Mac|iPhone|iPad|iPod/.test(navigator.platform)
-      ? "⌘ K"
-      : "Ctrl K",
-  );
+  const shortcutLabel = `${modKeyLabel()} K`;
 
   // The field is rendered twice — in the rail and above the content on a
   // phone — and only one of them is ever on screen. `offsetParent` is null

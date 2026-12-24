@@ -9,7 +9,6 @@ export const DEFAULT_PAGE_SIZE = 20;
 
 export const SORT_ORDERS = ["asc", "desc"] as const;
 export type SortOrder = (typeof SORT_ORDERS)[number];
-export const MAX_PAGE_LIMIT = 200;
 
 /** A page of results, plus enough metadata to drive infinite scroll. */
 export interface PagedResult<T> {

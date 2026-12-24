@@ -1,3 +1,4 @@
+import { ACTIVITY_EMOTES } from "@loomkeep/shared/catalog";
 import {
   type ActivityDomain,
   type ActivityLevel,
@@ -7,18 +8,13 @@ import {
   VisibilityFacet,
   type ActivityType,
   type Domain,
-  type Emote,
-  type ListVisibility,
   type ProfileAccess,
   type ReviewVisibility,
   type WorkTargetType,
 } from "@loomkeep/shared/enums";
+import { listPath } from "@loomkeep/shared/rules";
 import { Injectable, Logger } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
+import { type ActivityEvent } from "@prisma/client";
 import { jsonObject, toJsonInput } from "../common/json.util";
 import {
   parsePageQuery,
@@ -28,10 +24,10 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { avatarUrl } from "../users/avatar.util";
 import { DomainGateService } from "../users/domain-gate.service";
+import { resolveWorkSummary } from "../work/work-summary.queries";
 import type { ActivityActorResponseDto } from "./dto/activity-actor-response.dto";
 import type { ActivityEventResponseDto } from "./dto/activity-event-response.dto";
 import type { ActivityReactionsResponseDto } from "./dto/activity-reactions-response.dto";
-import { ACTIVITY_EMOTES } from "./dto/react-activity.dto";
 import { VisibilityService } from "./visibility.service";
 import {
   resolveFacet,
@@ -59,24 +55,7 @@ export interface EmitActivityInput {
   sourceId?: string;
 }
 
-type EventRow = {
-  id: string;
-  userId: string;
-  type: string;
-  domain: string;
-  targetType: string;
-  targetId: string;
-  level: string;
-  title: string;
-  imageUrl: string | null;
-  href: string | null;
-  data: Prisma.JsonValue;
-  sourceType?: string | null;
-  sourceId?: string | null;
-  createdAt: Date;
-};
-
-type AggregatedRow = EventRow & { count: number; anchorId: string };
+type AggregatedRow = ActivityEvent & { count: number; anchorId: string };
 
 export const FEED_PAGE_SIZE = 30;
 
@@ -252,7 +231,7 @@ export class ActivityService {
    */
   private async buildFeed(
     viewerId: string,
-    rows: EventRow[],
+    rows: ActivityEvent[],
     limit: number,
   ): Promise<PagedResult<ActivityEventResponseDto>> {
     const { items: pageRows, hasMore } = toPagedResult(rows, limit);
@@ -265,9 +244,9 @@ export class ActivityService {
     const items: ActivityEventResponseDto[] = aggregated.map((e) => ({
       id: e.id,
       type: e.type as ActivityType,
-      domain: e.domain as ActivityDomain,
+      domain: e.domain,
       targetType: e.targetType,
-      level: e.level as ActivityLevel,
+      level: e.level,
       title: e.title,
       imageUrl: e.imageUrl,
       href: e.href,
@@ -289,7 +268,7 @@ export class ActivityService {
   async visibleEvent(
     viewerId: string,
     eventId: string,
-  ): Promise<EventRow | null> {
+  ): Promise<ActivityEvent | null> {
     const row = await this.prisma.activityEvent.findUnique({
       where: { id: eventId },
     });
@@ -331,7 +310,7 @@ export class ActivityService {
       this.messageableFriends(viewerId, actorIds),
     ]);
 
-    const mineBy = new Map(mine.map((r) => [r.eventId, r.emote as Emote]));
+    const mineBy = new Map(mine.map((r) => [r.eventId, r.emote]));
     const out = new Map<string, ActivityReactionsResponseDto>();
 
     for (const item of items) {
@@ -400,8 +379,8 @@ export class ActivityService {
    */
   private async filterVisible(
     viewerId: string,
-    rows: EventRow[],
-  ): Promise<EventRow[]> {
+    rows: ActivityEvent[],
+  ): Promise<ActivityEvent[]> {
     const relationCache = new Map<string, Promise<ViewerRelation>>();
 
     const relationTo = (user: { id: string; profileAccess: ProfileAccess }) => {
@@ -438,7 +417,7 @@ export class ActivityService {
         return null;
       }
 
-      const access = actor.profileAccess as ProfileAccess;
+      const access = actor.profileAccess;
       const entry = {
         access,
         relation: await relationTo({ id: actor.id, profileAccess: access }),
@@ -473,7 +452,7 @@ export class ActivityService {
 
     const reviewVisibility = await this.reviewVisibilityByEvent(rows);
 
-    const kept: EventRow[] = [];
+    const kept: ActivityEvent[] = [];
 
     for (const row of rows) {
       const actor = await actorFor(row.userId);
@@ -486,13 +465,13 @@ export class ActivityService {
 
         const owner = {
           id: list.user.id,
-          profileAccess: list.user.profileAccess as ProfileAccess,
+          profileAccess: list.user.profileAccess,
         };
 
         if (
           list.members.length > 0 ||
           resolveOwnVisibility(
-            list.visibility as ListVisibility,
+            list.visibility,
             owner.profileAccess,
             await relationTo(owner),
           )
@@ -546,7 +525,7 @@ export class ActivityService {
    * ever recorded.
    */
   private async reviewVisibilityByEvent(
-    rows: EventRow[],
+    rows: ActivityEvent[],
   ): Promise<Map<string, ReviewVisibility>> {
     const reviewed = rows.filter((r) => r.type === "REVIEWED");
     const result = new Map<string, ReviewVisibility>();
@@ -593,12 +572,12 @@ export class ActivityService {
 
     for (const row of linked) {
       const visibility = visibilityById.get(row.sourceId ?? "");
-      if (visibility) result.set(row.id, visibility as ReviewVisibility);
+      if (visibility) result.set(row.id, visibility);
     }
 
     for (const row of legacy) {
       const visibility = visibilityByWork.get(workKey(row));
-      if (visibility) result.set(row.id, visibility as ReviewVisibility);
+      if (visibility) result.set(row.id, visibility);
     }
 
     return result;
@@ -638,99 +617,20 @@ export class ActivityService {
     imageUrl: string | null;
     href: string | null;
   } | null> {
-    switch (targetType) {
-      case "MEDIA": {
-        const i = await this.prisma.mediaItem.findUnique({
-          where: { id: targetId },
-          select: {
-            title: true,
-            coverUrl: true,
-            type: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        });
-        if (!i) return null;
-        const src = canonicalExternalId(i, i.externalIds);
-        return {
-          title: i.title,
-          imageUrl: i.coverUrl,
-          href: src ? `/app/media/${i.type.toLowerCase()}/${src}` : null,
-        };
-      }
-
-      case "GAME": {
-        const i = await this.prisma.gameItem.findUnique({
-          where: { id: targetId },
-          select: {
-            title: true,
-            coverUrl: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        });
-        if (!i) return null;
-        const src = canonicalExternalId(i, i.externalIds);
-        return {
-          title: i.title,
-          imageUrl: i.coverUrl,
-          href: src ? `/app/games/${src}` : null,
-        };
-      }
-
-      case "BOOK": {
-        const i = await this.prisma.bookItem.findUnique({
-          where: { id: targetId },
-          select: {
-            title: true,
-            coverUrl: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        });
-        if (!i) return null;
-        const src = canonicalExternalId(i, i.externalIds);
-        return {
-          title: i.title,
-          imageUrl: i.coverUrl,
-          href: src ? `/app/books/${src}` : null,
-        };
-      }
-
-      case "MUSIC": {
-        const i = await this.prisma.musicItem.findUnique({
-          where: { id: targetId },
-          select: {
-            title: true,
-            coverUrl: true,
-            ...CANONICAL_EXTERNAL_ID_SELECT,
-          },
-        });
-        if (!i) return null;
-        const src = canonicalExternalId(i, i.externalIds);
-        return {
-          title: i.title,
-          imageUrl: i.coverUrl,
-          href: src ? `/app/music/${src}` : null,
-        };
-      }
-
-      case "LIST": {
-        const i = await this.prisma.list.findUnique({
-          where: { id: targetId },
-          select: { title: true },
-        });
-        if (!i) return null;
-        // No cover resolution here (would need a cross-domain item lookup) —
-        // list previews elsewhere (ListService.listEditable/listForUser) resolve
-        // their own cover; the feed row just needs the title + link.
-        return {
-          title: i.title,
-          imageUrl: null,
-          href: `/app/lists/${targetId}`,
-        };
-      }
-
-      default:
-        return null;
+    if (targetType === "LIST") {
+      const list = await this.prisma.list.findUnique({
+        where: { id: targetId },
+        select: { title: true },
+      });
+      // No cover resolution here (would need a cross-domain item lookup) —
+      // list previews elsewhere (ListService.listEditable/listForUser) resolve
+      // their own cover; the feed row just needs the title + link.
+      return (
+        list && { title: list.title, imageUrl: null, href: listPath(targetId) }
+      );
     }
+
+    return resolveWorkSummary(this.prisma, { targetType, targetId });
   }
 }
 
@@ -740,7 +640,7 @@ export class ActivityService {
  * shows its newest event and anchors its reactions on its oldest, which
  * stays put while the run grows.
  */
-function aggregate(rows: EventRow[]): AggregatedRow[] {
+function aggregate(rows: ActivityEvent[]): AggregatedRow[] {
   const out: AggregatedRow[] = [];
 
   for (const row of rows) {

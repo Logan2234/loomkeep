@@ -2,7 +2,7 @@ import { API_KEY_EXPIRY_WARNING_DAYS } from "@loomkeep/shared/contracts";
 import { NotificationType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import { addDays, sinceDaysAgo } from "../common/date.util";
+import { addDays, DAY_MS, sinceDaysAgo } from "../common/date.util";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
@@ -13,7 +13,6 @@ import { SecurityEventService } from "../security/security-event.service";
 import { notSuspended } from "../users/suspension.util";
 import { ApiKeyAuthService } from "./api-key-auth.service";
 
-const DAY_MS = 86_400_000;
 /** How far ahead of its expiration a key's owner is warned. */
 /** A key nobody has used for this long is deleted. */
 const UNUSED_KEY_DAYS = 365;
@@ -72,7 +71,7 @@ export class ApiKeyLifecycleService {
       const lifetime = expiresAt.getTime() - key.createdAt.getTime();
 
       if (lifetime > API_KEY_EXPIRY_WARNING_DAYS * DAY_MS) {
-        await this.mail.sendApiKeyExpiring(key.user, key.name, expiresAt);
+        await this.mail.send("apiKeyExpiring", key.user, key.name, expiresAt);
         const copy = notificationCopy(key.user.locale).apiKeys;
         await this.notifications.create({
           userId: key.userId,

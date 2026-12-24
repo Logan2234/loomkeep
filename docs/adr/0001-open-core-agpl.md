@@ -22,8 +22,7 @@ annuelle vérifiée hors ligne. Ce que ça implique pour l'offre et les CGV :
   stats avancées.
 - **Les stats avancées passent par un point d'extension** : le cœur calcule
   les champs gratuits ; `ee/stats` calcule les autres et se transmet à
-  `StatsService` au démarrage (`setAdvancedStatsSource`). Mêmes routes, mêmes
-  DTO : sans `ee/`, le web reçoit la forme verrouillée.
+  `AdvancedStatsHolder` au démarrage. Mêmes routes, mêmes DTO : sans `ee/`, le web reçoit la forme verrouillée.
 - **Dans le cœur** : les quotas et paliers des fonctionnalités gratuites, les
   domaines en accès anticipé, et la table `UserEntitlement` (le schéma n'est
   pas la valeur).

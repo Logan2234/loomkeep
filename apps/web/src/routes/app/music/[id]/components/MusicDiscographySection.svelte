@@ -52,6 +52,11 @@
     title={discography.artist.name}
     kicker={m.music_discography_title()}
     doneLabel={m.music_discography_done()}
+    heading={m.music_discography_title()}
+    progress={({ seen, total }) =>
+      (seen > 1
+        ? m.music_discography_progress_many
+        : m.music_discography_progress_one)({ seen, total })}
     square
     members={albums.map(musicDiscographyMember)}
     currentId={sourceId}
@@ -60,6 +65,16 @@
     onAdd={(view) => addMut.mutate(view.id)}
     addButton={m.music_status_to_listen()}
     addLabel={(title) => m.music_discography_add_label({ title })}>
+    {#snippet action()}
+      {#if artistHref}
+        <a
+          href={artistHref}
+          class="link-accent"
+          title={m.music_discography_all()}>
+          {m.common_view_all()}
+        </a>
+      {/if}
+    {/snippet}
     {#snippet footer()}
       {#if artistHref}
         <a href={artistHref} class="link-accent self-start text-sm">

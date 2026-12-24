@@ -13,6 +13,7 @@ RUN pnpm install --frozen-lockfile --filter @loomkeep/api...
 
 COPY packages/shared packages/shared
 COPY apps/api apps/api
+COPY scripts/third-party-notices.mjs scripts/
 RUN pnpm --filter @loomkeep/shared build \
   && pnpm --filter @loomkeep/api exec prisma generate \
   && pnpm --filter @loomkeep/api build
@@ -25,6 +26,11 @@ RUN pnpm --filter @loomkeep/shared build \
 # production dependency graph as real files, which is what keeps the runtime
 # image from smuggling in gigabytes of unrelated workspace packages.
 RUN pnpm --filter @loomkeep/api deploy --prod --legacy /app/deploy
+
+# The licenses of every production dependency, shipped with the image they
+# are part of (LEG-12): /app/deploy/THIRD_PARTY_NOTICES.txt.
+RUN node scripts/third-party-notices.mjs @loomkeep/api --prod \
+  > /app/deploy/THIRD_PARTY_NOTICES.txt
 
 # `pnpm deploy` rebuilds node_modules from the store from scratch, so it
 # doesn't carry over the Prisma Client generated above — regenerate it here.
@@ -71,13 +77,15 @@ EXPOSE 3000
 # volume first. A plain `USER node` would leave an existing volume, created
 # while the image ran as root, unwritable.
 COPY --chmod=755 apps/api/docker-entrypoint.sh /usr/local/bin/loomkeep-entrypoint.sh
+COPY --chmod=755 apps/api/pre-migration-backup.sh ./pre-migration-backup.sh
 ENTRYPOINT ["/usr/local/bin/loomkeep-entrypoint.sh"]
 
-# Migrations run at boot so a self-host upgrade is just "pull + up".
+# Migrations run at boot so a self-host upgrade is just "pull + up", after
+# a dump of the database when any is pending (pre-migration-backup.sh).
 # The build nests output under dist/src (prisma.config.ts at the api root
 # widens tsc's rootDir), so the entrypoint is dist/src/main.js. Calling the
 # local binary directly (rather than `pnpm exec`) means the runtime image
 # doesn't need pnpm installed at all. `exec` hands PID 1 over to node: sh
 # doesn't relay SIGTERM, so without it `docker stop` killed the API after its
 # 10 s grace period, before the shutdown hooks (main.ts) could run.
-CMD ["sh", "-c", "node_modules/.bin/prisma migrate deploy && exec node dist/src/main.js"]
+CMD ["sh", "-c", "./pre-migration-backup.sh && node_modules/.bin/prisma migrate deploy && exec node dist/src/main.js"]

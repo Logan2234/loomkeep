@@ -11,19 +11,53 @@
   let {
     targetType,
     targetId,
-  }: { targetType: ListItemTargetType; targetId: string } = $props();
+    href,
+    look,
+  }: {
+    targetType: ListItemTargetType;
+    /** Null for a work the instance doesn't hold yet: `href` names it then. */
+    targetId: string | null;
+    /** The work's page, to list it without tracking it. */
+    href?: string;
+    /** The V2's: in words, or a bare icon among others. */
+    look?: "button" | "icon";
+  } = $props();
 
   let open = $state(false);
+  // Its first list gives the work an id, before the page hears of it.
+  let listed = $state<{ href: string; id: string } | null>(null);
+  const knownId = $derived(
+    targetId ?? (listed && listed.href === href ? listed.id : null),
+  );
 </script>
 
-<button
-  class="btn btn-ghost h-9 w-9 rounded-md p-0 sm:h-auto sm:w-auto sm:rounded-lg sm:px-4 sm:py-2"
-  title={m.add_to_list_button()}
-  onclick={() => (open = true)}>
-  <Icon name="list" class="h-4 w-4" />
-  <span class="hidden sm:inline">{m.add_to_list_button()}</span>
-</button>
+{#if look}
+  <button
+    type="button"
+    class={look === "icon"
+      ? "stage-icon"
+      : "btn btn-ghost mr-1 h-12 gap-2 px-5"}
+    aria-label={look === "icon" ? m.add_to_list_button() : undefined}
+    title={look === "icon" ? m.add_to_list_button() : undefined}
+    onclick={() => (open = true)}>
+    <Icon name="list" class="h-5 w-5" />
+    {#if look === "button"}{m.add_to_list_button()}{/if}
+  </button>
+{:else}
+  <button
+    class="btn btn-ghost v2:max-sm:min-h-0 h-9 w-9 rounded-md p-0 sm:h-auto sm:w-auto sm:rounded-lg sm:px-4 sm:py-2"
+    title={m.add_to_list_button()}
+    onclick={() => (open = true)}>
+    <Icon name="list" class="h-4 w-4" />
+    <span class="hidden sm:inline">{m.add_to_list_button()}</span>
+  </button>
+{/if}
 
 {#if open}
-  <AddToListModal {targetType} {targetId} onClose={() => (open = false)} />
+  <AddToListModal
+    {targetType}
+    targetId={knownId}
+    {href}
+    onListed={(id) => href && (listed = { href, id })}
+    onClose={() => (open = false)} />
 {/if}

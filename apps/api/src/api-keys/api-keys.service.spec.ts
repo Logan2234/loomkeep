@@ -1,4 +1,3 @@
-import { MAX_API_KEYS_PER_USER } from "@loomkeep/shared/contracts";
 import { vi } from "vitest";
 import type { InstanceSettingsService } from "../instance-settings/instance-settings.service";
 import type { MailService } from "../mail/mail.service";
@@ -8,6 +7,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import type { SecurityEventService } from "../security/security-event.service";
 import type { ApiKeyAuthService } from "./api-key-auth.service";
 import { hashApiKey } from "./api-key-auth.service";
+import { MAX_API_KEYS_PER_USER } from "./api-key.constants";
 import { ApiKeysService } from "./api-keys.service";
 
 const NOW = new Date("2026-10-01T12:00:00Z");
@@ -48,7 +48,7 @@ function setup({ count = 0, existing = true, apiEnabled = true } = {}) {
   };
   const auth = { invalidate: vi.fn() };
   const security = { record: vi.fn().mockResolvedValue(NOW) };
-  const mail = { sendApiKeyCreated: vi.fn(), sendApiKeyLeaked: vi.fn() };
+  const mail = { send: vi.fn() };
   const notifications = {
     create: vi.fn(),
     copyFor: vi.fn().mockResolvedValue(notificationCopy("en")),
@@ -105,7 +105,8 @@ describe("ApiKeysService", () => {
         userId: "user-1",
         detail: "Script perso",
       });
-      expect(mail.sendApiKeyCreated).toHaveBeenCalledWith(
+      expect(mail.send).toHaveBeenCalledWith(
+        "apiKeyCreated",
         { email: "alice@example.com", locale: "fr" },
         "Script perso",
         NOW,
@@ -223,7 +224,7 @@ describe("ApiKeysService", () => {
           data: { name: "Homepage", foundAt: "https://github.com/o/r" },
         }),
       );
-      expect(mail.sendApiKeyLeaked).toHaveBeenCalled();
+      expect(mail.send).toHaveBeenCalled();
     });
 
     it("leaves a key that isn't ours alone", async () => {

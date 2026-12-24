@@ -21,7 +21,7 @@ export function derivePseudonym(
   }
 
   const num = (hash % 900000) + 100000;
-  return `Figurant n°${num}`;
+  return `Figurant #${num}`;
 }
 
 /**

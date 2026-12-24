@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { leaderboardPeriodOptions } from "#lib/constants/leaderboard-labels.js";
   import type {
     HomeWidgetBody,
     HomeWidgetConfigBody,
@@ -13,6 +14,7 @@
   import Combobox from "#lib/ui/Combobox.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import SegmentedControl from "#lib/ui/SegmentedControl.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { DEFAULT_QUICK_LINKS } from "#lib/home/quick-links.js";
   import { PHONE_DISPLAY_TYPES } from "#lib/home/phone-layout.js";
@@ -61,8 +63,9 @@
   );
   let ownOnly = $state(stored.ownOnly ?? false);
   let display = $state<HomeWidgetDisplay>(stored.display ?? "posters");
+  const featurable = $derived(isUiV2() && widget.type === "toWatch");
   const choosesDisplay = $derived(
-    phone && PHONE_DISPLAY_TYPES.includes(widget.type),
+    featurable || (phone && PHONE_DISPLAY_TYPES.includes(widget.type)),
   );
 
   // What each kind keeps of the form: only the fields it reads.
@@ -85,25 +88,33 @@
 
   function apply() {
     const config = CONFIG_OF[widget.type]?.() ?? {};
-    onapply(choosesDisplay ? { ...config, display } : config);
+    // Off a phone, "posters" stays unsaid: the size turns them into rows.
+    const chosen = choosesDisplay && (phone || display === "featured");
+    onapply(chosen ? { ...config, display } : config);
     onclose();
   }
 
-  const DISPLAYS: SelectOption<HomeWidgetDisplay>[] = [
+  const DISPLAYS = $derived<SelectOption<HomeWidgetDisplay>[]>([
+    ...(featurable
+      ? [
+          {
+            value: "featured" as const,
+            label: m.home_config_display_featured(),
+          },
+        ]
+      : []),
     { value: "posters", label: m.home_config_display_posters() },
-    { value: "rows", label: m.home_config_display_rows() },
-  ];
+    ...(phone
+      ? [{ value: "rows" as const, label: m.home_config_display_rows() }]
+      : []),
+  ]);
 
   const MEDIA_TYPES = MEDIA_TYPE_OPTIONS;
   const SCOPES: SelectOption<LeaderboardScope>[] = [
     { value: "friends", label: m.common_friends() },
     { value: "global", label: m.gamification_leaderboard_tab_global() },
   ];
-  const PERIODS: SelectOption<LeaderboardPeriod>[] = [
-    { value: "month", label: m.gamification_leaderboard_period_month() },
-    { value: "year", label: m.gamification_leaderboard_period_year() },
-    { value: "all", label: m.gamification_leaderboard_period_all() },
-  ];
+  const PERIODS = leaderboardPeriodOptions();
   const LIST_SCOPES: SelectOption<"all" | "own">[] = [
     { value: "all", label: m.home_config_lists_all() },
     { value: "own", label: m.home_config_lists_own() },
@@ -137,7 +148,8 @@
 </script>
 
 {#snippet legend(text: string)}
-  <p class="text-dim mb-2 text-xs font-semibold tracking-wide uppercase">
+  <p
+    class="text-dim v2:text-sm v2:tracking-normal v2:normal-case mb-2 text-xs font-semibold tracking-wide uppercase">
     {text}
   </p>
 {/snippet}

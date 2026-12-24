@@ -1,11 +1,12 @@
 import type { MyListDto } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AddToListModal from "./AddToListModal.svelte";
 
 const author = (displayName: string) => ({
@@ -150,5 +151,59 @@ describe("AddToListModal", () => {
         name: m.add_to_list_create({ title: "top sf" }),
       }),
     ).toBeNull();
+  });
+});
+
+describe("AddToListModal, V2", () => {
+  beforeEach(() => applyUiVersion(true));
+  afterEach(() => applyUiVersion(false));
+
+  it("ticks a list from anywhere on its row", async () => {
+    const user = renderModal();
+
+    const holding = await screen.findByRole("checkbox", { name: "Top SF" });
+    expect(holding.getAttribute("aria-checked")).toBe("true");
+
+    await user.click(screen.getByText("Films de Noël"));
+    await waitFor(() =>
+      expect(
+        screen
+          .getByRole("checkbox", { name: "Films de Noël" })
+          .getAttribute("aria-checked"),
+      ).toBe("true"),
+    );
+    expect(added).toHaveBeenCalledExactlyOnceWith("noel");
+  });
+});
+
+describe("AddToListModal, a work the instance doesn't hold yet", () => {
+  it("lists it by its page, without tracking it, and learns its id", async () => {
+    const listed = vi.fn();
+    const works = vi.fn();
+    server.use(
+      http.post(apiUrl("/lists/:id/works"), async ({ params, request }) => {
+        works(params.id, await request.json());
+        return HttpResponse.json(
+          { id: "item-new", targetId: "movie-1" },
+          { status: 201 },
+        );
+      }),
+    );
+    renderWithQuery(AddToListModal, {
+      targetType: "MEDIA",
+      targetId: null,
+      href: "/app/media/movie/438631",
+      onListed: listed,
+      onClose: vi.fn(),
+    });
+
+    await userEvent.click(
+      await screen.findByRole("switch", { name: "Films de Noël" }),
+    );
+    await waitFor(() => expect(listed).toHaveBeenCalledWith("movie-1"));
+    expect(works).toHaveBeenCalledWith("noel", {
+      work: "/app/media/movie/438631",
+    });
+    expect(added).not.toHaveBeenCalled();
   });
 });

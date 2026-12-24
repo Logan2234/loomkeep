@@ -11,7 +11,6 @@ import {
   GameOwnershipStatus,
   type GameSource,
   GameStatus,
-  TrackingCycleStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
@@ -19,19 +18,23 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { GameStatus as DbGameStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
-import { compareTitles, timeMs } from "../common/sort.util";
+import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
   addToList,
+  afterCursor,
   applyBulkUpdate,
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
+  filterBatchQuery,
+  splitBatch,
 } from "../work/bulk-entries.util";
 import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
   listEntryPage,
+  nullableDateSort,
   pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
@@ -39,11 +42,10 @@ import {
   titleContains,
   typedFinishOf,
 } from "../work/entry-lifecycle.util";
+import { publishStatusChange } from "../work/entry-publish.util";
 import {
-  CycleCompletionChangedEvent,
   EntryAddedEvent,
   EntryRemovedEvent,
-  EntryStatusChangedEvent,
   SagaCompletedEvent,
 } from "../work/entry.events";
 
@@ -51,26 +53,26 @@ import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
-import {
-  GAME_PILE_STATUSES,
-  gamePileItem,
-  summarizePile,
-} from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
-  isLoanActive,
   LOAN_INCLUDE,
-  loanFields,
   loanUpdate,
   loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
+import {
+  GAME_PILE_STATUSES,
+  gamePileItem,
+  summarizePile,
+} from "../work/pile.util";
+import { isItemUpcoming } from "../work/release-date.util";
 import { SessionRemovedEvent } from "../work/session.events";
 import type { BulkUpdateGameEntriesBody } from "./dto/bulk-update-game-entries.dto";
 import type { GameDetailResponseDto } from "./dto/game-detail-response.dto";
@@ -78,32 +80,14 @@ import type { GameEntryResponseDto } from "./dto/game-entry-response.dto";
 import type { GameItemResponseDto } from "./dto/game-item-response.dto";
 import { UpdateGameEntryDto } from "./dto/update-game-entry.dto";
 import { UpsertGameEntryDto } from "./dto/upsert-game-entry.dto";
-import { toGameItemDto } from "./game-item.mapper";
+import { ENTRY_INCLUDE, toEntryDto } from "./game-entry.mapper";
 import { GameItemService } from "./game-item.service";
-import { toPlaythroughDto } from "./game-playthrough.mapper";
-import { assertGameReleased, isGameItemUpcoming } from "./game-release.util";
+import { assertGameReleased } from "./game-release.util";
 import { GameSagaService } from "./game-saga.service";
+import { PlaythroughService } from "./playthrough.service";
 
 // Entries always need the game + its external IDs (canonical sourceId), plus
 // its playthrough history, most recent first.
-const ENTRY_INCLUDE = {
-  gameItem: { include: { externalIds: true } },
-  ...LOAN_INCLUDE,
-  playthroughs: {
-    orderBy: { number: "desc" },
-    include: { _count: { select: { sessions: true } } },
-  },
-  sessions: {
-    orderBy: { occurredAt: "desc" },
-    take: 1,
-    select: { occurredAt: true },
-  },
-} satisfies Prisma.GameEntryInclude;
-
-type EntryWithGame = Prisma.GameEntryGetPayload<{
-  include: typeof ENTRY_INCLUDE;
-}>;
-
 /** The shared list filters, plus the platforms played on. */
 export interface GameListFilters extends ListEntriesFilters {
   platforms?: string[];
@@ -126,7 +110,9 @@ type GameRow = Pick<
   | "startedAt"
   | "finishedAt"
   | "createdAt"
-> & { game: Pick<GameItemResponseDto, "title"> };
+> & {
+  game: Pick<GameItemResponseDto, "title"> & { releaseDate: string | null };
+};
 
 const GAME_ROW_SELECT = {
   id: true,
@@ -136,7 +122,7 @@ const GAME_ROW_SELECT = {
   startedAt: true,
   finishedAt: true,
   createdAt: true,
-  gameItem: { select: { title: true } },
+  gameItem: { select: { title: true, releaseDate: true } },
 } satisfies Prisma.GameEntrySelect;
 
 // The sorts on a stored column, which Postgres pages itself. Unset dates go
@@ -151,12 +137,19 @@ const GAME_SQL_SORTS: Partial<
   playtime: (asc) => [{ playtimeMinutes: asc ? "asc" : "desc" }],
   finished: (asc) => [
     {
-      finishedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      finishedAt: nullableDateSort(asc),
     },
   ],
   started: (asc) => [
     {
-      startedAt: { sort: asc ? "asc" : "desc", nulls: asc ? "first" : "last" },
+      startedAt: nullableDateSort(asc),
+    },
+  ],
+  released: (asc) => [
+    {
+      gameItem: {
+        releaseDate: nullableDateSort(asc),
+      },
     },
   ],
 };
@@ -179,6 +172,8 @@ function compareGameEntries(
       return timeMs(b.finishedAt) - timeMs(a.finishedAt);
     case "started":
       return timeMs(b.startedAt) - timeMs(a.startedAt);
+    case "released":
+      return compareReleases(a.game.releaseDate, b.game.releaseDate);
     case "status":
       return (
         GAME_STATUS_SORT_ORDER.indexOf(a.status) -
@@ -200,40 +195,8 @@ export class GameLibraryService {
     private readonly events: EventsGateway,
     private readonly lists: ListService,
     private readonly sagas: GameSagaService,
+    private readonly playthroughs: PlaythroughService,
   ) {}
-
-  /**
-   * Publishes a playthrough reaching COMPLETED, or leaving it, with the
-   * game's length (IGDB's average time to beat, which gamification pays a
-   * finish by). Resolves whether it was a finish.
-   */
-  private async publishCycleCompletion(
-    userId: string,
-    gameItemId: string,
-    previousStatus: string | null | undefined,
-    nextStatus: string,
-    playthrough: { id: string; number: number },
-  ): Promise<boolean> {
-    const wasDone = previousStatus === GameStatus.COMPLETED;
-    const isDone = nextStatus === GameStatus.COMPLETED;
-    if (wasDone === isDone) return false;
-
-    const item = await this.prisma.gameItem.findUnique({
-      where: { id: gameItemId },
-      select: { timeToBeatNormallyMin: true },
-    });
-    await this.eventBus.emitAsync(
-      CycleCompletionChangedEvent.NAME,
-      new CycleCompletionChangedEvent(
-        userId,
-        Domain.GAMES,
-        playthrough,
-        isDone,
-        item?.timeToBeatNormallyMin ?? null,
-      ),
-    );
-    return isDone;
-  }
 
   /**
    * Publishes the game's series once every released game in it is finished
@@ -262,32 +225,6 @@ export class GameLibraryService {
     );
   }
 
-  /** Tells social what a write did to the entry's status and favourite. */
-  private async publishStatusChange(
-    userId: string,
-    gameItemId: string,
-    before: { status: string; favorite: boolean } | null,
-    after: { status: string; favorite: boolean },
-  ): Promise<void> {
-    await this.eventBus.emitAsync(
-      EntryStatusChangedEvent.NAME,
-      new EntryStatusChangedEvent(
-        {
-          userId,
-          domain: Domain.GAMES,
-          targetType: WorkTargetType.GAME,
-          targetId: gameItemId,
-        },
-        {
-          prevStatus: before?.status ?? null,
-          nextStatus: after.status,
-          prevFavorite: before?.favorite ?? false,
-          nextFavorite: after.favorite,
-        },
-      ),
-    );
-  }
-
   /** First touch of a game persists it (on-demand cache), then upserts the entry. */
   async upsertEntry(
     userId: string,
@@ -297,6 +234,13 @@ export class GameLibraryService {
       dto.source,
       dto.sourceId,
     );
+
+    // The detail page checks the catalogue's own flag, and so must
+    // tracking the work straight from a search or an import.
+    if (gameItem.isAdult) {
+      const allowAdult = await this.ageGate.allowsAdultContent(userId);
+      this.ageGate.assertAdultAllowed(true, allowAdult);
+    }
 
     if (
       (dto.status !== undefined && dto.status !== GameStatus.BACKLOG) ||
@@ -330,7 +274,7 @@ export class GameLibraryService {
       dto.status &&
       before?.status !== dto.status &&
       (before !== null || dto.status !== GameStatus.BACKLOG)
-        ? await this.syncPlaythroughStatus(entry.id, dto.status)
+        ? await this.playthroughs.syncPlaythroughStatus(entry.id, dto.status)
         : null;
 
     if (statusPlaythrough) {
@@ -340,7 +284,17 @@ export class GameLibraryService {
       });
     }
 
-    await this.publishStatusChange(userId, gameItem.id, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.GAMES,
+        targetType: WorkTargetType.GAME,
+        targetId: gameItem.id,
+      },
+      before,
+      entry,
+    );
 
     if (before === null) {
       const count = await this.prisma.gameEntry.count({ where: { userId } });
@@ -352,7 +306,7 @@ export class GameLibraryService {
 
     if (
       statusPlaythrough &&
-      (await this.publishCycleCompletion(
+      (await this.playthroughs.publishCycleCompletion(
         userId,
         entry.gameItemId,
         before?.status,
@@ -428,7 +382,10 @@ export class GameLibraryService {
           startedAt: r.startedAt?.toISOString() ?? null,
           finishedAt: r.finishedAt?.toISOString() ?? null,
           createdAt: r.createdAt.toISOString(),
-          game: { title: r.gameItem.title },
+          game: {
+            title: r.gameItem.title,
+            releaseDate: r.gameItem.releaseDate?.toISOString() ?? null,
+          },
         }));
       },
       load: async (ids) => {
@@ -479,6 +436,29 @@ export class GameLibraryService {
   }
 
   /**
+   * How many entries each status pill stands for under the list's other
+   * filters. A paused one counts as in progress too, as it filters.
+   */
+  async countStatuses(
+    userId: string,
+    filters: GameListFilters,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    const where = this.entryWhere(userId, { ...filters, statuses: [] });
+    const [byStatus, paused] = await Promise.all([
+      this.prisma.gameEntry.groupBy({ by: ["status"], where, _count: true }),
+      this.prisma.gameEntry.count({
+        where: {
+          AND: [where, pausedStatusClause(GameStatus.PLAYING, new Date())],
+        },
+      }),
+    ]);
+    return [
+      ...byStatus.map((row) => ({ status: row.status, count: row._count })),
+      { status: SESSION_FILTER_PAUSED, count: paused },
+    ];
+  }
+
+  /**
    * Applies one change to every targeted entry, each through updateEntry
    * (or the list's addItem), so the side effects match a single update's.
    */
@@ -487,9 +467,11 @@ export class GameLibraryService {
     dto: BulkUpdateGameEntriesBody,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
-    const entries = await this.prisma.gameEntry.findMany({
+    const batchQuery = filterBatchQuery(dto);
+    const rows = await this.prisma.gameEntry.findMany({
       where: this.bulkWhere(userId, dto),
-      orderBy: RECENTLY_UPDATED_FIRST,
+      orderBy: batchQuery?.orderBy ?? RECENTLY_UPDATED_FIRST,
+      take: batchQuery?.take,
       select: {
         id: true,
         gameItemId: true,
@@ -502,6 +484,7 @@ export class GameLibraryService {
         },
       },
     });
+    const { batch: entries, next } = splitBatch(rows, dto);
     // An unreleased game in the selection is passed over, not the whole
     // batch failed on it.
     const waitsForRelease =
@@ -509,7 +492,7 @@ export class GameLibraryService {
       (dto.ownershipStatus !== undefined &&
         dto.ownershipStatus !== GameOwnershipStatus.NONE);
     const held = waitsForRelease
-      ? entries.filter((e) => isGameItemUpcoming(e.gameItem))
+      ? entries.filter((e) => isItemUpcoming(e.gameItem))
       : [];
     const result = await applyBulkUpdate(
       entries
@@ -523,7 +506,7 @@ export class GameLibraryService {
           addToList(this.lists, userId, listId, "GAME", itemId),
       },
     );
-    return { ...result, skipped: result.skipped + held.length };
+    return { ...result, skipped: result.skipped + held.length, next };
   }
 
   /** Removes every targeted entry, each through deleteEntry. */
@@ -532,14 +515,17 @@ export class GameLibraryService {
     target: BulkEntriesTargetBody,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
-    const entries = await this.prisma.gameEntry.findMany({
+    const rows = await this.prisma.gameEntry.findMany({
       where: this.bulkWhere(userId, target),
+      ...filterBatchQuery(target),
       select: { id: true },
     });
-    return applyToEntries(entries, async (e) => {
+    const { batch, next } = splitBatch(rows, target);
+    const result = await applyToEntries(batch, async (e) => {
       await this.deleteEntry(userId, e.id);
       return true;
     });
+    return { ...result, next };
   }
 
   private bulkWhere(
@@ -547,7 +533,7 @@ export class GameLibraryService {
     target: BulkEntriesTargetBody,
   ): Prisma.GameEntryWhereInput {
     return target.filters
-      ? this.entryWhere(userId, target.filters)
+      ? { AND: [this.entryWhere(userId, target.filters), afterCursor(target)] }
       : { userId, id: { in: target.ids ?? [] } };
   }
 
@@ -658,7 +644,11 @@ export class GameLibraryService {
     const typedFinish = typedFinishOf(dto.finishedAt, before.finishedAt);
     const completedPlaythrough =
       dto.status && before?.status !== dto.status
-        ? await this.syncPlaythroughStatus(entryId, dto.status, typedFinish)
+        ? await this.playthroughs.syncPlaythroughStatus(
+            entryId,
+            dto.status,
+            typedFinish,
+          )
         : null;
 
     const entry = await this.prisma.gameEntry.update({
@@ -697,14 +687,24 @@ export class GameLibraryService {
       !completedPlaythrough &&
       entry.status === GameStatus.COMPLETED
     ) {
-      await this.moveLatestFinish(entryId, typedFinish);
+      await this.playthroughs.moveLatestFinish(entryId, typedFinish);
     }
 
-    await this.publishStatusChange(userId, entry.gameItemId, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.GAMES,
+        targetType: WorkTargetType.GAME,
+        targetId: entry.gameItemId,
+      },
+      before,
+      entry,
+    );
 
     if (
       completedPlaythrough &&
-      (await this.publishCycleCompletion(
+      (await this.playthroughs.publishCycleCompletion(
         userId,
         entry.gameItemId,
         before?.status,
@@ -868,7 +868,7 @@ export class GameLibraryService {
       platforms: item.platforms,
       releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
       releaseDatePrecision: item.releaseDatePrecision,
-      upcoming: isGameItemUpcoming(item),
+      upcoming: isItemUpcoming(item),
       website: null,
       stores: [],
       languages: [],
@@ -924,117 +924,4 @@ export class GameLibraryService {
       }),
     );
   }
-
-  private async moveLatestFinish(entryId: string, finishedAt: Date) {
-    const latest = await this.prisma.gamePlaythrough.findFirst({
-      where: { gameEntryId: entryId, status: TrackingCycleStatus.COMPLETED },
-      orderBy: { number: "desc" },
-      select: { id: true },
-    });
-
-    if (latest) {
-      await this.prisma.gamePlaythrough.update({
-        where: { id: latest.id },
-        data: { finishedAt },
-      });
-    }
-  }
-
-  /** `finishedAt`: the finish the player typed, for a game logged after the fact. */
-  private async syncPlaythroughStatus(
-    entryId: string,
-    status: DbGameStatus,
-    finishedAt?: Date,
-  ) {
-    const active = await this.prisma.gamePlaythrough.findFirst({
-      where: { gameEntryId: entryId, status: TrackingCycleStatus.ACTIVE },
-      include: { _count: { select: { sessions: true } } },
-    });
-    const latest =
-      active ??
-      (await this.prisma.gamePlaythrough.findFirst({
-        where: { gameEntryId: entryId },
-        orderBy: { number: "desc" },
-        include: { _count: { select: { sessions: true } } },
-      }));
-
-    if (status === GameStatus.BACKLOG) {
-      if (active && active._count.sessions === 0) {
-        await this.prisma.gamePlaythrough.delete({ where: { id: active.id } });
-      }
-
-      return null;
-    }
-
-    if (status === GameStatus.PLAYING) {
-      if (active) return active;
-
-      if (latest) {
-        return this.prisma.gamePlaythrough.update({
-          where: { id: latest.id },
-          data: { status: TrackingCycleStatus.ACTIVE, finishedAt: null },
-        });
-      }
-
-      return this.prisma.gamePlaythrough.create({
-        data: {
-          gameEntryId: entryId,
-          number: 1,
-          status: TrackingCycleStatus.ACTIVE,
-          startedAt: new Date(),
-        },
-      });
-    }
-
-    const target =
-      active ??
-      latest ??
-      (await this.prisma.gamePlaythrough.create({
-        data: {
-          gameEntryId: entryId,
-          number: 1,
-          status: TrackingCycleStatus.ACTIVE,
-          startedAt: new Date(),
-        },
-      }));
-    return this.prisma.gamePlaythrough.update({
-      where: { id: target.id },
-      data: {
-        status:
-          status === GameStatus.COMPLETED
-            ? TrackingCycleStatus.COMPLETED
-            : TrackingCycleStatus.DROPPED,
-        finishedAt: finishedAt ?? new Date(),
-      },
-    });
-  }
-}
-
-function toEntryDto(
-  entry: EntryWithGame,
-  rating: number | null,
-): GameEntryResponseDto {
-  return {
-    id: entry.id,
-    game: toGameItemDto(entry.gameItem),
-    status: entry.status,
-    rating,
-    notes: entry.notes,
-    favorite: entry.favorite,
-    playtimeMinutes: entry.playtimeMinutes,
-    trackedPlaytimeMinutes: entry.trackedPlaytimeMinutes,
-    steamPlaytimeMinutes: entry.steamPlaytimeMinutes,
-    steamSyncedAt: entry.steamSyncedAt?.toISOString() ?? null,
-    lastSessionAt: entry.sessions[0]?.occurredAt.toISOString() ?? null,
-    startedAt: entry.startedAt?.toISOString() ?? null,
-    finishedAt: entry.finishedAt?.toISOString() ?? null,
-    createdAt: entry.createdAt.toISOString(),
-    playthroughs: entry.playthroughs.map(toPlaythroughDto),
-    ownershipStatus: entry.ownershipStatus as GameOwnershipStatus,
-    ownershipSource: entry.ownershipSource,
-    ...loanFields(entry),
-    loanActive: isLoanActive(entry),
-    platform: entry.platform,
-    releaseAlertsEnabled: entry.releaseReminderAt !== null,
-  };
 }

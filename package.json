@@ -50,6 +50,7 @@
     "format": "prettier --write .",
     "clean": "pnpm --recursive --no-bail clean && rm -rf node_modules",
     "check": "pnpm --recursive --no-bail check",
+    "test:scripts": "node --test scripts/third-party-notices.spec.mjs",
     "knip": "knip",
     "prepare": "husky"
   },
@@ -63,18 +64,18 @@
     "@microsoft/eslint-formatter-sarif": "3.1.0",
     "@stylistic/eslint-plugin": "^6.1.0",
     "@typescript/native": "npm:typescript@^7.0.2",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "knip": "^6.55.0",
+    "knip": "^6.56.2",
     "lint-staged": "^17.7.0",
     "prettier": "^3.10.3",
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-svelte": "^4.2.0",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   }
 }

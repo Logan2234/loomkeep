@@ -2,10 +2,8 @@ import type { PagedResult } from "@loomkeep/shared/contracts";
 import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import type { AdminSecuritySummaryResponseDto } from "../admin/dto/admin-security-summary-response.dto";
-import type { SecurityEventResponseDto } from "../admin/dto/security-event-response.dto";
 import { deleteExpiredAuthCredentials } from "../auth/expired-credentials.writer";
-import { sinceDaysAgo } from "../common/date.util";
+import { HOUR_MS, sinceDaysAgo } from "../common/date.util";
 import {
   parsePageQuery,
   toPagedResult,
@@ -22,6 +20,8 @@ import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { deleteExpiredEmailChangeRequests } from "../users/email-change-request.writer";
 import type { AccountSecurityEventResponseDto } from "./dto/account-security-event-response.dto";
+import type { AdminSecuritySummaryResponseDto } from "./dto/admin-security-summary-response.dto";
+import type { SecurityEventResponseDto } from "./dto/security-event-response.dto";
 import { rankFailedTargets } from "./login-failure.util";
 
 /** Default events per page on the admin "Sécurité" list. */
@@ -34,7 +34,7 @@ const TARGETS_WINDOW_DAYS = 7;
 const RETENTION_DAYS = 365;
 
 /** A lock emails at most once per this window: an attacker retrying mustn't flood the inbox. */
-const LOCKED_ALERT_WINDOW_MS = 60 * 60 * 1000;
+const LOCKED_ALERT_WINDOW_MS = HOUR_MS;
 
 export interface RecordSecurityEventParams {
   type: SecurityEventType;
@@ -89,7 +89,8 @@ export class SecurityEventService {
     });
 
     if (alert)
-      await this.mail.sendSecurityAlert(
+      await this.mail.send(
+        "securityAlert",
         alert.recipient,
         alert.event,
         occurredAt,

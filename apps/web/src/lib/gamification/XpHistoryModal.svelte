@@ -1,10 +1,9 @@
 <script lang="ts">
-  import type {
-    XpHistoryDayDto,
-    XpHistoryItemDto,
-  } from "#lib/api/generated/contracts.js";
+  import { DAY_MS } from "#lib/ui/date.js";
+  import { inView } from "#lib/actions/inView.js";
+  import type { XpHistoryItemDto } from "#lib/api/generated/contracts.js";
   import { getXpHistory } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
@@ -22,7 +21,6 @@
     runLabel,
     type XpRun,
   } from "#lib/gamification/xp-history.js";
-  import { type PagedResult } from "@loomkeep/shared/contracts";
   import { levelProgress } from "@loomkeep/shared/rules";
   import { SvelteSet } from "svelte/reactivity";
   import { slide } from "svelte/transition";
@@ -31,22 +29,14 @@
 
   const reduced = prefersReducedMotion();
 
-  const history = createApiInfiniteQuery<
-    PagedResult<XpHistoryDayDto>,
-    number,
-    XpHistoryDayDto
-  >(() => ({
+  const history = createPagedQuery(() => ({
     key: keys.gamification.xpHistory(),
     fetch: (page) => getXpHistory(page),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
 
   const now = new Date();
   const today = localDayKey(now);
-  const yesterday = localDayKey(new Date(now.getTime() - 86_400_000));
+  const yesterday = localDayKey(new Date(now.getTime() - DAY_MS));
 
   const days = $derived(buildTimeline(history.data, xp));
   const bars = $derived(chartBars(days, today));
@@ -55,20 +45,6 @@
   const progress = $derived(levelProgress(xp));
 
   const expanded = new SvelteSet<string>();
-
-  let sentinel = $state<HTMLElement | null>(null);
-  $effect(() => {
-    const el = sentinel;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) history.fetchNextPage();
-      },
-      { rootMargin: "200px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  });
 
   // The day a bar was clicked for, briefly highlighted once scrolled to.
   let focusedDay = $state<string | null>(null);
@@ -315,7 +291,12 @@
     {/each}
 
     {#if history.hasNextPage}
-      <div bind:this={sentinel} class="text-dim py-4 text-center text-xs">
+      <div
+        use:inView={{
+          onEnter: () => history.fetchNextPage(),
+          rootMargin: "200px",
+        }}
+        class="text-dim py-4 text-center text-xs">
         {#if history.isFetchingNextPage}{m.common_loading()}{/if}
       </div>
     {/if}

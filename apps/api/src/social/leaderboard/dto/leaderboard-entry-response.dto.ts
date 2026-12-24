@@ -6,7 +6,8 @@ import { ApiProperty } from "@nestjs/swagger";
  * PUBLIC one — the leaderboard shows a pseudo and nothing else, ever.
  *
  * `level` is never sent — same rule as everywhere else in gamification: the
- * client derives it from `xp` via `levelProgress()`.
+ * client derives it from `totalXp` via `levelForXp()`, `xp` being only what the
+ * period brought.
  *
  * `avatarUrl` is null (client falls back to the identicon) whenever the row
  * is a PRIVATE account the viewer isn't friends with, regardless of whether
@@ -28,6 +29,7 @@ export class LeaderboardEntryResponseDto {
   avatarUrl!: string | null;
 
   xp!: number;
+  totalXp!: number;
   rank!: number;
   isViewer!: boolean;
 }

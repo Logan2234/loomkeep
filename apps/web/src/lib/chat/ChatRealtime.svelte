@@ -3,6 +3,7 @@
   // the conversation caches in step with the socket, whichever surface
   // (panel, sheet, full-screen page) is showing them, and opens Messages
   // on a `?messages=<conversation>` link — the one a push leads to.
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import type {
     ConversationDto,
     MessageDto,
@@ -122,20 +123,11 @@
 
   $effect(() => {
     const offs = [
-      onRealtimeEvent<ChatMessageEvent<MessageDto>>(
-        RealtimeEvent.CHAT_MESSAGE,
-        onMessage,
-      ),
-      onRealtimeEvent<ChatReadEvent>(RealtimeEvent.CHAT_READ, onRead),
-      onRealtimeEvent<ChatTypingEvent>(RealtimeEvent.CHAT_TYPING, onTyping),
-      onRealtimeEvent<ChatWorkActivityEvent>(
-        RealtimeEvent.CHAT_WORK_ACTIVITY,
-        onWorkActivity,
-      ),
-      onRealtimeEvent<ChatPresenceEvent>(
-        RealtimeEvent.CHAT_PRESENCE,
-        onPresence,
-      ),
+      onRealtimeEvent(RealtimeEvent.CHAT_MESSAGE, onMessage),
+      onRealtimeEvent(RealtimeEvent.CHAT_READ, onRead),
+      onRealtimeEvent(RealtimeEvent.CHAT_TYPING, onTyping),
+      onRealtimeEvent(RealtimeEvent.CHAT_WORK_ACTIVITY, onWorkActivity),
+      onRealtimeEvent(RealtimeEvent.CHAT_PRESENCE, onPresence),
     ];
     // Whatever was said while the connection was down.
     const catchUp = () => {
@@ -170,10 +162,10 @@
       targetId,
       focusCommentId: page.url.searchParams.get("comment"),
     });
-    const url = new URL(page.url.href);
-    url.searchParams.delete("work");
-    url.searchParams.delete("comment");
-    void goto(url, { replace: true, shallow: true });
+    void goto(withSearchParams(page.url, { work: null, comment: null }), {
+      replace: true,
+      shallow: true,
+    });
   });
 
   $effect(() => {
@@ -181,8 +173,9 @@
     if (!conversationId) return;
 
     chat.show(conversationId);
-    const url = new URL(page.url.href);
-    url.searchParams.delete("messages");
-    void goto(url, { replace: true, shallow: true });
+    void goto(withSearchParams(page.url, { messages: null }), {
+      replace: true,
+      shallow: true,
+    });
   });
 </script>

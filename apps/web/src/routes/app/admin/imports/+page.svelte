@@ -1,4 +1,6 @@
 <script lang="ts">
+  import type { Tone } from "#lib/ui/tone.js";
+  import Pill from "#lib/ui/Pill.svelte";
   import type { AdminImportRunDto } from "#lib/api/generated/contracts.js";
   import KpiStripSkeleton from "#lib/stats/KpiStripSkeleton.svelte";
   import RankBarsSkeleton from "#lib/stats/RankBarsSkeleton.svelte";
@@ -11,12 +13,12 @@
   import Banner from "#lib/ui/Banner.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref } from "#lib/shell/url-params.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
   import {
     getAdminImportRuns,
     getAdminImportSummary,
   } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Combobox from "#lib/ui/Combobox.svelte";
@@ -33,10 +35,7 @@
     formatNumber,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type {
-    AdminImportStatus,
-    PagedResult,
-  } from "@loomkeep/shared/contracts";
+  import type { AdminImportStatus } from "@loomkeep/shared/contracts";
 
   const sourceLabel = (id: string) =>
     Object.entries(IMPORTS_DEFINITION).find(([source, _]) => source === id)?.[1]
@@ -62,6 +61,11 @@
     FAILURE: m.common_failure(),
     RUNNING: m.admin_jobs_running(),
   };
+  const STATUS_TONES: Record<AdminImportStatus, Tone> = {
+    SUCCESS: "success",
+    FAILURE: "danger",
+    RUNNING: "accent",
+  };
 
   const activeSource = $derived(page.url.searchParams.get("source") ?? "");
   const activeStatus = $derived(page.url.searchParams.get("status") ?? "");
@@ -77,7 +81,7 @@
   }
   const accountId = $derived(page.url.searchParams.get("account") || null);
   function changeFilters(updates: Record<string, string | null>) {
-    void goto(adminFilterHref(page.url, updates), {
+    void goto(withSearchParams(page.url, updates), {
       reset: false,
     });
   }
@@ -134,11 +138,7 @@
       : []),
   ]);
 
-  const runsQuery = createApiInfiniteQuery<
-    PagedResult<AdminImportRunDto>,
-    number,
-    AdminImportRunDto
-  >(() => ({
+  const runsQuery = createPagedQuery(() => ({
     key: keys.admin.importRuns({
       source: activeSource,
       status: activeStatus,
@@ -155,11 +155,7 @@
         to: dateBoundary(to, true),
         page,
       }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
     refetchInterval: 5000,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
   }));
   const runs = $derived(runsQuery.data);
   const error = $derived(runsQuery.error);
@@ -315,14 +311,9 @@
       {#each runs as run (run.id)}
         <li class="card p-3.5">
           <div class="flex flex-wrap items-center gap-2">
-            <span
-              class="pill {run.status === 'SUCCESS'
-                ? 'border-success/40 bg-success/10 text-success'
-                : run.status === 'RUNNING'
-                  ? 'border-accent/40 bg-accent/10 text-accent'
-                  : 'border-danger/40 bg-danger/10 text-danger'}">
+            <Pill tone={STATUS_TONES[run.status]}>
               {STATUS_LABELS[run.status]}
-            </span>
+            </Pill>
             <span class="text-fg font-semibold">
               {sourceLabel(run.sourceId)}
             </span><span class="text-dim text-sm">·&nbsp;</span>
@@ -338,9 +329,9 @@
             {/if}
             {#if run.overwrite}
               <Tooltip text={m.admin_imports_overwrite_help()}>
-                <span class="pill border-accent/40 bg-accent/10 text-accent">
+                <Pill tone="accent">
                   {m.admin_imports_overwrite()}
-                </span>
+                </Pill>
               </Tooltip>
             {/if}
             <span class="timecode ml-auto text-xs">

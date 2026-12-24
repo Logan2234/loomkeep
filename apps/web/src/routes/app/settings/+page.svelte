@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { hasMfa, recoveryCodesLow } from "#lib/auth/mfa-status.js";
+  import { CADENCE_LABELS } from "#lib/constants/cadence-labels.js";
   import { MediaQuery } from "svelte/reactivity";
 
   import { DESKTOP_QUERY } from "#lib/constants/media-queries.js";
@@ -25,13 +27,8 @@
   import { languageName } from "#lib/shell/locales.js";
   import { m } from "#lib/paraglide/messages.js";
   import { theme } from "#lib/ui/theme.svelte.js";
-  import { DigestCadence } from "@loomkeep/shared/enums";
   import SettingsNav from "./components/SettingsNav.svelte";
-  import {
-    LEGACY_HASH_ROUTES,
-    RECOVERY_CODES_LOW_THRESHOLD,
-    sectionHref,
-  } from "./nav";
+  import { LEGACY_HASH_ROUTES, sectionHref } from "./nav";
 
   // Links already out in inboxes and push payloads still point at
   // /app/settings#communications — resolve them to the route that replaced
@@ -69,23 +66,8 @@
   const sessionCount = $derived(sessionsQuery.data?.length ?? 0);
   const lastRun = $derived(lastRunQuery.data?.run ?? null);
 
-  const mfaOn = $derived(
-    !!mfa &&
-      (mfa.totpEnabled ||
-        mfa.emailEnabled ||
-        mfa.webauthnCredentials.length > 0),
-  );
-  const recoveryLow = $derived(
-    mfaOn &&
-      !!mfa &&
-      mfa.recoveryCodesRemaining <= RECOVERY_CODES_LOW_THRESHOLD,
-  );
-
-  const CADENCE_PREVIEW: Record<DigestCadence, string> = {
-    [DigestCadence.DISABLED]: m.settings_communications_cadence_disabled(),
-    [DigestCadence.WEEKLY]: m.settings_communications_cadence_weekly(),
-    [DigestCadence.DAILY]: m.settings_communications_cadence_daily(),
-  };
+  const mfaOn = $derived(hasMfa(mfa));
+  const recoveryLow = $derived(recoveryCodesLow(mfa));
 
   const contentPreview = $derived.by(() => {
     if (!auth.user?.birthDate) return m.settings_preview_birthdate_missing();
@@ -124,7 +106,7 @@
         })
       : undefined,
     communications: auth.user
-      ? CADENCE_PREVIEW[auth.user.notifyEmail]
+      ? CADENCE_LABELS[auth.user.notifyEmail]()
       : undefined,
     import: importPreview,
     export: m.settings_preview_export(),

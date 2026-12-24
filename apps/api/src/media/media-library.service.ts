@@ -1,7 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
-  isDormant,
-  isGhost,
+  MEDIA_FILTER_STATUSES,
   MEDIA_SORT_KEYS,
   MEDIA_SYNTHETIC_STATUS,
   type MediaSortKey,
@@ -16,6 +15,8 @@ import {
 } from "@loomkeep/shared/enums";
 import {
   episodesTimeLeft,
+  isDormant,
+  isGhost,
   isRuntimeKnown,
   runtimeFor,
 } from "@loomkeep/shared/rules";
@@ -33,6 +34,7 @@ import {
   applyToEntries,
   assertBulkTarget,
   assertBulkUpdate,
+  splitBatch,
 } from "../work/bulk-entries.util";
 import {
   assertEntryOwnership,
@@ -44,13 +46,12 @@ import {
 } from "../work/entry-lifecycle.util";
 import { MediaItemService } from "./media-item.service";
 import { FilmReplayLoggedEvent, FilmReplayRemovedEvent } from "./media.events";
-import { assertMediaReleased } from "./movie-release.util";
+import { assertMediaReleased, isMovieItemUpcoming } from "./movie-release.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
-import { summarizePile } from "../stats/pile.util";
 import { AgeGateService } from "../users/age-gate.service";
 import {
   loanUpdate,
@@ -58,11 +59,11 @@ import {
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
 import {
-  EntryAddedEvent,
-  EntryCompletedEvent,
-  EntryRemovedEvent,
-  EntryStatusChangedEvent,
-} from "../work/entry.events";
+  publishCompletionChange,
+  publishStatusChange,
+} from "../work/entry-publish.util";
+import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
+import { summarizePile } from "../work/pile.util";
 import { AddMovieReplayDto } from "./dto/add-movie-replay.dto";
 import type { BulkUpdateEntriesBody } from "./dto/bulk-update-entries.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
@@ -70,11 +71,13 @@ import { UpsertEntryDto } from "./dto/upsert-entry.dto";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 import { offeredBy } from "./streaming-offers.util";
 
-import type { PileSummaryResponseDto } from "../stats/dto/pile-summary-response.dto";
 import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
+import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
+import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
+import { airedWhere } from "./airing-status.util";
 import type { LibraryEntryResponseDto } from "./dto/library-entry-response.dto";
 import type { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";
 import {
@@ -86,6 +89,7 @@ import {
   MediaRow,
   type PileTitle,
 } from "./media-entries.util";
+import { toEntryDto } from "./media-entry.mapper";
 import { MediaEpisodesService } from "./media-episodes.service";
 import { MediaProgressService } from "./media-progress.service";
 
@@ -155,7 +159,17 @@ export class MediaLibraryService {
       mediaItem.type,
     );
 
-    await this.publishStatusChange(userId, mediaItem.id, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.MEDIA,
+        targetType: WorkTargetType.MEDIA,
+        targetId: mediaItem.id,
+      },
+      before,
+      entry,
+    );
 
     if (before === null) {
       const count = await this.prisma.mediaEntry.count({ where: { userId } });
@@ -165,7 +179,9 @@ export class MediaLibraryService {
       );
     }
 
-    if (await this.publishFilmWatched(userId, mediaItem.type, before, entry)) {
+    if (
+      await this.publishFilmCompletion(userId, mediaItem.type, before, entry)
+    ) {
       await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
     }
 
@@ -185,14 +201,9 @@ export class MediaLibraryService {
     // would cost as much as the emit is worth avoiding.
     this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    return this.progress.toEntryDto(
+    return this.progress.entryDto(
+      userId,
       entry,
-      await this.progress.computeProgress(
-        userId,
-        mediaItem.id,
-        entry.rewatchStartedAt,
-      ),
-      await this.progress.lastWatchedAt(userId, mediaItem.id),
       await this.reviews.getRating(userId, WorkTargetType.MEDIA, mediaItem.id),
     );
   }
@@ -241,7 +252,7 @@ export class MediaLibraryService {
         ]);
         return entries.map((entry) => {
           const p = progressByMedia.get(entry.mediaItemId);
-          return this.progress.toEntryDto(
+          return toEntryDto(
             entry,
             p?.progress ?? null,
             p?.lastWatchedAt ?? null,
@@ -272,6 +283,26 @@ export class MediaLibraryService {
         await this.servicesWhere(userId, filters),
       ),
     );
+  }
+
+  /**
+   * How many entries each status pill stands for under the list's other
+   * filters. A dormant show counts as in progress too, as it filters.
+   */
+  async countStatuses(
+    userId: string,
+    filters: ListEntriesFilters,
+  ): Promise<EntryStatusCountResponseDto[]> {
+    const { rows, found, matches } = this.filteredRows(
+      userId,
+      filters,
+      await this.servicesWhere(userId, filters),
+    );
+    const shown = (await rows("recent")).filter(found);
+    return MEDIA_FILTER_STATUSES.map((status) => ({
+      status,
+      count: shown.filter((row) => matches(row, status)).length,
+    }));
   }
 
   /**
@@ -314,7 +345,7 @@ export class MediaLibraryService {
               .map((e) => e.mediaItemId),
           },
         },
-        OR: [{ airDate: null }, { airDate: { lte: now } }],
+        ...airedWhere(now),
         watches: { none: { userId } },
       },
       select: { runtimeMin: true, season: { select: { mediaItemId: true } } },
@@ -372,11 +403,9 @@ export class MediaLibraryService {
     acceptLanguage?: string,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkUpdate(dto);
+    const { ids, next } = await this.bulkTargetIds(userId, dto, acceptLanguage);
     const entries = await this.prisma.mediaEntry.findMany({
-      where: {
-        userId,
-        id: { in: await this.bulkTargetIds(userId, dto, acceptLanguage) },
-      },
+      where: { userId, id: { in: ids } },
       orderBy: RECENTLY_UPDATED_FIRST,
       select: {
         id: true,
@@ -385,12 +414,14 @@ export class MediaLibraryService {
         favorite: true,
         ownershipStatus: true,
         ownershipSource: true,
-        mediaItem: { select: { type: true } },
+        mediaItem: {
+          select: { type: true, status: true, movieReleaseDates: true },
+        },
       },
     });
-    const types = new Map(entries.map((e) => [e.id, e.mediaItem.type]));
+    const mediaOf = new Map(entries.map((e) => [e.id, e.mediaItem]));
 
-    return applyBulkUpdate(
+    const result = await applyBulkUpdate(
       entries.map((e) => ({
         id: e.id,
         itemId: e.mediaItemId,
@@ -406,19 +437,26 @@ export class MediaLibraryService {
         addToList: (itemId, listId) =>
           addToList(this.lists, userId, listId, "MEDIA", itemId),
         setStatus: async (entry, status) => {
+          const media = mediaOf.get(entry.id)!;
+
           // A series is complete once its episodes are watched: every aired
           // one gets marked, as the season buttons do, and the status follows.
           if (
             status === EntryStatus.COMPLETED &&
-            types.get(entry.id) !== MediaType.MOVIE
+            media.type !== MediaType.MOVIE
           ) {
             if (entry.status === EntryStatus.UP_TO_DATE) return false;
             return this.episodes.watchAllAired(
               userId,
               entry.itemId,
-              types.get(entry.id) as MediaType,
+              media.type as MediaType,
             );
           }
+
+          // An unreleased film in the selection is passed over, not the whole
+          // batch failed on it (as games).
+          if (status === EntryStatus.COMPLETED && isMovieItemUpcoming(media))
+            return false;
 
           await this.updateEntry(userId, entry.id, {
             status,
@@ -427,6 +465,7 @@ export class MediaLibraryService {
         },
       },
     );
+    return { ...result, next };
   }
 
   /** Removes every targeted entry, each through deleteEntry. */
@@ -436,27 +475,33 @@ export class MediaLibraryService {
     acceptLanguage?: string,
   ): Promise<BulkEntriesResultResponseDto> {
     assertBulkTarget(target);
-    return applyToEntries(
-      await this.bulkTargetIds(userId, target, acceptLanguage),
-      async (id) => {
-        await this.deleteEntry(userId, id);
-        return true;
-      },
+    const { ids, next } = await this.bulkTargetIds(
+      userId,
+      target,
+      acceptLanguage,
     );
+    const result = await applyToEntries(ids, async (id) => {
+      await this.deleteEntry(userId, id);
+      return true;
+    });
+    return { ...result, next };
   }
 
-  /** The user's own picks, or every entry the list shows under the filters. */
+  /**
+   * The user's own picks, or one batch of the entries the list shows under
+   * the filters (see BULK_FILTER_BATCH), by id after `after`.
+   */
   private async bulkTargetIds(
     userId: string,
     target: BulkEntriesTargetBody,
     acceptLanguage: string | undefined,
-  ): Promise<string[]> {
+  ): Promise<{ ids: string[]; next: string | null }> {
     if (!target.filters) {
       const owned = await this.prisma.mediaEntry.findMany({
         where: { userId, id: { in: target.ids ?? [] } },
         select: { id: true },
       });
-      return owned.map((e) => e.id);
+      return { ids: owned.map((e) => e.id), next: null };
     }
 
     const filters = { ...target.filters, acceptLanguage };
@@ -465,7 +510,13 @@ export class MediaLibraryService {
       filters,
       await this.servicesWhere(userId, filters),
     );
-    return (await rows("recent")).filter(keep).map((row) => row.id);
+    const after = target.after;
+    const matching = (await rows("recent"))
+      .filter(keep)
+      .filter((row) => after === undefined || row.id > after)
+      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const { batch, next } = splitBatch(matching, target);
+    return { ids: batch.map((row) => row.id), next };
   }
 
   /**
@@ -529,6 +580,7 @@ export class MediaLibraryService {
           lastWatchedAt: lastWatchedAt?.toISOString() ?? null,
           mediaItem: {
             title: titles.get(entry.mediaItemId) ?? entry.mediaItem.title,
+            releaseDate: entry.mediaItem.releaseDate?.toISOString() ?? null,
           },
           progress,
         };
@@ -542,11 +594,13 @@ export class MediaLibraryService {
         : s === MEDIA_SYNTHETIC_STATUS.GHOST
           ? isGhost(row)
           : row.status === s;
+    const found = (row: MediaRow) =>
+      !q || row.mediaItem.title.toLowerCase().includes(q);
     const keep = (row: MediaRow) =>
       (statuses.length === 0 || statuses.some((s) => matches(row, s))) &&
-      (!q || row.mediaItem.title.toLowerCase().includes(q));
+      found(row);
 
-    return { rows, keep };
+    return { rows, keep, found, matches };
   }
 
   private titlesIn(
@@ -568,14 +622,9 @@ export class MediaLibraryService {
         include: ENTRY_INCLUDE,
       }),
     );
-    return this.progress.toEntryDto(
+    return this.progress.entryDto(
+      userId,
       entry,
-      await this.progress.computeProgress(
-        userId,
-        entry.mediaItemId,
-        entry.rewatchStartedAt,
-      ),
-      await this.progress.lastWatchedAt(userId, entry.mediaItemId),
       await this.reviews.getRating(
         userId,
         WorkTargetType.MEDIA,
@@ -654,10 +703,25 @@ export class MediaLibraryService {
       );
     }
 
-    await this.publishStatusChange(userId, entry.mediaItemId, before, entry);
+    await publishStatusChange(
+      this.eventBus,
+      {
+        userId,
+        domain: Domain.MEDIA,
+        targetType: WorkTargetType.MEDIA,
+        targetId: entry.mediaItemId,
+      },
+      before,
+      entry,
+    );
 
     if (
-      await this.publishFilmWatched(userId, entry.mediaItem.type, before, entry)
+      await this.publishFilmCompletion(
+        userId,
+        entry.mediaItem.type,
+        before,
+        entry,
+      )
     ) {
       await this.progress.publishSagaIfCompleted(userId, entry.mediaItemId);
     }
@@ -673,14 +737,9 @@ export class MediaLibraryService {
 
     this.events.emitToUser(userId, RealtimeEvent.ONBOARDING_UPDATED);
 
-    return this.progress.toEntryDto(
+    return this.progress.entryDto(
+      userId,
       entry,
-      await this.progress.computeProgress(
-        userId,
-        entry.mediaItemId,
-        entry.rewatchStartedAt,
-      ),
-      await this.progress.lastWatchedAt(userId, entry.mediaItemId),
       await this.reviews.getRating(
         userId,
         WorkTargetType.MEDIA,
@@ -764,56 +823,25 @@ export class MediaLibraryService {
     );
   }
 
-  /** Tells social what a write did to the entry's status and favourite. */
-  private async publishStatusChange(
-    userId: string,
-    mediaItemId: string,
-    before: { status: string; favorite: boolean } | null,
-    after: { status: string; favorite: boolean },
-  ): Promise<void> {
-    await this.eventBus.emitAsync(
-      EntryStatusChangedEvent.NAME,
-      new EntryStatusChangedEvent(
-        {
-          userId,
-          domain: Domain.MEDIA,
-          targetType: WorkTargetType.MEDIA,
-          targetId: mediaItemId,
-        },
-        {
-          prevStatus: before?.status ?? null,
-          nextStatus: after.status,
-          prevFavorite: before?.favorite ?? false,
-          nextFavorite: after.favorite,
-        },
-      ),
-    );
-  }
-
   /**
-   * Publishes a film newly marked seen (gamification pays MOVIE_WATCHED).
-   * A series completes through its episodes, never its status. Resolves
-   * whether it was one.
+   * Publishes a film marked seen or no longer seen (gamification pays
+   * MOVIE_WATCHED, or takes it back). A series completes through its episodes, never its status. Resolves
+   * whether it was newly seen.
    */
-  private async publishFilmWatched(
+  private async publishFilmCompletion(
     userId: string,
     type: string,
     before: { status: string } | null,
     entry: { id: string; status: string },
   ): Promise<boolean> {
-    if (
-      type !== "MOVIE" ||
-      before?.status === "COMPLETED" ||
-      entry.status !== "COMPLETED"
-    ) {
-      return false;
-    }
+    if (type !== "MOVIE") return false;
 
-    await this.eventBus.emitAsync(
-      EntryCompletedEvent.NAME,
-      new EntryCompletedEvent(userId, Domain.MEDIA, entry.id),
+    return publishCompletionChange(
+      this.eventBus,
+      { userId, domain: Domain.MEDIA, entryId: entry.id },
+      before?.status === EntryStatus.COMPLETED,
+      entry.status === EntryStatus.COMPLETED,
     );
-    return true;
   }
 
   /**

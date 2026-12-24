@@ -1,10 +1,12 @@
 import type { StatsDomain } from "@loomkeep/shared/contracts";
 import { STATS_DOMAINS, StatsStatusBucket } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
-import { BookLibraryService } from "../../books/book-library.service";
+import { ReadingGoalService } from "../../books/reading-goal.service";
 import { StatsService } from "../../stats/stats.service";
+import { VideoStatsService } from "../../stats/video-stats.service";
 import { DomainGateService } from "../../users/domain-gate.service";
-import type { ApiV1Phase, ApiV1StatsSummaryDto } from "./api-v1.types";
+import type { ApiV1Phase } from "./api-v1.types";
+import type { ApiV1StatsSummaryResponseDto } from "./dto/api-v1-stats-summary-response.dto";
 
 // Only the free tier of each stats section is exposed: premium figures stay
 // in the app, where they're gated.
@@ -14,11 +16,12 @@ const FREE_TIER = false;
 export class StatsV1Service {
   constructor(
     private readonly stats: StatsService,
-    private readonly books: BookLibraryService,
+    private readonly videoStats: VideoStatsService,
+    private readonly goals: ReadingGoalService,
     private readonly domainGate: DomainGateService,
   ) {}
 
-  async summary(userId: string): Promise<ApiV1StatsSummaryDto> {
+  async summary(userId: string): Promise<ApiV1StatsSummaryResponseDto> {
     const enabled = await this.domainGate.getEnabledDomains(userId);
     const has = (domain: StatsDomain) => enabled.includes(domain);
     const year = new Date().getFullYear();
@@ -26,10 +29,10 @@ export class StatsV1Service {
     const [overview, video, games, books, readingGoal, music] =
       await Promise.all([
         this.stats.getOverview(userId, "ALL", FREE_TIER),
-        has("MEDIA") ? this.stats.getVideoStats(userId, FREE_TIER) : null,
+        has("MEDIA") ? this.videoStats.getVideoStats(userId, FREE_TIER) : null,
         has("GAMES") ? this.stats.getGameStats(userId, FREE_TIER) : null,
         has("BOOKS") ? this.stats.getBookStats(userId, FREE_TIER) : null,
-        has("BOOKS") ? this.books.getReadingGoal(userId, year) : null,
+        has("BOOKS") ? this.goals.getReadingGoal(userId, year) : null,
         has("MUSIC") ? this.stats.getMusicStats(userId, FREE_TIER) : null,
       ]);
 

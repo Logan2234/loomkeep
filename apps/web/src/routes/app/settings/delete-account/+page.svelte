@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { DAY_MS } from "#lib/ui/date.js";
+  import ModalFormActions from "#lib/ui/ModalFormActions.svelte";
   import SettingsSection from "../components/SettingsSection.svelte";
 
   import {
@@ -145,7 +147,6 @@
     | "kept"
     | "after";
 
-  const DAY_MS = 24 * 60 * 60 * 1000;
   const DAY_LABEL: Intl.DateTimeFormatOptions = {
     day: "numeric",
     month: "short",
@@ -534,21 +535,14 @@
         {#if scheduleMut.error}
           <p class="text-danger text-sm">{scheduleMut.error}</p>
         {/if}
-        <div class="mt-2 flex justify-end gap-2">
-          <button type="button" class="btn btn-ghost" onclick={closeModal}>
-            {m.common_cancel()}
-          </button>
-          <button
-            type="submit"
-            class="btn btn-danger"
-            disabled={scheduleMut.loading}>
-            {scheduleMut.loading
-              ? m.settings_delete_account_deleting()
-              : m.settings_delete_account_confirm({
-                  days: ACCOUNT_DELETION_GRACE_DAYS,
-                })}
-          </button>
-        </div>
+        <ModalFormActions
+          label={m.settings_delete_account_confirm({
+            days: ACCOUNT_DELETION_GRACE_DAYS,
+          })}
+          busyLabel={m.settings_delete_account_deleting()}
+          busy={scheduleMut.loading}
+          danger
+          oncancel={closeModal} />
       </form>
     </Modal>
   {/if}

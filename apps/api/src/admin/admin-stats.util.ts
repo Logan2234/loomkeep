@@ -1,8 +1,6 @@
 import type { TrendPeriod } from "@loomkeep/shared/contracts";
-import { startOfUtcDay } from "../common/date.util";
+import { DAY_MS, startOfUtcDay } from "../common/date.util";
 import type { TrendPointResponseDto } from "./dto/trend-point-response.dto";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** How many buckets each period spans. */
 export const TREND_BUCKETS: Record<TrendPeriod, number> = {

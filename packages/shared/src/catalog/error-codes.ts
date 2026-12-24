@@ -51,6 +51,8 @@ export const ErrorCode = {
   AuthInvitationEmailMismatch: "auth.invitation_email_mismatch",
   AuthInvalidApiKey: "auth.invalid_api_key",
   AuthApiKeyForbidden: "auth.api_key_forbidden",
+  // A write with the session cookie from an origin other than the web app.
+  AuthOriginRefused: "auth.origin_refused",
 
   // api keys
   ApiKeyNotFound: "api_key.not_found",
@@ -151,6 +153,10 @@ export const ErrorCode = {
   ListMemberAlreadyEditor: "lists.member_already_editor",
   ListMemberNotFriend: "lists.member_not_friend",
   ListMembershipNotFound: "lists.membership_not_found",
+
+  // mail
+  /** The mail server refused or couldn't take an email the user is waiting on. */
+  MailSendFailed: "mail.send_failed",
 
   // newsletter
   NewsletterWebhookInvalidPayload: "newsletter.webhook_invalid_payload",
@@ -283,10 +289,17 @@ export const ErrorCode = {
   ImportJobNoAnalysis: "import.job_no_analysis",
   ImportJobAlreadyRunning: "import.job_already_running",
   ImportInterrupted: "import.interrupted",
+  /** The server is shutting down for a restart: no new import starts until it is back. */
+  ImportServerRestarting: "import.server_restarting",
+  /** The export has more CSV cells than an import reads (`params.maxCells`). */
+  ImportExportTooLarge: "import.export_too_large",
+  /** The account has used its analyses for the day (`params.limit`). */
+  ImportDailyLimitReached: "import.daily_limit_reached",
   ImportUnknownSource: "import.unknown_source",
   ImportSourceUnavailable: "import.source_unavailable",
   ImportSteamProfileNotFound: "import.steam_profile_not_found",
   ImportSteamLibraryPrivate: "import.steam_library_private",
+  ImportListenBrainzUserNotFound: "import.listenbrainz_user_not_found",
   ImportArchiveEmpty: "import.archive_empty",
   ImportArchiveUnreadable: "import.archive_unreadable",
   ImportArchiveMissingFiles: "import.archive_missing_files",

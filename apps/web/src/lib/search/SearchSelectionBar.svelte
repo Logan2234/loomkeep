@@ -86,7 +86,7 @@
     aria-label={m.search_selection_toolbar()}
     class="border-border bg-surface text-fg pointer-events-auto flex w-full items-center gap-1 rounded-2xl border p-1.5 shadow-2xl shadow-black/25 sm:w-auto sm:pl-4"
     in:fly|global={{ y: 24, duration: reduced ? 0 : 260 }}
-    out:fly|global={{ y: 24, duration: reduced ? 0 : 180 }}>
+    out:fly={{ y: 24, duration: reduced ? 0 : 180 }}>
     <span aria-live="polite" class="mr-auto sm:mr-2">
       <!-- Phones: the count alone, as a badge, so the bar fits one row. -->
       <span

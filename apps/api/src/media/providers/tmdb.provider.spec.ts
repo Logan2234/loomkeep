@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import { mockFetchByUrl } from "../../test-utils/mock-fetch";
 import { providerHttp } from "../../test-utils/stubs";
 import { OmdbService } from "../omdb.service";
+import { TmdbCreatorProvider } from "./tmdb-creator.provider";
 import { TmdbProvider } from "./tmdb.provider";
 
 const FIXTURES = join(__dirname, "..", "..", "..", "test", "fixtures");
@@ -21,6 +22,7 @@ const originalFetch = global.fetch;
 
 describe("TmdbProvider", () => {
   let provider: TmdbProvider;
+  let tmdbCreators: TmdbCreatorProvider;
 
   beforeEach(() => {
     const config = { getOrThrow: vi.fn().mockReturnValue("test-token") };
@@ -31,6 +33,7 @@ describe("TmdbProvider", () => {
       omdb as unknown as OmdbService,
       providerHttp(quota),
     );
+    tmdbCreators = new TmdbCreatorProvider(provider);
   });
 
   afterEach(() => {
@@ -510,69 +513,6 @@ describe("TmdbProvider", () => {
     expect(details.seasons[1].episodes[1].runtimeMin).toBeNull();
   });
 
-  it("maps a person with a most-popular, deduped, poster-only knownFor list", async () => {
-    mockFetchByUrl({
-      "/person/62": {
-        name: "Bryan Cranston",
-        biography: "  An American actor.  ",
-        birthday: "1956-03-07",
-        deathday: null,
-        place_of_birth: "Hollywood, California, USA",
-        profile_path: "/bc.jpg",
-        homepage: "https://bryancranston.com",
-        external_ids: { imdb_id: "nm0186505", wikidata_id: "Q193815" },
-        combined_credits: {
-          cast: [
-            // No poster → filtered out.
-            { id: 1, media_type: "movie", title: "No Poster", popularity: 99 },
-            {
-              id: 1396,
-              media_type: "tv",
-              name: "Breaking Bad",
-              first_air_date: "2008-01-20",
-              poster_path: "/bb.jpg",
-              popularity: 50,
-            },
-            {
-              id: 27205,
-              media_type: "movie",
-              title: "Inception",
-              release_date: "2010-07-15",
-              poster_path: "/in.jpg",
-              popularity: 80,
-            },
-            // Duplicate id → collapsed.
-            {
-              id: 1396,
-              media_type: "tv",
-              name: "Breaking Bad",
-              poster_path: "/bb.jpg",
-              popularity: 40,
-            },
-          ],
-        },
-      },
-    });
-
-    const person = await provider.getPerson("62");
-
-    expect(person.name).toBe("Bryan Cranston");
-    expect(person.description).toBe("An American actor."); // trimmed
-    expect(person.subtitle).toBe("1956 · Hollywood, California, USA");
-    expect(person.photoUrl).toBe("https://image.tmdb.org/t/p/w185/bc.jpg");
-    expect(person.imdbId).toBe("nm0186505");
-    expect(person.wikidataId).toBe("Q193815");
-    expect(person.homepage).toBe("https://bryancranston.com");
-    // Sorted by popularity desc (Inception 80 > Breaking Bad 50), deduped,
-    // the poster-less credit dropped, types mapped from media_type.
-    expect(
-      person.knownFor.map((k) => ({ id: k.sourceId, type: k.type })),
-    ).toEqual([
-      { id: "27205", type: MediaType.MOVIE },
-      { id: "1396", type: MediaType.SERIES },
-    ]);
-  });
-
   describe("getPersonPage", () => {
     const villeneuve = {
       id: 137427,
@@ -656,7 +596,7 @@ describe("TmdbProvider", () => {
         "/discover/movie": noShorts,
       });
 
-      const page = await provider.getPersonPage("137427", "fr");
+      const page = await tmdbCreators.getPersonPage("137427", "fr");
 
       expect(page).toMatchObject({
         source: "tmdb",
@@ -691,7 +631,7 @@ describe("TmdbProvider", () => {
         "/discover/movie": noShorts,
       });
 
-      const page = await provider.getPersonPage("137427", "fr");
+      const page = await tmdbCreators.getPersonPage("137427", "fr");
       const group = (key: string) => page.groups.find((g) => g.key === key)!;
 
       expect(group("ACTING").works).toEqual([
@@ -725,7 +665,7 @@ describe("TmdbProvider", () => {
         ["language=en-US", { id: 137427, biography: "Quebec filmmaker." }],
       ]);
 
-      const page = await provider.getPersonPage("137427", "fr");
+      const page = await tmdbCreators.getPersonPage("137427", "fr");
 
       expect(page.description).toBe("Quebec filmmaker.");
       expect(fetch).toHaveBeenCalledTimes(3);
@@ -789,7 +729,7 @@ describe("TmdbProvider", () => {
         ],
       ]);
 
-      const page = await provider.getPersonPage("137427", "fr");
+      const page = await tmdbCreators.getPersonPage("137427", "fr");
       const kinds = (key: string) =>
         Object.fromEntries(
           page.groups
@@ -827,7 +767,9 @@ describe("TmdbProvider", () => {
     it("never puts a non-numeric id into a TMDB path", async () => {
       mockFetchByUrl({});
 
-      await expect(provider.getPersonPage("../account")).rejects.toMatchObject({
+      await expect(
+        tmdbCreators.getPersonPage("../account"),
+      ).rejects.toMatchObject({
         code: ErrorCode.CatalogPersonNotFound,
       });
       expect(global.fetch).not.toHaveBeenCalled();
@@ -851,11 +793,6 @@ describe("TmdbProvider", () => {
         ErrorCode.CatalogItemNotFound,
         (p: TmdbProvider) =>
           p.getExtras("../account", MediaType.MOVIE, "fr", "FR"),
-      ],
-      [
-        "getPerson",
-        ErrorCode.CatalogPersonNotFound,
-        (p: TmdbProvider) => p.getPerson("../account"),
       ],
     ])(
       "%s never puts a non-numeric id into a TMDB path",
@@ -1503,7 +1440,7 @@ describe("TmdbProvider", () => {
         ]),
       });
 
-      const result = await provider.trendingPage(1, "fr", now);
+      const result = await provider.trendingPage(1, "fr");
 
       expect(result.items.map((i) => [i.sourceId, i.type])).toEqual([
         ["1", MediaType.MOVIE],
@@ -1515,7 +1452,7 @@ describe("TmdbProvider", () => {
     it("asks for the films in cinemas of the region", async () => {
       const fetchMock = mockFetchByUrl({ "/movie/now_playing": page([]) });
 
-      await provider.nowPlaying("BE", 2, "fr", now);
+      await provider.nowPlaying("BE", 2, "fr");
 
       const url = new URL(String(fetchMock.mock.calls[0][0]));
       expect(url.searchParams.get("region")).toBe("BE");
@@ -1560,7 +1497,7 @@ describe("TmdbProvider", () => {
         ],
       ]);
 
-      const page = await provider.getStudioPage("COMPANY", "3", "fr");
+      const page = await tmdbCreators.getStudioPage("COMPANY", "3", "fr");
 
       expect(page).toMatchObject({
         kind: "COMPANY",
@@ -1593,7 +1530,7 @@ describe("TmdbProvider", () => {
         },
       });
 
-      const works = await provider.getStudioWorks(
+      const works = await tmdbCreators.getStudioWorks(
         "NETWORK",
         "49",
         MediaType.SERIES,
@@ -1601,7 +1538,7 @@ describe("TmdbProvider", () => {
         2,
         "fr",
       );
-      const films = await provider.getStudioWorks(
+      const films = await tmdbCreators.getStudioWorks(
         "NETWORK",
         "49",
         MediaType.MOVIE,
@@ -1627,7 +1564,7 @@ describe("TmdbProvider", () => {
       mockFetchByUrl({});
 
       await expect(
-        provider.getStudioPage("COMPANY", "../account"),
+        tmdbCreators.getStudioPage("COMPANY", "../account"),
       ).rejects.toMatchObject({ code: ErrorCode.CatalogStudioNotFound });
       expect(global.fetch).not.toHaveBeenCalled();
     });

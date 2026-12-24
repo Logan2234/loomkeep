@@ -330,13 +330,19 @@ export function buildEmailChangedNew(
   };
 }
 
-export function buildEmailChangeCode(
+function codeEmail(
   layout: MailLayout,
   locale: Locale,
   code: string,
+  template: "emailChangeCode" | "mfaEmailCode",
 ): TemplateBody {
-  const copy = MAIL_COPY[resolveCopyLocale(locale)].emailChangeCode;
-  const safety = MAIL_COPY[resolveCopyLocale(locale)].layout.codeSafety;
+  const {
+    emailChangeCode,
+    mfaCode,
+    layout: shared,
+  } = MAIL_COPY[resolveCopyLocale(locale)];
+  const copy = template === "mfaEmailCode" ? mfaCode : emailChangeCode;
+  const safety = shared.codeSafety;
   return {
     subject: copy.subject,
     text: `${copy.intro} ${code}\n\n${copy.expiry}\n\n${safety}`,
@@ -347,9 +353,17 @@ export function buildEmailChangeCode(
          <p style="font-family:'Courier New',monospace;font-size:30px;font-weight:700;letter-spacing:5px;background:${COLOR_BG};border:1px solid ${COLOR_BORDER};padding:18px 8px;color:${COLOR_ACCENT};text-align:center;margin:24px 0;">${escapeHtml(code)}</p>
          <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.expiry)}</p>
          <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(safety)}</p>`,
-      { template: "emailChangeCode" },
+      { template },
     ),
   };
+}
+
+export function buildEmailChangeCode(
+  layout: MailLayout,
+  locale: Locale,
+  code: string,
+): TemplateBody {
+  return codeEmail(layout, locale, code, "emailChangeCode");
 }
 
 export function buildMfaEmailCode(
@@ -357,21 +371,7 @@ export function buildMfaEmailCode(
   locale: Locale,
   code: string,
 ): TemplateBody {
-  const copy = MAIL_COPY[resolveCopyLocale(locale)].mfaCode;
-  const safety = MAIL_COPY[resolveCopyLocale(locale)].layout.codeSafety;
-  return {
-    subject: copy.subject,
-    text: `${copy.intro} ${code}\n\n${copy.expiry}\n\n${safety}`,
-    html: layout.wrapEmail(
-      locale,
-      copy.heading,
-      `<p>${escapeHtml(copy.intro)}</p>
-         <p style="font-family:'Courier New',monospace;font-size:30px;font-weight:700;letter-spacing:5px;background:${COLOR_BG};border:1px solid ${COLOR_BORDER};padding:18px 8px;color:${COLOR_ACCENT};text-align:center;margin:24px 0;">${escapeHtml(code)}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.expiry)}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(safety)}</p>`,
-      { template: "mfaEmailCode" },
-    ),
-  };
+  return codeEmail(layout, locale, code, "mfaEmailCode");
 }
 
 export function buildWelcome(

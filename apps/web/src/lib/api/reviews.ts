@@ -23,8 +23,19 @@ export const getMyReview = (targetType: WorkTargetType, targetId: string) =>
 export const getReviewsForTarget = (
   targetType: WorkTargetType,
   targetId: string,
+  query: { sort: "useful" | "recent" | "friends"; page: number },
 ) =>
   typedRequest("/reviews/{type}/{id}", {
+    params: { type: targetType, id: targetId },
+    query: { sort: query.sort, page: String(query.page) },
+  });
+
+/** The count, averages and spread of a target's reviews the viewer may see. */
+export const getReviewSummary = (
+  targetType: WorkTargetType,
+  targetId: string,
+) =>
+  typedRequest("/reviews/{type}/{id}/summary", {
     params: { type: targetType, id: targetId },
   });
 

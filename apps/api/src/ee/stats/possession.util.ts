@@ -1,7 +1,11 @@
-import {
-  POSSESSION_MIN_RATIO,
-  type PossessionBreakdownDto,
-} from "@loomkeep/shared/contracts";
+import { type PossessionBreakdownDto } from "@loomkeep/shared/contracts";
+
+/**
+ * Ratio of entries with an opt-in ownership status (i.e. not NONE) below
+ * which the possession breakdown reads as noise rather than signal — the UI
+ * shows a "pas assez de données" guard instead of a near-empty chart.
+ */
+const POSSESSION_MIN_RATIO = 0.3;
 
 /**
  * Aggregates ownership statuses into a breakdown, or flags "not enough data"

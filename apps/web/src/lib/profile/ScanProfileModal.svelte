@@ -1,4 +1,6 @@
 <script lang="ts">
+  import CameraFrame from "#lib/ui/CameraFrame.svelte";
+  import { profilePath } from "@loomkeep/shared/rules";
   // In-app QR scanner: reads someone's profile QR (see ShareProfileModal)
   // straight off their screen and jumps to it — no need to leave the app to
   // let a camera app open the URL. Only ever mounted on mobile (the trigger
@@ -7,19 +9,16 @@
   import { goto } from "$app/navigation";
   import QrScanner from "qr-scanner";
   import WorkerPath from "qr-scanner/qr-scanner-worker.min.js?url";
-  import { onDestroy, onMount, tick } from "svelte";
+  import { onDestroy, tick } from "svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { profileUsernameFromQr } from "#lib/share/scan-codes.js";
-  import Icon from "../ui/Icon.svelte";
   import Modal from "../ui/Modal.svelte";
 
   QrScanner.WORKER_PATH = WorkerPath;
 
   let { onclose }: { onclose: () => void } = $props();
 
-  let videoEl: HTMLVideoElement | undefined = $state();
   let scanner: QrScanner | undefined;
-  let status = $state<"starting" | "scanning" | "denied" | "error">("starting");
   let notice = $state("");
 
   async function onDecode(result: QrScanner.ScanResult) {
@@ -37,23 +36,17 @@
     scanner?.destroy();
     onclose();
     await tick();
-    await goto(`/app/u/${username}`);
+    await goto(profilePath(username));
   }
 
-  onMount(async () => {
-    if (!videoEl) return;
-    scanner = new QrScanner(videoEl, onDecode, {
+  async function scan(video: HTMLVideoElement) {
+    scanner = new QrScanner(video, onDecode, {
       preferredCamera: "environment",
       highlightScanRegion: true,
       maxScansPerSecond: 5,
     });
-    try {
-      await scanner.start();
-      status = "scanning";
-    } catch {
-      status = "denied";
-    }
-  });
+    await scanner.start();
+  }
 
   onDestroy(() => {
     scanner?.stop();
@@ -63,33 +56,7 @@
 
 <Modal title={m.scan_profile_title()} {onclose}>
   <div class="flex flex-col items-center gap-3">
-    <div
-      class="bg-surface-2 relative aspect-square w-full overflow-hidden rounded-xl">
-      <!-- The video must never be visibility:hidden/display:none — qr-scanner
-           treats a hidden video at start-up as "hidden on purpose" (a Safari
-           workaround for a video-hiding bug) and responds by force-zeroing
-           its opacity/width/height via inline styles, which then never
-           recovers even once we flip our own class back. The "starting"/
-           "denied" placeholders sit on an opaque background on top of it
-           instead of toggling the video's own visibility. -->
-      <video
-        bind:this={videoEl}
-        class="h-full w-full object-cover"
-        muted
-        playsinline></video>
-      {#if status === "starting"}
-        <div
-          class="bg-surface-2 text-dim absolute inset-0 flex items-center justify-center">
-          <Icon name="camera" class="h-8 w-8 animate-pulse" />
-        </div>
-      {:else if status === "denied"}
-        <div
-          class="bg-surface-2 text-dim absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm">
-          <Icon name="camera" class="h-8 w-8" />
-          {m.common_camera_unavailable()}
-        </div>
-      {/if}
-    </div>
+    <CameraFrame onready={scan} />
 
     <p class="text-dim max-w-xs text-center text-sm">
       {m.scan_profile_hint()}

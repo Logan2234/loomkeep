@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type {
     HomeWidgetBody,
     SavedViewDto,
@@ -55,6 +56,7 @@
     const filters = {
       query: v.filters.q,
       favorite: v.filters.favorite,
+      loan: v.filters.loan,
       statuses: v.filters.statuses,
       sort: v.filters.sort,
       order: v.filters.order,
@@ -69,7 +71,11 @@
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
-            href: `/app/media/${e.mediaItem.type.toLowerCase()}/${e.mediaItem.sourceId}`,
+            href: workPath({
+              domain: "MEDIA",
+              type: e.mediaItem.type,
+              sourceId: e.mediaItem.sourceId,
+            }),
             title: e.mediaItem.title,
             imageUrl: e.mediaItem.coverUrl,
           })),
@@ -82,7 +88,7 @@
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
-            href: `/app/games/${e.game.sourceId}`,
+            href: workPath({ domain: "GAMES", sourceId: e.game.sourceId }),
             title: e.game.title,
             imageUrl: e.game.coverUrl,
           })),
@@ -95,7 +101,7 @@
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
-            href: `/app/books/${e.book.sourceId}`,
+            href: workPath({ domain: "BOOKS", sourceId: e.book.sourceId }),
             title: e.book.title,
             imageUrl: e.book.coverUrl,
           })),
@@ -109,7 +115,7 @@
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
-            href: `/app/music/${e.album.sourceId}`,
+            href: workPath({ domain: "MUSIC", sourceId: e.album.sourceId }),
             title: e.album.title,
             imageUrl: e.album.coverUrl,
           })),

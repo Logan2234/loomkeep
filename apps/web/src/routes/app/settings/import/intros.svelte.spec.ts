@@ -8,6 +8,7 @@ import CsvPage from "./csv/+page.svelte";
 import GoodreadsPage from "./goodreads/+page.svelte";
 import ImdbPage from "./imdb/+page.svelte";
 import LetterboxdPage from "./letterboxd/+page.svelte";
+import ListenBrainzPage from "./listenbrainz/+page.svelte";
 import MyAnimeListPage from "./myanimelist/+page.svelte";
 import StoryGraphPage from "./storygraph/+page.svelte";
 import TraktPage from "./trakt/+page.svelte";
@@ -62,6 +63,12 @@ const INTROS: [string, Component, string, string][] = [
     BabelioPage,
     m.settings_import_babelio_intro(),
     ` ${m.settings_import_babelio_hint()} ${m.settings_import_babelio_limits()}`,
+  ],
+  [
+    "ListenBrainz",
+    ListenBrainzPage,
+    m.settings_import_listenbrainz_intro(),
+    ` ${m.settings_import_listenbrainz_hint()}`,
   ],
 ];
 

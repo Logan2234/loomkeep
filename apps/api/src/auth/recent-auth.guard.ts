@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { REAUTH_WINDOW_MS } from "@loomkeep/shared/contracts";
 import {
   applyDecorators,
   type CanActivate,
@@ -13,6 +12,9 @@ import { Reflector } from "@nestjs/core";
 import { AppException } from "../common/app.exception";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AuthenticatedRequest } from "./decorators/current-user.decorator";
+
+/** How long a confirmation lets sensitive actions through on its session. */
+export const REAUTH_WINDOW_MS = 10 * 60 * 1000;
 
 export const RECENT_AUTH_MAX_AGE = "recentAuthMaxAgeMs";
 

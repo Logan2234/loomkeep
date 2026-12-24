@@ -1,7 +1,10 @@
 <script lang="ts">
+  import { DAY_MS } from "#lib/ui/date.js";
+  import { isGhost } from "@loomkeep/shared/rules";
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { useQueryClient } from "@tanstack/svelte-query";
 
+  import { invalidate } from "#lib/api/invalidations.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
 
   import { listLibrary, watchEpisode } from "#lib/api/client.js";
@@ -12,7 +15,7 @@
   import { tapFeedback } from "#lib/native/haptics.js";
   import type { BoxSize } from "#lib/home/sizing.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isGhost, MEDIA_SYNTHETIC_STATUS } from "@loomkeep/shared/contracts";
+  import { MEDIA_SYNTHETIC_STATUS } from "@loomkeep/shared/contracts";
 
   import PosterRail from "../PosterRail.svelte";
   import WidgetShell from "../WidgetShell.svelte";
@@ -45,7 +48,6 @@
       .sort((a, b) => lastWatched(b) - lastWatched(a)),
   );
 
-  const DAY_MS = 86_400_000;
   const pausedDays = (e: LibraryEntryDto) =>
     Math.floor((Date.now() - lastWatched(e)) / DAY_MS);
 
@@ -58,6 +60,7 @@
         queryClient.invalidateQueries({ queryKey: keys.library.watching() }),
       ]);
     },
+    invalidates: invalidate.earnings(auth.user?.username ?? ""),
     onSuccess: tapFeedback,
     errorToast: true,
   }));

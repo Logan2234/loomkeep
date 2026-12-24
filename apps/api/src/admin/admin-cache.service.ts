@@ -1,6 +1,7 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
+import { ErrorCode, type WorkDomain } from "@loomkeep/shared/catalog";
 import { type AdminCacheSort } from "@loomkeep/shared/contracts";
-import { type WorkTargetType } from "@loomkeep/shared/enums";
+import { type MediaType, type WorkTargetType } from "@loomkeep/shared/enums";
+import { workPath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { Prisma } from "@prisma/client";
 import { BookItemService } from "../books/book-item.service";
@@ -19,9 +20,6 @@ import type { AdminCacheItemDetailResponseDto } from "./dto/admin-cache-item-det
 import type { AdminCacheItemResponseDto } from "./dto/admin-cache-item-response.dto";
 import type { AdminCacheListResultResponseDto } from "./dto/admin-cache-list-response.dto";
 import type { AdminCacheResyncStaleResultResponseDto } from "./dto/admin-cache-resync-stale-result-response.dto";
-
-export const CACHE_DOMAINS = ["MEDIA", "GAMES", "BOOKS", "MUSIC"] as const;
-export type CacheDomain = (typeof CACHE_DOMAINS)[number];
 
 /** An item with no library/game/book/music entry pointing at it, across every account. */
 const ORPHAN_WHERE = { entries: { none: {} } } as const;
@@ -76,7 +74,7 @@ interface CacheRow {
   updatedAt: Date;
   coverUrl: string | null;
   /** MEDIA's MediaType, part of its in-app path. */
-  type?: string;
+  type?: MediaType;
   _count: { entries: number };
   externalIds: { source: string; externalId: string }[];
   /** MEDIA only, when the detail query includes them. */
@@ -131,7 +129,7 @@ function orderByFor(sort: AdminCacheSort) {
 @Injectable()
 export class AdminCacheService {
   private readonly logger = new Logger(AdminCacheService.name);
-  private readonly domains: Record<CacheDomain, CacheDomainDelegate>;
+  private readonly domains: Record<WorkDomain, CacheDomainDelegate>;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -146,28 +144,28 @@ export class AdminCacheService {
         targetType: "MEDIA",
         purgeableWhere: MEDIA_PURGEABLE_WHERE,
         detailPath: (row, sourceId) =>
-          `/app/media/${row.type?.toLowerCase()}/${sourceId}`,
+          workPath({ domain: "MEDIA", type: row.type!, sourceId }),
         forceRefresh: (id) => mediaItems.forceRefresh(id),
       },
       GAMES: {
         model: (db) => db.gameItem,
         targetType: "GAME",
         purgeableWhere: PURGEABLE_WHERE,
-        detailPath: (_row, sourceId) => `/app/games/${sourceId}`,
+        detailPath: (_row, sourceId) => workPath({ domain: "GAMES", sourceId }),
         forceRefresh: (id) => gameItems.forceRefresh(id),
       },
       BOOKS: {
         model: (db) => db.bookItem,
         targetType: "BOOK",
         purgeableWhere: PURGEABLE_WHERE,
-        detailPath: (_row, sourceId) => `/app/books/${sourceId}`,
+        detailPath: (_row, sourceId) => workPath({ domain: "BOOKS", sourceId }),
         forceRefresh: (id) => bookItems.forceRefresh(id),
       },
       MUSIC: {
         model: (db) => db.musicItem,
         targetType: "MUSIC",
         purgeableWhere: PURGEABLE_WHERE,
-        detailPath: (_row, sourceId) => `/app/music/${sourceId}`,
+        detailPath: (_row, sourceId) => workPath({ domain: "MUSIC", sourceId }),
         forceRefresh: (id) => musicItems.forceRefresh(id),
       },
     };
@@ -179,7 +177,7 @@ export class AdminCacheService {
    * actions (those counts ignore search/orphans so they reflect the whole domain).
    */
   async list(
-    domain: CacheDomain,
+    domain: WorkDomain,
     options: {
       search?: string;
       sort: AdminCacheSort;
@@ -225,7 +223,7 @@ export class AdminCacheService {
 
   /** Cache-state detail of one item (freshness, external ids, media seasons, in-app link). */
   async detail(
-    domain: CacheDomain,
+    domain: WorkDomain,
     id: string,
   ): Promise<AdminCacheItemDetailResponseDto> {
     const item = await this.domainModel(domain).findUnique({
@@ -276,7 +274,7 @@ export class AdminCacheService {
   }
 
   /** Forces a re-sync from the canonical source, bypassing the 24h TTL. */
-  async resync(domain: CacheDomain, id: string): Promise<void> {
+  async resync(domain: WorkDomain, id: string): Promise<void> {
     try {
       await this.domains[domain].forceRefresh(id);
     } catch (err) {
@@ -290,7 +288,7 @@ export class AdminCacheService {
 
   /** Re-syncs every stale (>24h) item in a domain in one pass. */
   async resyncStale(
-    domain: CacheDomain,
+    domain: WorkDomain,
   ): Promise<AdminCacheResyncStaleResultResponseDto> {
     const rows = await this.domainModel(domain).findMany({
       where: { lastSyncedAt: { lt: this.staleBefore() } },
@@ -321,7 +319,7 @@ export class AdminCacheService {
    * second loses its link (docs/adr/0003-data-model.md).
    */
   async removeOrphans(
-    domain: CacheDomain,
+    domain: WorkDomain,
   ): Promise<AdminCacheDeleteOrphansResultResponseDto> {
     const model = this.domainModel(domain);
     const orphanIds = (
@@ -343,7 +341,7 @@ export class AdminCacheService {
    * viewing still targets: their Restrict foreign key would refuse the delete
    * (docs/adr/0003-data-model.md).
    */
-  async remove(domain: CacheDomain, id: string): Promise<void> {
+  async remove(domain: WorkDomain, id: string): Promise<void> {
     const model = this.domainModel(domain);
     const item = await model.findUnique({
       where: { id },
@@ -372,7 +370,7 @@ export class AdminCacheService {
     if (count === 0) throw referencedError();
   }
 
-  private domainModel(domain: CacheDomain): CacheItemModel {
+  private domainModel(domain: WorkDomain): CacheItemModel {
     return this.domains[domain].model(this.prisma) as CacheItemModel;
   }
 
@@ -381,7 +379,7 @@ export class AdminCacheService {
    * an episode, or a viewing of an episode.
    */
   private async idsWithContent(
-    domain: CacheDomain,
+    domain: WorkDomain,
     ids: string[],
   ): Promise<Set<string>> {
     if (ids.length === 0) return new Set();
@@ -481,7 +479,7 @@ export class AdminCacheService {
   }
 
   private toDto(
-    domain: CacheDomain,
+    domain: WorkDomain,
     item: CacheRow,
     cachedLocales: string[] = [],
   ): AdminCacheItemResponseDto {

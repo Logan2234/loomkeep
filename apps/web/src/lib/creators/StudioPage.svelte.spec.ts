@@ -3,6 +3,7 @@ import type {
   StudioPageDto,
 } from "#lib/api/generated/contracts.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen } from "@testing-library/svelte";
@@ -243,5 +244,36 @@ describe("StudioPage", () => {
     ).toBeTruthy();
     expect(roles).toEqual(["DEVELOPED", "PUBLISHED"]);
     expect(screen.getByText(m.datasource_igdb_notice())).toBeTruthy();
+  });
+
+  it("lays out the V2 page with the studio's details and links", async () => {
+    applyUiVersion(true);
+    server.use(
+      http.get(apiUrl("/creators/tmdb/company/41077"), () =>
+        HttpResponse.json(a24),
+      ),
+      http.get(apiUrl("/creators/tmdb/company/41077/works"), () =>
+        HttpResponse.json({
+          items: [work("1", "Moonlight", { status: "PLANNED" })],
+          page: 1,
+          hasMore: false,
+        }),
+      ),
+    );
+    renderWithQuery(StudioPage, {
+      kind: "COMPANY",
+      source: "tmdb",
+      id: "41077",
+    });
+
+    expect(await screen.findByRole("heading", { name: "A24" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Moonlight" })).toBeTruthy();
+    expect(screen.getByText(m.media_status_planned())).toBeTruthy();
+    expect(
+      screen
+        .getByRole("link", { name: new RegExp(m.media_official_site()) })
+        .getAttribute("href"),
+    ).toBe("https://a24films.com");
+    applyUiVersion(false);
   });
 });

@@ -3,7 +3,7 @@
   import { doubletap } from "#lib/actions/doubletap.js";
   import { longpress } from "#lib/actions/longpress.js";
   import { swipeReply } from "#lib/actions/swipe-reply.js";
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
+  import { EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
   import {
     deleteMessage,
     markUnreadFrom,
@@ -132,7 +132,7 @@
       !message.replyTo &&
       isJumboEmoji(message.text),
   );
-  const EMOTES = Object.entries(COMMENT_EMOTE_DISPLAY) as [Emote, string][];
+  const EMOTES = Object.entries(EMOTE_GLYPHS) as [Emote, string][];
 
   function react(emote: Emote) {
     sheetOpen = false;
@@ -422,7 +422,7 @@
           out:fade={{ duration: reduced ? 0 : 150 }}
           class="pointer-events-none absolute inset-0 grid place-items-center text-4xl"
           aria-hidden="true">
-          {COMMENT_EMOTE_DISPLAY.LOVE}
+          {EMOTE_GLYPHS.LOVE}
         </span>
       {/if}
     </div>
@@ -497,7 +497,7 @@
             : 'border-border bg-surface'}"
           aria-pressed={message.myReaction === reaction.emote}
           onclick={() => react(reaction.emote)}>
-          {COMMENT_EMOTE_DISPLAY[reaction.emote]}
+          {EMOTE_GLYPHS[reaction.emote]}
           <span class="font-mono font-bold">{reaction.count}</span>
         </button>
       {/each}

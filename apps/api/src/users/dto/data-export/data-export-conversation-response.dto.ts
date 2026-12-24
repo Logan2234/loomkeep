@@ -1,12 +1,6 @@
 import type { Emote } from "@loomkeep/shared/enums";
-import type {
-  DataExportConversation,
-  DataExportMessage,
-  DataExportMessagePoll,
-  DataExportMessageWork,
-} from "../../../account/data-export.types";
 
-export class DataExportMessagePollResponseDto implements DataExportMessagePoll {
+export class DataExportMessagePollResponseDto {
   /**
    * The question asked.
    * @example "On regarde quoi ce soir ?"
@@ -26,7 +20,8 @@ export class DataExportMessagePollResponseDto implements DataExportMessagePoll {
   myVote!: string | null;
 }
 
-export class DataExportMessageWorkResponseDto implements DataExportMessageWork {
+/** A work card a message carried. */
+export class DataExportMessageWorkResponseDto {
   /**
    * The work's title when the message was sent.
    * @example "Severance"
@@ -40,7 +35,7 @@ export class DataExportMessageWorkResponseDto implements DataExportMessageWork {
   href!: string;
 }
 
-export class DataExportMessageResponseDto implements DataExportMessage {
+export class DataExportMessageResponseDto {
   /**
    * Written by this account rather than by the other member.
    * @example true
@@ -102,7 +97,8 @@ export class DataExportMessageResponseDto implements DataExportMessage {
   poll!: DataExportMessagePollResponseDto | null;
 }
 
-export class DataExportConversationResponseDto implements DataExportConversation {
+/** A private conversation, with what both members wrote in it. */
+export class DataExportConversationResponseDto {
   /**
    * The other member's username; null once their account is deleted.
    * @example "lea"

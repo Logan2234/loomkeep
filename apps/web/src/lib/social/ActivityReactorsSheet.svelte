@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { profilePath } from "@loomkeep/shared/rules";
   import type { ActivityReactionsDto } from "#lib/api/generated/contracts.js";
   import type { Emote } from "@loomkeep/shared/enums";
   import { getActivityReactors } from "#lib/api/activity.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
+  import { EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
   import { m } from "#lib/paraglide/messages.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
@@ -64,7 +65,7 @@
       {#each counts as { emote, count } (emote)}
         {@render tabButton(
           emote,
-          `${COMMENT_EMOTE_DISPLAY[emote]} ${formatNumber(count)}`,
+          `${EMOTE_GLYPHS[emote]} ${formatNumber(count)}`,
         )}
       {/each}
     </div>
@@ -83,7 +84,7 @@
           <li class="border-border border-t first:border-t-0">
             {#if user.username}
               <a
-                href="/app/u/{user.username}"
+                href={profilePath(user.username)}
                 class="group/reactor flex items-center gap-2.5 py-2"
                 onclick={onclose}>
                 <Avatar seed={user.username} url={user.avatarUrl} size={30} />
@@ -97,7 +98,7 @@
                   </span>
                 </span>
                 <span class="ml-auto text-base" aria-hidden="true">
-                  {COMMENT_EMOTE_DISPLAY[emote]}
+                  {EMOTE_GLYPHS[emote]}
                 </span>
                 <Icon
                   name="chevron-right"
@@ -111,7 +112,7 @@
                   {user.displayName}
                 </span>
                 <span class="ml-auto text-base" aria-hidden="true">
-                  {COMMENT_EMOTE_DISPLAY[emote]}
+                  {EMOTE_GLYPHS[emote]}
                 </span>
               </div>
             {/if}

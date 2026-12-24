@@ -1,6 +1,5 @@
-import type { DataExportPasskey } from "../../../account/data-export.types";
-
-export class DataExportPasskeyResponseDto implements DataExportPasskey {
+/** A passkey — never its key material. */
+export class DataExportPasskeyResponseDto {
   /**
    * The name it was given.
    * @example "iPhone"

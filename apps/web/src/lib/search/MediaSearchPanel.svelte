@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
+  import { workPath } from "@loomkeep/shared/rules";
   import { longpress } from "#lib/actions/longpress.js";
   import {
     getSearchSelection,
@@ -6,7 +8,9 @@
     selectableWork,
   } from "#lib/search/search-selection.svelte.js";
   import SearchSelectMark from "./SearchSelectMark.svelte";
-  import { inView } from "#lib/actions/inView.js";
+  import { joinMeta } from "#lib/ui/format.js";
+  import ResultTiles, { type ResultTile } from "./ResultTiles.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
 
   import { MEDIA_TYPE_LABEL } from "#lib/constants/media-types.js";
 
@@ -141,17 +145,47 @@
     reduced = prefersReducedMotion();
   });
 
-  // Infinite scroll: load the next page when the sentinel nears the viewport.
-
   // Only on the search page itself: a library page's preview has none.
   const selection = getSearchSelection();
+
+  const v2 = isUiV2();
+  const tiles = $derived(
+    shown.map((media): ResultTile => {
+      const status = trackedStatus(media);
+      return {
+        href: workPath({
+          domain: "MEDIA",
+          type: media.type,
+          sourceId: media.sourceId,
+        }),
+        title: media.title,
+        coverUrl: media.coverUrl,
+        adult: media.isAdult,
+        status: status
+          ? { domain: "MEDIA", status, movie: media.type === "MOVIE" }
+          : null,
+        meta: joinMeta(
+          status ? null : MEDIA_TYPE_LABEL[media.type],
+          media.year,
+        ),
+      };
+    }),
+  );
 </script>
 
 {#if searchQuery.error}
   <Banner variant="error" class="mb-4">{searchQuery.error}</Banner>
 {/if}
 
-{#if queryFilter && searchQuery.loading}
+{#if v2 && queryFilter && searchQuery.loading}
+  <ResultTiles works={[]} onadd={() => {}} loading={14} />
+{:else if v2 && results.length > 0}
+  <ResultTiles
+    works={tiles}
+    onadd={(i) => addMut.mutate(shown[i])}
+    loading={searchQuery.isFetchingNextPage && !limit ? 7 : 0} />
+  {#if !limit}<LoadMoreSentinel query={searchQuery} />{/if}
+{:else if queryFilter && searchQuery.loading}
   <PosterGrid>
     {#each { length: 10 } as _, i (i)}
       <div class="card flex flex-col">
@@ -168,7 +202,11 @@
     <PosterGrid>
       {#each shown as media (keyOf(media))}
         {@const status = trackedStatus(media)}
-        {@const href = `/app/media/${media.type.toLowerCase()}/${media.sourceId}`}
+        {@const href = workPath({
+          domain: "MEDIA",
+          type: media.type,
+          sourceId: media.sourceId,
+        })}
         <div
           in:fly|global={{ y: 8, duration: reduced ? 0 : 220 }}
           data-search-work={href}
@@ -222,15 +260,8 @@
     </PosterGrid>
   </div>
 
-  {#if searchQuery.hasNextPage && !limit}
-    <!-- Sentinel: entering the viewport triggers the next page. -->
-    <div
-      use:inView={{
-        onEnter: () => searchQuery.fetchNextPage(),
-        rootMargin: "400px",
-      }}
-      class="h-10">
-    </div>
+  {#if !limit}
+    <LoadMoreSentinel query={searchQuery} />
   {/if}
   {#if searchQuery.isFetchingNextPage && !limit}
     <PosterGrid>

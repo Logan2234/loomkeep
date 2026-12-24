@@ -1,4 +1,5 @@
 import {
+  LIST_ITEM_TARGET_TYPES,
   type ListItemTargetType,
   type PagedResult,
 } from "@loomkeep/shared/contracts";
@@ -16,8 +17,8 @@ import {
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import {
-  type JwtPayload,
   CurrentUser,
+  type JwtPayload,
 } from "../auth/decorators/current-user.decorator";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
@@ -27,6 +28,7 @@ import {
   REPORT_THROTTLE,
   WORK_SEARCH_THROTTLE,
 } from "../common/throttle.constants";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
 import { ActivityReactionService } from "./activity-reaction.service";
@@ -44,17 +46,9 @@ import { WorkFriendsResponseDto } from "./dto/work-friends-response.dto";
 import { FollowService } from "./follow.service";
 import { MemberService } from "./member.service";
 import { ProfileService } from "./profile.service";
-import { SocialFeatureGuard } from "./social-feature.guard";
 import { WorkFriendsService } from "./work-friends.service";
 
 // The whole controller is gated behind SOCIAL_ENABLED (404 when off).
-const WORK_TYPES: readonly ListItemTargetType[] = [
-  "MEDIA",
-  "GAME",
-  "BOOK",
-  "MUSIC",
-];
-
 @UseGuards(SocialFeatureGuard)
 @Controller("social")
 export class SocialController {
@@ -150,7 +144,7 @@ export class SocialController {
   ): Promise<WorkFriendsResponseDto> {
     return this.workFriendsService.forWork(
       user.sub,
-      parseEnumParam<ListItemTargetType>(type, WORK_TYPES, "type"),
+      parseEnumParam<ListItemTargetType>(type, LIST_ITEM_TARGET_TYPES, "type"),
       id,
     );
   }
@@ -294,14 +288,14 @@ export class SocialController {
     @Body() body: CreateReportBody,
   ): Promise<void> {
     const targetId = await this.profiles.reportTargetId(user.sub, username);
-    await this.reports.create(
-      user.sub,
-      "USER",
-      targetId,
-      body.category,
-      body.motif,
-      body.reason,
-      body.profilePart,
-    );
+    await this.reports.create({
+      reporterId: user.sub,
+      targetType: "USER",
+      targetId: targetId,
+      category: body.category,
+      motif: body.motif,
+      reason: body.reason,
+      profilePart: body.profilePart,
+    });
   }
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { MusicSummaryDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
@@ -7,6 +8,9 @@
     selectableWork,
   } from "#lib/search/search-selection.svelte.js";
   import SearchSelectMark from "./SearchSelectMark.svelte";
+  import { joinMeta } from "#lib/ui/format.js";
+  import ResultTiles, { type ResultTile } from "./ResultTiles.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import {
     fetchAllPages,
     listMusic,
@@ -119,13 +123,38 @@
 
   // Only on the search page itself: a library page's preview has none.
   const selection = getSearchSelection();
+
+  const v2 = isUiV2();
+  const tiles = $derived(
+    shown.map((album): ResultTile => {
+      const status = tracked.get(album.sourceId)?.status;
+      return {
+        href: workPath({ domain: "MUSIC", sourceId: album.sourceId }),
+        title: album.title,
+        coverUrl: album.coverUrl,
+        status: status ? { domain: "MUSIC", status } : null,
+        meta: joinMeta(
+          album.albumType && album.albumType !== "Album"
+            ? albumTypeLabel(album.albumType)
+            : null,
+          album.year,
+        ),
+        note: album.artists.join(", "),
+      };
+    }),
+  );
 </script>
 
 {#if searchQuery.error}
   <Banner variant="error" class="mb-4">{searchQuery.error}</Banner>
 {/if}
 
-{#if queryFilter && searchQuery.loading}
+{#if v2 && queryFilter && searchQuery.loading}
+  <ResultTiles works={[]} onadd={() => {}} loading={14} square />
+{:else if v2 && results.length > 0}
+  <ResultTiles works={tiles} onadd={(i) => addAlbum(shown[i])} square />
+  {@render singles()}
+{:else if queryFilter && searchQuery.loading}
   <PosterGrid>
     {#each { length: 10 } as _, i (i)}
       <div class="card flex flex-col">
@@ -142,7 +171,7 @@
     <PosterGrid>
       {#each shown as album (album.sourceId)}
         {@const entry = tracked.get(album.sourceId)}
-        {@const href = `/app/music/${album.sourceId}`}
+        {@const href = workPath({ domain: "MUSIC", sourceId: album.sourceId })}
         <div
           data-search-work={href}
           data-tracked={entry ? "" : undefined}
@@ -202,6 +231,16 @@
       {/each}
     </PosterGrid>
   </div>
+  {@render singles()}
+{:else if !limit}
+  {#if searched}
+    <EmptyState art="search" title={m.search_music_empty()} />
+  {:else}
+    <EmptyState art="search">{m.search_music_hint()}</EmptyState>
+  {/if}
+{/if}
+
+{#snippet singles()}
   {#if !limit && !showSingles && singleCount > 0}
     <button
       type="button"
@@ -210,10 +249,4 @@
       {m.search_music_show_singles({ count: singleCount })}
     </button>
   {/if}
-{:else if !limit}
-  {#if searched}
-    <EmptyState art="search" title={m.search_music_empty()} />
-  {:else}
-    <EmptyState art="search">{m.search_music_hint()}</EmptyState>
-  {/if}
-{/if}
+{/snippet}

@@ -10,8 +10,10 @@
   import { chatPreview } from "#lib/chat/chat-markdown.js";
   import { m } from "#lib/paraglide/messages.js";
   import NewBadge from "#lib/premium/NewBadge.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { isFeatureNew } from "#lib/shell/feature-badges.js";
   import Avatar from "#lib/ui/Avatar.svelte";
+  import { formatRelative } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { revealSpoilersOnOpen } from "#lib/work/spoiler-default.js";
@@ -36,6 +38,7 @@
     finished: boolean;
   } = $props();
 
+  const v2 = isUiV2();
   const reduced = prefersReducedMotion();
 
   const countQuery = createApiQuery(() => ({
@@ -78,13 +81,13 @@
   revealSpoilersByDefault={finished}>
   {#snippet trigger(openDiscussion)}
     {#if loading || (countQuery.data && commentsQuery.data)}
-      <section class="mt-6">
+      <section class="v2:mt-0 mt-6">
         <h2 class="font-display mb-3 flex items-center gap-2 text-xl font-bold">
           {m.comments_discussion()}
           {#if count > 0}
             <span class="timecode text-dim text-sm tabular-nums">{count}</span>
           {/if}
-          {#if isFeatureNew("discussion-preview")}
+          {#if !v2 && isFeatureNew("discussion-preview")}
             <NewBadge />
           {/if}
         </h2>
@@ -99,6 +102,80 @@
             <div class="skeleton h-[26px] w-[26px] shrink-0 rounded-full"></div>
             <div class="skeleton h-3.5 w-1/3 rounded"></div>
             <div class="skeleton ml-auto h-8 w-24 shrink-0 rounded-full"></div>
+          </div>
+        {:else if v2}
+          <div in:fade={{ duration: reduced ? 0 : 200 }}>
+            {#if comments.length > 0}
+              <ul class="flex flex-col gap-4">
+                {#each comments as comment (comment.id)}
+                  <li class="flex gap-3">
+                    <Avatar
+                      seed={comment.author?.username ?? "?"}
+                      url={comment.author?.avatarUrl}
+                      size={40}
+                      class="shrink-0" />
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate">
+                        <span class="font-semibold">{name(comment)}</span>
+                        <span class="text-dim text-sm">
+                          {formatRelative(comment.createdAt)}
+                        </span>
+                      </p>
+                      {#if hidden(comment)}
+                        <button
+                          type="button"
+                          class="relative block w-full overflow-hidden rounded-md text-left"
+                          onclick={() =>
+                            (revealed = [...revealed, comment.id])}>
+                          <span
+                            class="block truncate blur-[6px] select-none"
+                            aria-hidden="true">
+                            {chatPreview(comment.text ?? "")}
+                          </span>
+                          <span
+                            class="absolute inset-0 flex items-center gap-1.5 text-sm font-semibold">
+                            <Icon name="eye-off" class="h-4 w-4" />
+                            {m.chat_spoiler_reveal()}
+                          </span>
+                        </button>
+                      {:else}
+                        <p
+                          class="text-soft line-clamp-2 break-words"
+                          in:fade={{ duration: reduced ? 0 : 150 }}>
+                          {chatPreview(comment.text ?? "")}
+                        </p>
+                      {/if}
+                    </div>
+                  </li>
+                {/each}
+              </ul>
+            {:else if count === 0}
+              <p class="text-soft">{m.comments_none_yet()}</p>
+              {#if !canParticipate}
+                <p class="text-dim mt-1 text-sm">
+                  {m.comments_track_to_participate()}
+                </p>
+              {/if}
+            {/if}
+            {#if count > 0}
+              <button
+                type="button"
+                class="link-accent {comments.length > 0 ? 'mt-3 ml-13' : ''}"
+                aria-haspopup="dialog"
+                onclick={() => openDiscussion()}>
+                {canParticipate
+                  ? m.comments_join_discussion()
+                  : m.comments_read_discussion()}
+              </button>
+            {:else if canParticipate}
+              <button
+                type="button"
+                class="btn btn-ghost mt-3"
+                aria-haspopup="dialog"
+                onclick={() => openDiscussion()}>
+                {m.comments_start_discussion()}
+              </button>
+            {/if}
           </div>
         {:else}
           <div

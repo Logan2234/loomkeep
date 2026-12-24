@@ -1,26 +1,18 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  LIST_LIMITS,
-  REVIEW_TEXT_MAX_LENGTH,
-  type ListItemTargetType,
-} from "@loomkeep/shared/contracts";
+import { type ListItemTargetType } from "@loomkeep/shared/contracts";
 import type {
   BookSource,
   CatalogSource,
   GameSource,
-  MediaType,
   MusicSource,
 } from "@loomkeep/shared/enums";
 import {
   Domain,
   GameStatus,
-  ListKind,
   MusicStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { BookItemService } from "../../../books/book-item.service";
-import { AppException } from "../../../common/app.exception";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
 import { GameEntryImportWriter } from "../../../games/game-entry-import.writer";
 import { GameItemService } from "../../../games/game-item.service";
@@ -34,7 +26,7 @@ import { PrismaService } from "../../../prisma/prisma.service";
 import { ReviewService } from "../../../reviews/review.service";
 import { AgeGateService } from "../../../users/age-gate.service";
 import { DomainGateService } from "../../../users/domain-gate.service";
-import type { ImportItemContext } from "../../dto/import-item-context-response.dto";
+import { isItemUpcoming } from "../../../work/release-date.util";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type {
@@ -43,42 +35,47 @@ import type {
 } from "../../dto/import-plan-response.dto";
 import type { ImportReportResponseDto } from "../../dto/import-report-response.dto";
 import type { ImportReportTileResponseDto } from "../../dto/import-report-tile-response.dto";
+import { ImportListWriter } from "../../import-list.writer";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type {
   CommitDecisions,
   ImportReq,
   ProgressReporter,
 } from "../../import-source";
-import type {
-  ImportMovie,
-  ImportShow,
-  ParsedImport,
-} from "../../media-import-model";
+import { hasTitle, RESOLVE_CONCURRENCY } from "../../import-values.util";
+import type { ParsedImport } from "../../media-import-model";
 import { BookCsvSource, type ParsedCsvBookRow } from "../books/book-csv.source";
-import {
-  MediaImportSource,
-  movieKey,
-  showKey,
-} from "../media/media-import.source";
+import { MediaImportSource } from "../media/media-import.source";
 import { MediaMatchResolver, toMatch } from "../media/media-match-resolver";
-import { parseImportCsv, type CsvKind, type CsvRow } from "./csv.parser";
-
-const RESOLVE_CONCURRENCY = 5;
-
-/** Each part of the file goes to its domain's importer under a key prefix. */
-const PREFIX = { media: "m|", book: "b|", game: "g|", album: "a|" } as const;
-type Part = keyof typeof PREFIX;
-
-const DOMAIN_OF: Record<CsvKind, Domain> = {
-  movie: Domain.MEDIA,
-  series: Domain.MEDIA,
-  anime: Domain.MEDIA,
-  game: Domain.GAMES,
-  book: Domain.BOOKS,
-  album: Domain.MUSIC,
-};
-
-/** The plan's sections, one per kind of work, in this order. */
-const GROUPS = ["movies", "series", "games", "books", "albums"] as const;
+import {
+  addTile,
+  bookIndex,
+  DOMAIN_OF,
+  GAME_STATUS,
+  groupOf,
+  GROUPS,
+  indexMatches,
+  keyOf,
+  listTitle,
+  mediaSearchType,
+  MUSIC_STATUS,
+  partition,
+  partOf,
+  planItem,
+  PREFIX,
+  prefixed,
+  rowContext,
+  searchable,
+  sharedProgress,
+  toBookRow,
+  toDate,
+  toParsedImport,
+  unprefixedDecisions,
+  unprefixedPlan,
+  type Indexed,
+  type Part,
+} from "./csv-row.mapper";
+import { parseImportCsv, type CsvRow } from "./csv.parser";
 
 /** Films and series go through the media importers' own resolve and write. */
 class CsvMediaPart extends MediaImportSource<ParsedImport> {
@@ -116,18 +113,20 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
   private readonly books: CsvBookPart;
   private readonly gameWriter: GameEntryImportWriter;
   private readonly musicWriter: MusicEntryImportWriter;
+  private readonly reviewWriter: ImportReviewWriter;
+  private readonly listWriter: ImportListWriter;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly mediaItems: MediaItemService,
     matchResolver: MediaMatchResolver,
-    private readonly bookItems: BookItemService,
+    bookItems: BookItemService,
     private readonly gameItems: GameItemService,
     private readonly igdb: IgdbProvider,
     private readonly tmdb: TmdbProvider,
     private readonly musicItems: MusicItemService,
-    private readonly reviews: ReviewService,
-    private readonly lists: ListService,
+    reviews: ReviewService,
+    lists: ListService,
     private readonly ageGate: AgeGateService,
     private readonly domainGate: DomainGateService,
   ) {
@@ -135,6 +134,8 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
     this.books = new CsvBookPart(prisma, bookItems, ageGate, reviews);
     this.gameWriter = new GameEntryImportWriter(prisma);
     this.musicWriter = new MusicEntryImportWriter(prisma);
+    this.reviewWriter = new ImportReviewWriter(prisma, reviews);
+    this.listWriter = new ImportListWriter(prisma, lists);
   }
 
   parseInput(input: string): CsvRow[] {
@@ -293,12 +294,8 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       row.title,
       row.kind === "anime" ? "ANIME" : "SERIES",
     );
-    const title = row.title.toLowerCase();
     const same = results.filter(
-      (show) =>
-        show.type !== "MOVIE" &&
-        (show.title.toLowerCase() === title ||
-          show.originalTitle?.toLowerCase() === title),
+      (show) => show.type !== "MOVIE" && hasTitle(show, row.title),
     );
     const show =
       same.find((s) => row.year === null || s.year === row.year) ?? null;
@@ -428,14 +425,22 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
         );
         // Guard the commit too: the client sends its own list of ids.
         if (item.isAdult && !allowAdult) return false;
+        // Not out yet, it can only wait on the pile, without dates (as films).
+        const upcoming = isItemUpcoming(item);
         await this.gameWriter.addGame(userId, item.id, {
-          status: GAME_STATUS[row.status],
+          status: upcoming ? GameStatus.BACKLOG : GAME_STATUS[row.status],
           favorite: false,
           notes: row.privateNote,
-          startedAt: toDate(row.startedAt),
-          finishedAt: toDate(row.finishedAt),
+          startedAt: upcoming ? null : toDate(row.startedAt),
+          finishedAt: upcoming ? null : toDate(row.finishedAt),
         });
-        await this.writeRating(userId, WorkTargetType.GAME, item.id, row);
+        await this.reviewWriter.write(
+          userId,
+          WorkTargetType.GAME,
+          item.id,
+          row.rating,
+          row.review,
+        );
         return true;
       },
     );
@@ -457,13 +462,20 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
           match.source as MusicSource,
           match.sourceId,
         );
+        const upcoming = isItemUpcoming(item);
         await this.musicWriter.addAlbum(userId, item.id, {
-          status: MUSIC_STATUS[row.status],
+          status: upcoming ? MusicStatus.TO_LISTEN : MUSIC_STATUS[row.status],
           notes: row.privateNote,
-          startedAt: toDate(row.startedAt),
-          finishedAt: toDate(row.finishedAt),
+          startedAt: upcoming ? null : toDate(row.startedAt),
+          finishedAt: upcoming ? null : toDate(row.finishedAt),
         });
-        await this.writeRating(userId, WorkTargetType.MUSIC, item.id, row);
+        await this.reviewWriter.write(
+          userId,
+          WorkTargetType.MUSIC,
+          item.id,
+          row.rating,
+          row.review,
+        );
         return true;
       },
     );
@@ -504,58 +516,6 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
     return { written, failed };
   }
 
-  /**
-   * The row's rating, with its review when it has one. A rating the user
-   * already gave here stays theirs; who sees the review is their default.
-   */
-  private async writeRating(
-    userId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-    row: CsvRow,
-  ): Promise<void> {
-    if (row.rating === null) return;
-
-    try {
-      await this.rate(userId, targetType, targetId, row.rating, row.review);
-    } catch (error) {
-      // A game not out yet refuses a rating: the row stays, unrated.
-      const unreleased =
-        error instanceof AppException &&
-        error.code === ErrorCode.LibraryGameNotReleased;
-      if (!unreleased) throw error;
-    }
-  }
-
-  private async rate(
-    userId: string,
-    targetType: WorkTargetType,
-    targetId: string,
-    rating: number,
-    review: string | null,
-  ): Promise<void> {
-    const existing = await this.prisma.review.findUnique({
-      where: { userId_targetType_targetId: { userId, targetType, targetId } },
-      select: { id: true },
-    });
-    if (existing) return;
-
-    if (review) {
-      await this.reviews.upsert(
-        userId,
-        targetType,
-        targetId,
-        { rating, text: review.slice(0, REVIEW_TEXT_MAX_LENGTH) },
-        { imported: true },
-      );
-      return;
-    }
-
-    await this.reviews.setRating(userId, targetType, targetId, rating, {
-      imported: true,
-    });
-  }
-
   /** The lists {@link writeLists} will create, which skips a title the user has. */
   private async plannedLists(
     userId: string,
@@ -568,19 +528,13 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       if (title) counts.set(title, (counts.get(title) ?? 0) + 1);
     }
 
-    if (counts.size === 0) return [];
-
-    const taken = await this.existingListTitles(userId, [...counts.keys()]);
-    return [...counts]
-      .filter(([title]) => !taken.has(title))
-      .map(([name, itemCount]) => ({ name, itemCount }));
+    return this.listWriter.plan(
+      userId,
+      [...counts].map(([name, itemCount]) => ({ name, itemCount })),
+    );
   }
 
-  /**
-   * Creates the file's lists from the works written, in file order. A list
-   * whose title the user already has is skipped rather than merged, as for
-   * Letterboxd: a second run must not add the same works twice.
-   */
+  /** Creates the file's lists from the works written, in file order. */
   private async writeLists(
     userId: string,
     rows: CsvRow[],
@@ -598,43 +552,35 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       }
     }
 
-    if (byTitle.size === 0) return 0;
-
-    const taken = await this.existingListTitles(userId, [...byTitle.keys()]);
-    let created = 0;
-    let overLimit = 0;
-
-    for (const [title, members] of byTitle) {
-      if (taken.has(title)) continue;
-      const targets: {
-        targetType: ListItemTargetType;
-        targetId: string;
-        note: null;
-      }[] = [];
-
-      for (const indexed of members.sort((a, b) => a.row.line - b.row.line)) {
-        const target = await this.listTarget(indexed, matches).catch(
-          () => null,
-        );
-
-        if (target && !targets.some((t) => t.targetId === target.targetId)) {
-          targets.push({ ...target, note: null });
-        }
-      }
-
-      if (targets.length === 0) continue;
-
-      const list = await this.lists.create(userId, {
+    const { created, overLimit } = await this.listWriter.write(
+      userId,
+      [...byTitle].map(([title, members]) => ({
         title,
         description: null,
-        kind: ListKind.COLLECTION,
-      });
-      overLimit += await this.lists.addImportedItems(userId, list.id, targets);
-      created++;
-    }
+        items: () => this.listItems(members, matches),
+      })),
+    );
 
     if (overLimit > 0) addTile(tiles, "listItemsOverLimit", overLimit);
     return created;
+  }
+
+  private async listItems(
+    members: Indexed[],
+    matches: Map<string, ImportMatchResponseDto>,
+  ) {
+    const items: {
+      targetType: ListItemTargetType;
+      targetId: string;
+      note: null;
+    }[] = [];
+
+    for (const indexed of members.sort((a, b) => a.row.line - b.row.line)) {
+      const target = await this.listTarget(indexed, matches).catch(() => null);
+      if (target) items.push({ ...target, note: null });
+    }
+
+    return items;
   }
 
   /** The stored work a list row points at: catalogue rows are cached by now. */
@@ -687,347 +633,4 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
       }
     }
   }
-
-  private async existingListTitles(
-    userId: string,
-    titles: string[],
-  ): Promise<Set<string>> {
-    const existing = await this.prisma.list.findMany({
-      where: { userId, title: { in: titles } },
-      select: { title: true },
-    });
-    return new Set(existing.map(({ title }) => title));
-  }
-}
-
-/** A row with its position among the rows of its part. */
-interface Indexed {
-  row: CsvRow;
-  index: number;
-}
-
-function partOf(kind: CsvKind): Part {
-  return kind === "book"
-    ? "book"
-    : kind === "game"
-      ? "game"
-      : kind === "album"
-        ? "album"
-        : "media";
-}
-
-function partition(rows: CsvRow[]): Record<Part, Indexed[]> {
-  const parts: Record<Part, Indexed[]> = {
-    media: [],
-    book: [],
-    game: [],
-    album: [],
-  };
-
-  for (const row of rows) {
-    const part = parts[partOf(row.kind)];
-    part.push({ row, index: part.length });
-  }
-
-  return parts;
-}
-
-/** The row's key in the plan, as its part's importer keys it. */
-function keyOf(part: Part, { row, index }: Indexed): string {
-  if (part === "book") return `${PREFIX.book}b${index}`;
-
-  if (part === "media") {
-    return (
-      PREFIX.media +
-      (row.kind === "movie" ? movieKey(toMovie(row)) : showKey(toShow(row)))
-    );
-  }
-
-  return `${PREFIX[part]}${index}`;
-}
-
-function toParsedImport(rows: Indexed[]): ParsedImport {
-  return {
-    source: "csv",
-    movies: rows
-      .filter(({ row }) => row.kind === "movie")
-      .map(({ row }) => toMovie(row)),
-    shows: rows
-      .filter(({ row }) => row.kind !== "movie")
-      .map(({ row }) => toShow(row)),
-  };
-}
-
-function toMovie(row: CsvRow): ImportMovie {
-  const watched = row.status === "completed";
-  return {
-    title: row.title,
-    year: row.year,
-    watched,
-    status:
-      row.status === "in_progress"
-        ? "WATCHING"
-        : row.status === "dropped"
-          ? "DROPPED"
-          : undefined,
-    watchedAt: watched ? toDate(row.finishedAt ?? row.startedAt) : null,
-    rewatchedAt: [],
-    rating: row.rating,
-    notes: row.privateNote,
-    review: row.review,
-    externalIds: {
-      ...(row.tmdbId && { tmdb: row.tmdbId }),
-      ...(row.imdbId && { imdb: row.imdbId }),
-    },
-  };
-}
-
-function toShow(row: CsvRow): ImportShow {
-  return {
-    title: row.title,
-    externalIds: {
-      ...(row.tmdbId && { tmdb: row.tmdbId }),
-      ...(row.imdbId && { imdb: row.imdbId }),
-    },
-    // No progress column: "in progress" is followed with nothing watched,
-    // "completed" is every aired episode.
-    episodes: [],
-    status: SERIES_STATUS[row.status],
-    watchAllAired: row.status === "completed",
-    rating: row.rating,
-    review: row.review,
-    startedAt: toDate(row.startedAt),
-    finishedAt: toDate(row.finishedAt),
-    notes: row.privateNote,
-  };
-}
-
-function toBookRow({ row }: Indexed): ParsedCsvBookRow {
-  return {
-    title: row.title,
-    authors: row.creator ? [row.creator] : [],
-    isbn: row.isbn,
-    status: BOOK_STATUS[row.status],
-    rating: row.rating,
-    notes: row.privateNote,
-    review: row.review,
-    startedAt: row.startedAt,
-    finishedAt: row.finishedAt,
-    ownershipStatus: "NONE",
-    readCount: row.status === "completed" ? 1 : 0,
-  };
-}
-
-const SERIES_STATUS = {
-  planned: "PLANNED",
-  in_progress: "WATCHING",
-  completed: "COMPLETED",
-  dropped: "DROPPED",
-} as const;
-
-const BOOK_STATUS = {
-  planned: "TO_READ",
-  in_progress: "READING",
-  completed: "READ",
-  dropped: "DROPPED",
-} as const;
-
-const MUSIC_STATUS = {
-  planned: MusicStatus.TO_LISTEN,
-  in_progress: MusicStatus.LISTENING,
-  completed: MusicStatus.LISTENED,
-  dropped: MusicStatus.DROPPED,
-} as const;
-
-const GAME_STATUS = {
-  planned: GameStatus.BACKLOG,
-  in_progress: GameStatus.PLAYING,
-  completed: GameStatus.COMPLETED,
-  dropped: GameStatus.DROPPED,
-} as const;
-
-function toDate(iso: string | null): Date | null {
-  return iso ? new Date(iso) : null;
-}
-
-function listTitle(row: CsvRow): string {
-  return row.list?.trim().slice(0, LIST_LIMITS.title) ?? "";
-}
-
-function planItem({
-  key,
-  row,
-  domain,
-  match,
-  apiError,
-}: {
-  key: string;
-  row: CsvRow;
-  domain: Domain;
-  match: ImportMatchResponseDto | null;
-  apiError: boolean;
-}): ImportPlanItemResponseDto {
-  return {
-    key,
-    title: match?.title ?? row.title,
-    sourceTitle: row.title,
-    context: rowContext(row),
-    coverUrl: match?.coverUrl ?? null,
-    match,
-    include: match !== null,
-    alreadyInLibrary: false,
-    defaultStatus: null,
-    searchDomain: domain,
-    ...(apiError && { apiError }),
-  };
-}
-
-/** An item of a part's plan, keyed for the whole file. */
-function prefixed(
-  plan: ImportPlanResponseDto | null,
-  prefix: string,
-): ImportPlanItemResponseDto[] {
-  return (plan?.groups ?? []).flatMap((group) =>
-    group.items.map((item) => ({
-      ...item,
-      key: prefix + item.key,
-      // The file states each row's status: no per-item picker.
-      defaultStatus: null,
-    })),
-  );
-}
-
-function searchable(
-  item: ImportPlanItemResponseDto,
-  domain: Domain,
-  mediaType?: MediaType,
-): ImportPlanItemResponseDto {
-  return {
-    ...item,
-    searchDomain: domain,
-    ...(mediaType && { searchMediaType: mediaType }),
-  };
-}
-
-/** A film's manual search looks among films; a series' among every show. */
-function mediaSearchType(
-  item: ImportPlanItemResponseDto,
-): MediaType | undefined {
-  return item.context.kind === "movie" ? "MOVIE" : undefined;
-}
-
-function rowContext(row: CsvRow): ImportItemContext {
-  return {
-    kind: "row",
-    year: row.year,
-    status: row.status,
-    rating: row.rating,
-  };
-}
-
-/** A book item's position among the book rows, from its key `b|b{index}`. */
-function bookIndex(item: ImportPlanItemResponseDto): number {
-  return Number(item.key.slice(`${PREFIX.book}b`.length));
-}
-
-function groupOf(item: ImportPlanItemResponseDto): (typeof GROUPS)[number] {
-  if (item.key.startsWith(PREFIX.book)) return "books";
-  if (item.key.startsWith(PREFIX.game)) return "games";
-  if (item.key.startsWith(PREFIX.album)) return "albums";
-  return item.context.kind === "movie" ? "movies" : "series";
-}
-
-/** A part's own plan, back under its importer's keys. */
-function unprefixedPlan(
-  plan: ImportPlanResponseDto,
-  prefix: string,
-): ImportPlanResponseDto {
-  return {
-    ...plan,
-    groups: plan.groups.map((group) => ({
-      ...group,
-      items: group.items
-        .filter((item) => item.key.startsWith(prefix))
-        .map((item) => ({ ...item, key: item.key.slice(prefix.length) })),
-    })),
-  };
-}
-
-function unprefixedDecisions(
-  decisions: CommitDecisions,
-  prefix: string,
-): CommitDecisions {
-  const strip = (key: string) =>
-    key.startsWith(prefix) ? key.slice(prefix.length) : null;
-  const include = new Set<string>();
-
-  for (const key of decisions.include) {
-    const own = strip(key);
-    if (own !== null) include.add(own);
-  }
-
-  const overrides = new Map(
-    [...decisions.overrides].flatMap(([key, override]) => {
-      const own = strip(key);
-      return own === null ? [] : [[own, override] as const];
-    }),
-  );
-  return { include, statuses: new Map(), overrides, overwrite: false };
-}
-
-/** Every kept key's write target: a manual match wins over the plan's. */
-function indexMatches(
-  plan: ImportPlanResponseDto,
-  decisions: CommitDecisions,
-): Map<string, ImportMatchResponseDto> {
-  const byKey = new Map<string, ImportMatchResponseDto>();
-
-  for (const group of plan.groups) {
-    for (const item of group.items) {
-      if (!decisions.include.has(item.key)) continue;
-      const override = decisions.overrides.get(item.key);
-      const match = override
-        ? {
-            source: override.source,
-            sourceId: override.sourceId,
-            title: item.title,
-            year: null,
-            coverUrl: null,
-            ...(override.type && { type: override.type }),
-          }
-        : item.match;
-      if (match) byKey.set(item.key, match);
-    }
-  }
-
-  return byKey;
-}
-
-function addTile(
-  tiles: ImportReportTileResponseDto[],
-  id: ImportReportTileResponseDto["id"],
-  value: number,
-): void {
-  const tile = tiles.find((t) => t.id === id);
-  if (tile) tile.value += value;
-  else tiles.push({ id, value });
-}
-
-/**
- * One progress bar over several importers that each set their own total:
- * every share's total adds to the bar's, so it never runs backwards.
- */
-function sharedProgress(progress: ProgressReporter): () => ProgressReporter {
-  const totals: number[] = [];
-
-  return () => {
-    const slot = totals.push(0) - 1;
-    return {
-      setTotal(total) {
-        totals[slot] = total;
-        progress.setTotal(totals.reduce((sum, n) => sum + n, 0));
-      },
-      tick: () => progress.tick(),
-    };
-  };
 }

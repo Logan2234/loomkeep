@@ -13,8 +13,9 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
-import { csvDate, itemHref, laterCompletions } from "../work/entry-export.util";
+import { csvDate, laterCompletions } from "../work/entry-export.util";
 import { LOAN_INCLUDE, loanFields } from "../work/entry-loan.util";
+import { itemHref } from "../work/item-href.util";
 import { bucketizeBookStatus } from "../work/status-bucket.util";
 import type { DataExportBookEntry } from "./book-export.types";
 
@@ -60,7 +61,7 @@ export class BooksDomainAdapter implements DomainAdapter<"BOOKS"> {
       itemId: e.bookItem.id,
       title: e.bookItem.title,
       imageUrl: e.bookItem.coverUrl,
-      href: itemHref("books", e.bookItem),
+      href: itemHref("BOOKS", e.bookItem),
     }));
   }
 

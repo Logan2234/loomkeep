@@ -16,7 +16,10 @@ import { AppException } from "../../common/app.exception";
 import { EeLicenseGuard } from "../licensing/ee-license.guard";
 import { ArrFeedService } from "./arr-feed.service";
 import {
+  type ArrFeedArtist,
   type ArrFeedItem,
+  lidarrList,
+  type LidarrListItem,
   radarrList,
   type RadarrListItem,
   sonarrList,
@@ -25,7 +28,7 @@ import {
 import { ArrTokenResponseDto } from "./dto/arr-token-response.dto";
 
 /**
- * Import lists for Radarr and Sonarr. Public for the same reason as the
+ * Import lists for Radarr, Sonarr and Lidarr. Public for the same reason as the
  * calendar: those tools fetch a plain URL and can't sign in, so the
  * member's arr token in the query string is the credential.
  */
@@ -72,13 +75,34 @@ export class ArrFeedController {
     );
   }
 
+  @Public()
+  @Get("library/lidarr.json")
+  async pileForLidarr(
+    @Query("token") token: string | undefined,
+  ): Promise<LidarrListItem[]> {
+    return lidarrList(
+      found(token ? await this.feeds.pileArtists(token) : null),
+    );
+  }
+
+  @Public()
+  @Get("lists/:listId/lidarr.json")
+  async listForLidarr(
+    @Param("listId") listId: string,
+    @Query("token") token: string | undefined,
+  ): Promise<LidarrListItem[]> {
+    return lidarrList(
+      found(token ? await this.feeds.listArtists(token, listId) : null),
+    );
+  }
+
   @Get("users/me/arr-token")
   @ApiOkResponse({ type: ArrTokenResponseDto })
   getToken(@CurrentUser() payload: JwtPayload): Promise<ArrTokenResponseDto> {
     return this.feeds.getToken(payload.sub);
   }
 
-  /** Issues a new token, invalidating every link given to Radarr or Sonarr. */
+  /** Issues a new token, invalidating every link given to Radarr, Sonarr or Lidarr. */
   @Post("users/me/arr-token/regenerate")
   @ApiCreatedResponse({ type: ArrTokenResponseDto })
   regenerateToken(
@@ -88,7 +112,7 @@ export class ArrFeedController {
   }
 }
 
-function found(items: ArrFeedItem[] | null): ArrFeedItem[] {
+function found<T extends ArrFeedItem | ArrFeedArtist>(items: T[] | null): T[] {
   if (!items) {
     throw new AppException(
       HttpStatus.NOT_FOUND,

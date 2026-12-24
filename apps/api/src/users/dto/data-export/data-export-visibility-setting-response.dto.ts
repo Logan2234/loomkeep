@@ -3,9 +3,8 @@ import type {
   VisibilityAudience,
   VisibilityFacet,
 } from "@loomkeep/shared/enums";
-import type { DataExportVisibilitySetting } from "../../../account/data-export.types";
 
-export class DataExportVisibilitySettingResponseDto implements DataExportVisibilitySetting {
+export class DataExportVisibilitySettingResponseDto {
   /**
    * The domain concerned.
    * @example "BOOKS"

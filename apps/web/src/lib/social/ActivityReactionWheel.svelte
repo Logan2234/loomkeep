@@ -1,16 +1,13 @@
 <script lang="ts">
   import type { Emote } from "@loomkeep/shared/enums";
   import { portal } from "#lib/actions/portal.js";
-  import { COMMENT_EMOTE_DISPLAY } from "#lib/constants/comment-emotes.js";
+  import { ACTIVITY_EMOTES, EMOTE_GLYPHS } from "@loomkeep/shared/catalog";
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { onMount } from "svelte";
   import { fade, scale } from "svelte/transition";
-  import {
-    ACTIVITY_EMOTES,
-    type ActivityReactionState,
-  } from "./activity-reactions.svelte.js";
+  import { type ActivityReactionState } from "./activity-reactions.svelte.js";
 
   let {
     reactions,
@@ -81,7 +78,7 @@
           {mine === emote ? 'bg-accent/15' : ''}"
         aria-pressed={mine === emote}
         onclick={() => pickEmote(emote)}>
-        {COMMENT_EMOTE_DISPLAY[emote]}
+        {EMOTE_GLYPHS[emote]}
       </button>
     {/each}
   </div>

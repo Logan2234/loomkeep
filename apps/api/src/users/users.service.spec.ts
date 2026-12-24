@@ -1,4 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
+import { AccountDeletionSummaryService } from "./account-deletion-summary.service";
 
 import type { ConfigService } from "@nestjs/config";
 import { Prisma } from "@prisma/client";
@@ -48,8 +49,8 @@ describe("UsersService — email change", () => {
       $transaction: vi.fn((ops: Promise<unknown>[]) => Promise.all(ops)),
     } as unknown as PrismaService;
     mail = {
-      sendEmailChangeCode: vi.fn(),
-      sendEmailChanged: vi.fn(),
+      sendRequired: vi.fn(),
+      send: vi.fn(),
     } as unknown as MailService;
     const security = {
       record: vi.fn().mockResolvedValue(new Date("2026-10-03T10:15:00Z")),
@@ -116,7 +117,8 @@ describe("UsersService — email change", () => {
           }),
         }),
       );
-      expect(mail.sendEmailChangeCode).toHaveBeenCalledWith(
+      expect(mail.sendRequired).toHaveBeenCalledWith(
+        "emailChangeCode",
         { email: "new@example.com", locale: "en" },
         expect.stringMatching(/^\d{6}$/),
       );
@@ -195,11 +197,18 @@ describe("UsersService — email change", () => {
       expect(prisma.emailChangeRequest.deleteMany).toHaveBeenCalledWith({
         where: { userId },
       });
-      expect(mail.sendEmailChanged).toHaveBeenCalledWith(
-        "old@example.com",
+      const occurredAt = new Date("2026-10-03T10:15:00Z");
+      expect(mail.send).toHaveBeenCalledWith(
+        "emailChangedOld",
+        { email: "old@example.com", locale: "fr" },
         "new@example.com",
-        "fr",
-        new Date("2026-10-03T10:15:00Z"),
+        occurredAt,
+      );
+      expect(mail.send).toHaveBeenCalledWith(
+        "emailChangedNew",
+        { email: "new@example.com", locale: "fr" },
+        "old@example.com",
+        occurredAt,
       );
     });
 
@@ -678,7 +687,7 @@ describe("UsersService — changePassword", () => {
     } as unknown as PrismaService;
     sessionCache = new SessionCacheService();
     disconnectSession = vi.fn();
-    mail = { sendPasswordChanged: vi.fn() } as unknown as MailService;
+    mail = { send: vi.fn() } as unknown as MailService;
     hibp = {
       isPasswordPwned: vi.fn().mockResolvedValue(false),
     } as unknown as HibpService;
@@ -770,7 +779,8 @@ describe("UsersService — changePassword", () => {
     expect(prisma.refreshToken.deleteMany).toHaveBeenCalledWith({
       where: { userId },
     });
-    expect(mail.sendPasswordChanged).toHaveBeenCalledWith(
+    expect(mail.send).toHaveBeenCalledWith(
+      "passwordChanged",
       {
         email: "alice@example.com",
         locale: "fr",
@@ -784,7 +794,7 @@ describe("UsersService — changePassword", () => {
 describe("UsersService — deletionSummary", () => {
   const userId = "user-1";
   let prisma: PrismaService;
-  let service: UsersService;
+  let deletionSummaries: AccountDeletionSummaryService;
 
   beforeEach(() => {
     prisma = {
@@ -841,33 +851,11 @@ describe("UsersService — deletionSummary", () => {
         findMany: vi.fn().mockResolvedValue([]),
       },
     } as unknown as PrismaService;
-    service = new UsersService(
-      prisma,
-      {} as unknown as MailService,
-      {
-        record: vi.fn().mockResolvedValue(new Date("2026-10-03T10:15:00Z")),
-      } as unknown as SecurityEventService,
-      {} as unknown as DataExportService,
-      {} as unknown as CsvExportService,
-      {} as unknown as ConfigService,
-      {
-        isPasswordPwned: vi.fn().mockResolvedValue(false),
-      } as unknown as HibpService,
-      {
-        hasPremium: vi.fn().mockResolvedValue(true),
-      } as unknown as EntitlementService,
-      { getProfile: vi.fn() } as unknown as ProfileService,
-      { award: vi.fn() } as unknown as XpService,
-      { emitToUser: vi.fn() } as unknown as EventsGateway,
-      {
-        reviewAfterPasswordChange: vi.fn().mockResolvedValue(0),
-      } as unknown as ApiKeysService,
-      sessionCache,
-    );
+    deletionSummaries = new AccountDeletionSummaryService(prisma);
   });
 
   it("returns every category, even at zero, split by what happens to it", async () => {
-    const summary = await service.deletionSummary(userId);
+    const summary = await deletionSummaries.deletionSummary(userId);
 
     expect(summary.deleted.map((r) => r.category)).toEqual([
       "LIBRARY",
@@ -931,7 +919,7 @@ describe("UsersService — deletionSummary", () => {
     });
     (prisma.mfaRecoveryCode.count as Mock).mockResolvedValueOnce(8);
 
-    const summary = await service.deletionSummary(userId);
+    const summary = await deletionSummaries.deletionSummary(userId);
 
     expect(
       summary.deleted.find((r) => r.category === "TWO_FACTOR")?.count,
@@ -946,7 +934,7 @@ describe("UsersService — deletionSummary", () => {
       },
     ]);
 
-    const summary = await service.deletionSummary(userId);
+    const summary = await deletionSummaries.deletionSummary(userId);
 
     expect(summary.transferredLists).toEqual([
       { title: "À voir ensemble", newOwner: "Camille" },

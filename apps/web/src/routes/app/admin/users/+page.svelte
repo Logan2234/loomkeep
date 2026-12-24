@@ -1,4 +1,7 @@
 <script lang="ts">
+  import type { SortOrder } from "@loomkeep/shared/contracts";
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import type {
     AdminInvitationLinkDto,
@@ -10,10 +13,9 @@
   import { type SelectOption } from "#lib/types/select-option.js";
 
   import AdminFilterBar from "../AdminFilterBar.svelte";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
-  import { adminFilterHref, enumParam } from "#lib/shell/url-params.js";
+  import { withSearchParams, enumParam } from "#lib/shell/url-params.js";
   import {
     ADMIN_USER_ADVANCED_KEYS,
     localDayBoundary,
@@ -21,7 +23,7 @@
     type AdminUserAdvancedKey,
   } from "#lib/admin/admin-user-filters.js";
   import { getAdminUsers } from "#lib/api/client.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
@@ -39,7 +41,6 @@
   import {
     type AdminUserFilter,
     type AdminUserSort,
-    type PagedResult,
     ADMIN_USER_FILTERS,
     ADMIN_USER_SORTS,
   } from "@loomkeep/shared/contracts";
@@ -69,7 +70,7 @@
 
   function changeTab(value: Tab) {
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         tab: value === "accounts" ? null : value,
       }),
       { replace: true, reset: false },
@@ -106,7 +107,7 @@
   const sort = $derived(
     enumParam(page.url.searchParams, "sort", ADMIN_USER_SORTS, "created"),
   );
-  const dir = $derived<"asc" | "desc">(
+  const dir = $derived<SortOrder>(
     page.url.searchParams.get("dir") === "asc" ? "asc" : "desc",
   );
   let advancedOpen = $state(
@@ -117,11 +118,7 @@
     keys.admin.users({ query: queryFilter, filter, ...advanced, sort, dir }),
   );
 
-  const usersQuery = createApiInfiniteQuery<
-    PagedResult<AdminUserDto>,
-    number,
-    AdminUserDto
-  >(() => ({
+  const usersQuery = createPagedQuery(() => ({
     key: usersKey,
     fetch: (pageNum) =>
       getAdminUsers({
@@ -140,10 +137,6 @@
         sort,
         dir,
       }),
-    getPageItems: (page) => page.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, allPages) =>
-      last.hasMore ? allPages.length + 1 : undefined,
     keepPreviousData: true,
   }));
 
@@ -155,7 +148,7 @@
       !usersQuery.isFetchingNextPage,
   );
   const queryFilterDebounce = debounce(() => {
-    void goto(adminFilterHref(page.url, { q: query.trim() || null }), {
+    void goto(withSearchParams(page.url, { q: query.trim() || null }), {
       replace: true,
       reset: false,
     });
@@ -172,7 +165,7 @@
   function changeFilter(value: AdminUserFilter) {
     queryFilterDebounce.cancel();
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         q: query.trim() || null,
         filter: value === "all" ? null : value,
       }),
@@ -183,7 +176,7 @@
   function changeAdvanced(key: AdminUserAdvancedKey, value: string) {
     queryFilterDebounce.cancel();
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         q: query.trim() || null,
         [key]: value || null,
       }),
@@ -195,7 +188,7 @@
     queryFilterDebounce.cancel();
     const updates: Record<string, null> = { q: null, filter: null };
     for (const key of ADMIN_USER_ADVANCED_KEYS) updates[key] = null;
-    void goto(adminFilterHref(page.url, updates), {
+    void goto(withSearchParams(page.url, updates), {
       reset: false,
     });
   }
@@ -208,7 +201,7 @@
   function changeSort(key: AdminUserSort) {
     const nextDir = key === sort && dir === "desc" ? "asc" : "desc";
     void goto(
-      adminFilterHref(page.url, {
+      withSearchParams(page.url, {
         sort: key === "created" && nextDir === "desc" ? null : key,
         dir: nextDir === "asc" ? "asc" : null,
       }),
@@ -356,7 +349,7 @@
                   label: queryFilter,
                   remove: () => {
                     queryFilterDebounce.cancel();
-                    void goto(adminFilterHref(page.url, { q: null }), {
+                    void goto(withSearchParams(page.url, { q: null }), {
                       reset: false,
                     });
                   },
@@ -481,7 +474,7 @@
 
       {#if error}
         <div transition:fade={{ duration: reduced ? 0 : 120 }}>
-          <AdminQueryError message={error} queryKey={usersKey} />
+          <QueryErrorBanner message={error} queryKey={usersKey} />
         </div>
       {:else if usersQuery.loading}
         <div
@@ -547,7 +540,7 @@
                 <tr
                   animate:flip={{ duration: reduced ? 0 : 160 }}
                   in:fade|global={{ duration: reduced ? 0 : 140 }}
-                  out:fade|global={{ duration: reduced ? 0 : 100 }}
+                  out:fade={{ duration: reduced ? 0 : 100 }}
                   class="border-border hover:bg-surface-2/60 border-b transition-colors last:border-b-0">
                   <td class="px-4 py-3">
                     <a
@@ -568,60 +561,65 @@
                             {u.displayName}
                           </span>
                           {#if u.role === "ADMIN"}
-                            <span
-                              class="border-accent/40 bg-accent/10 text-accent rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+                            <Pill tone="accent" small>
                               {m.common_admin()}
-                            </span>
+                            </Pill>
                           {/if}
                           {#if isHostedInstance() && u.plan === "PREMIUM"}
-                            <span
-                              class="border-warning/40 bg-warning/10 text-warning rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+                            <Pill tone="warning" small>
                               {m.common_premium()}
-                            </span>
+                            </Pill>
                           {/if}
                           {#if !u.emailVerified}
-                            <span
-                              class="border-border text-dim rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+                            <Pill tone="neutral" outline small>
                               {m.admin_users_unverified()}
-                            </span>
+                            </Pill>
                           {/if}
                           {#if u.suspendedUntil}
-                            <span
-                              class="border-danger/40 text-danger rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold whitespace-nowrap uppercase">
+                            <Pill
+                              tone="danger"
+                              outline
+                              small
+                              class="whitespace-nowrap">
                               {m.admin_users_suspended_badge({
                                 date: formatDate(u.suspendedUntil, {
                                   day: "2-digit",
                                   month: "2-digit",
                                 }),
                               })}
-                            </span>
+                            </Pill>
                           {/if}
                           {#if u.deletionScheduledFor}
-                            <span
-                              class="border-danger/40 text-danger rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold whitespace-nowrap uppercase">
+                            <Pill
+                              tone="danger"
+                              outline
+                              small
+                              class="whitespace-nowrap">
                               {m.admin_users_deletion_badge({
                                 date: formatDate(u.deletionScheduledFor, {
                                   day: "2-digit",
                                   month: "2-digit",
                                 }),
                               })}
-                            </span>
+                            </Pill>
                           {/if}
                           {#if !u.onboarded}
-                            <span
-                              class="border-warning/40 text-warning rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+                            <Pill tone="warning" outline small>
                               {m.admin_users_onboarding_badge()}
-                            </span>
+                            </Pill>
                           {/if}
                           {#if u.invitation}
-                            <span
-                              class="border-border text-dim rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold whitespace-nowrap uppercase">
+                            <Pill
+                              tone="neutral"
+                              outline
+                              small
+                              class="whitespace-nowrap">
                               {u.invitation.createdByName
                                 ? m.admin_invitations_invited_by({
                                     name: u.invitation.createdByName,
                                   })
                                 : m.admin_invitations_invited()}
-                            </span>
+                            </Pill>
                           {/if}
                         </div>
                         <p class="text-dim truncate text-xs">

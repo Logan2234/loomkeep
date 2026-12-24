@@ -1,11 +1,12 @@
 import { ProfilePreviewAudience } from "@loomkeep/shared/enums";
+import { profilePath } from "@loomkeep/shared/rules";
 
 /** Your own profile, as `audience` sees it. */
 export function profilePreviewHref(
   username: string,
   audience: ProfilePreviewAudience,
 ): string {
-  return `/app/u/${encodeURIComponent(username)}?as=${audience.toLowerCase()}`;
+  return `${profilePath(username)}?as=${audience.toLowerCase()}`;
 }
 
 /**

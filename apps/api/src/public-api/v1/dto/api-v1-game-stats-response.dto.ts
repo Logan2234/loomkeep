@@ -1,7 +1,7 @@
-import type { ApiV1StatsSummaryDto } from "../api-v1.types";
+import type { ApiV1StatsSummaryResponseDto } from "./api-v1-stats-summary-response.dto";
 
 export class ApiV1GameStatsResponseDto implements NonNullable<
-  ApiV1StatsSummaryDto["games"]
+  ApiV1StatsSummaryResponseDto["games"]
 > {
   /**
    * Time spent playing, in minutes.

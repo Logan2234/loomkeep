@@ -6,6 +6,7 @@ export class ImportAvailabilityResponseDto {
   myanimelist?: boolean;
   anilist?: boolean;
   simkl?: boolean;
+  tmdb?: boolean;
   kitsu?: boolean;
   steam?: boolean;
   storygraph?: boolean;
@@ -15,6 +16,14 @@ export class ImportAvailabilityResponseDto {
   bookwyrm?: boolean;
   opml?: boolean;
   spotify?: boolean;
+  serializd?: boolean;
+  lastfm?: boolean;
+  rateyourmusic?: boolean;
+  discogs?: boolean;
+  listenbrainz?: boolean;
+  hardcover?: boolean;
+  calibre?: boolean;
+  libib?: boolean;
   boardgamegeek?: boolean;
   csv?: boolean;
 }

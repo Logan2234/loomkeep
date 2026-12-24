@@ -2,8 +2,11 @@ import { PROFILE_PREVIEW_HEADER } from "@loomkeep/shared/enums";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import { RATE_LIMIT_HEADERS } from "./rate-limit-headers";
 
-type CorsOptions = NonNullable<
-  Parameters<NestFastifyApplication["enableCors"]>[0]
+// enableCors accepts a delegate callback too (since @nestjs/platform-fastify
+// 12.7.3); corsOptionsFor returns the options object the delegate passes on.
+type CorsOptions = Exclude<
+  NonNullable<Parameters<NestFastifyApplication["enableCors"]>[0]>,
+  (...args: never[]) => unknown
 >;
 
 const PUBLIC_API_PATH = /^\/api\/v1(?:[/?]|$)/;

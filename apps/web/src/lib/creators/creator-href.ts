@@ -3,6 +3,7 @@ import type {
   CreatorWorkDto,
 } from "#lib/api/generated/contracts.js";
 import type { CreatorSource, StudioKind } from "@loomkeep/shared/contracts";
+import { workPath } from "@loomkeep/shared/rules";
 
 // The sources whose people have a page so far: IGDB's stay plain names until
 // theirs ship.
@@ -42,10 +43,9 @@ export function franchiseHref(ref: Pick<CreatorRefDto, "source" | "id">) {
   return `/app/franchises/${ref.source}/${encodeURIComponent(ref.id)}`;
 }
 
-/** The page of a work listed on a creator's page: a book's, a game's, or a film's or series'. */
-export function workHref(work: CreatorWorkDto): string {
-  if (work.domain === "BOOKS") return `/app/books/${work.sourceId}`;
-  if (work.domain === "GAMES") return `/app/games/${work.sourceId}`;
-  if (work.domain === "MUSIC") return `/app/music/${work.sourceId}`;
-  return `/app/media/${work.type?.toLowerCase()}/${work.sourceId}`;
+/** The page of a work listed on a creator's page: only a film or a series carries a type. */
+export function workHref({ domain, type, sourceId }: CreatorWorkDto): string {
+  return domain === "MEDIA"
+    ? workPath({ domain, type: type!, sourceId })
+    : workPath({ domain, sourceId });
 }

@@ -3,7 +3,7 @@ import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
-import { screen } from "@testing-library/svelte";
+import { fireEvent, screen } from "@testing-library/svelte";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ReviewsSection from "./ReviewsSection.svelte";
@@ -33,7 +33,18 @@ const mine = {
 function stubReview(review: ReviewDto | null) {
   server.use(
     http.get(apiUrl("/reviews/me/GAME/g1"), () => HttpResponse.json(review)),
-    http.get(apiUrl("/reviews/GAME/g1"), () => HttpResponse.json([])),
+    http.get(apiUrl("/reviews/GAME/g1"), () =>
+      HttpResponse.json({ items: [], hasMore: false }),
+    ),
+    http.get(apiUrl("/reviews/GAME/g1/summary"), () =>
+      HttpResponse.json({
+        count: 0,
+        othersCount: 0,
+        average: null,
+        friendsAverage: null,
+        distribution: Array(11).fill(0),
+      }),
+    ),
   );
 }
 
@@ -75,5 +86,51 @@ describe("ReviewsSection", () => {
       screen.getAllByRole("button", { name: m.common_edit() }),
     ).toHaveLength(1);
     expect(screen.queryByRole("button", { name: m.common_add() })).toBe(null);
+  });
+
+  it("loads others' reviews a page at a time, in the order asked of the server", async () => {
+    appConfig.socialEnabled = true;
+    const other = (id: string, text: string) =>
+      ({ ...mine, id, text, author: null }) as ReviewDto;
+    const asked: string[] = [];
+    server.use(
+      http.get(apiUrl("/reviews/me/GAME/g1"), () => HttpResponse.json(null)),
+      http.get(apiUrl("/reviews/GAME/g1/summary"), () =>
+        HttpResponse.json({
+          count: 2,
+          othersCount: 2,
+          average: 8,
+          friendsAverage: null,
+          distribution: [0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0],
+        }),
+      ),
+      http.get(apiUrl("/reviews/GAME/g1"), ({ request }) => {
+        const url = new URL(request.url);
+        const page = url.searchParams.get("page");
+        asked.push(`${url.searchParams.get("sort")}:${page}`);
+        return HttpResponse.json(
+          page === "1"
+            ? { items: [other("a", "First page")], hasMore: true }
+            : { items: [other("b", "Second page")], hasMore: false },
+        );
+      }),
+    );
+    renderSection();
+
+    expect(await screen.findByText("First page")).toBeTruthy();
+    expect(
+      screen.getByText(m.reviews_section_community_title({ count: 2 })),
+    ).toBeTruthy();
+    expect(screen.queryByText("Second page")).toBe(null);
+
+    await fireEvent.click(
+      screen.getByRole("button", { name: m.common_load_more() }),
+    );
+
+    expect(await screen.findByText("Second page")).toBeTruthy();
+    expect(asked).toEqual(["useful:1", "useful:2"]);
+    expect(screen.queryByRole("button", { name: m.common_load_more() })).toBe(
+      null,
+    );
   });
 });

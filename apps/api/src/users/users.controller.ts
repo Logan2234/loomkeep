@@ -16,10 +16,6 @@ import {
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import type { FastifyReply } from "fastify";
-import type {
-  CsvExportDto,
-  UserDataExportDto,
-} from "../account/data-export.types";
 import { MigrationExportService } from "../account/migration-export.service";
 import { ScheduledDeletionService } from "../account/scheduled-deletion.service";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
@@ -33,6 +29,7 @@ import {
 import type { EntitlementDto } from "../entitlements/entitlement.types";
 import { SocialProfileResponseDto } from "../social/dto/social-profile-response.dto";
 import { AccountDataOverviewService } from "./account-data-overview.service";
+import { AccountDeletionSummaryService } from "./account-deletion-summary.service";
 import { AccountDataOverviewResponseDto } from "./dto/account-data-overview-response.dto";
 import { AccountDeletionScheduleResponseDto } from "./dto/account-deletion-schedule-response.dto";
 import { AccountDeletionSummaryResponseDto } from "./dto/account-deletion-summary-response.dto";
@@ -65,6 +62,7 @@ const DELETE_ACCOUNT_REAUTH_MS = 2 * 60 * 1000;
 export class UsersController {
   constructor(
     private readonly users: UsersService,
+    private readonly deletionSummaries: AccountDeletionSummaryService,
     private readonly migrationExport: MigrationExportService,
     private readonly scheduledDeletions: ScheduledDeletionService,
     private readonly dataOverview: AccountDataOverviewService,
@@ -163,7 +161,9 @@ export class UsersController {
   @RequireRecentAuth()
   @Get("me/export")
   @ApiOkResponse({ type: UserDataExportResponseDto })
-  exportData(@CurrentUser() payload: JwtPayload): Promise<UserDataExportDto> {
+  exportData(
+    @CurrentUser() payload: JwtPayload,
+  ): Promise<UserDataExportResponseDto> {
     return this.users.exportData(payload.sub);
   }
 
@@ -181,7 +181,7 @@ export class UsersController {
   exportCsv(
     @CurrentUser() payload: JwtPayload,
     @Query("domain") domainParam: string,
-  ): Promise<CsvExportDto> {
+  ): Promise<CsvExportResponseDto> {
     return this.users.exportCsv(payload.sub, domainParam);
   }
 
@@ -359,7 +359,7 @@ export class UsersController {
   deletionSummary(
     @CurrentUser() payload: JwtPayload,
   ): Promise<AccountDeletionSummaryResponseDto> {
-    return this.users.deletionSummary(payload.sub);
+    return this.deletionSummaries.deletionSummary(payload.sub);
   }
 
   /** "What Loomkeep knows about me": the account's data and who sees it. */

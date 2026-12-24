@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import type { ReportService } from "../reports/report.service";
 import type { DomainGateService } from "../users/domain-gate.service";
+import { ReviewVoteService } from "./review-vote.service";
 import { ReviewController } from "./review.controller";
 import type { ReviewService } from "./review.service";
 
@@ -21,6 +22,7 @@ describe("ReviewController.report", () => {
     const reports = { create: vi.fn() } as unknown as ReportService;
     const controller = new ReviewController(
       reviews,
+      reviews as unknown as ReviewVoteService,
       reports,
       {} as DomainGateService,
     );
@@ -53,6 +55,7 @@ describe("ReviewController.upsert", () => {
           );
     const controller = new ReviewController(
       reviews,
+      reviews as unknown as ReviewVoteService,
       {} as ReportService,
       {
         assertEnabled,

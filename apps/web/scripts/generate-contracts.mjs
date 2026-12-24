@@ -1,6 +1,6 @@
 // Writes src/lib/api/generated/contracts.ts: one named type per schema of
 // apps/api/openapi.json, so a screen imports `GameEntryDto` rather than
-// `components["schemas"]["GameEntryResponseDto"]` (docs/adr/0013). Run by
+// `components["schemas"]["GameEntryResponseDto"]` (docs/adr/0005). Run by
 // `generate:api-types`, right after openapi-typescript writes schema.d.ts.
 //
 // A schema `XResponseDto` (a Nest response class) is exported as `XDto`;

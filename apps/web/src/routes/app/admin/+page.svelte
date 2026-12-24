@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Pill from "#lib/ui/Pill.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
   import * as env from "$app/env/public";
   import { adminAttentionData } from "#lib/admin/admin-attention.js";
@@ -24,12 +26,9 @@
   import { m } from "#lib/paraglide/messages.js";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { useReportsPendingCount } from "#lib/reports/reports-pending.svelte.js";
-  import { useQueryClient } from "@tanstack/svelte-query";
-  import StatsSectionError from "./stats/components/StatsSectionError.svelte";
   import AttentionLink from "./AttentionLink.svelte";
+  import DashboardTile from "./components/DashboardTile.svelte";
   import { surveyDialog } from "./components/survey-dialog.svelte.js";
-
-  const queryClient = useQueryClient();
 
   const overviewQuery = createApiQuery(() => ({
     key: keys.admin.overview(),
@@ -162,25 +161,16 @@
     class="border-border bg-border mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl border sm:grid-cols-3 {appConfig.socialEnabled
       ? 'lg:grid-cols-5'
       : 'lg:grid-cols-4'}">
-    <a
+    <DashboardTile
       href="/app/admin/users"
-      class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
-      <span class="text-dim flex items-center gap-1.5 text-xs font-semibold">
-        <span
-          class="h-1.5 w-1.5 rounded-full {overview ? 'bg-success' : 'bg-dim'}"
-        ></span>
-        {m.common_users()}
-      </span>
-      <span class="font-display text-2xl font-extrabold">
-        {usersTotal !== null
-          ? formatNumber(usersTotal)
-          : loadingText(overviewQuery.loading)}
-      </span>
-      <span class="text-dim text-xs">
-        {usersDelta7d !== null
-          ? m.admin_users_added_7d({ count: formatNumber(usersDelta7d) })
-          : " "}
-      </span>
+      dot={overview ? "success" : "dim"}
+      label={m.common_users()}
+      value={usersTotal !== null
+        ? formatNumber(usersTotal)
+        : loadingText(overviewQuery.loading)}
+      hint={usersDelta7d !== null
+        ? m.admin_users_added_7d({ count: formatNumber(usersDelta7d) })
+        : " "}>
       <span class="text-dim flex items-center gap-1.5 text-xs">
         {#if usersOnline !== null}
           <span class="bg-success h-1.5 w-1.5 rounded-full" aria-hidden="true"
@@ -190,157 +180,107 @@
           &nbsp;
         {/if}
       </span>
-    </a>
+    </DashboardTile>
 
-    <a
+    <DashboardTile
       href="/app/admin/services"
-      class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
-      <span class="text-dim flex items-center gap-1.5 text-xs font-semibold">
-        <span
-          class="h-1.5 w-1.5 rounded-full {!services
-            ? 'bg-dim'
-            : servicesDegraded > 0
-              ? 'bg-danger'
-              : 'bg-success'}"></span>
-        {m.admin_services_title()}
-      </span>
-      <span class="font-display text-2xl font-extrabold">
-        {services
-          ? `${servicesLive.length - servicesDegraded}/${servicesLive.length}`
-          : loadingText(servicesQuery.loading)}
-      </span>
-      <span
-        class="text-xs {servicesDegraded > 0
-          ? 'text-danger font-semibold'
-          : 'text-dim'}">
-        {services
-          ? servicesDegraded > 0
-            ? m.admin_degraded_count({ count: servicesDegraded })
-            : m.admin_services_all_healthy()
-          : m.common_unavailable()}
-      </span>
-    </a>
+      dot={!services ? "dim" : servicesDegraded > 0 ? "danger" : "success"}
+      label={m.admin_services_title()}
+      value={services
+        ? `${servicesLive.length - servicesDegraded}/${servicesLive.length}`
+        : loadingText(servicesQuery.loading)}
+      alert={servicesDegraded > 0}
+      hint={services
+        ? servicesDegraded > 0
+          ? m.admin_degraded_count({ count: servicesDegraded })
+          : m.admin_services_all_healthy()
+        : m.common_unavailable()} />
 
-    <a
+    <DashboardTile
       href="/app/admin/jobs"
-      class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
-      <span class="text-dim flex items-center gap-1.5 text-xs font-semibold">
-        <span
-          class="h-1.5 w-1.5 rounded-full {jobsFailedRecent === null
-            ? 'bg-dim'
-            : jobsFailedRecent
-              ? 'bg-danger'
-              : 'bg-success'}"></span>
-        {m.admin_jobs_last_failure()}
-      </span>
-      <span class="font-display text-2xl font-extrabold">
-        {jobsFailedRecent !== null
-          ? formatNumber(jobsFailedRecent)
-          : loadingText(jobsQuery.loading)}
-      </span>
-      <span
-        class="text-xs {jobsFailedRecent
-          ? 'text-danger font-semibold'
-          : 'text-dim'}">
-        {jobsLastRunAt
-          ? m.admin_last_run({ date: formatRelative(jobsLastRunAt) })
-          : m.common_unavailable()}
-      </span>
-    </a>
+      dot={jobsFailedRecent === null
+        ? "dim"
+        : jobsFailedRecent
+          ? "danger"
+          : "success"}
+      label={m.admin_jobs_last_failure()}
+      value={jobsFailedRecent !== null
+        ? formatNumber(jobsFailedRecent)
+        : loadingText(jobsQuery.loading)}
+      alert={!!jobsFailedRecent}
+      hint={jobsLastRunAt
+        ? m.admin_last_run({ date: formatRelative(jobsLastRunAt) })
+        : m.common_unavailable()} />
 
     {#if appConfig.socialEnabled}
-      <a
+      <DashboardTile
         href="/app/admin/reports"
-        class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
-        <span class="text-dim flex items-center gap-1.5 text-xs font-semibold">
-          <span
-            class="h-1.5 w-1.5 rounded-full {!reportsPending.available
-              ? 'bg-dim'
-              : reportsPending.count > 0
-                ? 'bg-danger'
-                : 'bg-success'}"></span>
-          {m.admin_social_reports_title()}
-        </span>
-        <span class="font-display text-2xl font-extrabold">
-          {reportsPending.available
-            ? formatNumber(reportsPending.count)
-            : reportsPending.error
-              ? m.common_unavailable()
-              : m.common_loading()}
-        </span>
-        <span
-          class="text-xs {reportsPending.count > 0
-            ? 'text-danger font-semibold'
-            : 'text-dim'}">
-          {!reportsPending.available
-            ? reportsPending.error
-              ? m.common_unavailable()
-              : m.common_loading()
-            : reportsPending.count > 0
-              ? m.admin_moderation_pending()
-              : m.admin_up_to_date()}
-        </span>
-      </a>
+        dot={!reportsPending.available
+          ? "dim"
+          : reportsPending.count > 0
+            ? "danger"
+            : "success"}
+        label={m.admin_social_reports_title()}
+        value={reportsPending.available
+          ? formatNumber(reportsPending.count)
+          : loadingText(!reportsPending.error)}
+        alert={reportsPending.count > 0}
+        hint={!reportsPending.available
+          ? loadingText(!reportsPending.error)
+          : reportsPending.count > 0
+            ? m.admin_moderation_pending()
+            : m.admin_up_to_date()} />
     {/if}
 
-    <a
+    <DashboardTile
       href="/app/admin/backup"
-      class="bg-surface hover:bg-surface-2 flex flex-col gap-1 p-4 transition-colors">
-      <span class="text-dim text-xs font-semibold">
-        {m.admin_backup_title()}
-      </span>
-      <span class="font-display text-xl font-extrabold">
-        {backupsQuery.data
-          ? attention.latest
-            ? formatRelative(attention.latest.createdAt)
-            : m.admin_no_backups()
-          : loadingText(backupsQuery.loading)}
-      </span>
-      <span class="text-dim text-xs">
-        {backupsQuery.data
-          ? m.admin_backup_available({ count: attention.available.length })
-          : loadingText(backupsQuery.loading)}
-      </span>
-      {#if attention.anomalies}<span class="text-warning text-xs">
+      label={m.admin_backup_title()}
+      valueClass="text-xl"
+      value={backupsQuery.data
+        ? attention.latest
+          ? formatRelative(attention.latest.createdAt)
+          : m.admin_no_backups()
+        : loadingText(backupsQuery.loading)}
+      hint={backupsQuery.data
+        ? m.admin_backup_available({ count: attention.available.length })
+        : loadingText(backupsQuery.loading)}>
+      {#if attention.anomalies}
+        <span class="text-warning text-xs">
           {m.admin_backup_anomalies({ count: attention.anomalies })}
-        </span>{/if}
-    </a>
+        </span>
+      {/if}
+    </DashboardTile>
   </div>
 
   {#if overviewQuery.error || servicesQuery.error || jobsQuery.error || backupsQuery.error || reportsPending.error}
     <div class="mb-8 space-y-2" aria-label={m.common_error()}>
       {#if overviewQuery.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.common_users()}: ${overviewQuery.error}`}
-          onRetry={() =>
-            void queryClient.refetchQueries({
-              queryKey: keys.admin.overview(),
-            })} />
+          queryKey={keys.admin.overview()} />
       {/if}
       {#if servicesQuery.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.admin_services_title()}: ${servicesQuery.error}`}
-          onRetry={() =>
-            void queryClient.refetchQueries({
-              queryKey: keys.admin.services(),
-            })} />
+          queryKey={keys.admin.services()} />
       {/if}
       {#if jobsQuery.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.admin_jobs_title()}: ${jobsQuery.error}`}
-          onRetry={() =>
-            void queryClient.refetchQueries({ queryKey: keys.admin.jobs() })} />
+          queryKey={keys.admin.jobs()} />
       {/if}
       {#if backupsQuery.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.admin_backup_title()}: ${backupsQuery.error}`}
-          onRetry={() =>
-            void queryClient.refetchQueries({
-              queryKey: keys.admin.backups(),
-            })} />
+          queryKey={keys.admin.backups()} />
       {/if}
       {#if reportsPending.error}
-        <StatsSectionError
+        <QueryErrorBanner
+          class=""
           message={`${m.admin_social_reports_title()}: ${reportsPending.error}`}
           onRetry={reportsPending.retry} />
       {/if}
@@ -467,10 +407,9 @@
                       {reportsPending.count}
                     </span>
                   {:else if item.href === "/app/admin/services" && servicesDegraded > 0}
-                    <span
-                      class="border-danger/40 bg-danger/10 text-danger rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+                    <Pill tone="danger" small>
                       {m.admin_degraded_count({ count: servicesDegraded })}
-                    </span>
+                    </Pill>
                   {/if}
                 </span>
                 <p class="text-dim mt-0.5 text-sm">{item.description}</p>

@@ -430,6 +430,24 @@ describe("AchievementService nightly sweep", () => {
 
     expect(evaluate).toHaveBeenCalledWith("fine");
   });
+
+  it("evaluates a few members at a time", async () => {
+    const { service, prisma } = makeService();
+    (prisma.user.findMany as Mock).mockResolvedValue(
+      Array.from({ length: 8 }, (_, i) => ({ id: `u${i}` })),
+    );
+    let inFlight = 0;
+    let most = 0;
+    vi.spyOn(service, "evaluate").mockImplementation(async () => {
+      most = Math.max(most, ++inFlight);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      inFlight--;
+    });
+
+    await service.runAchievementsSweepJob();
+
+    expect(most).toBe(4);
+  });
 });
 
 describe("AchievementService rarity snapshot", () => {

@@ -1,11 +1,11 @@
 import type { EntryStatus, MediaType } from "@loomkeep/shared/enums";
 import type { PrismaService } from "../prisma/prisma.service";
-import { isAiringFinished } from "./airing-status.util";
+import { airedWhere, isAiringFinished } from "./airing-status.util";
 import type { ProgressResponseDto } from "./dto/progress-response.dto";
+import { materializedProgress } from "./media-entries.util";
 
-// Re-exported under this module's original name — the logic itself now
-// lives in catalog/airing-status.util.ts (see there for the rationale),
-// shared with the gamification module's SEASON_COMPLETED/SERIES_COMPLETED
+// Re-exported under this module's original name; the logic is shared with the
+// gamification module's SEASON_COMPLETED/SERIES_COMPLETED
 // verifiers so both agree on the same "has finished airing" answer.
 export { isAiringFinished as normalizeAiringFinished };
 
@@ -72,13 +72,7 @@ export function materializedStatus(entry: {
   const { mediaItem } = entry;
   return deriveStatus(
     mediaItem.type as MediaType,
-    mediaItem.episodeCount > 0
-      ? {
-          watchedEpisodes: entry.watchedEpisodes,
-          totalEpisodes: mediaItem.episodeCount,
-          nextEpisode: null,
-        }
-      : null,
+    materializedProgress(entry),
     isAiringFinished(mediaItem.status),
     entry.status as EntryStatus,
   );
@@ -103,7 +97,7 @@ export async function withEpisodeLeftToWatch(
       number: { gt: 0 },
       episodes: {
         some: {
-          OR: [{ airDate: null }, { airDate: { lte: now } }],
+          ...airedWhere(now),
           watches: { none: { userId } },
         },
       },

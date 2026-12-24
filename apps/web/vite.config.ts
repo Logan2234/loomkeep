@@ -7,6 +7,7 @@ import {
   defaultServerConditions,
   defineConfig,
 } from "vite";
+import { CATALOG_IMAGE_SOURCES, WORKER_SOURCES } from "./src/lib/server/csp";
 
 export default defineConfig(() => ({
   server: { host: true, allowedHosts: ["dev.loomkeep.app"] },
@@ -28,6 +29,10 @@ export default defineConfig(() => ({
       },
       // adapter-node: the web app ships as a plain Node server, self-hostable in Docker.
       adapter: adapter(),
+      // Root-relative asset paths: the service worker answers every /app/…
+      // page with the one it kept for /app (src/service-worker/app-shell.ts),
+      // whose relative `./_app/…` would resolve one level too deep.
+      paths: { relative: false },
       // Enforced. SvelteKit nonces its own scripts and app.html's; every page
       // is rendered per request, so nonces work everywhere. The origins of an
       // instance's own integrations (API, Umami, GlitchTip, Unleash,
@@ -47,22 +52,7 @@ export default defineConfig(() => ({
           ],
           // Svelte's style: directives and transitions write inline styles.
           "style-src": ["self", "unsafe-inline"],
-          // Catalog artwork comes from many CDNs (TMDB, IGDB, Open Library,
-          // Cover Art Archive…) and avatars may be any URL.
-          // The catalogs' CDNs, and YouTube's trailer thumbnails. Cover Art
-          // Archive and Open Library redirect to archive.org's servers.
-          "img-src": [
-            "self",
-            "data:",
-            "blob:",
-            "https://image.tmdb.org",
-            "https://images.igdb.com",
-            "https://covers.openlibrary.org",
-            "https://coverartarchive.org",
-            "https://archive.org",
-            "https://*.archive.org",
-            "https://i.ytimg.com",
-          ],
+          "img-src": ["self", "data:", "blob:", ...CATALOG_IMAGE_SOURCES],
           "font-src": ["self", "data:"],
           "connect-src": ["self", "https://cloudflareinsights.com"],
           // Trailers (Lightbox) and the Turnstile challenge.
@@ -71,6 +61,7 @@ export default defineConfig(() => ({
             "https://www.youtube-nocookie.com",
             "https://challenges.cloudflare.com",
           ],
+          "worker-src": [...WORKER_SOURCES],
           "object-src": ["none"],
           "base-uri": ["self"],
           "frame-ancestors": ["none"],
@@ -83,7 +74,7 @@ export default defineConfig(() => ({
     }),
   ],
   // @loomkeep/shared is read from its TypeScript source (the `source`
-  // export condition, docs/adr/0007), not its compiled dist/: a change there
+  // export condition, docs/adr/0005), not its compiled dist/: a change there
   // shows up on save, with nothing to rebuild. A linked workspace package,
   // it is bundled into the SSR build rather than loaded at runtime.
   resolve: { conditions: ["source", ...defaultClientConditions] },

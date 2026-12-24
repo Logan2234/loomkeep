@@ -260,6 +260,26 @@ export function sagaCompletionXp(works: number): number {
   return Math.min(1000, 5 * works * works + 20 * works);
 }
 
+function wordCount(text: string | null): number {
+  if (!text) return 0;
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+// Read by both the live award and the nightly reconciliation: a threshold
+// that differed between them would take back at night the XP given by day.
+
+/** A review long enough for REVIEW_WRITTEN. */
+export const isWrittenReview = (text: string | null): boolean =>
+  wordCount(text) >= 40;
+
+/** A review long enough for REVIEW_DETAILED, on top of REVIEW_WRITTEN. */
+export const isDetailedReview = (text: string | null): boolean =>
+  wordCount(text) >= 150;
+
+/** A comment long enough for COMMENT_POSTED. */
+export const isCommentWorthXp = (text: string | null): boolean =>
+  (text?.trim().length ?? 0) >= 15;
+
 /** Smallest reading goal that earns READING_GOAL_REACHED. */
 export const MIN_REWARDED_READING_GOAL = 3;
 

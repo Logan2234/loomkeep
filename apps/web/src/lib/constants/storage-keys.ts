@@ -7,6 +7,7 @@ export const STORAGE_KEYS = {
   navStyle: "lk-nav-style",
   mobileNav: "lk-mobile-nav",
   edgeTab: "lk-edge-tab",
+  chatBubbleHidden: "lk-chat-bubble-hidden",
   railPinned: "lk-rail-pinned",
   lastKnownPrefix: "lk-last-known-",
   reviewDraftPrefix: "lk-review-draft-",
@@ -17,6 +18,7 @@ export const STORAGE_KEYS = {
   passkeySuggested: "lk-passkey-suggested",
   openInAppDismissed: "lk-open-in-app-dismissed",
   discoverInviteDismissed: "lk-discover-invite-dismissed",
+  recentSearches: "lk-recent-searches",
   nativePushToken: "lk-native-push-token",
   libraryView: (domain: SavedViewDomain) =>
     `lk-library-view-${domain.toLowerCase()}`,

@@ -1,6 +1,5 @@
-import type { DataExportStarterLots } from "../../../account/data-export.types";
-
-export class DataExportStarterLotsResponseDto implements DataExportStarterLots {
+/** How many starter deck lots of a domain the user played to the end. */
+export class DataExportStarterLotsResponseDto {
   /**
    * The domain: MEDIA, GAMES or BOOKS.
    * @example "MEDIA"

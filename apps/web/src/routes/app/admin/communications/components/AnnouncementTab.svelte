@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import { Locale } from "@loomkeep/shared/catalog";
   import {
     ANNOUNCEMENT_MAX_LENGTH,
@@ -18,7 +19,6 @@
   import Combobox from "#lib/ui/Combobox.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import { getLocale } from "#lib/paraglide/runtime.js";
-  import AdminQueryError from "../../AdminQueryError.svelte";
   import {
     draftFrom,
     draftToRequest,
@@ -34,6 +34,7 @@
     maintenance_scheduled: () =>
       m.admin_announcement_template_maintenance_scheduled(),
     degraded_service: () => m.admin_announcement_template_degraded_service(),
+    work_in_progress: () => m.admin_announcement_template_work_in_progress(),
     custom: () => m.admin_announcement_template_custom(),
   };
   const placementLabels = {
@@ -82,7 +83,7 @@
 </script>
 
 {#if query.error}
-  <AdminQueryError message={query.error} queryKey={keys.announcement()} />
+  <QueryErrorBanner message={query.error} queryKey={keys.announcement()} />
 {:else if query.loading}
   <div class="card h-40 max-w-xl animate-pulse" aria-label={m.common_loading()}>
   </div>

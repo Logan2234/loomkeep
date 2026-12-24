@@ -1,25 +1,26 @@
+import { ErrorCode, type WorkDomain } from "@loomkeep/shared/catalog";
 import { Domain } from "@loomkeep/shared/enums";
 import type { Type } from "@nestjs/common";
 import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { Prisma } from "@prisma/client";
 import { vi, type Mock } from "vitest";
-import {
-  AdminCacheService,
-  type CacheDomain,
-} from "../admin/admin-cache.service";
+import { AdminCacheService } from "../admin/admin-cache.service";
 import { BookItemService } from "../books/book-item.service";
 import { BookLibraryService } from "../books/book-library.service";
 import { BookMilestonesService } from "../books/book-milestones.service";
+import { BookReadingService } from "../books/book-reading.service";
 import { BooksController } from "../books/books.controller";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { GameItemService } from "../games/game-item.service";
 import { GameLibraryService } from "../games/game-library.service";
 import { GamesController } from "../games/games.controller";
+import { PlaythroughService } from "../games/playthrough.service";
 import { XP_RULES } from "../gamification/xp-rules";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { MediaCatalogController } from "../media/media-catalog.controller";
 import { MediaItemService } from "../media/media-item.service";
 import { MediaLibraryController } from "../media/media-library.controller";
+import { MediaLibraryService } from "../media/media-library.service";
 import { MediaController } from "../media/media.controller";
 import { MusicItemService } from "../music/music-item.service";
 import { MusicLibraryService } from "../music/music-library.service";
@@ -28,6 +29,7 @@ import type { PrismaService } from "../prisma/prisma.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import { mediaServices } from "../test-utils/media-services";
 import { allDomainsConfig, stubSagas } from "../test-utils/stubs";
+import { AgeGateService } from "../users/age-gate.service";
 import { DOMAIN_GATE, DomainGateGuard } from "../users/domain-gate.guard";
 
 /**
@@ -132,7 +134,7 @@ const jobRuns = {
 
 /** The Prisma models and the call that persists a work never seen before. */
 const FIRST_TRACK: Record<
-  CacheDomain,
+  WorkDomain,
   {
     externalIdModel: string;
     itemModel: string;
@@ -200,7 +202,7 @@ const FIRST_TRACK: Record<
   },
 };
 
-describe.each(Object.keys(FIRST_TRACK) as CacheDomain[])(
+describe.each(Object.keys(FIRST_TRACK) as WorkDomain[])(
   "%s first track of an uncached work",
   (domain) => {
     it("adopts the row a concurrent first track created instead of failing", async () => {
@@ -232,7 +234,7 @@ describe.each(Object.keys(FIRST_TRACK) as CacheDomain[])(
  * the call each domain makes when a user tracks or rates it again.
  */
 const STALE_TRACK: Record<
-  CacheDomain,
+  WorkDomain,
   {
     externalIdModel: string;
     itemKey: string;
@@ -293,7 +295,7 @@ const STALE_TRACK: Record<
 
 // A provider outage used to fail tracking a work the cache already held,
 // as soon as its copy was over a day old (audit 2026-11-14, BUG-03).
-describe.each(Object.keys(STALE_TRACK) as CacheDomain[])(
+describe.each(Object.keys(STALE_TRACK) as WorkDomain[])(
   "%s track of a stale cached work during a provider outage",
   (domain) => {
     it("serves the cached copy instead of failing", async () => {
@@ -336,7 +338,7 @@ describe.each(Object.keys(STALE_TRACK) as CacheDomain[])(
  * Every XP source (`XP_RULES[*].sourceType`) whose rows go away with a
  * library entry, per domain: deleting the entry must revoke each of them.
  */
-const ENTRY_XP_SOURCES: Record<CacheDomain, string[]> = {
+const ENTRY_XP_SOURCES: Record<WorkDomain, string[]> = {
   MEDIA: [
     "MediaEntry",
     "Entry",
@@ -386,7 +388,7 @@ it("classifies every XP source as anchored to an entry or not", () => {
 const unused = {} as never;
 
 const DELETE_ENTRY: Record<
-  CacheDomain,
+  WorkDomain,
   (
     prisma: PrismaService,
     deps: { xp: never; activity: never; sessionXp: never },
@@ -414,6 +416,10 @@ const DELETE_ENTRY: Record<
       unused,
       unused,
       stubSagas(),
+      new PlaythroughService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp }),
+      ),
     ),
   BOOKS: (prisma, { xp, activity, sessionXp }) =>
     new BookLibraryService(
@@ -429,6 +435,10 @@ const DELETE_ENTRY: Record<
         entryEventBus({ xp: xp as never, achievements: unused as never }),
         stubSagas() as never,
       ),
+      new BookReadingService(
+        prisma,
+        entryEventBus({ xp, activity, sessionXp }),
+      ),
     ),
   MUSIC: (prisma, { xp, activity }) =>
     new MusicLibraryService(
@@ -441,7 +451,7 @@ const DELETE_ENTRY: Record<
     ),
 };
 
-describe.each(Object.keys(DELETE_ENTRY) as CacheDomain[])(
+describe.each(Object.keys(DELETE_ENTRY) as WorkDomain[])(
   "%s entry deletion",
   (domain) => {
     function deleteEntry() {
@@ -501,14 +511,14 @@ describe.each(Object.keys(DELETE_ENTRY) as CacheDomain[])(
   },
 );
 
-const CACHE_MODEL: Record<CacheDomain, string> = {
+const CACHE_MODEL: Record<WorkDomain, string> = {
   MEDIA: "mediaItem",
   GAMES: "gameItem",
   BOOKS: "bookItem",
   MUSIC: "musicItem",
 };
 
-describe.each(Object.keys(CACHE_MODEL) as CacheDomain[])(
+describe.each(Object.keys(CACHE_MODEL) as WorkDomain[])(
   "%s orphan purge",
   (domain) => {
     function cacheService(deleted: number) {
@@ -563,7 +573,7 @@ describe.each(Object.keys(CACHE_MODEL) as CacheDomain[])(
  * reaches prisma, the age gate and the user's rating.
  */
 const STORED_DETAIL: Record<
-  Exclude<CacheDomain, "MEDIA">,
+  Exclude<WorkDomain, "MEDIA">,
   {
     externalIdModel: string;
     entryModel: string;
@@ -601,7 +611,7 @@ const STORED_DETAIL: Record<
   },
 };
 
-describe.each(Object.keys(STORED_DETAIL) as Exclude<CacheDomain, "MEDIA">[])(
+describe.each(Object.keys(STORED_DETAIL) as Exclude<WorkDomain, "MEDIA">[])(
   "%s stored detail",
   (domain) => {
     const { externalIdModel, entryModel, itemKey, adultGated, proto, read } =
@@ -667,7 +677,7 @@ describe.each(Object.keys(STORED_DETAIL) as Exclude<CacheDomain, "MEDIA">[])(
  * MusicBrainz correction never reached an album already tracked (audit
  * 2026-11-17, BUG-22).
  */
-const REFRESH_CRON: Record<CacheDomain, { proto: object; jobKey: string }> = {
+const REFRESH_CRON: Record<WorkDomain, { proto: object; jobKey: string }> = {
   MEDIA: {
     proto: MediaItemService.prototype,
     jobKey: JOB_KEYS.MEDIA_REFRESH_STALE,
@@ -689,7 +699,7 @@ const REFRESH_CRON: Record<CacheDomain, { proto: object; jobKey: string }> = {
 // @nestjs/schedule's key for @Cron options (not exported from its index).
 const CRON_METADATA = "SCHEDULE_CRON_OPTIONS";
 
-describe.each(Object.keys(REFRESH_CRON) as CacheDomain[])(
+describe.each(Object.keys(REFRESH_CRON) as WorkDomain[])(
   "%s stale refresh",
   (domain) => {
     it("is scheduled under its own job key", () => {
@@ -730,7 +740,7 @@ const anything = () =>
  * the winner's row (the P2002 must never surface as a 500).
  */
 const UPSERT_ENTRY: Record<
-  CacheDomain,
+  WorkDomain,
   {
     entryModel: string;
     add: (prisma: PrismaService) => Promise<unknown>;
@@ -773,6 +783,10 @@ const UPSERT_ENTRY: Record<
         anything(),
         anything(),
         stubSagas(),
+        new PlaythroughService(
+          prisma,
+          entryEventBus({ activity: anything(), sessionXp: anything() }),
+        ),
       ).upsertEntry(USER, { source: "IGDB", sourceId: "42" } as never),
   },
   BOOKS: {
@@ -796,6 +810,10 @@ const UPSERT_ENTRY: Record<
           }),
           stubSagas() as never,
         ),
+        new BookReadingService(
+          prisma,
+          entryEventBus({ activity: anything(), sessionXp: anything() }),
+        ),
       ).upsertEntry(USER, { source: "OPEN_LIBRARY", sourceId: "42" } as never),
   },
   MUSIC: {
@@ -814,7 +832,77 @@ const UPSERT_ENTRY: Record<
   },
 };
 
-describe.each(Object.keys(UPSERT_ENTRY) as CacheDomain[])(
+/**
+ * Tracking an 18+ work straight from a search or an import: refused to an
+ * account that may not see it, before any write, in every domain that flags
+ * one (audit 2026-11-17, SEC-27; media since #680).
+ */
+const ADULT_ADD: Record<
+  Exclude<WorkDomain, "MUSIC">,
+  {
+    proto: object;
+    itemService: string;
+    entryModel: string;
+    add: (service: never) => Promise<unknown>;
+  }
+> = {
+  MEDIA: {
+    proto: MediaLibraryService.prototype,
+    itemService: "mediaItemService",
+    entryModel: "mediaEntry",
+    add: (s: MediaLibraryService) =>
+      s.upsertEntry(USER, {
+        source: "TMDB",
+        sourceId: "42",
+        type: "MOVIE",
+      } as never),
+  },
+  GAMES: {
+    proto: GameLibraryService.prototype,
+    itemService: "gameItemService",
+    entryModel: "gameEntry",
+    add: (s: GameLibraryService) =>
+      s.upsertEntry(USER, { source: "IGDB", sourceId: "42" } as never),
+  },
+  BOOKS: {
+    proto: BookLibraryService.prototype,
+    itemService: "bookItemService",
+    entryModel: "bookEntry",
+    add: (s: BookLibraryService) =>
+      s.upsertEntry(USER, { source: "OPEN_LIBRARY", sourceId: "42" } as never),
+  },
+};
+
+describe.each(Object.keys(ADULT_ADD) as Exclude<WorkDomain, "MUSIC">[])(
+  "%s add of an 18+ work",
+  (domain) => {
+    it("is refused to an account that can't see it, before any write", async () => {
+      const { proto, itemService, entryModel, add } = ADULT_ADD[domain];
+      const upsert = vi.fn();
+      const ageGate = Object.assign(Object.create(AgeGateService.prototype), {
+        allowsAdultContent: vi.fn().mockResolvedValue(false),
+      });
+      const service = Object.assign(Object.create(proto), {
+        prisma: prismaDouble({
+          [entryModel]: { findUnique: vi.fn(), upsert },
+        }),
+        [itemService]: {
+          upsertFromSource: vi
+            .fn()
+            .mockResolvedValue({ id: "item-1", type: "MOVIE", isAdult: true }),
+        },
+        ageGate,
+      });
+
+      await expect(add(service as never)).rejects.toMatchObject({
+        code: ErrorCode.UserAdultContentDisabled,
+      });
+      expect(upsert).not.toHaveBeenCalled();
+    });
+  },
+);
+
+describe.each(Object.keys(UPSERT_ENTRY) as WorkDomain[])(
   "%s concurrent add of the same work",
   (domain) => {
     it("retries the insert that lost the race instead of failing on it", async () => {
@@ -841,7 +929,7 @@ describe.each(Object.keys(UPSERT_ENTRY) as CacheDomain[])(
 // sessions and the detail page stayed open on a domain the user turned off
 // or the instance withdrew (audit 2026-11-17, PRM-02). Media's controllers
 // are gated since the cross-domain routes (calendar, counts) left them.
-const GATED_CONTROLLER: Record<CacheDomain, [Type[], Domain]> = {
+const GATED_CONTROLLER: Record<WorkDomain, [Type[], Domain]> = {
   MEDIA: [
     [MediaLibraryController, MediaCatalogController, MediaController],
     Domain.MEDIA,
@@ -851,7 +939,7 @@ const GATED_CONTROLLER: Record<CacheDomain, [Type[], Domain]> = {
   MUSIC: [[MusicController], Domain.MUSIC],
 };
 
-describe.each(Object.keys(GATED_CONTROLLER) as CacheDomain[])(
+describe.each(Object.keys(GATED_CONTROLLER) as WorkDomain[])(
   "%s controllers",
   (domain) => {
     it("gate every route on the user's domain", () => {

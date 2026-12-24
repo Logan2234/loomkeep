@@ -5,12 +5,13 @@ import {
 } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
+import { DAY_MS } from "../common/date.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
 import type {
   CreatorGroupResponseDto,
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "../creators/dto/person-page-response.dto";
+} from "../work/dto/person-page-response.dto";
 import type { MusicSummaryResponseDto } from "./dto/music-summary-response.dto";
 import { LocalMusicBrainzCatalog } from "./providers/local-musicbrainz.catalog";
 import type {
@@ -38,7 +39,7 @@ const GROUP_ARTIST_TYPES = new Set(["Group", "Orchestra", "Choir"]);
 
 // An album page asks for its artist's studio albums on every visit: kept a
 // day, like the album pages themselves (ADR 0002).
-const STUDIO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const STUDIO_CACHE_TTL_MS = DAY_MS;
 const STUDIO_CACHE_MAX_ENTRIES = 500;
 
 /**

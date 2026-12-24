@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { toneClasses } from "#lib/ui/tone.js";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import type { JobDto } from "#lib/api/generated/contracts.js";
   import { getAdminJobs, runAdminJob } from "#lib/api/client.js";
   import { invalidate } from "#lib/api/invalidations.js";
@@ -7,7 +9,6 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { auth } from "#lib/auth/auth.svelte.js";
   import { scrollToAdminAnchor } from "#lib/admin/admin-anchor.js";
-  import AdminQueryError from "../AdminQueryError.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import SectionRail from "#lib/ui/SectionRail.svelte";
@@ -151,7 +152,7 @@
   </PageHeader>
 
   {#if error}
-    <AdminQueryError message={error} queryKey={keys.admin.jobs()} />
+    <QueryErrorBanner message={error} queryKey={keys.admin.jobs()} />
   {/if}
 
   {#if loading && !jobs}
@@ -270,10 +271,9 @@
       <div
         class="border-border text-dim flex flex-wrap items-center gap-2 border-t px-4 py-3 text-xs sm:px-5">
         <span
-          class="rounded-full border px-2 py-0.5 font-semibold {last.status ===
-          'SUCCESS'
-            ? 'border-success/40 bg-success/10 text-success'
-            : 'border-danger/40 bg-danger/10 text-danger'}">
+          class="rounded-full border px-2 py-0.5 font-semibold {toneClasses(
+            last.status === 'SUCCESS' ? 'success' : 'danger',
+          )}">
           {last.status === "SUCCESS" ? m.common_ok() : m.common_failure()}
         </span>
         <span>
@@ -310,7 +310,7 @@
         {#if historyOpen}
           <div
             id="job-history-{job.key}"
-            transition:slide|global={{ duration: reduced ? 0 : 180 }}
+            transition:slide={{ duration: reduced ? 0 : 180 }}
             class="overflow-hidden">
             <div class="max-h-96 overflow-y-auto overscroll-contain">
               <div

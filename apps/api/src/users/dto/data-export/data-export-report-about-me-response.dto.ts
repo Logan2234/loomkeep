@@ -4,10 +4,10 @@ import type {
   ReportStatus,
   ReportTargetType,
 } from "@loomkeep/shared/enums";
-import type { DataExportReportAboutMe } from "../../../account/data-export.types";
 
 /** A report about this account's content; who sent it and their words stay out. */
-export class DataExportReportAboutMeResponseDto implements DataExportReportAboutMe {
+/** A report about this account's content: never who sent it nor their words. */
+export class DataExportReportAboutMeResponseDto {
   /**
    * What was reported.
    * @example "COMMENT"

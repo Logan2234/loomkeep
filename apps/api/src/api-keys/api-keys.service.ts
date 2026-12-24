@@ -1,9 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import type { ApiKeyScope } from "@loomkeep/shared/contracts";
-import {
-  API_KEY_SCOPES,
-  MAX_API_KEYS_PER_USER,
-} from "@loomkeep/shared/contracts";
 import { NotificationType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import type { ApiKey } from "@prisma/client";
@@ -16,6 +12,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { SecurityEventService } from "../security/security-event.service";
 import { ApiKeyAuthService, hashApiKey } from "./api-key-auth.service";
 import { generateApiKeySecret } from "./api-key-format";
+import { API_KEY_SCOPES, MAX_API_KEYS_PER_USER } from "./api-key.constants";
 import type { ApiKeyResponseDto } from "./dto/api-key-response.dto";
 import type { CreateApiKeyRequestDto } from "./dto/create-api-key.dto";
 import type { CreatedApiKeyResponseDto } from "./dto/created-api-key-response.dto";
@@ -86,7 +83,7 @@ export class ApiKeysService {
       userId,
       detail: name,
     });
-    await this.mail.sendApiKeyCreated(key.user, name, occurredAt);
+    await this.mail.send("apiKeyCreated", key.user, name, occurredAt);
 
     return { apiKey: toApiKeyDto(key), secret };
   }
@@ -99,12 +96,7 @@ export class ApiKeysService {
     await this.prisma.apiKey.deleteMany({ where: { userId } });
 
     for (const key of keys) {
-      this.auth.invalidate(key.id);
-      await this.security.record({
-        type: "API_KEY_REVOKED",
-        userId,
-        detail: key.name,
-      });
+      await this.recordRevoked(userId, key);
     }
   }
 
@@ -161,7 +153,13 @@ export class ApiKeysService {
       url: "/app/settings/integrations",
       data: { name: key.name, foundAt },
     });
-    await this.mail.sendApiKeyLeaked(key.user, key.name, foundAt, occurredAt);
+    await this.mail.send(
+      "apiKeyLeaked",
+      key.user,
+      key.name,
+      foundAt,
+      occurredAt,
+    );
     return true;
   }
 
@@ -176,7 +174,14 @@ export class ApiKeysService {
     }
 
     await this.prisma.apiKey.deleteMany({ where: { id, userId } });
-    this.auth.invalidate(id);
+    await this.recordRevoked(userId, { id, name: key.name });
+  }
+
+  private async recordRevoked(
+    userId: string,
+    key: { id: string; name: string },
+  ): Promise<void> {
+    this.auth.invalidate(key.id);
     await this.security.record({
       type: "API_KEY_REVOKED",
       userId,

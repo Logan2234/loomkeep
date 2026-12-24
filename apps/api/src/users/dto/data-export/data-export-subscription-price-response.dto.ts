@@ -1,6 +1,5 @@
-import type { DataExportSubscriptionPrice } from "../../../account/data-export.types";
-
-export class DataExportSubscriptionPriceResponseDto implements DataExportSubscriptionPrice {
+/** What the user said they pay each month for one streaming service. */
+export class DataExportSubscriptionPriceResponseDto {
   /**
    * TMDB watch provider id of the streaming service.
    * @example 8

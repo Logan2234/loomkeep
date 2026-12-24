@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import { allDomainsConfig, makeConfig } from "../test-utils/stubs";
 import { NotificationService } from "./notification.service";
+import { ReleaseScanService } from "./release-scan.service";
 
 describe("movie release reminders", () => {
   afterEach(() => vi.useRealTimers());
@@ -46,11 +47,15 @@ describe("movie release reminders", () => {
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       notification: { createMany },
     };
-    const service = new NotificationService(
+    const service = new ReleaseScanService(
       prisma as never,
       { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
-      {} as never,
-      {} as never,
+      new NotificationService(
+        prisma as never,
+        { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
+        {} as never,
+        {} as never,
+      ),
       {} as never,
       allDomainsConfig(),
     );
@@ -100,11 +105,15 @@ describe("movie release reminders", () => {
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       notification: { createMany },
     };
-    const service = new NotificationService(
+    const service = new ReleaseScanService(
       prisma as never,
       { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
-      {} as never,
-      {} as never,
+      new NotificationService(
+        prisma as never,
+        { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
+        {} as never,
+        {} as never,
+      ),
       {} as never,
       allDomainsConfig(),
     );
@@ -121,11 +130,15 @@ describe("movie release reminders", () => {
       gameSagaMember: { findMany: vi.fn().mockResolvedValue([]) },
       notification: { createMany: vi.fn() },
     };
-    const service = new NotificationService(
+    const service = new ReleaseScanService(
       prisma as never,
       { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
-      {} as never,
-      {} as never,
+      new NotificationService(
+        prisma as never,
+        { record: (_key: string, fn: () => Promise<unknown>) => fn() } as never,
+        {} as never,
+        {} as never,
+      ),
       {} as never,
       makeConfig({
         TMDB_API_TOKEN: "token",

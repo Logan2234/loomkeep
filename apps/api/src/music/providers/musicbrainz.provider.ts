@@ -29,7 +29,7 @@ import type {
 } from "./music-provider.types";
 
 export const MUSICBRAINZ_API_URL = "https://musicbrainz.org/ws/2";
-const COVER_ART_URL = "https://coverartarchive.org";
+export const COVER_ART_URL = "https://coverartarchive.org";
 
 // MusicBrainz's usage policy caps unauthenticated requests at ~1/second per
 // IP. Since this app calls out from a single self-hosted origin, this
@@ -438,7 +438,7 @@ export class MusicBrainzProvider implements MusicCatalogProvider {
 
     return (data?.images ?? [])
       .filter((img) => !(img.types ?? []).includes("Front"))
-      .map((img) => ({ url: img.image, type: img.types?.[0] ?? "Autre" }));
+      .map((img) => ({ url: img.image, type: img.types?.[0] ?? "Other" }));
   }
 
   private toSummary(
@@ -500,7 +500,7 @@ function ownershipFormatOf(release: MusicBrainzRelease): string | null {
     const format = medium.format ?? "";
     if (/vinyl/i.test(format)) return "VINYL";
     if (/cassette/i.test(format)) return "CASSETTE";
-    if (/(^|[\s-])CD(-R)?$/i.test(format)) return "CD";
+    if (/(^|[\s-]|HD)CD(-R)?$/i.test(format)) return "CD";
   }
 
   return null;

@@ -19,9 +19,8 @@ export class BookSummaryResponseDto {
   coverUrl!: string | null;
 
   /**
-   * 18+ title. Restricted per-account like media, but Open Library carries no
-   * maturity rating, so it is always false today — the plumbing stays in place
-   * for the day a source exposes one.
+   * 18+ title, restricted per account like media. Open Library carries no
+   * maturity rating: read from the book's subjects (Erotica, BDSM…).
    */
   isAdult!: boolean;
 }

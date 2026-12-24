@@ -10,11 +10,11 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import { AppException } from "../common/app.exception";
+import { MailTemplatePreviewResponseDto } from "../mail/dto/mail-template-preview-response.dto";
 import { MailService } from "../mail/mail.service";
-import { AdminOnly } from "./admin-only.decorator";
 import { MailTemplateListResponseResponseDto } from "./dto/mail-template-list-response.dto";
-import { MailTemplatePreviewResponseDto } from "./dto/mail-template-preview-response.dto";
 import { SendTestEmailDto } from "./dto/send-test-email.dto";
 
 /** Transactional email gallery: template listing, preview and test-send. */

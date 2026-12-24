@@ -3,7 +3,7 @@ import { stubAchievements, stubXp } from "../test-utils/stubs";
 import {
   CycleCompletionChangedEvent,
   EntryAddedEvent,
-  EntryCompletedEvent,
+  EntryCompletionChangedEvent,
   EntryRemovedEvent,
 } from "../work/entry.events";
 import { ACHIEVEMENT_KEYS_BY_XP_REASON } from "./achievements/triggers";
@@ -47,11 +47,11 @@ describe("EntryXpListener", () => {
     const xp = stubXp();
     const listener = new EntryXpListener(xp, stubAchievements());
 
-    await listener.onEntryCompleted(
-      new EntryCompletedEvent("u1", "MUSIC", "e1"),
+    await listener.onEntryCompletionChanged(
+      new EntryCompletionChangedEvent("u1", "MUSIC", "e1", true),
     );
-    await listener.onEntryCompleted(
-      new EntryCompletedEvent("u1", "GAMES", "e2"),
+    await listener.onEntryCompletionChanged(
+      new EntryCompletionChangedEvent("u1", "GAMES", "e2", true),
     );
 
     expect(xp.award).toHaveBeenCalledExactlyOnceWith(
@@ -59,6 +59,24 @@ describe("EntryXpListener", () => {
       XpReason.ALBUM_LISTENED,
       "e1",
     );
+  });
+
+  it("takes back the XP of a film or an album no longer finished", async () => {
+    const xp = stubXp();
+    const listener = new EntryXpListener(xp, stubAchievements());
+
+    await listener.onEntryCompletionChanged(
+      new EntryCompletionChangedEvent("u1", "MEDIA", "e1", false),
+    );
+    await listener.onEntryCompletionChanged(
+      new EntryCompletionChangedEvent("u1", "MUSIC", "e2", false),
+    );
+
+    expect(xp.award).not.toHaveBeenCalled();
+    expect(vi.mocked(xp.revokeBySource).mock.calls).toEqual([
+      ["u1", "MediaEntry", ["e1"]],
+      ["u1", "MusicEntry", ["e2"]],
+    ]);
   });
 
   it("takes back the XP of the entry and of every row it took", async () => {
@@ -173,11 +191,11 @@ describe("EntryXpListener", () => {
     const achievements = stubAchievements();
     const listener = new EntryXpListener(xp, achievements);
 
-    await listener.onEntryCompleted(
-      new EntryCompletedEvent("u1", "MEDIA", "e1"),
+    await listener.onEntryCompletionChanged(
+      new EntryCompletionChangedEvent("u1", "MEDIA", "e1", true),
     );
-    await listener.onEntryCompleted(
-      new EntryCompletedEvent("u1", "MUSIC", "e2"),
+    await listener.onEntryCompletionChanged(
+      new EntryCompletionChangedEvent("u1", "MUSIC", "e2", true),
     );
 
     expect(vi.mocked(xp.award).mock.calls).toEqual([

@@ -29,11 +29,13 @@ import { PushPublicKeyResponseDto } from "./dto/push-public-key-response.dto";
 import { PushSubscriptionDto } from "./dto/push-subscription.dto";
 import { NotificationService } from "./notification.service";
 import { PushService } from "./push.service";
+import { ReleaseScanService } from "./release-scan.service";
 
 @Controller("notifications")
 export class NotificationController {
   constructor(
     private readonly notifications: NotificationService,
+    private readonly releaseScan: ReleaseScanService,
     private readonly push: PushService,
   ) {}
 
@@ -110,7 +112,7 @@ export class NotificationController {
   @HttpCode(HttpStatus.NO_CONTENT)
   @Post("scan")
   async scan(@CurrentUser() user: JwtPayload): Promise<void> {
-    await this.notifications.scan(user.sub);
+    await this.releaseScan.scan(user.sub);
   }
 
   /** The notifications page: every entry kept, read or not (`unread=true` for the unread ones). */

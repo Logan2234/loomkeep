@@ -6,8 +6,10 @@
 </svelte:head>
 
 <main lang="fr" class="mx-auto max-w-3xl px-5 py-10 md:py-16">
-  <header class="border-border mb-10 border-b pb-8 md:mb-14">
-    <p class="timecode mb-4 text-xs tracking-[0.16em] uppercase">
+  <header
+    class="border-border v2:mb-10 v2:border-b-0 v2:pb-0 mb-10 border-b pb-8 md:mb-14">
+    <p
+      class="timecode v2:mb-2 v2:text-sm v2:tracking-normal v2:normal-case mb-4 text-xs tracking-[0.16em] uppercase">
       Loomkeep / informations légales
     </p>
     <h1 class="font-display text-3xl font-extrabold tracking-tight md:text-5xl">
@@ -76,6 +78,13 @@
     <p>
       Les conditions applicables au code source sont celles prévues par la
       licence AGPL-3.0 disponible dans le fichier <code>LICENSE</code> du projet.
+    </p>
+    <p>
+      Loomkeep s'appuie sur des logiciels libres tiers, chacun sous sa propre
+      licence : leur liste et le texte de leurs licences figurent dans les
+      <a href="/THIRD_PARTY_NOTICES.txt" rel="external">
+        notices des logiciels tiers
+      </a>.
     </p>
     <p>
       La licence du code source ne confère aucun droit particulier sur le nom «

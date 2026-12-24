@@ -25,6 +25,8 @@ function entry(
       coverUrl: null,
       canonicalSource: "TMDB",
       sourceId: "1",
+      runtimeMin: null,
+      releaseYear: null,
     },
     game: null,
     album: null,

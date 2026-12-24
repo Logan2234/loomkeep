@@ -1,10 +1,9 @@
-import {
-  INSTANCE_SURVEY_DELAY_DAYS,
-  type InstanceSurveyState,
-} from "@loomkeep/shared/contracts";
+import { type InstanceSurveyState } from "@loomkeep/shared/contracts";
+import { DAY_MS } from "../common/date.util";
 import type { InstanceSurveyAnswersRequestDto } from "./dto/instance-survey-answers-request.dto";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+/** Days after an instance first knew of the survey before it is offered. */
+const INSTANCE_SURVEY_DELAY_DAYS = 3;
 
 interface SurveyRow {
   createdAt: Date;

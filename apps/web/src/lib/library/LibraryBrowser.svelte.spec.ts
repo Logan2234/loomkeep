@@ -1,14 +1,16 @@
 import { ApiError } from "#lib/api/core.js";
 import { resolveApiError } from "#lib/api/errors.js";
 import type { PileSummaryDto } from "#lib/api/generated/contracts.js";
-import type {
-  LibraryBulkActions,
-  LibraryColumn,
-  LibraryItemView,
+import {
+  viewModeLabel,
+  type LibraryBulkActions,
+  type LibraryColumn,
+  type LibraryItemView,
 } from "#lib/library/library-view.js";
 import { pileHeaderLabel } from "#lib/library/pile.js";
 import { m } from "#lib/paraglide/messages.js";
 import { layout } from "#lib/shell/layout.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -19,7 +21,7 @@ import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRawSnippet } from "svelte";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LibraryBrowser, {
   type LibraryLoadParams,
   type PileLoadParams,
@@ -69,6 +71,11 @@ const itemView = (entry: Entry): LibraryItemView => ({
   rating: null,
   favorite: entry.favorite ?? false,
   progress: null,
+  length: null,
+  position: null,
+  onHold: null,
+  finishedAt: null,
+  releaseYear: null,
 });
 
 const columns: LibraryColumn<Entry>[] = [
@@ -162,8 +169,8 @@ describe("LibraryBrowser", () => {
       statusOptions: [{ label: "Read", value: "READ" }],
       ownershipOptions: [{ label: "Physical", value: "PHYSICAL" }],
       ownershipSources: {},
-      update: vi.fn(async () => ({ updated: 1, skipped: 0 })),
-      remove: vi.fn(async () => ({ updated: 1, skipped: 0 })),
+      update: vi.fn(async () => ({ updated: 1, skipped: 0, next: null })),
+      remove: vi.fn(async () => ({ updated: 1, skipped: 0, next: null })),
     };
   }
 
@@ -336,6 +343,124 @@ describe("LibraryBrowser", () => {
     );
   });
 
+  it("acts only on the works lent out when they are the ones shown", async () => {
+    const user = userEvent.setup();
+    const bulk = bulkActions();
+    visit("/app/books?loan=LENT");
+    renderBrowser(
+      vi.fn(async () => pageOf([DUNE, HYPERION], { hasMore: true, total: 3 })),
+      undefined,
+      bulk,
+    );
+    await screen.findByText("Dune");
+
+    await startSelecting(user);
+    await user.click(
+      screen.getByRole("button", { name: m.common_select_all() }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: m.library_select_matching({ count: 3 }),
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_status() }));
+    await user.click(screen.getByRole("menuitem", { name: "Read" }));
+
+    await waitFor(() =>
+      expect(bulk.update).toHaveBeenCalledWith({
+        filters: expect.objectContaining({ loan: "LENT" }),
+        status: "READ",
+      }),
+    );
+  });
+
+  it("runs a filter-wide action batch after batch, shows its progress, and stops when asked", async () => {
+    const user = userEvent.setup();
+    const bulk = bulkActions();
+    let finishFirst!: () => void;
+    bulk.update
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishFirst = () =>
+              resolve({ updated: 100, skipped: 0, next: "e100" });
+          }),
+      )
+      .mockResolvedValue({ updated: 100, skipped: 0, next: "e200" });
+    visit("/app/books?status=READING");
+    renderBrowser(
+      vi.fn(async () =>
+        pageOf([DUNE, HYPERION], { hasMore: true, total: 242 }),
+      ),
+      undefined,
+      bulk,
+    );
+    await screen.findByText("Dune");
+
+    await startSelecting(user);
+    await user.click(
+      screen.getByRole("button", { name: m.common_select_all() }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: m.library_select_matching({ count: 242 }),
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_status() }));
+    await user.click(screen.getByRole("menuitem", { name: "Read" }));
+
+    expect(
+      await screen.findByText(
+        m.library_bulk_progress({ done: "0", total: "242" }),
+      ),
+    ).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: m.library_bulk_stop() }),
+    );
+    finishFirst();
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: m.library_bulk_stopping() }),
+      ).toBeNull(),
+    );
+    expect(bulk.update).toHaveBeenCalledOnce();
+  });
+
+  it("chains the batches the API asks for", async () => {
+    const user = userEvent.setup();
+    const bulk = bulkActions();
+    bulk.update
+      .mockResolvedValueOnce({ updated: 100, skipped: 0, next: "e100" })
+      .mockResolvedValueOnce({ updated: 2, skipped: 0, next: null });
+    visit("/app/books?status=READING");
+    renderBrowser(
+      vi.fn(async () =>
+        pageOf([DUNE, HYPERION], { hasMore: true, total: 102 }),
+      ),
+      undefined,
+      bulk,
+    );
+    await screen.findByText("Dune");
+
+    await startSelecting(user);
+    await user.click(
+      screen.getByRole("button", { name: m.common_select_all() }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: m.library_select_matching({ count: 102 }),
+      }),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_status() }));
+    await user.click(screen.getByRole("menuitem", { name: "Read" }));
+
+    await waitFor(() => expect(bulk.update).toHaveBeenCalledTimes(2));
+    expect(bulk.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({ status: "READ", after: "e100" }),
+    );
+  });
+
   it("moves between entries with J/K and the arrows of the mode's axis", async () => {
     const user = userEvent.setup();
     renderBrowser(
@@ -469,6 +594,36 @@ describe("LibraryBrowser", () => {
     await screen.findByText(m.library_loan_borrowed());
     expect(load).toHaveBeenLastCalledWith(
       expect.objectContaining({ loan: "BORROWED" }),
+    );
+  });
+
+  it("brings the loan filter back with a saved view", async () => {
+    const user = userEvent.setup();
+    const load = vi.fn(async () => pageOf([DUNE]));
+    server.use(
+      http.get(apiUrl("/saved-views"), () =>
+        HttpResponse.json([
+          {
+            id: "v1",
+            name: "Lent out",
+            domain: "BOOKS",
+            filters: { loan: "LENT" },
+            createdAt: "2026-09-01T00:00:00.000Z",
+            updatedAt: "2026-09-01T00:00:00.000Z",
+          },
+        ]),
+      ),
+    );
+    renderBrowser(load);
+    await screen.findByText("Dune");
+
+    await openPanel(user);
+    await user.click(await screen.findByRole("button", { name: "Lent out" }));
+
+    await waitFor(() =>
+      expect(load).toHaveBeenLastCalledWith(
+        expect.objectContaining({ loan: "LENT" }),
+      ),
     );
   });
 
@@ -876,5 +1031,155 @@ describe("LibraryBrowser", () => {
     renderBrowser(vi.fn(async () => Promise.reject(failure)));
 
     expect(await screen.findByText(resolveApiError(failure))).toBeTruthy();
+  });
+
+  describe("in the V2", () => {
+    beforeEach(() => applyUiVersion(true));
+    afterEach(() => applyUiVersion(false));
+
+    it("counts each status under the other filters, whatever pill is picked", async () => {
+      const user = userEvent.setup();
+      visit("/app/books?fav=1");
+      const loadStatusCounts = vi.fn(async (_params: PileLoadParams) => [
+        { status: "READING", count: 5 },
+      ]);
+      renderBrowser(
+        vi.fn(async () => pageOf([DUNE])),
+        undefined,
+        undefined,
+        undefined,
+        { loadStatusCounts },
+      );
+
+      const reading = await screen.findByRole("button", { name: "Reading 5" });
+      // Nothing in it: the API leaves it out.
+      expect(screen.getByRole("button", { name: "Read 0" })).toBeTruthy();
+      expect(loadStatusCounts.mock.lastCall?.[0].favoritesOnly).toBe(true);
+
+      await user.click(reading);
+      await waitFor(() =>
+        expect(reading.getAttribute("aria-pressed")).toBe("true"),
+      );
+      expect(loadStatusCounts).toHaveBeenCalledTimes(1);
+    });
+
+    it("opens the filters beside the works, and leaves them open", async () => {
+      const user = userEvent.setup();
+      const load = vi.fn(async () => pageOf([DUNE]));
+      renderBrowser(load);
+      await screen.findByRole("link", { name: "Dune" });
+
+      const button = screen.getByRole("button", { name: m.common_filters() });
+      await user.click(button);
+      const panel = screen.getByRole("complementary", {
+        name: m.library_filters_title(),
+      });
+      await user.click(
+        within(panel).getByRole("button", { name: m.common_favorites() }),
+      );
+
+      await waitFor(() => expect(lastLoad(load).favoritesOnly).toBe(true));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(panel.isConnected).toBe(true);
+
+      await user.click(
+        screen.getByRole("button", {
+          name: m.library_filters_active({ count: 1 }),
+        }),
+      );
+      await waitFor(() => expect(panel.isConnected).toBe(false));
+    });
+
+    it("sizes the posters of the wall too", async () => {
+      const user = userEvent.setup();
+      renderBrowser(vi.fn(async () => pageOf([DUNE])));
+      await screen.findByRole("link", { name: "Dune" });
+
+      await user.click(
+        screen.getByRole("button", { name: m.common_filters() }),
+      );
+      const sizes = () =>
+        screen.queryByRole("group", { name: m.library_poster_size() });
+
+      for (const [mode, sized] of [
+        ["cards", true],
+        ["wall", true],
+        ["table", false],
+      ] as const) {
+        await user.click(
+          screen.getByRole("button", { name: viewModeLabel(mode, true) }),
+        );
+        await waitFor(() => expect(sizes() !== null).toBe(sized));
+      }
+    });
+
+    it("sorts from the page, by release year too", async () => {
+      const user = userEvent.setup();
+      const load = vi.fn(async () => pageOf([DUNE]));
+      renderBrowser(load);
+
+      const sorted = () =>
+        screen.getByRole("button", { name: /^(Trié|Sorted)/ });
+      await user.click(sorted());
+      await user.click(
+        await screen.findByRole("menuitemradio", { name: m.common_year() }),
+      );
+      await waitFor(() => expect(lastLoad(load).sort).toBe("released"));
+
+      await user.click(sorted());
+      await user.click(
+        await screen.findByRole("menuitemradio", {
+          name: m.library_sort_asc(),
+        }),
+      );
+      await waitFor(() => expect(lastLoad(load).order).toBe("asc"));
+    });
+
+    it("selects from its bar: the loaded works, then all the filters match", async () => {
+      const user = userEvent.setup();
+      const bulk = bulkActions();
+      renderBrowser(
+        vi.fn(async () => pageOf([DUNE, HYPERION], { total: 40 })),
+        undefined,
+        bulk,
+      );
+      await screen.findByRole("link", { name: "Dune" });
+
+      await user.click(
+        screen.getByRole("button", { name: m.library_select_start() }),
+      );
+      const bar = await screen.findByRole("toolbar", {
+        name: m.library_bulk_toolbar(),
+      });
+      const remove = within(bar).getByRole<HTMLButtonElement>("button", {
+        name: m.common_remove(),
+      });
+      expect(remove.disabled).toBe(true);
+
+      await user.click(screen.getByRole("button", { name: "Dune" }));
+      expect(remove.disabled).toBe(false);
+
+      await user.click(
+        within(bar).getByRole("button", { name: m.common_select_all() }),
+      );
+      await user.click(
+        within(bar).getByRole("button", {
+          name: m.library_select_all_matching({ count: "40" }),
+        }),
+      );
+      expect(
+        within(bar).getByRole("button", { name: m.library_clear_selection() }),
+      ).toBeTruthy();
+    });
+
+    it("keeps the year out of the current interface", async () => {
+      applyUiVersion(false);
+      const user = userEvent.setup();
+      renderBrowser(vi.fn(async () => pageOf([DUNE])));
+      const panel = await openPanel(user);
+      expect(
+        within(panel).queryByRole("radio", { name: m.common_year() }),
+      ).toBeNull();
+    });
   });
 });

@@ -10,8 +10,8 @@ import {
   Domain,
   type EntryStatus,
   type GameStatus,
-  MediaType,
 } from "@loomkeep/shared/enums";
+import { parseWorkPath, workPath } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
 import { AppException } from "../common/app.exception";
@@ -29,6 +29,7 @@ import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import { resolveWorkHref } from "../work/work-href.util";
 import { ChatWorkService, type WorkCard } from "./chat-work.service";
 import { ChatService, type CommandMessage } from "./chat.service";
+import { ConversationService } from "./conversation.service";
 import type {
   MessageSagaResponseDto,
   MessageWhereResponseDto,
@@ -66,8 +67,6 @@ const WITH_MEMBERS = new Set<WatchOfferKind>(["flatrate", "free", "ads"]);
 // Works shown rolling by before a /pick lands, at most.
 const REEL_SIZE = 8;
 
-const MEDIA_PATH = /^\/app\/media\/(movie|series|anime)\/([^/?#\s]+)$/;
-
 type SagaWork = {
   title: string;
   imageUrl: string | null;
@@ -87,6 +86,7 @@ export class ChatCommandsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly chat: ChatService,
+    private readonly conversations: ConversationService,
     private readonly works: ChatWorkService,
     private readonly friends: WorkFriendsService,
     private readonly follow: FollowService,
@@ -160,7 +160,7 @@ export class ChatCommandsService {
 
   /** The /where sent: a film's or a series' card. */
   async whereWork(href: string): Promise<WorkCard> {
-    if (!MEDIA_PATH.test(href)) {
+    if (parseWorkPath(href)?.domain !== "MEDIA") {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.ChatWhereNotVideo,
@@ -213,13 +213,12 @@ export class ChatCommandsService {
     acceptLanguage: string | undefined,
   ): Promise<MessageWhereResponseDto> {
     const message = await this.chat.commandMessage(viewerId, messageId);
-    const path = message.whereWork
-      ? MEDIA_PATH.exec(message.work?.href ?? "")
+    const work = message.whereWork
+      ? parseWorkPath(message.work?.href ?? "")
       : null;
-    if (!path) throw notFound();
+    if (work?.domain !== "MEDIA") throw notFound();
 
-    const [, kind, sourceId] = path;
-    const type = kind.toUpperCase() as MediaType;
+    const { type, sourceId } = work;
     const [viewer, sharing] = await Promise.all([
       this.prisma.userPreferences
         .findUnique({
@@ -269,7 +268,10 @@ export class ChatCommandsService {
     conversationId: string,
     domain: PickDomain,
   ): Promise<{ mine: Set<string>; shared: Set<string> }> {
-    const memberIds = await this.chat.memberIds(viewerId, conversationId);
+    const memberIds = await this.conversations.memberIds(
+      viewerId,
+      conversationId,
+    );
     const others = memberIds.filter((id) => id !== viewerId);
     const visible = await this.friends.friendsSharingLibrary(
       viewerId,
@@ -404,7 +406,11 @@ export class ChatCommandsService {
               works: saga.members.map((m) => ({
                 title: m.title,
                 imageUrl: m.coverUrl,
-                href: `/app/media/${m.type.toLowerCase()}/${m.sourceId}`,
+                href: workPath({
+                  domain: "MEDIA",
+                  type: m.type,
+                  sourceId: m.sourceId,
+                }),
                 upcoming: m.upcoming,
                 status: m.status,
               })),
@@ -426,7 +432,7 @@ export class ChatCommandsService {
               works: saga.members.map((m) => ({
                 title: m.title,
                 imageUrl: m.coverUrl,
-                href: `/app/games/${m.sourceId}`,
+                href: workPath({ domain: "GAMES", sourceId: m.sourceId }),
                 upcoming: m.upcoming,
                 status: m.status,
               })),
@@ -442,7 +448,7 @@ export class ChatCommandsService {
               works: saga.members.map((m) => ({
                 title: m.title,
                 imageUrl: m.coverUrl,
-                href: `/app/books/${m.sourceId}`,
+                href: workPath({ domain: "BOOKS", sourceId: m.sourceId }),
                 upcoming: false,
                 status: m.status,
               })),

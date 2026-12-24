@@ -19,14 +19,17 @@ export function registerServiceWorker(): void {
   }
 
   // As SvelteKit does: the built worker is an ES module, and registering
-  // after load keeps it from competing with the page's own requests.
-  addEventListener(
-    "load",
-    () => {
-      void navigator.serviceWorker.register("/service-worker.js", {
-        type: "module",
-      });
-    },
-    { once: true },
-  );
+  // after load keeps it from competing with the page's own requests. This
+  // runs from hooks.client.ts, after SvelteKit's dynamic imports: the load
+  // event has often fired already.
+  const register = () =>
+    void navigator.serviceWorker.register("/service-worker.js", {
+      type: "module",
+    });
+
+  if (document.readyState === "complete") {
+    register();
+  } else {
+    addEventListener("load", register, { once: true });
+  }
 }

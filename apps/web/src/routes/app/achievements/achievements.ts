@@ -140,3 +140,27 @@ export function summarize(list: AchievementDto[]): CatalogueSummary {
       .slice(0, 3),
   };
 }
+
+const CLOSEST_SHOWN = 3;
+
+/** The tiers under way that are the nearest to being earned. */
+export function closestGroups(groups: AchievementGroup[]): AchievementGroup[] {
+  const share = ({ next }: AchievementGroup) =>
+    next?.progress ? next.progress.current / next.progress.target : 0;
+
+  return groups
+    .filter((group) => share(group) > 0)
+    .sort((a, b) => share(b) - share(a))
+    .slice(0, CLOSEST_SHOWN);
+}
+
+/** What can go on the profile: the best tier of each family, secrets aside. */
+export function equippableEntries(
+  groups: AchievementGroup[],
+): AchievementDto[] {
+  return groups.flatMap((group) => {
+    if (group.entries.some((entry) => entry.equipped)) return [];
+    const best = group.entries.filter((e) => e.unlocked && !e.secret).at(-1);
+    return best ? [best] : [];
+  });
+}

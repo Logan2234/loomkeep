@@ -4,6 +4,7 @@ import { ApiNoContentResponse } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { Public } from "../auth/decorators/public.decorator";
 import { AppException } from "../common/app.exception";
+import { HOUR_MS } from "../common/date.util";
 import { InstanceSurveyReceiveRequestDto } from "./dto/instance-survey-answers-request.dto";
 import { SelfHostSurveyService } from "./self-host-survey.service";
 
@@ -20,7 +21,7 @@ export class SelfHostSurveyController {
 
   // Answered once per instance: the budget only keeps one address from
   // filling the table.
-  @Throttle({ default: { limit: 5, ttl: 60 * 60 * 1000 } })
+  @Throttle({ default: { limit: 5, ttl: HOUR_MS } })
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse()
   @Post("survey")

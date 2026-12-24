@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
+import { hasTitle } from "../../import-values.util";
 import type { ImportMovie, ImportShow } from "../../media-import-model";
 import {
   type MediaImportMatchResolver,
@@ -19,13 +20,8 @@ export class MyAnimeListMatchResolver implements MediaImportMatchResolver {
 
   async resolveShow(show: ImportShow): Promise<ImportMatchResponseDto | null> {
     try {
-      const norm = (s: string) => s.toLowerCase().trim();
-      const title = norm(show.title);
       const match = (await this.tmdb.search(show.title, "ANIME")).find(
-        (s) =>
-          s.type === "ANIME" &&
-          (norm(s.title) === title ||
-            (!!s.originalTitle && norm(s.originalTitle) === title)),
+        (s) => s.type === "ANIME" && hasTitle(s, show.title),
       );
       return match ? toMatch(match) : null;
     } catch {

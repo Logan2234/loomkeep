@@ -8,6 +8,7 @@ import { NotificationController } from "./notification.controller";
 import { NotificationService } from "./notification.service";
 import { PausedReminderService } from "./paused-reminder.service";
 import { PushModule } from "./push.module";
+import { ReleaseScanService } from "./release-scan.service";
 
 // PrismaService comes from the global PrismaModule.
 @Module({
@@ -23,12 +24,14 @@ import { PushModule } from "./push.module";
     NotificationService,
     NotificationDigestService,
     PausedReminderService,
+    ReleaseScanService,
   ],
   exports: [
     PushModule,
     NotificationService,
     NotificationDigestService,
     PausedReminderService,
+    ReleaseScanService,
   ],
 })
 export class NotificationsModule {}

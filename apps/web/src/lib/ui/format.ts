@@ -181,6 +181,18 @@ export function formatRuntimeTimecode(minutes: number): string {
   return hours > 0 ? `${hours}:${mins}:00` : `${mins}:00`;
 }
 
+/** A length in minutes as people say it: "45 min", "2 h", "2 h 49". */
+export function formatRuntime(minutes: number): string {
+  const rounded = Math.round(minutes);
+  const hours = Math.floor(rounded / 60);
+  if (hours === 0 || rounded % 60 === 0) return formatHours(rounded);
+
+  return m.media_runtime_hours(
+    { hours, minutes: String(rounded % 60).padStart(2, "0") },
+    { locale: messageLocale(resolveLocale()) },
+  );
+}
+
 const relativeTimeFormatCache = new Map<string, Intl.RelativeTimeFormat>();
 
 function getRelativeTimeFormat(locale: string): Intl.RelativeTimeFormat {

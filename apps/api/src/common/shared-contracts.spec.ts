@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 // A request or response shape is a Nest class in apps/api, and the web reads
-// it from the OpenAPI document generated from that class (docs/adr/0013).
+// it from the OpenAPI document generated from that class (docs/adr/0005).
 // packages/shared/src/contracts keeps only what that document can't carry;
 // the `…Dto` names it still declares are these shapes, each for its reason.
 const SHARED_SHAPES: Record<string, string[]> = {

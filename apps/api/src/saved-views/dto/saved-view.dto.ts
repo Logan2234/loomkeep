@@ -1,9 +1,9 @@
 import {
-  GAME_PLATFORM_MAX_LENGTH,
+  LOAN_FILTERS,
   MUSIC_ALBUM_TYPES,
   SAVED_VIEW_DOMAINS,
   SAVED_VIEW_LIMITS,
-  SORT_ORDERS,
+  type LoanFilter,
   type MusicAlbumType,
   type SavedViewDomain,
   type SortOrder,
@@ -12,9 +12,6 @@ import { MediaType } from "@loomkeep/shared/enums";
 import { ApiProperty } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
-  ArrayMaxSize,
-  IsArray,
-  IsBoolean,
   IsIn,
   IsObject,
   IsOptional,
@@ -23,72 +20,7 @@ import {
   MinLength,
   ValidateNested,
 } from "class-validator";
-
-// Generous bounds: the status and sort keys themselves are checked against
-// the view's domain by the service, or ignored by its list.
-const KEY_LENGTH = 32;
-const MAX_STATUSES = 10;
-const MAX_PLATFORMS = 20;
-
-/** A library page's filters and order, as its address carries them. */
-export class SavedViewFiltersBody {
-  @IsOptional()
-  @IsString()
-  @MaxLength(SAVED_VIEW_LIMITS.queryLength)
-  q?: string;
-
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_STATUSES)
-  @IsString({ each: true })
-  @MaxLength(KEY_LENGTH, { each: true })
-  statuses?: string[];
-
-  @IsOptional()
-  @IsBoolean()
-  favorite?: boolean;
-
-  /** MEDIA only. */
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(Object.values(MediaType).length)
-  @IsIn(Object.values(MediaType), { each: true })
-  types?: MediaType[];
-
-  /** GAMES only: the platforms played on. */
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MAX_PLATFORMS)
-  @IsString({ each: true })
-  @MaxLength(GAME_PLATFORM_MAX_LENGTH, { each: true })
-  platforms?: string[];
-
-  /** MUSIC only: the release types kept (Album, EP, Single…). */
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(MUSIC_ALBUM_TYPES.length)
-  @IsIn(MUSIC_ALBUM_TYPES, { each: true })
-  albumTypes?: MusicAlbumType[];
-
-  /** BOOKS only: books an edition of which anyone can read online for free. */
-  @IsOptional()
-  @IsBoolean()
-  freeToRead?: boolean;
-
-  /** MEDIA only: titles one of the user's streaming services includes. */
-  @IsOptional()
-  @IsBoolean()
-  onMyServices?: boolean;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(KEY_LENGTH)
-  sort?: string;
-
-  @IsOptional()
-  @IsIn(SORT_ORDERS)
-  order?: SortOrder;
-}
+import { SavedViewFiltersBody } from "../../work/dto/saved-view-filters.dto";
 
 export class CreateSavedViewBody {
   @IsString()
@@ -138,6 +70,13 @@ export class SavedViewFiltersResponseDto {
    * @example true
    */
   favorite?: boolean;
+
+  /**
+   * Only the works lent out, or borrowed and to give back.
+   * @example "LENT"
+   */
+  @ApiProperty({ enum: LOAN_FILTERS, required: false })
+  loan?: LoanFilter;
 
   /**
    * Video types kept.

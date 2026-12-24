@@ -39,6 +39,9 @@ services:
     image: ghcr.io/logan2234/loomkeep-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *default-logging
+    # A stop waits up to this long for running imports to finish
+    # (SHUTDOWN_DRAIN_MS in import-job.service.ts, a little shorter).
+    stop_grace_period: 2m
     depends_on:
       db:
         condition: service_healthy
@@ -103,6 +106,8 @@ services:
       TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
       BACKUP_DIR: /data/backups
       BACKUP_ENCRYPTION_PUBLIC_KEY: ${BACKUP_ENCRYPTION_PUBLIC_KEY:?set BACKUP_ENCRYPTION_PUBLIC_KEY in .env}
+      # Empty = on: a dump before any pending migration (apps/api/pre-migration-backup.sh).
+      PRE_MIGRATION_BACKUP: ${PRE_MIGRATION_BACKUP:-}
       GLITCHTIP_API_DSN: ${GLITCHTIP_API_DSN:-}
       # Web-side DSN (see the `web` service below) — the api never reports to
       # it, this is only so the admin services page can show it as configured.
@@ -129,6 +134,7 @@ services:
       HEALTHCHECKS_SECURITY_PURGE_URL: ${HEALTHCHECKS_SECURITY_PURGE_URL:-}
       HEALTHCHECKS_INVITATIONS_PURGE_URL: ${HEALTHCHECKS_INVITATIONS_PURGE_URL:-}
       HEALTHCHECKS_NOTIFICATIONS_PURGE_URL: ${HEALTHCHECKS_NOTIFICATIONS_PURGE_URL:-}
+      HEALTHCHECKS_ACTIVITY_PURGE_URL: ${HEALTHCHECKS_ACTIVITY_PURGE_URL:-}
       # Homepage dashboard's user-count widget auth — see hosted/docker-compose.homepage.yml.
       HOMEPAGE_STATS_API_KEY: ${HOMEPAGE_STATS_API_KEY:-}
       # Prometheus scrape auth for /api/metrics — see docker-compose.observability.yml.

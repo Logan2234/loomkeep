@@ -1,5 +1,4 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { REAUTH_WINDOW_MS } from "@loomkeep/shared/contracts";
 import type { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { vi } from "vitest";
@@ -10,7 +9,11 @@ import { ApiKeysController } from "../api-keys/api-keys.controller";
 import type { PrismaService } from "../prisma/prisma.service";
 import { MfaController } from "../users/mfa.controller";
 import { UsersController } from "../users/users.controller";
-import { RECENT_AUTH_MAX_AGE, RecentAuthGuard } from "./recent-auth.guard";
+import {
+  REAUTH_WINDOW_MS,
+  RECENT_AUTH_MAX_AGE,
+  RecentAuthGuard,
+} from "./recent-auth.guard";
 import { SessionsController } from "./sessions.controller";
 
 const MINUTE = 60_000;

@@ -1,6 +1,5 @@
-import type { DataExportSession } from "../../../account/data-export.types";
-
-export class DataExportSessionResponseDto implements DataExportSession {
+/** A signed-in session — never its token. */
+export class DataExportSessionResponseDto {
   /**
    * The browser it was opened in.
    * @example "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:131.0) Firefox/131.0"

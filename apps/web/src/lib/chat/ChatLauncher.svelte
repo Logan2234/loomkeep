@@ -3,12 +3,11 @@
   // corner — in its place when the instance or the account has none. Both
   // step aside together (see cornerLaunchersHidden).
   import { page } from "$app/state";
-  import { getChatUnread } from "#lib/api/chat.js";
-  import { keys } from "#lib/api/keys.js";
-  import { createApiQuery } from "#lib/api/query.svelte.js";
+  import { useChatUnreadCount } from "#lib/chat/chat-unread.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import {
+    chatBubble,
     cornerLaunchersHidden,
     feedbackLauncherWanted,
   } from "#lib/shell/corner-launchers.svelte.js";
@@ -19,19 +18,19 @@
 
   const reduced = prefersReducedMotion();
 
-  const unreadQuery = createApiQuery(() => ({
-    key: keys.chat.unread(),
-    fetch: getChatUnread,
-  }));
-  const unread = $derived(
-    (unreadQuery.data?.count ?? 0) + (unreadQuery.data?.works ?? 0),
-  );
+  const unreadCount = useChatUnreadCount();
+  const unread = $derived(unreadCount.count);
 
   // The full-screen page is Messages already.
   const onMessagesPage = $derived(
     page.url.pathname.startsWith("/app/messages"),
   );
-  const shown = $derived(!onMessagesPage && !cornerLaunchersHidden());
+  // Hidden by choice, it still comes with an open panel: it's what closes it.
+  const shown = $derived(
+    !onMessagesPage &&
+      !cornerLaunchersHidden() &&
+      (chatBubble.wanted || chat.open),
+  );
 </script>
 
 {#if chat.open && !onMessagesPage}

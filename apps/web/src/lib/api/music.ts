@@ -5,59 +5,47 @@ import type {
   UpsertMusicEntryDto,
 } from "#lib/api/generated/contracts.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
-import {
-  type LoanFilter,
-  type MusicSortKey,
-  type SortOrder,
-} from "@loomkeep/shared/contracts";
+import { type MusicSortKey } from "@loomkeep/shared/contracts";
 import { type MusicStatus } from "@loomkeep/shared/enums";
-import { pageParam } from "./query-params";
+import {
+  libraryFilterQuery,
+  libraryPageQuery,
+  type LibraryFilters,
+} from "./query-params";
 
 import { typedRequest } from "./generated/typed-request";
 
 export const searchMusic = (query: string) =>
   typedRequest("/music/search", { query: { q: query } });
 
-export interface ListMusicFilters {
-  /** Only the entries lent out, or borrowed and to give back. */
-  loan?: LoanFilter;
-  query?: string;
-  favorite?: boolean;
-  statuses?: MusicStatus[];
+export interface ListMusicFilters extends LibraryFilters<
+  MusicStatus,
+  MusicSortKey
+> {
   /** The release types kept (Album, EP, Single…). */
   albumTypes?: string[];
-  sort?: MusicSortKey;
-  order?: SortOrder;
-  page?: number;
 }
 
-export function listMusic(filters: ListMusicFilters = {}) {
-  return typedRequest("/music", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      status: filters.statuses,
-      type: filters.albumTypes,
-      sort: filters.sort,
-      order: filters.order,
-      page: pageParam(filters.page),
-    },
+const musicFilterQuery = (filters: ListMusicFilters) => ({
+  ...libraryFilterQuery(filters),
+  type: filters.albumTypes,
+});
+
+export const listMusic = (filters: ListMusicFilters = {}) =>
+  typedRequest("/music", {
+    query: { ...musicFilterQuery(filters), ...libraryPageQuery(filters) },
   });
-}
 
 /** What's left in the pile among the entries `listMusic` returns for the same filters. */
-export function getMusicPile(filters: ListMusicFilters = {}) {
-  return typedRequest("/music/pile", {
-    query: {
-      lang: getLocale(),
-      q: filters.query,
-      favorite: filters.favorite ? "true" : undefined,
-      loan: filters.loan,
-      status: filters.statuses,
-      type: filters.albumTypes,
-    },
+export const getMusicPile = (filters: ListMusicFilters = {}) =>
+  typedRequest("/music/pile", { query: musicFilterQuery(filters) });
+
+/** How many entries each status pill would show, for the same filters as `listMusic`. */
+export function getMusicStatusCounts(
+  filters: Omit<ListMusicFilters, "statuses"> = {},
+) {
+  return typedRequest("/music/status-counts", {
+    query: musicFilterQuery(filters),
   });
 }
 

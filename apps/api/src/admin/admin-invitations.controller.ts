@@ -1,6 +1,7 @@
-import type {
-  AdminInvitationStatus,
-  PagedResult,
+import {
+  ADMIN_INVITATION_STATUSES,
+  type AdminInvitationStatus,
+  type PagedResult,
 } from "@loomkeep/shared/contracts";
 import {
   Body,
@@ -13,14 +14,14 @@ import {
   Query,
 } from "@nestjs/common";
 import { ApiCreatedResponse, ApiOkResponse } from "@nestjs/swagger";
+import { AdminOnly } from "../auth/decorators/admin-only.decorator";
 import type { JwtPayload } from "../auth/decorators/current-user.decorator";
 import { CurrentUser } from "../auth/decorators/current-user.decorator";
+import { AdminInvitationLinkResponseDto } from "../auth/dto/admin-invitation-link-response.dto";
+import { AdminInvitationResponseDto } from "../auth/dto/admin-invitation-response.dto";
 import { InvitationService } from "../auth/invitation.service";
 import { PagedResponseDto } from "../common/dto/paged-response.dto";
 import { DEFAULT_PAGE_SIZE, parsePageQuery } from "../common/pagination.util";
-import { AdminOnly } from "./admin-only.decorator";
-import { AdminInvitationLinkResponseDto } from "./dto/admin-invitation-link-response.dto";
-import { AdminInvitationResponseDto } from "./dto/admin-invitation-response.dto";
 import { CreateAdminInvitationDto } from "./dto/create-admin-invitation.dto";
 
 /** Sign-up invitations (ADM-01), minted from the admin users screen. */
@@ -42,7 +43,9 @@ export class AdminInvitationsController {
       parsePageQuery(page, limit, DEFAULT_PAGE_SIZE),
       {
         query,
-        status: ["pending", "used", "expired", "revoked"].includes(status ?? "")
+        status: ADMIN_INVITATION_STATUSES.includes(
+          status as AdminInvitationStatus,
+        )
           ? (status as AdminInvitationStatus)
           : undefined,
       },

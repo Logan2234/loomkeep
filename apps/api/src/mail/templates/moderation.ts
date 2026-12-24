@@ -1,10 +1,9 @@
-import { type Locale } from "@loomkeep/shared/catalog";
+import { CONTACT_EMAIL, type Locale } from "@loomkeep/shared/catalog";
 import {
   ModerationLegalBasis,
   ModerationMeasure,
 } from "@loomkeep/shared/enums";
 import { resolveCopyLocale } from "../../common/copy-locale.util";
-import { DEFAULT_SUPPORT_ADDRESS } from "../../common/instance-defaults";
 import { COLOR_MUTED, escapeHtml } from "../mail-html";
 import { MailLayout } from "../mail-layout";
 import { MAIL_COPY } from "../mail.i18n";
@@ -63,10 +62,7 @@ export function buildModerationDecision(
   const decidedAt = copy.decidedAt(
     layout.formatEventDate(locale, input.decidedAt),
   );
-  const appeal = copy.appeal.replace(
-    DEFAULT_SUPPORT_ADDRESS,
-    layout.supportAddress,
-  );
+  const appeal = copy.appeal.replace(CONTACT_EMAIL, layout.supportAddress);
 
   return {
     subject,

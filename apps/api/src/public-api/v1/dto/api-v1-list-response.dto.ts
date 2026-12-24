@@ -1,5 +1,4 @@
 import type { ListKind, ListVisibility } from "@loomkeep/shared/enums";
-import type { ApiV1ListDto } from "../api-v1.types";
 
 import {
   ListKind as ListKindValues,
@@ -7,7 +6,7 @@ import {
 } from "@loomkeep/shared/enums";
 
 import { ApiProperty } from "@nestjs/swagger";
-export class ApiV1ListResponseDto implements ApiV1ListDto {
+export class ApiV1ListResponseDto {
   /**
    * The list's id, for `GET /v1/lists/{id}`.
    * @example "cm1q2w3e4r5t6y7u8i9o0p1a"

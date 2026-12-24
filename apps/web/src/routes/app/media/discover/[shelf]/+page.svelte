@@ -1,14 +1,10 @@
 <script lang="ts">
+  import LoadMoreSentinel from "#lib/ui/LoadMoreSentinel.svelte";
   import type { PageProps } from "./$types";
   import { getDiscover, getDiscoverShelf } from "#lib/api/client.js";
-  import type {
-    DiscoverItemDto,
-    PagedResponseDiscoverItemDto,
-  } from "#lib/api/generated/contracts.js";
-  import { createApiInfiniteQuery } from "#lib/api/infinite-query.svelte.js";
+  import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
-  import { inView } from "#lib/actions/inView.js";
   import { m } from "#lib/paraglide/messages.js";
   import DiscoverCard from "#lib/search/discover/DiscoverCard.svelte";
   import { createMediaQuickAdd } from "#lib/search/discover/media-quick-add.svelte.js";
@@ -17,7 +13,9 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { formatRegion } from "#lib/ui/format.js";
   import PageHeader from "#lib/ui/PageHeader.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import PosterGrid from "#lib/work/PosterGrid.svelte";
+  import TileGrid from "#lib/work/TileGrid.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { Domain } from "@loomkeep/shared/enums";
 
@@ -33,17 +31,9 @@
   }));
   const region = $derived(discoverQuery.data?.region ?? null);
 
-  const shelfQuery = createApiInfiniteQuery<
-    PagedResponseDiscoverItemDto,
-    number,
-    DiscoverItemDto
-  >(() => ({
+  const shelfQuery = createPagedQuery(() => ({
     key: keys.catalog.discoverShelfPages(data.shelf),
     fetch: (page) => getDiscoverShelf(data.shelf, page),
-    getPageItems: (p) => p.items,
-    initialPageParam: 1,
-    getNextPageParam: (last, pages) =>
-      last.hasMore ? pages.length + 1 : undefined,
     enabled: videoOn,
   }));
 
@@ -59,6 +49,7 @@
   });
   const copy = $derived(shelfCopy(data.shelf, region ?? "US"));
   const quickAdd = createMediaQuickAdd();
+  const Grid = isUiV2() ? TileGrid : PosterGrid;
 </script>
 
 <div class="mx-auto max-w-6xl px-5 py-6 md:px-8 md:py-10">
@@ -72,31 +63,23 @@
   {#if shelfQuery.error}
     <Banner variant="error" class="mb-4">{shelfQuery.error}</Banner>
   {:else if shelfQuery.loading}
-    <PosterGrid>
+    <Grid>
       {#each { length: 12 } as _, i (i)}
         <div class="skeleton aspect-2/3 w-full rounded-lg"></div>
       {/each}
-    </PosterGrid>
+    </Grid>
   {:else if items.length === 0}
     <EmptyState art="projector">{m.search_discover_page_empty()}</EmptyState>
   {:else}
-    <PosterGrid>
+    <Grid>
       {#each items as item (`${item.type}:${item.sourceId}`)}
         <DiscoverCard
           {item}
-          tracked={quickAdd.isTracked(item)}
+          status={quickAdd.statusOf(item)}
           onadd={() => quickAdd.add(item)} />
       {/each}
-    </PosterGrid>
-    {#if shelfQuery.hasNextPage}
-      <div
-        use:inView={{
-          onEnter: () => shelfQuery.fetchNextPage(),
-          rootMargin: "400px",
-        }}
-        class="h-10">
-      </div>
-    {/if}
+    </Grid>
+    <LoadMoreSentinel query={shelfQuery} />
   {/if}
 
   {#if region}

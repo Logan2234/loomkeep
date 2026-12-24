@@ -1,5 +1,5 @@
 import { m } from "#lib/paraglide/messages.js";
-import { formatRetryDelay } from "#lib/ui/format.js";
+import { formatNumber, formatRetryDelay } from "#lib/ui/format.js";
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { LIST_LIMITS, SAVED_VIEW_LIMITS } from "@loomkeep/shared/contracts";
 import { ApiError } from "./core";
@@ -71,6 +71,7 @@ const MESSAGES = {
     m.apierr_auth_invitation_email_mismatch(),
   [ErrorCode.AuthInvalidApiKey]: () => m.apierr_auth_invalid_api_key(),
   [ErrorCode.AuthApiKeyForbidden]: () => m.apierr_auth_api_key_forbidden(),
+  [ErrorCode.AuthOriginRefused]: () => m.apierr_auth_origin_refused(),
   [ErrorCode.ApiKeyNotFound]: () => m.apierr_api_key_not_found(),
   [ErrorCode.ApiKeyLimitReached]: () => m.apierr_api_key_limit_reached(),
   [ErrorCode.ApiKeyExpiryInPast]: () => m.apierr_api_key_expiry_in_past(),
@@ -236,6 +237,7 @@ const MESSAGES = {
   [ErrorCode.ListMemberNotFriend]: () => m.apierr_lists_member_not_friend(),
   [ErrorCode.ListMembershipNotFound]: () =>
     m.apierr_lists_membership_not_found(),
+  [ErrorCode.MailSendFailed]: () => m.apierr_mail_send_failed(),
   [ErrorCode.NewsletterWebhookInvalidPayload]: () =>
     m.apierr_newsletter_webhook_invalid_payload(),
   [ErrorCode.NewsletterInvalidUnsubscribeLink]: () =>
@@ -318,6 +320,15 @@ const MESSAGES = {
   [ErrorCode.ImportMalformedExport]: () => m.apierr_import_malformed_export(),
   [ErrorCode.ImportJobNotFound]: () => m.apierr_import_job_not_found(),
   [ErrorCode.ImportInterrupted]: () => m.apierr_import_interrupted(),
+  [ErrorCode.ImportServerRestarting]: () => m.apierr_import_server_restarting(),
+  [ErrorCode.ImportExportTooLarge]: (err) =>
+    m.apierr_import_export_too_large({
+      maxCells: formatNumber(Number(err.params?.maxCells ?? 0)),
+    }),
+  [ErrorCode.ImportDailyLimitReached]: (err) =>
+    m.apierr_import_daily_limit_reached({
+      limit: String(err.params?.limit ?? ""),
+    }),
   [ErrorCode.ImportJobForbidden]: () => m.apierr_import_job_forbidden(),
   [ErrorCode.ImportJobSourceMismatch]: () =>
     m.apierr_import_job_source_mismatch(),
@@ -331,6 +342,8 @@ const MESSAGES = {
     m.apierr_import_steam_profile_not_found(),
   [ErrorCode.ImportSteamLibraryPrivate]: () =>
     m.apierr_import_steam_library_private(),
+  [ErrorCode.ImportListenBrainzUserNotFound]: () =>
+    m.apierr_import_listenbrainz_user_not_found(),
   [ErrorCode.ImportArchiveEmpty]: () => m.apierr_import_archive_empty(),
   [ErrorCode.ImportArchiveUnreadable]: () =>
     m.apierr_import_archive_unreadable(),

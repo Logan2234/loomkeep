@@ -133,12 +133,19 @@ describe("OpenLibraryProvider", () => {
     });
   });
 
-  it("never flags a book as adult — Open Library carries no maturity rating", async () => {
-    mockFetch({ numFound: 1, docs: [{ ...HOBBIT_DOC, subject: ["Erotica"] }] });
+  it("flags a book as adult from its subjects, past the ten shown as genres", async () => {
+    const genres = Array.from({ length: 12 }, (_, i) => `Genre ${i}`);
+    mockFetch({
+      numFound: 2,
+      docs: [
+        { ...HOBBIT_DOC, subject: [...genres, "Erotic fiction"] },
+        { ...HOBBIT_DOC, key: "/works/OL2W", subject: genres },
+      ],
+    });
 
     const results = await providerWith("k").search("adult");
 
-    expect(results[0].isAdult).toBe(false);
+    expect(results.map((r) => r.isAdult)).toEqual([true, false]);
   });
 
   it("passes lang through to search and prefers the nested edition's own title", async () => {

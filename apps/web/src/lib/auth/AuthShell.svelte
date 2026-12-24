@@ -5,11 +5,13 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { dealCovers } from "#lib/auth/auth-wall.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
-  import { m } from "#lib/paraglide/messages.js";
+  import { projector } from "#lib/ui/projector.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { fade, fly } from "svelte/transition";
+  import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import BrandMark from "../ui/BrandMark.svelte";
   import LegalLinks from "./LegalLinks.svelte";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   // Mounted once by the (auth) layout: moving between sign-in, sign-up and
   // password pages keeps the wall drifting where it was, only the tagline and
@@ -92,12 +94,18 @@
 {#snippet wordmark(cls: string)}
   <p
     class="font-display flex items-center gap-2.5 font-extrabold tracking-tight {cls}">
-    <BrandMark class="h-[1.3em] w-[1.3em] shrink-0" />
+    <span class="relative shrink-0">
+      <BrandMark class="h-[1.3em] w-[1.3em]" />
+      <span
+        class="v2:left-1/4 v2:h-5/4 v2:w-5/4 absolute top-0 left-0 h-full w-full">
+        <SeasonDecor slot="logo" />
+      </span>
+    </span>
     <span class="min-w-0 wrap-anywhere">
       {#if appConfig.instanceName}
         {appConfig.instanceName}
       {:else}
-        {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+        <Wordmark />
       {/if}
     </span>
   </p>
@@ -115,10 +123,10 @@
               loading="lazy"
               decoding="async"
               draggable="false"
-              class="bg-surface-2 h-42 w-28 shrink-0 rounded-xl object-cover" />
+              class="bg-surface-2 v2:lg:h-60 v2:lg:w-40 v2:rounded-lg h-42 w-28 shrink-0 rounded-xl object-cover" />
           {:else}
             <span
-              class="h-42 w-28 shrink-0 rounded-xl"
+              class="v2:lg:h-60 v2:lg:w-40 v2:rounded-lg h-42 w-28 shrink-0 rounded-xl"
               style:background={cover.bg}></span>
           {/if}
         {/each}
@@ -144,15 +152,17 @@
   <!-- A wide screen gives the brand its own half; a phone goes straight to
        the form. -->
   <aside
-    class="bg-surface border-border relative hidden min-w-0 flex-1 flex-col justify-between overflow-hidden border-r p-14 lg:flex">
+    {@attach projector}
+    class="auth-screen bg-surface border-border v2:border-r-0 v2:bg-bg relative hidden min-w-0 flex-1 flex-col justify-between overflow-hidden border-r p-14 lg:flex">
     {@render wordmark("relative z-10 text-2xl")}
     {@render wall()}
     <div class="auth-scrim" aria-hidden="true"></div>
+    <SeasonDecor slot="wall" />
     {@render headline("relative z-10 max-w-xl text-5xl")}
   </aside>
 
   <div
-    class="relative isolate flex min-h-svh w-full flex-col px-5 pt-12 pb-2 lg:w-[32.5rem] lg:shrink-0 lg:justify-center lg:px-16 lg:py-20">
+    class="v2:lg:bg-surface v2:lg:pb-28 relative isolate flex min-h-svh w-full flex-col px-5 pt-12 pb-2 lg:w-[32.5rem] lg:shrink-0 lg:justify-center lg:px-16 lg:py-20">
     {#if phoneWall}
       <div
         class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-80 overflow-hidden [mask-image:linear-gradient(#000_25%,transparent)] lg:hidden">
@@ -172,7 +182,7 @@
     {/if}
     <!-- Thumb-sized fields on a phone, as the rest of the app's forms. -->
     <div
-      class="grid flex-1 lg:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">
+      class="v2:lg:[&_.input]:bg-bg grid flex-1 lg:flex-none [&_.input]:h-13 [&_.input]:text-base lg:[&_.input]:h-12 lg:[&_.input]:text-sm">
       <!-- No exit: the page leaving would hold its height for a moment and
            shift everything around the one arriving. -->
       {#key page}
@@ -244,5 +254,39 @@
     background:
       linear-gradient(to top, var(--surface) 12%, transparent 55%),
       linear-gradient(to bottom, var(--surface), transparent 22%);
+  }
+
+  /* V2: lit where the projector points. Its larger covers would drift faster
+     at the same duration. */
+  :global(html[data-ui="v2"]) .auth-row {
+    animation-duration: 170s;
+  }
+
+  :global(html[data-ui="v2"]) .auth-row-back {
+    animation-duration: 210s;
+  }
+
+  :global(html[data-ui="v2"]) .auth-screen .auth-wall {
+    opacity: 1;
+  }
+
+  :global(html[data-ui="v2"]) .auth-scrim {
+    background:
+      linear-gradient(
+        0deg,
+        var(--bg) 12%,
+        color-mix(in srgb, var(--bg) 85%, transparent) 28%,
+        transparent 50%
+      ),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--bg) 85%, transparent) 4rem,
+        transparent 9rem
+      ),
+      radial-gradient(
+        circle 300px at var(--beam-x, 58%) var(--beam-y, 40%),
+        transparent 30%,
+        color-mix(in srgb, var(--bg) 88%, transparent)
+      );
   }
 </style>

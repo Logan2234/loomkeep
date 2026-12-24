@@ -27,12 +27,9 @@ import {
   bucketizeGameStatus,
   bucketizeMusicStatus,
 } from "../../work/status-bucket.util";
-import type {
-  ApiV1CalendarEpisodeDto,
-  ApiV1LibraryEntryDto,
-  ApiV1LibrarySort,
-  ApiV1Phase,
-} from "./api-v1.types";
+import type { ApiV1LibrarySort, ApiV1Phase } from "./api-v1.types";
+import type { ApiV1CalendarEpisodeResponseDto } from "./dto/api-v1-calendar-episode-response.dto";
+import type { ApiV1LibraryEntryResponseDto } from "./dto/api-v1-library-entry-response.dto";
 import {
   fromBookEntry,
   fromGameEntry,
@@ -103,7 +100,7 @@ export class LibraryV1Service {
   async list(
     userId: string,
     query: LibraryV1Query,
-  ): Promise<PagedResult<ApiV1LibraryEntryDto>> {
+  ): Promise<PagedResult<ApiV1LibraryEntryResponseDto>> {
     const domains = await this.domainsFor(userId, query.domain);
     const lang = await this.titles.languageFor(userId, query.lang);
     const single = domains.length === 1;
@@ -150,7 +147,7 @@ export class LibraryV1Service {
     userId: string,
     id: string,
     lang: Locale | undefined,
-  ): Promise<ApiV1LibraryEntryDto> {
+  ): Promise<ApiV1LibraryEntryResponseDto> {
     const entry = await this.entryOf(userId, id);
     await this.titles.translateWorks(
       await this.titles.languageFor(userId, lang),
@@ -205,7 +202,7 @@ export class LibraryV1Service {
   private async entryOf(
     userId: string,
     id: string,
-  ): Promise<ApiV1LibraryEntryDto> {
+  ): Promise<ApiV1LibraryEntryResponseDto> {
     switch (await this.entryDomain(userId, id)) {
       case "MEDIA":
         return fromMediaEntry(
@@ -235,7 +232,7 @@ export class LibraryV1Service {
     userId: string,
     days: number,
     lang: Locale | undefined,
-  ): Promise<ApiV1CalendarEpisodeDto[]> {
+  ): Promise<ApiV1CalendarEpisodeResponseDto[]> {
     await this.domainGate.assertEnabled(userId, "MEDIA");
     const end = new Date();
     end.setHours(0, 0, 0, 0);
@@ -275,10 +272,10 @@ export class LibraryV1Service {
     userId: string,
     domain: StatsDomain,
     filters: ListEntriesFilters,
-  ): Promise<PagedResult<ApiV1LibraryEntryDto>> {
+  ): Promise<PagedResult<ApiV1LibraryEntryResponseDto>> {
     const map = <T>(
       page: PagedResult<T>,
-      to: (item: T, webOrigin: string) => ApiV1LibraryEntryDto,
+      to: (item: T, webOrigin: string) => ApiV1LibraryEntryResponseDto,
     ) => ({
       ...page,
       items: page.items.map((item) => to(item, this.webOrigin)),
@@ -322,8 +319,8 @@ export function statusesFor(
 /** Same natural order as each domain's own list, so a merge keeps it. */
 export function compareEntries(
   sort: ApiV1LibrarySort,
-  a: ApiV1LibraryEntryDto,
-  b: ApiV1LibraryEntryDto,
+  a: ApiV1LibraryEntryResponseDto,
+  b: ApiV1LibraryEntryResponseDto,
   locale?: string,
 ): number {
   switch (sort) {

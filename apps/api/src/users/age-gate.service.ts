@@ -1,8 +1,8 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
+import { isAdult } from "@loomkeep/shared/rules";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
 import { PrismaService } from "../prisma/prisma.service";
-import { isAdult } from "./age.util";
 
 /** Whether a user may see 18+ titles: opted in AND actually 18+. */
 @Injectable()

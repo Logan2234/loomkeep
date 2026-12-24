@@ -1,5 +1,6 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
+  LIST_ITEM_TARGET_TYPES,
   type ListItemTargetType,
   type ListMembershipDto,
   REVIEW_TARGET_DOMAIN,
@@ -26,9 +27,9 @@ import {
 import { AppException } from "../common/app.exception";
 import { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
 import { REPORT_THROTTLE } from "../common/throttle.constants";
+import { SocialFeatureGuard } from "../instance-settings/social-feature.guard";
 import { CreateReportBody } from "../reports/dto/create-report.dto";
 import { ReportService } from "../reports/report.service";
-import { SocialFeatureGuard } from "../social/social-feature.guard";
 import { DomainGateService } from "../users/domain-gate.service";
 import { AddListItemBody } from "./dto/add-list-item.dto";
 import { AddListMemberBody } from "./dto/add-list-member.dto";
@@ -41,14 +42,14 @@ import { MyListResponseDto } from "./dto/my-list-response.dto";
 import { ReorderListItemsBody } from "./dto/reorder-list-items.dto";
 import { UpdateListItemBody } from "./dto/update-list-item.dto";
 import { UpdateListBody } from "./dto/update-list.dto";
+import { ListMemberService } from "./list-member.service";
 import { ListService } from "./list.service";
-
-const LIST_ITEM_TARGET_TYPES: string[] = ["MEDIA", "GAME", "BOOK", "MUSIC"];
 
 @Controller("lists")
 export class ListController {
   constructor(
     private readonly lists: ListService,
+    private readonly members: ListMemberService,
     private readonly reports: ReportService,
     private readonly domainGate: DomainGateService,
   ) {}
@@ -83,7 +84,10 @@ export class ListController {
     @Query("targetType") targetType: string,
     @Query("targetId") targetId: string,
   ): Promise<ListMembershipDto> {
-    if (!LIST_ITEM_TARGET_TYPES.includes(targetType) || !targetId) {
+    if (
+      !(LIST_ITEM_TARGET_TYPES as readonly string[]).includes(targetType) ||
+      !targetId
+    ) {
       throw new AppException(
         HttpStatus.BAD_REQUEST,
         ErrorCode.ListInvalidMembershipTarget,
@@ -185,7 +189,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<ListMemberResponseDto[]> {
-    return this.lists.listMembers(user.sub, id);
+    return this.members.listMembers(user.sub, id);
   }
 
   /** The owner's friends who could still be added as editors. */
@@ -196,7 +200,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<UserSummaryResponseDto[]> {
-    return this.lists.memberCandidates(user.sub, id);
+    return this.members.memberCandidates(user.sub, id);
   }
 
   @Post(":id/members")
@@ -207,7 +211,7 @@ export class ListController {
     @Param("id") id: string,
     @Body() body: AddListMemberBody,
   ): Promise<ListMemberResponseDto> {
-    return this.lists.addMember(user.sub, id, body.username);
+    return this.members.addMember(user.sub, id, body.username);
   }
 
   @Delete(":id/members/:memberUserId")
@@ -217,7 +221,7 @@ export class ListController {
     @Param("id") id: string,
     @Param("memberUserId") memberUserId: string,
   ): Promise<void> {
-    return this.lists.removeMember(user.sub, id, memberUserId);
+    return this.members.removeMember(user.sub, id, memberUserId);
   }
 
   // Muting only means something on a list shared with editors, hence the
@@ -229,7 +233,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<void> {
-    return this.lists.setNotificationsMuted(user.sub, id, true);
+    return this.members.setNotificationsMuted(user.sub, id, true);
   }
 
   @Delete(":id/mute")
@@ -238,7 +242,7 @@ export class ListController {
     @CurrentUser() user: JwtPayload,
     @Param("id") id: string,
   ): Promise<void> {
-    return this.lists.setNotificationsMuted(user.sub, id, false);
+    return this.members.setNotificationsMuted(user.sub, id, false);
   }
 
   // Viewer-selected lists are social-gated and visibility-filtered.
@@ -277,13 +281,13 @@ export class ListController {
     // Only a list the reporter can actually see — never confirms a private one exists.
     if (!(await this.lists.getForViewer(user.sub, id)))
       throw new AppException(HttpStatus.NOT_FOUND, ErrorCode.ListNotFound);
-    await this.reports.create(
-      user.sub,
-      "LIST",
-      id,
-      body.category,
-      body.motif,
-      body.reason,
-    );
+    await this.reports.create({
+      reporterId: user.sub,
+      targetType: "LIST",
+      targetId: id,
+      category: body.category,
+      motif: body.motif,
+      reason: body.reason,
+    });
   }
 }

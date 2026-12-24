@@ -1,11 +1,11 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import {
+  type PagedResult,
   REVIEW_TARGET_DOMAIN,
-  REVIEW_VOTE_NOTIFY_THRESHOLD,
 } from "@loomkeep/shared/contracts";
 import {
   ActivityType,
-  NotificationType,
+  ProfileAccess,
   type ReviewVisibility,
   ReviewVoteValue,
   WorkTargetType,
@@ -13,35 +13,29 @@ import {
 } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Review } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import {
-  CANONICAL_EXTERNAL_ID_SELECT,
-  canonicalExternalId,
-} from "../common/external-id.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { toRatingStep } from "../common/rating-step.validator";
 import { assertGameReleased } from "../games/game-release.util";
 import { AchievementService } from "../gamification/achievements/achievement.service";
 import { assertMediaReleased } from "../media/movie-release.util";
 import { assertAlbumReleased } from "../music/music-release.util";
-import { resolveWorkLink } from "../work/work-href.util";
+import { resolveTargetSummaries } from "./review-target.mapper";
+import { voteInfo, voteInfoBatch } from "./review-vote.queries";
 
 import type { MessageReviewResponseDto } from "../chat/dto/chat-response.dto";
+import { lockFor } from "../common/advisory-lock.util";
 import type { UserSummaryResponseDto } from "../common/dto/user-summary-response.dto";
-import {
-  ACHIEVEMENT_KEYS_ON_REVIEW_VOTE_UP,
-  ACHIEVEMENT_KEYS_ON_REVIEW_WRITTEN,
-} from "../gamification/achievements/triggers";
-import { isGamificationEnabled } from "../gamification/gamification.config";
+import { ACHIEVEMENT_KEYS_ON_REVIEW_WRITTEN } from "../gamification/achievements/triggers";
 import { fetchXpByUser, withXp } from "../gamification/xp-lookup.util";
-import { wordCount } from "../gamification/xp-verifiers";
+import { isDetailedReview, isWrittenReview } from "../gamification/xp-rules";
 import { XpService } from "../gamification/xp.service";
-import { NotificationService } from "../notifications/notification.service";
+import { isGamificationEnabled } from "../instance-settings/gamification.config";
+import { isSocialEnabled } from "../instance-settings/social.config";
 import { PrismaService } from "../prisma/prisma.service";
 import { ActivityService } from "../social/activity.service";
 import { anonymizeAuthor } from "../social/pseudonym.util";
-import { isSocialEnabled } from "../social/social.config";
 import { VisibilityService } from "../social/visibility.service";
 import { resolveReviewVisibility } from "../social/visibility.util";
 import { toUserSummaryDto } from "../users/avatar.util";
@@ -50,7 +44,7 @@ import { USER_SUMMARY_SELECT } from "../users/user.queries";
 import type { MyReviewResponseDto } from "./dto/my-review-response.dto";
 import type { ReviewResponseDto } from "./dto/review-response.dto";
 import type { ReviewRevisionResponseDto } from "./dto/review-revision-response.dto";
-import type { ReviewTargetSummaryResponseDto } from "./dto/review-target-summary-response.dto";
+import type { ReviewSummaryResponseDto } from "./dto/review-summary-response.dto";
 import type { UpsertReviewBody } from "./dto/upsert-review.dto";
 
 /** The Loomkeep community's ratings of an episode or season. */
@@ -60,23 +54,6 @@ interface CommunityRating {
   myRating: number | null;
 }
 
-// How far past the threshold a burst of concurrent upvotes may land.
-const VOTE_NOTIFY_WINDOW = 5;
-
-/** Feed domain for a review target ("GAME" work lives in the GAMES domain…). */
-
-type ReviewRow = {
-  id: string;
-  targetType: string;
-  targetId: string;
-  rating: number;
-  text: string | null;
-  visibility: string;
-  spoilerTag: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-};
-
 const AUTHOR_SELECT = {
   ...USER_SUMMARY_SELECT,
   // Only ever used locally to build the withXp gating map below — never
@@ -84,6 +61,15 @@ const AUTHOR_SELECT = {
   // itself, not just its effect).
   preferences: { select: { hideProgression: true } },
 } satisfies Prisma.UserSelect;
+
+export type ReviewSort = "useful" | "recent" | "friends";
+
+interface VisibleReview {
+  id: string;
+  rating: number;
+  mine: boolean;
+  byFriend: boolean;
+}
 
 interface ReviewWriteOptions {
   /**
@@ -102,7 +88,6 @@ export class ReviewService {
     private readonly xp: XpService,
     private readonly config: ConfigService,
     private readonly achievements: AchievementService,
-    private readonly notifications: NotificationService,
   ) {}
 
   /**
@@ -111,9 +96,7 @@ export class ReviewService {
    * their word thresholds (not mutually exclusive: a long review earns
    * both). Shared by `upsert` (the full editor, which sets text) and
    * `setRating` (rating-only, which preserves whatever text already exists)
-   * so both write paths credit consistently — `wordCount` is the same
-   * function the nightly reconciliation verifier uses, so live award and
-   * reconciliation can never disagree on the threshold.
+   * so both write paths credit consistently.
    */
   private async awardReviewRatingXp(
     userId: string,
@@ -122,28 +105,28 @@ export class ReviewService {
   ): Promise<void> {
     await this.xp.award(userId, XpReason.WORK_RATED, reviewId);
 
-    if (wordCount(text) >= 40) {
+    if (isWrittenReview(text)) {
       await this.xp.award(userId, XpReason.REVIEW_WRITTEN, reviewId);
     }
 
-    if (wordCount(text) >= 150) {
+    if (isDetailedReview(text)) {
       await this.xp.award(userId, XpReason.REVIEW_DETAILED, reviewId);
     }
   }
 
   private toDto(
-    row: ReviewRow,
+    row: Review,
     author: UserSummaryResponseDto | null,
     votes: { score: number; myVote: ReviewVoteValue | null },
     byFriend = false,
   ): ReviewResponseDto {
     return {
       id: row.id,
-      targetType: row.targetType as WorkTargetType,
+      targetType: row.targetType,
       targetId: row.targetId,
       rating: row.rating,
       text: row.text,
-      visibility: row.visibility as ReviewVisibility,
+      visibility: row.visibility,
       spoilerTag: row.spoilerTag,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
@@ -152,179 +135,6 @@ export class ReviewService {
       myVote: votes.myVote,
       byFriend,
     };
-  }
-
-  /**
-   * Net score (upvotes minus downvotes) + the viewer's own vote for several
-   * reviews at once, batched to avoid one query per row.
-   */
-  private async voteInfoBatch(
-    reviewIds: string[],
-    viewerId: string,
-  ): Promise<Map<string, { score: number; myVote: ReviewVoteValue | null }>> {
-    const result = new Map<
-      string,
-      { score: number; myVote: ReviewVoteValue | null }
-    >();
-    if (reviewIds.length === 0) return result;
-
-    const [grouped, mine] = await Promise.all([
-      this.prisma.reviewVote.groupBy({
-        by: ["reviewId", "value"],
-        where: { reviewId: { in: reviewIds } },
-        _count: { _all: true },
-      }),
-      this.prisma.reviewVote.findMany({
-        where: { reviewId: { in: reviewIds }, userId: viewerId },
-        select: { reviewId: true, value: true },
-      }),
-    ]);
-
-    const scores = new Map<string, number>();
-
-    for (const g of grouped) {
-      const delta = g.value === "UP" ? g._count._all : -g._count._all;
-      scores.set(g.reviewId, (scores.get(g.reviewId) ?? 0) + delta);
-    }
-
-    const mineMap = new Map(
-      mine.map((m) => [m.reviewId, m.value as ReviewVoteValue]),
-    );
-
-    for (const id of reviewIds) {
-      result.set(id, {
-        score: scores.get(id) ?? 0,
-        myVote: mineMap.get(id) ?? null,
-      });
-    }
-
-    return result;
-  }
-
-  private async voteInfo(
-    reviewId: string,
-    viewerId: string,
-  ): Promise<{ score: number; myVote: ReviewVoteValue | null }> {
-    const map = await this.voteInfoBatch([reviewId], viewerId);
-    return map.get(reviewId) ?? { score: 0, myVote: null };
-  }
-
-  /**
-   * Casts (or replaces) the viewer's vote on someone else's review — Reddit-
-   * style, one active vote per (user, review). Voting on your own review
-   * isn't allowed. Social-gated at the controller (a community interaction,
-   * like reacting to a comment).
-   */
-  async vote(
-    viewerId: string,
-    reviewId: string,
-    value: ReviewVoteValue,
-  ): Promise<{ score: number; myVote: ReviewVoteValue }> {
-    const review = await this.assertVisibleTo(viewerId, reviewId);
-
-    if (review.userId === viewerId) {
-      throw new AppException(
-        HttpStatus.BAD_REQUEST,
-        ErrorCode.ReviewCannotVoteSelf,
-        undefined,
-        "You cannot vote on your own review",
-      );
-    }
-
-    const voteRow = await this.prisma.reviewVote.upsert({
-      where: { reviewId_userId: { reviewId, userId: viewerId } },
-      update: { value },
-      create: { reviewId, userId: viewerId, value },
-    });
-
-    // Credited to the review's author, never the voter — and only for UP
-    // (the barème excludes DOWN entirely). A DOWN->UP flip re-awards (the
-    // vote row's id is stable across the upsert, so this recreates the
-    // XpEntry an earlier UP->DOWN would have revoked); an UP->DOWN flip
-    // reclaims the credit immediately rather than waiting for the nightly
-    // reconciliation — this is a frequent, user-visible transition.
-    if (value === ReviewVoteValue.UP && review.userId) {
-      await this.xp.award(
-        review.userId,
-        XpReason.REVIEW_VOTE_RECEIVED,
-        voteRow.id,
-      );
-      await this.achievements.evaluate(
-        review.userId,
-        ACHIEVEMENT_KEYS_ON_REVIEW_VOTE_UP,
-      );
-      await this.maybeNotifyVoteThreshold(reviewId, review.userId, review);
-    } else if (review.userId) {
-      await this.xp.revokeBySource(review.userId, "ReviewVote", [voteRow.id]);
-    }
-
-    const info = await this.voteInfo(reviewId, viewerId);
-    return { score: info.score, myVote: value };
-  }
-
-  /** Tells the author once, when the upvotes reach the threshold, as comment reactions do. */
-  private async maybeNotifyVoteThreshold(
-    reviewId: string,
-    authorId: string,
-    target: { targetType: string; targetId: string },
-  ): Promise<void> {
-    const count = await this.prisma.reviewVote.count({
-      where: { reviewId, value: ReviewVoteValue.UP },
-    });
-
-    // At or just past the threshold, not exactly on it: two upvotes landing
-    // together (9 → 11) each count 11, and neither saw 10. The dedupe key,
-    // the threshold's and not the count's, keeps it to one notification;
-    // the window keeps a long-popular review from notifying again once
-    // that notification is gone.
-    if (
-      count < REVIEW_VOTE_NOTIFY_THRESHOLD ||
-      count >= REVIEW_VOTE_NOTIFY_THRESHOLD + VOTE_NOTIFY_WINDOW
-    ) {
-      return;
-    }
-
-    const copy = (await this.notifications.copyFor(authorId)).reviewVotes;
-    const work = await resolveWorkLink(
-      this.prisma,
-      target.targetType,
-      target.targetId,
-    );
-    await this.notifications.create({
-      userId: authorId,
-      type: NotificationType.REVIEW_VOTES,
-      title: copy.title,
-      body: copy.body(REVIEW_VOTE_NOTIFY_THRESHOLD),
-      url: work?.href ?? null,
-      dedupeKey: `review-votes:${reviewId}:${REVIEW_VOTE_NOTIFY_THRESHOLD}`,
-      data: {
-        count: REVIEW_VOTE_NOTIFY_THRESHOLD,
-        workTitle: work?.title ?? null,
-      },
-    });
-  }
-
-  async unvote(viewerId: string, reviewId: string): Promise<{ score: number }> {
-    // Looked up before the delete so revokeBySource still has the id to
-    // work with afterwards.
-    const existing = await this.prisma.reviewVote.findUnique({
-      where: { reviewId_userId: { reviewId, userId: viewerId } },
-      select: { id: true, value: true, review: { select: { userId: true } } },
-    });
-
-    await this.prisma.reviewVote.deleteMany({
-      where: { reviewId, userId: viewerId },
-    });
-
-    // Credited to the review's author, not the voter (see vote()).
-    if (existing?.value === ReviewVoteValue.UP && existing.review.userId) {
-      await this.xp.revokeBySource(existing.review.userId, "ReviewVote", [
-        existing.id,
-      ]);
-    }
-
-    const { score } = await this.voteInfo(reviewId, viewerId);
-    return { score };
   }
 
   /** The current user's own review for a target, or null. Always available. */
@@ -339,7 +149,7 @@ export class ReviewService {
     if (!row) return null;
     const [author, votes] = await Promise.all([
       this.author(userId),
-      this.voteInfo(row.id, userId),
+      voteInfo(this.prisma, row.id, userId),
     ]);
     return this.toDto(row, author, votes);
   }
@@ -420,7 +230,7 @@ export class ReviewService {
     // review yet, and each record a revision and a feed event for it.
     const { row, existing, contentChanged } = await this.prisma.$transaction(
       async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${userId}::text), hashtext(${`${targetType}:${targetId}`}::text))`;
+        await lockFor(tx, userId, `${targetType}:${targetId}`);
         const existing = await tx.review.findUnique({
           where: {
             userId_targetType_targetId: { userId, targetType, targetId },
@@ -487,7 +297,7 @@ export class ReviewService {
 
     const [author, votes] = await Promise.all([
       this.author(userId),
-      this.voteInfo(row.id, userId),
+      voteInfo(this.prisma, row.id, userId),
     ]);
     return this.toDto(row, author, votes);
   }
@@ -606,8 +416,9 @@ export class ReviewService {
     });
     const [author, targets, voteMap] = await Promise.all([
       this.author(userId),
-      this.resolveTargets(rows),
-      this.voteInfoBatch(
+      resolveTargetSummaries(this.prisma, rows),
+      voteInfoBatch(
+        this.prisma,
         rows.map((r) => r.id),
         userId,
       ),
@@ -630,7 +441,7 @@ export class ReviewService {
     const rows = await this.prisma.review.findMany({
       where: { id: { in: ids } },
     });
-    const targets = await this.resolveTargets(rows);
+    const targets = await resolveTargetSummaries(this.prisma, rows);
     return new Map(
       rows.map((r) => [
         r.id,
@@ -645,215 +456,6 @@ export class ReviewService {
     );
   }
 
-  /**
-   * Resolves display info (title + image) for the work each review targets,
-   * batched per type. A SEASON or EPISODE resolves to its series' title,
-   * poster and page, plus its own season/episode numbers.
-   */
-  private async resolveTargets(
-    rows: { targetType: string; targetId: string }[],
-  ): Promise<Map<string, ReviewTargetSummaryResponseDto>> {
-    const idsByType = new Map<string, string[]>();
-
-    for (const r of rows) {
-      const arr = idsByType.get(r.targetType) ?? [];
-      arr.push(r.targetId);
-      idsByType.set(r.targetType, arr);
-    }
-
-    const map = new Map<string, ReviewTargetSummaryResponseDto>();
-
-    const add = (
-      type: string,
-      items: {
-        id: string;
-        title: string;
-        image: string | null;
-        href: string | null;
-      }[],
-    ) => {
-      for (const i of items) {
-        map.set(`${type}:${i.id}`, {
-          title: i.title,
-          imageUrl: i.image,
-          href: i.href,
-        });
-      }
-    };
-
-    const seasonIds = idsByType.get(WorkTargetType.SEASON);
-    const episodeIds = idsByType.get(WorkTargetType.EPISODE);
-    const [seasons, episodes] = await Promise.all([
-      seasonIds?.length
-        ? this.prisma.season.findMany({
-            where: { id: { in: seasonIds } },
-            select: { id: true, number: true, mediaItemId: true },
-          })
-        : [],
-      episodeIds?.length
-        ? this.prisma.episode.findMany({
-            where: { id: { in: episodeIds } },
-            select: {
-              id: true,
-              number: true,
-              season: { select: { number: true, mediaItemId: true } },
-            },
-          })
-        : [],
-    ]);
-
-    const mediaIds = [
-      ...(idsByType.get(WorkTargetType.MEDIA) ?? []),
-      ...seasons.map((s) => s.mediaItemId),
-      ...episodes.map((e) => e.season.mediaItemId),
-    ];
-
-    if (mediaIds.length) {
-      const items = await this.prisma.mediaItem.findMany({
-        where: { id: { in: mediaIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          type: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        WorkTargetType.MEDIA,
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref(
-            "media",
-            canonicalExternalId(i, i.externalIds),
-            i.type.toLowerCase(),
-          ),
-        })),
-      );
-
-      for (const s of seasons) {
-        const series = map.get(`${WorkTargetType.MEDIA}:${s.mediaItemId}`);
-
-        if (series) {
-          map.set(`${WorkTargetType.SEASON}:${s.id}`, {
-            ...series,
-            seasonNumber: s.number,
-          });
-        }
-      }
-
-      for (const e of episodes) {
-        const series = map.get(
-          `${WorkTargetType.MEDIA}:${e.season.mediaItemId}`,
-        );
-
-        if (series) {
-          map.set(`${WorkTargetType.EPISODE}:${e.id}`, {
-            ...series,
-            seasonNumber: e.season.number,
-            episodeNumber: e.number,
-          });
-        }
-      }
-    }
-
-    const gameIds = idsByType.get(WorkTargetType.GAME);
-
-    if (gameIds?.length) {
-      const items = await this.prisma.gameItem.findMany({
-        where: { id: { in: gameIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        WorkTargetType.GAME,
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("games", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    const bookIds = idsByType.get(WorkTargetType.BOOK);
-
-    if (bookIds?.length) {
-      const items = await this.prisma.bookItem.findMany({
-        where: { id: { in: bookIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        WorkTargetType.BOOK,
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("books", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    const musicIds = idsByType.get(WorkTargetType.MUSIC);
-
-    if (musicIds?.length) {
-      const items = await this.prisma.musicItem.findMany({
-        where: { id: { in: musicIds } },
-        select: {
-          id: true,
-          title: true,
-          coverUrl: true,
-          ...CANONICAL_EXTERNAL_ID_SELECT,
-        },
-      });
-      add(
-        WorkTargetType.MUSIC,
-        items.map((i) => ({
-          id: i.id,
-          title: i.title,
-          image: i.coverUrl,
-          href: this.detailHref("music", canonicalExternalId(i, i.externalIds)),
-        })),
-      );
-    }
-
-    return map;
-  }
-
-  /**
-   * Builds the client route to a work's detail page from its canonical source
-   * id. Media nests the type (`/app/media/movie/42`); the others are flat. Returns
-   * null when the source id is missing (no browsable target).
-   */
-  private detailHref(
-    domain: "media" | "games" | "books" | "music",
-    sourceId: string,
-    mediaType?: string,
-  ): string | null {
-    if (!sourceId) return null;
-    return domain === "media"
-      ? `/app/media/${mediaType}/${sourceId}`
-      : `/app/${domain}/${sourceId}`;
-  }
-
-  /**
-   * Reviews others have written for a target, visible to the viewer. Social-
-   * gated at the controller. Filters by each author's relationship and the
-   * review's own audience; a Figurant's review is always reachable (their
-   * own audience choice doesn't apply — they have no friends by design) but
-   * shown under their derived pseudonym instead of their real identity.
-   */
   /**
    * The review, when the viewer may see it by the rules of `listForTarget`
    * (audience, profile access, blocks). One they can't see answers 404, like
@@ -890,85 +492,189 @@ export class ReviewService {
     return review;
   }
 
+  /**
+   * The reviews of a target the viewer may see, newest first, their own
+   * included: each author's relationship and the review's own audience
+   * decide. A Figurant's review is always reachable (their own audience
+   * choice doesn't apply — they have no friends by design) but never counts
+   * as a friend's: that would narrow the pseudonym down to the viewer's
+   * friend list. Only what sorting and the summary need is read here.
+   */
+  private async visibleReviews(
+    viewerId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+  ): Promise<VisibleReview[]> {
+    const rows = await this.prisma.review.findMany({
+      where: { targetType, targetId },
+      orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        rating: true,
+        visibility: true,
+        user: { select: { id: true, profileAccess: true } },
+      },
+    });
+    const relations = await this.visibility.getRelations(
+      viewerId,
+      rows.flatMap((r) => (r.user && r.user.id !== viewerId ? [r.user] : [])),
+    );
+
+    return rows.flatMap((row): VisibleReview[] => {
+      const base = { id: row.id, rating: row.rating };
+      // Deleted author: the review stays as anonymous content, with no
+      // relationship left to gate it on.
+      if (!row.user) return [{ ...base, mine: false, byFriend: false }];
+
+      if (row.user.id === viewerId) {
+        return [{ ...base, mine: true, byFriend: false }];
+      }
+
+      const relation = relations.get(row.user.id)!;
+
+      if (
+        !resolveReviewVisibility(
+          row.visibility,
+          row.user.profileAccess,
+          relation,
+        )
+      ) {
+        return [];
+      }
+
+      const byFriend =
+        relation.isFriend && row.user.profileAccess !== ProfileAccess.GHOST;
+      return [{ ...base, mine: false, byFriend }];
+    });
+  }
+
+  /**
+   * Others' reviews of a target, one page in the viewer's chosen order. The
+   * viewer's own review has its own route, so it is left out. Social-gated
+   * at the controller.
+   */
   async listForTarget(
     viewerId: string,
     targetType: WorkTargetType,
     targetId: string,
+    page: { sort: ReviewSort; skip: number; take: number },
+  ): Promise<PagedResult<ReviewResponseDto>> {
+    const others = (
+      await this.visibleReviews(viewerId, targetType, targetId)
+    ).filter((r) => !r.mine);
+    let ordered =
+      page.sort === "friends" ? others.filter((r) => r.byFriend) : others;
+    let votes: Map<string, { score: number; myVote: ReviewVoteValue | null }>;
+
+    if (page.sort === "useful") {
+      votes = await voteInfoBatch(
+        this.prisma,
+        ordered.map((r) => r.id),
+        viewerId,
+      );
+      const score = (id: string) => votes.get(id)?.score ?? 0;
+      // A stable sort: equal scores keep the newest first.
+      ordered = [...ordered].sort((a, b) => score(b.id) - score(a.id));
+    }
+
+    const window = ordered.slice(page.skip, page.skip + page.take + 1);
+    const shown = window.slice(0, page.take);
+    votes ??= await voteInfoBatch(
+      this.prisma,
+      shown.map((r) => r.id),
+      viewerId,
+    );
+
+    return {
+      items: await this.reviewDtos(
+        viewerId,
+        targetType,
+        targetId,
+        shown,
+        votes,
+      ),
+      hasMore: window.length > page.take,
+    };
+  }
+
+  /** The count, averages and spread of the reviews the viewer may see, theirs included. */
+  async summaryForTarget(
+    viewerId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+  ): Promise<ReviewSummaryResponseDto> {
+    const visible = await this.visibleReviews(viewerId, targetType, targetId);
+    const mean = (ratings: number[]) =>
+      ratings.length === 0
+        ? null
+        : ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
+    const distribution = Array<number>(11).fill(0);
+    for (const review of visible) distribution[Math.round(review.rating)]++;
+
+    return {
+      count: visible.length,
+      othersCount: visible.filter((r) => !r.mine).length,
+      average: mean(visible.map((r) => r.rating)),
+      friendsAverage: mean(
+        visible.filter((r) => r.byFriend).map((r) => r.rating),
+      ),
+      distribution,
+    };
+  }
+
+  /** Full DTOs for one page of visible reviews, in the page's order. */
+  private async reviewDtos(
+    viewerId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+    page: VisibleReview[],
+    votes: Map<string, { score: number; myVote: ReviewVoteValue | null }>,
   ): Promise<ReviewResponseDto[]> {
+    if (page.length === 0) return [];
     const rows = await this.prisma.review.findMany({
-      where: { targetType, targetId },
-      orderBy: { updatedAt: "desc" },
+      where: { id: { in: page.map((r) => r.id) } },
       include: { user: { select: AUTHOR_SELECT } },
     });
-
-    const authorIds = rows
-      .map((r) => r.user?.id)
-      .filter((id): id is string => !!id);
-    const uniqueAuthorIds = [...new Set(authorIds)];
-    const gamificationEnabled = isGamificationEnabled(this.config);
-    const [voteMap, xpMap] = await Promise.all([
-      this.voteInfoBatch(
-        rows.map((r) => r.id),
-        viewerId,
-      ),
-      fetchXpByUser(this.prisma, uniqueAuthorIds),
+    const rowById = new Map(rows.map((r) => [r.id, r]));
+    const authors = rows.flatMap((r) => (r.user ? [r.user] : []));
+    const xpMap = await fetchXpByUser(this.prisma, [
+      ...new Set(authors.map((a) => a.id)),
     ]);
     // Same rows AUTHOR_SELECT already fetched for profileAccess/anonymized —
     // reused here instead of a second query (see xp-lookup.util.ts's doc
     // comment on withXp).
     const hideProgressionByUser = new Map(
-      rows
-        .filter(
-          (r): r is typeof r & { user: NonNullable<typeof r.user> } => !!r.user,
-        )
-        .map((r) => [r.user.id, r.user.preferences?.hideProgression ?? false]),
+      authors.map((a) => [a.id, a.preferences?.hideProgression ?? false]),
     );
-    const votesFor = (id: string) =>
-      voteMap.get(id) ?? { score: 0, myVote: null };
-    const withBadges = (
-      author: UserSummaryResponseDto,
-    ): UserSummaryResponseDto =>
-      withXp(
-        author,
+    const gamificationEnabled = isGamificationEnabled(this.config);
+
+    return page.flatMap((visible) => {
+      const row = rowById.get(visible.id);
+      if (!row) return [];
+      const voteInfo = votes.get(row.id) ?? { score: 0, myVote: null };
+      if (!row.user) return [this.toDto(row, null, voteInfo)];
+
+      const shown = anonymizeAuthor(
+        toUserSummaryDto(row.user),
         viewerId,
-        xpMap,
-        gamificationEnabled,
-        hideProgressionByUser,
+        targetType,
+        targetId,
       );
-
-    const visible: ReviewResponseDto[] = [];
-
-    for (const row of rows) {
-      if (!row.user) {
-        // Deleted author: the review stays as anonymous content — no
-        // privacy relationship left to gate visibility on.
-        visible.push(this.toDto(row, null, votesFor(row.id)));
-        continue;
-      }
-
-      const author = toUserSummaryDto(row.user);
-
-      if (author.id === viewerId) {
-        visible.push(this.toDto(row, withBadges(author), votesFor(row.id)));
-        continue;
-      }
-
-      const relation = await this.visibility.getRelation(viewerId, author);
-
-      if (
-        resolveReviewVisibility(row.visibility, author.profileAccess, relation)
-      ) {
-        const shown = anonymizeAuthor(author, viewerId, targetType, targetId);
-        // A pseudonymous author must stay unlinkable — flagging them as a
-        // friend would narrow the pseudonym down to the viewer's friend list.
-        const byFriend = relation.isFriend && !shown.anonymized;
-        visible.push(
-          this.toDto(row, withBadges(shown), votesFor(row.id), byFriend),
-        );
-      }
-    }
-
-    return visible;
+      return [
+        this.toDto(
+          row,
+          withXp(
+            shown,
+            viewerId,
+            xpMap,
+            gamificationEnabled,
+            hideProgressionByUser,
+          ),
+          voteInfo,
+          visible.byFriend,
+        ),
+      ];
+    });
   }
 
   /**

@@ -3,23 +3,12 @@
   // range), the progress through the edition and the reading pace.
   import type {
     BookEntryDto,
-    BookReadingDto,
     BookSessionDto,
-    BookSessionSummaryDto,
-    CreateBookSessionDto,
-    UpdateBookSessionDto,
   } from "#lib/api/generated/contracts.js";
   import type { QueryKey } from "@tanstack/svelte-query";
 
-  import {
-    createBookSession,
-    deleteBookSession,
-    getBookSessions,
-    updateBookSession,
-  } from "#lib/api/books.js";
-  import { keys } from "#lib/api/keys.js";
+  import { BOOK_SESSIONS } from "#lib/books/book-sessions.js";
   import { m } from "#lib/paraglide/messages.js";
-  import type { SessionDomain } from "#lib/sessions/session-domain.js";
   import { formatSessionMinutes } from "#lib/sessions/session-presentation.js";
   import SessionDock from "#lib/sessions/SessionDock.svelte";
   import AnimatedNumberInput from "#lib/ui/AnimatedNumberInput.svelte";
@@ -38,71 +27,6 @@
   } = $props();
 
   type PageMode = "quantity" | "range";
-
-  const domain: SessionDomain<
-    BookSessionDto,
-    BookReadingDto,
-    BookSessionSummaryDto,
-    CreateBookSessionDto,
-    UpdateBookSessionDto
-  > = {
-    timerDomain: "BOOKS",
-    doneStatus: "READ",
-    quickDurations: [15, 30, 45, 60],
-    defaultDuration: 0,
-    durationRequired: false,
-    emptyArt: "book",
-    keys: {
-      root: keys.books.sessionsRoot,
-      page: keys.books.sessions,
-      stats: keys.stats.books,
-    },
-    api: {
-      list: getBookSessions,
-      create: createBookSession,
-      update: updateBookSession,
-      remove: deleteBookSession,
-    },
-    cycleNumber: (session) => session.readingNumber,
-    activeCycle: (summary) => summary.activeReading,
-    restoreBody: (session) =>
-      session.startPage === null
-        ? { pagesRead: session.pagesRead }
-        : { startPage: session.startPage, endPage: session.endPage! },
-    messages: {
-      addShort: m.book_session_add_short,
-      addTitle: m.book_session_add_title,
-      notesPlaceholder: m.book_session_notes_placeholder,
-      historyDescription: (count) =>
-        count === 1
-          ? m.book_session_history_grouped_one()
-          : m.book_session_history_grouped_many({ count }),
-      historyItem: (session) =>
-        session.readingNumber === null
-          ? m.book_session_history_standalone({ count: session.pagesRead })
-          : session.startPage === null
-            ? m.book_session_history_quantity({ count: session.pagesRead })
-            : m.book_session_history_range({
-                start: session.startPage,
-                end: session.endPage!,
-              }),
-      cycle: (number) => m.book_cycle_current({ number }),
-      completed: (count) =>
-        count === 1
-          ? m.book_cycle_completed_one()
-          : m.book_cycle_completed_many({ count }),
-      completedDetail: (reading) =>
-        m.book_cycle_completed_detail({
-          number: reading.number,
-          count: reading.referencePageCount ?? reading.currentPage,
-        }),
-      restart: m.session_cycle_restart_book,
-      restartHelp: m.session_cycle_restart_book_help,
-      continue: m.session_cycle_continue_book,
-      continueHelp: m.session_cycle_continue_book_help,
-      historyOnlyHelp: m.session_cycle_history_only_book_help,
-    },
-  };
 
   const pageModeOptions = $derived([
     { value: "quantity" as const, label: m.book_session_mode_quantity() },
@@ -152,7 +76,7 @@
 </script>
 
 <SessionDock
-  {domain}
+  domain={BOOK_SESSIONS}
   {entry}
   cycles={entry.readings}
   trackedMinutes={entry.trackedReadingMinutes}

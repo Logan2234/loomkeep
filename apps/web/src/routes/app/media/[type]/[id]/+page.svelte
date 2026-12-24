@@ -46,6 +46,7 @@
   import ProviderMark from "#lib/work/ProviderMark.svelte";
   import RelatedCarousel from "#lib/work/RelatedCarousel.svelte";
   import ReviewsSection from "#lib/reviews/ReviewsSection.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { OMDB_API } from "#lib/constants/external-links.js";
   import {
@@ -63,11 +64,13 @@
   import { timeLeftToWatch } from "#lib/library/pile.js";
   import { type MediaType } from "@loomkeep/shared/enums";
   import {
+    isAnimeUnaired,
+    isMovieUpcoming,
+    workPath,
     isDormant,
     isGhost,
     progressPercent,
-  } from "@loomkeep/shared/contracts";
-  import { isAnimeUnaired, isMovieUpcoming } from "@loomkeep/shared/rules";
+  } from "@loomkeep/shared/rules";
 
   import { useQueryClient } from "@tanstack/svelte-query";
   import { slide } from "svelte/transition";
@@ -76,6 +79,7 @@
   import CastSection from "./components/CastSection.svelte";
   import SagaSection from "./components/SagaSection.svelte";
   import EpisodesSection from "./components/EpisodesSection.svelte";
+  import MediaPage from "./components/MediaPage.svelte";
   import WhereToWatch from "./components/WhereToWatch.svelte";
 
   const DIRECTOR_LABELS: Record<MediaType, string> = {
@@ -329,7 +333,37 @@
   </div>
 {/if}
 
-{#if detail}
+{#if detail && isUiV2()}
+  <MediaPage
+    {detail}
+    extras={extras ?? undefined}
+    entry={entry && { ...entry, replays }}
+    {upcoming}
+    estimatedEnd={estimatedCompletionDate}
+    saving={saving || movieAlertsMut.loading}
+    seasons={orderedSeasons}
+    {reviewMeta}
+    onAdd={() => addMut.mutate()}
+    onPatch={(changes) => {
+      if (changes.status === "COMPLETED") tapFeedback();
+      patchMut.mutate(changes as Parameters<typeof updateLibraryEntry>[1]);
+    }}
+    onRemove={entryTracking.remove}
+    onAddReplay={() => {
+      tapFeedback();
+      addReplayMut.mutate();
+    }}
+    onRemoveReplay={entryTracking.removeReplay}
+    onToggleMovieAlerts={() =>
+      movieAlertsMut.mutate(!entry?.movieReleaseAlertsEnabled)}
+    onToggleEpisodeAlerts={() =>
+      episodeAlertsMut.mutate(!entry?.episodeAlertsMuted)}
+    onShare={() => (sharing = true)}
+    onTrailer={extras?.trailerVideoId ? openTrailer : undefined}
+    onEnlargeCover={() => openLightbox(detail?.coverUrl ?? null)}
+    {reload}
+    onError={(message) => (episodesError = message)} />
+{:else if detail}
   <WorkHero
     title={detail.title}
     backdropUrl={detail.backdropUrl || null}
@@ -551,7 +585,7 @@
           {#if trackingExpanded}
             <div
               class="flex flex-col gap-4 px-4 py-4"
-              transition:slide|global={{ duration: reduced ? 0 : 200 }}>
+              transition:slide={{ duration: reduced ? 0 : 200 }}>
               <OwnershipField
                 status={entry.ownershipStatus}
                 source={entry.ownershipSource}
@@ -726,7 +760,11 @@
           title={m.media_similar_titles()}
           items={extras.similar.map((s) => ({
             key: `${s.source}:${s.sourceId}`,
-            href: `/app/media/${s.type.toLowerCase()}/${s.sourceId}`,
+            href: workPath({
+              domain: "MEDIA",
+              type: s.type,
+              sourceId: s.sourceId,
+            }),
             cover: s.coverUrl,
             title: s.title,
           }))} />
@@ -775,9 +813,14 @@
       </div>
     {/if}
   </div>
+{:else if !error}
+  <DetailHeroSkeleton backHref="/app/media" backLabel={m.common_Media()} />
+{/if}
 
+{#if detail}
   {#if sharing}
     <ShareWorkModal
+      backdropUrl={detail.backdropUrl || null}
       work={mediaWork(detail)}
       sendable={!detail.isAdult}
       onclose={() => (sharing = false)} />
@@ -792,6 +835,4 @@
       bind:index={lightboxIndex}
       onClose={() => (lightboxOpen = false)} />
   {/if}
-{:else if !error}
-  <DetailHeroSkeleton />
 {/if}

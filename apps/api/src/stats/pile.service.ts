@@ -9,7 +9,7 @@ import { DomainGateService } from "../users/domain-gate.service";
 import type {
   DomainPileResponseDto,
   PileSummaryResponseDto,
-} from "./dto/pile-summary-response.dto";
+} from "../work/dto/pile-summary-response.dto";
 import { filterEnabledDomains } from "./enabled-domains.util";
 
 /**

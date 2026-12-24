@@ -11,6 +11,8 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
 import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { AppException } from "../common/app.exception";
+import { HOUR_MS } from "../common/date.util";
+import { ExpiringCache } from "../common/expiring-cache.util";
 import { GameSagaService } from "../games/game-saga.service";
 import {
   IgdbProvider,
@@ -19,33 +21,33 @@ import {
   type ProviderGameFranchise,
 } from "../games/providers/igdb.provider";
 import { MediaProgressService } from "../media/media-progress.service";
-import { TmdbProvider } from "../media/providers/tmdb.provider";
+import { TmdbCreatorProvider } from "../media/providers/tmdb-creator.provider";
 import { MusicArtistService } from "../music/music-artist.service";
 import { MusicLibraryService } from "../music/music-library.service";
 import { AgeGateService } from "../users/age-gate.service";
-import type { FranchisePageResponseDto } from "./dto/franchise-page-response.dto";
+import type { FranchisePageResponseDto } from "../work/dto/franchise-page-response.dto";
 import type {
   CreatorWorkResponseDto,
   PersonPageResponseDto,
-} from "./dto/person-page-response.dto";
-import type { StudioPageResponseDto } from "./dto/studio-page-response.dto";
+} from "../work/dto/person-page-response.dto";
+import type { StudioPageResponseDto } from "../work/dto/studio-page-response.dto";
 
 // A filmography barely moves within a day; the viewer's statuses are read
 // fresh on every request, outside this cache.
-const PAGE_TTL_MS = 12 * 60 * 60 * 1000;
+const PAGE_TTL_MS = 12 * HOUR_MS;
 const PAGE_CACHE_SIZE = 500;
 
 /** Creator pages: a person's works, each with the viewer's own status. */
 @Injectable()
 export class CreatorService {
-  // Provider pages (people, studios, catalogue pages), oldest out first.
-  private readonly pages = new Map<
-    string,
-    { fetchedAt: number; value: unknown }
-  >();
+  // Provider pages: people, studios, catalogue pages.
+  private readonly pages = new ExpiringCache<unknown>(
+    PAGE_TTL_MS,
+    PAGE_CACHE_SIZE,
+  );
 
   constructor(
-    private readonly tmdb: TmdbProvider,
+    private readonly tmdbCreators: TmdbCreatorProvider,
     private readonly openLibrary: OpenLibraryProvider,
     private readonly igdb: IgdbProvider,
     private readonly library: MediaProgressService,
@@ -133,7 +135,7 @@ export class CreatorService {
         case CreatorSource.MUSICBRAINZ:
           return this.musicArtists.getArtistPage(id, lang ?? "en");
         default:
-          return this.tmdb.getPersonPage(id, lang);
+          return this.tmdbCreators.getPersonPage(id, lang);
       }
     });
   }
@@ -159,7 +161,7 @@ export class CreatorService {
 
     const page = await this.cached(
       `studio:${source}:${kind}:${id}:${lang ?? ""}`,
-      () => this.tmdb.getStudioPage(kind, id, lang),
+      () => this.tmdbCreators.getStudioPage(kind, id, lang),
     );
     return {
       ...page,
@@ -180,7 +182,7 @@ export class CreatorService {
     const { type, order, page } = query;
     const result = await this.cached(
       `works:${source}:${kind}:${id}:${type}:${order}:${page}:${lang ?? ""}`,
-      () => this.tmdb.getStudioWorks(kind, id, type, order, page, lang),
+      () => this.tmdbCreators.getStudioWorks(kind, id, type, order, page, lang),
     );
     return {
       ...result,
@@ -314,19 +316,8 @@ export class CreatorService {
     }));
   }
 
-  private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
-    const hit = this.pages.get(key);
-    if (hit && Date.now() - hit.fetchedAt < PAGE_TTL_MS) return hit.value as T;
-
-    const value = await load();
-    this.pages.delete(key);
-    this.pages.set(key, { fetchedAt: Date.now(), value });
-
-    if (this.pages.size > PAGE_CACHE_SIZE) {
-      this.pages.delete(this.pages.keys().next().value!);
-    }
-
-    return value;
+  private cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+    return this.pages.getOrLoad(key, load) as Promise<T>;
   }
 }
 

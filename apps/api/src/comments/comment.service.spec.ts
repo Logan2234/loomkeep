@@ -13,6 +13,8 @@ import { BlockService } from "../social/block.service";
 import type { VisibilityService } from "../social/visibility.service";
 import type { ViewerRelation } from "../social/visibility.util";
 import { stubAchievements, stubXp } from "../test-utils/stubs";
+import { CommentMentionService } from "./comment-mention.service";
+import { CommentNotifierService } from "./comment-notifier.service";
 import { CommentService, REPLY_PREVIEW_LIMIT } from "./comment.service";
 
 const TARGET_ROW = {
@@ -21,6 +23,14 @@ const TARGET_ROW = {
   canonicalSource: "TMDB",
   externalIds: [],
 };
+
+// One row whatever the id asked for: looked up to exist, then to be linked.
+const targetTable = (row: object) => ({
+  findUnique: vi.fn().mockResolvedValue(row),
+  findMany: vi.fn(({ where }: { where: { id: { in: string[] } } }) =>
+    Promise.resolve(where.id.in.map((id) => ({ ...row, id }))),
+  ),
+});
 
 const AUTHOR = {
   id: "author",
@@ -115,15 +125,15 @@ function make(
       findUnique: vi.fn().mockResolvedValue(null),
     },
     mediaEntry: {
-      findUnique: vi.fn().mockResolvedValue({ id: "entry-1" }),
+      findMany: vi.fn().mockResolvedValue([{ mediaItemId: "m1" }]),
       ...overrides.mediaEntry,
     },
     gameEntry: {
-      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
       ...overrides.gameEntry,
     },
     bookEntry: {
-      findUnique: vi.fn().mockResolvedValue(null),
+      findMany: vi.fn().mockResolvedValue([]),
       ...overrides.bookEntry,
     },
     block: {
@@ -153,10 +163,10 @@ function make(
     // row to exist, resolveWorkHref() destructures canonicalSource/externalIds.
     // An empty externalIds keeps the href null, as it was when these mocks
     // returned nothing at all.
-    mediaItem: { findUnique: vi.fn().mockResolvedValue(TARGET_ROW) },
-    gameItem: { findUnique: vi.fn().mockResolvedValue(TARGET_ROW) },
-    bookItem: { findUnique: vi.fn().mockResolvedValue(TARGET_ROW) },
-    musicItem: { findUnique: vi.fn().mockResolvedValue(TARGET_ROW) },
+    mediaItem: targetTable(TARGET_ROW),
+    gameItem: targetTable(TARGET_ROW),
+    bookItem: targetTable(TARGET_ROW),
+    musicItem: targetTable(TARGET_ROW),
     userScore: { findMany: vi.fn().mockResolvedValue([]) },
     commentMention: { findMany: vi.fn().mockResolvedValue([]) },
     commentThreadRead: { upsert: vi.fn() },
@@ -180,17 +190,20 @@ function make(
     emitToUser: vi.fn(),
   } as unknown as EventsGateway;
 
+  const mentions = new CommentMentionService(prisma, visibility);
+
   return {
     svc: new CommentService(
       prisma,
-      visibility,
-      notifications,
       xp,
       CONFIG,
       achievements,
       blocks,
       events,
+      mentions,
+      new CommentNotifierService(prisma, notifications, CONFIG, blocks, events),
     ),
+    mentions,
     prisma,
     notifications,
     xp,
@@ -263,7 +276,7 @@ describe("CommentService.list — Figurant pseudonym", () => {
     const page = await svc.list("viewer", "MEDIA" as never, "m1");
     expect(page.items[0].author!.anonymized).toBe(true);
     expect(page.items[0].author!.username).toBe("");
-    expect(page.items[0].author!.displayName).toMatch(/^Figurant n°\d{6}$/u);
+    expect(page.items[0].author!.displayName).toMatch(/^Figurant #\d{6}$/u);
   });
 
   it("shows the real identity to the Figurant author themself", async () => {
@@ -745,7 +758,7 @@ describe("CommentService.create", () => {
   });
 });
 
-describe("CommentService.participants", () => {
+describe("CommentMentionService.participants", () => {
   it("offers recent channel authors, filters the username search and hides blocks", async () => {
     const lo = {
       ...AUTHOR,
@@ -767,7 +780,7 @@ describe("CommentService.participants", () => {
       username: "loviewer",
       avatarUpdatedAt: null,
     };
-    const { svc, prisma } = make({
+    const { mentions, prisma } = make({
       comment: {
         findMany: vi.fn().mockResolvedValue([
           { authorId: self.id, author: self },
@@ -781,7 +794,7 @@ describe("CommentService.participants", () => {
     });
 
     await expect(
-      svc.participants("viewer", "MEDIA" as never, "m1", "lo"),
+      mentions.participants("viewer", "MEDIA" as never, "m1", "lo"),
     ).resolves.toEqual([
       expect.objectContaining({ username: "logan", avatarUrl: null }),
     ]);
@@ -982,11 +995,37 @@ describe("CommentService.react", () => {
           targetId: "m1",
         }),
       },
-      mediaEntry: { findUnique: vi.fn().mockResolvedValue(null) },
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
     });
 
     await expect(svc.react("viewer", "c1", "LIKE" as never)).rejects.toThrow();
     expect(prisma.commentReaction.upsert).not.toHaveBeenCalled();
+  });
+
+  it("looks an episode's series up in the library", async () => {
+    const { svc, prisma } = make({
+      comment: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: "c1",
+          deletedAt: null,
+          authorId: "author",
+          targetType: "EPISODE",
+          targetId: "e1",
+        }),
+      },
+      season: { findFirst: vi.fn().mockResolvedValue({ mediaItemId: "m9" }) },
+      mediaEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    });
+
+    await expect(svc.react("viewer", "c1", "LIKE" as never)).rejects.toThrow();
+    expect(prisma.season.findFirst).toHaveBeenCalledWith({
+      where: { episodes: { some: { id: "e1" } } },
+      select: { mediaItemId: true },
+    });
+    expect(prisma.mediaEntry.findMany).toHaveBeenCalledWith({
+      where: { userId: "viewer", mediaItemId: { in: ["m9"] } },
+      select: { mediaItemId: true },
+    });
   });
 
   it("rejects reacting to a blocked account", async () => {
@@ -1023,11 +1062,14 @@ describe("CommentService.react", () => {
       },
       reaction: { count: vi.fn().mockResolvedValue(10) },
     });
-    (prisma.mediaItem.findUnique as Mock).mockResolvedValue({
-      ...TARGET_ROW,
-      title: "Severance",
-      externalIds: [{ source: "TMDB", externalId: "95396" }],
-    });
+    Object.assign(
+      prisma.mediaItem,
+      targetTable({
+        ...TARGET_ROW,
+        title: "Severance",
+        externalIds: [{ source: "TMDB", externalId: "95396" }],
+      }),
+    );
     await svc.react("someone", "c1", "LIKE" as never);
     // The count and the work travel as data: the bell words them in the
     // reader's own language.
@@ -1283,11 +1325,14 @@ describe("CommentService — with Messages on", () => {
 
   it("still rings the bell for a reply, which the Œuvres tab counts too", async () => {
     const { svc, prisma, notifications } = replying();
-    (prisma.mediaItem.findUnique as Mock).mockResolvedValue({
-      ...TARGET_ROW,
-      title: "Severance",
-      externalIds: [{ source: "TMDB", externalId: "95396" }],
-    });
+    Object.assign(
+      prisma.mediaItem,
+      targetTable({
+        ...TARGET_ROW,
+        title: "Severance",
+        externalIds: [{ source: "TMDB", externalId: "95396" }],
+      }),
+    );
     await svc.create("viewer", reply);
 
     expect(notifications.create).toHaveBeenCalledWith(
@@ -1296,6 +1341,24 @@ describe("CommentService — with Messages on", () => {
         type: "COMMENT_REPLY",
         data: expect.objectContaining({ workTitle: "Severance" }),
       }),
+    );
+  });
+
+  it("keeps a comment tagged as spoiler out of the notification", async () => {
+    const { svc, prisma, notifications } = replying();
+    vi.mocked(prisma.comment.create).mockResolvedValue(
+      commentRow({
+        id: "reply1",
+        parentId: "root1",
+        authorId: "viewer",
+        text: "he dies",
+        spoilerTag: true,
+      }) as never,
+    );
+    await svc.create("viewer", { ...reply, spoilerTag: true });
+
+    expect(notifications.create).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "COMMENT_REPLY", body: null }),
     );
   });
 

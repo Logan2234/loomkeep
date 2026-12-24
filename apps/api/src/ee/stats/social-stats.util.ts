@@ -1,5 +1,11 @@
 import type { RatingVsCommunityDto } from "@loomkeep/shared/contracts";
-import { RATING_VS_COMMUNITY_MIN_SAMPLE } from "@loomkeep/shared/contracts";
+
+/**
+ * "Your average vs the community" needs enough works rated by both you and
+ * at least one other user to mean anything — below the threshold it reads
+ * as noise, so the front shows a "pas assez de données" guard instead.
+ */
+const RATING_VS_COMMUNITY_MIN_SAMPLE = 10;
 
 export function computeAvgReviewLength(
   texts: (string | null)[],

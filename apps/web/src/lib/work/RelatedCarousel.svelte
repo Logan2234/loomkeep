@@ -2,6 +2,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { tick, type Snippet } from "svelte";
   import Carousel from "../ui/Carousel.svelte";
+  import CoverFrame from "#lib/work/CoverFrame.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Poster from "./Poster.svelte";
 
   let {
@@ -30,10 +32,12 @@
     void items;
     void tick().then(() => carousel?.scrollToStart());
   });
+
+  const v2 = isUiV2();
 </script>
 
 {#if loading && items.length === 0}
-  <section class="mt-10">
+  <section class="v2:mt-0 mt-10">
     <h2 class="font-display mb-3 text-xl font-bold">{title}</h2>
     <div role="status" aria-busy="true">
       <span class="sr-only">{m.common_loading()}</span>
@@ -52,7 +56,7 @@
     </div>
   </section>
 {:else if items.length > 0}
-  <section class="mt-10">
+  <section class="v2:mt-0 mt-10">
     {#if more}
       <div
         class="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -76,11 +80,20 @@
       keyOf={(item) => item.key}
       label={title}>
       {#snippet card(item)}
-        <a href={item.href} class="block w-28 sm:w-32">
-          <div class="card hover:border-accent transition-colors">
-            <Poster src={item.cover} title={item.title} alt="" {square} />
-          </div>
-          <p class="mt-1.5 truncate text-xs font-semibold">{item.title}</p>
+        <a href={item.href} class="group isolate block w-28 sm:w-32">
+          {#if v2}
+            <CoverFrame src={item.cover}>
+              <Poster src={item.cover} title={item.title} alt="" {square} />
+            </CoverFrame>
+          {:else}
+            <div class="card hover:border-accent transition-colors">
+              <Poster src={item.cover} title={item.title} alt="" {square} />
+            </div>
+          {/if}
+          <p
+            class="v2:mt-2 v2:text-sm v2:whitespace-normal v2:line-clamp-2 v2:leading-snug mt-1.5 truncate text-xs font-semibold">
+            {item.title}
+          </p>
         </a>
       {/snippet}
     </Carousel>

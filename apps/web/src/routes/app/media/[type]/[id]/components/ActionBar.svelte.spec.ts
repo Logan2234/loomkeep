@@ -15,6 +15,8 @@ const entry: LibraryEntryDto = {
     coverUrl: null,
     canonicalSource: "TMDB",
     sourceId: "1",
+    runtimeMin: null,
+    releaseYear: null,
   },
   status: "PLANNED",
   rating: null,

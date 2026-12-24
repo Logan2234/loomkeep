@@ -12,6 +12,8 @@ import type { ReviewService } from "../reviews/review.service";
 import type { BlockService } from "../social/block.service";
 import type { WorkCard } from "./chat-work.service";
 import { ChatService } from "./chat.service";
+import { ConversationService } from "./conversation.service";
+import { MessageCardService } from "./message-card.service";
 
 const ME = "me";
 const LEA = "lea";
@@ -237,8 +239,12 @@ function setup(
     messageCards: vi.fn().mockResolvedValue(new Map()),
   } as unknown as ListService;
 
+  const cards = new MessageCardService(prisma, reviews, lists);
+  const conversations = new ConversationService(prisma, blocks, events, cards);
+
   return {
-    service: new ChatService(prisma, blocks, events, push, reviews, lists),
+    service: new ChatService(prisma, events, push, conversations, cards),
+    conversations,
     prisma,
     events,
     push,
@@ -270,14 +276,14 @@ describe("ChatService", () => {
   // What spends a chat push's buttons (audit 2026-11-17, SEC-14).
   describe("isUnread", () => {
     function unread(lastReadAt: string, sentAt: string | null) {
-      const { service, prisma } = setup();
+      const { conversations, prisma } = setup();
       (prisma.conversationMember.findUnique as Mock).mockResolvedValueOnce({
         lastReadAt: new Date(lastReadAt),
       });
       (prisma.message as unknown as { findFirst: Mock }).findFirst = vi
         .fn()
         .mockResolvedValue(sentAt ? { createdAt: new Date(sentAt) } : null);
-      return service.isUnread(ME, "cv1", "m1");
+      return conversations.isUnread(ME, "cv1", "m1");
     }
 
     it("is true for a message sent after the last read", async () => {
@@ -299,30 +305,40 @@ describe("ChatService", () => {
 
   describe("open", () => {
     it("starts one conversation per pair of friends, keyed by both sorted ids", async () => {
-      const { service, prisma } = setup();
+      const { conversations, prisma } = setup();
 
-      await service.open(ME, LEA);
+      await conversations.open(ME, LEA);
 
       expect(prisma.conversation.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ where: { pairKey: "lea:me" } }),
       );
     });
 
+    it("finds the friend whatever the case of the username", async () => {
+      const { conversations, prisma } = setup();
+
+      await conversations.open(ME, "Lea");
+
+      expect(prisma.user.findUnique).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { username: "lea" } }),
+      );
+    });
+
     // A PRIVATE account that accepted a follow counts as a friend on its
     // profile, but writing to someone asks for both follows.
     it("refuses an account that doesn't follow back", async () => {
-      const { service, prisma } = setup({ friends: false });
+      const { conversations, prisma } = setup({ friends: false });
 
-      await expectCode(service.open(ME, LEA), ErrorCode.ChatNotFriends);
+      await expectCode(conversations.open(ME, LEA), ErrorCode.ChatNotFriends);
       expect(prisma.conversation.upsert).not.toHaveBeenCalled();
     });
   });
 
   describe("an admin on either side", () => {
     it("opens a conversation with someone who isn't a friend", async () => {
-      const { service, prisma } = setup({ friends: false, admin: true });
+      const { conversations, prisma } = setup({ friends: false, admin: true });
 
-      await service.open(ME, LEA);
+      await conversations.open(ME, LEA);
 
       expect(prisma.conversation.upsert).toHaveBeenCalledWith(
         expect.objectContaining({ where: { pairKey: "lea:me" } }),
@@ -330,13 +346,13 @@ describe("ChatService", () => {
     });
 
     it("opens it even when the other user blocked them", async () => {
-      const { service, prisma } = setup({
+      const { conversations, prisma } = setup({
         friends: false,
         blockedByPeer: true,
         admin: true,
       });
 
-      await service.open(ME, LEA);
+      await conversations.open(ME, LEA);
 
       expect(prisma.conversation.upsert).toHaveBeenCalled();
     });
@@ -350,17 +366,17 @@ describe("ChatService", () => {
     });
 
     it("lets the conversation be read through a block", async () => {
-      const { service } = setup({ blockedByPeer: true, admin: true });
+      const { conversations } = setup({ blockedByPeer: true, admin: true });
 
-      const conversation = await service.get(ME, "cv1");
+      const conversation = await conversations.get(ME, "cv1");
 
       expect(conversation.id).toBe("cv1");
     });
 
     it("searches every account, not just friends", async () => {
-      const { service, prisma } = setup({ friends: false, admin: true });
+      const { conversations, prisma } = setup({ friends: false, admin: true });
 
-      await service.friends(ME, "lea");
+      await conversations.friends(ME, "lea");
 
       const { where } = (prisma.user.findMany as Mock).mock.calls[0][0];
       expect(where).not.toHaveProperty("followers");
@@ -368,9 +384,9 @@ describe("ChatService", () => {
     });
 
     it("still lists friends only when nothing is searched", async () => {
-      const { service, prisma } = setup({ admin: true });
+      const { conversations, prisma } = setup({ admin: true });
 
-      await service.friends(ME);
+      await conversations.friends(ME);
 
       const { where } = (prisma.user.findMany as Mock).mock.calls[0][0];
       expect(where).toHaveProperty("followers");
@@ -379,9 +395,12 @@ describe("ChatService", () => {
 
   describe("a regular user", () => {
     it("can't start a conversation with an admin who isn't a friend", async () => {
-      const { service, prisma } = setup({ friends: false, peerAdmin: true });
+      const { conversations, prisma } = setup({
+        friends: false,
+        peerAdmin: true,
+      });
 
-      await expectCode(service.open(ME, LEA), ErrorCode.ChatNotFriends);
+      await expectCode(conversations.open(ME, LEA), ErrorCode.ChatNotFriends);
       expect(prisma.conversation.upsert).not.toHaveBeenCalled();
     });
 
@@ -394,9 +413,9 @@ describe("ChatService", () => {
     });
 
     it("searches friends only", async () => {
-      const { service, prisma } = setup();
+      const { conversations, prisma } = setup();
 
-      await service.friends(ME, "lea");
+      await conversations.friends(ME, "lea");
 
       const { where } = (prisma.user.findMany as Mock).mock.calls[0][0];
       expect(where).toHaveProperty("followers");
@@ -414,12 +433,12 @@ describe("ChatService", () => {
 
   describe("the conversation list", () => {
     it("leaves out conversations removed from it, pinned ones first", async () => {
-      const { service, prisma } = setup();
+      const { conversations, prisma } = setup();
       (prisma.conversationMember.findMany as Mock).mockResolvedValue([
         { ...membership(), pinnedAt: new Date("2026-10-07T08:00:00Z") },
       ]);
 
-      const { items } = await service.list(
+      const { items } = await conversations.list(
         ME,
         parsePageQuery(undefined, undefined, 40),
       );
@@ -437,10 +456,10 @@ describe("ChatService", () => {
     });
 
     it("pins and unpins for the viewer only", async () => {
-      const { service, prisma } = setup();
+      const { conversations, prisma } = setup();
 
-      await service.setPinned(ME, "cv1", true);
-      await service.setPinned(ME, "cv1", false);
+      await conversations.setPinned(ME, "cv1", true);
+      await conversations.setPinned(ME, "cv1", false);
 
       const calls = (prisma.conversationMember.update as Mock).mock.calls;
       expect(calls.map(([arg]) => arg)).toEqual([
@@ -460,9 +479,9 @@ describe("ChatService", () => {
     });
 
     it("removes a conversation from the viewer's list, read and unpinned", async () => {
-      const { service, prisma } = setup();
+      const { conversations, prisma } = setup();
 
-      await service.hide(ME, "cv1");
+      await conversations.hide(ME, "cv1");
 
       const update = prisma.conversationMember.update as Mock;
       expect(update).toHaveBeenCalledWith({
@@ -489,15 +508,15 @@ describe("ChatService", () => {
     });
 
     it("refuses a conversation the viewer isn't in", async () => {
-      const { service, prisma } = setup();
+      const { conversations, prisma } = setup();
       (prisma.conversationMember.findUnique as Mock).mockResolvedValue(null);
 
       await expectCode(
-        service.hide(ME, "cv9"),
+        conversations.hide(ME, "cv9"),
         ErrorCode.ChatConversationNotFound,
       );
       await expectCode(
-        service.setPinned(ME, "cv9", true),
+        conversations.setPinned(ME, "cv9", true),
         ErrorCode.ChatConversationNotFound,
       );
       expect(prisma.conversationMember.update).not.toHaveBeenCalled();
@@ -1161,10 +1180,10 @@ describe("ChatService", () => {
   });
 
   it("hides a conversation from whoever the other member blocked", async () => {
-    const { service } = setup({ blockedByPeer: true });
+    const { conversations } = setup({ blockedByPeer: true });
 
     await expectCode(
-      service.get(ME, "cv1"),
+      conversations.get(ME, "cv1"),
       ErrorCode.ChatConversationNotFound,
     );
   });
@@ -1204,7 +1223,7 @@ describe("ChatService", () => {
   describe("read receipts and presence are reciprocal", () => {
     it("tells the other member about a read only when both show read receipts", async () => {
       const shared = setup();
-      await shared.service.markRead(ME, "cv1");
+      await shared.conversations.markRead(ME, "cv1");
       expect(
         (shared.events.emitToUser as Mock).mock.calls.map(([user]) => user),
       ).toEqual([ME, LEA]);
@@ -1213,29 +1232,29 @@ describe("ChatService", () => {
       (hidden.prisma.conversationMember.findUnique as Mock).mockResolvedValue(
         membership({ me: { chatShowReadReceipts: false } }),
       );
-      await hidden.service.markRead(ME, "cv1");
+      await hidden.conversations.markRead(ME, "cv1");
       expect(
         (hidden.events.emitToUser as Mock).mock.calls.map(([user]) => user),
       ).toEqual([ME]);
     });
 
     it("leaves the peer's presence and last read unknown when the viewer hides theirs", async () => {
-      const { service, prisma } = setup({ online: true });
+      const { conversations, prisma } = setup({ online: true });
       (prisma.user.findUniqueOrThrow as Mock).mockResolvedValue({
         id: ME,
         preferences: { chatShowPresence: false, chatShowReadReceipts: false },
       });
 
-      const conversation = await service.get(ME, "cv1");
+      const conversation = await conversations.get(ME, "cv1");
 
       expect(conversation.peerOnline).toBeNull();
       expect(conversation.peerLastReadAt).toBeNull();
     });
 
     it("shows them when both share them", async () => {
-      const { service } = setup({ online: true });
+      const { conversations } = setup({ online: true });
 
-      const conversation = await service.get(ME, "cv1");
+      const conversation = await conversations.get(ME, "cv1");
 
       expect(conversation.peerOnline).toBe(true);
       expect(conversation.peerLastReadAt).toBe("2026-10-06T21:43:00.000Z");

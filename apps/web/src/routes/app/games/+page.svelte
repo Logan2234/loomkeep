@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath, isSessionPaused } from "@loomkeep/shared/rules";
   import type { GameEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
@@ -7,7 +8,11 @@
   import { EMBEDDED_SEARCH_LIMIT } from "#lib/constants/search.js";
 
   import { page } from "$app/state";
-  import { getGamesPile, listGames } from "#lib/api/client.js";
+  import {
+    getGamesPile,
+    getGameStatusCounts,
+    listGames,
+  } from "#lib/api/client.js";
   import {
     bulkDeleteGameEntries,
     bulkUpdateGameEntries,
@@ -53,7 +58,6 @@
   import { m } from "#lib/paraglide/messages.js";
   import { Domain } from "@loomkeep/shared/enums";
   import {
-    isSessionPaused,
     type GameSortKey,
     type GameFilterStatus,
     SESSION_FILTER_PAUSED,
@@ -80,7 +84,7 @@
   const itemView = (entry: GameEntryDto): LibraryItemView => ({
     upcoming: entry.game.upcoming,
     trackingLocked: entry.game.upcoming,
-    href: `/app/games/${entry.game.sourceId}`,
+    href: workPath({ domain: "GAMES", sourceId: entry.game.sourceId }),
     title: entry.game.title,
     subtitle: null,
     imageUrl: entry.game.coverUrl,
@@ -95,6 +99,19 @@
     rating: entry.rating,
     favorite: entry.favorite,
     progress: null,
+    length: null,
+    position:
+      entry.playtimeMinutes > 0
+        ? {
+            text: m.game_hours_played({
+              hours: formatHours(entry.playtimeMinutes),
+            }),
+            short: formatHours(entry.playtimeMinutes),
+          }
+        : null,
+    onHold: isSessionPaused(entry, "PLAYING") ? "paused" : null,
+    finishedAt: entry.finishedAt,
+    releaseYear: entry.game.releaseYear,
   });
 
   const COLUMNS: LibraryColumn<GameEntryDto>[] = [
@@ -189,14 +206,19 @@
       page: params.page,
     });
 
+  const pileFilters = (params: PileLoadParams) => ({
+    query: params.query,
+    favorite: params.favoritesOnly,
+    loan: params.loan ?? undefined,
+    statuses: params.statuses as GameFilterStatus[],
+    platforms: params.extra as string[],
+  });
+
   const loadPile = (params: PileLoadParams) =>
-    getGamesPile({
-      query: params.query,
-      favorite: params.favoritesOnly,
-      loan: params.loan ?? undefined,
-      statuses: params.statuses as GameFilterStatus[],
-      platforms: params.extra as string[],
-    });
+    getGamesPile(pileFilters(params));
+
+  const loadStatusCounts = (params: PileLoadParams) =>
+    getGameStatusCounts(pileFilters(params));
 
   const platformsQuery = createApiQuery(() => ({
     key: keys.games.platforms(),
@@ -227,6 +249,7 @@
     domain={Domain.GAMES}
     {load}
     {loadPile}
+    {loadStatusCounts}
     keyOf={(e) => e.id}
     statusOptions={STATUS_OPTIONS}
     unpickedStatuses={LIBRARY_UNPICKED_STATUSES.GAMES}
@@ -248,7 +271,7 @@
       onToggleFavorite: (next: boolean) => void,
     )}
       <PosterCard
-        href={`/app/games/${entry.game.sourceId}`}
+        href={workPath({ domain: "GAMES", sourceId: entry.game.sourceId })}
         src={entry.game.coverUrl}
         title={entry.game.title}
         favorite={entry.favorite}

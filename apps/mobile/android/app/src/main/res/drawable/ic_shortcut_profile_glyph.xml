@@ -15,12 +15,12 @@
             android:strokeColor="#FFECECEA"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
-            android:strokeWidth="1.7" />
+            android:strokeWidth="1.75" />
         <path
-            android:pathData="M4,20 c0,-4 4,-6 8,-6 s8,2 8,6"
+            android:pathData="M4.5 20.5c.6-3.7 3.5-5.8 7.5-5.8s6.9 2.1 7.5 5.8"
             android:strokeColor="#FFECECEA"
             android:strokeLineCap="round"
             android:strokeLineJoin="round"
-            android:strokeWidth="1.7" />
+            android:strokeWidth="1.75" />
     </group>
 </vector>

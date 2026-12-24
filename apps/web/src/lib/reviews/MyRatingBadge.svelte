@@ -4,6 +4,7 @@
   import { createMyReview } from "#lib/reviews/my-review.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { WorkTargetType } from "@loomkeep/shared/enums";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Icon from "../ui/Icon.svelte";
   import ReviewFormModal from "./ReviewFormModal.svelte";
 
@@ -32,7 +33,19 @@
   let editing = $state(false);
 </script>
 
-{#if mine.loaded}
+{#if mine.loaded && isUiV2()}
+  <button type="button" class="stage-chip" onclick={() => (editing = true)}>
+    <Icon
+      name="star"
+      class="h-4 w-4 {myReview ? 'fill-[#f5b841] text-[#f5b841]' : ''}" />
+    {#if myReview}
+      <span class="sr-only">{m.reviews_my_rating()}</span>
+      {formatRating(myReview.rating)}
+    {:else}
+      {m.reviews_rate_cta()}
+    {/if}
+  </button>
+{:else if mine.loaded}
   <button
     type="button"
     class="relative inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-xs font-semibold transition-[filter,transform] after:absolute after:inset-x-0 after:-inset-y-2.5 hover:brightness-110 active:scale-[0.97] {overlay

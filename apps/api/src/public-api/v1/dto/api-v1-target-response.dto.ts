@@ -1,9 +1,8 @@
-import type { ApiV1TargetDto } from "../api-v1.types";
-
 import { WorkTargetType } from "@loomkeep/shared/enums";
 
 import { ApiProperty } from "@nestjs/swagger";
-export class ApiV1TargetResponseDto implements ApiV1TargetDto {
+/** A list item, or a review's target: any work, season or episode. */
+export class ApiV1TargetResponseDto {
   /**
    * What the target is: a work (MEDIA, GAME, BOOK, MUSIC), a SEASON or an
    * EPISODE.

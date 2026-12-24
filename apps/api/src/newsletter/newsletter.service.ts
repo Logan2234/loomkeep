@@ -1,12 +1,11 @@
-import { ErrorCode } from "@loomkeep/shared/catalog";
+import { ErrorCode, FEEDBACK_URL } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import type { NewsletterSend } from "@prisma/client";
-import type { MailTemplatePreviewResponseDto } from "../admin/dto/mail-template-preview-response.dto";
 import { AppException } from "../common/app.exception";
 import { randomToken } from "../common/crypto.util";
 import { HTTP_TIMEOUT_MS } from "../common/http.util";
-import { QUACKBACK_ORIGIN } from "../common/instance-defaults";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import type { MailTemplatePreviewResponseDto } from "../mail/dto/mail-template-preview-response.dto";
 import { MailService } from "../mail/mail.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { notSuspended } from "../users/suspension.util";
@@ -14,7 +13,10 @@ import { optOutOfNewsletter } from "../users/user-preferences.writer";
 import { saveUserUrlToken } from "../users/user-url-token.writer";
 import type { NewsletterSendResponseDto } from "./dto/newsletter-send-response.dto";
 
-const QUACKBACK_CHANGELOG_API_URL = `${QUACKBACK_ORIGIN}/api/v1/changelog`;
+const QUACKBACK_CHANGELOG_API_URL = `${FEEDBACK_URL}/api/v1/changelog`;
+/** Matches MailService's pool of newsletter connections. */
+const SEND_CONCURRENCY = 5;
+const MAX_FAILURES_IN_A_ROW = 10;
 
 @Injectable()
 export class NewsletterService {
@@ -105,26 +107,61 @@ export class NewsletterService {
       },
     });
 
-    await Promise.all(
-      recipients.map(async (r) => {
+    let sent = 0;
+    let failed = 0;
+    let failedInARow = 0;
+    let next = 0;
+
+    // A few at a time over pooled connections: all at once opened one SMTP
+    // connection per member. A server failing every send in a row is down:
+    // the rest would only fail too.
+    const worker = async () => {
+      while (next < recipients.length && failedInARow < MAX_FAILURES_IN_A_ROW) {
+        const r = recipients[next++];
         const token = await this.getOrCreateUnsubscribeToken(
           r.id,
           r.urlTokens?.newsletterUnsubscribeToken ?? null,
         );
-        await this.mail.sendNewsletter(
+        const delivered = await this.mail.sendNewsletter(
           { email: r.email, locale: r.locale },
           title,
           content.preview,
           content.html,
           token,
         );
-      }),
-    );
+
+        if (delivered) {
+          sent++;
+          failedInARow = 0;
+        } else {
+          failed++;
+          failedInARow++;
+        }
+      }
+    };
+
+    if (recipients.length > 0) {
+      try {
+        await Promise.all(Array.from({ length: SEND_CONCURRENCY }, worker));
+      } finally {
+        this.mail.closeBulkTransport();
+      }
+    }
+
+    const interrupted = failedInARow >= MAX_FAILURES_IN_A_ROW;
+
+    if (interrupted) {
+      this.logger.error(
+        `Newsletter ${id} stopped after ${MAX_FAILURES_IN_A_ROW} failures in a row (${sent} sent)`,
+      );
+    }
 
     await this.prisma.newsletterSend.update({
       where: { id },
       data: {
-        recipientCount: recipients.length,
+        recipientCount: sent,
+        failedCount: failed,
+        interrupted,
         contentPreview: content.preview,
         contentHtml: content.html || null,
       },
@@ -259,6 +296,8 @@ function toDto(entry: NewsletterSend): NewsletterSendResponseDto {
     quackbackChangelogId: entry.quackbackChangelogId,
     title: entry.title,
     recipientCount: entry.recipientCount,
+    failedCount: entry.failedCount,
+    interrupted: entry.interrupted,
     sentAt: entry.sentAt.toISOString(),
   };
 }

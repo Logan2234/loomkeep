@@ -24,6 +24,7 @@
     type ProviderBrandKey,
   } from "#lib/work/provider-brands.js";
   import type { Locale } from "@loomkeep/shared/catalog";
+  import Wordmark from "#lib/ui/Wordmark.svelte";
 
   // The catalogues whose artwork the landing page shows. TMDB's API terms
   // require its notice wherever its data appears, signed out included.
@@ -202,14 +203,14 @@
 </script>
 
 <footer class="border-border border-t">
-  <div class="mx-auto max-w-5xl px-5 pt-12 md:px-8">
+  <div class="v2:max-w-6xl v2:md:px-5 mx-auto max-w-5xl px-5 pt-12 md:px-8">
     <div
       class="grid gap-10 {hosted
         ? 'md:grid-cols-[1.4fr_repeat(3,1fr)]'
         : 'md:grid-cols-[1.4fr_repeat(2,1fr)]'}">
       <div>
         <span class="font-display text-xl font-extrabold tracking-tight">
-          {m.common_LOOM()}<span class="text-accent">{m.common_KEEP()}</span>
+          <Wordmark />
         </span>
         <p class="text-dim mt-3 max-w-xs text-sm">
           {m.landing_footer_tagline()}
@@ -228,7 +229,8 @@
 
       {#each columns as column (column.title)}
         <nav aria-label={column.title}>
-          <p class="timecode text-micro tracking-[0.18em] uppercase">
+          <p
+            class="timecode v2:text-fg v2:text-sm v2:font-bold v2:tracking-normal v2:normal-case text-micro tracking-[0.18em] uppercase">
             {column.title}
           </p>
           <ul class="mt-4 flex flex-col gap-2.5">

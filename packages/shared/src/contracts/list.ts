@@ -9,16 +9,17 @@ export const LIST_LIMITS = {
 } as const;
 
 /** Work-level target types a list item may reference — no SEASON/EPISODE. */
-export type ListItemTargetType = Extract<
-  WorkTargetType,
-  "MEDIA" | "GAME" | "BOOK" | "MUSIC"
->;
+export const LIST_ITEM_TARGET_TYPES = [
+  "MEDIA",
+  "GAME",
+  "BOOK",
+  "MUSIC",
+] as const satisfies WorkTargetType[];
+export type ListItemTargetType = (typeof LIST_ITEM_TARGET_TYPES)[number];
 
 /**
  * The current user's relationship to a list: full control (OWNER), granted
  * edit access via ListMember (EDITOR), or read-only (VIEWER).
- */
-/**
  * MODERATOR: an admin on a list with a pending report against it — can edit
  * it like its owner (visibility included) before recording the decision.
  */

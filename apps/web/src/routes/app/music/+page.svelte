@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workPath } from "@loomkeep/shared/rules";
   import type { MusicEntryDto } from "#lib/api/generated/contracts.js";
   import { labeledOptions } from "#lib/ui/options.js";
 
@@ -6,7 +7,11 @@
 
   import { EMBEDDED_SEARCH_LIMIT } from "#lib/constants/search.js";
 
-  import { getMusicPile, listMusic } from "#lib/api/client.js";
+  import {
+    getMusicPile,
+    getMusicStatusCounts,
+    listMusic,
+  } from "#lib/api/client.js";
   import {
     bulkDeleteMusicEntries,
     bulkUpdateMusicEntries,
@@ -74,11 +79,15 @@
     updateMusicEntry(entry.id, { favorite: next });
 
   const itemView = (entry: MusicEntryDto): LibraryItemView => ({
-    href: `/app/music/${entry.album.sourceId}`,
+    href: workPath({ domain: "MUSIC", sourceId: entry.album.sourceId }),
     title: entry.album.title,
     subtitle: entry.album.artists.join(", ") || null,
     imageUrl: entry.album.coverUrl,
     squareImage: true,
+    badge:
+      entry.album.albumType && entry.album.albumType !== "Album"
+        ? albumTypeLabel(entry.album.albumType)
+        : undefined,
     status: { value: entry.status, ...MUSIC_STATUS_META[entry.status] },
     ownership: entry.ownershipStatus,
     ownershipSource: entry.ownershipSource,
@@ -86,6 +95,12 @@
     rating: entry.rating,
     favorite: entry.favorite,
     progress: null,
+    length: null,
+    position: null,
+    onHold: null,
+    byline: entry.album.artists.join(", ") || null,
+    finishedAt: entry.finishedAt,
+    releaseYear: entry.album.releaseYear,
   });
 
   const COLUMNS: LibraryColumn<MusicEntryDto>[] = [
@@ -174,14 +189,19 @@
       page: params.page,
     });
 
+  const pileFilters = (params: PileLoadParams) => ({
+    query: params.query,
+    favorite: params.favoritesOnly,
+    loan: params.loan ?? undefined,
+    statuses: params.statuses as MusicStatus[],
+    albumTypes: params.extra as MusicAlbumType[],
+  });
+
   const loadPile = (params: PileLoadParams) =>
-    getMusicPile({
-      query: params.query,
-      favorite: params.favoritesOnly,
-      loan: params.loan ?? undefined,
-      statuses: params.statuses as MusicStatus[],
-      albumTypes: params.extra as MusicAlbumType[],
-    });
+    getMusicPile(pileFilters(params));
+
+  const loadStatusCounts = (params: PileLoadParams) =>
+    getMusicStatusCounts(pileFilters(params));
 
   const view = $derived(musicView(page.url));
 </script>
@@ -204,6 +224,7 @@
     domain={Domain.MUSIC}
     {load}
     {loadPile}
+    {loadStatusCounts}
     keyOf={(e) => e.id}
     statusOptions={STATUS_OPTIONS}
     unpickedStatuses={LIBRARY_UNPICKED_STATUSES.MUSIC}
@@ -231,7 +252,7 @@
         </span>
       {/snippet}
       <PosterCard
-        href={`/app/music/${entry.album.sourceId}`}
+        href={workPath({ domain: "MUSIC", sourceId: entry.album.sourceId })}
         src={entry.album.coverUrl}
         title={entry.album.title}
         favorite={entry.favorite}

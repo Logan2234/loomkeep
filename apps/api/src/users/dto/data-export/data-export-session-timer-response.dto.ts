@@ -1,7 +1,7 @@
 import type { Domain } from "@loomkeep/shared/enums";
-import type { DataExportSessionTimer } from "../../../account/data-export.types";
 
-export class DataExportSessionTimerResponseDto implements DataExportSessionTimer {
+/** The session timer running when the export was made. */
+export class DataExportSessionTimerResponseDto {
   /**
    * What it times.
    * @example "GAMES"

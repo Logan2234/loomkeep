@@ -9,10 +9,7 @@
   import { joinRealtimeRoom, onRealtimeEvent } from "#lib/realtime/socket.js";
   import { revealSpoilersOnOpen } from "#lib/work/spoiler-default.js";
   import { type WorkTargetType } from "@loomkeep/shared/enums";
-  import {
-    type CommentPresenceEvent,
-    RealtimeCommand,
-  } from "@loomkeep/shared/contracts";
+  import { RealtimeCommand } from "@loomkeep/shared/contracts";
   import { createQuery } from "@tanstack/svelte-query";
   import { onMount, type Snippet } from "svelte";
   import CommentThread from "./CommentThread.svelte";
@@ -28,6 +25,7 @@
     title,
     canParticipate = false,
     compact = false,
+    stage = false,
     onMovedToMessages,
     revealSpoilersByDefault = false,
     trigger,
@@ -37,6 +35,8 @@
     title: string;
     canParticipate?: boolean;
     compact?: boolean;
+    /** Among the icons of a work's page (V2). */
+    stage?: boolean;
     /** With Messages on, the discussion opens there: over what's left behind. */
     onMovedToMessages?: () => void;
     revealSpoilersByDefault?: boolean;
@@ -88,14 +88,11 @@
         targetId,
       },
     );
-    const off = onRealtimeEvent<CommentPresenceEvent>(
-      "comment-presence",
-      (event) => {
-        if (event.targetType === targetType && event.targetId === targetId) {
-          peopleHere = event.count;
-        }
-      },
-    );
+    const off = onRealtimeEvent("comment-presence", (event) => {
+      if (event.targetType === targetType && event.targetId === targetId) {
+        peopleHere = event.count;
+      }
+    });
     return () => {
       off();
       leave();
@@ -132,6 +129,20 @@
 
 {#if trigger}
   {@render trigger(openPanel)}
+{:else if stage}
+  <button
+    type="button"
+    class="stage-icon relative"
+    title={m.comments_discussion()}
+    aria-label={m.media_comments_title({ target: title })}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+    onclick={() => openPanel()}>
+    <Icon name="message" class="h-5 w-5" />
+    {#if count.data?.count}
+      <span class="text-sm font-semibold">{count.data.count}</span>
+    {/if}
+  </button>
 {:else if compact}
   <button
     type="button"

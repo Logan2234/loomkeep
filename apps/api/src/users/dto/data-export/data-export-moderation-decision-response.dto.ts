@@ -5,9 +5,8 @@ import type {
   ReportMotif,
   ReportTargetType,
 } from "@loomkeep/shared/enums";
-import type { DataExportModerationDecision } from "../../../account/data-export.types";
 
-export class DataExportModerationDecisionResponseDto implements DataExportModerationDecision {
+export class DataExportModerationDecisionResponseDto {
   /**
    * What was done.
    * @example "COMMENT_REMOVED"

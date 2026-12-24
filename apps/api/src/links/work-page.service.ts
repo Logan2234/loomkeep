@@ -1,7 +1,9 @@
+import type { WorkDomain } from "@loomkeep/shared/catalog";
 import type {
   ListItemTargetType,
   MessageWorkKind,
 } from "@loomkeep/shared/contracts";
+import { parseWorkPath } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { BookItemService } from "../books/book-item.service";
 import { GameItemService } from "../games/game-item.service";
@@ -20,8 +22,11 @@ export interface CachedWork {
   isAdult: boolean;
 }
 
-const MEDIA_PATH = /^\/app\/media\/(movie|series|anime)\/([^/?#\s]+)$/;
-const DOMAIN_PATH = /^\/app\/(games|books|music)\/([^/?#\s]+)$/;
+const TARGET_TYPE = {
+  GAMES: "GAME",
+  BOOKS: "BOOK",
+  MUSIC: "MUSIC",
+} as const satisfies Partial<Record<WorkDomain, ListItemTargetType>>;
 
 /**
  * A work page's path (`/app/games/11737`) made into a real row: the work is
@@ -39,11 +44,15 @@ export class WorkPageService {
 
   /** Null for a path that names no work; throws when the catalogue fails. */
   async cache(href: string): Promise<CachedWork | null> {
-    const media = MEDIA_PATH.exec(href);
+    const page = parseWorkPath(href);
+    if (!page) return null;
 
-    if (media) {
-      const type = media[1].toUpperCase() as "MOVIE" | "SERIES" | "ANIME";
-      const item = await this.media.upsertFromSource("TMDB", media[2], type);
+    if (page.domain === "MEDIA") {
+      const item = await this.media.upsertFromSource(
+        "TMDB",
+        page.sourceId,
+        page.type,
+      );
       return {
         targetType: "MEDIA",
         targetId: item.id,
@@ -56,20 +65,15 @@ export class WorkPageService {
       };
     }
 
-    const domain = DOMAIN_PATH.exec(href);
-    if (!domain) return null;
-    const [, section, sourceId] = domain;
-
+    const { domain, sourceId } = page;
     const item =
-      section === "games"
+      domain === "GAMES"
         ? await this.games.upsertFromSource("IGDB", sourceId)
-        : section === "books"
+        : domain === "BOOKS"
           ? await this.books.upsertFromSource("OPEN_LIBRARY", sourceId)
           : await this.music.upsertFromSource("MUSICBRAINZ", sourceId);
 
-    const targetType = (
-      { games: "GAME", books: "BOOK", music: "MUSIC" } as const
-    )[section as "games" | "books" | "music"];
+    const targetType = TARGET_TYPE[domain];
     return {
       targetType,
       targetId: item.id,

@@ -1,6 +1,5 @@
-import type { DataExportPushSubscription } from "../../../account/data-export.types";
-
-export class DataExportPushSubscriptionResponseDto implements DataExportPushSubscription {
+/** A browser that receives push notifications — never its endpoint or keys. */
+export class DataExportPushSubscriptionResponseDto {
   /**
    * The browser receiving the notifications.
    * @example "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)"
