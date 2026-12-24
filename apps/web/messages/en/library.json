@@ -137,7 +137,7 @@
   "import_source_anime_description": "Anime and manga.",
   "import_source_myanimelist_description": "Anime, progress, notes and ownership (XML).",
   "import_source_simkl_description": "Movies, series and anime: history, watchlist, ratings and memos (by connecting your account).",
-  "import_source_tmdb_description": "Ratings, watchlist, favorites and lists: movies and series.",
+  "import_source_tmdb_description": "Ratings, watchlist and favorites: movies and series (CSV).",
   "import_source_serializd_description": "Watched shows and episodes.",
   "import_source_lastfm_description": "Listening history (scrobbles).",
   "import_source_rym_description": "Rated albums.",

@@ -360,6 +360,8 @@ const MESSAGES = {
       column: String(err.params?.column ?? ""),
       value: String(err.params?.value ?? ""),
     }),
+  [ErrorCode.ImportTmdbUnknownFile]: (err) =>
+    m.apierr_import_tmdb_unknown_file({ file: String(err.params?.file ?? "") }),
   [ErrorCode.LibrarySessionTimerAlreadyRunning]: () =>
     m.apierr_library_session_timer_already_running(),
   [ErrorCode.LibrarySessionTimerNotFound]: () =>

@@ -283,11 +283,11 @@ export const IMPORTS_DONE: {
   { name: "Babelio", what: m.landing_import_done_babelio_what },
   { name: "Letterboxd", what: m.landing_import_done_letterboxd_what },
   { name: "IMDb", what: m.landing_import_done_imdb_what },
+  { name: "TMDB", what: m.landing_import_done_tmdb_what },
   { name: "ListenBrainz", what: m.landing_import_done_listenbrainz_what },
 ];
 
 export const IMPORTS_TODO: { name: string; what: () => string }[] = [
-  { name: "TMDB", what: m.landing_import_todo_tmdb_what },
   { name: "Serializd", what: m.landing_import_todo_serializd_what },
   { name: "Last.fm", what: m.landing_import_todo_lastfm_what },
   { name: "RateYourMusic", what: m.landing_import_todo_rym_what },

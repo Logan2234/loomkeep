@@ -88,6 +88,7 @@
   "apierr_import_archive_malformed": "The archive couldn't be read, one of its files is malformed.",
   "apierr_import_csv_missing_column": "The file has no “{column}” column. Start from the template: its first line names every column.",
   "apierr_import_csv_invalid_value": "Line {line}, column “{column}”: “{value}” can't be read. Fix it and drop the file again.",
+  "apierr_import_tmdb_unknown_file": "“{file}” could be your watchlist or your favorites: TMDB gives both the same columns. Put “watchlist” or “favorites” in the file's name, then drop your files again.",
   "apierr_gamification_achievement_not_found": "This achievement could not be found.",
   "apierr_gamification_feature_disabled": "This feature isn't available on this instance.",
   "apierr_gamification_badge_secret": "A secret achievement can't be equipped.",

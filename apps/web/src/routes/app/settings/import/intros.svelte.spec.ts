@@ -11,6 +11,7 @@ import LetterboxdPage from "./letterboxd/+page.svelte";
 import ListenBrainzPage from "./listenbrainz/+page.svelte";
 import MyAnimeListPage from "./myanimelist/+page.svelte";
 import StoryGraphPage from "./storygraph/+page.svelte";
+import TmdbPage from "./tmdb/+page.svelte";
 import TraktPage from "./trakt/+page.svelte";
 import TvTimePage from "./tvtime/+page.svelte";
 
@@ -39,6 +40,12 @@ const INTROS: [string, Component, string, string][] = [
     ImdbPage,
     m.settings_import_imdb_intro(),
     `. ${m.settings_import_imdb_hint()}`,
+  ],
+  [
+    "TMDB",
+    TmdbPage,
+    m.settings_import_tmdb_intro(),
+    `. ${m.settings_import_tmdb_hint()}`,
   ],
   [
     "MyAnimeList",
