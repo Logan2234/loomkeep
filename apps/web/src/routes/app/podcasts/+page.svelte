@@ -60,6 +60,13 @@
   const hrefOf = (entry: PodcastEntryDto) =>
     workPath({ domain: "PODCASTS", sourceId: entry.podcast.sourceId });
 
+  const toListen = ({ episodesToListen: count }: PodcastEntryDto) => {
+    if (count === 0) return null;
+    return count === 1
+      ? m.podcast_to_listen_one({ count })
+      : m.podcast_to_listen_many({ count });
+  };
+
   const itemView = (entry: PodcastEntryDto): LibraryItemView => ({
     href: hrefOf(entry),
     title: entry.podcast.title,
@@ -76,7 +83,7 @@
     length: null,
     position: null,
     onHold: null,
-    byline: entry.podcast.author,
+    byline: toListen(entry) ?? entry.podcast.author,
     finishedAt: entry.finishedAt,
     releaseYear: null,
   });
@@ -208,7 +215,8 @@
           </span>
         {/if}
         <span class="timecode text-[0.7rem]">
-          {PODCAST_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
+          {toListen(entry) ??
+            PODCAST_STATUS_LABELS[entry.status]}{#if entry.rating !== null}
             · ★ {formatRating(entry.rating)}{/if}
         </span>
       {/snippet}

@@ -741,5 +741,6 @@
   "settings_privacy_discoverable": "Appear in the member search",
   "settings_privacy_discoverable_desc": "Off, only your friends find you, and you no longer appear in suggestions.",
   "settings_delete_account_podcasts": "Podcast library",
+  "settings_delete_account_podcast_listens": "Podcast episodes listened to",
   "settings_datasources_podcastindex_notice": "Podcast data provided by Podcast Index."
 }

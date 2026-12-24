@@ -36,6 +36,7 @@ const ENTRY: PodcastEntryDto = {
   startedAt: null,
   finishedAt: null,
   createdAt: "2026-12-24T00:00:00Z",
+  episodesToListen: 0,
 };
 
 const DETAIL: PodcastDetailDto = {
@@ -58,6 +59,15 @@ function renderPage(detail: PodcastDetailDto) {
   server.use(
     http.get(apiUrl("/podcasts/podcast_index/guid-1"), () =>
       HttpResponse.json(detail),
+    ),
+    http.get(apiUrl("/podcasts/podcast_index/guid-1/episodes"), () =>
+      HttpResponse.json({
+        items: [],
+        hasMore: false,
+        total: 0,
+        next: null,
+        hasOlderEpisodes: false,
+      }),
     ),
     http.get(apiUrl("/reviews/*"), () => HttpResponse.json(null)),
     http.patch(apiUrl("/podcasts/entries/entry"), async ({ request }) => {

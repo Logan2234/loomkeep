@@ -24,8 +24,8 @@ history from before it was started.
 - The activity feed and its notifications read more clearly: "watched 4 episodes
   of The Bear", "loved that you finished Severance".
 - Podcasts, in early access: turn them on in Settings › Domains to search
-  shows, follow them with a status, a rating and notes, put them in lists and
-  export them. No episode yet. Self-hosting: they need a free Podcast Index key
+  shows, follow them with a status, a rating and notes, tick the episodes you
+  listen to, put them in lists and export them. Self-hosting: they need a free Podcast Index key
   (`PODCASTINDEX_API_KEY`, `PODCASTINDEX_API_SECRET`), and stay hidden without
   it; `PODCASTS_DOMAIN_ENABLED=false` turns them off.
 - Import from TMDB: your ratings, watchlist and favorites, from its CSV
