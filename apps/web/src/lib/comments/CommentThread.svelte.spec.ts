@@ -1,6 +1,7 @@
 import type { CommentDto, UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
@@ -49,6 +50,7 @@ const comment = (id: string, authorId: string): CommentDto => ({
 
 afterEach(() => {
   auth.user = null;
+  applyUiVersion(false);
 });
 
 describe("CommentThread", () => {
@@ -93,6 +95,42 @@ describe("CommentThread", () => {
       m.chat_copy_text(),
       m.common_delete(),
     ]);
+  });
+
+  it("keeps replying in sight in the V2, on a comment but not on a reply", async () => {
+    applyUiVersion(true);
+    auth.user = { id: "me" } as UserDto;
+    const parent = comment("c1", "lea");
+    server.use(
+      http.get(apiUrl("/comments/MEDIA/m1"), () =>
+        HttpResponse.json({
+          items: [
+            {
+              ...parent,
+              replies: [{ ...comment("c2", "tom"), parentId: "c1" }],
+              replyCount: 1,
+            },
+          ],
+          hasMore: false,
+        }),
+      ),
+    );
+    renderWithQuery(CommentThread, {
+      targetType: "MEDIA",
+      targetId: "m1",
+      canParticipate: true,
+    });
+
+    await screen.findByText("Commentaire c2");
+    expect(
+      screen.getAllByRole("button", { name: m.common_react() }),
+    ).toHaveLength(2);
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: m.common_reply() }));
+    expect(
+      await screen.findByRole("textbox", { name: m.comment_reply_label() }),
+    ).toBeTruthy();
   });
 
   // The sheet closes as the action runs: the comment it was opened on must
