@@ -68,6 +68,7 @@
           sort: filters.sort as MediaSortKey,
           statuses: filters.statuses as MediaFilterStatus[] | undefined,
           types: v.filters.types,
+          onMyServices: v.filters.onMyServices,
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
@@ -85,6 +86,7 @@
           ...filters,
           sort: filters.sort as GameSortKey,
           statuses: filters.statuses as GameFilterStatus[] | undefined,
+          platforms: v.filters.platforms,
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
@@ -98,6 +100,7 @@
           ...filters,
           sort: filters.sort as BookSortKey,
           statuses: filters.statuses as BookFilterStatus[] | undefined,
+          freeToRead: v.filters.freeToRead,
         }).then((r) =>
           r.items.map((e) => ({
             id: e.id,
