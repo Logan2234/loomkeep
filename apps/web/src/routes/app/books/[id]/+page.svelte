@@ -407,10 +407,12 @@
                 ownershipStatus: status as typeof entry.ownershipStatus,
                 ownershipSource: source,
               })} />
-          <NoteField
-            value={entry.notes}
-            placeholder={m.book_note_placeholder()}
-            onChange={(v) => patchMut.mutate({ notes: v })} />
+          {#key entry.id}
+            <NoteField
+              value={entry.notes}
+              placeholder={m.book_note_placeholder()}
+              onChange={(v) => patchMut.mutate({ notes: v })} />
+          {/key}
         </WorkTrackingFold>
       {/if}
 

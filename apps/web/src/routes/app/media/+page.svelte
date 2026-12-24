@@ -30,6 +30,7 @@
     PileLoadParams,
   } from "#lib/library/LibraryBrowser.svelte";
   import Icon from "#lib/ui/Icon.svelte";
+  import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
   import PosterCard from "#lib/work/PosterCard.svelte";
   import MediaSearchPanel from "#lib/search/MediaSearchPanel.svelte";
@@ -205,7 +206,7 @@
       label: m.library_col_notes(),
       defaultHidden: true,
       truncate: true,
-      value: (e) => e.notes,
+      value: (e) => notePreview(e.notes),
     },
   ];
 

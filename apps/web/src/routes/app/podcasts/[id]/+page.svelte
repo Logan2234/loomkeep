@@ -243,10 +243,12 @@
 
       {#if entry}
         <WorkTrackingFold summary={m.library_col_notes()}>
-          <NoteField
-            value={entry.notes}
-            placeholder={m.music_note_placeholder()}
-            onChange={(notes) => patchMut.mutate({ notes })} />
+          {#key entry.id}
+            <NoteField
+              value={entry.notes}
+              placeholder={m.music_note_placeholder()}
+              onChange={(notes) => patchMut.mutate({ notes })} />
+          {/key}
         </WorkTrackingFold>
       {/if}
 

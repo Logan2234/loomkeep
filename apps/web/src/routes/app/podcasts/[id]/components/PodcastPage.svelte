@@ -227,10 +227,12 @@
   {/if}
   {#if entry}
     <TrackingBlock note={entry.notes}>
-      <NoteField
-        value={entry.notes}
-        placeholder={m.music_note_placeholder()}
-        onChange={(notes) => onPatch({ notes })} />
+      {#key entry.id}
+        <NoteField
+          value={entry.notes}
+          placeholder={m.music_note_placeholder()}
+          onChange={(notes) => onPatch({ notes })} />
+      {/key}
     </TrackingBlock>
   {/if}
   {#if facts.length > 0}

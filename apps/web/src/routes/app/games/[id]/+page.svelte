@@ -472,10 +472,12 @@
               platforms={detail.platforms}
               onChange={(platform) => patchMut.mutate({ platform })} />
           {/if}
-          <NoteField
-            value={entry.notes}
-            placeholder={m.game_note_placeholder()}
-            onChange={(v) => patchMut.mutate({ notes: v })} />
+          {#key entry.id}
+            <NoteField
+              value={entry.notes}
+              placeholder={m.game_note_placeholder()}
+              onChange={(v) => patchMut.mutate({ notes: v })} />
+          {/key}
         </WorkTrackingFold>
       {/if}
 
