@@ -22,6 +22,7 @@ import { SessionCacheService } from "../auth/session-cache.service";
 import { revokeSessionsWith } from "../auth/session-revocation.util";
 import { AppException } from "../common/app.exception";
 import { randomNumericCode, sha256Hex } from "../common/crypto.util";
+import { HOUR_MS } from "../common/date.util";
 import { HibpService } from "../common/hibp.service";
 import { parseEnumParam } from "../common/parse-enum-param.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
@@ -64,7 +65,7 @@ import { toHomeLayoutJson } from "./home-layout.util";
 import { preferencesOf, upsertPreferences } from "./preferences.util";
 import { signWidgetToken } from "./widget-token.util";
 
-const FULL_EXPORT_INTERVAL_MS = 60 * 60 * 1000;
+const FULL_EXPORT_INTERVAL_MS = HOUR_MS;
 
 // Decoded byte ceiling for an uploaded avatar — base64 for this is checked by
 // UploadAvatarDto's MaxLength, this is the belt-and-suspenders check on the

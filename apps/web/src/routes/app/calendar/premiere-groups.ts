@@ -1,6 +1,6 @@
 import type { PremiereDto } from "#lib/api/generated/contracts.js";
+import { DAY_MS } from "#lib/ui/date.js";
 
-const DAY_MS = 86_400_000;
 const WEEK_DAYS = 7;
 // Weekly rails cover the first four weeks; TMDB dates the later premieres
 // as they get announced, too few a week to fill a rail of their own.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DAY_MS } from "#lib/ui/date.js";
   import type {
     SubscribedServiceDto,
     WatchProviderDto,
@@ -172,7 +173,7 @@
   function isIdle(service: SubscribedServiceDto): boolean {
     if (!service.lastWatchedAt) return false;
     const days =
-      (Date.now() - new Date(service.lastWatchedAt).getTime()) / 86_400_000;
+      (Date.now() - new Date(service.lastWatchedAt).getTime()) / DAY_MS;
     return days > IDLE_DAYS;
   }
 

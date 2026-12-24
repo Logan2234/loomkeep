@@ -5,6 +5,7 @@ import type {
 import { achievementNameByKey } from "#lib/gamification/achievement-labels.js";
 import { m } from "#lib/paraglide/messages.js";
 import type { IconName } from "#lib/types/icon-name.js";
+import { DAY_MS } from "#lib/ui/date.js";
 import { type XpReason } from "@loomkeep/shared/enums";
 import { episodeCode, levelForXp } from "@loomkeep/shared/rules";
 
@@ -137,7 +138,7 @@ export function chartBars(
   const end = Date.parse(`${today}T00:00:00Z`);
 
   return Array.from({ length: count }, (_, i) => {
-    const day = new Date(end - (count - 1 - i) * 86_400_000)
+    const day = new Date(end - (count - 1 - i) * DAY_MS)
       .toISOString()
       .slice(0, 10);
     const view = byDay.get(day);

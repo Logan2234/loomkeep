@@ -23,7 +23,7 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { randomUUID } from "node:crypto";
 import { AppException } from "../common/app.exception";
-import { startOfUtcDay } from "../common/date.util";
+import { HOUR_MS, startOfUtcDay } from "../common/date.util";
 import { type ParsedPage } from "../common/pagination.util";
 import { EventsGateway } from "../events/events.gateway";
 
@@ -50,7 +50,7 @@ import {
   type ProgressReporter,
 } from "./import-source";
 
-const JOB_RETENTION_MS = 60 * 60 * 1000;
+const JOB_RETENTION_MS = HOUR_MS;
 /**
  * How long a finished analysis stays committable. Its parse model can weigh
  * hundreds of MB, and an analysis left without a commit (the tab closed)

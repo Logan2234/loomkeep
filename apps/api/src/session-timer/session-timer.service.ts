@@ -8,6 +8,7 @@ import { AppException } from "../common/app.exception";
 import { assertGameReleased } from "../games/game-release.util";
 import { GameSessionService } from "../games/game-session.service";
 import { PrismaService } from "../prisma/prisma.service";
+import { assertEntryOwnership } from "../work/entry-lifecycle.util";
 import { FinishSessionTimerDto } from "./dto/finish-session-timer.dto";
 import type { SessionTimerResponseDto } from "./dto/session-timer-response.dto";
 import { StartSessionTimerDto } from "./dto/start-session-timer.dto";
@@ -44,9 +45,20 @@ export class SessionTimerService {
     }
 
     if (dto.domain === Domain.GAMES) {
-      await this.assertGameOwnership(userId, dto.entryId);
+      const entry = await assertEntryOwnership(userId, () =>
+        this.prisma.gameEntry.findUnique({
+          where: { id: dto.entryId },
+          select: { userId: true, gameItemId: true },
+        }),
+      );
+      await assertGameReleased(this.prisma, entry.gameItemId);
     } else {
-      await this.assertBookOwnership(userId, dto.entryId);
+      await assertEntryOwnership(userId, () =>
+        this.prisma.bookEntry.findUnique({
+          where: { id: dto.entryId },
+          select: { userId: true },
+        }),
+      );
     }
 
     const timer = await this.prisma.sessionTimer.create({
@@ -165,36 +177,6 @@ export class SessionTimerService {
       pausedAt: timer.pausedAt?.toISOString() ?? null,
       elapsedSeconds: this.elapsedSeconds(timer, now),
     };
-  }
-
-  private async assertGameOwnership(userId: string, entryId: string) {
-    const entry = await this.prisma.gameEntry.findUnique({
-      where: { id: entryId },
-      select: { userId: true, gameItemId: true },
-    });
-
-    if (!entry || entry.userId !== userId) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.LibraryEntryNotFound,
-      );
-    }
-
-    await assertGameReleased(this.prisma, entry.gameItemId);
-  }
-
-  private async assertBookOwnership(userId: string, entryId: string) {
-    const entry = await this.prisma.bookEntry.findUnique({
-      where: { id: entryId },
-      select: { userId: true },
-    });
-
-    if (!entry || entry.userId !== userId) {
-      throw new AppException(
-        HttpStatus.NOT_FOUND,
-        ErrorCode.LibraryEntryNotFound,
-      );
-    }
   }
 
   private notFound(): never {

@@ -1,7 +1,8 @@
 import type { LibrarySagaSort } from "@loomkeep/shared/contracts";
+import { DAY_MS } from "../common/date.util";
 
 /** How long a saga read from its source stays fresh: as long as a cached work. */
-export const SAGA_TTL_MS = 24 * 60 * 60 * 1000;
+export const SAGA_TTL_MS = DAY_MS;
 
 type SagaProgress<M> =
   | {

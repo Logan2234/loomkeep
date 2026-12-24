@@ -12,6 +12,7 @@ import {
   summarizeRefresh,
 } from "../common/catalog-sync.util";
 import { mapWithConcurrency } from "../common/concurrency.util";
+import { DAY_MS } from "../common/date.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
 import { JOB_KEYS } from "../jobs/job-keys";
@@ -36,7 +37,7 @@ import { OpenLibraryProvider } from "./providers/open-library.provider";
 // metadata barely moves, and each refresh costs Open Library (a volunteer-run
 // API) three calls. It exists so stored books pick up new data at all — the
 // ISBN the Goodreads export needs, for books stored before it was kept.
-const BACKGROUND_SYNC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const BACKGROUND_SYNC_TTL_MS = 7 * DAY_MS;
 const MAX_REFRESHED_PER_RUN = 100;
 const REFRESH_CONCURRENCY = 2;
 

@@ -1,5 +1,5 @@
 import type { StatsWindow } from "@loomkeep/shared/contracts";
-import { utcDateKey } from "../common/date.util";
+import { DAY_MS, utcDateKey } from "../common/date.util";
 import type { MonthCountResponseDto } from "./dto/social-stats-response.dto";
 import type {
   HeatmapDayResponseDto,
@@ -8,8 +8,6 @@ import type {
   WeekdayCountResponseDto,
   YearMinutesResponseDto,
 } from "./dto/video-temporal-response.dto";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** Cutoff date for a rolling window, or null for "ALL" (no filter). */
 export function windowStart(period: StatsWindow, now: Date): Date | null {

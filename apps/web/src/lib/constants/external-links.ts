@@ -20,3 +20,15 @@ export const OMDB_API = "https://www.omdbapi.com/";
 export const IGDB_API = "https://www.igdb.com/";
 export const OPENLIBRARY_API = "https://openlibrary.org/";
 export const MUSICBRAINZ_API = "https://musicbrainz.org/";
+
+/** The license of Wikipedia's text. */
+export const CC_BY_SA = {
+  name: "CC BY-SA 4.0",
+  url: "https://creativecommons.org/licenses/by-sa/4.0/",
+};
+
+export const imdbPersonUrl = (id: string): string =>
+  `https://www.imdb.com/name/${id}/`;
+
+export const wikidataUrl = (id: string): string =>
+  `https://www.wikidata.org/wiki/${id}`;

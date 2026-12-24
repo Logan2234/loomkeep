@@ -2,6 +2,7 @@ import type { BookStatus } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { mapWithConcurrency } from "../common/concurrency.util";
+import { DAY_MS } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
 import {
   listSagasByProgress,
@@ -22,7 +23,7 @@ import type { ProviderBookSeries } from "./providers/book-provider.types";
 
 // A published series rarely changes; an announced volume shows up within
 // this, read again in the background once a saved series is older.
-const SERIES_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const SERIES_TTL_MS = 7 * DAY_MS;
 
 const BOOK_SAGA_STATUS: SagaStatusReader<BookSagaMemberResponseDto> = {
   isSeen: (m) => m.status === "READ",

@@ -29,7 +29,7 @@ describe("derivePseudonym", () => {
   });
 
   it("matches the expected format", () => {
-    expect(derivePseudonym("u1", "MEDIA", "m1")).toMatch(/^Figurant n°\d{6}$/u);
+    expect(derivePseudonym("u1", "MEDIA", "m1")).toMatch(/^Figurant #\d{6}$/u);
   });
 });
 

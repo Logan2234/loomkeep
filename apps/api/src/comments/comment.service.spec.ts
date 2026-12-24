@@ -276,7 +276,7 @@ describe("CommentService.list — Figurant pseudonym", () => {
     const page = await svc.list("viewer", "MEDIA" as never, "m1");
     expect(page.items[0].author!.anonymized).toBe(true);
     expect(page.items[0].author!.username).toBe("");
-    expect(page.items[0].author!.displayName).toMatch(/^Figurant n°\d{6}$/u);
+    expect(page.items[0].author!.displayName).toMatch(/^Figurant #\d{6}$/u);
   });
 
   it("shows the real identity to the Figurant author themself", async () => {

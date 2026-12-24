@@ -1,4 +1,4 @@
-const HOUR_MS = 60 * 60 * 1000;
+import { HOUR_MS } from "../common/date.util";
 
 /**
  * Median time to close a report, in hours (one decimal). The median rather

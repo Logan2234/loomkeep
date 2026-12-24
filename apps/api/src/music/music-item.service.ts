@@ -13,7 +13,7 @@ import {
   type RefreshOutcome,
   summarizeRefresh,
 } from "../common/catalog-sync.util";
-import { startOfUtcDay } from "../common/date.util";
+import { DAY_MS, startOfUtcDay } from "../common/date.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
 import { isUniqueViolation } from "../common/prisma-error.util";
 import { isDomainOffered } from "../instance-settings/instance-domains";
@@ -50,13 +50,13 @@ import {
 // MusicBrainz takes one request a second from the whole instance, shared with
 // every search and import. One album at a time, 100 a run: under two minutes
 // of the provider's time every 6 hours.
-const BACKGROUND_SYNC_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const UPCOMING_SYNC_TTL_MS = 24 * 60 * 60 * 1000;
+const BACKGROUND_SYNC_TTL_MS = 7 * DAY_MS;
+const UPCOMING_SYNC_TTL_MS = DAY_MS;
 const MAX_REFRESHED_PER_RUN = 100;
 
 // MusicBrainz answers one request a second for the whole instance: a search,
 // an album page or its extras seen in the last day are answered from memory.
-const LIVE_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const LIVE_CACHE_TTL_MS = DAY_MS;
 const LIVE_CACHE_MAX_ENTRIES = 500;
 
 @Injectable()

@@ -39,7 +39,7 @@
   // Mirrors JOB_KEYS.BACKUP in apps/api/src/jobs/job-keys.ts — the daily
   // 3h cron this button also triggers on demand (same code path either way,
   // see BackupService.runScheduled).
-  const CONFIRM_PHRASE = "RESTAURER";
+  const confirmPhrase = m.admin_backup_confirm_phrase();
   const reduced = prefersReducedMotion();
 
   const filesQuery = createApiQuery(() => ({
@@ -161,7 +161,7 @@
   }));
 
   function confirmRestore() {
-    if (!pendingFile || confirmText !== CONFIRM_PHRASE) return;
+    if (!pendingFile || confirmText !== confirmPhrase) return;
     restoreMut.mutate(pendingFile);
   }
 </script>
@@ -365,7 +365,7 @@
         <strong>{m.admin_backup_overwrite_all()}</strong>
         {m.admin_backup_overwrite_warning()}
         <code class="bg-surface-2 rounded px-1.5 py-0.5 text-xs font-bold">
-          {CONFIRM_PHRASE}
+          {confirmPhrase}
         </code>
         {m.admin_confirmation_below()}
       </p>
@@ -375,7 +375,7 @@
         aria-labelledby="restore-confirmation"
         bind:value={confirmText}
         disabled={restoreMut.loading}
-        placeholder={CONFIRM_PHRASE}
+        placeholder={confirmPhrase}
         class="input mt-3 text-sm" />
       {#if restoreMut.error}
         <Banner variant="error" class="mt-3">{restoreMut.error}</Banner>
@@ -400,7 +400,7 @@
           <button
             type="button"
             class="btn btn-danger"
-            disabled={restoreMut.loading || confirmText !== CONFIRM_PHRASE}
+            disabled={restoreMut.loading || confirmText !== confirmPhrase}
             onclick={confirmRestore}>
             {restoreMut.loading
               ? m.admin_backup_restoring()

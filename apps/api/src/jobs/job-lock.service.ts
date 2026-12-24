@@ -1,4 +1,5 @@
 import { Injectable } from "@nestjs/common";
+import { HOUR_MS } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
 import type { JobKey } from "./job-keys";
 
@@ -14,7 +15,7 @@ const LOCK_NAMESPACE = 0x4c4b;
  * a catalogue refresh, runs in minutes) and shorter than the shortest cron
  * interval (6 hours), so a hung run can't keep the job from ever running again.
  */
-const MAX_RUN_MS = 5 * 60 * 60 * 1000;
+const MAX_RUN_MS = 5 * HOUR_MS;
 
 export type LockedRun<T> = { ran: true; value: T } | { ran: false };
 

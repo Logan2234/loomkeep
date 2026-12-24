@@ -1,6 +1,6 @@
+import { DAY_MS } from "../common/date.util";
 import type { OnThisDayEntryResponseDto } from "./dto/on-this-day-entry-response.dto";
 
-const DAY_MS = 86_400_000;
 /** Days either side of the anniversary still counted as "that day". */
 const SPREAD_DAYS = 3;
 const MAX_ENTRIES = 20;

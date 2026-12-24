@@ -1,12 +1,13 @@
 import { FeatureFlag } from "@loomkeep/shared/catalog";
 import { Injectable } from "@nestjs/common";
+import { HOUR_MS } from "../common/date.util";
 import { EntitlementService } from "../entitlements/entitlement.service";
 import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { InstanceSettingsService } from "../instance-settings/instance-settings.service";
 import type { ApiKeyQuotaResponseDto } from "./dto/api-key-quota-response.dto";
 
 const WINDOW_MS = 60_000;
-const EXPORT_WINDOW_MS = 3_600_000;
+const EXPORT_WINDOW_MS = HOUR_MS;
 // How long a resolved plan is trusted: an upgrade takes effect within a minute.
 const PLAN_TTL_MS = 60_000;
 

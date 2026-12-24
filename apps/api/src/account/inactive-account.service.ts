@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
+import { DAY_MS } from "../common/date.util";
 import {
   instanceSetting,
   isHostedConfig,
@@ -22,7 +23,6 @@ const DELETE_AFTER_MONTHS = 36;
  * policy, or after an SMTP outage) was warned and deleted in the same pass.
  */
 const NOTICE_DAYS = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface ScanResult {
   warned: number;
@@ -162,9 +162,9 @@ export class InactiveAccountService {
         await this.accountDeletion.deleteAccount(
           user.id,
           "inactive",
-          `Suppression automatique pour inactivité (>${DELETE_AFTER_MONTHS} mois)`,
+          `Deleted automatically after ${DELETE_AFTER_MONTHS} months of inactivity`,
         );
-        this.logger.log(`Compte ${user.id} supprimé pour inactivité`);
+        this.logger.log(`Account ${user.id} deleted for inactivity`);
       },
       {
         logger: this.logger,

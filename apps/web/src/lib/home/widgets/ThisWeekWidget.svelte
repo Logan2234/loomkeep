@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DAY_MS } from "#lib/ui/date.js";
   import type { CalendarEntryDto } from "#lib/api/generated/contracts.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import { getCalendar } from "#lib/api/client.js";
@@ -50,7 +51,7 @@
     day.setHours(0, 0, 0, 0);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const diff = Math.round((day.getTime() - today.getTime()) / 86_400_000);
+    const diff = Math.round((day.getTime() - today.getTime()) / DAY_MS);
     if (diff === 0) return m.common_today_short();
     if (diff === 1) return m.common_tomorrow();
     return formatDate(iso, diff < 7 ? WEEKDAY_SHORT : DAY_MONTH);

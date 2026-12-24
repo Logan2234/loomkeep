@@ -1,13 +1,9 @@
 <script lang="ts">
+  import ActivityLine from "#lib/social/ActivityLine.svelte";
   import { profilePath } from "@loomkeep/shared/rules";
-  import { formatRating } from "#lib/ui/format.js";
   import Poster from "#lib/work/Poster.svelte";
   import LoadMoreButton from "#lib/ui/LoadMoreButton.svelte";
   import { activityTargetHue } from "#lib/constants/review-targets.js";
-  import {
-    activityPhrase,
-    activityRating,
-  } from "#lib/social/activity-phrase.js";
   import { getUserActivity } from "#lib/api/client.js";
   import type { ProfilePreviewAudience } from "@loomkeep/shared/enums";
   import { createPagedQuery } from "#lib/api/infinite-query.svelte.js";
@@ -16,12 +12,10 @@
   import Icon from "#lib/ui/Icon.svelte";
   import PremiumLockBadge from "#lib/premium/PremiumLockBadge.svelte";
   import ProfileSectionHeading from "#lib/profile/ProfileSectionHeading.svelte";
-  import RelativeTime from "#lib/ui/RelativeTime.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import ActivityFeedSubscribeModal from "#lib/ee/social/ActivityFeedSubscribeModal.svelte";
   import ActivityReactable from "#lib/social/ActivityReactable.svelte";
-  import ActivityReactionChips from "#lib/social/ActivityReactionChips.svelte";
   import { m } from "#lib/paraglide/messages.js";
 
   let {
@@ -72,7 +66,6 @@
     </ProfileSectionHeading>
     <ul class="border-border ml-3.5 flex flex-col border-l pl-7">
       {#each activity.data as event (event.id)}
-        {@const rating = activityRating(event)}
         {@const hue = activityTargetHue(event.targetType)}
         <ActivityReactable
           {event}
@@ -87,35 +80,11 @@
                 size={28} />
             </a>
 
-            <div class="min-w-0 flex-1">
-              <p class="text-sm leading-snug wrap-anywhere">
-                <a
-                  href={profilePath(event.actor.username)}
-                  class="btn-text text-fg hover:text-accent text-sm">
-                  {event.actor.displayName}
-                </a>
-                <span class="text-dim">{activityPhrase(event)}</span>
-                {#if event.href}
-                  <a
-                    href={event.href}
-                    class="btn-text text-fg hover:text-accent text-sm">
-                    {event.title}
-                  </a>
-                {:else}
-                  <span class="font-medium">{event.title}</span>
-                {/if}
-              </p>
-              <p class="text-dim mt-0.5 flex items-center gap-2 text-xs">
-                {#if rating !== null}
-                  <span class="text-accent font-mono font-bold tabular-nums">
-                    {formatRating(rating)}/10
-                  </span>
-                  <span aria-hidden="true">·</span>
-                {/if}
-                <RelativeTime iso={event.createdAt} class="timecode" />
-              </p>
-              <ActivityReactionChips {reactions} class="mt-1.5" />
-            </div>
+            <ActivityLine
+              {event}
+              {reactions}
+              actorClass="btn-text text-fg hover:text-accent text-sm"
+              titleClass="btn-text text-fg hover:text-accent text-sm" />
 
             {#snippet eventCoverFallback()}
               <div

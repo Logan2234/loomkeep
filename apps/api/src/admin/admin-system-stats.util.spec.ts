@@ -7,7 +7,7 @@ describe("providerCallRows", () => {
   const specs: ProviderQuotaSpec[] = [
     { key: "tmdb", label: "TMDB", dailyLimit: null },
     { key: "openLibrary", label: "Open Library", dailyLimit: null },
-    { key: "omdb", label: "OMDb (notes)", dailyLimit: 1000 },
+    { key: "omdb", label: "OMDb (ratings)", dailyLimit: 1000 },
   ];
 
   it("labels, sorts by calls and computes the quota share when there is a limit", () => {
@@ -23,7 +23,7 @@ describe("providerCallRows", () => {
     expect(rows).toEqual([
       { provider: "TMDB", calls: 3420, dailyLimit: null, percentUsed: null },
       {
-        provider: "OMDb (notes)",
+        provider: "OMDb (ratings)",
         calls: 820,
         dailyLimit: 1000,
         percentUsed: 82,
@@ -45,7 +45,7 @@ describe("providerCallRows", () => {
       ]),
       specs,
     );
-    expect(rows.map((r) => r.provider)).toEqual(["OMDb (notes)"]);
+    expect(rows.map((r) => r.provider)).toEqual(["OMDb (ratings)"]);
   });
 
   it("keeps a counter whose provider isn't declared, under its raw key", () => {
@@ -63,7 +63,7 @@ describe("providerCallRows", () => {
       ]),
       specs,
     );
-    expect(rows.map((r) => r.provider)).toEqual(["OMDb (notes)", "TMDB"]);
+    expect(rows.map((r) => r.provider)).toEqual(["OMDb (ratings)", "TMDB"]);
   });
 
   it("returns nothing when no call was recorded at all", () => {

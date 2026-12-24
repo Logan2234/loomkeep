@@ -1,7 +1,8 @@
+import { DAY_MS } from "../../../common/date.util";
 import type { PrismaService } from "../../../prisma/prisma.service";
 
 import type { AchievementCheckResult } from "../types";
-import { behaviourUser, DAY_MS, LOYAL_TIMES } from "./shared";
+import { behaviourUser, LOYAL_TIMES } from "./shared";
 
 /** "cult_film": one movie watched LOYAL_TIMES times — its first watch plus rewatches. */
 export async function checkCultFilm(

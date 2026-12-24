@@ -3,7 +3,7 @@ import type { SecurityEventType } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { Cron, CronExpression } from "@nestjs/schedule";
 import { deleteExpiredAuthCredentials } from "../auth/expired-credentials.writer";
-import { sinceDaysAgo } from "../common/date.util";
+import { HOUR_MS, sinceDaysAgo } from "../common/date.util";
 import {
   parsePageQuery,
   toPagedResult,
@@ -34,7 +34,7 @@ const TARGETS_WINDOW_DAYS = 7;
 const RETENTION_DAYS = 365;
 
 /** A lock emails at most once per this window: an attacker retrying mustn't flood the inbox. */
-const LOCKED_ALERT_WINDOW_MS = 60 * 60 * 1000;
+const LOCKED_ALERT_WINDOW_MS = HOUR_MS;
 
 export interface RecordSecurityEventParams {
   type: SecurityEventType;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import WikipediaCredit from "#lib/work/WikipediaCredit.svelte";
   import type { MusicEntryDto } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -581,23 +582,7 @@
             text={wikipedia.text}
             lines={layout.compact ? 3 : 6}
             class="text-dim" />
-          <p class="text-dim mt-2 text-xs">
-            <a
-              href={wikipedia.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
-              {m.music_wikipedia_article()}
-            </a>
-            ·
-            <a
-              href="https://creativecommons.org/licenses/by-sa/4.0/"
-              target="_blank"
-              rel="noopener noreferrer license"
-              class="underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current">
-              CC BY-SA 4.0
-            </a>
-          </p>
+          <WikipediaCredit url={wikipedia.url} class="mt-2" />
         </div>
       {/if}
 

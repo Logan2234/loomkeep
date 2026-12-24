@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { DAY_MS } from "#lib/ui/date.js";
   import { isGhost } from "@loomkeep/shared/rules";
   import type { LibraryEntryDto } from "#lib/api/generated/contracts.js";
   import { useQueryClient } from "@tanstack/svelte-query";
@@ -47,7 +48,6 @@
       .sort((a, b) => lastWatched(b) - lastWatched(a)),
   );
 
-  const DAY_MS = 86_400_000;
   const pausedDays = (e: LibraryEntryDto) =>
     Math.floor((Date.now() - lastWatched(e)) / DAY_MS);
 

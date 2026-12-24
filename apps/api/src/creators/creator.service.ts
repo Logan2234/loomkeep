@@ -11,6 +11,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { BookSagaService } from "../books/book-saga.service";
 import { OpenLibraryProvider } from "../books/providers/open-library.provider";
 import { AppException } from "../common/app.exception";
+import { HOUR_MS } from "../common/date.util";
 import { ExpiringCache } from "../common/expiring-cache.util";
 import { GameSagaService } from "../games/game-saga.service";
 import {
@@ -33,7 +34,7 @@ import type { StudioPageResponseDto } from "../work/dto/studio-page-response.dto
 
 // A filmography barely moves within a day; the viewer's statuses are read
 // fresh on every request, outside this cache.
-const PAGE_TTL_MS = 12 * 60 * 60 * 1000;
+const PAGE_TTL_MS = 12 * HOUR_MS;
 const PAGE_CACHE_SIZE = 500;
 
 /** Creator pages: a person's works, each with the viewer's own status. */

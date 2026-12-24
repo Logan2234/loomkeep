@@ -1,10 +1,11 @@
 import { Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import * as Sentry from "@sentry/node";
+import { HOUR_MS } from "../common/date.util";
 import { type MailDeliveryFailure, MailService } from "../mail/mail.service";
 import { AdminAlertService } from "../notifications/admin-alert.service";
 
 /** While the mail server stays down, every send fails: one alert an hour. */
-const ALERT_INTERVAL_MS = 60 * 60 * 1000;
+const ALERT_INTERVAL_MS = HOUR_MS;
 
 /**
  * Warns the operators when an email fails for good on the server's side (a

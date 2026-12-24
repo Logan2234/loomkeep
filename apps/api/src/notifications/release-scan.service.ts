@@ -42,6 +42,7 @@ import {
   type NewEpisodeNotification,
   selectNewEpisodeNotifications,
 } from "./notification.util";
+import { parseReleaseKey, releaseKey } from "./release-dedupe-key.util";
 
 /** How far back a scan looks, so following an old show never floods the feed. */
 const WINDOW_DAYS = 14;
@@ -196,14 +197,12 @@ export class ReleaseScanService {
     const existing = await this.prisma.notification.findMany({
       where: {
         userId,
-        dedupeKey: { in: episodes.map((e) => `episode:${e.id}`) },
+        dedupeKey: { in: episodes.map((e) => releaseKey("episode", e.id)) },
       },
       select: { userId: true, dedupeKey: true },
     });
     const alreadyNotified = new Set(
-      existing.map(
-        (n) => `${n.userId}|${n.dedupeKey!.slice("episode:".length)}`,
-      ),
+      existing.map((n) => `${n.userId}|${parseReleaseKey(n.dedupeKey)!.id}`),
     );
 
     const episodesByMediaItem = new Map<string, typeof episodes>();
@@ -521,7 +520,7 @@ export class ReleaseScanService {
             title: entry.mediaItem.title,
             body,
             url: itemHref("MEDIA", entry.mediaItem),
-            dedupeKey: `movie:${entry.mediaItemId}`,
+            dedupeKey: releaseKey("movie", entry.mediaItemId),
             data: {
               airDate: `${release.localDate}T00:00:00.000Z`,
               mediaItemId: entry.mediaItemId,
@@ -558,7 +557,7 @@ export class ReleaseScanService {
           type: NotificationType.NEW_GAME,
           body: (copy, monthOnly) => copy.gameRelease(monthOnly),
           url: itemHref("GAMES", entry.gameItem),
-          dedupeKey: `game:${entry.gameItemId}`,
+          dedupeKey: releaseKey("game", entry.gameItemId),
           data: { gameItemId: entry.gameItemId },
         }),
       ),
@@ -588,7 +587,7 @@ export class ReleaseScanService {
           body: (copy, monthOnly) =>
             copy.albumRelease(entry.musicItem.artists.join(", "), monthOnly),
           url: itemHref("MUSIC", entry.musicItem),
-          dedupeKey: `album:${entry.musicItemId}`,
+          dedupeKey: releaseKey("album", entry.musicItemId),
           data: { musicItemId: entry.musicItemId },
         }),
       ),
@@ -737,7 +736,7 @@ function episodeNotificationRows(
     title: n.mediaTitle,
     body: notificationBody(n),
     url: notificationUrl(n),
-    dedupeKey: `episode:${n.episodeId}`,
+    dedupeKey: releaseKey("episode", n.episodeId),
     data: {
       airDate: n.airDate.toISOString(),
       ...(n.seasonFinale ? { seasonFinale: true } : {}),

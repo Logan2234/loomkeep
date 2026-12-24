@@ -4,13 +4,14 @@ import {
 } from "@loomkeep/shared/contracts";
 import { Domain } from "@loomkeep/shared/enums";
 import type { Prisma } from "@prisma/client";
+import { DAY_MS } from "../common/date.util";
 import { textMatch, userNameMatches } from "../users/user.queries";
 
 /** An account unseen for this long is "inactive" in the users filter. */
-const INACTIVE_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
+const INACTIVE_AFTER_MS = 90 * DAY_MS;
 
 /** A session used within this window counts as active in the users filter. */
-const ACTIVE_SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
+const ACTIVE_SESSION_WINDOW_MS = DAY_MS;
 
 /** The accounts table's filters, as the query string gives them. */
 export interface AdminUserQuery {
