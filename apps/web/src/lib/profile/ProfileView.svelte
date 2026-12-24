@@ -107,6 +107,9 @@
   }));
   const lists = $derived(listsQuery.data ?? []);
 
+  // Shown once the lists are in: alone at first, the create tile would stay
+  // the one in view, and the strip open at its end.
+  //
   // Own view: a "+" create tile always trails the list — a stranger only
   // ever sees the plain list previews (or nothing, hiding the section). The
   // "Tout voir" tile isn't part of this scrollable set at all: on desktop
@@ -384,7 +387,7 @@
         <ProfileFiguresSection username={profile.username} {preview} />
       </div>
 
-      {#if appConfig.socialEnabled && listTiles.length > 0}
+      {#if appConfig.socialEnabled && !listsQuery.loading && listTiles.length > 0}
         <div class="min-w-0">
           <ProfileListsSection
             {listTiles}

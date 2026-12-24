@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- Your profile opens its lists at the first one, no longer at the end of the
+  strip.
 - The longest and shortest titles of the statistics no longer write over each
   other.
 - The activity feed and its notifications read more clearly: "watched 4 episodes
