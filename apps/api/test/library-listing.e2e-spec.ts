@@ -6,7 +6,7 @@ import { GameLibraryService } from "../src/games/game-library.service";
 import { MediaLibraryService } from "../src/media/media-library.service";
 import { MusicLibraryService } from "../src/music/music-library.service";
 import type { PrismaService } from "../src/prisma/prisma.service";
-import { createE2eApp, e2eUser } from "./e2e-app";
+import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
 /**
  * How the four library lists filter, sort and page, locked against a fixed
@@ -21,6 +21,7 @@ describe("Library listing (e2e)", () => {
   let http: App;
   let prisma: PrismaService;
   let userId: string;
+  let cookies: string;
 
   const DAY = 86_400_000;
   const now = Date.now();
@@ -517,7 +518,11 @@ describe("Library listing (e2e)", () => {
     await prisma.musicItem.deleteMany();
 
     const user = e2eUser("e2e-library-listing");
-    await request(http).post("/api/auth/register").send(user).expect(201);
+    const registered = await request(http)
+      .post("/api/auth/register")
+      .send(user)
+      .expect(201);
+    cookies = authCookies(registered);
     const me = await prisma.user.findUniqueOrThrow({
       where: { email: user.email },
       select: { id: true },
@@ -685,4 +690,38 @@ describe("Library listing (e2e)", () => {
       expect(seen).toMatchSnapshot();
     });
   }
+
+  describe("over HTTP", () => {
+    beforeAll(() =>
+      prisma.user.update({
+        where: { id: userId },
+        data: { enabledDomains: ["MEDIA", "GAMES", "BOOKS", "MUSIC"] },
+      }),
+    );
+
+    // An unknown value reached Postgres' enum and came back as a 500.
+    it.each([
+      "media?type=FOO",
+      "media?status=FOO",
+      "games?status=FOO",
+      "books?status=FOO",
+      "music?status=FOO",
+    ])("refuses the unknown filter of /%s", async (path) => {
+      const res = await request(http)
+        .get(`/api/${path}`)
+        .set("Cookie", cookies);
+
+      expect([res.status, res.body.code]).toEqual([
+        400,
+        "validation.invalid_param",
+      ]);
+    });
+
+    it("still takes a paused game, a status of the list only", async () => {
+      await request(http)
+        .get("/api/games?status=PAUSED&status=PLAYING")
+        .set("Cookie", cookies)
+        .expect(200);
+    });
+  });
 });

@@ -20,6 +20,7 @@ import {
   isRuntimeKnown,
   runtimeFor,
 } from "@loomkeep/shared/rules";
+import { parseEnumList } from "../common/parse-enum-param.util";
 
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -542,7 +543,11 @@ export class MediaLibraryService {
       ...loanWhere(filters.loan),
       mediaItem: byType || offered ? { ...byType, ...offered } : undefined,
     };
-    const statuses = filters.statuses ?? [];
+    const statuses = parseEnumList(
+      filters.statuses ?? [],
+      MEDIA_FILTER_STATUSES,
+      "status",
+    );
 
     const rows = async (sort: MediaSortKey): Promise<MediaRow[]> => {
       const entries = await this.prisma.mediaEntry.findMany({

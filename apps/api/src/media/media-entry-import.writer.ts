@@ -32,6 +32,8 @@ export class MediaEntryImportWriter {
       where: { userId_mediaItemId: { userId, mediaItemId } },
       select: {
         status: true,
+        watchedEpisodes: true,
+        mediaItem: { select: { type: true, status: true, episodeCount: true } },
         notes: true,
         startedAt: true,
         finishedAt: true,

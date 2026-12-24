@@ -12,6 +12,7 @@ import {
   MusicStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
+import { parseEnumList } from "../common/parse-enum-param.util";
 
 import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -491,10 +492,15 @@ export class MusicLibraryService {
       : {};
     return {
       userId,
-      status:
-        filters.statuses && filters.statuses.length > 0
-          ? { in: filters.statuses as DbMusicStatus[] }
-          : undefined,
+      status: filters.statuses?.length
+        ? {
+            in: parseEnumList(
+              filters.statuses,
+              Object.values(MusicStatus),
+              "status",
+            ),
+          }
+        : undefined,
       favorite: filters.favorite ? true : undefined,
       ...loanWhere(filters.loan),
       musicItem:
