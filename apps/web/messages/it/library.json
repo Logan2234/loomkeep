@@ -124,7 +124,7 @@
   "library_status_completed": "Terminato",
   "import_source_boardgamegeek_description": "Collezione e partite (esportazione CSV).",
   "import_source_spotify_description": "Podcast seguiti.",
-  "import_source_opml_description": "Iscrizioni esportate da Apple Podcasts, Pocket Casts…",
+  "import_source_opml_description": "Iscrizioni da Pocket Casts, AntennaPod e altre app.",
   "import_source_books_description": "Libreria e cronologia di lettura.",
   "import_source_books_csv_description": "Libreria, stati e voti (esportazione CSV).",
   "import_source_csv_description": "Film, serie, anime, giochi, libri e album da un unico foglio di calcolo.",
@@ -475,5 +475,6 @@
   "calendar_week_none": "Nessuna uscita nei prossimi 7 giorni",
   "calendar_week_one": "1 uscita nei prossimi 7 giorni",
   "calendar_week_many": "{count} uscite nei prossimi 7 giorni",
-  "calendar_premieres_day_on": "{day} su {network}"
+  "calendar_premieres_day_on": "{day} su {network}",
+  "import_noun_podcasts": "podcast"
 }

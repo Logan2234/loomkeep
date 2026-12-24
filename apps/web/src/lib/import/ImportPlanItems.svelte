@@ -27,7 +27,7 @@
     included: ReadonlySet<string>;
     /** The status chosen for each item, set from here. */
     statuses: Map<string, string>;
-    /** Per-item statuses (books, games); none for media, which derives its own. */
+    /** Per-item statuses (books, games, podcasts); none for media, which derives its own. */
     statusOptions: SelectOption[];
     matchOf: (item: ImportPlanItemDto) => ImportMatchDto | null;
     search: ReturnType<typeof useMatchSearch>;

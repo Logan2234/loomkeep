@@ -742,5 +742,7 @@
   "settings_privacy_discoverable_desc": "Se disattivato, solo i tuoi amici ti trovano e non compari più nei suggerimenti.",
   "settings_delete_account_podcasts": "Libreria podcast",
   "settings_delete_account_podcast_listens": "Episodi di podcast ascoltati",
-  "settings_datasources_podcastindex_notice": "Dati dei podcast forniti da Podcast Index."
+  "settings_datasources_podcastindex_notice": "Dati dei podcast forniti da Podcast Index.",
+  "settings_import_opml_intro": "Esporta i tuoi podcast da Pocket Casts ↗",
+  "settings_import_opml_hint": "o da qualsiasi app che dia un file OPML. Contiene le tue iscrizioni, non i tuoi ascolti: ogni programma è seguito da oggi. Gli indirizzi dei feed privati non escono mai da Loomkeep."
 }

@@ -757,7 +757,7 @@
   "podcast_latest_episode": "Dernier épisode",
   "podcast_categories": "Catégories",
   "podcast_website": "Site web",
-  "podcast_early_access_banner": "Les podcasts sont en accès anticipé : les stats, les imports et les alertes de nouvel épisode viendront ensuite. Certaines émissions peuvent manquer au catalogue.",
+  "podcast_early_access_banner": "Les podcasts sont en accès anticipé : les stats et les alertes de nouvel épisode viendront ensuite. Certaines émissions peuvent manquer au catalogue.",
   "podcast_kind": "Podcast",
   "podcast_to_listen_one": "{count} à écouter",
   "podcast_to_listen_many": "{count} à écouter",

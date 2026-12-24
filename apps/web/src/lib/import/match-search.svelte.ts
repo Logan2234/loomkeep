@@ -7,9 +7,11 @@ import type {
   ImportPlanItemDto,
   MediaSummaryDto,
   MusicSummaryDto,
+  PodcastSummaryDto,
 } from "#lib/api/generated/contracts.js";
 import { keys } from "#lib/api/keys.js";
 import { searchMusic } from "#lib/api/music.js";
+import { searchPodcasts } from "#lib/api/podcasts.js";
 import { createApiQuery } from "#lib/api/query.svelte.js";
 import { Domain } from "@loomkeep/shared/enums";
 
@@ -21,6 +23,15 @@ const toMatch = (
   sourceId: result.sourceId,
   title: result.title,
   year: result.year,
+  coverUrl: result.coverUrl,
+});
+
+/** A podcast has no year: it goes on. */
+const podcastToMatch = (result: PodcastSummaryDto): ImportMatchDto => ({
+  source: result.source,
+  sourceId: result.sourceId,
+  title: result.title,
+  year: null,
   coverUrl: result.coverUrl,
 });
 
@@ -67,6 +78,10 @@ export function useMatchSearch(plan: () => ImportPlanDto | null) {
 
         if (domain === Domain.MUSIC) {
           return (await searchMusic(q)).results.map(toMatch);
+        }
+
+        if (domain === Domain.PODCASTS) {
+          return (await searchPodcasts(q)).results.map(podcastToMatch);
         }
 
         return (await searchCatalog(q, mediaType)).items.map(mediaToMatch);

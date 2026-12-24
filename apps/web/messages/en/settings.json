@@ -742,5 +742,7 @@
   "settings_privacy_discoverable_desc": "Off, only your friends find you, and you no longer appear in suggestions.",
   "settings_delete_account_podcasts": "Podcast library",
   "settings_delete_account_podcast_listens": "Podcast episodes listened to",
-  "settings_datasources_podcastindex_notice": "Podcast data provided by Podcast Index."
+  "settings_datasources_podcastindex_notice": "Podcast data provided by Podcast Index.",
+  "settings_import_opml_intro": "Export your podcasts from Pocket Casts ↗",
+  "settings_import_opml_hint": "or from any app that gives an OPML file. It holds your subscriptions, not what you listened to: each show is followed from today. The addresses of private feeds never leave Loomkeep."
 }

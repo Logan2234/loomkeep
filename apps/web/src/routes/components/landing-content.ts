@@ -288,6 +288,7 @@ export const IMPORTS_DONE: {
   { name: "IMDb", what: m.landing_import_done_imdb_what },
   { name: "TMDB", what: m.landing_import_done_tmdb_what },
   { name: "ListenBrainz", what: m.landing_import_done_listenbrainz_what },
+  { name: "OPML", what: m.landing_import_done_opml_what },
 ];
 
 export const IMPORTS_TODO: { name: string; what: () => string }[] = [

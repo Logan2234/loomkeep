@@ -332,5 +332,6 @@
   "accessibility_form_page": "Pagina (facoltativa)",
   "accessibility_form_email": "La tua email (facoltativa)",
   "accessibility_form_email_hint": "Solo per risponderti. Senza indirizzo, la segnalazione resta anonima.",
-  "accessibility_form_sent": "Grazie, la tua segnalazione è stata inviata. Se contiene il tuo indirizzo, riceverai una risposta per email."
+  "accessibility_form_sent": "Grazie, la tua segnalazione è stata inviata. Se contiene il tuo indirizzo, riceverai una risposta per email.",
+  "landing_import_done_opml_what": "Iscrizioni ai podcast"
 }

@@ -481,3 +481,115 @@ describe("ImportWizard, a listening history", () => {
     expect(analyzedInput).toMatch(/^UEsD/);
   });
 });
+
+describe("podcast subscriptions (OPML)", () => {
+  const RADIOLAB = {
+    source: "PODCAST_INDEX",
+    sourceId: "guid-1",
+    title: "Radiolab",
+    year: null,
+    coverUrl: null,
+  };
+  const subscription = (
+    key: string,
+    title: string,
+    match: typeof RADIOLAB | null,
+  ) => ({
+    key,
+    title,
+    sourceTitle: title,
+    context: {
+      kind: "podcast" as const,
+      author: match && "WNYC Studios",
+    },
+    coverUrl: null,
+    match,
+    include: match !== null,
+    alreadyInLibrary: false,
+    defaultStatus: "LISTENING",
+  });
+  const PLAN: ImportPlanDto = {
+    groups: [
+      {
+        id: "podcasts",
+        items: [
+          subscription("feed-0", "Radiolab", RADIOLAB),
+          subscription("feed-1", "Twins", null),
+        ],
+      },
+    ],
+    counts: { total: 2, matched: 1, unresolved: 1, apiErrors: 0 },
+    searchDomain: Domain.PODCASTS,
+  };
+
+  it("follows the shows found, and the one matched by hand", async () => {
+    server.use(
+      http.post(apiUrl("/import/opml/analyze"), () =>
+        HttpResponse.json(running("subscriptions")),
+      ),
+      http.get(apiUrl("/import/subscriptions"), () =>
+        HttpResponse.json(job("subscriptions", { plan: PLAN })),
+      ),
+      http.get(apiUrl("/podcasts/search"), () =>
+        HttpResponse.json({
+          results: [
+            {
+              source: "PODCAST_INDEX",
+              sourceId: "guid-2",
+              title: "Twins, the podcast",
+              author: null,
+              coverUrl: null,
+            },
+          ],
+        }),
+      ),
+      http.post(
+        apiUrl("/import/opml/subscriptions/commit"),
+        async ({ request }) => {
+          commitBody = (await request.json()) as CommitImportDto;
+          return HttpResponse.json(running("commit"));
+        },
+      ),
+      http.get(apiUrl("/import/commit"), () =>
+        HttpResponse.json(
+          job("commit", {
+            report: {
+              overwrite: false,
+              tiles: [{ id: "podcasts", value: 2 }],
+            },
+          }),
+        ),
+      ),
+    );
+    const user = userEvent.setup({ applyAccept: false });
+    const { container } = renderWithQuery(ImportWizard, { source: "opml" });
+
+    await user.upload(
+      container.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["<opml/>"], "podcasts.opml"),
+    );
+    await user.click(screen.getByRole("button", { name: m.common_analyze() }));
+
+    expect(await screen.findByText("WNYC Studios")).toBeTruthy();
+    // It only adds shows: nothing to overwrite.
+    expect(screen.queryByText(m.import_overwrite_data())).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: m.import_match() }));
+    await user.click(
+      screen.getByRole("button", { name: m.common_search_action() }),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: /Twins, the podcast/ }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: m.common_import_action() }),
+    );
+
+    await screen.findByText(m.import_completed_title());
+    expect(commitBody).toMatchObject({
+      include: ["feed-0", "feed-1"],
+      statuses: { "feed-0": "LISTENING", "feed-1": "LISTENING" },
+      overrides: { "feed-1": { sourceId: "guid-2" } },
+    });
+  });
+});

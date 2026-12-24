@@ -1,6 +1,7 @@
 import type { EntryStatus } from "@loomkeep/shared/enums";
 import { utcDateKey } from "../../../common/date.util";
 import type { ImportShow, ParsedImport } from "../../media-import-model";
+import { decodeXml } from "../../xml.util";
 
 const MAX_ENTRIES = 20_000;
 const MAX_WATCHED_EPISODES_PER_ENTRY = 10_000;
@@ -158,36 +159,6 @@ function allElements(xml: string, name: string): string[] {
 function field(xml: string, name: string): string {
   const value = allElements(xml, name)[0];
   return value === undefined ? "" : decodeXml(value).trim();
-}
-
-function decodeXml(value: string): string {
-  const withoutCdata = value.replace(/^<!\[CDATA\[([\s\S]*?)\]\]>$/, "$1");
-  return withoutCdata.replace(
-    /&(?:amp|lt|gt|quot|apos|#\d+|#x[\da-f]+);/gi,
-    (entity) => {
-      switch (entity) {
-        case "&amp;":
-          return "&";
-        case "&lt;":
-          return "<";
-        case "&gt;":
-          return ">";
-        case "&quot;":
-          return '"';
-        case "&apos;":
-          return "'";
-
-        default: {
-          const codePoint = entity.startsWith("&#x")
-            ? Number.parseInt(entity.slice(3, -1), 16)
-            : Number.parseInt(entity.slice(2, -1), 10);
-          return codePoint >= 0 && codePoint <= 0x10ffff
-            ? String.fromCodePoint(codePoint)
-            : entity;
-        }
-      }
-    },
-  );
 }
 
 function positiveInteger(value: string): number | null {

@@ -32,3 +32,9 @@ export interface ProviderPodcastEpisode {
   /** Its page, or its audio file when the feed gives no page. */
   url: string | null;
 }
+
+/** A show found by a search, with the addresses its feeds have or had. */
+export interface ProviderPodcastFeeds {
+  summary: PodcastSummaryResponseDto;
+  feedUrls: string[];
+}

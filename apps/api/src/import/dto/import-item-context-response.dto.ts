@@ -94,6 +94,15 @@ class AlbumImportContextResponseDto {
   tracksHeard!: number;
 }
 
+/** A podcast subscription (OPML): the file names the show, no more. */
+class PodcastImportContextResponseDto {
+  @ApiProperty({ enum: ["podcast"] })
+  kind!: "podcast";
+
+  /** Who makes it, from the catalogue; null while unmatched. */
+  author!: string | null;
+}
+
 export const IMPORT_ITEM_CONTEXT_MODELS = [
   BookImportContextResponseDto,
   GameImportContextResponseDto,
@@ -101,6 +110,7 @@ export const IMPORT_ITEM_CONTEXT_MODELS = [
   MovieImportContextResponseDto,
   CsvRowImportContextResponseDto,
   AlbumImportContextResponseDto,
+  PodcastImportContextResponseDto,
 ] as const;
 
 /** What the source says about an item, by kind (rating, playtime, progress…). */
@@ -110,4 +120,5 @@ export type ImportItemContext =
   | SeriesImportContextResponseDto
   | MovieImportContextResponseDto
   | CsvRowImportContextResponseDto
-  | AlbumImportContextResponseDto;
+  | AlbumImportContextResponseDto
+  | PodcastImportContextResponseDto;

@@ -1,0 +1,39 @@
+---
+title: Podcasts (OPML)
+description: Podcast subscriptions, from the OPML file most podcast apps export.
+sidebar:
+  order: 13
+---
+
+import { Steps } from "@astrojs/starlight/components";
+
+**What comes in:** the shows you are subscribed to. Each one is followed from
+the day you import it: older episodes don't count as late, and can still be
+marked on the show's page.
+
+**Not imported:** what you listened to. An OPML file doesn't hold it.
+
+<Steps>
+
+1. Export your subscriptions as OPML from your podcast app. In Pocket Casts:
+   [Profile › Settings › Export](https://support.pocketcasts.com/article/opml-export).
+   In AntennaPod:
+   [Settings › Storage › Import/Export](https://antennapod.org/documentation/general/backup).
+2. In Loomkeep, open **Settings › Import › OPML** and drop the file.
+3. Review and import: see [how an import works](/guide/imports/#how-an-import-works).
+   Each show comes in as "Listening"; pick another status where it isn't.
+
+</Steps>
+
+Apple Podcasts has no OPML export of its own that we know of.
+
+## How shows are matched
+
+A show is looked up by its title in Podcast Index, then recognised by its
+feed's address. Several shows of the same title, or one renamed in your app,
+may wait for you in the review.
+
+The address of a paid show's feed can hold your private access code. Loomkeep
+compares addresses on its own server: none is sent to Podcast Index, stored or
+logged. A paid feed is usually absent from the catalogue: the show's public
+feed takes its place when there is one.

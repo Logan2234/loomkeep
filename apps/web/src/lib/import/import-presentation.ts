@@ -26,6 +26,7 @@ const LABELS = {
   books: () => m.common_Books(),
   games: () => m.common_Games(),
   albums: () => m.common_albums(),
+  podcasts: () => m.common_Podcasts(),
   series: () => m.media_series_plural(),
   movies: () => m.media_movies(),
   episodes: () => m.media_episodes(),
@@ -199,6 +200,9 @@ export function importItemSubtitle(item: ImportPlanItemDto): string | null {
       }
 
       return parts.join(" · ");
+
+    case "podcast":
+      return context.author;
 
     case "row":
       if (context.year !== null) parts.push(String(context.year));
