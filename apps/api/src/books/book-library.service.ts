@@ -17,6 +17,7 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import type { BookStatus as DbBookStatus, Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull, utcDateKey } from "../common/date.util";
+import { parseEnumList } from "../common/parse-enum-param.util";
 import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
@@ -510,7 +511,11 @@ export class BookLibraryService {
     filters: BookListFilters,
   ): Prisma.BookEntryWhereInput {
     const q = searchTerm(filters);
-    const statuses = filters.statuses ?? [];
+    const statuses = parseEnumList(
+      filters.statuses ?? [],
+      [...Object.values(BookStatus), SESSION_FILTER_PAUSED],
+      "status",
+    );
     const persistedStatuses = statuses.filter(
       (status) => status !== SESSION_FILTER_PAUSED,
     ) as DbBookStatus[];

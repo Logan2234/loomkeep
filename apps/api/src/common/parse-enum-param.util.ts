@@ -30,3 +30,10 @@ export function parseEnumParam<T extends string>(
 
   return parsed as T;
 }
+
+/** The same for a repeated parameter: every value must be known. */
+export const parseEnumList = <T extends string>(
+  values: readonly string[],
+  allowed: readonly T[],
+  label: string,
+): T[] => values.map((value) => parseEnumParam(value, allowed, label));
