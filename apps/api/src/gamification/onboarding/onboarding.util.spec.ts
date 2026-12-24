@@ -9,6 +9,7 @@ function makePrisma(overrides: Record<string, unknown> = {}): PrismaService {
     gameEntry: { ...notFound },
     bookEntry: { ...notFound },
     musicEntry: { ...notFound },
+    podcastEntry: { ...notFound },
     review: { ...notFound },
     user: {
       findUnique: vi

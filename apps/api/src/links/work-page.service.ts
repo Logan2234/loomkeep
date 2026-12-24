@@ -9,6 +9,7 @@ import { BookItemService } from "../books/book-item.service";
 import { GameItemService } from "../games/game-item.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MusicItemService } from "../music/music-item.service";
+import { PodcastItemService } from "../podcasts/podcast-item.service";
 
 /** A work named by its page, cached like a tracked one. */
 export interface CachedWork {
@@ -26,6 +27,7 @@ const TARGET_TYPE = {
   GAMES: "GAME",
   BOOKS: "BOOK",
   MUSIC: "MUSIC",
+  PODCASTS: "PODCAST",
 } as const satisfies Partial<Record<WorkDomain, ListItemTargetType>>;
 
 /**
@@ -40,6 +42,7 @@ export class WorkPageService {
     private readonly games: GameItemService,
     private readonly books: BookItemService,
     private readonly music: MusicItemService,
+    private readonly podcasts: PodcastItemService,
   ) {}
 
   /** Null for a path that names no work; throws when the catalogue fails. */
@@ -71,7 +74,9 @@ export class WorkPageService {
         ? await this.games.upsertFromSource("IGDB", sourceId)
         : domain === "BOOKS"
           ? await this.books.upsertFromSource("OPEN_LIBRARY", sourceId)
-          : await this.music.upsertFromSource("MUSICBRAINZ", sourceId);
+          : domain === "MUSIC"
+            ? await this.music.upsertFromSource("MUSICBRAINZ", sourceId)
+            : await this.podcasts.upsertFromSource("PODCAST_INDEX", sourceId);
 
     const targetType = TARGET_TYPE[domain];
     return {
@@ -81,7 +86,10 @@ export class WorkPageService {
       title: item.title,
       imageUrl: item.coverUrl,
       href,
-      year: item.releaseDate?.getUTCFullYear() ?? null,
+      year:
+        "releaseDate" in item
+          ? (item.releaseDate?.getUTCFullYear() ?? null)
+          : null,
       isAdult: "isAdult" in item && item.isAdult,
     };
   }

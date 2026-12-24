@@ -166,21 +166,23 @@ describe("XP_VERIFIERS — reasons that never go stale", () => {
 });
 
 describe("XP_VERIFIERS — WORK_ADDED", () => {
-  it("looks in all four entry tables, once each", async () => {
+  it("looks in every entry table, once each: a podcast keeps its XP", async () => {
     const empty = vi.fn().mockResolvedValue([]);
     const prisma = {
       mediaEntry: { findMany: empty },
       gameEntry: { findMany: vi.fn().mockResolvedValue([{ id: "s1" }]) },
       bookEntry: { findMany: empty },
       musicEntry: { findMany: empty },
+      podcastEntry: { findMany: vi.fn().mockResolvedValue([{ id: "p1" }]) },
     } as unknown as PrismaService;
 
     const valid = await XP_VERIFIERS[XpReason.WORK_ADDED]!(prisma, [
       entry({ id: "kept", sourceId: "s1" }),
+      entry({ id: "podcast", sourceId: "p1" }),
       entry({ id: "stale", sourceId: "s2" }),
     ]);
 
-    expect([...valid]).toEqual(["kept"]);
+    expect([...valid]).toEqual(["kept", "podcast"]);
     expect((prisma.gameEntry.findMany as Mock).mock.calls).toHaveLength(1);
   });
 });

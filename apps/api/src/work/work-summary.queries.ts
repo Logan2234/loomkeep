@@ -170,7 +170,25 @@ export async function resolveWorkSummaries(
     }
   };
 
-  await Promise.all([media(), games(), books(), music()]);
+  const podcasts = async () => {
+    const ids = idsOf(WorkTargetType.PODCAST);
+    if (ids.length === 0) return;
+    const items = await prisma.podcastItem.findMany({
+      where: { id: { in: ids } },
+      select: ITEM_SELECT,
+    });
+
+    for (const item of items) {
+      add(
+        WorkTargetType.PODCAST,
+        item,
+        "PODCAST",
+        itemHrefOrNull("PODCASTS", item),
+      );
+    }
+  };
+
+  await Promise.all([media(), games(), books(), music(), podcasts()]);
   return summaries;
 }
 

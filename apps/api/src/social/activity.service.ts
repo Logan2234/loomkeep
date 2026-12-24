@@ -43,9 +43,9 @@ export interface EmitActivityInput {
   userId: string;
   type: ActivityType;
   domain: ActivityDomain;
-  /** "MEDIA" | "GAME" | "BOOK" | "MUSIC" | "LIST". */
+  /** "MEDIA" | "GAME" | "BOOK" | "MUSIC" | "PODCAST" | "LIST". */
   targetType: string;
-  /** Internal catalogue item id (MediaItem/GameItem/BookItem/MusicItem/List). */
+  /** Internal catalogue item id (MediaItem/GameItem/BookItem/MusicItem/PodcastItem/List). */
   targetId: string;
   level?: ActivityLevel;
   /** Whether it surfaces on followers' home feed (matrix milestone). */

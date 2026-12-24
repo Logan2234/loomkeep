@@ -47,6 +47,7 @@ export const SUBJECT_SOURCE_TYPES = [
   "BookReading",
   "MusicEntry",
   "MusicRelisten",
+  "PodcastEntry",
   "Entry",
   "Review",
   "ReviewVote",
@@ -232,12 +233,25 @@ async function workRefs(
         (row) => work("MUSIC", row.musicEntry.musicItemId),
       );
 
+    case "PodcastEntry":
+      return refs(
+        await prisma.podcastEntry.findMany({
+          where,
+          select: { id: true, podcastItemId: true },
+        }),
+        (row) => work("PODCAST", row.podcastItemId),
+      );
+
     // WORK_ADDED is credited for whichever entry table the work went into.
     case "Entry": {
       const found = await Promise.all(
-        ["MediaEntry", "GameEntry", "BookEntry", "MusicEntry"].map((type) =>
-          workRefs(prisma, type, ids),
-        ),
+        [
+          "MediaEntry",
+          "GameEntry",
+          "BookEntry",
+          "MusicEntry",
+          "PodcastEntry",
+        ].map((type) => workRefs(prisma, type, ids)),
       );
       return new Map(found.flatMap((map) => [...map]));
     }

@@ -56,6 +56,8 @@ export function allDomainsConfig(): ConfigService {
     TMDB_API_TOKEN: "token",
     TWITCH_CLIENT_ID: "id",
     TWITCH_CLIENT_SECRET: "secret",
+    PODCASTINDEX_API_KEY: "key",
+    PODCASTINDEX_API_SECRET: "secret",
   });
 }
 

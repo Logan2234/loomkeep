@@ -46,6 +46,7 @@ function makeService() {
     gameEntry: { findMany: vi.fn().mockResolvedValue([]) },
     bookEntry: { findMany: vi.fn().mockResolvedValue([]) },
     musicEntry: { findMany: vi.fn().mockResolvedValue([]) },
+    podcastEntry: { findMany: vi.fn().mockResolvedValue([]) },
     notification: { findMany: vi.fn().mockResolvedValue([]) },
     review: { findMany: vi.fn().mockResolvedValue([]) },
     reviewVote: { findMany: vi.fn().mockResolvedValue([]) },

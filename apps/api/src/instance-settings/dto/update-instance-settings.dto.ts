@@ -75,6 +75,10 @@ export class UpdateInstanceSettingsRequestDto {
   musicDomainEnabled?: boolean;
 
   @IsOptional()
+  @IsBoolean()
+  podcastsDomainEnabled?: boolean;
+
+  @IsOptional()
   @Matches(HTTP_URL_OR_EMPTY)
   @MaxLength(INSTANCE_TEXT_MAX_LENGTH.termsUrl)
   termsUrl?: string;

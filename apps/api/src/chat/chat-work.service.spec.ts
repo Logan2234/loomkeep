@@ -12,6 +12,7 @@ import type { MediaItemService } from "../media/media-item.service";
 import type { TmdbProvider } from "../media/providers/tmdb.provider";
 import type { MusicItemService } from "../music/music-item.service";
 import type { MusicBrainzProvider } from "../music/providers/musicbrainz.provider";
+import type { PodcastItemService } from "../podcasts/podcast-item.service";
 import { ChatWorkService } from "./chat-work.service";
 import type { ChatService } from "./chat.service";
 
@@ -60,6 +61,7 @@ function setup() {
         games,
         {} as BookItemService,
         {} as MusicItemService,
+        {} as PodcastItemService,
       ),
     ),
     chat,

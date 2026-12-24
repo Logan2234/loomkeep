@@ -17,6 +17,7 @@ export class InstanceSettingsValuesResponseDto implements InstanceSettingsValues
   gamesDomainEnabled!: boolean;
   booksDomainEnabled!: boolean;
   musicDomainEnabled!: boolean;
+  podcastsDomainEnabled!: boolean;
   termsUrl!: string;
   privacyUrl!: string;
   instanceName!: string;
@@ -42,6 +43,7 @@ export class InstanceSettingsLocksResponseDto implements Partial<
   gamesDomainEnabled?: string;
   booksDomainEnabled?: string;
   musicDomainEnabled?: string;
+  podcastsDomainEnabled?: string;
   termsUrl?: string;
   privacyUrl?: string;
   instanceName?: string;
@@ -58,6 +60,7 @@ export class InstanceSettingsMissingEnvResponseDto implements Partial<
   gamesDomainEnabled?: string[];
   booksDomainEnabled?: string[];
   musicDomainEnabled?: string[];
+  podcastsDomainEnabled?: string[];
 }
 
 export class InstanceDomainAccountsResponseDto {
@@ -65,6 +68,7 @@ export class InstanceDomainAccountsResponseDto {
   GAMES!: number;
   BOOKS!: number;
   MUSIC!: number;
+  PODCASTS!: number;
 }
 
 export class InstanceSettingsResponseDto {

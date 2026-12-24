@@ -32,6 +32,12 @@ const STATUS_ROLE: Record<string, Record<string, StatusRole>> = {
     LISTENED: "completed",
     DROPPED: "dropped",
   },
+  PODCASTS: {
+    TO_LISTEN: "planned",
+    LISTENING: "started",
+    LISTENED: "completed",
+    DROPPED: "dropped",
+  },
 };
 
 export interface ActivityTransition {

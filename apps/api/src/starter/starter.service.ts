@@ -1,4 +1,4 @@
-import type { WorkDomain } from "@loomkeep/shared/catalog";
+import type { StarterDomain } from "@loomkeep/shared/catalog";
 import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import {
   BookSource,
@@ -50,7 +50,7 @@ const VIDEO_PATTERN: StarterCardKind[] = [
   StarterCardKind.SERIES,
 ];
 
-const DOMAIN_OF: Record<StarterCardKind, WorkDomain> = {
+const DOMAIN_OF: Record<StarterCardKind, StarterDomain> = {
   MOVIE: Domain.MEDIA,
   SERIES: Domain.MEDIA,
   ANIME: Domain.MEDIA,
@@ -98,7 +98,7 @@ export class StarterService {
   /** The next lot of a domain: works the user neither tracks nor skipped. */
   async deck(
     userId: string,
-    domain: WorkDomain,
+    domain: StarterDomain,
     lang?: string,
   ): Promise<StarterDeckResponseDto> {
     await this.domains.assertEnabled(userId, domain);
@@ -168,7 +168,7 @@ export class StarterService {
   }
 
   /** Counts a lot played to the end; returns how many the domain has now. */
-  async finishLot(userId: string, domain: WorkDomain): Promise<number> {
+  async finishLot(userId: string, domain: StarterDomain): Promise<number> {
     await this.domains.assertEnabled(userId, domain);
     const lots = await this.prisma.starterLot.upsert({
       where: { userId_domain: { userId, domain } },
@@ -324,7 +324,7 @@ export class StarterService {
   /** What the user tracks or skipped in a domain, as card keys. */
   private async answeredKeys(
     userId: string,
-    domain: WorkDomain,
+    domain: StarterDomain,
   ): Promise<Set<string>> {
     const skips = await this.prisma.starterSkip.findMany({
       where: { userId },
@@ -337,7 +337,7 @@ export class StarterService {
   /** The works of a domain the user tracks, as the deck's cards name them. */
   private async trackedCards(
     userId: string,
-    domain: WorkDomain,
+    domain: StarterDomain,
   ): Promise<{ kind: StarterCardKind; sourceId: string }[]> {
     const entries = { some: { userId } };
     const select = { externalId: true };

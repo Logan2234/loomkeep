@@ -50,6 +50,7 @@ export class AccountDeletionSummaryService {
       musicRelistens: this.prisma.musicRelisten.count({
         where: { musicEntry: own },
       }),
+      podcasts: this.prisma.podcastEntry.count({ where: own }),
       soloLists: this.prisma.list.count({
         where: { userId, members: { none: {} } },
       }),
@@ -136,6 +137,7 @@ export class AccountDeletionSummaryService {
         { category: "SESSION_TIMER", count: rows.sessionTimers },
         { category: "MUSIC", count: rows.music },
         { category: "MUSIC_RELISTENS", count: rows.musicRelistens },
+        { category: "PODCASTS", count: rows.podcasts },
         { category: "LISTS", count: rows.soloLists },
         { category: "LIST_MEMBERSHIPS", count: rows.listMemberships },
         { category: "LIST_MUTES", count: rows.listMutes },

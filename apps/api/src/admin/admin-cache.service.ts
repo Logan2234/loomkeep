@@ -14,6 +14,7 @@ import { canonicalExternalId } from "../common/external-id.util";
 import { GameItemService } from "../games/game-item.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MusicItemService } from "../music/music-item.service";
+import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PrismaService } from "../prisma/prisma.service";
 import type { AdminCacheDeleteOrphansResultResponseDto } from "./dto/admin-cache-delete-orphans-result-response.dto";
 import type { AdminCacheItemDetailResponseDto } from "./dto/admin-cache-item-detail-response.dto";
@@ -43,7 +44,8 @@ const PURGEABLE_WHERE = {
   NOT: { workTarget: HAS_CONTENT },
 } satisfies Prisma.GameItemWhereInput &
   Prisma.BookItemWhereInput &
-  Prisma.MusicItemWhereInput;
+  Prisma.MusicItemWhereInput &
+  Prisma.PodcastItemWhereInput;
 
 /** MEDIA's seasons and episodes go with it, so their content and viewings count too. */
 const MEDIA_PURGEABLE_WHERE = {
@@ -122,7 +124,7 @@ function orderByFor(sort: AdminCacheSort) {
 }
 
 /**
- * The on-demand catalogue cache, across its four domains: list, inspect,
+ * The on-demand catalogue cache, across its domains: list, inspect,
  * re-sync and prune. Each domain differs only by its {@link CacheDomainDelegate};
  * a new domain is one more entry there, not one more branch per action.
  */
@@ -137,6 +139,7 @@ export class AdminCacheService {
     gameItems: GameItemService,
     bookItems: BookItemService,
     musicItems: MusicItemService,
+    podcastItems: PodcastItemService,
   ) {
     this.domains = {
       MEDIA: {
@@ -167,6 +170,14 @@ export class AdminCacheService {
         purgeableWhere: PURGEABLE_WHERE,
         detailPath: (_row, sourceId) => workPath({ domain: "MUSIC", sourceId }),
         forceRefresh: (id) => musicItems.forceRefresh(id),
+      },
+      PODCASTS: {
+        model: (db) => db.podcastItem,
+        targetType: "PODCAST",
+        purgeableWhere: PURGEABLE_WHERE,
+        detailPath: (_row, sourceId) =>
+          workPath({ domain: "PODCASTS", sourceId }),
+        forceRefresh: (id) => podcastItems.forceRefresh(id),
       },
     };
   }

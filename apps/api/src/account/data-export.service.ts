@@ -138,9 +138,8 @@ export class DataExportService {
       account: toUserDto(user),
       accountRecord,
       ...domainEntries,
-      // Reserved keys for the planned podcasts/board-games domains — no backing
-      // tables yet, so always empty (keeps the export shape stable ahead of P3).
-      podcasts: [],
+      // Reserved for the planned board games domain: no backing table yet, so
+      // always empty (keeps the export shape stable).
       boardGames: [],
       ...sections,
     };

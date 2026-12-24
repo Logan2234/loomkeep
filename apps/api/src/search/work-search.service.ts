@@ -11,6 +11,7 @@ import { GameItemService } from "../games/game-item.service";
 import { MediaItemService } from "../media/media-item.service";
 import { MediaProgressService } from "../media/media-progress.service";
 import { MusicItemService } from "../music/music-item.service";
+import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
@@ -78,6 +79,8 @@ interface StatusRow {
   status: string;
 }
 
+const RELEASE_YEAR = Prisma.raw(`EXTRACT(YEAR FROM i."releaseDate")::int`);
+
 /** Each domain's tables, for the instance's own works. */
 const TABLES: Record<
   WorkDomain,
@@ -88,6 +91,7 @@ const TABLES: Record<
     itemKey: Prisma.Sql;
     image: Prisma.Sql;
     by: Prisma.Sql;
+    year: Prisma.Sql;
     kind: Prisma.Sql;
     adult: Prisma.Sql;
   }
@@ -99,6 +103,7 @@ const TABLES: Record<
     itemKey: Prisma.raw(`"mediaItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
     by: Prisma.raw(`NULL::text`),
+    year: RELEASE_YEAR,
     kind: Prisma.raw(`i.type::text`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -109,6 +114,7 @@ const TABLES: Record<
     itemKey: Prisma.raw(`"gameItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
     by: Prisma.raw(`NULL::text`),
+    year: RELEASE_YEAR,
     kind: Prisma.raw(`'GAME'`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -119,6 +125,7 @@ const TABLES: Record<
     itemKey: Prisma.raw(`"bookItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
     by: Prisma.raw(`NULLIF(i.authors[1], '')`),
+    year: RELEASE_YEAR,
     kind: Prisma.raw(`'BOOK'`),
     adult: Prisma.raw(`i."isAdult"`),
   },
@@ -129,7 +136,20 @@ const TABLES: Record<
     itemKey: Prisma.raw(`"musicItemId"`),
     image: Prisma.raw(`i."coverUrl"`),
     by: Prisma.raw(`NULLIF(array_to_string(i.artists, ', '), '')`),
+    year: RELEASE_YEAR,
     kind: Prisma.raw(`'MUSIC'`),
+    adult: Prisma.raw(`false`),
+  },
+  [Domain.PODCASTS]: {
+    item: Prisma.raw(`"PodcastItem"`),
+    externals: Prisma.raw(`"PodcastExternalId"`),
+    entries: Prisma.raw(`"PodcastEntry"`),
+    itemKey: Prisma.raw(`"podcastItemId"`),
+    image: Prisma.raw(`i."coverUrl"`),
+    by: Prisma.raw(`i.author`),
+    // A show runs over years: none tells it apart.
+    year: Prisma.raw(`NULL::int`),
+    kind: Prisma.raw(`'PODCAST'`),
     adult: Prisma.raw(`false`),
   },
 };
@@ -163,6 +183,7 @@ export class WorkSearchService {
     private readonly games: GameItemService,
     private readonly books: BookItemService,
     private readonly music: MusicItemService,
+    private readonly podcasts: PodcastItemService,
     private readonly library: MediaProgressService,
   ) {}
 
@@ -275,7 +296,7 @@ export class WorkSearchService {
         i.title,
         ${t.by} AS by,
         ${t.image} AS "imageUrl",
-        EXTRACT(YEAR FROM i."releaseDate")::int AS year,
+        ${t.year} AS year,
         ${t.adult} AS "isAdult",
         (SELECT count(*)::int FROM ${t.entries} e WHERE e.${t.itemKey} = i.id) AS trackers
       FROM ${t.item} i
@@ -384,6 +405,18 @@ export class WorkSearchService {
           by: album.artists.join(", ") || null,
           imageUrl: album.coverUrl,
           year: album.year,
+          isAdult: false,
+        }));
+
+      case Domain.PODCASTS:
+        return keep(await this.podcasts.search(text)).map((podcast) => ({
+          source: podcast.source,
+          sourceId: podcast.sourceId,
+          kind: "PODCAST",
+          title: podcast.title,
+          by: podcast.author,
+          imageUrl: podcast.coverUrl,
+          year: null,
           isAdult: false,
         }));
     }

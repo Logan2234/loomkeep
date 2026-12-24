@@ -1,6 +1,6 @@
 /** The domains a view can be saved on: those with a library page. */
-export const SAVED_VIEW_DOMAINS = ["MEDIA", "GAMES", "BOOKS", "MUSIC"] as const;
-export type SavedViewDomain = (typeof SAVED_VIEW_DOMAINS)[number];
+export { WORK_DOMAINS as SAVED_VIEW_DOMAINS } from "../catalog/work-domains";
+export type { WorkDomain as SavedViewDomain } from "../catalog/work-domains";
 
 export const SAVED_VIEW_LIMITS = {
   /** Views a free account keeps, all libraries together. */

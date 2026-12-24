@@ -15,11 +15,11 @@ describe("DomainRegistry", () => {
       "GAMES",
       "BOOKS",
       "MUSIC",
+      "PODCASTS",
     ]);
   });
 
-  it("has no adapter for the domains without tables yet", () => {
-    expect(registry.has(Domain.PODCASTS)).toBe(false);
+  it("has no adapter for the domain without tables yet", () => {
     expect(registry.has(Domain.BOARDGAMES)).toBe(false);
     expect(registry.has(Domain.BOOKS)).toBe(true);
     // An inherited key is not a domain.
@@ -34,6 +34,7 @@ describe("DomainRegistry", () => {
       gameEntry: empty,
       bookEntry: empty,
       musicEntry: empty,
+      podcastEntry: empty,
     } as unknown as PrismaService).exportEntries("u1");
 
     expect(merged).toEqual({
@@ -42,6 +43,7 @@ describe("DomainRegistry", () => {
       games: [],
       books: [],
       music: [],
+      podcasts: [],
     });
   });
 });

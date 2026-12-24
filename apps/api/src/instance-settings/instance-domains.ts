@@ -13,6 +13,7 @@ const DOMAIN_ENV: Record<InstanceDomain, string[]> = {
   [Domain.GAMES]: ["TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET"],
   [Domain.BOOKS]: [],
   [Domain.MUSIC]: [],
+  [Domain.PODCASTS]: ["PODCASTINDEX_API_KEY", "PODCASTINDEX_API_SECRET"],
 };
 
 export const INSTANCE_DOMAINS = Object.keys(DOMAIN_SETTING) as InstanceDomain[];
@@ -30,8 +31,8 @@ function isInstanceDomain(domain: Domain): domain is InstanceDomain {
 }
 
 /**
- * The domains the instance offers: turned on, catalogue key set. The "coming
- * soon" placeholders have no switch and stay offered. `values` lets a
+ * The domains the instance offers: turned on, catalogue key set. A "coming
+ * soon" placeholder has no switch and stays offered. `values` lets a
  * pending admin change be checked before it is saved.
  */
 export function instanceDomains(

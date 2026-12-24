@@ -8,7 +8,7 @@ export class ActivityEventResponseDto {
   type!: ActivityType;
   domain!: ActivityDomain;
 
-  /** "MEDIA" | "GAME" | "BOOK" | "MUSIC" — the work's domain, singular. */
+  /** "MEDIA" | "GAME" | "BOOK" | "MUSIC" | "PODCAST" — the work's domain, singular. */
   targetType!: string;
   level!: ActivityLevel;
 

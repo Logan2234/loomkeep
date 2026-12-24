@@ -3,6 +3,7 @@ import type { BookItemService } from "../books/book-item.service";
 import type { GameItemService } from "../games/game-item.service";
 import type { MediaItemService } from "../media/media-item.service";
 import type { MusicItemService } from "../music/music-item.service";
+import type { PodcastItemService } from "../podcasts/podcast-item.service";
 import { WorkPageService } from "./work-page.service";
 
 const cached = {
@@ -28,16 +29,43 @@ function makeService() {
   const music = {
     upsertFromSource: vi.fn().mockResolvedValue({ ...cached }),
   };
+  // Nor do podcast rows, or a release date.
+  const podcasts = {
+    upsertFromSource: vi.fn().mockResolvedValue({
+      id: "row-1",
+      title: "Radiolab",
+      coverUrl: null,
+    }),
+  };
   const service = new WorkPageService(
     media as unknown as MediaItemService,
     games as unknown as GameItemService,
     books as unknown as BookItemService,
     music as unknown as MusicItemService,
+    podcasts as unknown as PodcastItemService,
   );
-  return { service, media, games, books, music };
+  return { service, media, games, books, music, podcasts };
 }
 
 describe("WorkPageService.cache", () => {
+  it("caches a podcast page, which has no year", async () => {
+    const { service, podcasts } = makeService();
+
+    const work = await service.cache("/app/podcasts/guid-1");
+
+    expect(podcasts.upsertFromSource).toHaveBeenCalledWith(
+      "PODCAST_INDEX",
+      "guid-1",
+    );
+    expect(work).toMatchObject({
+      targetType: "PODCAST",
+      kind: "PODCAST",
+      title: "Radiolab",
+      year: null,
+      isAdult: false,
+    });
+  });
+
   it("caches a film, series or anime page through TMDB with its type", async () => {
     const { service, media } = makeService();
 

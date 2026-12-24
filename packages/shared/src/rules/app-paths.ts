@@ -20,7 +20,7 @@ export function workPath(work: WorkPage): string {
 
 /** Exactly a work page's path: no query, no fragment. */
 export const WORK_PATH =
-  /^\/app\/(?:media\/(movie|series|anime)|(games|books|music))\/([^/?#\s]+)$/;
+  /^\/app\/(?:media\/(movie|series|anime)|(games|books|music|podcasts))\/([^/?#\s]+)$/;
 
 /** The work a path from {@link workPath} names; null for any other page. */
 export function parseWorkPath(path: string): WorkPage | null {
