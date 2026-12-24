@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- In the app, the announcement strip sits above the page only: it no longer
+  pushes the navigation down. It is also easier to read, and shorter on a phone.
 - Private notes and session notes understand Markdown: headings (`#` to
   `###`), lists, quotes, separators, named links, bold… with a small toolbar,
   shown formatted as you write, and emoji by their code (`:fire`). On the new

@@ -4,13 +4,15 @@
     LEGACY_STORAGE_KEYS,
   } from "#lib/constants/storage-keys.js";
 
-  // The site-wide announcement strip (see #lib/shell/news-banner). Mounted
-  // once, in the root layout, above every page.
+  // The site-wide announcement strip (see #lib/shell/news-banner). Above the
+  // page: the root layout mounts it on public pages, and each layout of the
+  // app at the top of its content, so it never covers the navigation.
   import { page } from "$app/state";
   import { getAnnouncement } from "#lib/api/client.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import { keys } from "#lib/api/keys.js";
   import {
+    isAppPath,
     isNewsBannerLive,
     newsBannerFitsPage,
   } from "#lib/shell/news-banner.js";
@@ -48,9 +50,7 @@
   });
 
   const announcement = $derived(query.data?.announcement ?? null);
-  const inApp = $derived(
-    page.url.pathname === "/app" || page.url.pathname.startsWith("/app/"),
-  );
+  const inApp = $derived(isAppPath(page.url.pathname));
   const shown = $derived(
     announcement &&
       isNewsBannerLive(announcement, now) &&

@@ -20,6 +20,7 @@
   } from "#lib/share/shared-poster.svelte.js";
   import ProgrammeBoardMobileBar from "#lib/ee/nav/ProgrammeBoardMobileBar.svelte";
   import ProjectorDockMobileBar from "#lib/ee/nav/ProjectorDockMobileBar.svelte";
+  import NewsBanner from "#lib/shell/NewsBanner.svelte";
   import { keyboard } from "#lib/ui/keyboard.svelte.js";
   import type { NavStyle } from "#lib/shell/nav-style.svelte.js";
   import { tick, type Snippet } from "svelte";
@@ -139,6 +140,7 @@
   <main
     id="main"
     class="min-h-svh overflow-x-clip pb-[calc(var(--bottom-bar-space)+var(--floating-bar-space,0px))]">
+    <NewsBanner />
     {#key page.url.pathname}
       {@render children()}
     {/key}
