@@ -1,4 +1,5 @@
-import { type ImdbFile, parseImdbExport } from "./imdb.parser";
+import type { ImportFile } from "../../import-files.util";
+import { parseImdbExport } from "./imdb.parser";
 
 /** IMDb's real export headers, verbatim — a rename must fail loudly here. */
 const RATINGS_HEADER =
@@ -6,22 +7,22 @@ const RATINGS_HEADER =
 const WATCHLIST_HEADER =
   "Position,Const,Created,Modified,Description,Title,Original Title,URL,Title Type,IMDb Rating,Runtime (mins),Year,Genres,Num Votes,Release Date,Directors,Your Rating,Date Rated";
 
-function ratings(...rows: string[]): ImdbFile {
+function ratings(...rows: string[]): ImportFile {
   return { name: "ratings.csv", text: [RATINGS_HEADER, ...rows].join("\n") };
 }
 
-function watchlist(...rows: string[]): ImdbFile {
+function watchlist(...rows: string[]): ImportFile {
   return {
     name: "WATCHLIST.csv",
     text: [WATCHLIST_HEADER, ...rows].join("\n"),
   };
 }
 
-function list(name: string, ...rows: string[]): ImdbFile {
+function list(name: string, ...rows: string[]): ImportFile {
   return { name, text: [WATCHLIST_HEADER, ...rows].join("\n") };
 }
 
-const parse = (...files: ImdbFile[]) => parseImdbExport(files);
+const parse = (...files: ImportFile[]) => parseImdbExport(files);
 
 const HEAT =
   'tt0113277,9,2026-01-02,Heat,Heat,https://www.imdb.com/title/tt0113277/,Movie,8.3,170,1995,"Action, Crime",700000,1995-12-15,Michael Mann';

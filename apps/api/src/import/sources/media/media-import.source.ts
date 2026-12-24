@@ -510,11 +510,15 @@ async function settle(
   return match;
 }
 
-/** Stable per-item id carried through analyze → review → commit. */
+/**
+ * Stable per-item id carried through analyze → review → commit. TMDB numbers
+ * films and series apart (1396 is both Mirror and Breaking Bad), so a show's
+ * TMDB key must differ from {@link movieKey}'s.
+ */
 export function showKey(show: ImportShow): string {
   const { tvdb, tmdb, imdb, anilist } = show.externalIds;
   if (tvdb) return `tvdb:${tvdb}`;
-  if (tmdb) return `tmdb:${tmdb}`;
+  if (tmdb) return `tmdb-tv:${tmdb}`;
   if (imdb) return `imdb:${imdb}`;
   if (anilist) return `anilist:${anilist}`;
   return `show:${show.title.toLowerCase()}`;

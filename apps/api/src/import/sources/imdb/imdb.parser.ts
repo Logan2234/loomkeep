@@ -1,5 +1,6 @@
 import { parseCsv } from "../../../common/csv.util";
 import { parseDateOrNull } from "../../import-date.util";
+import type { ImportFile } from "../../import-files.util";
 import { parseYear } from "../../import-values.util";
 import type {
   ImportList,
@@ -21,12 +22,6 @@ import type {
  * `IMDb Rating`, `Num Votes`, `Runtime (mins)`, `Genres`, `Release Date`,
  * `Directors`, `URL`, `Original Title`, `Modified`.
  */
-
-/** One uploaded file. `name` is null for a payload sent as bare CSV text. */
-export interface ImdbFile {
-  name: string | null;
-  text: string;
-}
 
 /** IMDb rates episodes; they are located later, against TMDB. */
 export interface ImdbRatedEpisode {
@@ -67,7 +62,7 @@ const TITLE_KINDS: Record<string, TitleKind> = {
 
 const IMDB_ID = /^tt\d+$/;
 
-export function parseImdbExport(files: ImdbFile[]): ImdbExport {
+export function parseImdbExport(files: ImportFile[]): ImdbExport {
   const movies = new Map<string, ImportMovie>();
   const shows = new Map<string, ImportShow>();
   const episodes = new Map<string, ImdbRatedEpisode>();
