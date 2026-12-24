@@ -377,6 +377,7 @@
     </section>
   {:else if v2}
     {@const xp = profile.xp}
+    {@const reviewed = selfManage && profile.reviewsCount > 0}
     <div class="flex flex-col gap-11.5">
       <div class="flex flex-col gap-8.5">
         {@render header(profile)}
@@ -401,10 +402,10 @@
           onCreateList={() => (creatingList = true)} />
       {/if}
       <div
-        class="grid gap-x-14 gap-y-11.5 {selfManage
+        class="grid gap-x-14 gap-y-11.5 {reviewed
           ? 'lg:grid-cols-[repeat(2,minmax(0,1fr))]'
-          : 'max-w-2xl'}">
-        {#if selfManage}<div><ProfileReviews /></div>{/if}
+          : ''}">
+        {#if reviewed}<div><ProfileReviews /></div>{/if}
         <div>
           <ProfileActivity username={profile.username} {selfManage} {preview} />
         </div>

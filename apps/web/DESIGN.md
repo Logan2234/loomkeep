@@ -364,7 +364,7 @@ floating window and the phone's sheet:
 
 - Who they are sits straight on the page; the level is the only framed block.
 - A domain is named once (`ProfileDomains`): what it holds, then what was made of
-  it. The period switch sits above the column it changes.
+  it.
 - The level block holds the medals put forward and links to achievements, history
   and leaderboard. It doesn't show them again.
 - Lines of activity don't repeat whose profile it is (`FeedRow anonymous`).
