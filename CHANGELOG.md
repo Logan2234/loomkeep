@@ -28,9 +28,6 @@ history from before it was started.
 - A backslash writes a marker as it is, `\*`, in messages, comments and notes.
 - Your profile opens its lists at the first one, no longer at the end of the
   strip.
-- Private notes understand Markdown: headings (`#` to `###`), lists, quotes,
-  separators, bold… with a small toolbar, shown formatted as you write. On the
-  new interface, a long note unfolds in place.
 - In messages and comments, `2 * 3 * 4` no longer turns italic, and italics
   are slanted once sent.
 - A podcast mentioned with `#` in a message or a comment links to its page,
