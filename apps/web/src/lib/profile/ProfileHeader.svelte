@@ -285,7 +285,7 @@
           seed={profile.username}
           url={profile.avatarUrl}
           size={layout.compact ? 92 : 128}
-          class="rounded-[18%]" />
+          class="rounded-[18%]!" />
       </button>
       {#if selfManage}
         <button
