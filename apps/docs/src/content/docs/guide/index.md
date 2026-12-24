@@ -17,8 +17,10 @@ Loomkeep tracks four domains, each with its own library:
 | Books                | Open Library |
 | Music (albums)       | MusicBrainz  |
 
-Podcasts are in early access: you can follow shows, from Podcast Index, but not
-episodes yet.
+Podcasts are in early access. You follow a show and tick its episodes: only the
+ones out since you started it count as "to listen to", and older ones can still
+be marked. The catalogue, Podcast Index, gives the latest 1,000 episodes of a
+show. Stats, imports and new-episode alerts come next.
 
 Turn on only the ones you use in **Settings › Domains**; the others disappear
 from menus, search and stats. Catalogues are searched live: a title is only

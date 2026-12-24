@@ -131,4 +131,72 @@ describe("PodcastIndexProvider", () => {
       code: ErrorCode.CatalogItemNotFound,
     });
   });
+
+  it("reads episodes as feeds write them: undated, dated ahead or misnumbered", async () => {
+    vi.useFakeTimers({ now: new Date("2026-12-24T10:00:00Z") });
+    const episode = {
+      id: 1,
+      guid: "batman/19",
+      title: " Bat-Mania ",
+      description: "<p>Back in <b>session</b>.</p>",
+      link: "http://www.theincomparable.com/batman/19/",
+      enclosureUrl: "https://www.theincomparable.com/batman19.mp3",
+      datePublished: Date.UTC(2026, 11, 20) / 1000,
+      duration: 3120,
+      season: 3,
+      episode: 19,
+      episodeType: "full",
+    };
+    const { provider, fetchMock } = setup({
+      items: [
+        { ...episode, id: 2, datePublished: Date.UTC(2027, 0, 1) / 1000 },
+        episode,
+        {
+          ...episode,
+          id: 3,
+          guid: "",
+          link: "javascript:alert(1)",
+          duration: 0,
+          season: 0,
+          episode: 20261220001,
+          episodeType: "Trailer",
+        },
+        { ...episode, id: 4, datePublished: 0 },
+        { ...episode, id: 5, title: "" },
+      ],
+    });
+
+    const episodes = await provider.getEpisodes("guid", {
+      since: new Date("2026-12-01T00:00:00Z"),
+    });
+
+    expect(episodes).toEqual([
+      {
+        guid: "batman/19",
+        title: "Bat-Mania",
+        type: "FULL",
+        publishedAt: new Date("2026-12-20T00:00:00Z"),
+        durationSec: 3120,
+        season: 3,
+        number: 19,
+        overview: "Back in session.",
+        url: "https://www.theincomparable.com/batman/19/",
+      },
+      expect.objectContaining({
+        guid: "3",
+        type: "TRAILER",
+        durationSec: null,
+        season: null,
+        number: null,
+        url: "https://www.theincomparable.com/batman19.mp3",
+      }),
+    ]);
+    const [url] = fetchMock.mock.calls[0];
+    expect(url.pathname).toBe("/api/1.0/episodes/bypodcastguid");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      guid: "guid",
+      max: "1000",
+      since: String(Date.UTC(2026, 11, 1) / 1000),
+    });
+  });
 });

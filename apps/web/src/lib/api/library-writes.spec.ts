@@ -5,7 +5,7 @@ const SRC = new URL("../../", import.meta.url);
 
 /** The calls that add, change or remove a library entry or what was watched. */
 const WRITES =
-  /\b(addWorkToLibrary|addWorksToLibrary|addWorksToList|bulk(Update|Delete)\w*Entries|(upsert|update|delete)(Library|Book|Game|Music)Entry|(un)?watchEpisode|(un)?watchSeason|watchThrough|batchEpisodeWatches|undoEpisodeWatches)\(/;
+  /\b(addWorkToLibrary|addWorksToLibrary|addWorksToList|bulk(Update|Delete)\w*Entries|(upsert|update|delete)(Library|Book|Game|Music)Entry|(un)?watchEpisode|(un)?watchSeason|watchThrough|batchEpisodeListens|listenThrough|undoEpisodeListens|batchEpisodeWatches|undoEpisodeWatches)\(/;
 
 /** What refreshes every screen showing the library. */
 const REFRESHES =

@@ -13,8 +13,8 @@
     children,
     extra,
   }: {
-    /** "Physical, lent to Alice", empty when nothing is filled in. */
-    facts: string;
+    /** "Physical, lent to Alice", empty when nothing is filled in; left out for a work nobody owns. */
+    facts?: string;
     note: string | null;
     /** The fields. */
     children: Snippet;
@@ -51,7 +51,7 @@
       type="button"
       class="link-accent text-left"
       onclick={() => (editing = true)}>
-      {m.tracking_add_details()}
+      {facts === undefined ? m.list_item_note_add() : m.tracking_add_details()}
     </button>
   {:else}
     {#if facts}<p class="text-soft">{facts}</p>{/if}

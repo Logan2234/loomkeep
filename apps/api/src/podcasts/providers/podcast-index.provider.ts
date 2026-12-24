@@ -1,5 +1,5 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import { PodcastSource } from "@loomkeep/shared/enums";
+import { PodcastEpisodeType, PodcastSource } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHash } from "node:crypto";
@@ -10,17 +10,26 @@ import {
   ProviderHttpService,
 } from "../../quota/provider-http.service";
 import type { PodcastSummaryResponseDto } from "../dto/podcast-summary-response.dto";
-import type { ProviderPodcastDetails } from "./podcast-provider.types";
+import type {
+  ProviderPodcastDetails,
+  ProviderPodcastEpisode,
+} from "./podcast-provider.types";
 
 export const PODCAST_INDEX_API_URL = "https://api.podcastindex.org/api/1.0";
 
 const MAX_SEARCH_RESULTS = 40;
+
+/** The most episodes one call returns, the newest ones: nothing reaches further back. */
+export const MAX_EPISODES = 1000;
 
 /**
  * The `podcast:medium` values that are shows. The index also lists music
  * albums, audiobooks, newsletters… A feed naming none is a podcast.
  */
 const SHOW_MEDIA = new Set(["podcast", "video"]);
+
+/** The largest value of a Postgres integer. */
+const MAX_INT = 2_147_483_647;
 
 /** A feed as Podcast Index sends it: only what is read here. */
 interface PodcastIndexFeed {
@@ -40,6 +49,26 @@ interface PodcastIndexFeed {
   dead?: number;
   /** Unix seconds. */
   newestItemPubdate?: number | null;
+  /** "serial" or "episodic". */
+  itunesType?: string | null;
+}
+
+/** An episode as Podcast Index sends it: only what is read here. */
+interface PodcastIndexEpisode {
+  id: number;
+  guid?: string | null;
+  title?: string | null;
+  description?: string | null;
+  link?: string | null;
+  enclosureUrl?: string | null;
+  /** Unix seconds. */
+  datePublished?: number | null;
+  /** Seconds. */
+  duration?: number | null;
+  /** 0 when the feed doesn't number them. */
+  season?: number | null;
+  episode?: number | null;
+  episodeType?: string | null;
 }
 
 /**
@@ -111,7 +140,31 @@ export class PodcastIndexProvider {
       latestEpisodeAt: show.newestItemPubdate
         ? new Date(show.newestItemPubdate * 1000).toISOString()
         : null,
+      serial: show.itunesType?.trim().toLowerCase() === "serial",
     };
+  }
+
+  /**
+   * The show's newest episodes, `since` a date if given. One dated ahead
+   * isn't out: a later sync brings it.
+   */
+  async getEpisodes(
+    guid: string,
+    { max = MAX_EPISODES, since }: { max?: number; since?: Date } = {},
+  ): Promise<ProviderPodcastEpisode[]> {
+    const { items } = await this.get<{ items?: PodcastIndexEpisode[] }>(
+      "/episodes/bypodcastguid",
+      {
+        guid,
+        max: String(max),
+        ...(since && { since: String(Math.floor(since.getTime() / 1000)) }),
+      },
+    );
+    const now = new Date();
+    return (items ?? []).flatMap((item) => {
+      const episode = toEpisode(item);
+      return episode && episode.publishedAt <= now ? [episode] : [];
+    });
   }
 
   private get<T>(path: string, params: Record<string, string>): Promise<T> {
@@ -150,6 +203,33 @@ function toSummary(feed: PodcastIndexFeed): PodcastSummaryResponseDto | null {
     title,
     author: feed.author?.trim() || feed.ownerName?.trim() || null,
     coverUrl: toHttpUrl(feed.artwork || feed.image),
+  };
+}
+
+const EPISODE_TYPES: Record<string, PodcastEpisodeType> = {
+  trailer: PodcastEpisodeType.TRAILER,
+  bonus: PodcastEpisodeType.BONUS,
+};
+
+/** A number from a feed: anything can be written there, a date included. */
+const toCount = (value: number | null | undefined): number | null =>
+  Number.isInteger(value) && value! > 0 && value! <= MAX_INT ? value! : null;
+
+function toEpisode(item: PodcastIndexEpisode): ProviderPodcastEpisode | null {
+  const title = item.title?.trim();
+  if (!title || !item.datePublished) return null;
+  return {
+    guid: item.guid?.trim() || String(item.id),
+    title,
+    type:
+      EPISODE_TYPES[item.episodeType?.trim().toLowerCase() ?? ""] ??
+      PodcastEpisodeType.FULL,
+    publishedAt: new Date(item.datePublished * 1000),
+    durationSec: toCount(item.duration),
+    season: toCount(item.season),
+    number: toCount(item.episode),
+    overview: toPlainText(item.description),
+    url: toHttpUrl(item.link) ?? toHttpUrl(item.enclosureUrl),
   };
 }
 

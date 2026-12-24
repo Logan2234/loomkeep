@@ -8,8 +8,15 @@ enum PodcastStatus {
   DROPPED
 }
 
+// What the feed says an episode is. A trailer never counts as late.
+enum PodcastEpisodeType {
+  FULL
+  TRAILER
+  BONUS
+}
+
 // On-demand cache for podcasts, mirroring MusicItem: a show exists here only
-// once at least one user references it. Shows only, for now: no episode.
+// once at least one user references it.
 model PodcastItem {
   id              String         @id @default(cuid())
   canonicalSource ExternalSource
@@ -26,6 +33,12 @@ model PodcastItem {
   siteUrl         String?
   // When its newest known episode came out: tells a show still running.
   latestEpisodeAt DateTime?
+  // The feed asks to be heard in order, from the first episode.
+  serial          Boolean        @default(false)
+  // Last time every episode the source gives was read; null before the first.
+  episodesSyncedAt DateTime?
+  // The source stopped at its limit: earlier episodes exist that it didn't give.
+  hasOlderEpisodes Boolean       @default(false)
   lastSyncedAt    DateTime       @default(now())
   // Last failed background refresh: keeps the item out of the refresh
   // job for one cycle (see notFailedSince), cleared by the next sync.
@@ -35,6 +48,7 @@ model PodcastItem {
 
   externalIds PodcastExternalId[]
   entries     PodcastEntry[]
+  episodes    PodcastEpisode[]
   workTarget  WorkTarget?
 
   @@index([lastSyncedAt])
@@ -50,6 +64,46 @@ model PodcastExternalId {
 
   @@id([source, externalId])
   @@index([podcastItemId])
+}
+
+model PodcastEpisode {
+  id            String             @id @default(cuid())
+  podcastItemId String
+  // The feed's own id for it, unique in its show only.
+  guid          String
+  title         String
+  type          PodcastEpisodeType @default(FULL)
+  publishedAt   DateTime
+  durationSec   Int?
+  // As the feed numbers them: many don't, so the order is publishedAt's.
+  season        Int?
+  number        Int?
+  // Plain text, and the source's shortened version of it.
+  overview      String?
+  // Its page, or its audio file when the feed gives no page.
+  url           String?
+
+  podcastItem PodcastItem     @relation(fields: [podcastItemId], references: [id], onDelete: Cascade)
+  listens     PodcastListen[]
+
+  @@unique([podcastItemId, guid])
+  @@index([podcastItemId, publishedAt])
+}
+
+// One row per listen, relistens included.
+model PodcastListen {
+  id         String    @id @default(cuid())
+  userId     String
+  episodeId  String
+  // Null when the date isn't known ("listened up to here").
+  listenedAt DateTime? @default(now())
+
+  user    User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Keeps its episode, hence its show, from being deleted, like the entry.
+  episode PodcastEpisode @relation(fields: [episodeId], references: [id], onDelete: Restrict)
+
+  @@index([userId, episodeId])
+  @@index([episodeId])
 }
 
 // No ownership, unlike the other domains: nobody owns or lends a podcast.

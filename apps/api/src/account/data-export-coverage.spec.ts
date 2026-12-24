@@ -36,6 +36,7 @@ const EXPORTED = new Set([
   "MusicEntry.user",
   "Notification.user",
   "PodcastEntry.user",
+  "PodcastListen.user",
   "PushSubscription.user",
   "ReadingGoal.user",
   "RefreshToken.user",

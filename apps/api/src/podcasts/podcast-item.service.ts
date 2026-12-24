@@ -2,7 +2,7 @@ import { Domain, type PodcastSource } from "@loomkeep/shared/enums";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { Cron, CronExpression } from "@nestjs/schedule";
-import type { PodcastItem } from "@prisma/client";
+import type { PodcastEpisode, PodcastItem } from "@prisma/client";
 import {
   assertSomeRefreshed,
   CATALOG_SYNC_TTL_MS,
@@ -24,12 +24,27 @@ import {
 import { PrismaService } from "../prisma/prisma.service";
 import type { PodcastDetails } from "./dto/podcast-detail-response.dto";
 import type { PodcastSummaryResponseDto } from "./dto/podcast-summary-response.dto";
-import { PodcastIndexProvider } from "./providers/podcast-index.provider";
-import type { ProviderPodcastDetails } from "./providers/podcast-provider.types";
+import {
+  MAX_EPISODES,
+  PodcastIndexProvider,
+} from "./providers/podcast-index.provider";
+import type {
+  ProviderPodcastDetails,
+  ProviderPodcastEpisode,
+} from "./providers/podcast-provider.types";
 
 // Podcast Index publishes no rate limit and asks for a sound cache: one show
 // at a time, 200 a run, four runs a day.
 const MAX_REFRESHED_PER_RUN = 200;
+
+/** Between two full reads of a show's episodes, a refresh asks only for the recent ones. */
+const EPISODES_FULL_SYNC_MS = 7 * DAY_MS;
+
+/** How far back a refresh between two full reads looks, for late corrections. */
+const EPISODES_RECENT_MS = 30 * DAY_MS;
+
+/** Enough to tell what an untracked show is like. */
+const PREVIEW_EPISODES = 20;
 
 const LIVE_CACHE_TTL_MS = DAY_MS;
 const LIVE_CACHE_MAX_ENTRIES = 500;
@@ -43,6 +58,11 @@ export class PodcastItemService {
   );
 
   private readonly details = new ExpiringCache<ProviderPodcastDetails>(
+    LIVE_CACHE_TTL_MS,
+    LIVE_CACHE_MAX_ENTRIES,
+  );
+
+  private readonly previews = new ExpiringCache<ProviderPodcastEpisode[]>(
     LIVE_CACHE_TTL_MS,
     LIVE_CACHE_MAX_ENTRIES,
   );
@@ -83,7 +103,7 @@ export class PodcastItemService {
 
     for (const item of items) {
       try {
-        await this.forceRefresh(item.id);
+        await this.refresh(item.id, false);
       } catch (err) {
         this.logger.error(`Refresh failed for podcast ${item.id}`, err);
         failedIds.push(item.id);
@@ -157,6 +177,7 @@ export class PodcastItemService {
     const {
       summary,
       externalIds: _ids,
+      serial: _serial,
       ...rest
     } = await this.liveDetails(sourceId);
     return { podcastItemId: null, details: { ...summary, ...rest } };
@@ -248,8 +269,27 @@ export class PodcastItemService {
     }
   }
 
-  /** Re-sync from the canonical source, bypassing the TTL (admin, refresh job). */
-  async forceRefresh(podcastItemId: string): Promise<PodcastItem> {
+  /** The newest episodes of a show nobody tracks: nothing is persisted. */
+  async previewEpisodes(sourceId: string): Promise<ProviderPodcastEpisode[]> {
+    const cached = this.previews.get(sourceId);
+    if (cached) return cached;
+
+    const episodes = await this.podcastIndex.getEpisodes(sourceId, {
+      max: PREVIEW_EPISODES,
+    });
+    this.previews.set(sourceId, episodes);
+    return episodes;
+  }
+
+  /** Re-sync from the canonical source, bypassing the TTL (admin). */
+  forceRefresh(podcastItemId: string): Promise<PodcastItem> {
+    return this.refresh(podcastItemId, true);
+  }
+
+  private async refresh(
+    podcastItemId: string,
+    allEpisodes: boolean,
+  ): Promise<PodcastItem> {
     const item = await this.prisma.podcastItem.findUniqueOrThrow({
       where: { id: podcastItemId },
       include: { externalIds: true },
@@ -264,12 +304,102 @@ export class PodcastItemService {
       );
     }
 
-    return this.persistDetails(
+    const refreshed = await this.persistDetails(
       item.canonicalSource as PodcastSource,
       await this.podcastIndex.getDetails(sourceId),
     );
+    await this.syncEpisodes(item, sourceId, allEpisodes);
+    return refreshed;
+  }
+
+  /**
+   * Brings a stored show's episodes in: every one the source gives when
+   * `all`, or when that was last done a week ago, else the recent ones. A
+   * full read also drops what the source withdrew, unless someone listened to
+   * it (docs/adr/0003-data-model.md).
+   */
+  async syncEpisodes(
+    item: Pick<PodcastItem, "id" | "episodesSyncedAt">,
+    sourceId: string,
+    all = false,
+  ): Promise<void> {
+    const now = Date.now();
+    const full =
+      all ||
+      !item.episodesSyncedAt ||
+      item.episodesSyncedAt.getTime() < now - EPISODES_FULL_SYNC_MS;
+    const episodes = await this.podcastIndex.getEpisodes(
+      sourceId,
+      full ? {} : { since: new Date(now - EPISODES_RECENT_MS) },
+    );
+    await this.persistEpisodes(item.id, episodes);
+    if (!full) return;
+
+    // Past the source's limit, a missing episode is only out of its reach.
+    const complete = episodes.length < MAX_EPISODES;
+    const oldest = episodes.at(-1)?.publishedAt;
+
+    if (oldest) {
+      await this.prisma.podcastEpisode.deleteMany({
+        where: {
+          podcastItemId: item.id,
+          guid: { notIn: episodes.map((episode) => episode.guid) },
+          publishedAt: complete ? undefined : { gt: oldest },
+          listens: { none: {} },
+        },
+      });
+    }
+
+    await this.prisma.podcastItem.update({
+      where: { id: item.id },
+      data: { episodesSyncedAt: new Date(now), hasOlderEpisodes: !complete },
+    });
+  }
+
+  /** Creates the new episodes and updates the ones that changed, no other. */
+  private async persistEpisodes(
+    podcastItemId: string,
+    episodes: ProviderPodcastEpisode[],
+  ): Promise<void> {
+    const stored = new Map(
+      (
+        await this.prisma.podcastEpisode.findMany({
+          where: {
+            podcastItemId,
+            guid: { in: episodes.map((episode) => episode.guid) },
+          },
+        })
+      ).map((episode) => [episode.guid, episode]),
+    );
+
+    await this.prisma.podcastEpisode.createMany({
+      data: episodes
+        .filter((episode) => !stored.has(episode.guid))
+        .map((episode) => ({ podcastItemId, ...episode })),
+      // Two syncs of one show can cross.
+      skipDuplicates: true,
+    });
+
+    for (const episode of episodes) {
+      const before = stored.get(episode.guid);
+      if (!before || !hasChanged(before, episode)) continue;
+      await this.prisma.podcastEpisode.update({
+        where: { id: before.id },
+        data: episode,
+      });
+    }
   }
 }
+
+const hasChanged = (before: PodcastEpisode, after: ProviderPodcastEpisode) =>
+  before.title !== after.title ||
+  before.type !== after.type ||
+  before.publishedAt.getTime() !== after.publishedAt.getTime() ||
+  before.durationSec !== after.durationSec ||
+  before.season !== after.season ||
+  before.number !== after.number ||
+  before.overview !== after.overview ||
+  before.url !== after.url;
 
 function baseFields(details: ProviderPodcastDetails) {
   return {
@@ -283,6 +413,7 @@ function baseFields(details: ProviderPodcastDetails) {
     latestEpisodeAt: details.latestEpisodeAt
       ? new Date(details.latestEpisodeAt)
       : null,
+    serial: details.serial,
     lastSyncedAt: new Date(),
     syncFailedAt: null,
   };

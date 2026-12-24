@@ -15,4 +15,7 @@ export class PodcastEntryResponseDto {
 
   /** When the entry was added to the library (ISO). */
   createdAt!: string;
+
+  /** Episodes out since the show was started and not heard yet; 0 unless it is being listened to. */
+  episodesToListen!: number;
 }
