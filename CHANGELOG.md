@@ -21,6 +21,8 @@ history from before it was started.
 
 ### Other changes
 
+- The longest and shortest titles of the statistics no longer write over each
+  other.
 - The activity feed and its notifications read more clearly: "watched 4 episodes
   of The Bear", "loved that you finished Severance".
 - Podcasts, in early access: turn them on in Settings › Domains to search
