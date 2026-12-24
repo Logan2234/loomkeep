@@ -24,6 +24,7 @@ const BELL_TYPES = {
     NotificationType.NEW_MOVIE,
     NotificationType.NEW_GAME,
     NotificationType.NEW_ALBUM,
+    NotificationType.NEW_PODCAST_EPISODE,
     NotificationType.FOLLOW_REQUEST,
   ],
 };
@@ -276,6 +277,7 @@ describe("NotificationService.purge", () => {
             NotificationType.NEW_MOVIE,
             NotificationType.NEW_GAME,
             NotificationType.NEW_ALBUM,
+            NotificationType.NEW_PODCAST_EPISODE,
           ],
         },
         createdAt: { lt: new Date("2026-09-14T07:00:00Z") },

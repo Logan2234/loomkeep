@@ -16,6 +16,9 @@ export class PodcastEntryResponseDto {
   /** When the entry was added to the library (ISO). */
   createdAt!: string;
 
+  /** The user is told of new episodes, in their release summary. */
+  episodeAlertsEnabled!: boolean;
+
   /** Episodes out since the show was started and not heard yet; 0 unless it is being listened to. */
   episodesToListen!: number;
 }

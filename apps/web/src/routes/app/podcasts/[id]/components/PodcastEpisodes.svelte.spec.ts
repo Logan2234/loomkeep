@@ -3,12 +3,14 @@ import type {
   PodcastEntryDto,
   PodcastEpisodeDto,
   PodcastEpisodesDto,
+  UserDto,
 } from "#lib/api/generated/contracts.js";
+import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { toast } from "#lib/ui/toast-store.svelte.js";
-import { screen, waitFor } from "@testing-library/svelte";
+import { cleanup, screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
@@ -19,6 +21,7 @@ const ENTRY = {
   id: "entry",
   status: "TO_LISTEN",
   episodesToListen: 0,
+  episodeAlertsEnabled: false,
 } as PodcastEntryDto;
 
 const episode = (
@@ -104,6 +107,7 @@ const button = (name: string) => screen.findByRole("button", { name });
 
 describe("PodcastEpisodes", () => {
   afterEach(() => {
+    auth.user = null;
     for (const item of [...toast.items]) toast.dismiss(item.id);
   });
 
@@ -185,6 +189,25 @@ describe("PodcastEpisodes", () => {
     expect(
       screen.getByText(m.podcast_to_listen_many({ count: 3 })),
     ).toBeTruthy();
+  });
+
+  it("turns a show's alerts on, unless no summary would carry them", async () => {
+    auth.user = { notifyEmail: "WEEKLY", notifyPush: "DISABLED" } as UserDto;
+    const { sent } = setup({ items: [episode("a")] });
+
+    await userEvent.click(await button(m.work_notify_me()));
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { path: "/entries/entry", body: { episodeAlertsEnabled: true } },
+      ]),
+    );
+    cleanup();
+
+    auth.user = { notifyEmail: "DISABLED", notifyPush: "DISABLED" } as UserDto;
+    setup({ items: [episode("a")] });
+    expect(
+      ((await button(m.work_notify_me())) as HTMLButtonElement).disabled,
+    ).toBe(true);
   });
 
   it("asks the server for the unheard ones only", async () => {

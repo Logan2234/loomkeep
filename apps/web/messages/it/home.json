@@ -490,5 +490,9 @@
   "stats_vs_lower": "Dai voti più bassi degli altri: {yours} contro {community}, su {count} opere in comune.",
   "stats_vs_same": "Dai voti come gli altri: {yours} in media, su {count} opere in comune.",
   "stats_social_detail": "Mostra i dettagli",
-  "stats_social_started": "Commenti avviati"
+  "stats_social_started": "Commenti avviati",
+  "home_title_podcasts": "Podcast da ascoltare",
+  "home_podcasts_to_listen": "Da ascoltare",
+  "home_widget_podcasts_description": "I programmi con episodi in attesa, e quanti.",
+  "home_podcasts_up_to_date": "Sei in pari con i tuoi podcast."
 }

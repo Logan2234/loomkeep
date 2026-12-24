@@ -94,6 +94,7 @@ export const keys = {
       filters: { order: "asc" | "desc"; unheard: boolean },
     ) => ["podcasts", "detail", source, sourceId, "episodes", filters] as const,
     tracked: () => ["podcasts", "tracked"] as const,
+    toListen: () => ["podcasts", "to-listen"] as const,
     search: (query: string) => ["podcasts", "search", query] as const,
   },
   media: {

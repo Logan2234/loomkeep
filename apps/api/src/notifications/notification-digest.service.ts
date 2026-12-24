@@ -51,7 +51,7 @@ function pushBody(
 
 /**
  * Delivers the "new episode" digest at each user's local hour, cadenced
- * independently per channel (email/push). Content is whatever `NEW_EPISODE` / `NEW_MOVIE` / `NEW_GAME` / `NEW_ALBUM`
+ * independently per channel (email/push). Content is whatever `NEW_EPISODE` / `NEW_MOVIE` / `NEW_GAME` / `NEW_ALBUM` / `NEW_PODCAST_EPISODE`
  * ledger rows (created by `ReleaseScanService.scan()`) haven't been
  * digested yet on that channel — no date-window recomputation needed, just
  * `[channel]DigestedAt IS NULL`.
@@ -180,6 +180,7 @@ export class NotificationDigestService {
             NotificationType.NEW_MOVIE,
             NotificationType.NEW_GAME,
             NotificationType.NEW_ALBUM,
+            NotificationType.NEW_PODCAST_EPISODE,
           ],
         },
         ...(channel === "email"
@@ -250,6 +251,10 @@ export class NotificationDigestService {
             select: { musicItemId: true },
           });
     const activeAlbumIds = new Set(activeAlbums.map((e) => e.musicItemId));
+    const awaitedPodcastEpisodes = await this.awaitedPodcastEpisodeIds(
+      user.id,
+      idsOf("podcast"),
+    );
     const deliverable = pending.filter((n) => {
       const release = releases.get(n.id);
 
@@ -260,6 +265,8 @@ export class NotificationDigestService {
           return activeGameIds.has(release.id);
         case "album":
           return activeAlbumIds.has(release.id);
+        case "podcast":
+          return awaitedPodcastEpisodes.has(release.id);
         case "episode":
           return !muted.has(release.id);
         default:
@@ -282,12 +289,18 @@ export class NotificationDigestService {
       return 0;
     }
 
-    const items: DigestItem[] = deliverable.map((n) => ({
+    const items: DigestItem[] = foldPodcastEpisodes(
+      deliverable,
+      notificationCopy(user.locale).podcastEpisodes,
+    ).map((n) => ({
       title: n.title,
       body: n.body ?? "",
       url: n.url ?? "/app/calendar",
       seasonFinale: jsonObject(n.data).seasonFinale === true,
     }));
+    const onlyPodcasts = deliverable.every(
+      (n) => releases.get(n.id)?.kind === "podcast",
+    );
     const period: DigestPeriod =
       effective === DigestCadence.DAILY ? "daily" : "weekly";
 
@@ -309,7 +322,13 @@ export class NotificationDigestService {
             (n) => (releases.get(n.id)?.kind ?? "episode") !== "episode",
           ),
         ),
-        url: items.length === 1 ? items[0].url : "/app/calendar",
+        url:
+          items.length === 1
+            ? items[0].url
+            : // The calendar holds no podcast episode.
+              onlyPodcasts
+              ? "/app/podcasts"
+              : "/app/calendar",
         group: AlertGroup.RELEASES,
       });
       // Every device failed (push service down): keep the rows for the next
@@ -321,6 +340,34 @@ export class NotificationDigestService {
     await markDigested();
 
     return 1;
+  }
+
+  /**
+   * Among these podcast episodes, the ones still worth telling: the show's
+   * bell is on, it wasn't dropped, and the episode not heard meanwhile.
+   */
+  private async awaitedPodcastEpisodeIds(
+    userId: string,
+    episodeIds: string[],
+  ): Promise<Set<string>> {
+    if (episodeIds.length === 0) return new Set();
+    const episodes = await this.prisma.podcastEpisode.findMany({
+      where: {
+        id: { in: episodeIds },
+        listens: { none: { userId } },
+        podcastItem: {
+          entries: {
+            some: {
+              userId,
+              episodeAlertsAt: { not: null },
+              status: { not: "DROPPED" },
+            },
+          },
+        },
+      },
+      select: { id: true },
+    });
+    return new Set(episodes.map((e) => e.id));
   }
 
   /**
@@ -354,4 +401,25 @@ export class NotificationDigestService {
     });
     return new Set(episodes.map((e) => e.id));
   }
+}
+
+/**
+ * One line per podcast, however many episodes came out: a daily show would
+ * fill the summary on its own. Other releases keep theirs.
+ */
+export function foldPodcastEpisodes<
+  T extends { body: string | null; data: unknown },
+>(rows: T[], episodes: (count: number) => string): T[] {
+  const folded = new Map<unknown, { row: T; count: number }>();
+
+  for (const row of rows) {
+    const show = jsonObject(row.data).podcastItemId ?? row;
+    const seen = folded.get(show);
+    if (seen) seen.count++;
+    else folded.set(show, { row, count: 1 });
+  }
+
+  return [...folded.values()].map(({ row, count }) =>
+    count === 1 ? row : { ...row, body: episodes(count) },
+  );
 }

@@ -84,6 +84,7 @@
       gamesPlaying: () => ({ sort }),
       booksReading: () => ({ sort }),
       musicToListen: () => ({ sort }),
+      podcastsToListen: () => ({ sort }),
     };
 
   function apply() {

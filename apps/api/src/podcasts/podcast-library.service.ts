@@ -56,7 +56,7 @@ import type { PodcastDetailResponseDto } from "./dto/podcast-detail-response.dto
 import type { PodcastEntryResponseDto } from "./dto/podcast-entry-response.dto";
 import { UpdatePodcastEntryDto } from "./dto/update-podcast-entry.dto";
 import { UpsertPodcastEntryDto } from "./dto/upsert-podcast-entry.dto";
-import { episodesToListen } from "./podcast-backlog.queries";
+import { episodesToListen, showsToListen } from "./podcast-backlog.queries";
 import { ENTRY_INCLUDE, toEntryDto } from "./podcast-entry.mapper";
 import { PodcastItemService } from "./podcast-item.service";
 
@@ -238,6 +238,12 @@ export class PodcastLibraryService {
         ...(dto.finishedAt === undefined
           ? {}
           : { finishedAt: toDateOrNull(dto.finishedAt) }),
+        episodeAlertsAt:
+          dto.episodeAlertsEnabled === undefined
+            ? undefined
+            : dto.episodeAlertsEnabled
+              ? (before.episodeAlertsAt ?? new Date())
+              : null,
       },
       include: ENTRY_INCLUDE,
     });
@@ -338,6 +344,27 @@ export class PodcastLibraryService {
           ),
         );
       },
+    });
+  }
+
+  /** The shows with an episode waiting, the freshest one first. */
+  async listToListen(userId: string): Promise<PodcastEntryResponseDto[]> {
+    const waiting = await showsToListen(this.prisma, userId);
+    const entries = await this.prisma.podcastEntry.findMany({
+      where: { id: { in: [...waiting.keys()] } },
+      include: ENTRY_INCLUDE,
+    });
+    const ratings = await this.reviews.getRatings(
+      userId,
+      WorkTargetType.PODCAST,
+      entries.map((e) => e.podcastItemId),
+    );
+    const byId = new Map(entries.map((e) => [e.id, e]));
+    return [...waiting].flatMap(([id, count]) => {
+      const entry = byId.get(id);
+      return entry
+        ? [toEntryDto(entry, ratings.get(entry.podcastItemId) ?? null, count)]
+        : [];
     });
   }
 

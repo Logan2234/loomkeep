@@ -71,6 +71,7 @@ const COPY = {
       thisMonth
         ? `${artist} · sortie prévue ce mois-ci`
         : `Nouvelle sortie de ${artist}`,
+    podcastEpisodes: (count: number) => `${count} nouveaux épisodes`,
     seasonFinaleDigestPush: (
       period: DigestPeriod,
       show: string,
@@ -251,6 +252,7 @@ const COPY = {
       thisMonth ? "Due out this month" : "Game release",
     albumRelease: (artist: string, thisMonth: boolean) =>
       thisMonth ? `${artist} · due out this month` : `New release by ${artist}`,
+    podcastEpisodes: (count: number) => `${count} new episodes`,
     seasonFinaleDigestPush: (
       period: DigestPeriod,
       show: string,
@@ -434,6 +436,7 @@ const COPY = {
       thisMonth
         ? `${artist} · in uscita questo mese`
         : `Nuova uscita di ${artist}`,
+    podcastEpisodes: (count: number) => `${count} nuovi episodi`,
     seasonFinaleDigestPush: (
       period: DigestPeriod,
       show: string,
@@ -619,6 +622,8 @@ export interface NotificationCopy {
   gameRelease: (thisMonth: boolean) => string;
   /** An album's release, by its credited artists. */
   albumRelease: (artist: string, thisMonth: boolean) => string;
+  /** A podcast's line in the digest, when several of its episodes came out. */
+  podcastEpisodes: (count: number) => string;
   pushTitle: {
     commentReply: (actor: string) => string;
     commentMention: (actor: string) => string;

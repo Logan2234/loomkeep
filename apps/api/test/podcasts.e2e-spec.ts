@@ -5,6 +5,7 @@ import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
 import type { MockInstance } from "vitest";
+import { ReleaseScanService } from "../src/notifications/release-scan.service";
 import { PodcastItemService } from "../src/podcasts/podcast-item.service";
 import { PodcastIndexProvider } from "../src/podcasts/providers/podcast-index.provider";
 import type { ProviderPodcastEpisode } from "../src/podcasts/providers/podcast-provider.types";
@@ -210,6 +211,29 @@ describe("Podcasts (e2e)", () => {
       expect((await get("/api/podcasts")).body.items[0].episodesToListen).toBe(
         3,
       );
+    });
+
+    it("lists it among the shows to listen to, and tells of its new episodes", async () => {
+      expect((await get("/api/podcasts/to-listen")).body).toEqual([
+        expect.objectContaining({ id: entryId, episodesToListen: 3 }),
+      ]);
+
+      const updated = await request(http)
+        .patch(`/api/podcasts/entries/${entryId}`)
+        .set("Cookie", cookie)
+        .send({ episodeAlertsEnabled: true })
+        .expect(200);
+      expect(updated.body.episodeAlertsEnabled).toBe(true);
+
+      const scans = app.get(ReleaseScanService, { strict: false });
+      // Nothing came out since the bell was turned on.
+      expect(await scans.scan(userId)).toBe(0);
+      await prisma.podcastEntry.update({
+        where: { id: entryId },
+        data: { episodeAlertsAt: new Date(Date.now() - 2.5 * 24 * HOUR) },
+      });
+      expect(await scans.scan(userId)).toBe(2);
+      expect(await scans.scan(userId)).toBe(0);
     });
 
     it("marks an episode once, however fast it is tapped twice", async () => {

@@ -112,6 +112,7 @@ export const NotificationType = {
   NEW_MOVIE: "NEW_MOVIE",
   NEW_GAME: "NEW_GAME",
   NEW_ALBUM: "NEW_ALBUM",
+  NEW_PODCAST_EPISODE: "NEW_PODCAST_EPISODE",
   /** Someone started following you (public profile). */
   FOLLOW: "FOLLOW",
   /** Someone asked to follow your private profile. */

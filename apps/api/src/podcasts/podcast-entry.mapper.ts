@@ -34,6 +34,7 @@ export function toEntryDto(
     startedAt: entry.startedAt?.toISOString() ?? null,
     finishedAt: entry.finishedAt?.toISOString() ?? null,
     createdAt: entry.createdAt.toISOString(),
+    episodeAlertsEnabled: entry.episodeAlertsAt !== null,
     episodesToListen,
   };
 }

@@ -490,5 +490,9 @@
   "stats_vs_lower": "You rate lower than the others: {yours} against {community}, over {count} works in common.",
   "stats_vs_same": "You rate like the others: {yours} on average, over {count} works in common.",
   "stats_social_detail": "Show the details",
-  "stats_social_started": "Comments started"
+  "stats_social_started": "Comments started",
+  "home_title_podcasts": "Podcasts to listen to",
+  "home_podcasts_to_listen": "To listen to",
+  "home_widget_podcasts_description": "The shows with new episodes waiting, and how many.",
+  "home_podcasts_up_to_date": "You're up to date with your podcasts."
 }

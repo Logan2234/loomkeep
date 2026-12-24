@@ -91,6 +91,15 @@ export class PodcastsController {
     return this.library.countStatuses(user.sub, parseListEntriesQuery(query));
   }
 
+  /** The shows with an episode waiting, for the home page. */
+  @Get("to-listen")
+  @ApiOkResponse({ type: PodcastEntryResponseDto, isArray: true })
+  listToListen(
+    @CurrentUser() user: JwtPayload,
+  ): Promise<PodcastEntryResponseDto[]> {
+    return this.library.listToListen(user.sub);
+  }
+
   @Put()
   @ApiOkResponse({ type: PodcastEntryResponseDto })
   upsertEntry(
