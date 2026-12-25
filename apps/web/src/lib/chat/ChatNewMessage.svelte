@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { debouncedValue } from "#lib/ui/debounced-value.svelte.js";
   import { getChatFriends, openConversation } from "#lib/api/chat.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiMutation } from "#lib/api/mutation.svelte.js";
@@ -27,13 +28,8 @@
 
   const queryClient = useQueryClient();
   let search = $state("");
-  let query = $state("");
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  function oninput() {
-    clearTimeout(timer);
-    timer = setTimeout(() => (query = search.trim()), 250);
-  }
+  const searched = debouncedValue(() => search.trim(), 250, "");
+  const query = $derived(searched.current);
 
   const friendsQuery = createApiQuery(() => ({
     key: keys.chat.friends(query),
@@ -94,7 +90,7 @@
 </header>
 
 <div class="px-4 pt-3 pb-1">
-  <ChatSearchField bind:value={search} height="v2:h-11.5 h-10" {oninput} />
+  <ChatSearchField bind:value={search} height="v2:h-11.5 h-10" />
   <p class="text-dim mt-2 text-xs">
     {auth.isAdmin ? m.chat_friends_only_admin() : m.chat_friends_only()}
   </p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cappedCount } from "#lib/ui/format.js";
   import type {
     ConversationDto,
     WorkThreadDto,
@@ -214,7 +215,7 @@
                 class="ring-bg text-micro absolute -top-1.5 -right-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 font-mono font-bold ring-2 {badgeTone(
                   thread.muted,
                 )}">
-                {thread.unread > 99 ? "99+" : thread.unread}
+                {cappedCount(thread.unread, 99)}
               </span>
             {/if}
             {#if thread.muted}
@@ -311,7 +312,7 @@
                 class="ring-bg text-micro absolute -top-1.5 -right-2 grid h-4.5 min-w-4.5 place-items-center rounded-full px-1 font-mono font-bold ring-2 {badgeTone(
                   conversation.muted,
                 )}">
-                {unread > 99 ? "99+" : unread}
+                {cappedCount(unread, 99)}
               </span>
             {/if}
             {#if conversation.muted}

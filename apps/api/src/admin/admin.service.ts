@@ -5,7 +5,7 @@ import type {
 } from "@loomkeep/shared/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { OPEN_LIBRARY_API_URL } from "../books/providers/open-library.provider";
+import { OPEN_LIBRARY_API_URL } from "../books/providers/open-library.mapper";
 import { startOfUtcDay, startOfUtcMonth } from "../common/date.util";
 import { identifyingUserAgent } from "../common/http.util";
 import { EntitlementService } from "../entitlements/entitlement.service";

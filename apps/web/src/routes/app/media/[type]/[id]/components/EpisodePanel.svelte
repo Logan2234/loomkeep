@@ -17,7 +17,12 @@
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import { fade } from "svelte/transition";
-  import { airDateLabel, scoreLabel, upcomingLabel } from "./episode-format";
+  import {
+    airDateLabel,
+    episodeTitle,
+    scoreLabel,
+    upcomingLabel,
+  } from "./episode-format";
   import EpisodeMediaSlider from "./EpisodeMediaSlider.svelte";
   import { isAired, largeTmdbImage } from "./episodes";
   import EpisodeGallery from "./EpisodeGallery.svelte";
@@ -100,9 +105,7 @@
     step.go();
   }
 
-  const title = $derived(
-    episode.title ?? `${m.common_episode()} ${episode.number}`,
-  );
+  const title = $derived(episodeTitle(episode));
   const watched = $derived(episode.seen);
   const upcoming = $derived(
     watched ? null : upcomingLabel(episode.airDate, now),

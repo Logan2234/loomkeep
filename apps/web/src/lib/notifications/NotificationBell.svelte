@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cappedCount } from "#lib/ui/format.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import { pageBackdrop } from "#lib/shell/page-backdrop.svelte.js";
   // Mounted once in the app layout. On desktop it's the bell in the top-right
@@ -192,7 +193,7 @@
             in:scale={{ duration: reduced ? 0 : 200, start: 0.95 }}
             out:fade={{ duration: reduced ? 0 : 150 }}
             class="bg-accent text-accent-fg ring-surface v2:top-0.5 v2:right-0.5 v2:h-4.5 v2:min-w-4.5 v2:ring-0 absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold ring-2">
-            {badge > 9 ? "9+" : badge}
+            {cappedCount(badge, 9)}
           </span>
         {/key}
       {/if}

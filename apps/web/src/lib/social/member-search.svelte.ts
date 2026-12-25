@@ -1,13 +1,16 @@
 import { searchMembers } from "#lib/api/client.js";
 import { keys } from "#lib/api/keys.js";
 import { createApiQuery } from "#lib/api/query.svelte.js";
-import { SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
 import { memberSearchText } from "./members.js";
 
 /** The member search for a typed query, sent once typing pauses. */
 export function createMemberSearch(query: () => string, enabled = () => true) {
   const typed = $derived(memberSearchText(query()));
   let sent = $state<string | null>(null);
+  const debounced = debounce((next: string) => {
+    sent = next;
+  }, SEARCH_DEBOUNCE_MS);
 
   $effect(() => {
     const next = typed;
@@ -17,8 +20,8 @@ export function createMemberSearch(query: () => string, enabled = () => true) {
       return;
     }
 
-    const timer = setTimeout(() => (sent = next), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
+    debounced.call(next);
+    return debounced.cancel;
   });
 
   const results = createApiQuery(() => ({

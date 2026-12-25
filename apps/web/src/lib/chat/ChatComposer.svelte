@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { debouncedValue } from "#lib/ui/debounced-value.svelte.js";
   import type {
     MessageDto,
     MessageWorkDto,
@@ -180,7 +181,6 @@
   );
   // Links whose card the writer turned down: they go as plain links.
   let declinedLinks = $state<string[]>([]);
-  let previewedLinks = $state<string[]>([]);
   let highlighted = $state<string | null>(null);
   let selectionBar = $state<SelectionBar | null>(null);
   let lastTypingAt = 0;
@@ -331,11 +331,8 @@
       .filter((url) => !declinedLinks.includes(url))
       .slice(0, MAX_SCANNED_LINKS),
   );
-  $effect(() => {
-    const next = candidates;
-    const timer = setTimeout(() => (previewedLinks = next), 500);
-    return () => clearTimeout(timer);
-  });
+  const settledLinks = debouncedValue<string[]>(() => candidates, 500, []);
+  const previewedLinks = $derived(settledLinks.current);
   const previewQuery = createApiQuery(() => ({
     key: keys.chat.linkPreviews(previewedLinks),
     // One cache entry per link: turning one down doesn't refetch the others.

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { viewportBounds } from "./viewport";
   import type { Snippet } from "svelte";
   import { onMount, tick } from "svelte";
   import { scale } from "svelte/transition";
@@ -56,16 +57,6 @@
   });
   let pointerWithin = false;
   let focusWithin = false;
-
-  function viewportBounds() {
-    const viewport = window.visualViewport;
-    return {
-      top: viewport?.offsetTop ?? 0,
-      left: viewport?.offsetLeft ?? 0,
-      width: viewport?.width ?? window.innerWidth,
-      height: viewport?.height ?? window.innerHeight,
-    };
-  }
 
   function computePos() {
     if (!wrapperEl || !tooltipEl) return;

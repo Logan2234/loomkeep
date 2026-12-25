@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cappedCount } from "#lib/ui/format.js";
   import type { WorkThreadDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
   import {
@@ -80,7 +81,7 @@
       class="text-micro v2:font-sans v2:rounded-lg grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 font-mono font-bold {badgeTone(
         thread.muted,
       )}">
-      {thread.unread > 99 ? "99+" : thread.unread}
+      {cappedCount(thread.unread, 99)}
     </span>
   {/if}
 {/snippet}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cappedCount } from "#lib/ui/format.js";
   import SeasonDecor from "#lib/seasons/SeasonDecor.svelte";
   import { useAdminUpdateAvailable } from "#lib/admin/admin-update.svelte.js";
   import { signOutAndRedirect } from "#lib/api/auth.js";
@@ -361,7 +362,7 @@
                           start: 0.5,
                         }}
                         class="bg-accent text-accent-fg absolute top-1.5 right-1.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.55rem] font-bold">
-                        {reportsPending.count > 9 ? "9+" : reportsPending.count}
+                        {cappedCount(reportsPending.count, 9)}
                       </span>
                     {/key}
                   {/if}
@@ -438,7 +439,7 @@
                       <span
                         class="bg-btn text-btn-fg absolute top-1 right-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
                         aria-hidden="true">
-                        {chatUnread.count > 9 ? "9+" : chatUnread.count}
+                        {cappedCount(chatUnread.count, 9)}
                       </span>
                     {/if}
                   </span>
@@ -456,7 +457,7 @@
                     {#if item.href === MESSAGES_HREF && chatUnread.count > 0}
                       <span
                         class="bg-btn text-btn-fg mr-2 ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
-                        {chatUnread.count > 99 ? "99+" : chatUnread.count}
+                        {cappedCount(chatUnread.count, 99)}
                       </span>
                     {/if}
                   </span>

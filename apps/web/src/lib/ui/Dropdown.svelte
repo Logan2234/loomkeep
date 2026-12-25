@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { viewportBounds } from "./viewport";
   import { isCoarsePointer } from "#lib/ui/pointer.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -63,16 +64,6 @@
     maxHeight: 0,
     originY: "top",
   });
-
-  function viewportBounds() {
-    const viewport = window.visualViewport;
-    return {
-      top: viewport?.offsetTop ?? 0,
-      left: viewport?.offsetLeft ?? 0,
-      width: viewport?.width ?? window.innerWidth,
-      height: viewport?.height ?? window.innerHeight,
-    };
-  }
 
   function bottomNavigationInset(viewport: ReturnType<typeof viewportBounds>) {
     const viewportBottom = viewport.top + viewport.height;

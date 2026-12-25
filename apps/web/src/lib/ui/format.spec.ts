@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { auth } from "../auth/auth.svelte";
 import { getLocale, overwriteGetLocale } from "../paraglide/runtime.js";
 import {
+  cappedCount,
   compareText,
   formatAge,
   formatBytes,
@@ -191,5 +192,13 @@ describe("localized text comparison", () => {
     expect(Math.sign(compareText("éclair", "zèbre"))).toBe(
       Math.sign(new Intl.Collator("it").compare("éclair", "zèbre")),
     );
+  });
+});
+
+describe("cappedCount", () => {
+  it("cuts a count only past its cap", () => {
+    expect(cappedCount(9, 9)).toBe("9");
+    expect(cappedCount(10, 9)).toBe("9+");
+    expect(cappedCount(100, 99)).toBe("99+");
   });
 });

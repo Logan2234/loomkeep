@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { episodeTitle } from "./episode-format";
   import type { MediaDetailEpisodeDto } from "#lib/api/generated/contracts.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -56,7 +57,7 @@
         </span>
         <span
           class="group-hover:text-accent block truncate text-sm font-semibold transition-colors duration-150">
-          {episode.title ?? `${m.common_episode()} ${episode.number}`}
+          {episodeTitle(episode)}
         </span>
       </span>
     {/key}

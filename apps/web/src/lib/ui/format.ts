@@ -167,6 +167,10 @@ export function formatRating(value: number, locale?: string): string {
   return formatNumber(value, { maximumFractionDigits: 1 }, locale);
 }
 
+/** A badge's count, cut past what it has room for: "9+", "99+". */
+export const cappedCount = (count: number, max: 9 | 99): string =>
+  count > max ? `${max}+` : String(count);
+
 /** Compact technical duration with locale-aware decimals. */
 export function formatDurationMs(ms: number, locale?: string): string {
   if (ms < 1000) return `${formatNumber(ms, {}, locale)} ms`;

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cappedCount } from "#lib/ui/format.js";
   import { useLevelProgress } from "#lib/gamification/level-progress.svelte.js";
   import { type IconName } from "#lib/types/icon-name.js";
 
@@ -111,7 +112,7 @@
     {#if dest.href === "/app/admin/reports" && appConfig.socialEnabled && reportsPending.available && reportsPending.count > 0}
       <span
         class="bg-accent text-accent-fg absolute top-2 right-2 rounded-full px-1.5 py-0.5 text-xs font-bold">
-        {reportsPending.count > 9 ? "9+" : reportsPending.count}
+        {cappedCount(reportsPending.count, 9)}
       </span>
     {/if}
   </a>

@@ -1,7 +1,8 @@
 import { keys } from "#lib/api/keys.js";
 import { createApiQuery } from "#lib/api/query.svelte.js";
 import { searchWorks } from "#lib/api/search.js";
-import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+import { SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+import { debouncedValue } from "#lib/ui/debounced-value.svelte.js";
 
 const MIN_LENGTH = 2;
 
@@ -11,12 +12,8 @@ const MIN_LENGTH = 2;
  * component initialises.
  */
 export function createWorkSearch(query: () => string) {
-  let searched = $state("");
-  const debounced = debounce(
-    (value: string) => (searched = value),
-    SEARCH_DEBOUNCE_MS,
-  );
-  $effect(() => debounced.call(query().trim()));
+  const settled = debouncedValue(() => query().trim(), SEARCH_DEBOUNCE_MS, "");
+  const searched = $derived(settled.current);
 
   const enabled = $derived(searched.length >= MIN_LENGTH);
 

@@ -29,7 +29,7 @@
   import type { MediaType, WorkTargetType } from "@loomkeep/shared/enums";
   import { tick, untrack } from "svelte";
   import { fly } from "svelte/transition";
-  import { upcomingLabel } from "./episode-format";
+  import { episodeTitle, upcomingLabel } from "./episode-format";
   import { createEpisodeSelection } from "./episode-selection.svelte";
   import { createEpisodeWatch } from "./episode-watch.svelte";
   import EpisodeLine from "./EpisodeLine.svelte";
@@ -103,8 +103,6 @@
 
   const seasonLabel = (season: MediaDetailSeasonDto) =>
     season.title ?? `${m.common_season()} ${season.number}`;
-  const episodeTitle = (episode: MediaDetailEpisodeDto) =>
-    episode.title ?? `${m.common_episode()} ${episode.number}`;
 
   // Only the open tab's rows exist: at most 100 on a cut anime.
   const tabs = $derived(episodeTabs(seasons));
