@@ -32,10 +32,10 @@
   "scan_profile_title": "Scan a profile",
   "scan_profile_invalid_code": "This code doesn't match a Loomkeep profile.",
   "scan_profile_hint": "Point the camera at someone else's profile QR code.",
-  "scan_isbn_title": "Scan an ISBN",
-  "scan_isbn_hint": "Point the camera at the barcode on the back of the book.",
+  "scan_isbn_title": "Scan a book",
+  "scan_isbn_hint": "Place the barcode from the back of the book in the frame.",
   "scan_disc_title": "Scan a disc",
-  "scan_disc_hint": "Point the camera at the barcode on the back of the CD, vinyl or cassette.",
+  "scan_disc_hint": "Place the barcode from the back of the CD, record or tape in the frame.",
   "scan_disc_invalid_code": "This barcode isn't a disc's.",
   "library_title_many": "titles",
   "library_title_one": "title",
@@ -482,5 +482,6 @@
   "import_done_from": "Your {source} import is complete.",
   "quick_add_lists_question": "In a list too?",
   "quick_add_recognized": "Recognized from {site}",
-  "starter_another": "Ten more titles"
+  "starter_another": "Ten more titles",
+  "scan_isbn_manual": "Type the ISBN"
 }

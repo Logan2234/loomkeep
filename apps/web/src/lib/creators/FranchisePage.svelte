@@ -8,8 +8,7 @@
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import CreatorPageSkeleton from "#lib/creators/CreatorPageSkeleton.svelte";
   import CreatorWorksGrid from "#lib/creators/CreatorWorksGrid.svelte";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
-  import Banner from "#lib/ui/Banner.svelte";
+  import PageError from "#lib/ui/PageError.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
@@ -50,12 +49,11 @@
 </svelte:head>
 
 {#if franchiseQuery.error}
-  <div class="mx-auto max-w-5xl px-5 py-6 md:px-8">
-    <Banner variant="error">{franchiseQuery.error}</Banner>
-    <a href="/app/games" onclick={goBack} class="btn btn-ghost mt-4">
-      ← {m.common_back()}
-    </a>
-  </div>
+  <PageError
+    message={franchiseQuery.error}
+    icon="gamepad"
+    backHref="/app/games"
+    backLabel={m.common_back()} />
 {:else if franchise && isUiV2()}
   <WorkStage
     title={franchise.name}

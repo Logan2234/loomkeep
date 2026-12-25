@@ -157,6 +157,10 @@ function reasonLabel(reason: XpReason): string {
 }
 
 export function runLabel(group: XpRun): string {
+  const { length: count } = group.items;
+  if (group.reason === "EPISODE_WATCHED" && !group.revoked && count > 1)
+    return m.gamification_xp_episodes_watched({ count });
+
   const label = reasonLabel(group.reason);
   return group.revoked
     ? m.gamification_xp_history_revoked({ reason: label.toLowerCase() })

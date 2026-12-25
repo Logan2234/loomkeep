@@ -23,14 +23,13 @@
   import TrackingStatusBadge from "#lib/library/TrackingStatusBadge.svelte";
   import { m } from "#lib/paraglide/messages.js";
   import MyRatingBadge from "#lib/reviews/MyRatingBadge.svelte";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
   import FriendsRatingChip from "#lib/social/FriendsRatingChip.svelte";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
-  import Banner from "#lib/ui/Banner.svelte";
+  import PageError from "#lib/ui/PageError.svelte";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import { buildGallery } from "#lib/ui/gallery.js";
@@ -92,12 +91,11 @@
 </svelte:head>
 
 {#if error}
-  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
-    <Banner variant="error">{error}</Banner>
-    <a href="/app/podcasts" onclick={goBack} class="btn btn-ghost mt-4">
-      ← {m.common_Podcasts()}
-    </a>
-  </div>
+  <PageError
+    message={error}
+    icon="podcast"
+    backHref="/app/podcasts"
+    backLabel={m.common_Podcasts()} />
 {/if}
 
 {#if detail && isUiV2()}

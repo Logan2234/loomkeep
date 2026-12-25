@@ -76,6 +76,14 @@ A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
 closer inside its frame: the frame, and what lies over it, don't move.
 A container that would cut that light keeps room for it (`Carousel`).
 
+**Dialogs, menus, messages**: labels in sentence case above their field, rows
+straight on the dialog, no box per row; a tile to pick is a lighter surface, the
+picked one ringed in amber. A menu is one step lighter than a surface, without
+an outline. A banner, an error and a toast are quiet surfaces: only their icon
+takes the color of what they say. A page whose subject can't load says so in its
+middle, with another try and the way back (`PageError`). A destructive button is
+tinted, never outlined.
+
 **Leaving a page**: nothing fades out with it, the next page would show under it
 (`page-exit.spec.ts`).
 

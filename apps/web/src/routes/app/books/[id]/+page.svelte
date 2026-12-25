@@ -14,12 +14,11 @@
   import CreatorNames from "#lib/creators/CreatorNames.svelte";
   import StatusCorrectionModal from "#lib/library/StatusCorrectionModal.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
-  import Banner from "#lib/ui/Banner.svelte";
+  import PageError from "#lib/ui/PageError.svelte";
   import { toCarouselItems } from "#lib/ui/carousel.js";
   import ClampedText from "#lib/ui/ClampedText.svelte";
   import Combobox from "#lib/ui/Combobox.svelte";
@@ -225,12 +224,11 @@
 </svelte:head>
 
 {#if error}
-  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
-    <Banner variant="error">{error}</Banner>
-    <a href="/app/books" onclick={goBack} class="btn btn-ghost mt-4">
-      ← {m.common_Books()}
-    </a>
-  </div>
+  <PageError
+    message={error}
+    icon="book"
+    backHref="/app/books"
+    backLabel={m.common_Books()} />
 {/if}
 
 {#if detail && isUiV2()}

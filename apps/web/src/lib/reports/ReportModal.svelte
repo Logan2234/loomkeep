@@ -25,7 +25,9 @@
   import { flip } from "svelte/animate";
   import { fade, slide } from "svelte/transition";
   import Icon from "../ui/Icon.svelte";
+  import Avatar from "#lib/ui/Avatar.svelte";
   import Modal from "../ui/Modal.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import SegmentedControl from "../ui/SegmentedControl.svelte";
 
   // (Profile part →) category → motif → detail picker, shared by every
@@ -42,7 +44,12 @@
     /** Narrows the categories to those that apply to this content. */
     targetType: ReportTargetType;
     /** What is being reported, recalled at the top of the modal. */
-    subject?: { title: string; detail?: string | null };
+    subject?: {
+      title: string;
+      detail?: string | null;
+      /** A person's, shown beside their name. */
+      avatar?: { seed: string; url: string | null };
+    };
     onClose: () => void;
     onSubmit: (report: {
       category: ReportCategory;
@@ -126,9 +133,18 @@
 
 <Modal {title} onclose={onClose}>
   <div class="flex flex-col gap-4">
-    {#if subject}
+    {#if subject?.avatar && isUiV2()}
+      <div class="flex items-center gap-3">
+        <Avatar {...subject.avatar} size={40} />
+        <div class="min-w-0">
+          <p class="truncate font-semibold">{subject.title}</p>
+          <p class="text-soft truncate text-sm">{subject.detail}</p>
+        </div>
+      </div>
+    {:else if subject}
       <div class="bg-surface-2 rounded-xl px-3.5 py-3">
-        <p class="timecode text-micro tracking-wide uppercase">
+        <p
+          class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-wide uppercase">
           {REPORT_TARGET_LABELS[targetType]}
         </p>
         <p class="mt-0.5 truncate font-semibold">{subject.title}</p>
@@ -161,7 +177,7 @@
 
     {#if categories.length > 0}
       <ul
-        class="border-border divide-border/60 divide-y overflow-hidden rounded-xl border"
+        class="border-border divide-border/60 v2:rounded-none v2:border-0 divide-y overflow-hidden rounded-xl border"
         in:fade={{ duration: reduced ? 0 : 180 }}>
         {#each categories as option (option)}
           {@const open = category === option}
@@ -171,7 +187,7 @@
               type="button"
               aria-expanded={open}
               class="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors {open
-                ? 'bg-accent/6'
+                ? 'bg-accent/6 v2:bg-transparent'
                 : 'hover:bg-surface-2'}"
               onclick={() => toggleCategory(option)}>
               <span class="min-w-0 flex-1">
@@ -192,7 +208,7 @@
               <div
                 role="radiogroup"
                 aria-label={REPORT_CATEGORY_LABELS[option]}
-                class="bg-accent/6 flex flex-col px-3.5 pb-2"
+                class="bg-accent/6 v2:bg-transparent flex flex-col px-3.5 pb-2"
                 transition:slide={{ duration: reduced ? 0 : 200 }}>
                 {#each motifs as choice (choice)}
                   <label
@@ -235,7 +251,7 @@
         {m.common_cancel()}
       </button>
       <button class="btn btn-primary" disabled={!canSubmit} onclick={submit}>
-        <Icon name="flag" class="h-4 w-4" />
+        <Icon name="flag" class="v2:hidden h-4 w-4" />
         {m.common_report()}
       </button>
     </div>

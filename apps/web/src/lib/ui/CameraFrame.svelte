@@ -1,13 +1,16 @@
 <script lang="ts">
   import { m } from "#lib/paraglide/messages.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import { onDestroy, onMount } from "svelte";
+  import { onDestroy, onMount, type Snippet } from "svelte";
 
   let {
     onready,
+    overlay,
   }: {
     /** Plays the video, which already has the camera's stream, and reads it. */
     onready: (video: HTMLVideoElement) => Promise<void>;
+    /** Drawn over the picture once the camera is on. */
+    overlay?: Snippet;
   } = $props();
 
   let video: HTMLVideoElement;
@@ -53,7 +56,9 @@
        placeholders sit on an opaque background on top of it instead. -->
   <video bind:this={video} class="h-full w-full object-cover" muted playsinline
   ></video>
-  {#if status !== "on"}
+  {#if status === "on"}
+    {@render overlay?.()}
+  {:else}
     <div
       class="bg-surface-2 text-dim absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-sm">
       <Icon

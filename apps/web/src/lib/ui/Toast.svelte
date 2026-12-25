@@ -135,7 +135,7 @@
 {#snippet actionButton(id: number, label: string, index: number)}
   <button
     type="button"
-    class="text-accent hover:bg-accent/10 relative shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5"
+    class="text-accent hover:bg-accent/10 v2:text-sm v2:font-bold relative shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-extrabold transition-colors after:absolute after:-inset-x-1 after:-inset-y-2.5"
     onclick={() => toast.selectAction(id, index)}>
     {label}
   </button>
@@ -169,12 +169,12 @@
       in:fly={{ y: 12, duration: reduced ? 0 : 150 }}
       out:fade={{ duration: reduced ? 0 : 120 }}
       animate:flip={{ duration: reduced ? 0 : 200 }}
-      class="toast border-border bg-surface pointer-events-auto relative flex w-full max-w-md touch-pan-y items-center gap-3 overflow-hidden rounded-xl border py-3.5 pr-3 pl-4 text-sm shadow-xl">
-      <span class="absolute inset-y-0 left-0 w-1 {style.rail}"></span>
+      class="toast border-border bg-surface v2:rounded-[14px] v2:border-transparent v2:bg-surface-2 v2:pl-4.5 pointer-events-auto relative flex w-full max-w-md touch-pan-y items-center gap-3 overflow-hidden rounded-xl border py-3.5 pr-3 pl-4 text-sm shadow-xl">
+      <span class="v2:hidden absolute inset-y-0 left-0 w-1 {style.rail}"></span>
       <span
-        class="grid h-7 w-7 shrink-0 place-items-center rounded-lg border {style.iconClass}"
+        class="v2:h-5 v2:w-5 v2:border-0 v2:bg-transparent grid h-7 w-7 shrink-0 place-items-center rounded-lg border {style.iconClass}"
         aria-hidden="true">
-        <Icon name={style.icon} class="h-3.5 w-3.5" />
+        <Icon name={style.icon} class="v2:h-5 v2:w-5 h-3.5 w-3.5" />
       </span>
       <!-- One action sits beside the message; several go under it, so the
            message keeps its width. -->
