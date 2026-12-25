@@ -747,5 +747,6 @@
   "settings_import_opml_hint": "o da qualsiasi app che dia un file OPML. Contiene le tue iscrizioni, non i tuoi ascolti: ogni programma è seguito da oggi. Gli indirizzi dei feed privati non escono mai da Loomkeep.",
   "settings_navigation_title": "Navigazione",
   "settings_navigation_description": "La forma del menu, su computer e su telefono.",
-  "settings_reading_comfort": "Comfort di lettura"
+  "settings_reading_comfort": "Comfort di lettura",
+  "settings_import_coming_soon": "In arrivo:"
 }

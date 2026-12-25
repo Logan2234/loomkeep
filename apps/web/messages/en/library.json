@@ -476,5 +476,14 @@
   "calendar_week_one": "1 release in the next 7 days",
   "calendar_week_many": "{count} releases in the next 7 days",
   "calendar_premieres_day_on": "{day} on {network}",
-  "import_noun_podcasts": "podcasts"
+  "import_noun_podcasts": "podcasts",
+  "import_steps_label": "Import steps",
+  "import_step_input": "Your data",
+  "import_step_review": "Check",
+  "import_step_done": "Done",
+  "import_tab_todo": "To match",
+  "import_tab_selected": "{selected} of {total} selected",
+  "import_review_tabs": "What to import",
+  "import_done_title": "It's in your library",
+  "import_done_from": "Your {source} import is complete."
 }

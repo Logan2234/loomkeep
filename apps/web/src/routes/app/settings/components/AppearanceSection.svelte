@@ -103,7 +103,7 @@
           onclick={() => navStyle.set(id as NavStyle)}
           class="v2:border-2 v2:border-transparent v2:bg-surface v2:h-full v2:rounded-[14px] v2:px-4 v2:py-3.5 relative w-full rounded-xl border p-3 text-left transition-colors disabled:pointer-events-none disabled:opacity-50 {navStyle.choice ===
           id
-            ? 'v2:border-accent! border-accent bg-accent/10 text-fg'
+            ? 'v2:border-btn! border-accent bg-accent/10 text-fg'
             : 'text-dim hover:bg-surface-2 border-border'}">
           <span class="text-fg v2:text-base text-sm font-semibold">
             {meta.label}

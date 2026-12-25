@@ -383,6 +383,16 @@ floating window and the phone's sheet:
 - A phone's list says each section's state under its name. No status chips above.
 - Nothing is previewed that already applies at once.
 
+**Imports** (`routes/app/settings/import`, `lib/import`):
+
+- What can be imported today is a tile; what is coming is one line of names.
+- A file is analyzed as soon as it is given: nothing is written before the last
+  step, which the three steps on top say.
+- The review has one tab per group of the export, and "To match" for what found
+  nothing. Its bar follows, with what will be imported.
+- Overwriting is neutral until it is ticked, red after.
+- The history only marks failures.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

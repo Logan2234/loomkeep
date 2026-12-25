@@ -747,5 +747,6 @@
   "settings_import_opml_hint": "or from any app that gives an OPML file. It holds your subscriptions, not what you listened to: each show is followed from today. The addresses of private feeds never leave Loomkeep.",
   "settings_navigation_title": "Navigation",
   "settings_navigation_description": "The shape of the menu, on a computer and on a phone.",
-  "settings_reading_comfort": "Reading comfort"
+  "settings_reading_comfort": "Reading comfort",
+  "settings_import_coming_soon": "Coming soon:"
 }

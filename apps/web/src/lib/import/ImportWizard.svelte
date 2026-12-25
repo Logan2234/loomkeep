@@ -2,7 +2,11 @@
   import { invalidate } from "#lib/api/invalidations.js";
   import { useQueryClient } from "@tanstack/svelte-query";
   import { useImportJob } from "./import-job.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import ImportDone from "./ImportDone.svelte";
   import ImportPlanItems from "./ImportPlanItems.svelte";
+  import ImportReview from "./ImportReview.svelte";
+  import ImportSteps from "./ImportSteps.svelte";
   import { useMatchSearch } from "./match-search.svelte";
   import type {
     ImportMatchDto,
@@ -60,6 +64,8 @@
     autoInput,
   }: { source: AvailableImportSource; intro?: Snippet; autoInput?: string } =
     $props();
+
+  const v2 = isUiV2();
 
   type Phase = "input" | "analyzing" | "review" | "committing" | "done";
   let phase = $state<Phase>("input");
@@ -148,6 +154,24 @@
     return n;
   });
 
+  // The V2's review, on the tab of what is left to match when sent there.
+  let reviewTab = $state<string>();
+  const STEP = {
+    input: 0,
+    analyzing: 0,
+    review: 1,
+    committing: 1,
+    done: 2,
+  } as const;
+  /** A few covers of what was just imported. */
+  const importedCovers = $derived(
+    (plan?.groups ?? [])
+      .flatMap((group) => group.items)
+      .filter((item) => included.has(item.key))
+      .flatMap((item) => matchOf(item)?.coverUrl ?? [])
+      .slice(0, 4),
+  );
+
   const plural = (n: number): string =>
     n === 1 ? descriptor.noun.one : descriptor.noun.many;
 
@@ -165,6 +189,8 @@
     }
     inputValue = read.value;
     fileName = read.name;
+    // Reading a file writes nothing: the V2 doesn't ask before.
+    if (v2) analyze();
   }
 
   function onFile(e: Event) {
@@ -305,6 +331,7 @@
     overwrite = false;
     matchSearch.close();
     filterUnresolved = false;
+    reviewTab = undefined;
   }
 </script>
 
@@ -312,7 +339,10 @@
   <PageHeader
     brand={IMPORT_SOURCE_BRANDS[source]}
     title={m.import_title({ source: descriptor.label })}
-    back="/app/settings/import" />
+    back="/app/settings/import"
+    class={v2 ? "mb-5" : undefined} />
+
+  {#if v2}<ImportSteps current={STEP[phase]} />{/if}
 
   {#if bannerError}
     <Banner variant="error" class="mb-4">{bannerError}</Banner>
@@ -320,7 +350,10 @@
 
   {#if phase === "input"}
     {#if intro}
-      <div class="text-dim mb-6 max-w-xl text-sm">{@render intro()}</div>
+      <div
+        class="text-dim v2:text-soft v2:max-w-2xl v2:text-base v2:leading-relaxed mb-6 max-w-xl text-sm">
+        {@render intro()}
+      </div>
     {/if}
     {#if descriptor.guide}
       <a
@@ -335,10 +368,10 @@
 
     {#if isFileInput}
       <label
-        class="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors {dragOver ||
+        class="v2:rounded-[20px] v2:border-solid v2:py-14 flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-10 text-center transition-colors {dragOver ||
         inputValue
           ? 'border-accent bg-surface-2'
-          : 'border-border hover:border-accent hover:bg-surface-2'}"
+          : 'v2:border-surface-2 v2:bg-surface border-border hover:border-accent hover:bg-surface-2'}"
         ondragover={(e) => {
           e.preventDefault();
           dragOver = true;
@@ -352,8 +385,13 @@
           multiple={descriptor.input.multiple}
           class="hidden"
           onchange={onFile} />
+        {#if v2}
+          <Icon
+            name={inputValue ? "archive" : "download"}
+            class="text-accent mb-2 h-8.5 w-8.5" />
+        {/if}
         {#if inputValue}
-          <span class="font-semibold">📦 {fileName}</span>
+          <span class="font-semibold">{v2 ? "" : "📦 "}{fileName}</span>
           <span class="timecode text-sm">{m.import_file_change_hint()}</span>
         {:else}
           <!-- A phone has nothing to drop a file from. -->
@@ -413,14 +451,22 @@
       {/if}
     {/if}
 
-    <div class="mt-5">
-      <button class="btn btn-primary" disabled={!inputReady} onclick={analyze}>
-        {m.common_analyze()}
-      </button>
-    </div>
+    <!-- In the V2 a file starts on its own: the button is for what is typed,
+         and to try again. -->
+    {#if !v2 || !isFileInput || inputReady}
+      <div class="mt-5">
+        <button
+          class="btn btn-primary"
+          disabled={!inputReady}
+          onclick={analyze}>
+          {m.common_analyze()}
+        </button>
+      </div>
+    {/if}
   {:else if phase === "analyzing" || phase === "committing"}
-    <section class="card p-5 md:p-6">
-      <p class="mb-2 font-semibold">
+    <section
+      class="card v2:border-0 v2:bg-transparent v2:p-0 v2:pt-4 p-5 md:p-6">
+      <p class="v2:mb-4 v2:text-lg mb-2 font-semibold">
         {phase === "analyzing" ? m.import_analyzing() : m.import_committing()}
       </p>
       <ProgressBar
@@ -455,6 +501,20 @@
       <EmptyState padding="py-12" class="mt-6 mb-24">
         {m.import_export_empty()}
       </EmptyState>
+    {:else if v2}
+      <div class="mb-24">
+        <ImportReview
+          {plan}
+          {included}
+          {statuses}
+          {statusOptions}
+          {matchOf}
+          search={matchSearch}
+          ontoggle={toggle}
+          onsetall={setAll}
+          onchoose={chooseMatch}
+          bind:tab={reviewTab} />
+      </div>
     {:else if filterUnresolved && unresolvedRemaining === 0}
       <div
         class="border-border text-dim mt-2 mb-24 rounded-xl border border-dashed px-6 py-12 text-center text-sm">
@@ -532,7 +592,7 @@
     {/if}
 
     <div
-      class="border-border bg-surface sticky bottom-[calc(var(--bottom-bar-space)+0.75rem)] z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border px-4 py-3 shadow-lg md:bottom-3">
+      class="border-border bg-surface v2:rounded-2xl v2:border-transparent v2:bg-surface-2 v2:shadow-black/40 sticky bottom-[calc(var(--bottom-bar-space)+0.75rem)] z-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl border px-4 py-3 shadow-lg md:bottom-3">
       <p class="flex items-baseline gap-2">
         <span class="font-display text-xl font-extrabold tabular-nums">
           {selectedCount}
@@ -540,23 +600,29 @@
         <span class="text-dim text-sm">
           {m.import_selected_label({
             noun: plural(selectedCount),
-          })}{#if unresolvedRemaining > 0}
-            ·
+          })}{#if unresolvedRemaining > 0}&nbsp;·
             <button
               type="button"
               class="font-medium underline decoration-dotted underline-offset-2 {filterUnresolved
                 ? 'text-accent'
-                : 'text-danger hover:text-fg'}"
-              onclick={() => (filterUnresolved = !filterUnresolved)}>
+                : 'v2:text-accent text-danger hover:text-fg'}"
+              onclick={() => {
+                if (v2) reviewTab = "todo";
+                else filterUnresolved = !filterUnresolved;
+              }}>
               {m.import_unmatched_count({ count: unresolvedRemaining })}
             </button>
           {/if}
         </span>
       </p>
-      <div class="flex items-center gap-3">
+      <div class="v2:max-md:w-full v2:justify-between flex items-center gap-3">
         {#if canOverwrite}
           <label
-            class="border-danger/30 bg-danger/5 text-danger flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium">
+            class="flex items-center gap-2 text-sm font-medium {v2
+              ? overwrite
+                ? 'text-danger'
+                : 'text-soft'
+              : 'border-danger/30 bg-danger/5 text-danger rounded-lg border px-3 py-1.5'}">
             <input
               type="checkbox"
               name="overwrite"
@@ -567,13 +633,21 @@
           </label>
         {/if}
         <button
-          class="btn btn-primary"
+          class="btn btn-primary v2:ml-auto"
           disabled={selectedCount === 0}
           onclick={commit}>
           {descriptor.commitLabel ?? m.common_import_action()}
         </button>
       </div>
     </div>
+  {:else if phase === "done" && job?.report && v2}
+    <ImportDone
+      report={job.report}
+      source={descriptor.label}
+      covers={importedCovers}
+      note={descriptor.doneNote}
+      href={DOMAINS[descriptor.domain].href}
+      onrestart={reset} />
   {:else if phase === "done" && job?.report}
     {@const r = job.report}
     <section class="card p-5 md:p-6">
