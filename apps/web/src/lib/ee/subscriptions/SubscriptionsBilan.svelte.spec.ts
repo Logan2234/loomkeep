@@ -5,6 +5,7 @@ import type {
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import BilanToggleHarness from "#lib/test/BilanToggleHarness.svelte";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
@@ -81,6 +82,7 @@ describe("SubscriptionsBilan", () => {
     } as unknown as UserDto;
   });
   afterEach(() => {
+    applyUiVersion(false);
     auth.user = null;
   });
 
@@ -284,6 +286,36 @@ describe("SubscriptionsBilan", () => {
           formatPercent(50, { maximumFractionDigits: 0 }, locale),
         ),
       ),
+    ).toBeTruthy();
+  });
+
+  it("sets the figures apart and leaves out what repeats, in the new interface", async () => {
+    applyUiVersion(true);
+    stubCatalog();
+    server.use(
+      http.get(apiUrl("/users/me/subscriptions"), () =>
+        HttpResponse.json(bilan({ amountMinor: 1349, currency: "EUR" })),
+      ),
+    );
+    renderWithQuery(SubscriptionsBilan, {});
+    const money = (amount: number) => formatMoney(amount, "EUR", getLocale());
+
+    // Every service's hours, a third figure beside the total and its hour.
+    await screen.findByText(m.settings_streaming_bilan_watched_label());
+    expect(screen.getByText(formatHours(22 * 60))).toBeTruthy();
+    expect(screen.getByText(money(1349 + 999))).toBeTruthy();
+    // The rows no longer say "a month": the total does.
+    expect(screen.getByText(money(1349))).toBeTruthy();
+    expect(
+      screen.getByText(
+        m.settings_streaming_bilan_hours_cost({
+          hours: formatHours(22 * 60),
+          price: money(61),
+        }),
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(m.settings_streaming_bilan_reconsider_sentence()),
     ).toBeTruthy();
   });
 });

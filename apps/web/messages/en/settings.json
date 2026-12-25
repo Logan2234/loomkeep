@@ -749,5 +749,13 @@
   "settings_navigation_description": "The shape of the menu, on a computer and on a phone.",
   "settings_reading_comfort": "Reading comfort",
   "settings_import_coming_soon": "Coming soon:",
-  "settings_data_overview_messages_hint": "Only the other member of the conversation"
+  "settings_data_overview_messages_hint": "Only the other member of the conversation",
+  "settings_streaming_bilan_body_short": "What each service brings to your pile, and what it costs you.",
+  "settings_streaming_bilan_priced_short": "{priced} of {count} priced",
+  "settings_streaming_bilan_watched_label": "in 30 days",
+  "settings_streaming_bilan_pile_one": "{count} title in your pile",
+  "settings_streaming_bilan_pile_many": "{count} titles in your pile",
+  "settings_streaming_bilan_last_watched_on": "watched on {date}",
+  "settings_streaming_bilan_hours_cost": "{hours}, or {price} an hour",
+  "settings_streaming_bilan_reconsider_sentence": "Nothing watched for over 2 months."
 }

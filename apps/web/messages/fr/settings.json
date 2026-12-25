@@ -749,5 +749,13 @@
   "settings_navigation_description": "La forme du menu, sur ordinateur et sur téléphone.",
   "settings_reading_comfort": "Confort de lecture",
   "settings_import_coming_soon": "Bientôt :",
-  "settings_data_overview_messages_hint": "Seulement l'autre membre de la conversation"
+  "settings_data_overview_messages_hint": "Seulement l'autre membre de la conversation",
+  "settings_streaming_bilan_body_short": "Ce que chaque service apporte à ta pile, et ce qu'il te coûte.",
+  "settings_streaming_bilan_priced_short": "{priced} prix sur {count}",
+  "settings_streaming_bilan_watched_label": "en 30 jours",
+  "settings_streaming_bilan_pile_one": "{count} titre dans ta pile",
+  "settings_streaming_bilan_pile_many": "{count} titres dans ta pile",
+  "settings_streaming_bilan_last_watched_on": "vu le {date}",
+  "settings_streaming_bilan_hours_cost": "{hours}, soit {price} l'heure",
+  "settings_streaming_bilan_reconsider_sentence": "Rien vu depuis plus de 2 mois."
 }

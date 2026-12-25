@@ -243,6 +243,18 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       @apply bg-surface min-w-0 rounded-[14px] p-4;
     }
 
+    /* One line of a block, parted from the next by a rule that stops short of
+       the edges: a border would follow the rounding of the row pointed at. */
+    .ruled-row {
+      @apply relative rounded-xl;
+
+      &:not(:last-child)::after {
+        @apply bg-border absolute inset-x-3 bottom-0 h-px;
+
+        content: "";
+      }
+    }
+
     /* A row of covers: their light is tighter, to end within the room kept for
        it. That room lies over what surrounds the row, which stays clickable. */
     .carousel-strip {
