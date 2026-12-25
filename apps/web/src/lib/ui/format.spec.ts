@@ -119,6 +119,8 @@ describe("localized formatting", () => {
     expect(formatDurationMs(1500, "en-US")).toBe("1.5 s");
     expect(formatDurationMs(500, "fr-FR")).toBe("500 ms");
     expect(formatDurationMs(1000, "en-US")).toBe("1.0 s");
+    expect(formatDurationMs(120_000, "fr-FR")).toBe("2 min");
+    expect(formatDurationMs(125_400, "fr-FR")).toBe("2 min 5 s");
   });
   it("formats byte units and decimals in English", () => {
     auth.user!.locale = "en";

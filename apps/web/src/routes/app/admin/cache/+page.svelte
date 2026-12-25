@@ -35,7 +35,12 @@
   import Tabs from "#lib/ui/Tabs.svelte";
   import { DOMAINS } from "#lib/constants/domains.js";
   import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
-  import { formatDateTime } from "#lib/ui/format.js";
+  import {
+    formatDateTime,
+    formatNumber,
+    formatRelative,
+  } from "#lib/ui/format.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { IconName } from "#lib/types/icon-name.js";
@@ -47,6 +52,7 @@
   import { parseCacheFilters } from "./cache-filters";
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
   const SORT_OPTIONS: SelectOption<AdminCacheSort>[] = [
     { label: m.admin_cache_sort_stale(), value: "stale" },
     { label: m.admin_cache_sort_recent(), value: "recent" },
@@ -228,7 +234,15 @@
     icon="database"
     title={m.admin_cache_title()}
     subtitle={m.admin_cache_subtitle()}
-    back="/app/admin" />
+    back="/app/admin">
+    {#snippet actions()}
+      {#if v2}
+        <div class="flex flex-wrap items-center gap-2.5 max-md:hidden">
+          {@render bulkActions()}
+        </div>
+      {/if}
+    {/snippet}
+  </PageHeader>
 
   <Tabs
     swipe={false}
@@ -253,10 +267,10 @@
         bind:value={searchInput}
         oninput={onSearchInput}
         placeholder={m.admin_cache_search()}
-        class="input sm:flex-1" />
+        class="input v2:bg-surface v2:border-transparent sm:flex-1" />
       <div class="flex items-center gap-2">
         <span
-          class="text-dim hidden text-xs font-bold tracking-wider uppercase sm:inline">
+          class="text-dim v2:sm:hidden hidden text-xs font-bold tracking-wider uppercase sm:inline">
           {m.admin_cache_sort()}
         </span>
         <Combobox
@@ -267,31 +281,40 @@
       </div>
     </div>
 
-    <button class="chip" class:chip-on={orphansOnly} onclick={toggleOrphans}>
+    <button
+      class="chip {orphansOnly ? 'chip-on' : 'v2:bg-hover'}"
+      onclick={toggleOrphans}>
       {m.admin_cache_orphans_only()}
+      {#if v2}<span class="text-dim font-normal">{orphanTotal}</span>{/if}
     </button>
   </AdminFilterBar>
   <!-- Bulk actions, scoped to the active domain. -->
-  <div class="mb-5 flex flex-wrap items-center gap-2">
-    <div class="ml-auto flex flex-wrap gap-2">
-      <button
-        onclick={() => bulkResyncMut.mutate()}
-        disabled={bulkResyncMut.loading || staleTotal === 0}
-        class="btn btn-ghost btn-sm">
-        <Icon
-          name="refresh"
-          class="h-3.5 w-3.5 {bulkResyncMut.loading ? 'animate-spin' : ''}" />
-        {m.admin_cache_resync_stale()}{staleTotal})
-      </button>
-      <button
-        onclick={() => (showDeleteOrphansConfirm = true)}
-        disabled={deleteOrphansMut.loading || orphanTotal === 0}
-        class="btn btn-danger btn-sm">
-        <Icon name="trash" class="h-3.5 w-3.5" />
-        {m.admin_cache_delete_orphans()}{orphanTotal})
-      </button>
+  {#if v2}
+    <div class="mb-5 flex flex-wrap gap-2.5 md:hidden">
+      {@render bulkActions()}
     </div>
-  </div>
+  {:else}
+    <div class="mb-5 flex flex-wrap items-center gap-2">
+      <div class="ml-auto flex flex-wrap gap-2">
+        <button
+          onclick={() => bulkResyncMut.mutate()}
+          disabled={bulkResyncMut.loading || staleTotal === 0}
+          class="btn btn-ghost btn-sm">
+          <Icon
+            name="refresh"
+            class="h-3.5 w-3.5 {bulkResyncMut.loading ? 'animate-spin' : ''}" />
+          {m.admin_cache_resync_stale()}{staleTotal})
+        </button>
+        <button
+          onclick={() => (showDeleteOrphansConfirm = true)}
+          disabled={deleteOrphansMut.loading || orphanTotal === 0}
+          class="btn btn-danger btn-sm">
+          <Icon name="trash" class="h-3.5 w-3.5" />
+          {m.admin_cache_delete_orphans()}{orphanTotal})
+        </button>
+      </div>
+    </div>
+  {/if}
 
   {#if error}
     <QueryErrorBanner message={error} queryKey={cacheKey} />
@@ -312,6 +335,73 @@
           {m.admin_filters_reset()}
         </button>{/if}
     </EmptyState>
+  {:else if v2}
+    <ul>
+      {#each items as item (item.id)}
+        <li
+          class="border-border flex min-h-17 items-center gap-4 border-b py-2 last:border-b-0">
+          <button
+            type="button"
+            onclick={() => (selected = item)}
+            class="flex min-w-0 flex-1 items-center gap-4 text-left">
+            {#if item.coverUrl}
+              <img
+                src={item.coverUrl}
+                alt=""
+                class="h-13 w-9 shrink-0 rounded-md object-cover"
+                loading="lazy"
+                decoding="async" />
+            {:else}
+              <span
+                class="bg-surface-2 text-dim grid h-13 w-9 shrink-0 place-items-center rounded-md">
+                <Icon name={domainIcon(item.domain)} class="h-4 w-4" />
+              </span>
+            {/if}
+            <span
+              class="grid min-w-0 flex-1 items-center gap-x-4 md:grid-cols-[minmax(0,1fr)_7rem_10rem]">
+              <span class="truncate font-semibold">{item.title}</span>
+              <span class="text-soft text-[15px]">
+                {item.referenceCount === 0
+                  ? m.admin_cache_orphan()
+                  : item.referenceCount === 1
+                    ? m.admin_cache_accounts_one({ count: 1 })
+                    : m.admin_cache_accounts_many({
+                        count: formatNumber(item.referenceCount),
+                      })}
+              </span>
+              <span
+                title={formatDateTime(item.lastSyncedAt)}
+                class="flex items-center gap-2 text-[15px] {item.stale
+                  ? 'text-accent'
+                  : 'text-soft'}">
+                <span
+                  class="h-2 w-2 shrink-0 rounded-full {item.stale
+                    ? 'bg-btn'
+                    : 'bg-success'}"></span>
+                {formatRelative(item.lastSyncedAt)}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            onclick={() => resyncMut.mutate(item)}
+            disabled={resyncMut.loading}
+            aria-label={m.admin_cache_resync_item({ title: item.title })}
+            class="btn btn-ghost btn-sm shrink-0">
+            <Icon
+              name="refresh"
+              class="h-3.5 w-3.5 {resyncMut.loading &&
+              resyncMut.variables?.id === item.id
+                ? 'animate-spin'
+                : ''}" />
+            <span class="max-sm:hidden">{m.admin_cache_resync_short()}</span>
+          </button>
+        </li>
+      {/each}
+    </ul>
+    {#if cacheQuery.hasNextPage}
+      <LoadMoreButton query={cacheQuery} class="btn btn-ghost mt-4 w-full" />
+    {/if}
   {:else}
     <p class="text-dim mb-2 text-xs">
       {total}
@@ -435,9 +525,32 @@
   <ConfirmationModal
     title={m.admin_cache_purge_title()}
     message={m.admin_cache_purge_message({ count: orphanTotal })}
-    confirmLabel={m.admin_cache_purge()}
+    confirmLabel={m.common_delete()}
     danger
     busy={deleteOrphansMut.loading}
     onConfirm={() => deleteOrphansMut.mutate()}
     onCancel={() => (showDeleteOrphansConfirm = false)} />
 {/if}
+
+{#snippet bulkActions()}
+  {#if orphanTotal > 0}
+    <button
+      type="button"
+      onclick={() => (showDeleteOrphansConfirm = true)}
+      disabled={deleteOrphansMut.loading}
+      class="btn btn-danger">
+      {m.admin_cache_delete_unused({ count: orphanTotal })}
+    </button>
+  {/if}
+  {#if staleTotal > 0}
+    <button
+      type="button"
+      onclick={() => bulkResyncMut.mutate()}
+      disabled={bulkResyncMut.loading}
+      class="btn btn-primary">
+      {bulkResyncMut.loading
+        ? m.admin_cache_resync_loading()
+        : m.admin_cache_update_old({ count: staleTotal })}
+    </button>
+  {/if}
+{/snippet}

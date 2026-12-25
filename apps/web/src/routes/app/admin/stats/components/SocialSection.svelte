@@ -83,21 +83,23 @@
   initial={stats.activity}
   load={getAdminSocialActivityTrend}>
   {#snippet footer(trend)}
-    <p class="timecode mt-1.5 text-xs">
+    <p class="timecode v2:text-sm mt-1.5 text-xs">
       {m.admin_social_activity_footer({ count: formatNumber(trend.total) })}
     </p>
   {/snippet}
 </TrendPeriodCard>
 
-<div class="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+<div class="v2:mt-9 mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
   {#each totals as t (t.label)}
-    <div class="card p-4">
+    <div
+      class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 p-4">
       <StatFigure value={t.value} label={t.label} />
     </div>
   {/each}
 </div>
 
-<div class="mt-3.5 grid gap-3.5 lg:grid-cols-3">
+<div
+  class="v2:mt-11 v2:gap-x-11 v2:gap-y-11 mt-3.5 grid gap-3.5 lg:grid-cols-3">
   <StatsCard
     title={m.admin_social_reports_title()}
     description={m.admin_social_moderation()}
@@ -129,7 +131,8 @@
         label={m.admin_social_reports_founded_rate()} />
     </div>
     {#if categoryItems.length > 0}
-      <p class="text-dim mt-3.5 mb-2 text-xs font-bold uppercase">
+      <p
+        class="text-dim v2:text-sm v2:font-semibold v2:normal-case mt-3.5 mb-2 text-xs font-bold uppercase">
         {m.admin_social_by_category()}
       </p>
       <RankBars items={categoryItems} />

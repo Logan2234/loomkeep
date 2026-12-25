@@ -9,11 +9,17 @@
   import AdminFilterBar from "../AdminFilterBar.svelte";
   import Tooltip from "#lib/ui/Tooltip.svelte";
   import ImportDetailModal from "./ImportDetailModal.svelte";
-  import { importRunFigures } from "#lib/import/import-presentation.js";
+  import {
+    importRunFigures,
+    importSourceLabel,
+  } from "#lib/import/import-presentation.js";
   import Banner from "#lib/ui/Banner.svelte";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { withSearchParams } from "#lib/shell/url-params.js";
+  import OverviewFigure from "../OverviewFigure.svelte";
+  import Icon from "#lib/ui/Icon.svelte";
   import {
     getAdminImportRuns,
     getAdminImportSummary,
@@ -30,16 +36,15 @@
   import UserSelector from "#lib/social/UserSelector.svelte";
   import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
   import {
+    DATE_MEDIUM_OPTIONS,
+    formatDate,
     formatDateTime,
     formatDurationMs,
     formatNumber,
+    formatPercent,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { AdminImportStatus } from "@loomkeep/shared/contracts";
-
-  const sourceLabel = (id: string) =>
-    Object.entries(IMPORTS_DEFINITION).find(([source, _]) => source === id)?.[1]
-      .label ?? id;
 
   // Combobox options carry an empty-value "all" entry so a single-select clears
   // back to unfiltered.
@@ -67,11 +72,20 @@
     RUNNING: "accent",
   };
 
+  const STATUS_DOTS: Record<AdminImportStatus, string> = {
+    SUCCESS: "bg-success",
+    FAILURE: "bg-danger",
+    RUNNING: "bg-btn",
+  };
+  const v2 = isUiV2();
+  let datesOpen = $state(false);
+
   const activeSource = $derived(page.url.searchParams.get("source") ?? "");
   const activeStatus = $derived(page.url.searchParams.get("status") ?? "");
   let selectedRun = $state<string | null>(null);
   const from = $derived(page.url.searchParams.get("from") ?? "");
   const to = $derived(page.url.searchParams.get("to") ?? "");
+  const datesShown = $derived(datesOpen || !!from || !!to);
   function dateBoundary(value: string, inclusiveEnd = false) {
     if (!value) return undefined;
     const date = new Date(value + "T00:00:00");
@@ -114,7 +128,7 @@
     ...(activeSource
       ? [
           {
-            label: sourceLabel(activeSource),
+            label: importSourceLabel(activeSource),
             remove: () => changeFilters({ source: null }),
           },
         ]
@@ -198,12 +212,32 @@
 
   const sourceBars = $derived(
     (summary?.bySource ?? []).map((s) => ({
-      label: sourceLabel(s.sourceId),
+      label: importSourceLabel(s.sourceId),
       value: s.items,
       display: m.admin_imports_item_count({ count: formatNumber(s.items) }),
       badge: { text: m.admin_imports_run_count({ count: s.runs }) },
     })),
   );
+
+  function outcome(run: AdminImportRunDto): string {
+    if (run.status === "FAILURE")
+      return run.error ?? (v2 ? m.common_failure() : "");
+    if (run.status === "RUNNING") {
+      if (run.phase === "analyze") return m.import_analyzing();
+      return run.progress?.total
+        ? m.admin_imports_progress({
+            done: run.progress.done,
+            total: run.progress.total,
+          })
+        : m.admin_jobs_running();
+    }
+    return (
+      importRunFigures(run) ??
+      (v2
+        ? m.admin_user_import_items({ count: formatNumber(run.itemCount) })
+        : `${run.itemCount} ${m.admin_imports_items_suffix()}`)
+    );
+  }
 
   function durationLabel(run: AdminImportRunDto): string {
     if (!run.finishedAt) return m.admin_jobs_running();
@@ -223,7 +257,38 @@
   {#if summaryQuery.error}<Banner variant="error" class="mb-4">
       {summaryQuery.error}
     </Banner>{/if}
-  {#if summary}
+  {#if summary && v2}
+    {@const top = summary.bySource[0]}
+    <div class="mb-9 grid grid-cols-2 gap-x-7 gap-y-6 lg:grid-cols-4">
+      <OverviewFigure
+        value={formatNumber(summary.total)}
+        label={m.admin_imports_title()}
+        hint={m.admin_imports_succeeded({
+          count: formatNumber(summary.success),
+        })} />
+      <OverviewFigure
+        value={formatNumber(summary.failure)}
+        label={m.admin_failures()}
+        tone={summary.failure > 0 ? "danger" : undefined}
+        hint={summary.successPercent === null
+          ? undefined
+          : formatPercent(100 - summary.successPercent)} />
+      <OverviewFigure
+        value={formatNumber(
+          summary.bySource.reduce((sum, { items }) => sum + items, 0),
+        )}
+        label={m.admin_imports_works()} />
+      {#if top}
+        <OverviewFigure
+          href="/app/admin/stats?tab=catalogue"
+          value={importSourceLabel(top.sourceId)}
+          label={m.admin_imports_top_source()}
+          hint={m.admin_user_import_items({
+            count: formatNumber(top.items),
+          })} />
+      {/if}
+    </div>
+  {:else if summary}
     <KpiStrip tiles={kpis} />
     {#if sourceBars.length > 0}
       <div class="card mb-5 p-4">
@@ -261,24 +326,35 @@
     <UserSelector
       value={accountId}
       onChange={(id) => changeFilters({ account: id })} />
-    <label class="text-dim flex items-center gap-2 text-sm">
-      {m.admin_date_from()}<input
-        class="input"
-        type="date"
-        value={from}
-        max={to || undefined}
-        onchange={(event) =>
-          changeFilters({ from: event.currentTarget.value || null })} />
-    </label>
-    <label class="text-dim flex items-center gap-2 text-sm">
-      {m.admin_date_to()}<input
-        class="input"
-        type="date"
-        value={to}
-        min={from || undefined}
-        onchange={(event) =>
-          changeFilters({ to: event.currentTarget.value || null })} />
-    </label>
+    {#if v2}
+      <button
+        type="button"
+        class="btn btn-ghost min-h-10.5 px-3.5 text-sm"
+        aria-expanded={datesShown}
+        onclick={() => (datesOpen = !datesShown)}>
+        {m.admin_all_dates()}
+      </button>
+    {/if}
+    {#if !v2 || datesShown}
+      <label class="text-dim flex items-center gap-2 text-sm">
+        {m.admin_date_from()}<input
+          class="input"
+          type="date"
+          value={from}
+          max={to || undefined}
+          onchange={(event) =>
+            changeFilters({ from: event.currentTarget.value || null })} />
+      </label>
+      <label class="text-dim flex items-center gap-2 text-sm">
+        {m.admin_date_to()}<input
+          class="input"
+          type="date"
+          value={to}
+          min={from || undefined}
+          onchange={(event) =>
+            changeFilters({ to: event.currentTarget.value || null })} />
+      </label>
+    {/if}
   </AdminFilterBar>
 
   {#if error}
@@ -306,6 +382,64 @@
           {m.admin_filters_reset()}
         </button>{/if}
     </EmptyState>
+  {:else if v2}
+    <ul>
+      {#each runs as run (run.id)}
+        <li
+          class="border-border relative flex min-h-14 items-center gap-4 border-b py-2 last:border-b-0">
+          <div
+            class="grid min-w-0 flex-1 items-center gap-x-4 text-[15px] md:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1.3fr)_5rem_7rem]">
+            <!-- The whole line opens the details; the account link sits above it. -->
+            <button
+              type="button"
+              onclick={() => (selectedRun = run.id)}
+              class="flex items-center gap-3 text-left text-base font-semibold after:absolute after:inset-0">
+              <span
+                class="h-2.5 w-2.5 shrink-0 rounded-full {STATUS_DOTS[
+                  run.status
+                ]}"></span>
+              {importSourceLabel(run.sourceId)}
+              <span class="sr-only">
+                {STATUS_LABELS[run.status]}, {m.admin_imports_details()}
+              </span>
+            </button>
+            <span class="text-soft truncate max-md:pl-5.5">
+              {#if run.userId && run.identifier}
+                <a
+                  href="/app/admin/users?q={encodeURIComponent(run.identifier)}"
+                  class="hover:text-fg relative z-1 hover:underline"
+                  title={m.admin_view_account()}>
+                  {run.identifier}
+                </a>
+              {:else}
+                {run.identifier ?? m.admin_deleted_account()}
+              {/if}
+            </span>
+            <span
+              class="wrap-anywhere max-md:pl-5.5 {run.status === 'FAILURE'
+                ? 'text-danger'
+                : 'text-soft'}">
+              {outcome(run)}{#if run.overwrite}<span class="text-accent">
+                  , {m.admin_imports_overwrite().toLowerCase()}
+                </span>{/if}
+            </span>
+            <span class="text-dim max-md:hidden">{durationLabel(run)}</span>
+            <span class="text-dim max-md:pl-5.5 md:text-right">
+              <time
+                datetime={run.startedAt}
+                title={formatDateTime(run.startedAt)}>
+                {formatDate(run.startedAt, DATE_MEDIUM_OPTIONS)}
+              </time>
+            </span>
+          </div>
+          <Icon name="chevron-right" class="text-dim h-4 w-4 shrink-0" />
+        </li>
+      {/each}
+    </ul>
+
+    {#if runsQuery.hasNextPage}
+      <LoadMoreButton query={runsQuery} class="btn btn-ghost mt-4 w-full" />
+    {/if}
   {:else}
     <ul class="space-y-2">
       {#each runs as run (run.id)}
@@ -315,7 +449,7 @@
               {STATUS_LABELS[run.status]}
             </Pill>
             <span class="text-fg font-semibold">
-              {sourceLabel(run.sourceId)}
+              {importSourceLabel(run.sourceId)}
             </span><span class="text-dim text-sm">·&nbsp;</span>
             {#if run.userId && run.identifier}
               <a
@@ -339,22 +473,7 @@
             </span>
           </div>
           <p class="text-dim mt-1.5 text-sm">
-            {#if run.status === "RUNNING"}
-              {run.phase === "analyze"
-                ? m.import_analyzing()
-                : run.progress?.total
-                  ? m.admin_imports_progress({
-                      done: run.progress.done,
-                      total: run.progress.total,
-                    })
-                  : m.admin_jobs_running()}
-            {:else if run.status === "FAILURE"}
-              {run.error}
-            {:else if importRunFigures(run)}
-              {importRunFigures(run)}
-            {:else}
-              {run.itemCount} {m.admin_imports_items_suffix()}
-            {/if}
+            {outcome(run)}
             <span class="timecode">· {durationLabel(run)}</span>
           </p>
           <button

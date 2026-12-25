@@ -71,7 +71,8 @@
 
 <PageHeader icon="sparkles" title={m.common_newsletter()} back="/app/admin">
 </PageHeader>
-<div class="card mb-5 space-y-4 p-5">
+<div
+  class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:mb-9 mb-5 space-y-4 p-5">
   <p class="text-dim text-sm">{m.admin_newsletter_help()}</p>
   <div class="flex flex-wrap items-center gap-3">
     <a class="btn btn-ghost" href="/app/admin/users?newsletter=yes">
@@ -125,8 +126,12 @@
       onchange={(event) => update({ to: event.currentTarget.value || null })} />
   </label>
 </AdminFilterBar>
-<section class="card p-5 md:p-6">
-  <h2 class="font-display mb-3 text-lg font-bold">{m.admin_sends()}</h2>
+<section
+  class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 p-5 md:p-6">
+  <h2
+    class="font-display v2:font-sans v2:text-xl v2:font-semibold mb-3 text-lg font-bold">
+    {m.admin_sends()}
+  </h2>
   {#if sendsQuery.error}<QueryErrorBanner
       message={sendsQuery.error}
       queryKey={keys.admin.newsletterSends()} />
@@ -144,10 +149,11 @@
             type="button"
             class="hover:bg-surface-2 -mx-2 min-w-0 flex-1 rounded-lg px-2 py-1 text-left transition-colors"
             onclick={() => (previewed = send)}>
-            <span class="text-fg block text-sm font-semibold wrap-break-word">
+            <span
+              class="text-fg v2:text-base block text-sm font-semibold wrap-break-word">
               {send.title}
             </span>
-            <span class="timecode mt-1 block text-xs">
+            <span class="timecode v2:text-sm mt-1 block text-xs">
               {formatDateTime(send.sentAt, DATETIME_NUMERIC_OPTIONS)} · {send.recipientCount ===
               1
                 ? m.admin_recipient_count_one({ count: send.recipientCount })

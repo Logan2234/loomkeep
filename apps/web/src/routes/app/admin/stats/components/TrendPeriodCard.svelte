@@ -56,13 +56,16 @@
   }
 </script>
 
-<div class="card p-4">
+<div
+  class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 p-4">
   <div class="mb-3.5 flex flex-wrap items-start justify-between gap-2">
     <div>
-      <h3 class="font-display text-[0.9375rem] font-bold">{title}</h3>
-      <p class="text-dim mt-0.5 text-xs">
-        {#if description}{description}
-        {/if}{CADENCE[trend.period]}
+      <h3
+        class="font-display v2:font-sans v2:text-lg v2:font-semibold text-[0.9375rem] font-bold">
+        {title}
+      </h3>
+      <p class="text-dim v2:text-sm mt-0.5 text-xs">
+        {description ? `${description} ` : ""}{CADENCE[trend.period]}
       </p>
     </div>
     <SegmentedControl

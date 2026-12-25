@@ -90,7 +90,7 @@
 {/if}
 
 <div class="mt-3 grid gap-3 md:grid-cols-2">
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_recent())}
     {#if detail.recentAdditions.length}
       <ul class="divide-border divide-y">
@@ -119,7 +119,7 @@
     {/if}
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_imports())}
     {#if detail.imports.length}
       <ul class="divide-border divide-y">

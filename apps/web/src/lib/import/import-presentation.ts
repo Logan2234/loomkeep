@@ -7,6 +7,7 @@ import type {
   ImportReportTileDto,
   ImportRunDto,
 } from "#lib/api/generated/contracts.js";
+import { IMPORTS_DEFINITION } from "#lib/constants/import-sources.js";
 import { m } from "#lib/paraglide/messages.js";
 import { getLocale } from "#lib/paraglide/runtime.js";
 import { formatNumber } from "#lib/ui/format.js";
@@ -77,6 +78,10 @@ function label(id: string | undefined): string | null {
 }
 
 const number = (value: number) => formatNumber(value, {}, getLocale());
+
+export function importSourceLabel(id: string): string {
+  return IMPORTS_DEFINITION[id as keyof typeof IMPORTS_DEFINITION]?.label ?? id;
+}
 
 export function importGroupLabel(id: string): string {
   return label(id) ?? m.common_other();

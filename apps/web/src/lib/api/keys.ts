@@ -460,6 +460,7 @@ export const keys = {
     importSummary: () => ["admin", "import-summary"] as const,
     reports: (filters: { status: string; reporterId: string | null }) =>
       ["admin", "reports", filters] as const,
+    allReports: () => ["admin", "reports"] as const,
     reportsSummary: () => ["admin", "reports-summary"] as const,
   },
   transparency: (year: number | undefined) => ["transparency", year] as const,

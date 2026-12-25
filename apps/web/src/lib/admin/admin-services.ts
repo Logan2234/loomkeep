@@ -34,3 +34,10 @@ export function splitAdminServices(
     folded: useful.filter(isFolded),
   };
 }
+
+/** Live or required, and either not set up or not answering. */
+export function isServiceDegraded(service: ServiceStatusItemDto): boolean {
+  if (service.comingSoon) return false;
+  if (!service.configured) return service.required;
+  return service.reachable === false;
+}

@@ -87,7 +87,7 @@
         <div class="flex min-w-0 flex-col gap-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <span
-              class="bg-accent text-accent-fg rounded-full px-2 py-0.5 text-[0.6rem] font-bold tracking-wide uppercase">
+              class="bg-accent text-accent-fg v2:text-xs v2:tracking-normal v2:normal-case rounded-full px-2 py-0.5 text-[0.6rem] font-bold tracking-wide uppercase">
               {m.admin_update_badge()}
             </span>
             <span class="timecode text-sm">
@@ -185,7 +185,8 @@
       <ol class="grid gap-3 md:grid-cols-2">
         <li
           class="bg-bg border-surface-2 flex flex-col items-start gap-2.5 rounded-xl border p-4">
-          <p class="timecode text-micro tracking-wide uppercase">
+          <p
+            class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-wide uppercase">
             1 · {m.admin_update_step_backup()}
           </p>
           <p class="text-sm">
@@ -207,7 +208,8 @@
         </li>
         <li
           class="bg-bg border-surface-2 flex min-w-0 flex-col gap-2.5 rounded-xl border p-4">
-          <p class="timecode text-micro tracking-wide uppercase">
+          <p
+            class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-wide uppercase">
             2 · {m.admin_update_step_update()}
           </p>
           <p class="text-sm">{m.admin_update_command_hint()}</p>
@@ -230,7 +232,7 @@
     </section>
   {:else}
     <div
-      class="card mb-6 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full px-4 py-2 text-sm">
+      class="card v2:border-0 v2:bg-transparent v2:p-0 v2:text-[15px] mb-6 inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full px-4 py-2 text-sm">
       <span
         class="h-2 w-2 rounded-full {status.lastCheckFailed
           ? 'bg-warning'

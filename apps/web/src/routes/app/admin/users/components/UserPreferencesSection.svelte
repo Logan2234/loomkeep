@@ -30,7 +30,7 @@
 </script>
 
 <div class="grid gap-3 md:grid-cols-2">
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_domains())}
     <div class="flex flex-wrap gap-2 px-4 py-3">
       {#each DOMAIN_IDS.filter((d) => !DOMAINS[d].comingSoon) as domain (domain)}
@@ -48,7 +48,7 @@
     </div>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_locale_region())}
     <dl class="divide-border divide-y">
       {@render row(m.common_language(), languageName(preferences.locale))}
@@ -66,7 +66,7 @@
     </dl>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.common_notifications())}
     <dl class="divide-border divide-y">
       {@render row(
@@ -93,7 +93,7 @@
     </dl>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.common_privacy())}
     <dl class="divide-border divide-y">
       {@render row(

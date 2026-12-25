@@ -92,8 +92,11 @@
                 </Pill>
               {/if}
               <Pill tone="neutral" outline>
-                {detail.referenceCount}
-                {m.admin_accounts_suffix()}
+                {detail.referenceCount === 1
+                  ? m.admin_cache_accounts_one({ count: 1 })
+                  : m.admin_cache_accounts_many({
+                      count: detail.referenceCount,
+                    })}
               </Pill>
               {#if detail.cachedLocales.length > 1}
                 <Pill tone="neutral" outline>
@@ -114,7 +117,7 @@
 
       <section class="mb-5">
         <h3
-          class="text-dim mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
+          class="text-dim v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
           {m.admin_cache_information()}
           <span class="bg-border h-px flex-1"></span>
         </h3>
@@ -144,7 +147,7 @@
       {#if detail.seasons.length > 0}
         <section class="mb-5">
           <h3
-            class="text-dim mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
+            class="text-dim v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
             {m.admin_cache_seasons()}{detail.seasons.length})
             <span class="bg-border h-px flex-1"></span>
           </h3>
@@ -167,7 +170,7 @@
 
       <section class="mb-5">
         <h3
-          class="text-dim mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
+          class="text-dim v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case mb-2 flex items-center gap-2 text-xs font-bold tracking-wider uppercase">
           {m.admin_cache_external_ids()}
           <span class="bg-border h-px flex-1"></span>
         </h3>

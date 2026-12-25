@@ -424,6 +424,12 @@ opened under the line, no cards around lists. Repeated failures fold into one
 line that keeps every attempt. The search field is on the overview only; Ctrl K
 brings it on the other pages.
 
+What asks for a hand comes first: services down or missing above those that run,
+the optional ones folded; reports to decide on as large cards with the content
+to read, the decided ones as lines below. The statistics show one subject per
+tab. A tool's controls hold in one bar above what they act on, the rest opening
+under it (the e-mails' sample and test).
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

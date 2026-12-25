@@ -143,7 +143,7 @@
 {/if}
 
 <div class="grid gap-3 md:grid-cols-2">
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_users_identity())}
     <div class="divide-border divide-y">
       <label
@@ -253,7 +253,7 @@
     </div>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_journey())}
     <dl class="divide-border divide-y">
       {@render row(

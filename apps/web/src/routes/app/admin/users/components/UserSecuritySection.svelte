@@ -55,7 +55,7 @@
 </script>
 
 <div class="grid gap-3 md:grid-cols-2">
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_login())}
     <dl class="divide-border divide-y">
       {@render row(
@@ -89,7 +89,7 @@
     </dl>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_users_access())}
     <div class="p-3">
       {#if sessionsQuery.error}
@@ -141,7 +141,7 @@
     </div>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_devices())}
     {#if security.devices.length || security.pushSubscriptions.length}
       <ul class="divide-border divide-y">
@@ -182,7 +182,7 @@
     {/if}
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_api_keys())}
     {#if security.apiKeys.length}
       <ul class="divide-border divide-y">
@@ -214,7 +214,7 @@
   </div>
 </div>
 
-<div class="card mt-3 overflow-hidden">
+<div class="card v2:rounded-2xl v2:border-0 mt-3 overflow-hidden">
   {@render panelTitle(m.admin_user_security_events())}
   {#if security.events.length}
     <ul class="divide-border divide-y">

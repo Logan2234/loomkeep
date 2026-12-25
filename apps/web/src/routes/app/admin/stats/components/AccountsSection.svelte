@@ -127,13 +127,14 @@
   const showAcquisition = $derived(hosted || acquisitionAnswers > 0);
 </script>
 
-<div class="grid gap-3.5 {hosted ? 'lg:grid-cols-2' : ''}">
+<div
+  class="v2:gap-x-11 v2:gap-y-11 grid gap-3.5 {hosted ? 'lg:grid-cols-2' : ''}">
   <TrendPeriodCard
     title={m.admin_accounts_new_title()}
     initial={stats.newAccounts}
     load={getAdminNewAccountsTrend}>
     {#snippet footer(trend)}
-      <p class="timecode mt-1.5 text-xs">
+      <p class="timecode v2:text-sm mt-1.5 text-xs">
         {m.admin_accounts_trend_summary({
           total: formatNumber(trend.totalAccounts),
           delta: formatNumber(trend.delta),
@@ -152,7 +153,8 @@
   {/if}
 </div>
 
-<div class="mt-3.5 grid gap-3.5 lg:grid-cols-3">
+<div
+  class="v2:mt-11 v2:gap-x-11 v2:gap-y-11 mt-3.5 grid gap-3.5 lg:grid-cols-3">
   <StatsCard
     title={m.admin_accounts_domains_title()}
     description={m.admin_accounts_domains_desc()}>
@@ -176,7 +178,8 @@
   </StatsCard>
 </div>
 
-<div class="mt-3.5 grid gap-3.5 lg:grid-cols-2">
+<div
+  class="v2:mt-11 v2:gap-x-11 v2:gap-y-11 mt-3.5 grid gap-3.5 lg:grid-cols-2">
   <StatsCard
     title={m.admin_accounts_age_title()}
     description={m.admin_accounts_age_desc()}>

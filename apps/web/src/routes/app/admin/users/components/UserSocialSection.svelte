@@ -146,7 +146,7 @@
 </script>
 
 <div class="grid gap-3 md:grid-cols-2">
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_social_activity_title())}
     <ul class="divide-border divide-y">
       {#each ACTIVITY_SECTIONS as s (s.kind)}
@@ -172,7 +172,7 @@
     </ul>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_engagement())}
     <dl class="divide-border divide-y">
       {#if appConfig.gamificationEnabled}
