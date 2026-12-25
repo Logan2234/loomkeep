@@ -757,5 +757,16 @@
   "settings_streaming_bilan_pile_many": "{count} titoli nella tua pila",
   "settings_streaming_bilan_last_watched_on": "visto il {date}",
   "settings_streaming_bilan_hours_cost": "{hours}, cioè {price} all'ora",
-  "settings_streaming_bilan_reconsider_sentence": "Niente visto da più di 2 mesi."
+  "settings_streaming_bilan_reconsider_sentence": "Niente visto da più di 2 mesi.",
+  "settings_arr_copy_pile_movies": "Copia il link dei tuoi film da vedere",
+  "settings_arr_copy_pile_series": "Copia il link delle tue serie da vedere",
+  "settings_arr_copy_pile_albums": "Copia il link dei tuoi album da ascoltare",
+  "settings_arr_copy_list_movies": "Copia il link dei film della lista",
+  "settings_arr_copy_list_series": "Copia il link delle serie della lista",
+  "settings_arr_copy_list_albums": "Copia il link degli album della lista",
+  "settings_arr_open": "In {tool}, apri",
+  "settings_arr_paste": "Incolla il link e salva",
+  "settings_arr_skipped_movies": "Un film senza identificativo IMDb viene saltato.",
+  "settings_arr_skipped_series": "Una serie senza identificativo TVDB viene saltata.",
+  "settings_arr_list_follows": "Ciò che aggiungi poi alla lista segue da solo."
 }

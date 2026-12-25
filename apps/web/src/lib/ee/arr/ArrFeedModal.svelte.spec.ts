@@ -1,13 +1,14 @@
 import { API_URL } from "#lib/api/client.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { Domain } from "@loomkeep/shared/enums";
 import { screen, waitFor } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import ArrFeedModal from "./ArrFeedModal.svelte";
 
 function withToken() {
@@ -19,6 +20,8 @@ function withToken() {
 }
 
 describe("ArrFeedModal", () => {
+  afterEach(() => applyUiVersion(false));
+
   it("gives the pile's Radarr, Sonarr and Lidarr links", async () => {
     withToken();
     renderWithQuery(ArrFeedModal, { onclose: () => {} });
@@ -133,5 +136,30 @@ describe("ArrFeedModal", () => {
     expect(
       screen.queryByText(`${API_URL}/library/radarr.json?token=old`),
     ).toBeNull();
+  });
+
+  it("takes one tool at a time, in the new interface", async () => {
+    applyUiVersion(true);
+    withToken();
+    const user = userEvent.setup();
+    const writeText = vi
+      .spyOn(navigator.clipboard, "writeText")
+      .mockResolvedValue(undefined);
+    renderWithQuery(ArrFeedModal, { onclose: () => {} });
+
+    await screen.findByText(m.settings_arr_copy_pile_movies());
+    expect(screen.getByText("StevenLu Custom")).toBeTruthy();
+
+    await user.click(screen.getByRole("button", { name: "Lidarr" }));
+    expect(screen.queryByText("StevenLu Custom")).toBeNull();
+    expect(screen.getByText(/artists/)).toBeTruthy();
+    await user.click(
+      screen.getByRole("button", { name: m.common_copy_link() }),
+    );
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(
+        `${API_URL}/library/lidarr.json?token=tok`,
+      ),
+    );
   });
 });
