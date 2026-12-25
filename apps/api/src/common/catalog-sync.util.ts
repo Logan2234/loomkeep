@@ -38,7 +38,7 @@ export function summarizeRefresh(
 
 /**
  * Fails the run when every attempt failed, so the admin "Jobs" page and
- * Healthchecks show a provider outage instead of a green "nothing to do".
+ * the job alert show a provider outage instead of a green "nothing to do".
  * The failed items are stamped before this throws.
  */
 export function assertSomeRefreshed(

@@ -24,12 +24,6 @@ export class LicenseStatusResponseDto {
   current!: boolean;
 }
 
-/** How many of a multi-key service's keys are set. */
-export class ServiceStatusPartialResponseDto {
-  configured!: number;
-  total!: number;
-}
-
 export class ServiceStatusItemResponseDto {
   /** Stable identifier, e.g. "tmdb". */
   key!: string;
@@ -85,13 +79,6 @@ export class ServiceStatusItemResponseDto {
 
   /** Present only for the "license" service, once a key is set and verified. */
   license?: LicenseStatusResponseDto;
-
-  /**
-   * For a service backed by several independent keys rather than one (e.g.
-   * Healthchecks.io: one ping URL per scheduled job) — how many are set, out
-   * of how many exist. `configured` is then `partial.configured > 0`.
-   */
-  partial?: ServiceStatusPartialResponseDto;
 }
 
 export class ServiceStatusListResponseDto {

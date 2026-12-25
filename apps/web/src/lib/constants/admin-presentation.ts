@@ -55,16 +55,6 @@ export function adminServiceDetail(
   if (service.comingSoon) return null;
   if (service.key === "license") return licenseServiceDetail(service);
 
-  // A service backed by several independent keys (Healthchecks.io, one ping
-  // URL per job) reads as a count rather than the generic configured/failure
-  // pair below, whether or not any are set yet.
-  if (service.partial) {
-    return m.admin_services_jobs_monitored({
-      configured: service.partial.configured,
-      total: service.partial.total,
-    });
-  }
-
   if (!service.configured) return m.admin_service_missing_key();
 
   if (service.reachable === false) {

@@ -8,7 +8,6 @@ const OPTIONAL_EXTRAS = new Set([
   "unleash",
   "license",
   "turnstile",
-  "healthchecks",
   "glitchtipApi",
   "glitchtipWeb",
 ]);

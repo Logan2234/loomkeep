@@ -254,7 +254,7 @@ describe("SecurityEventService.purgeExpired", () => {
     });
   });
 
-  // A retention purge that fails must show in Admin › Jobs and Healthchecks,
+  // A retention purge that fails must show in Admin › Jobs and alert the admins,
   // not only in a log line (audit 2026-11-14, OBS-02).
   it("runs the daily purge as a recorded job", async () => {
     const { service, prisma, jobRuns } = makeService();

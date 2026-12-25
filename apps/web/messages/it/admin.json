@@ -28,7 +28,6 @@
   "admin_service_license_detail_instance": "Licenza a {licensee} fino al {date} · intera istanza",
   "admin_service_license_detail_account": "Licenza a {licensee} fino al {date} · per account",
   "admin_service_license_expired": "Licenza scaduta il {date} (periodo di tolleranza)",
-  "admin_services_jobs_monitored": "{configured} / {total} job monitorati",
   "admin_template_verify_email": "Verifica dell'email",
   "admin_template_reset_link": "Link di reimpostazione della password",
   "admin_template_password_changed": "Password cambiata",
