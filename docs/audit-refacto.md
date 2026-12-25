@@ -315,7 +315,7 @@ _P1 · impact moyen · effort M · risque faible · lot L07_
 
 _P1 · impact fort · effort M · risque moyen · lot L13_
 
-- **Constat** : `A/reviews/review.service.ts:407-505` (`upsert`) écrit sous verrou et en transaction ; `A/reviews/review.service.ts:1193-1289` (`setRating`) fait le même travail sans l'un ni l'autre. Deux notes rapprochées peuvent créer une révision ou un événement en double.
+- **Constat** : `A/reviews/review.service.ts` (`upsert`) écrit sous verrou et en transaction ; `A/reviews/rating.service.ts` (`setRating`) fait le même travail sans l'un ni l'autre. Deux notes rapprochées peuvent créer une révision ou un événement en double.
 - **Proposition** : `writeReview(tx, …)` privé, appelé par les deux.
 - **Bénéfice** : Un seul chemin d'écriture, environ 80 lignes en moins.
 - **Risques** : Les effets (activité, XP) doivent rester après la validation de la transaction.
@@ -369,7 +369,7 @@ _P2 · impact moyen · effort S · risque faible · lot L27_
 
 _P2 · impact moyen · effort S · risque moyen · lot L19_
 
-- **Constat** : `A/books/book-reading.service.ts` (`syncReadingStatus`) et `A/games/playthrough.service.ts` (`syncPlaythroughStatus`) vident la date du cycle, pas celle de l'entrée ; `A/books/book-session.service.ts:444-454` fait les deux.
+- **Constat** : `A/books/book-reading.service.ts` (`syncReadingStatus`) et `A/games/playthrough.service.ts` (`syncPlaythroughStatus`) vident la date du cycle, pas celle de l'entrée ; `A/books/book-reading.writer.ts` (`reopenIfItFinished`) fait les deux.
 - **Proposition** : Une fonction `reopenEntry` par domaine.
 - **Bénéfice** : Tri « terminé le » et exports justes.
 - **Risques** : Vérifier que la date précédente n'est pas voulue pour une relecture.
@@ -688,7 +688,7 @@ _P2 · impact moyen · effort M · risque moyen · lot L18_
 
 _P2 · impact moyen · effort M · risque moyen · lot L17_
 
-- **Constat** : `getRelations` (`A/social/visibility.service.ts:161`) répond pour N auteurs en quatre requêtes, mais `A/lists/list.service.ts:412-422,480-494` et `A/reviews/review.service.ts:1110-1133` appellent `getRelation` en boucle. Au même endroit, `listForUser` ne vérifie pas la suspension : les listes d'un compte suspendu restent lisibles alors que son profil répond 404.
+- **Constat** : `getRelations` (`A/social/visibility.service.ts:161`) répond pour N auteurs en quatre requêtes, mais `A/lists/list.service.ts` (`listForUser`), `A/lists/list-card.service.ts` (`messageCards`) et `A/reviews/rating.service.ts` (`communityRatings`) appellent `getRelation` en boucle. Au même endroit, `listForUser` ne vérifie pas la suspension : les listes d'un compte suspendu restent lisibles alors que son profil répond 404.
 - **Proposition** : Employer la version groupée, et contrôler la suspension comme le profil.
 - **Bénéfice** : Supprime un coût en N requêtes sur les listes d'une œuvre et d'un profil.
 - **Risques** : Vérifier le mode « aperçu du profil », géré dans la version groupée.
