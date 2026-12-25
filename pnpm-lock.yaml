@@ -181,6 +181,15 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+catalogs:
+  default:
+    '@vitest/coverage-v8':
+      specifier: ^5.1.2
+      version: 5.1.2
+    vitest:
+      specifier: ^5.1.2
+      version: 5.1.2
+
 overrides:
   cookie@<0.7.0: ^0.7.0
   mysql2@<3.25.0: ^3.25.0
@@ -410,7 +419,7 @@ importers:
         specifier: ^3.6.4
         version: 3.6.4
       '@vitest/coverage-v8':
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(msw@3.0.13(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vitest@5.1.2)
       pino-pretty:
         specifier: ^13.2.0
@@ -425,7 +434,7 @@ importers:
         specifier: ^2.0.0
         version: 2.0.0(@swc/core@1.16.32(@swc/helpers@0.5.24))(esbuild@0.28.2)(rolldown@1.5.1)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       vitest:
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(msw@3.0.13(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
   apps/docs:
@@ -595,7 +604,7 @@ importers:
         specifier: ^1.5.6
         version: 1.5.6
       '@vitest/coverage-v8':
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(msw@3.0.13(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vitest@5.1.2)
       axe-core:
         specifier: ^4.14.1
@@ -625,7 +634,7 @@ importers:
         specifier: ^8.4.5
         version: 8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(msw@3.0.13(@types/node@26.6.12)(@typescript/typescript6@6.0.2)(supports-color@10.2.2)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
       workbox-precaching:
         specifier: ^7.4.1
@@ -634,10 +643,10 @@ importers:
   packages/shared:
     devDependencies:
       '@vitest/coverage-v8':
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(msw@3.0.13(@types/node@26.6.12)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vitest@5.1.2)
       vitest:
-        specifier: ^5.1.2
+        specifier: 'catalog:'
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(happy-dom@21.0.4)(msw@3.0.13(@types/node@26.6.12)(supports-color@10.2.2)(typescript@6.0.3)(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)))(vite@8.4.5(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
 
 packages:

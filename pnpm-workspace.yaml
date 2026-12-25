@@ -1,6 +1,10 @@
 packages:
   - apps/*
   - packages/*
+# One version for the packages that share a tool: they name it `catalog:`.
+catalog:
+  "@vitest/coverage-v8": ^5.1.2
+  vitest: ^5.1.2
 allowBuilds:
   "@parcel/watcher": true
   "@prisma/client": true
