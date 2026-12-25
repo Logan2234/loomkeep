@@ -2,6 +2,7 @@
   // The Messages launcher, beside the feedback one in the bottom-right
   // corner — in its place when the instance or the account has none. Both
   // step aside together (see cornerLaunchersHidden).
+  import { cappedCount } from "#lib/ui/format.js";
   import { page } from "$app/state";
   import { useChatUnreadCount } from "#lib/chat/chat-unread.svelte.js";
   import { chat } from "#lib/chat/chat.svelte.js";
@@ -54,7 +55,7 @@
     {#if !chat.open && unread > 0}
       <span
         class="bg-danger ring-bg absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 font-mono text-[0.68rem] font-bold text-white ring-2">
-        {unread > 99 ? "99+" : unread}
+        {cappedCount(unread, 99)}
       </span>
     {/if}
   </button>

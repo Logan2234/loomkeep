@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cappedCount } from "#lib/ui/format.js";
   import { profilePath } from "@loomkeep/shared/rules";
   import type { ConversationDto } from "#lib/api/generated/contracts.js";
   import { longpress } from "#lib/actions/longpress.js";
@@ -95,7 +96,7 @@
       class="text-micro v2:font-sans v2:rounded-lg grid h-5 min-w-5 shrink-0 place-items-center rounded-full px-1.5 font-mono font-bold {badgeTone(
         conversation.muted,
       )}">
-      {unread > 99 ? "99+" : unread}
+      {cappedCount(unread, 99)}
     </span>
   {/if}
 {/snippet}

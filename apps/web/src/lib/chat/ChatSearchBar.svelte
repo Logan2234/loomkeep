@@ -2,6 +2,7 @@
   // Search in one conversation or one work's discussion: a bar under its
   // header, the results below it over the messages. Picking one brings it
   // into view.
+  import { debouncedValue } from "#lib/ui/debounced-value.svelte.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { formatDate } from "#lib/ui/format.js";
@@ -28,13 +29,8 @@
   const reduced = prefersReducedMotion();
   let input = $state<HTMLInputElement | null>(null);
   let typed = $state("");
-  let query = $state("");
-
-  $effect(() => {
-    const next = typed.trim();
-    const timer = setTimeout(() => (query = next), 250);
-    return () => clearTimeout(timer);
-  });
+  const searched = debouncedValue(() => typed.trim(), 250, "");
+  const query = $derived(searched.current);
 
   $effect(() => {
     input?.focus();

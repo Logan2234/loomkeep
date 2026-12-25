@@ -13,6 +13,12 @@ const DAY_UTC: Intl.DateTimeFormatOptions = {
   timeZone: "UTC",
 };
 
+/** An episode the source has no title for goes by its number. */
+export const episodeTitle = (episode: {
+  title: string | null;
+  number: number;
+}): string => episode.title ?? `${m.common_episode()} ${episode.number}`;
+
 export function airDateLabel(airDate: string): string {
   return formatDate(airDate, DAY_UTC);
 }

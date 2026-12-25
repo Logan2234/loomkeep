@@ -1,7 +1,8 @@
 import { keys } from "#lib/api/keys.js";
 import { createApiQuery } from "#lib/api/query.svelte.js";
 import { searchCreators } from "#lib/api/search.js";
-import { debounce, SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+import { SEARCH_DEBOUNCE_MS } from "#lib/ui/debounce.js";
+import { debouncedValue } from "#lib/ui/debounced-value.svelte.js";
 import { parseCreatorQuery } from "./creator-search";
 
 const MIN_LENGTH = 2;
@@ -15,12 +16,12 @@ export function createCreatorSearch(
   query: () => string,
   enabled: () => boolean,
 ) {
-  let searched = $state({ people: false, text: "" });
-  const debounced = debounce(
-    (value: { people: boolean; text: string }) => (searched = value),
+  const settled = debouncedValue(
+    () => parseCreatorQuery(query()),
     SEARCH_DEBOUNCE_MS,
+    { people: false, text: "" },
   );
-  $effect(() => debounced.call(parseCreatorQuery(query())));
+  const searched = $derived(settled.current);
 
   const scope = $derived(searched.people ? "people" : "all");
   const creatorsQuery = createApiQuery(() => ({

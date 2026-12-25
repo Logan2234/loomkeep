@@ -8,13 +8,11 @@
     value = $bindable(""),
     height = "h-9",
     label = m.chat_search_friends(),
-    oninput,
   }: {
     value?: string;
     /** The field's height class: the sheet's is taller, for touch. */
     height?: string;
     label?: string;
-    oninput?: () => void;
   } = $props();
 </script>
 
@@ -24,7 +22,6 @@
     class="text-dim pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
   <input
     bind:value
-    {oninput}
     enterkeyhint="search"
     aria-label={label}
     placeholder={label}

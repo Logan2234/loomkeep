@@ -5,6 +5,7 @@
   // A long press lifts it, to drop it anywhere along either edge — the place
   // is remembered on this phone. It tucks itself away while the page
   // scrolls down, and comes back when it scrolls up or stops.
+  import { cappedCount } from "#lib/ui/format.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
   import { getChatUnread } from "#lib/api/chat.js";
@@ -54,7 +55,6 @@
       : 0,
   );
   const unread = $derived(alerts + messages);
-  const shortCount = (count: number) => (count > 9 ? "9+" : String(count));
 
   const place = $derived(mobileNav.edgeTab);
   const right = $derived(place.side === "right");
@@ -235,7 +235,7 @@
         ? '-left-2.5'
         : '-right-2.5'}"
       aria-hidden="true">
-      {shortCount(unread)}
+      {cappedCount(unread, 9)}
     </span>
   {/if}
 </button>
@@ -268,7 +268,7 @@
               {#if action.count > 0}
                 <span
                   class="bg-accent text-accent-fg ring-surface absolute -top-1 -right-1 grid h-5 min-w-5 place-items-center rounded-full px-1 text-[0.65rem] font-bold ring-2">
-                  {shortCount(action.count)}
+                  {cappedCount(action.count, 9)}
                 </span>
               {/if}
             </span>

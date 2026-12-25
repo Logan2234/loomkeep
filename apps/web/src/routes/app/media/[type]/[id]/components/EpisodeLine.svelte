@@ -12,7 +12,12 @@
     formatRuntime,
   } from "#lib/ui/format.js";
   import Icon from "#lib/ui/Icon.svelte";
-  import { airDateLabel, scoreLabel, upcomingLabel } from "./episode-format";
+  import {
+    airDateLabel,
+    episodeTitle,
+    scoreLabel,
+    upcomingLabel,
+  } from "./episode-format";
   import { isAired } from "./episodes";
 
   // An episode in the V2's list: its picture, what it is, and one big tick.
@@ -68,9 +73,7 @@
     onToggle: (shiftKey: boolean) => void;
   } = $props();
 
-  const title = $derived(
-    episode.title ?? `${m.common_episode()} ${episode.number}`,
-  );
+  const title = $derived(episodeTitle(episode));
   const upcoming = $derived(
     episode.seen ? null : upcomingLabel(episode.airDate, now),
   );

@@ -12,7 +12,7 @@
   import { auth } from "#lib/auth/auth.svelte.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Icon from "#lib/ui/Icon.svelte";
-  import { formatHours, formatNumber, formatRelative } from "#lib/ui/format.js";
+  import { formatHours, formatRating, formatRelative } from "#lib/ui/format.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { m } from "#lib/paraglide/messages.js";
   import {
@@ -120,9 +120,7 @@
     [
       p.name,
       progressLabel(domain, p),
-      p.rating === null
-        ? null
-        : `${formatNumber(p.rating, { maximumFractionDigits: 1 })}/10`,
+      p.rating === null ? null : rating(p.rating),
     ]
       .filter(Boolean)
       .join(" · ");
@@ -166,8 +164,7 @@
     done: "bg-success/12 text-success",
     dropped: "bg-danger/10 text-danger",
   } as const;
-  const rating = (r: number) =>
-    `${formatNumber(r, { maximumFractionDigits: 1 })}/10`;
+  const rating = (r: number) => `${formatRating(r)}/10`;
 </script>
 
 {#snippet face(p: Person, size: number)}

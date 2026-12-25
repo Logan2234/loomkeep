@@ -10,7 +10,12 @@
   } from "#lib/ui/format.js";
   import { layout } from "#lib/shell/layout.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { airDateLabel, scoreLabel, upcomingLabel } from "./episode-format";
+  import {
+    airDateLabel,
+    episodeTitle,
+    scoreLabel,
+    upcomingLabel,
+  } from "./episode-format";
   import { isAired } from "./episodes";
 
   let {
@@ -64,9 +69,7 @@
     onToggle: (shiftKey: boolean) => void;
   } = $props();
 
-  const title = $derived(
-    episode.title ?? `${m.common_episode()} ${episode.number}`,
-  );
+  const title = $derived(episodeTitle(episode));
   const watched = $derived(episode.seen);
   const upcoming = $derived(
     watched ? null : upcomingLabel(episode.airDate, now),

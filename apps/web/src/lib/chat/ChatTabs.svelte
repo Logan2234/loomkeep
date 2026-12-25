@@ -1,5 +1,6 @@
 <script lang="ts">
   // "Amis" and "Œuvres" over a conversation list, each with its unread count.
+  import { cappedCount } from "#lib/ui/format.js";
   import Tabs from "#lib/ui/Tabs.svelte";
   import { chat } from "#lib/chat/chat.svelte.js";
   import { isUiV2 } from "#lib/shell/ui-version.js";
@@ -39,7 +40,7 @@
     {#if count > 0}
       <span
         class="bg-accent text-accent-fg grid h-5 min-w-5 place-items-center rounded-full px-1.5 font-mono text-[0.68rem] font-bold">
-        {count > 99 ? "99+" : count}
+        {cappedCount(count, 99)}
       </span>
     {/if}
   </button>

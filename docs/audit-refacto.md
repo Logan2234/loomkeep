@@ -15,7 +15,7 @@
 ## 1. Résumé exécutif
 
 - **La base est saine.** Aucun `any`, aucun `@ts-ignore`, aucun export mort selon Knip, 0,45 % de code copié mot pour mot. Les règles d'architecture sont testées. Il n'y a pas de grand chantier à ouvrir.
-- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 66 pistes, 43 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
+- **Le vrai coût, ce sont les règles écrites plusieurs fois, dont une copie a dérivé.** Sur 64 pistes, 43 sont des défauts présents aujourd'hui, nés de cette façon pour la plupart.
 - **Des chiffres sont faux** : séries finies ignorées par les succès (BG-43), progression d'un livre différente selon l'écran (SH-02).
 - **Partage front/back** : les chemins `/app/…` et les règles communes sont partagés.
 - **Plus gros gains en lignes** : coquille des fiches, environ 300 (RF-07).
@@ -47,7 +47,7 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 
 ## 3. Tableau récapitulatif
 
-66 pistes : 0 en P0, 9 en P1, 35 en P2, 22 en P3.
+64 pistes : 0 en P0, 9 en P1, 35 en P2, 20 en P3.
 
 | ID    | Axe | Titre                                                                         | Impact | Effort | Risque | Priorité | Lot |
 | ----- | --- | ----------------------------------------------------------------------------- | ------ | ------ | ------ | -------- | --- |
@@ -110,13 +110,11 @@ loomkeep/                 pnpm 12, Node ≥ 26, TypeScript, six package.json au 
 | BG-47 | 5   | 🐛 Aperçu musical : grille vide quand tout est single                         | faible | S      | faible | P3       | L16 |
 | SH-09 | 1   | Statut de chaque domaine → phase (à faire, en cours, fini, abandonné)         | moyen  | M      | moyen  | P3       | L22 |
 | SH-16 | 1   | Une limite « en pause » écrite deux fois                                      | faible | S      | faible | P3       | L22 |
-| HL-18 | 2   | Micro-helpers web répétés                                                     | faible | S      | faible | P3       | L24 |
 | RF-03 | 5   | Deux compositeurs de texte riche                                              | moyen  | L      | moyen  | P3       | L28 |
 | RF-10 | 5   | Pages d'index des quatre domaines                                             | moyen  | M      | moyen  | P3       | L29 |
 | RF-15 | 5   | Page d'accueil publique V1 et V2                                              | moyen  | S      | faible | P3       | L35 |
 | RF-22 | 5   | Code à six chiffres en champ simple                                           | moyen  | M      | faible | P3       | L30 |
 | RT-04 | 5   | Le barrel `lib/api/client.ts`                                                 | faible | M      | faible | P3       | L23 |
-| RT-07 | 5   | Versions répétées des outils de test                                          | faible | S      | faible | P3       | L23 |
 
 ## 4. Détail par axe
 
@@ -176,7 +174,7 @@ _P3 · impact faible · effort S · risque faible · lot L22_
 - **Bénéfice** : Une seule limite entre « en pause » et « en cours ».
 - **Risques** : Le résultat change pour une œuvre vue il y a exactement 30 jours.
 
-### Axe 2 — Helpers et utilitaires (9 pistes)
+### Axe 2 — Helpers et utilitaires (8 pistes)
 
 #### HL-01 · 🐛 Recherche insensible aux accents : 8 copies web, au moins 8 oublis
 
@@ -269,15 +267,6 @@ _P2 · impact moyen · effort S · risque faible · lot L06_
 - **Bénéfice** : Même message quelle que soit la source ; le plafond de décompression est vérifié à un seul endroit.
 - **Risques** : Garder la lecture entrée par entrée pour ListenBrainz (plus de 100 Mo).
 
-#### HL-18 · Micro-helpers web répétés
-
-_P3 · impact faible · effort S · risque faible · lot L24_
-
-- **Constat** : Zone visible : `L/ui/Dropdown.svelte:63-71` et `L/ui/Tooltip.svelte:60-68`, identiques. Badge plafonné « 99+ » ou « 9+ » : une quinzaine de sites. Titre d'épisode par défaut : `R/media/[type]/[id]/components/EpisodesSection.svelte:243`, `R/media/[type]/[id]/components/EpisodePanel.svelte:85`, `R/media/[type]/[id]/components/EpisodeRow.svelte:67`, `R/media/[type]/[id]/components/UpNextBar.svelte:58`. Note : `L/social/WorkFriendsStrip.svelte:120` contourne `formatRating`. Minuteries faites main au lieu de `ui/debounce` : `L/chat/ChatSearchBar.svelte:33-37`, `L/chat/ChatWorkPicker.svelte:41-45`, `L/chat/ChatNewMessage.svelte:29-36` (jamais annulée à la fermeture), `L/social/member-search.svelte.ts:12-22`.
-- **Proposition** : `ui/viewport.ts`, `cappedCount()` dans `ui/format.ts`, `episodeTitle()` dans `episode-format.ts`, `debounce()` existant.
-- **Bénéfice** : Petites divergences évitées.
-- **Risques** : À faire au passage, pas pour eux-mêmes.
-
 ### Axe 3 — Constantes (1 piste)
 
 #### CT-05 · « Anime » et auteur supprimé nommés de deux façons
@@ -300,7 +289,7 @@ _P2 · impact moyen · effort S · risque faible · lot L10_
 - **Bénéfice** : Une adresse fausse mène à la page introuvable, pas à une erreur.
 - **Risques** : Aucun.
 
-### Axe 5 — Autres refactorings (49 pistes)
+### Axe 5 — Autres refactorings (48 pistes)
 
 #### 5.1 Défauts trouvés en chemin (BG)
 
@@ -742,15 +731,6 @@ _P3 · impact faible · effort M · risque faible · lot L23_
 - **Bénéfice** : Dépendances lisibles. Gain technique faible : l'élagage fait déjà le travail.
 - **Risques** : Gros diff, aucun effet pour l'utilisateur : le faire un jour calme ou pas du tout.
 
-#### RT-07 · Versions répétées des outils de test
-
-_P3 · impact faible · effort S · risque faible · lot L23_
-
-- **Constat** : `vitest` et `@vitest/coverage-v8` déclarés dans trois paquets : `apps/api/package.json:86,91`, `apps/web/package.json:73,83`, `packages/shared/package.json:58-59`.
-- **Proposition** : `catalog:` de pnpm.
-- **Bénéfice** : Montée de version en une ligne. Préventif : les versions concordent.
-- **Risques** : Vérifier que Dependabot suit les catalogues.
-
 ## 5. Quick wins
 
 Effort S et risque faible, sauf mention. Dans l'ordre conseillé :
@@ -781,8 +761,8 @@ Chaque lot est une PR fusionnable seule. Un lot marqué « ≥ 2 PR » se décou
 | L19 | Bibliothèques côté API (≥ 2 PR)                  | BG-23, BG-29, BG-30        | —             |
 | L20 | Jetons et flux                                   | HL-10, BG-33               | —             |
 | L22 | Contenu de `packages/shared`                     | SH-09, SH-16               | L12           |
-| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04, RT-07        | —             |
-| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, HL-18, CT-05        | L15           |
+| L23 | Documentation, configuration, code mort (≥ 2 PR) | RB-25, RT-04               | —             |
+| L24 | Briques communes du web (≥ 2 PR)                 | HL-06, CT-05               | L15           |
 | L26 | Fiches d'œuvre (≥ 2 PR)                          | RF-07, RF-08, RF-09        | —             |
 | L27 | Listes admin                                     | BG-22, RF-16               | —             |
 | L28 | Messages et commentaires (≥ 2 PR)                | BG-28, RF-03               | L16           |

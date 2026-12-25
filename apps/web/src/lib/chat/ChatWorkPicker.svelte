@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { debouncedValue } from "#lib/ui/debounced-value.svelte.js";
   import type { MessageWorkDto } from "#lib/api/generated/contracts.js";
   import { keys } from "#lib/api/keys.js";
   import { createApiQuery } from "#lib/api/query.svelte.js";
@@ -32,16 +33,11 @@
 
   const MIN_LENGTH = 2;
 
-  let searched = $state("");
+  const settled = debouncedValue(() => query.trim(), 300, "");
+  const searched = $derived(settled.current);
   let picker = $state<{ handleKey: (event: KeyboardEvent) => boolean } | null>(
     null,
   );
-
-  $effect(() => {
-    const next = query.trim();
-    const timer = setTimeout(() => (searched = next), 300);
-    return () => clearTimeout(timer);
-  });
 
   // What the instance knows answers at once; the catalogues' fuller answer
   // takes its place when it comes.

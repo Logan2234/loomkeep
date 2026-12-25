@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { cappedCount } from "#lib/ui/format.js";
   import { type Snippet } from "svelte";
 
   import { page } from "$app/state";
@@ -90,7 +91,7 @@
       <span
         class="bg-btn text-btn-fg absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full px-1 text-[0.6rem] font-bold"
         aria-hidden="true">
-        {chatUnread.count > 9 ? "9+" : chatUnread.count}
+        {cappedCount(chatUnread.count, 9)}
       </span>
     {/if}
   </a>
@@ -222,7 +223,7 @@
               {#if item.href === "/app/admin/reports" && reportsPending.count > 0}
                 <span
                   class="text-micro ml-auto rounded-full bg-[#f5b841] px-1.5 font-bold text-[#1a1406]">
-                  {reportsPending.count > 9 ? "9+" : reportsPending.count}
+                  {cappedCount(reportsPending.count, 9)}
                 </span>
               {/if}
             </a>
@@ -258,7 +259,7 @@
               {#if item.href === MESSAGES_HREF && chatUnread.count > 0}
                 <span
                   class="bg-btn text-btn-fg ml-auto grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold">
-                  {chatUnread.count > 99 ? "99+" : chatUnread.count}
+                  {cappedCount(chatUnread.count, 99)}
                 </span>
               {/if}
               {#if item.newBadgeKey && isFeatureNew(item.newBadgeKey)}
