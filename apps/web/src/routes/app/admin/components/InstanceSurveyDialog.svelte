@@ -417,7 +417,7 @@
           </button>
           <span class="flex-1"></span>
           <button type="button" class="btn btn-ghost" onclick={close}>
-            {m.admin_survey_later()}
+            {m.common_later()}
           </button>
           <button
             type="button"
