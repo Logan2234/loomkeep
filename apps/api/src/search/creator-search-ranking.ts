@@ -1,5 +1,5 @@
 import { CreatorSearchKind, CreatorSource } from "@loomkeep/shared/contracts";
-import type { OpenLibraryAuthorMatch } from "../books/providers/open-library.provider";
+import type { OpenLibraryAuthorMatch } from "../books/providers/open-library.mapper";
 import type {
   IgdbCompanyMatch,
   IgdbFranchiseMatch,
