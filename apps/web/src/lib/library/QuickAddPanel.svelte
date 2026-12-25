@@ -17,6 +17,7 @@
   import { m } from "#lib/paraglide/messages.js";
   import { quickAddDomain } from "#lib/library/quick-add.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { scale } from "svelte/transition";
   import Banner from "../ui/Banner.svelte";
   import Combobox from "../ui/Combobox.svelte";
@@ -38,6 +39,11 @@
   } = $props();
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
+  /** The V2's share screen: a page of its own, lit by the cover. */
+  const stage = $derived(v2 && shared);
+  /** Beyond that, a menu holds them better than chips. */
+  const CHIP_LISTS = 6;
   const domain = $derived(quickAddDomain(parseWorkPath(href)!));
   const square = $derived(hasSquareCovers(targetDomain(domain.listType)));
   const host = $derived.by(() => {
@@ -148,6 +154,12 @@
     errorToast: true,
   }));
 
+  function toggleList(id: string) {
+    pickedLists = listIds.includes(id)
+      ? listIds.filter((picked) => picked !== id)
+      : [...listIds, id];
+  }
+
   const labelOf = (value: string | null) =>
     domain.statuses.find((s) => s.value === value)?.label ?? "";
   const savedLists = $derived(
@@ -155,147 +167,308 @@
   );
 </script>
 
-<!-- Buttons stack by the card's own width: narrow on the share screen, wide in search. -->
-<section
-  class="card @container flex flex-col gap-5 p-4 md:p-5"
-  aria-live="polite">
-  {#if saved}
-    <div class="flex flex-col items-center gap-2 py-6 text-center">
-      <span
-        class="bg-success text-surface mb-1 grid h-14 w-14 place-items-center rounded-full"
-        in:scale={{ start: 0.4, duration: reduced ? 0 : 350 }}>
-        <Icon name="check" class="h-7 w-7" />
-      </span>
-      <h2 class="font-display text-xl font-bold text-balance">
-        {saved.added
-          ? m.quick_add_done_title({ title: view?.title ?? "" })
-          : m.quick_add_saved_title()}
-      </h2>
-      <p class="text-dim max-w-xs text-sm">
-        {savedLists.length > 0
-          ? m.quick_add_done_status_lists({
-              status: labelOf(status),
-              lists: savedLists.join(", "),
-            })
-          : m.quick_add_done_status({ status: labelOf(status) })}
-      </p>
-      {#if shared}
-        <p class="text-micro text-dim mt-2 max-w-xs">
-          {m.quick_add_back_hint()}
-        </p>
-      {/if}
-    </div>
-    <div class="flex flex-col gap-2 @md:flex-row">
-      <a class="btn btn-primary flex-1" {href}>{m.quick_add_open()}</a>
-      {#if saved.added}
+{#snippet statusPicker()}
+  <SegmentedStatusControl
+    statuses={offered}
+    current={status ?? ""}
+    disabled={saveMut.loading}
+    meta={recordFrom(
+      domain.statuses.map((s) => s.value),
+      (_, index) => ({ label: domain.statuses[index].label }),
+    )}
+    desc={recordFrom(
+      domain.statuses.map((s) => s.value),
+      (_, index) => domain.statuses[index].label,
+    )}
+    activeClass={recordFrom(offered, () =>
+      v2 ? "bg-fg text-bg" : "bg-surface text-fg shadow-sm",
+    )}
+    onSelect={(next) => (pickedStatus = next)} />
+  {#if domain.completedHint && status === "COMPLETED" && view?.status !== "COMPLETED"}
+    <Banner variant="info">{domain.completedHint}</Banner>
+  {/if}
+{/snippet}
+
+{#snippet listPicker()}
+  {#if v2 && lists.length <= CHIP_LISTS}
+    <div class="flex flex-wrap gap-2">
+      {#each lists as list (list.id)}
+        {@const on = listIds.includes(list.id)}
         <button
           type="button"
-          class="btn btn-ghost flex-1"
-          disabled={undoMut.loading}
-          onclick={() => undoMut.mutate(saved!)}>
-          {m.quick_add_undo()}
+          aria-pressed={on}
+          disabled={saveMut.loading}
+          onclick={() => toggleList(list.id)}
+          class="flex min-h-10.5 max-w-full items-center gap-1.5 rounded-[11px] px-3.5 text-[15px] font-semibold transition-[background-color,color,scale] duration-150 active:scale-[0.96] disabled:opacity-50 {on
+            ? 'bg-fg text-bg'
+            : 'bg-surface-2'}">
+          <Icon name={on ? "check" : "plus"} class="h-4 w-4 shrink-0" />
+          <span class="truncate">{list.title}</span>
         </button>
-      {/if}
-    </div>
-  {:else if detailQuery.error}
-    <p class="text-danger text-sm">{detailQuery.error}</p>
-    <a class="btn btn-ghost self-start" {href}>{m.quick_add_open()}</a>
-  {:else if !view}
-    <div class="flex animate-pulse gap-4" aria-busy="true">
-      <div
-        class="bg-surface-2 {square
-          ? 'aspect-square'
-          : 'aspect-2/3'} w-22 shrink-0 rounded-lg">
-      </div>
-      <div class="flex flex-1 flex-col justify-end gap-2">
-        <div class="bg-surface-2 h-5 w-3/4 rounded"></div>
-        <div class="bg-surface-2 h-3 w-1/2 rounded"></div>
-      </div>
+      {/each}
     </div>
   {:else}
-    <div class="flex items-end gap-4">
-      <div class="w-22 shrink-0">
-        <Poster
+    <Combobox
+      label={m.common_lists()}
+      emptySelection={m.quick_add_no_list()}
+      multiselect
+      searchable={lists.length > 7}
+      options={lists.map((l) => ({ label: l.title, value: l.id }))}
+      values={listIds}
+      disabled={saveMut.loading}
+      onChange={(next) => (pickedLists = next)} />
+  {/if}
+{/snippet}
+
+{#snippet saveButton(cls: string)}
+  <button
+    type="button"
+    class="btn btn-primary {cls}"
+    disabled={saveMut.loading || !changed || status === null}
+    onclick={() => saveMut.mutate()}>
+    {view?.entryId ? m.common_save() : m.library_add()}
+  </button>
+{/snippet}
+
+{#snippet undoButton(done: Saved, cls: string)}
+  <button
+    type="button"
+    class="btn btn-ghost {cls}"
+    disabled={undoMut.loading}
+    onclick={() => undoMut.mutate(done)}>
+    {m.quick_add_undo()}
+  </button>
+{/snippet}
+
+{#snippet tracked()}
+  {#if view?.entryId}
+    <p
+      class="bg-accent/10 text-accent rounded-lg px-3 py-2.5 text-sm font-semibold">
+      {m.quick_add_tracked({
+        status: domain.labels[view.status ?? ""] ?? "",
+      })}{view.progress ? ` · ${view.progress}` : ""}
+    </p>
+  {/if}
+{/snippet}
+
+{#if stage}
+  <section class="relative isolate" aria-live="polite">
+    {#if view?.coverUrl}
+      <!-- As behind a work's page: its cover, out of focus. -->
+      <div
+        class="glow pointer-events-none absolute -inset-x-20 -top-20 -z-10 h-110 overflow-hidden md:-inset-x-60"
+        aria-hidden="true">
+        <img
           src={view.coverUrl}
-          title={view.title}
           alt=""
-          caption={false}
-          {square}
-          class="rounded-lg shadow-lg" />
+          decoding="async"
+          class="h-full w-full scale-125 object-cover opacity-60 blur-[44px]" />
       </div>
-      <div class="min-w-0">
-        <div>
-          {#if host}
-            <p class="timecode text-micro tracking-wide uppercase">
-              {m.quick_add_from_link({ site: host })}
-            </p>
+    {/if}
+    {#if detailQuery.error}
+      <div class="flex flex-col items-center gap-4 py-16 text-center">
+        <p class="text-danger">{detailQuery.error}</p>
+        <a class="btn btn-ghost" {href}>{m.quick_add_open()}</a>
+      </div>
+    {:else if !view}
+      <div class="flex flex-col items-center gap-3 pt-2" aria-busy="true">
+        <div
+          class="skeleton w-37.5 rounded-[14px] {square
+            ? 'aspect-square'
+            : 'aspect-2/3'}">
+        </div>
+        <div class="skeleton mt-3 h-8 w-44 rounded-lg"></div>
+        <div class="skeleton h-4 w-56 rounded"></div>
+      </div>
+    {:else}
+      <div class="flex flex-col items-center text-center">
+        <div class="relative w-37.5">
+          <Poster
+            src={view.coverUrl}
+            title={view.title}
+            alt=""
+            caption={false}
+            {square}
+            class="rounded-[14px] shadow-2xl shadow-black/50" />
+          {#if saved}
+            <span
+              class="bg-success text-bg ring-bg absolute -right-5 -bottom-4 grid h-13 w-13 place-items-center rounded-full ring-5"
+              in:scale={{ start: 0.4, duration: reduced ? 0 : 350 }}>
+              <Icon name="check" class="h-6.5 w-6.5" />
+            </span>
           {/if}
         </div>
-        <h2 class="font-display mt-1 text-2xl leading-tight font-bold">
+        <h1
+          class="font-display mt-6 text-[2rem] leading-tight font-extrabold tracking-tight wrap-anywhere">
           {view.title}
-        </h2>
-        <p class="timecode text-micro mt-1 tracking-wide uppercase">
+        </h1>
+        <p class="text-soft mt-1 first-letter:uppercase">
           {view.meta.join(" · ")}
         </p>
       </div>
-    </div>
 
-    {#if view.entryId}
-      <p
-        class="bg-accent/10 text-accent rounded-lg px-3 py-2.5 text-sm font-semibold">
-        {m.quick_add_tracked({
-          status: domain.labels[view.status ?? ""] ?? "",
-        })}{view.progress ? ` · ${view.progress}` : ""}
-      </p>
-    {/if}
-
-    <div class="flex flex-col gap-1.5">
-      <span class="text-dim text-xs font-semibold">{m.common_status()}</span>
-      <SegmentedStatusControl
-        statuses={offered}
-        current={status ?? ""}
-        disabled={saveMut.loading}
-        meta={recordFrom(
-          domain.statuses.map((s) => s.value),
-          (_, index) => ({ label: domain.statuses[index].label }),
-        )}
-        desc={recordFrom(
-          domain.statuses.map((s) => s.value),
-          (_, index) => domain.statuses[index].label,
-        )}
-        activeClass={recordFrom(offered, () => "bg-surface text-fg shadow-sm")}
-        onSelect={(next) => (pickedStatus = next)} />
-      {#if domain.completedHint && status === "COMPLETED" && view.status !== "COMPLETED"}
-        <Banner variant="info">{domain.completedHint}</Banner>
+      {#if saved}
+        <div class="mt-6 text-center">
+          <h2 class="text-lg font-semibold">
+            {saved.added ? m.library_added_title() : m.quick_add_saved_title()}
+          </h2>
+          <p class="text-soft text-[15px]">
+            {savedLists.length > 0
+              ? m.quick_add_done_status_lists({
+                  status: labelOf(status),
+                  lists: savedLists.join(", "),
+                })
+              : m.quick_add_done_status({ status: labelOf(status) })}
+          </p>
+        </div>
+        <div class="mt-7 flex flex-col gap-2.5">
+          <a class="btn btn-primary" {href}>{m.quick_add_open()}</a>
+          {#if saved.added}{@render undoButton(saved, "")}{/if}
+        </div>
+        <p class="text-dim mt-6 text-center text-sm text-balance">
+          {m.quick_add_back_hint()}
+        </p>
+      {:else}
+        <div class="mt-7 flex flex-col gap-6">
+          {@render tracked()}
+          <div
+            class="flex flex-col gap-1.5 [&_button]:py-2.5 [&_button]:text-sm [&_button]:font-semibold">
+            {@render statusPicker()}
+          </div>
+          {#if lists.length > 0}
+            <div class="flex flex-col items-start gap-2.5">
+              <h2 class="text-soft text-[15px] font-semibold">
+                {m.quick_add_lists_question()}
+              </h2>
+              {@render listPicker()}
+            </div>
+          {/if}
+          <div class="flex flex-col gap-2">
+            {@render saveButton("")}
+            <a class="btn btn-ghost bg-transparent" {href}>
+              {m.quick_add_open()}
+            </a>
+          </div>
+          {#if host}
+            <p class="text-dim text-center text-sm">
+              {m.quick_add_recognized({ site: host })}
+            </p>
+          {/if}
+        </div>
       {/if}
-    </div>
-
-    {#if lists.length > 0}
-      <div class="flex flex-col items-start gap-1.5">
-        <span class="text-dim text-xs font-semibold">
-          {m.quick_add_lists_hint()}
+    {/if}
+  </section>
+{:else}
+  <!-- Buttons stack by the card's own width: narrow on the share screen, wide in search. -->
+  <section
+    class="card @container flex flex-col gap-5 p-4 md:p-5"
+    aria-live="polite">
+    {#if saved}
+      <div class="flex flex-col items-center gap-2 py-6 text-center">
+        <span
+          class="bg-success text-surface mb-1 grid h-14 w-14 place-items-center rounded-full"
+          in:scale={{ start: 0.4, duration: reduced ? 0 : 350 }}>
+          <Icon name="check" class="h-7 w-7" />
         </span>
-        <Combobox
-          label={m.common_lists()}
-          emptySelection={m.quick_add_no_list()}
-          multiselect
-          searchable={lists.length > 7}
-          options={lists.map((l) => ({ label: l.title, value: l.id }))}
-          values={listIds}
-          disabled={saveMut.loading}
-          onChange={(next) => (pickedLists = next)} />
+        <h2 class="font-display text-xl font-bold text-balance">
+          {saved.added
+            ? m.quick_add_done_title({ title: view?.title ?? "" })
+            : m.quick_add_saved_title()}
+        </h2>
+        <p class="text-dim max-w-xs text-sm">
+          {savedLists.length > 0
+            ? m.quick_add_done_status_lists({
+                status: labelOf(status),
+                lists: savedLists.join(", "),
+              })
+            : m.quick_add_done_status({ status: labelOf(status) })}
+        </p>
+        {#if shared}
+          <p class="text-micro text-dim mt-2 max-w-xs">
+            {m.quick_add_back_hint()}
+          </p>
+        {/if}
+      </div>
+      <div class="flex flex-col gap-2 @md:flex-row">
+        <a class="btn btn-primary flex-1" {href}>{m.quick_add_open()}</a>
+        {#if saved.added}
+          {@render undoButton(saved, "flex-1")}
+        {/if}
+      </div>
+    {:else if detailQuery.error}
+      <p class="text-danger text-sm">{detailQuery.error}</p>
+      <a class="btn btn-ghost self-start" {href}>{m.quick_add_open()}</a>
+    {:else if !view}
+      <div class="flex animate-pulse gap-4" aria-busy="true">
+        <div
+          class="bg-surface-2 {square
+            ? 'aspect-square'
+            : 'aspect-2/3'} w-22 shrink-0 rounded-lg">
+        </div>
+        <div class="flex flex-1 flex-col justify-end gap-2">
+          <div class="bg-surface-2 h-5 w-3/4 rounded"></div>
+          <div class="bg-surface-2 h-3 w-1/2 rounded"></div>
+        </div>
+      </div>
+    {:else}
+      <div class="flex items-end gap-4">
+        <div class="w-22 shrink-0">
+          <Poster
+            src={view.coverUrl}
+            title={view.title}
+            alt=""
+            caption={false}
+            {square}
+            class="rounded-lg shadow-lg" />
+        </div>
+        <div class="min-w-0">
+          <div>
+            {#if host}
+              <p
+                class="timecode text-micro v2:text-sm v2:tracking-normal v2:normal-case tracking-wide uppercase">
+                {m.quick_add_from_link({ site: host })}
+              </p>
+            {/if}
+          </div>
+          <h2 class="font-display mt-1 text-2xl leading-tight font-bold">
+            {view.title}
+          </h2>
+          <p
+            class="timecode text-micro v2:text-soft v2:text-[15px] v2:tracking-normal v2:normal-case v2:first-letter:uppercase mt-1 tracking-wide uppercase">
+            {view.meta.join(" · ")}
+          </p>
+        </div>
+      </div>
+
+      {@render tracked()}
+
+      <div class="flex flex-col gap-1.5">
+        <span class="text-dim text-xs font-semibold">{m.common_status()}</span>
+        {@render statusPicker()}
+      </div>
+
+      {#if lists.length > 0}
+        <div class="flex flex-col items-start gap-1.5">
+          <span class="text-dim text-xs font-semibold">
+            {m.quick_add_lists_hint()}
+          </span>
+          {@render listPicker()}
+        </div>
+      {/if}
+
+      <div class="flex flex-col gap-2 @md:flex-row">
+        {@render saveButton("flex-1")}
+        <a class="btn btn-ghost flex-1" {href}>{m.quick_add_open()}</a>
       </div>
     {/if}
+  </section>
+{/if}
 
-    <div class="flex flex-col gap-2 @md:flex-row">
-      <button
-        type="button"
-        class="btn btn-primary flex-1"
-        disabled={saveMut.loading || !changed || status === null}
-        onclick={() => saveMut.mutate()}>
-        {view.entryId ? m.common_save() : m.library_add()}
-      </button>
-      <a class="btn btn-ghost flex-1" {href}>{m.quick_add_open()}</a>
-    </div>
-  {/if}
-</section>
+<style>
+  .glow {
+    mask-image:
+      linear-gradient(#000 20%, transparent),
+      linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+    mask-composite: intersect;
+  }
+</style>

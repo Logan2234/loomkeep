@@ -393,6 +393,16 @@ floating window and the phone's sheet:
 - Overwriting is neutral until it is ticked, red after.
 - The history only marks failures.
 
+**Links from an email** (`LinkOutcome`): the sign-in screen, and the envelope the
+link came in, sealed with the answer: cream paper in the dark, kraft in the
+light, never the color of the panel. A dead link says what to do instead of
+naming its token; a failure that isn't the link's offers to try again. Someone
+signed in is sent to the app, not to the sign-in page.
+
+**Sharing to Loomkeep** (`QuickAddPanel` with `shared`): a work's page in small,
+lit by its cover, which stays once added. Up to six lists are chips. A link
+Loomkeep doesn't know leaves a search field.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

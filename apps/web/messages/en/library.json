@@ -484,6 +484,8 @@
   "import_tab_todo": "To match",
   "import_tab_selected": "{selected} of {total} selected",
   "import_review_tabs": "What to import",
-  "import_done_title": "It's in your library",
-  "import_done_from": "Your {source} import is complete."
+  "library_added_title": "It's in your library",
+  "import_done_from": "Your {source} import is complete.",
+  "quick_add_lists_question": "In a list too?",
+  "quick_add_recognized": "Recognized from {site}"
 }

@@ -33,7 +33,7 @@
     {#if covers.length > 0}<ListFan {covers} />{/if}
     <div class="min-w-0 flex-1 basis-60">
       <h2 class="font-display text-[1.75rem] leading-tight font-bold">
-        {m.import_done_title()}
+        {m.library_added_title()}
       </h2>
       <p class="text-soft mt-1.5">{m.import_done_from({ source })}</p>
       {#if report.overwrite}

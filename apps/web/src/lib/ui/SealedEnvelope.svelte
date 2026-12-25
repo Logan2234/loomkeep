@@ -1,10 +1,22 @@
 <script lang="ts">
+  import type { IconName } from "#lib/types/icon-name.js";
   import Icon from "./Icon.svelte";
 
   // The sign-up reward: a letter slides in, the flap closes, an amber seal
   // stamps it. One CSS timeline whose last frame is the resting state, so
   // reduced motion simply shows the sealed envelope.
-  let { confirmed = false }: { confirmed?: boolean } = $props();
+  let {
+    confirmed = false,
+    seal,
+    tone = "amber",
+  }: {
+    confirmed?: boolean;
+    /** What the seal bears instead of its letter. */
+    seal?: IconName;
+    tone?: "amber" | "good" | "bad";
+  } = $props();
+
+  const mark = $derived(seal ?? (confirmed ? "check" : null));
 </script>
 
 <div class="envelope" aria-hidden="true">
@@ -14,9 +26,9 @@
   </div>
   <div class="front"></div>
   <div class="flap"></div>
-  <div class="seal">
-    {#if confirmed}
-      <span class="contents"><Icon name="check" class="h-5 w-5" /></span>
+  <div class="seal {tone}">
+    {#if mark}
+      <span class="contents"><Icon name={mark} class="h-5 w-5" /></span>
     {:else}
       <span class="font-display text-lg font-extrabold">L</span>
     {/if}
@@ -25,7 +37,13 @@
 
 <style>
   .envelope {
+    /* Kraft on the light theme, where cream would melt into the page; cream
+       on the dark one. */
     --paper: #fffdf8;
+    --front: #e2cda3;
+    --flap: #ecdab4;
+    --back: #c9b07c;
+    --crease: #b99f6c;
     position: relative;
     width: 12.5rem;
     height: 8.25rem;
@@ -33,7 +51,10 @@
   }
 
   :global(.dark) .envelope {
-    --paper: #f3ebd9;
+    --front: #efe5cf;
+    --flap: #f9f2e2;
+    --back: #d3c6a8;
+    --crease: #c8b994;
   }
 
   .back,
@@ -45,8 +66,7 @@
   }
 
   .back {
-    background: var(--color-surface-2);
-    border: 1px solid var(--color-border);
+    background: var(--back);
   }
 
   .letter {
@@ -77,8 +97,7 @@
   /* Everything but the V the flap folds into. */
   .front {
     z-index: 2;
-    background: var(--color-surface);
-    box-shadow: inset 0 0 0 1px var(--color-border);
+    background: var(--front);
     clip-path: polygon(0 0, 50% 60%, 100% 0, 100% 100%, 0 100%);
   }
 
@@ -87,7 +106,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--color-border);
+    background: var(--crease);
     clip-path: polygon(
       0 0,
       50% 60%,
@@ -101,7 +120,7 @@
   .flap {
     bottom: 32%;
     z-index: 3;
-    background: var(--color-surface);
+    background: var(--flap);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
     transform-origin: top;
     animation: flap-close 1.3s both;
@@ -112,7 +131,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--color-border);
+    background: var(--crease);
     clip-path: polygon(
       0 0,
       50% 100%,
@@ -145,6 +164,24 @@
       0 2px 6px rgb(0 0 0 / 0.25),
       inset 0 0 0 3px rgb(255 255 255 / 0.18);
     animation: seal-stamp 1.3s both;
+  }
+
+  .good {
+    background: radial-gradient(
+      circle at 35% 30%,
+      #a5f0cb,
+      #5cd6a0 55%,
+      #2f9c6c
+    );
+  }
+
+  .bad {
+    background: radial-gradient(
+      circle at 35% 30%,
+      #ffb1bf,
+      #ee5c78 55%,
+      #b03350
+    );
   }
 
   @keyframes letter-in {

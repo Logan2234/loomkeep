@@ -1,8 +1,10 @@
 import { m } from "#lib/paraglide/messages.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
 import { goto, visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor } from "@testing-library/svelte";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import SharePage from "./+page.svelte";
@@ -97,4 +99,18 @@ describe("share target page", () => {
     expect(await screen.findByText(m.share_unrecognized_title())).toBeTruthy();
     expect(goto).not.toHaveBeenCalled();
   });
+});
+
+it("searches from the page itself when the V2 doesn't know the link", async () => {
+  applyUiVersion(true);
+  answer(null);
+  visit(`/app/share?url=${encodeURIComponent("https://example.org/x")}`);
+  const user = userEvent.setup();
+  renderWithQuery(SharePage, {});
+
+  await screen.findByRole("heading", { name: m.share_unknown_title() });
+  await user.type(screen.getByRole("searchbox"), "Dune{Enter}");
+
+  expect(goto).toHaveBeenCalledWith("/app/search?query=Dune");
+  applyUiVersion(false);
 });
