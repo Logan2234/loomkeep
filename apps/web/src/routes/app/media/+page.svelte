@@ -28,7 +28,7 @@
   import type {
     LibraryLoadParams,
     PileLoadParams,
-  } from "#lib/library/LibraryBrowser.svelte";
+  } from "#lib/library/library-filters.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
