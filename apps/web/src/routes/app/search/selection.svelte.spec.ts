@@ -43,7 +43,13 @@ describe("Search page selection", () => {
       ),
       http.get(apiUrl("/games"), () =>
         HttpResponse.json({
-          items: [{ id: "entry-3", game: { sourceId: "1022" } }],
+          items: [
+            {
+              id: "entry-3",
+              status: "BACKLOG",
+              game: { sourceId: "1022" },
+            },
+          ],
           page: 1,
           limit: 50,
           hasMore: false,
