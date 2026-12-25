@@ -11,6 +11,8 @@ import {
 } from "@nestjs/common";
 import { ApiOkResponse } from "@nestjs/swagger";
 import { AdminOnly } from "../auth/decorators/admin-only.decorator";
+import type { JwtPayload } from "../auth/decorators/current-user.decorator";
+import { CurrentUser } from "../auth/decorators/current-user.decorator";
 import { AppException } from "../common/app.exception";
 import { MailTemplatePreviewResponseDto } from "../mail/dto/mail-template-preview-response.dto";
 import { MailService } from "../mail/mail.service";
@@ -43,9 +45,15 @@ export class AdminEmailsController {
   previewEmailTemplate(
     @Param("key") key: string,
     @Query() query: Record<string, string>,
+    @CurrentUser() admin: JwtPayload,
   ): MailTemplatePreviewResponseDto {
     const { locale = "fr", ...overrides } = query;
-    const preview = this.mail.renderTemplatePreview(key, locale, overrides);
+    const preview = this.mail.renderTemplatePreview(
+      key,
+      locale,
+      overrides,
+      admin.email,
+    );
     if (!preview)
       throw new AppException(
         HttpStatus.NOT_FOUND,

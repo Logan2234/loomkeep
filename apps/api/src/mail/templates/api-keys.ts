@@ -1,6 +1,6 @@
 import { regionalLocale, type Locale } from "@loomkeep/shared/catalog";
 import { resolveCopyLocale } from "../../common/copy-locale.util";
-import { COLOR_MUTED, escapeHtml } from "../mail-html";
+import { escapeHtml } from "../mail-html";
 import {
   UMAMI_LINK_SLUG_API_KEY_CREATED,
   UMAMI_LINK_SLUG_API_KEY_EXPIRING,
@@ -34,9 +34,9 @@ ${url}`,
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(layout.eventTime(locale, occurredAt))}</p>
+      `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.intro(name))}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.warning)}</p>
+         ${layout.note(escapeHtml(copy.warning))}
          ${layout.button(url, copy.button)}`,
       { template: "apiKeyCreated" },
     ),
@@ -65,7 +65,7 @@ export function buildApiKeyExpiring(
       locale,
       copy.heading,
       `<p>${escapeHtml(copy.intro(name, date))}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.hint)}</p>
+         ${layout.note(escapeHtml(copy.hint))}
          ${layout.button(url, copy.button)}`,
       { template: "apiKeyExpiring" },
     ),
@@ -94,10 +94,10 @@ export function buildApiKeyLeaked(
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(layout.eventTime(locale, occurredAt))}</p>
+      `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.intro(name))}</p>
          ${where ? `<p style="overflow-wrap:anywhere;">${escapeHtml(where)}</p>` : ""}
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.hint)}</p>
+         ${layout.note(escapeHtml(copy.hint))}
          ${layout.button(url, copy.button)}`,
       { template: "apiKeyLeaked" },
     ),

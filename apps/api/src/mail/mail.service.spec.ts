@@ -6,7 +6,9 @@ import {
 import { DEFAULT_INSTANCE_SETTINGS } from "@loomkeep/shared/contracts";
 import { Logger } from "@nestjs/common";
 import nodemailer from "nodemailer";
+import type { Context } from "unleash-client";
 import { vi, type Mock } from "vitest";
+import type { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { setStoredInstanceSettings } from "../instance-settings/instance-settings.store";
 import type { QuotaTrackerService } from "../quota/quota-tracker.service";
 import { MAIL_COPY } from "./mail.i18n";
@@ -15,6 +17,12 @@ import { MailService } from "./mail.service";
 vi.mock("nodemailer");
 
 const quota = { record: vi.fn() } as unknown as QuotaTrackerService;
+/** The accounts that have the V2: none, unless a test lists some. */
+const onV2 = new Set<string>();
+const flags = {
+  isEnabled: (_name: string, _fallback: boolean, context?: Context) =>
+    onV2.has(String(context?.email)),
+} as unknown as FeatureFlagsService;
 
 describe("MailService", () => {
   const ORIGINAL_ENV = process.env;
@@ -46,7 +54,7 @@ describe("MailService", () => {
     const error = vi
       .spyOn(Logger.prototype, "error")
       .mockImplementation(() => {});
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     await service.sendTemplateTest(
       "welcome",
@@ -68,7 +76,7 @@ describe("MailService", () => {
     delete process.env.SMTP_USER;
     delete process.env.SMTP_PASS;
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.send(
       "welcome",
       { email: "alice@example.com", locale: "fr" },
@@ -81,7 +89,7 @@ describe("MailService", () => {
   it.each(["fr", "en", "it"] as const)(
     "provides a safe localized preheader for every template in %s",
     (locale) => {
-      const service = new MailService(quota);
+      const service = new MailService(quota, flags);
 
       for (const { key } of service.listTemplates()) {
         const preview = service.renderTemplatePreview(key, locale, {
@@ -109,7 +117,7 @@ describe("MailService", () => {
   it.each(["fr", "en", "it"] as const)(
     "renders the supplied security event date with an explicit UTC time in %s",
     (locale) => {
-      const service = new MailService(quota);
+      const service = new MailService(quota, flags);
       const occurredAt = "2024-05-12T10:15:00Z";
       const date = new Intl.DateTimeFormat(
         { fr: "fr-FR", en: "en-US", it: "it-IT" }[locale],
@@ -146,7 +154,7 @@ describe("MailService", () => {
     vi.mocked(nodemailer.createTransport).mockReturnValue({
       sendMail,
     } as never);
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     for (const key of [
       "welcome",
@@ -187,7 +195,7 @@ describe("MailService", () => {
     vi.mocked(nodemailer.createTransport).mockReturnValue({
       sendMail,
     } as never);
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.sendNewsletter(
       { email: "recipient@example.com", locale: "fr" },
       "Title",
@@ -219,7 +227,9 @@ describe("MailService", () => {
 
   it("keeps the newsletter footer without one-click headers on an HTTP API", () => {
     process.env.PUBLIC_API_URL = "http://localhost:3000/api";
-    const preview = new MailService(quota).renderTemplatePreview("newsletter")!;
+    const preview = new MailService(quota, flags).renderTemplatePreview(
+      "newsletter",
+    )!;
     expect(preview.headers).toBeUndefined();
     expect(preview.html).toContain("/unsubscribe?token=");
   });
@@ -227,7 +237,7 @@ describe("MailService", () => {
   // Both are edited from Admin › Settings: no restart in between.
   it("draws a self-host's name and contact as they are when sending", () => {
     process.env.WEB_ORIGIN = "https://media.example";
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     setStoredInstanceSettings({
       ...DEFAULT_INSTANCE_SETTINGS,
       instanceName: "Chez <nous>",
@@ -244,7 +254,7 @@ describe("MailService", () => {
   it.each(["fr", "en", "it"])(
     "describes scheduled inactivity deletion without claiming it is imminent in %s",
     (locale) => {
-      const preview = new MailService(quota).renderTemplatePreview(
+      const preview = new MailService(quota, flags).renderTemplatePreview(
         "inactivityWarning",
         locale,
         { deletionDate: "2027-10-03" },
@@ -265,7 +275,7 @@ describe("MailService", () => {
     vi.mocked(nodemailer.createTransport).mockReturnValue({
       sendMail,
     } as never);
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     await service.sendTemplateTest(
       "welcome",
@@ -290,7 +300,7 @@ describe("MailService", () => {
     vi.mocked(nodemailer.createTransport).mockReturnValue({
       sendMail,
     } as never);
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     await service.sendTemplateTest(
       "welcome",
@@ -317,7 +327,7 @@ describe("MailService", () => {
       else process.env.SMTP_REQUIRE_TLS = requireTls;
       (nodemailer.createTransport as Mock).mockReturnValue({});
 
-      new MailService(quota);
+      new MailService(quota, flags);
 
       expect(nodemailer.createTransport).toHaveBeenCalledWith(
         expect.objectContaining({ requireTLS: expected }),
@@ -336,7 +346,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.send(
       "passwordResetLink",
       { email: "alice@example.com", locale: "fr" },
@@ -372,7 +382,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.sendRequired(
       "emailChangeCode",
       { email: "alice@example.com", locale: "fr" },
@@ -399,7 +409,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.send(
       "newDeviceLogin",
       { email: "alice@example.com", locale: "fr" },
@@ -421,7 +431,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockRejectedValue(new Error("smtp down"));
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await expect(
       service.send("passwordChanged", {
         email: "alice@example.com",
@@ -439,7 +449,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.send("passwordChanged", {
       email: "alice@example.com",
       locale: "fr",
@@ -458,7 +468,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.send(
       "newDeviceLogin",
       { email: "alice@example.com", locale: "fr" },
@@ -479,7 +489,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.send(
       "emailChangedOld",
       { email: "old@example.com", locale: "fr" },
@@ -503,7 +513,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.send(
       "welcome",
       { email: "alice@example.com", locale: "fr" },
@@ -523,7 +533,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.sendNewsletter(
       { email: "alice@example.com", locale: "fr" },
       "Loomkeep 1.4.0",
@@ -550,7 +560,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.sendNewsletter(
       { email: "alice@example.com", locale: "fr" },
       "Loomkeep 1.7.0",
@@ -571,7 +581,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.sendNewsletter(
       { email: "alice@example.com", locale: "fr" },
       "Loomkeep 1.8.0",
@@ -607,7 +617,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.sendNewsletter(
       { email: "alice@example.com", locale: "fr" },
       "Loomkeep 1.7.0",
@@ -628,7 +638,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.sendNewsletter(
       { email: "alice@example.com", locale: "fr" },
       "Loomkeep 1.8.0",
@@ -652,7 +662,7 @@ describe("MailService", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     await service.sendNewsletter(
       { email: "alice@example.com", locale: "en" },
       "Loomkeep",
@@ -687,7 +697,7 @@ describe("MailService template gallery", () => {
   });
 
   it("lists every known template key", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const keys = service.listTemplates().map((t) => t.key);
 
     expect(keys).toEqual(
@@ -706,7 +716,7 @@ describe("MailService template gallery", () => {
   });
 
   it("has every template listed in the alerts registry", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const registered = Object.values(ALERTS).map(
       (alert: AlertDefinition) => alert.mailTemplate,
     );
@@ -717,7 +727,7 @@ describe("MailService template gallery", () => {
   });
 
   it("tells a locked second factor apart: the password is known", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     const locked = service.renderTemplatePreview("securityAlert", "en", {
       event: "MFA_CHALLENGE_LOCKED",
@@ -733,7 +743,7 @@ describe("MailService template gallery", () => {
 
   it("renders a preview without sending anything", async () => {
     delete process.env.SMTP_HOST;
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     const preview = service.renderTemplatePreview("welcome");
 
@@ -744,7 +754,7 @@ describe("MailService template gallery", () => {
 
   it("links to the first web origin when WEB_ORIGIN lists several", () => {
     process.env.WEB_ORIGIN = "http://localhost:5173,https://dev.loomkeep.app";
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     const preview = service.renderTemplatePreview("apiKeyCreated");
 
@@ -755,7 +765,7 @@ describe("MailService template gallery", () => {
   });
 
   it("renders the same template in the requested locale", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     const french = service.renderTemplatePreview("welcome", "fr");
     const english = service.renderTemplatePreview("welcome", "en");
@@ -768,7 +778,7 @@ describe("MailService template gallery", () => {
   });
 
   it("renders every gallery template in English", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     for (const template of service.listTemplates()) {
       const preview = service.renderTemplatePreview(template.key, "en");
@@ -778,7 +788,7 @@ describe("MailService template gallery", () => {
   });
 
   it("shows an escaped job error only in the failure alert", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     const failed = service.renderTemplatePreview("jobAlert", "fr", {
       jobKey: "backup.run",
@@ -796,7 +806,7 @@ describe("MailService template gallery", () => {
   });
 
   it("keeps editorial moderation content as authored", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const preview = service.renderTemplatePreview("moderationDecision", "en", {
       reasonText: "Texte libre rédigé par la modération.",
       tosClause: "Article 7 — Conduite",
@@ -808,7 +818,7 @@ describe("MailService template gallery", () => {
   });
 
   it("names a removed review in the moderation notice", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const preview = service.renderTemplatePreview("moderationDecision", "en", {
       measure: "REVIEW_REMOVED",
     });
@@ -817,7 +827,7 @@ describe("MailService template gallery", () => {
   });
 
   it("names every measure of a combined profile decision, with the suspension end", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const preview = service.renderTemplatePreview("moderationDecision", "en", {
       measure: "AVATAR_REMOVED,BIO_CLEARED,ACCOUNT_SUSPENDED",
       suspendedUntil: "2026-10-10T14:20:00Z",
@@ -833,7 +843,7 @@ describe("MailService template gallery", () => {
   });
 
   it("localizes dates but leaves newsletter copy as authored", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const inactivity = service.renderTemplatePreview(
       "inactivityWarning",
       "en",
@@ -853,7 +863,7 @@ describe("MailService template gallery", () => {
   });
 
   it("returns null for an unknown template key", () => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     expect(service.renderTemplatePreview("does-not-exist")).toBeNull();
   });
 
@@ -862,7 +872,7 @@ describe("MailService template gallery", () => {
     (locale) => {
       process.env.WEB_ORIGIN = "https://loomkeep.example";
       process.env.UMAMI_LINKS_BASE_URL = "https://stats.example/q";
-      const service = new MailService(quota);
+      const service = new MailService(quota, flags);
 
       for (const key of [
         "quotaAlert",
@@ -895,7 +905,7 @@ describe("MailService template gallery", () => {
     ["inactivityWarning", "compte-inactivite"],
   ])("tracks user actions in %s", (key, slug) => {
     process.env.UMAMI_LINKS_BASE_URL = "https://stats.example/q";
-    const preview = new MailService(quota).renderTemplatePreview(key)!;
+    const preview = new MailService(quota, flags).renderTemplatePreview(key)!;
     expect(preview.html).toContain(`href="https://stats.example/q/${slug}"`);
     expect(preview.text).toContain(`https://stats.example/q/${slug}`);
     expect(preview.html).toContain(
@@ -910,7 +920,7 @@ describe("MailService template gallery", () => {
     process.env.WEB_ORIGIN = "https://loomkeep.example";
     delete process.env.UMAMI_LINKS_BASE_URL;
     process.env.MAIL_SUPPORT_ADDRESS = "contact@loomkeep.app";
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const newsletter = service.renderTemplatePreview("newsletter")!.html;
     const digest = service.renderTemplatePreview("episodeDigest")!.html;
     const classic = service.renderTemplatePreview("welcome")!.html;
@@ -940,7 +950,10 @@ describe("MailService template gallery", () => {
     (key) => {
       process.env.WEB_ORIGIN = "https://loomkeep.example";
       process.env.UMAMI_LINKS_BASE_URL = "https://stats.example/q";
-      const preview = new MailService(quota).renderTemplatePreview(key, "en")!;
+      const preview = new MailService(quota, flags).renderTemplatePreview(
+        key,
+        "en",
+      )!;
       expect(preview.html).toContain("If the button does not work");
       const tokenLinks = preview.html.match(
         /href="[^"]*(?:token|invite)=[^"]*"/g,
@@ -956,9 +969,13 @@ describe("MailService template gallery", () => {
     "preserves the token in both links for %s",
     (key) => {
       process.env.WEB_ORIGIN = "https://loomkeep.example";
-      const preview = new MailService(quota).renderTemplatePreview(key, "fr", {
-        token: "a&b=+/<test>",
-      })!;
+      const preview = new MailService(quota, flags).renderTemplatePreview(
+        key,
+        "fr",
+        {
+          token: "a&b=+/<test>",
+        },
+      )!;
       expect(
         preview.html.match(/token=a%26b%3D%2B%2F%3Ctest%3E/g),
       ).toHaveLength(3);
@@ -969,7 +986,7 @@ describe("MailService template gallery", () => {
   it.each(["fr", "en", "it"])(
     "renders the shared layout for every template in %s",
     (locale) => {
-      const service = new MailService(quota);
+      const service = new MailService(quota, flags);
 
       for (const { key } of service.listTemplates()) {
         const html = service.renderTemplatePreview(key, locale)!.html;
@@ -985,7 +1002,7 @@ describe("MailService template gallery", () => {
     ["en", "Never share this code"],
     ["it", "Non condividere mai questo codice"],
   ])("includes code safety instructions in %s", (locale, instruction) => {
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
 
     for (const key of ["emailChangeCode", "mfaEmailCode"]) {
       const preview = service.renderTemplatePreview(key, locale)!;
@@ -1005,7 +1022,7 @@ describe("MailService template gallery", () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const sent = await service.sendTemplateTest("welcome", {
       email: "test@example.com",
       locale: "fr",
@@ -1025,7 +1042,7 @@ describe("MailService template gallery", () => {
       sendMail: vi.fn(),
     });
 
-    const service = new MailService(quota);
+    const service = new MailService(quota, flags);
     const sent = await service.sendTemplateTest("does-not-exist", {
       email: "test@example.com",
       locale: "fr",
@@ -1050,7 +1067,7 @@ describe("MailService template gallery", () => {
 
     it("goes to the support mailbox, with the visitor only in Reply-To and their text escaped", async () => {
       const sendMail = smtp("support@instance.example");
-      const service = new MailService(quota);
+      const service = new MailService(quota, flags);
 
       await expect(
         service.sendAccessibilityReport(
@@ -1074,7 +1091,7 @@ describe("MailService template gallery", () => {
 
     it("can't receive one on a self-host without a support mailbox", async () => {
       const sendMail = smtp();
-      const service = new MailService(quota);
+      const service = new MailService(quota, flags);
 
       expect(service.canReceiveContact()).toBe(false);
       await expect(
@@ -1097,7 +1114,7 @@ describe("MailService template gallery", () => {
       process.env.SMTP_PASS = "pass";
       (nodemailer.createTransport as Mock).mockReturnValue({ sendMail });
       vi.spyOn(Logger.prototype, "error").mockImplementation(() => {});
-      return new MailService(quota);
+      return new MailService(quota, flags);
     }
 
     afterEach(() => {
@@ -1178,7 +1195,7 @@ describe("MailService template gallery", () => {
     it("asks nothing of an instance without SMTP", async () => {
       delete process.env.SMTP_HOST;
       vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {});
-      const service = new MailService(quota);
+      const service = new MailService(quota, flags);
 
       await expect(
         service.sendRequired(
@@ -1201,7 +1218,7 @@ describe("MailService template gallery", () => {
       (nodemailer.createTransport as Mock)
         .mockReturnValueOnce(transactional)
         .mockReturnValueOnce(pooled);
-      const service = new MailService(quota);
+      const service = new MailService(quota, flags);
       const recipient = { email: "alice@example.com", locale: "en" };
 
       await expect(
@@ -1233,6 +1250,104 @@ describe("MailService template gallery", () => {
       await service.send("passwordChanged", recipient);
 
       expect(failures).toEqual([{ code: "EAUTH", responseCode: 535 }]);
+    });
+  });
+
+  describe("for an account with the V2", () => {
+    beforeEach(() => onV2.add("lea@example.com"));
+    afterEach(() => onV2.clear());
+
+    const sent = async (
+      email: string,
+      send: (
+        service: MailService,
+        recipient: { email: string; locale: string; timezone: string },
+      ) => Promise<unknown>,
+    ) => {
+      process.env.SMTP_HOST = "smtp.example.com";
+      process.env.SMTP_USER = "user";
+      process.env.SMTP_PASS = "pass";
+      const sendMail = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(nodemailer.createTransport).mockReturnValue({
+        sendMail,
+      } as never);
+      await send(new MailService(quota, flags), {
+        email,
+        locale: "fr",
+        timezone: "Europe/Paris",
+      });
+      return sendMail.mock.calls[0][0] as { html: string; text: string };
+    };
+
+    it("tells a sign-in's time where its owner lives, others in UTC", async () => {
+      const login = (
+        service: MailService,
+        recipient: { email: string; locale: string },
+      ) =>
+        service.send(
+          "newDeviceLogin",
+          recipient,
+          "Chrome · Windows",
+          "203.0.113.42",
+          new Date("2026-10-03T10:15:00Z"),
+        );
+      const v2 = await sent("Lea@example.com", login);
+      expect(v2.html).toContain("Samedi 3 octobre 2026 à 12:15");
+      expect(v2.html).toContain("prefers-color-scheme:dark");
+      expect(v2.text).toContain("Adresse IP 203.0.113.42");
+
+      const v1 = await sent("bob@example.com", login);
+      expect(v1.html).toContain("10:15:00 UTC");
+      expect(v1.html).not.toContain("prefers-color-scheme:dark");
+    });
+
+    it("shows the releases' covers and spells out the episode", async () => {
+      const { html, text } = await sent(
+        "lea@example.com",
+        (service, recipient) =>
+          service.send(
+            "episodeDigest",
+            recipient,
+            [
+              {
+                title: "The Bear",
+                body: "S03E02 · Next",
+                url: "/app/media/series/136315",
+                coverUrl: "https://image.tmdb.org/t/p/w500/bear.jpg",
+                episode: { season: 3, number: 2, title: "Next" },
+              },
+              {
+                title: "<Hades>",
+                body: "Sortie du jeu",
+                url: "/app/games/1",
+                coverUrl: null,
+              },
+            ],
+            "weekly",
+          ),
+      );
+      expect(html).toContain("https://image.tmdb.org/t/p/w500/bear.jpg");
+      expect(html).toContain("Saison 3, épisode 2 : Next");
+      expect(html).toContain("&lt;Hades&gt;");
+      expect(html).toContain("/app/calendar");
+      expect(text).not.toContain("S03E02");
+    });
+
+    it.each(["fr", "en", "it"])("draws every template in %s", (locale) => {
+      const service = new MailService(quota, flags);
+
+      for (const { key } of service.listTemplates()) {
+        const { html, text } = service.renderTemplatePreview(
+          key,
+          locale,
+          undefined,
+          "lea@example.com",
+        )!;
+        expect(html, key).toContain("lk-card");
+        expect(`${html}${text}`, key).not.toMatch(
+          /undefined|\[object|Invalid Date/,
+        );
+      }
     });
   });
 });

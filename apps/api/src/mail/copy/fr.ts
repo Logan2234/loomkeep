@@ -179,8 +179,8 @@ export const FR_COPY: MailCopy = {
     button: "Réinitialiser mon mot de passe",
     apiKeys: (count) =>
       count === 1
-        ? "Ton compte a une clé API active : elle reste valable après ce changement. Si ce n'est pas toi qui as changé le mot de passe, révoque-la depuis Réglages > Intégrations."
-        : `Ton compte a ${count} clés API actives : elles restent valables après ce changement. Si ce n'est pas toi qui as changé le mot de passe, révoque-les depuis Réglages > Intégrations.`,
+        ? "Ton compte a une clé API active : elle reste valable après ce changement. Si ce n'est pas toi qui as changé le mot de passe, révoque-la depuis Paramètres > Intégrations."
+        : `Ton compte a ${count} clés API actives : elles restent valables après ce changement. Si ce n'est pas toi qui as changé le mot de passe, révoque-les depuis Paramètres > Intégrations.`,
   },
   newDevice: {
     subject: "Nouvelle connexion à ton compte Loomkeep",
@@ -189,7 +189,7 @@ export const FR_COPY: MailCopy = {
     intro: (device, ip) =>
       `Une connexion vient d'avoir lieu sur ton compte Loomkeep depuis un appareil non reconnu : ${device}${ip}.`,
     warning:
-      "Si ce n'est pas toi, change ton mot de passe immédiatement et déconnecte les autres appareils depuis Réglages > Sécurité.",
+      "Si ce n'est pas toi, change ton mot de passe immédiatement et déconnecte les autres appareils depuis Paramètres > Sécurité.",
     button: "Ouvrir mes réglages de sécurité",
   },
   apiKeyCreated: {
@@ -198,7 +198,7 @@ export const FR_COPY: MailCopy = {
     intro: (name) =>
       `Une clé API nommée « ${name} » vient d'être créée sur ton compte Loomkeep. Elle permet à un outil de lire ton compte sans ton mot de passe.`,
     warning:
-      "Si tu n'es pas à l'origine de cette clé, révoque-la tout de suite depuis Réglages > Intégrations, puis change ton mot de passe.",
+      "Si tu n'es pas à l'origine de cette clé, révoque-la tout de suite depuis Paramètres > Intégrations, puis change ton mot de passe.",
     button: "Voir mes clés API",
   },
   apiKeyExpiring: {
@@ -424,5 +424,39 @@ export const FR_COPY: MailCopy = {
     unsubscribe: "Se désinscrire",
     button: "Voir sur le changelog",
     eyebrow: "Nouvelle version",
+  },
+  v2: {
+    newDevice: {
+      heading: "Nouvelle connexion",
+      intro: "Un appareil inconnu vient de se connecter à ton compte.",
+      ip: (ip) => `Adresse IP ${ip}`,
+      warning:
+        "Si ce n'est pas toi, change ton mot de passe et déconnecte les autres appareils.",
+      button: "Vérifier ma sécurité",
+    },
+    passwordWarning:
+      "Si ce n'est pas toi, réinitialise ton mot de passe tout de suite.",
+    emailWarning: "Si ce n'est pas toi, contacte-nous tout de suite.",
+    mfaCode: {
+      validity: "Il est valable 10 minutes.",
+      unexpected:
+        "Ce n'est pas toi ? Ignore cet e-mail et change ton mot de passe.",
+    },
+    emailChangeCode: {
+      validity: "Entre ce code dans Loomkeep. Il est valable 15 minutes.",
+      unexpected: "Ce n'est pas toi ? Ignore cet e-mail.",
+    },
+    codeSafety:
+      "Ne partage ce code avec personne : Loomkeep ne te le demandera jamais.",
+    digest: {
+      weekly: (count) => `${count} sorties de la semaine`,
+      daily: (count) => `${count} sorties aujourd'hui`,
+      range: (from, to) => `Du ${from} au ${to}.`,
+      episode: ({ season, number, title }) =>
+        `${season === 0 ? `Épisode spécial ${number}` : `Saison ${season}, épisode ${number}`}${title ? ` : ${title}` : ""}`,
+      seasonFinale: "Fin de saison",
+      calendar: "Voir mon calendrier",
+      podcasts: "Voir mes podcasts",
+    },
   },
 };

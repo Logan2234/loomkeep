@@ -444,6 +444,7 @@ export class ReleaseScanService {
             work.title,
             work.sagaTitle,
             url,
+            work.coverUrl ?? null,
           );
         } catch (err) {
           this.logger.error(`Sequel email failed for ${user.id}`, err);

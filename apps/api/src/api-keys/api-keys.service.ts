@@ -75,7 +75,9 @@ export class ApiKeysService {
         scopes: API_KEY_SCOPES.filter((scope) => dto.scopes.includes(scope)),
         expiresAt,
       },
-      include: { user: { select: { email: true, locale: true } } },
+      include: {
+        user: { select: { email: true, locale: true, timezone: true } },
+      },
     });
 
     const occurredAt = await this.security.record({
@@ -132,7 +134,9 @@ export class ApiKeysService {
   async revokeLeaked(secret: string, foundAt: string | null): Promise<boolean> {
     const key = await this.prisma.apiKey.findUnique({
       where: { tokenHash: hashApiKey(secret) },
-      include: { user: { select: { email: true, locale: true } } },
+      include: {
+        user: { select: { email: true, locale: true, timezone: true } },
+      },
     });
 
     if (!key) return false;

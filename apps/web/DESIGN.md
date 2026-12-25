@@ -412,6 +412,12 @@ at a time. The starter deck comes first while the library is thin, then the
 checklist; "Later" puts the deck off and leaves it in the list, "Skip" is for
 good. No floating pill on the other pages.
 
+**Emails** (`MailLayoutV2`, API): a card on the page, no banner, the mark drawn
+with cells so that it shows without images. Light by default; the dark twin only
+where the mail app reads `prefers-color-scheme`. One amber button, on the left.
+Works come with their cover, times in the account's own zone. They go to the
+accounts that have the V2.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

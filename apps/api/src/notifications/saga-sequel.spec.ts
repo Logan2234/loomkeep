@@ -133,6 +133,7 @@ describe("ReleaseScanService · sequel announcements", () => {
       "Dune: Part Three",
       "Dune Collection",
       "/app/media/movie/1170608",
+      null,
     );
   });
 
