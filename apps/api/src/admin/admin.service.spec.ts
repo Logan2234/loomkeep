@@ -2,7 +2,6 @@ import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
 import type { EntitlementService } from "../entitlements/entitlement.service";
 import type { LicenseStatus } from "../entitlements/license-status.types";
-import { JOB_KEYS } from "../jobs/job-keys";
 import type { MailService } from "../mail/mail.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { AdminService } from "./admin.service";
@@ -244,36 +243,6 @@ describe("AdminService.getServicesStatus", () => {
         instanceWide: true,
         current: true,
       },
-    });
-  });
-
-  it("counts configured Healthchecks.io ping URLs out of the total jobs", async () => {
-    global.fetch = vi.fn() as unknown as typeof fetch;
-    const { service } = makeService({
-      HEALTHCHECKS_BACKUP_URL: "https://hc-ping.com/one",
-      HEALTHCHECKS_REPORTS_DIGEST_URL: "https://hc-ping.com/two",
-    });
-
-    const { services } = await service.getServicesStatus();
-    const healthchecks = services.find((s) => s.key === "healthchecks");
-
-    expect(healthchecks).toMatchObject({
-      configured: true,
-      reachable: null,
-      partial: { configured: 2, total: Object.keys(JOB_KEYS).length },
-    });
-  });
-
-  it("reports Healthchecks.io as unconfigured when no job has a ping URL", async () => {
-    global.fetch = vi.fn() as unknown as typeof fetch;
-    const { service } = makeService({});
-
-    const { services } = await service.getServicesStatus();
-    const healthchecks = services.find((s) => s.key === "healthchecks");
-
-    expect(healthchecks).toMatchObject({
-      configured: false,
-      partial: { configured: 0, total: Object.keys(JOB_KEYS).length },
     });
   });
 });

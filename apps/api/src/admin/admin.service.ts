@@ -12,7 +12,6 @@ import { EntitlementService } from "../entitlements/entitlement.service";
 import { IGDB_OAUTH_URL } from "../games/providers/igdb.provider";
 import { SIMKL_API } from "../import/sources/simkl/simkl.source";
 import { STEAM_API } from "../import/sources/steam/steam.source";
-import { JOB_HEALTHCHECK_ENV } from "../jobs/job-keys";
 import { MailService } from "../mail/mail.service";
 import { OMDB_URL } from "../media/omdb.service";
 import { TMDB_API_URL } from "../media/providers/tmdb.provider";
@@ -279,17 +278,6 @@ export class AdminService {
         keyUrl: "https://dash.cloudflare.com/?to=/:account/turnstile",
       },
       {
-        // Evaluated separately (see evaluateHealthchecks): a dead-man's-switch
-        // per job, not one key — pinging its own URL here would falsely
-        // check a job in that never actually ran.
-        key: "healthchecks",
-        label: "Healthchecks.io",
-        area: "SYSTEM",
-        required: false,
-        envKeys: [],
-        keyUrl: "https://healthchecks.io",
-      },
-      {
         // Presence-only, like VAPID: AllExceptionsFilter either reports to it
         // or doesn't, nothing to ping.
         key: "glitchtipApi",
@@ -392,7 +380,6 @@ export class AdminService {
     }
 
     if (spec.key === "license") return this.evaluateLicense(spec);
-    if (spec.key === "healthchecks") return this.evaluateHealthchecks(spec);
 
     const configured = spec.envKeys.every((key) => Boolean(this.env(key)));
     const quota = this.quotaFieldsFor(spec, now, callRows);
@@ -476,31 +463,6 @@ export class AdminService {
       reachable: null,
       failure: keyPresent && !status ? "invalid" : undefined,
       license: status ?? undefined,
-    };
-  }
-
-  /**
-   * One ping URL per scheduled job (see {@link JOB_HEALTHCHECK_ENV}) rather
-   * than a single key — `configured` is "at least one is set", and `partial`
-   * carries the actual count for the page to render.
-   */
-  private evaluateHealthchecks(
-    spec: ServiceSpec,
-  ): ServiceStatusItemResponseDto {
-    const envVars = Object.values(JOB_HEALTHCHECK_ENV);
-    const configuredCount = envVars.filter((key) =>
-      Boolean(this.env(key)),
-    ).length;
-
-    return {
-      key: spec.key,
-      label: spec.label,
-      area: spec.area,
-      required: false,
-      configured: configuredCount > 0,
-      reachable: null,
-      keyUrl: spec.keyUrl,
-      partial: { configured: configuredCount, total: envVars.length },
     };
   }
 

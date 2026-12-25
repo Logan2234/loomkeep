@@ -177,7 +177,7 @@ export class SecurityEventService {
 
   /**
    * Through JobRunService like every other job: a retention purge that
-   * fails must show in Admin › Jobs and Healthchecks, not only in a log.
+   * fails must show in Admin › Jobs and alert the admins, not only in a log.
    */
   @Cron(CronExpression.EVERY_DAY_AT_6AM, { name: JOB_KEYS.SECURITY_PURGE })
   runPurgeJob(): Promise<SecurityPurgeCounts | JobSkipped> {

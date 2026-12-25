@@ -18,6 +18,10 @@ history from before it was started.
 - A start with pending migrations now dumps the database first, into the
   backups volume: keep room there. If the dump fails, the API stops before
   migrating; `PRE_MIGRATION_BACKUP=false` starts without it.
+- The scheduled jobs no longer ping Healthchecks.io: delete the
+  `HEALTHCHECKS_*_URL` variables from `.env` and their checks, and set up email
+  or push so admins still hear about failures.
+  `HEALTHCHECKS_OFFSITE_BACKUP_URL` stays.
 
 ### Other changes
 

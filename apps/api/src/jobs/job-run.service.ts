@@ -2,7 +2,6 @@ import { Injectable, Logger } from "@nestjs/common";
 import { SchedulerRegistry } from "@nestjs/schedule";
 import type { JobRun } from "@prisma/client";
 import { randomUUID } from "node:crypto";
-import { HTTP_TIMEOUT_MS } from "../common/http.util";
 import { PrismaService } from "../prisma/prisma.service";
 import type { JobResponseDto } from "./dto/job-list-response.dto";
 import type { JobRunResponseDto } from "./dto/job-run-response.dto";
@@ -10,7 +9,6 @@ import { JobAlertService } from "./job-alert.service";
 import {
   HOST_JOB_KEYS,
   HOST_JOB_MAX_AGE_MS,
-  JOB_HEALTHCHECK_ENV,
   JOB_KEYS,
   type HostJobKey,
   type JobKey,
@@ -81,7 +79,6 @@ export class JobRunService {
       const result = await fn();
       const previous = await this.lastStatus(jobKey);
       await this.persist(jobKey, startedAt, "SUCCESS", summarize(result));
-      await this.ping(jobKey, true);
       if (previous === "FAILURE") await this.alerts.jobRecovered(jobKey);
       return result;
     } catch (err) {
@@ -98,32 +95,11 @@ export class JobRunService {
         // admin page can show a one-line summary without parsing the rest.
         `[${runId}] ${error.stack ?? error.message}`,
       );
-      await this.ping(jobKey, false);
       if (previous !== "FAILURE") await this.alerts.jobFailed(jobKey, error);
       throw err;
     } finally {
       active.delete(startedAt);
       if (active.size === 0) this.running.delete(jobKey);
-    }
-  }
-
-  /**
-   * Healthchecks.io dead-man's-switch ping: unlike the JobRun row above
-   * (only ever written when the job actually runs), Healthchecks.io itself
-   * notices when a job *stops* pinging on schedule — a crashed scheduler or
-   * a hung job neither of us would otherwise catch. Best-effort: a
-   * monitoring hiccup must never affect the job's own outcome.
-   */
-  private async ping(jobKey: JobKey, success: boolean): Promise<void> {
-    const url = process.env[JOB_HEALTHCHECK_ENV[jobKey]];
-    if (!url) return;
-
-    try {
-      await fetch(success ? url : `${url}/fail`, {
-        signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
-      });
-    } catch {
-      // Ignored — see doc comment above.
     }
   }
 

@@ -2,8 +2,6 @@ import { vi } from "vitest";
 import { TurnstileService } from "../auth/turnstile.service";
 import { SimklImportSource } from "../import/sources/simkl/simkl.source";
 import { SteamImportSource } from "../import/sources/steam/steam.source";
-import { JOB_KEYS } from "../jobs/job-keys";
-import { JobRunService } from "../jobs/job-run.service";
 import { OmdbService } from "../media/omdb.service";
 import { MusicBrainzProvider } from "../music/providers/musicbrainz.provider";
 import { NewsletterService } from "../newsletter/newsletter.service";
@@ -30,7 +28,6 @@ describe("outbound request deadlines", () => {
     "Simkl OAuth",
     "Simkl export",
     "Steam",
-    "Healthchecks",
     "Quackback",
     "Cover Art Archive",
   ])(
@@ -111,37 +108,6 @@ describe("outbound request deadlines", () => {
           break;
         }
 
-        case "Healthchecks": {
-          vi.stubEnv("HEALTHCHECKS_BACKUP_URL", "https://hc-ping.com/test");
-          const prisma = {
-            jobRun: {
-              findFirst: vi.fn().mockResolvedValue(null),
-              create: vi.fn(),
-              findMany: vi.fn().mockResolvedValue([]),
-            },
-          };
-          const lock = {
-            runExclusive: async (
-              _key: unknown,
-              fn: () => Promise<unknown>,
-            ) => ({
-              ran: true,
-              value: await fn(),
-            }),
-          };
-          request = new JobRunService(
-            prisma as never,
-            null!,
-            null!,
-            lock as never,
-          ).record(
-            JOB_KEYS.BACKUP,
-            async () => "ok",
-            () => "summary",
-          );
-          break;
-        }
-
         case "Quackback": {
           vi.stubEnv("QUACKBACK_API_KEY", "test-key");
           const prisma = {
@@ -196,8 +162,6 @@ describe("outbound request deadlines", () => {
         expect(outcome).toEqual({ value: false });
       } else if (source === "OMDb") {
         expect(outcome).toEqual({ value: [] });
-      } else if (source === "Healthchecks") {
-        expect(outcome).toEqual({ value: "ok" });
       } else if (source === "Cover Art Archive") {
         expect(outcome).toEqual({ value: null });
       } else {

@@ -28,7 +28,6 @@
   "admin_service_license_detail_instance": "Licensed to {licensee} until {date} · whole instance",
   "admin_service_license_detail_account": "Licensed to {licensee} until {date} · per account",
   "admin_service_license_expired": "License expired on {date} (grace period)",
-  "admin_services_jobs_monitored": "{configured} / {total} jobs monitored",
   "admin_template_verify_email": "Email verification",
   "admin_template_reset_link": "Password reset link",
   "admin_template_password_changed": "Password changed",
