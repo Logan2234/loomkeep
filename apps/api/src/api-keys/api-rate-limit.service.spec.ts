@@ -1,6 +1,6 @@
+import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
 import type { EntitlementService } from "../entitlements/entitlement.service";
-import type { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import type { InstanceSettingsService } from "../instance-settings/instance-settings.service";
 import { ApiRateLimitService } from "./api-rate-limit.service";
 
@@ -12,10 +12,10 @@ function setup({
   limits = LIMITS,
 } = {}) {
   const entitlements = { hasPremium: vi.fn().mockResolvedValue(premium) };
-  const flags = { isEnabled: vi.fn().mockReturnValue(premiumOffered) };
+  const config = { get: vi.fn().mockReturnValue(String(premiumOffered)) };
   const service = new ApiRateLimitService(
     entitlements as unknown as EntitlementService,
-    flags as unknown as FeatureFlagsService,
+    config as unknown as ConfigService,
     {
       get: (key: keyof typeof LIMITS) => limits[key],
     } as unknown as InstanceSettingsService,

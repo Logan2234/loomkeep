@@ -43,7 +43,7 @@ export const NAV_STYLE_META: Record<
 // Cosmetic-only preference — kept in localStorage rather than on the user
 // record (like the rail's "pinned" flag), since it doesn't need to sync
 // across devices. Premium gating is applied by the caller (auth.isPremium +
-// the "premium-features" flag aren't known here), not by this store.
+// premium enforcement aren't known here), not by this store.
 class NavStyleState {
   choice = $state<NavStyle>("marquee");
 

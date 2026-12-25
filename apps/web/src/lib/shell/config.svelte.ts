@@ -14,6 +14,7 @@ import { Domain } from "@loomkeep/shared/enums";
  * `GET /api/config` has to land here too.
  */
 class AppConfig implements PublicConfigDto {
+  premiumFeaturesEnabled = $state(false);
   socialEnabled = $state(false);
   chatEnabled = $state(false);
   gamificationEnabled = $state(false);

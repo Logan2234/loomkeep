@@ -9,7 +9,7 @@ set -euo pipefail
 #
 #   0 4 * * * cd ~/loomkeep && ./docker/backup-offsite.sh >> /var/log/loomkeep-backup-offsite.log 2>&1
 #
-# Covers: loomkeep, and unleash, glitchtip, umami when their add-on runs
+# Covers: loomkeep, and glitchtip, umami when their add-on runs
 # (separate databases on the shared Postgres instance), and Quackback's own
 # Postgres + MinIO uploads (a completely separate compose project, sibling
 # checkout). Deliberately NOT covered: Grafana/Loki/Prometheus,
@@ -135,7 +135,7 @@ try_dump "$DB_CONTAINER" "$POSTGRES_USER" "$POSTGRES_PASSWORD" "$POSTGRES_DB" "l
 
 # An add-on's database exists only once its compose file has run: one the
 # instance doesn't use is skipped, not counted as a failure.
-for db in unleash glitchtip umami; do
+for db in glitchtip umami; do
   exists="$(docker exec -e PGPASSWORD="$POSTGRES_PASSWORD" "$DB_CONTAINER" \
     psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc \
     "SELECT 1 FROM pg_database WHERE datname = '$db'")"

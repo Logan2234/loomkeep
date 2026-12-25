@@ -13,7 +13,6 @@ const LAYERS = [
       "config/config.module",
       "common/common.module",
       "metrics/metrics.module",
-      "feature-flags/feature-flags.module",
       "instance-settings/instance-settings.module",
       "health/health.module",
       "quota/quota.module",

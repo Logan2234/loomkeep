@@ -29,6 +29,9 @@ model InstanceSettings {
   supportEmail                   String  @default("")
   inactiveAccountDeletionEnabled Boolean @default(false)
   redirectVisitorsEnabled        Boolean @default(false)
+  // Temporary: the accounts trying the V2 interface, comma-separated emails
+  // (Admin › Feature flags). Dropped once the V2 is everyone's.
+  uiV2Emails                     String  @default("")
   updatedAt            DateTime @updatedAt
 }
 

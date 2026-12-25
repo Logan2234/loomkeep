@@ -1,6 +1,6 @@
 /* stylelint-disable at-rule-no-unknown */
 
-/* The V2 interface (see DESIGN.md), for the accounts on the `ui-v2` flag:
+/* The V2 interface (see DESIGN.md), for the accounts listed in Admin › Feature flags:
    `data-ui="v2"` on <html>, set by lib/shell/ui-version.ts. Tokens and shared
    classes are restyled here; a component's own utilities take a `v2:` variant.
    At launch this file replaces the V1 values in app.css. */

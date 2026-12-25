@@ -32,12 +32,18 @@ import type {
 import { LONG_REQUEST_TIMEOUT_MS, request } from "./core";
 import type {
   CreateAdminInvitationDto,
+  FeatureFlagsDto,
   SendAdminTestPushDto,
 } from "./generated/contracts";
 import { typedRequest } from "./generated/typed-request";
 import { limitParam, pageParam } from "./query-params";
 
 export const getAdminServices = () => typedRequest("/admin/services");
+
+export const getAdminFeatureFlags = () => typedRequest("/admin/feature-flags");
+
+export const updateAdminFeatureFlags = (body: FeatureFlagsDto) =>
+  typedRequest("/admin/feature-flags", { method: "PUT", body });
 
 export const getAdminUpdateStatus = () => typedRequest("/admin/update");
 

@@ -1,4 +1,4 @@
-import { ErrorCode, FeatureFlag } from "@loomkeep/shared/catalog";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import nodemailer, { Transporter } from "nodemailer";
@@ -7,8 +7,8 @@ import { AppException } from "../common/app.exception";
 import { resolveCopyLocale } from "../common/copy-locale.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
 import { primaryWebOrigin } from "../common/web-origin.util";
-import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import {
+  hasUiV2,
   instanceSetting,
   selfHostSetting,
 } from "../instance-settings/instance-settings.store";
@@ -100,10 +100,7 @@ export class MailService {
   /** The admin preview/test-send gallery, keyed by template. */
   private readonly gallery: ReturnType<typeof mailGallery>;
 
-  constructor(
-    private readonly quota: QuotaTrackerService,
-    private readonly flags: FeatureFlagsService,
-  ) {
+  constructor(private readonly quota: QuotaTrackerService) {
     const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } =
       process.env;
     const webOrigin = primaryWebOrigin(process.env.WEB_ORIGIN);
@@ -344,11 +341,9 @@ export class MailService {
 
   /** The redesigned emails go to the accounts that have the V2. */
   private layoutFor({ email, timezone }: MailRecipient): MailLayout {
-    // Unleash compares the listed emails case-sensitively.
-    const v2 = this.flags.isEnabled(FeatureFlag.UI_V2, false, {
-      email: email.toLowerCase(),
-    });
-    return v2 ? new MailLayoutV2(this.layoutConfig, timezone) : this.layout;
+    return hasUiV2(email)
+      ? new MailLayoutV2(this.layoutConfig, timezone)
+      : this.layout;
   }
 
   /** Whether the instance has a mailbox for visitors to write to, and a relay to reach it. */

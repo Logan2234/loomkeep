@@ -249,16 +249,6 @@ export class AdminService {
         envKeys: ["VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY"],
       },
       {
-        // isEnabled() already falls back to the caller's default when the
-        // client isn't configured or hasn't synced, so an unreachable
-        // Unleash never breaks anything — only presence is worth reporting.
-        key: "unleash",
-        label: "Unleash (flags)",
-        area: "SYSTEM",
-        required: false,
-        envKeys: ["UNLEASH_API_URL", "UNLEASH_API_TOKEN"],
-      },
-      {
         // Evaluated separately (see evaluateLicense): verified offline
         // (Ed25519 signature), nothing to probe over the network.
         key: "license",

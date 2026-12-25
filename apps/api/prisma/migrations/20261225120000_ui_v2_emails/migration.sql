@@ -1,0 +1,1 @@
+ALTER TABLE "InstanceSettings" ADD COLUMN "uiV2Emails" TEXT NOT NULL DEFAULT '';

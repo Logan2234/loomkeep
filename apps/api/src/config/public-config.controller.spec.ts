@@ -41,6 +41,15 @@ describe("PublicConfigController", () => {
     process.env.GIT_SHA = ORIGINAL_GIT_SHA;
   });
 
+  it("enforces plans only when the development variable says so", async () => {
+    await expect(makeController({}).controller.get()).resolves.toMatchObject({
+      premiumFeaturesEnabled: false,
+    });
+    await expect(
+      makeController({ PREMIUM_FEATURES_ENABLED: "true" }).controller.get(),
+    ).resolves.toMatchObject({ premiumFeaturesEnabled: true });
+  });
+
   it("shows a closed instance as open until its first account exists", async () => {
     const closed = { REGISTRATION_ENABLED: "false" };
 
@@ -138,6 +147,7 @@ describe("PublicConfigController", () => {
     delete process.env.GIT_SHA;
     const { controller } = makeController({ SOCIAL_ENABLED: "true" });
     await expect(controller.get()).resolves.toEqual({
+      premiumFeaturesEnabled: false,
       socialEnabled: true,
       chatEnabled: false,
       gamificationEnabled: false,
@@ -163,6 +173,7 @@ describe("PublicConfigController", () => {
     delete process.env.GIT_SHA;
     const { controller } = makeController({ GAMIFICATION_ENABLED: "true" });
     await expect(controller.get()).resolves.toEqual({
+      premiumFeaturesEnabled: false,
       socialEnabled: false,
       chatEnabled: false,
       gamificationEnabled: true,
@@ -188,6 +199,7 @@ describe("PublicConfigController", () => {
     delete process.env.GIT_SHA;
     const { controller } = makeController({});
     await expect(controller.get()).resolves.toEqual({
+      premiumFeaturesEnabled: false,
       socialEnabled: false,
       chatEnabled: false,
       gamificationEnabled: false,
@@ -213,6 +225,7 @@ describe("PublicConfigController", () => {
     delete process.env.GIT_SHA;
     const { controller } = makeController({ SOCIAL_ENABLED: "maybe" });
     await expect(controller.get()).resolves.toEqual({
+      premiumFeaturesEnabled: false,
       socialEnabled: false,
       chatEnabled: false,
       gamificationEnabled: false,
@@ -241,6 +254,7 @@ describe("PublicConfigController", () => {
       { accounts: 1 },
     );
     await expect(controller.get()).resolves.toEqual({
+      premiumFeaturesEnabled: false,
       socialEnabled: false,
       chatEnabled: false,
       gamificationEnabled: false,
@@ -273,6 +287,7 @@ describe("PublicConfigController", () => {
     delete process.env.GIT_SHA;
     const { controller } = makeController({});
     await expect(controller.get()).resolves.toEqual({
+      premiumFeaturesEnabled: false,
       socialEnabled: false,
       chatEnabled: false,
       gamificationEnabled: false,
@@ -298,6 +313,7 @@ describe("PublicConfigController", () => {
     delete process.env.GIT_SHA;
     const { controller } = makeController({ NODE_ENV: "production" });
     await expect(controller.get()).resolves.toEqual({
+      premiumFeaturesEnabled: false,
       socialEnabled: false,
       chatEnabled: false,
       gamificationEnabled: false,
@@ -337,6 +353,7 @@ describe("PublicConfigController", () => {
     process.env.GIT_SHA = "a1b2c3d4e5f6";
     const { controller } = makeController({});
     await expect(controller.get()).resolves.toEqual({
+      premiumFeaturesEnabled: false,
       socialEnabled: false,
       chatEnabled: false,
       gamificationEnabled: false,

@@ -3,7 +3,7 @@
  * vite.config.ts), which nonces its own scripts and app.html's. Those
  * directives are fixed at build time, but the images are built once for
  * every instance: the origins of the integrations an instance configures
- * (its API, Umami, GlitchTip, Unleash, Quackback) are only known at runtime,
+ * (its API, Umami, GlitchTip, Quackback) are only known at runtime,
  * from the same env vars the app reads, and are appended here.
  */
 
@@ -12,8 +12,7 @@ type Env = Partial<
     | "PUBLIC_API_URL"
     | "PUBLIC_GLITCHTIP_WEB_DSN"
     | "PUBLIC_QUACKBACK_URL"
-    | "PUBLIC_UMAMI_SCRIPT_URL"
-    | "PUBLIC_UNLEASH_FRONTEND_URL",
+    | "PUBLIC_UMAMI_SCRIPT_URL",
     string | undefined
   >
 >;
@@ -73,7 +72,6 @@ export function integrationSources(env: Env): Sources {
       api && api.replace(/^http/, "ws"),
       umami,
       originOf(env.PUBLIC_GLITCHTIP_WEB_DSN),
-      originOf(env.PUBLIC_UNLEASH_FRONTEND_URL),
       quackback,
     ),
     "frame-src": present(quackback),

@@ -49,15 +49,17 @@ annuelle vérifiée hors ligne. Ce que ça implique pour l'offre et les CGV :
   Variable : `LOOMKEEP_LICENSE_KEY`. Pas de contrôle en ligne.
 - Annuelle, réémise à chaque paiement, avec 14 jours de grâce. À expiration,
   `ee/` se désactive sans toucher aux données.
-- Tant que le flag `premium-features` est éteint, `ee/` reste actif partout
+- Tant que le premium n'est pas appliqué (`isPremiumEnforced`, faux jusqu'au
+  lancement ; la variable `PREMIUM_FEATURES_ENABLED` ne sert qu'au
+  développement), `ee/` reste actif partout
   sans clé : personne ne peut encore en acheter.
 - La clé privée ne quitte jamais la machine de Logan
   (`~/.loomkeep/license-signing-key.pem`, sauvegardée hors ligne : la perdre
   invalide toutes les clés émises). Signer :
   `pnpm --filter @loomkeep/api ee:license sign <clé privée> <titulaire> <expiration>`.
 - L'instance hébergée et le développement local suivent le même chemin, avec
-  une clé longue que Logan se signe ; les tests n'en ont pas besoin (flag
-  éteint).
+  une clé longue que Logan se signe ; les tests n'en ont pas besoin (premium
+  non appliqué).
 
 ## Contexte
 

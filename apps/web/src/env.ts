@@ -14,6 +14,4 @@ export const variables = defineEnvVars({
   PUBLIC_TURNSTILE_SITE_KEY: { public: true, schema: optionalString },
   PUBLIC_UMAMI_SCRIPT_URL: { public: true, schema: optionalString },
   PUBLIC_UMAMI_WEBSITE_ID: { public: true, schema: optionalString },
-  PUBLIC_UNLEASH_FRONTEND_TOKEN: { public: true, schema: optionalString },
-  PUBLIC_UNLEASH_FRONTEND_URL: { public: true, schema: optionalString },
 });

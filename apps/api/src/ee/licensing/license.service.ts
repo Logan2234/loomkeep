@@ -1,9 +1,8 @@
-import { FeatureFlag } from "@loomkeep/shared/catalog";
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
+import { isPremiumEnforced } from "../../common/premium.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
 import type { LicenseStatus } from "../../entitlements/license-status.types";
-import { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import {
   LICENSE_PUBLIC_KEY,
   type LicensePayload,
@@ -21,8 +20,7 @@ export class LicenseService {
   private readonly license: LicensePayload | null;
 
   constructor(
-    config: ConfigService,
-    private readonly flags: FeatureFlagsService,
+    private readonly config: ConfigService,
     entitlements: EntitlementService,
   ) {
     const key = config.get<string>("LOOMKEEP_LICENSE_KEY");
@@ -42,12 +40,12 @@ export class LicenseService {
   }
 
   /**
-   * Until the premium offer launches (the `premium-features` flag, see
+   * Until the premium offer launches (see
    * EntitlementService#isEffectivelyPremium), nobody can buy a key yet, so
    * the `ee/` features stay on everywhere, as they were before moving there.
    */
   isActive(now = new Date()): boolean {
-    if (!this.flags.isEnabled(FeatureFlag.PREMIUM_FEATURES, false)) return true;
+    if (!isPremiumEnforced(this.config)) return true;
     return this.license !== null && isLicenseCurrent(this.license, now);
   }
 

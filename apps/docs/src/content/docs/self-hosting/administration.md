@@ -60,6 +60,18 @@ naming every measure and the reason.
 
 To warn people ahead of a maintenance, write an
 [announcement strip](/self-hosting/instance-settings/#the-announcement-strip).
-To take part of the site down for a while, see
-[Feature flags](/self-hosting/optional-services/feature-flags/): per domain
-with Unleash, or the whole site with a marker file.
+To take the whole site down, create the file `docker/caddy-flags/maintenance`
+on the server: every visitor gets a maintenance page. Delete it to come back.
+It needs the [HTTPS override](/self-hosting/https/), since Caddy serves that
+page.
+
+```sh
+touch docker/caddy-flags/maintenance   # down
+rm docker/caddy-flags/maintenance      # back
+```
+
+## Feature flags
+
+**Admin › Feature flags** holds temporary switches, used to try a change on a
+few accounts before everyone gets it. Today there is one: the emails of the
+accounts that see the new interface, separated by commas.

@@ -65,7 +65,7 @@ for those who closed the previous one.
 
 It comes from your instance's API, so it is not shown while the API itself
 is down. To take the whole site down for a while, see
-[Feature flags](/self-hosting/optional-services/feature-flags/#taking-the-whole-site-down).
+[Maintenance](/self-hosting/administration/#maintenance).
 
 ## Domains
 

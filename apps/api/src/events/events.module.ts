@@ -2,7 +2,7 @@ import { Module } from "@nestjs/common";
 import { MetricsModule } from "../metrics/metrics.module";
 import { EventsGateway } from "./events.gateway";
 
-// PrismaService/ConfigService/FeatureFlagsService come from their global
+// PrismaService/ConfigService come from their global
 // modules; JwtService comes from AuthModule's JwtModule.register({ global:
 // true }). MetricsModule is the one real import here — it's a leaf module
 // (no dependency of its own back on this one), so it can't reintroduce the

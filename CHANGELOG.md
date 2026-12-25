@@ -15,6 +15,11 @@ history from before it was started.
 
 ### Breaking changes
 
+- Unleash is no longer used. Before upgrading, remove
+  `docker/docker-compose.unleash.yml` from `COMPOSE_FILE`; then delete the
+  `UNLEASH_*` and `PUBLIC_UNLEASH_*` variables and the `flags.` DNS record.
+  Paste the emails of your `ui-v2` flag into Admin › Feature flags. The
+  `unleash` database is no longer backed up offsite: drop it when you're done.
 - A start with pending migrations now dumps the database first, into the
   backups volume: keep room there. If the dump fails, the API stops before
   migrating; `PRE_MIGRATION_BACKUP=false` starts without it.
@@ -27,6 +32,8 @@ history from before it was started.
 
 ### Other changes
 
+- Admin › Feature flags: a new page to choose which accounts get the new
+  interface.
 - The weekly MusicBrainz catalog import can ping Healthchecks.io
   (`HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`), to report a failed or missed run.
 - In the app, the announcement strip sits above the page only: it no longer

@@ -28,6 +28,26 @@ export function setStoredInstanceSettings(
   stored = { ...values };
 }
 
+// The accounts that have the V2 interface: a temporary rollout list, not a
+// setting, so no env var overrides it.
+let uiV2Emails = new Set<string>();
+
+export function parseUiV2Emails(list: string): string[] {
+  const emails = list
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  return [...new Set(emails)];
+}
+
+export function setStoredUiV2Emails(list: string): void {
+  uiV2Emails = new Set(parseUiV2Emails(list));
+}
+
+export function hasUiV2(email: string): boolean {
+  return uiV2Emails.has(email.toLowerCase());
+}
+
 const TRUE_VALUES = new Set(["true", "1", "yes", "on"]);
 const FALSE_VALUES = new Set(["false", "0", "no", "off"]);
 

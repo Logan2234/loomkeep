@@ -1,10 +1,11 @@
 # Visual identity
 
 Two interfaces ship side by side until the V2 is finished. The V2 replaces the
-V1 screen by screen, for the accounts on the `ui-v2` flag only; everything
+V1 screen by screen, for the accounts listed in Admin › Feature flags
+only; everything
 after its section describes the V1, still what everyone else sees.
 
-## V2 (in progress, flag `ui-v2`)
+## V2 (in progress, behind a flag)
 
 **Concept:** dark first, clean and quiet; the posters give the light and the
 colour. No loom or weaving imagery.

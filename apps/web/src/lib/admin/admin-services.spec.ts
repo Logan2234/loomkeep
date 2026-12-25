@@ -12,7 +12,7 @@ const SERVICES = [
   service("steam"),
   service("quackback", { configured: true }),
   service("podcastindex", { comingSoon: true }),
-  service("unleash"),
+  service("license"),
   service("turnstile", { configured: true }),
 ];
 
@@ -31,6 +31,6 @@ describe("splitAdminServices", () => {
     const { listed, folded } = splitAdminServices(SERVICES, false);
 
     expect(keys(listed)).toEqual(["steam", "turnstile"]);
-    expect(keys(folded)).toEqual(["unleash"]);
+    expect(keys(folded)).toEqual(["license"]);
   });
 });

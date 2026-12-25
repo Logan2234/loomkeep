@@ -28,7 +28,7 @@ memory.
 
 ### Database connections
 
-The API keeps a pool of at most 10 connections to PostgreSQL, which accepts 100. The optional Unleash, GlitchTip and Umami services use the same
+The API keeps a pool of at most 10 connections to PostgreSQL, which accepts 100. The optional GlitchTip and Umami services use the same
 PostgreSQL: with them on, add up their pools and keep the total under
 `max_connections`.
 

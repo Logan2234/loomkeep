@@ -14,7 +14,6 @@ describe("integrationSources", () => {
         PUBLIC_GLITCHTIP_WEB_DSN: "https://key@errors.example.com/2",
         PUBLIC_QUACKBACK_URL: "https://feedback.example.com/",
         PUBLIC_UMAMI_SCRIPT_URL: "https://stats.example.com/script.js",
-        PUBLIC_UNLEASH_FRONTEND_URL: "https://flags.example.com/api/frontend",
       }),
     ).toEqual({
       "script-src": [
@@ -26,7 +25,6 @@ describe("integrationSources", () => {
         "wss://api.example.com",
         "https://stats.example.com",
         "https://errors.example.com",
-        "https://flags.example.com",
         "https://feedback.example.com",
       ],
       "frame-src": ["https://feedback.example.com"],
