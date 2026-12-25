@@ -35,16 +35,3 @@ scrape_configs:
     authorization:
       type: Bearer
       credentials_file: /etc/prometheus/secrets/metrics_token
-
-  # Healthchecks.io's per-project metrics endpoint — see
-  # https://docs.loomkeep.app/self-hosting/optional-services/monitoring/. Bearer token read at scrape time from a gitignored file so
-  # the API key stays out of this committed file.
-  - job_name: healthchecks
-    scrape_interval: 60s
-    scheme: https
-    metrics_path: /projects/7ccfcfc5-06a3-4a11-8991-f6e1c3595217/metrics/
-    static_configs:
-      - targets: ["healthchecks.io"]
-    authorization:
-      type: Bearer
-      credentials_file: /etc/prometheus/secrets/healthchecks_token

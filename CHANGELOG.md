@@ -22,6 +22,8 @@ history from before it was started.
   `HEALTHCHECKS_*_URL` variables from `.env` and their checks, and set up email
   or push so admins still hear about failures.
   `HEALTHCHECKS_OFFSITE_BACKUP_URL` stays.
+- `GET /api/public-stats/summary` and `HOMEPAGE_STATS_API_KEY` are removed:
+  a dashboard that read it should use the public API with a personal key.
 
 ### Other changes
 

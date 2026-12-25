@@ -66,8 +66,7 @@ WORKDIR /app/deploy
 # value changes on every single deploy, and an ARG/ENV pair placed earlier
 # would invalidate every layer below it — Docker's cache would never hit for
 # the slow pnpm install/build steps above. Exposed via GET
-# /api/public-stats/summary (see src/admin/public-stats.controller.ts) so
-# the Homepage "Version" widget can show what's actually running.
+# /api/config (see src/config/public-config.controller.ts).
 ARG GIT_SHA=unknown
 ENV GIT_SHA=$GIT_SHA
 

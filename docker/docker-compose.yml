@@ -120,8 +120,6 @@ services:
       # sets both to the real values once that add-on is enabled.
       UNLEASH_API_URL: ${UNLEASH_API_URL:-}
       UNLEASH_API_TOKEN: ${UNLEASH_API_TOKEN:-}
-      # Homepage dashboard's user-count widget auth — see hosted/docker-compose.homepage.yml.
-      HOMEPAGE_STATS_API_KEY: ${HOMEPAGE_STATS_API_KEY:-}
       # Prometheus scrape auth for /api/metrics — see docker-compose.observability.yml.
       METRICS_API_KEY: ${METRICS_API_KEY:-}
       # Quackback feedback widget SSO token signing — must match Quackback's own widget settings.

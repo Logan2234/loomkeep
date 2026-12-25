@@ -54,9 +54,6 @@ import { InstancePingService } from "./instance-ping.service";
 import { InstanceSurveyService } from "./instance-survey.service";
 import { MailAlertService } from "./mail-alert.service";
 import { ModerationActionService } from "./moderation-action.service";
-import { PublicStatsController } from "./public-stats.controller";
-import { PublicStatsGuard } from "./public-stats.guard";
-import { PublicStatsService } from "./public-stats.service";
 import { QuotaAlertService } from "./quota-alert.service";
 import { SelfHostSurveyController } from "./self-host-survey.controller";
 import { SelfHostSurveyService } from "./self-host-survey.service";
@@ -104,7 +101,6 @@ import { UpdateCheckService } from "./update-check.service";
     AdminImportsController,
     AdminReportsController,
     AdminStatsController,
-    PublicStatsController,
     InstancePingController,
     SelfHostSurveyController,
   ],
@@ -114,10 +110,8 @@ import { UpdateCheckService } from "./update-check.service";
     AdminService,
     AdminCacheService,
     AdminGuard,
-    PublicStatsGuard,
     AdminOverviewService,
     AdminUsersService,
-    PublicStatsService,
     AdminImportsService,
     AdminPushService,
     AdminAccountsStatsService,
