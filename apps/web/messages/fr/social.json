@@ -563,5 +563,8 @@
   "reviews_stat_public": "publiques",
   "chat_pins_of": "1 sur {count}",
   "chat_commands_open": "Joindre quelque chose",
-  "share_unknown_title": "Loomkeep ne connaît pas ce lien"
+  "share_unknown_title": "Loomkeep ne connaît pas ce lien",
+  "list_error_title": "Cette liste ne s'ouvre pas",
+  "reviews_mine_title": "Ta critique",
+  "reviews_useful_score": "Utile {score}"
 }

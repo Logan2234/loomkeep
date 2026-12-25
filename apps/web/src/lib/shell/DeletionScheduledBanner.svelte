@@ -32,7 +32,7 @@
   <div
     role="status"
     transition:slide={{ duration: reduced ? 0 : 200 }}
-    class="border-warning/50 bg-warning/10 mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-sm md:mr-20 md:ml-8">
+    class="border-warning/50 bg-warning/10 v2:rounded-[14px] v2:border-transparent v2:bg-surface mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-sm md:mr-20 md:ml-8">
     <Icon name="hourglass" class="text-warning h-5 w-5 shrink-0" />
     <p class="min-w-0 flex-1 basis-56">
       <span class="font-semibold">

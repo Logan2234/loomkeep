@@ -21,11 +21,10 @@
   import GameLanguagePill from "#lib/games/GameLanguagePill.svelte";
   import GameSessionDock from "#lib/games/GameSessionDock.svelte";
   import { isUiV2 } from "#lib/shell/ui-version.js";
-  import { goBack } from "#lib/shell/back-nav.svelte.js";
   import { appConfig } from "#lib/shell/config.svelte.js";
   import WorkFriendsStrip from "#lib/social/WorkFriendsStrip.svelte";
   import WorkSocialSection from "#lib/social/WorkSocialSection.svelte";
-  import Banner from "#lib/ui/Banner.svelte";
+  import PageError from "#lib/ui/PageError.svelte";
   import DetailHeroSkeleton from "#lib/ui/DetailHeroSkeleton.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import Lightbox from "#lib/ui/Lightbox.svelte";
@@ -239,12 +238,11 @@
 </svelte:head>
 
 {#if error}
-  <div class="mx-auto max-w-4xl px-5 py-6 md:px-8">
-    <Banner variant="error">{error}</Banner>
-    <a href="/app/games" onclick={goBack} class="btn btn-ghost mt-4">
-      ← {m.common_Games()}
-    </a>
-  </div>
+  <PageError
+    message={error}
+    icon="gamepad"
+    backHref="/app/games"
+    backLabel={m.common_Games()} />
 {/if}
 
 {#if detail && isUiV2()}

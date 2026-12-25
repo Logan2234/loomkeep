@@ -71,7 +71,7 @@
 
 <div
   role="status"
-  class="border-b text-sm {warning
+  class="v2:border-b-0 v2:bg-surface border-b text-sm {warning
     ? 'border-warning/50 bg-warning/15'
     : 'border-accent/25 bg-accent/10'}">
   <!-- Lined up with the page under it. In the app, the notification bell is

@@ -65,6 +65,13 @@ html[data-ui="v2"] :is(code, kbd, pre) {
 }
 
 @layer components {
+  html[data-ui="v2"].dark .menu-panel {
+    --surface: #23262f;
+    --surface-2: #30343f;
+    --hover: #2a2d37;
+    --border: #3a3f4c;
+  }
+
   html[data-ui="v2"] {
     .btn {
       @apply min-h-11 rounded-[10px] font-bold transition-[background-color,color,box-shadow,transform] duration-150 ease-out active:scale-[0.96] active:brightness-100;
@@ -100,6 +107,20 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       .btn-danger:hover {
         color: var(--bg);
       }
+    }
+
+    /* A popover floats above the page: one step lighter than a surface in the
+       dark, its rows' hover included, and no outline. */
+    .menu-panel {
+      @apply rounded-[14px] border-transparent shadow-xl;
+    }
+
+    .menu-panel:has(> .menu-item) {
+      @apply p-1.5;
+    }
+
+    .menu-panel > .menu-item {
+      @apply min-h-10 rounded-[9px] font-semibold;
     }
 
     .btn-icon {
