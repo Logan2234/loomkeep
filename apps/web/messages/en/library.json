@@ -68,7 +68,6 @@
   "calendar_week_strip": "The next 7 days",
   "calendar_strip_count_one": "1 release",
   "calendar_strip_count_many": "{count} releases",
-  "calendar_later": "Later",
   "calendar_strip_none": "{day}: nothing scheduled",
   "calendar_strip_one": "{day}: 1 release",
   "calendar_strip_many": "{day}: {count} releases",
@@ -379,7 +378,6 @@
   "starter_hint_touch": "Swipe the card, tap it to turn it over. Hold ✓ for a favourite.",
   "starter_entry_title": "What have you already seen, played or read?",
   "starter_entry_desc": "Ten well-known works, one swipe each.",
-  "starter_entry_action": "Play a batch",
   "starter_hint_answer": "answer",
   "starter_hint_favorite": "favourite",
   "starter_hint_flip": "turn over",
@@ -387,10 +385,6 @@
   "starter_key_shift": "Shift",
   "starter_key_space": "Space",
   "starter_favorite_stamp": "Favourite",
-  "starter_another_media": "Another batch of video",
-  "starter_another_games": "Another batch of games",
-  "starter_another_books": "Another batch of books",
-  "starter_another_music": "Another batch of albums",
   "starter_pages": "{count} pages",
   "starter_tracks": "{count} tracks",
   "starter_no_overview": "No synopsis for this one.",
@@ -487,5 +481,6 @@
   "library_added_title": "It's in your library",
   "import_done_from": "Your {source} import is complete.",
   "quick_add_lists_question": "In a list too?",
-  "quick_add_recognized": "Recognized from {site}"
+  "quick_add_recognized": "Recognized from {site}",
+  "starter_another": "Ten more titles"
 }

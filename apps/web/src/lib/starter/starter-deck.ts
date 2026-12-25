@@ -113,18 +113,6 @@ export function nextDomain(
   return domains[(domains.indexOf(domain) + 1) % domains.length];
 }
 
-const ANOTHER: Record<StarterDomain, () => string> = {
-  MEDIA: m.starter_another_media,
-  GAMES: m.starter_another_games,
-  BOOKS: m.starter_another_books,
-  MUSIC: m.starter_another_music,
-};
-
-/** "Another batch of games": the recap's main button. */
-export function anotherLabel(domain: StarterDomain): string {
-  return ANOTHER[domain]();
-}
-
 /** "Move on to games": the recap's button to the next domain. */
 export function moveToLabel(domain: StarterDomain): string {
   return MOVE_TO[domain]();

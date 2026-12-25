@@ -403,6 +403,15 @@ signed in is sent to the app, not to the sign-in page.
 lit by its cover, which stays once added. Up to six lists are chips. A link
 Loomkeep doesn't know leaves a search field.
 
+**Arriving** (`OnboardingWizard`): the steps in a plain rail, a check once done,
+no numbers and no dashed lines. A chosen domain is a tile filled with its own
+color.
+
+**First steps** (`FirstSteps`, on the home page only): one block, one thing to do
+at a time. The starter deck comes first while the library is thin, then the
+checklist; "Later" puts the deck off and leaves it in the list, "Skip" is for
+good. No floating pill on the other pages.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.

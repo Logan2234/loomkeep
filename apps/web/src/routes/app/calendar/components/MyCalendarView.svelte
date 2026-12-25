@@ -269,7 +269,7 @@
               <span class="timecode text-xs tracking-widest uppercase">
                 {band === "nextWeek"
                   ? m.calendar_next_week()
-                  : m.calendar_later()}
+                  : m.common_later()}
               </span>
               <div class="bg-border h-px flex-1"></div>
             </div>
