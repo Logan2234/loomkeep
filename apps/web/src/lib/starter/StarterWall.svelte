@@ -20,6 +20,7 @@
   import { successFeedback } from "#lib/native/haptics.js";
   import { m } from "#lib/paraglide/messages.js";
   import { deckSoundOn, playChime, setDeckSound } from "#lib/ui/deck-sound.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Icon from "#lib/ui/Icon.svelte";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
@@ -32,9 +33,9 @@
   import StarterTierUp from "./StarterTierUp.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
   import { useQueryClient } from "@tanstack/svelte-query";
+  import { onDestroy } from "svelte";
   import { fade, scale } from "svelte/transition";
   import {
-    anotherLabel,
     kindLabel,
     moveToLabel,
     nextDomain,
@@ -197,6 +198,8 @@
   }));
 
   const queryClient = useQueryClient();
+  // Its works were answered since: the next visit deals again.
+  onDestroy(() => queryClient.removeQueries({ queryKey: keys.starter.all() }));
   const lotFinished = createApiMutation(() => ({
     mutate: (d: StarterDomain) => queued(() => finishStarterLot(d)),
     // Books and games are slow to deal: the next lot is fetched while the
@@ -282,6 +285,7 @@
   }
 
   const coarse = isCoarsePointer();
+  const v2 = isUiV2();
 
   function celebrate(node: HTMLElement) {
     if (answered === 0) return;
@@ -325,15 +329,27 @@
           role="tab"
           aria-selected={d === domain}
           title={DOMAINS[d].label}
-          class="border-border flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors duration-150 {aside
+          class="border-border v2:rounded-[11px] v2:border-transparent v2:px-3.5 v2:py-2 v2:text-[15px] flex items-center justify-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors duration-150 {aside
             ? 'md:justify-start'
             : ''} {d === domain
-            ? 'bg-accent border-accent text-accent-fg'
-            : 'text-dim hover:text-fg'}"
+            ? 'bg-accent border-accent text-accent-fg v2:bg-fg v2:text-bg'
+            : 'text-dim v2:bg-surface-2 v2:text-soft hover:text-fg'}"
           onclick={() => moveTo(d)}>
-          <Icon name={DOMAINS[d].icon} class="h-4 w-4" />
+          <span
+            class="contents"
+            style:color={v2 && d !== domain ? DOMAINS[d].accent : undefined}>
+            <Icon name={DOMAINS[d].icon} class="h-4 w-4" />
+          </span>
           <!-- The onboarding's side column has room for the name. -->
-          <span class={aside ? "max-md:sr-only" : "sr-only"}>
+          <!-- A phone has room for three names, or the current one's. -->
+          <span
+            class={aside && !v2
+              ? "max-md:sr-only"
+              : v2 && (domains.length < 4 || d === domain)
+                ? ""
+                : v2 && aside
+                  ? "max-md:sr-only"
+                  : "sr-only"}>
             {DOMAINS[d].label}
           </span>
           {#if added[d] > 0}
@@ -442,7 +458,7 @@
             <div
               class="absolute inset-x-0 bottom-0 rounded-b-3xl bg-linear-to-t from-black/85 to-transparent px-5 pt-20 pb-5 text-white">
               <span
-                class="mr-1.5 rounded-full bg-white/20 px-2 py-0.5 text-[0.6rem] font-bold tracking-wider uppercase">
+                class="v2:text-xs v2:font-semibold v2:tracking-normal v2:normal-case mr-1.5 rounded-full bg-white/20 px-2 py-0.5 text-[0.6rem] font-bold tracking-wider uppercase">
                 {kindLabel(work.kind)}
               </span>
               {#if work.year}
@@ -471,7 +487,8 @@
               class="flex h-full flex-col items-center justify-center-safe gap-4 overflow-y-auto text-center"
               in:fade={{ duration: prefersReducedMotion() ? 0 : 200 }}
               use:celebrate>
-              <span class="timecode text-dim text-xs uppercase">
+              <span
+                class="timecode text-dim v2:text-sm v2:normal-case text-xs uppercase">
                 {m.starter_lot({ lot, domain: DOMAINS[domain].label })}
               </span>
               <!-- The lot on a strip of film, frame by frame. -->
@@ -511,7 +528,8 @@
                   {earned ? rankLabel(domain, earned) : m.starter_done_title()}
                 </h2>
                 {#if nextTier}
-                  <span class="timecode text-dim text-xs uppercase">
+                  <span
+                    class="timecode text-dim v2:text-sm v2:normal-case text-xs uppercase">
                     {nextTierHint(nextTier)}
                   </span>
                 {/if}
@@ -541,7 +559,7 @@
               </div>
               <div class="flex w-full flex-col gap-2.5">
                 <button type="button" class="btn btn-primary" onclick={another}>
-                  {anotherLabel(domain)}
+                  {m.starter_another()}
                 </button>
                 {#if following}
                   <button

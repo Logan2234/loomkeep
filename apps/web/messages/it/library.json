@@ -68,7 +68,6 @@
   "calendar_week_strip": "I prossimi 7 giorni",
   "calendar_strip_count_one": "1 uscita",
   "calendar_strip_count_many": "{count} uscite",
-  "calendar_later": "Più avanti",
   "calendar_strip_none": "{day}: niente in programma",
   "calendar_strip_one": "{day}: 1 uscita",
   "calendar_strip_many": "{day}: {count} uscite",
@@ -379,7 +378,6 @@
   "starter_hint_touch": "Scorri la carta, toccala per girarla. Tieni premuto ✓ per un preferito.",
   "starter_entry_title": "Cosa hai già visto, giocato o letto?",
   "starter_entry_desc": "Dieci opere famose, un gesto ciascuna.",
-  "starter_entry_action": "Gioca un lotto",
   "starter_hint_answer": "rispondere",
   "starter_hint_favorite": "preferito",
   "starter_hint_flip": "girare",
@@ -387,10 +385,6 @@
   "starter_key_shift": "Maiusc",
   "starter_key_space": "Spazio",
   "starter_favorite_stamp": "Preferito",
-  "starter_another_media": "Un altro lotto di video",
-  "starter_another_games": "Un altro lotto di giochi",
-  "starter_another_books": "Un altro lotto di libri",
-  "starter_another_music": "Un altro lotto di album",
   "starter_pages": "{count} pagine",
   "starter_tracks": "{count} brani",
   "starter_no_overview": "Nessuna trama per questa.",
@@ -487,5 +481,6 @@
   "library_added_title": "È nella tua libreria",
   "import_done_from": "La tua importazione da {source} è completata.",
   "quick_add_lists_question": "Anche in una lista?",
-  "quick_add_recognized": "Riconosciuto da {site}"
+  "quick_add_recognized": "Riconosciuto da {site}",
+  "starter_another": "Altri dieci titoli"
 }

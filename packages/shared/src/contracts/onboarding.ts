@@ -1,5 +1,5 @@
 /**
- * The "Première séance" gamified checklist is separate from
+ * The "First steps" gamified checklist is separate from
  * the mandatory first-run `OnboardingWizard` (domains/theme/notifications):
  * this one is a discreet, non-blocking checklist that rewards a tour of the
  * app's core actions at the user's own pace, once the wizard is closed.

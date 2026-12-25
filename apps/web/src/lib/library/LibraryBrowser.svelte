@@ -1327,7 +1327,7 @@
                   <a
                     href={`/app/starter?domain=${domain}`}
                     class="btn btn-ghost">
-                    {m.starter_entry_action()}
+                    {m.starter_title()}
                   </a>
                 {/if}
               </div>

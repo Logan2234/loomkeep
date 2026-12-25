@@ -23,7 +23,7 @@ const ONBOARDING_SOCIAL_STEPS: OnboardingStepKey[] = ["create_list", "comment"];
 const COMPLETION_ACHIEVEMENT_KEY = "premiere_seance";
 
 /**
- * "Première séance" is a discreet, self-paced checklist of first actions
+ * "First steps" is a discreet, self-paced checklist of first actions
  * — separate from the mandatory first-run `OnboardingWizard` (settings, not
  * a tour of the app). No step grants XP on its own; the only reward is `premiere_seance`
  * (achievements/registry.ts), unlocked once every applicable step is done

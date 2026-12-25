@@ -39,6 +39,9 @@ history from before it was started.
   other.
 - The activity feed and its notifications read more clearly: "watched 4 episodes
   of The Bear", "loved that you finished Severance".
+- The welcome checklist and its achievement are now called "First steps".
+- Opening the starter deck again right after a visit deals new works, not the
+  ones just answered.
 - Podcasts, in early access: turn them on in Settings › Domains to search
   shows, follow them with a status, a rating and notes, tick the episodes you
   listen to, put them in lists and export them, and bring your subscriptions

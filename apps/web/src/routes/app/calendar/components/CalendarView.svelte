@@ -296,7 +296,7 @@
         m.calendar_next_week(),
         plan.nextWeek,
       )}
-      {@render stretch("calendar-later", m.calendar_later(), plan.later)}
+      {@render stretch("calendar-later", m.common_later(), plan.later)}
     </div>
   {/if}
 {/if}

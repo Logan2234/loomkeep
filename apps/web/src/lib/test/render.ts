@@ -12,10 +12,11 @@ import QueryHarness from "./QueryHarness.svelte";
 export function renderWithQuery<C extends Component<any>>(
   component: C,
   props: ComponentProps<C>,
-) {
-  const client = new QueryClient({
+  /** The one of an earlier render, to come back to a page. */
+  client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
-  });
+  }),
+) {
   const result = render(QueryHarness, { props: { client, component, props } });
   const instance = () => result.component.instance() as ReturnType<C>;
   return { ...result, client, instance };

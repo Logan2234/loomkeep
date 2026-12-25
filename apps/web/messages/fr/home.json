@@ -32,7 +32,7 @@
   "onboarding_welcome_import_body": "Ce que tu as noté sur TV Time, Trakt, Letterboxd ou Goodreads peut te suivre ici.",
   "onboarding_welcome_android_title": "Aussi sur Android",
   "onboarding_welcome_android_body": "Une vraie app, des widgets sur ton écran d'accueil, des alertes où tu réponds sans l'ouvrir.",
-  "onboarding_welcome_young": "Loomkeep est un projet jeune. Une idée, un bug ? Réglages › Aide et support : je lis tout.",
+  "onboarding_welcome_young": "Loomkeep est un projet jeune. Une idée, un bug ? Paramètres › Aide et support : je lis tout.",
   "onboarding_hint_swipe": "Glisse ou touche Commencer",
   "onboarding_hint_keys": "pour passer d'une étape à l'autre",
   "onboarding_start": "Commencer",
@@ -52,7 +52,7 @@
   "onboarding_profile_access_title": "Qui voit ton profil ?",
   "onboarding_settings_title": "À ta façon",
   "onboarding_settings_intro": "Trois choix rapides. Le reste suit ton appareil.",
-  "onboarding_settings_theme_desc": "La salle, lumières éteintes, ou le programme, sur papier.",
+  "onboarding_settings_theme_desc": "Sombre, clair, ou comme ton appareil.",
   "onboarding_settings_services_title": "Tes services",
   "onboarding_settings_services_desc": "Mis en avant dans « Où regarder ». Offres pour : {region}.",
   "onboarding_settings_notify_desc": "Un épisode, un film ou un jeu que tu suis sort : il arrive dans ton résumé.",
@@ -65,8 +65,8 @@
   "onboarding_settings_push_denied_browser": "Bloquées par le navigateur. Tu peux les rouvrir depuis le cadenas de la barre d'adresse.",
   "onboarding_settings_email_label": "Résumé par e-mail",
   "onboarding_settings_email_desc": "Les sorties de ta semaine, une fois par semaine.",
-  "onboarding_settings_later": "Tout se change plus tard dans Réglages",
-  "onboarding_settings_device": "Langue ({language}) et fuseau horaire ({timezone}) viennent de ton appareil. Tout se change dans Réglages.",
+  "onboarding_settings_later": "Tout se change plus tard dans Paramètres",
+  "onboarding_settings_device": "Langue ({language}) et fuseau horaire ({timezone}) viennent de ton appareil. Tout se change dans Paramètres.",
   "onboarding_done_title": "Tout est prêt.",
   "onboarding_done_intro": "Voici ta carte de membre. À toi de la remplir.",
   "onboarding_done_member_since": "Membre depuis le {date}",
@@ -494,5 +494,7 @@
   "home_title_podcasts": "Podcasts à écouter",
   "home_podcasts_to_listen": "À écouter",
   "home_widget_podcasts_description": "Les émissions qui ont des épisodes en attente, et combien.",
-  "home_podcasts_up_to_date": "Tu es à jour dans tes podcasts."
+  "home_podcasts_up_to_date": "Tu es à jour dans tes podcasts.",
+  "first_steps_fill": "Remplis ta bibliothèque",
+  "first_steps_all": "Toutes les étapes"
 }

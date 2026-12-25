@@ -23,6 +23,7 @@
   import DesktopSidebar from "#lib/shell/sidebars/DesktopSidebar.svelte";
   import SkipLink from "#lib/shell/SkipLink.svelte";
   import { layout } from "#lib/shell/layout.svelte.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import MobileLayout from "#lib/shell/sidebars/MobileLayout.svelte";
   import { useEeLock } from "#lib/ee/license.svelte.js";
   import ProgrammeBoardDesktop from "#lib/ee/nav/ProgrammeBoardDesktop.svelte";
@@ -122,7 +123,8 @@
   <!-- Mounting triggers level-up bubbles; achievement unlocks can also arrive live. -->
   <UnlockBubble />
   <WidgetIdentify />
-  <OnboardingWidget />
+  <!-- The V2 keeps it on the home page. -->
+  {#if !isUiV2()}<OnboardingWidget />{/if}
   <CreatorPeek />
   {#if appConfig.chatEnabled}
     <ChatRealtime />

@@ -12,6 +12,7 @@
   import HomeGrid from "#lib/home/HomeGrid.svelte";
   import HomeStatPills from "#lib/home/HomeStatPills.svelte";
   import PhoneHome from "#lib/home/PhoneHome.svelte";
+  import FirstSteps from "#lib/onboarding/FirstSteps.svelte";
   import OnboardingCard from "#lib/onboarding/OnboardingCard.svelte";
   import StarterEntryCard from "#lib/starter/StarterEntryCard.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
@@ -90,10 +91,12 @@
     <SeasonDecor slot="header" />
     {#if layout.compact}
       {#if appConfig.gamificationEnabled}<HomeStatPills />{/if}
-      <div data-welcome-land><OnboardingCard /></div>
+      {#if !isUiV2()}
+        <div data-welcome-land><OnboardingCard /></div>
+      {/if}
     {/if}
 
-    <StarterEntryCard />
+    {#if isUiV2()}<FirstSteps />{:else}<StarterEntryCard />{/if}
 
     {#if layout.compact}<PhoneHome />{:else}<HomeGrid {widgets} />{/if}
 

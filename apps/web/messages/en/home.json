@@ -52,7 +52,7 @@
   "onboarding_profile_access_title": "Who sees your profile?",
   "onboarding_settings_title": "Your way",
   "onboarding_settings_intro": "Three quick choices. The rest follows your device.",
-  "onboarding_settings_theme_desc": "The theater, lights off, or the programme, on paper.",
+  "onboarding_settings_theme_desc": "Dark, light, or as your device goes.",
   "onboarding_settings_services_title": "Your services",
   "onboarding_settings_services_desc": "Shown first in \"Where to watch\". Offers for: {region}.",
   "onboarding_settings_notify_desc": "An episode, a movie or a game you follow comes out: it lands in your digest.",
@@ -494,5 +494,7 @@
   "home_title_podcasts": "Podcasts to listen to",
   "home_podcasts_to_listen": "To listen to",
   "home_widget_podcasts_description": "The shows with new episodes waiting, and how many.",
-  "home_podcasts_up_to_date": "You're up to date with your podcasts."
+  "home_podcasts_up_to_date": "You're up to date with your podcasts.",
+  "first_steps_fill": "Fill your library",
+  "first_steps_all": "All the steps"
 }

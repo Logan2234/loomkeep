@@ -12,6 +12,7 @@ export const STORAGE_KEYS = {
   lastKnownPrefix: "lk-last-known-",
   reviewDraftPrefix: "lk-review-draft-",
   onboardingStep: "lk-onboarding-step",
+  starterPostponed: "lk-starter-postponed",
   acquisitionSourceOrder: "lk-acquisition-source-order",
   dismissedNews: "lk-news-banner-dismissed",
   reauthMethod: "lk-reauth-method",

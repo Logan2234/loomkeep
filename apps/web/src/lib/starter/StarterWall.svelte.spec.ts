@@ -110,7 +110,7 @@ describe("StarterWall", () => {
     // The next lot is on its way before the user asks for it.
     await waitFor(() => expect(deck.lots()).toBe(2));
     await userEvent.click(
-      screen.getByRole("button", { name: m.starter_another_media() }),
+      screen.getByRole("button", { name: m.starter_another() }),
     );
     expect(await screen.findByText("Inception 2")).toBeTruthy();
     expect(deck.lots()).toBe(2);
@@ -184,5 +184,21 @@ describe("StarterWall", () => {
         name: m.starter_rank_media_bronze(),
       }),
     ).toBeTruthy();
+  });
+
+  it("deals again when the page is opened again", async () => {
+    const deck = stubDeck();
+    const { client, unmount } = renderWithQuery(StarterWall, {
+      onfinish: vi.fn(),
+    });
+    await screen.findByText("Inception 1");
+    await userEvent.click(
+      screen.getByRole("button", { name: m.starter_want_media() }),
+    );
+    unmount();
+
+    renderWithQuery(StarterWall, { onfinish: vi.fn() }, client);
+    expect(await screen.findByText("Inception 2")).toBeTruthy();
+    expect(deck.lots()).toBe(2);
   });
 });
