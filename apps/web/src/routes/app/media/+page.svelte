@@ -28,7 +28,7 @@
   import type {
     LibraryLoadParams,
     PileLoadParams,
-  } from "#lib/library/LibraryBrowser.svelte";
+  } from "#lib/library/library-filters.svelte.js";
   import Icon from "#lib/ui/Icon.svelte";
   import { notePreview } from "#lib/chat/chat-markdown.js";
   import LibraryBrowser from "#lib/library/LibraryBrowser.svelte";
@@ -56,13 +56,13 @@
   } from "#lib/ui/format.js";
   import {
     ownershipText,
-    type LibraryBulkActions,
+    bulkActions,
     type LibraryColumn,
     type LibraryItemView,
     COMMON_LIBRARY_SORTS,
   } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { type MediaType, Domain } from "@loomkeep/shared/enums";
+  import { Domain } from "@loomkeep/shared/enums";
   import {
     MEDIA_BULK_STATUSES,
     type MediaSortKey,
@@ -210,49 +210,49 @@
     },
   ];
 
-  const BULK: LibraryBulkActions = {
+  const BULK = bulkActions({
     statusOptions: MEDIA_BULK_STATUSES.map((value) => ({
       value,
       label: MEDIA_STATUS_META[value].label,
     })),
     ownershipOptions: MEDIA_OWNERSHIP_STATUS_OPTIONS,
     ownershipSources: MEDIA_OWNERSHIP_SOURCES,
-    update: (dto) =>
-      bulkUpdateLibraryEntries(
-        dto as Parameters<typeof bulkUpdateLibraryEntries>[0],
-      ),
+    update: bulkUpdateLibraryEntries,
     remove: bulkDeleteLibraryEntries,
-  };
+  });
 
   const mode = $derived(sagasMode(page.url));
 
-  const load = (params: LibraryLoadParams) =>
+  const load = (
+    params: LibraryLoadParams<"MEDIA", MediaFilterStatus, MediaSortKey>,
+  ) =>
     listLibrary({
       query: params.query,
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
       onMyServices: params.onMyServices,
-      statuses: params.statuses as MediaFilterStatus[],
-      types: params.extra as MediaType[],
-      sort: params.sort as MediaSortKey,
+      statuses: params.statuses,
+      types: params.extra,
+      sort: params.sort,
       order: params.order,
       page: params.page,
     });
 
-  const pileFilters = (params: PileLoadParams) => ({
+  const pileFilters = (params: PileLoadParams<"MEDIA", MediaFilterStatus>) => ({
     query: params.query,
     favorite: params.favoritesOnly,
     loan: params.loan ?? undefined,
     onMyServices: params.onMyServices,
-    statuses: params.statuses as MediaFilterStatus[],
-    types: params.extra as MediaType[],
+    statuses: params.statuses,
+    types: params.extra,
   });
 
-  const loadPile = (params: PileLoadParams) =>
+  const loadPile = (params: PileLoadParams<"MEDIA", MediaFilterStatus>) =>
     getLibraryPile(pileFilters(params));
 
-  const loadStatusCounts = (params: PileLoadParams) =>
-    getLibraryStatusCounts(pileFilters(params));
+  const loadStatusCounts = (
+    params: PileLoadParams<"MEDIA", MediaFilterStatus>,
+  ) => getLibraryStatusCounts(pileFilters(params));
 </script>
 
 {#snippet modeSwitch()}

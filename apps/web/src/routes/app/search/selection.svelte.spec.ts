@@ -37,12 +37,19 @@ describe("Search page selection", () => {
             year: 2017,
             coverUrl: null,
             isAdult: false,
+            via: [],
           })),
         }),
       ),
       http.get(apiUrl("/games"), () =>
         HttpResponse.json({
-          items: [{ id: "entry-3", game: { sourceId: "1022" } }],
+          items: [
+            {
+              id: "entry-3",
+              status: "BACKLOG",
+              game: { sourceId: "1022" },
+            },
+          ],
           page: 1,
           limit: 50,
           hasMore: false,
@@ -106,6 +113,7 @@ describe("Search page selection", () => {
               year: 2017,
               coverUrl: null,
               isAdult: false,
+              via: [],
             },
           ],
         }),
@@ -157,6 +165,7 @@ describe("Search page selection", () => {
             year: 2017,
             coverUrl: null,
             isAdult: false,
+            via: [],
           })),
         }),
       ),

@@ -8,7 +8,10 @@ import { type SelectOption } from "#lib/types/select-option.js";
 
 import { ownershipSourceLabel } from "#lib/constants/ownership-sources.js";
 import { m } from "#lib/paraglide/messages.js";
-import type { SavedViewDomain } from "@loomkeep/shared/contracts";
+import type {
+  SavedViewDomain,
+  SESSION_FILTER_PAUSED,
+} from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
 import { joinMeta } from "../ui/format";
 import { readStorage, removeStorage, writeStorage } from "../ui/local-storage";
@@ -194,6 +197,11 @@ export type BulkUpdateEntries = Omit<
   "status" | "ownershipStatus"
 > & { status?: string; ownershipStatus?: string };
 
+type BulkUpdateOf<Status extends string, Ownership extends string> = Omit<
+  BulkUpdateEntries,
+  "status" | "ownershipStatus"
+> & { status?: Status; ownershipStatus?: Ownership };
+
 /** A library's bulk actions, wired to its domain's endpoints. */
 export interface LibraryBulkActions {
   statusOptions: SelectOption[];
@@ -203,6 +211,30 @@ export interface LibraryBulkActions {
   ownershipSources: Record<string, string[]>;
   update: (dto: BulkUpdateEntries) => Promise<BulkEntriesResultDto>;
   remove: (target: BulkEntriesTargetBody) => Promise<BulkEntriesResultDto>;
+}
+
+/**
+ * A domain's bulk actions, its options held to what its endpoint takes: the
+ * library's shared components only see strings.
+ */
+export function bulkActions<Status extends string, Ownership extends string>(
+  actions: Omit<
+    LibraryBulkActions,
+    "statusOptions" | "ownershipOptions" | "update"
+  > & {
+    // The books' and games' pages also offer their "paused" filter here, which
+    // the bulk endpoints refuse (BG-46 in docs/audit-refacto.md).
+    statusOptions: SelectOption<Status | typeof SESSION_FILTER_PAUSED>[];
+    ownershipOptions: SelectOption<Ownership>[];
+    update: (
+      dto: BulkUpdateOf<Status, Ownership>,
+    ) => Promise<BulkEntriesResultDto>;
+  },
+): LibraryBulkActions {
+  return {
+    ...actions,
+    update: (dto) => actions.update(dto as BulkUpdateOf<Status, Ownership>),
+  };
 }
 
 /** In-place editing of a table row (desktop only, outside selection mode). */

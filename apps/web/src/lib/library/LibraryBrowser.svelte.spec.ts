@@ -22,10 +22,11 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createRawSnippet } from "svelte";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import LibraryBrowser, {
-  type LibraryLoadParams,
-  type PileLoadParams,
-} from "./LibraryBrowser.svelte";
+import type {
+  LibraryLoadParams,
+  PileLoadParams,
+} from "./library-filters.svelte";
+import LibraryBrowser from "./LibraryBrowser.svelte";
 
 vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
