@@ -5,6 +5,8 @@ import { JobsModule } from "../jobs/jobs.module";
 import { ListsModule } from "../lists/lists.module";
 import { ReviewsModule } from "../reviews/reviews.module";
 import { UserGatesModule } from "../users/user-gates.module";
+import { BookBrowseService } from "./book-browse.service";
+import { BookDetailService } from "./book-detail.service";
 import { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
 import { BookMilestonesService } from "./book-milestones.service";
@@ -29,6 +31,8 @@ import { ReadingGoalService } from "./reading-goal.service";
   ],
   controllers: [BooksController],
   providers: [
+    BookDetailService,
+    BookBrowseService,
     BooksDomainAdapter,
     BookItemService,
     BookLibraryService,
@@ -40,6 +44,7 @@ import { ReadingGoalService } from "./reading-goal.service";
     OpenLibraryProvider,
   ],
   exports: [
+    BookBrowseService,
     BooksDomainAdapter,
     BookItemService,
     BookLibraryService,

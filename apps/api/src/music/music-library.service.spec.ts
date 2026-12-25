@@ -3,6 +3,7 @@ import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import { stubEvents, stubXp } from "../test-utils/stubs";
+import { MusicBrowseService } from "./music-browse.service";
 import type { MusicItemService } from "./music-item.service";
 import { MusicLibraryService } from "./music-library.service";
 import { RelistenService } from "./relisten.service";
@@ -119,17 +120,23 @@ describe("MusicLibraryService relistens", () => {
     } as unknown as PrismaService;
     const bus = entryEventBus({ xp: stubXp() });
     const emit = vi.spyOn(bus, "emitAsync");
+    const reviews = {
+      getRating: vi.fn().mockResolvedValue(null),
+    } as unknown as import("../reviews/review.service").ReviewService;
     const service = new MusicLibraryService(
       prisma,
       {} as MusicItemService,
-      {
-        getRating: vi.fn().mockResolvedValue(null),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      reviews,
       bus,
       stubEvents(),
       {} as import("../lists/list.service").ListService,
     );
-    const relistens = new RelistenService(prisma, bus, service);
+    const relistens = new RelistenService(
+      prisma,
+      bus,
+      service,
+      new MusicBrowseService(prisma, reviews),
+    );
     return { service, relistens, prisma, emit };
   }
 
@@ -223,30 +230,23 @@ describe("MusicLibraryService relistens", () => {
   });
 });
 
-describe("MusicLibraryService.listEntries", () => {
+describe("MusicBrowseService.listEntries", () => {
   function setup() {
     const findMany = vi.fn().mockResolvedValue([]);
     const prisma = {
       musicItem: { findUnique: vi.fn().mockResolvedValue(null) },
       musicEntry: { findMany, count: vi.fn().mockResolvedValue(0) },
     } as unknown as PrismaService;
-    const service = new MusicLibraryService(
-      prisma,
-      {} as MusicItemService,
-      {
-        getRatings: vi.fn().mockResolvedValue(new Map()),
-      } as unknown as import("../reviews/review.service").ReviewService,
-      entryEventBus({ xp: stubXp() }),
-      stubEvents(),
-      {} as import("../lists/list.service").ListService,
-    );
-    return { service, findMany };
+    const musicBrowse = new MusicBrowseService(prisma, {
+      getRatings: vi.fn().mockResolvedValue(new Map()),
+    } as unknown as import("../reviews/review.service").ReviewService);
+    return { musicBrowse, findMany };
   }
 
   it("keeps only the release types asked for", async () => {
-    const { service, findMany } = setup();
+    const { musicBrowse, findMany } = setup();
 
-    await service.listEntries("user-1", { albumTypes: ["EP", "Single"] });
+    await musicBrowse.listEntries("user-1", { albumTypes: ["EP", "Single"] });
 
     expect(findMany.mock.calls[0][0].where.musicItem).toEqual({
       albumType: { in: ["EP", "Single"] },
@@ -254,9 +254,9 @@ describe("MusicLibraryService.listEntries", () => {
   });
 
   it("combines a release type with a title search", async () => {
-    const { service, findMany } = setup();
+    const { musicBrowse, findMany } = setup();
 
-    await service.listEntries("user-1", { q: "dont", albumTypes: ["EP"] });
+    await musicBrowse.listEntries("user-1", { q: "dont", albumTypes: ["EP"] });
 
     expect(findMany.mock.calls[0][0].where.musicItem).toMatchObject({
       title: expect.anything(),
@@ -267,9 +267,9 @@ describe("MusicLibraryService.listEntries", () => {
   it.each(["started", "released"] as const)(
     "puts the undated first when sorting by %s in ascending order",
     async (sort) => {
-      const { service, findMany } = setup();
+      const { musicBrowse, findMany } = setup();
 
-      await service.listEntries("user-1", { sort, order: "asc" });
+      await musicBrowse.listEntries("user-1", { sort, order: "asc" });
 
       expect(JSON.stringify(findMany.mock.calls[0][0].orderBy[0])).toContain(
         '{"sort":"asc","nulls":"first"}',
@@ -278,9 +278,9 @@ describe("MusicLibraryService.listEntries", () => {
   );
 
   it("sorts by start date, the never started last", async () => {
-    const { service, findMany } = setup();
+    const { musicBrowse, findMany } = setup();
 
-    await service.listEntries("user-1", { sort: "started" });
+    await musicBrowse.listEntries("user-1", { sort: "started" });
 
     expect(findMany.mock.calls[0][0].orderBy[0]).toEqual({
       startedAt: { sort: "desc", nulls: "last" },
@@ -288,9 +288,9 @@ describe("MusicLibraryService.listEntries", () => {
   });
 
   it("sorts by release date, the undated last", async () => {
-    const { service, findMany } = setup();
+    const { musicBrowse, findMany } = setup();
 
-    await service.listEntries("user-1", { sort: "released" });
+    await musicBrowse.listEntries("user-1", { sort: "released" });
 
     expect(findMany.mock.calls[0][0].orderBy[0]).toEqual({
       musicItem: { releaseDate: { sort: "desc", nulls: "last" } },
@@ -585,17 +585,22 @@ describe("MusicLibraryService favorite tracks", () => {
         deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
       },
     } as unknown as PrismaService;
+    const reviews = {
+      getRating: vi.fn().mockResolvedValue(null),
+    } as unknown as import("../reviews/review.service").ReviewService;
     const service = new MusicLibraryService(
       prisma,
       {} as MusicItemService,
-      {
-        getRating: vi.fn().mockResolvedValue(null),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      reviews,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
       {} as import("../lists/list.service").ListService,
     );
-    return { service, prisma };
+    return {
+      service,
+      musicBrowse: new MusicBrowseService(prisma, reviews),
+      prisma,
+    };
   }
 
   it("stars a track of an album in the library, once", async () => {
@@ -647,17 +652,17 @@ describe("MusicLibraryService favorite tracks", () => {
   });
 
   it("lists the starred recordings on the entry", async () => {
-    const { service } = setup(
+    const { musicBrowse } = setup(
       makeRow({ favoriteTracks: [{ recordingId: "rec-1" }] }),
     );
 
-    const entry = await service.getEntry("user-1", "entry-1");
+    const entry = await musicBrowse.getEntry("user-1", "entry-1");
 
     expect(entry.favoriteTrackIds).toEqual(["rec-1"]);
   });
 });
 
-describe("MusicLibraryService.statusesBySourceId", () => {
+describe("MusicBrowseService.statusesBySourceId", () => {
   it("gives the viewer's status of each MusicBrainz album they track", async () => {
     const findMany = vi.fn().mockResolvedValue([
       {
@@ -665,16 +670,12 @@ describe("MusicLibraryService.statusesBySourceId", () => {
         musicItem: { externalIds: [{ externalId: "discovery" }] },
       },
     ]);
-    const service = new MusicLibraryService(
+    const musicBrowse = new MusicBrowseService(
       { musicEntry: { findMany } } as unknown as PrismaService,
-      {} as MusicItemService,
       {} as import("../reviews/review.service").ReviewService,
-      entryEventBus({ xp: stubXp() }),
-      stubEvents(),
-      {} as import("../lists/list.service").ListService,
     );
 
-    const statuses = await service.statusesBySourceId("user-1", [
+    const statuses = await musicBrowse.statusesBySourceId("user-1", [
       "discovery",
       "homework",
     ]);
@@ -685,16 +686,12 @@ describe("MusicLibraryService.statusesBySourceId", () => {
 
   it("asks nothing for no album", async () => {
     const findMany = vi.fn();
-    const service = new MusicLibraryService(
+    const musicBrowse = new MusicBrowseService(
       { musicEntry: { findMany } } as unknown as PrismaService,
-      {} as MusicItemService,
       {} as import("../reviews/review.service").ReviewService,
-      entryEventBus({ xp: stubXp() }),
-      stubEvents(),
-      {} as import("../lists/list.service").ListService,
     );
 
-    expect((await service.statusesBySourceId("user-1", [])).size).toBe(0);
+    expect((await musicBrowse.statusesBySourceId("user-1", [])).size).toBe(0);
     expect(findMany).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import type { EventsGateway } from "../events/events.gateway";
 import type { AchievementService } from "../gamification/achievements/achievement.service";
 import type { XpService } from "../gamification/xp.service";
 import type { ListService } from "../lists/list.service";
+import { MediaBrowseService } from "../media/media-browse.service";
 import { MediaDetailService } from "../media/media-detail.service";
 import { MediaEpisodesService } from "../media/media-episodes.service";
 import type { MediaItemService } from "../media/media-item.service";
@@ -42,6 +43,7 @@ export function mediaServices(
     reviews,
     progress,
   );
+  const browse = new MediaBrowseService(prisma, mediaItems, reviews, progress);
   const library = new MediaLibraryService(
     prisma,
     mediaItems,
@@ -52,14 +54,16 @@ export function mediaServices(
     lists,
     progress,
     episodes,
+    browse,
   );
-  return { progress, episodes, watchBatches, detail, library };
+  return { progress, episodes, watchBatches, detail, browse, library };
 }
 
 // Public members only: the classes share private fields (prisma, xp…), and
 // an intersection of classes with the same private field is never.
 type Public<T> = Pick<T, keyof T>;
 export type MediaFacade = Public<MediaLibraryService> &
+  Public<MediaBrowseService> &
   Public<MediaEpisodesService> &
   Public<MediaWatchBatchService> &
   Public<MediaDetailService> &

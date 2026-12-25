@@ -5,12 +5,14 @@ import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { Prisma } from "@prisma/client";
 import { vi, type Mock } from "vitest";
 import { AdminCacheService } from "../admin/admin-cache.service";
+import { BookDetailService } from "../books/book-detail.service";
 import { BookItemService } from "../books/book-item.service";
 import { BookLibraryService } from "../books/book-library.service";
 import { BookMilestonesService } from "../books/book-milestones.service";
 import { BookReadingService } from "../books/book-reading.service";
 import { BooksController } from "../books/books.controller";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { GameDetailService } from "../games/game-detail.service";
 import { GameItemService } from "../games/game-item.service";
 import { GameLibraryService } from "../games/game-library.service";
 import { GamesController } from "../games/games.controller";
@@ -22,6 +24,7 @@ import { MediaItemService } from "../media/media-item.service";
 import { MediaLibraryController } from "../media/media-library.controller";
 import { MediaLibraryService } from "../media/media-library.service";
 import { MediaController } from "../media/media.controller";
+import { MusicDetailService } from "../music/music-detail.service";
 import { MusicItemService } from "../music/music-item.service";
 import { MusicLibraryService } from "../music/music-library.service";
 import { MusicController } from "../music/music.controller";
@@ -635,24 +638,24 @@ const STORED_DETAIL: Record<
     entryModel: "gameEntry",
     itemKey: "gameItem",
     adultGated: true,
-    proto: GameLibraryService.prototype,
-    read: (s) => (s as GameLibraryService).getStoredGameDetail.bind(s),
+    proto: GameDetailService.prototype,
+    read: (s) => (s as GameDetailService).getStoredGameDetail.bind(s),
   },
   BOOKS: {
     externalIdModel: "bookExternalId",
     entryModel: "bookEntry",
     itemKey: "bookItem",
     adultGated: true,
-    proto: BookLibraryService.prototype,
-    read: (s) => (s as BookLibraryService).getStoredBookDetail.bind(s),
+    proto: BookDetailService.prototype,
+    read: (s) => (s as BookDetailService).getStoredBookDetail.bind(s),
   },
   MUSIC: {
     externalIdModel: "musicExternalId",
     entryModel: "musicEntry",
     itemKey: "musicItem",
     adultGated: false,
-    proto: MusicLibraryService.prototype,
-    read: (s) => (s as MusicLibraryService).getStoredMusicDetail.bind(s),
+    proto: MusicDetailService.prototype,
+    read: (s) => (s as MusicDetailService).getStoredMusicDetail.bind(s),
   },
 };
 

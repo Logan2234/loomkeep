@@ -1,24 +1,11 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
-import {
-  BOOK_SORT_KEYS,
-  type BookSortKey,
-  type PagedResult,
-  RealtimeEvent,
-  SESSION_FILTER_PAUSED,
-} from "@loomkeep/shared/contracts";
-import {
-  type BookSource,
-  BookStatus,
-  Domain,
-  WorkTargetType,
-} from "@loomkeep/shared/enums";
+import { RealtimeEvent } from "@loomkeep/shared/contracts";
+import { BookStatus, Domain, WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { BookStatus as DbBookStatus, Prisma } from "@prisma/client";
+import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import { toDateOrNull, utcDateKey } from "../common/date.util";
-import { parseEnumList } from "../common/parse-enum-param.util";
-import { compareReleases, compareTitles, timeMs } from "../common/sort.util";
+import { toDateOrNull } from "../common/date.util";
 import { EventsGateway } from "../events/events.gateway";
 import {
   addToList,
@@ -30,16 +17,10 @@ import {
   filterBatchQuery,
   splitBatch,
 } from "../work/bulk-entries.util";
-import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  listEntryPage,
-  nullableDateSort,
-  pausedStatusClause,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
-  searchTerm,
-  titleContains,
   typedFinishOf,
 } from "../work/entry-lifecycle.util";
 
@@ -48,152 +29,27 @@ import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import { AgeGateService } from "../users/age-gate.service";
-import { filterAdultContent } from "../users/age.util";
 import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
-import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
-import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
   LOAN_INCLUDE,
   loanUpdate,
-  loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
 import { publishStatusChange } from "../work/entry-publish.util";
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
-import {
-  BOOK_PILE_STATUSES,
-  bookPileItem,
-  summarizePile,
-} from "../work/pile.util";
 import { SessionRemovedEvent } from "../work/session.events";
+import { bookEntryWhere } from "./book-browse.util";
 import { ENTRY_INCLUDE, toEntryDto } from "./book-entry.mapper";
 import { BookItemService } from "./book-item.service";
 import { BookMilestonesService } from "./book-milestones.service";
 import { BookReadingService } from "./book-reading.service";
-import type { BookDetailResponseDto } from "./dto/book-detail-response.dto";
 import type { BookEntryResponseDto } from "./dto/book-entry-response.dto";
-import type { BookItemResponseDto } from "./dto/book-item-response.dto";
 import type { BulkUpdateBookEntriesBody } from "./dto/bulk-update-book-entries.dto";
 import { UpdateBookEntryDto } from "./dto/update-book-entry.dto";
 import { UpsertBookEntryDto } from "./dto/upsert-book-entry.dto";
-
-// Entries always need the book + its external IDs (canonical sourceId), plus
-// its reading history, most recent first.
-/** The shared list filters, plus books anyone can read online for free. */
-export interface BookListFilters extends ListEntriesFilters {
-  freeToRead?: boolean;
-}
-
-const BOOK_STATUS_SORT_ORDER = [
-  "TO_READ",
-  "READING",
-  "READ",
-  "DROPPED",
-] as const;
-
-/** What ranking a book entry reads — a light slice of its DTO. */
-type BookRow = Pick<
-  BookEntryResponseDto,
-  | "id"
-  | "status"
-  | "rating"
-  | "currentPage"
-  | "startedAt"
-  | "finishedAt"
-  | "createdAt"
-> & {
-  book: Pick<BookItemResponseDto, "title" | "authors" | "pageCount"> & {
-    releaseDate: string | null;
-  };
-};
-
-const BOOK_ROW_SELECT = {
-  id: true,
-  bookItemId: true,
-  status: true,
-  currentPage: true,
-  startedAt: true,
-  finishedAt: true,
-  createdAt: true,
-  bookItem: {
-    select: { title: true, authors: true, pageCount: true, releaseDate: true },
-  },
-} satisfies Prisma.BookEntrySelect;
-
-// The sorts on a stored column, which Postgres pages itself. Unset dates go
-// last in the natural (newest first) order, where `timeMs` ranks them. Not
-// "pages": an unknown page count ranks as 0, level with a real 0, which
-// NULLS LAST would split.
-const BOOK_SQL_SORTS: Partial<
-  Record<
-    BookSortKey,
-    (asc: boolean) => Prisma.BookEntryOrderByWithRelationInput[]
-  >
-> = {
-  added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
-  finished: (asc) => [
-    {
-      finishedAt: nullableDateSort(asc),
-    },
-  ],
-  started: (asc) => [
-    {
-      startedAt: nullableDateSort(asc),
-    },
-  ],
-  released: (asc) => [
-    {
-      bookItem: {
-        releaseDate: nullableDateSort(asc),
-      },
-    },
-  ],
-};
-
-function readPct(e: BookRow): number {
-  return e.book.pageCount ? e.currentPage / e.book.pageCount : 0;
-}
-
-// Base comparator per criterion (its natural order); `order: "asc"` negates it.
-function compareBookEntries(
-  sort: BookSortKey,
-  a: BookRow,
-  b: BookRow,
-  locale: string | undefined,
-): number {
-  switch (sort) {
-    case "title":
-      return compareTitles(a.book.title, b.book.title, locale);
-    case "author":
-      return compareTitles(
-        a.book.authors[0] ?? "",
-        b.book.authors[0] ?? "",
-        locale,
-      );
-    case "rating":
-      return (b.rating ?? -1) - (a.rating ?? -1);
-    case "pages":
-      return (b.book.pageCount ?? 0) - (a.book.pageCount ?? 0);
-    case "progress":
-      return readPct(b) - readPct(a);
-    case "finished":
-      return timeMs(b.finishedAt) - timeMs(a.finishedAt);
-    case "started":
-      return timeMs(b.startedAt) - timeMs(a.startedAt);
-    case "released":
-      return compareReleases(a.book.releaseDate, b.book.releaseDate);
-    case "status":
-      return (
-        BOOK_STATUS_SORT_ORDER.indexOf(a.status) -
-        BOOK_STATUS_SORT_ORDER.indexOf(b.status)
-      );
-    case "added":
-      return b.createdAt.localeCompare(a.createdAt);
-  }
-}
 
 @Injectable()
 export class BookLibraryService {
@@ -326,121 +182,6 @@ export class BookLibraryService {
     );
   }
 
-  async listEntries(
-    userId: string,
-    filters: BookListFilters,
-  ): Promise<PagedResult<BookEntryResponseDto>> {
-    const where = this.entryWhere(userId, filters);
-    const ratingsOf = (bookItemIds: string[]) =>
-      this.reviews.getRatings(userId, WorkTargetType.BOOK, bookItemIds);
-
-    return listEntryPage(filters, {
-      sortKeys: BOOK_SORT_KEYS,
-      defaultSort: "added",
-      compare: compareBookEntries,
-      sqlSorts: BOOK_SQL_SORTS,
-      sqlPage: async (orderBy, skip, take) => {
-        const [page, total] = await Promise.all([
-          this.prisma.bookEntry.findMany({
-            where,
-            orderBy: [...orderBy, ...RECENTLY_UPDATED_FIRST],
-            skip,
-            take,
-            select: { id: true },
-          }),
-          this.prisma.bookEntry.count({ where }),
-        ]);
-        return { ids: page.map((e) => e.id), total };
-      },
-      rows: async (sort) => {
-        const rows = await this.prisma.bookEntry.findMany({
-          where,
-          orderBy: RECENTLY_UPDATED_FIRST,
-          select: BOOK_ROW_SELECT,
-        });
-        const ratings =
-          sort === "rating"
-            ? await ratingsOf(rows.map((r) => r.bookItemId))
-            : new Map<string, number>();
-        return rows.map((r) => ({
-          id: r.id,
-          status: r.status,
-          rating: ratings.get(r.bookItemId) ?? null,
-          currentPage: r.currentPage,
-          startedAt: r.startedAt?.toISOString() ?? null,
-          finishedAt: r.finishedAt?.toISOString() ?? null,
-          createdAt: r.createdAt.toISOString(),
-          book: {
-            title: r.bookItem.title,
-            authors: r.bookItem.authors,
-            pageCount: r.bookItem.pageCount,
-            releaseDate: r.bookItem.releaseDate?.toISOString() ?? null,
-          },
-        }));
-      },
-      load: async (ids) => {
-        const entries = await this.prisma.bookEntry.findMany({
-          where: { id: { in: ids } },
-          include: ENTRY_INCLUDE,
-        });
-        const ratings = await ratingsOf(entries.map((e) => e.bookItemId));
-        return entries.map((e) =>
-          toEntryDto(e, ratings.get(e.bookItemId) ?? null),
-        );
-      },
-    });
-  }
-
-  /**
-   * Pages left to read among the entries the list would show under the same
-   * filters (UX-02). A book with no known page count is left out of the
-   * total, and `counted` says so.
-   */
-  async getPile(
-    userId: string,
-    filters: BookListFilters,
-  ): Promise<PileSummaryResponseDto> {
-    const entries = await this.prisma.bookEntry.findMany({
-      where: {
-        AND: [
-          this.entryWhere(userId, filters),
-          { status: { in: [...BOOK_PILE_STATUSES] } },
-        ],
-      },
-      select: {
-        currentPage: true,
-        bookItem: { select: { pageCount: true } },
-      },
-    });
-    return summarizePile(
-      "PAGES",
-      entries.map((e) => bookPileItem(e.bookItem.pageCount, e.currentPage)),
-    );
-  }
-
-  /**
-   * How many entries each status pill stands for under the list's other
-   * filters. A paused one counts as in progress too, as it filters.
-   */
-  async countStatuses(
-    userId: string,
-    filters: BookListFilters,
-  ): Promise<EntryStatusCountResponseDto[]> {
-    const where = this.entryWhere(userId, { ...filters, statuses: [] });
-    const [byStatus, paused] = await Promise.all([
-      this.prisma.bookEntry.groupBy({ by: ["status"], where, _count: true }),
-      this.prisma.bookEntry.count({
-        where: {
-          AND: [where, pausedStatusClause(BookStatus.READING, new Date())],
-        },
-      }),
-    ]);
-    return [
-      ...byStatus.map((row) => ({ status: row.status, count: row._count })),
-      { status: SESSION_FILTER_PAUSED, count: paused },
-    ];
-  }
-
   /**
    * Applies one change to every targeted entry, each through updateEntry
    * (or the list's addItem), so the side effects match a single update's.
@@ -502,66 +243,8 @@ export class BookLibraryService {
     target: BulkEntriesTargetBody,
   ): Prisma.BookEntryWhereInput {
     return target.filters
-      ? { AND: [this.entryWhere(userId, target.filters), afterCursor(target)] }
+      ? { AND: [bookEntryWhere(userId, target.filters), afterCursor(target)] }
       : { userId, id: { in: target.ids ?? [] } };
-  }
-
-  private entryWhere(
-    userId: string,
-    filters: BookListFilters,
-  ): Prisma.BookEntryWhereInput {
-    const q = searchTerm(filters);
-    const statuses = parseEnumList(
-      filters.statuses ?? [],
-      [...Object.values(BookStatus), SESSION_FILTER_PAUSED],
-      "status",
-    );
-    const persistedStatuses = statuses.filter(
-      (status) => status !== SESSION_FILTER_PAUSED,
-    ) as DbBookStatus[];
-    const statusFilters: Prisma.BookEntryWhereInput[] = [];
-
-    if (persistedStatuses.length > 0) {
-      statusFilters.push({ status: { in: persistedStatuses } });
-    }
-
-    if (statuses.includes(SESSION_FILTER_PAUSED)) {
-      statusFilters.push(pausedStatusClause(BookStatus.READING, new Date()));
-    }
-
-    return {
-      userId,
-      AND: statusFilters.length > 0 ? [{ OR: statusFilters }] : undefined,
-      favorite: filters.favorite ? true : undefined,
-      ...loanWhere(filters.loan),
-      bookItem:
-        q || filters.freeToRead
-          ? {
-              title: q ? titleContains(q) : undefined,
-              readOnlineUrl: filters.freeToRead ? { not: null } : undefined,
-            }
-          : undefined,
-    };
-  }
-
-  async getEntry(
-    userId: string,
-    entryId: string,
-  ): Promise<BookEntryResponseDto> {
-    const entry = await assertEntryOwnership(userId, () =>
-      this.prisma.bookEntry.findUnique({
-        where: { id: entryId },
-        include: ENTRY_INCLUDE,
-      }),
-    );
-    return toEntryDto(
-      entry,
-      await this.reviews.getRating(
-        userId,
-        WorkTargetType.BOOK,
-        entry.bookItemId,
-      ),
-    );
   }
 
   async updateEntry(
@@ -738,116 +421,6 @@ export class BookLibraryService {
         ),
       );
     }
-  }
-
-  /**
-   * Book detail page: catalogue metadata + the user's library state in one
-   * call. Served from the cache when the book is already persisted, otherwise
-   * fetched live (persisting nothing — a previewed book must not enter the
-   * on-demand cache).
-   */
-  async getBookDetail(
-    userId: string,
-    source: BookSource,
-    sourceId: string,
-    lang?: string,
-    editionKey?: string,
-  ): Promise<BookDetailResponseDto> {
-    const details = await this.bookItemService.getLiveDetails(
-      source,
-      sourceId,
-      lang,
-      editionKey,
-    );
-    const allowAdult = await this.ageGate.allowsAdultContent(userId);
-    this.ageGate.assertAdultAllowed(details.isAdult, allowAdult);
-
-    details.sameAuthorBooks = filterAdultContent(
-      details.sameAuthorBooks,
-      allowAdult,
-    );
-
-    const ref = await this.prisma.bookExternalId.findUnique({
-      where: { source_externalId: { source, externalId: sourceId } },
-    });
-
-    return {
-      ...details,
-      commentTargetId: ref?.bookItemId ?? null,
-      entry: ref ? await this.entryFor(userId, ref.bookItemId) : null,
-    };
-  }
-
-  /**
-   * The page's first paint for a book the instance already stores, without
-   * calling Open Library: what only the catalogue gives (editions, ratings,
-   * same-author books…) stays empty until getBookDetail answers. Null when
-   * nobody tracks the book, or when it's an 18+ title the account can't see
-   * (getBookDetail says why).
-   */
-  async getStoredBookDetail(
-    userId: string,
-    source: BookSource,
-    sourceId: string,
-  ): Promise<BookDetailResponseDto | null> {
-    const ref = await this.prisma.bookExternalId.findUnique({
-      where: { source_externalId: { source, externalId: sourceId } },
-      include: { bookItem: true },
-    });
-    if (!ref) return null;
-
-    const item = ref.bookItem;
-
-    if (item.isAdult && !(await this.ageGate.allowsAdultContent(userId))) {
-      return null;
-    }
-
-    return {
-      source,
-      sourceId,
-      title: item.title,
-      authors: item.authors,
-      year: item.releaseDate?.getUTCFullYear() ?? null,
-      coverUrl: item.coverUrl,
-      isAdult: item.isAdult,
-      authorRefs: [],
-      overview: item.overview,
-      subtitle: null,
-      publisher: null,
-      genres: item.genres,
-      pageCount: item.pageCount,
-      editionKey: null,
-      releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
-      website: null,
-      sameAuthorBooks: [],
-      ratings: [],
-      editionCount: null,
-      isbn: item.isbn,
-      series: null,
-      seriesKey: item.seriesKey,
-      language: null,
-      firstSentence: null,
-      readOnlineUrl: null,
-      externalLinks: [],
-      commentTargetId: item.id,
-      entry: await this.entryFor(userId, item.id),
-    };
-  }
-
-  private async entryFor(
-    userId: string,
-    bookItemId: string,
-  ): Promise<BookEntryResponseDto | null> {
-    const entryRow = await this.prisma.bookEntry.findUnique({
-      where: { userId_bookItemId: { userId, bookItemId } },
-      include: ENTRY_INCLUDE,
-    });
-    if (!entryRow) return null;
-
-    return toEntryDto(
-      entryRow,
-      await this.reviews.getRating(userId, WorkTargetType.BOOK, bookItemId),
-    );
   }
 
   private assertEntryOwnership(userId: string, entryId: string) {

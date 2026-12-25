@@ -10,6 +10,7 @@ import {
   stubXp,
 } from "../test-utils/stubs";
 import type { AgeGateService } from "../users/age-gate.service";
+import { BookBrowseService } from "./book-browse.service";
 import type { BookItemService } from "./book-item.service";
 import { BookLibraryService } from "./book-library.service";
 import { BookMilestonesService } from "./book-milestones.service";
@@ -149,29 +150,12 @@ describe("BookLibraryService.deleteEntry", () => {
 describe("BookLibraryService.getPile", () => {
   it("turns the paused pseudo-status into a dated-session filter", async () => {
     const findMany = vi.fn().mockResolvedValue([]);
-    const service = new BookLibraryService(
+    const bookBrowse = new BookBrowseService(
       { bookEntry: { findMany } } as unknown as PrismaService,
-      {} as BookItemService,
-      {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      entryEventBus({ sessionXp: stubSessionXp() }),
-      stubEvents(),
-      {} as import("../lists/list.service").ListService,
-      new BookMilestonesService(
-        { bookEntry: { findMany } } as unknown as PrismaService as never,
-        entryEventBus({
-          xp: stubXp() as never,
-          achievements: stubAchievements() as never,
-        }),
-        stubSagas() as never,
-      ),
-      new BookReadingService(
-        { bookEntry: { findMany } } as unknown as PrismaService,
-        entryEventBus({ sessionXp: stubSessionXp() }),
-      ),
     );
 
-    await service.getPile("user-1", { statuses: ["PAUSED"] });
+    await bookBrowse.getPile("user-1", { statuses: ["PAUSED"] });
 
     const [[query]] = findMany.mock.calls;
     expect(query.where.AND[0].AND[0].OR).toEqual([
@@ -189,30 +173,13 @@ describe("BookLibraryService.getPile", () => {
 describe("BookLibraryService free-to-read filter", () => {
   it("keeps only books with a free online scan, and leaves the rest unfiltered", async () => {
     const findMany = vi.fn().mockResolvedValue([]);
-    const service = new BookLibraryService(
+    const bookBrowse = new BookBrowseService(
       { bookEntry: { findMany } } as unknown as PrismaService,
-      {} as BookItemService,
-      {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      entryEventBus({ sessionXp: stubSessionXp() }),
-      stubEvents(),
-      {} as import("../lists/list.service").ListService,
-      new BookMilestonesService(
-        { bookEntry: { findMany } } as unknown as PrismaService as never,
-        entryEventBus({
-          xp: stubXp() as never,
-          achievements: stubAchievements() as never,
-        }),
-        stubSagas() as never,
-      ),
-      new BookReadingService(
-        { bookEntry: { findMany } } as unknown as PrismaService,
-        entryEventBus({ sessionXp: stubSessionXp() }),
-      ),
     );
 
-    await service.getPile("user-1", { freeToRead: true });
-    await service.getPile("user-1", {});
+    await bookBrowse.getPile("user-1", { freeToRead: true });
+    await bookBrowse.getPile("user-1", {});
 
     const [[filtered], [unfiltered]] = findMany.mock.calls;
     expect(filtered.where.AND[0].bookItem).toEqual({

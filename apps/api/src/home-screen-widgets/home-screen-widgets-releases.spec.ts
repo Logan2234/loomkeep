@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import type { CalendarEntryResponseDto } from "../library/dto/calendar-entry-response.dto";
+import { MediaBrowseService } from "../media/media-browse.service";
 import type { HomeScreenWidgetPart } from "./home-screen-widget.types";
 import { HomeScreenWidgetsService } from "./home-screen-widgets.service";
 
@@ -29,7 +30,7 @@ function releasesFor(
 ) {
   const service = new HomeScreenWidgetsService(
     {} as never,
-    {} as never,
+    {} as unknown as MediaBrowseService,
     {} as never,
     { getEnabledDomains: vi.fn().mockResolvedValue(domains) } as never,
     {} as never,

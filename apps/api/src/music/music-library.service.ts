@@ -1,25 +1,16 @@
-import {
-  CreatorSource,
-  MUSIC_SORT_KEYS,
-  type MusicSortKey,
-  type PagedResult,
-  RealtimeEvent,
-} from "@loomkeep/shared/contracts";
+import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import {
   Domain,
   MusicOwnershipStatus,
-  type MusicSource,
   MusicStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
-import { parseEnumList } from "../common/parse-enum-param.util";
 
 import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
-import type { MusicStatus as DbMusicStatus, Prisma } from "@prisma/client";
-import { toDateOrNull, utcDateKey } from "../common/date.util";
+import type { Prisma } from "@prisma/client";
+import { toDateOrNull } from "../common/date.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
 import { ListService } from "../lists/list.service";
 import { PrismaService } from "../prisma/prisma.service";
@@ -38,22 +29,14 @@ import type {
   BulkEntriesResultResponseDto,
   BulkEntriesTargetBody,
 } from "../work/dto/bulk-entries.dto";
-import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
-import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
-import type { ListEntriesFilters } from "../work/entry-lifecycle.util";
 import {
   assertEntryOwnership,
-  listEntryPage,
-  nullableDateSort,
   polymorphicTargetCleanup,
   RECENTLY_UPDATED_FIRST,
-  searchTerm,
-  titleContains,
 } from "../work/entry-lifecycle.util";
 import {
   LOAN_INCLUDE,
   loanUpdate,
-  loanWhere,
   ownershipSourceUpdate,
 } from "../work/entry-loan.util";
 import {
@@ -61,113 +44,16 @@ import {
   publishStatusChange,
 } from "../work/entry-publish.util";
 import { EntryAddedEvent, EntryRemovedEvent } from "../work/entry.events";
-import { MUSIC_PILE_STATUSES, summarizePile } from "../work/pile.util";
 import { isItemUpcoming } from "../work/release-date.util";
 import type { AddFavoriteTrackDto } from "./dto/add-favorite-track.dto";
 import type { BulkUpdateMusicEntriesBody } from "./dto/bulk-update-music-entries.dto";
-import type { MusicDetailResponseDto } from "./dto/music-detail-response.dto";
 import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
-import type { MusicItemResponseDto } from "./dto/music-item-response.dto";
 import { UpdateMusicEntryDto } from "./dto/update-music-entry.dto";
 import { UpsertMusicEntryDto } from "./dto/upsert-music-entry.dto";
+import { musicEntryWhere } from "./music-browse.util";
 import { ENTRY_INCLUDE, toEntryDto } from "./music-entry.mapper";
 import { MusicItemService } from "./music-item.service";
 import { assertAlbumReleased } from "./music-release.util";
-
-// Entries always need the album + its external IDs (canonical sourceId).
-const MUSIC_STATUS_SORT_ORDER = [
-  "TO_LISTEN",
-  "LISTENING",
-  "LISTENED",
-  "DROPPED",
-] as const;
-
-/** What ranking an album entry reads — a light slice of its DTO. */
-type MusicRow = Pick<
-  MusicEntryResponseDto,
-  "id" | "status" | "rating" | "startedAt" | "finishedAt" | "createdAt"
-> & {
-  album: Pick<MusicItemResponseDto, "title" | "artists"> & {
-    releaseDate: string | null;
-  };
-};
-
-/** The shared list filters, plus the release types kept. */
-export interface MusicListFilters extends ListEntriesFilters {
-  albumTypes?: string[];
-}
-
-const MUSIC_ROW_SELECT = {
-  id: true,
-  musicItemId: true,
-  status: true,
-  startedAt: true,
-  finishedAt: true,
-  createdAt: true,
-  musicItem: { select: { title: true, artists: true, releaseDate: true } },
-} satisfies Prisma.MusicEntrySelect;
-
-// The sorts on a stored column, which Postgres pages itself. Unset dates go
-// last in the natural (newest first) order, where `timeMs` ranks them.
-const MUSIC_SQL_SORTS: Partial<
-  Record<
-    MusicSortKey,
-    (asc: boolean) => Prisma.MusicEntryOrderByWithRelationInput[]
-  >
-> = {
-  added: (asc) => [{ createdAt: asc ? "asc" : "desc" }],
-  finished: (asc) => [
-    {
-      finishedAt: nullableDateSort(asc),
-    },
-  ],
-  started: (asc) => [
-    {
-      startedAt: nullableDateSort(asc),
-    },
-  ],
-  released: (asc) => [
-    {
-      musicItem: {
-        releaseDate: nullableDateSort(asc),
-      },
-    },
-  ],
-};
-
-// Base comparator per criterion (its natural order); `order: "asc"` negates it.
-function compareMusicEntries(
-  sort: MusicSortKey,
-  a: MusicRow,
-  b: MusicRow,
-  locale: string | undefined,
-): number {
-  switch (sort) {
-    case "title":
-      return compareTitles(a.album.title, b.album.title, locale);
-    case "artist":
-      return compareTitles(
-        a.album.artists[0] ?? "",
-        b.album.artists[0] ?? "",
-        locale,
-      );
-    case "rating":
-      return (b.rating ?? -1) - (a.rating ?? -1);
-    case "finished":
-      return timeMs(b.finishedAt) - timeMs(a.finishedAt);
-    case "started":
-      return timeMs(b.startedAt) - timeMs(a.startedAt);
-    case "released":
-      return timeMs(b.album.releaseDate) - timeMs(a.album.releaseDate);
-    case "status":
-      return (
-        MUSIC_STATUS_SORT_ORDER.indexOf(a.status) -
-        MUSIC_STATUS_SORT_ORDER.indexOf(b.status)
-      );
-    case "added":
-      return b.createdAt.localeCompare(a.createdAt);
-  }
-}
 
 @Injectable()
 export class MusicLibraryService {
@@ -299,113 +185,6 @@ export class MusicLibraryService {
     );
   }
 
-  async listEntries(
-    userId: string,
-    filters: MusicListFilters,
-  ): Promise<PagedResult<MusicEntryResponseDto>> {
-    const where = this.entryWhere(userId, filters);
-    const ratingsOf = (musicItemIds: string[]) =>
-      this.reviews.getRatings(userId, WorkTargetType.MUSIC, musicItemIds);
-
-    return listEntryPage(filters, {
-      sortKeys: MUSIC_SORT_KEYS,
-      defaultSort: "added",
-      compare: compareMusicEntries,
-      sqlSorts: MUSIC_SQL_SORTS,
-      sqlPage: async (orderBy, skip, take) => {
-        const [page, total] = await Promise.all([
-          this.prisma.musicEntry.findMany({
-            where,
-            orderBy: [...orderBy, ...RECENTLY_UPDATED_FIRST],
-            skip,
-            take,
-            select: { id: true },
-          }),
-          this.prisma.musicEntry.count({ where }),
-        ]);
-        return { ids: page.map((e) => e.id), total };
-      },
-      rows: async (sort) => {
-        const rows = await this.prisma.musicEntry.findMany({
-          where,
-          orderBy: RECENTLY_UPDATED_FIRST,
-          select: MUSIC_ROW_SELECT,
-        });
-        const ratings =
-          sort === "rating"
-            ? await ratingsOf(rows.map((r) => r.musicItemId))
-            : new Map<string, number>();
-        return rows.map((r) => ({
-          id: r.id,
-          status: r.status,
-          rating: ratings.get(r.musicItemId) ?? null,
-          startedAt: r.startedAt?.toISOString() ?? null,
-          finishedAt: r.finishedAt?.toISOString() ?? null,
-          createdAt: r.createdAt.toISOString(),
-          album: {
-            title: r.musicItem.title,
-            artists: r.musicItem.artists,
-            releaseDate: r.musicItem.releaseDate?.toISOString() ?? null,
-          },
-        }));
-      },
-      load: async (ids) => {
-        const entries = await this.prisma.musicEntry.findMany({
-          where: { id: { in: ids } },
-          include: ENTRY_INCLUDE,
-        });
-        const ratings = await ratingsOf(entries.map((e) => e.musicItemId));
-        return entries.map((e) =>
-          toEntryDto(e, ratings.get(e.musicItemId) ?? null),
-        );
-      },
-    });
-  }
-
-  /**
-   * What's left to listen to among the entries the list would show under the
-   * same filters (UX-02). An album with no known length is left out of the
-   * total, and `counted` says so.
-   */
-  async getPile(
-    userId: string,
-    filters: MusicListFilters,
-  ): Promise<PileSummaryResponseDto> {
-    const entries = await this.prisma.musicEntry.findMany({
-      where: {
-        AND: [
-          this.entryWhere(userId, filters),
-          { status: { in: [...MUSIC_PILE_STATUSES] } },
-        ],
-      },
-      select: { musicItem: { select: { runtimeMin: true } } },
-    });
-    return summarizePile(
-      "MINUTES",
-      entries.map((e) => ({
-        amount: e.musicItem.runtimeMin,
-        estimated: false,
-      })),
-    );
-  }
-
-  /**
-   * How many entries each status pill stands for under the list's other
-   * filters.
-   */
-  async countStatuses(
-    userId: string,
-    filters: MusicListFilters,
-  ): Promise<EntryStatusCountResponseDto[]> {
-    const where = this.entryWhere(userId, { ...filters, statuses: [] });
-    const byStatus = await this.prisma.musicEntry.groupBy({
-      by: ["status"],
-      where,
-      _count: true,
-    });
-    return byStatus.map((row) => ({ status: row.status, count: row._count }));
-  }
-
   /**
    * Applies one change to every targeted entry, each through updateEntry
    * (or the list's addItem), so the side effects match a single update's.
@@ -478,56 +257,8 @@ export class MusicLibraryService {
     target: BulkEntriesTargetBody,
   ): Prisma.MusicEntryWhereInput {
     return target.filters
-      ? { AND: [this.entryWhere(userId, target.filters), afterCursor(target)] }
+      ? { AND: [musicEntryWhere(userId, target.filters), afterCursor(target)] }
       : { userId, id: { in: target.ids ?? [] } };
-  }
-
-  private entryWhere(
-    userId: string,
-    filters: MusicListFilters,
-  ): Prisma.MusicEntryWhereInput {
-    const q = searchTerm(filters);
-    const albumTypes = filters.albumTypes?.length
-      ? { albumType: { in: filters.albumTypes } }
-      : {};
-    return {
-      userId,
-      status: filters.statuses?.length
-        ? {
-            in: parseEnumList(
-              filters.statuses,
-              Object.values(MusicStatus),
-              "status",
-            ),
-          }
-        : undefined,
-      favorite: filters.favorite ? true : undefined,
-      ...loanWhere(filters.loan),
-      musicItem:
-        q || filters.albumTypes?.length
-          ? { ...(q ? { title: titleContains(q) } : {}), ...albumTypes }
-          : undefined,
-    };
-  }
-
-  async getEntry(
-    userId: string,
-    entryId: string,
-  ): Promise<MusicEntryResponseDto> {
-    const entry = await assertEntryOwnership(userId, () =>
-      this.prisma.musicEntry.findUnique({
-        where: { id: entryId },
-        include: ENTRY_INCLUDE,
-      }),
-    );
-    return toEntryDto(
-      entry,
-      await this.reviews.getRating(
-        userId,
-        WorkTargetType.MUSIC,
-        entry.musicItemId,
-      ),
-    );
   }
 
   async updateEntry(
@@ -670,141 +401,6 @@ export class MusicLibraryService {
     await this.prisma.musicFavoriteTrack.deleteMany({
       where: { musicEntryId: entryId, recordingId },
     });
-  }
-
-  /**
-   * Album detail page: catalogue metadata + the user's library state in one
-   * call. Served from the cache when the album is already persisted,
-   * otherwise fetched live (persisting nothing — a previewed album must not
-   * enter the on-demand cache).
-   */
-  async getMusicDetail(
-    userId: string,
-    source: MusicSource,
-    sourceId: string,
-  ): Promise<MusicDetailResponseDto> {
-    const details = await this.musicItemService.getLiveDetails(
-      source,
-      sourceId,
-    );
-
-    const ref = await this.prisma.musicExternalId.findUnique({
-      where: { source_externalId: { source, externalId: sourceId } },
-    });
-
-    return {
-      ...details,
-      commentTargetId: ref?.musicItemId ?? null,
-      entry: ref ? await this.entryFor(userId, ref.musicItemId) : null,
-    };
-  }
-
-  /** The viewer's status for each MusicBrainz album they track (an artist's page). */
-  async statusesBySourceId(
-    userId: string,
-    sourceIds: string[],
-  ): Promise<Map<string, DbMusicStatus>> {
-    if (sourceIds.length === 0) return new Map();
-    const entries = await this.prisma.musicEntry.findMany({
-      where: {
-        userId,
-        musicItem: {
-          externalIds: {
-            some: { source: "MUSICBRAINZ", externalId: { in: sourceIds } },
-          },
-        },
-      },
-      select: {
-        status: true,
-        musicItem: {
-          select: {
-            externalIds: {
-              where: { source: "MUSICBRAINZ" },
-              select: { externalId: true },
-            },
-          },
-        },
-      },
-    });
-    return new Map(
-      entries.flatMap((entry) =>
-        entry.musicItem.externalIds.map(
-          (ext) => [ext.externalId, entry.status] as const,
-        ),
-      ),
-    );
-  }
-
-  /**
-   * The page's first paint for an album the instance already stores, without
-   * calling MusicBrainz (see BookLibraryService.getStoredBookDetail). The
-   * track list and links stay empty until getMusicDetail answers. Null when
-   * nobody tracks the album.
-   */
-  async getStoredMusicDetail(
-    userId: string,
-    source: MusicSource,
-    sourceId: string,
-  ): Promise<MusicDetailResponseDto | null> {
-    const ref = await this.prisma.musicExternalId.findUnique({
-      where: { source_externalId: { source, externalId: sourceId } },
-      include: {
-        musicItem: { include: { credits: { orderBy: { position: "asc" } } } },
-      },
-    });
-    if (!ref) return null;
-
-    const item = ref.musicItem;
-    return {
-      source,
-      sourceId,
-      title: item.title,
-      artists: item.artists,
-      artistRefs: item.credits.map((artist) => ({
-        source: CreatorSource.MUSICBRAINZ,
-        id: artist.artistId,
-        name: artist.name,
-      })),
-      year: item.releaseDate?.getUTCFullYear() ?? null,
-      coverUrl: item.coverUrl,
-      genres: item.genres,
-      albumType: item.albumType,
-      trackCount: item.trackCount,
-      releaseDate: item.releaseDate ? utcDateKey(item.releaseDate) : null,
-      releaseDatePrecision:
-        item.releaseDatePrecision === "DAY" ||
-        item.releaseDatePrecision === "MONTH" ||
-        item.releaseDatePrecision === "YEAR"
-          ? (item.releaseDatePrecision.toLowerCase() as
-              "day" | "month" | "year")
-          : null,
-      upcoming: isItemUpcoming(item),
-      disambiguation: null,
-      externalLinks: [],
-      listenLinks: [],
-      label: null,
-      catalogNumber: null,
-      tracks: [],
-      totalDurationMs: null,
-      commentTargetId: item.id,
-      entry: await this.entryFor(userId, item.id),
-    };
-  }
-
-  private async entryFor(
-    userId: string,
-    musicItemId: string,
-  ): Promise<MusicEntryResponseDto | null> {
-    const entryRow = await this.prisma.musicEntry.findUnique({
-      where: { userId_musicItemId: { userId, musicItemId } },
-      include: ENTRY_INCLUDE,
-    });
-    if (!entryRow) return null;
-
-    return toEntryDto(
-      entryRow,
-      await this.reviews.getRating(userId, WorkTargetType.MUSIC, musicItemId),
-    );
   }
 
   assertEntryOwnership(userId: string, entryId: string) {

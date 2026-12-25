@@ -7,6 +7,7 @@ import { PrismaService } from "../prisma/prisma.service";
 import { deleteOwnedReplay } from "../work/entry-lifecycle.util";
 import type { AddAlbumRelistenDto } from "./dto/add-album-relisten.dto";
 import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
+import { MusicBrowseService } from "./music-browse.service";
 import { MusicLibraryService } from "./music-library.service";
 import {
   AlbumRelistenLoggedEvent,
@@ -22,6 +23,7 @@ export class RelistenService {
     private readonly prisma: PrismaService,
     private readonly eventBus: EventEmitter2,
     private readonly library: MusicLibraryService,
+    private readonly musicBrowse: MusicBrowseService,
   ) {}
 
   /** Logs a listen of an album beyond its first one. */
@@ -50,7 +52,7 @@ export class RelistenService {
       new AlbumRelistenLoggedEvent(userId, relisten.id),
     );
 
-    return this.library.getEntry(userId, entryId);
+    return this.musicBrowse.getEntry(userId, entryId);
   }
 
   /**
@@ -95,7 +97,7 @@ export class RelistenService {
       }),
       this.prisma.musicRelisten.delete({ where: { id: oldest.id } }),
     ]);
-    return this.library.getEntry(userId, entryId);
+    return this.musicBrowse.getEntry(userId, entryId);
   }
 
   async deleteRelisten(userId: string, relistenId: string): Promise<void> {

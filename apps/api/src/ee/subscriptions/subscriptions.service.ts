@@ -3,7 +3,7 @@ import { episodeRuntimeFor, runtimeFor } from "@loomkeep/shared/rules";
 import { Injectable } from "@nestjs/common";
 import { DAY_MS } from "../../common/date.util";
 import { EntitlementService } from "../../entitlements/entitlement.service";
-import { MediaLibraryService } from "../../media/media-library.service";
+import { MediaBrowseService } from "../../media/media-browse.service";
 import { MediaProgressService } from "../../media/media-progress.service";
 import { type MyServices, offeredBy } from "../../media/streaming-offers.util";
 import { PrismaService } from "../../prisma/prisma.service";
@@ -24,7 +24,7 @@ export class SubscriptionsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entitlements: EntitlementService,
-    private readonly library: MediaLibraryService,
+    private readonly mediaBrowse: MediaBrowseService,
     private readonly progress: MediaProgressService,
   ) {}
 
@@ -36,7 +36,7 @@ export class SubscriptionsService {
     const services = await this.progress.myServices(userId, acceptLanguage);
     const since = new Date(Date.now() - RECENT_DAYS * DAY_MS);
     const [pile, recentMinutes, lastWatchedAt, priceRows] = await Promise.all([
-      this.library.pileTitles(userId),
+      this.mediaBrowse.pileTitles(userId),
       this.recentMinutes(userId, since),
       this.lastWatchedAt(userId, services),
       this.prisma.userSubscriptionPrice.findMany({ where: { userId } }),

@@ -11,8 +11,8 @@ import { XpService } from "../gamification/xp.service";
 import { CalendarService } from "../library/calendar.service";
 import type { CalendarEntryResponseDto } from "../library/dto/calendar-entry-response.dto";
 import type { LibraryEntryResponseDto } from "../media/dto/library-entry-response.dto";
+import { MediaBrowseService } from "../media/media-browse.service";
 import { MediaEpisodesService } from "../media/media-episodes.service";
-import { MediaLibraryService } from "../media/media-library.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { SessionTimerService } from "../session-timer/session-timer.service";
 import {
@@ -78,7 +78,7 @@ const ENTRY_ITEM = { include: { externalIds: true } } as const;
 export class HomeScreenWidgetsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly library: MediaLibraryService,
+    private readonly mediaBrowse: MediaBrowseService,
     private readonly episodes: MediaEpisodesService,
     private readonly domains: DomainGateService,
     private readonly timers: SessionTimerService,
@@ -162,7 +162,7 @@ export class HomeScreenWidgetsService {
     userId: string,
     dto: HomeScreenWidgetWatchNextDto,
   ): Promise<void> {
-    const entry = await this.library.getEntry(userId, dto.entryId);
+    const entry = await this.mediaBrowse.getEntry(userId, dto.entryId);
     if (entry.progress?.nextEpisode?.episodeId !== dto.episodeId) return;
     await this.episodes.watchEpisode(userId, dto.episodeId, {});
   }
@@ -188,7 +188,7 @@ export class HomeScreenWidgetsService {
     userId: string,
     lang?: string,
   ): Promise<HomeScreenWidgetShowDto[]> {
-    const { items } = await this.library.listEntries(userId, {
+    const { items } = await this.mediaBrowse.listEntries(userId, {
       statuses: ["WATCHING"],
       types: ["SERIES", "ANIME"],
       page: 1,

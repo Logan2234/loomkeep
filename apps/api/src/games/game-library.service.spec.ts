@@ -9,6 +9,7 @@ import {
   stubXp,
 } from "../test-utils/stubs";
 import type { AgeGateService } from "../users/age-gate.service";
+import { GameBrowseService } from "./game-browse.service";
 import type { GameItemService } from "./game-item.service";
 import { GameLibraryService } from "./game-library.service";
 import { PlaythroughService } from "./playthrough.service";
@@ -381,22 +382,12 @@ describe("GameLibraryService.getPile", () => {
         gameItem: { timeToBeatNormallyMin: null },
       },
     ]);
-    const service = new GameLibraryService(
+    const gameBrowse = new GameBrowseService(
       { gameEntry: { findMany } } as unknown as PrismaService,
-      {} as GameItemService,
-      {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      entryEventBus({ sessionXp: stubSessionXp() }),
-      stubEvents(),
-      {} as import("../lists/list.service").ListService,
-      stubSagas(),
-      new PlaythroughService(
-        { gameEntry: { findMany } } as unknown as PrismaService,
-        entryEventBus({ sessionXp: stubSessionXp() }),
-      ),
     );
 
-    const pile = await service.getPile("user-1", { favorite: true });
+    const pile = await gameBrowse.getPile("user-1", { favorite: true });
 
     expect(pile).toEqual({
       unit: "MINUTES",
@@ -414,22 +405,12 @@ describe("GameLibraryService.getPile", () => {
 
   it("turns the paused pseudo-status into a dated-session filter", async () => {
     const findMany = vi.fn().mockResolvedValue([]);
-    const service = new GameLibraryService(
+    const gameBrowse = new GameBrowseService(
       { gameEntry: { findMany } } as unknown as PrismaService,
-      {} as GameItemService,
-      {} as AgeGateService,
       {} as import("../reviews/review.service").ReviewService,
-      entryEventBus({ sessionXp: stubSessionXp() }),
-      stubEvents(),
-      {} as import("../lists/list.service").ListService,
-      stubSagas(),
-      new PlaythroughService(
-        { gameEntry: { findMany } } as unknown as PrismaService,
-        entryEventBus({ sessionXp: stubSessionXp() }),
-      ),
     );
 
-    await service.getPile("user-1", { statuses: ["PAUSED"] });
+    await gameBrowse.getPile("user-1", { statuses: ["PAUSED"] });
 
     const [[query]] = findMany.mock.calls;
     expect(query.where.AND[0].AND[0].OR).toEqual([
@@ -464,14 +445,15 @@ describe("GameLibraryService — the platform played on", () => {
       },
       gamePlaythrough: { findFirst: vi.fn().mockResolvedValue(null) },
     } as unknown as PrismaService;
+    const reviews = {
+      getRating: vi.fn().mockResolvedValue(null),
+      getRatings: vi.fn().mockResolvedValue(new Map()),
+    } as unknown as import("../reviews/review.service").ReviewService;
     const service = new GameLibraryService(
       prisma,
       {} as GameItemService,
       {} as AgeGateService,
-      {
-        getRating: vi.fn().mockResolvedValue(null),
-        getRatings: vi.fn().mockResolvedValue(new Map()),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      reviews,
       entryEventBus({
         activity: {
           emit: vi.fn(),
@@ -491,7 +473,12 @@ describe("GameLibraryService — the platform played on", () => {
         }),
       ),
     );
-    return { service, update, findMany };
+    return {
+      service,
+      gameBrowse: new GameBrowseService(prisma, reviews),
+      update,
+      findMany,
+    };
   }
 
   it("stores one of the game's own platforms", async () => {
@@ -528,9 +515,9 @@ describe("GameLibraryService — the platform played on", () => {
   });
 
   it("filters the library on the platforms asked for", async () => {
-    const { service, findMany } = makeService();
+    const { gameBrowse, findMany } = makeService();
 
-    await service.listEntries("user-1", {
+    await gameBrowse.listEntries("user-1", {
       platforms: ["Nintendo Switch"],
       sort: "added",
     });
@@ -545,13 +532,13 @@ describe("GameLibraryService — the platform played on", () => {
   });
 
   it("lists the platforms played on, alphabetically", async () => {
-    const { service, findMany } = makeService();
+    const { gameBrowse, findMany } = makeService();
     findMany.mockResolvedValueOnce([
       { platform: "PlayStation 5" },
       { platform: "Nintendo Switch" },
     ]);
 
-    await expect(service.listPlatforms("user-1")).resolves.toEqual([
+    await expect(gameBrowse.listPlatforms("user-1")).resolves.toEqual([
       "Nintendo Switch",
       "PlayStation 5",
     ]);

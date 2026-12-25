@@ -1,10 +1,10 @@
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
-import { BookLibraryService } from "../src/books/book-library.service";
-import { GameLibraryService } from "../src/games/game-library.service";
-import { MediaLibraryService } from "../src/media/media-library.service";
-import { MusicLibraryService } from "../src/music/music-library.service";
+import { BookBrowseService } from "../src/books/book-browse.service";
+import { GameBrowseService } from "../src/games/game-browse.service";
+import { MediaBrowseService } from "../src/media/media-browse.service";
+import { MusicBrowseService } from "../src/music/music-browse.service";
 import type { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser } from "./e2e-app";
 
@@ -550,8 +550,8 @@ describe("Library listing (e2e)", () => {
   }[] = [
     {
       name: "media",
-      list: () => (u, f) => app.get(MediaLibraryService).listEntries(u, f),
-      counts: () => (u, f) => app.get(MediaLibraryService).countStatuses(u, f),
+      list: () => (u, f) => app.get(MediaBrowseService).listEntries(u, f),
+      counts: () => (u, f) => app.get(MediaBrowseService).countStatuses(u, f),
       sorts: [
         "recent",
         "added",
@@ -582,8 +582,8 @@ describe("Library listing (e2e)", () => {
     },
     {
       name: "games",
-      list: () => (u, f) => app.get(GameLibraryService).listEntries(u, f),
-      counts: () => (u, f) => app.get(GameLibraryService).countStatuses(u, f),
+      list: () => (u, f) => app.get(GameBrowseService).listEntries(u, f),
+      counts: () => (u, f) => app.get(GameBrowseService).countStatuses(u, f),
       sorts: [
         "added",
         "title",
@@ -606,8 +606,8 @@ describe("Library listing (e2e)", () => {
     },
     {
       name: "books",
-      list: () => (u, f) => app.get(BookLibraryService).listEntries(u, f),
-      counts: () => (u, f) => app.get(BookLibraryService).countStatuses(u, f),
+      list: () => (u, f) => app.get(BookBrowseService).listEntries(u, f),
+      counts: () => (u, f) => app.get(BookBrowseService).countStatuses(u, f),
       sorts: [
         "added",
         "title",
@@ -631,8 +631,8 @@ describe("Library listing (e2e)", () => {
     },
     {
       name: "music",
-      list: () => (u, f) => app.get(MusicLibraryService).listEntries(u, f),
-      counts: () => (u, f) => app.get(MusicLibraryService).countStatuses(u, f),
+      list: () => (u, f) => app.get(MusicBrowseService).listEntries(u, f),
+      counts: () => (u, f) => app.get(MusicBrowseService).countStatuses(u, f),
       sorts: ["added", "title", "artist", "rating", "finished", "status"],
       filters: [
         {},
