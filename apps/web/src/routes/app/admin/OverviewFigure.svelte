@@ -9,6 +9,7 @@
     label,
     hint,
     tone = "plain",
+    compact = false,
   }: {
     href?: string;
     value: string;
@@ -16,6 +17,8 @@
     hint?: string;
     /** What the number asks for: nothing, a look, or an action. */
     tone?: "plain" | "warning" | "danger";
+    /** For a value in words: a date, a delay. */
+    compact?: boolean;
   } = $props();
 
   const TONE = {
@@ -32,9 +35,9 @@
     ? 'hover:bg-surface-2 pr-9 transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none'
     : ''}">
   <span
-    class="font-display block text-[1.75rem] leading-tight font-extrabold tracking-tight {TONE[
-      tone
-    ]}">
+    class="font-display block leading-tight font-extrabold tracking-tight {compact
+      ? 'text-[1.375rem]'
+      : 'text-[1.75rem]'} {TONE[tone]}">
     {value}
   </span>
   <span class="mt-0.5 block">{label}</span>

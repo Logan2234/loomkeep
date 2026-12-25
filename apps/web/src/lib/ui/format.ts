@@ -52,6 +52,13 @@ const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
+/** e.g. "3 janvier 2026". */
+export const DATE_LONG_OPTIONS: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+};
+
 /** e.g. "3 janv. 2026" — for revision/episode lists. */
 export const DATE_MEDIUM_OPTIONS: Intl.DateTimeFormatOptions = {
   day: "numeric",

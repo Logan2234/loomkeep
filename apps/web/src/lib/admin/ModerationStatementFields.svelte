@@ -15,6 +15,9 @@
     fieldErrors = {},
     inlineErrors = false,
     reasonMargin = "mt-4",
+    factsLabel = m.admin_moderation_facts(),
+    factsHint,
+    clauseLabel = m.admin_moderation_terms_clause(),
   }: {
     reasonText?: string;
     legalBasis?: ModerationLegalBasis;
@@ -26,13 +29,20 @@
     fieldErrors?: Record<string, string>;
     inlineErrors?: boolean;
     reasonMargin?: string;
+    factsLabel?: string;
+    /** Beside the label, quieter. */
+    factsHint?: string;
+    clauseLabel?: string;
   } = $props();
 </script>
 
 <label
   class="{reasonMargin} block text-sm font-semibold"
   for="{idPrefix}-reason">
-  {m.admin_moderation_facts()}
+  {factsLabel}
+  {#if factsHint}
+    <span class="text-dim font-normal">{factsHint}</span>
+  {/if}
 </label>
 <textarea
   id="{idPrefix}-reason"
@@ -62,7 +72,7 @@
     class="mt-1" />{/if}
 {#if legalBasis === "TOS_BREACH"}
   <label class="mt-3 block text-sm font-semibold" for="{idPrefix}-clause">
-    {m.admin_moderation_terms_clause()}
+    {clauseLabel}
   </label>
   <input
     id="{idPrefix}-clause"

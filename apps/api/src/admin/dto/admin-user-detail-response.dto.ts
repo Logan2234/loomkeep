@@ -98,6 +98,24 @@ export class AdminUserEngagementResponseDto {
   savedViews!: number;
 }
 
+/** How many of each the account has: the lists themselves load on demand. */
+export class AdminUserActivityResponseDto {
+  reviews!: number;
+
+  /** Deleted ones left out. */
+  comments!: number;
+
+  /** Accepted follows only, both ways. */
+  followers!: number;
+  following!: number;
+
+  /** Owned or shared with the account as an editor. */
+  lists!: number;
+
+  /** Against the account itself or something it wrote. */
+  reports!: number;
+}
+
 export class AdminUserModerationDecisionResponseDto {
   id!: string;
   measure!: ModerationMeasure;
@@ -128,5 +146,6 @@ export class AdminUserDetailResponseDto {
   /** The latest works saved, every domain together, newest first. */
   recentAdditions!: AdminUserRecentAdditionResponseDto[];
   engagement!: AdminUserEngagementResponseDto;
+  activity!: AdminUserActivityResponseDto;
   moderation!: AdminUserModerationResponseDto;
 }

@@ -16,12 +16,16 @@
   import { formatNumber } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient } from "@tanstack/svelte-query";
+  import Icon from "#lib/ui/Icon.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import UserActivityModal from "./UserActivityModal.svelte";
-  import { row, panelTitle } from "./account-snippets.svelte";
+  import { PANEL, PANELS, panelTitle, row } from "./account-snippets.svelte";
 
   let { detail }: { detail: AdminUserDetailDto } = $props();
   const user = $derived(detail.user);
   const queryClient = useQueryClient();
+
+  const v2 = isUiV2();
 
   let activeModal = $state<ActivityKind | null>(null);
 
@@ -29,45 +33,38 @@
     reviews: {
       label: m.admin_users_reviews(),
       query: () => reviewsQuery,
-      count: () => reviews.length,
       key: keys.admin.userReviews,
     },
     comments: {
       label: m.common_comments(),
       query: () => commentsQuery,
-      count: () => comments.length,
       key: keys.admin.userComments,
     },
     following: {
       label: m.profile_connections_following_title(),
       query: () => followingQuery,
-      count: () => following.length,
       key: keys.admin.userFollowing,
     },
     followers: {
       label: m.profile_connections_followers_title(),
       query: () => followersQuery,
-      count: () => followers.length,
       key: keys.admin.userFollowers,
     },
     lists: {
       label: m.common_lists(),
       query: () => listsQuery,
-      count: () => lists.length,
       key: keys.admin.userLists,
     },
     reports: {
       label: m.admin_users_reports_received(),
       query: () => reportsAgainstQuery,
-      count: () => reportsAgainst.length,
       key: keys.admin.userReportsAgainst,
     },
   } satisfies Record<
     ActivityKind,
     {
       label: string;
-      query: () => { data: unknown; error: string | null; loading: boolean };
-      count: () => number;
+      query: () => { error: string | null; loading: boolean };
       key: (id: string) => readonly unknown[];
     }
   >;
@@ -75,22 +72,6 @@
   const ACTIVITY_SECTIONS = typedEntries(ACTIVITY).map(
     ([kind, definition]) => ({ kind, label: definition.label }),
   );
-
-  function activityCount(kind: ActivityKind) {
-    return ACTIVITY[kind].count();
-  }
-
-  function activityError(kind: ActivityKind) {
-    return ACTIVITY[kind].query().error;
-  }
-
-  function activityLoading(kind: ActivityKind) {
-    return ACTIVITY[kind].query().loading;
-  }
-
-  function activityHasData(kind: ActivityKind) {
-    return ACTIVITY[kind].query().data !== null;
-  }
 
   function retryActivity(kind: ActivityKind) {
     void queryClient.refetchQueries({ queryKey: ACTIVITY[kind].key(user.id) });
@@ -145,34 +126,37 @@
   const reportsAgainst = $derived(reportsAgainstQuery.data ?? []);
 </script>
 
-<div class="grid gap-3 md:grid-cols-2">
-  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
+<div class={PANELS}>
+  <div class="{PANEL} v2:md:row-span-2">
     {@render panelTitle(m.admin_social_activity_title())}
     <ul class="divide-border divide-y">
       {#each ACTIVITY_SECTIONS as s (s.kind)}
+        {@const count = detail.activity[s.kind]}
         <li>
           <button
             type="button"
-            disabled={activityHasData(s.kind) && activityCount(s.kind) === 0}
+            disabled={count === 0}
             onclick={() => (activeModal = s.kind)}
-            class="hover:bg-surface-2 flex w-full items-center justify-between px-4 py-2.5 text-left text-sm transition-colors disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent">
-            <span class="text-fg">{s.label}</span>
-            <span class="text-dim text-xs font-semibold">
-              {activityHasData(s.kind)
-                ? activityCount(s.kind)
-                : activityError(s.kind)
-                  ? m.common_unavailable()
-                  : activityLoading(s.kind)
-                    ? m.common_loading()
-                    : m.common_disabled()}
+            class="hover:bg-surface-2 v2:-mx-2.5 v2:min-h-11.5 v2:w-[calc(100%+1.25rem)] v2:rounded-[10px] v2:px-2.5 v2:text-[0.95rem] v2:font-semibold flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm transition-colors disabled:cursor-default disabled:opacity-50 disabled:hover:bg-transparent">
+            <span class="text-fg flex-1">{s.label}</span>
+            <span
+              class="text-dim v2:text-soft v2:text-[0.95rem] v2:font-normal text-xs font-semibold">
+              {formatNumber(count)}
             </span>
+            {#if v2}
+              <span class="text-dim h-4 w-4 shrink-0">
+                {#if count > 0}
+                  <Icon name="chevron-right" class="h-4 w-4" />
+                {/if}
+              </span>
+            {/if}
           </button>
         </li>
       {/each}
     </ul>
   </div>
 
-  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
+  <div class={PANEL}>
     {@render panelTitle(m.admin_user_engagement())}
     <dl class="divide-border divide-y">
       {#if appConfig.gamificationEnabled}
@@ -196,8 +180,10 @@
 {#if activeModal}
   <UserActivityModal
     kind={activeModal}
-    loading={activityLoading(activeModal)}
-    error={activityError(activeModal)}
+    loading={ACTIVITY[activeModal].query().loading}
+    error={ACTIVITY[activeModal].query().error}
+    owner={user.displayName}
+    count={detail.activity[activeModal]}
     {reviews}
     {comments}
     {followers}

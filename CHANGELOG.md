@@ -32,6 +32,9 @@ history from before it was started.
 
 ### Other changes
 
+- In the administration, an account's page says how many reviews, comments,
+  follows, lists and reports it has before you open them, and names its devices
+  ("Chrome on Linux"). The newsletter page no longer filters by date.
 - Admin › Feature flags: a new page to choose which accounts get the new
   interface.
 - Figures in statistics and administration sit on their own tiles, with a

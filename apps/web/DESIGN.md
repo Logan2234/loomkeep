@@ -436,6 +436,11 @@ opened under the line when there are any, no cards around lists. Repeated failur
 line that keeps every attempt. The search field is on the overview only; Ctrl K
 brings it on the other pages.
 
+An account's page has a part per tab, kept in the address, under its figures; its
+state is written in words under the name, and what is out of the ordinary
+(suspended, about to be deleted) sits in banners above the tabs. Its panels are
+drawn with `account-snippets.svelte`.
+
 What asks for a hand comes first: services down or missing above those that run,
 the optional ones folded; reports to decide on as large cards with the content
 to read, the decided ones as lines below. The statistics show one subject per

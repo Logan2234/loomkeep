@@ -12,6 +12,7 @@
     getAdminUserReportsAgainst,
     getAdminUserReviews,
   } from "#lib/api/admin.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import Avatar from "#lib/ui/Avatar.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import {
@@ -20,7 +21,7 @@
     REPORT_STATUS_TONES,
     REPORT_STATUS_LABELS,
   } from "#lib/constants/report-labels.js";
-  import { formatDate, formatRating } from "#lib/ui/format.js";
+  import { formatDate, formatNumber, formatRating } from "#lib/ui/format.js";
   import { reportTargetLabel } from "#lib/reports/report-target-label.js";
   import { m } from "#lib/paraglide/messages.js";
 
@@ -28,6 +29,8 @@
     kind,
     loading,
     error,
+    owner,
+    count,
     reviews,
     comments,
     followers,
@@ -40,6 +43,9 @@
     kind: ActivityKind;
     loading: boolean;
     error: string | null;
+    /** Whose activity, and how much of it in all. */
+    owner: string;
+    count: number;
     reviews: Awaited<ReturnType<typeof getAdminUserReviews>>;
     comments: Awaited<ReturnType<typeof getAdminUserComments>>;
     followers: Awaited<ReturnType<typeof getAdminUserFollowers>>;
@@ -49,7 +55,18 @@
     onRetry: () => void;
     onClose: () => void;
   } = $props();
+
+  const v2 = isUiV2();
+  const description = $derived(v2 ? owner : undefined);
+  const ROW =
+    "border-border v2:rounded-none v2:border-0 v2:px-0 v2:text-base v2:not-first:border-t rounded-lg border p-3 text-sm";
 </script>
+
+{#snippet total()}
+  {#if v2}
+    <span class="text-dim text-base font-normal">{formatNumber(count)}</span>
+  {/if}
+{/snippet}
 
 {#snippet queryState()}
   {#if loading}
@@ -69,44 +86,69 @@
 {/snippet}
 
 {#if kind === "reviews"}
-  <Modal title={m.admin_users_reviews()} onclose={onClose}>
+  <Modal
+    title={m.admin_users_reviews()}
+    badge={total}
+    {description}
+    onclose={onClose}>
     {@render queryState()}
     {@render emptyState(reviews.length === 0)}
-    {#if !loading && !error && reviews.length > 0}<ul class="space-y-2">
+    {#if !loading && !error && reviews.length > 0}<ul
+        class="v2:space-y-0 space-y-2">
         {#each reviews as r (r.id)}
-          <li class="border-border rounded-lg border p-3 text-sm">
-            {#if r.target?.href}
-              <a href={r.target.href} class="font-semibold hover:underline">
-                {r.target.title}
-              </a>
-            {:else}
-              <span class="font-semibold">
-                {r.target?.title ?? m.admin_users_deleted_work()}
-              </span>
-            {/if}
-            <span class="text-dim ml-2 text-xs">
-              {formatRating(r.rating)}/10
-            </span>
-            {#if r.text}
-              <p class="text-dim mt-1 line-clamp-2 text-xs">{r.text}</p>
-            {/if}
+          <li class={ROW}>
+            <div class="flex items-start gap-4">
+              <div class="min-w-0 flex-1">
+                {#if r.target?.href}
+                  <a href={r.target.href} class="font-semibold hover:underline">
+                    {r.target.title}
+                  </a>
+                {:else}
+                  <span class="font-semibold">
+                    {r.target?.title ?? m.admin_users_deleted_work()}
+                  </span>
+                {/if}
+                {#if !v2}
+                  <span class="text-dim ml-2 text-xs">
+                    {formatRating(r.rating)}/10
+                  </span>
+                {/if}
+                {#if r.text || v2}
+                  <p
+                    class="text-dim v2:text-soft v2:mt-0.5 v2:text-sm mt-1 line-clamp-2 text-xs">
+                    {r.text || m.reviews_no_text()}
+                  </p>
+                {/if}
+              </div>
+              {#if v2}
+                <span
+                  class="font-display text-accent text-xl leading-none font-extrabold">
+                  {formatRating(r.rating)}
+                </span>
+              {/if}
+            </div>
           </li>
         {/each}
       </ul>{/if}
   </Modal>
 {:else if kind === "comments"}
-  <Modal title={m.common_comments()} onclose={onClose}>
+  <Modal
+    title={m.common_comments()}
+    badge={total}
+    {description}
+    onclose={onClose}>
     {@render queryState()}
     {@render emptyState(comments.length === 0)}
-    {#if !loading && !error && comments.length > 0}<ul class="space-y-2">
+    {#if !loading && !error && comments.length > 0}<ul
+        class="v2:space-y-0 space-y-2">
         {#each comments as c (c.id)}
-          <li class="border-border rounded-lg border p-3 text-sm">
+          <li class={ROW}>
             {#if c.href}
               <a href={c.href} class="hover:underline">{c.excerpt}</a>
             {:else}
               <p>{c.excerpt}</p>
             {/if}
-            <p class="text-dim mt-1 text-xs">
+            <p class="text-dim v2:text-soft v2:text-sm mt-1 text-xs">
               {formatDate(c.createdAt)}
             </p>
           </li>
@@ -118,6 +160,8 @@
     title={kind === "followers"
       ? m.profile_connections_followers_title()
       : m.profile_connections_following_title()}
+    badge={total}
+    {description}
     onclose={onClose}>
     {@render queryState()}
     {@render emptyState(
@@ -135,7 +179,8 @@
                 <span class="text-fg block truncate text-sm font-semibold">
                   {u.displayName}
                 </span>
-                <span class="text-dim block truncate text-xs">
+                <span
+                  class="text-dim v2:text-soft v2:text-sm block truncate text-xs">
                   @{u.username}
                 </span>
               </span>
@@ -145,12 +190,13 @@
       </ul>{/if}
   </Modal>
 {:else if kind === "lists"}
-  <Modal title={m.common_lists()} onclose={onClose}>
+  <Modal title={m.common_lists()} badge={total} {description} onclose={onClose}>
     {@render queryState()}
     {@render emptyState(lists.length === 0)}
-    {#if !loading && !error && lists.length > 0}<ul class="space-y-2">
+    {#if !loading && !error && lists.length > 0}<ul
+        class="v2:space-y-0 space-y-2">
         {#each lists as l (l.id)}
-          <li class="border-border rounded-lg border p-3 text-sm">
+          <li class={ROW}>
             <div class="flex items-center gap-2">
               <span class="text-fg font-semibold">{l.title}</span>
               <span class="text-dim text-xs">
@@ -164,7 +210,7 @@
                 </span>
               {/if}
             </div>
-            <p class="text-dim mt-0.5 text-xs">
+            <p class="text-dim v2:text-soft v2:text-sm mt-0.5 text-xs">
               {l.kind} · {l.visibility}
             </p>
           </li>
@@ -172,17 +218,22 @@
       </ul>{/if}
   </Modal>
 {:else if kind === "reports"}
-  <Modal title={m.admin_users_reports_received()} onclose={onClose}>
+  <Modal
+    title={m.admin_users_reports_received()}
+    badge={total}
+    {description}
+    onclose={onClose}>
     {@render queryState()}
     {@render emptyState(reportsAgainst.length === 0)}
-    {#if !loading && !error && reportsAgainst.length > 0}<ul class="space-y-2">
+    {#if !loading && !error && reportsAgainst.length > 0}<ul
+        class="v2:space-y-0 space-y-2">
         {#each reportsAgainst as r (r.id)}
-          <li class="border-border rounded-lg border p-3 text-sm">
+          <li class={ROW}>
             <div class="flex items-center gap-2">
               <Pill tone={REPORT_STATUS_TONES[r.status]}>
                 {REPORT_STATUS_LABELS[r.status]}
               </Pill>
-              <span class="text-dim ml-auto text-xs">
+              <span class="text-dim v2:text-soft v2:text-sm ml-auto text-xs">
                 {formatDate(r.createdAt)}
               </span>
             </div>
@@ -198,13 +249,15 @@
               {/if}
             {/if}
             {#if r.category}
-              <p class="text-dim mt-1 text-xs">
+              <p class="text-dim v2:text-soft v2:text-sm mt-1 text-xs">
                 {REPORT_CATEGORY_LABELS[r.category]}
                 {#if r.motif}· {REPORT_MOTIF_LABELS[r.motif]}{/if}
               </p>
             {/if}
             {#if r.reason}
-              <p class="text-dim mt-1 text-xs">« {r.reason} »</p>
+              <p class="text-dim v2:text-soft v2:text-sm mt-1 text-xs">
+                « {r.reason} »
+              </p>
             {/if}
           </li>
         {/each}

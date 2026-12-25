@@ -27,6 +27,10 @@ function makeService(user: Record<string, unknown> | null) {
     userAchievement: { count: vi.fn().mockResolvedValue(31) },
     listMember: { count: vi.fn().mockResolvedValue(2) },
     savedView: { count: vi.fn().mockResolvedValue(4) },
+    review: { count: vi.fn().mockResolvedValue(7) },
+    comment: { count: vi.fn().mockResolvedValue(3) },
+    follow: { count: vi.fn().mockResolvedValue(5) },
+    list: { count: vi.fn().mockResolvedValue(2) },
     moderationDecision: {
       findMany: vi.fn().mockResolvedValue([
         {
@@ -107,6 +111,14 @@ describe("AdminUsersService.detail", () => {
       achievements: 31,
       sharedListMemberships: 2,
       savedViews: 4,
+    });
+    expect(detail.activity).toEqual({
+      reviews: 7,
+      comments: 3,
+      followers: 5,
+      following: 5,
+      lists: 2,
+      reports: 1,
     });
     expect(detail.moderation).toEqual({
       decisions: [

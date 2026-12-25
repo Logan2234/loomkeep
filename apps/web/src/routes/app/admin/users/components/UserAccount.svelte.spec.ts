@@ -6,7 +6,9 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
+import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -19,6 +21,7 @@ vi.mock("#lib/shell/hosted.js", () => ({
   isHostedInstance: () => instance.hosted,
 }));
 
+vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
 const DETAIL: AdminUserDetailDto = {
@@ -100,6 +103,14 @@ const DETAIL: AdminUserDetailDto = {
     },
   ],
   recentAdditions: [],
+  activity: {
+    reviews: 7,
+    comments: 0,
+    followers: 5,
+    following: 3,
+    lists: 2,
+    reports: 0,
+  },
   engagement: { achievements: 0, sharedListMemberships: 2, savedViews: 4 },
   moderation: {
     decisions: [
@@ -293,5 +304,184 @@ describe("Admin account page without e-mail", () => {
     expect(field.value).toBe(
       "https://media.example.org/reset-password?token=abc",
     );
+  });
+});
+
+describe("Admin account page, V2", () => {
+  beforeEach(() => {
+    applyUiVersion(true);
+    visit("/app/admin/users/u1");
+  });
+  afterEach(() => applyUiVersion(false));
+
+  it("shows one part at a time, and says the account's state in words", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    expect(
+      screen.getByText(
+        `${m.admin_user_state_two_factor()}, ${m.admin_user_state_onboarding()}`,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(m.admin_user_delete_body())).toBeTruthy();
+    expect(screen.queryByText("Home Assistant")).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: m.common_security() }));
+    expect(await screen.findByText("Home Assistant")).toBeTruthy();
+  });
+
+  it("counts the activity without loading it, and opens only what exists", async () => {
+    let loaded = 0;
+    server.use(
+      http.get(apiUrl("/admin/users/u1/reviews"), () => {
+        loaded += 1;
+        return HttpResponse.json([]);
+      }),
+    );
+    visit("/app/admin/users/u1?tab=social");
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    const row = (label: string, count: number) =>
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: `${label} ${count}`,
+      });
+    expect(row(m.common_comments(), 0).disabled).toBe(true);
+    expect(loaded).toBe(0);
+
+    await user.click(row(m.admin_users_reviews(), 7));
+    await waitFor(() => expect(loaded).toBe(1));
+  });
+
+  it("marks with a chevron the figures that lead somewhere", () => {
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    expect(
+      screen
+        .getByRole("link", { name: new RegExp(m.admin_user_works_tracked()) })
+        .getAttribute("href"),
+    ).toContain("tab=library");
+    expect(
+      screen.queryByRole("link", { name: new RegExp(m.admin_user_joined()) }),
+    ).toBeNull();
+  });
+
+  /** Records the writes sent to the account, by method and path. */
+  function recordWrites() {
+    const sent: { call: string; body: unknown }[] = [];
+    server.use(
+      ...(["post", "patch", "delete"] as const).map((method) =>
+        http[method](
+          apiUrl("/admin/users/u1/:action?/:rest?"),
+          async ({ request }) => {
+            const path = new URL(request.url).pathname.split("/users/u1")[1];
+            const text = await request.text();
+            sent.push({
+              call: `${request.method} ${path}`.trim(),
+              body: text ? JSON.parse(text) : null,
+            });
+            return HttpResponse.json({});
+          },
+        ),
+      ),
+    );
+    return sent;
+  }
+
+  it("lifts a suspension and cancels a deletion from the banners", async () => {
+    const sent = recordWrites();
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, {
+      detail: {
+        ...DETAIL,
+        user: {
+          ...DETAIL.user,
+          suspendedUntil: "2027-01-08T12:00:00.000Z",
+          deletionScheduledFor: "2027-01-01T00:00:00.000Z",
+        },
+      },
+    });
+
+    await user.click(
+      screen.getByRole("button", { name: m.admin_users_reactivate() }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(1));
+
+    await user.click(
+      screen.getByRole("button", { name: m.settings_delete_account_cancel() }),
+    );
+    // Confirmed first: the member is told an admin did it.
+    expect(sent).toHaveLength(1);
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", {
+        name: m.settings_delete_account_cancel(),
+      }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(sent.map(({ call }) => call)).toEqual([
+      "POST /reactivate",
+      "POST /deletion/cancel",
+    ]);
+  });
+
+  it("logs the account out everywhere once confirmed", async () => {
+    const sent = recordWrites();
+    const session = (id: string) => ({
+      id,
+      userAgent: "Mozilla/5.0 (Windows NT 10.0)",
+      lastUsedAt: "2026-12-21T21:27:00.000Z",
+      createdAt: "2026-12-21T21:27:00.000Z",
+    });
+    server.use(
+      http.get(apiUrl("/admin/users/u1/sessions"), () =>
+        HttpResponse.json([session("s1"), session("s2")]),
+      ),
+    );
+    visit("/app/admin/users/u1?tab=security");
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    await user.click(
+      await screen.findByRole("button", { name: m.admin_user_log_out_all() }),
+    );
+    expect(sent).toHaveLength(0);
+    await user.click(
+      await screen.findByRole("button", {
+        name: m.admin_users_revoke_all_confirm(),
+      }),
+    );
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent.map(({ call }) => call)).toEqual(["DELETE /sessions"]);
+  });
+
+  it("deletes the account with its username typed and a reason given", async () => {
+    const sent = recordWrites();
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    await user.click(screen.getByRole("button", { name: m.common_delete() }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const confirm = dialog.getByRole<HTMLButtonElement>("button", {
+      name: m.admin_users_delete_permanently(),
+    });
+
+    await user.type(
+      dialog.getByRole("textbox", { name: m.admin_user_delete_confirm() }),
+      "camille",
+    );
+    expect(confirm.disabled).toBe(true);
+    await user.type(
+      dialog.getByRole("textbox", {
+        name: new RegExp(m.admin_user_delete_facts()),
+      }),
+      "Spam",
+    );
+    await user.click(confirm);
+
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toEqual({
+      call: "DELETE",
+      body: { reasonText: "Spam", legalBasis: "TOS_BREACH", tosClause: "" },
+    });
   });
 });
