@@ -173,12 +173,14 @@
 {/if}
 
 <div class="max-w-xl">
-  <section class="card mb-6 space-y-4 p-4 md:p-5">
-    <h2 class="font-display text-lg font-bold">
+  <section
+    class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:mb-14 v2:max-w-2xl mb-6 space-y-4 p-4 md:p-5">
+    <h2
+      class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
       {m.admin_communications_individual_test()}
     </h2>
     <div>
-      <span class="text-dim mb-1 block text-xs font-semibold">
+      <span class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
         {m.common_account()}
       </span>
       <UserSelector
@@ -222,7 +224,7 @@
         <div>
           <label
             for="admin-push-title"
-            class="text-dim mb-1 block text-xs font-semibold">
+            class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
             {m.common_title()}
             {m.common_optional_parentheses()}
           </label>
@@ -239,7 +241,7 @@
         <div>
           <label
             for="admin-push-body"
-            class="text-dim mb-1 block text-xs font-semibold">
+            class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
             {m.admin_communications_optional_message()}
           </label>
           <textarea
@@ -266,7 +268,7 @@
       </Banner>
     {:else if devices && devices.length > 0}
       <div>
-        <p class="text-dim mb-1.5 text-xs font-semibold">
+        <p class="text-dim v2:text-sm mb-1.5 text-xs font-semibold">
           {devices.length === 1
             ? m.admin_subscribed_device_one({ count: devices.length })
             : m.admin_subscribed_device_many({ count: devices.length })}
@@ -316,9 +318,11 @@
     {/if}
   </section>
 
-  <section class="card border-accent/40 space-y-4 p-4 md:p-5">
+  <section
+    class="card border-accent/40 v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 v2:max-w-2xl space-y-4 p-4 md:p-5">
     <div>
-      <h2 class="font-display text-lg font-bold">
+      <h2
+        class="font-display v2:font-sans v2:text-xl v2:font-semibold text-lg font-bold">
         {m.admin_communications_broadcast()}
       </h2>
       <p class="text-dim mt-1 text-sm">
@@ -340,7 +344,7 @@
     <div>
       <label
         for="admin-broadcast-title"
-        class="text-dim mb-1 block text-xs font-semibold">
+        class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
         {m.common_title()}
         {m.common_optional_parentheses()}
       </label>
@@ -357,7 +361,7 @@
     <div>
       <label
         for="admin-broadcast-body"
-        class="text-dim mb-1 block text-xs font-semibold">
+        class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
         {m.admin_communications_optional_message()}
       </label>
       <textarea

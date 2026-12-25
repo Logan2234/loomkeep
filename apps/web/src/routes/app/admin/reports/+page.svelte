@@ -25,6 +25,9 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { goto } from "$app/navigation";
   import { page } from "$app/state";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import ReportCard from "./ReportCard.svelte";
+  import ReportHistory from "./ReportHistory.svelte";
   import { withSearchParams, enumParam } from "#lib/shell/url-params.js";
   import {
     getAdminReports,
@@ -62,6 +65,7 @@
   import { fade } from "svelte/transition";
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
   const STATUS_OPTIONS = [
     { label: m.common_pending(), value: "PENDING" },
     ...labeledOptions(
@@ -72,13 +76,17 @@
     ),
   ];
 
+  // The V2 keeps the queue in sight and lists what was decided below it, so its
+  // `status` picks among those.
   const activeStatus = $derived(
-    enumParam(
-      page.url.searchParams,
-      "status",
-      typedEntries(REPORT_STATUS_LABELS).map(([key]) => key),
-      "PENDING",
-    ),
+    v2
+      ? "PENDING"
+      : enumParam(
+          page.url.searchParams,
+          "status",
+          typedEntries(REPORT_STATUS_LABELS).map(([key]) => key),
+          "PENDING",
+        ),
   );
   const reporterId = $derived(page.url.searchParams.get("reporter") || null);
 
@@ -140,7 +148,7 @@
       resolveAdminReport(args.id, args.status),
     onError: (_err: unknown, args: { id: string }) =>
       settledReportIds.delete(args.id),
-    invalidates: invalidate.adminReports(reportsKey),
+    invalidates: invalidate.adminReports(),
     errorToast: true,
   }));
 
@@ -169,7 +177,7 @@
       settledReportIds.delete(report.id);
       takeDownTarget = report;
     },
-    invalidates: invalidate.adminReports(reportsKey),
+    invalidates: invalidate.adminReports(),
     coveredFields: ["reasonText", "legalBasis", "tosClause"],
   }));
 
@@ -259,7 +267,7 @@
       queryKey={keys.admin.reportsSummary()} />{/if}
   {#if summary}
     <KpiStrip tiles={kpis} />
-    {#if reporterBars.length > 0}
+    {#if reporterBars.length > 0 && !v2}
       <div class="card mb-5 p-4">
         <SectionLabel label={m.admin_reports_top_reporters()} class="mb-3" />
         <RankBars items={reporterBars} />
@@ -272,26 +280,44 @@
     </div>
   {/if}
 
-  <AdminFilterBar
-    count={reports.length}
-    loading={reportsQuery.loading}
-    error={!!error}
-    active={activeFilters}
-    onReset={resetFilters}>
-    <Combobox
-      label={m.common_status()}
-      options={STATUS_OPTIONS}
-      values={[activeStatus]}
-      onChange={(v) =>
-        changeFilters({
-          status: v[0] && v[0] !== "PENDING" ? v[0] : null,
-        })} />
-    <UserSelector
-      value={reporterId}
-      label={m.admin_reports_all_authors()}
-      searchPlaceholder={m.admin_reports_author_search()}
-      onChange={(id) => changeFilters({ reporter: id })} />
-  </AdminFilterBar>
+  {#if v2}
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <h2 class="text-xl font-semibold">
+        {m.admin_attention()}
+        {#if summary}
+          <span class="text-soft ml-1 text-base font-normal">
+            {summary.pending}
+          </span>
+        {/if}
+      </h2>
+      <UserSelector
+        value={reporterId}
+        label={m.admin_reports_all_authors()}
+        searchPlaceholder={m.admin_reports_author_search()}
+        onChange={(id) => changeFilters({ reporter: id })} />
+    </div>
+  {:else}
+    <AdminFilterBar
+      count={reports.length}
+      loading={reportsQuery.loading}
+      error={!!error}
+      active={activeFilters}
+      onReset={resetFilters}>
+      <Combobox
+        label={m.common_status()}
+        options={STATUS_OPTIONS}
+        values={[activeStatus]}
+        onChange={(v) =>
+          changeFilters({
+            status: v[0] && v[0] !== "PENDING" ? v[0] : null,
+          })} />
+      <UserSelector
+        value={reporterId}
+        label={m.admin_reports_all_authors()}
+        searchPlaceholder={m.admin_reports_author_search()}
+        onChange={(id) => changeFilters({ reporter: id })} />
+    </AdminFilterBar>
+  {/if}
 
   {#if error}
     <QueryErrorBanner message={error} queryKey={reportsKey} />
@@ -315,6 +341,8 @@
         </div>
       {/each}
     </div>
+  {:else if reports.length === 0 && v2}
+    <p class="text-soft py-3">{m.admin_reports_queue_empty()}</p>
   {:else if reports.length === 0}
     <EmptyState>
       <p>
@@ -329,164 +357,172 @@
         </button>{/if}
     </EmptyState>
   {:else}
-    <ul class="space-y-2">
+    <ul class="v2:space-y-4 space-y-2">
       {#each reports as r (r.id)}
         <li
           animate:flip={{ duration: reduced ? 0 : 160 }}
           in:fade|global={{ duration: reduced ? 0 : 140 }}
           out:fade={{ duration: reduced ? 0 : 100 }}
-          class="card p-3.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <Pill tone={REPORT_STATUS_TONES[r.status]}>
-              {REPORT_STATUS_LABELS[r.status]}
-            </Pill>
-            <span class="text-dim text-xs">
-              {REPORT_TARGET_LABELS[r.targetType]}
-              {#if r.profilePart}
-                · {REPORT_PROFILE_PART_LABELS[r.profilePart]}
-              {/if}
-            </span>
-            {#if r.category}
-              <span class="chip text-xs">
-                {REPORT_CATEGORY_LABELS[r.category]}
-                {#if r.motif}· {REPORT_MOTIF_LABELS[r.motif]}{/if}
-              </span>
-            {/if}
-            {#if r.target?.editedAfterReport}
-              <Pill tone="warning">
-                {m.admin_reports_edited_after_report()}
-              </Pill>
-            {/if}
-            {#if r.targetOwner && r.targetOwner.reportCount > 1}
-              <a
-                href="/app/admin/users?q={r.targetOwner.username}"
-                class="chip text-xs transition-colors hover:underline">
-                {m.admin_reports_owner_report_count({
-                  count: r.targetOwner.reportCount,
-                })}
-              </a>
-            {/if}
-            <span class="text-dim ml-auto text-xs">
-              {formatDateTime(r.createdAt)}
-            </span>
-          </div>
-
-          {#if r.target}
-            <p class="mt-1.5 text-sm">
-              {#if r.target.targetOwnerUsername}
-                <a
-                  href="/app/admin/users?q={r.target.targetOwnerUsername}"
-                  class="font-semibold hover:underline">
-                  @{r.target.targetOwnerUsername}
-                </a>
-                {#if reportTargetLabel(r.targetType, r.target)}·
-                {/if}
-              {/if}
-              {#if r.target.href}
-                <a href={r.target.href} class="hover:underline">
-                  {reportTargetLabel(r.targetType, r.target)}
-                </a>
-              {:else}
-                {reportTargetLabel(r.targetType, r.target)}
-              {/if}
-            </p>
-            {#if r.target.context?.length}
-              <ol
-                class="border-border bg-surface-2/50 mt-2 space-y-1 rounded-lg border p-2.5 text-xs"
-                aria-label={m.admin_reports_message_context()}>
-                {#each r.target.context as line, i (i)}
-                  <li
-                    class="flex gap-2 {line.reported
-                      ? 'text-fg bg-danger/10 rounded px-1 font-semibold'
-                      : 'text-dim'}">
-                    <span class="shrink-0 font-mono">
-                      {formatDateTime(line.createdAt)}
-                    </span>
-                    <span class="shrink-0">
-                      @{line.authorUsername ?? m.admin_reports_deleted_user()}
-                    </span>
-                    <span class="min-w-0 break-words whitespace-pre-wrap">
-                      {line.text ?? m.chat_message_deleted()}
-                    </span>
-                  </li>
-                {/each}
-              </ol>
-            {/if}
+          class={v2 ? "" : "card p-3.5"}>
+          {#if v2}
+            <ReportCard
+              report={r}
+              busy={rowBusy(r.id)}
+              onMeasure={(mode) => openTakeDown(r, mode)}
+              onResolve={(status) => resolve(r.id, status)} />
           {:else}
-            <p class="text-dim mt-1.5 text-sm italic">
-              {#if r.targetOwner}
+            <div class="flex flex-wrap items-center gap-2">
+              <Pill tone={REPORT_STATUS_TONES[r.status]}>
+                {REPORT_STATUS_LABELS[r.status]}
+              </Pill>
+              <span class="text-dim text-xs">
+                {REPORT_TARGET_LABELS[r.targetType]}
+                {#if r.profilePart}
+                  · {REPORT_PROFILE_PART_LABELS[r.profilePart]}
+                {/if}
+              </span>
+              {#if r.category}
+                <span class="chip text-xs">
+                  {REPORT_CATEGORY_LABELS[r.category]}
+                  {#if r.motif}· {REPORT_MOTIF_LABELS[r.motif]}{/if}
+                </span>
+              {/if}
+              {#if r.target?.editedAfterReport}
+                <Pill tone="warning">
+                  {m.admin_reports_edited_after_report()}
+                </Pill>
+              {/if}
+              {#if r.targetOwner && r.targetOwner.reportCount > 1}
                 <a
                   href="/app/admin/users?q={r.targetOwner.username}"
-                  class="font-semibold not-italic hover:underline">
-                  @{r.targetOwner.username}
-                </a> ·
+                  class="chip text-xs transition-colors hover:underline">
+                  {m.admin_reports_owner_report_count({
+                    count: r.targetOwner.reportCount,
+                  })}
+                </a>
               {/if}
-              {m.admin_reports_target_missing()}
-            </p>
-          {/if}
+              <span class="text-dim ml-auto text-xs">
+                {formatDateTime(r.createdAt)}
+              </span>
+            </div>
 
-          <p class="text-dim mt-1 text-xs">
-            {m.admin_reports_reported_by()}
-            {#if r.reporter}
-              <a
-                href="/app/admin/users?q={r.reporter.username}"
-                class="hover:underline">
-                @{r.reporter.username}
-              </a>
-            {:else}
-              <span class="italic">{m.admin_reports_deleted_user()}</span>
-            {/if}
-            {#if r.reason}· « {r.reason} »{/if}
-          </p>
-
-          {#if r.status === "PENDING"}
-            <div class="mt-2 flex flex-wrap gap-2">
-              {#if (r.targetType === "COMMENT" || r.targetType === "REVIEW" || r.targetType === "MESSAGE") && r.target}
-                <button
-                  class="btn btn-danger btn-sm"
-                  disabled={rowBusy(r.id)}
-                  onclick={() => openTakeDown(r)}>
-                  {m.admin_reports_remove_content()}
-                </button>
-              {:else if r.targetType === "USER" && r.target}
-                <button
-                  class="btn btn-danger btn-sm"
-                  disabled={rowBusy(r.id)}
-                  onclick={() => openTakeDown(r, "profile")}>
-                  {m.admin_reports_take_measure()}
-                </button>
-              {:else if r.targetType === "LIST" && r.target}
-                {#if r.target.href}
-                  <a class="btn btn-ghost btn-sm" href={r.target.href}>
-                    {m.admin_reports_list_open()}
+            {#if r.target}
+              <p class="mt-1.5 text-sm">
+                {#if r.target.targetOwnerUsername}
+                  <a
+                    href="/app/admin/users?q={r.target.targetOwnerUsername}"
+                    class="font-semibold hover:underline">
+                    @{r.target.targetOwnerUsername}
                   </a>
+                  {#if reportTargetLabel(r.targetType, r.target)}·
+                  {/if}
+                {/if}
+                {#if r.target.href}
+                  <a href={r.target.href} class="hover:underline">
+                    {reportTargetLabel(r.targetType, r.target)}
+                  </a>
+                {:else}
+                  {reportTargetLabel(r.targetType, r.target)}
+                {/if}
+              </p>
+              {#if r.target.context?.length}
+                <ol
+                  class="border-border bg-surface-2/50 mt-2 space-y-1 rounded-lg border p-2.5 text-xs"
+                  aria-label={m.admin_reports_message_context()}>
+                  {#each r.target.context as line, i (i)}
+                    <li
+                      class="flex gap-2 {line.reported
+                        ? 'text-fg bg-danger/10 rounded px-1 font-semibold'
+                        : 'text-dim'}">
+                      <span class="shrink-0 font-mono">
+                        {formatDateTime(line.createdAt)}
+                      </span>
+                      <span class="shrink-0">
+                        @{line.authorUsername ?? m.admin_reports_deleted_user()}
+                      </span>
+                      <span class="min-w-0 break-words whitespace-pre-wrap">
+                        {line.text ?? m.chat_message_deleted()}
+                      </span>
+                    </li>
+                  {/each}
+                </ol>
+              {/if}
+            {:else}
+              <p class="text-dim mt-1.5 text-sm italic">
+                {#if r.targetOwner}
+                  <a
+                    href="/app/admin/users?q={r.targetOwner.username}"
+                    class="font-semibold not-italic hover:underline">
+                    @{r.targetOwner.username}
+                  </a> ·
+                {/if}
+                {m.admin_reports_target_missing()}
+              </p>
+            {/if}
+
+            <p class="text-dim mt-1 text-xs">
+              {m.admin_reports_reported_by()}
+              {#if r.reporter}
+                <a
+                  href="/app/admin/users?q={r.reporter.username}"
+                  class="hover:underline">
+                  @{r.reporter.username}
+                </a>
+              {:else}
+                <span class="italic">{m.admin_reports_deleted_user()}</span>
+              {/if}
+              {#if r.reason}· « {r.reason} »{/if}
+            </p>
+
+            {#if r.status === "PENDING"}
+              <div class="mt-2 flex flex-wrap gap-2">
+                {#if (r.targetType === "COMMENT" || r.targetType === "REVIEW" || r.targetType === "MESSAGE") && r.target}
+                  <button
+                    class="btn btn-danger btn-sm"
+                    disabled={rowBusy(r.id)}
+                    onclick={() => openTakeDown(r)}>
+                    {m.admin_reports_remove_content()}
+                  </button>
+                {:else if r.targetType === "USER" && r.target}
+                  <button
+                    class="btn btn-danger btn-sm"
+                    disabled={rowBusy(r.id)}
+                    onclick={() => openTakeDown(r, "profile")}>
+                    {m.admin_reports_take_measure()}
+                  </button>
+                {:else if r.targetType === "LIST" && r.target}
+                  {#if r.target.href}
+                    <a class="btn btn-ghost btn-sm" href={r.target.href}>
+                      {m.admin_reports_list_open()}
+                    </a>
+                  {/if}
+                  <button
+                    class="btn btn-primary btn-sm"
+                    disabled={rowBusy(r.id)}
+                    onclick={() => openTakeDown(r, "list-edit")}>
+                    {m.admin_reports_list_record_edit()}
+                  </button>
+                  <button
+                    class="btn btn-danger btn-sm"
+                    disabled={rowBusy(r.id)}
+                    onclick={() => openTakeDown(r, "list-remove")}>
+                    {m.admin_reports_list_remove()}
+                  </button>
                 {/if}
                 <button
                   class="btn btn-primary btn-sm"
                   disabled={rowBusy(r.id)}
-                  onclick={() => openTakeDown(r, "list-edit")}>
-                  {m.admin_reports_list_record_edit()}
+                  onclick={() => resolve(r.id, "RESOLVED")}>
+                  {m.admin_reports_resolve()}
                 </button>
                 <button
-                  class="btn btn-danger btn-sm"
+                  class="btn btn-ghost btn-sm"
                   disabled={rowBusy(r.id)}
-                  onclick={() => openTakeDown(r, "list-remove")}>
-                  {m.admin_reports_list_remove()}
+                  onclick={() => resolve(r.id, "DISMISSED")}>
+                  {m.admin_reports_dismiss()}
                 </button>
-              {/if}
-              <button
-                class="btn btn-primary btn-sm"
-                disabled={rowBusy(r.id)}
-                onclick={() => resolve(r.id, "RESOLVED")}>
-                {m.admin_reports_resolve()}
-              </button>
-              <button
-                class="btn btn-ghost btn-sm"
-                disabled={rowBusy(r.id)}
-                onclick={() => resolve(r.id, "DISMISSED")}>
-                {m.admin_reports_dismiss()}
-              </button>
-            </div>
+              </div>
+            {/if}
           {/if}
         </li>
       {/each}
@@ -494,6 +530,18 @@
 
     {#if reportsQuery.hasNextPage}
       <LoadMoreButton query={reportsQuery} class="btn btn-ghost mt-4 w-full" />
+    {/if}
+  {/if}
+
+  {#if v2}
+    <ReportHistory {reporterId} counts={summary} />
+    {#if reporterBars.length > 0}
+      <section class="mt-12 max-w-xl">
+        <h2 class="mb-4 text-xl font-semibold">
+          {m.admin_reports_top_reporters()}
+        </h2>
+        <RankBars items={reporterBars} />
+      </section>
     {/if}
   {/if}
 </div>

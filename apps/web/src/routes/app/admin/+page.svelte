@@ -1,7 +1,6 @@
 <script lang="ts">
   import Pill from "#lib/ui/Pill.svelte";
   import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
-  import type { ServiceStatusItemDto } from "#lib/api/generated/contracts.js";
   import * as env from "$app/env/public";
   import { adminAttentionData } from "#lib/admin/admin-attention.js";
   import {
@@ -17,7 +16,10 @@
   import Icon from "#lib/ui/Icon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { appConfig } from "#lib/shell/config.svelte.js";
-  import { splitAdminServices } from "#lib/admin/admin-services.js";
+  import {
+    isServiceDegraded,
+    splitAdminServices,
+  } from "#lib/admin/admin-services.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import { VISIBLE_ADMIN_NAV_GROUPS } from "#lib/constants/admin-nav.js";
   import { adminJobLabel } from "#lib/constants/admin-presentation.js";
@@ -78,18 +80,14 @@
   const usersDelta7d = $derived(overview?.newAccountsLast7Days ?? null);
   const usersOnline = $derived(overview?.connectedNow ?? null);
 
-  /** A service counts as degraded once it's live/required and either unconfigured or unreachable. */
-  function isDegraded(s: ServiceStatusItemDto): boolean {
-    if (s.comingSoon) return false;
-    if (!s.configured) return s.required;
-    return s.reachable === false;
-  }
   const servicesLive = $derived(
     splitAdminServices(services ?? [], isHostedInstance()).listed.filter(
       (s) => !s.comingSoon,
     ),
   );
-  const servicesDegraded = $derived(servicesLive.filter(isDegraded).length);
+  const servicesDegraded = $derived(
+    servicesLive.filter(isServiceDegraded).length,
+  );
 
   const jobsFailedRecent = $derived(
     jobs?.filter((j) => j.runs[0]?.status === "FAILURE").length ?? null,

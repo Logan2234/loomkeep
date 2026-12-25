@@ -28,7 +28,15 @@
     percentParts,
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { splitAdminServices } from "#lib/admin/admin-services.js";
+  import { page } from "$app/state";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import Icon from "#lib/ui/Icon.svelte";
+  import OverviewFigure from "../OverviewFigure.svelte";
+  import ServiceRow from "./ServiceRow.svelte";
+  import {
+    isServiceDegraded,
+    splitAdminServices,
+  } from "#lib/admin/admin-services.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import { useQueryClient } from "@tanstack/svelte-query";
 
@@ -124,6 +132,35 @@
         display: `${formatNumber(s.today ?? 0)} ${m.admin_period_today()}`,
         badge: { text: m.admin_services_no_limit_badge() },
       })),
+  );
+
+  const busiest = $derived(
+    metered.find((s) => (s.percentUsed ?? 0) === busiestQuota),
+  );
+
+  // The V2's list: what needs a hand, what runs, and what nobody asked for.
+  const v2 = isUiV2();
+  const sections = $derived([
+    {
+      title: m.admin_services_todo(),
+      services: split.listed.filter(isServiceDegraded),
+    },
+    {
+      title: m.admin_services_running(),
+      services: live.filter((s) => s.configured && !isServiceDegraded(s)),
+    },
+  ]);
+  const unset = $derived([
+    ...split.listed.filter(
+      (s) => s.comingSoon || (!s.configured && !s.required),
+    ),
+    ...split.folded,
+  ]);
+  let unsetToggled = $state<boolean | null>(null);
+  // Open at once when the address names one of them.
+  const unsetOpen = $derived(
+    unsetToggled ??
+      unset.some(({ key }) => page.url.hash === `#service-${key}`),
   );
 
   type Health = { label: string; tone: Tone };
@@ -303,6 +340,62 @@
         {/each}
       </div>
     </div>
+  {:else if v2}
+    <div class="mb-9 grid grid-cols-2 gap-x-7 gap-y-6 lg:grid-cols-4">
+      <OverviewFigure
+        value="{healthy}/{live.length}"
+        label={m.admin_services_running()} />
+      <OverviewFigure
+        value={formatNumber(callsToday)}
+        label={m.admin_services_kpi_calls_today()} />
+      {#if busiest}
+        <OverviewFigure
+          value={formatPercent(busiestQuota)}
+          label={m.admin_services_kpi_busiest_quota()}
+          hint={adminServiceLabel(busiest.key, busiest.label)}
+          tone={busiestQuota >= QUOTA_WARN_PERCENT ? "danger" : "plain"} />
+      {/if}
+    </div>
+    {#each sections as { title, services: rows } (title)}
+      {#if rows.length > 0}
+        <section class="mb-9">
+          <div class="mb-1 flex items-baseline justify-between gap-3">
+            <h2 class="text-xl font-semibold">{title}</h2>
+            <span class="text-soft">{rows.length}</span>
+          </div>
+          <ul>
+            {#each rows as service (service.key)}<ServiceRow {service} />{/each}
+          </ul>
+        </section>
+      {/if}
+    {/each}
+    {#if unset.length > 0}
+      <button
+        type="button"
+        class="btn-text text-soft gap-2 text-base"
+        aria-expanded={unsetOpen}
+        onclick={() => (unsetToggled = !unsetOpen)}>
+        <Icon
+          name="chevron-right"
+          class="h-4 w-4 transition-transform duration-200 {unsetOpen
+            ? 'rotate-90'
+            : ''}" />
+        {m.admin_services_unset()}
+        <span class="text-dim font-normal">{unset.length}</span>
+      </button>
+      {#if unsetOpen}
+        <ul class="mt-1">
+          {#each unset as service (service.key)}<ServiceRow {service} />{/each}
+        </ul>
+      {/if}
+    {/if}
+    {#if checkedAt}
+      <p class="text-dim mt-6 text-sm">
+        {m.admin_services_checked_at({
+          time: formatTime(checkedAt, TIME_SECONDS_OPTIONS),
+        })}
+      </p>
+    {/if}
   {:else}
     <KpiStrip tiles={kpis} />
 

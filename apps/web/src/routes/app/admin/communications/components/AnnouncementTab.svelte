@@ -91,9 +91,10 @@
   <div class="max-w-xl space-y-6">
     <p class="text-dim text-sm">{m.admin_announcement_intro()}</p>
 
-    <section class="card space-y-4 p-4 md:p-5">
+    <section
+      class="card v2:overflow-visible v2:rounded-none v2:border-0 v2:bg-transparent v2:p-0 space-y-4 p-4 md:p-5">
       <div>
-        <span class="text-dim mb-1 block text-xs font-semibold">
+        <span class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
           {m.admin_announcement_template()}
         </span>
         <Combobox
@@ -113,7 +114,7 @@
           <div>
             <label
               for="announcement-maintenance-start"
-              class="text-dim mb-1 block text-xs font-semibold">
+              class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
               {m.admin_announcement_maintenance_start()}
             </label>
             <input
@@ -125,7 +126,7 @@
           <div>
             <label
               for="announcement-maintenance-end"
-              class="text-dim mb-1 block text-xs font-semibold">
+              class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
               {m.admin_announcement_maintenance_end()}
             </label>
             <input
@@ -141,7 +142,7 @@
             <div>
               <label
                 for="announcement-text-{locale}"
-                class="text-dim mb-1 block text-xs font-semibold">
+                class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
                 {languages.of(locale)}
               </label>
               <textarea
@@ -158,7 +159,7 @@
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div>
-          <span class="text-dim mb-1 block text-xs font-semibold">
+          <span class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
             {m.admin_announcement_severity()}
           </span>
           <Combobox
@@ -173,7 +174,7 @@
             }} />
         </div>
         <div>
-          <span class="text-dim mb-1 block text-xs font-semibold">
+          <span class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
             {m.admin_announcement_placement()}
           </span>
           <Combobox
@@ -201,7 +202,7 @@
       <div>
         <label
           for="announcement-href"
-          class="text-dim mb-1 block text-xs font-semibold">
+          class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
           {m.admin_announcement_href()}
           {m.common_optional_parentheses()}
         </label>
@@ -219,7 +220,7 @@
         <div>
           <label
             for="announcement-starts-at"
-            class="text-dim mb-1 block text-xs font-semibold">
+            class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
             {m.admin_announcement_window_start()}
             {m.common_optional_parentheses()}
           </label>
@@ -232,7 +233,7 @@
         <div>
           <label
             for="announcement-ends-at"
-            class="text-dim mb-1 block text-xs font-semibold">
+            class="text-dim v2:text-sm mb-1 block text-xs font-semibold">
             {m.admin_announcement_window_end()}
             {m.common_optional_parentheses()}
           </label>
@@ -248,7 +249,7 @@
 
     {#if publishable}
       <section>
-        <h2 class="text-dim mb-2 text-xs font-semibold">
+        <h2 class="text-dim v2:text-sm mb-2 text-xs font-semibold">
           {m.admin_announcement_preview()}
         </h2>
         <!-- inert: the preview's button and close do nothing here. -->

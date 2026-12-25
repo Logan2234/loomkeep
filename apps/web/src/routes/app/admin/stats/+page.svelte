@@ -11,6 +11,7 @@
   import {
     getAdminAccountsStats,
     getAdminCatalogueStats,
+    getAdminImportSummary,
     getAdminSocialStats,
     getAdminSystemStats,
   } from "#lib/api/client.js";
@@ -27,6 +28,14 @@
   } from "#lib/ui/format.js";
   import { m } from "#lib/paraglide/messages.js";
   import { useQueryClient } from "@tanstack/svelte-query";
+  import { goto } from "$app/navigation";
+  import { page } from "$app/state";
+  import { importSourceLabel } from "#lib/import/import-presentation.js";
+  import { withSearchParams } from "#lib/shell/url-params.js";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
+  import RankBars from "#lib/stats/RankBars.svelte";
+  import Tabs from "#lib/ui/Tabs.svelte";
+  import StatsCard from "./components/StatsCard.svelte";
   import AccountsSection from "./components/AccountsSection.svelte";
   import CatalogueSection from "./components/CatalogueSection.svelte";
   import SocialSection from "./components/SocialSection.svelte";
@@ -67,6 +76,45 @@
   const catalogue = $derived(catalogueQuery.data);
   const social = $derived(socialQuery.data);
   const system = $derived(systemQuery.data);
+
+  // The V2 shows one subject at a time, kept in the address.
+  const v2 = isUiV2();
+  type Subject = "accounts" | "catalogue" | "social" | "system";
+  const tabs = $derived([
+    { value: "accounts" as const, label: m.admin_stats_section_accounts() },
+    { value: "catalogue" as const, label: m.admin_stats_section_catalogue() },
+    ...(social?.enabled === false
+      ? []
+      : [{ value: "social" as const, label: m.common_social() }]),
+    { value: "system" as const, label: m.common_system() },
+  ]);
+  const tab = $derived<Subject>(
+    tabs.find(({ value }) => value === page.url.searchParams.get("tab"))
+      ?.value ?? "accounts",
+  );
+  const shows = (subject: Subject) => !v2 || tab === subject;
+
+  function changeTab(value: Subject) {
+    void goto(
+      withSearchParams(page.url, { tab: value === "accounts" ? null : value }),
+      { replace: true, reset: false },
+    );
+  }
+
+  // Where imported works come from, which the V2's Imports page sums up in a
+  // figure.
+  const importsQuery = createApiQuery(() => ({
+    key: keys.admin.importSummary(),
+    fetch: getAdminImportSummary,
+    enabled: auth.isAdmin && v2 && tab === "catalogue",
+  }));
+  const importBars = $derived(
+    (importsQuery.data?.bySource ?? []).map(({ sourceId, items }) => ({
+      label: importSourceLabel(sourceId),
+      value: items,
+    })),
+  );
+
   const loading = $derived(
     accountsQuery.loading ||
       catalogueQuery.loading ||
@@ -187,9 +235,19 @@
       <KpiStrip tiles={kpis} />
     {/if}
 
-    {#if accounts || accountsQuery.error}
-      <section class="border-border border-t py-6">
-        <SectionLabel label={m.admin_stats_section_accounts()} />
+    {#if v2}
+      <Tabs
+        swipe={false}
+        class="mb-8"
+        {tabs}
+        current={tab}
+        onSelect={changeTab}
+        label={m.admin_stats_title()} />
+    {/if}
+
+    {#if (accounts || accountsQuery.error) && shows("accounts")}
+      <section class="border-border v2:border-t-0 v2:py-0 border-t py-6">
+        {#if !v2}<SectionLabel label={m.admin_stats_section_accounts()} />{/if}
         {#if accountsQuery.error}
           <QueryErrorBanner
             class=""
@@ -204,9 +262,9 @@
       </section>
     {/if}
 
-    {#if catalogue || catalogueQuery.error}
-      <section class="border-border border-t py-6">
-        <SectionLabel label={m.admin_stats_section_catalogue()} />
+    {#if (catalogue || catalogueQuery.error) && shows("catalogue")}
+      <section class="border-border v2:border-t-0 v2:py-0 border-t py-6">
+        {#if !v2}<SectionLabel label={m.admin_stats_section_catalogue()} />{/if}
         {#if catalogueQuery.error}
           <QueryErrorBanner
             class=""
@@ -214,15 +272,26 @@
             queryKey={keys.admin.catalogueStats()} />
         {:else if catalogue}
           <CatalogueSection stats={catalogue} />
+          {#if v2 && importsQuery.data?.bySource.length}
+            <div class="mt-11 max-w-xl">
+              <StatsCard
+                title={m.admin_imports_by_source()}
+                description={m.admin_imports_by_source_desc()}>
+                <RankBars items={importBars} />
+              </StatsCard>
+            </div>
+          {/if}
         {/if}
       </section>
     {/if}
 
     <!-- Dropped entirely when SOCIAL_ENABLED is off: a self-host install has
          no social surface to report on. -->
-    {#if socialStats || socialQuery.error}
-      <section class="border-border border-t py-6">
-        <SectionLabel label={m.common_social()} badge="SOCIAL_ENABLED" />
+    {#if (socialStats || socialQuery.error) && shows("social")}
+      <section class="border-border v2:border-t-0 v2:py-0 border-t py-6">
+        {#if !v2}<SectionLabel
+            label={m.common_social()}
+            badge="SOCIAL_ENABLED" />{/if}
         {#if socialQuery.error}
           <QueryErrorBanner
             class=""
@@ -236,9 +305,9 @@
       </section>
     {/if}
 
-    {#if system || systemQuery.error}
-      <section class="border-border border-t py-6">
-        <SectionLabel label={m.common_system()} />
+    {#if (system || systemQuery.error) && shows("system")}
+      <section class="border-border v2:border-t-0 v2:py-0 border-t py-6">
+        {#if !v2}<SectionLabel label={m.common_system()} />{/if}
         {#if systemQuery.error}
           <QueryErrorBanner
             class=""

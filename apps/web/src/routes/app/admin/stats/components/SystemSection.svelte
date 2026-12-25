@@ -127,7 +127,7 @@
   );
 </script>
 
-<div class="grid gap-3.5 lg:grid-cols-2">
+<div class="v2:gap-x-11 v2:gap-y-11 grid gap-3.5 lg:grid-cols-2">
   <StatsCard
     title={m.admin_system_api_calls_title()}
     description={m.common_today()}>
@@ -136,7 +136,7 @@
     {:else}
       <RankBars items={providerItems} />
     {/if}
-    <p class="text-dim mt-2.5 text-xs italic">
+    <p class="text-dim v2:text-sm v2:not-italic mt-2.5 text-xs italic">
       {m.admin_system_quota_detail_hint()}
       <a href="/app/admin/services" class="link-accent not-italic">
         {m.admin_services_title()}
@@ -152,7 +152,7 @@
         <StatFigure value={item.value} label={item.label} />
       {/each}
     </div>
-    <p class="text-dim mt-3 text-xs italic">
+    <p class="text-dim v2:text-sm v2:not-italic mt-3 text-xs italic">
       {m.admin_system_ops_hint()}
     </p>
   </StatsCard>
@@ -171,7 +171,7 @@
         </div>
         <RankBars items={versionItems} />
       {/if}
-      <p class="text-dim mt-3 text-xs italic">
+      <p class="text-dim v2:text-sm v2:not-italic mt-3 text-xs italic">
         {m.admin_system_instances_hint()}
       </p>
     </StatsCard>
@@ -230,7 +230,7 @@
           </ul>
         {/if}
       {/if}
-      <p class="text-dim mt-3 text-xs italic">
+      <p class="text-dim v2:text-sm v2:not-italic mt-3 text-xs italic">
         {m.admin_survey_stats_hint()}
       </p>
     </StatsCard>

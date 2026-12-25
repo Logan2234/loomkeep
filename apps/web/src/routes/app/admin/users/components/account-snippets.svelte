@@ -5,7 +5,7 @@
 
 {#snippet panelTitle(text: string)}
   <h3
-    class="text-dim text-micro border-border border-b px-4 py-2.5 font-bold tracking-wider uppercase">
+    class="text-dim text-micro border-border v2:text-fg v2:border-b-0 v2:pt-4 v2:pb-1 v2:text-base v2:font-semibold v2:tracking-normal v2:normal-case border-b px-4 py-2.5 font-bold tracking-wider uppercase">
     {text}
   </h3>
 {/snippet}

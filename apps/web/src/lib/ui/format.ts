@@ -174,7 +174,11 @@ export const cappedCount = (count: number, max: 9 | 99): string =>
 /** Compact technical duration with locale-aware decimals. */
 export function formatDurationMs(ms: number, locale?: string): string {
   if (ms < 1000) return `${formatNumber(ms, {}, locale)} ms`;
-  return `${formatNumber(ms / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale)} s`;
+  if (ms < 60_000)
+    return `${formatNumber(ms / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 }, locale)} s`;
+  const seconds = Math.round(ms / 1000);
+  const rest = seconds % 60;
+  return `${Math.floor(seconds / 60)} min${rest ? ` ${rest} s` : ""}`;
 }
 
 /**

@@ -49,9 +49,10 @@
 </script>
 
 {#snippet sectionTitle(text: string)}
-  <h2 class="font-display mb-3 flex items-center gap-3 text-lg font-bold">
+  <h2
+    class="font-display v2:font-sans v2:text-xl v2:font-semibold mb-3 flex items-center gap-3 text-lg font-bold">
     {text}
-    <span class="bg-border h-px flex-1"></span>
+    <span class="bg-border v2:hidden h-px flex-1"></span>
   </h2>
 {/snippet}
 
@@ -65,9 +66,10 @@
 
   <UserAccountHeader {detail} />
 
-  <dl class="my-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
-    <div class="card px-3 py-2.5">
-      <dt class="text-dim text-xs">{m.admin_user_last_active()}</dt>
+  <dl
+    class="v2:my-8 my-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+    <div class="card v2:border-0 v2:bg-transparent v2:p-0 px-3 py-2.5">
+      <dt class="text-dim v2:text-sm text-xs">{m.admin_user_last_active()}</dt>
       <dd
         class="font-display text-lg font-bold {user.online
           ? 'text-success'
@@ -79,22 +81,22 @@
             : m.admin_users_never_logged_in()}
       </dd>
     </div>
-    <div class="card px-3 py-2.5">
-      <dt class="text-dim text-xs">{m.admin_user_joined()}</dt>
+    <div class="card v2:border-0 v2:bg-transparent v2:p-0 px-3 py-2.5">
+      <dt class="text-dim v2:text-sm text-xs">{m.admin_user_joined()}</dt>
       <dd class="font-display text-lg font-bold">
         {formatDate(user.createdAt)}
       </dd>
     </div>
-    <div class="card px-3 py-2.5">
-      <dt class="text-dim text-xs">{m.common_library()}</dt>
+    <div class="card v2:border-0 v2:bg-transparent v2:p-0 px-3 py-2.5">
+      <dt class="text-dim v2:text-sm text-xs">{m.common_library()}</dt>
       <dd class="font-display text-lg font-bold">
         {libraryTotal === 1
           ? m.common_item_count_one({ count: libraryTotal })
           : m.common_item_count_many({ count: formatNumber(libraryTotal) })}
       </dd>
     </div>
-    <div class="card px-3 py-2.5">
-      <dt class="text-dim text-xs">{m.admin_user_imports()}</dt>
+    <div class="card v2:border-0 v2:bg-transparent v2:p-0 px-3 py-2.5">
+      <dt class="text-dim v2:text-sm text-xs">{m.admin_user_imports()}</dt>
       <dd class="font-display text-lg font-bold">
         {detail.imports.length}
         {#if failedImports}
@@ -105,8 +107,8 @@
       </dd>
     </div>
     {#if appConfig.gamificationEnabled}
-      <div class="card px-3 py-2.5">
-        <dt class="text-dim text-xs">{m.admin_users_xp()}</dt>
+      <div class="card v2:border-0 v2:bg-transparent v2:p-0 px-3 py-2.5">
+        <dt class="text-dim v2:text-sm text-xs">{m.admin_users_xp()}</dt>
         <dd class="font-display timecode text-lg font-bold">
           {formatNumber(user.xp)}
         </dd>
@@ -122,7 +124,7 @@
         <a
           href="#{s.id}"
           aria-current={activeSection === s.id ? "true" : undefined}
-          class="text-dim hover:bg-surface-2 hover:text-fg aria-[current=true]:bg-accent/10 aria-[current=true]:text-accent rounded-lg px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors">
+          class="text-dim hover:bg-surface-2 hover:text-fg aria-[current=true]:bg-accent/10 aria-[current=true]:text-accent v2:aria-[current=true]:bg-surface-2 v2:aria-[current=true]:text-fg rounded-lg px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors">
           {s.label}
         </a>
       {/each}
@@ -164,7 +166,7 @@
         class="border-danger/40 bg-danger/5 scroll-mt-20 rounded-xl border p-4"
         use:observeSection>
         <h2
-          class="text-danger font-display mb-3 flex items-center gap-3 text-lg font-bold">
+          class="text-danger font-display v2:font-sans v2:text-xl v2:font-semibold mb-3 flex items-center gap-3 text-lg font-bold">
           {m.admin_users_sensitive_area()}
           <span class="bg-danger/40 h-px flex-1"></span>
         </h2>

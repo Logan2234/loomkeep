@@ -30,15 +30,15 @@
 </script>
 
 <div class="grid gap-3 md:grid-cols-2">
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_domains())}
     <div class="flex flex-wrap gap-2 px-4 py-3">
       {#each DOMAIN_IDS.filter((d) => !DOMAINS[d].comingSoon) as domain (domain)}
         {@const on = user.enabledDomains.includes(domain)}
         <span
-          class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold {on
+          class="v2:border-0 v2:bg-surface-2 inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-semibold {on
             ? 'border-border'
-            : 'border-border text-dim line-through opacity-60'}">
+            : 'border-border text-dim v2:opacity-100 line-through opacity-60'}">
           <span style:color={on ? DOMAINS[domain].accent : undefined}>
             <Icon name={DOMAINS[domain].icon} class="h-3.5 w-3.5" />
           </span>
@@ -48,7 +48,7 @@
     </div>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.admin_user_locale_region())}
     <dl class="divide-border divide-y">
       {@render row(m.common_language(), languageName(preferences.locale))}
@@ -66,7 +66,7 @@
     </dl>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.common_notifications())}
     <dl class="divide-border divide-y">
       {@render row(
@@ -93,7 +93,7 @@
     </dl>
   </div>
 
-  <div class="card overflow-hidden">
+  <div class="card v2:rounded-2xl v2:border-0 overflow-hidden">
     {@render panelTitle(m.common_privacy())}
     <dl class="divide-border divide-y">
       {@render row(

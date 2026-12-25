@@ -170,10 +170,10 @@ export const invalidate = {
       ...(email === undefined ? [] : [keys.admin.pushDevices(email)]),
       keys.admin.pushSummary(),
     ),
-  /** A report moderated: the queue shown, its summary and pending badge. */
-  adminReports: (reportsKey: QueryKey) =>
+  /** A report moderated: the queue, the decided ones, their summary and pending badge. */
+  adminReports: () =>
     of(
-      reportsKey,
+      keys.admin.allReports(),
       keys.admin.reportsSummary(),
       keys.admin.reportsPendingCount(),
     ),
