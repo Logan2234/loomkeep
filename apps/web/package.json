@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@inlang/paraglide-js": "^3.5.1",
-    "@sveltejs/adapter-node": "^6.0.7",
+    "@sveltejs/adapter-node": "^6.0.8",
     "@sveltejs/kit": "^3.5.3",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
@@ -77,9 +77,9 @@
     "msw": "^3.0.13",
     "openapi-typescript": "^7.13.0",
     "svelte": "^5.61.1",
-    "svelte-check": "^4.8.1",
+    "svelte-check": "^4.8.2",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.4.4",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2",
     "workbox-precaching": "^7.4.1"
   }
