@@ -29,6 +29,7 @@ import {
   toAdminUserDto,
 } from "./admin-user.mapper";
 import type {
+  AdminUserActivityResponseDto,
   AdminUserDetailResponseDto,
   AdminUserRecentAdditionResponseDto,
 } from "./dto/admin-user-detail-response.dto";
@@ -319,6 +320,7 @@ export class AdminUsersService {
 
     const [
       [row],
+      activity,
       recoveryCodesLeft,
       apiKeys,
       devices,
@@ -335,6 +337,7 @@ export class AdminUsersService {
       blockedBy,
     ] = await Promise.all([
       this.toRows([user]),
+      this.activityCounts(userId),
       this.prisma.mfaRecoveryCode.count({ where: { userId } }),
       this.prisma.apiKey.findMany({
         where: { userId },
@@ -448,6 +451,7 @@ export class AdminUsersService {
       })),
       recentAdditions,
       engagement: { achievements, sharedListMemberships, savedViews },
+      activity,
       moderation: {
         decisions: decisions.map((d) => ({
           id: d.id,
@@ -461,6 +465,37 @@ export class AdminUsersService {
         blockedBy,
       },
     };
+  }
+
+  /** Counted as the endpoints behind each of them list it. */
+  private async activityCounts(
+    userId: string,
+  ): Promise<AdminUserActivityResponseDto> {
+    const [reviews, comments, followers, following, lists, reports] =
+      await Promise.all([
+        this.prisma.review.count({ where: { userId } }),
+        this.prisma.comment.count({
+          where: { authorId: userId, deletedAt: null },
+        }),
+        this.prisma.follow.count({
+          where: { followeeId: userId, status: "ACCEPTED" },
+        }),
+        this.prisma.follow.count({
+          where: { followerId: userId, status: "ACCEPTED" },
+        }),
+        this.prisma.list.count({
+          where: { OR: [{ userId }, { members: { some: { userId } } }] },
+        }),
+        this.prisma.report.count({
+          where: {
+            OR: [
+              { targetOwnerId: userId },
+              { targetType: "USER", targetId: userId },
+            ],
+          },
+        }),
+      ]);
+    return { reviews, comments, followers, following, lists, reports };
   }
 
   private async libraryCounts(
