@@ -259,7 +259,7 @@
     </Banner>{/if}
   {#if summary && v2}
     {@const top = summary.bySource[0]}
-    <div class="mb-9 grid grid-cols-2 gap-x-7 gap-y-6 lg:grid-cols-4">
+    <div class="mb-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
       <OverviewFigure
         value={formatNumber(summary.total)}
         label={m.admin_imports_title()}

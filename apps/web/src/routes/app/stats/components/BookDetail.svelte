@@ -47,7 +47,7 @@
 {#if statsQuery.error}
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if books}
-  <div class="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-5">
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
     <Figure value={books.pagesRead} label={m.stats_books_pages_read()} />
     <Figure
       value={read}

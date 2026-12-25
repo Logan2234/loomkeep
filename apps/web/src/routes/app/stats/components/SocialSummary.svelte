@@ -48,7 +48,7 @@
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if social}
   <SideBlock title={m.stats_with_others()}>
-    <div class="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-4">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
       <Figure
         value={social.reviewsWritten}
         label={m.stats_social_reviews()}
@@ -84,7 +84,7 @@
 
     {#if expanded}
       <div transition:slide={{ duration: reduced ? 0 : 260 }}>
-        <div class="grid grid-cols-2 gap-x-5 gap-y-6 pt-7 md:grid-cols-5">
+        <div class="grid grid-cols-2 gap-3 pt-7 md:grid-cols-5">
           <Figure
             value={social.rootCommentsCount}
             label={m.stats_social_started()} />

@@ -362,7 +362,9 @@ floating window and the phone's sheet:
 
 - "All" sums up; each domain keeps its detail in its own tab, one card away. The
   tab is in the URL.
-- Figures are large and straight on the page (`Figure`), never in a box each.
+- Figures are large, each on its own filled tile (`.figure-tile`, in `Figure`,
+  `OverviewFigure` and `KpiStrip`). A tile that leads somewhere wears a chevron;
+  one without it is not tappable.
 - Values are bars, not curves (`Columns`): days and hours don't run into each
   other. All in the same amber; the one under the pointer says its number.
 - The period only narrows "When do you watch?": most figures have no date.
@@ -426,9 +428,9 @@ where the mail app reads `prefers-color-scheme`. One amber button, on the left.
 Works come with their cover, times in the account's own zone. They go to the
 accounts that have the V2.
 
-**Administration**: the settings' quietness, for tables. Figures straight on the
-page (`KpiStrip`), one line per thing with a colored dot for its state, details
-opened under the line, no cards around lists. Repeated failures fold into one
+**Administration**: the settings' quietness, for tables. Figures on their tiles
+(as in Statistics), one line per thing with a colored dot for its state, details
+opened under the line when there are any, no cards around lists. Repeated failures fold into one
 line that keeps every attempt. The search field is on the overview only; Ctrl K
 brings it on the other pages.
 
