@@ -74,7 +74,8 @@ around its own, and a bare link gets 6px corners.
 change (progress, XP, a season finished) and never plays under reduced motion.
 A cover pointed at (`CoverFrame`, everywhere) glows in its own colours and comes
 closer inside its frame: the frame, and what lies over it, don't move.
-A container that would cut that light keeps room for it (`Carousel`).
+A container that would cut that light keeps room for it (`Carousel`), and a bar
+above covers has a background only once they scroll under it (`LibraryToolbar`).
 
 **Dialogs, menus, messages**: labels in sentence case above their field, rows
 straight on the dialog, no box per row; a tile to pick is a lighter surface, the
