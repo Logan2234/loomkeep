@@ -51,7 +51,7 @@
   } from "#lib/ui/format.js";
   import {
     ownershipText,
-    type LibraryBulkActions,
+    bulkActions,
     type LibraryColumn,
     type LibraryItemView,
     COMMON_LIBRARY_SORTS,
@@ -67,7 +67,7 @@
   const STATUS_OPTIONS = [
     ...labeledOptions(GAME_STATUS_LABELS, GAME_STATUS_ORDER),
     { label: m.media_status_paused(), value: SESSION_FILTER_PAUSED },
-  ];
+  ] satisfies SelectOption<GameFilterStatus>[];
 
   const SORTS = [
     { label: COMMON_LIBRARY_SORTS.added, value: "added" },
@@ -186,40 +186,42 @@
     },
   ];
 
-  const BULK: LibraryBulkActions = {
+  const BULK = bulkActions({
     statusOptions: STATUS_OPTIONS,
     ownershipOptions: GAME_OWNERSHIP_STATUS_OPTIONS,
     ownershipSources: GAME_OWNERSHIP_SOURCES,
-    update: (dto) =>
-      bulkUpdateGameEntries(dto as Parameters<typeof bulkUpdateGameEntries>[0]),
+    update: bulkUpdateGameEntries,
     remove: bulkDeleteGameEntries,
-  };
+  });
 
-  const load = (params: LibraryLoadParams) =>
+  const load = (
+    params: LibraryLoadParams<"GAMES", GameFilterStatus, GameSortKey>,
+  ) =>
     listGames({
       query: params.query,
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
-      statuses: params.statuses as GameFilterStatus[],
-      platforms: params.extra as string[],
-      sort: params.sort as GameSortKey,
+      statuses: params.statuses,
+      platforms: params.extra,
+      sort: params.sort,
       order: params.order,
       page: params.page,
     });
 
-  const pileFilters = (params: PileLoadParams) => ({
+  const pileFilters = (params: PileLoadParams<"GAMES", GameFilterStatus>) => ({
     query: params.query,
     favorite: params.favoritesOnly,
     loan: params.loan ?? undefined,
-    statuses: params.statuses as GameFilterStatus[],
-    platforms: params.extra as string[],
+    statuses: params.statuses,
+    platforms: params.extra,
   });
 
-  const loadPile = (params: PileLoadParams) =>
+  const loadPile = (params: PileLoadParams<"GAMES", GameFilterStatus>) =>
     getGamesPile(pileFilters(params));
 
-  const loadStatusCounts = (params: PileLoadParams) =>
-    getGameStatusCounts(pileFilters(params));
+  const loadStatusCounts = (
+    params: PileLoadParams<"GAMES", GameFilterStatus>,
+  ) => getGameStatusCounts(pileFilters(params));
 
   const platformsQuery = createApiQuery(() => ({
     key: keys.games.platforms(),

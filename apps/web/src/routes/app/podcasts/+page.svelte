@@ -17,7 +17,7 @@
   import { STORAGE_KEYS } from "#lib/constants/storage-keys.js";
   import {
     COMMON_LIBRARY_SORTS,
-    type LibraryBulkActions,
+    bulkActions,
     type LibraryColumn,
     type LibraryItemView,
   } from "#lib/library/library-view.js";
@@ -142,27 +142,26 @@
     },
   ];
 
-  const BULK: LibraryBulkActions = {
+  const BULK = bulkActions({
     statusOptions: STATUS_OPTIONS,
     ownershipOptions: [],
     ownershipSources: {},
-    update: (dto) =>
-      bulkUpdatePodcastEntries(
-        dto as Parameters<typeof bulkUpdatePodcastEntries>[0],
-      ),
+    update: bulkUpdatePodcastEntries,
     remove: bulkDeletePodcastEntries,
-  };
-
-  const filtersOf = (params: PileLoadParams) => ({
-    query: params.query,
-    favorite: params.favoritesOnly,
-    statuses: params.statuses as PodcastStatus[],
   });
 
-  const load = (params: LibraryLoadParams) =>
+  const filtersOf = (params: PileLoadParams<"PODCASTS", PodcastStatus>) => ({
+    query: params.query,
+    favorite: params.favoritesOnly,
+    statuses: params.statuses,
+  });
+
+  const load = (
+    params: LibraryLoadParams<"PODCASTS", PodcastStatus, PodcastSortKey>,
+  ) =>
     listPodcasts({
       ...filtersOf(params),
-      sort: params.sort as PodcastSortKey,
+      sort: params.sort,
       order: params.order,
       page: params.page,
     });

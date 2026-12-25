@@ -11,24 +11,40 @@ import {
 import type { MediaType } from "@loomkeep/shared/enums";
 import { filtersToSearchParams } from "./saved-views";
 
-export interface LibraryLoadParams {
+/** Each domain's extra filter: media's types, games' platforms… */
+interface ExtraFilter {
+  MEDIA: MediaType[];
+  GAMES: string[];
+  /** Only what anyone can read online for free. */
+  BOOKS: boolean;
+  MUSIC: MusicAlbumType[];
+  PODCASTS: unknown;
+}
+
+export interface LibraryLoadParams<
+  D extends SavedViewDomain = SavedViewDomain,
+  Status extends string = string,
+  Sort extends string = string,
+> {
   query: string;
-  statuses: string[];
+  statuses: Status[];
   favoritesOnly: boolean;
   /** Only the entries lent out, or borrowed and to give back. */
   loan: LoanFilter | null;
   /** MEDIA only: the titles one of the user's streaming services includes. */
   onMyServices: boolean;
-  /** The domain's extra filter value (media's types, games' platforms), opaque here. */
-  extra: unknown;
-  sort: string;
+  extra: ExtraFilter[D];
+  sort: Sort;
   order: SortOrder;
   /** 1-indexed. */
   page: number;
 }
 
 /** The list's filters without its order: what a pile is summed over. */
-export type PileLoadParams = Omit<LibraryLoadParams, "sort" | "order" | "page">;
+export type PileLoadParams<
+  D extends SavedViewDomain = SavedViewDomain,
+  Status extends string = string,
+> = Omit<LibraryLoadParams<D, Status>, "sort" | "order" | "page">;
 
 interface LibraryFiltersOptions {
   domain: SavedViewDomain;

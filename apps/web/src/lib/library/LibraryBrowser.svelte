@@ -1,4 +1,11 @@
-<script lang="ts" generics="T extends { favorite: boolean }">
+<script
+  lang="ts"
+  generics="
+    T extends { favorite: boolean },
+    D extends SavedViewDomain,
+    Status extends string,
+    Sort extends string
+  ">
   // Generic library browser shared by the domains' list pages:
   // server-paginated infinite scroll, text filter, status pills on a sticky
   // toolbar, everything else (favorites, sort, saved views, display mode) in
@@ -127,25 +134,27 @@
     /** Masculine noun for the empty-state copy, from the catalogs: `m.common_book()`, never a literal. */
     noun: string;
     /** This library's domain: its saved views, and the tab to preselect on /search. */
-    domain: SavedViewDomain;
-    load: (params: LibraryLoadParams) => Promise<PagedResult<T>>;
+    domain: D;
+    load: (
+      params: LibraryLoadParams<D, Status, Sort>,
+    ) => Promise<PagedResult<T>>;
     /** What's left in the pile under the same filters, for the header. */
-    loadPile?: (params: PileLoadParams) => Promise<PileSummaryDto>;
+    loadPile?: (params: PileLoadParams<D, Status>) => Promise<PileSummaryDto>;
     /** How many entries each status pill holds, whatever pills are picked (V2). */
     loadStatusCounts?: (
-      params: PileLoadParams,
+      params: PileLoadParams<D, Status>,
     ) => Promise<EntryStatusCountDto[]>;
     /** Stable key for the poster grid's keyed each. */
     keyOf: (entry: T) => string;
-    statusOptions: SelectOption[];
+    statusOptions: SelectOption<Status>[];
     /**
      * What the list shows while no status pill is picked, e.g. what's still
      * ahead, leaving the finished and dropped to their own pills. None means
      * every status.
      */
-    unpickedStatuses?: string[];
-    sorts: SelectOption[];
-    defaultSort: string;
+    unpickedStatuses?: Status[];
+    sorts: SelectOption<Sort>[];
+    defaultSort: Sort;
     /** Gets the toggle the card's favorite star should call. */
     card: Snippet<[T, (next: boolean) => void]>;
     /** An entry as the table, compact and wall modes show it. */
@@ -285,25 +294,32 @@
     syncUrl();
   });
 
-  const browseKey = $derived(keys.library.browse(domain, filters.listParams));
+  // The address and the saved views hold plain strings: the API is what
+  // refuses a status or a sort it doesn't know.
+  const listParams = $derived(
+    filters.listParams as Omit<LibraryLoadParams<D, Status, Sort>, "page">,
+  );
+  const pileParams = $derived(filters.pileParams as PileLoadParams<D, Status>);
+
+  const browseKey = $derived(keys.library.browse(domain, listParams));
   const browseQuery = createPagedQuery(() => ({
     key: browseKey,
-    fetch: (pageNum) => load({ ...filters.listParams, page: pageNum }),
+    fetch: (pageNum) => load({ ...listParams, page: pageNum }),
     keepPreviousData: true,
   }));
 
   const pileQuery = createApiQuery(() => ({
-    key: keys.library.pile(domain, filters.pileParams),
-    fetch: () => loadPile!(filters.pileParams),
+    key: keys.library.pile(domain, pileParams),
+    fetch: () => loadPile!(pileParams),
     enabled: !!loadPile,
     keepPreviousData: true,
   }));
 
   const statusCountsQuery = createApiQuery(() => {
-    const { statuses: _picked, ...others } = filters.pileParams;
+    const { statuses: _picked, ...others } = pileParams;
     return {
       key: keys.library.statusCounts(domain, others),
-      fetch: () => loadStatusCounts!(filters.pileParams),
+      fetch: () => loadStatusCounts!(pileParams),
       enabled: v2 && !!loadStatusCounts,
       keepPreviousData: true,
     };

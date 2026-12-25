@@ -334,7 +334,7 @@ export function mediaFilterLabel(status: MediaFilterStatus): string {
  * What a library's works view shows while no status pill is picked: what's
  * still ahead. The finished and dropped show once their own pill is picked.
  */
-export const LIBRARY_UNPICKED_STATUSES: Record<SavedViewDomain, string[]> = {
+export const LIBRARY_UNPICKED_STATUSES = {
   MEDIA: [
     "WATCHING",
     "PLANNED",
@@ -350,4 +350,4 @@ export const LIBRARY_UNPICKED_STATUSES: Record<SavedViewDomain, string[]> = {
   )[],
   MUSIC: ["TO_LISTEN", "LISTENING"] satisfies MusicStatus[],
   PODCASTS: ["TO_LISTEN", "LISTENING"] satisfies PodcastStatus[],
-};
+} satisfies Record<SavedViewDomain, string[]>;

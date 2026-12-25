@@ -1,4 +1,11 @@
 import { m } from "#lib/paraglide/messages.js";
+import type { SelectOption } from "#lib/types/select-option.js";
+import type {
+  BookOwnershipStatus,
+  GameOwnershipStatus,
+  MediaOwnershipStatus,
+  MusicOwnershipStatus,
+} from "@loomkeep/shared/enums";
 
 export const GAME_OWNERSHIP_STATUS_OPTIONS = [
   {
@@ -31,7 +38,7 @@ export const GAME_OWNERSHIP_STATUS_OPTIONS = [
       return m.ownership_borrowed();
     },
   },
-];
+] satisfies SelectOption<GameOwnershipStatus>[];
 
 export const GAME_OWNERSHIP_SOURCES: Record<string, string[]> = {
   PHYSICAL: ["BOXED", "LOOSE", "SEALED", "COLLECTOR"],
@@ -82,7 +89,7 @@ export const BOOK_OWNERSHIP_STATUS_OPTIONS = [
       return m.ownership_borrowed();
     },
   },
-];
+] satisfies SelectOption<BookOwnershipStatus>[];
 
 export const BOOK_OWNERSHIP_SOURCES: Record<string, string[]> = {
   PHYSICAL: ["POCKET", "PAPERBACK", "HARDCOVER", "BOX_SET"],
@@ -121,7 +128,7 @@ export const MEDIA_OWNERSHIP_STATUS_OPTIONS = [
       return m.ownership_borrowed_rented();
     },
   },
-];
+] satisfies SelectOption<MediaOwnershipStatus>[];
 
 export const MEDIA_OWNERSHIP_SOURCES: Record<string, string[]> = {
   PHYSICAL: ["DVD", "BLU_RAY", "UHD_BLU_RAY", "VHS"],
@@ -160,7 +167,7 @@ export const MUSIC_OWNERSHIP_STATUS_OPTIONS = [
       return m.ownership_borrowed();
     },
   },
-];
+] satisfies SelectOption<MusicOwnershipStatus>[];
 
 export const MUSIC_OWNERSHIP_SOURCES: Record<string, string[]> = {
   PHYSICAL: ["VINYL", "CD", "CASSETTE"],

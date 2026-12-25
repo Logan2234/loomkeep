@@ -48,17 +48,14 @@
   } from "#lib/ui/format.js";
   import {
     ownershipText,
-    type LibraryBulkActions,
+    bulkActions,
     type LibraryColumn,
     type LibraryItemView,
     COMMON_LIBRARY_SORTS,
   } from "#lib/library/library-view.js";
   import { m } from "#lib/paraglide/messages.js";
   import { Domain, type MusicStatus } from "@loomkeep/shared/enums";
-  import {
-    type MusicAlbumType,
-    type MusicSortKey,
-  } from "@loomkeep/shared/contracts";
+  import { type MusicSortKey } from "@loomkeep/shared/contracts";
 
   const STATUS_OPTIONS = labeledOptions(
     MUSIC_STATUS_LABELS,
@@ -167,41 +164,40 @@
     },
   ];
 
-  const BULK: LibraryBulkActions = {
+  const BULK = bulkActions({
     statusOptions: STATUS_OPTIONS,
     ownershipOptions: MUSIC_OWNERSHIP_STATUS_OPTIONS,
     ownershipSources: MUSIC_OWNERSHIP_SOURCES,
-    update: (dto) =>
-      bulkUpdateMusicEntries(
-        dto as Parameters<typeof bulkUpdateMusicEntries>[0],
-      ),
+    update: bulkUpdateMusicEntries,
     remove: bulkDeleteMusicEntries,
-  };
+  });
 
-  const load = (params: LibraryLoadParams) =>
+  const load = (
+    params: LibraryLoadParams<"MUSIC", MusicStatus, MusicSortKey>,
+  ) =>
     listMusic({
       query: params.query,
       favorite: params.favoritesOnly,
       loan: params.loan ?? undefined,
-      statuses: params.statuses as MusicStatus[],
-      albumTypes: params.extra as MusicAlbumType[],
-      sort: params.sort as MusicSortKey,
+      statuses: params.statuses,
+      albumTypes: params.extra,
+      sort: params.sort,
       order: params.order,
       page: params.page,
     });
 
-  const pileFilters = (params: PileLoadParams) => ({
+  const pileFilters = (params: PileLoadParams<"MUSIC", MusicStatus>) => ({
     query: params.query,
     favorite: params.favoritesOnly,
     loan: params.loan ?? undefined,
-    statuses: params.statuses as MusicStatus[],
-    albumTypes: params.extra as MusicAlbumType[],
+    statuses: params.statuses,
+    albumTypes: params.extra,
   });
 
-  const loadPile = (params: PileLoadParams) =>
+  const loadPile = (params: PileLoadParams<"MUSIC", MusicStatus>) =>
     getMusicPile(pileFilters(params));
 
-  const loadStatusCounts = (params: PileLoadParams) =>
+  const loadStatusCounts = (params: PileLoadParams<"MUSIC", MusicStatus>) =>
     getMusicStatusCounts(pileFilters(params));
 
   const view = $derived(musicView(page.url));
