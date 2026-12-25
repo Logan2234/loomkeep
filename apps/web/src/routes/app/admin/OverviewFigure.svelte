@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from "#lib/ui/Icon.svelte";
+
   // An admin figure with its context below, leading to the page that explains it
   // when there is one.
   let {
@@ -26,8 +28,8 @@
 <svelte:element
   this={href ? "a" : "div"}
   {href}
-  class="-m-3 min-w-0 rounded-2xl p-3 transition-colors duration-150 {href
-    ? 'hover:bg-surface'
+  class="figure-tile relative block {href
+    ? 'hover:bg-surface-2 pr-9 transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none'
     : ''}">
   <span
     class="font-display block text-[1.75rem] leading-tight font-extrabold tracking-tight {TONE[
@@ -37,4 +39,9 @@
   </span>
   <span class="mt-0.5 block">{label}</span>
   {#if hint}<span class="text-dim block text-sm">{hint}</span>{/if}
+  {#if href}
+    <Icon
+      name="chevron-right"
+      class="text-dim absolute top-4 right-3 h-4 w-4" />
+  {/if}
 </svelte:element>

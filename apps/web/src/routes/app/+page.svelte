@@ -144,11 +144,12 @@
     --glow: var(--tint);
     --strength: 18%;
     position: absolute;
-    inset: -3rem 0 auto -16rem;
+    /* Never above the page's top: the announcement banner sits there. */
+    inset: 0 0 auto -16rem;
     z-index: -1;
-    height: 52rem;
+    height: 49rem;
     background: radial-gradient(
-      30rem 26rem at 27rem 14rem,
+      30rem 26rem at 27rem 11rem,
       color-mix(in srgb, var(--glow) var(--strength), transparent),
       transparent
     );
@@ -163,7 +164,7 @@
   @media (width < 48rem) {
     .glow {
       background: radial-gradient(
-        24rem 24rem at 22rem 12rem,
+        24rem 24rem at 22rem 9rem,
         color-mix(in srgb, var(--glow) var(--strength), transparent),
         transparent
       );

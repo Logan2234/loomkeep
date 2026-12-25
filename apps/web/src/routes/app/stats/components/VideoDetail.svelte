@@ -144,7 +144,7 @@
 {#if statsQuery.error}
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if video}
-  <div class="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-4">
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
     <Figure
       {...hoursParts(video.totalMinutes)}
       label={m.stats_video_watch_time()}
@@ -266,7 +266,7 @@
   {/if}
 
   <SideBlock title={m.stats_waiting()}>
-    <div class="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-5">
+    <div class="grid grid-cols-2 gap-3 md:grid-cols-5">
       <Figure value={inProgress} label={m.library_status_in_progress()} />
       {#if !locked}
         <Figure value={video.pausedCount} label={m.stats_waiting_paused()}>

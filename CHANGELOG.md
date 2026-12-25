@@ -27,6 +27,9 @@ history from before it was started.
 
 ### Other changes
 
+- Figures in statistics and administration sit on their own tiles, with a
+  chevron on those that open a page. A service only unfolds when it has more to
+  say, and the home page's glow no longer spills over the announcement.
 - The weekly MusicBrainz catalog import can ping Healthchecks.io
   (`HEALTHCHECKS_MUSICBRAINZ_IMPORT_URL`), to report a failed or missed run.
 - In the app, the announcement strip sits above the page only: it no longer

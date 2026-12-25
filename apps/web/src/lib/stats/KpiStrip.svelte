@@ -8,10 +8,10 @@
 </script>
 
 <div
-  class="v2:mt-0 v2:mb-9 v2:gap-x-7 v2:gap-y-6 my-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+  class="v2:mt-0 v2:mb-9 v2:gap-3 my-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
   {#each tiles as tile (tile.label)}
     <div
-      class="inset-card v2:border-0 v2:bg-transparent v2:p-0 min-w-0 px-4 py-3.5"
+      class="inset-card figure-tile min-w-0 px-4 py-3.5"
       class:border-danger={tile.alert}
       class:border-opacity-45={tile.alert}>
       <div

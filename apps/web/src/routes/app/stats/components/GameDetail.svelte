@@ -59,7 +59,7 @@
 {#if statsQuery.error}
   <p class="text-danger text-sm">{statsQuery.error}</p>
 {:else if games}
-  <div class="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-3">
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
     <Figure
       {...hoursParts(games.totalPlaytimeMinutes)}
       label={m.game_playtime()}
