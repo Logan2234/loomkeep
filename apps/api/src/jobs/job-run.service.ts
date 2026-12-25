@@ -81,7 +81,7 @@ export class JobRunService {
       const result = await fn();
       const previous = await this.lastStatus(jobKey);
       await this.persist(jobKey, startedAt, "SUCCESS", summarize(result));
-      await this.ping(jobKey, true);
+      await this.ping(jobKey);
       if (previous === "FAILURE") await this.alerts.jobRecovered(jobKey);
       return result;
     } catch (err) {
@@ -98,7 +98,7 @@ export class JobRunService {
         // admin page can show a one-line summary without parsing the rest.
         `[${runId}] ${error.stack ?? error.message}`,
       );
-      await this.ping(jobKey, false);
+      await this.ping(jobKey);
       if (previous !== "FAILURE") await this.alerts.jobFailed(jobKey, error);
       throw err;
     } finally {
@@ -111,15 +111,16 @@ export class JobRunService {
    * Healthchecks.io dead-man's-switch ping: unlike the JobRun row above
    * (only ever written when the job actually runs), Healthchecks.io itself
    * notices when a job *stops* pinging on schedule — a crashed scheduler or
-   * a hung job neither of us would otherwise catch. Best-effort: a
-   * monitoring hiccup must never affect the job's own outcome.
+   * a hung job neither of us would otherwise catch. A failed run pings too:
+   * JobAlertService already reports it. Best-effort: a monitoring hiccup
+   * must never affect the job's own outcome.
    */
-  private async ping(jobKey: JobKey, success: boolean): Promise<void> {
+  private async ping(jobKey: JobKey): Promise<void> {
     const url = process.env[JOB_HEALTHCHECK_ENV[jobKey]];
     if (!url) return;
 
     try {
-      await fetch(success ? url : `${url}/fail`, {
+      await fetch(url, {
         signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
       });
     } catch {

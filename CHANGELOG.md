@@ -18,6 +18,9 @@ history from before it was started.
 - A start with pending migrations now dumps the database first, into the
   backups volume: keep room there. If the dump fails, the API stops before
   migrating; `PRE_MIGRATION_BACKUP=false` starts without it.
+- A scheduled job that fails no longer alerts through Healthchecks.io, which
+  now only reports a job that stops running: set up email or push so admins
+  still hear about failures.
 
 ### Other changes
 

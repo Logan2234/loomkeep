@@ -71,7 +71,7 @@ describe("JobRunService.record — Healthchecks.io ping", () => {
     );
   });
 
-  it("pings the /fail URL on failure, then still rethrows", async () => {
+  it("pings the same URL on failure, then still rethrows", async () => {
     process.env[ENV_VAR] = PING_URL;
     const { service } = makeService();
 
@@ -86,7 +86,7 @@ describe("JobRunService.record — Healthchecks.io ping", () => {
     ).rejects.toThrow("boom");
 
     expect(fetchMock).toHaveBeenCalledWith(
-      `${PING_URL}/fail`,
+      PING_URL,
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
   });

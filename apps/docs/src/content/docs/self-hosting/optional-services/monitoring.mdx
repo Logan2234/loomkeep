@@ -73,9 +73,11 @@ to run:
 
 </Steps>
 
-Each job pings once it finishes, and reports its failures; Healthchecks.io
-alerts you when a ping doesn't arrive in time. **Admin › Jobs & tasks**
-shows each job's last runs.
+Each job pings once it has run, whether it succeeded or not: Healthchecks.io
+alerts you only when a ping doesn't arrive in time. A job that fails is
+reported by Loomkeep itself, by email and push to the admins, and **Admin ›
+Jobs & tasks** shows each job's last runs. The off-site backup script is the
+exception: it reports its failures to Healthchecks.io.
 
 With this override, Prometheus can also read Healthchecks.io's own metrics,
 for job health in Grafana: write a read-only API key (**Project Settings ›

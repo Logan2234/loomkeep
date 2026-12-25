@@ -46,9 +46,8 @@ export const HOST_JOB_MAX_AGE_MS: Partial<Record<HostJobKey, number>> = {
 };
 
 /**
- * env var holding this job's Healthchecks.io ping URL (the base one, without
- * a "/fail" suffix). Unset/empty = pinging is disabled for that job — see
- * JobRunService.ping.
+ * env var holding this job's Healthchecks.io ping URL. Unset/empty = pinging
+ * is disabled for that job — see JobRunService.ping.
  */
 export const JOB_HEALTHCHECK_ENV: Record<JobKey, string> = {
   [JOB_KEYS.NOTIFICATIONS_SCAN]: "HEALTHCHECKS_NOTIFICATIONS_SCAN_URL",
