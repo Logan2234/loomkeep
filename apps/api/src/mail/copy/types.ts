@@ -299,4 +299,32 @@ export interface MailCopy {
     replyTo: string;
     anonymous: string;
   };
+  /** What the redesigned emails say otherwise. */
+  v2: {
+    newDevice: {
+      heading: string;
+      intro: string;
+      ip: (ip: string) => string;
+      warning: string;
+      button: string;
+    };
+    passwordWarning: string;
+    emailWarning: string;
+    mfaCode: { validity: string; unexpected: string };
+    emailChangeCode: { validity: string; unexpected: string };
+    codeSafety: string;
+    digest: {
+      weekly: (count: number) => string;
+      daily: (count: number) => string;
+      range: (from: string, to: string) => string;
+      episode: (episode: {
+        season: number;
+        number: number;
+        title: string | null;
+      }) => string;
+      seasonFinale: string;
+      calendar: string;
+      podcasts: string;
+    };
+  };
 }

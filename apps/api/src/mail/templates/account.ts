@@ -1,12 +1,6 @@
 import { regionalLocale, type Locale } from "@loomkeep/shared/catalog";
 import { resolveCopyLocale } from "../../common/copy-locale.util";
-import {
-  COLOR_ACCENT,
-  COLOR_BG,
-  COLOR_BORDER,
-  COLOR_MUTED,
-  escapeHtml,
-} from "../mail-html";
+import { COLOR_ACCENT, escapeHtml } from "../mail-html";
 import {
   UMAMI_LINK_SLUG_INACTIVITY,
   UMAMI_LINK_SLUG_NEW_DEVICE_LOGIN,
@@ -15,6 +9,7 @@ import {
   UMAMI_LINK_SLUG_WELCOME,
   type MailLayout,
 } from "../mail-layout";
+import { MailLayoutV2 } from "../mail-layout-v2";
 import { MAIL_COPY, type SecurityAlertEvent } from "../mail.i18n";
 import type { TemplateBody } from "../mail.types";
 
@@ -51,7 +46,7 @@ export function buildInactivityWarning(
       `<p>${escapeHtml(copy.intro)}</p>
          <p>${escapeHtml(copy.policy(formattedDate))}</p>
          ${layout.button(url, copy.button)}
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.hint)}</p>`,
+         ${layout.note(escapeHtml(copy.hint))}`,
       { template: "inactivityWarning" },
     ),
   };
@@ -73,7 +68,7 @@ export function buildPasswordResetLink(
       `<p>${escapeHtml(copy.intro)}</p>
          ${layout.button(url, copy.button)}
          ${layout.fallbackLink(locale, url)}
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.expiry)}</p>`,
+         ${layout.note(escapeHtml(copy.expiry))}`,
       { template: "passwordResetLink" },
     ),
   };
@@ -86,7 +81,8 @@ export function buildPasswordChanged(
   activeApiKeys = 0,
   occurredAt = new Date(),
 ): TemplateBody {
-  const copy = MAIL_COPY[resolveCopyLocale(locale)].passwordChanged;
+  const { passwordChanged: copy, v2 } = MAIL_COPY[resolveCopyLocale(locale)];
+  const warning = layout.v2 ? v2.passwordWarning : copy.warning;
   const apiKeys = activeApiKeys > 0 ? copy.apiKeys(activeApiKeys) : null;
   // The old password no longer works, so a link into the app (which needs
   // a session) would be a dead end for the "it wasn't me" case — the
@@ -98,16 +94,16 @@ export function buildPasswordChanged(
   return {
     subject: copy.subject,
     text: [
-      `${copy.intro} ${copy.warning}${apiKeys ? `\n\n${apiKeys}` : ""}\n\n${url}`,
+      `${copy.intro} ${warning}${apiKeys ? `\n\n${apiKeys}` : ""}\n\n${url}`,
       layout.eventTime(locale, occurredAt),
     ].join("\n\n"),
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(layout.eventTime(locale, occurredAt))}</p>
+      `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.intro)}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.warning)}</p>
-         ${apiKeys ? `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(apiKeys)}</p>` : ""}
+         ${layout.note(escapeHtml(warning))}
+         ${apiKeys ? `${layout.note(escapeHtml(apiKeys))}` : ""}
          ${layout.button(url, copy.button)}`,
       { template: "passwordChanged" },
     ),
@@ -133,6 +129,31 @@ export function buildNewDeviceLogin(
   const url =
     layout.umamiLink(UMAMI_LINK_SLUG_NEW_DEVICE_LOGIN) ??
     `${layout.webOrigin}/app/settings/security`;
+
+  if (layout instanceof MailLayoutV2) {
+    const v2 = MAIL_COPY[resolveCopyLocale(locale)].v2.newDevice;
+    const time = layout.eventTime(locale, occurredAt);
+    const address = ip ? v2.ip(ip) : null;
+    return {
+      subject: copy.subject,
+      text: [
+        v2.intro,
+        [deviceLabel, time, address].filter(Boolean).join("\n"),
+        v2.warning,
+        url,
+      ].join("\n\n"),
+      html: layout.wrapEmail(
+        locale,
+        v2.heading,
+        `<p>${escapeHtml(v2.intro)}</p>
+         ${layout.facts(deviceLabel, [time, address])}
+         <p>${escapeHtml(v2.warning)}</p>
+         ${layout.button(url, v2.button)}`,
+        { template: "newDeviceLogin" },
+      ),
+    };
+  }
+
   return {
     subject: copy.subject,
     text: [
@@ -142,9 +163,9 @@ export function buildNewDeviceLogin(
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(layout.eventTime(locale, occurredAt))}</p>
+      `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.intro(deviceLabel, ipSuffix))}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.warning)}</p>
+         ${layout.note(escapeHtml(copy.warning))}
          ${layout.button(url, copy.button)}`,
       { template: "newDeviceLogin" },
     ),
@@ -172,9 +193,9 @@ export function buildSecurityAlert(
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(layout.eventTime(locale, occurredAt))}</p>
+      `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.events[event])}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(hint)}</p>
+         ${layout.note(escapeHtml(hint))}
          ${layout.button(url, copy.button)}`,
       { template: "securityAlert" },
     ),
@@ -196,7 +217,7 @@ export function buildAccountDeleted(
       locale,
       copy.heading,
       `<p>${escapeHtml(intro)}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.outro)}</p>`,
+         ${layout.note(escapeHtml(copy.outro))}`,
       { template: "accountDeleted" },
     ),
   };
@@ -223,7 +244,7 @@ export function buildAccountDeletionScheduled(
          <p>${escapeHtml(copy.cancelIntro)}</p>
          ${layout.button(cancelUrl, copy.button)}
          <p>${escapeHtml(copy.exportBefore)} <a href="${exportUrl}">${escapeHtml(copy.exportLink)}</a></p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.notYou)}</p>`,
+         ${layout.note(escapeHtml(copy.notYou))}`,
       { template: "accountDeletionScheduled" },
     ),
   };
@@ -248,7 +269,7 @@ export function buildAccountDeletionReminder(
       `<p>${escapeHtml(copy.intro(date))}</p>
          ${layout.button(settingsUrl, copy.button)}
          <p><a href="${exportUrl}">${escapeHtml(copy.exportLink)}</a></p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.hint)}</p>`,
+         ${layout.note(escapeHtml(copy.hint))}`,
       { template: "accountDeletionReminder" },
     ),
   };
@@ -268,7 +289,7 @@ export function buildAccountDeletionCancelled(
       copy.heading,
       `<p>${escapeHtml(copy.intro)}</p>
          ${layout.button(url, copy.button)}
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.hint)}</p>`,
+         ${layout.note(escapeHtml(copy.hint))}`,
       { template: "accountDeletionCancelled" },
     ),
   };
@@ -281,7 +302,8 @@ export function buildEmailChangedOld(
   newEmail: string,
   occurredAt = new Date(),
 ): TemplateBody {
-  const copy = MAIL_COPY[resolveCopyLocale(locale)].emailChangedOld;
+  const { emailChangedOld: copy, v2 } = MAIL_COPY[resolveCopyLocale(locale)];
+  const warning = layout.v2 ? v2.emailWarning : copy.warning;
   // The account's login email has already changed (and possibly the
   // password too, if compromised), so a link into the app or a reset flow
   // tied to either address can't be assumed to reach the real owner —
@@ -290,15 +312,15 @@ export function buildEmailChangedOld(
   return {
     subject: copy.subject,
     text: [
-      `${copy.intro(newEmail)} ${copy.warning} ${url}`,
+      `${copy.intro(newEmail)} ${warning} ${url}`,
       layout.eventTime(locale, occurredAt),
     ].join("\n\n"),
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(layout.eventTime(locale, occurredAt))}</p>
+      `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.intro(newEmail))}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.warning)}</p>
+         ${layout.note(escapeHtml(warning))}
          ${layout.button(url, copy.button)}`,
       { template: "emailChangedOld" },
     ),
@@ -322,7 +344,7 @@ export function buildEmailChangedNew(
     html: layout.wrapEmail(
       locale,
       copy.heading,
-      `<p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(layout.eventTime(locale, occurredAt))}</p>
+      `${layout.note(escapeHtml(layout.eventTime(locale, occurredAt)))}
          <p>${escapeHtml(copy.intro(oldEmail))}</p>
          <p>${escapeHtml(copy.warning)} <a href="mailto:${escapeHtml(layout.supportAddress)}" style="color:${COLOR_ACCENT};">${escapeHtml(layout.supportAddress)}</a></p>`,
       { template: "emailChangedNew" },
@@ -340,9 +362,28 @@ function codeEmail(
     emailChangeCode,
     mfaCode,
     layout: shared,
+    v2,
   } = MAIL_COPY[resolveCopyLocale(locale)];
   const copy = template === "mfaEmailCode" ? mfaCode : emailChangeCode;
   const safety = shared.codeSafety;
+
+  if (layout.v2) {
+    const { validity, unexpected } =
+      template === "mfaEmailCode" ? v2.mfaCode : v2.emailChangeCode;
+    return {
+      subject: copy.subject,
+      text: `${copy.intro} ${code}\n\n${validity}\n\n${unexpected} ${v2.codeSafety}`,
+      html: layout.wrapEmail(
+        locale,
+        copy.heading,
+        `<p>${escapeHtml(validity)}</p>
+         ${layout.code(code)}
+         ${layout.note(escapeHtml(`${unexpected} ${v2.codeSafety}`))}`,
+        { template },
+      ),
+    };
+  }
+
   return {
     subject: copy.subject,
     text: `${copy.intro} ${code}\n\n${copy.expiry}\n\n${safety}`,
@@ -350,9 +391,9 @@ function codeEmail(
       locale,
       copy.heading,
       `<p>${escapeHtml(copy.intro)}</p>
-         <p style="font-family:'Courier New',monospace;font-size:30px;font-weight:700;letter-spacing:5px;background:${COLOR_BG};border:1px solid ${COLOR_BORDER};padding:18px 8px;color:${COLOR_ACCENT};text-align:center;margin:24px 0;">${escapeHtml(code)}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.expiry)}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(safety)}</p>`,
+         ${layout.code(code)}
+         ${layout.note(escapeHtml(copy.expiry))}
+         ${layout.note(escapeHtml(safety))}`,
       { template },
     ),
   };
@@ -413,8 +454,8 @@ export function buildVerifyEmail(
       `<p>${escapeHtml(copy.intro)}</p>
          ${layout.button(url, copy.button)}
          ${layout.fallbackLink(locale, url)}
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.expiry)}</p>
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(unexpected)}</p>`,
+         ${layout.note(escapeHtml(copy.expiry))}
+         ${layout.note(escapeHtml(unexpected))}`,
       { template: "verifyEmail" },
     ),
   };
@@ -445,7 +486,7 @@ export function buildInvitation(
       `<p>${escapeHtml(copy.intro(inviterName))}</p>
          ${layout.button(url, copy.button)}
          ${layout.fallbackLink(locale, url)}
-         <p style="color:${COLOR_MUTED};font-size:13px;">${escapeHtml(copy.expiry(formattedDate))}</p>`,
+         ${layout.note(escapeHtml(copy.expiry(formattedDate)))}`,
       { template: "invitation" },
     ),
   };

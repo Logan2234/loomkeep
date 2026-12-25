@@ -67,11 +67,26 @@ function makeService(opts: {
       findMany: vi.fn().mockResolvedValue(pending),
       updateMany: vi.fn().mockResolvedValue({ count: pending.length }),
     },
+    // The muted ones, then what the email shows of those that aired.
     episode: {
-      findMany: vi
-        .fn()
-        .mockResolvedValue(mutedEpisodeIds.map((id) => ({ id }))),
+      findMany: vi.fn(({ select }: { select: { season?: unknown } }) =>
+        Promise.resolve(
+          select.season
+            ? [
+                {
+                  id: "ep1",
+                  number: 5,
+                  title: "The One With The Finale",
+                  season: { number: 2, mediaItem: { coverUrl: "cover.jpg" } },
+                },
+              ]
+            : mutedEpisodeIds.map((id) => ({ id })),
+        ),
+      ),
     },
+    mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
+    gameItem: { findMany: vi.fn().mockResolvedValue([]) },
+    musicItem: { findMany: vi.fn().mockResolvedValue([]) },
     podcastEpisode: {
       findMany: vi
         .fn()
@@ -119,7 +134,11 @@ describe("NotificationDigestService.resolveEffectiveCadence", () => {
       "episodeDigest",
       expect.anything(),
       [
-        expect.objectContaining({ title: "Severance" }),
+        expect.objectContaining({
+          title: "Severance",
+          coverUrl: "cover.jpg",
+          episode: { season: 2, number: 5, title: "The One With The Finale" },
+        }),
         expect.objectContaining({ title: "Future movie" }),
       ],
       "weekly",
@@ -204,13 +223,19 @@ describe("NotificationDigestService.runDigests", () => {
     expect(sent).toBe(1);
     expect(mail.send).toHaveBeenCalledWith(
       "episodeDigest",
-      { email: "alice@example.com", locale: "en" },
+      {
+        email: "alice@example.com",
+        locale: "en",
+        timezone: "Europe/Paris",
+      },
       [
         {
           title: "Severance",
           body: "S2E5 · The One With The Finale",
           url: "/app/media/series/42",
           seasonFinale: false,
+          coverUrl: "cover.jpg",
+          episode: { season: 2, number: 5, title: "The One With The Finale" },
         },
       ],
       "weekly",
@@ -378,7 +403,11 @@ describe("NotificationDigestService.runDigests", () => {
     expect(await dueService.runDigests()).toBe(1);
     expect(dueMail.send).toHaveBeenCalledWith(
       "episodeDigest",
-      { email: "alice@example.com", locale: "en" },
+      {
+        email: "alice@example.com",
+        locale: "en",
+        timezone: "Europe/Paris",
+      },
       expect.any(Array),
       "weekly",
     );

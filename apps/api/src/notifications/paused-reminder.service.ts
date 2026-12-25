@@ -203,6 +203,7 @@ export class PausedReminderService {
           mediaItem: {
             select: {
               title: true,
+              coverUrl: true,
               type: true,
               status: true,
               episodeCount: true,
@@ -219,6 +220,7 @@ export class PausedReminderService {
           bookItem: {
             select: {
               title: true,
+              coverUrl: true,
               pageCount: true,
               ...CANONICAL_EXTERNAL_ID_SELECT,
             },
@@ -233,6 +235,7 @@ export class PausedReminderService {
           gameItem: {
             select: {
               title: true,
+              coverUrl: true,
               timeToBeatNormallyMin: true,
               ...CANONICAL_EXTERNAL_ID_SELECT,
             },
@@ -265,6 +268,7 @@ export class PausedReminderService {
       ...series.map((entry) => ({
         title: entry.mediaItem.title,
         url: itemHref("MEDIA", entry.mediaItem),
+        coverUrl: entry.mediaItem.coverUrl,
         episodesLeft: Math.max(
           0,
           entry.mediaItem.episodeCount - entry.watchedEpisodes,
@@ -279,6 +283,7 @@ export class PausedReminderService {
       ...books.map((entry) => ({
         title: entry.bookItem.title,
         url: itemHref("BOOKS", entry.bookItem),
+        coverUrl: entry.bookItem.coverUrl,
         episodesLeft: null,
         pagesLeft: entry.bookItem.pageCount
           ? Math.max(0, entry.bookItem.pageCount - entry.currentPage)
@@ -291,6 +296,7 @@ export class PausedReminderService {
       ...games.map((entry) => ({
         title: entry.gameItem.title,
         url: itemHref("GAMES", entry.gameItem),
+        coverUrl: entry.gameItem.coverUrl,
         episodesLeft: null,
         pagesLeft: null,
         pausedDays: daysSince(entry.sessions[0].occurredAt),

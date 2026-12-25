@@ -427,4 +427,37 @@ export const IT_COPY: MailCopy = {
     button: "Vedi le novità",
     eyebrow: "Nuova versione",
   },
+  v2: {
+    newDevice: {
+      heading: "Nuovo accesso",
+      intro:
+        "Un dispositivo sconosciuto ha appena effettuato l'accesso al tuo account.",
+      ip: (ip) => `Indirizzo IP ${ip}`,
+      warning:
+        "Se non sei stato tu, cambia la password e disconnetti gli altri dispositivi.",
+      button: "Controlla la sicurezza",
+    },
+    passwordWarning: "Se non sei stato tu, reimposta subito la password.",
+    emailWarning: "Se non sei stato tu, contattaci subito.",
+    mfaCode: {
+      validity: "È valido per 10 minuti.",
+      unexpected: "Non sei tu? Ignora questa e-mail e cambia la password.",
+    },
+    emailChangeCode: {
+      validity: "Inserisci questo codice in Loomkeep. È valido per 15 minuti.",
+      unexpected: "Non sei tu? Ignora questa e-mail.",
+    },
+    codeSafety:
+      "Non condividere questo codice con nessuno: Loomkeep non te lo chiederà mai.",
+    digest: {
+      weekly: (count) => `${count} uscite della settimana`,
+      daily: (count) => `${count} uscite oggi`,
+      range: (from, to) => `Da ${from} a ${to}.`,
+      episode: ({ season, number, title }) =>
+        `${season === 0 ? `Episodio speciale ${number}` : `Stagione ${season}, episodio ${number}`}${title ? `: ${title}` : ""}`,
+      seasonFinale: "Finale di stagione",
+      calendar: "Vedi il mio calendario",
+      podcasts: "Vedi i miei podcast",
+    },
+  },
 };

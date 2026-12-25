@@ -17,6 +17,7 @@ import {
   type SecurityAlertEvent,
 } from "../mail/mail.i18n";
 import { MailService } from "../mail/mail.service";
+import type { MailRecipient } from "../mail/mail.types";
 import { PrismaService } from "../prisma/prisma.service";
 import { deleteExpiredEmailChangeRequests } from "../users/email-change-request.writer";
 import type { AccountSecurityEventResponseDto } from "./dto/account-security-event-response.dto";
@@ -108,7 +109,7 @@ export class SecurityEventService {
     type: SecurityEventType,
     userId: string,
   ): Promise<{
-    recipient: { email: string; locale: string };
+    recipient: MailRecipient;
     event: SecurityAlertEvent;
   } | null> {
     const event = SECURITY_ALERT_EVENTS.find((e) => e === type);
@@ -127,7 +128,7 @@ export class SecurityEventService {
 
     const recipient = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { email: true, locale: true },
+      select: { email: true, locale: true, timezone: true },
     });
     return recipient ? { recipient, event } : null;
   }

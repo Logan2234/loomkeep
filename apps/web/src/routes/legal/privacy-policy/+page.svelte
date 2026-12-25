@@ -402,6 +402,12 @@
       lecteur YouTube en mode de confidentialité avancée (youtube-nocookie.com)
       ; YouTube la traite alors selon ses propres règles.
     </p>
+    <p>
+      Certains e-mails (résumés des sorties, rappels, annonces de suites)
+      peuvent afficher ces mêmes jaquettes : leur fournisseur reçoit alors, à
+      l'ouverture de l'e-mail, l'adresse IP de l'appareil ou celle du service de
+      messagerie.
+    </p>
     <h3>Protection contre les inscriptions automatisées</h3>
     <p>
       Loomkeep utilise <strong>Cloudflare Turnstile</strong>, un service de

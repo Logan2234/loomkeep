@@ -838,7 +838,11 @@ export class AuthService {
       });
       await this.mail.send(
         "newDeviceLogin",
-        { email: promoted.email, locale: promoted.locale },
+        {
+          email: promoted.email,
+          locale: promoted.locale,
+          timezone: promoted.timezone,
+        },
         deviceLabel(userAgent),
         ip ?? null,
         occurredAt,
@@ -1197,7 +1201,11 @@ export class AuthService {
     });
     await this.mail.send(
       "passwordChanged",
-      { email: stored.user.email, locale: stored.user.locale },
+      {
+        email: stored.user.email,
+        locale: stored.user.locale,
+        timezone: stored.user.timezone,
+      },
       await this.apiKeys.reviewAfterPasswordChange(stored.userId),
       occurredAt,
     );

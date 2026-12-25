@@ -9,25 +9,25 @@ import { forEachIsolated } from "../jobs/for-each-isolated";
 import { JOB_KEYS } from "../jobs/job-keys";
 import { JobRunService, type JobSkipped } from "../jobs/job-run.service";
 import { MailService } from "../mail/mail.service";
+import type { DigestMailItem } from "../mail/mail.types";
 import { PrismaService } from "../prisma/prisma.service";
 import { preferencesOf } from "../users/preferences.util";
 import { notSuspended } from "../users/suspension.util";
 import { notificationCopy, type DigestPeriod } from "./notification-copy";
 import { PushService } from "./push.service";
-import { parseReleaseKey, type ReleaseKind } from "./release-dedupe-key.util";
+import {
+  parseReleaseKey,
+  releaseKey,
+  type ReleaseKind,
+} from "./release-dedupe-key.util";
 
-interface DigestItem {
-  title: string;
-  body: string;
-  url: string;
-  seasonFinale?: boolean;
-}
+type ReleasedWork = Pick<DigestMailItem, "coverUrl" | "episode">;
 
 /** Varied so the same user doesn't read the same sentence at every send. */
 function pushBody(
   locale: string,
   period: DigestPeriod,
-  items: DigestItem[],
+  items: DigestMailItem[],
   hasReleases: boolean,
 ) {
   if (hasReleases)
@@ -289,7 +289,11 @@ export class NotificationDigestService {
       return 0;
     }
 
-    const items: DigestItem[] = foldPodcastEpisodes(
+    const works =
+      channel === "email"
+        ? await this.releasedWorks([...releases.values()])
+        : new Map<string, ReleasedWork>();
+    const items: DigestMailItem[] = foldPodcastEpisodes(
       deliverable,
       notificationCopy(user.locale).podcastEpisodes,
     ).map((n) => ({
@@ -297,6 +301,7 @@ export class NotificationDigestService {
       body: n.body ?? "",
       url: n.url ?? "/app/calendar",
       seasonFinale: jsonObject(n.data).seasonFinale === true,
+      ...works.get(n.dedupeKey ?? ""),
     }));
     const onlyPodcasts = deliverable.every(
       (n) => releases.get(n.id)?.kind === "podcast",
@@ -307,7 +312,7 @@ export class NotificationDigestService {
     if (channel === "email") {
       await this.mail.send(
         "episodeDigest",
-        { email: user.email, locale: user.locale },
+        { email: user.email, locale: user.locale, timezone: user.timezone },
         items,
         period,
       );
@@ -340,6 +345,63 @@ export class NotificationDigestService {
     await markDigested();
 
     return 1;
+  }
+
+  /** What an email shows of these releases, by `releaseKey`: cover, episode. */
+  private async releasedWorks(
+    releases: ReturnType<typeof parseReleaseKey>[],
+  ): Promise<Map<string, ReleasedWork>> {
+    const idsOf = (kind: ReleaseKind) => ({
+      id: { in: releases.flatMap((r) => (r?.kind === kind ? [r.id] : [])) },
+    });
+    const cover = { id: true, coverUrl: true } as const;
+    const [episodes, movies, games, albums, podcasts] = await Promise.all([
+      this.prisma.episode.findMany({
+        where: idsOf("episode"),
+        select: {
+          id: true,
+          number: true,
+          title: true,
+          season: {
+            select: {
+              number: true,
+              mediaItem: { select: { coverUrl: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.mediaItem.findMany({ where: idsOf("movie"), select: cover }),
+      this.prisma.gameItem.findMany({ where: idsOf("game"), select: cover }),
+      this.prisma.musicItem.findMany({ where: idsOf("album"), select: cover }),
+      this.prisma.podcastEpisode.findMany({
+        where: idsOf("podcast"),
+        select: { id: true, podcastItem: { select: { coverUrl: true } } },
+      }),
+    ]);
+    const covers = (kind: ReleaseKind, items: typeof movies) =>
+      items.map(
+        ({ id, coverUrl }) => [releaseKey(kind, id), { coverUrl }] as const,
+      );
+
+    return new Map<string, ReleasedWork>([
+      ...episodes.map(
+        ({ id, number, title, season }) =>
+          [
+            releaseKey("episode", id),
+            {
+              coverUrl: season.mediaItem.coverUrl,
+              episode: { season: season.number, number, title },
+            },
+          ] as const,
+      ),
+      ...covers("movie", movies),
+      ...covers("game", games),
+      ...covers("album", albums),
+      ...covers(
+        "podcast",
+        podcasts.map(({ id, podcastItem }) => ({ id, ...podcastItem })),
+      ),
+    ]);
   }
 
   /**
