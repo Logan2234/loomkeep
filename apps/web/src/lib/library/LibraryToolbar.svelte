@@ -75,6 +75,25 @@
     { value: true, label: m.library_sort_asc(), arrow: "↑" },
     { value: false, label: m.library_sort_desc(), arrow: "↓" },
   ];
+
+  let edge = $state<HTMLElement | null>(null);
+  let bar = $state<HTMLElement | null>(null);
+  let stuck = $state(false);
+
+  $effect(() => {
+    if (!edge || !bar || typeof IntersectionObserver === "undefined") return;
+    // Where the bar stops, read once `layout.compact` has placed it.
+    void layout.compact;
+    const top = parseFloat(getComputedStyle(bar).top) || 0;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        stuck = !entry.isIntersecting && entry.boundingClientRect.top < top;
+      },
+      { rootMargin: `${-top}px 0px 0px` },
+    );
+    observer.observe(edge);
+    return () => observer.disconnect();
+  });
 </script>
 
 {#snippet pill(option: SelectOption)}
@@ -152,11 +171,16 @@
 {/snippet}
 
 <!-- Under the phone's compact title bar once the header scrolls away; on a
-     wide screen the icons keep clear of the floating bell, as the search does. -->
+     wide screen the icons keep clear of the floating bell, as the search does.
+     Its background waits until works pass under it: it would cut the light of
+     the first row's covers. -->
+<div bind:this={edge} class={layout.compact ? "" : "-mt-2"}></div>
 <div
-  class="bg-bg @container sticky z-20 -mx-5 px-5 pb-2 md:-mx-8 md:px-8 {layout.compact
+  bind:this={bar}
+  class:stuck
+  class="toolbar @container sticky z-20 -mx-5 px-5 pb-2 md:-mx-8 md:px-8 {layout.compact
     ? 'mb-2 pt-2'
-    : '-mt-2 mb-2.5 pt-4'}"
+    : 'mb-2.5 pt-4'}"
   style:top={layout.compact ? "calc(env(safe-area-inset-top) + 3rem)" : "0px"}>
   <div
     class="grid items-center gap-x-4 gap-y-2 {layout.compact
@@ -229,3 +253,10 @@
     </div>
   {/if}
 </div>
+
+<style>
+  /* Fades out under its last line, so that it never cuts a light cleanly. */
+  .toolbar.stuck {
+    background: linear-gradient(var(--bg) calc(100% - 0.5rem), transparent);
+  }
+</style>

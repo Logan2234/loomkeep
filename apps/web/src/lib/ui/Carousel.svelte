@@ -27,8 +27,9 @@
     gap = "gap-4",
     // In the V2, as much room around the cards as the light of the one pointed
     // at spreads (`.carousel-strip`): the strip cuts whatever pokes out of it.
+    // Its sides fade within that room, for the card that stops close to them.
     wrapClass = "-mx-5 md:mx-0 v2:md:-mx-8",
-    innerClass = "px-5 pt-2 pb-2 md:px-0 v2:-mt-6 v2:-mb-6 v2:pt-8 v2:pb-8 v2:md:px-8",
+    innerClass = "px-5 pt-2 pb-2 md:px-0 v2:-mt-6 v2:-mb-6 v2:pt-8 v2:pb-8 v2:md:px-8 v2:md:not-focus-visible:mask-x-from-[calc(100%-1rem)]",
     snapPad = "scroll-pl-5 md:scroll-pl-0 v2:md:scroll-pl-8",
     alwaysDots = false,
   }: {
