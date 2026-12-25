@@ -23,6 +23,7 @@ import { MediaCatalogController } from "../media/media-catalog.controller";
 import { MediaItemService } from "../media/media-item.service";
 import { MediaLibraryController } from "../media/media-library.controller";
 import { MediaLibraryService } from "../media/media-library.service";
+import { MediaTranslationService } from "../media/media-translation.service";
 import { MediaController } from "../media/media.controller";
 import { MusicDetailService } from "../music/music-detail.service";
 import { MusicItemService } from "../music/music-item.service";
@@ -32,6 +33,7 @@ import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PodcastLibraryService } from "../podcasts/podcast-library.service";
 import { PodcastsController } from "../podcasts/podcasts.controller";
 import type { PrismaService } from "../prisma/prisma.service";
+import { RatingService } from "../reviews/rating.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import { mediaServices } from "../test-utils/media-services";
 import { allDomainsConfig, stubSagas } from "../test-utils/stubs";
@@ -166,6 +168,7 @@ const FIRST_TRACK: Record<
         jobRuns,
         {} as never,
         allDomainsConfig(),
+        new MediaTranslationService(prisma, provider("TMDB") as never),
       ).upsertFromSource("TMDB", "42", "MOVIE"),
   },
   GAMES: {
@@ -278,6 +281,9 @@ const STALE_TRACK: Record<
         jobRuns,
         {} as never,
         allDomainsConfig(),
+        new MediaTranslationService(prisma, {
+          getDetails: vi.fn().mockRejectedValue(outage),
+        } as never),
       ).upsertFromSource("TMDB", "42", "MOVIE"),
   },
   GAMES: {
@@ -448,7 +454,7 @@ const DELETE_ENTRY: Record<
       prisma,
       unused,
       unused,
-      unused,
+      unused as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp }),
       unused,
       unused,
@@ -463,7 +469,7 @@ const DELETE_ENTRY: Record<
       prisma,
       unused,
       unused,
-      unused,
+      unused as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp }),
       unused,
       unused,
@@ -481,7 +487,7 @@ const DELETE_ENTRY: Record<
     new MusicLibraryService(
       prisma,
       unused,
-      unused,
+      unused as unknown as RatingService,
       entryEventBus({ xp, activity }),
       unused,
       unused,
@@ -490,7 +496,7 @@ const DELETE_ENTRY: Record<
     new PodcastLibraryService(
       prisma,
       unused,
-      unused,
+      unused as unknown as RatingService,
       entryEventBus({ xp, activity }),
       unused,
       unused,
@@ -829,7 +835,7 @@ const UPSERT_ENTRY: Record<
           upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
         } as never,
         anything(),
-        anything(),
+        anything() as unknown as RatingService,
         entryEventBus({ activity: anything(), sessionXp: anything() }),
         anything(),
         anything(),
@@ -849,7 +855,7 @@ const UPSERT_ENTRY: Record<
           upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
         } as never,
         anything(),
-        anything(),
+        anything() as unknown as RatingService,
         entryEventBus({ activity: anything(), sessionXp: anything() }),
         anything(),
         anything(),
@@ -875,7 +881,7 @@ const UPSERT_ENTRY: Record<
         {
           upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
         } as never,
-        anything(),
+        anything() as unknown as RatingService,
         entryEventBus(),
         anything(),
         anything(),
@@ -889,7 +895,7 @@ const UPSERT_ENTRY: Record<
         {
           upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
         } as never,
-        anything(),
+        anything() as unknown as RatingService,
         entryEventBus(),
         anything(),
         anything(),

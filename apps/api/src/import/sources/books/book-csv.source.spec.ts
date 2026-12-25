@@ -9,6 +9,7 @@ import type { AgeGateService } from "../../../users/age-gate.service";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
+import { ImportReviewWriter } from "../../import-review.writer";
 import { ImportRunService } from "../../import-run.service";
 import { StoryGraphImportSource } from "./storygraph.source";
 
@@ -89,7 +90,7 @@ function setup(
     prisma as unknown as PrismaService,
     bookItemService as unknown as BookItemService,
     ageGate as unknown as AgeGateService,
-    reviews as unknown as import("../../../reviews/review.service").ReviewService,
+    new ImportReviewWriter(prisma as never, reviews as never, reviews as never),
   );
   const service = new ImportJobService(
     [source],

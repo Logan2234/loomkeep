@@ -1,12 +1,12 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { mapWithConcurrency } from "../../../common/concurrency.util";
-import { ListService } from "../../../lists/list.service";
 import { MediaItemService } from "../../../media/media-item.service";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import { readImportFiles } from "../../import-files.util";
+import { ImportListWriter } from "../../import-list.writer";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type { ProgressReporter } from "../../import-source";
 import { RESOLVE_CONCURRENCY } from "../../import-values.util";
 import type {
@@ -47,11 +47,11 @@ export class ImdbImportSource extends MediaImportSource<ImdbParsed> {
     prisma: PrismaService,
     mediaItemService: MediaItemService,
     matchResolver: MediaMatchResolver,
-    reviews: ReviewService,
-    lists: ListService,
+    reviewWriter: ImportReviewWriter,
+    listWriter: ImportListWriter,
     private readonly tmdb: TmdbProvider,
   ) {
-    super(prisma, mediaItemService, matchResolver, reviews, lists);
+    super(prisma, mediaItemService, matchResolver, reviewWriter, listWriter);
   }
 
   /**

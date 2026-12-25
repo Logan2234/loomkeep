@@ -6,6 +6,7 @@ import {
   MediaType,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
+import { RatingService } from "../reviews/rating.service";
 
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -29,9 +30,8 @@ import { FilmReplayLoggedEvent, FilmReplayRemovedEvent } from "./media.events";
 import { assertMediaReleased, isMovieItemUpcoming } from "./movie-release.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ListService } from "../lists/list.service";
+import { ListItemService } from "../lists/list-item.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { loanUpdate, ownershipSourceUpdate } from "../work/entry-loan.util";
 import {
@@ -64,10 +64,10 @@ export class MediaLibraryService {
     private readonly prisma: PrismaService,
     private readonly mediaItemService: MediaItemService,
     private readonly ageGate: AgeGateService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
-    private readonly lists: ListService,
+    private readonly lists: ListItemService,
     private readonly progress: MediaProgressService,
     private readonly episodes: MediaEpisodesService,
     private readonly mediaBrowse: MediaBrowseService,
@@ -149,7 +149,7 @@ export class MediaLibraryService {
 
     // The /10 rating lives in Review (the single source of truth).
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.MEDIA,
         mediaItem.id,
@@ -166,7 +166,7 @@ export class MediaLibraryService {
     return this.progress.entryDto(
       userId,
       entry,
-      await this.reviews.getRating(userId, WorkTargetType.MEDIA, mediaItem.id),
+      await this.ratings.getRating(userId, WorkTargetType.MEDIA, mediaItem.id),
     );
   }
 
@@ -362,7 +362,7 @@ export class MediaLibraryService {
     }
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.MEDIA,
         entry.mediaItemId,
@@ -375,7 +375,7 @@ export class MediaLibraryService {
     return this.progress.entryDto(
       userId,
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.MEDIA,
         entry.mediaItemId,
@@ -416,7 +416,7 @@ export class MediaLibraryService {
       select: { id: true },
     });
     // Same reason: the transaction below deletes these Reviews outright
-    // (not via ReviewService.setRating/remove, which handle their own XP
+    // (not via RatingService/ReviewService, which handle their own XP
     // revocation) — WORK_RATED/REVIEW_WRITTEN/REVIEW_DETAILED would
     // otherwise linger until the next nightly reconciliation.
     const reviews = await this.prisma.review.findMany({

@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
+import { RatingService } from "../reviews/rating.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import {
   stubAchievements,
@@ -88,7 +89,7 @@ describe("BookLibraryService.deleteEntry", () => {
       prisma,
       {} as BookItemService,
       {} as AgeGateService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
       entryEventBus({
         xp,
         activity: {
@@ -98,7 +99,7 @@ describe("BookLibraryService.deleteEntry", () => {
         sessionXp: { refreshAfterDelete } as never,
       }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       new BookMilestonesService(
         prisma as never,
         entryEventBus({
@@ -147,12 +148,12 @@ describe("BookLibraryService.deleteEntry", () => {
   });
 });
 
-describe("BookLibraryService.getPile", () => {
+describe("BookBrowseService.getPile", () => {
   it("turns the paused pseudo-status into a dated-session filter", async () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const bookBrowse = new BookBrowseService(
       { bookEntry: { findMany } } as unknown as PrismaService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
     );
 
     await bookBrowse.getPile("user-1", { statuses: ["PAUSED"] });
@@ -175,7 +176,7 @@ describe("BookLibraryService free-to-read filter", () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const bookBrowse = new BookBrowseService(
       { bookEntry: { findMany } } as unknown as PrismaService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
     );
 
     await bookBrowse.getPile("user-1", { freeToRead: true });
@@ -245,10 +246,10 @@ describe("BookLibraryService — finishedAt sync", () => {
       prisma,
       {} as BookItemService,
       {} as AgeGateService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ activity, sessionXp: stubSessionXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       new BookMilestonesService(
         prisma as never,
         entryEventBus({
@@ -324,10 +325,10 @@ describe("BookLibraryService — finishedAt sync", () => {
       prisma,
       {} as BookItemService,
       {} as AgeGateService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ activity, sessionXp: stubSessionXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       new BookMilestonesService(
         prisma as never,
         entryEventBus({
@@ -506,10 +507,10 @@ describe("BookLibraryService — XP wiring", () => {
         upsertFromSource: vi.fn().mockResolvedValue({ id: "book-1" }),
       } as unknown as BookItemService,
       {} as AgeGateService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       new BookMilestonesService(
         prisma as never,
         entryEventBus({
@@ -556,10 +557,10 @@ describe("BookLibraryService — XP wiring", () => {
         upsertFromSource: vi.fn().mockResolvedValue({ id: "book-1" }),
       } as unknown as BookItemService,
       {} as AgeGateService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       new BookMilestonesService(
         prisma as never,
         entryEventBus({
@@ -692,10 +693,10 @@ describe("BookLibraryService — XP wiring", () => {
         upsertFromSource: vi.fn().mockResolvedValue({ id: "book-1" }),
       } as unknown as BookItemService,
       {} as AgeGateService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       new BookMilestonesService(
         prisma as never,
         entryEventBus({

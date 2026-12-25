@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
+import { RatingService } from "../reviews/rating.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import { stubEvents, stubXp } from "../test-utils/stubs";
 import { MusicBrowseService } from "./music-browse.service";
@@ -69,10 +70,10 @@ describe("MusicLibraryService.deleteEntry", () => {
     const service = new MusicLibraryService(
       prisma,
       {} as MusicItemService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
       entryEventBus({ xp: xp }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.deleteEntry("user-1", "entry-1");
@@ -126,16 +127,16 @@ describe("MusicLibraryService relistens", () => {
     const service = new MusicLibraryService(
       prisma,
       {} as MusicItemService,
-      reviews,
+      reviews as unknown as RatingService,
       bus,
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
     const relistens = new RelistenService(
       prisma,
       bus,
       service,
-      new MusicBrowseService(prisma, reviews),
+      new MusicBrowseService(prisma, reviews as unknown as RatingService),
     );
     return { service, relistens, prisma, emit };
   }
@@ -239,7 +240,7 @@ describe("MusicBrowseService.listEntries", () => {
     } as unknown as PrismaService;
     const musicBrowse = new MusicBrowseService(prisma, {
       getRatings: vi.fn().mockResolvedValue(new Map()),
-    } as unknown as import("../reviews/review.service").ReviewService);
+    } as unknown as RatingService);
     return { musicBrowse, findMany };
   }
 
@@ -319,10 +320,10 @@ describe("MusicLibraryService finishedAt", () => {
       {
         getRating: vi.fn().mockResolvedValue(null),
         setRating: vi.fn(),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      } as unknown as RatingService,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -353,10 +354,10 @@ describe("MusicLibraryService finishedAt", () => {
       {
         getRating: vi.fn().mockResolvedValue(null),
         setRating: vi.fn(),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      } as unknown as RatingService,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.updateEntry("user-1", "entry-1", {
@@ -383,10 +384,10 @@ describe("MusicLibraryService finishedAt", () => {
       {
         getRating: vi.fn().mockResolvedValue(null),
         setRating: vi.fn(),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      } as unknown as RatingService,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
     const dto = {
       source: "MUSICBRAINZ",
@@ -423,10 +424,10 @@ describe("MusicLibraryService finishedAt", () => {
       {
         getRating: vi.fn().mockResolvedValue(null),
         setRating: vi.fn(),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      } as unknown as RatingService,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.updateEntry("user-1", "entry-1", {
@@ -472,10 +473,10 @@ describe("MusicLibraryService — XP wiring", () => {
       {
         upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
       } as unknown as MusicItemService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp: xp }),
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -509,10 +510,10 @@ describe("MusicLibraryService — XP wiring", () => {
       {
         upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
       } as unknown as MusicItemService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp: xp }),
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -554,10 +555,10 @@ describe("MusicLibraryService — XP wiring", () => {
       {
         upsertFromSource: vi.fn().mockResolvedValue({ id: "album-1" }),
       } as unknown as MusicItemService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp: xp }),
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -591,14 +592,17 @@ describe("MusicLibraryService favorite tracks", () => {
     const service = new MusicLibraryService(
       prisma,
       {} as MusicItemService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
     return {
       service,
-      musicBrowse: new MusicBrowseService(prisma, reviews),
+      musicBrowse: new MusicBrowseService(
+        prisma,
+        reviews as unknown as RatingService,
+      ),
       prisma,
     };
   }
@@ -672,7 +676,7 @@ describe("MusicBrowseService.statusesBySourceId", () => {
     ]);
     const musicBrowse = new MusicBrowseService(
       { musicEntry: { findMany } } as unknown as PrismaService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
     );
 
     const statuses = await musicBrowse.statusesBySourceId("user-1", [
@@ -688,7 +692,7 @@ describe("MusicBrowseService.statusesBySourceId", () => {
     const findMany = vi.fn();
     const musicBrowse = new MusicBrowseService(
       { musicEntry: { findMany } } as unknown as PrismaService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
     );
 
     expect((await musicBrowse.statusesBySourceId("user-1", [])).size).toBe(0);
@@ -713,10 +717,10 @@ describe("MusicLibraryService.upsertEntry — owned from a scan (MUS-70)", () =>
       {
         getRating: vi.fn().mockResolvedValue(null),
         setRating: vi.fn(),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      } as unknown as RatingService,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -754,10 +758,10 @@ describe("MusicLibraryService.upsertEntry — owned from a scan (MUS-70)", () =>
       {
         getRating: vi.fn().mockResolvedValue(null),
         setRating: vi.fn(),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      } as unknown as RatingService,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -805,10 +809,10 @@ describe("MusicLibraryService — an album still to come (MUS-34)", () => {
       {
         getRating: vi.fn().mockResolvedValue(null),
         setRating: vi.fn(),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      } as unknown as RatingService,
       entryEventBus({ xp: stubXp() }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
     return { service, update, upsert };
   }

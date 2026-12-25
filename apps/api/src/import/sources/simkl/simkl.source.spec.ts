@@ -8,6 +8,7 @@ import { mockFetchByUrl } from "../../../test-utils/mock-fetch";
 import type { ImportPlanItemResponseDto } from "../../dto/import-plan-item-response.dto";
 import type { ImportPlanResponseDto } from "../../dto/import-plan-response.dto";
 import { ImportJobService } from "../../import-job.service";
+import { ImportReviewWriter } from "../../import-review.writer";
 import { ImportRunService } from "../../import-run.service";
 import { MediaMatchResolver } from "../media/media-match-resolver";
 import { SimklImportSource } from "./simkl.source";
@@ -61,7 +62,7 @@ function makeService(env: Record<string, string> = {}) {
     prisma as never,
     mediaItemService as unknown as MediaItemService,
     matchResolver,
-    {} as never,
+    new ImportReviewWriter(prisma as never, {} as never, {} as never),
     config as unknown as ConfigService,
     quota as unknown as QuotaTrackerService,
   );

@@ -8,6 +8,8 @@ import type { ActivityService } from "../social/activity.service";
 import type { VisibilityService } from "../social/visibility.service";
 import type { ViewerRelation } from "../social/visibility.util";
 import { stubAchievements, stubXp } from "../test-utils/stubs";
+import { RatingService } from "./rating.service";
+import { ReviewPublisherService } from "./review-publisher.service";
 import { ReviewVoteService } from "./review-vote.service";
 import { ReviewService } from "./review.service";
 
@@ -96,10 +98,10 @@ function make(
   return new ReviewService(
     prisma,
     visibility,
-    activity,
     stubXp(),
     CONFIG,
     stubAchievements(),
+    new ReviewPublisherService(prisma, activity, stubXp()),
   );
 }
 
@@ -388,16 +390,19 @@ function makeForWrite(
   const visibility = {} as unknown as VisibilityService;
   const xp = stubXp();
   const achievements = stubAchievements();
-  const svc = new ReviewService(
+  const dependencies = [
     prisma,
     visibility,
-    activity,
     xp,
     CONFIG,
     achievements,
-  );
+    new ReviewPublisherService(prisma, activity, xp),
+  ] as const;
+  const svc = new ReviewService(...dependencies);
+  const ratings = new RatingService(...dependencies);
   return {
     svc,
+    ratings,
     prisma,
     revisionCreate,
     upsert,
@@ -561,8 +566,10 @@ describe("ReviewService — imported ratings", () => {
   });
 
   it("setRating() keeps an imported rating off the feed", async () => {
-    const { svc, activity, revisionCreate } = makeForWrite(null);
-    await svc.setRating("u1", "MEDIA" as never, "m1", 8, { imported: true });
+    const { ratings, activity, revisionCreate } = makeForWrite(null);
+    await ratings.setRating("u1", "MEDIA" as never, "m1", 8, {
+      imported: true,
+    });
     expect(activity.emit).not.toHaveBeenCalled();
     expect(revisionCreate).toHaveBeenCalledTimes(1);
   });
@@ -672,10 +679,10 @@ function makeForVoting(opts: {
   const reviews = new ReviewService(
     prisma,
     visibility,
-    {} as unknown as ActivityService,
     xp,
     CONFIG,
     achievements,
+    new ReviewPublisherService(prisma, {} as unknown as ActivityService, xp),
   );
   const svc = new ReviewVoteService(
     prisma,
@@ -863,21 +870,21 @@ describe("ReviewVoteService.vote", () => {
   });
 });
 
-describe("ReviewService.setRating — revision snapshotting", () => {
+describe("RatingService.setRating — revision snapshotting", () => {
   it("skips the revision when the rating is unchanged", async () => {
-    const { svc, revisionCreate } = makeForWrite({ rating: 8, text: null });
-    await svc.setRating("u1", "MEDIA" as never, "m1", 8);
+    const { ratings, revisionCreate } = makeForWrite({ rating: 8, text: null });
+    await ratings.setRating("u1", "MEDIA" as never, "m1", 8);
     expect(revisionCreate).not.toHaveBeenCalled();
   });
 
   it("creates a revision when the rating changed", async () => {
-    const { svc, revisionCreate } = makeForWrite({ rating: 6, text: null });
-    await svc.setRating("u1", "MEDIA" as never, "m1", 8);
+    const { ratings, revisionCreate } = makeForWrite({ rating: 6, text: null });
+    await ratings.setRating("u1", "MEDIA" as never, "m1", 8);
     expect(revisionCreate).toHaveBeenCalledTimes(1);
   });
 
   it("falls back to updating the review a concurrent rating created first", async () => {
-    const { svc, prisma, revisionCreate } = makeForWrite(null);
+    const { ratings, prisma, revisionCreate } = makeForWrite(null);
     (prisma.review.findUnique as Mock)
       .mockResolvedValueOnce(null)
       .mockResolvedValue({ id: "r1", rating: 6, text: null });
@@ -888,7 +895,7 @@ describe("ReviewService.setRating — revision snapshotting", () => {
       }),
     );
 
-    await svc.setRating("u1", "MEDIA" as never, "m1", 8);
+    await ratings.setRating("u1", "MEDIA" as never, "m1", 8);
 
     expect(prisma.review.update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { rating: 8 } }),
@@ -930,8 +937,8 @@ describe("ReviewService — WORK_RATED/REVIEW_WRITTEN/REVIEW_DETAILED", () => {
   });
 
   it("setRating() also awards WORK_RATED using the review's existing text", async () => {
-    const { svc, xp } = makeForWrite({ rating: 6, text: VERY_LONG_TEXT });
-    await svc.setRating("u1", "MEDIA" as never, "m1", 8);
+    const { ratings, xp } = makeForWrite({ rating: 6, text: VERY_LONG_TEXT });
+    await ratings.setRating("u1", "MEDIA" as never, "m1", 8);
     expect(xp.award).toHaveBeenCalledWith("u1", "WORK_RATED", "r1");
     expect(xp.award).toHaveBeenCalledWith("u1", "REVIEW_DETAILED", "r1");
   });
@@ -939,8 +946,8 @@ describe("ReviewService — WORK_RATED/REVIEW_WRITTEN/REVIEW_DETAILED", () => {
 
 describe("ReviewService — structural review deletion revokes XP", () => {
   it("setRating(null) revokes every reason for the review", async () => {
-    const { svc, xp } = makeForWrite({ rating: 8, text: VERY_LONG_TEXT });
-    await svc.setRating("u1", "MEDIA" as never, "m1", null);
+    const { ratings, xp } = makeForWrite({ rating: 8, text: VERY_LONG_TEXT });
+    await ratings.setRating("u1", "MEDIA" as never, "m1", null);
     expect(xp.revokeBySource).toHaveBeenCalledWith("u1", "Review", ["r1"]);
   });
 
@@ -980,10 +987,14 @@ describe("ReviewService.adminRemove", () => {
     const svc = new ReviewService(
       prisma,
       {} as VisibilityService,
-      { emit: vi.fn() } as unknown as ActivityService,
       xp,
       CONFIG,
       stubAchievements(),
+      new ReviewPublisherService(
+        prisma,
+        { emit: vi.fn() } as unknown as ActivityService,
+        xp,
+      ),
     );
 
     await svc.adminRemove("rev1", tx);
@@ -1015,10 +1026,14 @@ describe("ReviewService.adminRemove", () => {
     const svc = new ReviewService(
       prisma,
       {} as VisibilityService,
-      { emit: vi.fn() } as unknown as ActivityService,
       xp,
       CONFIG,
       stubAchievements(),
+      new ReviewPublisherService(
+        prisma,
+        { emit: vi.fn() } as unknown as ActivityService,
+        xp,
+      ),
     );
 
     await expect(svc.adminRemove("rev1")).resolves.toEqual({
@@ -1043,10 +1058,14 @@ describe("ReviewService.adminRemove", () => {
     const svc = new ReviewService(
       prisma,
       {} as VisibilityService,
-      { emit: vi.fn() } as unknown as ActivityService,
       xp,
       CONFIG,
       stubAchievements(),
+      new ReviewPublisherService(
+        prisma,
+        { emit: vi.fn() } as unknown as ActivityService,
+        xp,
+      ),
     );
 
     await expect(svc.adminRemove("missing")).rejects.toThrow();
@@ -1125,10 +1144,14 @@ describe("ReviewService.listMine — target links", () => {
     const svc = new ReviewService(
       prisma,
       {} as VisibilityService,
-      { emit: vi.fn() } as unknown as ActivityService,
       stubXp(),
       CONFIG,
       stubAchievements(),
+      new ReviewPublisherService(
+        prisma,
+        { emit: vi.fn() } as unknown as ActivityService,
+        stubXp(),
+      ),
     );
 
     const hrefs = (await svc.listMine(VIEWER)).map((r) => r.target?.href);
@@ -1204,10 +1227,14 @@ describe("ReviewService.listMine — target links", () => {
     const svc = new ReviewService(
       prisma,
       {} as VisibilityService,
-      { emit: vi.fn() } as unknown as ActivityService,
       stubXp(),
       CONFIG,
       stubAchievements(),
+      new ReviewPublisherService(
+        prisma,
+        { emit: vi.fn() } as unknown as ActivityService,
+        stubXp(),
+      ),
     );
 
     const targets = (await svc.listMine(VIEWER)).map((r) => r.target);
@@ -1230,7 +1257,7 @@ describe("ReviewService.listMine — target links", () => {
   });
 });
 
-describe("ReviewService.communityRatings", () => {
+describe("RatingService.communityRatings", () => {
   function makeRatings(rows: unknown[], socialEnabled: boolean) {
     const prisma = {
       review: { findMany: vi.fn().mockResolvedValue(rows) },
@@ -1249,13 +1276,17 @@ describe("ReviewService.communityRatings", () => {
         ),
       ),
     } as unknown as VisibilityService;
-    const svc = new ReviewService(
+    const svc = new RatingService(
       prisma,
       visibility,
-      { emit: vi.fn() } as unknown as ActivityService,
       stubXp(),
       config,
       stubAchievements(),
+      new ReviewPublisherService(
+        prisma,
+        { emit: vi.fn() } as unknown as ActivityService,
+        stubXp(),
+      ),
     );
     return { svc, prisma, visibility };
   }

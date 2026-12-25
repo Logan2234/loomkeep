@@ -3,8 +3,8 @@ import { vi } from "vitest";
 import type { WorkPageService } from "../links/work-page.service";
 import type { AgeGateService } from "../users/age-gate.service";
 import type { DomainGateService } from "../users/domain-gate.service";
+import { ListItemService } from "./list-item.service";
 import { ListWorksController } from "./list-works.controller";
-import type { ListService } from "./list.service";
 
 const user = { sub: "user-1" } as never;
 
@@ -16,7 +16,7 @@ function make(work: Record<string, unknown>, allowsAdult = false) {
   };
   const domainGate = { assertEnabled: vi.fn().mockResolvedValue(undefined) };
   const controller = new ListWorksController(
-    lists as unknown as ListService,
+    lists as unknown as ListItemService,
     pages as unknown as WorkPageService,
     ageGate as unknown as AgeGateService,
     domainGate as unknown as DomainGateService,

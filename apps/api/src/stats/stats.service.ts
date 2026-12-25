@@ -4,7 +4,7 @@ import { Injectable } from "@nestjs/common";
 import { CANONICAL_EXTERNAL_ID_SELECT } from "../common/external-id.util";
 import { DomainRegistry } from "../library/domain-registry";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import type { LibraryRow } from "../work/domain-adapter";
 import { itemHref } from "../work/item-href.util";
@@ -57,7 +57,7 @@ function matchesFilter(
 export class StatsService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviewService: ReviewService,
+    private readonly ratings: RatingService,
     private readonly domainGate: DomainGateService,
     private readonly registry: DomainRegistry,
     private readonly advanced: AdvancedStatsHolder,
@@ -120,7 +120,7 @@ export class StatsService {
 
     for (const domain of domains) {
       const domainRows = rows.get(domain) ?? [];
-      const ratingMap = await this.reviewService.getRatings(
+      const ratingMap = await this.ratings.getRatings(
         userId,
         this.registry.get(domain).reviewTargetType,
         domainRows.map((r) => r.itemId),
@@ -161,7 +161,7 @@ export class StatsService {
     const perDomain = await Promise.all(
       domains.map(async (domain) => {
         const domainRows = rows.get(domain) ?? [];
-        const map = await this.reviewService.getRatings(
+        const map = await this.ratings.getRatings(
           userId,
           this.registry.get(domain).reviewTargetType,
           domainRows.map((r) => r.itemId),

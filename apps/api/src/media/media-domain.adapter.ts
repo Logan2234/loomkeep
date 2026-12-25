@@ -7,7 +7,7 @@ import {
   toExternalIdDtos,
 } from "../common/external-id.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import type { DomainAdapter, LibraryRow } from "../work/domain-adapter";
 import { csvDate } from "../work/entry-export.util";
 import { itemHref } from "../work/item-href.util";
@@ -23,7 +23,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   countEntries(userId: string): Promise<number> {
@@ -103,7 +103,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       }),
     ]);
     // Ratings live in Review; project them back into the export.
-    const ratings = await this.reviews.getRatings(
+    const ratings = await this.ratings.getRatings(
       userId,
       WorkTargetType.MEDIA,
       entries.map((e) => e.mediaItemId),
@@ -153,7 +153,7 @@ export class MediaDomainAdapter implements DomainAdapter<"MEDIA"> {
       include: { mediaItem: true },
       orderBy: { createdAt: "asc" },
     });
-    const ratings = await this.reviews.getRatings(
+    const ratings = await this.ratings.getRatings(
       userId,
       WorkTargetType.MEDIA,
       entries.map((e) => e.mediaItemId),

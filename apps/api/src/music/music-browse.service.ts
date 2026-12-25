@@ -3,7 +3,7 @@ import { WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import type { MusicStatus as DbMusicStatus } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
@@ -30,7 +30,7 @@ import { ENTRY_INCLUDE, toEntryDto } from "./music-entry.mapper";
 export class MusicBrowseService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   async listEntries(
@@ -39,7 +39,7 @@ export class MusicBrowseService {
   ): Promise<PagedResult<MusicEntryResponseDto>> {
     const where = musicEntryWhere(userId, filters);
     const ratingsOf = (musicItemIds: string[]) =>
-      this.reviews.getRatings(userId, WorkTargetType.MUSIC, musicItemIds);
+      this.ratings.getRatings(userId, WorkTargetType.MUSIC, musicItemIds);
 
     return listEntryPage(filters, {
       sortKeys: MUSIC_SORT_KEYS,
@@ -188,7 +188,7 @@ export class MusicBrowseService {
     );
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.MUSIC,
         entry.musicItemId,

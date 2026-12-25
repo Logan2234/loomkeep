@@ -7,7 +7,7 @@ import { primaryWebOrigin } from "../../../common/web-origin.util";
 import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
 import { QuotaTrackerService } from "../../../quota/quota-tracker.service";
-import { ReviewService } from "../../../reviews/review.service";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type { ParsedImport } from "../../media-import-model";
 import { MediaImportSource } from "../media/media-import.source";
 import { MediaMatchResolver } from "../media/media-match-resolver";
@@ -41,11 +41,11 @@ export class SimklImportSource extends MediaImportSource<SimklParsed> {
     prisma: PrismaService,
     mediaItemService: MediaItemService,
     matchResolver: MediaMatchResolver,
-    reviews: ReviewService,
+    reviewWriter: ImportReviewWriter,
     private readonly configService: ConfigService,
     private readonly quota: QuotaTrackerService,
   ) {
-    super(prisma, mediaItemService, matchResolver, reviews);
+    super(prisma, mediaItemService, matchResolver, reviewWriter);
   }
 
   parseInput(input: string): SimklParsed {

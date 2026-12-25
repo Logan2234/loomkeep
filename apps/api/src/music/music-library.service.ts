@@ -5,6 +5,7 @@ import {
   MusicStatus,
   WorkTargetType,
 } from "@loomkeep/shared/enums";
+import { RatingService } from "../reviews/rating.service";
 
 import { Injectable } from "@nestjs/common";
 import { EventEmitter2 } from "@nestjs/event-emitter";
@@ -12,9 +13,8 @@ import type { Prisma } from "@prisma/client";
 import { toDateOrNull } from "../common/date.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { EventsGateway } from "../events/events.gateway";
-import { ListService } from "../lists/list.service";
+import { ListItemService } from "../lists/list-item.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
 import {
   addToList,
   afterCursor,
@@ -60,10 +60,10 @@ export class MusicLibraryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly musicItemService: MusicItemService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
-    private readonly lists: ListService,
+    private readonly lists: ListItemService,
   ) {}
 
   /**
@@ -165,7 +165,7 @@ export class MusicLibraryService {
     await this.publishWrite(userId, entry, before);
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.MUSIC,
         musicItem.id,
@@ -181,7 +181,7 @@ export class MusicLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(userId, WorkTargetType.MUSIC, musicItem.id),
+      await this.ratings.getRating(userId, WorkTargetType.MUSIC, musicItem.id),
     );
   }
 
@@ -311,7 +311,7 @@ export class MusicLibraryService {
     await this.publishWrite(userId, entry, before);
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.MUSIC,
         entry.musicItemId,
@@ -323,7 +323,7 @@ export class MusicLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.MUSIC,
         entry.musicItemId,

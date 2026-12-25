@@ -6,7 +6,7 @@ import {
 import { BookStatus, WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
@@ -38,7 +38,7 @@ import type { BookEntryResponseDto } from "./dto/book-entry-response.dto";
 export class BookBrowseService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   async listEntries(
@@ -47,7 +47,7 @@ export class BookBrowseService {
   ): Promise<PagedResult<BookEntryResponseDto>> {
     const where = bookEntryWhere(userId, filters);
     const ratingsOf = (bookItemIds: string[]) =>
-      this.reviews.getRatings(userId, WorkTargetType.BOOK, bookItemIds);
+      this.ratings.getRatings(userId, WorkTargetType.BOOK, bookItemIds);
 
     return listEntryPage(filters, {
       sortKeys: BOOK_SORT_KEYS,
@@ -168,7 +168,7 @@ export class BookBrowseService {
     );
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.BOOK,
         entry.bookItemId,

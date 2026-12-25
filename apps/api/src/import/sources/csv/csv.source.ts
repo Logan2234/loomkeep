@@ -17,13 +17,13 @@ import { mapWithConcurrency } from "../../../common/concurrency.util";
 import { GameEntryImportWriter } from "../../../games/game-entry-import.writer";
 import { GameItemService } from "../../../games/game-item.service";
 import { IgdbProvider } from "../../../games/providers/igdb.provider";
-import { ListService } from "../../../lists/list.service";
+
 import { MediaItemService } from "../../../media/media-item.service";
 import { TmdbProvider } from "../../../media/providers/tmdb.provider";
 import { MusicEntryImportWriter } from "../../../music/music-entry-import.writer";
 import { MusicItemService } from "../../../music/music-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
+
 import { AgeGateService } from "../../../users/age-gate.service";
 import { DomainGateService } from "../../../users/domain-gate.service";
 import { isItemUpcoming } from "../../../work/release-date.util";
@@ -113,8 +113,6 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
   private readonly books: CsvBookPart;
   private readonly gameWriter: GameEntryImportWriter;
   private readonly musicWriter: MusicEntryImportWriter;
-  private readonly reviewWriter: ImportReviewWriter;
-  private readonly listWriter: ImportListWriter;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -125,17 +123,20 @@ export class CsvImportSource implements ImportReq<CsvRow[]> {
     private readonly igdb: IgdbProvider,
     private readonly tmdb: TmdbProvider,
     private readonly musicItems: MusicItemService,
-    reviews: ReviewService,
-    lists: ListService,
+    private readonly reviewWriter: ImportReviewWriter,
+    private readonly listWriter: ImportListWriter,
     private readonly ageGate: AgeGateService,
     private readonly domainGate: DomainGateService,
   ) {
-    this.media = new CsvMediaPart(prisma, mediaItems, matchResolver, reviews);
-    this.books = new CsvBookPart(prisma, bookItems, ageGate, reviews);
+    this.media = new CsvMediaPart(
+      prisma,
+      mediaItems,
+      matchResolver,
+      reviewWriter,
+    );
+    this.books = new CsvBookPart(prisma, bookItems, ageGate, reviewWriter);
     this.gameWriter = new GameEntryImportWriter(prisma);
     this.musicWriter = new MusicEntryImportWriter(prisma);
-    this.reviewWriter = new ImportReviewWriter(prisma, reviews);
-    this.listWriter = new ImportListWriter(prisma, lists);
   }
 
   parseInput(input: string): CsvRow[] {

@@ -2,7 +2,7 @@ import { ErrorCode } from "@loomkeep/shared/catalog";
 import { type ListItemTargetType } from "@loomkeep/shared/contracts";
 import { HttpStatus } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
-import type { ListService } from "../lists/list.service";
+import type { ListItemService } from "../lists/list-item.service";
 import type { BulkUpdateEntries } from "./bulk-entries.types";
 import type {
   BulkEntriesResultResponseDto,
@@ -164,7 +164,7 @@ export function applyBulkUpdate(
 
 /** Adds a work to a list like the unit action does; false when it's already there. */
 export async function addToList(
-  lists: ListService,
+  lists: ListItemService,
   userId: string,
   listId: string,
   targetType: ListItemTargetType,

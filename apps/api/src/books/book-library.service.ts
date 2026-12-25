@@ -7,6 +7,7 @@ import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull } from "../common/date.util";
 import { EventsGateway } from "../events/events.gateway";
+import { RatingService } from "../reviews/rating.service";
 import {
   addToList,
   afterCursor,
@@ -25,9 +26,8 @@ import {
 } from "../work/entry-lifecycle.util";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ListService } from "../lists/list.service";
+import { ListItemService } from "../lists/list-item.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
 import { AgeGateService } from "../users/age-gate.service";
 import type {
   BulkEntriesResultResponseDto,
@@ -57,10 +57,10 @@ export class BookLibraryService {
     private readonly prisma: PrismaService,
     private readonly bookItemService: BookItemService,
     private readonly ageGate: AgeGateService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
-    private readonly lists: ListService,
+    private readonly lists: ListItemService,
     private readonly milestones: BookMilestonesService,
     private readonly readings: BookReadingService,
   ) {}
@@ -162,7 +162,7 @@ export class BookLibraryService {
     }
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.BOOK,
         bookItem.id,
@@ -178,7 +178,7 @@ export class BookLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(userId, WorkTargetType.BOOK, bookItem.id),
+      await this.ratings.getRating(userId, WorkTargetType.BOOK, bookItem.id),
     );
   }
 
@@ -351,7 +351,7 @@ export class BookLibraryService {
     }
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.BOOK,
         entry.bookItemId,
@@ -363,7 +363,7 @@ export class BookLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.BOOK,
         entry.bookItemId,

@@ -6,7 +6,7 @@ import {
 import { GameStatus, WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
 import type { PileSummaryResponseDto } from "../work/dto/pile-summary-response.dto";
 import {
@@ -38,7 +38,7 @@ import { ENTRY_INCLUDE, toEntryDto } from "./game-entry.mapper";
 export class GameBrowseService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   async listEntries(
@@ -47,7 +47,7 @@ export class GameBrowseService {
   ): Promise<PagedResult<GameEntryResponseDto>> {
     const where = gameEntryWhere(userId, filters);
     const ratingsOf = (gameItemIds: string[]) =>
-      this.reviews.getRatings(userId, WorkTargetType.GAME, gameItemIds);
+      this.ratings.getRatings(userId, WorkTargetType.GAME, gameItemIds);
 
     return listEntryPage(filters, {
       sortKeys: GAME_SORT_KEYS,
@@ -185,7 +185,7 @@ export class GameBrowseService {
     );
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.GAME,
         entry.gameItemId,

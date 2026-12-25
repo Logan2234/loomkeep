@@ -4,6 +4,7 @@ import { WorkTargetType } from "@loomkeep/shared/enums";
 import { HttpStatus } from "@nestjs/common";
 import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
+import { RatingService } from "../reviews/rating.service";
 import { ImportReviewWriter } from "./import-review.writer";
 
 function setup(existing: { id: string } | null = null) {
@@ -14,6 +15,7 @@ function setup(existing: { id: string } | null = null) {
   const writer = new ImportReviewWriter(
     { review: { findUnique: vi.fn().mockResolvedValue(existing) } } as never,
     reviews as never,
+    reviews as unknown as RatingService,
   );
   return { writer, reviews };
 }

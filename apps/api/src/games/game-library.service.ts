@@ -12,6 +12,7 @@ import type { Prisma } from "@prisma/client";
 import { AppException } from "../common/app.exception";
 import { toDateOrNull } from "../common/date.util";
 import { EventsGateway } from "../events/events.gateway";
+import { RatingService } from "../reviews/rating.service";
 import {
   addToList,
   afterCursor,
@@ -36,9 +37,8 @@ import {
 } from "../work/entry.events";
 
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
-import { ListService } from "../lists/list.service";
+import { ListItemService } from "../lists/list-item.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
 import { AgeGateService } from "../users/age-gate.service";
 import type {
   BulkEntriesResultResponseDto,
@@ -68,10 +68,10 @@ export class GameLibraryService {
     private readonly prisma: PrismaService,
     private readonly gameItemService: GameItemService,
     private readonly ageGate: AgeGateService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
-    private readonly lists: ListService,
+    private readonly lists: ListItemService,
     private readonly sagas: GameSagaService,
     private readonly playthroughs: PlaythroughService,
   ) {}
@@ -196,7 +196,7 @@ export class GameLibraryService {
     }
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.GAME,
         gameItem.id,
@@ -212,7 +212,7 @@ export class GameLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(userId, WorkTargetType.GAME, gameItem.id),
+      await this.ratings.getRating(userId, WorkTargetType.GAME, gameItem.id),
     );
   }
 
@@ -411,7 +411,7 @@ export class GameLibraryService {
     }
 
     if (dto.rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.GAME,
         entry.gameItemId,
@@ -423,7 +423,7 @@ export class GameLibraryService {
 
     return toEntryDto(
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.GAME,
         entry.gameItemId,

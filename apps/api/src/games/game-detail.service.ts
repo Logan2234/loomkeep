@@ -2,7 +2,7 @@ import { type GameSource, WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { utcDateKey } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { isItemUpcoming } from "../work/release-date.util";
@@ -20,7 +20,7 @@ export class GameDetailService {
     private readonly prisma: PrismaService,
     private readonly gameItemService: GameItemService,
     private readonly ageGate: AgeGateService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   /**
@@ -61,7 +61,7 @@ export class GameDetailService {
 
   /**
    * The page's first paint for a game the instance already stores, without
-   * calling IGDB (see BookLibraryService.getStoredBookDetail). Null when
+   * calling IGDB (see BookDetailService.getStoredBookDetail). Null when
    * nobody tracks it, or for an 18+ title the account can't see.
    */
   async getStoredGameDetail(
@@ -144,7 +144,7 @@ export class GameDetailService {
 
     return toEntryDto(
       entryRow,
-      await this.reviews.getRating(userId, WorkTargetType.GAME, gameItemId),
+      await this.ratings.getRating(userId, WorkTargetType.GAME, gameItemId),
     );
   }
 }

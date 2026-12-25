@@ -3,7 +3,7 @@ import { type MusicSource, WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { utcDateKey } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import { isItemUpcoming } from "../work/release-date.util";
 import type { MusicDetailResponseDto } from "./dto/music-detail-response.dto";
 import type { MusicEntryResponseDto } from "./dto/music-entry-response.dto";
@@ -18,7 +18,7 @@ export class MusicDetailService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly musicItemService: MusicItemService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   /**
@@ -50,7 +50,7 @@ export class MusicDetailService {
 
   /**
    * The page's first paint for an album the instance already stores, without
-   * calling MusicBrainz (see BookLibraryService.getStoredBookDetail). The
+   * calling MusicBrainz (see BookDetailService.getStoredBookDetail). The
    * track list and links stay empty until getMusicDetail answers. Null when
    * nobody tracks the album.
    */
@@ -116,7 +116,7 @@ export class MusicDetailService {
 
     return toEntryDto(
       entryRow,
-      await this.reviews.getRating(userId, WorkTargetType.MUSIC, musicItemId),
+      await this.ratings.getRating(userId, WorkTargetType.MUSIC, musicItemId),
     );
   }
 }

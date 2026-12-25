@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
+import { RatingService } from "../reviews/rating.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import {
   stubEvents,
@@ -84,7 +85,7 @@ describe("GameLibraryService.deleteEntry", () => {
       prisma,
       {} as GameItemService,
       {} as AgeGateService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
       entryEventBus({
         xp,
         activity: {
@@ -94,7 +95,7 @@ describe("GameLibraryService.deleteEntry", () => {
         sessionXp: { refreshAfterDelete } as never,
       }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       stubSagas(),
       new PlaythroughService(
         prisma,
@@ -186,10 +187,10 @@ describe("GameLibraryService — XP wiring", () => {
         upsertFromSource: vi.fn().mockResolvedValue({ id: "game-1" }),
       } as unknown as GameItemService,
       {} as AgeGateService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       stubSagas(),
       new PlaythroughService(
         prisma,
@@ -241,10 +242,10 @@ describe("GameLibraryService — XP wiring", () => {
         upsertFromSource: vi.fn().mockResolvedValue({ id: "game-1" }),
       } as unknown as GameItemService,
       {} as AgeGateService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp: stubSessionXp() }),
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       stubSagas(),
       new PlaythroughService(
         prisma,
@@ -301,7 +302,7 @@ describe("GameLibraryService — unreleased games", () => {
       {} as AgeGateService,
       {
         getRating: vi.fn().mockResolvedValue(null),
-      } as unknown as import("../reviews/review.service").ReviewService,
+      } as unknown as RatingService,
       entryEventBus({
         activity: {
           emit: vi.fn(),
@@ -309,7 +310,7 @@ describe("GameLibraryService — unreleased games", () => {
         sessionXp: stubSessionXp(),
       }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       stubSagas(),
       new PlaythroughService(
         prisma,
@@ -363,7 +364,7 @@ describe("GameLibraryService — unreleased games", () => {
   });
 });
 
-describe("GameLibraryService.getPile", () => {
+describe("GameBrowseService.getPile", () => {
   it("sums IGDB's estimates over the list's filters, crossed with the pile's statuses", async () => {
     const findMany = vi.fn().mockResolvedValue([
       {
@@ -384,7 +385,7 @@ describe("GameLibraryService.getPile", () => {
     ]);
     const gameBrowse = new GameBrowseService(
       { gameEntry: { findMany } } as unknown as PrismaService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
     );
 
     const pile = await gameBrowse.getPile("user-1", { favorite: true });
@@ -407,7 +408,7 @@ describe("GameLibraryService.getPile", () => {
     const findMany = vi.fn().mockResolvedValue([]);
     const gameBrowse = new GameBrowseService(
       { gameEntry: { findMany } } as unknown as PrismaService,
-      {} as import("../reviews/review.service").ReviewService,
+      {} as unknown as RatingService,
     );
 
     await gameBrowse.getPile("user-1", { statuses: ["PAUSED"] });
@@ -453,7 +454,7 @@ describe("GameLibraryService — the platform played on", () => {
       prisma,
       {} as GameItemService,
       {} as AgeGateService,
-      reviews,
+      reviews as unknown as RatingService,
       entryEventBus({
         activity: {
           emit: vi.fn(),
@@ -461,7 +462,7 @@ describe("GameLibraryService — the platform played on", () => {
         sessionXp: stubSessionXp(),
       }),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
       stubSagas(),
       new PlaythroughService(
         prisma,
@@ -475,7 +476,10 @@ describe("GameLibraryService — the platform played on", () => {
     );
     return {
       service,
-      gameBrowse: new GameBrowseService(prisma, reviews),
+      gameBrowse: new GameBrowseService(
+        prisma,
+        reviews as unknown as RatingService,
+      ),
       update,
       findMany,
     };

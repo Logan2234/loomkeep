@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import type { PrismaService } from "../../prisma/prisma.service";
-import type { ReviewService } from "../../reviews/review.service";
+import { RatingService } from "../../reviews/rating.service";
 import { AdvancedStatsHolder } from "../../stats/advanced-stats.holder";
 import type { VideoStatsService } from "../../stats/video-stats.service";
 import type { LicenseService } from "../licensing/license.service";
@@ -20,7 +20,7 @@ function makeService(prisma: unknown = {}, licensed = true) {
       prisma as PrismaService,
       {
         getRatings: vi.fn().mockResolvedValue(new Map()),
-      } as unknown as ReviewService,
+      } as unknown as RatingService,
       videoStats,
       license,
       holder,

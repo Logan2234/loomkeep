@@ -3,7 +3,7 @@ import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../../common/app.exception";
 import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type { ParsedImport } from "../../media-import-model";
 import { readZipEntriesMatching } from "../../zip";
 import { MediaImportSource } from "../media/media-import.source";
@@ -45,9 +45,9 @@ export class TraktImportSource extends MediaImportSource<ParsedImport> {
     prisma: PrismaService,
     mediaItemService: MediaItemService,
     matchResolver: MediaMatchResolver,
-    reviews: ReviewService,
+    reviewWriter: ImportReviewWriter,
   ) {
-    super(prisma, mediaItemService, matchResolver, reviews);
+    super(prisma, mediaItemService, matchResolver, reviewWriter);
   }
 
   parseInput(input: string): ParsedImport {

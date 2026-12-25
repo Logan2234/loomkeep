@@ -18,9 +18,9 @@ import { parseEnumList } from "../common/parse-enum-param.util";
 import { retryAfterUniqueRace } from "../common/prisma-error.util";
 import { compareTitles, timeMs } from "../common/sort.util";
 import { EventsGateway } from "../events/events.gateway";
-import { ListService } from "../lists/list.service";
+import { ListItemService } from "../lists/list-item.service";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import {
   addToList,
   afterCursor,
@@ -142,10 +142,10 @@ export class PodcastLibraryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly podcastItems: PodcastItemService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
     private readonly eventBus: EventEmitter2,
     private readonly events: EventsGateway,
-    private readonly lists: ListService,
+    private readonly lists: ListItemService,
   ) {}
 
   /**
@@ -258,7 +258,7 @@ export class PodcastLibraryService {
     rating: number | null | undefined,
   ): Promise<PodcastEntryResponseDto> {
     if (rating !== undefined) {
-      await this.reviews.setRating(
+      await this.ratings.setRating(
         userId,
         WorkTargetType.PODCAST,
         entry.podcastItemId,
@@ -276,7 +276,7 @@ export class PodcastLibraryService {
     entry: Parameters<typeof toEntryDto>[0],
   ): Promise<PodcastEntryResponseDto> {
     const [rating, toListen] = await Promise.all([
-      this.reviews.getRating(
+      this.ratings.getRating(
         userId,
         WorkTargetType.PODCAST,
         entry.podcastItemId,
@@ -292,7 +292,7 @@ export class PodcastLibraryService {
   ): Promise<PagedResult<PodcastEntryResponseDto>> {
     const where = this.entryWhere(userId, filters);
     const ratingsOf = (podcastItemIds: string[]) =>
-      this.reviews.getRatings(userId, WorkTargetType.PODCAST, podcastItemIds);
+      this.ratings.getRatings(userId, WorkTargetType.PODCAST, podcastItemIds);
 
     return listEntryPage(filters, {
       sortKeys: PODCAST_SORT_KEYS,
@@ -354,7 +354,7 @@ export class PodcastLibraryService {
       where: { id: { in: [...waiting.keys()] } },
       include: ENTRY_INCLUDE,
     });
-    const ratings = await this.reviews.getRatings(
+    const ratings = await this.ratings.getRatings(
       userId,
       WorkTargetType.PODCAST,
       entries.map((e) => e.podcastItemId),

@@ -18,7 +18,7 @@ import type { Prisma } from "@prisma/client";
 import { canonicalExternalId } from "../common/external-id.util";
 import { parseEnumList } from "../common/parse-enum-param.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import { splitBatch } from "../work/bulk-entries.util";
 import type { BulkEntriesTargetBody } from "../work/dto/bulk-entries.dto";
 import type { EntryStatusCountResponseDto } from "../work/dto/entry-status-count.dto";
@@ -44,8 +44,8 @@ import {
   type PileTitle,
 } from "./media-entries.util";
 import { toEntryDto } from "./media-entry.mapper";
-import { MediaItemService } from "./media-item.service";
 import { MediaProgressService } from "./media-progress.service";
+import { MediaTranslationService } from "./media-translation.service";
 import { deriveStatus, normalizeAiringFinished } from "./status.util";
 import { offeredBy } from "./streaming-offers.util";
 
@@ -57,8 +57,8 @@ import { offeredBy } from "./streaming-offers.util";
 export class MediaBrowseService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly mediaItemService: MediaItemService,
-    private readonly reviews: ReviewService,
+    private readonly translations: MediaTranslationService,
+    private readonly ratings: RatingService,
     private readonly progress: MediaProgressService,
   ) {}
 
@@ -92,7 +92,7 @@ export class MediaBrowseService {
         });
         const mediaItemIds = entries.map((e) => e.mediaItemId);
         const [ratings, progressByMedia, titles] = await Promise.all([
-          this.reviews.getRatings(userId, WorkTargetType.MEDIA, mediaItemIds),
+          this.ratings.getRatings(userId, WorkTargetType.MEDIA, mediaItemIds),
           this.progress.computeProgressBatch(
             userId,
             mediaItemIds,
@@ -317,7 +317,7 @@ export class MediaBrowseService {
       const ids = entries.map((e) => e.mediaItemId);
       const [ratings, titles] = await Promise.all([
         sort === "rating"
-          ? this.reviews.getRatings(userId, WorkTargetType.MEDIA, ids)
+          ? this.ratings.getRatings(userId, WorkTargetType.MEDIA, ids)
           : new Map<string, number>(),
         q || sort === "title"
           ? this.titlesIn(ids, filters.lang)
@@ -372,7 +372,7 @@ export class MediaBrowseService {
     lang: string | undefined,
   ): Promise<Map<string, string>> {
     return lang
-      ? this.mediaItemService.translatedTitles(mediaItemIds, lang)
+      ? this.translations.translatedTitles(mediaItemIds, lang)
       : Promise.resolve(new Map<string, string>());
   }
 
@@ -389,7 +389,7 @@ export class MediaBrowseService {
     return this.progress.entryDto(
       userId,
       entry,
-      await this.reviews.getRating(
+      await this.ratings.getRating(
         userId,
         WorkTargetType.MEDIA,
         entry.mediaItemId,

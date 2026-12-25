@@ -1,10 +1,10 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../../../common/app.exception";
-import { ListService } from "../../../lists/list.service";
 import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
+import { ImportListWriter } from "../../import-list.writer";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type {
   ImportList,
   ImportMovie,
@@ -47,10 +47,10 @@ export class TvTimeImportSource extends MediaImportSource<ParsedImport> {
     prisma: PrismaService,
     mediaItemService: MediaItemService,
     matchResolver: MediaMatchResolver,
-    reviews: ReviewService,
-    lists: ListService,
+    reviewWriter: ImportReviewWriter,
+    listWriter: ImportListWriter,
   ) {
-    super(prisma, mediaItemService, matchResolver, reviews, lists);
+    super(prisma, mediaItemService, matchResolver, reviewWriter, listWriter);
   }
 
   parseInput(input: string): ParsedImport {

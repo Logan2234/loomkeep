@@ -2,7 +2,7 @@ import { type BookSource, WorkTargetType } from "@loomkeep/shared/enums";
 import { Injectable } from "@nestjs/common";
 import { utcDateKey } from "../common/date.util";
 import { PrismaService } from "../prisma/prisma.service";
-import { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import { AgeGateService } from "../users/age-gate.service";
 import { filterAdultContent } from "../users/age.util";
 import { ENTRY_INCLUDE, toEntryDto } from "./book-entry.mapper";
@@ -19,7 +19,7 @@ export class BookDetailService {
     private readonly prisma: PrismaService,
     private readonly bookItemService: BookItemService,
     private readonly ageGate: AgeGateService,
-    private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   /**
@@ -128,7 +128,7 @@ export class BookDetailService {
 
     return toEntryDto(
       entryRow,
-      await this.reviews.getRating(userId, WorkTargetType.BOOK, bookItemId),
+      await this.ratings.getRating(userId, WorkTargetType.BOOK, bookItemId),
     );
   }
 }

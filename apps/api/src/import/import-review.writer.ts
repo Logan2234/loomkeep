@@ -1,14 +1,18 @@
 import { REVIEW_TEXT_MAX_LENGTH } from "@loomkeep/shared/contracts";
 import type { WorkTargetType } from "@loomkeep/shared/enums";
-import type { PrismaService } from "../prisma/prisma.service";
-import type { ReviewService } from "../reviews/review.service";
+import { Injectable } from "@nestjs/common";
+import { PrismaService } from "../prisma/prisma.service";
+import { RatingService } from "../reviews/rating.service";
+import { ReviewService } from "../reviews/review.service";
 import { isUnreleasedError } from "./unreleased.util";
 
 /** The ratings and reviews an import carries, whatever its source. */
+@Injectable()
 export class ImportReviewWriter {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reviews: ReviewService,
+    private readonly ratings: RatingService,
   ) {}
 
   /**
@@ -38,19 +42,30 @@ export class ImportReviewWriter {
     });
     if (existing) return;
 
-    try {
-      if (review) {
-        await this.reviews.upsert(
-          userId,
-          targetType,
-          targetId,
-          { rating, text: review.slice(0, REVIEW_TEXT_MAX_LENGTH) },
-          { imported: true },
-        );
-        return;
-      }
+    if (!review) return this.rate(userId, targetType, targetId, rating);
 
-      await this.reviews.setRating(userId, targetType, targetId, rating, {
+    try {
+      await this.reviews.upsert(
+        userId,
+        targetType,
+        targetId,
+        { rating, text: review.slice(0, REVIEW_TEXT_MAX_LENGTH) },
+        { imported: true },
+      );
+    } catch (error) {
+      if (!isUnreleasedError(error)) throw error;
+    }
+  }
+
+  /** The rating alone, whatever is there already. */
+  async rate(
+    userId: string,
+    targetType: WorkTargetType,
+    targetId: string,
+    rating: number,
+  ): Promise<void> {
+    try {
+      await this.ratings.setRating(userId, targetType, targetId, rating, {
         imported: true,
       });
     } catch (error) {

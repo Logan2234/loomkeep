@@ -1,7 +1,9 @@
 import type { ListItemTargetType } from "@loomkeep/shared/contracts";
 import { ListKind } from "@loomkeep/shared/enums";
-import type { ListService } from "../lists/list.service";
-import type { PrismaService } from "../prisma/prisma.service";
+import { Injectable } from "@nestjs/common";
+import { ListItemService } from "../lists/list-item.service";
+import { ListService } from "../lists/list.service";
+import { PrismaService } from "../prisma/prisma.service";
 import type { ImportPlanListResponseDto } from "./dto/import-plan-response.dto";
 
 interface ImportedListItem {
@@ -26,10 +28,12 @@ interface ImportedList {
  * Created through {@link ListService}, so each gets the user's default
  * visibility (and a Figurant's forced privacy) like any list they make.
  */
+@Injectable()
 export class ImportListWriter {
   constructor(
     private readonly prisma: PrismaService,
     private readonly lists: ListService,
+    private readonly listItems: ListItemService,
   ) {}
 
   /** The lists {@link write} will create. */
@@ -73,7 +77,7 @@ export class ImportListWriter {
         kind: ListKind.COLLECTION,
       });
       taken.add(title);
-      overLimit += await this.lists.addImportedItems(userId, list.id, [
+      overLimit += await this.listItems.addImportedItems(userId, list.id, [
         ...byTarget.values(),
       ]);
       created++;
