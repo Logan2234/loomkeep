@@ -18,7 +18,7 @@
   </header>
 
   <article class="legal-document">
-    <p><em>Dernière mise à jour : 24/12/2026</em></p>
+    <p><em>Dernière mise à jour : 25/12/2026</em></p>
     <p>
       La présente politique explique comment Loomkeep traite les données
       personnelles des utilisateurs de l'instance officielle accessible à
@@ -361,6 +361,9 @@
       <li>IGDB ;</li>
       <li>Open Library ;</li>
       <li>MusicBrainz ;</li>
+      <li>
+        Cover Art Archive (Internet Archive), pour les pochettes d'albums ;
+      </li>
       <li>Podcast Index ;</li>
       <li>
         Wikipédia, Wikidata et Wikimedia Commons (Wikimedia Foundation), pour la
@@ -380,15 +383,24 @@
     <p>
       Par ailleurs, les jaquettes et visuels des œuvres affichées dans Loomkeep
       sont chargés directement par le navigateur de l'utilisateur depuis les
-      serveurs (CDN) de ces fournisseurs (notamment TMDB, Open Library et
-      Wikimedia Commons), et non via les serveurs de Loomkeep. Ces fournisseurs
-      reçoivent donc l'adresse IP du visiteur à chaque affichage d'une fiche, y
-      compris en dehors de toute recherche active.
+      serveurs (CDN) de ces fournisseurs (notamment TMDB, IGDB, Open Library,
+      Cover Art Archive et Wikimedia Commons), et non via les serveurs de
+      Loomkeep. Ces fournisseurs reçoivent donc l'adresse IP du visiteur à
+      chaque affichage d'une fiche, y compris en dehors de toute recherche
+      active.
     </p>
     <p>
       Les couvertures des podcasts, en accès anticipé, sont chargées de la même
       façon depuis l'hébergeur que l'éditeur de chaque podcast a choisi, qui
       reçoit donc lui aussi l'adresse IP du visiteur.
+    </p>
+    <p>
+      Les miniatures des bandes-annonces et des extraits sont chargées de la
+      même façon depuis les serveurs de YouTube (Google), qui reçoit donc
+      l'adresse IP du visiteur à l'affichage d'une fiche qui en propose. La
+      vidéo elle-même n'est chargée que si l'utilisateur la lance, dans le
+      lecteur YouTube en mode de confidentialité avancée (youtube-nocookie.com)
+      ; YouTube la traite alors selon ses propres règles.
     </p>
     <h3>Protection contre les inscriptions automatisées</h3>
     <p>
@@ -834,9 +846,13 @@
       </li>
       <li>
         les fournisseurs de données et d'images de catalogue basés hors UE
-        (notamment TMDB, IGDB, Open Library, MusicBrainz et la Wikimedia
-        Foundation), qui reçoivent l'IP du visiteur lors des recherches et de
-        l'affichage des jaquettes (voir section 6) ;
+        (notamment TMDB, IGDB, Open Library, MusicBrainz, l'Internet Archive et
+        la Wikimedia Foundation), qui reçoivent l'IP du visiteur lors des
+        recherches et de l'affichage des jaquettes (voir section 6) ;
+      </li>
+      <li>
+        Google, pour les miniatures et la lecture des vidéos YouTube, qui reçoit
+        l'IP du visiteur (voir section 6) ;
       </li>
       <li>
         les services de notification push des navigateurs (notamment Google via
