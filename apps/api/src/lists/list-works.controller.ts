@@ -12,14 +12,14 @@ import { AgeGateService } from "../users/age-gate.service";
 import { DomainGateService } from "../users/domain-gate.service";
 import { AddListWorkBody } from "./dto/add-list-work.dto";
 import { ListItemResponseDto } from "./dto/list-item-response.dto";
-import { ListService } from "./list.service";
+import { ListItemService } from "./list-item.service";
 
 // Its own controller: the catalogue modules import ListsModule, so
 // ListService can't reach back to them for the cache.
 @Controller("lists")
 export class ListWorksController {
   constructor(
-    private readonly lists: ListService,
+    private readonly listItems: ListItemService,
     private readonly pages: WorkPageService,
     private readonly ageGate: AgeGateService,
     private readonly domainGate: DomainGateService,
@@ -49,7 +49,7 @@ export class ListWorksController {
       REVIEW_TARGET_DOMAIN[work.targetType],
     );
 
-    return this.lists.addItem(user.sub, id, {
+    return this.listItems.addItem(user.sub, id, {
       targetType: work.targetType,
       targetId: work.targetId,
     });

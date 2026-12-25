@@ -1,13 +1,13 @@
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
-import type { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import { AdvancedStatsHolder } from "./advanced-stats.holder";
 import { VideoStatsService } from "./video-stats.service";
 
 function makeServiceWith(prisma: unknown): VideoStatsService {
   return new VideoStatsService(
     prisma as PrismaService,
-    {} as unknown as ReviewService,
+    {} as unknown as RatingService,
     new AdvancedStatsHolder(),
   );
 }

@@ -51,6 +51,7 @@ import { TrackedMediaResponseDto } from "./dto/tracked-media-response.dto";
 import { UpdateEntryDto } from "./dto/update-entry.dto";
 import { UpsertEntryDto } from "./dto/upsert-entry.dto";
 import { WatchEpisodeDto } from "./dto/watch-episode.dto";
+import { MediaBrowseService } from "./media-browse.service";
 import { MediaEpisodesService } from "./media-episodes.service";
 import { MediaLibraryService } from "./media-library.service";
 import { MediaSagaService } from "./media-saga.service";
@@ -61,6 +62,7 @@ import { MediaWatchBatchService } from "./media-watch-batch.service";
 export class MediaLibraryController {
   constructor(
     private readonly libraryService: MediaLibraryService,
+    private readonly mediaBrowse: MediaBrowseService,
     private readonly episodes: MediaEpisodesService,
     private readonly watchBatches: MediaWatchBatchService,
     private readonly sagas: MediaSagaService,
@@ -73,7 +75,7 @@ export class MediaLibraryController {
     @Query() query: MediaEntriesQueryDto,
     @Headers("accept-language") acceptLanguage?: string,
   ): Promise<PagedResult<LibraryEntryResponseDto>> {
-    return this.libraryService.listEntries(user.sub, {
+    return this.mediaBrowse.listEntries(user.sub, {
       ...parseListEntriesQuery(query),
       types: parseEnumList(query.type ?? [], Object.values(MediaType), "type"),
       onMyServices: query.services === "mine",
@@ -89,7 +91,7 @@ export class MediaLibraryController {
     @Query() query: MediaPileQueryDto,
     @Headers("accept-language") acceptLanguage?: string,
   ): Promise<PileSummaryResponseDto> {
-    return this.libraryService.getPile(user.sub, {
+    return this.mediaBrowse.getPile(user.sub, {
       ...parseListEntriesQuery(query),
       types: parseEnumList(query.type ?? [], Object.values(MediaType), "type"),
       onMyServices: query.services === "mine",
@@ -105,7 +107,7 @@ export class MediaLibraryController {
     @Query() query: MediaStatusCountsQueryDto,
     @Headers("accept-language") acceptLanguage?: string,
   ): Promise<EntryStatusCountResponseDto[]> {
-    return this.libraryService.countStatuses(user.sub, {
+    return this.mediaBrowse.countStatuses(user.sub, {
       ...parseListEntriesQuery(query),
       types: parseEnumList(query.type ?? [], Object.values(MediaType), "type"),
       onMyServices: query.services === "mine",
@@ -152,7 +154,7 @@ export class MediaLibraryController {
   async listTracked(
     @CurrentUser() user: JwtPayload,
   ): Promise<TrackedMediaResponseDto[]> {
-    return this.libraryService.trackedStatuses(user.sub);
+    return this.mediaBrowse.trackedStatuses(user.sub);
   }
 
   @Get("entries/:id")
@@ -161,7 +163,7 @@ export class MediaLibraryController {
     @CurrentUser() user: JwtPayload,
     @Param("id") entryId: string,
   ): Promise<LibraryEntryResponseDto> {
-    return this.libraryService.getEntry(user.sub, entryId);
+    return this.mediaBrowse.getEntry(user.sub, entryId);
   }
 
   @Patch("entries/:id")

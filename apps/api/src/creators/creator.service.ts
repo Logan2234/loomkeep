@@ -23,7 +23,7 @@ import {
 import { MediaProgressService } from "../media/media-progress.service";
 import { TmdbCreatorProvider } from "../media/providers/tmdb-creator.provider";
 import { MusicArtistService } from "../music/music-artist.service";
-import { MusicLibraryService } from "../music/music-library.service";
+import { MusicBrowseService } from "../music/music-browse.service";
 import { AgeGateService } from "../users/age-gate.service";
 import type { FranchisePageResponseDto } from "../work/dto/franchise-page-response.dto";
 import type {
@@ -55,7 +55,7 @@ export class CreatorService {
     private readonly gameSagas: GameSagaService,
     private readonly ageGate: AgeGateService,
     private readonly musicArtists: MusicArtistService,
-    private readonly musicLibrary: MusicLibraryService,
+    private readonly musicBrowse: MusicBrowseService,
   ) {}
 
   async getPerson(
@@ -85,7 +85,7 @@ export class CreatorService {
     }
 
     if (source === CreatorSource.MUSICBRAINZ) {
-      const albums = await this.musicLibrary.statusesBySourceId(userId, [
+      const albums = await this.musicBrowse.statusesBySourceId(userId, [
         ...new Set(allIds(() => true)),
       ]);
       return withStatuses(page, true, (work) => albums.get(work.sourceId));

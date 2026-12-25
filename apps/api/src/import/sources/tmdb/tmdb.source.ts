@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { MediaItemService } from "../../../media/media-item.service";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
 import { readImportFiles } from "../../import-files.util";
+import { ImportReviewWriter } from "../../import-review.writer";
 import type { ParsedImport } from "../../media-import-model";
 import { MediaImportSource } from "../media/media-import.source";
 import { MediaMatchResolver } from "../media/media-match-resolver";
@@ -17,9 +17,9 @@ export class TmdbImportSource extends MediaImportSource<ParsedImport> {
     prisma: PrismaService,
     mediaItemService: MediaItemService,
     matchResolver: MediaMatchResolver,
-    reviews: ReviewService,
+    reviewWriter: ImportReviewWriter,
   ) {
-    super(prisma, mediaItemService, matchResolver, reviews);
+    super(prisma, mediaItemService, matchResolver, reviewWriter);
   }
 
   parseInput(input: string): ParsedImport {

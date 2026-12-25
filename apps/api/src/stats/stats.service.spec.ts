@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
-import type { ReviewService } from "../reviews/review.service";
+import { RatingService } from "../reviews/rating.service";
 import { domainRegistry } from "../test-utils/domain-registry";
 import type { DomainGateService } from "../users/domain-gate.service";
 import { AdvancedStatsHolder } from "./advanced-stats.holder";
@@ -16,7 +16,7 @@ function makeServiceWith(
 
   return new StatsService(
     prisma as PrismaService,
-    {} as unknown as ReviewService,
+    {} as unknown as RatingService,
     {} as unknown as DomainGateService,
     domainRegistry(prisma as PrismaService),
     holder,

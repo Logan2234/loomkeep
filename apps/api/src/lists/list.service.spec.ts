@@ -12,6 +12,8 @@ import type { VisibilityService } from "../social/visibility.service";
 import type { ViewerRelation } from "../social/visibility.util";
 import { stubAchievements, stubEvents, stubXp } from "../test-utils/stubs";
 import { ListAccessService } from "./list-access.service";
+import { ListCardService } from "./list-card.service";
+import { ListItemService } from "./list-item.service";
 import { ListMemberService } from "./list-member.service";
 import { ListService } from "./list.service";
 
@@ -95,8 +97,6 @@ describe("ListService.getForViewer — own-visibility gate", () => {
       prisma,
       visibility,
       activity,
-      fakeConfig(),
-      fakeNotifications(),
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -164,7 +164,7 @@ describe("ListService.getForViewer — own-visibility gate", () => {
   });
 });
 
-describe("ListService.messageCards — a list attached to a message", () => {
+describe("ListCardService.messageCards — a list attached to a message", () => {
   function make(rows: ReturnType<typeof listRow>[]) {
     const prisma = {
       list: { findMany: vi.fn().mockResolvedValue(rows) },
@@ -176,17 +176,7 @@ describe("ListService.messageCards — a list attached to a message", () => {
           relation({ following: true, followsYou: true, isFriend: true }),
         ),
     } as unknown as VisibilityService;
-    return new ListService(
-      prisma,
-      visibility,
-      { emit: vi.fn() } as unknown as ActivityService,
-      fakeConfig(),
-      fakeNotifications(),
-      stubXp(),
-      stubAchievements(),
-      stubEvents(),
-      new ListAccessService(prisma, fakeConfig()),
-    );
+    return new ListCardService(prisma, visibility);
   }
 
   const row = (over: Partial<Record<string, unknown>>) =>
@@ -281,8 +271,6 @@ describe("ListService.listForUser — editor lists on a profile", () => {
       prisma,
       visibility,
       {} as ActivityService,
-      fakeConfig(),
-      fakeNotifications(),
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -322,7 +310,7 @@ describe("ListService.listForUser — editor lists on a profile", () => {
   });
 });
 
-describe("ListService.addItem", () => {
+describe("ListItemService.addItem", () => {
   function make(dup: boolean, itemCount = 0) {
     const create = vi.fn().mockResolvedValue({
       id: "i1",
@@ -351,14 +339,11 @@ describe("ListService.addItem", () => {
     } as unknown as PrismaService;
     const activity = { emit: vi.fn() } as unknown as ActivityService;
     const events = stubEvents();
-    const svc = new ListService(
+    const svc = new ListItemService(
       prisma,
-      {} as VisibilityService,
       activity,
       fakeConfig(),
       fakeNotifications(),
-      stubXp(),
-      stubAchievements(),
       events,
       new ListAccessService(prisma, fakeConfig()),
     );
@@ -423,7 +408,7 @@ describe("ListService.addItem", () => {
   });
 });
 
-describe("ListService.removeItem", () => {
+describe("ListItemService.removeItem", () => {
   function make(deleted: number) {
     const listUpdate = vi.fn();
     const deleteMany = vi.fn().mockResolvedValue({ count: deleted });
@@ -438,14 +423,11 @@ describe("ListService.removeItem", () => {
       $transaction: vi.fn((fn: (tx: unknown) => unknown) => fn(prisma)),
     } as unknown as PrismaService;
     const events = stubEvents();
-    const svc = new ListService(
+    const svc = new ListItemService(
       prisma,
-      {} as VisibilityService,
       {} as ActivityService,
       fakeConfig(),
       fakeNotifications(),
-      stubXp(),
-      stubAchievements(),
       events,
       new ListAccessService(prisma, fakeConfig()),
     );
@@ -477,7 +459,7 @@ describe("ListService.removeItem", () => {
   });
 });
 
-describe("ListService.setItemNote", () => {
+describe("ListItemService.setItemNote", () => {
   function make(updated: number) {
     const updateMany = vi.fn().mockResolvedValue({ count: updated });
     const prisma = {
@@ -498,14 +480,11 @@ describe("ListService.setItemNote", () => {
       mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
     const events = stubEvents();
-    const svc = new ListService(
+    const svc = new ListItemService(
       prisma,
-      {} as VisibilityService,
       { emit: vi.fn() } as unknown as ActivityService,
       fakeConfig(),
       fakeNotifications(),
-      stubXp(),
-      stubAchievements(),
       events,
       new ListAccessService(prisma, fakeConfig()),
     );
@@ -544,7 +523,7 @@ describe("ListService.setItemNote", () => {
   });
 });
 
-describe("ListService.addItem notifications", () => {
+describe("ListItemService.addItem notifications", () => {
   function make(opts: { muted?: string[]; socialEnabled?: boolean } = {}) {
     const prisma = {
       list: {
@@ -603,21 +582,18 @@ describe("ListService.addItem notifications", () => {
       mediaItem: { findMany: vi.fn().mockResolvedValue([]) },
     } as unknown as PrismaService;
     const notifications = fakeNotifications();
-    const svc = new ListService(
+    const svc = new ListItemService(
       prisma,
-      {} as VisibilityService,
       { emit: vi.fn() } as unknown as ActivityService,
       fakeConfig(opts.socialEnabled ?? true),
       notifications,
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       new ListAccessService(prisma, fakeConfig(opts.socialEnabled ?? true)),
     );
     return { svc, notifications, prisma };
   }
 
-  const add = (svc: ListService) =>
+  const add = (svc: ListItemService) =>
     svc.addItem("ed1", "l1", { targetType: "MEDIA", targetId: "m1" });
 
   type Sent = { userId: string; body: string };
@@ -747,8 +723,6 @@ describe("ListService collaborative detail", () => {
       prisma,
       visibility,
       {} as ActivityService,
-      fakeConfig(),
-      fakeNotifications(),
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -837,7 +811,7 @@ describe("ListService list mutes and member candidates", () => {
   });
 });
 
-describe("ListService.reorder", () => {
+describe("ListItemService.reorder", () => {
   const UPDATED_AT = new Date("2026-01-01T00:00:00.000Z");
 
   function make(existingIds: string[], updateManyCount = 1) {
@@ -869,14 +843,11 @@ describe("ListService.reorder", () => {
       $transaction: vi.fn((fn) => fn(tx)),
     } as unknown as PrismaService;
     const events = stubEvents();
-    const svc = new ListService(
+    const svc = new ListItemService(
       prisma,
-      {} as VisibilityService,
       {} as ActivityService,
       fakeConfig(),
       fakeNotifications(),
-      stubXp(),
-      stubAchievements(),
       events,
       new ListAccessService(prisma, fakeConfig()),
     );
@@ -953,8 +924,6 @@ describe("ListAccessService.canEdit (via getEditable)", () => {
       prisma,
       {} as VisibilityService,
       {} as ActivityService,
-      fakeConfig(opts.socialEnabled ?? true),
-      fakeNotifications(),
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -1193,8 +1162,6 @@ describe("ListService — activity emission on create/share", () => {
       prisma,
       {} as VisibilityService,
       activity,
-      fakeConfig(),
-      fakeNotifications(),
       stubXp(),
       achievements,
       events,
@@ -1272,8 +1239,6 @@ describe("ListService — Figurant can't share a list", () => {
       prisma,
       {} as VisibilityService,
       activity,
-      fakeConfig(),
-      fakeNotifications(),
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -1318,8 +1283,6 @@ describe("ListService — XP wiring", () => {
       prisma,
       {} as VisibilityService,
       { emit: vi.fn() } as unknown as ActivityService,
-      fakeConfig(),
-      fakeNotifications(),
       xp,
       stubAchievements(),
       stubEvents(),
@@ -1347,8 +1310,6 @@ describe("ListService editable lists follow canEdit's Social gate", () => {
       prisma as unknown as PrismaService,
       {} as VisibilityService,
       {} as ActivityService,
-      fakeConfig(socialEnabled),
-      fakeNotifications(),
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -1357,16 +1318,27 @@ describe("ListService editable lists follow canEdit's Social gate", () => {
         fakeConfig(socialEnabled),
       ),
     );
-    return { svc, prisma };
+    const listItems = new ListItemService(
+      prisma as unknown as PrismaService,
+      {} as ActivityService,
+      fakeConfig(socialEnabled),
+      fakeNotifications(),
+      stubEvents(),
+      new ListAccessService(
+        prisma as unknown as PrismaService,
+        fakeConfig(socialEnabled),
+      ),
+    );
+    return { svc, listItems, prisma };
   }
 
   const memberOf = { members: { some: { userId: "u1" } } };
 
   it("offers only the user's own lists while Social is off", async () => {
-    const { svc, prisma } = make(false);
+    const { svc, listItems, prisma } = make(false);
 
     await svc.listEditable("u1");
-    await svc.membershipFor("u1", "MEDIA" as never, "media-1");
+    await listItems.membershipFor("u1", "MEDIA" as never, "media-1");
 
     expect(prisma.list.findMany.mock.calls[0][0].where).toEqual({
       userId: "u1",
@@ -1377,10 +1349,10 @@ describe("ListService editable lists follow canEdit's Social gate", () => {
   });
 
   it("adds the lists the user edits as a member while Social is on", async () => {
-    const { svc, prisma } = make(true);
+    const { svc, listItems, prisma } = make(true);
 
     await svc.listEditable("u1");
-    await svc.membershipFor("u1", "MEDIA" as never, "media-1");
+    await listItems.membershipFor("u1", "MEDIA" as never, "media-1");
 
     expect(prisma.list.findMany.mock.calls[0][0].where).toEqual({
       OR: [{ userId: "u1" }, memberOf],
@@ -1414,8 +1386,6 @@ describe("ListService.update by a moderating admin", () => {
       prisma,
       {} as VisibilityService,
       { emit: vi.fn() } as unknown as ActivityService,
-      fakeConfig(),
-      fakeNotifications(),
       stubXp(),
       stubAchievements(),
       stubEvents(),
@@ -1429,18 +1399,15 @@ describe("ListService.update by a moderating admin", () => {
   });
 });
 
-describe("ListService.addImportedItems", () => {
+describe("ListItemService.addImportedItems", () => {
   it("keeps the first items up to the list's limit and says how many it left out", async () => {
     const createMany = vi.fn();
     const prisma = { listItem: { createMany } } as unknown as PrismaService;
-    const svc = new ListService(
+    const svc = new ListItemService(
       prisma,
-      {} as VisibilityService,
       {} as ActivityService,
       fakeConfig(),
       fakeNotifications(),
-      stubXp(),
-      stubAchievements(),
       stubEvents(),
       new ListAccessService(prisma, fakeConfig()),
     );

@@ -1,4 +1,6 @@
 import { vi } from "vitest";
+import { RatingService } from "./rating.service";
+import { ReviewPublisherService } from "./review-publisher.service";
 import { ReviewService } from "./review.service";
 
 describe("unreleased movie reviews", () => {
@@ -20,15 +22,28 @@ describe("unreleased movie reviews", () => {
         deleteMany,
       },
     };
+    const publisher = new ReviewPublisherService(
+      prisma as never,
+      {} as never,
+      {} as never,
+    );
     const service = new ReviewService(
       prisma as never,
       {} as never,
       {} as never,
       {} as never,
       {} as never,
-      {} as never,
+      publisher,
     );
-    return { service, upsert, deleteMany };
+    const ratings = new RatingService(
+      prisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      publisher,
+    );
+    return { service, ratings, upsert, deleteMany };
   };
 
   it("rejects a direct review before creating a review or activity", async () => {
@@ -39,15 +54,15 @@ describe("unreleased movie reviews", () => {
     expect(upsert).not.toHaveBeenCalled();
   });
   it("also rejects the quick-rating path", async () => {
-    const { service, upsert } = make();
+    const { ratings, upsert } = make();
     await expect(
-      service.setRating("u1", "MEDIA", "m1", 8),
+      ratings.setRating("u1", "MEDIA", "m1", 8),
     ).rejects.toMatchObject({ code: "library.movie_not_released" });
     expect(upsert).not.toHaveBeenCalled();
   });
   it("still allows removing an old rating", async () => {
-    const { service, deleteMany } = make();
-    await service.setRating("u1", "MEDIA", "m1", null);
+    const { ratings, deleteMany } = make();
+    await ratings.setRating("u1", "MEDIA", "m1", null);
     expect(deleteMany).toHaveBeenCalled();
   });
 });

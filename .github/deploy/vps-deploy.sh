@@ -55,8 +55,7 @@ maintenance_off() {
 }
 
 # Pins api/web to the images CI pushed for this commit (images.yml's
-# docker-push), not the floating `latest`. Also feeds the Homepage
-# "Version" widget, which reads GIT_SHA baked into the api image.
+# docker-push), not the floating `latest`.
 export IMAGE_TAG="${DEPLOY_SHA:0:12}"
 docker compose pull
 

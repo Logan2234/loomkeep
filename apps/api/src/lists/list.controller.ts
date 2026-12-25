@@ -42,6 +42,7 @@ import { MyListResponseDto } from "./dto/my-list-response.dto";
 import { ReorderListItemsBody } from "./dto/reorder-list-items.dto";
 import { UpdateListItemBody } from "./dto/update-list-item.dto";
 import { UpdateListBody } from "./dto/update-list.dto";
+import { ListItemService } from "./list-item.service";
 import { ListMemberService } from "./list-member.service";
 import { ListService } from "./list.service";
 
@@ -49,6 +50,7 @@ import { ListService } from "./list.service";
 export class ListController {
   constructor(
     private readonly lists: ListService,
+    private readonly listItems: ListItemService,
     private readonly members: ListMemberService,
     private readonly reports: ReportService,
     private readonly domainGate: DomainGateService,
@@ -94,7 +96,7 @@ export class ListController {
       );
     }
 
-    return this.lists.membershipFor(
+    return this.listItems.membershipFor(
       user.sub,
       targetType as ListItemTargetType,
       targetId,
@@ -141,7 +143,7 @@ export class ListController {
       user.sub,
       REVIEW_TARGET_DOMAIN[body.targetType],
     );
-    return this.lists.addItem(user.sub, id, body);
+    return this.listItems.addItem(user.sub, id, body);
   }
 
   @Patch(":id/items/:itemId")
@@ -152,7 +154,7 @@ export class ListController {
     @Param("itemId") itemId: string,
     @Body() body: UpdateListItemBody,
   ): Promise<ListItemResponseDto> {
-    return this.lists.setItemNote(user.sub, id, itemId, body.note ?? null);
+    return this.listItems.setItemNote(user.sub, id, itemId, body.note ?? null);
   }
 
   @Delete(":id/items/:itemId")
@@ -161,7 +163,7 @@ export class ListController {
     @Param("id") id: string,
     @Param("itemId") itemId: string,
   ): Promise<void> {
-    return this.lists.removeItem(user.sub, id, itemId);
+    return this.listItems.removeItem(user.sub, id, itemId);
   }
 
   @Put(":id/items/order")
@@ -170,7 +172,7 @@ export class ListController {
     @Param("id") id: string,
     @Body() body: ReorderListItemsBody,
   ): Promise<void> {
-    return this.lists.reorder(
+    return this.listItems.reorder(
       user.sub,
       id,
       body.orderedItemIds,

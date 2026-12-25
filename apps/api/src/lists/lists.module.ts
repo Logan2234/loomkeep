@@ -6,6 +6,8 @@ import { ReportsModule } from "../reports/reports.module";
 import { SocialModule } from "../social/social.module";
 import { UserGatesModule } from "../users/user-gates.module";
 import { ListAccessService } from "./list-access.service";
+import { ListCardService } from "./list-card.service";
+import { ListItemService } from "./list-item.service";
 import { ListMemberService } from "./list-member.service";
 import { ListController } from "./list.controller";
 import { ListService } from "./list.service";
@@ -23,7 +25,13 @@ import { ListService } from "./list.service";
     ReportsModule,
   ],
   controllers: [ListController],
-  providers: [ListService, ListAccessService, ListMemberService],
-  exports: [ListService, ListMemberService],
+  providers: [
+    ListCardService,
+    ListItemService,
+    ListService,
+    ListAccessService,
+    ListMemberService,
+  ],
+  exports: [ListCardService, ListItemService, ListService, ListMemberService],
 })
 export class ListsModule {}

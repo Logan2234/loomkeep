@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import { AppException } from "../common/app.exception";
 import type { ReportService } from "../reports/report.service";
 import type { DomainGateService } from "../users/domain-gate.service";
+import { ListItemService } from "./list-item.service";
 import { ListMemberService } from "./list-member.service";
 import { ListController } from "./list.controller";
 import type { ListService } from "./list.service";
@@ -12,13 +13,14 @@ import type { ListService } from "./list.service";
 // locked behind premium (audit 2026-11-17, PRM-06).
 describe("ListController.addItem", () => {
   it("refuses a work from a domain closed to the user", async () => {
-    const lists = { addItem: vi.fn() } as unknown as ListService;
+    const lists = { addItem: vi.fn() } as unknown as ListItemService;
     const assertEnabled = vi
       .fn()
       .mockRejectedValue(
         new AppException(HttpStatus.FORBIDDEN, ErrorCode.UserDomainDisabled),
       );
     const controller = new ListController(
+      {} as ListService,
       lists,
       lists as unknown as ListMemberService,
       {} as ReportService,

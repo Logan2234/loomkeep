@@ -9,7 +9,7 @@ import type { BookSummaryResponseDto } from "../../../books/dto/book-summary-res
 import { AppException } from "../../../common/app.exception";
 import { mapWithConcurrency, refKey } from "../../../common/concurrency.util";
 import { PrismaService } from "../../../prisma/prisma.service";
-import { ReviewService } from "../../../reviews/review.service";
+
 import { AgeGateService } from "../../../users/age-gate.service";
 import type { ImportMatchResponseDto } from "../../dto/import-match-response.dto";
 import type { ImportPlanGroupResponseDto } from "../../dto/import-plan-group-response.dto";
@@ -83,15 +83,13 @@ export abstract class BookCsvSource<
     protected readonly prisma: PrismaService,
     protected readonly bookItemService: BookItemService,
     protected readonly ageGate: AgeGateService,
-    reviews: ReviewService,
+    private readonly reviewWriter: ImportReviewWriter,
   ) {
     this.entryWriter = new BookEntryImportWriter(prisma);
-    this.reviewWriter = new ImportReviewWriter(prisma, reviews);
   }
 
   /** The books module's writes: an import never writes its tables itself. */
   protected readonly entryWriter: BookEntryImportWriter;
-  private readonly reviewWriter: ImportReviewWriter;
 
   /** Source-specific: parse the raw export CSV into normalised rows. */
   protected abstract parseCsv(csv: string): TRow[];

@@ -1,9 +1,9 @@
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { vi } from "vitest";
-import type { ListService } from "../../../lists/list.service";
 import type { MediaItemService } from "../../../media/media-item.service";
 import type { PrismaService } from "../../../prisma/prisma.service";
-import type { ReviewService } from "../../../reviews/review.service";
+import { ImportListWriter } from "../../import-list.writer";
+import type { ImportReviewWriter } from "../../import-review.writer";
 import type { CommitDecisions } from "../../import-source";
 import type { ImportList } from "../../media-import-model";
 import type { MediaMatchResolver } from "../media/media-match-resolver";
@@ -72,8 +72,8 @@ function makeSource(existingTitle: string | null = null) {
     prisma,
     mediaItemService,
     {} as unknown as MediaMatchResolver,
-    {} as unknown as ReviewService,
-    lists as unknown as ListService,
+    {} as unknown as ImportReviewWriter,
+    new ImportListWriter(prisma as never, lists as never, lists as never),
   );
 
   const writeLists = (lists: ImportList[], included: string[]) =>

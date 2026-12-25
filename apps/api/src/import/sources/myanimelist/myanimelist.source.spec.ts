@@ -1,5 +1,6 @@
 import { CatalogSource, MediaType } from "@loomkeep/shared/enums";
 import { vi } from "vitest";
+import { ImportReviewWriter } from "../../import-review.writer";
 import { MyAnimeListMatchResolver } from "./myanimelist-match-resolver";
 import { parseMyAnimeListXml } from "./myanimelist.parser";
 import { MyAnimeListImportSource } from "./myanimelist.source";
@@ -103,7 +104,7 @@ function makeSource() {
     prisma as never,
     mediaItemService as never,
     new MyAnimeListMatchResolver(tmdb as never),
-    reviews as never,
+    new ImportReviewWriter(prisma as never, reviews as never, reviews as never),
   );
   return { source, prisma, mediaItemService, tmdb, reviews };
 }

@@ -51,14 +51,4 @@ describe("MetricsGuard", () => {
       expect((err as AppException).code).toBe(ErrorCode.AdminUnauthorized);
     }
   });
-
-  it("does not accept the Homepage stats key", () => {
-    // Separate consumers, separate credentials — see the guard's doc comment.
-    process.env.METRICS_API_KEY = "metrics-key";
-    process.env.HOMEPAGE_STATS_API_KEY = "homepage-key";
-
-    expect(() => guard.canActivate(contextFor("Bearer homepage-key"))).toThrow(
-      AppException,
-    );
-  });
 });

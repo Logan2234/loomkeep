@@ -1,7 +1,7 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable } from "@nestjs/common";
 import { AppException } from "../common/app.exception";
-import { ListService } from "../lists/list.service";
+import { ListCardService } from "../lists/list-card.service";
 import { PrismaService } from "../prisma/prisma.service";
 import { ReviewService } from "../reviews/review.service";
 import { ownedWorks } from "../work/owned-works.queries";
@@ -18,7 +18,7 @@ export class MessageCardService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly reviews: ReviewService,
-    private readonly lists: ListService,
+    private readonly listCards: ListCardService,
   ) {}
 
   async cardsFor(viewerId: string, rows: MessageRow[]): Promise<MessageCards> {
@@ -34,7 +34,7 @@ export class MessageCardService {
       this.reviews.messageCards(
         idsOf(live.map((row) => row.command?.reviewId ?? null)),
       ),
-      this.lists.messageCards(
+      this.listCards.messageCards(
         viewerId,
         idsOf(live.map((row) => row.command?.listId ?? null)),
       ),
@@ -82,7 +82,7 @@ export class MessageCardService {
     for (const userId of memberIds) {
       const visible =
         userId !== undefined &&
-        (await this.lists.messageCards(userId, [listId])).has(listId);
+        (await this.listCards.messageCards(userId, [listId])).has(listId);
 
       if (!visible) {
         throw new AppException(

@@ -9,7 +9,7 @@ import type { IgdbProvider } from "../games/providers/igdb.provider";
 import type { MediaProgressService } from "../media/media-progress.service";
 import { TmdbCreatorProvider } from "../media/providers/tmdb-creator.provider";
 import type { MusicArtistService } from "../music/music-artist.service";
-import type { MusicLibraryService } from "../music/music-library.service";
+import { MusicBrowseService } from "../music/music-browse.service";
 import type { AgeGateService } from "../users/age-gate.service";
 import type {
   CreatorWorkResponseDto,
@@ -162,7 +162,7 @@ function setup(person: PersonPageResponseDto, allowAdult = false) {
     gameSagas as unknown as GameSagaService,
     ageGate as unknown as AgeGateService,
     musicArtists as unknown as MusicArtistService,
-    musicLibrary as unknown as MusicLibraryService,
+    musicLibrary as unknown as MusicBrowseService,
   );
   return {
     service,

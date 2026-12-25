@@ -5,12 +5,14 @@ import { GUARDS_METADATA } from "@nestjs/common/constants";
 import { Prisma } from "@prisma/client";
 import { vi, type Mock } from "vitest";
 import { AdminCacheService } from "../admin/admin-cache.service";
+import { BookDetailService } from "../books/book-detail.service";
 import { BookItemService } from "../books/book-item.service";
 import { BookLibraryService } from "../books/book-library.service";
 import { BookMilestonesService } from "../books/book-milestones.service";
 import { BookReadingService } from "../books/book-reading.service";
 import { BooksController } from "../books/books.controller";
 import { isUniqueViolation } from "../common/prisma-error.util";
+import { GameDetailService } from "../games/game-detail.service";
 import { GameItemService } from "../games/game-item.service";
 import { GameLibraryService } from "../games/game-library.service";
 import { GamesController } from "../games/games.controller";
@@ -21,7 +23,9 @@ import { MediaCatalogController } from "../media/media-catalog.controller";
 import { MediaItemService } from "../media/media-item.service";
 import { MediaLibraryController } from "../media/media-library.controller";
 import { MediaLibraryService } from "../media/media-library.service";
+import { MediaTranslationService } from "../media/media-translation.service";
 import { MediaController } from "../media/media.controller";
+import { MusicDetailService } from "../music/music-detail.service";
 import { MusicItemService } from "../music/music-item.service";
 import { MusicLibraryService } from "../music/music-library.service";
 import { MusicController } from "../music/music.controller";
@@ -29,6 +33,7 @@ import { PodcastItemService } from "../podcasts/podcast-item.service";
 import { PodcastLibraryService } from "../podcasts/podcast-library.service";
 import { PodcastsController } from "../podcasts/podcasts.controller";
 import type { PrismaService } from "../prisma/prisma.service";
+import { RatingService } from "../reviews/rating.service";
 import { entryEventBus } from "../test-utils/entry-event-bus";
 import { mediaServices } from "../test-utils/media-services";
 import { allDomainsConfig, stubSagas } from "../test-utils/stubs";
@@ -163,6 +168,7 @@ const FIRST_TRACK: Record<
         jobRuns,
         {} as never,
         allDomainsConfig(),
+        new MediaTranslationService(prisma, provider("TMDB") as never),
       ).upsertFromSource("TMDB", "42", "MOVIE"),
   },
   GAMES: {
@@ -275,6 +281,9 @@ const STALE_TRACK: Record<
         jobRuns,
         {} as never,
         allDomainsConfig(),
+        new MediaTranslationService(prisma, {
+          getDetails: vi.fn().mockRejectedValue(outage),
+        } as never),
       ).upsertFromSource("TMDB", "42", "MOVIE"),
   },
   GAMES: {
@@ -445,7 +454,7 @@ const DELETE_ENTRY: Record<
       prisma,
       unused,
       unused,
-      unused,
+      unused as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp }),
       unused,
       unused,
@@ -460,7 +469,7 @@ const DELETE_ENTRY: Record<
       prisma,
       unused,
       unused,
-      unused,
+      unused as unknown as RatingService,
       entryEventBus({ xp, activity, sessionXp }),
       unused,
       unused,
@@ -478,7 +487,7 @@ const DELETE_ENTRY: Record<
     new MusicLibraryService(
       prisma,
       unused,
-      unused,
+      unused as unknown as RatingService,
       entryEventBus({ xp, activity }),
       unused,
       unused,
@@ -487,7 +496,7 @@ const DELETE_ENTRY: Record<
     new PodcastLibraryService(
       prisma,
       unused,
-      unused,
+      unused as unknown as RatingService,
       entryEventBus({ xp, activity }),
       unused,
       unused,
@@ -635,24 +644,24 @@ const STORED_DETAIL: Record<
     entryModel: "gameEntry",
     itemKey: "gameItem",
     adultGated: true,
-    proto: GameLibraryService.prototype,
-    read: (s) => (s as GameLibraryService).getStoredGameDetail.bind(s),
+    proto: GameDetailService.prototype,
+    read: (s) => (s as GameDetailService).getStoredGameDetail.bind(s),
   },
   BOOKS: {
     externalIdModel: "bookExternalId",
     entryModel: "bookEntry",
     itemKey: "bookItem",
     adultGated: true,
-    proto: BookLibraryService.prototype,
-    read: (s) => (s as BookLibraryService).getStoredBookDetail.bind(s),
+    proto: BookDetailService.prototype,
+    read: (s) => (s as BookDetailService).getStoredBookDetail.bind(s),
   },
   MUSIC: {
     externalIdModel: "musicExternalId",
     entryModel: "musicEntry",
     itemKey: "musicItem",
     adultGated: false,
-    proto: MusicLibraryService.prototype,
-    read: (s) => (s as MusicLibraryService).getStoredMusicDetail.bind(s),
+    proto: MusicDetailService.prototype,
+    read: (s) => (s as MusicDetailService).getStoredMusicDetail.bind(s),
   },
 };
 
@@ -826,7 +835,7 @@ const UPSERT_ENTRY: Record<
           upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
         } as never,
         anything(),
-        anything(),
+        anything() as unknown as RatingService,
         entryEventBus({ activity: anything(), sessionXp: anything() }),
         anything(),
         anything(),
@@ -846,7 +855,7 @@ const UPSERT_ENTRY: Record<
           upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
         } as never,
         anything(),
-        anything(),
+        anything() as unknown as RatingService,
         entryEventBus({ activity: anything(), sessionXp: anything() }),
         anything(),
         anything(),
@@ -872,7 +881,7 @@ const UPSERT_ENTRY: Record<
         {
           upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
         } as never,
-        anything(),
+        anything() as unknown as RatingService,
         entryEventBus(),
         anything(),
         anything(),
@@ -886,7 +895,7 @@ const UPSERT_ENTRY: Record<
         {
           upsertFromSource: vi.fn().mockResolvedValue({ id: "item-1" }),
         } as never,
-        anything(),
+        anything() as unknown as RatingService,
         entryEventBus(),
         anything(),
         anything(),

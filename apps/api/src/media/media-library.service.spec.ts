@@ -95,7 +95,7 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     const result = await service.updateEntry("user-1", "e1", {
@@ -148,7 +148,7 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     const result = await service.updateEntry("user-1", "e1", {
@@ -224,7 +224,7 @@ describe("MediaLibraryService — finishedAt sync (comment-masking gate)", () =>
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.watchEpisode("user-1", "ep2", {});
@@ -298,7 +298,7 @@ describe("MediaLibraryService.unwatchSeason", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.unwatchSeason("user-1", "season-1");
@@ -355,7 +355,7 @@ describe("MediaLibraryService.unwatchSeason", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await expect(service.unwatchSeason("user-1", "season-1")).resolves.toEqual({
@@ -399,7 +399,7 @@ describe("MediaLibraryService.unwatchSeason", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await expect(service.unwatchEpisode("user-1", "ep1")).resolves.toEqual({
@@ -420,7 +420,7 @@ describe("MediaLibraryService.unwatchSeason", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await expect(service.unwatchSeason("user-1", "missing")).rejects.toThrow(
@@ -476,7 +476,7 @@ describe("MediaLibraryService.deleteEntry", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.deleteEntry("user-1", "entry-1");
@@ -545,7 +545,7 @@ describe("MediaLibraryService.deleteEntry", () => {
       xp,
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await expect(
@@ -624,7 +624,7 @@ describe("MediaLibraryService — XP wiring", () => {
       xp,
       achievements,
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -662,7 +662,7 @@ describe("MediaLibraryService — XP wiring", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await expect(
@@ -709,7 +709,7 @@ describe("MediaLibraryService — XP wiring", () => {
       xp,
       achievements,
       events,
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -763,7 +763,7 @@ describe("MediaLibraryService — XP wiring", () => {
       xp,
       achievements,
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.updateEntry("user-1", "entry-1", {
@@ -809,7 +809,7 @@ describe("MediaLibraryService — XP wiring", () => {
       xp,
       achievements,
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.updateEntry("user-1", "entry-1", {
@@ -856,7 +856,7 @@ describe("MediaLibraryService — XP wiring", () => {
       xp,
       achievements,
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.upsertEntry("user-1", {
@@ -917,7 +917,7 @@ describe("MediaLibraryService — XP wiring", () => {
       xp,
       achievements,
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.addReplay("user-1", "entry-1", {} as never);
@@ -1015,7 +1015,7 @@ describe("MediaLibraryService — XP wiring", () => {
       xp,
       achievements,
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await service.watchEpisode("user-1", "ep2", {} as never);
@@ -1086,7 +1086,7 @@ describe("MediaLibraryService — watch endpoints require a tracked entry", () =
       xp,
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
     return { service, prisma, xp };
   }
@@ -1202,7 +1202,7 @@ describe("MediaLibraryService — bulk episode watches", () => {
       xp,
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
     return { service, prisma, xp, activity, created };
   }
@@ -1321,7 +1321,7 @@ describe("MediaLibraryService — bulk episode watches", () => {
   });
 });
 
-describe("MediaLibraryService.getPile", () => {
+describe("MediaBrowseService.getPile", () => {
   function makePileService() {
     const rows = [
       makeRow({ id: "arrival", type: "MOVIE", status: "PLANNED" }),
@@ -1392,7 +1392,7 @@ describe("MediaLibraryService.getPile", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
     return { service, episodeFindMany, findMany };
   }
@@ -1482,7 +1482,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
     const service = services.library;
     const updateEntry = vi
@@ -1624,7 +1624,7 @@ describe("MediaLibraryService.bulkUpdate", () => {
   });
 });
 
-describe("MediaLibraryService.trackedStatuses", () => {
+describe("MediaBrowseService.trackedStatuses", () => {
   it("lists every tracked work by catalogue id with its effective status, from its stored progress", async () => {
     const queryRaw = vi.fn().mockResolvedValue([]);
     const prisma = {
@@ -1682,7 +1682,7 @@ describe("MediaLibraryService.trackedStatuses", () => {
       stubXp(),
       stubAchievements(),
       stubEvents(),
-      {} as import("../lists/list.service").ListService,
+      {} as import("../lists/list-item.service").ListItemService,
     );
 
     await expect(service.trackedStatuses("user-1")).resolves.toEqual([

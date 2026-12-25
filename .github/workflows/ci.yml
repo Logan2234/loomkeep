@@ -150,7 +150,6 @@ jobs:
             -e SITE_ADDRESS=loomkeep.example \
             -e GLITCHTIP_SITE_ADDRESS=errors.loomkeep.example \
             -e GRAFANA_SITE_ADDRESS=grafana.loomkeep.example \
-            -e HOMEPAGE_SITE_ADDRESS=home.loomkeep.example \
             -e QUACKBACK_SITE_ADDRESS=feedback.loomkeep.example \
             -e QUACKBACK_APP_PORT=3000 \
             -e UMAMI_SITE_ADDRESS=stats.loomkeep.example \

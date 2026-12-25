@@ -2,6 +2,7 @@ import { Logger } from "@nestjs/common";
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
 import type { MusicArtistService } from "./music-artist.service";
+import { MusicBrowseService } from "./music-browse.service";
 import { MusicDiscographyService } from "./music-discography.service";
 import type { MusicItemService } from "./music-item.service";
 import type { MusicLibraryService } from "./music-library.service";
@@ -52,7 +53,13 @@ function makeService({
         : vi.fn().mockResolvedValue(ready),
     studioAlbumsOf: vi.fn().mockResolvedValue(new Map([[DAFT_PUNK, studio]])),
   } as unknown as LocalMusicBrainzCatalog;
-  return new MusicDiscographyService(prisma, items, library, artists, local);
+  return new MusicDiscographyService(
+    prisma,
+    items,
+    library as unknown as MusicBrowseService,
+    artists,
+    local,
+  );
 }
 
 const entry = (sourceId: string, status: string, updatedAt: string) => ({

@@ -28,7 +28,7 @@ Content stays split into three registers, never conflated:
 - private `notes` (plain text, never leaves the server)
 - `Review` (mandatory /10 rating + optional text + explicit audience — the
   single source of truth for ratings; entry `rating` columns were removed
-  and are now projected from `Review` via `ReviewService.getRatings`)
+  and are now projected from `Review` via `RatingService.getRatings`)
 - `Comment` (threaded discussion, flat + one reply level, soft-deleted with
   a tombstone so replies stay attached — targets a work or, for TV/anime,
   one of its seasons/episodes via `WorkTargetType`, the same shape as
