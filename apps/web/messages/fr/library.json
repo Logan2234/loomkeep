@@ -484,6 +484,8 @@
   "import_tab_todo": "À associer",
   "import_tab_selected": "{selected} sur {total} sélectionnés",
   "import_review_tabs": "Ce qu'il y a à importer",
-  "import_done_title": "C'est dans ta bibliothèque",
-  "import_done_from": "Ton import {source} est terminé."
+  "library_added_title": "C'est dans ta bibliothèque",
+  "import_done_from": "Ton import {source} est terminé.",
+  "quick_add_lists_question": "Aussi dans une liste ?",
+  "quick_add_recognized": "Reconnu depuis {site}"
 }

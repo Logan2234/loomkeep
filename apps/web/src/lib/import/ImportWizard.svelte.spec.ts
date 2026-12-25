@@ -637,7 +637,7 @@ describe("ImportWizard in the V2", () => {
     await user.click(
       screen.getByRole("button", { name: m.common_import_action() }),
     );
-    expect(await screen.findByText(m.import_done_title())).toBeTruthy();
+    expect(await screen.findByText(m.library_added_title())).toBeTruthy();
     expect(commitBody?.include).toEqual(["dune"]);
   });
 

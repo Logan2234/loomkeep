@@ -562,5 +562,6 @@
   "reviews_stat_average": "on average",
   "reviews_stat_public": "public",
   "chat_pins_of": "1 of {count}",
-  "chat_commands_open": "Attach something"
+  "chat_commands_open": "Attach something",
+  "share_unknown_title": "Loomkeep doesn't know this link"
 }

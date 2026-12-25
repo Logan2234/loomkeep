@@ -17,12 +17,12 @@
   // password pages keeps the wall drifting where it was, only the tagline and
   // the form change.
   let {
-    tagline,
+    tagline = "",
     page,
     phoneWall = false,
     children,
   }: {
-    tagline: string;
+    tagline?: string;
     /** What changes from one auth page to the next. */
     page: string;
     /** Fades the wall in behind the top of a phone screen too: for a page

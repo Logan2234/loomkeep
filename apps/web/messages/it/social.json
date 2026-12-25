@@ -562,5 +562,6 @@
   "reviews_stat_average": "di media",
   "reviews_stat_public": "pubbliche",
   "chat_pins_of": "1 di {count}",
-  "chat_commands_open": "Allega qualcosa"
+  "chat_commands_open": "Allega qualcosa",
+  "share_unknown_title": "Loomkeep non conosce questo link"
 }

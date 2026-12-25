@@ -36,10 +36,10 @@
   "app_offline_title": "Loomkeep non è raggiungibile",
   "app_offline_body": "Controlla la connessione. L'app si ricarica da sola appena torna.",
   "app_offline_status": "00:00:00 · Offline",
-  "link_invalid_missing_token": "Link non valido: nessun token trovato nell'URL.",
+  "link_invalid_missing_token": "Questo link è incompleto. Riaprilo dall'e-mail.",
   "newsletter_unsubscribe_title": "Disiscriviti",
   "newsletter_unsubscribe_pending": "Disiscrizione…",
-  "newsletter_unsubscribe_done": "Ti sei disiscritto dalla newsletter di Loomkeep.",
+  "newsletter_unsubscribe_done": "Non riceverai più la newsletter di Loomkeep.",
   "search_result_add": "Aggiungi alla libreria",
   "search_result_already_added": "Già nella tua libreria",
   "notefield_label": "Note",
@@ -164,5 +164,14 @@
   "search_example_isbn": "un ISBN",
   "search_example_band": "un gruppo",
   "search_podcast_empty": "Nessun podcast trovato.",
-  "search_podcast_hint": "Cerca un podcast da aggiungere."
+  "search_podcast_hint": "Cerca un podcast da aggiungere.",
+  "link_dead_title": "Questo link non funziona più",
+  "link_failed_title": "Non ha funzionato",
+  "newsletter_unsubscribed_title": "Fatto, niente più newsletter",
+  "newsletter_unsubscribed_body": "Le tue altre e-mail non cambiano.",
+  "newsletter_unsubscribe_dead": "Puoi anche disattivare la newsletter nelle impostazioni.",
+  "newsletter_choose": "Scegli cosa ricevere",
+  "cancel_deletion_kept_title": "Il tuo account è conservato",
+  "cancel_deletion_kept_body": "Non è stato eliminato nulla. Se non l'hai chiesto tu, cambia la password.",
+  "cancel_deletion_dead": "Potrebbe essere scaduto o già usato. Il tuo account ti dirà a che punto è."
 }
