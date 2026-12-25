@@ -252,6 +252,8 @@ history from before it was started.
   hides under the notification bell.
 - "What you already know" says when a catalog is down and offers to retry,
   instead of loading forever.
+- In a phone's browser, scanning a book's or a disc's barcode, or a profile's
+  code, opens the camera again instead of failing at once.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

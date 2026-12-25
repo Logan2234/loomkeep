@@ -9,9 +9,12 @@ import { Capacitor } from "@capacitor/core";
 // which only lib/native/ may do (ESLint).
 export { BarcodeFormat };
 
-/** Whether the Android app can scan through Google's own scanner (MOB-07). */
+/**
+ * Whether the Android app can scan through Google's own scanner (MOB-07). The
+ * plugin calls itself available in a browser too, where it can't scan.
+ */
 export const isNativeScanAvailable = (): boolean =>
-  Capacitor.isPluginAvailable("BarcodeScanner");
+  Capacitor.isNativePlatform() && Capacitor.isPluginAvailable("BarcodeScanner");
 
 /**
  * Google's ready-made scanner screen (Play services' code scanner): faster
