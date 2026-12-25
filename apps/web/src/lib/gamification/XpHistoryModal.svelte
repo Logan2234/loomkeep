@@ -159,6 +159,7 @@
     <figcaption
       class="timecode text-micro v2:text-soft v2:-mt-4 v2:text-left v2:text-sm mt-1 text-right">
       {m.gamification_xp_history_chart_caption({ net: signed(chartNet) })}
+      {#if v2}{m.gamification_xp_history_chart_legend()}{/if}
     </figcaption>
   </figure>
 
