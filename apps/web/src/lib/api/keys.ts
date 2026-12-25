@@ -464,6 +464,7 @@ export const keys = {
   },
   transparency: (year: number | undefined) => ["transparency", year] as const,
   starter: {
+    all: () => ["starter"] as const,
     deck: (domain: string, lot: number) => ["starter", domain, lot] as const,
   },
 } as const;

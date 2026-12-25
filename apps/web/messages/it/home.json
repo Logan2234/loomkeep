@@ -52,7 +52,7 @@
   "onboarding_profile_access_title": "Chi vede il tuo profilo?",
   "onboarding_settings_title": "A modo tuo",
   "onboarding_settings_intro": "Tre scelte rapide. Il resto segue il tuo dispositivo.",
-  "onboarding_settings_theme_desc": "La sala, luci spente, o il programma, su carta.",
+  "onboarding_settings_theme_desc": "Scuro, chiaro o come il tuo dispositivo.",
   "onboarding_settings_services_title": "I tuoi servizi",
   "onboarding_settings_services_desc": "In primo piano in «Dove guardare». Offerte per: {region}.",
   "onboarding_settings_notify_desc": "Esce un episodio, un film o un gioco che segui: arriva nel tuo riepilogo.",
@@ -494,5 +494,7 @@
   "home_title_podcasts": "Podcast da ascoltare",
   "home_podcasts_to_listen": "Da ascoltare",
   "home_widget_podcasts_description": "I programmi con episodi in attesa, e quanti.",
-  "home_podcasts_up_to_date": "Sei in pari con i tuoi podcast."
+  "home_podcasts_up_to_date": "Sei in pari con i tuoi podcast.",
+  "first_steps_fill": "Riempi la tua libreria",
+  "first_steps_all": "Tutti i passi"
 }

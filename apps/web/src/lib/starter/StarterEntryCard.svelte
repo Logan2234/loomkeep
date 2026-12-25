@@ -1,28 +1,11 @@
 <script lang="ts">
-  import { STARTER_DOMAINS } from "@loomkeep/shared/catalog";
-  import { getLibraryDomainCounts } from "#lib/api/library.js";
-  import { keys } from "#lib/api/keys.js";
-  import { createApiQuery } from "#lib/api/query.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
-  import { isDomainEnabled } from "#lib/work/domain-availability.js";
+  import { useStarterEntry } from "./starter-entry.svelte";
 
-  /** Past this many works, the library is filled: the card steps aside. */
-  const FILLED = 20;
-
-  const domains = $derived(STARTER_DOMAINS.filter(isDomainEnabled));
-  const counts = createApiQuery(() => ({
-    key: keys.library.domainCounts(),
-    fetch: getLibraryDomainCounts,
-    enabled: domains.length > 0,
-  }));
-  const tracked = $derived(
-    counts.data
-      ? domains.reduce((sum, d) => sum + (counts.data?.[d] ?? 0), 0)
-      : null,
-  );
+  const starter = useStarterEntry();
 </script>
 
-{#if tracked !== null && tracked < FILLED}
+{#if starter.offered}
   <a
     href="/app/starter"
     class="bg-surface group mb-4 flex items-center gap-4 rounded-2xl p-4 transition-transform duration-150 ease-out hover:-translate-y-0.5 motion-reduce:transition-none">
@@ -39,7 +22,7 @@
       <span class="text-dim block text-sm">{m.starter_entry_desc()}</span>
     </span>
     <span class="btn btn-primary shrink-0 text-sm">
-      {m.starter_entry_action()}
+      {m.onboarding_start()}
     </span>
   </a>
 {/if}
