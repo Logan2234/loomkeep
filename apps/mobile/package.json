@@ -26,13 +26,13 @@
   "dependencies": {
     "@capacitor-mlkit/barcode-scanning": "^8.2.2",
     "@capacitor/android": "^8.7.1",
-    "@capacitor/app": "^8.1.2",
-    "@capacitor/browser": "^8.0.5",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/browser": "^8.0.6",
     "@capacitor/core": "^8.7.1",
-    "@capacitor/filesystem": "^8.1.6",
-    "@capacitor/haptics": "^8.0.2",
-    "@capacitor/push-notifications": "^8.1.3",
-    "@capacitor/share": "^8.0.3"
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/haptics": "^8.0.3",
+    "@capacitor/push-notifications": "^8.1.4",
+    "@capacitor/share": "^8.0.4"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.7.1"
