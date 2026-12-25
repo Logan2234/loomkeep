@@ -7,21 +7,22 @@
   } = $props();
 </script>
 
-<div class="my-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+<div
+  class="v2:mt-0 v2:mb-9 v2:gap-x-7 v2:gap-y-6 my-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
   {#each tiles as tile (tile.label)}
     <div
-      class="inset-card min-w-0 px-4 py-3.5"
+      class="inset-card v2:border-0 v2:bg-transparent v2:p-0 min-w-0 px-4 py-3.5"
       class:border-danger={tile.alert}
       class:border-opacity-45={tile.alert}>
       <div
-        class="font-display text-2xl leading-none font-extrabold tracking-tight break-words tabular-nums"
+        class="font-display v2:text-[1.75rem] text-2xl leading-none font-extrabold tracking-tight break-words tabular-nums"
         class:text-danger={tile.alert}>
         {tile.value}{#if tile.unit}<small class="text-dim text-xs font-bold">
             {tile.unit}
           </small>{/if}
       </div>
       <div
-        class="text-dim text-micro mt-2 font-mono tracking-[0.08em] uppercase">
+        class="text-dim text-micro v2:text-soft v2:mt-1.5 v2:font-sans v2:text-[15px] v2:leading-snug v2:tracking-normal v2:normal-case mt-2 font-mono tracking-[0.08em] uppercase">
         {tile.label}
       </div>
     </div>

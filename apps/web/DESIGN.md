@@ -418,6 +418,12 @@ where the mail app reads `prefers-color-scheme`. One amber button, on the left.
 Works come with their cover, times in the account's own zone. They go to the
 accounts that have the V2.
 
+**Administration**: the settings' quietness, for tables. Figures straight on the
+page (`KpiStrip`), one line per thing with a colored dot for its state, details
+opened under the line, no cards around lists. Repeated failures fold into one
+line that keeps every attempt. The search field is on the overview only; Ctrl K
+brings it on the other pages.
+
 # V1 — "Séance"
 
 Validated 2026-07-02 and reconciled with the shipped tokens on 2026-09-12.
