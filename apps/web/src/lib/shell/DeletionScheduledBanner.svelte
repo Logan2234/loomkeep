@@ -42,7 +42,7 @@
     </p>
     <a
       href="/app/settings/export"
-      class="link-accent font-semibold transition-colors">
+      class="link-accent v2:text-soft font-semibold transition-colors">
       {m.settings_delete_account_export_link()}
     </a>
     <button

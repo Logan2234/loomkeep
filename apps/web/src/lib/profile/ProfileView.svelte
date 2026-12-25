@@ -518,7 +518,11 @@
     title={m.profile_report_title()}
     targetType="USER"
     subject={profile
-      ? { title: profile.displayName, detail: `@${profile.username}` }
+      ? {
+          title: profile.displayName,
+          detail: `@${profile.username}`,
+          avatar: { seed: profile.username, url: profile.avatarUrl },
+        }
       : undefined}
     onClose={() => (reporting = false)}
     onSubmit={(report) =>

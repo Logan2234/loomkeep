@@ -65,6 +65,10 @@ html[data-ui="v2"] :is(code, kbd, pre) {
 }
 
 @layer components {
+  html[data-ui="v2"].dark .btn-danger:not(:hover) {
+    color: var(--danger);
+  }
+
   html[data-ui="v2"].dark .menu-panel {
     --surface: #23262f;
     --surface-2: #30343f;
@@ -89,6 +93,12 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       @apply bg-surface-2 border-transparent;
     }
 
+    .btn-danger {
+      border-color: transparent;
+      background: color-mix(in srgb, var(--danger) 16%, transparent);
+      color: color-mix(in srgb, var(--danger) 78%, #000);
+    }
+
     .btn-ghost::before {
       content: none;
     }
@@ -105,16 +115,13 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       }
 
       .btn-danger:hover {
+        background: var(--danger);
         color: var(--bg);
       }
     }
 
     /* A popover floats above the page: one step lighter than a surface in the
        dark, its rows' hover included, and no outline. */
-    .menu-panel {
-      @apply rounded-[14px] border-transparent shadow-xl;
-    }
-
     .menu-panel:has(> .menu-item) {
       @apply p-1.5;
     }

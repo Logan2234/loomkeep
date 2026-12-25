@@ -80,7 +80,7 @@
   "activity_season_finished": "a terminé la saison {season} de",
   "activity_updated": "a mis à jour",
   "list_members_title": "Collaborateurs",
-  "list_members_description": "Les personnes ajoutées ici peuvent modifier cette liste (ajouter, retirer, réordonner les œuvres) mais ne peuvent pas la supprimer, changer sa visibilité ni gérer les collaborateurs.",
+  "list_members_description": "Un éditeur ajoute, retire et réordonne les œuvres. Il ne peut ni supprimer la liste, ni changer sa visibilité, ni gérer les éditeurs.",
   "list_members_empty": "Aucun collaborateur pour l'instant.",
   "list_members_add_friend": "Ajouter un ami",
   "list_members_search": "Rechercher parmi tes amis",
@@ -221,8 +221,8 @@
   "profile_avatar_delete": "Supprimer l'avatar",
   "profile_bio_placeholder": "Quelques mots sur toi, affichés sur ton profil…",
   "lists_title_placeholder": "Mon top 10…",
-  "lists_ranked_hint": "Ordre affiché et réordonnable (façon « top 10 »).",
-  "lists_collection_hint": "Grille sans ordre particulier.",
+  "lists_ranked_hint": "Numéroté, à réordonner.",
+  "lists_collection_hint": "Sans ordre particulier.",
   "profile_recent_activity": "Activité récente",
   "reviews_my_rating": "Ma note",
   "reviews_rating_out_of_ten": "Note sur 10",
@@ -566,5 +566,8 @@
   "share_unknown_title": "Loomkeep ne connaît pas ce lien",
   "list_error_title": "Cette liste ne s'ouvre pas",
   "reviews_mine_title": "Ta critique",
-  "reviews_useful_score": "Utile {score}"
+  "reviews_useful_score": "Utile {score}",
+  "lists_create_submit": "Créer la liste",
+  "chat_shared_by": "Par {name}, le {date}",
+  "chat_shared_by_me": "Par toi, le {date}"
 }

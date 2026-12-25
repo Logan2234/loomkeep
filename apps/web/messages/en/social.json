@@ -80,7 +80,7 @@
   "activity_season_finished": "finished season {season} of",
   "activity_updated": "updated",
   "list_members_title": "Collaborators",
-  "list_members_description": "People added here can edit this list (add, remove, reorder works) but can't delete it, change its visibility, or manage collaborators.",
+  "list_members_description": "An editor adds, removes and reorders works. They can't delete the list, change its visibility or manage editors.",
   "list_members_empty": "No collaborators yet.",
   "list_members_add_friend": "Add a friend",
   "list_members_search": "Search your friends",
@@ -221,8 +221,8 @@
   "profile_avatar_delete": "Delete avatar",
   "profile_bio_placeholder": "A few words about you, shown on your profile…",
   "lists_title_placeholder": "My top 10…",
-  "lists_ranked_hint": "Displayed in a reorderable ranking (like a top 10).",
-  "lists_collection_hint": "A grid with no particular order.",
+  "lists_ranked_hint": "Numbered, to reorder.",
+  "lists_collection_hint": "In no particular order.",
   "profile_recent_activity": "Recent activity",
   "reviews_my_rating": "My rating",
   "reviews_rating_out_of_ten": "Rating out of 10",
@@ -566,5 +566,8 @@
   "share_unknown_title": "Loomkeep doesn't know this link",
   "list_error_title": "This list won't open",
   "reviews_mine_title": "Your review",
-  "reviews_useful_score": "Useful {score}"
+  "reviews_useful_score": "Useful {score}",
+  "lists_create_submit": "Create the list",
+  "chat_shared_by": "By {name}, on {date}",
+  "chat_shared_by_me": "By you, on {date}"
 }

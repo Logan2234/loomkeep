@@ -14,6 +14,7 @@
   import { appConfig } from "#lib/shell/config.svelte.js";
   import { m } from "#lib/paraglide/messages.js";
   import type { ListKind, ListVisibility } from "@loomkeep/shared/enums";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { prefersReducedMotion } from "#lib/ui/motion.js";
   import { fade } from "svelte/transition";
   import Modal from "../ui/Modal.svelte";
@@ -52,6 +53,7 @@
   );
 
   const reduced = prefersReducedMotion();
+  const v2 = isUiV2();
 
   const KINDS: (SelectOption<ListKind> & { hint: string })[] = [
     {
@@ -118,11 +120,11 @@
 <Modal
   title={list ? m.lists_edit() : m.lists_create_button()}
   onclose={onClose}>
-  <div class="space-y-4">
+  <div class="v2:space-y-5 space-y-4">
     <div>
       <label
         for="list-title"
-        class="timecode text-micro mb-1 block tracking-[0.18em] uppercase">
+        class="v2:text-fg v2:mb-1.5 v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case timecode text-micro mb-1 block tracking-[0.18em] uppercase">
         {m.common_title()}
       </label>
       <input
@@ -140,9 +142,11 @@
     <div>
       <label
         for="list-description"
-        class="timecode text-micro mb-1 block tracking-[0.18em] uppercase">
+        class="v2:text-fg v2:mb-1.5 v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case timecode text-micro mb-1 block tracking-[0.18em] uppercase">
         {m.common_description()}
-        {m.common_optional_marker()}
+        <span class="v2:text-dim v2:font-normal">
+          {m.common_optional_marker()}
+        </span>
       </label>
       <textarea
         id="list-description"
@@ -154,7 +158,8 @@
     </div>
 
     <div>
-      <span class="timecode text-micro mb-1 block tracking-[0.18em] uppercase">
+      <span
+        class="v2:text-fg v2:mb-1.5 v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case timecode text-micro mb-1 block tracking-[0.18em] uppercase">
         {m.common_type()}
       </span>
       <div class="grid grid-cols-2 gap-2" role="group">
@@ -164,11 +169,11 @@
             type="button"
             aria-pressed={on}
             class="group flex flex-col gap-2.5 rounded-xl border p-3 text-left transition-[border-color,box-shadow,background-color] {on
-              ? 'border-accent ring-accent bg-accent/5 ring-1'
-              : 'border-border hover:border-dim'}"
+              ? 'border-accent ring-accent bg-accent/5 v2:border-transparent v2:ring-2 v2:ring-btn v2:bg-surface-2 ring-1'
+              : 'border-border hover:border-dim v2:border-transparent v2:bg-surface-2 v2:hover:bg-surface-2-hover'}"
             onclick={() => (kind = option.value)}>
             <span
-              class="bg-surface-2 flex h-14 gap-1.5 rounded-lg p-2"
+              class="bg-surface-2 v2:bg-transparent v2:p-0 flex h-14 gap-1.5 rounded-lg p-2"
               class:flex-col={option.value === "RANKED"}
               class:justify-center={option.value === "RANKED"}
               aria-hidden="true">
@@ -206,7 +211,7 @@
     {#if appConfig.socialEnabled && canManage}
       <div>
         <span
-          class="timecode text-micro mb-1 block tracking-[0.18em] uppercase">
+          class="v2:text-fg v2:mb-1.5 v2:text-sm v2:font-semibold v2:tracking-normal v2:normal-case timecode text-micro mb-1 block tracking-[0.18em] uppercase">
           {m.common_visible_to()}
         </span>
         <SegmentedControl
@@ -231,18 +236,40 @@
   </div>
 
   {#snippet actions()}
-    <div class="flex items-center gap-2">
-      <button
-        class="btn btn-primary flex-1"
-        disabled={busy || !title.trim()}
-        onclick={save}>
-        {m.common_save()}
-      </button>
-      {#if list && canDelete}
-        <button class="btn btn-ghost" disabled={busy} onclick={doDelete}>
-          {m.common_delete()}
+    {#if v2}
+      <div class="flex items-center justify-end gap-2.5">
+        {#if list && canDelete}
+          <button
+            class="btn btn-danger mr-auto"
+            disabled={busy}
+            onclick={doDelete}>
+            {m.common_delete()}
+          </button>
+        {/if}
+        <button class="btn btn-ghost" onclick={onClose}>
+          {m.common_cancel()}
         </button>
-      {/if}
-    </div>
+        <button
+          class="btn btn-primary"
+          disabled={busy || !title.trim()}
+          onclick={save}>
+          {list ? m.common_save() : m.lists_create_submit()}
+        </button>
+      </div>
+    {:else}
+      <div class="flex items-center gap-2">
+        <button
+          class="btn btn-primary flex-1"
+          disabled={busy || !title.trim()}
+          onclick={save}>
+          {m.common_save()}
+        </button>
+        {#if list && canDelete}
+          <button class="btn btn-ghost" disabled={busy} onclick={doDelete}>
+            {m.common_delete()}
+          </button>
+        {/if}
+      </div>
+    {/if}
   {/snippet}
 </Modal>

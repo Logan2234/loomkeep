@@ -196,9 +196,9 @@
   "gamification_rarity": "Débloqué par {percent} des membres",
   "gamification_rarity_under": "Débloqué par moins de {percent} des membres",
   "gamification_xp_history_title": "Historique d'XP",
-  "gamification_xp_history_summary": "{xp} XP · niveau {level} · encore {toNext} avant le {next}",
+  "gamification_xp_history_summary": "Niveau {level}, {xp} XP. Encore {toNext} avant le niveau {next}.",
   "gamification_xp_history_chart_label": "XP gagnée par jour sur les 14 derniers jours",
-  "gamification_xp_history_chart_caption": "14 JOURS · {net} XP",
+  "gamification_xp_history_chart_caption": "{net} XP en 14 jours. En ambre, les jours où tu as changé de niveau.",
   "gamification_xp_history_level_up": "Niveau {level} atteint",
   "gamification_xp_history_level_down": "Retour au niveau {level}",
   "gamification_xp_history_revoked": "Retiré · {reason}",
@@ -277,5 +277,6 @@
   "gamification_standing": "Tu es {rank}e.",
   "gamification_standing_ahead": "{xp} XP d'avance sur {name}.",
   "gamification_standing_behind": "Encore {xp} XP pour rejoindre {name}.",
-  "gamification_level_xp_before_next": "encore {xp} XP avant le niveau {level}"
+  "gamification_level_xp_before_next": "encore {xp} XP avant le niveau {level}",
+  "gamification_xp_episodes_watched": "{count} épisodes vus"
 }
