@@ -43,7 +43,7 @@
               scope="row"
               class="text-dim p-0.5 text-right font-normal whitespace-nowrap">
               {formatDate(row.month, MONTH_SHORT_OPTIONS)}
-              <span class="opacity-60">({row.size})</span>
+              <span class="font-sans">({row.size})</span>
             </th>
             {#each columns as c (c)}
               <td

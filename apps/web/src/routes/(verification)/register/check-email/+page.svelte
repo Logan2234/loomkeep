@@ -66,7 +66,9 @@
     void goto("/app");
   }
 
-  if (auth.user?.emailVerified) {
+  if (!auth.user) {
+    void goto("/login", { replace: true });
+  } else if (auth.user.emailVerified) {
     continueToApp();
   } else {
     pageReady = true;

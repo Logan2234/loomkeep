@@ -43,6 +43,12 @@ describe("DeletionScheduledBanner", () => {
     ).toBe("/app/settings/export");
   });
 
+  it("leaves the notification bell its corner, not the undo button", () => {
+    renderWithQuery(DeletionScheduledBanner, {});
+
+    expect(screen.getByRole("status").classList).toContain("md:mr-20");
+  });
+
   it("stays out of the deletion page, which says it already", async () => {
     await goto("/app/settings/delete-account");
     renderWithQuery(DeletionScheduledBanner, {});

@@ -55,6 +55,24 @@ function stubDeck({ slowAnswers = false, finished = [0, 4] } = {}) {
 }
 
 describe("StarterWall", () => {
+  it("says the catalog is down, and deals once it is back", async () => {
+    stubDeck();
+    server.use(
+      http.get(
+        apiUrl("/starter/MEDIA"),
+        () =>
+          HttpResponse.json({ code: "PROVIDER_UNAVAILABLE" }, { status: 502 }),
+        { once: true },
+      ),
+    );
+    renderWithQuery(StarterWall, { onfinish: vi.fn() });
+
+    await userEvent.click(
+      await screen.findByRole("button", { name: m.common_retry() }),
+    );
+    expect(await screen.findByText("Inception 1")).toBeTruthy();
+  });
+
   it("adds a work seen, then takes it back after the answer landed", async () => {
     const { writes } = stubDeck();
     renderWithQuery(StarterWall, { onfinish: vi.fn() });

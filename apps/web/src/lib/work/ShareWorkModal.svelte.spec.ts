@@ -142,3 +142,11 @@ describe("ShareWorkModal, V2", () => {
     ]);
   });
 });
+
+it("starts on its title for a work without a picture", () => {
+  applyUiVersion(true);
+  renderWithQuery(ShareWorkModal, { work: SEVERANCE, onclose: vi.fn() });
+
+  expect(document.querySelector("[class*=mask-b]")).toBeNull();
+  applyUiVersion(false);
+});

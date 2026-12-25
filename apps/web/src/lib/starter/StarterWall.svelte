@@ -29,6 +29,7 @@
   import { flyTo } from "./fly-to";
   import { posterTint } from "./poster-tint";
   import StarterCardBack from "./StarterCardBack.svelte";
+  import QueryErrorBanner from "#lib/ui/QueryErrorBanner.svelte";
   import StarterShuffle from "./StarterShuffle.svelte";
   import StarterTierUp from "./StarterTierUp.svelte";
   import { isDomainEnabled } from "#lib/work/domain-availability.js";
@@ -398,6 +399,10 @@
       : ''}">
     {#if shuffling}
       <StarterShuffle ondone={() => (shuffling = false)} />
+    {:else if current === null && deck.error}
+      <QueryErrorBanner
+        message={deck.error}
+        queryKey={keys.starter.deck(domain, deal)} />
     {:else if current === null}
       <div
         class="bg-surface-2 mx-auto h-full w-full animate-pulse rounded-3xl"

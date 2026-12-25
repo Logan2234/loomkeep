@@ -1975,3 +1975,7 @@ single Docker image serves both modes), exposed to the web via `GET /api/config`
 - P2: in-app notifications, periodic scan of tracked shows, Web Push,
   transactional/notification email via SMTP, PWA mobile access.
   Native (Capacitor) wrapper still outstanding.
+- During an account's scheduled deletion, the button that cancels it no longer
+  hides under the notification bell.
+- "What you already know" says when a catalog is down and offers to retry,
+  instead of loading forever.

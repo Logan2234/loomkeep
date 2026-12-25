@@ -341,7 +341,8 @@
       {#if groupOptions.length > 1 && !layout.compact}
         {@render domainPills()}
       {/if}
-      <div class="flex min-w-0 flex-1 items-center gap-3 md:justify-end">
+      <div
+        class="flex min-w-0 flex-1 items-center gap-3 md:min-w-80 md:justify-end">
         <LibrarySearchField
           value={search}
           oninput={(next) => (search = next)}
