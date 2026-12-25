@@ -16,6 +16,8 @@
   import { m } from "#lib/paraglide/messages.js";
   import { toast } from "#lib/ui/toast-store.svelte.js";
   import { type ModerationLegalBasis } from "@loomkeep/shared/enums";
+  import type { Snippet } from "svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import DeleteUserModal from "./DeleteUserModal.svelte";
 
   let { detail }: { detail: AdminUserDetailDto } = $props();
@@ -72,40 +74,117 @@
   }
 </script>
 
-<div class="flex flex-wrap gap-2">
-  <button
-    onclick={() => verifyMut.mutate()}
-    disabled={verifyMut.loading || user.emailVerified}
-    class="btn btn-ghost btn-sm">
-    {verifyMut.loading
-      ? m.common_sending()
-      : m.settings_resend_verification_email()}
-  </button>
+{#snippet action(title: string, body: string, button: Snippet)}
+  <li class="flex min-h-16.5 items-center gap-5 py-2.5">
+    <span class="min-w-0 flex-1">
+      <span class="block font-semibold">{title}</span>
+      <span class="text-soft block text-sm">{body}</span>
+    </span>
+    {@render button()}
+  </li>
+{/snippet}
+
+{#snippet resetButton()}
   {#if appConfig.mailConfigured}
     <button
-      onclick={() => resetMut.mutate()}
+      type="button"
+      class="btn btn-ghost shrink-0"
       disabled={resetMut.loading}
-      class="btn btn-ghost btn-sm">
-      {resetMut.loading ? m.common_sending() : m.admin_users_send_reset()}
+      onclick={() => resetMut.mutate()}>
+      {resetMut.loading ? m.common_sending() : m.admin_user_reset_action()}
     </button>
   {:else}
     <button
-      onclick={() => resetUrlMut.mutate()}
+      type="button"
+      class="btn btn-ghost shrink-0"
       disabled={resetUrlMut.loading}
+      onclick={() => resetUrlMut.mutate()}>
+      {m.admin_user_reset_url_action()}
+    </button>
+  {/if}
+{/snippet}
+
+{#snippet verifyButton()}
+  <button
+    type="button"
+    class="btn btn-ghost shrink-0"
+    disabled={verifyMut.loading || user.emailVerified}
+    onclick={() => verifyMut.mutate()}>
+    {verifyMut.loading ? m.common_sending() : m.admin_user_verify_action()}
+  </button>
+{/snippet}
+
+{#snippet deleteButton()}
+  {#if user.id !== auth.user?.id}
+    <button
+      type="button"
+      class="btn btn-danger shrink-0"
+      onclick={openDeleteModal}>
+      {m.common_delete()}
+    </button>
+  {/if}
+{/snippet}
+
+{#if isUiV2()}
+  <ul class="divide-border divide-y">
+    {@render action(
+      m.admin_user_reset_title(),
+      appConfig.mailConfigured
+        ? m.admin_user_reset_body()
+        : m.admin_user_reset_url_body(),
+      resetButton,
+    )}
+    {@render action(
+      m.admin_user_verify_title(),
+      user.emailVerified
+        ? m.admin_user_verify_done()
+        : m.admin_user_verify_body(),
+      verifyButton,
+    )}
+    {@render action(
+      m.settings_delete_account_modal_title(),
+      user.id === auth.user?.id
+        ? m.admin_user_delete_own()
+        : m.admin_user_delete_body(),
+      deleteButton,
+    )}
+  </ul>
+{:else}
+  <div class="flex flex-wrap gap-2">
+    <button
+      onclick={() => verifyMut.mutate()}
+      disabled={verifyMut.loading || user.emailVerified}
       class="btn btn-ghost btn-sm">
-      {m.admin_users_create_reset_link()}
+      {verifyMut.loading
+        ? m.common_sending()
+        : m.settings_resend_verification_email()}
     </button>
-  {/if}
-  {#if user.id === auth.user?.id}
-    <p class="text-dim w-full text-xs">
-      {m.admin_users_self_delete_hint()}
-    </p>
-  {:else}
-    <button onclick={openDeleteModal} class="btn btn-danger btn-sm">
-      {m.settings_delete_account_modal_title()}
-    </button>
-  {/if}
-</div>
+    {#if appConfig.mailConfigured}
+      <button
+        onclick={() => resetMut.mutate()}
+        disabled={resetMut.loading}
+        class="btn btn-ghost btn-sm">
+        {resetMut.loading ? m.common_sending() : m.admin_users_send_reset()}
+      </button>
+    {:else}
+      <button
+        onclick={() => resetUrlMut.mutate()}
+        disabled={resetUrlMut.loading}
+        class="btn btn-ghost btn-sm">
+        {m.admin_users_create_reset_link()}
+      </button>
+    {/if}
+    {#if user.id === auth.user?.id}
+      <p class="text-dim w-full text-xs">
+        {m.admin_users_self_delete_hint()}
+      </p>
+    {:else}
+      <button onclick={openDeleteModal} class="btn btn-danger btn-sm">
+        {m.settings_delete_account_modal_title()}
+      </button>
+    {/if}
+  </div>
+{/if}
 
 {#if resetUrl}
   <Modal
@@ -139,6 +218,7 @@
   <DeleteUserModal
     username={user.username}
     displayName={user.displayName}
+    avatarUrl={user.avatarUrl}
     busy={deleteMut.loading}
     error={deleteMut.error}
     fieldErrors={deleteMut.fieldErrors}

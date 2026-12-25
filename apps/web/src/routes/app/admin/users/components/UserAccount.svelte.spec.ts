@@ -6,7 +6,9 @@ import { auth } from "#lib/auth/auth.svelte.js";
 import { chat } from "#lib/chat/chat.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { appConfig } from "#lib/shell/config.svelte.js";
+import { applyUiVersion } from "#lib/shell/ui-version.js";
 import { apiUrl, server } from "#lib/test/msw.js";
+import { visit } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { screen, waitFor, within } from "@testing-library/svelte";
 import userEvent from "@testing-library/user-event";
@@ -19,6 +21,7 @@ vi.mock("#lib/shell/hosted.js", () => ({
   isHostedInstance: () => instance.hosted,
 }));
 
+vi.mock("$app/state", () => import("#lib/test/navigation.svelte.js"));
 vi.mock("$app/navigation", () => import("#lib/test/navigation.svelte.js"));
 
 const DETAIL: AdminUserDetailDto = {
@@ -100,6 +103,14 @@ const DETAIL: AdminUserDetailDto = {
     },
   ],
   recentAdditions: [],
+  activity: {
+    reviews: 7,
+    comments: 0,
+    followers: 5,
+    following: 3,
+    lists: 2,
+    reports: 0,
+  },
   engagement: { achievements: 0, sharedListMemberships: 2, savedViews: 4 },
   moderation: {
     decisions: [
@@ -293,5 +304,65 @@ describe("Admin account page without e-mail", () => {
     expect(field.value).toBe(
       "https://media.example.org/reset-password?token=abc",
     );
+  });
+});
+
+describe("Admin account page, V2", () => {
+  beforeEach(() => {
+    applyUiVersion(true);
+    visit("/app/admin/users/u1");
+  });
+  afterEach(() => applyUiVersion(false));
+
+  it("shows one part at a time, and says the account's state in words", async () => {
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    expect(
+      screen.getByText(
+        `${m.admin_user_state_two_factor()}, ${m.admin_user_state_onboarding()}`,
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(m.admin_user_delete_body())).toBeTruthy();
+    expect(screen.queryByText("Home Assistant")).toBeNull();
+
+    await user.click(screen.getByRole("tab", { name: m.common_security() }));
+    expect(await screen.findByText("Home Assistant")).toBeTruthy();
+  });
+
+  it("counts the activity without loading it, and opens only what exists", async () => {
+    let loaded = 0;
+    server.use(
+      http.get(apiUrl("/admin/users/u1/reviews"), () => {
+        loaded += 1;
+        return HttpResponse.json([]);
+      }),
+    );
+    visit("/app/admin/users/u1?tab=social");
+    const user = userEvent.setup();
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    const row = (label: string, count: number) =>
+      screen.getByRole<HTMLButtonElement>("button", {
+        name: `${label} ${count}`,
+      });
+    expect(row(m.common_comments(), 0).disabled).toBe(true);
+    expect(loaded).toBe(0);
+
+    await user.click(row(m.admin_users_reviews(), 7));
+    await waitFor(() => expect(loaded).toBe(1));
+  });
+
+  it("marks with a chevron the figures that lead somewhere", () => {
+    renderWithQuery(UserAccount, { detail: DETAIL });
+
+    expect(
+      screen
+        .getByRole("link", { name: new RegExp(m.admin_user_works_tracked()) })
+        .getAttribute("href"),
+    ).toContain("tab=library");
+    expect(
+      screen.queryByRole("link", { name: new RegExp(m.admin_user_joined()) }),
+    ).toBeNull();
   });
 });

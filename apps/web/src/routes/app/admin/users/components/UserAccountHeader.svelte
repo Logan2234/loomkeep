@@ -1,5 +1,6 @@
 <script lang="ts">
   import Pill from "#lib/ui/Pill.svelte";
+  import { isUiV2 } from "#lib/shell/ui-version.js";
   import { isHostedInstance } from "#lib/shell/hosted.js";
   import type { AdminUserDetailDto } from "#lib/api/generated/contracts.js";
   import { getAdminUserExport } from "#lib/api/client.js";
@@ -20,6 +21,20 @@
   let { detail }: { detail: AdminUserDetailDto } = $props();
   const user = $derived(detail.user);
   const queryClient = useQueryClient();
+  const v2 = isUiV2();
+
+  /** What the badges say, in words. */
+  const roles = $derived([
+    ...(user.role === "ADMIN" ? [m.admin_users_administrator()] : []),
+    ...(isHostedInstance() && user.plan === "PREMIUM"
+      ? [m.common_premium()]
+      : []),
+  ]);
+  const states = $derived([
+    ...(user.secondFactors.length ? [m.admin_user_state_two_factor()] : []),
+    ...(user.emailVerified ? [] : [m.admin_user_state_unverified()]),
+    ...(user.onboarded ? [] : [m.admin_user_state_onboarding()]),
+  ]);
 
   let avatarLightbox = $state(false);
 
@@ -48,7 +63,7 @@
 </script>
 
 <header
-  class="border-border v2:border-b-0 v2:pb-0 flex flex-wrap items-start gap-4 border-b pb-5">
+  class="border-border v2:border-b-0 v2:pb-0 v2:items-center v2:gap-4.5 flex flex-wrap items-start gap-4 border-b pb-5">
   <button
     type="button"
     aria-label={m.admin_users_enlarge_avatar()}
@@ -62,53 +77,72 @@
     {/if}
   </button>
   <div class="min-w-0 flex-1">
-    <h1 class="font-display text-2xl font-extrabold text-balance">
+    <h1
+      class="font-display v2:text-[1.75rem] v2:leading-tight text-2xl font-extrabold text-balance">
       {user.displayName}
     </h1>
-    <p class="text-dim text-sm break-words">
-      @{user.username} · {user.email}
-      ·
-      <a href={profilePath(user.username)} class="link-accent">
+    {#if v2}
+      <p class="text-soft mt-1 break-words">
+        @{user.username}, {user.email}
+      </p>
+      {#if roles.length || states.length}
+        <p class="text-soft">
+          {#if roles.length}<span class="text-accent font-semibold">
+              {roles.join(", ")}
+            </span>{roles.length && states.length ? ", " : ""}{/if}{states.join(
+            ", ",
+          )}
+        </p>
+      {/if}
+      <a href={profilePath(user.username)} class="link-accent font-semibold">
         {m.admin_users_public_profile()}
       </a>
-    </p>
-    <div class="mt-2 flex flex-wrap gap-1.5">
-      {#if user.role === "ADMIN"}
-        <Pill tone="accent" small>
-          {m.common_admin()}
-        </Pill>
-      {/if}
-      {#if isHostedInstance() && user.plan === "PREMIUM"}
-        <Pill tone="warning" small>
-          {m.common_premium()}
-        </Pill>
-      {/if}
-      {#if !user.emailVerified}
-        <span
-          class="border-border text-dim rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
-          {m.admin_users_unverified()}
-        </span>
-      {/if}
-      {#if user.secondFactors.length}
-        <Pill tone="success" outline small>
-          {m.admin_users_second_factor()}
-        </Pill>
-      {/if}
-      {#if !user.onboarded}
-        <Pill tone="warning" outline small>
-          {m.admin_users_onboarding_badge()}
-        </Pill>
-      {/if}
-    </div>
+    {:else}
+      <p class="text-dim text-sm break-words">
+        @{user.username} · {user.email}
+        ·
+        <a href={profilePath(user.username)} class="link-accent">
+          {m.admin_users_public_profile()}
+        </a>
+      </p>
+      <div class="mt-2 flex flex-wrap gap-1.5">
+        {#if user.role === "ADMIN"}
+          <Pill tone="accent" small>
+            {m.common_admin()}
+          </Pill>
+        {/if}
+        {#if isHostedInstance() && user.plan === "PREMIUM"}
+          <Pill tone="warning" small>
+            {m.common_premium()}
+          </Pill>
+        {/if}
+        {#if !user.emailVerified}
+          <span
+            class="border-border text-dim rounded-full border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase">
+            {m.admin_users_unverified()}
+          </span>
+        {/if}
+        {#if user.secondFactors.length}
+          <Pill tone="success" outline small>
+            {m.admin_users_second_factor()}
+          </Pill>
+        {/if}
+        {#if !user.onboarded}
+          <Pill tone="warning" outline small>
+            {m.admin_users_onboarding_badge()}
+          </Pill>
+        {/if}
+      </div>
+    {/if}
   </div>
-  <div class="flex flex-wrap gap-2">
+  <div class="v2:self-center flex flex-wrap gap-2">
     {#if appConfig.chatEnabled && user.id !== auth.user?.id}
       <button
         type="button"
         onclick={() => messageMut.mutate()}
         disabled={messageMut.loading}
         title={m.chat_write_to({ name: user.displayName })}
-        class="btn btn-ghost btn-sm">
+        class="btn btn-ghost btn-sm v2:h-9.5 v2:min-h-0 v2:px-3.5">
         <Icon name="message" class="h-3.5 w-3.5" />
         {m.profile_message()}
       </button>
@@ -117,7 +151,7 @@
       type="button"
       onclick={() => exportMut.mutate()}
       disabled={exportMut.loading}
-      class="btn btn-ghost btn-sm">
+      class="btn btn-ghost btn-sm v2:h-9.5 v2:min-h-0 v2:px-3.5">
       <Icon name="download" class="h-3.5 w-3.5" />
       {m.admin_users_export()}
     </button>
@@ -125,7 +159,7 @@
       href="/app/admin/communications?tab=push&email={encodeURIComponent(
         user.email,
       )}"
-      class="btn btn-ghost btn-sm">
+      class="btn btn-ghost btn-sm v2:h-9.5 v2:min-h-0 v2:px-3.5">
       <Icon name="bell" class="h-3.5 w-3.5" />
       {m.admin_users_push_test()}
     </a>
