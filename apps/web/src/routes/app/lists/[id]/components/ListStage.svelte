@@ -120,7 +120,7 @@
   {/if}
 
   {#snippet actions({ bar })}
-    <div class="flex shrink-0 items-center gap-1">
+    <div class="flex items-center gap-1 {bar ? 'shrink-0' : 'flex-wrap'}">
       {#if canAdd}
         <span class="mr-1.5">
           <ListAddWorkButton

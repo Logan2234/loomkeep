@@ -252,6 +252,12 @@ history from before it was started.
   my services" filters.
 - West of Greenwich, the statistics no longer name each month and day as the
   one before.
+- During an account's scheduled deletion, the button that cancels it no longer
+  hides under the notification bell.
+- "What you already know" says when a catalog is down and offers to retry,
+  instead of loading forever.
+- In a phone's browser, scanning a book's or a disc's barcode, or a profile's
+  code, opens the camera again instead of failing at once.
 
 ## 1.17.0 — Library import, social discovery and a self-hosting of its own
 

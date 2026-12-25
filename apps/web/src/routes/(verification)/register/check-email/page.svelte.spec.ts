@@ -2,6 +2,7 @@ import type { UserDto } from "#lib/api/generated/contracts.js";
 import { auth } from "#lib/auth/auth.svelte.js";
 import { m } from "#lib/paraglide/messages.js";
 import { apiUrl, server } from "#lib/test/msw.js";
+import { goto } from "#lib/test/navigation.svelte.js";
 import { renderWithQuery } from "#lib/test/render.js";
 import { RealtimeEvent } from "@loomkeep/shared/contracts";
 import { screen } from "@testing-library/svelte";
@@ -78,4 +79,12 @@ it("turns to confirmed when the link is opened elsewhere", async () => {
       name: m.auth_register_check_email_resend(),
     }),
   ).toBeNull();
+});
+
+it("sends someone signed out to the sign-in page", () => {
+  auth.user = null;
+  renderWithQuery(CheckEmailPage, {});
+
+  expect(goto).toHaveBeenCalledWith("/login", { replace: true });
+  expect(screen.queryByRole("heading")).toBeNull();
 });

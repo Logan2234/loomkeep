@@ -28,10 +28,11 @@
 </script>
 
 {#if shown && scheduledFor}
+  <!-- On a computer, the notification bell is pinned to the top-right corner. -->
   <div
     role="status"
     transition:slide={{ duration: reduced ? 0 : 200 }}
-    class="border-warning/50 bg-warning/10 mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-sm">
+    class="border-warning/50 bg-warning/10 mx-4 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-sm md:mr-20 md:ml-8">
     <Icon name="hourglass" class="text-warning h-5 w-5 shrink-0" />
     <p class="min-w-0 flex-1 basis-56">
       <span class="font-semibold">

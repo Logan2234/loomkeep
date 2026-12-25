@@ -205,7 +205,7 @@
 {#if v2}
   <Modal
     title={m.share_work_title({ title: work.title })}
-    banner={picture}
+    banner={backdropUrl || work.imageUrl ? picture : undefined}
     {onclose}>
     {@render stage()}
   </Modal>
