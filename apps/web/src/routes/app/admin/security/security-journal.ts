@@ -1,7 +1,7 @@
 import type { SecurityEventDto } from "#lib/api/generated/contracts.js";
 
 /** One line of the journal: an event, or the same failure tried again. */
-export interface JournalLine {
+interface JournalLine {
   /** Newest first. */
   events: SecurityEventDto[];
 }
