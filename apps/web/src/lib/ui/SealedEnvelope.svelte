@@ -37,7 +37,13 @@
 
 <style>
   .envelope {
+    /* Kraft on the light theme, where cream would melt into the page; cream
+       on the dark one. */
     --paper: #fffdf8;
+    --front: #e2cda3;
+    --flap: #ecdab4;
+    --back: #c9b07c;
+    --crease: #b99f6c;
     position: relative;
     width: 12.5rem;
     height: 8.25rem;
@@ -45,7 +51,10 @@
   }
 
   :global(.dark) .envelope {
-    --paper: #f3ebd9;
+    --front: #efe5cf;
+    --flap: #f9f2e2;
+    --back: #d3c6a8;
+    --crease: #c8b994;
   }
 
   .back,
@@ -57,8 +66,7 @@
   }
 
   .back {
-    background: var(--color-surface-2);
-    border: 1px solid var(--color-border);
+    background: var(--back);
   }
 
   .letter {
@@ -89,8 +97,7 @@
   /* Everything but the V the flap folds into. */
   .front {
     z-index: 2;
-    background: var(--color-surface);
-    box-shadow: inset 0 0 0 1px var(--color-border);
+    background: var(--front);
     clip-path: polygon(0 0, 50% 60%, 100% 0, 100% 100%, 0 100%);
   }
 
@@ -99,7 +106,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--color-border);
+    background: var(--crease);
     clip-path: polygon(
       0 0,
       50% 60%,
@@ -113,7 +120,7 @@
   .flap {
     bottom: 32%;
     z-index: 3;
-    background: var(--color-surface);
+    background: var(--flap);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
     transform-origin: top;
     animation: flap-close 1.3s both;
@@ -124,7 +131,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: var(--color-border);
+    background: var(--crease);
     clip-path: polygon(
       0 0,
       50% 100%,
@@ -133,15 +140,6 @@
       50% calc(100% - 3px),
       3px 0
     );
-  }
-
-  /* The V2's sign-in panel is a surface already. */
-  :global(html[data-ui="v2"]) :is(.front, .flap) {
-    background: var(--color-surface-2);
-  }
-
-  :global(html[data-ui="v2"]) :is(.front, .flap)::after {
-    background: color-mix(in srgb, var(--color-fg) 22%, transparent);
   }
 
   .seal {
