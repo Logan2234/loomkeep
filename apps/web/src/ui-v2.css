@@ -237,6 +237,12 @@ html[data-ui="v2"] :is(code, kbd, pre) {
       }
     }
 
+    /* One figure, filled so that neighbours read apart. It leads somewhere
+       only when it wears a chevron. */
+    .figure-tile {
+      @apply bg-surface min-w-0 rounded-[14px] p-4;
+    }
+
     /* A row of covers: their light is tighter, to end within the room kept for
        it. That room lies over what surrounds the row, which stays clickable. */
     .carousel-strip {

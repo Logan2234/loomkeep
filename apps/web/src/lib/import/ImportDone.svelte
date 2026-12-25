@@ -44,7 +44,7 @@
     </div>
   </div>
 
-  <div class="mt-8 grid grid-cols-2 gap-6 md:grid-cols-4">
+  <div class="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4">
     {#each report.tiles as tile, index (tile.id ?? index)}
       <Figure
         large

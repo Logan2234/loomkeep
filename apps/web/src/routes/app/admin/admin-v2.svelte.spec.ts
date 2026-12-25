@@ -181,6 +181,10 @@ describe("the V2's services", () => {
             service("igdb", { reachable: false, detail: "Bad client id" }),
             service("smtp", { configured: false, required: true }),
             service("spotify", { configured: false }),
+            service("bgg", {
+              configured: false,
+              keyUrl: "https://example.test/key",
+            }),
           ],
         }),
       ),
@@ -213,6 +217,16 @@ describe("the V2's services", () => {
       }),
     );
     expect(screen.getByText(/spotify/i)).toBeTruthy();
+  });
+
+  it("opens a row only when it holds more, and offers a missing key on it", async () => {
+    show("#service-bgg");
+    const running = await section(m.admin_services_running());
+    expect(within(running).queryByRole("button")).toBe(null);
+
+    const link = screen.getByRole("link", { name: m.admin_services_get_key() });
+    expect(link.getAttribute("href")).toBe("https://example.test/key");
+    expect(screen.queryByRole("button", { name: /bgg/i })).toBe(null);
   });
 
   it("says why one is down once opened", async () => {

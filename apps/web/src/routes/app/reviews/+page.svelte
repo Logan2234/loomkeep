@@ -249,7 +249,7 @@
 </script>
 
 {#snippet stat(value: string, label: string)}
-  <div class="flex flex-col-reverse">
+  <div class="figure-tile flex flex-col-reverse justify-end">
     <dt class="text-dim text-sm">{label}</dt>
     <dd class="font-display text-3xl leading-tight font-extrabold">{value}</dd>
   </div>
@@ -292,7 +292,7 @@
   {#if v2 && stats}
     <div
       class="-mt-2 mb-8 flex flex-col gap-7 md:mb-10 md:flex-row md:items-end md:justify-between md:gap-12">
-      <dl class="flex gap-7">
+      <dl class="grid grid-cols-3 gap-3 md:flex">
         {@render stat(formatNumber(stats.count), m.reviews_stat_count())}
         {@render stat(stats.average, m.reviews_stat_average())}
         {#if appConfig.socialEnabled}

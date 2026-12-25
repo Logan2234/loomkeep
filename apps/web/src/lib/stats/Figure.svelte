@@ -22,7 +22,7 @@
   } = $props();
 </script>
 
-<div class="flex min-w-0 flex-col items-start">
+<div class="figure-tile flex flex-col items-start">
   <p
     class="font-display leading-none font-extrabold tracking-tight tabular-nums {large
       ? 'text-[2.5rem] md:text-[2.75rem]'

@@ -587,7 +587,7 @@
 
 {#snippet figures()}
   <div
-    class="mt-2 mb-11 grid grid-cols-2 gap-x-7 gap-y-8 sm:grid-cols-3 {appConfig.socialEnabled
+    class="mt-2 mb-11 grid grid-cols-2 gap-3 sm:grid-cols-3 {appConfig.socialEnabled
       ? 'lg:grid-cols-5'
       : 'lg:grid-cols-4'}">
     <OverviewFigure

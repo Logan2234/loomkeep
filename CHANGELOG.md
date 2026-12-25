@@ -34,6 +34,9 @@ history from before it was started.
 
 - Admin › Feature flags: a new page to choose which accounts get the new
   interface.
+- Figures in statistics and administration sit on their own tiles, with a
+  chevron on those that open a page. A service only unfolds when it has more to
+  say, and the home page's glow no longer spills over the announcement.
 - Scanning a book shows a frame to aim the barcode with, and a button to type
   the ISBN instead.
 - A work, a list, a person or a studio that can't load says so in the middle of

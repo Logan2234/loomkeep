@@ -173,7 +173,7 @@
       <EmptyState art="chart">{m.stats_empty()}</EmptyState>
     {:else}
       <div class="flex flex-col gap-11">
-        <div class="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-4">
+        <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Figure large value={overview.total} label={m.common_works()} />
           <Figure
             large
@@ -212,7 +212,7 @@
         {:else}
           {#if piles.length > 0}
             <SideBlock title={m.pile_title()}>
-              <div class="grid grid-cols-2 gap-x-5 gap-y-6 md:grid-cols-4">
+              <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
                 {@render pileFigures()}
               </div>
             </SideBlock>
