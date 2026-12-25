@@ -1,5 +1,5 @@
 # Optional add-on, public-instance-specific: a Cloudflare Tunnel exposing
-# the admin-only hostnames (Grafana, GlitchTip, Unleash)
+# the admin-only hostnames (Grafana, GlitchTip)
 # without opening any inbound port for them — cloudflared only holds an
 # outbound connection to Cloudflare's edge, so Cloudflare Access (GitHub SSO
 # + MFA) is the only way in, and there's no origin IP left to bypass it with
@@ -12,7 +12,7 @@
 #  1. Networks > Tunnels > create a tunnel, copy its token into
 #     CLOUDFLARE_TUNNEL_TOKEN in .env.
 #  2. On that tunnel, add a Public Hostname for each admin subdomain
-#     (grafana./errors./flags./home.<DOMAIN>), all pointing to
+#     (grafana./errors./home.<DOMAIN>), all pointing to
 #     service `http://caddy:8080` — the plain-HTTP internal listener each of
 #     those addons' own *.caddy file exposes alongside its normal public
 #     address (see e.g. observability/grafana.caddy's own comment). Cloudflare
@@ -30,13 +30,6 @@
 # DNS record points at the tunnel instead of the VPS, but that's an assumption
 # worth confirming (check Caddy's logs for repeated failed ACME attempts on
 # these hostnames after cutover).
-#
-# Unleash (flags.<DOMAIN>) needs care: every visitor's browser polls its
-# /api/frontend endpoint unauthenticated (see flags/unleash.caddy's own
-# comment) — putting the whole hostname behind an Access policy breaks that
-# for every signed-out visitor. Add a second Access Application scoped to
-# `flags.<DOMAIN>/api/frontend*` with a public/bypass policy (or exclude that
-# path from the main policy) before enforcing Access on this hostname.
 #
 # This override is specific to loomkeep.app's own Cloudflare account —
 # self-hosters without Cloudflare keep using plain DNS + Caddy's automatic

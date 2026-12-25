@@ -30,6 +30,7 @@ import { AdminCacheController } from "./admin-cache.controller";
 import { AdminCacheService } from "./admin-cache.service";
 import { AdminCatalogueStatsService } from "./admin-catalogue-stats.service";
 import { AdminEmailsController } from "./admin-emails.controller";
+import { AdminFeatureFlagsController } from "./admin-feature-flags.controller";
 import { AdminImportsController } from "./admin-imports.controller";
 import { AdminImportsService } from "./admin-imports.service";
 import { AdminInstanceSettingsController } from "./admin-instance-settings.controller";
@@ -87,6 +88,7 @@ import { UpdateCheckService } from "./update-check.service";
     GamificationModule,
   ],
   controllers: [
+    AdminFeatureFlagsController,
     AdminInstanceSettingsController,
     AdminInstanceSurveyController,
     AdminSystemController,

@@ -8,6 +8,12 @@ import { ApiProperty } from "@nestjs/swagger";
  */
 export class PublicConfigResponseDto {
   /**
+   * Whether premium plans are enforced. False until the premium offer
+   * launches: every account then has the premium features.
+   */
+  premiumFeaturesEnabled!: boolean;
+
+  /**
    * Whether the social features (P4) are enabled on this deployment. Driven by
    * the API's `SOCIAL_ENABLED` env var (off by default); the hosted build turns
    * it on. When false, the web hides every social surface and the API rejects

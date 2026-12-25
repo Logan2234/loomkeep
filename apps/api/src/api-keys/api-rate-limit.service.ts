@@ -1,8 +1,8 @@
-import { FeatureFlag } from "@loomkeep/shared/catalog";
 import { Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { HOUR_MS } from "../common/date.util";
+import { isPremiumEnforced } from "../common/premium.util";
 import { EntitlementService } from "../entitlements/entitlement.service";
-import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import { InstanceSettingsService } from "../instance-settings/instance-settings.service";
 import type { ApiKeyQuotaResponseDto } from "./dto/api-key-quota-response.dto";
 
@@ -35,7 +35,7 @@ export class ApiRateLimitService {
 
   constructor(
     private readonly entitlements: EntitlementService,
-    private readonly flags: FeatureFlagsService,
+    private readonly config: ConfigService,
     private readonly settings: InstanceSettingsService,
   ) {}
 
@@ -96,6 +96,6 @@ export class ApiRateLimitService {
   }
 
   private premiumOffered(): boolean {
-    return this.flags.isEnabled(FeatureFlag.PREMIUM_FEATURES, false);
+    return isPremiumEnforced(this.config);
   }
 }

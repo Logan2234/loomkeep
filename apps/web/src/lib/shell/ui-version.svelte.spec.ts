@@ -6,13 +6,16 @@ import { applyUiVersion } from "./ui-version";
 
 const shownVersion = () => document.documentElement.dataset.ui;
 
-const answerFlags = (response: Parameters<typeof http.get>[1]) =>
-  server.use(http.get(apiUrl("/feature-flags/mine"), response));
+const answerMe = (uiV2: boolean, status = 200) =>
+  server.use(
+    http.get(apiUrl("/users/me"), () =>
+      HttpResponse.json({ locale: "en", uiV2 }, { status }),
+    ),
+  );
 
 beforeEach(() => {
   applyUiVersion(false);
   server.use(
-    http.get(apiUrl("/users/me"), () => HttpResponse.json({ locale: "en" })),
     http.get(apiUrl("/users/me/entitlement"), () =>
       HttpResponse.json({ isPremium: false }),
     ),
@@ -21,7 +24,7 @@ beforeEach(() => {
 
 describe("interface version", () => {
   it("switches a listed account to the V2 and remembers it on the device", async () => {
-    answerFlags(() => HttpResponse.json({ uiV2: true }));
+    answerMe(true);
 
     await initAuth();
 
@@ -31,7 +34,7 @@ describe("interface version", () => {
 
   it("goes back to the V1 once the account is off the list", async () => {
     applyUiVersion(true);
-    answerFlags(() => HttpResponse.json({ uiV2: false }));
+    answerMe(false);
 
     await initAuth();
 
@@ -40,9 +43,9 @@ describe("interface version", () => {
     await vi.waitFor(() => expect(document.cookie).not.toContain("lk-ui=v2"));
   });
 
-  it("keeps the device's version when the flags can't be read", async () => {
+  it("keeps the device's version when the account can't be read", async () => {
     applyUiVersion(true);
-    answerFlags(() => HttpResponse.json({ uiV2: false }, { status: 503 }));
+    answerMe(false, 503);
 
     await initAuth();
 

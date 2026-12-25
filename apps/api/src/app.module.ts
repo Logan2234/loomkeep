@@ -24,7 +24,6 @@ import { ContactModule } from "./contact/contact.module";
 import { CreatorsModule } from "./creators/creators.module";
 import { EeModule } from "./ee/ee.module";
 import { EventsModule } from "./events/events.module";
-import { FeatureFlagsModule } from "./feature-flags/feature-flags.module";
 import { GamesModule } from "./games/games.module";
 import { GamificationModule } from "./gamification/gamification.module";
 import { HealthModule } from "./health/health.module";
@@ -80,7 +79,6 @@ import { UsersModule } from "./users/users.module";
     // Domain events between modules (docs/adr/0004-api-structure.md).
     EventEmitterModule.forRoot(),
     QuotaModule,
-    FeatureFlagsModule,
     InstanceSettingsModule,
     SessionCacheModule,
     ApiKeyAuthModule,

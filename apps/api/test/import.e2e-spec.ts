@@ -2,7 +2,6 @@ import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { App } from "supertest/types";
 import { vi } from "vitest";
-import { FeatureFlagsService } from "../src/feature-flags/feature-flags.service";
 import { PrismaService } from "../src/prisma/prisma.service";
 import { authCookies, createE2eApp, e2eUser, progressDrift } from "./e2e-app";
 
@@ -210,13 +209,7 @@ describe("Import (e2e)", () => {
   });
 
   it("lets a free account import again into a domain it already imported into", async () => {
-    const flags = app.get(FeatureFlagsService);
-    const isEnabled = flags.isEnabled.bind(flags);
-    const premiumFlag = vi
-      .spyOn(flags, "isEnabled")
-      .mockImplementation((name, fallback) =>
-        name === "premium-features" ? true : isEnabled(name, fallback),
-      );
+    vi.stubEnv("PREMIUM_FEATURES_ENABLED", "true");
 
     try {
       // Imports stay free with premium on: someone arriving from two
@@ -224,7 +217,7 @@ describe("Import (e2e)", () => {
       const again = await analyze();
       expect(again.status).toBe("completed");
     } finally {
-      premiumFlag.mockRestore();
+      vi.unstubAllEnvs();
     }
   });
 });

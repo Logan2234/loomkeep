@@ -70,5 +70,5 @@ pnpm --filter @loomkeep/web generate:api-types                # after the API's 
 ## Environment
 
 `PUBLIC_API_URL` and the optional `PUBLIC_*` keys (GlitchTip, Umami,
-Turnstile, Unleash, Simkl…) are read through `$env/dynamic/public`, at server start:
+Turnstile, Simkl…) are read through `$env/dynamic/public`, at server start:
 see [Configuration](https://docs.loomkeep.app/self-hosting/configuration/).

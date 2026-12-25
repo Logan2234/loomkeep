@@ -279,6 +279,7 @@ describe("UsersService — home layout", () => {
       user: {
         update: vi.fn().mockImplementation(({ data }) => ({
           id: userId,
+          email: "user-1@example.com",
           createdAt: new Date(),
           preferences: {
             homeLayout: data.preferences.upsert.update.homeLayout,

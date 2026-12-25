@@ -48,7 +48,7 @@ not defects:
 - **Import sources.** `apps/api/src/import/sources/` plus the shared base classes — the base
   does the analyze/resolve/commit work, so a new source is mostly a parser. Missing sources are
   adoption blockers, not conveniences.
-- **The premium seam.** `EntitlementService`, `isEffectivelyPremium`, `FeatureFlagsService`, and
+- **The premium seam.** `EntitlementService`, `isEffectivelyPremium`, `isPremiumEnforced`, and
   `docs/adr/0001-open-core-agpl.md`. Any idea worth money should say so; any idea that must stay
   free for the self-host story should say that too.
 - **Gamification and social**, which exist to create return visits — read `xp-rules.ts`, the

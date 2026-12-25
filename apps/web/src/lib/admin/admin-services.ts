@@ -5,7 +5,6 @@ const HOSTED_ONLY = new Set(["quackback"]);
 
 /** Documented extras a self-host can add: out of the way until it does. */
 const OPTIONAL_EXTRAS = new Set([
-  "unleash",
   "license",
   "turnstile",
   "glitchtipApi",

@@ -24,6 +24,7 @@ export async function loadInstanceContact(): Promise<void> {
 export async function initConfig(): Promise<void> {
   try {
     const config = await getPublicConfig();
+    appConfig.premiumFeaturesEnabled = config.premiumFeaturesEnabled;
     appConfig.socialEnabled = config.socialEnabled;
     appConfig.chatEnabled = config.chatEnabled;
     appConfig.gamificationEnabled = config.gamificationEnabled;
@@ -44,6 +45,7 @@ export async function initConfig(): Promise<void> {
     appConfig.welcomeMessage = config.welcomeMessage;
     appConfig.redirectVisitorsEnabled = config.redirectVisitorsEnabled;
   } catch {
+    appConfig.premiumFeaturesEnabled = false;
     appConfig.socialEnabled = false;
     appConfig.chatEnabled = false;
     appConfig.gamificationEnabled = false;

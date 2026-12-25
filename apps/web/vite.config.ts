@@ -35,7 +35,7 @@ export default defineConfig(() => ({
       paths: { relative: false },
       // Enforced. SvelteKit nonces its own scripts and app.html's; every page
       // is rendered per request, so nonces work everywhere. The origins of an
-      // instance's own integrations (API, Umami, GlitchTip, Unleash,
+      // instance's own integrations (API, Umami, GlitchTip,
       // Quackback) come from its env at runtime: src/lib/server/csp.ts,
       // applied in hooks.server.ts, appends them to the directives below.
       csp: {

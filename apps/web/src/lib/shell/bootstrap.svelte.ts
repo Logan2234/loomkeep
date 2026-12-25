@@ -1,5 +1,4 @@
 import { initAuth, initConfig } from "../api/client";
-import { liveFlags } from "./feature-flags-live.svelte";
 
 /**
  * One-shot client bootstrap: restore the session from HttpOnly cookies and load
@@ -27,7 +26,6 @@ class Bootstrap {
     if (this.#started) return;
     this.#started = true;
 
-    void liveFlags.start();
     void Promise.all([initAuth(), initConfig()])
       .then(([sessionKnown]) => {
         this.apiUnreachable = !sessionKnown;

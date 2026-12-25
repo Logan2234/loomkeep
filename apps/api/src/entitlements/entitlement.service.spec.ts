@@ -1,28 +1,30 @@
 import { ErrorCode } from "@loomkeep/shared/catalog";
+import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
-import type { FeatureFlagsService } from "../feature-flags/feature-flags.service";
 import type { PrismaService } from "../prisma/prisma.service";
 import { EntitlementService } from "./entitlement.service";
 
-function makeService(plan: "FREE" | "PREMIUM", flagEnabled: boolean) {
+const enforcing = (enforced: boolean) =>
+  ({
+    get: vi.fn().mockReturnValue(String(enforced)),
+  }) as unknown as ConfigService;
+
+function makeService(plan: "FREE" | "PREMIUM", enforced: boolean) {
   const prisma = {
     userEntitlement: {
       upsert: vi.fn().mockResolvedValue({ plan }),
     },
   } as unknown as PrismaService;
-  const flags = {
-    isEnabled: vi.fn().mockReturnValue(flagEnabled),
-  } as unknown as FeatureFlagsService;
-  return new EntitlementService(prisma, flags);
+  return new EntitlementService(prisma, enforcing(enforced));
 }
 
 describe("EntitlementService.isEffectivelyPremium", () => {
-  it("treats every user as premium when the premium-features flag is off, regardless of plan", async () => {
+  it("treats every user as premium while plans are not enforced, regardless of plan", async () => {
     const service = makeService("FREE", false);
     await expect(service.isEffectivelyPremium("u1")).resolves.toBe(true);
   });
 
-  it("falls back to the real plan when the premium-features flag is on", async () => {
+  it("falls back to the real plan once plans are enforced", async () => {
     const free = makeService("FREE", true);
     await expect(free.isEffectivelyPremium("u1")).resolves.toBe(false);
 
@@ -52,10 +54,7 @@ describe("EntitlementService premium expiry", () => {
   function makeService(entitlement: { plan: string; expiresAt: Date | null }) {
     const upsert = vi.fn().mockResolvedValue(entitlement);
     const prisma = { userEntitlement: { upsert } } as unknown as PrismaService;
-    const flags = {
-      isEnabled: vi.fn().mockReturnValue(true),
-    } as unknown as FeatureFlagsService;
-    return { service: new EntitlementService(prisma, flags), upsert };
+    return { service: new EntitlementService(prisma, enforcing(true)), upsert };
   }
 
   it("ends a premium plan once its expiry has passed", async () => {

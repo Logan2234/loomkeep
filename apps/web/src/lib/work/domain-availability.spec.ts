@@ -1,5 +1,5 @@
 import { Domain } from "@loomkeep/shared/enums";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { auth } from "../auth/auth.svelte";
 import { appConfig } from "../shell/config.svelte";
 import {
@@ -10,15 +10,9 @@ import {
   toggleDomainSelection,
 } from "./domain-availability";
 
-// Unleash's live flags (the premium seam reads one).
-const { isEnabled } = vi.hoisted(() => ({ isEnabled: vi.fn(() => false) }));
-vi.mock("../shell/feature-flags-live.svelte", () => ({
-  liveFlags: { isEnabled },
-}));
-
 describe("isDomainEnabled", () => {
   beforeEach(() => {
-    isEnabled.mockReturnValue(false);
+    appConfig.premiumFeaturesEnabled = false;
     appConfig.domains = Object.values(Domain);
     auth.isPremium = false;
     auth.user = {
@@ -43,9 +37,7 @@ describe("isDomainEnabled", () => {
   // The 403 loop: the stored choice can still name a premium domain from
   // before it was gated, and the API refuses it while the front offers it.
   it("excludes a premium domain a free account still has stored", () => {
-    isEnabled.mockImplementation(
-      ((flag: string) => flag === "premium-features") as never,
-    );
+    appConfig.premiumFeaturesEnabled = true;
 
     expect(isDomainEnabled(Domain.PODCASTS)).toBe(false);
     expect(isDomainEnabled(Domain.MEDIA)).toBe(true);
@@ -54,9 +46,7 @@ describe("isDomainEnabled", () => {
   });
 
   it("keeps that domain for a premium account", () => {
-    isEnabled.mockImplementation(
-      ((flag: string) => flag === "premium-features") as never,
-    );
+    appConfig.premiumFeaturesEnabled = true;
     auth.isPremium = true;
 
     expect(isDomainEnabled(Domain.PODCASTS)).toBe(true);

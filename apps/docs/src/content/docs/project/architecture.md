@@ -64,10 +64,8 @@ through translation catalogs.
 
 Permanent choices for an instance (social features, registration, the
 public API) are [instance settings](/self-hosting/instance-settings/), stored
-in the database, the announcement strip included. Temporary switches
-(maintenance of a domain) are feature flags in
-[Unleash](/self-hosting/optional-services/feature-flags/), read live without
-a reload.
+in the database, the announcement strip included. Temporary switches, to roll
+a change out, sit in **Admin › Feature flags**, in the same database.
 
 ## Open core
 

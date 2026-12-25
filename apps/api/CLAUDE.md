@@ -91,8 +91,6 @@ NestJS + Prisma + PostgreSQL. Root rules: [../../CLAUDE.md](../../CLAUDE.md).
   cache live in memory; a new in-memory state adds a row to
   [ADR 0002](../../docs/adr/0002-one-api-process.md). A scheduled job goes
   through `JobRunService.record()`, which runs it once across replicas.
-- A flag read on the API takes a fallback, so an unconfigured Unleash never
-  locks a feature out.
 - An email is a `build…()` in `src/mail/templates/<theme>.ts` drawn with
   `MailLayout` (`MailLayoutV2` for the accounts on the V2: check both), a line
   in `mail-templates.ts` and its sample in `mail-gallery.ts`; `MailService.send(template, recipient, …)` sends it,

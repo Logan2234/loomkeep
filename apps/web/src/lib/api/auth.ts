@@ -79,16 +79,8 @@ export async function initAuth(): Promise<boolean> {
 
 /** What this account can see, awaited before a screen renders. */
 async function loadAccess(): Promise<void> {
-  await Promise.all([loadEntitlement(), loadUiVersion()]);
-}
-
-/** Best-effort: on failure the device keeps the version it last showed. */
-async function loadUiVersion(): Promise<void> {
-  try {
-    applyUiVersion((await typedRequest("/feature-flags/mine")).uiV2);
-  } catch {
-    // See above.
-  }
+  applyUiVersion(auth.user?.uiV2 ?? false);
+  await loadEntitlement();
 }
 
 /** Best-effort: on failure `isPremium` stays false, the safe default. */

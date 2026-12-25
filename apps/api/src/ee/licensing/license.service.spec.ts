@@ -2,7 +2,6 @@ import type { ConfigService } from "@nestjs/config";
 import { generateKeyPairSync } from "node:crypto";
 import { vi } from "vitest";
 import type { EntitlementService } from "../../entitlements/entitlement.service";
-import type { FeatureFlagsService } from "../../feature-flags/feature-flags.service";
 import {
   isLicenseCurrent,
   signLicenseKey,
@@ -76,18 +75,17 @@ describe("isLicenseCurrent", () => {
 
 function makeService(key: string | undefined, premiumLaunched: boolean) {
   const config = {
-    get: vi.fn().mockReturnValue(key),
+    get: vi.fn((name: string) =>
+      name === "PREMIUM_FEATURES_ENABLED" ? String(premiumLaunched) : key,
+    ),
   } as unknown as ConfigService;
-  const flags = {
-    isEnabled: vi.fn().mockReturnValue(premiumLaunched),
-  } as unknown as FeatureFlagsService;
   const entitlements = {
     setInstancePremiumSource: vi.fn(),
     setLicenseStatusSource: vi.fn(),
   } as unknown as EntitlementService;
 
   return {
-    service: new LicenseService(config, flags, entitlements),
+    service: new LicenseService(config, entitlements),
     entitlements,
   };
 }

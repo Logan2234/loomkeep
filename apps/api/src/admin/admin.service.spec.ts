@@ -141,11 +141,9 @@ describe("AdminService.getServicesStatus", () => {
     expect(push).toMatchObject({ configured: true, reachable: null });
   });
 
-  it("reports Unleash, Turnstile, GlitchTip (API/Web) and Quackback as presence-only", async () => {
+  it("reports Turnstile, GlitchTip (API/Web) and Quackback as presence-only", async () => {
     global.fetch = vi.fn() as unknown as typeof fetch;
     const { service } = makeService({
-      UNLEASH_API_URL: "http://unleash:4242/api",
-      UNLEASH_API_TOKEN: "tok",
       TURNSTILE_SECRET_KEY: "secret",
       GLITCHTIP_API_DSN: "https://dsn.example/api",
       QUACKBACK_API_KEY: "qb-key",
@@ -153,10 +151,6 @@ describe("AdminService.getServicesStatus", () => {
 
     const { services } = await service.getServicesStatus();
 
-    expect(services.find((s) => s.key === "unleash")).toMatchObject({
-      configured: true,
-      reachable: null,
-    });
     expect(services.find((s) => s.key === "turnstile")).toMatchObject({
       configured: true,
       reachable: null,

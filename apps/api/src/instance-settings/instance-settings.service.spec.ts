@@ -3,10 +3,19 @@ import type { ConfigService } from "@nestjs/config";
 import { vi } from "vitest";
 import type { PrismaService } from "../prisma/prisma.service";
 import { InstanceSettingsService } from "./instance-settings.service";
-import { setStoredInstanceSettings } from "./instance-settings.store";
+import {
+  hasUiV2,
+  setStoredInstanceSettings,
+  setStoredUiV2Emails,
+} from "./instance-settings.store";
 
 function setup(env: Record<string, string> = {}, { stored = true } = {}) {
-  let row = { id: 1, ...DEFAULT_INSTANCE_SETTINGS, updatedAt: new Date() };
+  let row = {
+    id: 1,
+    ...DEFAULT_INSTANCE_SETTINGS,
+    uiV2Emails: "",
+    updatedAt: new Date(),
+  };
   const prisma = {
     user: {
       count: vi.fn(
@@ -17,6 +26,11 @@ function setup(env: Record<string, string> = {}, { stored = true } = {}) {
     instanceSettings: {
       findUnique: vi.fn(() => Promise.resolve(stored ? row : null)),
       create: vi.fn(({ data }: { data: object }) => {
+        row = { ...row, ...data };
+        return Promise.resolve(row);
+      }),
+      findUniqueOrThrow: vi.fn(() => Promise.resolve(row)),
+      update: vi.fn(({ data }: { data: object }) => {
         row = { ...row, ...data };
         return Promise.resolve(row);
       }),
@@ -37,7 +51,27 @@ function setup(env: Record<string, string> = {}, { stored = true } = {}) {
 }
 
 describe("InstanceSettingsService", () => {
-  afterEach(() => setStoredInstanceSettings(DEFAULT_INSTANCE_SETTINGS));
+  afterEach(() => {
+    setStoredInstanceSettings(DEFAULT_INSTANCE_SETTINGS);
+    setStoredUiV2Emails("");
+  });
+
+  it("gives the V2 to the listed emails, however they are typed", async () => {
+    const { service } = setup();
+    await service.onModuleInit();
+
+    const stored = await service.setUiV2Emails(
+      " Alice@Example.com,bob@example.com , alice@example.com,",
+    );
+
+    expect(stored).toBe("alice@example.com, bob@example.com");
+    expect(await service.uiV2Emails()).toBe(stored);
+    expect(hasUiV2("ALICE@example.com")).toBe(true);
+    expect(hasUiV2("carol@example.com")).toBe(false);
+
+    await service.setUiV2Emails("");
+    expect(hasUiV2("alice@example.com")).toBe(false);
+  });
 
   it("serves the stored row, saved changes included", async () => {
     const { service } = setup();
@@ -56,6 +90,7 @@ describe("InstanceSettingsService", () => {
       id: 1,
       ...DEFAULT_INSTANCE_SETTINGS,
       registrationEnabled: true,
+      uiV2Emails: "",
       updatedAt: new Date(),
     });
     await existing.service.onModuleInit();

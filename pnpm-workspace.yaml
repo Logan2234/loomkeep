@@ -38,7 +38,7 @@ overrides:
   # incompatible FastifyInstance types in main.ts.
   fastify: ^5.12.3
   # Transitive-only vulnerable versions (fastify's ajv/fast-json-stringify,
-  # unleash-client's make-fetch-happen, prisma/lhci and the docs build chains),
+  # prisma/lhci and the docs build chains),
   # none reachable from user input — forced to the first patched release.
   fast-uri@>=3.0.0 <3.1.8: ^3.1.8
   fast-uri@>=4.0.0 <4.1.5: ^4.1.5

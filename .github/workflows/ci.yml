@@ -115,10 +115,7 @@ jobs:
       CLOUDFLARE_TUNNEL_TOKEN: ci
       GLITCHTIP_SECRET_KEY: ci
       GRAFANA_ADMIN_PASSWORD: ci
-      PUBLIC_UNLEASH_FRONTEND_TOKEN: ci
       UMAMI_APP_SECRET: ci
-      UNLEASH_ADMIN_PASSWORD: ci
-      UNLEASH_API_TOKEN: ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Compose files
@@ -153,7 +150,6 @@ jobs:
             -e QUACKBACK_SITE_ADDRESS=feedback.loomkeep.example \
             -e QUACKBACK_APP_PORT=3000 \
             -e UMAMI_SITE_ADDRESS=stats.loomkeep.example \
-            -e UNLEASH_SITE_ADDRESS=flags.loomkeep.example \
             "$caddy_image" caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
   # The shell scripts run on the VPS (deploy, offsite backup, ntfy alert), in

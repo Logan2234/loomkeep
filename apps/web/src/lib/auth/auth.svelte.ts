@@ -1,13 +1,12 @@
 import type { UserDto } from "#lib/api/generated/contracts.js";
-import { FeatureFlag } from "@loomkeep/shared/catalog";
 import { queryClient } from "../api/query-client";
 import { chat } from "../chat/chat.svelte";
-import { liveFlags } from "../shell/feature-flags-live.svelte";
+import { appConfig } from "../shell/config.svelte";
 
 /** Global auth state. Session tokens stay in HttpOnly cookies. */
 class AuthState {
   user = $state<UserDto | null>(null);
-  /** The real plan (not the `premium-features`-gated effective status) — see `getMyEntitlement`. */
+  /** The real plan (not the enforcement-aware effective status) — see `getMyEntitlement`. */
   isPremium = $state(false);
 
   // $derived (not a plain getter) so effects that read these only re-run when
@@ -22,13 +21,12 @@ class AuthState {
   isAdmin = $derived(this.user?.role === "ADMIN");
 
   /**
-   * Whether premium-only UI should render its locked state: the
-   * `premium-features` flag is on (the plan is being enforced) and this
-   * account isn't premium. Centralized so every gated screen agrees on the
+   * Whether premium-only UI should render its locked state: plans are
+   * enforced and this account isn't premium. Centralized so every gated screen agrees on the
    * same rule instead of recomputing it locally.
    */
   isPremiumLocked = $derived(
-    liveFlags.isEnabled(FeatureFlag.PREMIUM_FEATURES) && !this.isPremium,
+    appConfig.premiumFeaturesEnabled && !this.isPremium,
   );
 
   /**

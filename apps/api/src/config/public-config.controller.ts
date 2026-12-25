@@ -6,6 +6,7 @@ import { isRegistrationOpenFor } from "../auth/registration.config";
 import { appVersion } from "../common/app-version";
 import { isHardened } from "../common/hardening.util";
 import { configuredSupportAddress } from "../common/instance-defaults";
+import { isPremiumEnforced } from "../common/premium.util";
 import { primaryWebOrigin } from "../common/web-origin.util";
 import { isChatEnabled } from "../instance-settings/chat.config";
 import { isGamificationEnabled } from "../instance-settings/gamification.config";
@@ -37,6 +38,7 @@ export class PublicConfigController {
     const hosted = isHostedConfig(this.config);
 
     return {
+      premiumFeaturesEnabled: isPremiumEnforced(this.config),
       socialEnabled: isSocialEnabled(this.config),
       chatEnabled: isChatEnabled(this.config),
       gamificationEnabled: isGamificationEnabled(this.config),

@@ -14,3 +14,4 @@ dit dans sa date, l'historique reste dans git.
 | [0006](0006-mobile-remote-shell.md)  | L'app Android est une coque qui charge l'instance                                                            |
 | [0007](0007-anime-from-tmdb.md)      | L'anime vient de TMDB, plus d'AniList                                                                        |
 | [0008](0008-local-music-catalog.md)  | Un catalogue MusicBrainz local en option, l'API en repli                                                     |
+| [0009](0009-in-app-feature-flags.md) | Les feature flags dans Loomkeep, sans Unleash                                                                |

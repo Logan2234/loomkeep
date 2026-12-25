@@ -90,6 +90,13 @@ Replace `api` by `web` for the other image, and `linux/amd64` by
 
 ### Notes needing action
 
+- **Unleash is gone.** Remove `docker/docker-compose.unleash.yml` from
+  `COMPOSE_FILE` before upgrading, then delete the `UNLEASH_*` and
+  `PUBLIC_UNLEASH_*` variables and the `flags.<DOMAIN>` DNS record. If you used
+  the `ui-v2` flag, paste its emails into **Admin › Feature flags**; a
+  `premium-features` flag has no replacement, plans are not enforced. The
+  `unleash` database stays until you drop it, and the offsite backup no longer
+  copies it.
 - **Instance settings moved out of Unleash.** Social features, gamification,
   registration and the public API are now set in
   [Admin › Instance settings](/self-hosting/instance-settings/). Flags of the

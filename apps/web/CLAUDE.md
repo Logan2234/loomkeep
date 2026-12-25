@@ -26,8 +26,6 @@ identity and motion: [DESIGN.md](DESIGN.md).
 - Query keys come from `src/lib/api/keys.ts`. A mutation's `invalidates`
   takes only what `invalidate` (`src/lib/api/invalidations.ts`) builds, one
   entry per thing touched; a new screen showing an entity is added there.
-- A flag is `false` until Unleash answers: a flag on by default goes through
-  `GET /api/config`.
 
 ## UI
 

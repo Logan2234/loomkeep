@@ -13,7 +13,7 @@ comment next to it, in its compose or Caddy file.
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------- |
 | `docker-compose.yml`, `docker-compose.prod.yml`, `Caddyfile`, `maintenance/` | Loomkeep itself: every instance                                  |
 | `docker-compose.ci.yml`                                                      | CI's e2e stack                                                   |
-| `docker-compose.{observability,glitchtip,umami,unleash}.yml`                 | Optional services, documented for self-hosters                   |
+| `docker-compose.{observability,glitchtip,umami}.yml`                         | Optional services, documented for self-hosters                   |
 | `docker-compose.{cloudflare,tunnel}.yml`                                     | Running behind Cloudflare, documented for self-hosters           |
 | `backup-offsite.sh`                                                          | Offsite backups, documented for self-hosters                     |
 | `hosted/`                                                                    | loomkeep.app only (Quackback): nothing a self-hoster should need |
@@ -94,7 +94,7 @@ knowing it can read and post) and subscribe to it in the ntfy app.
 
 ## Shared Postgres for add-ons
 
-GlitchTip, Unleash and Umami each get a database on the app's `db` service
+GlitchTip and Umami each get a database on the app's `db` service
 instead of their own container: one Postgres process on a single VPS. Each
 database is created only on a brand-new volume (their `init-*-db.sql`); on
 an existing volume, create it once by hand with the command in that file.
@@ -105,10 +105,10 @@ Depends on whether Cloudflare Access is in front (loomkeep.app,
 `docker-compose.tunnel.yml`) or not (self-hosters, by default):
 
 - **With Cloudflare Access**: every admin hostname (`grafana.`, `errors.`,
-  `flags.`, `home.`) goes through the tunnel below, gated by GitHub SSO and
+  `home.`) goes through the tunnel below, gated by GitHub SSO and
   MFA before reaching Caddy. Grafana and GlitchTip use Access as their OIDC
   provider too (`GRAFANA_OIDC_ENABLED` and the `GRAFANA_OIDC_*` variables).
-  Unleash needs bypasses for `/api/client/*` and `/api/frontend/*`, Grafana
+  Grafana
   for `/api/health` from UptimeRobot's addresses.
 - **Without it**: each tool keeps its own login.
 
@@ -132,7 +132,7 @@ Two independent layers, encrypted for the same age public key:
 - **In-app** (`apps/api/src/admin/backup.service.ts`): the `loomkeep`
   database only, nightly, 7 kept, restored from Admin › Backup.
 - **Offsite** (`backup-offsite.sh`, from the VPS's cron): every database on
-  the shared Postgres (`loomkeep`, `unleash`, `glitchtip`, `umami`) and
+  the shared Postgres (`loomkeep`, `glitchtip`, `umami`) and
   Quackback's whole stack, shipped to Cloudflare R2 with `rclone`, so a lost
   VPS doesn't take the backups with it. Coverage and one-time setup are in
   the script's header.

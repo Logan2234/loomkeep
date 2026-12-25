@@ -1,8 +1,9 @@
-import { ErrorCode, FeatureFlag } from "@loomkeep/shared/catalog";
+import { ErrorCode } from "@loomkeep/shared/catalog";
 import { HttpStatus, Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import type { Plan, UserEntitlement } from "@prisma/client";
 import { AppException } from "../common/app.exception";
-import { FeatureFlagsService } from "../feature-flags/feature-flags.service";
+import { isPremiumEnforced } from "../common/premium.util";
 import { PrismaService } from "../prisma/prisma.service";
 import type { LicenseStatus } from "./license-status.types";
 import { ensureUserEntitlement } from "./user-entitlement.writer";
@@ -24,7 +25,7 @@ export class EntitlementService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly flags: FeatureFlagsService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -61,14 +62,13 @@ export class EntitlementService {
 
   /**
    * The premium check every enforcement point should actually call: `false`
-   * as long as the `premium-features` Unleash flag isn't turned on (no CGV
-   * yet — see docs/adr/0001-open-core-agpl.md), regardless of `plan`, so
+   * as long as plans aren't enforced (no CGV yet — see docs/adr/0001-open-core-agpl.md), regardless of `plan`, so
    * nobody is locked out of anything before the offering is legally ready.
    * `hasPremium` itself stays the raw plan check, used by the admin panel
    * and the `GET /users/me/entitlement` endpoint the web reads.
    */
   async isEffectivelyPremium(userId: string): Promise<boolean> {
-    if (!this.flags.isEnabled(FeatureFlag.PREMIUM_FEATURES, false)) return true;
+    if (!isPremiumEnforced(this.config)) return true;
     return this.hasPremium(userId);
   }
 
