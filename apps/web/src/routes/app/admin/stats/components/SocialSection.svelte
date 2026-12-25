@@ -91,7 +91,7 @@
 
 <div class="v2:mt-9 mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-4">
   {#each totals as t (t.label)}
-    <div class="card figure-tile p-4">
+    <div class="card v2:border-0 v2:bg-transparent v2:p-0 p-4">
       <StatFigure value={t.value} label={t.label} />
     </div>
   {/each}

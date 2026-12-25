@@ -12,11 +12,13 @@
   } = $props();
 </script>
 
-<div class="flex flex-col gap-0.5">
+<div class="figure-tile v2:p-3.5 flex flex-col gap-0.5">
   <span
-    class="font-display text-xl font-extrabold tabular-nums"
+    class="font-display v2:text-[1.375rem] v2:leading-tight text-xl font-extrabold tabular-nums"
     class:text-danger={alert}>
     {typeof value === "number" ? formatNumber(value) : value}
   </span>
-  <span class="text-dim v2:text-sm text-[0.71875rem]">{label}</span>
+  <span class="text-dim v2:text-soft v2:text-sm text-[0.71875rem]">
+    {label}
+  </span>
 </div>

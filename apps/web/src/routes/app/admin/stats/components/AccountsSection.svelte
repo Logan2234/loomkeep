@@ -184,7 +184,8 @@
     title={m.admin_accounts_age_title()}
     description={m.admin_accounts_age_desc()}>
     <HistogramBars bars={ageBars} />
-    <div class="border-border mt-3.5 grid grid-cols-2 gap-3 border-t pt-3.5">
+    <div
+      class="border-border v2:border-t-0 v2:pt-0 mt-3.5 grid grid-cols-2 gap-3 border-t pt-3.5">
       <StatFigure
         value={formatPercent(stats.age.birthDateSetPercent)}
         label={m.admin_accounts_age_birthdate_percent()} />

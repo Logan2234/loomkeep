@@ -125,7 +125,8 @@
             )}{/if}
         </p>
         {#if stats}
-          <div class="mt-5 flex flex-wrap gap-x-11 gap-y-4">
+          <div
+            class="[&>*]:bg-surface-2 mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <StatFigure
               value={formatPercent(stats.failurePercent)}
               label={m.admin_jobs_failure_rate()} />
