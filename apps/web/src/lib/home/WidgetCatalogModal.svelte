@@ -2,6 +2,7 @@
   // The widget catalog, sorted by what each widget is for — what you're in
   // the middle of, what's coming, your collections, then what arranges the
   // page — so composing a home page reads top to bottom.
+  import { TAG_V2 } from "#lib/ui/tone.js";
   import Icon from "#lib/ui/Icon.svelte";
   import Modal from "#lib/ui/Modal.svelte";
   import { currentHomeGate } from "#lib/home/gate.js";
@@ -95,7 +96,7 @@
                     </span>
                     {#if def.comingSoon}
                       <span
-                        class="bg-surface-2 text-dim rounded-full px-2 py-0.5 text-[0.6rem] font-bold">
+                        class="bg-surface-2 text-dim rounded-full px-2 py-0.5 text-[0.6rem] font-bold {TAG_V2}">
                         {m.common_coming_soon()}
                       </span>
                     {:else if taken && v2}

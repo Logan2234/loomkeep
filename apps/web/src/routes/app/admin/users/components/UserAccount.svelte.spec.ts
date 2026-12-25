@@ -314,15 +314,12 @@ describe("Admin account page, V2", () => {
   });
   afterEach(() => applyUiVersion(false));
 
-  it("shows one part at a time, and says the account's state in words", async () => {
+  it("shows one part at a time, and tells the account's state", async () => {
     const user = userEvent.setup();
     renderWithQuery(UserAccount, { detail: DETAIL });
 
-    expect(
-      screen.getByText(
-        `${m.admin_user_state_two_factor()}, ${m.admin_user_state_onboarding()}`,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(m.admin_user_state_two_factor())).toBeTruthy();
+    expect(screen.getByText(m.admin_user_state_onboarding())).toBeTruthy();
     expect(screen.getByText(m.admin_user_delete_body())).toBeTruthy();
     expect(screen.queryByText("Home Assistant")).toBeNull();
 
